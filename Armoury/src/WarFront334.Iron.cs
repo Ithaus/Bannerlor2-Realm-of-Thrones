@@ -36,6 +36,9 @@ namespace Armoury
     ///     kupic statek mimo idealu 326a (NavalRealms.BuyPrefix): kupuje gra (ShipTradeCampaignBehavior, cena gry, kiesa rodu, bramka gry 20% kiesy). Bez przenoszenia
     ///     statkow miedzy partiami (teleport) i bez statkow z niczego.
     ///  Z3 (przyczolek): bez nowej stalej - pierwsza twierdza na ladzie Polnocy daje baze, progi gry licza sie od niej.
+    ///  608-zelazni: (A) glod -> rabunek najblizszej wroga wsi przed portem Z1 (RaidHunger608.Think, klucz RaidWhenHungry) - gdy wybrany, Z1 tej godziny nie dodaje oceny;
+    ///     (B) cele wzdluz wybrzeza (RaidHunger608.Coast, IronCoastTargets); (C) pomiar Z1: rozne druzyny na dobe obok mysli (druzyno-godzin); (D) IronPortStuckSwap:
+    ///     partia, ktora przez 24 h nie zbliza sie do portu o >= 10% drogi gry, dostaje inny port (stary na czarnej liscie 72 h), druzyna < 10 ludzi bez jedzenia - bez Z1.
     /// </summary>
     internal static partial class WarFront334
     {
@@ -49,6 +52,16 @@ namespace Armoury
         private static readonly Dictionary<MobileParty, Hull> _hullAtPort = new Dictionary<MobileParty, Hull>();
         private static readonly Dictionary<MobileParty, float> _safeBad = new Dictionary<MobileParty, float>();             // Z0: safe-sail < rejs (doba) -> rejs w godzinach
         private static int _dToPort, _dToPortFood, _dToPortHull, _dToPortSafe, _dRepairs, _dIronSiegesN, _dLootN, _dCrewBuy;
+        // 608-zelazni C (pomiar, bez klucza): rozne druzyny na dobe w kazdej kategorii Z1; _dToPort zostaje jako "mysli" (druzyno-godziny - log 16.11: 25 mysli = 3 druzyny)
+        private static readonly HashSet<MobileParty> _dPortP = new HashSet<MobileParty>(), _dPortFoodP = new HashSet<MobileParty>(), _dPortHullP = new HashSet<MobileParty>(), _dPortSafeP = new HashSet<MobileParty>();
+        // 608-zelazni D (IronPortStuckSwap): pomiar zblizania do portu (port, droga gry i godzina pomiaru) i czarna lista portow partii (port -> godzina konca)
+        private sealed class PortTrack { public Settlement Port; public float D0; public int H0, LastH; }
+        private static readonly Dictionary<MobileParty, PortTrack> _portTrack = new Dictionary<MobileParty, PortTrack>();
+        private static readonly Dictionary<MobileParty, Dictionary<Settlement, int>> _portBan = new Dictionary<MobileParty, Dictionary<Settlement, int>>();
+        private static int _dStuck, _dStuckNone, _dStarveSkip;
+        internal const int StuckHours608 = 24, StuckBanHours608 = 72, StuckSmallMen608 = 10;
+        internal const float StuckGain608 = 0.10f;
+        private static bool StuckOn { get { var s = S; return s != null && s.IronPortStuckSwap; } }
         private static long _dRepairGold;
         private static readonly List<string> _dIronSieges = new List<string>(), _dLoot = new List<string>();
         private static int _ironDetailDay = -1;
@@ -57,7 +70,7 @@ namespace Armoury
 
         private static void ResetIron()
         {
-            lock (_ironLock) { _ironThink.Clear(); _portCache.Clear(); _portVisit.Clear(); _hullAtPort.Clear(); _safeBad.Clear(); }
+            lock (_ironLock) { _ironThink.Clear(); _portCache.Clear(); _portVisit.Clear(); _hullAtPort.Clear(); _safeBad.Clear(); _portTrack.Clear(); _portBan.Clear(); }
             _ironDetailDay = -1;
             ZeroIronDay();
         }
@@ -66,6 +79,7 @@ namespace Armoury
         {
             _dToPort = _dToPortFood = _dToPortHull = _dToPortSafe = _dRepairs = _dIronSiegesN = _dLootN = _dCrewBuy = 0; _dRepairGold = 0;
             _dIronSieges.Clear(); _dLoot.Clear();
+            _dPortP.Clear(); _dPortFoodP.Clear(); _dPortHullP.Clear(); _dPortSafeP.Clear(); _dStuck = _dStuckNone = _dStarveSkip = 0;
         }
 
         private static string ReflectAmp()
@@ -162,6 +176,29 @@ namespace Armoury
             lock (_ironLock) return _portVisit.TryGetValue(party, out d) && d.TryGetValue(st, out last) && hour - last < 24;   // 340: zapis pod zamkiem (OnSettlementEntered)
         }
 
+        /// <summary>608-zelazni D: port na czarnej liscie tej partii (partia nie zblizala sie do niego przez dobe) - do godziny konca. Pod _ironLock.</summary>
+        private static bool Banned(MobileParty party, Settlement st, int hour)
+        {
+            Dictionary<Settlement, int> d; int end;
+            lock (_ironLock) return StuckOn && _portBan.TryGetValue(party, out d) && d.TryGetValue(st, out end) && hour < end;
+        }
+
+        /// <summary>608-zelazni A: port Z1 dla jedzenia tej partii (ten sam wybor co IronPort: pamiec 6 h albo najblizszy port z rynkiem) - do porownania drogi
+        /// rabunek / port. null - pan bez zlota ponad kiese rodziny (Z1 nie plynie) albo brak portu. Wolajacy trzyma _ironLock (ThinkPostfix).</summary>
+        internal static Settlement HungerPort(MobileParty party, float units)
+        {
+            try
+            {
+                var lead = party.LeaderHero;
+                if (lead == null || lead.Gold <= CanonWarBalance.FamilyFloor) return null;
+                int hour = (int)CampaignTime.Now.ToHours;
+                PortRec pr;
+                if (_portCache.TryGetValue(party, out pr) && hour - pr.Hour < 6 && pr.Why == "jedzenie" && pr.Port != null) return pr.Port;
+                return NearestPort(party, units, hour);
+            }
+            catch (Exception e) { Stumble("HungerPort", e); return null; }
+        }
+
         private static void IronPort(MobileParty party, PartyThinkParams p)
         {
             if (!IronOn || p.DoNotChangeBehavior) return;
@@ -208,6 +245,39 @@ namespace Armoury
             MobileParty.NavigationType nav; float dist; bool fromPort;
             AiHelper.GetBestNavigationTypeAndAdjustedDistanceOfSettlementForMobileParty(party, pr.Port, false, out nav, out dist, out fromPort);
             if (nav == MobileParty.NavigationType.None) return;
+            // 608-zelazni D (IronPortStuckSwap): partia, ktora od doby nie zbliza sie do portu (o >= 10% drogi gry), dostaje inny port; mala druzyna bez jedzenia - gra
+            if (StuckOn && pr.Why == "jedzenie")
+            {
+                int men = party.MemberRoster != null ? party.MemberRoster.TotalManCount : 0;
+                if (men < StuckSmallMen608 && !(party.Food > 0f)) { _dStarveSkip++; return; }   // zachowanie gry (rozpad / kupno w drodze) - bez oceny Z1
+                PortTrack tr;
+                // nowy pomiar: inny port albo przerwa w plynieciu do portu (> 7 h bez oceny Z1 - rabunek, bitwa, postoj) - inaczej stary dystans dawal falszywe utkniecie
+                if (!_portTrack.TryGetValue(party, out tr) || tr.Port != pr.Port || hour - tr.LastH > 7) { tr = new PortTrack { Port = pr.Port, D0 = dist, H0 = hour, LastH = hour }; _portTrack[party] = tr; }
+                else if (hour - tr.H0 < StuckHours608) tr.LastH = hour;
+                else
+                {
+                    if (dist > tr.D0 * (1f - StuckGain608))
+                    {
+                        Dictionary<Settlement, int> bl;
+                        if (!_portBan.TryGetValue(party, out bl)) { bl = new Dictionary<Settlement, int>(); _portBan[party] = bl; }
+                        bl[pr.Port] = hour + StuckBanHours608;
+                        var old = pr.Port;
+                        float need = 8f;
+                        try { need = Campaign.Current.Models.MobilePartyAIModel.NeededFoodsInDaysThresholdForRaid; } catch { }
+                        var np = NearestPort(party, FoodNeedUnits(party, need), hour);
+                        _dStuck++;
+                        if (Say("stuck|" + party.StringId + "|" + old.StringId))
+                            Log.Info(Tag + "Zelazni utkniety port (608) | dzien " + Today + " | " + Nm(party) + " -> " + Nm(old) + " | droga gry " + F0(tr.D0) + " " + (hour - tr.H0) + " h temu, teraz " + F0(dist)
+                                     + " | nowy port " + Nm(np) + (np == null ? " (brak - Z1 bez oceny, zachowanie gry)" : "") + ", stary na czarnej liscie " + StuckBanHours608 + " h.");
+                        _portTrack.Remove(party);
+                        pr.Port = np;
+                        if (np == null) { _dStuckNone++; return; }
+                        AiHelper.GetBestNavigationTypeAndAdjustedDistanceOfSettlementForMobileParty(party, np, false, out nav, out dist, out fromPort);
+                        if (nav == MobileParty.NavigationType.None) return;
+                    }
+                    else { tr.D0 = dist; tr.H0 = hour; tr.LastH = hour; }   // zbliza sie - nowy pomiar od teraz
+                }
+            }
             var scores = p.AIBehaviorScores;
             float best = 0f;
             for (int i = 0; i < scores.Count; i++)
@@ -220,7 +290,8 @@ namespace Armoury
             var d = new AIBehaviorData(pr.Port, AiBehavior.GoToSettlement, nav, false, fromPort, false);
             p.AddBehaviorScore((d, v));
             _dToPort++;
-            if (pr.Why == "jedzenie") _dToPortFood++; else if (pr.Why == "kadlub") _dToPortHull++; else _dToPortSafe++;
+            _dPortP.Add(party);
+            if (pr.Why == "jedzenie") { _dToPortFood++; _dPortFoodP.Add(party); } else if (pr.Why == "kadlub") { _dToPortHull++; _dPortHullP.Add(party); } else { _dToPortSafe++; _dPortSafeP.Add(party); }
             if (Say("port|" + party.StringId))
                 Log.Info(Tag + "Zelazni do portu | dzien " + Today + " | " + Nm(party) + " -> " + Nm(pr.Port) + " (" + pr.Why + "; jedzenie " + ReaverLaw.FoodDays(party, 0).ToString("0.0", Inv)
                          + " dni, zloto pana " + lead.Gold + ", ocena " + F2(v) + ") - jedzenie z rynku i naprawa statkow robi gra przy wejsciu, za zloto pana.");
@@ -243,6 +314,7 @@ namespace Armoury
                 try { war = FactionManager.IsAtWarAgainstFaction(st.MapFaction, f); } catch { war = true; }
                 if (!own && war) continue;
                 if (VisitedRecently(party, st, hour)) continue;
+                if (Banned(party, st, hour)) continue;   // 608-zelazni D
                 float d = pos.DistanceSquared(st.GetPosition2D);
                 if (food > 0f)
                 {
@@ -295,6 +367,7 @@ namespace Armoury
                     if (!_portVisit.TryGetValue(mp, out d)) { d = new Dictionary<Settlement, int>(); _portVisit[mp] = d; }
                     d[st] = (int)CampaignTime.Now.ToHours;
                     _portCache.Remove(mp);
+                    _portTrack.Remove(mp);   // 608-zelazni D: w porcie - pomiar zblizania od nowa
                     _hullAtPort[mp] = new Hull { Hp = hp, Gold = mp.LeaderHero != null ? mp.LeaderHero.Gold : 0, Day = Today };
                 }
             }
@@ -374,6 +447,23 @@ namespace Armoury
             var sieges = new List<string>();
             var details = new List<string>();
             _safeBad.Clear();
+            try
+            {
+                int hNow = (int)CampaignTime.Now.ToHours;
+                var dead = new List<MobileParty>();
+                foreach (var kv in _portBan)
+                {
+                    var drop = new List<Settlement>();
+                    foreach (var b in kv.Value) if (b.Value <= hNow) drop.Add(b.Key);
+                    foreach (var x in drop) kv.Value.Remove(x);
+                    if (kv.Value.Count == 0 || kv.Key == null || !kv.Key.IsActive) dead.Add(kv.Key);
+                }
+                foreach (var x in dead) _portBan.Remove(x);
+                dead.Clear();
+                foreach (var kv in _portTrack) if (kv.Key == null || !kv.Key.IsActive || hNow - kv.Value.H0 > 4 * StuckHours608) dead.Add(kv.Key);
+                foreach (var x in dead) _portTrack.Remove(x);
+            }
+            catch (Exception e) { Stumble("IronDaily.d608", e); }
             foreach (var mp in MobileParty.AllLordParties)
             {
                 try
@@ -475,7 +565,9 @@ namespace Armoury
               .Append(" | mnoznik statkow med/max ").Append(double.IsNaN(am) ? "-" : am.ToString("0.00", Inv)).Append('/').Append(amps.Count > 0 ? F2(amax) : "-")
               .Append(", kadlub min ").Append(hullMin <= 1f ? F2(hullMin) : "-").Append(", safe-sail<rejs ").Append(safeBad).Append(", zaloga>pojemnosc ").Append(crewOver)
               .Append(", ponizej progu jedzenia ").Append(hungry).Append('/').Append(P)
-              .Append(" | Z1 do portu ").Append(_dToPort).Append(" (jedzenie ").Append(_dToPortFood).Append(", kadlub ").Append(_dToPortHull).Append(", safe-sail ").Append(_dToPortSafe).Append(')')
+              .Append(" | Z1 do portu ").Append(_dPortP.Count).Append(" druzyn (").Append(_dToPort).Append(" mysli; jedzenie ").Append(_dPortFoodP.Count).Append('/').Append(_dToPortFood)
+              .Append(", kadlub ").Append(_dPortHullP.Count).Append('/').Append(_dToPortHull).Append(", safe-sail ").Append(_dPortSafeP.Count).Append('/').Append(_dToPortSafe).Append(" druzyn/mysli)")
+              .Append(", 608 utkniete ").Append(_dStuck).Append(" (bez innego portu ").Append(_dStuckNone).Append("), mala druzyna bez jedzenia bez Z1 ").Append(_dStarveSkip).Append(" mysli")
               .Append(", Z2 naprawy ").Append(_dRepairs).Append(" (").Append(_dRepairGold).Append(" zl), Z2b zgody na zakup statku ponad ideal (zaloga>pojemnosc) ").Append(_dCrewBuy)
               .Append(" | armie ").Append(armies).Append(", oblezenia ").Append(sieges.Count).Append(sieges.Count > 0 ? " [" + string.Join(", ", sieges.ToArray()) + "]" : "")
               .Append(", nowe oblezenia dzis ").Append(_dIronSiegesN).Append(_dIronSieges.Count > 0 ? " [" + string.Join(", ", _dIronSieges.ToArray()) + "]" : "")

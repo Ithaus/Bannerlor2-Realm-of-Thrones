@@ -1333,6 +1333,18 @@ namespace Armoury
         }
 
         // ------------------------------------------------------------ czujnosc: VillageHealCampaignBehavior.DailyTickSettlement - prefiks (tylko odklada leczenie)
+        /// <summary>608-zelazni B (linia "Zelazni - cele (608)"): doby czujnosci wsi do konca (0 - brak). Watek glowny (linia doby).</summary>
+        internal static int AlertLeft(Settlement st)
+        {
+            try
+            {
+                int end;
+                if (st == null || st.StringId == null || !_alert.TryGetValue(st.StringId, out end)) return 0;
+                return Math.Max(0, end - Today());
+            }
+            catch { return 0; }
+        }
+
         public static bool HealPrefix(Settlement settlement)
         {
             try

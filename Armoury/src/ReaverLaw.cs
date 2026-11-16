@@ -523,7 +523,8 @@ namespace Armoury
         /// partia jest na morzu w chwili mysli.</summary>
         /// 362: sc - skrytki wodza (RaidCache.Share, u = 1): zloto max(Q, sc) x kiesa (wyplata DistrictRaid.Loot bierze max(s0, Q x u, S x u) - MAX, nie suma),
         /// magazyn Q x wartosc (skrytki to tylko zloto). Przy domyslnych liczbach (Q 0.50, Cap 0.50) sc nie przebija Q - E bez zmian.
-        private static double LootEstimate(Settlement st, MobileParty.NavigationType nav, out bool burned, double sc = 0.0)
+        /// 608-zelazni B: internal - migawka godziny RaidHunger608 (watek glowny) czyta te sama pamiec godziny (kolejnosc celow wybrzeza).
+        internal static double LootEstimate(Settlement st, MobileParty.NavigationType nav, out bool burned, double sc = 0.0)
         {
             burned = false;
             var v = st != null ? st.Village : null;

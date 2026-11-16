@@ -9121,6 +9121,18 @@ namespace Armoury
         [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
         public bool RaidFoodToCapacity { get; set; } = true;
 
+        [SettingPropertyBool("Raid When Hungry", HintText = "a lord's host short of food raids the nearest enemy village with grain instead of starving or sailing far for food, when it is no farther than the nearest market (or his purse is empty) and no stronger enemy is near; a raid begun for food goes on while the men are hungry (off = as the game: a hungry host never raids)", RequireRestart = false)]
+        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        public bool RaidWhenHungry { get; set; } = true;
+
+        [SettingPropertyBool("Iron Coast Targets", HintText = "when the nearest villages of the North are already plundered, Iron Islands lords get raid targets farther along the coast within a day or two of sailing, richest first (off = only the targets the game finds)", RequireRestart = false)]
+        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        public bool IronCoastTargets { get; set; } = true;
+
+        [SettingPropertyBool("Iron Port Stuck Swap", HintText = "an Iron Islands host sailing to a port for food that has not come closer in a day picks another port for three days; a band of under ten men with no food is left to the game (off = as before)", RequireRestart = false)]
+        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        public bool IronPortStuckSwap { get; set; } = true;
+
         [SettingPropertyBool("Player Raid Summary", HintText = "when your raid ends (a village and its settlements, or a side village), one short message says what you took: denars out of how much the village purse held and what share, goods, settlements burned, people killed, fled and driven off; inside another lord's army it says what the army took. The step window also shows the village purse and what you took so far. Off = no summary", RequireRestart = false)]
         [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
         public bool PlayerRaidSummary { get; set; } = true;
@@ -16390,6 +16402,9 @@ namespace Armoury
             s.RaidAiContinueSteps = RaidAiContinueSteps;
             s.RaidLootByReach = RaidLootByReach;
             s.RaidFoodToCapacity = RaidFoodToCapacity;
+            s.RaidWhenHungry = RaidWhenHungry;
+            s.IronCoastTargets = IronCoastTargets;
+            s.IronPortStuckSwap = IronPortStuckSwap;
             s.PlayerRaidSummary = PlayerRaidSummary;
             s.RaidTributeEnabled = RaidTributeEnabled;
             s.RaidTributeShareLow = RaidTributeShareLow;
