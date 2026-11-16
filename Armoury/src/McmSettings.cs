@@ -7565,6 +7565,10 @@ namespace Armoury
         [SettingPropertyGroup("Armies of the realms (175)")]
         public bool ArmyInactivityLongYear { get; set; } = true;
 
+        [SettingPropertyBool("Armies Merge Under King", HintText = "AI armies of one realm that meet - near each other in the field, or in the same siege camp or besieged town, with the same target or none - merge into one host under the highest-ranking commander who is not spent: the ruler first, then the marshal, then clan leaders. A commander is spent when wounded or bedridden, when his army's cohesion is below 50, when most of his parties are starving, or when his army's morale is 25 or lower - then the other lord takes command and the spent lord's parties, and the lord himself, join him. Merged cohesion is the average of both armies weighted by parties, and must stay at 50 or above and last until the target is reached; if it falls short, the commander buys the missing cohesion with influence at the game's price, or the armies do not merge. Armies with you in them, or led by you, are never merged. Off = armies never merge", RequireRestart = false)]
+        [SettingPropertyGroup("Armies of the realms (175)")]
+        public bool ArmiesMergeUnderKing { get; set; } = true;
+
         [SettingPropertyBool("Army Rest Day", HintText = "armies keep a day of rest: after this many days of marching in a row (Army Rest Day After March Days) a lord's army halts for a whole day, and a clean day of rest after such a march gives the army cohesion and every party in its camp morale (Army Rest Day Cohesion / Morale). Your own army gets the same if you hold it still for a day after such a march - you are told when it is due. A host does not halt while besieging, raiding, fighting, riding to defend or relieve, or with a stronger foe near, and breaks the rest if danger comes. Off = armies march on, as before", RequireRestart = false)]
         [SettingPropertyGroup("Armies of the realms (175)")]
         public bool ArmyRestDay { get; set; } = true;
@@ -15985,6 +15989,7 @@ namespace Armoury
             s.Army175FreyHorseArchers = Army175FreyHorseArchers;
             s.ArmyCohesionYearScale = ArmyCohesionYearScale;
             s.ArmyInactivityLongYear = ArmyInactivityLongYear;
+            s.ArmiesMergeUnderKing = ArmiesMergeUnderKing;
             s.ArmyRestDay = ArmyRestDay;
             s.ArmyRestDayAfterMarchDays = ArmyRestDayAfterMarchDays;
             s.ArmyRestDayCohesion = ArmyRestDayCohesion;
