@@ -1,5 +1,11 @@
 # DZIENNIK ZMIAN
 
+## 611b - szybkie drabiny AI dopiero przy przewadze 10:1 (SiegeLadderStormRatio 8 -> 10)
+
+- Problem: po 611 obozy AI sa gotowe ok. 3x szybciej, wiec szturm na drabinach przy przewadze 8:1 (572) przychodzi ok. 3x wczesniej i odsiecz ma mniej czasu. Jeff 17.11: "Daj przewage 10:1" ("tak, o drabiny chodzilo").
+- Zmiana: domyslna SiegeLadderStormRatio 8 -> 10 (Settings.cs, McmSettings.cs). Klucza nie ma w Armoury.json Jeffa - dziala domyslna.
+- Ryzyko: mniej szybkich szturmow AI; reszta regul 572 bez zmian. Status: DO SPRAWDZENIA (wgranie 276).
+
 ## 612b: zwrot zmarlych na chorobe obozu (Sweetport) - Armoury (SiegeCamp612b.cs nowy, SiegeCamp471.cs, PeopleBook.Origin.cs, Log.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
 
 **Problem:** Jeff 17.11 o zolnierzach zmarlych na choroby obozu pod Sweetport (castle_EW8) przed poprawka 612 (stawka 0.29%/d przy Med 106): "i oddaj mi tych zabitych ludzi".
