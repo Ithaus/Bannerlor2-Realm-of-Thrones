@@ -34,6 +34,15 @@ namespace Armoury
     ///      nie choruje. Obroncy w murach - CampFever bez zmian (ta sama zaraza co dotad). Stan wybuchu - tylko pamiec sesji (po wczytaniu losowanie od nowa).
     /// Klucz NIE = co do bitu jak przed: prefiks przepuszcza RB, Daily nic nie robi, CampFever liczy oboz jak dotad.
     /// Wyjatek per druzyna / oblezenie = licznik potkniec, bez globalnego wylacznika.
+    /// 612 (Jeff 17.11: "jakie choroby w tak malej armii z pelna iloscia wyzywienia, na wyspie nie ma zimy"; klucz CampDiseaseRealCauses):
+    ///  stawka (2) i szansa wybuchu (3) z PRAWDZIWYCH przyczyn choroby obozowej (dyzenteria, tyfus, "goraczka obozowa"), nie z samej Medycyny:
+    ///  p = Rate(Med) x E, E = TLOK x CZAS x ZIMNO x GLOD (najwyzej EMax 2.5); Rate(Med) = dotychczasowa stawka 0.5% .. 0.1% (Medycyna dalej tnie).
+    ///   TLOK  = min(1.5, sqrt(ludzi obozu / 3000)) - typowy oboz AI z logu (2600-3000) = 1; druzyna 229 = 0.28; 7400 = 1.5 (sufit);
+    ///   CZAS  = clamp((doby oblezenia - inkubacja/2) / inkubacja, 0, 1.5) - inkubacja zarazy CampFever (14): pierwszy tydzien 0, pelna stawka po 3 tyg., 1.5 po 4 tyg.;
+    ///   ZIMNO = 1 + CampFever.WinterTerm(osada) x WinterBite.NorthOf(osada) - ta sama zima co zaraza (Fever Winter Factor x kraina osady, Wyspy Letnie 0,
+    ///           cieple poludnie 0.4) z gradientem polnocy; poza zima 1;
+    ///   GLOD  = 1 + udzial ludzi obozu w druzynach glodujacych (0..1).
+    ///  Szansa wybuchu = ObChance(Med) x min(2, E). Klucz NIE = 471b-2 jak dotad (E = 1).
     /// </summary>
     internal static class SiegeCamp471
     {
@@ -46,6 +55,52 @@ namespace Armoury
         private static double PctHigh { get { var s = Settings.Current; return s == null || float.IsNaN(s.SiegeCampAttritionHighMedicinePercent) ? 0.1 : Math.Max(0.0, Math.Min(5.0, s.SiegeCampAttritionHighMedicinePercent)); } }
         private static bool FeverOn { get { var s = Settings.Current; return s != null && s.SiegeSicknessEnabled; } }   // 471b-p6 (A8/B8): wybuch tylko z zaraza CampFever
         private static double ObPct { get { var s = Settings.Current; return s == null || float.IsNaN(s.SiegeCampOutbreakChancePercent) ? 4.0 : Math.Max(0.0, Math.Min(50.0, s.SiegeCampOutbreakChancePercent)); } }
+        internal static bool RealOn { get { var s = Settings.Current; return s != null && s.CampDiseaseRealCauses; } }   // 612
+        internal const double CrowdRef = 3000.0, CrowdMax = 1.5, TimeMax = 1.5, EMax = 2.5, ObEMax = 2.0;   // 612
+
+        /// <summary>612: przyczyny choroby obozu tej doby (E = Crowd x Time x Cold x Food, sufit EMax).</summary>
+        internal struct Cause
+        {
+            public double Crowd, Time, Cold, Food, E; public int Days; public bool Real;
+            public string Text()
+            {
+                if (!Real) return "E 1 (612 wylaczone)";
+                return "E " + F(E, "0.000") + " = tlok " + F(Crowd, "0.00") + " x czas " + F(Time, "0.00") + " (" + Days + " dob) x zimno " + F(Cold, "0.00") + " x glod " + F(Food, "0.00") + (Crowd * Time * Cold * Food > EMax ? " (sufit " + F(EMax, "0.0") + ")" : "");
+            }
+        }
+
+        /// <summary>612: czynniki choroby obozu. men - zywi ludzie obozu, parties - druzyny obozu (bez Innych). Klucz NIE - E = 1. Nie rzuca.</summary>
+        internal static Cause Causes(SiegeEvent ev, Settlement st, List<MobileParty> parties, int men)
+        {
+            var c = new Cause { Crowd = 1, Time = 1, Cold = 1, Food = 1, E = 1, Real = false };
+            if (!RealOn) return c;
+            try
+            {
+                c.Real = true;
+                c.Crowd = Math.Min(CrowdMax, Math.Sqrt(Math.Max(0, men) / CrowdRef));
+                double days = 0.0;
+                try { days = Math.Max(0.0, ev.SiegeStartTime.ElapsedDaysUntilNow); } catch (Exception e) { Stumble("Causes.Days", e); }
+                c.Days = (int)days;
+                var s = Settings.Current;
+                double inc = Math.Max(1, s != null ? s.SiegeSicknessIncubationDays : 14);
+                c.Time = Math.Max(0.0, Math.Min(TimeMax, (days - inc / 2.0) / inc));
+                double w = 0.0;
+                try { w = CampFever.WinterTerm(st) * WinterBite.NorthOf(st); } catch (Exception e) { Stumble("Causes.Cold", e); }
+                c.Cold = 1.0 + Math.Max(0.0, w);
+                int starving = 0;
+                if (parties != null)
+                    foreach (var mp in parties)
+                        try { if (mp != null && mp.Party != null && mp.Party.IsStarving && mp.MemberRoster != null) starving += mp.MemberRoster.TotalManCount; }
+                        catch (Exception e) { Stumble("Causes.Food", e); }
+                c.Food = 1.0 + (men > 0 ? Math.Min(1.0, starving / (double)men) : 0.0);
+                c.E = Math.Min(EMax, c.Crowd * c.Time * c.Cold * c.Food);
+            }
+            catch (Exception e) { Stumble("Causes", e); c = new Cause { Crowd = 1, Time = 1, Cold = 1, Food = 1, E = 1, Real = false }; }
+            return c;
+        }
+
+        /// <summary>612: mnoznik szansy wybuchu z przyczyn (1 bez klucza).</summary>
+        private static double ObMul(Cause c) { return c.Real ? Math.Min(ObEMax, c.E) : 1.0; }
 
         private sealed class Acc
         {
@@ -165,7 +220,9 @@ namespace Armoury
                 Log.Info("Straty obozu (471b-2 start): klucz Siege Camp Attrition By Medicine " + (On ? "TAK" : "NIE") + " | latka RB OnDailyTickParty " + _hookRb
                          + " | stawka dzienna " + F(PctLow, "0.00") + "% (Medycyna 0) .. " + F(PctHigh, "0.00") + "% (Medycyna " + F(MedFull, "0") + "+), najlepszy chirurg obozu"
                          + " | wybuch choroby" + (FeverOn ? "" : " (zaraza obozowa CampFever WYLACZONA - bez wybuchow)") + ": po inkubacji zarazy szansa " + F(ObChance(0) * 100.0, "0.0") + "% .. " + F(ObChance((int)MedFull) * 100.0, "0.0") + "% na dobe, trwa " + ObMin + "-" + ObMax
-                         + " dob (zaraza CampFever obozu tylko w wybuchu; obroncy bez zmian).");
+                         + " dob (zaraza CampFever obozu tylko w wybuchu; obroncy bez zmian)"
+                         + " | 612 przyczyny choroby (klucz Camp Disease Real Causes) " + (RealOn ? "TAK: stawka i szansa x E = tlok min(" + F(CrowdMax, "0.0") + ", sqrt(ludzi/" + F(CrowdRef, "0") + ")) x czas (doby - inkubacja/2)/inkubacja do "
+                            + F(TimeMax, "0.0") + " x zimno (1 + zima zarazy x kraina x polnoc osady) x glod (1 + udzial glodujacych), sufit E " + F(EMax, "0.0") + ", wybuch sufit " + F(ObEMax, "0.0") : "NIE (E = 1)") + ".");
             }
             catch (Exception e) { Stumble("SessionStart", e); }
         }
@@ -180,14 +237,15 @@ namespace Armoury
             {
                 if (ev == null) return false;
                 int med, men; Hero who;
-                Camp(ev, out med, out who, out men);
+                var parties = Camp(ev, out med, out who, out men);
                 var a = AccOf(ev);
                 a.Med = med; a.MedWho = Hn(who);
                 int today = (int)CampaignTime.Now.ToDays;
                 if (a.ObUntil >= 0 && today >= a.ObUntil) { a.ObUntil = -1; a.ObFrom = -1; }
                 if (a.ObUntil < 0)
                 {
-                    double c = ObChance(med);
+                    var cs = Causes(ev, st, parties, men);                                 // 612: wybuch rzadki w malym i krotkim obozie
+                    double c = ObChance(med) * ObMul(cs);
                     if (c <= 0.0 || MBRandom.RandomFloat >= c) return false;
                     a.ObFrom = today; a.ObUntil = today + MBRandom.RandomInt(ObMin, ObMax + 1); a.ObCount++; _dObNew++;
                     try
@@ -198,7 +256,7 @@ namespace Armoury
                     }
                     catch { }
                     Log.Info("Straty obozu (471b-2): dzien " + today + " | osada " + st.StringId + " - WYBUCH choroby w obozie (nr " + a.ObCount + ", do dnia " + a.ObUntil
-                             + ") | szansa dzis " + F(c * 100.0, "0.0") + "% (najlepsza Medycyna " + med + ", " + a.MedWho + "), ludzi obozu " + men + ".");
+                             + ") | szansa dzis " + F(c * 100.0, "0.00") + "% (najlepsza Medycyna " + med + ", " + a.MedWho + "; 612 " + cs.Text() + "), ludzi obozu " + men + ".");
                 }
                 a.ObDays++;
                 float r = 1f + (today - a.ObFrom) * Math.Max(0f, rampPct) / 100f;
@@ -250,7 +308,9 @@ namespace Armoury
             int med, men; Hero who;
             var parties = Camp(ev, out med, out who, out men);
             if (parties.Count == 0 || men <= 0) return;
-            double p = Rate(med);
+            var cs = Causes(ev, st, parties, men);                                     // 612: przyczyny (klucz NIE - E = 1)
+            double p0r = Rate(med);
+            double p = p0r * cs.E;
             var a = AccOf(ev);
             a.Med = med; a.MedWho = Hn(who);
             int dead = 0, mine = 0;
@@ -293,8 +353,8 @@ namespace Armoury
             }
             if (sb.Length < 2500)
                 sb.Append(sb.Length > 0 ? "; " : "").Append(st.StringId).Append(' ').Append(men).Append(" ludzi, Med ").Append(med).Append(" (").Append(a.MedWho).Append("), ")
-                  .Append(F(p * 100.0, "0.00")).Append("% -> zmarli ").Append(dead).Append(", razem ").Append(a.Dead)
-                  .Append(a.ObUntil >= 0 ? ", CHOROBA do dnia " + a.ObUntil : ", bez choroby (szansa " + F(ObChance(med) * 100.0, "0.0") + "%)");
+                  .Append(cs.Real ? F(p0r * 100.0, "0.00") + "% (Medycyna) x " + cs.Text() + " = " + F(p * 100.0, "0.000") : F(p * 100.0, "0.00")).Append("% -> zmarli ").Append(dead).Append(", razem ").Append(a.Dead)
+                  .Append(a.ObUntil >= 0 ? ", CHOROBA do dnia " + a.ObUntil : ", bez choroby (szansa " + F(ObChance(med) * ObMul(cs) * 100.0, cs.Real ? "0.00" : "0.0") + "%)");
         }
 
         /// <summary>Losowy zdrowy szeregowy (wazony liczebnoscia) umiera. false - nie bylo kogo.</summary>
@@ -330,8 +390,9 @@ namespace Armoury
             {
                 if (!On) return "straty obozu: RB i zaraza jak dotad (klucz 471b-2 NIE)";
                 int med, men; Hero who;
-                Camp(ev, out med, out who, out men);
-                return "straty obozu (471b-2): " + F(Rate(med) * 100.0, "0.00") + "%/d, najlepsza Medycyna " + med + " (" + Hn(who) + "), szansa wybuchu choroby " + F(ObChance(med) * 100.0, "0.0") + "%/d" + (FeverOn ? "" : " (zaraza wylaczona - bez wybuchow)");
+                var parties = Camp(ev, out med, out who, out men);
+                var cs = Causes(ev, ev != null ? ev.BesiegedSettlement : null, parties, men);   // 612
+                return "straty obozu (471b-2): " + F(Rate(med) * 100.0, "0.00") + "%/d" + (cs.Real ? " x 612 " + cs.Text() + " = " + F(Rate(med) * cs.E * 100.0, "0.000") + "%/d" : "") + ", najlepsza Medycyna " + med + " (" + Hn(who) + "), szansa wybuchu choroby " + F(ObChance(med) * ObMul(cs) * 100.0, "0.00") + "%/d" + (FeverOn ? "" : " (zaraza wylaczona - bez wybuchow)");
             }
             catch (Exception e) { Stumble("StartText", e); return "straty obozu: blad"; }
         }

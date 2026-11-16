@@ -14057,6 +14057,10 @@ namespace Armoury
         [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
         public float SiegeCampOutbreakChancePercent { get; set; } = 4f;
 
+        [SettingPropertyBool("Camp Disease Real Causes", HintText = "With Siege Camp Attrition By Medicine: camp sickness comes from its true causes, not from the surgeon alone - the daily loss and the chance of an outbreak grow with the crowd of the camp (a lord's retinue of two hundred hardly sickens, a host of seven thousand is half again a common camp of three thousand), with the time the camp stands in one place (nothing in the first week, the full rate after three weeks, half again after four), with the cold and wet of winter where the camp stands (as the camp fever: the far north the most, the warm south less, the Summer Isles not at all) and with hunger in the camp. The best surgeon still cuts it as before. AI lords and you alike. Off = the daily loss by Medicine alone, as before", RequireRestart = false)]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        public bool CampDiseaseRealCauses { get; set; } = true;
+
         [SettingPropertyBool("Siege Camp Forages The Villages", HintText = "A besieging host of the lords of the world (not you) that runs low on food takes grain from the granaries of the besieged place's villages without paying - each piece is taken from a village's granary, the village goes hungry sooner, and the lord who takes it loses one point of relation with the village's notables for each day his men rob it (at most 20 per siege). Off = the camp lives on what it carries, as before", RequireRestart = false)]
         [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
         public bool SiegeCampForage { get; set; } = true;
@@ -17612,6 +17616,7 @@ namespace Armoury
             s.SiegeCampAttritionLowMedicinePercent = SiegeCampAttritionLowMedicinePercent;
             s.SiegeCampAttritionHighMedicinePercent = SiegeCampAttritionHighMedicinePercent;
             s.SiegeCampOutbreakChancePercent = SiegeCampOutbreakChancePercent;
+            s.CampDiseaseRealCauses = CampDiseaseRealCauses;
             s.SiegeCampForage = SiegeCampForage;
             s.SiegeTimeByFactors = SiegeTimeByFactors;
             s.SiegeTimeLimitFactor = SiegeTimeLimitFactor;

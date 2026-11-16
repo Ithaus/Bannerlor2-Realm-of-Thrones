@@ -1,5 +1,36 @@
 # DZIENNIK ZMIAN
 
+## 612: choroby obozu oblezniczego z prawdziwych przyczyn (tlok, czas w miejscu, zimno miejsca, glod) - Armoury (SiegeCamp471.cs, Settings.cs, McmSettings.cs)
+
+**Problem (z dowodem):** Jeff 17.11 oblega Sweetport (castle_EW8) 229 ludzmi, syty: "jakie choroby w tak malej armii z pelna iloscia wyzywienia, na wyspie nie ma zimy". Log `Armoury-2026-11-16_23-26-01.log` l.16691 (dzien 109441): `castle_EW8 229 ludzi, Med 106 (Przemyslaw), 0.29% -> zmarli 1, razem 8, bez choroby (szansa 2.4%)` - 8 zmarlych w 9 dob; obozy AI 2600-7600 ludzi tylko 0.10-0.19% (Med 155-255).
+
+**Przyczyna:** 471b-2 (`SiegeCamp471.Rate`) liczyl stawke TYLKO z najlepszej Medycyny obozu: 0.5% (Med 0) .. 0.1% (Med 200), od pierwszej doby, bez wzgledu na liczbe ludzi, czas oblezenia, pore roku, klimat i jedzenie. Szansa wybuchu `ObChance` tak samo (4% .. 1%). Mala druzyna gracza z Med 106 tracila wiec 3x wiecej niz armia 7400 z Med 255. Linia startowa l.682: `stawka dzienna 0.50% (Medycyna 0) .. 0.10% (Medycyna 200+)`.
+
+**Zmiana (klucz MCM `CampDiseaseRealCauses` = true, grupa "Sieges: length, supplies and yielding (471)"; recznie w Settings.cs i McmSettings.cs):**
+- `SiegeCamp471.Causes` (SiegeCamp471.cs:73): stawka = Rate(Med) x E, E = TLOK x CZAS x ZIMNO x GLOD, sufit 2.5. Historycznie choroba obozowa (dyzenteria, tyfus) rosla ze scisku, brudu i wody po tygodniach w jednym miejscu, glodu i zimna/wilgoci; Medycyna dalej tnie (Rate bez zmian).
+  - TLOK = min(1.5, sqrt(ludzi obozu / 3000)) - typowy oboz AI z logu (2600-3000) = 1, druzyna 229 = 0.28, 7400 = 1.5;
+  - CZAS = clamp((doby oblezenia - inkubacja/2) / inkubacja, 0, 1.5), inkubacja zarazy CampFever (`SiegeSicknessIncubationDays` 14): pierwszy tydzien 0, pelna stawka po 3 tygodniach, 1.5 po 4;
+  - ZIMNO = 1 + `CampFever.WinterTerm(osada)` x `WinterBite.NorthOf(osada)` - ta sama zima co zaraza (Fever Winter Factor 1.5 x kraina osady: Wyspy Letnie 0, cieple poludnie 0.4) z gradientem polnocy; poza zima 1;
+  - GLOD = 1 + udzial ludzi obozu w druzynach glodujacych.
+- Szansa wybuchu (`Outbreak`, :247) = ObChance(Med) x min(2, E) - rzadka w malym i krotkim obozie, do 2x w duzym i dlugim.
+- Linia `Straty obozu (471b-2 doba)` rozbija stawke: `0.29% (Medycyna) x E 0.057 = tlok 0.28 x czas 0.14 (9 dob) x zimno 1.45 x glod 1.00 = 0.016%`; tak samo linia wybuchu, `(471) start` i linia startowa sesji. Gracz i AI ta sama regula.
+
+**Liczby przed/po (stan z l.16691, dzien 109441; doby oblezenia z linii `(471) start`):**
+
+| Oboz | ludzi | Med | doby | E | stawka przed -> po | zmarli/dobe przed -> po | 30 dob przed -> po | wybuch przed -> po |
+|---|---|---|---|---|---|---|---|---|
+| castle_EW8 Sweetport (gracz) | 229 | 106 | 9 | 0.057 | 0.29% -> 0.016% | 0.66 -> 0.04 (9 dob: ~6 -> ~0.1) | 20 -> 5 | 2.41% -> 0.14% |
+| ROT_castle40 Ashemark | 7426 | 255 | 25.5 | 2.50 | 0.10% -> 0.25% | 7.4 -> 18.6 | 223 -> 288 | 1.00% -> 2.00% |
+| castle_N7 The Rills (Polnoc) | 2779 | 195 | 40 | 2.26 | 0.11% -> 0.25% | 3.1 -> 6.9 | 92 -> 90 | 1.08% -> 2.15% |
+| castle_EW7 Harvest Hall | 4692 | 229 | 7.7 | 0.088 | 0.10% -> 0.009% | 4.7 -> 0.4 | 141 -> 159 | 1.00% -> 0.09% |
+| ROT_castle63 Nightsong | 2633 | 155 | 10.7 | 0.35 | 0.19% -> 0.066% | 5.0 -> 1.7 | 150 -> 128 | 1.67% -> 0.58% |
+| AI 7000 Polnoc, 30 dob zimy, Med 200 | 7000 | 200 | 30 | 2.50 | 0.10% -> 0.25% | 7 -> 17.5 | 210 -> 281 | 1.00% -> 2.00% |
+| AI 7000 Polnoc, 30 dob zimy, Med 0 | 7000 | 0 | 30 | 2.50 | 0.50% -> 1.25% | 35 -> 87.5 | 1050 -> 1403 | 4.00% -> 8.00% |
+
+**Ryzyko:** Duze obozy po 3+ tygodniach w zimie traca ok. 2.5x wiecej dziennie niz dotad (laczna strata 30 dob +30%); pierwszy tydzien kazdego oblezenia bez strat. Bez Medycyny wielki oboz zimowy do 1.25%/d (poziom epidemii pod Harfleur 1415). Sweetport (Dragonstone) model zimy liczy jako pelna zime (kraina x1, polnoc 0.90) - przy 229 ludziach i 9 dobach bez znaczenia (E 0.06). Klucz NIE = 471b-2 co do bitu jak przed (E = 1).
+
+**Status:** build Release kod 0; NIE wgrane, gra nie uruchamiana. Do sprawdzenia w grze: linia `Straty obozu (471b-2 doba)` z rozbiciem E; Sweetport ok. 0 zmarlych.
+
 ## 611: szybsze przygotowanie obozu oblezniczego (ok. 3x), machiny bez zmian - Armoury (WorldPace.cs, Settings.cs, McmSettings.cs)
 
 **Problem (z dowodem):** Jeff 17.11 oblega Sweetport (castle_EW8) 229-235 ludzmi: "tak rob szybszy oboz". Log `Armoury-2026-11-16_23-26-01.log`: `WorldPace: budowa preparations (24 osobodni, strona Attacker, zdrowych 235): gra (z innymi modami) 0.48%/h -> po suwaku 50% i OB4 x1.000 0.24%/h = ~417 h (17.4 dnia) od zera`; linie dnia: 0.0% (doba 109432) -> 4.6% -> 10.4% -> 16.2% ... -> 50.7% (109441), czyli ok. 5.8%/dobe i ~17 dob na sam oboz, zanim ruszy jakakolwiek machina. Historycznie oboz i okopy to kilka dni, machiny 1-3 tygodnie.
