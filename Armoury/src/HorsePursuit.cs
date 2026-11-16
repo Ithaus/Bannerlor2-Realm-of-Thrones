@@ -483,7 +483,7 @@ namespace Armoury
             {
                 var a = Units[u];
                 if (a == null || !a.IsActive() || !a.IsHuman || a.MountAgent == null || Hunters.ContainsKey(a) || Riders.ContainsKey(a)) continue;   // jak RidersPass
-                if (Excl(a) != 0 || a.IsDetachedFromFormation || a.IsRunningAway || SurvivalMode.InPanic(a) || Withdrawing(a)) continue;
+                if (Excl(a) != 0 || a.IsDetachedFromFormation || a.IsRunningAway || SurvivalMode.InPanic(a) || Withdrawing(a) || HeroCaution.IsBodyguardAnyThread(a)) continue;   // 594: straznik gwardii
                 any = true;
             }
             Units.Clear();
@@ -790,6 +790,7 @@ namespace Armoury
                 var a = Units[u];
                 if (a == null || !a.IsActive() || !a.IsHuman || Riders.ContainsKey(a)) continue;
                 if (Hunters.ContainsKey(a)) continue;   // 204: pod sterowaniem 204 (jezdziec na strzelca / lucznik z celem) - do poscigu dopiero po powrocie
+                if (HeroCaution.IsBodyguardAnyThread(a)) continue;   // 594: straznik gwardii przybocznej - jej czlowiek
                 int x = Excl(a);
                 if (x != 0) { NoteEx(a, x); continue; }
                 if (a.MountAgent == null || a.IsDetachedFromFormation || a.IsRunningAway || SurvivalMode.InPanic(a) || Withdrawing(a)) continue;

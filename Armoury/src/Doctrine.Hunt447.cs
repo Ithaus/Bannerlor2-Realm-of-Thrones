@@ -436,7 +436,7 @@ namespace Armoury
             if (a == null || !a.IsActive() || !a.IsHuman || a.IsMainAgent || !a.IsAIControlled || a.IsHero) return false;
             var mt = a.MountAgent;
             if (mt == null || MarchToContact.IsDragon(mt)) return false;
-            if (Undead.Character(a.Character) || HorsePursuit.Banner(a)) return false;
+            if (Undead.Character(a.Character) || HorsePursuit.Banner(a) || HeroCaution.IsBodyguardAnyThread(a)) return false;   // 594: straznik gwardii przybocznej
             if (a.IsRunningAway || SurvivalMode.InPanic(a) || SurvivalMode.OrderedRetreat(a, a.CommonAIComponent) || H447Withdrawing(a)) return false;
             if (HorsePursuit.RidingAnyThread(a) || HorsePursuit.HuntAnyThread(a) || HorsePursuit.TestRunAnyThread(a) || H447AnyThread(a)) return false;
             return a.CanBeAssignedForScriptedMovement();

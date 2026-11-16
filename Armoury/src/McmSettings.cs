@@ -2378,6 +2378,10 @@ namespace Armoury
         [SettingPropertyGroup("The master's parry")]
         public bool CommandersKeepCommandPost { get; set; } = true;
 
+        [SettingPropertyBool("Commander Bodyguard", HintText = "every AI commander, king, heir and clan leader keeps a personal guard of his own kind (riders for a mounted lord, foot for a foot lord) at his side for the whole battle: about one in ten of the men of his kind in his formation and his own party, at least 3 and at most 20 (half as many again for the general of a side and for a king), the strongest first. Riders keep a half ring behind him and at his sides, footmen stand between him and the enemy; the guard follows him wherever he goes, whatever formation the battle puts them in, defends him and is topped up from his men as it falls. A mounted lord with fewer than 3 riders to spare is guarded on foot. Your side, when you lead it, is untouched. Needs Heroes Keep Behind Their Men. Off = as before (guards only when he is attacked)", RequireRestart = false)]
+        [SettingPropertyGroup("The master's parry")]
+        public bool CommanderBodyguard594 { get; set; } = true;
+
         [SettingPropertyBool("Commander Tactics", HintText = "in field battles an AI army fights by its commander's Tactics skill, not only by its culture as RBM sets it: below 30 a mob that just charges, from 60 cavalry charges at the front and defenders may form a ring or hold a choke point, from 150 a side of 150 men or more also tries to outflank with its infantry. Your own team's AI is left as it is. Off = RBM's culture tactics only, as before", RequireRestart = false)]
         [SettingPropertyGroup("The master's parry")]
         public bool CommanderTactics { get; set; } = true;
@@ -14646,6 +14650,7 @@ namespace Armoury
             s.CommanderShoutsHoldLine = CommanderShoutsHoldLine;
             s.HeroesKeepBehindTheirMen = HeroesKeepBehindTheirMen;
             s.CommandersKeepCommandPost = CommandersKeepCommandPost;
+            s.CommanderBodyguard594 = CommanderBodyguard594;
             s.CommanderTactics = CommanderTactics;
             s.VeteransByTier = VeteransByTier;
             s.AutoParryFullDiff = AutoParryFullDiff;

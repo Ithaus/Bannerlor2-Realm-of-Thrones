@@ -102,6 +102,11 @@ namespace Armoury
             public int RallyRides;
             public float RallyCool = -1000f, RallyArrived = -1f;
             public Vec2 RallyC = Vec2.Invalid;
+            // 594 (HeroCaution.Bodyguard594.cs): gwardia przyboczna - przydzial, liczba, rodzaj, ostatnie ustawienie, pomiar, los
+            public bool BgTried, BgEver, BgFoot, BgBig, BgOff, BgContact, BgContactOk;
+            public int BgClass, BgWant, BgCnt, BgSetCnt = -1, BgStartN, BgEndCnt, BgFails, BgFate;
+            public float BgNext, BgReachedAt = -1f, BgLone, BgPresent, FairLone, FairPresent;
+            public Vec2 BgAt = Vec2.Invalid, BgDirAt = Vec2.Invalid;
             public Vec2 Target = Vec2.Invalid;
             public WorldPosition Wp = WorldPosition.Invalid;
         }
@@ -173,6 +178,7 @@ namespace Armoury
             _duelists = c != null && c.DuelistsInBattles;
             _live = _field;
             GuardBegin(c);   // 335
+            BodyguardBegin(c);   // 594
         }
 
         /// <summary>BattleSense.OnMissionTick (blok Night, po HorsePursuit): spis co 2 s, ocena co 0.5 s, dotarcie / postoj co 0.25 s, szeregi co 3 s.</summary>
@@ -192,6 +198,7 @@ namespace Armoury
             var c = Settings.Current;
             _key = c != null && c.HeroesKeepBehindTheirMen;
             _gKey = _key && c.CommandersKeepCommandPost;   // 335
+            _bgKey = _key && _field && c.CommanderBodyguard594;   // 594
             float now = m.CurrentTime;
             _scanAcc += dt;
             _passAcc += dt;
@@ -250,6 +257,7 @@ namespace Armoury
                 else if (state == AgentState.Routed) _routed++;
                 else _otherFate++;
                 GuardRemoved(man, a, killed, ko);   // 335: los dowodcow, test lowcy
+                BodyguardRemoved(man, state);       // 594: los chronionego - z gwardia czy bez
                 if ((man.Mode == ModeWounded || man.Mode == ModeAlone) && !_ended)
                 {
                     bool hold = man.St == StHold;
@@ -336,6 +344,7 @@ namespace Armoury
             _everWoundedKilled = _everWoundedKo = _everWounded = 0;
             _dropped = 0;
             GuardClear();   // 335
+            BodyguardClear();   // 594
         }
 
         // ------------------------------------------------------------ pomocnicze
@@ -422,6 +431,7 @@ namespace Armoury
                     }
                 }
             }
+            try { BodyguardStep(m, now, full); } catch (Exception e) { BgStumble("HeroCaution.Gwardia594", e); }   // 594: gwardia przyboczna (po 149/335 i PostPass)
         }
 
         private static void PassOne(Man man, Mission m, float now)
@@ -487,6 +497,7 @@ namespace Armoury
                     if (man.Mode == ModePost) { Release(man); PostOff(man); }   // 335: ze stanowiska w rannego - nowa droga
                     else if (man.Mode == ModeRally) { Release(man); RallyOff(man, now, Rally359End.Wound); }   // 359: wyjazd do uciekajacych - ranny wraca do swoich
                     Start(man, ModeWounded, now, hp, 0);
+                    try { BodyguardWounded(man, m, now); } catch (Exception e) { BgStumble("HeroCaution.Gwardia594.Ranny", e); }   // 594: mniej niz 3 straznikow przy nim - dowolanie 335
                 }
             }
             else if (_gKey && GuardPass(man, m, now))
@@ -745,6 +756,7 @@ namespace Armoury
                 man.St = StIdle;
                 man.PostKind = 0;
             }
+            try { BodyguardEnd(); } catch (Exception e) { BgStumble("HeroCaution.Gwardia594.Koniec", e); }   // 594: gwardia wraca do szykow (przed 335 - GuardSet)
             GuardsReleaseAll();   // 335: straz wraca do szykow
         }
 
@@ -1069,6 +1081,7 @@ namespace Armoury
             sb.Append(" | potkniecia bohaterowie ").Append(stum).Append(" (wypadli ").Append(_dropped).Append(").");
             Log.Info(sb.ToString());
             try { GuardWrite(c); } catch (Exception e) { GStumble("HeroCaution.Linia335", e); }   // 335: linia "Ochrona wodza (335): bitwa"
+            try { BodyguardWrite(c); } catch (Exception e) { BgStumble("HeroCaution.Linia594", e); }   // 594: linia "Gwardia (594)"
         }
     }
 }

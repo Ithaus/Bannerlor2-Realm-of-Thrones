@@ -646,6 +646,7 @@ namespace Armoury
         {
             if (a == null || !a.IsActive() || !a.IsHuman || Hunters.ContainsKey(a)) return -2;
             if (a.IsMainAgent || !a.IsAIControlled || a.MountAgent != null) return -2;
+            if (HeroCaution.IsBodyguardAnyThread(a)) return -2;   // 594: straznik gwardii przybocznej
             // lucznicy strzelaja (R1); 550c: kusznik / lucznik z bronia boczna w szyku ofiary przy sztandarze, w 10 m od nekajacego - idzie wrecz (R2)
             if (a.IsRangedCached && !(_bannerGuard && t.OnBanner && a.HasMeleeWeaponCached && ReferenceEquals(a.Formation, t.VicF)
                                       && a.Position.AsVec2.Distance(t.S.Position.AsVec2) <= GuardMixNear)) return -2;

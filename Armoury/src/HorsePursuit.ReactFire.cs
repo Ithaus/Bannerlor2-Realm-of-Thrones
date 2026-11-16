@@ -224,7 +224,7 @@ namespace Armoury
                     if (_hScan >= _hScanCap) { _hScanCut++; _hScanOff += k; break; }
                     _hScan++;
                     if (!a.IsAIControlled || a.IsMainAgent || a.IsHero) continue;
-                    if (Banner(a) || Undead.Character(a.Character)) continue;
+                    if (Banner(a) || Undead.Character(a.Character) || HeroCaution.IsBodyguardAnyThread(a)) continue;   // 594: straznik gwardii
                     var mt = a.MountAgent;
                     if (mt != null && MarchToContact.IsDragon(mt)) continue;
                     if (a.IsRunningAway || SurvivalMode.InPanic(a) || Withdrawing(a) || RidingAnyThread(a)) continue;

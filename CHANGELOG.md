@@ -1,5 +1,32 @@
 # DZIENNIK ZMIAN
 
+## 594: gwardia przyboczna w bitwie - kazdy wodz, kapitan, glowa rodu, krol i nastepca AI ma przez cala bitwe stala obstawe swojego rodzaju (konny - jezdzcy, pieszy - piechota), ktora za nim idzie - Armoury (HeroCaution.Bodyguard594.cs nowy, HeroCaution.cs, Settings.cs, McmSettings.cs, HorsePursuit*.cs, Doctrine.Hunt447.cs)
+
+**Problem:** Jeff 16.11 wieczorem: "w bitwie dowodca nie jezdzi sam, jesli jest konno ma obstawe konnicy; jesli piechur ma obstawe piechoty nie moze byc tak ze lata sam, podazaja za nim gwardia przyboczna". Projekt docs/PROJEKT-594-KROL-NIE-JEZDZI-SAM.md (P1-P8): log Jeffa 16-31-45 17:51:02 - straz 335 wezwana 6, dotarlo 0, wodz nieprzytomny; 19-17-31 20:44:21 - wodz "z eskorta" sam 17.5 s; pomiar 335 (ktokolwiek swoj w 30 m) pokazywal 0-7% samotnosci.
+
+**Przyczyna:**
+- Gra daje wodzowi obstawe w `GeneralsAndCaptainsAssignmentLogic.CreateGeneralFormationForTeam` (kandydaci tego samego rodzaju co wodz / 10, najwyzej 20, najmocniejsi `CharacterPowerCached`, szyk Bodyguard z `BehaviorProtectGeneral`) - RBM wylacza szyk wodza (`CanTeamHaveGeneralsFormationPatch`), wiec obstawy nie ma wcale; RBM przy zmianie szyku zdejmuje pozycje skryptowa (`RBMAI/StanceLogic.cs:2007-2013`, `agentsToChangeFormation` -> `DisableScriptedMovement`).
+- 335: straz powstaje dopiero przy zagrozeniu (wrog 10 m / jezdziec 20 m) i biegnie z 80 m - spozniona; wodz "w obrysie" szyku (reguly a/b) bez nikogo przy sobie; glowa rodu / krol / nastepca bez dowodzenia - bez stanowiska i bez strazy; ranny odchodzi bez strazy.
+
+**Zmiana (klucz MCM `CommanderBodyguard594` = true, grupa "The master's parry", recznie w Settings.cs i McmSettings.cs; dziala z `HeroesKeepBehindTheirMen`, tylko bitwa polowa):**
+- Kto: bohater AI z rola 335 > 0 (wodz druzyny, kapitan szyku, glowa rodu, wladca, nastepca); gracz i szyki gracza nigdy.
+- Przydzial w pierwszym passie po rozstawieniu (posilki - gdy sie pojawia), bez latki na Agent: szeregowi AI tej samej druzyny z jego szyku albo jego partii (`Origin.BattleCombatant`), tego samego rodzaju co on, wolni wedlug `GuardOk` 335 (nie bohater, nie chorazy, nie szyk gracza, nie w walce wrecz, bez cudzej pozycji skryptowej, nie wzieci przez 148/204/447/test); najpierw jego szyk, pieszy strzelec za piechota wrecz, potem najmocniejsi (`CharacterPowerCached` - jak gra). Liczba clamp(kandydaci / 10, 3, 20), wodz druzyny i krol x1.5 (najwyzej 20). Konny z mniej niz 3 jezdzcami do wziecia - gwardia piesza; mniej niz 3 kandydatow - bez gwardii (335 jak dotad, dobor probuje co 10 s).
+- Ruch: `SetScriptedPosition` bez NoAttack (straznik sie broni) - konni w polkolu ZA wodzem i po bokach (pierscienie 5 / 8 / 11 m), piesi w polkolu PRZED nim od strony wroga i po bokach (2.5 / 3.5 / 4.5 ... m); kierunek do wroga z `TeamQuerySystem.MedianTargetFormationPosition`. Nowe miejsca co 0.25 s, gdy wodz przesunal sie o 2 m, kierunek obrocil sie o 30 st., zmienil sie sklad; zdjeta pozycja (RBM przy zmianie szyku) przywracana w nastepnym kroku. Miejsce poza polem / siatka - przy samym wodzu.
+- Dobor co 10 s (polegli, panika / 143 / ucieczka, przejeci). Koniec: wodz padl / uszedl / przejety przez gracza, klucz NIE w trakcie, koniec bitwy - pozycje zdjete, ludzie wracaja do szyku; straznik w panice / 143 wypada bez dotykania.
+- Jeden wlasciciel: straznik w `GuardSet` 335 (Summon 335 i Rally 359 go nie biora) i w migawce `HeroCaution.IsBodyguardAnyThread` - pomijaja go 148 (HorsePursuit.cs :486, :793), 204 (Hunt.cs :1179, :1241), 283 (React.cs :649, ReactFire.cs :227), 311a (Cover.cs :388, :659), nekajacy testu 333 (HuntTest.cs :519), 447 (Hunt447.cs :439). Koniec zagrozenia 335 zwalnia tylko dowolanych (osobna lista `Guards`).
+- Ranny (149, ponizej 45%): przy wejsciu w tryb rannego, gdy przy nim mniej niz 3 straznikow w 12 m - dowolanie strazy 335 (`Summon`).
+- Linia raz na bitwe po linii 335: "Gwardia (594): bitwa ... | chronieni N (wodz / kapitan / glowa rodu / krol-nastepca; konny z gwardia konna, konny z piesza, pieszy z piesza, bez gwardii) | gwardia start S koniec E (dobrano, odpadli wedlug przyczyn) | czas samotnosci X% (mniej niz 3 straznikow w 12 m; cel <5%), uczciwa samotnosc chronionych (mniej niz 3 swoich w 12 m - liczona takze przy kluczu NIE) | dotarla przed kontaktem K/N | polegli z gwardia P, nieprzytomni bez gwardii U | ranny: dowolanie 335 | pozycji, przywrocen, poza siatka | potkniecia 594"; w autotescie wpis "594 <bohater> rola= konny= gwardia=s/e sam= uczciwie= kontakt= los=".
+
+**Ryzyko / co sprawdzic:**
+- Piesza gwardia wodza stojacego w ostatnich szeregach (149) wchodzi w szyk przed nim - mozliwy tlok w tylnych szeregach; konna gwardia idzie za wodzem takze w szarzy (wodz dalej szarzuje - smycz to 595).
+- Straznik z szyku, ktory dostanie twarda role 441, zostaje przy wodzu (pozycja skryptowa przed rozkazem szyku); kandydat z szyku w roli 441 nie jest brany (GuardOk 335 - liczony w "pominieciach 335" linii 441).
+- Rally 359 liczy eskorte przez GuardOk - gwardia 594 nie jest w niej liczona (wyjazd do uciekajacych moze nie ruszyc, mimo gwardii przy wodzu).
+- Wydajnosc: przeglad agentow tylko przy przydziale i doborze (co 10 s na chronionego z brakiem), ruch tylko przy przesunieciu wodza; jedno zapytanie natywne 12 m na chronionego co 0.5 s (pomiar).
+- Test (nie wykonany - Jeff gra): autotest -LordBattles z `CommanderHuntInAutotest`: linia 594 obecna, czas samotnosci < 5%, dotarla przed kontaktem >= 80%, brak potkniec; linia 335 nie gorsza.
+- Wylacznik: `CommanderBodyguard594` = false - zostaje tylko pomiar (uczciwa samotnosc), 335 jak dotad.
+
+**Status:** DO SPRAWDZENIA (zbudowane, niewgrane, bez autotestu).
+
 ## 593: bez kary snu w ucieczce - lord AI uciekajacy przed silniejszym nie traci predkosci za nieprzespane noce ("adrenalina"); dlug zostaje - Armoury
 
 **Problem:** decyzja B Jeffa 16.11 ("A i B zapisz, zrobie to na drugim koncie"; regula 25.10 "AI walczy o zycie"). Log Jeffa 16.11 (Armoury-2026-11-16_16-31-45.log) linia 35410: "Lady Charlotte Darry's Party dlug 1: predkosc 2.46 -> 1.85 (-25.0%)"; linia 36121: ta sama partia rozbita w bitwie z graczem (uciekala zmeczona, gracz ja dogonil).

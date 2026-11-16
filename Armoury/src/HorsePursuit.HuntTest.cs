@@ -516,7 +516,7 @@ namespace Armoury
                 if (!ReferenceEquals(a.Team, pt)) continue;
                 var mt = a.MountAgent;
                 if (mt != null && MarchToContact.IsDragon(mt)) continue;
-                if (Banner(a)) continue;
+                if (Banner(a) || HeroCaution.IsBodyguardAnyThread(a)) continue;   // 594: straznik gwardii
                 if (_tScen == 0 && (mt == null || !a.IsRangedCached)) continue;
                 if (_tScen == 1 && (mt != null || !a.IsRangedCached)) continue;
                 if (_tScen == 2 && (mt != null || a.IsRangedCached || !a.HasMeleeWeaponCached)) continue;

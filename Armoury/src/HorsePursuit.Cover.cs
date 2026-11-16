@@ -385,7 +385,7 @@ namespace Armoury
                     if (ap.Distance(sp) > HuntClose) continue;
                     gx += ap.x; gy += ap.y;
                     ep.Men++;
-                    if (a.IsHero || Banner(a) || Undead.Character(a.Character)) continue;
+                    if (a.IsHero || Banner(a) || Undead.Character(a.Character) || HeroCaution.IsBodyguardAnyThread(a)) continue;   // 594: straznik gwardii
                     if (a.IsRangedCached) ep.Shoot.Add(a);
                     else if (a.HasMeleeWeaponCached) ep.Melee.Add(a);
                 }
@@ -656,7 +656,7 @@ namespace Armoury
         private static bool CovElig(Agent a, Threat t, float now)
         {
             if (a == null || !a.IsActive() || !a.IsHuman || a.IsMainAgent || !a.IsAIControlled || a.IsHero || a.MountAgent != null) return false;
-            if (Banner(a) || Undead.Character(a.Character)) return false;
+            if (Banner(a) || Undead.Character(a.Character) || HeroCaution.IsBodyguardAnyThread(a)) return false;   // 594: straznik gwardii
             if (a.IsRunningAway || SurvivalMode.InPanic(a) || Withdrawing(a) || RidingAnyThread(a)) return false;
             float cu;
             if (HuntCool.TryGetValue(a, out cu) && now < cu) return false;
