@@ -227,6 +227,20 @@ namespace Armoury
             catch { return false; }
         }
 
+        /// <summary>596: wodz armii ratunkowej regenta 376 (bez licznika HostKeeps). Tylko odczyt migawki. Nie rzuca.</summary>
+        internal static bool Hosts596(MobileParty p)
+        {
+            try { var hs = Volatile.Read(ref _hostSnap); return hs.Count != 0 && p != null && On && hs.Contains(p); }
+            catch { return false; }
+        }
+
+        /// <summary>596: partia ma dowolny rozkaz lowow 222 (sile lowcow liczy RescueHunt). Tylko odczyt migawki. Nie rzuca.</summary>
+        internal static bool HasOrder596(MobileParty p)
+        {
+            try { var snap = Volatile.Read(ref _snap); return snap.Count != 0 && p != null && On && snap.ContainsKey(p); }
+            catch { return false; }
+        }
+
         /// <summary>Recenzja 530 (z watkow AI i z mysli): partia p ma rozkaz poscigu ratunkowego za t (OChase) - sile lowcow liczy sam RescueHunt (1.5 x cel
         /// w 22.5 jedn.), 530 jej nie wstrzymuje. Tylko odczyt migawki. Nie rzuca.</summary>
         internal static bool Chases(MobileParty p, MobileParty t)
@@ -1193,6 +1207,8 @@ namespace Armoury
                 if (ArmsFirst.CapTripActive(mp)) { skip++; trip++; _dSkipTrip++; continue; }
                 // scalenie 222 + 223: lord wstrzymany przez 223 (slaby albo narazony - nie zaczepia, jedzie do armii / twierdzy) - nie wybierac i nie liczyc sily
                 if (LordEscort.HeldBack(mp)) { skip++; held++; _dSkipHeld++; continue; }
+                // 596: wladca i nastepca poza armia nie jezdza sami na lowy (wyjatek: lowy na wladce z armia regenta 376 - kandydat na regenta zostaje)
+                if (LordEscort.NoHunter596(mp, HostOn && t.Tier == TThree && t.Captive == t.K.Leader)) { skip++; continue; }
                 if (!knows) { notYet++; continue; }
                 // recenzja 222: o lochu kazdy dowiaduje sie wiescia z siedziby (DungeonH + kruk), nie razem z siedziba - kto jeszcze nie wie, nie oblega
                 if (x != null && now < t.DungeonH + FromSeat(t.Seat, q)) { notYet++; continue; }

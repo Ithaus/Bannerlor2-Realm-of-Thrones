@@ -1,5 +1,36 @@
 # DZIENNIK ZMIAN
 
+## 596: mapa - krol, nastepca i glowa rodu nie jezdza sami po ziemi wroga; eskorta po rozpadzie armii - Armoury (LordEscort.LoneLord596.cs nowy, LordEscort.cs, LordEscort.Probe.cs, RescueHunt.cs, WarFront334.Theatre.cs, Settings.cs, McmSettings.cs)
+
+**Problem:** Jeff 16.11 wieczorem: "nigdy krol nie zapuszcza sie na ziemie wroga sam, czy dowodca rodu ... krol czy dowodcy rodow zbieraja armie i one sie zapuszczaja na teren wroga ... KROLOWIE czy wladcy rodow NIE JEZDZA SAMI" (projekt docs/PROJEKT-594-KROL-NIE-JEZDZI-SAM.md, paczka 596). Logi Jeffa: Robb z 17 ludzmi 11 dob jechal na odsiecz Maidenpool / The Rills (223 keepKin), 4946 odczytow 335 "bez obroncow", krol sam w glebi wroga po rozpadzie armii (Robb, 5700 ludzi, glod).
+
+**Przyczyna (dekompilacja 1.4.8):**
+- `AiMilitaryBehavior.AiHourlyTick` (:487-541) daje kazdej partii lorda poza armia najazd (`Raider`, :158-176 - "goto default" po wszystkich wrogich frakcjach) i samotne oblezenie (`Besieger` w drugiej petli z `WillGatherAnArmy = false`, :533-540); `AiPatrollingBehavior` (:244, :263) - patrol wokol wrogich osad; `GetBestInitiativeBehavior` - poscig bez patrzenia na ziemie.
+- 223 dziala tylko na slabego (< 0.6 albo slabszy od zagrozenia) i zostawia odsiecz osady krolestwa (`keepKin`); 335 reaguje dopiero na napastnika w 6R; 222 wysylal wladce / nastepce jako lowce; weto BK 334 moglo dac wazny cel gleboko na ziemi wroga.
+- `Army.DisperseInternal` (:773) - po rozpadzie armii nic nie odprowadza wodza; czlonkowie dostaja Hold przy nim (:784-785) i rozjezdzaja sie.
+
+**Zmiana (klucze MCM `NoLoneLordsInEnemyLand596` = true i `EscortAfterArmyDispersed596` = true, grupa "AI readiness before battle (25.10)", recznie w Settings.cs i McmSettings.cs):**
+- Definicje (migawka co godzine w watku glownym, publikowana w calosci; watki AI tylko czytaja): WAZNY = lord AI w regule 223 (`Covered`) z ranga R1 (wladca, nastepca), R2 (glowa rodu z lennem) albo glowa rodu bez lenna (R3 rodzaj 1, `RankOf`), poza armia albo wodz bez doczepionych, nie na morzu. ZIEMIA = wlasciciel najblizszej twierdzy (tablica twierdz i tablica osad -> najblizsza twierdza, raz na dobe i przy `OnSettlementOwnerChanged`); ziemia wroga - twierdza frakcji w wojnie (bez rozejmu krolestw 384); POGRANICZE - najblizsza twierdza nie-wroga, ale wroga blizej niz `GetAverageDistanceBetweenClosestTwoTownsWithNavigationType(Default)`. SAM = sila + sojusznicy tej frakcji w polu w 22.5 jedn. (`FleeToNearbySettlementRadius`, promien 335) < 1.3 (530) x sila lokalna wroga; sila lokalna wroga = max(suma wrogich partii lordow / armii / gracza w polu w `CivilWorksFrontRange`, sila wlasna) - na wojnie wrog moze wystawic przynajmniej tyle co lord, wiec wazny bez towarzystwa (sojusznicy < 0.3 x jego sila) jest "sam".
+- Mysl AI (postfiks `Priority.Last` `CampaignEventDispatcher.AiHourlyTick`, wpiety po 223): wazny sam - najazd -1, oblezenie / szturm bez `WillGatherArmy` -1, patrol wokol osady innej frakcji -1, odsiecz osady innego rodu na pograniczu / ziemi wroga -1, poscig (EngageParty / GoAroundParty) na ziemi wroga przy przewadze < 1.3 -1. Zebranie armii x1.5 (na pograniczu / ziemi wroga, w eskorcie albo gdy cos zablokowano). Na ziemi wroga i w eskorcie, gdy nie zostaje zebranie armii ani obrona osady wlasnego rodu: cel = najblizsza bezpieczna twierdza (`Fort` 223, najpierw wlasnego rodu; ocena p9). 223 w stanie narazenia prowadzi sam.
+- Wazny sam z juz zakazanym rozkazem: `RethinkAtNextHourlyTick` (raz na 6 h) - nie czeka do mysli gry.
+- Inicjatywa (postfiks `Priority.Last` `GetBestInitiativeBehavior` na tym samym celu co 335, po nim): wazny sam nie sciga celu na ziemi wroga przy przewadze < 1.3 (bez par 335, bez obrony przed goniacym, bez lowow 222).
+- 223: `keepKin` zdjety dla R1-R3 ponizej progu wypelnienia (`LordEscort.cs` ThinkPostfix). 222: wladca / nastepca poza armia nie jest lowca (`RescueHunt.Hunters`; wyjatek - lowy na wladce z armia regenta 376). 334 (B8, `NextBkTarget`): wazny sam nie dostaje celu dalej niz 2 x srednia odleglosc miast od najblizszej twierdzy swojej frakcji.
+- Eskorta (klucz `EscortAfterArmyDispersed596`): `CampaignEvents.ArmyDispersed` -> w nastepnej godzinie, gdy wodz wazny na pograniczu / ziemi wroga poza twierdza: najblizsi w dobie drogi (dawni czlonkowie armii, jego rod, dla wladcy krolestwa - lordowie krolestwa; nie glodni, nie p9, nie narazeni 223) dostaja EscortParty (max(1, 1.2 x najlepsza) + 0.01), az sila >= 1.3 x wrog lokalnie (najwyzej 6 partii); obrona osady wlasnego rodu wygrywa. Koniec: wlasna ziemia albo twierdza nie-wroga (dojechal), `AiArmsWaitMaxDays`, niewola, nowa armia.
+- Wyjatki: bitwa, oboz oblezniczy, morze, glod, `DoNotChangeBehavior`, p9 / 159c, wodz armii ratunkowej 376 i lowca z rozkazem 222, prolog / Straz / Inni / rod gracza (`Covered`); ucieczka i jazda do twierdzy nie sa ruszane.
+- Linie: "596 sami wazni: start sesji ..." i "596 sami wazni: dzien N (klucze) | pogranicze A (R1 a1) / ziemia wroga B (R1 b1) | najazd r, oblezenie s, patrol p, odsiecz d, poscig c | zablokowane Z, do domu H, armia G | eskorta E (dojechali e) | godzin ... | 223/222/334 ..."; przyklady "do domu" i "eskorta po rozpadzie armii" (najwyzej 10 na dobe). A/B liczone takze przy kluczu NIE. Linia POJMANY 223: etykieta "sam silny" -> "poza 223 (wypelnienie x.xx)".
+
+**Ryzyko / co sprawdzic:**
+- Wazni lordowie przestaja najezdzac i samotnie oblegac - mniej najazdow i mniej presji AI, wiecej armii (x1.5) i wiecej wydatkow wplywu; test: zdobyte twierdze nie moga spasc o > 15%.
+- Ziemia liczona linia prosta (bez wody i gor) - zatoki / rzeki moga przypisac brzeg do twierdzy po drugiej stronie.
+- Postfiksy `Last` innych modow / paczek wpiete po nas (SiegeWalls2.ThinkPost, CanonWarWatch) moga dodac opcje po naszych zakazach (armie lupia - dotyczy armii, nie samotnych).
+- BannerKings ma wlasne AI armii - jego decyzje poza `NextBkTarget` nie sa ruszane.
+- Eskorta: czlonkowie rozpadlej armii czesto glodni (pomijani) - "bez eskorty w zasiegu" w linii doby.
+- `StoryGuard` nie jest wyjatkiem (chroni smierc, nie ruch) - bohaterowie fabuly sa chronieni tak samo.
+- Test (nie wykonany - Jeff gra): autotest 120 dob z kluczem TAK i NIE: "ziemia wroga B" spada >= 80%, zdobyte twierdze nie spadaja o > 15%, pojmania glow rodow przez krolestwa nie rosna, brak potkniec 596.
+- Wylacznik: `NoLoneLordsInEnemyLand596` = false (zostaje pomiar A/B), `EscortAfterArmyDispersed596` = false.
+
+**Status:** DO SPRAWDZENIA (zbudowane, niewgrane, bez autotestu).
+
 ## 595: smycz wodza - wodz AI nie wyprzedza swojej gwardii; wodz armii, krol i nastepca nie szarzuja; krol, nastepca i glowa rodu chronieni takze bez dowodzenia - Armoury (HeroCaution.Leash595.cs nowy, HeroCaution.Guard335.cs, HeroCaution.Bodyguard594.cs, HeroCaution.cs, Settings.cs, McmSettings.cs)
 
 **Problem:** Jeff 16.11 wieczorem: "jesli piechur ma obstawe piechoty nie moze byc tak ze lata sam, podazaja za nim gwardia przyboczna" (projekt docs/PROJEKT-594-KROL-NIE-JEZDZI-SAM.md, paczka 595, P3-P6, P9). Log Jeffa 19-17-31 20:44:21: wodz "z eskorta" sam 17.5 s; 16-31-45 18:27:31: wodz na stanowisku 3 m za szykiem bez nikogo przy nim.

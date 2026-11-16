@@ -13029,6 +13029,14 @@ namespace Armoury
         [SettingPropertyGroup("AI readiness before battle (25.10)")]
         public bool LordsDefendThreatenedLord { get; set; } = true;
 
+        [SettingPropertyBool("No Lone Lords In Enemy Land", HintText = "Kings and Clan Leaders Never Ride Alone - a ruler, heir or clan leader without an army stays out of enemy land: he does not raid, besiege alone, patrol around enemy places, relieve another house's fief across the border or chase an enemy deep in enemy land without a clear edge (about a third stronger with the friends close by); he gathers or joins an army instead (gathering is preferred), and alone deep in enemy land he rides back to the nearest safe fortress of his house or realm. Your clan is untouched. Off = such lords ride wherever the game sends them", RequireRestart = false)]
+        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        public bool NoLoneLordsInEnemyLand596 { get; set; } = true;
+
+        [SettingPropertyBool("Escort After Army Dispersed", HintText = "With an army broken up deep in enemy land or on the border, the nearest lords - those who were in it, the leader's house and, for a king, the lords of his realm - escort the ruler, heir or clan leader who led it until they are about a third stronger than the enemy around, and he rides home with them; the escort ends on his own land, in a friendly fortress or after AI Arms Wait Max Days. Off = he rides home alone", RequireRestart = false)]
+        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        public bool EscortAfterArmyDispersed596 { get; set; } = true;
+
         [SettingPropertyBool("Player Arms As Firm", HintText = "your workshop's weapon and armour lines that take iron, wood or hides work as a real business, by the same rule as a notable's: the shop buys the iron, wood, leather and linen from the town's market out of its till, pays its hands, and the town buys each finished piece - the profit stays in the till and is paid out to you as workshop income. Lines with no input stay idle. Off = as before: the game makes those weapons from the town's iron for free and your workshop earns nothing on them", RequireRestart = false)]
         [SettingPropertyGroup("Your workshops (305b)")]
         public bool PlayerArmsAsFirm { get; set; } = true;
@@ -17315,6 +17323,8 @@ namespace Armoury
             s.LordEscortFromGarrison = LordEscortFromGarrison;
             s.LordsJoinNearArmy = LordsJoinNearArmy;
             s.LordsDefendThreatenedLord = LordsDefendThreatenedLord;
+            s.NoLoneLordsInEnemyLand596 = NoLoneLordsInEnemyLand596;
+            s.EscortAfterArmyDispersed596 = EscortAfterArmyDispersed596;
             s.PlayerArmsAsFirm = PlayerArmsAsFirm;
             s.WorkshopRetoolSettlesCapital = WorkshopRetoolSettlesCapital;
             s.WorkshopTradeBuyerMemory = WorkshopTradeBuyerMemory;

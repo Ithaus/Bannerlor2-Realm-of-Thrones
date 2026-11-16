@@ -147,6 +147,7 @@ namespace Armoury
             _rebuiltH.Clear();
             ClearDay(); _stumbles = 0;
             Guard335Reset();   // 335
+            Lone596Reset();    // 596
         }
 
         private static void ClearDay()
@@ -604,6 +605,8 @@ namespace Armoury
                     if (e.Item1.WillGatherArmy && e.Item2 > gather) gather = e.Item2;
                 }
                 bool keepKin = own < 0f && kin >= 0f && kin >= other;
+                // 596: R1-R3 ponizej progu wypelnienia nie jezdza na odsiecz cudzej osady krolestwa (Robb z 17 ludzmi 11 dob na Maidenpool / The Rills)
+                if (keepKin && NoKeepKin596(rank, low)) keepKin = false;
                 string act = null;
                 if (own >= 0f) { _dOwnDef.Add(party.Id); act = "broni osady wlasnego rodu"; }
                 else if (keepKin) { _dKin.Add(party.Id); act = "odsiecz osady krolestwa (OB5)"; }
@@ -1053,6 +1056,7 @@ namespace Armoury
             catch (Exception e) { Stumble("Daily", e); }
             ClearDay();
             Guard335Daily();   // 335: linia "Ochrona wodza (335): mapa dzien N"
+            Lone596Daily();    // 596: linia "596 sami wazni: dzien N"
         }
 
         // ------------------------------------------------------------ zapis
@@ -1108,6 +1112,7 @@ namespace Armoury
             CampaignEvents.HeroPrisonerTaken.AddNonSerializedListener(owner, OnPrisonerTaken);
             CampaignEvents.MobilePartyDestroyed.AddNonSerializedListener(owner, (mp, pb) => { try { ForgetSaved(mp); Drop(mp); if (mp != null) _rebuiltH.Remove(mp.Id); } catch { } });
             Guard335Events(owner);   // 335: migawka ochrony wodza co AiCheckInterval
+            Lone596Events(owner);    // 596: migawka waznych co godzine, rozpad armii, zmiana wlasciciela twierdzy
             _events = true;
         }
 
@@ -1191,6 +1196,7 @@ namespace Armoury
             }
             catch (Exception e) { Stumble("SessionStart.Line", e); }
             Guard335SessionStart();   // 335: postfiks GetBestInitiativeBehavior, linia "Ochrona wodza (335): mapa start sesji"
+            Lone596SessionStart();    // 596: postfiksy mysli i inicjatywy Last (po 223 i 335), linia "596 sami wazni: start sesji"
         }
     }
 }

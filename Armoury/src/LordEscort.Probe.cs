@@ -82,7 +82,7 @@ namespace Armoury
                 else if (!have) { if (leader) _cUnknown++; else _fUnknown++; cls = "bez obrazu partii"; }
                 else if (o.Army) { if (leader) _cArmy++; else _fArmy++; cls = "w armii"; }
                 else if (o.Weak) { if (leader) _cAloneWeak++; else _fAloneWeak++; cls = "sam slaby"; }
-                else { if (leader) _cAloneStrong++; else _fAloneStrong++; cls = "sam silny"; }
+                else { if (leader) _cAloneStrong++; else _fAloneStrong++; cls = "poza 223 (wypelnienie " + F2(o.Fill) + ")"; }   // 596: nie "silny" - poza regula 223 (wypelnienie >= progu, nie slabszy)
                 string by = "?";
                 try { by = capturer != null && capturer.Name != null ? capturer.Name.ToString() : "?"; } catch { }
                 string who = leader ? "glowa rodu" + (Ransom178.IsRulerOrHeir(prisoner) ? ", wladca/nastepca" : "") : RankName(rank, kind);
