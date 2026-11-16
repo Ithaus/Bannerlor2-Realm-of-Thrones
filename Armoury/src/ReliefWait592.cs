@@ -98,6 +98,24 @@ namespace Armoury
         private static readonly object ExGate = new object();
         private static readonly List<Ex> _ex = new List<Ex>(ExMax * 2);
 
+        // recenzja 593 R2-2: boczny krok (3) "nie atakuje przy obozie" - partia -> wrog, od ktorego odchodzi (pisane w watkach AI, czytane przez 593
+        // w watku glownym); to nie ucieczka o zycie (wrog moze byc slabszy) - 593 nie zdejmuje wtedy kary snu
+        private static ConcurrentDictionary<MobileParty, MobileParty> _side = new ConcurrentDictionary<MobileParty, MobileParty>();
+
+        /// <summary>593 (watek glowny): partia ucieka teraz tylko jako boczny krok (3) od tego samego wroga. Odczyt bez blokady.</summary>
+        internal static bool IsSidestep(MobileParty p)
+        {
+            MobileParty f;
+            return p != null && _side.TryGetValue(p, out f) && f != null && f == p.ShortTermTargetParty;
+        }
+
+        /// <summary>593 (watek glowny): partia juz nie ucieka - znacznik bocznego kroku zdjety (najpierw odczyt bez blokady).</summary>
+        internal static void SidestepDone(MobileParty p)
+        {
+            MobileParty f;
+            if (p != null && _side.ContainsKey(p)) _side.TryRemove(p, out f);
+        }
+
         [ThreadStatic] private static MobileParty _tP;
         [ThreadStatic] private static MobileParty _tLap;
 
@@ -108,6 +126,7 @@ namespace Armoury
             Volatile.Write(ref _snap, null);
             _hold = new ConcurrentDictionary<MobileParty, Hold>();
             _released = new ConcurrentDictionary<MobileParty, Settlement>();
+            _side = new ConcurrentDictionary<MobileParty, MobileParty>();
             _sHold = _sInit = _sGate = _sOther = 0;
         }
 
@@ -468,6 +487,7 @@ namespace Armoury
                 var snap = _snap;
                 if (snap == null || __0 == null || __2 == null) return;
                 if (__1 != AiBehavior.FleeToPoint && __1 != AiBehavior.EngageParty) return;
+                if (__1 == AiBehavior.FleeToPoint) { MobileParty f0; if (_side.ContainsKey(__0)) _side.TryRemove(__0, out f0); }   // recenzja 593: ucieczka modelu - juz nie boczny krok
                 var s = Settings.Current;
                 if (s == null || !s.ReliefWaitsWhenOutmatched) return;
                 var p = __0;
@@ -494,6 +514,7 @@ namespace Armoury
                 float l = toE.Length;
                 __1 = AiBehavior.FleeToPoint;
                 __3 = Score;
+                _side[p] = e;   // recenzja 593: boczny krok - bez ulgi 593
                 __4 = l > 0.01f ? toE * (1f / l) : Vec2.Zero;
                 Interlocked.Increment(ref _iEngageCut);
                 Note("nie atakuje przy obozie", p, site, local, garIn, p.GetPosition2D.Distance(c), 0.0, e);

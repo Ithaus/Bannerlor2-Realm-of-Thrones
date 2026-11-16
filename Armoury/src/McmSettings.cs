@@ -6644,7 +6644,7 @@ namespace Armoury
         [SettingPropertyGroup("A night's rest")]
         public bool AiSleepDebt { get; set; } = true;
 
-        [SettingPropertyBool("No Sleep Penalty When Fleeing", HintText = "An AI lord fleeing from a stronger enemy rides on adrenaline: no speed penalty for sleepless nights while he flees (and for an hour after); the sleep debt stays and still counts, and the penalty comes back after the flight. Morale and drill penalties stay. You always keep the penalty. Off = the fleeing lord is as slow as his debt makes him", RequireRestart = false)]
+        [SettingPropertyBool("No Sleep Penalty When Fleeing", HintText = "An AI lord fleeing from a stronger enemy rides on adrenaline: no speed penalty for sleepless nights only while he flees; the sleep debt stays and still counts, and the penalty comes back as soon as the flight ends. Morale and drill penalties stay. You always keep the penalty. Off = the fleeing lord is as slow as his debt makes him", RequireRestart = false)]
         [SettingPropertyGroup("A night's rest")]
         public bool NoSleepPenaltyWhenFleeing { get; set; } = true;
 

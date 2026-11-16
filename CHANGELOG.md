@@ -8,18 +8,26 @@
 
 **Zmiana (nowy `NightFlee593.cs` w czesci `NightRest`, klucz MCM `NoSleepPenaltyWhenFleeing` = true, grupa "A night's rest", recznie w Settings.cs i McmSettings.cs):**
 - Kogo: partia lorda AI z dlugiem snu (`_aiPenalty`), nie gracz (gracz sam wybiera - kara zostaje), nie czlonek doczepiony do armii (jedzie z wodzem; wodz armii objety), nie w osadzie.
-- Kiedy: gra uznaje, ze ucieka - `MobileParty.IsFleeing()` (dekompilacja MobileParty.cs :2912: ShortTermBehavior albo DefaultBehavior FleeToPoint / FleeToGate / FleeToParty); obejmuje ucieczki 590/591/592 (podaja grze FleeToPoint) i NocnyMarsz R1. Adrenalina trzyma 1 h gry po koncu ucieczki (wahadlo: `DefaultMobilePartyAIModel` :557 - promien zagrozenia rosnie, gdy partia wolniejsza od wroga; bez zapasu szybsza w ucieczce partia mogla przestac uciekac, zwolnic i znow uciekac).
-- Co: `SpeedCore` po bramce `SpeedDepth.OutermostFinal` - partia w zbiorze `_fleeFree` bez wpisu "Sleepless nights". Dlug w ksiedze bez zmian (ucieczka noca dalej noc bez snu), morale i musztra bez zmian; po adrenalinie kara wraca.
+- Kiedy: gra uznaje, ze ucieka - `MobileParty.IsFleeing()` (dekompilacja MobileParty.cs :2912: ShortTermBehavior albo DefaultBehavior FleeToPoint / FleeToGate / FleeToParty); obejmuje ucieczki 590/591/592 (podaja grze FleeToPoint) i NocnyMarsz R1. Ulga tylko w trakcie ucieczki (recenzja 593: zapas 1 h po ucieczce usuniety); bez ulgi przy bocznym kroku 592 (3) "nie atakuje przy obozie".
+- Co: `SpeedCore` po bramce `SpeedDepth.OutermostFinal` - partia w zbiorze `_fleeFree` bez wpisu "Sleepless nights". Dlug w ksiedze bez zmian (ucieczka noca dalej noc bez snu), morale i musztra bez zmian; po ucieczce kara wraca od razu.
 - Watki: predkosc liczona rownolegle - `SpeedCore` czyta tylko zbior `_fleeFree` podmieniany w calosci w watku glownym (`FleeFreeFrame` z `OnTickCore`, tylko gdy czas gry plynie, przeglad samych dluznikow; alokacja tylko przy zmianie). Pamiec predkosci gry (`_lastCalculatedSpeed`, MobileParty.cs :3098-3135) odswieza `UpdateVersionNo` (VersionNo w `GetVersionNoForBaseSpeedCalculation` :3084-3096) - `Touch` przy kazdej zmianie zbioru.
 - Linia doby (o swicie po linii NocnyMarsz): "NocnyMarsz (593): doba | klucz ... | kara predkosci za dlug snu zdjeta w ucieczce: N razy, partii M ... | przyklady: nazwa (dlug, predkosc bez kary)". Probka kary o swicie (`LogPenaltySample`) pomija partie w ucieczce (inaczej "niezgodna z tablica").
 
 **Ryzyko / co sprawdzic:**
 - Rozpiska predkosci: `ExplainedNumber.Add` pomija wpis 0 (ExplainedNumber.cs :228-233), wiec bez linii w tooltipie - partia AI, wiec dotyczy tylko podgladu cudzej partii.
-- Zachowanie gry: szybsza uciekajaca partia ma mniejszy promien zagrozenia (:557) - mozliwe wczesniejsze przerwanie ucieczki; adrenalina 1 h to lagodzi. Do obejrzenia w logu: linia doby 593, probka kary bez uciekajacych.
+- Zachowanie gry: promien ucieczki gry nie zalezy od wlasnej predkosci (`CalculateInitiativeScoresForEnemy` :516-534; porownanie :475 i 591 na `LastCalculatedBaseSpeed`, bez naszej kary) - zdjecie kary nie skraca ucieczki. Do obejrzenia w logu: linia doby 593, probka kary bez uciekajacych.
 - Wydajnosc: przeglad dluznikow (w logu Jeffa 4-ok. 10 partii z dlugiem na 481 w ksiedze) raz na klatke z plynacym czasem.
 - Wylacznik: `NoSleepPenaltyWhenFleeing` = false albo `NightRestEnabled` = false - zbior czyszczony, kara jak dotad.
 
 **Status:** DO SPRAWDZENIA (zbudowane, niewgrane).
+
+### Recenzja 593
+
+Dwie recenzje kodu (16.11), bez gry i autotestu. Poprawione:
+- **Zapas "adrenaliny" 1 h po ucieczce - zle uzasadnienie i poscig bez kary** (recenzja 2 pkt 1 i uwaga recenzji 1 - PRAWDZIWE): `DefaultMobilePartyAIModel` :557 lezy w `GetInitiativeDistanceForAttack` (promien ATAKU), a promien ucieczki (`CalculateInitiativeScoresForEnemy` :516-534, `num = EncounterJoiningRadius * 1.2`) nie zalezy od wlasnej predkosci; porownanie predkosci :475 i 591 biora `LastCalculatedBaseSpeed`, ktorej nasza kara (`CalculateFinalSpeed`) nie dotyka - wahadla, przed ktorym chronil zapas, nie ma. Zapas dawal za to godzine poscigu / ataku bez kary snu (EngageParty po krotkiej ucieczce 591/592, odnawiane kazda nowa ucieczka; przy :557 jeszcze szerszy promien ataku). Teraz `AdrenalineHoldH` i `_fleeUntil` usuniete - ulga tylko, dopoki `IsFleeing()`; kara wraca w pierwszej klatce po ucieczce. Opis w `NightFlee593.cs`, komentarz `SpeedCore`, podpowiedz MCM i wpis 593 poprawione.
+- **Boczny krok 592 (3) liczony jako ucieczka o zycie** (recenzja 2 pkt 2 - PRAWDZIWY): 592 (3) zamienia atak gry na innego wroga przy obozie (moze byc slabszy) na FleeToPoint - to omijanie, nie walka o zycie. Teraz `ReliefWait592` zapisuje (watek AI, `ConcurrentDictionary`) partie -> wroga przy (3); 593 w watku glownym pomija partie, ktorej `ShortTermTargetParty` to ten sam wrog (`ReliefWait592.IsSidestep`). Znacznik zdejmowany, gdy model sam da ucieczke (FleeToPoint w postfiksie 592), gdy partia przestaje uciekac (klatka 593) i przy `Reset`.
+
+Ryzyko: znacznik (3) moze przezyc do klatki, w ktorej ta sama partia ucieka juz naprawde przed tym samym wrogiem z innej przyczyny niz model gry w zasiegu 592 (np. 591) - wtedy kara zostaje do konca tej ucieczki. Rzadkie (ten sam wrog przy obozie), skutek = stan sprzed 593.
 
 ## 592: odsiecz bez samotnego wjazdu w oblezenie - lord AI z obrona osady, wyraznie slabszy od oblegajacych, czeka poza ich wzrokiem, az odsiecz urosnie; ucieczka przed napastnikiem dozwolona - Armoury (ReliefWait592.cs nowy, Settings.cs, McmSettings.cs, ArmouryBehavior.cs)
 

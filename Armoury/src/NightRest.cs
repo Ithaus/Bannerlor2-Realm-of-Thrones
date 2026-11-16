@@ -2120,7 +2120,7 @@ namespace Armoury
                     return;
                 }
                 if (!SpeedDepth.OutermostFinal) return;          // lancuch modeli (ROT->RB->vanilla): kara tylko raz
-                // 593 (NoSleepPenaltyWhenFleeing): lord AI uciekajacy przed wrogiem (i AdrenalineHoldH po ucieczce) - bez kary predkosci, dlug zostaje;
+                // 593 (NoSleepPenaltyWhenFleeing): lord AI uciekajacy przed wrogiem (tylko w trakcie ucieczki, bez bocznego kroku 592 (3)) - bez kary predkosci, dlug zostaje;
                 // gracz zawsze z kara. Odczyt zbioru podmienianego w calosci w watku glownym (FleeFreeFrame).
                 if (mobileParty != MobileParty.MainParty && s.NoSleepPenaltyWhenFleeing && FleeFree(mobileParty)) return;
                 // kara od WYNIKU (po suficie kolumny MarchPace - nasz postfix
