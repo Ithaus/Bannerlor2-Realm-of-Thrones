@@ -21,9 +21,17 @@
 - Armia AI 4000 zdrowych (sqrt = 63.2, wzgledem Sweetport 15.3 -> x4.13), zamek: gra ~1.98%/h; przed ~0.99%/h = ~4.2 doby; po ~3.13%/h = ~1.3 doby; pod miastem (OB4 x1/1.5) ~2 doby, pod stolica (x1/2.5) ~3.3 doby.
 - Machiny bez zmian, np. taran / onager dalej przez suwak 50%.
 
-**Ryzyko:** Duze armie AI koncza oboz w 1-2 doby pod zamkiem (wczesniej ~4) - szturmy AI moga przyjsc wczesniej; OB1 (mury, losowanie, brama bez taranu i wiezy) dalej je wstrzymuje, bo machiny buduja sie tak jak przedtem. Zapis bez zmian (brak nowych danych). Klucz NIE = dokladnie jak przed 611.
+**Ryzyko:** Duze armie AI koncza oboz w 1-2 doby pod zamkiem (wczesniej ~4). Przy zwyklej przewadze OB1 (mury, losowanie, brama bez taranu i wiezy) dalej wstrzymuje szturm, bo machiny buduja sie tak jak przedtem. ALE przy przewadze >= 8:1 (572 szybkie drabiny, `SiegeWalls2.StormWindow`: oboz gotowy + doba >= `SiegeLadderStormDays` 1 + bez odparcia, omija weto OB1) jedyna blokada szturmu byl czas obozu: armia AI 4000 na zamek z 300-400 obroncami ruszy na drabiny po ~1.3 doby zamiast ~4.2 (miasto ~2 zamiast ~6.3, stolica ~3.3 zamiast ~10.5), a odsiecz OB5 ma ok. 3x mniej czasu. To samo MB (`Unblock`: machina w budowie nie wstrzymuje szturmu - tez od gotowego obozu) i bramka okupu O0 (`SiegeRansom.Besieger.cs:100`). Zapis bez zmian (brak nowych danych). Klucz NIE = dokladnie jak przed 611.
 
 **Status:** build Release kod 0; NIE wgrane, gra nie uruchamiana. Do sprawdzenia w grze: linia `WorldPace: oblezenie` u Jeffa - `611 przygotowania x1.581` i tempo ok. 3x wyzsze niz 0.24%/h.
+
+### Recenzja 611
+
+- Recenzja 1: BRAK BLEDOW - potwierdzone (PrepK tylko Preparations + Attacker, raz na lancuch przez `SpeedDepth.OutermostSiege`, odczyt RB zgodny z dekompilacja). Uwagi bez zmian w kodzie: (1) mod opakowujacy model RB -> RB=1, oboz tylko x2 zamiast x3.16 - ostrozne, widoczne w linii dnia (`polowa kary RB 1.00`); (2) 611 obejmuje tez obozy Innych i skryptu fabuly - tak samo jak dotychczasowy suwak 50%, ktory ich nie pomijal; zostaje; (3) przy suwaku 100% oboz tez x1.581 - zgodne ze specyfikacja (polowa kary RB), x3 dotyczy suwaka 50%.
+- Recenzja 2 pkt 1 [SREDNI] (szybkie drabiny 572 / MB / okup ruszaja od gotowego obozu, wiec przy 8:1 szturm przychodzi ok. 3x wczesniej): PRAWDA - sprawdzone w `SiegeWalls2.cs` `StormWindow` (warunek tylko `IsPreparationComplete`, doba >= StormDays, `RepelsOf == 0`) i `Unblock` (:914). Wybrano wariant (a): kod bez zmian, poprawione Ryzyko powyzej. Uzasadnienie: Jeff chce szybszego obozu, a 572 (Jeff 15.11 "tak") swiadomie pozwala miazdzacej armii isc na drabiny "as soon as its camp is built"; historycznie szturm z marszu (escalade) przy wielkiej przewadze bywal w pierwszych dniach. Wariant (b) (dawny czas oczekiwania dla drabin) dawalby AI inna regule niz graczowi, ktory po gotowym obozie moze szturmowac od razu - wbrew zasadzie "AI te same zasady co gracz". Jesli w grze odsiecz OB5 bedzie stale spozniona, prog: `SiegeLadderStormDays` w MCM (np. 3).
+- Recenzja 2 pkt 2 [NISKI] (zdanie "OB1 dalej je wstrzymuje" w raporcie): PRAWDA - poprawione razem z pkt 1.
+- Recenzja 2 drobiazg (`_rbMult` odswiezany raz na dobe): prawda, bez wplywu na wynik poza pierwsza doba po zmianie MCM; zostaje.
+- Build Release kod 0 po recenzji (zmiana tylko w CHANGELOG).
 
 ## 598: krol w niewoli konczy wojne (zgodnie z 330 sekcja H) - Armoury (CaptiveKing598.cs nowy, WarTruce.cs, WarTruce.Surrender.cs, WarTruce.Test.cs, Ransom178.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
 
