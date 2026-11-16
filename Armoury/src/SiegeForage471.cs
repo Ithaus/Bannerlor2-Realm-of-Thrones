@@ -66,6 +66,10 @@ namespace Armoury
                          + " | oboz AI ponizej " + F(SiegeThreshold(), "0") + " dob zapasu (prog oblezenia gry) wysyla furazerow do wsi wroga w promieniu pol doby marszu: zboze do progu, stado, towar, zloto (lup jak rabunek 609),"
                          + " oddzial najwyzej do (zaloga + odsiecz w czasie nieobecnosci) / oboz bez niego " + F(LocalFront334e.OpenQ, "0.0") + " i pol obozu (sad ODSTAP - brak), poza obozem 1 dobe (okolica wyczerpana - doba marszu, 2 doby),"
                          + " wsie z milicja ponad sily i ze silniejszym wrogiem pominiete, odparcie tylko przy niepewnej przewadze, doba dzielona miedzy wsie.");
+                var s611 = Settings.Current;
+                Log.Info("Furaz gracza (611 start): menu oblezenia Send foragers " + (PlayerMenuOn ? "TAK" : "NIE") + ", automat " + (PlayerAutoOn ? "TAK" : "NIE")
+                         + " | furaz w polu ze spichlerzy wsi (ForageFromGranary) " + (Leaks310.FieldGranaryOn ? "TAK" : "NIE") + (s611 != null && s611.ForageFromGranary && !Leaks310.FieldGranaryOn ? " (spichlerze wsi wylaczone)" : "")
+                         + " | oddzial gracza ranny do powrotu (1 doba, dalszy 2), druzyny nakarmione furazem obozu bez furazu marszu przez 24 h.");
             }
             catch (Exception e) { Stumble("SessionStart", e); }
         }
@@ -79,6 +83,7 @@ namespace Armoury
                 foreach (var kv in _recs) if (kv.Key == null || kv.Key.BesiegedSettlement == null || kv.Key.BesiegedSettlement.SiegeEvent != kv.Key) { if (gone == null) gone = new List<SiegeEvent>(); gone.Add(kv.Key); }
                 if (gone != null) foreach (var ev in gone) _recs.Remove(ev);
                 DropAway(gone);                                                    // 610: oddzialy po koncu oblezenia i po powrocie
+                try { PruneFed(); } catch (Exception e) { Stumble("PruneFed", e); }   // 611: druzyny nakarmione furazem obozu (24 h bez furazu marszu)
                 if (!On || !Famine.On) return;
                 var mgr = Campaign.Current != null ? Campaign.Current.SiegeEventManager : null;
                 if (mgr == null || mgr.SiegeEvents == null) return;

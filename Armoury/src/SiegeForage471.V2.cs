@@ -55,7 +55,7 @@ namespace Armoury
             _vCamps = _vForaged = _vWeak = _vNoVill = _vRepelled = _vLost = _vVill = _vLooted = _vLines = _vMen = _vSkipFoe = _vStrong = _vOut = _vFar = 0;
             _vGrain = _vHerd = _vGoods = _vGold = _vBurn = 0; _vBal = _vHit = 0.0;
         }
-        private static void ResetV2() { lock (_awayLk) _away.Clear(); ZeroV2(); }
+        private static void ResetV2() { lock (_awayLk) _away.Clear(); ZeroV2(); Reset611(); }
 
         /// <summary>610: ulamek sily obozu, ktory jest teraz na furazu (0 - nikt). Sad oblezenia 334e (JudgeCore). Nie rzuca, dowolny watek (tylko odczyt).</summary>
         internal static double AwayFrac(SiegeEvent ev)
@@ -196,42 +196,82 @@ namespace Armoury
             return Math.Max(0.0, Math.Min(cap, 1.0 - qb / LocalFront334e.OpenQ));
         }
 
-        /// <summary>610: jeden oboz na dobe. Rzuca - Daily liczy potkniecie (One).</summary>
+        /// <summary>611: plan furazu jednego obozu (wynik Prepare, wejscie Execute) - ten sam rachunek dla AI (tryb 0) i gracza (1 - wodz obozu, 2 - druzyna gracza w obozie AI).</summary>
+        private sealed class Ctx
+        {
+            public SiegeEvent Ev; public Settlement St; public MobileParty Lead, Strike; public IFaction Kf; public string Tag, Extra;
+            public double D0, Food, Use, Thr, Days, Gw, CarryMan, PlanGrain; public int Healthy, Men, Want, Mode;
+            public List<MobileParty> Es, CampP; public int[] Qa; public List<Cand> Plan;
+        }
+
+        /// <summary>610: jeden oboz na dobe. Rzuca - Daily liczy potkniecie (One).
+        /// 611: regula ForageRule611 (gracz w obozie AI albo w oblezonej osadzie nie wstrzymuje furazu AI - klucz SiegeForagePlayerMenu; NIE - Acts471 jak 610);
+        /// oboz gracza - automat SiegeForagePlayerAuto (domyslnie NIE: furaz tylko z menu).</summary>
         private static void OneV2(SiegeEvent ev, ItemObject grain, StringBuilder sb)
         {
-            if (SiegeWalls.Acts471(ev) != null) return;
-            var st = ev.BesiegedSettlement;
-            var camp = ev.BesiegerCamp;
+            bool p611 = PlayerMenuOn;
+            if (!p611) { if (SiegeWalls.Acts471(ev) != null) return; }
+            else
+            {
+                string why = SiegeWalls.ForageRule611(ev);
+                if (why == "gracz") { if (PlayerAutoOn) PlayerAuto(ev, grain, 1); return; }
+                if (why != null) return;
+            }
+            string pl, en;
+            var c = Prepare(ev, grain, 0, true, out pl, out en);
+            if (c != null) Execute(c, true, sb);
+            if (p611 && PlayerAutoOn && PlayerIn(ev)) PlayerAuto(ev, grain, 2);   // druzyna gracza w obozie AI - automat dla siebie
+        }
+
+        /// <summary>
+        /// 610/611: rachunek furazu obozu (zapas, potrzeby, oddzial, cele, zwiad). mode 0 - oboz AI (gracz pominiety, jak 610); 1 - gracz wodzem obozu (gracz i druzyny jego armii);
+        /// 2 - druzyna gracza w obozie AI (jedzenie i potrzeby tylko gracza, granica oddzialu z calego obozu i z ludzi gracza). live: liczniki i linie 610 (AI);
+        /// false - tylko rachunek (menu gracza, bez skutkow). pl - powod (log), en - powod dla gracza (napis). Tylko odczyt stanu gry. Rzuca.
+        /// </summary>
+        private static Ctx Prepare(SiegeEvent ev, ItemObject grain, int mode, bool live, out string pl, out string en)
+        {
+            pl = en = null;
+            var st = ev != null ? ev.BesiegedSettlement : null;
+            var camp = ev != null ? ev.BesiegerCamp : null;
             var lead = camp != null ? camp.LeaderParty : null;
-            if (st == null || camp == null || lead == null || lead.IsMainParty) return;   // oboz gracza - 611
+            var main = MobileParty.MainParty;
+            if (st == null || camp == null || lead == null) { en = "There is no siege camp here."; return null; }
+            if (mode == 0 && lead.IsMainParty) return null;   // oboz gracza - 611
+            if (mode == 1 && !lead.IsMainParty) return null;
+            if (mode != 0 && main == null) return null;
             var kf = lead.MapFaction;
-            if (kf == null) return;
+            if (kf == null) return null;
             // druzyny obozu: jedzenie, zuzycie, zdrowi, sila (ta sama miara co wiersz 334e - CampFoodOk); wodz pierwszy na liscie taborow
+            // 611: tryb 1 liczy tez gracza; tryb 2 - jedzenie, potrzeby i tabory tylko gracza, sila i zdrowi calego obozu (granica FracMax)
             var eaters = new List<MobileParty>();
             var campP = new List<MobileParty>();
             var need = new List<double>();
             double food = 0.0, use = 0.0, str = 0.0;
-            int healthy = 0;
+            int healthy = 0, regs = 0;
             var seen = new HashSet<MobileParty>();
             foreach (var pb in camp.GetInvolvedPartiesForEventType())
             {
                 var mp = pb != null ? pb.MobileParty : null;
-                if (mp == null || !seen.Add(mp) || !CampFoodOk(mp)) continue;
-                float ch = mp.FoodChange;
-                food += Math.Max(0f, mp.Food);
+                if (mp == null || !seen.Add(mp)) continue;
+                bool isMain = mp.IsMainParty;
+                if (isMain ? (mode == 0 || !MainFoodOk(mp)) : !CampFoodOk(mp)) continue;
                 str += Math.Max(0f, pb.EstimatedStrength);
                 healthy += Math.Max(0, pb.NumberOfHealthyMembers);
-                if (mp == lead) campP.Insert(0, mp); else campP.Add(mp);
+                if (mode == 2 && !isMain) continue;
+                float ch = mp.FoodChange;
+                food += Math.Max(0f, mp.Food);
+                if (mp == lead || (mode == 2 && isMain)) campP.Insert(0, mp); else campP.Add(mp);
                 if (ch < 0f) { use += -ch; eaters.Add(mp); need.Add(-ch); }
+                if (mode != 0) regs += HealthyRegulars(mp);
             }
-            if (!(use > 0.0) || eaters.Count == 0) return;
+            if (!(use > 0.0) || eaters.Count == 0) { en = "Your men eat nothing here."; return null; }
             double thr = SiegeThreshold();
             double d0 = food / use;
-            if (d0 >= thr) return;
-            _vCamps++;
+            if (d0 >= thr) { en = "Enough food for " + F(d0, "0") + " days (foragers go below " + F(thr, "0") + ")."; return null; }
+            if (live) _vCamps++;
             string tag = st.StringId + " (" + st.Name + ")";
-            // oddzial jeszcze poza obozem (furaz dalszy - 2 doby): nowego nie ma
-            if (AwayFrac(ev) > 0.0) { _vOut++; Line(tag, d0, d0, thr, 0, null, 0, 0, null, "oddzial jeszcze poza obozem"); return; }
+            // oddzial jeszcze poza obozem (furaz dalszy - 2 doby): nowego nie ma (gracz - wlasna pamiec, PlayerAway)
+            if (mode == 0 && AwayFrac(ev) > 0.0) { if (live) { _vOut++; Line(tag, d0, d0, thr, 0, null, 0, 0, null, "oddzial jeszcze poza obozem"); } return null; }
             // braki druzyn do progu; najglodniejsze (najmniej dob) najpierw
             var idx = new List<int>();
             for (int i = 0; i < eaters.Count; i++) idx.Add(i);
@@ -244,14 +284,14 @@ namespace Armoury
                 if (q <= 0) continue;
                 es.Add(eaters[i]); quota.Add(q); want += q;
             }
-            if (want <= 0) return;
+            if (want <= 0) { en = "Enough food for now."; return null; }
             var qa = quota.ToArray();
             double gw = Math.Max(0.1, (double)grain.Weight);
             double carryMan = CarryPerMan(lead);
             int menNeed = (int)Math.Ceiling(want * gw / carryMan);
             // cele: wsie wroga w promieniu pol doby marszu pieszego (+ morzem u Zelaznych ze statkami); okolica wyczerpana - raz dalej (doba marszu, 2 doby poza obozem)
             var s = Settings.Current;
-            bool playerOk = s != null && s.SiegeTimeRulesPlayerHoldings;
+            bool playerOk = mode != 0 || (s != null && s.SiegeTimeRulesPlayerHoldings);
             bool iron = ReaverLaw.RaidGroup(lead.Party) >= 0 && lead.Ships != null && lead.Ships.Count > 0;
             float rS0 = 0f;
             if (iron) { try { rS0 = (float)(Campaign.Current.EstimatedAverageLordPartyNavalSpeed * HalfDayHours); } catch { rS0 = 0f; } }
@@ -262,25 +302,28 @@ namespace Armoury
             {
                 rL = LandRadius(lead, 2.0); rS = 2f * rS0; days = 2.0;   // recenzja R1-3: blisko nic - doba marszu w jedna strone
                 cand = Gather(st, lead, kf, iron, rL, rS, playerOk);
-                if (AnyFresh(cand)) _vFar++;
+                if (AnyFresh(cand) && live) _vFar++;
             }
             if (!AnyFresh(cand))
             {
-                _vNoVill++;
-                Line(tag, d0, d0, thr, 0, null, 0, 0, null, (cand.Count == 0 ? "brak wsi wroga" : "okolica wyczerpana (" + cand.Count + " wsi zlupionych, wypalonych albo bez zboza)") + " w promieniu "
-                     + F(rL, "0.0") + (iron ? "/" + F(rS, "0.0") + " morzem" : "") + " - oddzial nie wychodzi, oboz glodnieje (sad 334e: GLOD/odstap)");
-                return;
+                pl = (cand.Count == 0 ? "brak wsi wroga" : "okolica wyczerpana (" + cand.Count + " wsi zlupionych, wypalonych albo bez zboza)") + " w promieniu "
+                     + F(rL, "0.0") + (iron ? "/" + F(rS, "0.0") + " morzem" : "");
+                en = cand.Count == 0 ? "No enemy village within a day's march." : "The countryside is stripped bare.";
+                if (live) { _vNoVill++; Line(tag, d0, d0, thr, 0, null, 0, 0, null, pl + " - oddzial nie wychodzi, oboz glodnieje (sad 334e: GLOD/odstap)"); }
+                return null;
             }
             // gorna granica oddzialu: oboz bez niego KONTYNUUJ wobec zalogi i odsieczy, ktora zdazy w czasie nieobecnosci
             double qb; string why;
             double fracMax = FracMax(ev, kf, st, str, days, out qb, out why);
             int menMax = (int)Math.Floor(healthy * fracMax);
+            if (mode != 0) menMax = Math.Min(menMax, regs);   // 611: gracz wysyla zdrowych szeregowych (tryb 2 - tylko swoich)
             if (menMax < 1)
             {
-                _vWeak++;
-                Line(tag, d0, d0, thr, 0, null, 0, 0, null, "oboz za slaby na furaz (" + (why != null ? why + ", " : "") + "zaloga + odsiecz do " + F(days, "0") + " dob / oboz " + F(qb, "0.00")
-                     + ", bez oddzialu > " + F(LocalFront334e.OpenQ, "0.0") + ")");
-                return;
+                pl = "oboz za slaby na furaz (" + (why != null ? why + ", " : "") + "zaloga + odsiecz do " + F(days, "0") + " dob / oboz " + F(qb, "0.00")
+                     + ", bez oddzialu > " + F(LocalFront334e.OpenQ, "0.0") + ")";
+                en = "The camp is too weak to spare foragers.";
+                if (live) { _vWeak++; Line(tag, d0, d0, thr, 0, null, 0, 0, null, pl); }
+                return null;
             }
             // wrogie druzyny lordow w poblizu (zasieg wzroku wodza wokol wsi) - raz na oboz
             var pos = st.GetPosition2D;
@@ -323,28 +366,47 @@ namespace Armoury
                 plan.Add(c);
                 planGrain += Math.Floor(c.Food / RationsPerGrain);
             }
-            _vSkipFoe += skipped; _vStrong += strong;
+            if (live) { _vSkipFoe += skipped; _vStrong += strong; }
             string extra = (skipped > 0 ? "silniejszy wrog przy " + skipped + " wsiach - pominiete" : null);
             if (strong > 0) extra = (extra != null ? extra + "; " : "") + "milicja za silna w " + strong + " wsiach - pominiete";
             if (days > 1.0) extra = (extra != null ? extra + "; " : "") + "blisko pusto - furaz o dobe marszu (2 doby poza obozem)";
             if (plan.Count == 0)
             {
-                Line(tag, d0, d0, thr, 0, null, 0, 0, null, (extra ?? "bez celu") + " - oddzial nie wychodzi");
-                return;
+                pl = (extra ?? "bez celu") + " - oddzial nie wychodzi";
+                en = skipped > 0 ? "Enemy troops guard the nearby villages." : strong > 0 ? "The village militias are too strong." : "No village to forage.";
+                if (live) Line(tag, d0, d0, thr, 0, null, 0, 0, null, pl);
+                return null;
             }
-            double carry = men * carryMan;
-            double u = 1.0 / plan.Count;
+            return new Ctx
+            {
+                Ev = ev, St = st, Lead = lead, Strike = mode == 0 ? lead : main, Kf = kf, Tag = tag, Extra = extra, D0 = d0, Food = food, Use = use, Thr = thr, Days = days,
+                Gw = gw, CarryMan = carryMan, PlanGrain = planGrain, Healthy = healthy, Men = men, Want = want, Mode = mode, Es = es, CampP = campP, Qa = qa, Plan = plan
+            };
+        }
+
+        /// <summary>
+        /// 610/611: wyjscie oddzialu wedlug planu Prepare - uderzenia ForageStrike, odparcie przez milicje, opinia, oddzial poza obozem. AI (tryb 0): pamiec AwayFrac
+        /// (sad 334e), liczniki i linia 610; gracz (1, 2): wodzem uderzenia gracz (zloto, stado, towar - jego tabory), ludzie oddzialu ranni na dobe (PlayerAway - nie walcza),
+        /// partie nakarmione (Fed) - bez furazu ScorchedEarth tej doby. Zwraca wynik lupu. Rzuca.
+        /// </summary>
+        private static DistrictRaid.ForageOut Execute(Ctx c, bool live, StringBuilder sb)
+        {
+            var ev = c.Ev; var st = c.St;
+            int men = c.Men;
+            double carry = men * c.CarryMan;
+            double u = 1.0 / c.Plan.Count;
             Rec rec;
             if (!_recs.TryGetValue(ev, out rec)) { rec = new Rec(); _recs[ev] = rec; }
             var o = new DistrictRaid.ForageOut();
             var names = new List<string>();
             int repelled = 0, lost = 0, tried = 0;
-            foreach (var c in plan)
+            var qa = c.Qa;
+            foreach (var cd in c.Plan)
             {
-                if (carry < gw) break;
+                if (carry < c.Gw) break;
                 bool anyNeed = false; for (int i = 0; i < qa.Length; i++) if (qa[i] > 0) { anyNeed = true; break; }
                 if (!anyNeed) break;
-                var v = c.V; var vs = v.Settlement;
+                var v = cd.V; var vs = v.Settlement;
                 tried++;
                 double mil = Math.Max(0f, vs.Militia);
                 // odparcie tylko przy niepewnej przewadze (milicja > 0.8 x oddzial - granica nie pozwolila na 1.25): szansa milicji = jej udzial w sile obu stron
@@ -352,33 +414,43 @@ namespace Armoury
                 {
                     repelled++;
                     int k = (int)Math.Round(RepelLoss * men * mil / (men + mil));
-                    lost += Kill(campP, k);
+                    lost += Kill(c.CampP, k);
                     names.Add(vs.StringId + " odparci");
+                    if (c.Mode != 0) _pRepelledBy = vs.Name != null ? vs.Name.ToString() : vs.StringId;
                     break;
                 }
-                DistrictRaid.ForageStrike(v, men, u, lead, es, qa, campP, ref carry, o);
-                names.Add(vs.StringId + (c.Bound ? "*" : "") + (c.Sea ? " morzem" : ""));
+                DistrictRaid.ForageStrike(v, men, u, c.Strike, c.Es, qa, c.CampP, ref carry, o);
+                names.Add(vs.StringId + (cd.Bound ? "*" : "") + (cd.Sea ? " morzem" : ""));
                 rec.Vill.Add(vs.StringId);
-                Opinion(rec, lead.LeaderHero, v);
-                if (vs.OwnerClan != null && vs.OwnerClan == Clan.PlayerClan && _told.Add(st.StringId + "|" + vs.StringId + "|" + ev.SiegeStartTime.ToHours.ToString("0.0", Inv)))   // 471b-5 (D5)
+                Opinion(rec, c.Strike.LeaderHero, v);
+                if (c.Mode != 0) _pVills.Add(vs.Name != null ? vs.Name.ToString() : vs.StringId);
+                if (c.Mode == 0 && vs.OwnerClan != null && vs.OwnerClan == Clan.PlayerClan && _told.Add(st.StringId + "|" + vs.StringId + "|" + ev.SiegeStartTime.ToHours.ToString("0.0", Inv)))   // 471b-5 (D5)
                     try { Log.Player("The besiegers of " + st.Name + " are foraging your village " + vs.Name + ".", true); } catch { }
             }
-            // oddzial poza obozem (takze odparty) - sad 334e liczy oboz bez niego: 1 doba, furaz dalszy 2 doby
+            // oddzial poza obozem (takze odparty) - sad 334e liczy oboz bez niego: 1 doba, furaz dalszy 2 doby; gracz - ludzie ranni do powrotu (PlayerAway)
             if (tried > 0)
             {
-                double frac = healthy > 0 ? Math.Min(1.0, men / (double)healthy) : 0.0;
-                lock (_awayLk) _away[ev] = new KeyValuePair<double, double>(CampaignTime.Now.ToHours + 24.0 * days, frac);
+                if (c.Mode == 0)
+                {
+                    double frac = c.Healthy > 0 ? Math.Min(1.0, men / (double)c.Healthy) : 0.0;
+                    lock (_awayLk) _away[ev] = new KeyValuePair<double, double>(CampaignTime.Now.ToHours + 24.0 * c.Days, frac);
+                }
+                else SendAway(ev, c.CampP, Math.Max(0, men - lost), c.Days);
+                NoteFed(c.Es);
             }
-            double d1 = (food + o.Grain) / use;
+            double d1 = (c.Food + o.Grain) / c.Use;
             rec.Pieces += o.Grain;
-            if (o.Grain > 0 || o.Gold > 0 || o.Goods > 0 || o.Herd > 0) { rec.Days++; _dSieges++; _vForaged++; }
+            if (o.Grain > 0 || o.Gold > 0 || o.Goods > 0 || o.Herd > 0) { rec.Days++; if (live) { _dSieges++; _vForaged++; } }
             rec.Men += tried > 0 ? men : 0; rec.Rep += repelled; rec.Lost += lost; rec.Herd += o.Herd; rec.Goods += o.Goods; rec.Gold += o.Gold;
+            if (c.Mode != 0) { _pMen = tried > 0 ? men : 0; _pLost = lost; _pD1 = d1; _pNames = names; }
+            if (!live) return o;
             _vRepelled += repelled; _vLost += lost; _vVill += o.Strikes; _vLooted += o.Looted; _vMen += tried > 0 ? men : 0;
             _vGrain += o.Grain; _vHerd += o.Herd; _vGoods += o.Goods; _vGold += o.Gold; _vBurn += o.Burn; _vBal += o.Bal; _vHit += o.Hit;
             _dPieces += o.Grain;
-            Line(tag, d0, d1, thr, tried > 0 ? men : 0, names, repelled, lost, o, extra);
-            if (sb.Length < 2500)
-                sb.Append(sb.Length > 0 ? "; " : "").Append(st.StringId).Append(' ').Append(F(d0, "0.0")).Append("->").Append(F(d1, "0.0")).Append(" d, oddzial ").Append(tried > 0 ? men : 0).Append(", zboze ").Append(o.Grain);
+            Line(c.Tag, c.D0, d1, c.Thr, tried > 0 ? men : 0, names, repelled, lost, o, c.Extra);
+            if (sb != null && sb.Length < 2500)
+                sb.Append(sb.Length > 0 ? "; " : "").Append(st.StringId).Append(' ').Append(F(c.D0, "0.0")).Append("->").Append(F(d1, "0.0")).Append(" d, oddzial ").Append(tried > 0 ? men : 0).Append(", zboze ").Append(o.Grain);
+            return o;
         }
 
         /// <summary>610: linia jednego obozu (najwyzej MaxLines na dobe).</summary>

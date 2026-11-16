@@ -72,6 +72,9 @@ namespace Armoury
                         // ta sama pozycja dla obu: przed pierwsza opcja wyjscia (idx -1 = na koniec); kit zalogi wstawiony pierwszy, zbrojownia przed nim
                         starter.AddGameMenuOption(id, "arm_siege_garkit_" + id, "{=!}Hand kit to the garrison", KitCondition, KitConsequence, false, idx);
                         starter.AddGameMenuOption(id, "arm_siege_armory_" + id, "{=!}View Army Armory", ArmoryCondition, ArmoryConsequence, false, idx);
+                        // 611-gracz-armie: furaz gracza pod oblezeniem - tylko menu oblegajacego (menu_siege_strategies; gracz w obozie), warunek i skutek w SiegeForage471
+                        if (id == "menu_siege_strategies")
+                            starter.AddGameMenuOption(id, "arm_siege_forage", "{=!}{ARM_FORAGE_TEXT}", SiegeForage471.MenuCondition, SiegeForage471.MenuConsequence, false, idx);
                         parts.Add(id + " TAK (pozycja " + idx + ")");
                     }
                     catch (Exception e) { parts.Add(id + " BLAD"); Stumble("AddMenus " + id, e); }

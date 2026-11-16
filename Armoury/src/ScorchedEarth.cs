@@ -142,7 +142,9 @@ namespace Armoury
                         if (grain != null && mp.ItemRoster != null)
                         {
                             int want = 1 + mp.MemberRoster.TotalManCount / 250;
-                            if (s.ForageFromVillageStock) Leaks310.Forage(v, mp, want);   // 3.10: z zapasu tej wsi, nie z niczego
+                            if (s.ForageFromVillageStock && Leaks310.FieldGranaryOn)
+                                Leaks310.ForageField(v, mp, want);   // 611: dzienne zuzycie ze spichlerza wsi (Famine.Take), reszta do dawnej ilosci z zapasu wsi; nakarmieni furazem obozu - nic
+                            else if (s.ForageFromVillageStock) Leaks310.Forage(v, mp, want);   // 3.10: z zapasu tej wsi, nie z niczego
                             else mp.ItemRoster.AddToCounts(grain, want);
                         }
 

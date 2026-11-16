@@ -3103,6 +3103,10 @@ namespace Armoury
         [SettingPropertyGroup("The marching column")]
         public bool ForageFromVillageStock { get; set; } = true;
 
+        [SettingPropertyBool("Forage From Village Granary", HintText = "With Forage From Village Stock: an army living off enemy land eats its daily ration (one grain per 20 men) from the village's granary, where the village keeps its food, instead of the near-empty market stock; the village loses that food. A party fed by its siege camp's foragers that day takes nothing. Off = the small take from the village stock, as before", RequireRestart = false)]
+        [SettingPropertyGroup("The marching column")]
+        public bool ForageFromGranary { get; set; } = true;
+
         [SettingPropertyBool("Hideout Boss From Own Men", HintText = "when the game puts a chief into a spotted hideout, he is the best man of the chief's own band raised to lead it, not a man from nowhere; a band with no men gets no chief (off = the game adds him from nowhere)", RequireRestart = false)]
         [SettingPropertyGroup("The marching column")]
         public bool HideoutBossFromOwnMen { get; set; } = true;
@@ -14085,6 +14089,14 @@ namespace Armoury
         [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
         public bool SiegeForageV2 { get; set; } = true;
 
+        [SettingPropertyBool("Send Foragers In Siege Menu", HintText = "With Siege Foragers Raid The Countryside: when you besiege a place, the siege menu offers Send foragers - the same reckoning the lords of the world use: they raid enemy villages within half a day's march for the food your camp lacks below 12 days, plus herds, goods and coin, and the men are away (counted as wounded) for a day. Village notables resent you. Lords' camps also forage when you defend the place or march in their army. Off = no foraging for you, as before", RequireRestart = false)]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        public bool SiegeForagePlayerMenu { get; set; } = true;
+
+        [SettingPropertyBool("Your Siege Camp Forages By Itself", HintText = "With Send Foragers In Siege Menu: your siege camp sends foragers by itself once a day when its food falls below 12 days, exactly as the lords of the world do. Off = only when you order it from the siege menu", RequireRestart = false)]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        public bool SiegeForagePlayerAuto { get; set; } = false;
+
         [SettingPropertyBool("Siege Time By Factors", HintText = "Sieges between lords of the world (not yours) last as long as the place can hold: every siege gets a term set by the garrison's food, the walls, the odds and the defenders' morale - small castle 20-40 days, castle 40-90, town and great fortress 60-150; a relief army on its way stops the clock. When the term runs out with no relief in sight, or the garrison has starved for a week, the place yields: the garrison and the lords inside march out under arms to their own side and the besiegers take the place without a fight. No assault before the lower bound of the term unless the walls are empty or the defenders starve; a castle, town or great fortress is then stormed only through a breach. With Siege No Time Limit off, a siege that drags past Siege Time Limit Factor times the upper bound ends: the place yields if the besiegers are stronger, otherwise they give up and leave it alone for 30 days. Off = sieges end as before", RequireRestart = false)]
         [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
         public bool SiegeTimeByFactors { get; set; } = true;
@@ -14903,6 +14915,7 @@ namespace Armoury
             s.ScarRegenPercent = ScarRegenPercent;
             s.RefugeeFloorHearth = RefugeeFloorHearth;
             s.ForageFromVillageStock = ForageFromVillageStock;
+            s.ForageFromGranary = ForageFromGranary;
             s.HideoutBossFromOwnMen = HideoutBossFromOwnMen;
             s.EnlistedPayFromLord = EnlistedPayFromLord;
             s.WagesDueEnabled = WagesDueEnabled;
@@ -17643,6 +17656,8 @@ namespace Armoury
             s.SiegeCampOutbreakChancePercent = SiegeCampOutbreakChancePercent;
             s.SiegeCampForage = SiegeCampForage;
             s.SiegeForageV2 = SiegeForageV2;
+            s.SiegeForagePlayerMenu = SiegeForagePlayerMenu;
+            s.SiegeForagePlayerAuto = SiegeForagePlayerAuto;
             s.SiegeTimeByFactors = SiegeTimeByFactors;
             s.SiegeTimeLimitFactor = SiegeTimeLimitFactor;
             s.SiegeNearReliefOnly = SiegeNearReliefOnly;
