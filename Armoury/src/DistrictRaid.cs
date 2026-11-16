@@ -881,7 +881,7 @@ namespace Armoury
         }
 
         /// <summary>Towar kroku z magazynu wsi (wydzielone z Loot w 609-lup bez zmian w regule): udzial s, konie i zywy inwentarz z napastnikiem, reszta wedlug wolnego
-        /// udzwigu (najcenniejsze na kilogram najpierw), nadwyzka "spalone w rabunku".</summary>
+        /// udzwigu (najcenniejsze na kilogram najpierw), nadwyzka "spalone w rabunku". 610-furaz: rdzen ruchu towaru (GoodsCore) wspolny z furazem obozu (ForageStrike).</summary>
         private static void LootGoods(Sess ss, RaidEventComponent comp, double s, int rg)
         {
             var v = ss.V; var st = v.Settlement;
@@ -892,103 +892,125 @@ namespace Armoury
             {
                 var roster = st.ItemRoster;
                 if (roster == null || roster.Count == 0) return;
-                var plan = new List<KeyValuePair<EquipmentElement, int>>();
-                for (int i = 0; i < roster.Count; i++)
-                {
-                    var el = roster.GetElementCopyAtIndex(i);
-                    if (el.Amount <= 0 || el.EquipmentElement.Item == null) continue;
-                    int want = MBRandom.RoundRandomized(el.Amount * (float)s);
-                    if (want > el.Amount) want = el.Amount;
-                    if (want > 0) plan.Add(new KeyValuePair<EquipmentElement, int>(el.EquipmentElement, want));
-                }
-                if (plan.Count == 0) return;
-                plan.Sort((a, b) =>
-                {
-                    bool aa = Walks(a.Key.Item), bb = Walks(b.Key.Item);
-                    if (aa != bb) return aa ? -1 : 1;
-                    return PerKg(b.Key.Item).CompareTo(PerKg(a.Key.Item));
-                });
                 // partie napastnika: wodz najpierw, wolny udzwig
                 var parties = new List<MobileParty>();
-                var free = new List<double>();
-                var got = new List<ItemRoster>();
                 if (lp != null && lp.MobileParty != null) parties.Add(lp.MobileParty);
                 if (att != null) foreach (var mep in att.Parties) { var mp = mep != null && mep.Party != null ? mep.Party.MobileParty : null; if (mp != null && !parties.Contains(mp)) parties.Add(mp); }
                 if (parties.Count == 0) return;
-                long p0 = 0;
+                var free = new List<double>();
                 foreach (var mp in parties)
                 {
                     double cap = 0.0;
                     try { cap = Math.Max(0.0, mp.InventoryCapacity - mp.TotalWeightCarried); } catch { cap = 0.0; }
-                    free.Add(cap); got.Add(new ItemRoster());
-                    p0 += Pieces(mp.ItemRoster);
+                    free.Add(cap);
                 }
-                long v0 = Pieces(roster);
-                long take = 0, burn = 0;
-                // audyt 13.10 (drobne, [sztuki]): lista dla OnItemsLooted (got[]) budowana PO ramce FRaid. Dotad tymczasowy roster dostawal sztuki
-                // wewnatrz ramki, a podsluch ksiegi (GoodsLedger.Tap) liczy kazdy ItemRoster.AddToCounts bez pytania, czyj to roster - kazda zabrana
-                // sztuka byla w ksiedze falszywa produkcja "zboze ze spichlerza okregu dla napastnikow" i falszywym "bez wyjasnienia", a "spalone"
-                // wychodzilo za male. W ramce tylko prawdziwe ruchy (magazyn wsi -> tabor); tu ruchy do listy (partia, przedmiot, ile).
-                var mvP = new List<int>(); var mvEl = new List<EquipmentElement>(); var mvN = new List<int>();
-                var gf = GoodsLedger.Begin(GoodsLedger.FRaid, st);
-                try
-                {
-                    foreach (var kv in plan)
-                    {
-                        var el = kv.Key; var it = el.Item; int n = kv.Value;
-                        roster.AddToCounts(el, -n);
-                        int left = n;
-                        if (Walks(it))
-                        {
-                            parties[0].ItemRoster.AddToCounts(el, left); mvP.Add(0); mvEl.Add(el); mvN.Add(left);
-                            take += left; _dTakeValue += (long)it.Value * left; left = 0;
-                        }
-                        else
-                        {
-                            double w = Math.Max(0f, it.Weight);
-                            for (int p = 0; p < parties.Count && left > 0; p++)
-                            {
-                                int fit = w > 1e-6 ? (int)Math.Min(left, Math.Floor(free[p] / w)) : left;
-                                if (fit <= 0) continue;
-                                parties[p].ItemRoster.AddToCounts(el, fit); mvP.Add(p); mvEl.Add(el); mvN.Add(fit);
-                                free[p] -= fit * w; left -= fit;
-                                take += fit; _dTakeValue += (long)it.Value * fit;
-                            }
-                        }
-                        if (left > 0)
-                        {
-                            burn += left; _dBurnValue += (long)it.Value * left;
-                            ArmsBook.Sink(ArmsBook.KRaid, it, left);                   // uzbrojenie - ujscie z przyczyna (E6/0); towar handlowy - ramka FRaid ksiegi 146
-                        }
-                    }
-                }
-                finally { GoodsLedger.End(gf); }
-                long v1 = Pieces(roster), p1 = 0;
-                foreach (var mp in parties) p1 += Pieces(mp.ItemRoster);
-                if (rg >= 0) { long tv = 0; for (int k = 0; k < mvP.Count; k++) tv += (long)mvEl[k].Item.Value * mvN[k]; ReaverLaw.NoteGoods(rg, take, tv); }   // WW1: towar najezdzcow
-                _dTake += take; _dBurn += burn;
-                ss.STake += take; ss.SBurn += burn;
-                ss.TTake += take; ss.TBurn += burn;                             // 588: sesja; wartosc i czesc gracza (tabor druzyny gracza w armii)
-                ss.TStoreOut += take + burn;                                    // 609-lup: towar % magazynu sesji (linia doby)
+                var g = GoodsCore(st, parties, free, s, rg);
+                if (g == null) return;
+                _dTakeValue += g.TakeVal; _dBurnValue += g.BurnVal;
+                _dTake += g.Take; _dBurn += g.Burn;
+                ss.STake += g.Take; ss.SBurn += g.Burn;
+                ss.TTake += g.Take; ss.TBurn += g.Burn;                         // 588: sesja; wartosc i czesc gracza (tabor druzyny gracza w armii)
+                ss.TStoreOut += g.Take + g.Burn;                                // 609-lup: towar % magazynu sesji (linia doby)
                 var mainP = MobileParty.MainParty;
-                for (int k = 0; k < mvP.Count; k++)
+                for (int k = 0; k < g.P.Count; k++)
                 {
-                    ss.TTakeVal += (long)mvEl[k].Item.Value * mvN[k];
-                    if (mainP != null && ReferenceEquals(parties[mvP[k]], mainP)) ss.TMine += mvN[k];
+                    ss.TTakeVal += (long)g.El[k].Item.Value * g.N[k];
+                    if (mainP != null && ReferenceEquals(parties[g.P[k]], mainP)) ss.TMine += g.N[k];
                 }
-                _dBal2 += (p1 - p0) + burn - (v0 - v1);                          // niezalezny bilans: towar napastnika + spalone - ubytek magazynu
-                for (int k = 0; k < mvP.Count; k++) got[mvP[k]].AddToCounts(mvEl[k], mvN[k]);   // lista zdarzenia - juz poza ramka FRaid
-                for (int p = 0; p < parties.Count; p++)
-                {
-                    if (got[p].Count == 0) continue;
-                    try { CampaignEventDispatcher.Instance.OnItemsLooted(parties[p], got[p]); }   // jak oryginal (G :302-305): znaczniki nowych przedmiotow gry
-                    catch (Exception e) { Stumble("Loot(OnItemsLooted)", e); }
-                }
-                // lista zyla tylko na czas zdarzenia (sluchacze gry jej nie trzymaja: znaczniki gracza, XP rabunku): zdjecie wpisow znosi ja do zera
-                // takze w ramce ZEWNETRZNEJ ksiegi (koniec rabunku wywolany z ticku dobowego partii / osady) - bez ramki podsluch konczy sie od razu
-                for (int k = 0; k < mvP.Count; k++) got[mvP[k]].AddToCounts(mvEl[k], -mvN[k]);
+                _dBal2 += g.Bal;                                                // niezalezny bilans: towar napastnika + spalone - ubytek magazynu
             }
             catch (Exception e) { Stumble("Loot(towar)", e); }
+        }
+
+        /// <summary>610-furaz: wynik ruchu towaru z magazynu wsi (GoodsCore) - sztuki do taborow i spalone, ich wartosc, ruchy (partia, przedmiot, ile), bilans.</summary>
+        private sealed class GoodsMove
+        {
+            public long Take, Burn, TakeVal, BurnVal, Bal;
+            public readonly List<int> P = new List<int>(); public readonly List<EquipmentElement> El = new List<EquipmentElement>(); public readonly List<int> N = new List<int>();
+        }
+
+        /// <summary>
+        /// Rdzen ruchu towaru z magazynu wsi (609 LootGoods, 610 ForageStrike - jedna regula): udzial s kazdej pozycji; konie i zywy inwentarz ida z pierwsza partia
+        /// (wodz), reszta wedlug wolnego udzwigu `free` (najcenniejsze na kilogram najpierw); czego nie uniosa - spalone (uzbrojenie: ArmsBook.Sink). Ramka ksiegi FRaid
+        /// tylko na prawdziwe ruchy; lista OnItemsLooted po ramce. null - nic do wziecia. Rzuca (wola w try).
+        /// </summary>
+        private static GoodsMove GoodsCore(Settlement st, List<MobileParty> parties, List<double> free, double s, int rg)
+        {
+            var roster = st != null ? st.ItemRoster : null;
+            if (roster == null || roster.Count == 0 || parties == null || parties.Count == 0 || !(s > 0.0)) return null;
+            var plan = new List<KeyValuePair<EquipmentElement, int>>();
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var el = roster.GetElementCopyAtIndex(i);
+                if (el.Amount <= 0 || el.EquipmentElement.Item == null) continue;
+                int want = MBRandom.RoundRandomized(el.Amount * (float)s);
+                if (want > el.Amount) want = el.Amount;
+                if (want > 0) plan.Add(new KeyValuePair<EquipmentElement, int>(el.EquipmentElement, want));
+            }
+            if (plan.Count == 0) return null;
+            plan.Sort((a, b) =>
+            {
+                bool aa = Walks(a.Key.Item), bb = Walks(b.Key.Item);
+                if (aa != bb) return aa ? -1 : 1;
+                return PerKg(b.Key.Item).CompareTo(PerKg(a.Key.Item));
+            });
+            var got = new List<ItemRoster>();
+            long p0 = 0;
+            foreach (var mp in parties) { got.Add(new ItemRoster()); p0 += Pieces(mp.ItemRoster); }
+            long v0 = Pieces(roster);
+            var g = new GoodsMove();
+            // audyt 13.10 (drobne, [sztuki]): lista dla OnItemsLooted (got[]) budowana PO ramce FRaid. Dotad tymczasowy roster dostawal sztuki
+            // wewnatrz ramki, a podsluch ksiegi (GoodsLedger.Tap) liczy kazdy ItemRoster.AddToCounts bez pytania, czyj to roster - kazda zabrana
+            // sztuka byla w ksiedze falszywa produkcja "zboze ze spichlerza okregu dla napastnikow" i falszywym "bez wyjasnienia", a "spalone"
+            // wychodzilo za male. W ramce tylko prawdziwe ruchy (magazyn wsi -> tabor); tu ruchy do listy (partia, przedmiot, ile).
+            var gf = GoodsLedger.Begin(GoodsLedger.FRaid, st);
+            try
+            {
+                foreach (var kv in plan)
+                {
+                    var el = kv.Key; var it = el.Item; int n = kv.Value;
+                    roster.AddToCounts(el, -n);
+                    int left = n;
+                    if (Walks(it))
+                    {
+                        parties[0].ItemRoster.AddToCounts(el, left); g.P.Add(0); g.El.Add(el); g.N.Add(left);
+                        g.Take += left; g.TakeVal += (long)it.Value * left; left = 0;
+                    }
+                    else
+                    {
+                        double w = Math.Max(0f, it.Weight);
+                        for (int p = 0; p < parties.Count && left > 0; p++)
+                        {
+                            int fit = w > 1e-6 ? (int)Math.Min(left, Math.Floor(free[p] / w)) : left;
+                            if (fit <= 0) continue;
+                            parties[p].ItemRoster.AddToCounts(el, fit); g.P.Add(p); g.El.Add(el); g.N.Add(fit);
+                            free[p] -= fit * w; left -= fit;
+                            g.Take += fit; g.TakeVal += (long)it.Value * fit;
+                        }
+                    }
+                    if (left > 0)
+                    {
+                        g.Burn += left; g.BurnVal += (long)it.Value * left;
+                        ArmsBook.Sink(ArmsBook.KRaid, it, left);                   // uzbrojenie - ujscie z przyczyna (E6/0); towar handlowy - ramka FRaid ksiegi 146
+                    }
+                }
+            }
+            finally { GoodsLedger.End(gf); }
+            long v1 = Pieces(roster), p1 = 0;
+            foreach (var mp in parties) p1 += Pieces(mp.ItemRoster);
+            if (rg >= 0) { long tv = 0; for (int k = 0; k < g.P.Count; k++) tv += (long)g.El[k].Item.Value * g.N[k]; ReaverLaw.NoteGoods(rg, g.Take, tv); }   // WW1: towar najezdzcow
+            g.Bal = (p1 - p0) + g.Burn - (v0 - v1);
+            for (int k = 0; k < g.P.Count; k++) got[g.P[k]].AddToCounts(g.El[k], g.N[k]);   // lista zdarzenia - juz poza ramka FRaid
+            for (int p = 0; p < parties.Count; p++)
+            {
+                if (got[p].Count == 0) continue;
+                try { CampaignEventDispatcher.Instance.OnItemsLooted(parties[p], got[p]); }   // jak oryginal (G :302-305): znaczniki nowych przedmiotow gry
+                catch (Exception e) { Stumble("Loot(OnItemsLooted)", e); }
+            }
+            // lista zyla tylko na czas zdarzenia (sluchacze gry jej nie trzymaja: znaczniki gracza, XP rabunku): zdjecie wpisow znosi ja do zera
+            // takze w ramce ZEWNETRZNEJ ksiegi (koniec rabunku wywolany z ticku dobowego partii / osady) - bez ramki podsluch konczy sie od razu
+            for (int k = 0; k < g.P.Count; k++) got[g.P[k]].AddToCounts(g.El[k], -g.N[k]);
+            return g;
         }
 
         private static bool Walks(ItemObject it) { return it != null && (it.HasHorseComponent || it.IsAnimal); }

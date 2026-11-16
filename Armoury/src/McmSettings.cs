@@ -14081,6 +14081,10 @@ namespace Armoury
         [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
         public bool SiegeCampForage { get; set; } = true;
 
+        [SettingPropertyBool("Siege Foragers Raid The Countryside", HintText = "With Siege Camp Forages The Villages: a besieging host of the lords of the world (not you) with less food than the game asks of a siege (12 days) sends foragers for a day to the enemy villages within half a day's march, the besieged place's own first - as many men as can carry the grain it lacks, never so many that the camp left behind is too weak to hold the siege. They plunder like a raid: grain up to the need, herds, goods they can carry and the village purse go to the camp, people die or flee and a burned-out village is looted. A stronger enemy near a village spares it; a militia stronger than the foragers drives them off with losses. Iron Islands lords with ships also forage the coast by sea. Off = the camp takes only grain from the granaries of the besieged place's villages, as before", RequireRestart = false)]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        public bool SiegeForageV2 { get; set; } = true;
+
         [SettingPropertyBool("Siege Time By Factors", HintText = "Sieges between lords of the world (not yours) last as long as the place can hold: every siege gets a term set by the garrison's food, the walls, the odds and the defenders' morale - small castle 20-40 days, castle 40-90, town and great fortress 60-150; a relief army on its way stops the clock. When the term runs out with no relief in sight, or the garrison has starved for a week, the place yields: the garrison and the lords inside march out under arms to their own side and the besiegers take the place without a fight. No assault before the lower bound of the term unless the walls are empty or the defenders starve; a castle, town or great fortress is then stormed only through a breach. With Siege No Time Limit off, a siege that drags past Siege Time Limit Factor times the upper bound ends: the place yields if the besiegers are stronger, otherwise they give up and leave it alone for 30 days. Off = sieges end as before", RequireRestart = false)]
         [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
         public bool SiegeTimeByFactors { get; set; } = true;
@@ -17638,6 +17642,7 @@ namespace Armoury
             s.SiegeCampAttritionHighMedicinePercent = SiegeCampAttritionHighMedicinePercent;
             s.SiegeCampOutbreakChancePercent = SiegeCampOutbreakChancePercent;
             s.SiegeCampForage = SiegeCampForage;
+            s.SiegeForageV2 = SiegeForageV2;
             s.SiegeTimeByFactors = SiegeTimeByFactors;
             s.SiegeTimeLimitFactor = SiegeTimeLimitFactor;
             s.SiegeNearReliefOnly = SiegeNearReliefOnly;

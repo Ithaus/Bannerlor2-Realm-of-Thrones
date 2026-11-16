@@ -76,6 +76,23 @@ namespace Armoury
             return Math.Max(0f, food) / -change;
         }
 
+        /// <summary>610 (klucz SiegeForageV2): jedzenie CALEGO obozu w dniach - suma Food / -suma FoodChange druzyn obozu (gracz pominiety); bez ubytku - 999.
+        /// Tylko odczyt (mysl AI).</summary>
+        internal static float CampFoodDays(BesiegerCamp camp)
+        {
+            if (camp == null) return -1f;
+            float food = 0f, change = 0f;
+            var seen = new HashSet<MobileParty>();
+            foreach (var pb in camp.GetInvolvedPartiesForEventType())
+            {
+                var mp = pb != null ? pb.MobileParty : null;
+                if (mp == null || !mp.IsActive || mp.IsMainParty || !seen.Add(mp)) continue;
+                food += Math.Max(0f, mp.Food); change += mp.FoodChange;
+            }
+            if (change > -0.0001f) return 999f;
+            return food / -change;
+        }
+
         private static string FacOf(MobileParty mp) { return mp != null && mp.MapFaction != null ? mp.MapFaction.StringId : null; }
 
         /// <summary>Z SiegeWalls2.OnSiegeStarted i z mysli wodza: frakcja oblegajaca tego oblezenia.</summary>
