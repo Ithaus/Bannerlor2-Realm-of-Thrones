@@ -1,5 +1,19 @@
 # DZIENNIK ZMIAN
 
+## 601 - konie w karawanie gracza tylko tam, dokad karawana naprawde dojedzie (585; klucz PlayerCaravanHorsesReachable, domyslnie WL)
+
+- Problem z dowodem: Jeff 16.11 "tak rob naprawe karawany". Armoury-2026-11-16_19-17-31.log:21089 (dzien 109410): 'Convoy of Amanda' (morska) - z towaru o koszcie 34 060 zl zwierzeta to 30 271 (89%), kiesa 411 przy podlodze BK 5 000 (doplata rodu 200 zl/d, 18 000 od zakupu, wynik po koszcie ok. -3,6 tys.); od ok. 100 dob kursuje tylko Blacktyde - Ten Towers. Regula 585 w dobach 109328-109409 zostawila w jukach 313 zwierzat za 59 839 zl jako 'zysk osiagalny' i wstrzymala sprzedaz 132 szt. (koszt 27 364); cofnela tylko owce.
+- Przyczyna: CaravanHorse585.Keep sprawdzal kazde niewrogie miasto swiata (Town.AllTowns, bez limitu drogi). Dni drogi szly przez CaravanWait139.Days -> CaravanEscort.RoadDaysTo -> CaravanSea308.SeaDays, a to daje -1, bo w BKPartyBehavior.OnSettlementLeft CurrentSettlement jest juz null (LeaveSettlementAction :27 przed zdarzeniem :33) - karawana morska liczyla prosta ladem, takze do miast bez portu. Cel wybiera BK / 308a (porty w zasiegu Caravan Sea Near Days), wiec karawana do 'zyskownych' miast nie plynie, a czesc B trzymala konie do kosztu.
+- Zmiana (karawany gracza pod 585):
+  1. Osiagalne = miasta, do ktorych ta karawana dojedzie swoim srodkiem: ze statkami porty z droga morska port - port (nowe CaravanSea308.SeaDaysFrom), bez statkow miasta z droga ladowa (MapDistanceModel Default < BkLimit, jak CartTownExit); w zasiegu, w ktorym regula celu szuka miasta: ze statkami Caravan Sea Near Days (308a c), bez statkow zmierzony odcinek karawan x (1 + ocena rynku dowodcy) (CaravanWait139.Range(Leg, J), 139c/140; bez pomiaru - Caravan Sea Near Days); obecny cel zawsze.
+  2. Limit zwierzat w wartosci karawany (kiesa + towar po koszcie) = udzial zwierzat w popycie miast swiata (Demand kategorii zwierzat / Demand kategorii kupowanych przez karawany, bez jucznych; raz na dobe) - bez nowej stalej. Gabka BK ponad limit wraca na polke (postfiks 585 A, ten sam zwrot zlota); konie ponad limit schodza w sprzedazy BK / gry do liczby sztuk ponad limit.
+  3. Kon w jukach dluzej niz 'dlugo w jukach' (30 dob, CaravanGoods.AgedDays = MaxAgeDays T1) oraz kon bez osiagalnego miasta placacego koszt + droge schodzi z mala strata.
+  - Mala strata = cena po mycie tutaj nie nizsza niz min(koszt, najlepsza cena osiagalnego miasta po mycie i koszcie drogi / marza przewoznika 1.03) - ta sama regula co stary towar 294b (DepthAgedFloor). Sprzedaje BK / gra wedlug swojej reguly; my tylko przestajemy wstrzymywac.
+  - Linia doby 585 dopisuje: zasieg (sr. dob), miast osiagalnych, limit zwierzat (%), gabka cofnieta: nieosiagalne / ponad limit, sprzedaz ponizej kosztu dopuszczona: nieosiagalne / ponad limit / za dlugo w jukach (szt., koszt).
+  - AI: bez zmian (585 dotyczy tylko karawan gracza; AI - pomiar na sucho jak dotad).
+- Ryzyko: Amanda sprzeda czesc koni ponizej kosztu (strata ksiegowa przy uwolnieniu kapitalu); limit z popytu moze byc niski - wtedy gabka prawie nie zostawi koni (zgodne z rynkiem; liczba w linii 585). Zwykly zakup BK (BuyCategory) zwierzat nie jest objety limitem - tylko gabka. Klucz NIE = jak 585.
+- Status: zbudowane (kod 0), NIE wgrane, bez testu w grze.
+
 ## 593b - kara snu w ucieczce taka sama jak u gracza (NoSleepPenaltyWhenFleeing domyslnie WYL)
 
 - Problem: Jeff 16.11 po wgraniu 273: "593 (B): lord AI w ucieczce nie ma kary za nieprzespane noce. Ty ja dalej masz - ale ma miec taka sama kare jak ja!".
