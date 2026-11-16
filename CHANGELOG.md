@@ -19,6 +19,15 @@
 
 **Status:** zbudowane (Armoury kod 0), nie wgrane, nie testowane w grze.
 
+### Recenzja 613b
+
+- POPRAWIONE (rec. 1 pkt 1, zgodne z ryzykiem wykonawcy): zwrot nie sprawdzal, czy skarbiec Renly'ego naprawde poszedl do Banku. FallenCrown.cs `Refund613` - nowy warunek: Renly (lord_1_9) martwy i jego rod zniszczony (tak konczy RenlyDeathEvent, dekompilacja RenlyDeathEvent.cs:120-145: DestroyClanAction rodu Renly'ego, potem smierc, potem rody odchodza i krolestwo znika - brak zywego odbiorcy = Bank). Gdy Stormlands upadlo inaczej (Renly zywy albo jego rod zywy - szturm, pokoj) - linia "nie dotyczy: Stormlands upadlo, ale nie przez smierc Renly'ego (...)", flaga ustawiona (upadek juz byl, stan sie nie zmieni). Kampania Jeffa: warunek spelniony (log 40017 "smierc wladcy", rod Renly'ego zniszczony przez wydarzenie). Bramka po UniqueGameId odrzucona - nie znamy identyfikatora kampanii Jeffa z logu, a warunek z wydarzenia wystarcza.
+- POPRAWIONE (rec. 1 pkt 3, rec. 2 uwaga 1): komunikat po angielsku znikal na ekranie wczytywania. Przelew dalej przy starcie sesji (linia logu tamze), komunikat odkladany i pokazany raz w pierwszej godzinie gry (`FallenCrown.Hourly`, nasluch HourlyTickEvent w ArmouryBehavior.cs). Komunikat nie jest w zapisie - zapis przed pierwsza godzina gubi tylko komunikat, nie przelew.
+- POPRAWIONE (rec. 1 pkt 2, rec. 2 uwaga 2): linia doby Banku (IronBank.Dividends.cs, "Bank Zelazny - zysk (f20-d3)") przy ujemnym kapitale wlasnym pisze "kapital wlasny netto, w tym wyplata zwrotu 613b -640023" zamiast golego "-640023". Tylko opis - liczby, zysk i wyplaty bez zmian.
+- POTWIERDZONE BEZ ZMIAN: obieg zlota (Bank -x, skarbiec +x, x = min(640023, kapital)), rozliczenie zysku (NoteCapitalOutNoLoss), flaga w zapisie, identyfikatory stormlands / dragonstone / lord_1_11, HeirOf i krok (c2), CRLF w Settings.cs / McmSettings.cs.
+- NIEROZSTRZYGNIETE (bez zmian, decyzja Jeffa): krok (c2) dziala tez przy upadku po szturmie Innych bez zywego odbiorcy (skarbiec do krolestwa wiekszosci rodow zamiast Banku); zapis zrobiony starsza DLL gubi flage - ponowne wgranie zrobi zwrot drugi raz (wtedy klucz Fallen Crown Refund 613 wylaczyc).
+- Build Armoury kod 0. Nie wgrane, nie testowane w grze.
+
 ## 613a: wojny Stannisa zaraz po smierci Renly'ego - CrashScribe (Fabula.cs, Config.cs, CrashScribe.settings.xml)
 
 **Problem z dowodem:** Jeff 17.11 (raport o Stannisie, punkt a): wojny fabularne Stannis - korona i Reach - Stannis ruszaly dlugo po smierci Renly'ego. Kampania Jeffa: `session-*.log` CrashScribe "FABULA: wydarzenie RenlyDeathEvent WYSTARTOWALO (dzien 520)" - smierc 14 dni pozniej (ok. dzien 534), a wojny z osi x4.33 dopiero w dniu 585 (135 x 4.33) - ok. 50 dni Stannis bez wojny z korona, z rodami Renly'ego na karku.

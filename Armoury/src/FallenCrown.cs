@@ -50,7 +50,16 @@ namespace Armoury
         internal static bool On { get { var s = Settings.Current; return s != null && s.FallenCrownTreasury; } }
         internal static bool HeirOn { get { var s = Settings.Current; return s != null && s.FallenCrownTreasuryToHeir; } }
 
-        internal static void Reset() { _ruler.Clear(); _peace.Clear(); _stumbles = 0; _err.Clear(); _left.Clear(); _refundDone = false; }
+        private static string _refundMsg;              // recenzja 613b: komunikat zwrotu - pokazany w pierwszej godzinie gry (przy starcie sesji ginie na ekranie wczytywania)
+        internal static void Reset() { _ruler.Clear(); _peace.Clear(); _stumbles = 0; _err.Clear(); _left.Clear(); _refundDone = false; _refundMsg = null; }
+
+        /// <summary>Recenzja 613b: pierwsza godzina po wczytaniu - komunikat zwrotu dla gracza (raz). Nie rzuca.</summary>
+        internal static void Hourly()
+        {
+            if (_refundMsg == null) return;
+            string m = _refundMsg; _refundMsg = null;
+            try { Log.Player(m); } catch (Exception e) { Stumble("Refund613(wiadomosc)", e); }
+        }
 
         /// <summary>613b: zapis flagi zwrotu "1"/"0"; brak klucza (stary zapis) = zwrot jeszcze nie sprawdzony.</summary>
         internal static string ExportRefund() { return _refundDone ? "1" : "0"; }
@@ -173,6 +182,20 @@ namespace Armoury
                 else if (king == null || king.StringId != "lord_1_11" || !king.IsAlive) wait = "wladca Dragonstone to nie Stannis (" + (king != null ? king.Name.ToString() : "-") + ")";
                 else if (IronBank.CapitalNow <= 0) wait = "Bank bez kapitalu";
                 if (wait != null) { Log.Info(tag + day + " | CZEKA (" + wait + ") - flaga nie ustawiona, proba przy nastepnym wczytaniu."); return; }
+                // recenzja 613b: zwrot tylko gdy Stormlands upadlo przez smierc Renly'ego (RenlyDeathEvent: najpierw ginie Renly i jego rod, potem rody odchodza,
+                // na koncu krolestwo znika - skarbiec bez zywego odbiorcy do Banku). Upadek po szturmie / przy pokoju (Renly zywy albo rod zywy) - skarbiec poszedl
+                // zdobywcy albo drugiej stronie, nie do Banku: nie dotyczy, flaga ustawiona (stan sie nie zmieni - upadek juz byl).
+                Hero renly = null;
+                foreach (var h in Hero.AllAliveHeroes) if (h != null && h.StringId == "lord_1_9") { renly = h; break; }
+                if (renly == null) foreach (var h in Hero.DeadOrDisabledHeroes) if (h != null && h.StringId == "lord_1_9") { renly = h; break; }
+                bool renlyFell = renly != null && !renly.IsAlive && (renly.Clan == null || renly.Clan.IsEliminated);
+                if (!renlyFell)
+                {
+                    _refundDone = true;
+                    Log.Info(tag + day + " | nie dotyczy: Stormlands upadlo, ale nie przez smierc Renly'ego (Renly " + (renly == null ? "brak w swiecie" : renly.IsAlive ? "zywy" : "martwy, rod zywy")
+                             + ") - skarbiec nie poszedl wtedy do Banku; flaga ustawiona.");
+                    return;
+                }
                 long cap0 = IronBank.CapitalNow;
                 long amt = Math.Min(Refund613Amount, cap0);
                 long w0 = drag.KingdomBudgetWallet;
@@ -186,8 +209,7 @@ namespace Armoury
                 Log.Info(tag + day + " | Stormlands upadlo przed 613b, skarbiec 640023 poszedl do kapitalu Banku | do zwrotu " + Refund613Amount + ", Bank ma " + cap0
                          + (amt < Refund613Amount ? " (mniej - zwrot tyle, ile ma)" : "") + " | kapital Banku " + cap0 + " -> " + cap1 + " | skarbiec " + Nm(drag) + " (krol " + king.Name + ") "
                          + w0 + " -> " + drag.KingdomBudgetWallet + " | kontrola: Bank -" + (cap0 - cap1) + ", skarbiec +" + got + " = " + (cap0 - cap1 - got) + " | flaga ustawiona | potkniecia " + _stumbles + '.');
-                try { Log.Player("Renly's treasury, held by the Iron Bank, passes to King Stannis (" + got.ToString("N0", Inv) + " denars)."); }
-                catch (Exception e) { Stumble("Refund613(wiadomosc)", e); }
+                _refundMsg = "Renly's treasury, held by the Iron Bank, passes to King Stannis (" + got.ToString("N0", Inv) + " denars).";   // recenzja 613b: pokaze Hourly()
             }
             catch (Exception e) { Stumble("Refund613", e); }
         }

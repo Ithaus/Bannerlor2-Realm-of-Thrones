@@ -262,7 +262,7 @@ namespace Armoury
                 foreach (var v in crown.Values) if (v >= 1) debtK += v;
                 var sb = new StringBuilder(700);
                 sb.Append("Bank Zelazny - zysk (f20-d3): dzien ").Append(today)
-                  .Append(" | wplywy ").Append(L(cashIn)).Append(" (zmiana kapitalu ").Append(L(cashIn - lent + own)).Append(" - kapital wlasny ").Append(L(own))
+                  .Append(" | wplywy ").Append(L(cashIn)).Append(" (zmiana kapitalu ").Append(L(cashIn - lent + own)).Append(own < 0 ? " - kapital wlasny netto, w tym wyplata zwrotu 613b " : " - kapital wlasny ").Append(L(own))
                   .Append(" + pozyczone ").Append(L(lent)).Append(")")
                   .Append(", zwrot kosztu pozyczek ").Append(L(backC + backK)).Append(" (rody ").Append(L(backC)).Append(", korony ").Append(L(backK)).Append(")")
                   .Append(", zysk zrealizowany dzis ").Append(L(profit))

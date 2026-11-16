@@ -1801,6 +1801,7 @@ namespace Armoury
             CampaignEvents.OnSettlementOwnerChangedEvent.AddNonSerializedListener(this, CartRisk.OnOwner);
             CampaignEvents.OnClanChangedKingdomEvent.AddNonSerializedListener(this, CartRisk.OnClanKingdom);
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("TroopSelfMend.Hourly", delegate { try { TroopSelfMend.Hourly(); } catch { } }));
+            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("FallenCrown.Hourly", delegate { FallenCrown.Hourly(); }));   // recenzja 613b: komunikat zwrotu w pierwszej godzinie (wyjatki liczy sam)
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("TourneyPay.Hourly", delegate { try { TourneyPay.Hourly(); } catch (Exception e) { Log.Error("TourneyPay.Hourly", e); } }));   // TP: splata dlugow osad w pierwszej godzinie po starcie sesji (potem nic)
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("TownInns.Hourly", delegate { try { TownInns.Hourly(); } catch (Exception e) { Log.Error("TownInns.Hourly", e); } }));   // KA: koniec premii karczmy o zmierzchu, godziny gojenia w dobrym domu
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("SlowHealing.Hourly", delegate { SlowHealing.Hourly(); }));   // 500: godziny marszu / spoczynku gracza i linia doby leczenia (wyjatki liczy sam)
