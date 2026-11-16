@@ -43,6 +43,13 @@ namespace Armoury
         /// <summary>Prog Polnocy: K1 / K2 / K3. kind - "K1 a/42" itd.; null - brak progu.</summary>
         internal static string DueKind(int k1, int k2, int k3, int hold, int captive, int ratioDays)
         {
+            return DueKind(k1, k2, k3, hold, captive, ratioDays, 0, int.MaxValue);
+        }
+
+        /// <summary>598: jak wyzej + K2k (wladca Polnocy w niewoli korony k2kDays dob, bez warunku sily; k2kDays int.MaxValue - klucz 598 NIE). K2k sprawdzany pierwszy.</summary>
+        internal static string DueKind(int k1, int k2, int k3, int hold, int captive, int ratioDays, int k2k, int k2kDays)
+        {
+            if (k2kDays > 0 && k2kDays < int.MaxValue && k2k >= k2kDays) return "K2k " + k2k + "/" + k2kDays;
             if (k1 >= hold) return "K1 " + k1 + "/" + hold;
             if (k2 >= captive) return "K2 " + k2 + "/" + captive;
             if (k3 >= ratioDays) return "K3 " + k3 + "/" + ratioDays;
@@ -52,7 +59,13 @@ namespace Armoury
         /// <summary>Kto kapituluje wg licznikow k (0..2 Polnoc; 3..5 dawne korony - pomijane, sekcja H): 1 Polnoc, 0 nikt; korona NIGDY. Czysta funkcja.</summary>
         internal static int SurrenderSide(int[] k, int hold, int captive, int ratioDays, out string kind)
         {
-            kind = k != null && k.Length >= 3 ? DueKind(k[0], k[1], k[2], hold, captive, ratioDays) : null;
+            return SurrenderSide(k, hold, captive, ratioDays, 0, int.MaxValue, out kind);
+        }
+
+        /// <summary>598: jak wyzej z licznikiem K2k (wladca Polnocy u korony) - nadal 1 = Polnoc, 0 = nikt; korona NIGDY (sekcja H).</summary>
+        internal static int SurrenderSide(int[] k, int hold, int captive, int ratioDays, int k2k, int k2kDays, out string kind)
+        {
+            kind = k != null && k.Length >= 3 ? DueKind(k[0], k[1], k[2], hold, captive, ratioDays, k2k, k2kDays) : null;
             return kind != null ? 1 : 0;
         }
 
@@ -146,11 +159,12 @@ namespace Armoury
             if (_lastSN < 0 || _lastSC < 0) return;
             if (_fortsN0 < 0) _fortsN0 = _lastFN;
             string ln = n.Leader != null ? n.Leader.StringId ?? "" : "";
-            if (ln != _leadN) { if (_leadN.Length > 0 && _k[1] > 0) Info("wladca Polnocy zmieniony - licznik K2 od zera (" + _k[1] + ")."); _k[1] = 0; _leadN = ln; }
+            if (ln != _leadN) { if (_leadN.Length > 0 && (_k[1] > 0 || _k2k > 0)) Info("wladca Polnocy zmieniony - liczniki K2 / K2k od zera (" + _k[1] + " / " + _k2k + ")."); _k[1] = 0; _k2k = 0; _leadN = ln; }
             double lose = LoseRatio;
             _k[0] = Step(_k[0], K1Cond(HoldsSeat(WinterfellId, n), _lastFN, _fortsN0, Strongholds, _lastRN, lose));
             _k[1] = Step(_k[1], LeaderHeldBy(n, c) && _lastRN < lose);
             _k[2] = Step(_k[2], _lastRN < LowRatio);
+            _k2k = K2kOn ? Step(_k2k, K2kHeld(n, c)) : 0;   // 598: wladca Polnocy w niewoli korony (bez warunku sily; jency sceny prologu nie licza sie)
             _k[3] = _k[4] = _k[5] = 0;   // sekcja H: korona nigdy nie kapituluje
             if (_lastFN == 0) InfoOnce("k4n", "K4: Polnoc bez miast i zamkow - gra konczy krolestwo (koniec wojny, nie pokoj).");
             if (_lastFC == 0) InfoOnce("k4c", "K4: korona bez miast i zamkow - gra konczy krolestwo (koniec wojny, nie pokoj).");
@@ -160,7 +174,7 @@ namespace Armoury
         internal static bool SurrenderDue(Kingdom n, Kingdom c, out Kingdom loser, out string kind)
         {
             loser = null;
-            if (SurrenderSide(_k, HoldDays, CaptiveDays, RatioDays, out kind) != 1) return false;
+            if (SurrenderSide(_k, HoldDays, CaptiveDays, RatioDays, _k2k, K2kOn ? K2kDays : int.MaxValue, out kind) != 1) return false;
             loser = n;
             return true;
         }
@@ -223,7 +237,10 @@ namespace Armoury
                 _zRw = Prologue.RotEventState("RedWeddingEvent"); _zJon = Prologue.RotEventState("JonEvent");
                 _zRwDone = KingInTheNorth.RwHappened || _zRw >= 2; _zRev = RevengeReached();
                 double ratio = _lastRN;
+                bool byKing = kind != null && kind.StartsWith("K2k", StringComparison.Ordinal);
+                var king = n.Leader;
                 for (int i = 0; i < _k.Length; i++) _k[i] = 0;
+                _k2k = 0;
                 _fortsN0 = _fortsC0 = -1;
                 Info("KAPITULACJA Polnocy (" + kind + ", sila " + (ratio < 0 ? "?" : ratio.ToString("0.00", Inv)) + "): " + ces
                      + ", danina " + TributeText(loser, winner, daily, days) + ", jency " + captives + " (wracaja wg PeaceHold) | zatrzask Z do: "
@@ -231,9 +248,11 @@ namespace Armoury
                      + "Bekarci = koniec 330.");
                 try
                 {
+                    if (byKing && king != null) Log.Player("With " + king.Name + " in chains, " + Name(n) + " yields to " + Name(c) + ".", false);   // 598
                     Log.Player(Name(n) + " has surrendered to " + Name(c) + ": it gives up its lands outside the North and pays tribute. The surrender holds until the story turns again.", false);
                 }
                 catch { }
+                if (byKing && king != null) CaptiveKing598.MarkDone(king, "kapitulacja Polnocy " + kind);
                 if (CanonPeaceLock.BastardsState330 >= 2) { _final = true; _z = false; _finalWhy = "Bekarci + kapitulacja Polnocy"; Info("KONIEC 330 (Bekarci + kapitulacja) - kapitulacja Polnocy ostateczna, para wypada z regul 330."); }
                 if (ClansKey) AskClans(n, c);
                 return true;

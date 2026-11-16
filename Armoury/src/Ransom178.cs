@@ -410,6 +410,25 @@ namespace Armoury
             return true;
         }
 
+        /// <summary>598 (rozejm korony z okupem krola): okup krola-jenca tym samym przeplywem (cena PriceOf - skarbiec, gotowka ponad rezerwe, reszta dlug korony ratami),
+        /// odbiorca jak zawsze (skarbiec korony zdobywcy przy wielkim jencu albo glowa rodu porywacza). Jenca NIE uwalnia (robi to wolajacy). Wynik: cena; 0 - bez okupu
+        /// (178 wylaczone / porywacz nieznany / umowa odrzucona - how mowi dlaczego). Watek glowny. Nie rzuca.</summary>
+        internal static long KingRansom598(Hero captive, out string how)
+        {
+            how = "";
+            try
+            {
+                if (!On) { how = "okupy 178 wylaczone - bez okupu"; return 0; }
+                if (captive == null || !captive.IsPrisoner || !Lord(captive)) { how = "nie jeniec-lord"; return 0; }
+                var holder = HolderClan(captive);
+                if (holder == null) { how = "porywacz nieznany - bez okupu"; return 0; }
+                if (!Execute(captive, holder, "598 okup krola (rozejm)")) { how = "umowa odrzucona (430 / brak odbiorcy) - bez okupu"; return 0; }
+                how = "okup " + _lastExecPrice + " zl";
+                return _lastExecPrice;
+            }
+            catch (Exception e) { Stumble("KingRansom598", e); how = "blad - bez okupu"; return 0; }
+        }
+
         // ------------------------------------------------------------ 366: rokowania z wielkim jencem gracza (CaptiveTerms) - te same reguly i ten sam przeplyw
         private static long _lastExecPrice;
 
@@ -639,7 +658,7 @@ namespace Armoury
         {
             try
             {
-                if (RescueHunt.HoldCourier(__0) || PrisonerTerms384.HostageHeld(__0) || DungeonFate.CourierRefused(__0) || RansomHouse430.Blocks(__0)) return false;   // 430 (C5): rod jenca odmowil kolejnego okupu (ostatnia w lancuchu - rod decyduje dopiero, gdy wie o pojmaniu);
+                if (RescueHunt.HoldCourier(__0) || PrisonerTerms384.HostageHeld(__0) || DungeonFate.CourierRefused(__0) || RansomHouse430.Blocks(__0) || CaptiveKing598.HoldRansom(__0)) return false;   // 430 (C5): rod jenca odmowil kolejnego okupu (ostatnia w lancuchu - rod decyduje dopiero, gdy wie o pojmaniu);
                 // 222: kurier nie przychodzi, zanim rod jenca nie wie o pojmaniu (takze przy 178 wylaczonym); 404: gracz kazal odprawiac kurierow w tym lochu
                 if (!On || __0 == null || !Lord(__0)) return true;
                 var hero = __0;
@@ -665,7 +684,7 @@ namespace Armoury
                 }
                 if (MBRandom.RandomFloat >= 0.1f) return false;   // szansa zgody: stale 10% dziennie (jak barter gry)
                 var payerHero = PayerHeroOf(hero);
-                if (Execute(hero, captorClan, "AI-AI")) { _dAiN++; EndCaptivityAction.ApplyByRansom(hero, payerHero ?? hero.Clan.Leader); }
+                if (Execute(hero, captorClan, "AI-AI", CaptiveKing598.RansomMult(hero))) { _dAiN++; EndCaptivityAction.ApplyByRansom(hero, payerHero ?? hero.Clan.Leader); }
                 return false;
             }
             catch (Exception e) { Stumble("ConsiderPrefix", e); return true; }

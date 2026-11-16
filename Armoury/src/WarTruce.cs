@@ -96,6 +96,8 @@ namespace Armoury
         private static string _resumeWhy = "";
         private static readonly List<string> _cession = new List<string>();   // "stId>clanId>dzien" - cesja czekajaca (gracz w osadzie, oblezenie)
         private static int _importBad;
+        private static int _k2k;                                // 598: doby niewoli wladcy Polnocy u korony (prog K2k - K2kDays); zapis pole 27
+        private static readonly List<string> _ret598 = new List<string>();   // 598: "stId>clanId>dzien" - zwrot twierdzy Polnocy z rozejmu korony czeka; zapis pole 28
 
         // ---------------------------------------------------------------- sesja
         [ThreadStatic] private static bool _ourPeace;           // nasze MakePeaceAction (rozejm, kapitulacja) - H6 pomija
@@ -126,6 +128,7 @@ namespace Armoury
             _fortsN0 = _fortsC0 = -1; _leadN = _leadC = "";
             _z = false; _zWhy = ""; _zDay = -1; _zRw = _zJon = -9; _zRwDone = _zRev = false;
             _final = false; _finalWhy = ""; _resumePending = false; _resumeWhy = ""; _cession.Clear();
+            _k2k = 0; _ret598.Clear();
         }
 
         /// <summary>Autotest: koniec rozejmu na dzis - doba wznowi wojne.</summary>
@@ -334,6 +337,7 @@ namespace Armoury
                 int ces = _cession.Count;
                 ClearTruceState();
                 for (int i = 0; i < _k.Length; i++) _k[i] = 0;
+                _k2k = 0; _ret598.Clear();
                 _fortsN0 = _fortsC0 = -1;
                 _z = false; _resumePending = false; _resumeWhy = ""; _cession.Clear();
                 _final = true; _finalWhy = "pokoj krola " + king;
@@ -377,6 +381,12 @@ namespace Armoury
                 bool exhOk = (eN < 0f && eC < 0f) ? path != null && path.StartsWith(CanonPeaceLock.PathWeariness, StringComparison.Ordinal) : (eN >= 100f || eC >= 100f);
                 Kingdom loser; string kind;
                 bool due = SurrenderDue(n, c, out loser, out kind);
+                // 598: krol w niewoli - zamiast zwyklego rozejmu ze zmeczenia: Polnoc czeka na K2k (kapitulacja), korona kupuje rozejm okupem krola
+                if (war && !player && (ph == 0 || ph == 3) && !due)
+                {
+                    if (K2kWaits(n, c)) { InfoOnce("k2kczeka", "blok: rozejm odrzucony - wladca Polnocy w niewoli korony, kapitulacja K2k " + _k2k + "/" + K2kDays + " (598) | droga " + path + "."); return false; }
+                    if (CrownKingHeld598(n, c)) return KingRansomTruce(n, c, "H1 " + path);
+                }
                 string why;
                 int g = Gate(ph, war, player, due, wd, MinWarDays, Today, GraceEnd, exhOk, out why);
                 if (g == GateSurrender) return Surrender(loser, loser == n ? c : n, kind, n, c, ph);
@@ -399,12 +409,20 @@ namespace Armoury
 
         // ---------------------------------------------------------------- rozejm
 
-        /// <summary>Rozejm: pokoj gry z danina z modelu na czas rozejmu (strona slabsza w postepie wojny placi; 0 - bez daniny). true - pokoj wszedl.</summary>
-        internal static bool StartTruce(Kingdom n, Kingdom c, string why, int days)
+        /// <summary>Rozejm: pokoj gry z danina z modelu na czas rozejmu (strona slabsza w postepie wojny placi; 0 - bez daniny). true - pokoj wszedl.
+        /// 598: payerForce - platnik daniny narzucony (rozejm korony z okupem krola: korona placi; kwota z modelu gry w jej strone, gdy 0 - wieksza z obu stron
+        /// modelu, obie 0 - bez daniny); quiet - bez komunikatu gracza (wolajacy pisze swoj).</summary>
+        internal static bool StartTruce(Kingdom n, Kingdom c, string why, int days, Kingdom payerForce = null, bool quiet = false)
         {
             int tN = ModelTribute(n, c), tC = ModelTribute(c, n);
             Kingdom payer = null, recv = null; int daily = 0;
-            if (tN > 0 && tN >= tC) { payer = n; recv = c; daily = tN; }
+            if (payerForce == n || payerForce == c)
+            {
+                int own = payerForce == n ? tN : tC;
+                daily = own > 0 ? own : Math.Max(tN, tC);
+                if (daily > 0) { payer = payerForce; recv = payerForce == n ? c : n; }
+            }
+            else if (tN > 0 && tN >= tC) { payer = n; recv = c; daily = tN; }
             else if (tC > 0) { payer = c; recv = n; daily = tC; }
             _ourPeace = true;
             // recenzja 330: MakePeaceAction robi SetNeutral przed zdarzeniem MakePeace - wyjatek obcego sluchacza nie moze zostawic pokoju bez stanu rozejmu
@@ -418,7 +436,7 @@ namespace Armoury
             _tFrom = d; _tTo = d + days; _tWhy = why; _tCount++;
             _tPayer = payer != null ? payer.StringId : ""; _tRecv = recv != null ? recv.StringId : ""; _tDaily = daily;
             Info("ROZEJM start (" + why + ") d." + _tFrom + "-d." + _tTo + ", danina " + TributeText(payer, recv, daily, days) + " | rozejm nr " + _tCount + ".");
-            try { Log.Player("A truce is made between " + Name(n) + " and " + Name(c) + ". It holds for " + days + " days; then the war goes on.", false); } catch { }
+            if (!quiet) { try { Log.Player("A truce is made between " + Name(n) + " and " + Name(c) + ". It holds for " + days + " days; then the war goes on.", false); } catch { } }
             return true;
         }
 
@@ -474,10 +492,11 @@ namespace Armoury
         /// <summary>Liczniki K1-K3 od zera (seria "z rzedu": rozejm, faza F2). Linia, gdy cos bylo.</summary>
         private static void ZeroCounters(string why)
         {
-            bool any = false;
+            bool any = _k2k != 0;
             for (int i = 0; i < _k.Length; i++) if (_k[i] != 0) any = true;
-            if (any) Info("liczniki kapitulacji od zera (" + why + "): Polnoc " + _k[0] + "/" + _k[1] + "/" + _k[2] + ".");
+            if (any) Info("liczniki kapitulacji od zera (" + why + "): Polnoc " + _k[0] + "/" + _k[1] + "/" + _k[2] + ", K2k " + _k2k + ".");
             for (int i = 0; i < _k.Length; i++) _k[i] = 0;
+            _k2k = 0;
         }
 
         // ---------------------------------------------------------------- H6 i wojna (CanonWarsBehavior.RegisterEvents)
@@ -718,6 +737,7 @@ namespace Armoury
                 bool exhOk = (eN < 0f && eC < 0f) || eN >= 100f || eC >= 100f;   // sekcja H: bez warunku zimowego
                 Kingdom loser; string kind;
                 bool due = SurrenderDue(n, c, out loser, out kind);
+                if (!due && n.IsAtWarWith(c) && K2kWaits(n, c)) { detail = "wojna do kapitulacji (330): rozejm Kroniki odrzucony (598: wladca Polnocy w niewoli korony - K2k " + _k2k + "/" + K2kDays + ")"; Info("blok: rozejm Kroniki odrzucony (598 K2k " + _k2k + "/" + K2kDays + ")."); return 2; }
                 string why;
                 int g = Gate(ph, n.IsAtWarWith(c), PlayerRules(n, c), due, wd, MinWarDays, Today, GraceEnd, exhOk, out why);
                 if (g == GateTruce && StartTruce(n, c, "kronika", TruceDays)) { detail = "rozejm 330 d." + _tFrom + "-d." + _tTo + " (wojna do kapitulacji)"; return 1; }
@@ -772,6 +792,7 @@ namespace Armoury
                 Measure(n, c);
                 if (n.IsAtWarWith(c) && _tFrom < 0 && !_z) WarDaily(n, c, ph, player);
                 CessionDaily(n, c);
+                ReturnDaily598(n, c);
                 if (LogOn) Log.Info(DayLine(n, c, ph, pw, player));
             }
             catch (Exception e) { Stumble("Daily", e); }
@@ -822,6 +843,7 @@ namespace Armoury
                 // W F2 nie ma tez rozejmu (Gate "faza 2").
                 ZeroCounters("faza F2");
                 _fortsN0 = _fortsC0 = -1;
+                if (CaptiveKing598.On && (LeaderHeldBy(n, c) || LeaderHeldBy(c, n))) InfoOnce("598f2", "598: krol w niewoli w fazie F2 - kapitulacja K2k / rozejm z okupem odlozone (oblezenie Winterfell jak w ROT).");
                 return;
             }
             StepCounters(n, c);
@@ -831,6 +853,12 @@ namespace Armoury
             {
                 if (player) { InfoOnce("kapgracz", "prog kapitulacji Polnocy (" + kind + ") - gracz rzadzi strona, bez akcji."); }
                 else Surrender(loser, c, kind, n, c, ph);
+            }
+            else if (CrownKingHeld598(n, c))
+            {
+                // 598: wladca korony w niewoli Polnocy - rozejm z okupem krola (bez bramy 84 dob i karencji); gracz wladca strony - tylko linia
+                if (player) InfoOnce("598gracz", "598: wladca korony w niewoli Polnocy - gracz rzadzi strona, bez rozejmu 598 (tylko linia).");
+                else KingRansomTruce(n, c, "doba");
             }
             // sekcja H: bez rozejmu zimowego - rozejm tylko z wyczerpania (H1, zmeczenie >= 100)
         }
@@ -850,6 +878,7 @@ namespace Armoury
             else sb.Append(" | rozejm NIE (nastepny od d.").Append(NextTruceDay(ws, GraceEnd)).Append(')');
             if (_z) sb.Append(" | zatrzask Z od d.").Append(_zDay).Append(" (").Append(_zWhy).Append(')');
             sb.Append(" | Polnoc K1 ").Append(_k[0]).Append('/').Append(HoldDays).Append(" K2 ").Append(_k[1]).Append('/').Append(CaptiveDays).Append(" K3 ").Append(_k[2]).Append('/').Append(RatioDays)
+              .Append(" K2k ").Append(_k2k).Append('/').Append(CaptiveKing598.On ? K2kDays.ToString(Inv) : "-")
               .Append(", tw. ").Append(_lastFN).Append(" (start ").Append(_fortsN0).Append(')');
             sb.Append(" | korona nie kapituluje, tw. ").Append(_lastFC);
             var cl = c.Leader;
@@ -861,6 +890,7 @@ namespace Armoury
             int ge = GraceEnd;
             sb.Append(" | karencja ").Append(Today < ge ? "do d." + ge : "minela");
             if (_cession.Count > 0) sb.Append(" | cesja czeka ").Append(_cession.Count);
+            if (_ret598.Count > 0) sb.Append(" | zwrot 598 czeka ").Append(_ret598.Count);
             if (_resumePending) sb.Append(" | wznowienie czeka (").Append(_resumeWhy).Append(')');
             sb.Append(" | blok AI wojna ").Append(_dBlockAi).Append(" (sesja ").Append(_sBlockAi).Append("), ocena BK ").Append(_dBlockBk).Append(" (sesja ").Append(_sBlockBk).Append("), ROT Enforced ").Append(_dH4).Append(" (sesja ").Append(_sH4).Append(')');
             sb.Append(" | gracz rzadzi: ").Append(player ? "tak" : "nie").Append(" | potkniecia ").Append(_dStumbles).Append(" (sesja ").Append(_stumbles).Append(").");
@@ -938,7 +968,8 @@ namespace Armoury
             sb.Append('|').Append(_fortsN0).Append('|').Append(_fortsC0).Append('|').Append(Clean(_leadN)).Append('|').Append(Clean(_leadC))
               .Append('|').Append(_z ? 1 : 0).Append('|').Append(Clean(_zWhy)).Append('|').Append(_zDay).Append('|').Append(_zRw).Append('|').Append(_zJon).Append('|').Append(_zRwDone ? 1 : 0).Append('|').Append(_zRev ? 1 : 0)
               .Append('|').Append(_final ? 1 : 0).Append('|').Append(_resumePending ? 1 : 0).Append('|').Append(Clean(_resumeWhy)).Append('|').Append(string.Join(";", _cession.ToArray()))
-              .Append('|').Append(Clean(_finalWhy));   // pole 26 (sekcja H): powod KONCA 330
+              .Append('|').Append(Clean(_finalWhy))   // pole 26 (sekcja H): powod KONCA 330
+              .Append('|').Append(_k2k).Append('|').Append(string.Join(";", _ret598.ToArray()));   // pola 27-28 (598): licznik K2k, zwrot twierdz Polnocy czeka
             return sb.ToString();
         }
 
@@ -960,6 +991,8 @@ namespace Armoury
             _final = f[22] == "1"; _resumePending = f[23] == "1"; _resumeWhy = f[24];
             if (f[25].Length > 0) foreach (var x in f[25].Split(';')) if (x.Length > 0) _cession.Add(x);
             if (f.Length >= 27) _finalWhy = f[26];
+            if (f.Length >= 28) _k2k = Math.Max(0, I(f[27], 0));
+            if (f.Length >= 29 && f[28].Length > 0) foreach (var x in f[28].Split(';')) if (x.Length > 0) _ret598.Add(x);
             // sekcja H: korona nie kapituluje - liczniki korony i zatrzask po "kapitulacji korony" ze starego zapisu 330 nie trzymaja
             for (int i = 3; i < _k.Length; i++) _k[i] = 0;
             _fortsC0 = -1; _leadC = "";

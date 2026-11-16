@@ -12269,6 +12269,10 @@ namespace Armoury
         [SettingPropertyGroup("Wars of the books")]
         public bool WarSurrenderClansToCrown { get; set; } = false;
 
+        [SettingPropertyBool("Captive King Ends War", HintText = "when a king is taken prisoner by a realm he is at war with, his realm is broken: its war weariness (Diplomacy) jumps to the full 100. The North, whose king sits in the crown's prison for 3 days, surrenders to the crown (its lands outside the North, tribute; after the Battle of the Bastards for good). When the crown's king is held by the North, the crown buys a truce of War Truce Days: it pays a king's ransom from its treasury (what it lacks becomes a debt paid in instalments), pays tribute for the truce and gives back the castles of the North it holds - but it never surrenders, and a lasting peace still comes only with Bran Stark or Jon Snow on the throne. Any other realm with a captive king makes peace on the winner's terms (Diplomacy); where the story still forces the war on, the king's ransom is only doubled. A captured heir (+30), clan leader (+5 to +15 by clan tier) or member of the royal house (+10) wears the realm too; the same person caught again within 84 days counts half. While the terms are made the king is not ransomed (up to 7 days); if he escapes or is freed first, the realm fights on and half of the weariness is gone again. Never for bandits, the Night's Watch, the Free Folk, the Others or the prisoners of the prologue's scenes; if you rule either realm, only a log line. Off = as before", RequireRestart = false)]
+        [SettingPropertyGroup("Wars of the books")]
+        public bool CaptiveKingEndsWar598 { get; set; } = true;
+
         [SettingPropertyBool("Strategic AI Ignores Bandits", HintText = "the Strategic Campaign AI mod no longer counts bandits, the Others and outlaw bands as enemy strength when it judges whether a realm is worn out by war. Only realms and real rival clans count, so a realm is no longer pushed into a defensive, peace-seeking stance by bandit gangs or the dead beyond the Wall. Castles count as threatened only by real enemy lords nearby or a real enemy siege, not by the Others or outlaws. Raided villages still count as before. Off = as the Strategic Campaign AI mod decides", RequireRestart = false)]
         [SettingPropertyGroup("Wars of the books")]
         public bool StrategicAiIgnoresBandits { get; set; } = true;
@@ -17137,6 +17141,7 @@ namespace Armoury
             s.WarSurrenderStrongholds = WarSurrenderStrongholds;
             s.WarSurrenderTributeDays = WarSurrenderTributeDays;
             s.WarSurrenderClansToCrown = WarSurrenderClansToCrown;
+            s.CaptiveKingEndsWar598 = CaptiveKingEndsWar598;
             s.StrategicAiIgnoresBandits = StrategicAiIgnoresBandits;
             s.StrategicAiFightsOnWhenPeaceBlocked = StrategicAiFightsOnWhenPeaceBlocked;
             s.KingdomStrengthFieldOnly336 = KingdomStrengthFieldOnly336;

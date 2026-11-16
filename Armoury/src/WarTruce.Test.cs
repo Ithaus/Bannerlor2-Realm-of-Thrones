@@ -139,12 +139,39 @@ namespace Armoury
             return bran && jon && !other && !dead && !pl && noExtra && noExh && winter7575 == WarTruce.GateNone && days == 42;
         }
 
+        /// <summary>598: K2k w progach Polnocy (korona nigdy nie kapituluje), skoki zmeczenia wedlug roli, cofniecie polowy, brama rozejmu z okupem (bez 84 dob
+        /// i karencji, nie w F2).</summary>
+        private static bool TruthE(out string text)
+        {
+            string kD = WarTruce.DueKind(0, 0, 0, 42, 21, 30, 3, WarTruce.K2kDays), kW = WarTruce.DueKind(0, 0, 0, 42, 21, 30, 2, WarTruce.K2kDays);
+            string kOff = WarTruce.DueKind(0, 0, 0, 42, 21, 30, 99, int.MaxValue);
+            string sA, sB;
+            int crown = WarTruce.SurrenderSide(new[] { 0, 0, 0, 99, 99, 99 }, 42, 21, 30, 0, WarTruce.K2kDays, out sA);
+            int north = WarTruce.SurrenderSide(new[] { 0, 0, 0, 0, 0, 0 }, 42, 21, 30, 3, WarTruce.K2kDays, out sB);
+            int jK = CaptiveKing598.Jump(CaptiveKing598.RoleKing, 3, false), jH = CaptiveKing598.Jump(CaptiveKing598.RoleHeir, 3, false), jKin = CaptiveKing598.Jump(CaptiveKing598.RoleKin, 0, false);
+            int jC0 = CaptiveKing598.Jump(CaptiveKing598.RoleHead, 0, false), jC6 = CaptiveKing598.Jump(CaptiveKing598.RoleHead, 6, false), jR = CaptiveKing598.Jump(CaptiveKing598.RoleHeir, 3, true);
+            float a = CaptiveKing598.After(40f, 100), b = CaptiveKing598.Back(100f, 60), nd = CaptiveKing598.After(-1f, 100);
+            string w;
+            int gR = WarTruce.Gate(3, true, false, false, int.MaxValue, 0, 10, 0, true, out w), gR2 = WarTruce.Gate(2, true, false, false, int.MaxValue, 0, 10, 0, true, out w);
+            text = "K2k 3/3 " + (kD ?? "-") + ", 2/3 " + (kW ?? "-") + ", klucz NIE " + (kOff ?? "-") + " | korona liczniki 99 -> " + crown + " (ma byc 0), Polnoc K2k -> " + north + " (" + (sB ?? "-") + ")"
+                   + " | skok krol " + jK + ", nastepca " + jH + ", rod panujacy " + jKin + ", glowa rodu poziom 0/6 " + jC0 + "/" + jC6 + ", nastepca powtorka " + jR
+                   + " | 40+100 -> " + a.ToString("0") + ", ucieczka 100-60/2 -> " + b.ToString("0") + ", bez Diplomacy " + nd.ToString("0")
+                   + " | brama rozejmu z okupem F3 " + gR + ", F2 " + gR2;
+            return kD != null && kD.StartsWith("K2k", StringComparison.Ordinal) && kW == null && kOff == null && crown == 0 && sA == null && north == 1 && sB != null
+                   && jK == 100 && jH == 30 && jKin == 10 && jC0 == 5 && jC6 == 15 && jR == 15 && a == 100f && b == 70f && nd < 0f
+                   && gR == WarTruce.GateTruce && gR2 == WarTruce.GateNone;
+        }
+
         private static void Run()
         {
             string t;
             bool a = TruthA(out t); Line("TA tabela prawdy Locked330 i Gate: " + t, a);
             bool b = TruthB(out t); Line("TB liczniki i progi kapitulacji (sekcja H: korona nigdy nie kapituluje): " + t, b);
             bool c = TruthC(out t); Line("TC sekcja H: pokoj staly tylko Bran / Jon, bez regul zimowych: " + t, c);
+            bool e598 = TruthE(out t); Line("TE 598 krol w niewoli (K2k, skoki zmeczenia, rozejm z okupem): " + t, e598);
+            string c1 = CaptiveKing598.Export();
+            CaptiveKing598.Import(c1);
+            Line("TE2 zapis 598 Export/Import (" + c1.Length + " znakow, otwarte " + CaptiveKing598.OpenCount + ")", c1 == CaptiveKing598.Export());
             string e1 = WarTruce.Export();
             WarTruce.Import(e1);
             string e2 = WarTruce.Export();
