@@ -67,6 +67,9 @@ namespace Armoury
             // W5b regula 2 (KingdomTreasury.CrownSurplus.cs): pula dolozona ze skarbca ponad zapas wojny, gotowka z niej wyplacona, nadwyzka skarbca i zapas
             // wojny w chwili rachunku, poziom wyrownania po tym szczeblu, podniesienie pulapu ponad szczebel daniny
             public long Crown, CrownPaid, CrownSur, CrownRes; public int CrownN; public double LevelC = -1, CrownBoost;
+            // 613c (KingdomTreasury.CrownSurplus.cs CsDaysFor): tempo W5b tej doby (dni; 0 - nie liczone = CrownSurplusAidDays), pula bez 613c (zwykle tempo),
+            // sila w polu swoi / wrog (-1 - nie mierzone), ludzie swoich jednostek w polu, czy 613c przyspieszylo tempo
+            public double CsDaysK, FieldOwn = -1, FieldFoe = -1; public long CrownBase; public int FieldMen; public bool CsFast;
             // M1 (KingdomTreasury.RentAid.cs): brak SPRZED M1 (W5b regula 1, rezerwa wezwan M2b), pula z reszty wplywow dnia, gotowka, reszta wplywow w chwili
             // rachunku, poziom po M1; RentAll - cala reszta wplywow poszla do puli (brak po M1 = "bez platnika" w krolestwie)
             public double UncovPre; public long Rent, RentPaid, RentAvail; public int RentN; public double LevelR = -1, RentBoost; public bool RentAll;
@@ -532,7 +535,8 @@ namespace Armoury
                               + " rodow, poziom " + (r.Pot > 0 && r.NeedN > 0 ? (100 * r.Level).ToString("0.0", WtInv) + "%" : "-") + ", wyplacono " + r.Paid + " (rodow " + r.PaidN
                               + "), reszta " + (r.Pot - r.Paid - r.Kept)   // f20-d1: reszta do rent po zatrzymanym (klucz wylaczony - Kept 0, jak dotad)
                               + (ClanBudget.LootOfKingdom(r.K) >= 1 ? ", lup WW2 " + Math.Round(ClanBudget.LootOfKingdom(r.K)).ToString("0", WtInv) : "")   // WW2: lup na zalogi w pulapie wlasnym rodow (wczoraj)
-                              + (w5b ? ", ze skarbca ponad zapas " + r.CrownPaid + " z puli " + r.Crown + " (nadwyzka " + r.CrownSur + ", zapas wojny " + r.CrownRes + "), niepokryte "
+                              + (w5b ? ", ze skarbca ponad zapas " + r.CrownPaid + " z puli " + r.Crown + " (nadwyzka " + r.CrownSur + ", zapas wojny " + r.CrownRes
+                                       + (r.CsFast ? "; 613c przewaga wroga - tempo 1/" + r.CsDaysK.ToString("0.0", WtInv) + ", pula bez 613c " + r.CrownBase : "") + "), niepokryte "
                                        + Math.Floor(r.Uncov).ToString("0", WtInv) : "")
                               + (r.Rent > 0 || r.UncovPre >= 1 ? ", z rent M1 " + r.RentPaid + " (pula " + r.Rent + ", reszta wplywow " + r.RentAvail + ", przed M1 niepokryte "
                                        + Math.Floor(r.UncovPre).ToString("0", WtInv) + ")" : "")
@@ -599,6 +603,7 @@ namespace Armoury
                       .Append(" | na krolestwo: ").Append(txt.Count > 0 ? string.Join(" ; ", txt.ToArray()) : "-")
                       .Append(" | potkniecia ").Append(_naStumbles).Append('.');
                     Log.Info(sb.ToString());
+                    OutnumberedLine(s, today, _naRows);   // 613c: linia "Skarbiec przy przewadze wroga (613c)"
                 }
                 AidNeedDay(s, today);  // f20-d1: linia "Doplata wedlug potrzeby rodu (f20)" i komunikat gracza przy zmianie pasma (wlasny try; komunikat takze bez logu)
                 MidAidDay(s, today);   // f15 W5c: linia "Skarbiec dla srednich (W5c)", LastMidAid i komunikat gracza (wlasny try; takze bez logu)

@@ -116,7 +116,8 @@ namespace Armoury
                 mk = new McK { Name = row.Name, Sur = row.CrownSur, Res = row.CrownRes };
                 _mcRows.Add(mk);
                 // budzet: 1/30 nadwyzki sprzed zlota kroku W5 (W5b - CrownSurplusPlan) minus pula W5b tej doby - jedno tempo skarbca na W5b i W5c
-                long budget = row.CrownSur > 0 ? (long)Math.Floor(row.CrownSur / CsDays(s)) - Math.Max(0, Math.Max(row.Crown, w5bPool)) : 0;
+                // 613c: przy szybszym tempie (przewaga wroga) W5c odejmuje pule W5b zwyklym tempem (CrownBase) - budzet W5c taki jak bez 613c
+                long budget = row.CrownSur > 0 ? (long)Math.Floor(row.CrownSur / CsDays(s)) - Math.Max(0, row.CsFast ? row.CrownBase : Math.Max(row.Crown, w5bPool)) : 0;
                 mk.Budget = Math.Max(0, budget);
                 var inCand = new HashSet<NaClan>(cand ?? new List<NaClan>());
                 var el = new List<McC>();

@@ -8657,6 +8657,10 @@ namespace Armoury
         [SettingPropertyGroup("The townsfolk's purse")]
         public int CrownSurplusAidDays { get; set; } = 30;
 
+        [SettingPropertyBool("Treasury War Aid Outnumbered", HintText = "in war, when the enemies of a realm have more strength in the field than the realm itself (lords' companies and armies, not garrisons), the crown pays the wages its poorer houses lack from its treasure above the war reserve faster: Crown Surplus Aid Days is divided by how many times stronger the enemy is, but never shorter than the days the companies need to fill up at the recruiting pace of the aid by need (10 days). Only what the houses lack for the wages and recruits of their companies; the war reserve is never touched. All realms alike. Off = always one part in Crown Surplus Aid Days, as before", RequireRestart = false)]
+        [SettingPropertyGroup("The townsfolk's purse")]
+        public bool TreasuryWarAidOutnumbered { get; set; } = true;
+
         [SettingPropertyBool("Crown Hoard Feeds Hungry", HintText = "the crown's treasury above its war reserve (kept for wars and hard times) feeds the realm's hungry towns: bread for the poor that neither the day's crown income nor the lord could pay, and the food bills of the realm's towns older than the early repayment age (Ks Lord Food Bills Early Share) that neither the town nor its lord can pay. Each day at most one part in Crown Surplus Aid Days of that surplus, shared by both. Never from loans, never below the war reserve, never the treasury of a realm you rule. Off = as before", RequireRestart = false)]
         [SettingPropertyGroup("The townsfolk's purse")]
         public bool CrownHoardFeedsHungry { get; set; } = true;
@@ -16290,6 +16294,7 @@ namespace Armoury
             s.NeedAidFromRents = NeedAidFromRents;
             s.CrownSurplusFeedsNeedAid = CrownSurplusFeedsNeedAid;
             s.CrownSurplusAidDays = CrownSurplusAidDays;
+            s.TreasuryWarAidOutnumbered = TreasuryWarAidOutnumbered;
             s.CrownHoardFeedsHungry = CrownHoardFeedsHungry;
             s.PeaceBreadFromWarReserve = PeaceBreadFromWarReserve;
             s.PeaceBreadReserveFloor = PeaceBreadReserveFloor;

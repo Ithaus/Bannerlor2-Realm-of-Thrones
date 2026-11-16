@@ -191,6 +191,7 @@ namespace Armoury
         private static void CsClearDay()
         {
             _csCash.Clear(); _csBelow = _csNotAtCap = _csDebtK = 0;
+            _cfK = 0; _cfBase = 0; _cfPool = 0;   // 613c
         }
 
         private static void CsStumble(string where, Exception e)
@@ -285,10 +286,91 @@ namespace Armoury
                 row.CrownSur = (long)sur;
                 double unc = row.Need - row.Pot;
                 if (needClans <= 0 || !(unc >= 1)) return 0;
-                long room = (long)Math.Floor(Math.Min(sur / CsDays(s), unc));
+                double days = CsDaysFor(k, s, row);                      // 613c: przy przewadze wroga w polu krocej niz CrownSurplusAidDays (najkrocej 1 / krok werbunku)
+                row.CrownBase = Math.Max(0, (long)Math.Floor(Math.Min(sur / CsDays(s), unc)));   // pula zwyklym tempem - linia 613c i budzet W5c
+                long room = (long)Math.Floor(Math.Min(sur / days, unc));
+                if (row.CsFast) { _cfK++; _cfBase += row.CrownBase; _cfPool += Math.Max(0, room); }
                 return room > 0 ? room : 0;
             }
             catch (Exception e) { CsStumble("CrownSurplusPlan", e); return 0; }
+        }
+
+        // ------------------------------------------------------------ 613c (Jeff 17.11 "tak rob wszystko a b c", raport o Stannisie): SKARBIEC PRZY PRZEWADZE WROGA
+        // Dowod: Armoury-2026-11-16_23-26-01.log:16941 Dragonstone - nadwyzka 487643 ponad zapas wojny 500000, pula W5b 16254 (1/30) przy potrzebie rodow 25862,
+        // wyplacono 3563; :17231 wrog w polu 24398 sily przeciw 4718 (3647 ludzi). Krolestwo, ktore ma zloto ponad zapas wojny, a wrog ma w polu wielokrotna przewage,
+        // wydawalo je tym samym tempem co krolestwo w rownej wojnie. Regula (wszystkie krolestwa jednakowo, takze gracza - jak W5b): przewaga p = wrog / swoi w polu
+        // (LocalFront334e.FieldBalance - miara linii 334e, bez zalog); p > 1 - tempo W5b = CrownSurplusAidDays / p dni, nie krocej niz 1 / krok werbunku W5
+        // (CrownWarAidRecruitStep 0.10 -> 10 dni: tyle trwa dojscie druzyn do celu, wiec szybciej i tak nie ma kogo oplacic) i nigdy dluzej niz CrownSurplusAidDays.
+        // Swoi 0 w polu - od razu najkrotsze tempo. Pula dalej najwyzej niepokryta potrzeba rodow (cel 60% limitu druzyn), wiec skarbiec placi tylko brak na zold /
+        // werbunek; zapas wojny nietkniety (pula liczona z nadwyzki ponad zapas, reszte wplywow dnia i dlugi; kontrola _csBelow). W5c (srednie rody) liczy budzet z
+        // puli zwyklym tempem (CrownBase) - 613c niczego mu nie zabiera ani nie dodaje. Klucz TreasuryWarAidOutnumbered (wylaczony = co do monety jak przed paczka).
+        private static int _cfK; private static long _cfBase, _cfPool;   // doba: krolestw z szybszym tempem, pula zwyklym tempem i z 613c (linia 613c)
+
+        internal static bool OutnumberedOn { get { var s = Settings.Current; return s != null && s.TreasuryWarAidOutnumbered && CrownSurplusOn; } }
+
+        /// <summary>613c: najkrotsze tempo (dni) - 1 / krok werbunku W5 (NaStep), najwyzej CrownSurplusAidDays, najmniej 1.</summary>
+        private static double CsFloorDays(Settings s)
+        {
+            double st = NaStep(s);
+            double f = st > 0 ? 1.0 / st : CsDays(s);
+            return Math.Max(1.0, Math.Min(CsDays(s), f));
+        }
+
+        /// <summary>613c: tempo W5b krolestwa `k` tej doby (dni na wydanie nadwyzki). Zapisuje w wierszu sile w polu i tempo. Klucz wylaczony, brak pomiaru, wrog nie
+        /// silniejszy - CrownSurplusAidDays (jak dotad). Nie rzuca.</summary>
+        private static double CsDaysFor(Kingdom k, Settings s, NaK row)
+        {
+            double d0 = CsDays(s);
+            if (row != null) { row.CsDaysK = d0; row.CsFast = false; }
+            try
+            {
+                if (s == null || !s.TreasuryWarAidOutnumbered || k == null || row == null) return d0;
+                double own, foe; int men;
+                if (!LocalFront334e.FieldBalance(k, out own, out foe, out men)) return d0;
+                row.FieldOwn = own; row.FieldFoe = foe; row.FieldMen = men;
+                if (!(foe > own) || !(foe > 0)) return d0;
+                double fl = CsFloorDays(s);
+                double d = own > 0 ? d0 * own / foe : fl;
+                if (d < fl) d = fl;
+                if (d >= d0) return d0;
+                row.CsDaysK = d; row.CsFast = true;
+                return d;
+            }
+            catch (Exception e) { CsStumble("CsDaysFor", e); return d0; }
+        }
+
+        /// <summary>613c: linia doby "Skarbiec przy przewadze wroga (613c)" - krolestwa w wojnie z nadwyzka i potrzeba rodow: sila w polu, tempo, pula zwyklym tempem i z 613c,
+        /// gotowka W5b. Wola NeedAidDay (z logiem). Nie rzuca.</summary>
+        private static void OutnumberedLine(Settings s, int today, List<NaK> rows)
+        {
+            try
+            {
+                if (s == null || !s.LogEnabled || rows == null) return;
+                var sb = new System.Text.StringBuilder(1024);
+                sb.Append("Skarbiec przy przewadze wroga (613c): dzien ").Append(today)
+                  .Append(" | klucz Treasury War Aid Outnumbered ").Append(s.TreasuryWarAidOutnumbered ? (CrownSurplusOn ? "tak" : "tak (nieczynny - bez W5b)") : "nie (tempo zawsze 1/" + CsDays(s).ToString("0", WtInv) + ")")
+                  .Append(" | regula: wrog/swoi w polu p > 1 -> nadwyzka ponad zapas wojny na dobe 1/(").Append(CsDays(s).ToString("0", WtInv)).Append("/p), najkrocej 1/")
+                  .Append(CsFloorDays(s).ToString("0.#", WtInv)).Append(", najwyzej brak rodow do celu W5; tylko zold i werbunek")
+                  .Append(" | krolestw szybciej ").Append(_cfK).Append(", pula zwyklym tempem ").Append(_cfBase).Append(" -> z 613c ").Append(_cfPool).Append(" (+").Append(Math.Max(0, _cfPool - _cfBase)).Append(')')
+                  .Append(" | na krolestwo: ");
+                int n = 0;
+                foreach (var r in rows)
+                {
+                    if (r == null || r.CrownSur <= 0 || !(r.FieldFoe >= 0)) continue;
+                    if (n++ > 0) sb.Append(" ; ");
+                    double p = r.FieldOwn > 0 ? r.FieldFoe / r.FieldOwn : (r.FieldFoe > 0 ? double.PositiveInfinity : 0);
+                    sb.Append(r.Name).Append(": swoi ").Append(Math.Round(r.FieldOwn).ToString("0", WtInv)).Append(" sily (").Append(r.FieldMen).Append(" ludzi), wrog ")
+                      .Append(Math.Round(r.FieldFoe).ToString("0", WtInv)).Append(", p ").Append(double.IsInfinity(p) ? "-" : p.ToString("0.00", WtInv))
+                      .Append(", tempo 1/").Append((r.CsDaysK > 0 ? r.CsDaysK : CsDays(s)).ToString("0.0", WtInv)).Append(r.CsFast ? " (SZYBCIEJ)" : "")
+                      .Append(", nadwyzka ").Append(r.CrownSur).Append(", zapas wojny ").Append(r.CrownRes)
+                      .Append(", potrzeba ").Append(Math.Round(r.Need).ToString("0", WtInv)).Append(", pula ").Append(r.CrownBase).Append(" -> ").Append(r.Crown)
+                      .Append(", gotowka W5b ").Append(r.CrownPaid);
+                }
+                if (n == 0) sb.Append('-');
+                sb.Append(" | kontrola: ponizej zapasu wojny po wyplacie ").Append(_csBelow).Append(" (oczekiwane 0), potkniecia ").Append(_csStumbles).Append('.');
+                Log.Info(sb.ToString());
+            }
+            catch (Exception e) { CsStumble("OutnumberedLine", e); }
         }
 
         /// <summary>

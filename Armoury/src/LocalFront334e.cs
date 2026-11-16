@@ -609,6 +609,48 @@ namespace Armoury
             }
         }
 
+        /// <summary>613c (skarbiec przy przewadze wroga, KingdomTreasury.CrownSurplus.cs): sila krolestwa `k` w polu i sila w polu wszystkich, z kim jest w wojnie -
+        /// ta sama miara co linia "Sila lokalna (334e): krolestwo" (druzyny lordow i armie z EstimatedStrength, bez zalog, bez band i Innych). Migawka z dzis albo
+        /// z wczoraj (krok doby biegnie przed pierwsza godzina nowej doby, migawka powstaje od godziny 1); bez migawki (klucze 334e wylaczone, pierwsza doba sesji) -
+        /// liczona tu z druzyn lordow tym samym filtrem co MakeUnit. men - ludzie swoich jednostek. false - brak krolestwa. Nie rzuca.</summary>
+        internal static bool FieldBalance(Kingdom k, out double own, out double foe, out int men)
+        {
+            own = 0; foe = 0; men = 0;
+            if (k == null || k.IsEliminated) return false;
+            try
+            {
+                lock (_lk)
+                {
+                    if (_snap.Day >= 0 && _snap.Day >= Today - 1 && _snap.Units.Count > 0)
+                    {
+                        foreach (var u in _snap.Units)
+                        {
+                            if (u.F == k) { own += u.Str; men += u.Men; }
+                            else if (u.F != null && FactionManager.IsAtWarAgainstFaction(k, u.F)) foe += u.Str;
+                        }
+                        return true;
+                    }
+                }
+                foreach (var mp in MobileParty.AllLordParties)
+                {
+                    try
+                    {
+                        if (mp == null || !mp.IsActive || mp.Party == null) continue;
+                        if (mp.Army != null && mp.Army.LeaderParty != mp && mp.AttachedTo != null) continue;
+                        if (!mp.IsMainParty) { var h = mp.LeaderHero; if (h == null || h.IsPrisoner || !h.IsAlive || mp.IsDisbanding) continue; }
+                        var F = mp.MapFaction;
+                        if (F == null || ScaNoBandits320.Skip(F) != 0) continue;
+                        int m; float st = StrOf(mp, out m);
+                        if (F == k) { own += st; men += m; }
+                        else if (FactionManager.IsAtWarAgainstFaction(k, F)) foe += st;
+                    }
+                    catch (Exception e) { Stumble("FieldBalance(druzyna)", e); }
+                }
+                return true;
+            }
+            catch (Exception e) { Stumble("FieldBalance", e); own = 0; foe = 0; men = 0; return false; }
+        }
+
         /// <summary>Lista jednostek w horyzoncie celu z migawki (doba), posortowana po dobach. Wolajacy trzyma _lk.</summary>
         private static TList ListOf(Settlement t)
         {
