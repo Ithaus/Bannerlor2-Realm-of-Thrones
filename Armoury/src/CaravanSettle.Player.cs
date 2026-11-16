@@ -275,6 +275,7 @@ namespace Armoury
         public static void TickPre(Clan __0)
         {
             _inTick = false;
+            Tick602Pre(__0);   // 602: kiesy karawan rozliczanych przez 259 - kazdy rod (doplaty rodu)
             try
             {
                 if (__0 == null || __0 != Clan.PlayerClan || !Live) return;
@@ -296,6 +297,7 @@ namespace Armoury
         /// doplata BK = zwrot ponad zold, brak rodu = zold ponad zwrot. Warsztat: wyplata = kapital przed - kapital po.</summary>
         public static void TickPost(Clan __0)
         {
+            Tick602Post(__0);   // 602: doplata rodu = zmiana kiesy + wyplata 259 w oknie, gdy dodatnia - kazdy rod
             if (!_inTick) return;
             _inTick = false;
             try
@@ -463,7 +465,7 @@ namespace Armoury
             var sb = new StringBuilder(2048);
             sb.Append(PP).Append("dzien ").Append(day);
             long t259 = 0, tBk = 0, tE39 = 0, tEnd = 0, tVan = 0, tWage = 0, tTop = 0, tShort = 0, tWs = 0, tTax = 0, tWsRet = 0;
-            var pays = new List<string>(); var payNames = new List<string>(); var caps = new SortedSet<int>();
+            var pays = new List<string>(); var payNames = new List<string>(); var caps = new SortedSet<int>(); var reps = new List<string>();
             int lowMsgs = 0;
             bool rep = s.CaravanReports;
             foreach (var mp in cur)
@@ -505,8 +507,18 @@ namespace Armoury
                     try { Check586(mp, r, "linia doby"); } catch (Exception e) { Stumble586("PlayerDaily", e); }   // 586: kontrola kiesy przed linia (nieznane trafia do transakcji dnia)
                     try { DiaryLine(sb, mp, r, now, day); } catch (Exception e) { Stumble305("DiaryLine", e); }   // 305a: gdzie / cel / zachowanie / transakcje dnia
                     try { LedLine586(sb, r); } catch (Exception e) { Stumble586("LedLine", e); }   // 586: ruchy kiesy wedlug rodzaju - dzis i od doby LedDay
+                    try { sb.Append(Line602(mp)); } catch (Exception e) { Stumble("Line602", e); }   // 602: dlug doplat rodu, splacone dzis, wyplata zysku
+                    long rep602 = 0, debt602 = 0;
+                    try { Day602(mp, out rep602, out debt602); } catch (Exception e) { Stumble("Day602", e); }
+                    rep602 = Math.Min(rep602, r.DPay259);
                     t259 += r.DPay259; tBk += r.DPayBk; tE39 += r.DPayE39; tEnd += r.DPayEnd; tVan += r.DPayVan; tWage += r.DWage; tTop += r.DTop; tShort += r.DShort;
-                    if (r.DPay259 > 0) { pays.Add(r.Name + " " + N(r.DPay259)); payNames.Add(r.Name); caps.Add(basis.Capital); }
+                    if (r.DPay259 - rep602 > 0) { pays.Add(r.Name + " " + N(r.DPay259 - rep602)); payNames.Add(r.Name); caps.Add(basis.Capital); }
+                    if (rep602 > 0)   // 602: splata doplat rodu - nie zysk
+                    {
+                        reps.Add(debt602 > 0 ? r.Name + " repaid " + N(rep602) + " your clan advanced, " + N(debt602) + " still owed - no profit yet"
+                                             : r.Name + " repaid the last " + N(rep602) + " your clan advanced");
+                        caps.Add(basis.Capital);
+                    }
                     if (rep && low >= LowDays && (r.LastLowMsg < 0 || day - r.LastLowMsg >= LowDays))
                     {
                         r.LastLowMsg = day; lowMsgs++;
@@ -556,9 +568,12 @@ namespace Armoury
                     // 587: krotko - kapital, ktory karawany zatrzymuja, zostaje w logu (ponizej)
                     // 587 recenzja: przy jednej karawanie sama nazwa (kwota juz na poczatku napisu - bez powtorzenia)
                     string list = string.Join(", ", pays.ToArray());
-                    string shown = pays.Count == 1 ? "caravan profit from " + payNames[0] : "caravan profit - " + list;
+                    // recenzja 602: przy splacie doplat kwota na poczatku to splata + zysk - przy jednej karawanie z zyskiem podac kwote zysku
+                    string shown = pays.Count == 0 ? "" : pays.Count == 1 ? (reps.Count > 0 ? "caravan profit " + pays[0].Substring(payNames[0].Length + 1) + " from " + payNames[0] : "caravan profit from " + payNames[0]) : "caravan profit - " + list;
+                    // 602: splata doplat rodu osobno ("Convoy of Amanda repaid 1,200 your clan advanced, 7,110 still owed - no profit yet")
+                    if (reps.Count > 0) { shown = (shown.Length > 0 ? shown + "; " : "") + string.Join("; ", reps.ToArray()); list = list + (list.Length > 0 ? " | " : "") + "602 splata: " + string.Join("; ", reps.ToArray()); }
                     if (PayNotes.On) { PayNotes.Got("caravans", (int)Math.Min(int.MaxValue, t259), ": " + shown + "."); payMsg = "PayNotes"; }
-                    else { Log.Player(N(t259) + " denars " + shown + "."); payMsg = "ekran"; }
+                    else { Log.Player(N(t259) + (pays.Count == 0 ? " denars: " : " denars ") + shown + "."); payMsg = "ekran"; }
                     Log.Info(PP + "komunikat - wyplata (" + payMsg + ") " + t259 + " | " + list + " | kapital zatrzymany w karawanach (kiesa i towar) " + string.Join(" / ", Fmt(caps)) + ".");
                 }
                 catch (Exception e) { Stumble("PlayerDaily(komunikat)", e); }

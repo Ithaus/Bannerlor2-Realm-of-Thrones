@@ -206,6 +206,7 @@ namespace Armoury
             try { EnemyCaravans.EnsureHooks(); } catch (Exception e) { Stumble("EnemyCaravans.EnsureHooks", e); }       // L5b-2: karawany wroga w zdobytym miescie (KingdomManager.SiegeCompleted)
             try { SiegeRansom.EnsureHooks(); } catch (Exception e) { Stumble("SiegeRansom.EnsureHooks", e); }           // okup zamiast szturmu: decyzja gry o szturmie (BesiegerCamp) i reszta latek okupu
             try { BkEstateShare307.EnsureHooks(); } catch (Exception e) { Stumble("BkEstateShare307.EnsureHooks", e); }   // 307c: udzial majatku BK bez dzielenia przez zero (sila robocza wsi 0)
+            try { EstateLandPrice603.EnsureHooks(); } catch (Exception e) { Stumble("EstateLandPrice603.EnsureHooks", e); }   // 603: ziemia w cenie majatku BK (AddLegacyAcrePrice przez wartosc)
             var s = Settings.Current;
             Log.Info("Szczelnosc (164a): latki w kampanii - wpiete: " + (Wired.Count > 0 ? string.Join(", ", Wired.ToArray()) : "-")
                      + "; BRAK: " + (Missing.Count > 0 ? string.Join(", ", Missing.ToArray()) : "-")

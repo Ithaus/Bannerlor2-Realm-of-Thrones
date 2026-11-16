@@ -128,6 +128,20 @@ namespace Armoury
             return d / Math.Max(1.0, MarketCarts.PerDay(Settings.Current));
         }
 
+        /// <summary>601: dni drogi morskiej port - port (pamiec drog Naval, ta sama miara co SeaDistRaw z miasta) niezaleznie od miejsca partii - dla karawany tuz po
+        /// wyjezdzie (OnSettlementLeft: CurrentSettlement juz null, partia jeszcze nie na morzu - SeaDistRaw daje wtedy -1). -1 = brak portu albo drogi morskiej.</summary>
+        internal static double SeaDaysFrom(Settlement from, Settlement to)
+        {
+            if (from == null || to == null || !from.HasPort || !to.HasPort) return -1.0;
+            if (from == to) return 0.0;
+            var c = Campaign.Current;
+            var dm = c != null && c.Models != null ? c.Models.MapDistanceModel : null;
+            if (dm == null) return -1.0;
+            float d = dm.GetDistance(from, to, true, true, MobileParty.NavigationType.Naval);
+            if (!Valid(d)) return -1.0;
+            return d / Math.Max(1.0, MarketCarts.PerDay(Settings.Current));
+        }
+
         /// <summary>(b) CaravanEscort.RoadDaysTo: dni drogi karawany ze statkami przy kluczu; -1 = miara dotychczasowa.</summary>
         internal static double SeaDays(MobileParty mp, Settlement to)
         {

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using HarmonyLib;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Extensions;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
@@ -34,14 +35,45 @@ namespace Armoury
     ///     brak na zold, ponad udzwig, > 30 dob bez rynku z zyskiem) - bez zmian. Konie juz w jukach (Amanda 14762) zostaja i schodza tam, gdzie placa ponad koszt.
     /// Kto placi, kto dostaje: nic nowego - cofniecie = zwrot tej samej ceny (towar -> polka, zloto kasy miasta -> kiesa), wstrzymanie = mniej sprzedazy.
     /// Linia doby "Konie gabki BK w karawanach gracza (585): dzien N". Wyjatek per wywolanie - licznik potkniec (gabka i sprzedaz jak w BK).
+    /// 601 (16.11, Jeff "tak rob naprawe karawany"; klucz PlayerCaravanHorsesReachable) - KONIE TYLKO TAM, DOKAD KARAWANA NAPRAWDE DOJEDZIE.
+    /// Dowod [L] (Armoury-2026-11-16_19-17-31.log:21089, dzien 109410): 'Convoy of Amanda' (morska) - z towaru o koszcie 34 060 zwierzeta 30 271 (89%), kiesa 411
+    /// (podloga BK 5 000 - doplata rodu 200/d, 18 000 od zakupu); od 100 dob kursuje Blacktyde - Ten Towers; 585 w dobach 109328-109409 zostawila 313 zwierzat za
+    /// 59 839 jako 'zysk osiagalny' i wstrzymala sprzedaz 132 szt. (koszt 27 364).
+    /// Przyczyna [K]: Keep sprawdzal kazde niewrogie miasto swiata (Town.AllTowns, bez limitu drogi); dni drogi z CaravanWait139.Days -> CaravanEscort.RoadDaysTo ->
+    /// CaravanSea308.SeaDays daje -1, bo w OnSettlementLeft CurrentSettlement jest juz null (LeaveSettlementAction :27 przed :33), wiec karawana morska liczyla
+    /// prosta ladem takze do miast bez portu. Cel wybiera BK (308a: porty w zasiegu Caravan Sea Near Days), wiec karawana tam nie plynie; B trzymalo konie do kosztu.
+    /// Zmiana (karawany gracza pod 585; AI - gabka bez zmian jak w 585):
+    ///  1) 'osiagalne' = miasta, do ktorych ta karawana dojedzie swoim srodkiem: ze statkami - porty z droga morska port - port (CaravanSea308.SeaDaysFrom), bez
+    ///     statkow - miasta z droga ladowa (MapDistanceModel Default < BkLimit, jak CartTownExit); w zasiegu dob, w ktorym regula celu szuka miasta: ze statkami
+    ///     Caravan Sea Near Days (308a c), bez statkow zmierzony odcinek karawan x (1 + ocena rynku dowodcy J) (CaravanWait139.Range(Leg, J) - 139c/140; bez pomiaru
+    ///     Caravan Sea Near Days); obecny cel karawany zawsze (jesli osiagalny).
+    ///  2) limit zwierzat w wartosci karawany (kiesa + towar po koszcie) = udzial zwierzat w popycie miast swiata (suma Demand kategorii zwierzat / suma Demand
+    ///     kategorii, ktore karawany kupuja - IsTradeGood || IsAnimal, bez jucznych; doba). Karawana trzyma konie w takiej proporcji, w jakiej rynek je kupuje.
+    ///     Zakup z gabki ponad limit wraca na polke (A); konie ponad limit schodza (B) do liczby sztuk ponad limit.
+    ///  3) kon w jukach dluzej niz 'dlugo w jukach' (CaravanGoods.AgedDays = 30 dob, regula 5 T1) schodzi z mala strata.
+    ///  Mala strata (1-3 i 'nieosiagalne' w B - zaden osiagalny port/miasto nie placi kosztu + drogi): cena po mycie tutaj nie nizsza niz min(koszt, najlepsza cena
+    ///  osiagalnego miasta po mycie i koszcie drogi / marza przewoznika 1.03) - ta sama regula co stary towar 294b (DepthAgedFloor): nie taniej niz tam, dokad
+    ///  karawana i tak jedzie. Sprzedaje BK / gra wedlug swojej reguly - my tylko przestajemy wstrzymywac.
+    ///  Recenzja 601: bez ceny odniesienia (brak miasta osiagalnego albo droga zjada cala cene) - bez progu 0: stary kon do progu 294b (DepthAgedFloor z miasta
+    ///  odniesienia swiata), inaczej wstrzymanie jak 585; karawana ze statkami w miescie bez portu - osiagalne droga ladowa; obecny cel - kazda droga (lad, gdy morska
+    ///  nie istnieje); pamiec zasiegu z celem; ponad limit (2) - z mala strata min(koszt, najlepsza osiagalna) / 1.03 takze gdy osiagalne miasto placi wiecej.
     /// </summary>
     internal static class CaravanHorse585
     {
         private static bool On { get { var s = Settings.Current; return s != null && s.PlayerCaravanHorsesNeedProfit; } }
+        /// <summary>601: osiagalne tylko miasta w zasiegu srodka karawany, limit udzialu zwierzat, stary kon z mala strata.</summary>
+        private static bool ReachOn { get { var s = Settings.Current; return s != null && s.PlayerCaravanHorsesNeedProfit && s.PlayerCaravanHorsesReachable; } }
 
         private static bool _wLeft;
         private static long _uN, _uG, _uLost, _keepN, _keepG, _visits, _sellHeldN, _sellHeldC, _aiN, _aiG, _aiCalls;
         private static int _stumbles, _stumbleSess;
+        // 601: A - cofniete bez osiagalnego miasta / ponad limit; B - sztuki dopuszczone ponizej kosztu wedlug powodu (szt., koszt); zasieg (suma dob, ocen), miasta osiagalne
+        private static long _sNoMkt, _sNoMktC, _uNoReach, _uCap, _sNoReachN, _sNoReachC, _sCapN, _sCapC, _sAgedN, _sAgedC, _reachN, _reachTowns, _reachNone;
+        private static double _reachH;
+        private static int _shareDay = -1; private static double _share = double.NaN;
+        private static HashSet<ItemCategory> _animCats;
+        private sealed class ReachMemo { public Settlement From, Tgt; public double Hour; public double H; public List<KeyValuePair<Town, double>> L; }
+        private static readonly Dictionary<MobileParty, ReachMemo> _reach = new Dictionary<MobileParty, ReachMemo>();
         private static readonly HashSet<string> _err = new HashSet<string>();
 
         public sealed class State
@@ -56,11 +88,14 @@ namespace Armoury
         internal static void Reset()
         {
             ZeroDay(); _stumbleSess = 0; _err.Clear();
+            _shareDay = -1; _share = double.NaN; _animCats = null;
         }
 
         private static void ZeroDay()
         {
             _uN = _uG = _uLost = _keepN = _keepG = _visits = _sellHeldN = _sellHeldC = _aiN = _aiG = _aiCalls = 0; _stumbles = 0;
+            _sNoMkt = _sNoMktC = _uNoReach = _uCap = _sNoReachN = _sNoReachC = _sCapN = _sCapC = _sAgedN = _sAgedC = _reachN = _reachTowns = _reachNone = 0; _reachH = 0;
+            _reach.Clear();
         }
 
         private static void Stumble(string where, Exception e)
@@ -188,6 +223,10 @@ namespace Armoury
                 double dayCost = -1, cargo = -1;
                 Dictionary<Town, double> days = null;
                 var sb = (StringBuilder)null;
+                // 601: miasta osiagalne z tego miasta srodkiem karawany (null - klucz NIE: jak 585) i limit zwierzat (udzial w popycie miast x wartosc karawany)
+                List<KeyValuePair<Town, double>> reach = null;
+                double room = double.PositiveInfinity;
+                bool reachOn = ReachOn;
                 foreach (var kv in items)
                 {
                     var it = kv.Key;
@@ -207,11 +246,29 @@ namespace Armoury
                         foreach (var a in __state.N0) if (a.Key != null) cargo += CaravanGoods.HeldCost(mp, a.Key, a.Value);   // zwierzeta sprzed gabki po koszcie z ksiegi
                         foreach (var g in got) cargo += (double)PaidOf(__state, paidAt, town, mp, g.Key) * g.Value;
                         days = new Dictionary<Town, double>();
+                        if (reachOn)
+                        {
+                            double h; reach = Reach(mp, stl, out h);
+                            double sh = AnimalShare();
+                            if (!double.IsNaN(sh))
+                            {
+                                double before = 0;
+                                foreach (var a in __state.N0) if (a.Key != null) before += CaravanGoods.HeldCost(mp, a.Key, a.Value);
+                                room = sh * (Math.Max(0, mp.PartyTradeGold) + cargo) - before;   // kiesa po gabce + towar po koszcie (z przybylymi) - zwierzeta sprzed gabki
+                            }
+                        }
                     }
                     Town best;
-                    int keep = Keep(mp, town, it, was, extra, unit, dayCost, cargo, days, out best);
+                    int keep = Keep(mp, town, it, was, extra, unit, dayCost, cargo, days, reach, out best);
+                    if (reachOn && keep < extra) _uNoReach += extra - keep;
                     bool live = it.HorseComponent != null && it.HorseComponent.IsLiveStock;
                     if (live) { keep = Math.Max(0, Math.Min(keep, liveCap - liveBase - liveKept)); liveKept += keep; }
+                    if (reachOn && keep > 0 && !double.IsPositiveInfinity(room))
+                    {
+                        int fit = room > 0 && unit > 0 ? (int)Math.Min(keep, Math.Floor(room / unit)) : 0;   // 601 (2): ponad limit zwierzat - na polke
+                        if (fit < keep) { _uCap += keep - fit; keep = fit; }
+                        room -= keep * unit;
+                    }
                     int back = extra - keep;
                     _keepN += keep; _keepG += (long)Math.Round(keep * unit);
                     if (back <= 0) continue;
@@ -242,7 +299,7 @@ namespace Armoury
                     if (done > 0)
                     {
                         if (sb == null) sb = new StringBuilder(200);
-                        sb.Append(sb.Length > 0 ? ", " : "").Append(it.StringId ?? "?").Append(" x").Append(done).Append(" (koszt/szt ").Append(Math.Round(unit))
+                        sb.Append(sb.Length > 0 ? ", " : "").Append(it.StringId ?? "?").Append(" x").Append(done).Append(reachOn && best == null && reach != null ? " [brak miasta osiagalnego z zyskiem, osiagalnych " + reach.Count + "]" : "").Append(" (koszt/szt ").Append(Math.Round(unit))
                           .Append(", zostaje ").Append(keep).Append(keep > 0 && best != null ? " - zysk w " + best.Name : "").Append(')');
                     }
                 }
@@ -299,11 +356,28 @@ namespace Armoury
 
         /// <summary>Sztuki z `extra` (przybyle z gabki), ktore jakies miasto (nie wrogie, nie to) kupi po cenie po mycie >= koszt + koszt dni drogi, w kolejce za `was`
         /// sztukami tego zwierzecia juz w jukach (MaxAtCost na was + extra, minus was). best - miasto z najwieksza liczba sztuk.</summary>
-        private static int Keep(MobileParty mp, Town here, ItemObject it, int was, int extra, double unit, double dayCost, double cargo, Dictionary<Town, double> days, out Town best)
+        private static int Keep(MobileParty mp, Town here, ItemObject it, int was, int extra, double unit, double dayCost, double cargo, Dictionary<Town, double> days,
+                                List<KeyValuePair<Town, double>> reach, out Town best)
         {
             best = null;
             int keep = 0;
             var el = new EquipmentElement(it);
+            if (reach != null)
+            {
+                // 601: tylko miasta osiagalne srodkiem karawany w zasiegu celu (Reach - dni drogi tym srodkiem)
+                foreach (var kv in reach)
+                {
+                    var t = kv.Key;
+                    try
+                    {
+                        double need = unit + CaravanWait139.Carry(dayCost, unit, kv.Value, cargo);
+                        int k = CaravanGoods.MaxAtCost(t, t.Settlement, mp, el, was + extra, need) - was;
+                        if (k > keep) { keep = Math.Min(extra, k); best = t; if (keep >= extra) break; }
+                    }
+                    catch (Exception e) { Stumble("Keep601", e); }
+                }
+                return keep;
+            }
             foreach (var t in Town.AllTowns)
             {
                 if (t == null || t == here || !t.IsTown || t.MarketData == null || t.Settlement == null) continue;
@@ -319,6 +393,143 @@ namespace Armoury
                 catch (Exception e) { Stumble("Keep", e); }
             }
             return keep;
+        }
+
+        // ------------------------------------------------------------ 601: miasta osiagalne, limit zwierzat
+        /// <summary>601: zasieg dob, w ktorym regula celu szuka miasta: ze statkami Caravan Sea Near Days (308a c - porty w tym zasiegu); bez statkow zmierzony odcinek
+        /// karawan x (1 + ocena rynku dowodcy) (CaravanWait139.Range(Leg, J) - 139c / 140); bez pomiaru odcinka - Caravan Sea Near Days.</summary>
+        private static double Horizon(MobileParty mp)
+        {
+            var s = Settings.Current;
+            double near = s != null ? Math.Max(1.0, (double)s.CaravanSeaNearDays) : 12.0;
+            if (mp.HasNavalNavigationCapability) return near;
+            double leg = CaravanWait139.Leg;
+            return leg > 0 ? CaravanWait139.Range(leg, CaravanLeader139b.SkillJudge(mp)) : near;
+        }
+
+        /// <summary>601: miasta (nie to, nie wrogie), do ktorych karawana dojedzie z `from` swoim srodkiem, z dniami drogi: ze statkami - porty z droga morska port - port
+        /// (CaravanSea308.SeaDaysFrom), bez statkow - droga ladowa istnieje (MapDistanceModel Default < BkLimit) i dni jak regula 139 (CaravanWait139.Days); w zasiegu
+        /// Horizon, obecny cel karawany zawsze. Pamiec na karawane (to samo miasto, ta sama godzina).</summary>
+        private static List<KeyValuePair<Town, double>> Reach(MobileParty mp, Settlement from, out double horizon)
+        {
+            double hour = Math.Floor(CampaignTime.Now.ToHours);
+            Settlement tgt = null;
+            try { tgt = mp.TargetSettlement; } catch { }
+            ReachMemo m;
+            if (_reach.TryGetValue(mp, out m) && m.From == from && m.Tgt == tgt && m.Hour == hour) { horizon = m.H; return m.L; }   // recenzja 601: klucz z celem
+            horizon = Horizon(mp);
+            var res = new List<KeyValuePair<Town, double>>();
+            var c = Campaign.Current;
+            var dm = c != null && c.Models != null ? c.Models.MapDistanceModel : null;
+            bool naval = mp.HasNavalNavigationCapability && from != null && from.HasPort;   // recenzja 601: statki w miescie bez portu - dalej ladem
+            foreach (var t in Town.AllTowns)
+            {
+                if (t == null || !t.IsTown || t.MarketData == null || t.Settlement == null || t.Settlement == from) continue;
+                var st = t.Settlement;
+                try
+                {
+                    if (mp.MapFaction != null && st.MapFaction != null && FactionManager.IsAtWarAgainstFaction(mp.MapFaction, st.MapFaction)) continue;
+                    double d = -1.0;
+                    if (naval)
+                    {
+                        d = CaravanSea308.SeaDaysFrom(from, st);
+                        if (d >= 0) d = Math.Max(1.0, d);
+                    }
+                    if (d < 0 && (!naval || st == tgt))   // recenzja 601: obecny cel - takze droga ladowa, gdy morskiej nie ma
+                    {
+                        if (dm == null) continue;
+                        float ld = dm.GetDistance(from, st, false, false, MobileParty.NavigationType.Default);
+                        if (!(ld >= 0f && ld < CartTownExit.BkLimit)) continue;
+                        d = CaravanWait139.Days(mp, st);
+                    }
+                    if (d < 0) continue;
+                    if (d > horizon + 1e-6 && st != tgt) continue;
+                    res.Add(new KeyValuePair<Town, double>(t, d));
+                }
+                catch (Exception e) { Stumble("Reach", e); }
+            }
+            _reach[mp] = new ReachMemo { From = from, Tgt = tgt, Hour = hour, H = horizon, L = res };
+            _reachN++; _reachTowns += res.Count; _reachH += horizon; if (res.Count == 0) _reachNone++;
+            return res;
+        }
+
+        /// <summary>601: kategorie zwierzat handlowych (IsAnimal albo kategoria zwierzecia z TradeAnimal; bez jucznych).</summary>
+        private static HashSet<ItemCategory> AnimalCats()
+        {
+            if (_animCats != null) return _animCats;
+            var h = new HashSet<ItemCategory>();
+            foreach (var c in ItemCategories.All) if (c != null && c.IsAnimal && c != DefaultItemCategories.PackAnimal) h.Add(c);
+            foreach (var it in Items.All) if (TradeAnimal(it)) h.Add(it.ItemCategory);
+            _animCats = h;
+            return h;
+        }
+
+        /// <summary>601 (2): udzial zwierzat w popycie miast swiata - suma Demand kategorii zwierzat / suma Demand kategorii, ktore karawany kupuja (IsTradeGood ||
+        /// IsAnimal, jak gra CaravansCampaignBehavior i BK BuyGoods; bez jucznych). Demand gry jest liniowy w wartosci (GetDemandChangeFromValue = wartosc x 0.15),
+        /// wiec to udzial w wartosci popytu. Raz na dobe; NaN - brak miary (wtedy bez limitu).</summary>
+        internal static double AnimalShare()
+        {
+            int d = (int)CampaignTime.Now.ToDays;
+            if (d == _shareDay) return _share;
+            _shareDay = d; _share = double.NaN;
+            try
+            {
+                var anim = AnimalCats();
+                double a = 0, tot = 0;
+                var all = ItemCategories.All;
+                foreach (var t in Town.AllTowns)
+                {
+                    if (t == null || t.MarketData == null) continue;
+                    foreach (var c in all)
+                    {
+                        if (c == null || c == DefaultItemCategories.PackAnimal) continue;
+                        bool an = anim.Contains(c);
+                        if (!an && !c.IsTradeGood) continue;
+                        float dem = t.MarketData.GetCategoryData(c).Demand;
+                        if (!(dem > 0f) || float.IsInfinity(dem)) continue;
+                        tot += dem; if (an) a += dem;
+                    }
+                }
+                if (tot > 0) _share = a / tot;
+            }
+            catch (Exception e) { Stumble("AnimalShare", e); }
+            return _share;
+        }
+
+        /// <summary>601: zwierzeta handlowe w jukach po koszcie z ksiegi (HeldCost, bez Sync) i wartosc karawany (kiesa + towar handlowy + zwierzeta po koszcie).</summary>
+        private static double AnimalCost(MobileParty mp, out double worth)
+        {
+            double a = 0;
+            var r = mp.ItemRoster;
+            HashSet<ItemObject> seen = null;
+            for (int i = 0; r != null && i < r.Count; i++)
+            {
+                var el = r.GetElementCopyAtIndex(i);
+                var it = el.EquipmentElement.Item;
+                if (!TradeAnimal(it) || el.Amount <= 0) continue;
+                if (seen == null) seen = new HashSet<ItemObject>();
+                if (!seen.Add(it)) continue;
+                a += CaravanGoods.HeldCost(mp, it, r.GetItemNumber(it));
+            }
+            worth = Math.Max(0, mp.PartyTradeGold) + CaravanWait139.CargoRO(mp) + a;
+            return a;
+        }
+
+        /// <summary>601: najlepsza cena pierwszej sztuki po mycie w miescie osiagalnym minus koszt drogi tam (Carry, jak A); NaN - brak miasta osiagalnego.</summary>
+        private static double BestReachNet(MobileParty mp, Settlement here, EquipmentElement el)
+        {
+            double h;
+            var reach = Reach(mp, here, out h);
+            double best = double.NaN, dc = -1, cargo = -1;
+            foreach (var kv in reach)
+            {
+                double net = CaravanGoods.NetAt(kv.Key, kv.Key.Settlement, mp, el, 1);
+                if (double.IsNaN(net)) continue;
+                if (dc < 0) { dc = CaravanWait139.DayCost(mp); double w; cargo = AnimalCost(mp, out w); cargo = w - Math.Max(0, mp.PartyTradeGold); }
+                double v = net - CaravanWait139.Carry(dc, net, kv.Value, cargo);
+                if (double.IsNaN(best) || v > best) best = v;
+            }
+            return best;
         }
 
         // ------------------------------------------------------------ B: sprzedaz koni nie ponizej kosztu (CaravanTrade284.SellGuardPrefix)
@@ -338,10 +549,54 @@ namespace Armoury
                 unit = CaravanGoods.UnitCost(mp, it);
                 if (!(unit > 0.0)) return true;
                 int k = Math.Max(0, CaravanGoods.MaxAtCost(st.Town, st, mp, el, n, unit));
+                if (k < n && ReachOn) k = Low601(mp, st, el, it, n, k, unit);
                 if (k < n) { held = n - k; n = k; _sellHeldN += held; _sellHeldC += (long)Math.Round(held * unit); }
                 return true;
             }
             catch (Exception e) { Stumble("SellGuard", e); return true; }
+        }
+
+        /// <summary>601: sztuki do sprzedazy ponizej kosztu (k - te, ktore ida po koszcie): kon za dlugo w jukach (3), bez osiagalnego miasta placacego koszt + droge (1),
+        /// albo zwierzeta ponad limit (2, tylko sztuki ponad limit). Prog: min(koszt, najlepsza cena osiagalna po drodze / marza przewoznika) - jak DepthAgedFloor 294b.</summary>
+        private static int Low601(MobileParty mp, Settlement st, EquipmentElement el, ItemObject it, int n, int k, double unit)
+        {
+            double best = BestReachNet(mp, st, el);
+            bool aged = CaravanGoods.AgeOf(mp, it) > CaravanGoods.AgedDays;
+            double floor;
+            if (double.IsNaN(best) || !(best > 0.0))
+            {
+                // recenzja 601: bez ceny odniesienia nie ma progu 0 (oddanie za bezcen) - stary kon do progu 294b z miasta odniesienia swiata, reszta czeka (jak 585)
+                floor = aged ? CaravanTrade284.DepthAgedFloor(unit, CaravanTrade284.DepthNetAged(mp, it)) : 0.0;
+                if (!(floor > 0.0)) { _sNoMkt += n - k; _sNoMktC += (long)Math.Round((n - k) * unit); return k; }
+            }
+            else floor = Math.Min(unit, best / CaravanTrade284.CarrierMargin);
+            int why = 0, cap = n;
+            if (aged) why = 3;
+            else if (best < unit) why = 1;
+            else
+            {
+                double sh = AnimalShare();
+                if (!double.IsNaN(sh))
+                {
+                    double worth, a = AnimalCost(mp, out worth);
+                    double over = a - sh * worth;
+                    if (over > 0 && unit > 0)
+                    {
+                        why = 2; cap = (int)Math.Min(n, Math.Ceiling(over / unit));
+                        floor = unit / CaravanTrade284.CarrierMargin;   // recenzja 601: ponad limit - mala strata (koszt / 1.03), choc osiagalne miasto placi wiecej
+                    }
+                }
+            }
+            if (why == 0 || !(floor < unit)) return k;
+            int kl = Math.Max(0, CaravanGoods.MaxAtCost(st.Town, st, mp, el, n, floor));
+            int allow = Math.Max(k, Math.Min(kl, cap));
+            int low = allow - k;
+            if (low > 0)
+            {
+                long c = (long)Math.Round(low * unit);
+                if (why == 3) { _sAgedN += low; _sAgedC += c; } else if (why == 1) { _sNoReachN += low; _sNoReachC += c; } else { _sCapN += low; _sCapC += c; }
+            }
+            return allow;
         }
 
         internal static void Apply(Harmony h)
@@ -356,7 +611,9 @@ namespace Armoury
                     _wLeft = true;
                 }
                 Log.Info("Konie gabki BK w karawanach gracza (585): gabka BK przy wyjezdzie (BKPartyBehavior.OnSettlementLeft) " + (_wLeft ? "wpieta" : "NIE (brak metody BK)")
-                         + " - zwierzeta tylko z zyskiem osiagalnym (miasto, ktore placi po mycie ponad koszt + droge), sprzedaz koni nie ponizej kosztu (straz 284); AI bez zmian.");
+                         + " - zwierzeta tylko z zyskiem osiagalnym (miasto, ktore placi po mycie ponad koszt + droge), sprzedaz koni nie ponizej kosztu (straz 284); AI bez zmian."
+                         + " 601: osiagalne tylko miasta w zasiegu srodka karawany (statki - porty droga morska, lad - droga ladowa), limit zwierzat = udzial w popycie miast, kon > "
+                         + CaravanGoods.AgedDays + " dob schodzi z mala strata.");
             }
             catch (Exception e) { Log.Error("CaravanHorse585.Apply", e); }
         }
@@ -369,7 +626,8 @@ namespace Armoury
             try
             {
                 int day = (int)CampaignTime.Now.ToDays - 1;
-                var sb = new StringBuilder(400);
+                var sb = new StringBuilder(700);
+                double shD = s.PlayerCaravanHorsesNeedProfit && s.PlayerCaravanHorsesReachable ? AnimalShare() : _share;
                 sb.Append("Konie gabki BK w karawanach gracza (585): dzien ").Append(day)
                   .Append(" | klucz Player Caravan Horses Need Profit ").Append(s.PlayerCaravanHorsesNeedProfit ? "TAK" : "NIE")
                   .Append(" | latka gabki ").Append(_wLeft ? "wpieta" : "NIE")
@@ -377,6 +635,14 @@ namespace Armoury
                   .Append(" | konie gabki cofniete ").Append(_uN).Append(" (bez zysku osiagalnego), zwrot ").Append(_uG).Append(" zl, niezwrocone (pusta kasa miasta) ").Append(_uLost).Append(" zl")
                   .Append(" | zostawione ").Append(_keepN).Append(" szt. za ok. ").Append(_keepG).Append(" zl (zysk osiagalny)")
                   .Append(" | sprzedaz koni ponizej kosztu wstrzymana ").Append(_sellHeldN).Append(" szt. (koszt ").Append(_sellHeldC).Append(" zl)")
+                  .Append(" | 601 klucz Player Caravan Horses Reachable ").Append(s.PlayerCaravanHorsesReachable ? "TAK" : "NIE")
+                  .Append(": zasieg ").Append(_reachN > 0 ? (_reachH / _reachN).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "-").Append(" dob, miast osiagalnych sr. ")
+                  .Append(_reachN > 0 ? (_reachTowns / (double)_reachN).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "-").Append(" (ocen ").Append(_reachN).Append(", bez miasta ").Append(_reachNone).Append(")")
+                  .Append(", limit zwierzat (udzial w popycie miast) ").Append(double.IsNaN(shD) ? "-" : (shD * 100.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "%")
+                  .Append("; gabka cofnieta: bez zysku w miastach osiagalnych ").Append(_uNoReach).Append(" szt., ponad limit ").Append(_uCap).Append(" szt.")
+                  .Append("; sprzedaz ponizej kosztu dopuszczona: nieosiagalne ").Append(_sNoReachN).Append(" szt. (koszt ").Append(_sNoReachC).Append(" zl), ponad limit ").Append(_sCapN)
+                  .Append(" szt. (koszt ").Append(_sCapC).Append(" zl), za dlugo w jukach ").Append(_sAgedN).Append(" szt. (koszt ").Append(_sAgedC).Append(" zl)")
+                  .Append("; wstrzymane bez ceny odniesienia (brak rynku osiagalnego) ").Append(_sNoMkt).Append(" szt. (koszt ").Append(_sNoMktC).Append(" zl)")
                   .Append(" | AI bez zmian (na sucho): gabka kupila zwierzat ").Append(_aiN).Append(" szt. w ").Append(_aiCalls).Append(" wyjazdach, zloto netto calej gabki w tych wyjazdach ").Append(_aiG).Append(" zl")
                   .Append(" | potkniecia ").Append(_stumbles).Append(" (sesja ").Append(_stumbleSess).Append(").");
                 Log.Info(sb.ToString());

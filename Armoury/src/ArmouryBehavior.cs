@@ -1600,6 +1600,8 @@ namespace Armoury
             catch (Exception e) { Log.Error("SyncData.arm_259_majatek", e); }
             try { string kp = dataStore.IsSaving ? CaravanSettle.ExportFunded() : null; SaveText.Sync(dataStore, "arm_259_kapital", ref kp); if (dataStore.IsLoading) CaravanSettle.ImportFunded(kp); }   // recenzja 259: kapital dany karawanom przez E3/7
             catch (Exception e) { Log.Error("SyncData.arm_259_kapital", e); }
+            try { string kd = dataStore.IsSaving ? CaravanSettle.Export602() : null; SaveText.Sync(dataStore, "arm_602_dlug", ref kd); if (dataStore.IsLoading) CaravanSettle.Import602(kd); }   // 602: dlug doplat rodu karawan rozliczanych przez 259
+            catch (Exception e) { Log.Error("SyncData.arm_602_dlug", e); }
             try { string sk = dataStore.IsSaving ? CaravanSettle.ExportBought() : null; SaveText.Sync(dataStore, "arm_584_statki", ref sk); if (dataStore.IsLoading) CaravanSettle.ImportBought(sk); }   // recenzja 584: statki kupione przez karawany gracza
             catch (Exception e) { Log.Error("SyncData.arm_584_statki", e); }
             // 306b (sondy autotestu): znacznik karawany testu (armoury-karawana305.flag) - klucz zapisywany tylko, gdy sonda utworzyla karawane; brak klucza = brak znacznika
@@ -3583,6 +3585,7 @@ namespace Armoury
             try { MoneyLedger.Probe169("SaddleLaw.Daily"); } catch { }   // f19-e1: bisekcja RB (tylko log)
             try { KingdomBalance.Daily(); } catch (Exception e) { Log.Error("KingdomBalance.Daily", e); } DayProfile.Lap("KingdomBalance.Daily");   // 175.0: linia "Balans krolestw (175)" + balans-krolestw.csv (tylko log)
             try { CanonWarBalance.Daily(); } catch (Exception e) { Log.Error("CanonWarBalance.Daily", e); } DayProfile.Lap("CanonWarBalance.Daily");   // 274: strony, miara, przelacznik, W2 nowe druzyny, linia "Rownowaga wojny (274)" - po 175 i p9
+            try { EstateLandPrice603.Daily(); } catch (Exception e) { Log.Error("EstateLandPrice603.Daily", e); }   // 603: spis cen majatkow BK raz na sesje i linia doby
             try { BkEstateShare307.Daily(); } catch (Exception e) { Log.Error("BkEstateShare307.Daily", e); }   // 307c (recenzja): linia doby latki udzialu majatku BK - wlasne wywolanie, niezalezne od strazy licznika podatku
             try { MoneyLedger.Daily(); } catch (Exception e) { Log.Error("MoneyLedger.Daily", e); } DayProfile.Lap("MoneyLedger.Daily");     // K1: "Pieniadz swiata" i "Przeplywy osad" (tylko log) - po calym naszym rozliczeniu doby
             try { Stage6Measure.Daily(); } catch (Exception e) { Log.Error("Stage6Measure.Daily", e); } DayProfile.Lap("Stage6Measure.Daily");   // E6/0 (206): ksiega uzbrojenia, ksiega koni, warsztaty wedlug krainy (tylko log) - stan po wszystkich przeplywach dnia

@@ -10017,6 +10017,10 @@ namespace Armoury
         [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
         public bool CaravanReports { get; set; } = true;
 
+        [SettingPropertyBool("Caravan Payout After Top Ups", HintText = "A caravan's daily payout first pays back what your clan (or a lord's clan) put into its purse to keep it above 5,000. Only the rest is profit: trade skill, Great Investor renown and the profit message come from profit only. The coin your clan gets is the same. Off = all of it counts as profit, as before", RequireRestart = false)]
+        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        public bool CaravanPayoutAfterTopUps { get; set; } = true;
+
         [SettingPropertyBool("Village Cart Brings Goods", HintText = "what a village could not buy in its own market town - salt, tools, flax and linen, pots, beer - it buys when its cart sells the village's produce in another town or castle: up to seven days of the village's need from that stall, paid from the village purse (off = only the market town, as before)", RequireRestart = false)]
         [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
         public bool VillageCartBringsGoods { get; set; } = true;
@@ -13109,6 +13113,10 @@ namespace Armoury
         [SettingPropertyGroup("Player caravans: wages line, caravan diary and caravan loss (305a)")]
         public bool PlayerCaravanHorsesNeedProfit { get; set; } = true;
 
+        [SettingPropertyBool("Player Caravan Horses Reachable", HintText = "Only towns your caravan can actually reach soon count (ports by sea for ship caravans, towns by road for others). Horses are kept only up to their share of what towns buy; extra horses and horses carried over 30 days are sold at a small loss (about 3%). With no reachable market they are kept. Needs Player Caravan Horses Need Profit. Off = any town counts, as before", RequireRestart = false)]
+        [SettingPropertyGroup("Player caravans: wages line, caravan diary and caravan loss (305a)")]
+        public bool PlayerCaravanHorsesReachable { get; set; } = true;
+
         [SettingPropertyBool("Banner Loss Break Ignores Morale", HintText = "with Banner Companies: a company that has lost a third of its men (half the base chance) and again when it has lost half (full chance) rolls to break even when its men's morale is still high - losses frighten men whatever the game's morale says. Veterans still hold far longer (the chance is divided by the morale resistance of their tier, and high morale keeps it at its lowest). Off = no roll at a third, and the roll at half is skipped while morale is 50 or more, as before", RequireRestart = false)]
         [SettingPropertyGroup("Battle: fighting for life (305c)")]
         public bool BannerLossBreakIgnoresMorale { get; set; } = true;
@@ -13264,6 +13272,10 @@ namespace Armoury
         [SettingPropertyBool("Bk Estate Share Cap Sum", HintText = "Banner Kings estates in one village never take more of its trade tax together than the whole tax: when the village's workforce is smaller than the estates' own people, each share is reckoned against those people instead. Off = each estate's share capped alone, as in Banner Kings", RequireRestart = false)]
         [SettingPropertyGroup("Sieges, workshop prices, estates (307c)")]
         public bool BkEstateShareCapSum { get; set; } = true;
+
+        [SettingPropertyBool("Bk Estate Land Price", HintText = "Banner Kings counts the land of an estate in its price, as Banner Kings meant to: price per acre (from the village's hearths and its town's prosperity) times fields, half of pasture and 15% of woodland. Banner Kings already lists this land in the price window but left it out of the total. Estates tied to a Better Economy plot are unchanged. Off = price without land, as in Banner Kings", RequireRestart = false)]
+        [SettingPropertyGroup("Sieges, workshop prices, estates (307c)")]
+        public bool BkEstateLandPrice { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Routed Winners Return Share", 0.00f, 1.00f, "0.00", HintText = "Men who fled the field return to their own party after the battle when their side won it; this share of them comes back at once, the rest go home or to the woods as fled men always have. Men of a beaten side are untouched (they gather under their lord's banner or scatter, as before). 0 = none return, as before", RequireRestart = false)]
         [SettingPropertyGroup("Battle: the fled, a stalled field, companies that see the day won (307e)")]
@@ -16582,6 +16594,7 @@ namespace Armoury
             s.CaravanOneCapitalFloorWageDays = CaravanOneCapitalFloorWageDays;
             s.CaravanClanSettlement = CaravanClanSettlement;
             s.CaravanReports = CaravanReports;
+            s.CaravanPayoutAfterTopUps = CaravanPayoutAfterTopUps;
             s.VillageCartBringsGoods = VillageCartBringsGoods;
             s.VillageClothHalfReserve = VillageClothHalfReserve;
             s.WorkshopPaceByMarket = WorkshopPaceByMarket;
@@ -17355,6 +17368,7 @@ namespace Armoury
             s.CaravanLossNotice = CaravanLossNotice;
             s.PlayerCaravanShipsFromSurplus = PlayerCaravanShipsFromSurplus;
             s.PlayerCaravanHorsesNeedProfit = PlayerCaravanHorsesNeedProfit;
+            s.PlayerCaravanHorsesReachable = PlayerCaravanHorsesReachable;
             s.BannerLossBreakIgnoresMorale = BannerLossBreakIgnoresMorale;
             s.CavalryPursuitNearVictim = CavalryPursuitNearVictim;
             s.CavalrySlowsForOwnFoot = CavalrySlowsForOwnFoot;
@@ -17394,6 +17408,7 @@ namespace Armoury
             s.SiegeMbSameRoll = SiegeMbSameRoll;
             s.SiegeRepelHoldRansom = SiegeRepelHoldRansom;
             s.BkEstateShareCapSum = BkEstateShareCapSum;
+            s.BkEstateLandPrice = BkEstateLandPrice;
             s.RoutedWinnersReturnShare = RoutedWinnersReturnShare;
             s.BannerBreakBattleState = BannerBreakBattleState;
             s.BattleStallBreak = BattleStallBreak;
