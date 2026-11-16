@@ -1,5 +1,35 @@
 # DZIENNIK ZMIAN
 
+## 595: smycz wodza - wodz AI nie wyprzedza swojej gwardii; wodz armii, krol i nastepca nie szarzuja; krol, nastepca i glowa rodu chronieni takze bez dowodzenia - Armoury (HeroCaution.Leash595.cs nowy, HeroCaution.Guard335.cs, HeroCaution.Bodyguard594.cs, HeroCaution.cs, Settings.cs, McmSettings.cs)
+
+**Problem:** Jeff 16.11 wieczorem: "jesli piechur ma obstawe piechoty nie moze byc tak ze lata sam, podazaja za nim gwardia przyboczna" (projekt docs/PROJEKT-594-KROL-NIE-JEZDZI-SAM.md, paczka 595, P3-P6, P9). Log Jeffa 19-17-31 20:44:21: wodz "z eskorta" sam 17.5 s; 16-31-45 18:27:31: wodz na stanowisku 3 m za szykiem bez nikogo przy nim.
+
+**Przyczyna:**
+- 594 daje gwardie, ktora idzie ZA wodzem (pozycje wzgledem niego), ale sam wodz w obrysie szyku nie ma zadnej kontroli (335 reguly a/b, `HeroCaution.Guard335.cs` PostPass: "w obrysie = bez pozycji") - w szarzy obrys rosnie, wodz na lepszym koniu albo z lepsza atletyka wyprzedza gwardie i swoich.
+- Wodz armii z eskorta konna (regula a) szarzowal z jazda jak kazdy kapitan.
+- Rola 1 (glowa rodu / wladca / nastepca bez dowodzenia) wracala w `GuardPass` do drogi 149 - bez stanowiska (`if (man.Role == RoleCmd)` przed PostPass).
+- Druzyna gracza-wodza zawsze rola 0 (`RoleOf`: `t.IsPlayerTeam && t.IsPlayerGeneral`), takze szyki oddane AI (dekompilacja 1.4.8 `Team.DelegateCommandToAI` -> `SetControlledByAI(true)`; `HorsePursuit.PlayerForm` liczy je jako gracza przez `PlayerOwner`).
+
+**Zmiana (klucze MCM `CommanderLeash595` = true i `CommanderLeashPlayerAllies595` = true, grupa "The master's parry", recznie w Settings.cs i McmSettings.cs; dziala z `CommandersKeepCommandPost` i `CommanderBodyguard594`):**
+- Smycz (co krok 0.25 s, poza zagrozeniem 335 / ranny / wyjazdem 359): chroniony z gwardia >= 3, przy ktorym mniej niz 3 straznikow 594 w 12 m - pozycja skryptowa = miejsce, przy ktorym jego gwardia stoi na swoich slotach (srodek gwardii minus sredni slot `BgSlot`), bez warunku "bez wroga w 10 m", tylko pole i siatka; nigdy wiecej niz 3 m w strone wroga (wtedy gwardia idzie do niego). Koniec przy 3 straznikach w 12 m - od razu pelna ocena stanowiska.
+- Wodz armii (`Team.GeneralAgent`), krol, nastepca (`Ransom178.IsRulerOrHeir`): zawsze stanowisko c) 335 za glownym szykiem z gwardia - takze z eskorta konna i w pieszym szyku; glowny szyk w szarzy - stanowisko 10 m dalej; glowny szyk w odwrocie na rozkaz - 15 m dalej (odchodzi pierwszy).
+- Kapitan i glowa rodu w obrysie szyku: szyk w szarzy - pieszy 3-6 m za czolem gwardii pieszej (cel 4.5 m), konny w drugiej linii (3-5 m za najdalej wysunietym jezdzcem szyku); zawsze najdalej mediana szyku + 10 m w strone wroga (poscig). Ograniczenie trwa 2 s, potem nowa ocena. Kierunek do wroga z druzyny (mediana celu tylko przy `MedianTargetFormation`, srednia wroga, kierunek szyku).
+- Rola 1 (glowa rodu / wladca / nastepca bez dowodzenia) przechodzi `PostPass` (stanowisko, smycz) i ma gwardie 594 (miala juz od 594).
+- Ostatni szyk druzyny (zaden inny szyk z ludzmi): walczy jak w grze - bez stanowiska i smyczy, gwardia 594 przy nim.
+- P9 (`CommanderLeashPlayerAllies595`): bohater AI w druzynie gracza-wodza, ktorego szyk gracz oddal AI (`IsAIControlled`, bez gracza w szyku, nie `HasPlayerControlledTroop`) - rola 2/1, gwardia 594, straz 335, stanowisko i smycz jak u AI. Jedna definicja `PlayerSide` w `RoleOf`, `GuardOk`, `BgLordOff`, `BgPrune`. Szyk pod rozkazami gracza nigdy.
+- Linia "Gwardia (594)" ma dopisek: "smycz 595 (klucz, sojusznicy gracza): wyprzedzil gwardie W razy, sredni dystans przed gwardia D m, wodz armii w pierwszej linii F (cel 0), chronieni bez dowodzenia R (smycz zalozona, nie w strone wroga; szarza/poscig - pieszy za gwardia, konny w drugiej linii, mediana+10 m; stanowisko wodza armii/krola/nastepcy, szyk glowny w szarzy, odwrot pierwszy; ostatni szyk jak gra; bohaterowie szykow oddanych AI; poza polem/siatka; potkniecia 595)". Pomiar W/D/F liczony takze przy kluczu NIE. Wyprzedzil = mniej niz 3 straznikow w 12 m i srodek gwardii dalej niz 12 m; pierwsza linia = wrog w 3 m i zaden straznik wodza armii nie jest blizej tego wroga. W autotescie wpis na bohatera "594 ..." ma "smycz595 wyprzedzil= pierwsza linia=".
+
+**Ryzyko / co sprawdzic:**
+- Smycz i stanowisko na zmiane (smycz -> pelna ocena -> stanowisko) licza w 335 nowe "wyslania na stanowisko" - liczby linii 335 moga urosnac.
+- Ograniczenie szarzy co 2 s moze dawac "szarpanie" wodza w drugiej linii (zwolnione -> do przodu -> znow ograniczone); konny wodz przy czole szyku jazdy dalej walczy w drugiej linii, nie w pierwszej.
+- Wodz armii / krol nie szarzuja nawet, gdy szyk jest jedynym poza ich wlasnym - wyjatek "ostatni szyk" dotyczy tylko jedynego szyku druzyny.
+- Odwrot na rozkaz WLASNEGO szyku wodza: gra (CommonAIComponent.Retreat -> Agent.Retreat) prowadzi caly szyk razem, gwardia 594 zwolniona (recenzja 594) - "odchodzi pierwszy" dziala, gdy w odwrocie jest glowny szyk, a wodz stoi za nim.
+- P9 zmienia zachowanie szykow oddanych AI w armii Jeffa (wodzowie dostaja stanowisko i gwardie) - wylacznik `CommanderLeashPlayerAllies595`.
+- Test (nie wykonany - Jeff gra): autotest -LordBattles z `CommanderHuntInAutotest`: F = 0, W i czas samotnosci 594 nizsze niz z kluczem NIE, czas bitwy nie dluzszy o > 15%, brak potkniec 595.
+- Wylacznik: `CommanderLeash595` = false - jak po 594 (zostaje tylko pomiar W/D/F).
+
+**Status:** DO SPRAWDZENIA (zbudowane, niewgrane, bez autotestu).
+
 ## 594: gwardia przyboczna w bitwie - kazdy wodz, kapitan, glowa rodu, krol i nastepca AI ma przez cala bitwe stala obstawe swojego rodzaju (konny - jezdzcy, pieszy - piechota), ktora za nim idzie - Armoury (HeroCaution.Bodyguard594.cs nowy, HeroCaution.cs, Settings.cs, McmSettings.cs, HorsePursuit*.cs, Doctrine.Hunt447.cs)
 
 **Problem:** Jeff 16.11 wieczorem: "w bitwie dowodca nie jezdzi sam, jesli jest konno ma obstawe konnicy; jesli piechur ma obstawe piechoty nie moze byc tak ze lata sam, podazaja za nim gwardia przyboczna". Projekt docs/PROJEKT-594-KROL-NIE-JEZDZI-SAM.md (P1-P8): log Jeffa 16-31-45 17:51:02 - straz 335 wezwana 6, dotarlo 0, wodz nieprzytomny; 19-17-31 20:44:21 - wodz "z eskorta" sam 17.5 s; pomiar 335 (ktokolwiek swoj w 30 m) pokazywal 0-7% samotnosci.

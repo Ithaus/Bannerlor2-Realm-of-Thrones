@@ -198,6 +198,8 @@ namespace Armoury
                 if (man.Out || man.Excl || (man.Role == RoleNone && !man.BgEver)) continue;
                 try { BgMeasure(man, m, now); }
                 catch (Exception e) { BgStumble("HeroCaution.Gwardia594.Pomiar", e); }
+                try { LeashMeasure(man); }                                   // 595: wyprzedzenia gwardii, wodz armii w pierwszej linii (po BgMeasure - BgFoeD2)
+                catch (Exception e) { _lStum++; Stumble("HeroCaution.Smycz595.Pomiar", e); }
             }
         }
 
@@ -221,9 +223,9 @@ namespace Armoury
             if (!a.IsActive() || !a.IsAIControlled || a.IsMainAgent) return true;
             if (a.IsRunningAway || SurvivalMode.InPanic(a) || SurvivalMode.OrderedRetreat(a, a.CommonAIComponent)) return true;
             var t = a.Team;
-            if (t != null && t.IsPlayerTeam && t.IsPlayerGeneral) return true;
             var f = a.Formation;
-            return f != null && (f.HasPlayerControlledTroop || HorsePursuit.PlayerForm(f));
+            if (PlayerGeneralTeam(t, f)) return true;                       // 595 P9: szyk oddany AI przez gracza-wodza - gwardia zostaje
+            return f != null && PlayerSide(f);
         }
 
         /// <summary>Straznicy, ktorzy odpadli (polegli, panika / ucieczka / 143, przejeci, szyk gracza / rola 441, wodz padl / ucieka / przejety przez gracza).</summary>
@@ -243,7 +245,7 @@ namespace Armoury
                 else
                 {
                     var xf = x.Formation;
-                    if (xf != null && (xf.HasPlayerControlledTroop || HorsePursuit.PlayerForm(xf))) why = BeTaken;   // recenzja 594: szyk gracza nigdy (takze po przydziale)
+                    if (xf != null && PlayerSide(xf)) why = BeTaken;   // recenzja 594: szyk gracza nigdy (takze po przydziale); 595 P9: szyk oddany AI - jak AI   // recenzja 594: szyk gracza nigdy (takze po przydziale)
                     else if (Doctrine.C441Hard(xf)) why = BeTaken;           // recenzja 594: szyk dostal role jazdy 441 - rozkaz roli prowadzi (jak 335 why=6)
                     else if (BgLordOff(o)) why = BeLord;
                 }
@@ -637,6 +639,7 @@ namespace Armoury
             }
             finally { _gNear.Clear(); }
             if (bestAt.IsValid) { man.BgFoeAt = bestAt; man.BgFoeT = now; }
+            man.BgFoeD2 = best;                                             // 595: brak wroga w 12 m = MaxValue
             man.FairPresent += PassEvery;
             _bgFairPresent += PassEvery;
             if (own < BgWith) { man.FairLone += PassEvery; _bgFairLone += PassEvery; }
@@ -714,7 +717,9 @@ namespace Armoury
             sb.Append(" | ranny: dowolanie 335 ").Append(_bgWound).Append(" | pozycji ").Append(_bgSets).Append(", przywrocen ").Append(_bgRestored).Append(", poza siatka ").Append(_bgNoNav)
               .Append(" | budzet: przeglad odlozony ").Append(_bgScanDefer).Append(", ruch odlozony ").Append(_bgMoveDefer).Append(", pula 20% przycieta ").Append(_bgCapped)
               .Append(", sasiad z gwardia ").Append(_bgShared).Append(", dalej niz ").Append(F0(GuardReach)).Append(" m pominieci ").Append(_bgFar)
-              .Append(" | potkniecia 594 ").Append(_bgStum).Append(" (wypadli ").Append(_bgDropped).Append(").");
+              .Append(" | potkniecia 594 ").Append(_bgStum).Append(" (wypadli ").Append(_bgDropped).Append(')');
+            LeashAppend(sb);                                                // 595: dopisek smyczy
+            sb.Append('.');
             Log.Info(sb.ToString());
             int mode = LogGate.Mode;
             if (mode != 1 && mode != 3) return;                            // wpis na bohatera tylko w autotescie (i trybie nierozpoznanym)
@@ -726,7 +731,8 @@ namespace Armoury
                 Log.Info("594 " + Who(man.A) + " rola=" + BcName[Math.Max(0, Math.Min(3, man.BgClass))] + " konny=" + (man.Mounted ? "tak" : "nie")
                          + " gwardia=" + man.BgStartN + "/" + man.BgEndCnt + (man.BgEver ? (man.BgFoot ? " piesza" : " konna") : " brak")
                          + " sam=" + F1(man.BgLone) + "s/" + F1(man.BgPresent) + "s uczciwie=" + F1(man.FairLone) + "s/" + F1(man.FairPresent) + "s kontakt="
-                         + (man.BgContact ? (man.BgContactOk ? "z gwardia" : "bez gwardii") : "-") + " los=" + fate + ".");
+                         + (man.BgContact ? (man.BgContactOk ? "z gwardia" : "bez gwardii") : "-") + " smycz595 wyprzedzil=" + man.LOutN + " pierwsza linia=" + man.LFrontN
+                         + " los=" + fate + ".");
             }
         }
     }

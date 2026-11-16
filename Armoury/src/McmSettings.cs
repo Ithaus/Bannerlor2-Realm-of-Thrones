@@ -2382,6 +2382,14 @@ namespace Armoury
         [SettingPropertyGroup("The master's parry")]
         public bool CommanderBodyguard594 { get; set; } = true;
 
+        [SettingPropertyBool("Commander Leash", HintText = "an AI commander never rides ahead of his guard: when fewer than 3 of his guard are within 12 m he waits for them, a captain or clan leader in a charge keeps to the second line (on foot 3-6 m behind his guard, mounted behind the leading riders) and never chases more than 10 m past his men. The general of a side, a king and an heir never charge at all: they keep post behind the main battle line with their guard and are the first to draw back when it retreats. Kings, heirs and clan leaders are guarded and kept at a post even when they lead no troops. The last formation of a side fights as in the game. Needs Commander Bodyguard. Off = as before (guard follows, the lord rides where he likes)", RequireRestart = false)]
+        [SettingPropertyGroup("The master's parry")]
+        public bool CommanderLeash595 { get; set; } = true;
+
+        [SettingPropertyBool("Commander Leash for Your Lords", HintText = "the Commander Leash and the bodyguard also cover AI lords in your army when you lead it, but only in formations you have handed over to the AI (delegated command). Formations under your own orders are never touched. Off = your army as before", RequireRestart = false)]
+        [SettingPropertyGroup("The master's parry")]
+        public bool CommanderLeashPlayerAllies595 { get; set; } = true;
+
         [SettingPropertyBool("Commander Tactics", HintText = "in field battles an AI army fights by its commander's Tactics skill, not only by its culture as RBM sets it: below 30 a mob that just charges, from 60 cavalry charges at the front and defenders may form a ring or hold a choke point, from 150 a side of 150 men or more also tries to outflank with its infantry. Your own team's AI is left as it is. Off = RBM's culture tactics only, as before", RequireRestart = false)]
         [SettingPropertyGroup("The master's parry")]
         public bool CommanderTactics { get; set; } = true;
@@ -14651,6 +14659,8 @@ namespace Armoury
             s.HeroesKeepBehindTheirMen = HeroesKeepBehindTheirMen;
             s.CommandersKeepCommandPost = CommandersKeepCommandPost;
             s.CommanderBodyguard594 = CommanderBodyguard594;
+            s.CommanderLeash595 = CommanderLeash595;
+            s.CommanderLeashPlayerAllies595 = CommanderLeashPlayerAllies595;
             s.CommanderTactics = CommanderTactics;
             s.VeteransByTier = VeteransByTier;
             s.AutoParryFullDiff = AutoParryFullDiff;

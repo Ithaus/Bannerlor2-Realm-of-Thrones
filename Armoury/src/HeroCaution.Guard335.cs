@@ -158,13 +158,14 @@ namespace Armoury
             var a = man.A;
             var t = a.Team;
             if (!MissionTeams.Valid(t)) return RoleNone;
-            if (t.IsPlayerTeam && t.IsPlayerGeneral) return RoleNone;
             var f = a.Formation;
-            if (f != null && (f.HasPlayerControlledTroop || HorsePursuit.PlayerForm(f))) return RoleNone;
+            if (PlayerGeneralTeam(t, f)) return RoleNone;                     // 595 P9: szyk gracza-wodza oddany AI - jak AI (CommanderLeashPlayerAllies595)
+            if (f != null && PlayerSide(f)) return RoleNone;
+            bool ally = t.IsPlayerTeam && t.IsPlayerGeneral;                  // 595 P9 (tu tylko szyk oddany AI)
             bool gen = false, cap = false;
             try { gen = ReferenceEquals(t.GeneralAgent, a); } catch { }
             try { cap = f != null && ReferenceEquals(f.Captain, a); } catch { }
-            if (gen || cap) return RoleCmd;
+            if (gen || cap) { if (ally) LAllyPeople.Add(a.Index); return RoleCmd; }
             if (!man.BigKnown)
             {
                 man.BigKnown = true;
@@ -176,6 +177,7 @@ namespace Armoury
                 }
                 catch { man.Big = false; }
             }
+            if (man.Big && ally) LAllyPeople.Add(a.Index);
             return man.Big ? RoleBig : RoleNone;
         }
 
@@ -365,9 +367,10 @@ namespace Armoury
                 RallyStep(man, m, now, true);
                 if (man.Mode == ModeRally) return true;
             }
-            if (man.Role == RoleCmd)
+            // 595: glowa rodu / wladca / nastepca bez dowodzenia (rola 1) tez ma stanowisko i smycz (dotad droga 149 bez stanowiska)
+            if (man.Role == RoleCmd || (_lKey && man.Role == RoleBig))
             {
-                if (RallyTry(man, m, now)) return true;
+                if (RallyTry(man, m, now)) return true;                       // 359 tylko rola 2
                 PostPass(man, m, now);
                 return true;
             }
@@ -495,7 +498,15 @@ namespace Armoury
         private static void PostPass(Man man, Mission m, float now)
         {
             var a = man.A;
-            if (!_gKey || man.Role != RoleCmd) { if (man.Mode == ModePost) { Release(man); PostOff(man); } return; }
+            bool lk = _lKey;
+            if (!_gKey || !(man.Role == RoleCmd || (lk && man.Role == RoleBig))) { if (man.Mode == ModePost) { Release(man); PostOff(man); } return; }
+            if (!lk && man.Mode == ModePost && (man.PostKind == PKLeash || man.PostKind == PKCap)) { Release(man); PostOff(man); }   // 595 NIE w trakcie
+            if (lk)
+            {
+                // 595: smycz co krok (0.25 s) - mniej niz 3 straznikow 594 w 12 m: wodz czeka na gwardie; ograniczenie szarzy / poscigu trwa LCapHold
+                if (LeashStep(man, m, now)) return;
+                if (man.Mode == ModePost && man.PostKind == PKCap && CapKeep(man, m, now)) return;
+            }
             if (man.Mode == ModePost && now < man.NextEval)
             {
                 bool lost = false;
@@ -508,8 +519,12 @@ namespace Armoury
             var f = a.Formation;
             if (!MissionTeams.Valid(t)) return;
             Vec2 c = a.Position.AsVec2;
+            // 595: ostatni szyk druzyny - walczy jak w grze (gwardia 594 przy nim, bez stanowiska i smyczy)
+            if (lk && LastForm(t, f)) { LLastPeople.Add(a.Index); if (man.Mode == ModePost) { Release(man); PostOff(man); } return; }
+            // 595: wodz armii / krol / nastepca - zawsze stanowisko c) (takze z eskorta konna i w pieszym szyku); nie szarzuje
+            bool high = lk && LHigh(man, a, t);
             // a) eskorta konna
-            if (f != null && man.Mounted)
+            if (!high && f != null && man.Mounted)
             {
                 int esc = Escort(f, a);
                 if (esc >= EscortMin)
@@ -518,20 +533,26 @@ namespace Armoury
                     if (ReferenceEquals(man, _htTM) && _htTEsc < esc) _htTEsc = esc;
                     float slack = Math.Max(f.Width, f.Depth) * 0.5f + RearMounted;
                     Vec2 cen = f.CurrentPosition;
-                    if (!cen.IsValid || c.DistanceSquared(cen) <= slack * slack) { if (man.Mode == ModePost) { Release(man); PostOff(man); } return; }
+                    if (!cen.IsValid || c.DistanceSquared(cen) <= slack * slack)
+                    {
+                        if (lk && CapTry(man, m, now, f)) return;                 // 595: w szarzy druga linia, w poscigu najdalej mediana + 10 m
+                        if (man.Mode == ModePost) { Release(man); PostOff(man); }
+                        return;
+                    }
                     Vec2 rp;
                     if (Rear(f, RearMounted, out rp)) PostSet(man, m, now, rp, PKEscort);
                     return;
                 }
             }
             // b) w pieszym szyku
-            if (f != null && f.CountOfUnits >= MainMin && Foot(f))
+            if (!high && f != null && f.CountOfUnits >= MainMin && Foot(f))
             {
                 Vec2 cen = f.CurrentPosition;
                 float r = Math.Max(f.Width, f.Depth) * 0.5f + RearFoot;
                 if (cen.IsValid && c.DistanceSquared(cen) <= r * r)
                 {
                     GCovPeople.Add(a.Index);
+                    if (lk && CapTry(man, m, now, f)) return;                     // 595: w szarzy 3-6 m za czolem gwardii, w poscigu najdalej mediana + 10 m
                     if (man.Mode == ModePost) { Release(man); PostOff(man); }
                     return;
                 }
@@ -551,7 +572,21 @@ namespace Armoury
             try { dir = main.QuerySystem.Team.MedianTargetFormationPosition.AsVec2 - med; } catch { dir = Vec2.Invalid; }
             if (!dir.IsValid || dir.LengthSquared < 1f) dir = main.Direction;
             if (!med.IsValid || !dir.IsValid || dir.LengthSquared <= 0.0001f) return;
-            Vec2 p = med - dir.Normalized() * (Math.Max(0f, main.Depth) + CommandBack);
+            float back = Math.Max(0f, main.Depth) + CommandBack;
+            if (high)
+            {
+                // 595: glowny szyk w szarzy - wodz armii / krol / nastepca zostaje za linia (10 m dalej); w odwrocie na rozkaz - odchodzi pierwszy (15 m dalej)
+                LHighPeople.Add(a.Index);
+                if (Charging(main)) { back += LChargeBack; LChargePeople.Add(a.Index); }
+                else
+                {
+                    bool retreat = false;
+                    try { retreat = main.GetReadonlyMovementOrderReference().OrderEnum == MovementOrder.MovementOrderEnum.Retreat; } catch { }
+                    if (retreat) { back += LRetreatBack; LRetreatPeople.Add(a.Index); }
+                }
+            }
+            if (lk && man.Role == RoleBig) LBigPeople.Add(a.Index);
+            Vec2 p = med - dir.Normalized() * back;
             PostSet(man, m, now, p, PKPost);
         }
 
@@ -607,7 +642,7 @@ namespace Armoury
             var rk = RoutHold.Live;
             if (rk != null && rk.InRally(x)) return false;                                                            // 359: zawrocony w zbiorce (przed szykiem)
             var f = x.Formation;
-            if (f == null || f.HasPlayerControlledTroop || HorsePursuit.PlayerForm(f)) return false;
+            if (f == null || PlayerSide(f)) return false;                                                            // 595 P9: szyk oddany AI przez gracza-wodza - jak AI
             if (Doctrine.C441Hard(f)) { Doctrine.C441NoteSkip(3, f); return false; }                                   // 441-p: szyk w roli jazdy Armoury - jeden wlasciciel (447-b: C441Hard - WAIT nie blokuje)
             if (charge ? InMelee(x) : Busy(x)) return false;                                                           // recenzja 335: nie z walki wrecz ani z szarzy (340: szarza w 2. przejsciu)
             try { if ((x.GetScriptedFlags() & Agent.AIScriptedFrameFlags.GoToPosition) != 0) return false; } catch { return false; }   // cudza pozycja skryptowa

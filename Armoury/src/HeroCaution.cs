@@ -110,6 +110,11 @@ namespace Armoury
             public Vec2 BgFoeAt = Vec2.Invalid;   // recenzja 594: najblizszy wrog w 12 m (pomiar) - kierunek gwardii
             public float BgFoeT = -1f;
             public bool BgShared;                 // recenzja 594: ostatnio bez gwardii, bo obok chroniony z gwardia
+            public float BgFoeD2 = float.MaxValue;   // 595: kwadrat odleglosci najblizszego wroga w 12 m (pomiar 594), brak = MaxValue
+            // 595 (HeroCaution.Leash595.cs): smycz - krol / nastepca (raz), pomiar wyprzedzen i pierwszej linii, koniec ograniczenia szarzy
+            public bool LKnown, LKingHeir, LOut, LFront;
+            public int LOutN, LFrontN;
+            public float LCapUntil = -1f;
             public Vec2 Target = Vec2.Invalid;
             public WorldPosition Wp = WorldPosition.Invalid;
         }
@@ -182,6 +187,7 @@ namespace Armoury
             _live = _field;
             GuardBegin(c);   // 335
             BodyguardBegin(c);   // 594
+            LeashBegin(c);   // 595
         }
 
         /// <summary>BattleSense.OnMissionTick (blok Night, po HorsePursuit): spis co 2 s, ocena co 0.5 s, dotarcie / postoj co 0.25 s, szeregi co 3 s.</summary>
@@ -202,6 +208,7 @@ namespace Armoury
             _key = c != null && c.HeroesKeepBehindTheirMen;
             _gKey = _key && c.CommandersKeepCommandPost;   // 335
             _bgKey = _key && _field && c.CommanderBodyguard594;   // 594
+            LeashBegin(c);   // 595
             float now = m.CurrentTime;
             _scanAcc += dt;
             _passAcc += dt;
@@ -348,6 +355,7 @@ namespace Armoury
             _dropped = 0;
             GuardClear();   // 335
             BodyguardClear();   // 594
+            LeashClear();   // 595
         }
 
         // ------------------------------------------------------------ pomocnicze
