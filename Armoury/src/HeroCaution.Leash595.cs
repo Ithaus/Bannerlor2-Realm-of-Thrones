@@ -49,6 +49,7 @@ namespace Armoury
         private static bool _lKey, _lAllies;
         // liczniki misji
         private static int _lW, _lDN, _lF, _lLeash, _lCap, _lCapFoot, _lCapRide, _lCapPursuit, _lNoNav, _lFwdSkip, _lStum;
+        private static int _lFDef, _lMeleeSkip, _lNoMainOwn;   // recenzja 595: pierwsza linia w obronie (335 zagrozenie / ranny), smycz wstrzymana (gwardia w walce), wysoki bez glownego szyku
         private static float _lDSum;
         private static readonly HashSet<int> LBigPeople = new HashSet<int>(), LHighPeople = new HashSet<int>(), LRetreatPeople = new HashSet<int>(),
                                               LLastPeople = new HashSet<int>(), LAllyPeople = new HashSet<int>(), LChargePeople = new HashSet<int>();
@@ -57,6 +58,7 @@ namespace Armoury
         private static Vec2 _lfFwd;
         private static float _lfMax;
         private static int _lfN;
+        private static bool _lfFoot;                     // recenzja 595: czolo szyku pieszego (piechota bez gwardii) / jazdy (jezdzcy bez gwardii)
         private static readonly Action<Agent> LFrontVisit = LFrontOne;
 
         private static void LeashBegin(Settings c)
@@ -68,6 +70,7 @@ namespace Armoury
         private static void LeashClear()
         {
             _lW = _lDN = _lF = _lLeash = _lCap = _lCapFoot = _lCapRide = _lCapPursuit = _lNoNav = _lFwdSkip = _lStum = 0;
+            _lFDef = _lMeleeSkip = _lNoMainOwn = 0;
             _lDSum = 0f;
             LBigPeople.Clear(); LHighPeople.Clear(); LRetreatPeople.Clear(); LLastPeople.Clear(); LAllyPeople.Clear(); LChargePeople.Clear();
             _lfHero = null;
@@ -164,7 +167,7 @@ namespace Armoury
             var a = man.A;
             Vec2 c = a.Position.AsVec2;
             if (!c.IsValid) return on;
-            int near = 0, cnt = 0;
+            int near = 0, cnt = 0, melee = 0;
             float sx = 0f, sy = 0f, r2 = BgNearR * BgNearR;
             for (int i = 0; i < _bgN; i++)
             {
@@ -175,8 +178,12 @@ namespace Armoury
                 if (!p.IsValid) continue;
                 sx += p.x; sy += p.y; cnt++;
                 if (p.DistanceSquared(c) <= r2) near++;
+                else if (InMelee(x)) melee++;
             }
             if (cnt < BgWith || near >= BgWith) { if (on) LeashOff(man, now); return false; }
+            // recenzja 595 (2.3): wodz armii / krol / nastepca nie idzie do gwardii zwiazanej walka dalej niz 12 m (jazda wroga z tylu / z boku stanowiska) -
+            // kierunek BgDirAt jest z chwili ustawienia gwardii, nie od tej walki; 335 (zagrozenie, straz) broni go na miejscu
+            if (melee > 0 && MissionTeams.Valid(a.Team) && LHigh(man, a, a.Team)) { _lMeleeSkip++; if (on) LeashOff(man, now); return false; }
             if (!MissionTeams.Valid(a.Team) || LastForm(a.Team, a.Formation)) { if (on) LeashOff(man, now); return false; }   // ostatni szyk - jak w grze
             Vec2 cen = new Vec2(sx / cnt, sy / cnt);
             Vec2 fwd = man.BgDirAt.IsValid ? man.BgDirAt : BgDir(man, a, c, now);
@@ -233,15 +240,19 @@ namespace Armoury
 
         private static void LFrontOne(Agent x)
         {
-            if (x == null || ReferenceEquals(x, _lfHero) || x.IsHero || !x.IsActive() || x.IsRunningAway || x.MountAgent == null) return;
+            if (x == null || ReferenceEquals(x, _lfHero) || x.IsHero || !x.IsActive() || x.IsRunningAway) return;
+            if (_lfFoot ? x.MountAgent != null : x.MountAgent == null) return;
+            if (GuardSet.Contains(x)) return;                                 // recenzja 595: bez gwardii (594 stawia ja wzgledem wodza - jej czolo szloby z nim)
             float d = Vec2.DotProduct(x.Position.AsVec2, _lfFwd);
             if (d > _lfMax) _lfMax = d;
             _lfN++;
         }
 
-        /// <summary>Granica w strone wroga dla kapitana / glowy rodu w obrysie: szarza - pieszy 3 m za czolem gwardii, konny 3 m za czolem szyku; zawsze mediana
-        /// szyku + 10 m. false = bez ograniczenia; p = cel (pieszy 4.5 m za czolem gwardii, konny 5 m za czolem szyku, poscig mediana + 8 m).</summary>
-        private static bool CapCalc(Man man, Formation f, out Vec2 p, out int why)
+        /// <summary>Granica w strone wroga dla kapitana / glowy rodu w obrysie: szarza - pieszy 3 m za czolem piechoty szyku, konny 3 m za czolem jazdy szyku
+        /// (recenzja 595: czolo bez gwardii 594 i bohaterow - gwardia stoi 2.5 m przed wodzem, wiec jej czolo przesuwalo sie razem z nim); zawsze mediana szyku
+        /// + 10 m. false = bez ograniczenia; p = cel (pieszy 4.5 m, konny 5 m za czolem, poscig mediana + 8 m). keep (CapKeep w trakcie LCapHold): cel nadaza
+        /// za czolem takze, gdy wodz jest juz za granica, ale nigdy nie ciagnie go do przodu dalej niz 1 m (zostal w tyle - koniec ograniczenia).</summary>
+        private static bool CapCalc(Man man, Formation f, bool keep, out Vec2 p, out int why)
         {
             p = Vec2.Invalid;
             why = 0;
@@ -254,32 +265,13 @@ namespace Armoury
             float lim = float.MaxValue, tgt = 0f;
             if (Charging(f))
             {
-                if (!man.Mounted)
+                bool foot = !man.Mounted;
+                _lfHero = a; _lfFwd = fwd; _lfMax = float.MinValue; _lfN = 0; _lfFoot = foot;
+                try { f.ApplyActionOnEachUnit(LFrontVisit); } finally { _lfHero = null; }
+                if (_lfN >= BgWith)
                 {
-                    if (man.BgEver && man.BgFoot && man.BgCnt >= BgWith)
-                    {
-                        float front = float.MinValue;
-                        int n = 0;
-                        float far2 = GuardReach * GuardReach;
-                        for (int i = 0; i < _bgN; i++)
-                        {
-                            if (!ReferenceEquals(_bg[i].Of, man)) continue;
-                            var x = _bg[i].A;
-                            if (x == null || !x.IsActive()) continue;
-                            Vec2 xp = x.Position.AsVec2;
-                            if (!xp.IsValid || xp.DistanceSquared(c) > far2) continue;
-                            float d = Vec2.DotProduct(xp, fwd);
-                            if (d > front) front = d;
-                            n++;
-                        }
-                        if (n >= BgWith) { lim = front - LFootBehindMin; tgt = front - LFootBehindMid; why = 1; }
-                    }
-                }
-                else
-                {
-                    _lfHero = a; _lfFwd = fwd; _lfMax = float.MinValue; _lfN = 0;
-                    try { f.ApplyActionOnEachUnit(LFrontVisit); } finally { _lfHero = null; }
-                    if (_lfN >= BgWith) { lim = _lfMax - LRideBehindMin; tgt = _lfMax - LRideBehindMid; why = 2; }
+                    if (foot) { lim = _lfMax - LFootBehindMin; tgt = _lfMax - LFootBehindMid; why = 1; }
+                    else { lim = _lfMax - LRideBehindMin; tgt = _lfMax - LRideBehindMid; why = 2; }
                 }
             }
             Vec2 med = Vec2.Invalid;
@@ -289,7 +281,8 @@ namespace Armoury
                 float pm = Vec2.DotProduct(med, fwd) + LPursuitAhead;
                 if (pm < lim) { lim = pm; tgt = pm - 2f; why = 3; }
             }
-            if (why == 0 || pc <= lim + 0.5f) return false;
+            if (why == 0) return false;
+            if (keep ? pc < tgt - 1f : pc <= lim + 0.5f) return false;
             p = c - fwd * (pc - tgt);
             return true;
         }
@@ -299,7 +292,7 @@ namespace Armoury
         {
             Vec2 p;
             int why;
-            if (!CapCalc(man, f, out p, out why)) return false;
+            if (!CapCalc(man, f, false, out p, out why)) return false;
             if (!LeashSet(man, m, p, PKCap)) return false;
             man.LCapUntil = now + LCapHold;
             man.NextEval = now + LCapHold;
@@ -309,7 +302,8 @@ namespace Armoury
             return true;
         }
 
-        /// <summary>Krok ograniczenia: do LCapHold cel nadazajacy za czolem; potem (albo gdy szyk juz nie wymaga) zwolnione i pelna ocena. true = trzyma.</summary>
+        /// <summary>Krok ograniczenia: do LCapHold cel nadazajacy za czolem; potem (albo gdy szyk juz nie wymaga / wodz zostal w tyle) zwolnione i pelna ocena.
+        /// true = trzyma. Recenzja 595 (2.2): bez trzymania starego punktu - szyk w szarzy odjezdzal, a wodz wracal do celu sprzed 2 s.</summary>
         private static bool CapKeep(Man man, Mission m, float now)
         {
             if (now < man.LCapUntil)
@@ -317,8 +311,7 @@ namespace Armoury
                 Vec2 p;
                 int why;
                 var f = man.A.Formation;
-                if (CapCalc(man, f, out p, out why) && LeashSet(man, m, p, PKCap)) return true;
-                if (man.Target.IsValid) return true;                          // cel z poczatku ograniczenia - trzyma do konca LCapHold
+                if (CapCalc(man, f, true, out p, out why) && LeashSet(man, m, p, PKCap)) return true;
             }
             LeashOff(man, now);
             return false;
@@ -376,7 +369,13 @@ namespace Armoury
                     if (x.Position.AsVec2.DistanceSquared(man.BgFoeAt) < man.BgFoeD2) { front = false; break; }
                 }
             }
-            if (front && !man.LFront) { _lF++; man.LFrontN++; }
+            // recenzja 595 (1.3): ostatni szyk (walczy jak w grze) - nie liczony; zagrozenie 335 / ranny - osobno (w obronie, nie lamanie reguly stanowiska)
+            if (front && LLastPeople.Contains(a.Index)) front = false;
+            if (front && !man.LFront)
+            {
+                if (man.Mode == ModeThreat || man.Mode == ModeWounded) _lFDef++;
+                else { _lF++; man.LFrontN++; }
+            }
             man.LFront = front;
         }
 
@@ -386,11 +385,11 @@ namespace Armoury
         {
             sb.Append(" | smycz 595 (klucz ").Append(_lKey ? "TAK" : "NIE (tylko pomiar)").Append(", sojusznicy gracza ").Append(_lAllies ? "TAK" : "NIE")
               .Append("): wyprzedzil gwardie ").Append(_lW).Append(" razy, sredni dystans przed gwardia ").Append(_lDN > 0 ? F1(_lDSum / _lDN) : "-")
-              .Append(" m, wodz armii w pierwszej linii ").Append(_lF).Append(" (cel 0), chronieni bez dowodzenia ").Append(LBigPeople.Count)
-              .Append(" (smycz zalozona ").Append(_lLeash).Append(", nie w strone wroga ").Append(_lFwdSkip).Append("; szarza/poscig ").Append(_lCap)
+              .Append(" m, wodz armii w pierwszej linii ").Append(_lF).Append(" (cel 0; w obronie 335/ranny ").Append(_lFDef).Append("), chronieni bez dowodzenia ").Append(LBigPeople.Count)
+              .Append(" (smycz zalozona ").Append(_lLeash).Append(", nie w strone wroga ").Append(_lFwdSkip).Append(", nie do walki gwardii ").Append(_lMeleeSkip).Append("; szarza/poscig ").Append(_lCap)
               .Append(" - pieszy za gwardia ").Append(_lCapFoot).Append(", konny w drugiej linii ").Append(_lCapRide).Append(", mediana+").Append(F0(LPursuitAhead))
               .Append(" m ").Append(_lCapPursuit).Append("; stanowisko wodza armii/krola/nastepcy ").Append(LHighPeople.Count).Append(", w tym szyk glowny w szarzy ")
-              .Append(LChargePeople.Count).Append(", odwrot pierwszy ").Append(LRetreatPeople.Count).Append("; ostatni szyk jak gra ").Append(LLastPeople.Count)
+              .Append(LChargePeople.Count).Append(", odwrot pierwszy ").Append(LRetreatPeople.Count).Append(", bez glownego szyku - za wlasnym ").Append(_lNoMainOwn).Append("; ostatni szyk jak gra ").Append(LLastPeople.Count)
               .Append("; bohaterowie szykow oddanych AI przez gracza ").Append(LAllyPeople.Count).Append("; poza polem/siatka ").Append(_lNoNav)
               .Append("; potkniecia 595 ").Append(_lStum).Append(')');
         }

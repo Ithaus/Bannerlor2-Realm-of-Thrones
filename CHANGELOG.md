@@ -30,6 +30,22 @@
 
 **Status:** DO SPRAWDZENIA (zbudowane, niewgrane, bez autotestu).
 
+### Recenzja 595
+
+Dwie recenzje (kod czytany, bez gry). Poprawione (`Armoury/src/HeroCaution.Leash595.cs`, chyba ze napisano inaczej):
+- **Pieszy kapitan / glowa rodu w szarzy cofal sie i szarpal** (R1.1 = R2.1, prawda): granica byla liczona od czola WLASNEJ gwardii, a 594 stawia piechote gwardii najdalej 2.5 m przed wodzem (pierscien 0 przy 3-7 straznikach), wiec warunek "3 m za czolem" byl zlamany zawsze; cofniecie o 2 m = `GuardRepath` - gwardia cofala sie z nim, az wypadl z obrysu. Teraz `CapCalc` liczy czolo z ludzi szyku tego samego rodzaju (piechota / jazda) z pominieciem gwardii (`GuardSet`) i bohaterow - jeden przeglad szyku statycznym delegatem, jak dotad u konnego. Pieszy: 3-6 m za czolem piechoty szyku (gwardia stoi miedzy nim a czolem).
+- **Ograniczenie trzymalo wodza w punkcie sprzed 2 s** (R2.2, prawda): `CapKeep` przy `CapCalc` = false trzymal stary cel - szyk odjezdzal, wodz zawracal. Teraz w trakcie `LCapHold` cel nadaza za czolem (tryb `keep`), a gdy wodz zostal w tyle (cel ponad 1 m przed nim) - ograniczenie zdjete od razu i pelna ocena.
+- **Wodz armii / krol / nastepca bez glownego szyku bez zadnej kontroli** (R1.2, prawda: armia konna albo piechota wybita - `MainForm` = null, a a)/b) pomijane dla "wysokich"). `HeroCaution.Guard335.cs` c): stanowisko za WLASNYM szykiem (`Rear`, konny 10 m / pieszy 5 m, szyk w szarzy +10 m, rodzaj eskorta), a gdy brak miejsca - `CapTry` jak kapitan. Licznik "bez glownego szyku - za wlasnym".
+- **Smycz mogla wciagnac wodza armii / krola / nastepce w walke gwardii z tylu / z boku** (R2.3, prawda: kierunek "nie w strone wroga" bral `BgDirAt` z chwili ustawienia gwardii). Gdy ktorykolwiek straznik dalej niz 12 m jest w walce wrecz (cel w 3 m, petla po wlasnej tablicy), smycz "wysokiego" nie jest zakladana - na stanowisku broni go 335 (zagrozenie, straz). Kapitan / glowa rodu bez zmian (druga linia dozwolona). Licznik "nie do walki gwardii".
+- **Pomiar F zawyzony** (R1.3, prawda): wodz w ostatnim szyku (walczy jak w grze z definicji) nie jest liczony; zagrozenie 335 i ranny 143 liczone osobno ("w obronie 335/ranny") - F zostaje miara lamania reguly stanowiska.
+- **Komentarz "smycz co krok"** (R1 uwaga, prawda): poprawiony - co 0.25 s tylko na stanowisku, w obrysie (ModeNone) przy pelnej ocenie co 0.5 s. Zachowanie bez zmian (opoznienie do 0.5 s przy predkosci konia ok. 4 m - bez znaczenia wobec progu 12 m).
+
+Odrzucone: brak.
+
+Ryzyko: czolo piechoty szyku liczone przy kazdej pelnej ocenie pieszego kapitana w szarzy (jeden przeglad szyku, bez alokacji - jak dotad u konnego); stanowisko za wlasnym szykiem konnym zabiera krola z szarzy jazdy, gdy to jedyna sila poza lucznikami konnymi (zgodnie z regula "krol nie szarzuje"; ostatni szyk dalej jak w grze).
+
+**Status:** DO SPRAWDZENIA (zbudowane, niewgrane, bez autotestu).
+
 ## 594: gwardia przyboczna w bitwie - kazdy wodz, kapitan, glowa rodu, krol i nastepca AI ma przez cala bitwe stala obstawe swojego rodzaju (konny - jezdzcy, pieszy - piechota), ktora za nim idzie - Armoury (HeroCaution.Bodyguard594.cs nowy, HeroCaution.cs, Settings.cs, McmSettings.cs, HorsePursuit*.cs, Doctrine.Hunt447.cs)
 
 **Problem:** Jeff 16.11 wieczorem: "w bitwie dowodca nie jezdzi sam, jesli jest konno ma obstawe konnicy; jesli piechur ma obstawe piechoty nie moze byc tak ze lata sam, podazaja za nim gwardia przyboczna". Projekt docs/PROJEKT-594-KROL-NIE-JEZDZI-SAM.md (P1-P8): log Jeffa 16-31-45 17:51:02 - straz 335 wezwana 6, dotarlo 0, wodz nieprzytomny; 19-17-31 20:44:21 - wodz "z eskorta" sam 17.5 s; pomiar 335 (ktokolwiek swoj w 30 m) pokazywal 0-7% samotnosci.

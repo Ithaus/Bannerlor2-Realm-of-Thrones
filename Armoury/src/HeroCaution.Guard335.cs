@@ -503,7 +503,8 @@ namespace Armoury
             if (!lk && man.Mode == ModePost && (man.PostKind == PKLeash || man.PostKind == PKCap)) { Release(man); PostOff(man); }   // 595 NIE w trakcie
             if (lk)
             {
-                // 595: smycz co krok (0.25 s) - mniej niz 3 straznikow 594 w 12 m: wodz czeka na gwardie; ograniczenie szarzy / poscigu trwa LCapHold
+                // 595: smycz - mniej niz 3 straznikow 594 w 12 m: wodz czeka na gwardie; ograniczenie szarzy / poscigu trwa LCapHold. Recenzja 595: co krok
+                // (0.25 s) tylko na stanowisku; wodz bez stanowiska (w obrysie, ModeNone) - przy pelnej ocenie co 0.5 s (HeroCaution.cs StepOne/PassOne)
                 if (LeashStep(man, m, now)) return;
                 if (man.Mode == ModePost && man.PostKind == PKCap && CapKeep(man, m, now)) return;
             }
@@ -566,6 +567,19 @@ namespace Armoury
                 if (!ownMain && f.CountOfUnits >= MainMin && Foot(f)) ownMain = true;
             }
             var main = ownMain ? f : MainForm(t, f);
+            if (main == null && high && f != null && f.CountOfUnits > 0)
+            {
+                // recenzja 595 (1.2): wodz armii / krol / nastepca bez glownego szyku (armia konna, piechota wybita) - stanowisko za WLASNYM szykiem
+                // (jak eskorta a), w szarzy 10 m dalej), a gdy brak miejsca - ograniczenie szarzy / poscigu jak kapitan
+                LHighPeople.Add(a.Index);
+                _lNoMainOwn++;
+                float bk = (man.Mounted ? RearMounted : RearFoot) + (Charging(f) ? LChargeBack : 0f);
+                Vec2 rp;
+                if (Rear(f, bk, out rp)) { PostSet(man, m, now, rp, PKEscort); if (man.Mode == ModePost && man.PostKind == PKEscort) return; }
+                if (CapTry(man, m, now, f)) return;
+                if (man.Mode == ModePost) { Release(man); PostOff(man); }
+                return;
+            }
             if (main == null) { _gPostNoMain++; if (man.Mode == ModePost) { Release(man); PostOff(man); } return; }
             Vec2 med = main.CachedMedianPosition.AsVec2;
             Vec2 dir = Vec2.Invalid;
