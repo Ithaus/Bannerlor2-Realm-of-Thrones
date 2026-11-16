@@ -425,7 +425,7 @@ namespace CrashScribe
         // ROT (ROTStorylineWars.OnNewGameCreated): Dragonstone - Westerlands (Stannis - korona) i TheReach - Dragonstone, obie
         // StartDay 135, bez wyzwalacza. RenlyDeathEvent: bramka 120 (ConditionsMet), smierc 14 dni po StartEvent (DailyTickEvent),
         // wiec w osi ROT wojny ruszaja dobe po smierci. Os x4.33: Renly 520 (+14), wojny 585 - ok. 50 dni pozniej.
-        // Tu: gdy RenlyDeathEvent zakonczone (TotalEvents > 0, nie trwa) i Renly nie zyje - wojna wymuszona od
+        // Tu: gdy RenlyDeathEvent wystartowalo i zakonczone (TotalEvents > 0, nie trwa), a Renly zginal z jego reki (13-16 dni po starcie) - wojna wymuszona od
         // EventStartTime + (StartDay - 120) (= 15 dni). Liczone od czasu wydarzenia (CampaignTime.Now - EventStartTime), wiec
         // niezalezne od tego, od czego Enforced liczy dni (start kalendarza czy opowiesci). Przed smiercia - data z osi jak dotad.
         // Inne wojny (Stormlands - Westerlands, Westerlands - TheReach) - bez zmian (ROT i tak je wylacza przy smierci Renly'ego).
@@ -434,7 +434,7 @@ namespace CrashScribe
         private static System.Reflection.PropertyInfo _pWarF1, _pWarF2, _pEvStart;
         private static int _renlyHour = int.MinValue;
         private static Campaign _renlyCampaign;
-        private static double _renlySince = -1.0;   // dni od startu RenlyDeathEvent, gdy Renly zginal w tym wydarzeniu; -1 = nie
+        private static double _renlySince = -1.0;   // dni od startu RenlyDeathEvent, gdy wydarzenie wystartowalo i Renly zginal z jego reki (smierc 13-16 dni po starcie); -1 = nie
         private static double _renlyEvDay;
         private static readonly HashSet<string> _renlySaid = new HashSet<string>();
         private static int _renlyStumbles;
@@ -472,8 +472,17 @@ namespace CrashScribe
                         if (_pEvStart != null)
                         {
                             var t0 = (CampaignTime)_pEvStart.GetValue(ev, null);
-                            _renlySince = (CampaignTime.Now - t0).ToDays;
-                            _renlyEvDay = (t0 - StoryClock.Start()).ToDays;
+                            // recenzja 613a: wydarzenie naprawde wystartowalo (rot.skip_event zostawia EventStartTime = 0)
+                            bool started = t0 > Campaign.Current.Models.CampaignTimeModel.CampaignStartTime;
+                            // recenzja 613a: Renly zginal z reki wydarzenia (ExecuteRenly po 14 dniach) - nie inna smiercia
+                            // w trakcie wydarzenia; przy wylaczonym cyklu zycia DeathDay nie znaczy nic - wtedy bez tego warunku
+                            double deathAt = (renly.DeathDay - t0).ToDays;
+                            bool byEvent = CampaignOptions.IsLifeDeathCycleDisabled || (deathAt >= 13.0 && deathAt <= 16.0);
+                            if (started && byEvent)
+                            {
+                                _renlySince = (CampaignTime.Now - t0).ToDays;
+                                _renlyEvDay = (t0 - StoryClock.Start()).ToDays;
+                            }
                         }
                     }
                 }
@@ -482,7 +491,9 @@ namespace CrashScribe
 
                 string key = (f1.StringId ?? "?") + "-" + (f2.StringId ?? "?");
                 double day = DayNow();
-                if (day < scaledStart && _renlySaid.Add(key))
+                // recenzja 613a: Enforced liczy dni od CampaignStartTime (nie od startu opowiesci) - tym samym zegarem
+                double enfDay = Campaign.Current.Models.CampaignTimeModel.CampaignStartTime.ElapsedDaysUntilNow;
+                if (enfDay < scaledStart && _renlySaid.Add(key))
                 {
                     bool atWar = FactionManager.IsAtWarAgainstFaction(f1, f2);
                     Scribe.Line("FABULA (613a): wojna fabularna " + f1.Name + " - " + f2.Name + " (" + (crown ? "Stannis - korona" : "Reach - Stannis")

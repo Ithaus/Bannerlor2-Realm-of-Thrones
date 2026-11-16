@@ -16,6 +16,14 @@
 
 **Status:** zbudowane (CrashScribe kod 0), nie wgrane, nie testowane w grze.
 
+### Recenzja 613a
+
+- POPRAWIONE (rec. 1 blad 1, rec. 2 uwaga 1b): wydarzenie pominiete komenda `rot.skip_event` (TotalEvents++ bez StartEvent, EventStartTime = 0) - `_renlySince` = caly wiek kampanii, wojny Stannisa od razu i ujemny dzien w logu. Teraz bramka tylko gdy `EventStartTime > CampaignTimeModel.CampaignStartTime` (Fabula.cs RenlyWarOpen); inaczej data z osi jak dotad.
+- POPRAWIONE (rec. 1 blad 2, rec. 2 uwaga 1a): kod nie sprawdzal, ze Renly zginal z reki wydarzenia (smierc inna w ciagu 14 dni wydarzenia - ROT konczy je bez ExecuteRenly, a bramka i tak otwierala sie po 15 dniach), wbrew komentarzowi, opisowi w settings.xml i raportowi. Teraz dodatkowo `Hero.DeathDay` Renly'ego 13-16 dni po EventStartTime (ExecuteRenly przy ElapsedDaysUntilNow >= 14 w dobowym ticku; KillCharacterAction:228 ustawia DeathDay = Now). Przy wylaczonym cyklu zycia (`CampaignOptions.IsLifeDeathCycleDisabled`, DeathDay bez znaczenia) - bez tego warunku (jak przed recenzja). Komentarze poprawione.
+- POPRAWIONE (rec. 2 uwaga 2, tylko log): linia FABULA (613a) porownywala dzien opowiesci (StoryClock) z dniem `Enforced` (od CampaignStartTime) - w kampanii z prologiem 298 linia mogla sie pojawic po fakcie albo wcale. Teraz oba od `CampaignTimeModel.CampaignStartTime`; w linii zostaje tez dzien opowiesci.
+- NIE ZMIENIONE (rec. 1, kosmetyka): `_renlySaid` nie czyszczone przy nowej kampanii w tym samym uruchomieniu gry - linia logu 613a dla pary nie powtorzy sie; dzialanie wojen poprawne. Zostawione.
+- Status: CrashScribe zbudowany kod 0, nie wgrane, nie testowane w grze.
+
 ## 607: drewno stoczni - stocznia zamawia drewno na rynku - Armoury (ShipyardTimber607.cs nowy, A17Fix.cs, CaravanBulk.cs, MaterialOrders.cs, RawPrice.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
 
 **Problem z dowodem:** Jeff 16.11: "7 napraw brak drewna (w stoczniach)". `Armoury-2026-11-16_22-20-38.log`, "Stocznie (A17 F5): dzien 109424": chciane 320, zbudowane 0, brak drewna 119, brak nadwyzki kasy na place 51, port pelny 150; z 119 prob bez drewna **82 pominiete tylko przez zapas rzemiosla** (drewno lezy na polce, ale jest zostawione kowalom i dymarkom). Srednio ze wszystkich logow 16.11 (1 050 dob): chciane 274, zbudowane 4.6, brak drewna 159 (w tym tylko przez zapas 88 = 55%), brak kasy 54.
