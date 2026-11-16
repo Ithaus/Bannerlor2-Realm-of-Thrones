@@ -12969,6 +12969,10 @@ namespace Armoury
         [SettingPropertyGroup("AI readiness before battle (25.10)")]
         public bool LordsAvoidStrongerOnRoad { get; set; } = true;
 
+        [SettingPropertyBool("Relief Waits When Outmatched", HintText = "An AI lord riding alone (or with his army) to relieve a besieged fortress or a raided village does not ride into a clearly stronger besieger (the besiegers and their friends close by are more than about a third stronger than the relief on the spot; the garrison counts only when it would sally out): he waits beyond the besieger's sight until enough friends have gathered there or the siege ends, may flee from the besieger like from any enemy, and does not attack enemies standing by the siege camp. Pacts of your clan still count. Off = the game's own rule: he rides up to the camp and waits beside it alone, and never flees from the besieger", RequireRestart = false)]
+        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        public bool ReliefWaitsWhenOutmatched { get; set; } = true;
+
         [SettingPropertyBool("New Lord Party Armed Men Only", HintText = "When a lord takes the field again with a new party (after captivity, ransom or a lost battle) and his clan's warband would come from the free hands of his villages, he calls up only the men he can arm: their kit is priced at the nearest friendly town within AI Arms Trip Max Days and paid from his gold above his reserve (and, with New Lord Party Kit Loan, by an Iron Bank loan up to his house's credit limit) - first one weapon for every man, then the rest of the kit as far as the money goes. Every man who gets a weapon comes; men who would get no weapon come only up to Unarmed Men Allowed (%) of the party, the rest stay at home in their villages. He rides to that town and buys the kit off the shelf as lords already do, weapons first. Your clan, the Night's Watch and the dead are untouched. Off = he takes the full warband even with no kit for them", RequireRestart = false)]
         [SettingPropertyGroup("AI readiness before battle (25.10)")]
         public bool NewLordPartyArmedMenOnly { get; set; } = true;
@@ -17280,6 +17284,7 @@ namespace Armoury
             s.AiAttackEdgePercent = AiAttackEdgePercent;
             s.ArmyMemberSeesOwnStrength = ArmyMemberSeesOwnStrength;
             s.LordsAvoidStrongerOnRoad = LordsAvoidStrongerOnRoad;
+            s.ReliefWaitsWhenOutmatched = ReliefWaitsWhenOutmatched;
             s.NewLordPartyArmedMenOnly = NewLordPartyArmedMenOnly;
             s.NewLordPartyKitLoan = NewLordPartyKitLoan;
             s.UnarmedMenSentHome = UnarmedMenSentHome;

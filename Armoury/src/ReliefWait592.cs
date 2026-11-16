@@ -1,0 +1,632 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Reflection;
+using System.Reflection.Emit;
+using System.Text;
+using System.Threading;
+using HarmonyLib;
+using Helpers;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.Library;
+
+namespace Armoury
+{
+    /// <summary>
+    /// 592 ODSIECZ BEZ SAMOTNEGO WJAZDU W OBLEZENIE (decyzja A Jeffa 16.11; Jeff: "jedzie na slepo i widzi ze moje sily sa wieksze ale i tak jedzie bez sensu
+    /// przed siebie, ja go napadam i rozbijam"; regula 25.10 "AI walczy o zycie"). Klucz ReliefWaitsWhenOutmatched.
+    /// Przyczyna (audyt wf_826d0f68, punkt C; dekompilacja 1.4.8):
+    ///  - MobilePartyAi.GetBehaviors :488 - obronca z DefaultBehavior DefendSettlement NIGDY nie przyjmuje inicjatywy (ucieczki ani ataku) wobec
+    ///    TargetSettlement.LastAttackerParty, choc model (DefaultMobilePartyAIModel.CalculateInitiativeScoresForEnemy) daje mu ucieczke &gt; 1;
+    ///  - MobilePartyAi.GetDefendSettlementBehavior :961-1095 - poza 9 jedn. od wodza obozu (SettlementDefendingNearbyPartyCheckRadius = 3 x 3) lord jedzie
+    ///    GoToPoint wprost na LastAttackerParty, blizej staje w "pozycji obrony" 4.5 jedn. od obozu (GetDefendingPosition, promien 3 x 3 x 0.5) - czyli w 3R
+    ///    i w zasiegu wzroku oblegajacego, sam, dopoki odsiecz pod murami nie ma 1.2 x sily obozu (GetNearbyPartyDataWhileDefendingSettlement num15);
+    ///  - DefaultMobilePartyAIModel :312 - inny wrog przy oblezeniu celu obroncy ma "za plecami" oboz liczony z waga 0.2 (flag5) - obronca atakuje go
+    ///    pod nosem obozu.
+    ///  Zaloga a bitwa z obozem (SallyOutsCampaignBehavior.CheckSallyOut): zaloga wychodzi do bitwy odsieczy z obozem tylko, gdy (zaloga + swoi w R od
+    ///  wodza obozu) &gt; 1.5 x wrogowie w R od wodza obozu - dlatego zaloga liczy sie tu tylko pod tym warunkiem (gra nie liczy jej wcale w progu 1.2).
+    /// Regula (lord AI krolestwa poza rodem gracza, nie Inni, nie prolog; poza armia albo wodz armii; z DefendSettlement osady oblezonej na ladzie albo
+    /// lupionej wsi; kazdy oblegajacy - gracz i AI):
+    ///  - sila oblegajacych z waga 1: suma EstimatedStrength druzyn obozu (BesiegerCamp.GetInvolvedPartiesForEventType - jak gra num3/num6) albo lupiacy
+    ///    (armia od wodza) + ich sojusznicy w polu w 2R od obozu (waga 1 w R, liniowo do 0 w 2R - jak b gry);
+    ///  - odsiecz na miejscu: lord (armia od wodza) + druzyny z obrona tej osady (i gracz, gdy w wojnie z oblegajacymi, a nie z osada) w polu do
+    ///    pierscienia czekania + 2R od obozu; zaloga (druzyny w osadzie) dochodzi, gdy razem z odsiecza &gt; 1.5 x oblegajacy (warunek wypadu gry);
+    ///  - WYRAZNIE SLABSZY (oblegajacy &gt; 1.3 x odsiecz na miejscu; 1.3 = prog 530 AiAttackEdgePercent - armia 2000 wobec 2500 jedzie):
+    ///    (1) czeka (postfiks Low GetDefendSettlementBehavior, po 528): zamiast GoToPoint na oboz / pozycje obrony - GoToPoint na pierscien czekania wokol obozu
+    ///        (promien = wzrok wodza obozu / lupiacego + 1, nie mniej niz 4R i nie wiecej niz 6R - poza 3R inicjatywy gry), po swojej stronie (obrot do 80 st.,
+    ///        punkt na ladzie i z droga jak GetDefendingPosition gry); na pierscieniu stoi. Cel DefendSettlement zostaje - OB5 liczy go jako idaca odsiecz,
+    ///        334e jako zamiar, 326c/gra jako druzyne obrony. Rusza sama, gdy odsiecz na pierscieniu urosnie (zbiorka - kazdy czekajacy liczy pozostalych)
+    ///        albo oblezenie / najazd sie skonczy; wtedy decyduje gra (pozycja obrony, atak przy 1.2 x, 326c C2);
+    ///    (2) ucieka (postfiks priorytetu 50 GetBestInitiativeBehavior czynnego modelu - po 591 VeryLow, przed 335 Last, + transpiler GetBehaviors :488):
+    ///        gdy model daje ucieczke &gt; 1 przed LastAttackerParty - wyjatek gry zdjety tylko dla tej decyzji (watek AI: znacznik [ThreadStatic]
+    ///        partii i napastnika, zuzywany w tym samym GetBehaviors) - ucieczka gry, cel zostaje;
+    ///    (3) nie atakuje innego wroga stojacego w 2R od obozu (oboz liczony przez gre z waga 0.2): EngageParty -> FleeToPoint od niego (wynik 1.01,
+    ///        averageEnemyVec w strone wroga - konwencja gry), gdy ShouldConsiderAvoiding pozwala.
+    ///  - pakt 386 wygrywa: PrisonerTerms384.PactBlocks(lord, napastnik) - bez czekania; ucieczka tylko gdy ShouldConsiderAvoiding (z 386 AvoidPact) - model.
+    /// Migawka co godzine w watku glownym (osady z odsiecza: oboz, sily, zaloga, pierscien, odsiecz; zakres lordow), w watkach AI tylko odczyt + pozycje na zywo.
+    /// Linie: "Odsiecz czeka (592): start sesji ..." i "Odsiecz czeka (592): doba N ...".
+    /// </summary>
+    internal static class ReliefWait592
+    {
+        private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+        private const string Tag = "Odsiecz czeka (592): ";
+        private const float RDef = 3f;
+        private const float Edge = 1.3f;        // oblegajacy wyraznie silniejsi: > 1.3 x odsiecz (prog 530)
+        private const float SallyEdge = 1.5f;   // gra: zaloga wychodzi do bitwy odsieczy przy 1.5 x (SallyOutsCampaignBehavior.CheckSallyOut num6)
+        private const float Score = 1.01f;
+        private const int ExMax = 4;
+
+        private sealed class Site
+        {
+            internal Settlement St; internal MobileParty Lap, Lead; internal bool Siege;
+            internal float Bes, Gar, Ring;
+            internal readonly List<MobileParty> RP = new List<MobileParty>(8);
+            internal readonly List<float> RS = new List<float>(8);
+            internal readonly List<Vec2> RV = new List<Vec2>(8);
+        }
+
+        private sealed class Snap { internal Dictionary<Settlement, Site> Sites; internal HashSet<MobileParty> Scope; }
+
+        private sealed class Hold { internal Settlement St; internal CampaignVec2 Pt; internal Vec2 C; internal double H, Since; internal bool AtRing; }
+
+        private sealed class Ex
+        {
+            internal string Kind; internal MobileParty Who, Foe; internal Settlement St;
+            internal float Local, Bes, Gar, Ring, D; internal bool GarIn; internal double Hours;
+        }
+
+        private static Harmony _h;
+        private static bool _tried;
+        private static string _hHold = "nie wpieta", _hGate = "nie wpiety", _hInit = "nie wpieta";
+        private static readonly HashSet<MethodBase> _patchedInit = new HashSet<MethodBase>();
+        private static AccessTools.FieldRef<MobilePartyAi, MobileParty> _aiParty;
+        private static int _anchors;
+        private static Snap _snap;
+        private static int _day = -1, _snapSites, _snapScope;
+        private static int _iEval, _iHoldStart, _iHoldTick, _iNoPoint, _iRelease, _iEnded, _iPact, _iFleeSet, _iFleeUsed, _iEngageCut, _iEngagePact, _iPlayer, _iGo, _iFar, _sHold, _sInit, _sGate, _sOther;
+        private static ConcurrentDictionary<MobileParty, Hold> _hold = new ConcurrentDictionary<MobileParty, Hold>();
+        private static ConcurrentDictionary<MobileParty, byte> _dayHeld = new ConcurrentDictionary<MobileParty, byte>();
+        private static readonly object ExGate = new object();
+        private static readonly List<Ex> _ex = new List<Ex>(ExMax * 2);
+
+        [ThreadStatic] private static MobileParty _tP;
+        [ThreadStatic] private static MobileParty _tLap;
+
+        internal static void Reset()
+        {
+            _day = -1;
+            ClearDay();
+            Volatile.Write(ref _snap, null);
+            _hold = new ConcurrentDictionary<MobileParty, Hold>();
+            _sHold = _sInit = _sGate = _sOther = 0;
+        }
+
+        private static void ClearDay()
+        {
+            Interlocked.Exchange(ref _iEval, 0); Interlocked.Exchange(ref _iHoldStart, 0); Interlocked.Exchange(ref _iHoldTick, 0); Interlocked.Exchange(ref _iNoPoint, 0);
+            Interlocked.Exchange(ref _iRelease, 0); Interlocked.Exchange(ref _iEnded, 0); Interlocked.Exchange(ref _iPact, 0); Interlocked.Exchange(ref _iFleeSet, 0);
+            Interlocked.Exchange(ref _iFleeUsed, 0); Interlocked.Exchange(ref _iEngageCut, 0); Interlocked.Exchange(ref _iEngagePact, 0); Interlocked.Exchange(ref _iPlayer, 0);
+            Interlocked.Exchange(ref _iGo, 0); Interlocked.Exchange(ref _iFar, 0);
+            _dayHeld = new ConcurrentDictionary<MobileParty, byte>();
+            lock (ExGate) _ex.Clear();
+        }
+
+        private static void Stumble(ref int counter, string where, Exception e)
+        {
+            int n = Interlocked.Increment(ref counter);
+            try { if (n <= 3 || n % 100 == 0) Log.Error("ReliefWait592." + where + " (potkniecie " + n + ")", e); } catch { }
+        }
+
+        private static float R
+        {
+            get { try { var m = Campaign.Current?.Models?.EncounterModel; float r = m != null ? m.GetEncounterJoiningRadius : RDef; return r > 0f ? r : RDef; } catch { return RDef; } }
+        }
+
+        /// <summary>Sila jak w grze: wodz albo doczepiony - Army.EstimatedStrength, inaczej partia.</summary>
+        private static float Str(MobileParty p)
+        {
+            var a = p.Army;
+            return a != null && (p.AttachedTo != null || a.LeaderParty == p) ? a.EstimatedStrength : p.Party.EstimatedStrength;
+        }
+
+        private static bool Field(MobileParty x)
+        {
+            if (x == null || !x.IsActive || x.AttachedTo != null) return false;
+            if (x.CurrentSettlement != null || x.MapEvent != null || x.BesiegerCamp != null || x.BesiegedSettlement != null) return false;
+            if (x.IsCurrentlyAtSea || x.IsInRaftState || x.IsGarrison || x.IsMilitia) return false;
+            return true;
+        }
+
+        /// <summary>Stala czesc zakresu (watek glowny): lord AI krolestwa, nie rod gracza, nie Inni, nie prolog; poza armia albo wodz.</summary>
+        private static bool StaticScope(MobileParty p)
+        {
+            if (p == null || !p.IsActive || p.IsMainParty || !p.IsLordParty || p.IsDisbanding || p.IsBandit || p.IsCaravan || p.IsVillager) return false;
+            var h = p.LeaderHero;
+            if (h == null || !h.IsAlive) return false;
+            var clan = p.ActualClan;
+            if (clan == null || clan == Clan.PlayerClan || clan.IsBanditFaction) return false;
+            if (p.MapFaction == null || !p.MapFaction.IsKingdomFaction) return false;
+            if (p.AttachedTo != null || (p.Army != null && p.Army.LeaderParty != p)) return false;
+            if (Undead.Party(p) || Prologue.Scripted(p)) return false;
+            return true;
+        }
+
+        /// <summary>Osada w potrzebie wedlug galezi gry GetDefendSettlementBehavior: oblezenie na ladzie albo najazd na wies (zywy odczyt).</summary>
+        private static bool Live(Settlement st, out MobileParty lead, out bool siege)
+        {
+            lead = null; siege = false;
+            var lap = st.LastAttackerParty;
+            if (lap == null || !lap.IsActive) return false;
+            var se = st.SiegeEvent;
+            if (st.IsFortification && se != null)
+            {
+                var camp = se.BesiegerCamp;
+                lead = camp != null ? camp.LeaderParty : null;
+                if (lead == null || !lead.IsActive || lead.IsCurrentlyAtSea) return false;
+                siege = true;
+                return true;
+            }
+            if (st.IsVillage && st.Party != null && st.Party.MapEvent != null && st.Party.MapEvent.IsRaid && !lap.IsCurrentlyAtSea) { lead = lap; return true; }
+            return false;
+        }
+
+        // ------------------------------------------------------------ watek glowny: migawka
+        private static void Build(Settings s)
+        {
+            if (!s.ReliefWaitsWhenOutmatched) { Volatile.Write(ref _snap, null); return; }
+            float r = R;
+            var sites = new Dictionary<Settlement, Site>();
+            var scope = new HashSet<MobileParty>();
+            // kazde oblezenie od razu (lord, ktory wybierze obrone w trakcie godziny, ma juz osade w migawce)
+            try
+            {
+                var sem = Campaign.Current != null ? Campaign.Current.SiegeEventManager : null;
+                var evs = sem != null ? sem.SiegeEvents : null;
+                if (evs != null)
+                    for (int i = 0; i < evs.Count; i++)
+                    {
+                        var st = evs[i] != null ? evs[i].BesiegedSettlement : null;
+                        if (st != null && !sites.ContainsKey(st)) sites[st] = MakeSite(st, r);
+                    }
+            }
+            catch (Exception e) { Stumble(ref _sOther, "Build.Sieges", e); }
+            var all = MobileParty.AllLordParties;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var mp = all[i];
+                try
+                {
+                    if (mp == null || !mp.IsActive) continue;
+                    if (StaticScope(mp)) scope.Add(mp);   // wszyscy lordowie AI w zakresie (obrona wybrana w trakcie godziny tez)
+                    if (mp.DefaultBehavior != AiBehavior.DefendSettlement) continue;
+                    var st = mp.TargetSettlement;
+                    if (st == null) continue;
+                    Site site;
+                    if (!sites.TryGetValue(st, out site))
+                    {
+                        site = MakeSite(st, r);
+                        sites[st] = site;   // null = osada nie w potrzebie (zapamietane, bez ponownego liczenia)
+                    }
+                    if (site == null) continue;
+                    if (mp.AttachedTo == null && (mp.Army == null || mp.Army.LeaderParty == mp) && Field(mp)) { site.RP.Add(mp); site.RS.Add(Str(mp)); site.RV.Add(mp.GetPosition2D); }
+                }
+                catch (Exception e) { Stumble(ref _sOther, "Build", e); }
+            }
+            var main = MobileParty.MainParty;
+            var clean = new Dictionary<Settlement, Site>();
+            foreach (var kv in sites)
+            {
+                var site = kv.Value;
+                if (site == null) continue;
+                try
+                {
+                    // gracz w polu po stronie odsieczy (nie w wojnie z osada, w wojnie z oblegajacymi) - realna sila, choc gra liczy tylko DefendSettlement
+                    if (main != null && Field(main) && main.MapFaction != null && site.St.MapFaction != null && site.Lap.MapFaction != null
+                        && !FactionManager.IsAtWarAgainstFaction(main.MapFaction, site.St.MapFaction) && FactionManager.IsAtWarAgainstFaction(main.MapFaction, site.Lap.MapFaction)
+                        && !site.RP.Contains(main))
+                    { site.RP.Add(main); site.RS.Add(Str(main)); site.RV.Add(main.GetPosition2D); }
+                }
+                catch (Exception e) { Stumble(ref _sOther, "Build.Main", e); }
+                clean[kv.Key] = site;
+            }
+            _snapSites = clean.Count; _snapScope = scope.Count;
+            Volatile.Write(ref _snap, new Snap { Sites = clean, Scope = scope });
+            // czekajacy, ktorych osada juz nie w potrzebie (koniec oblezenia / najazdu, zdobyta) albo zmienili cel - wypis
+            try
+            {
+                if (_hold.Count > 0)
+                {
+                    List<MobileParty> drop = null;
+                    foreach (var kv in _hold)
+                    {
+                        var p = kv.Key;
+                        bool gone = p == null || !p.IsActive || p.DefaultBehavior != AiBehavior.DefendSettlement || p.TargetSettlement != kv.Value.St || !clean.ContainsKey(kv.Value.St);
+                        if (gone) { if (drop == null) drop = new List<MobileParty>(); drop.Add(p); }
+                    }
+                    if (drop != null) { Hold h; foreach (var p in drop) if (_hold.TryRemove(p, out h)) Interlocked.Increment(ref _iEnded); }
+                }
+            }
+            catch (Exception e) { Stumble(ref _sOther, "Build.Hold", e); }
+        }
+
+        private static Site MakeSite(Settlement st, float r)
+        {
+            MobileParty lead; bool siege;
+            if (!Live(st, out lead, out siege)) return null;
+            var lap = st.LastAttackerParty;
+            var site = new Site { St = st, Lap = lap, Lead = lead, Siege = siege };
+            var sf = st.MapFaction;
+            if (sf == null) return null;
+            float bes = 0f;
+            if (siege)
+            {
+                foreach (var pb in st.SiegeEvent.BesiegerCamp.GetInvolvedPartiesForEventType()) if (pb != null) bes += pb.EstimatedStrength;
+                foreach (var mp in st.Parties) if (mp != null && mp.IsActive) site.Gar += mp.Party.EstimatedStrength;
+            }
+            else bes = Str(lap);
+            // sojusznicy oblegajacych w polu w 2R od obozu (waga b gry)
+            Vec2 c = lead.GetPosition2D;
+            var d = MobileParty.StartFindingLocatablesAroundPosition(c, 2f * r);
+            for (var e = MobileParty.FindNextLocatable(ref d); e != null; e = MobileParty.FindNextLocatable(ref d))
+            {
+                if (e == lap || !(e.IsLordParty || e.IsMainParty) || e.IsBandit || !Field(e) || e.MapFaction == null) continue;
+                if (!(e.Aggressiveness > 0.01f) && !e.IsMainParty) continue;
+                if (!FactionManager.IsAtWarAgainstFaction(e.MapFaction, sf)) continue;
+                float dist = e.GetPosition2D.Distance(c);
+                if (dist >= 2f * r) continue;
+                bes += Str(e) * (dist < r ? 1f : 1f - (dist - r) / r);
+            }
+            site.Bes = bes;
+            float sight = 0f;
+            try { sight = Math.Max(lap.SeeingRange, lead.SeeingRange); } catch { sight = 12f; }
+            site.Ring = MBMath.ClampFloat(sight + 1f, 4f * r, 6f * r);
+            return site;
+        }
+
+        // ------------------------------------------------------------ watki AI
+        /// <summary>Odsiecz na miejscu dla lorda p (tylko odczyt): p + odsiecz w polu do pierscienia + 2R od obozu; zaloga przy warunku wypadu gry.</summary>
+        private static float Local(Site site, MobileParty p, Vec2 c, out bool garIn)
+        {
+            float r = R;
+            float lim = site.Ring + 2f * r;
+            float sum = Str(p) + 0.01f;
+            for (int i = 0; i < site.RP.Count; i++)
+            {
+                var q = site.RP[i];
+                if (q == p || q == null) continue;
+                if (site.RV[i].Distance(c) <= lim) sum += site.RS[i];
+            }
+            garIn = site.Siege && sum + site.Gar > SallyEdge * site.Bes;
+            return garIn ? sum + site.Gar : sum;
+        }
+
+        /// <summary>Wspolna bramka obu latek: lord w zakresie, DefendSettlement osady z migawki, osada nadal w potrzebie (ten sam napastnik). Tylko odczyt.</summary>
+        private static Site Check(Snap snap, MobileParty p, out Vec2 c)
+        {
+            c = Vec2.Zero;
+            if (snap == null || p == null || !snap.Scope.Contains(p)) return null;
+            if (!p.IsActive || p.DefaultBehavior != AiBehavior.DefendSettlement || p.AttachedTo != null || (p.Army != null && p.Army.LeaderParty != p)) return null;
+            if (p.CurrentSettlement != null || p.MapEvent != null || p.IsCurrentlyAtSea || p.IsInRaftState || p.BesiegerCamp != null) return null;
+            var st = p.TargetSettlement;
+            Site site;
+            if (st == null || !snap.Sites.TryGetValue(st, out site)) return null;
+            MobileParty lead; bool siege;
+            if (!Live(st, out lead, out siege) || st.LastAttackerParty != site.Lap) return null;
+            c = lead.GetPosition2D;
+            return site;
+        }
+
+        /// <summary>Postfiks Priority.Low prywatnej MobilePartyAi.GetDefendSettlementBehavior (watki AI; po 528). GoToPoint na oboz / pozycje obrony -> pierscien
+        /// czekania, gdy odsiecz na miejscu wyraznie slabsza. Nie rzuca.</summary>
+        public static void HoldPostfix(MobilePartyAi __instance, Settlement __0, ref AiBehavior __1, ref CampaignVec2 __2, ref MobileParty __3)
+        {
+            try
+            {
+                if (__1 != AiBehavior.GoToPoint || __0 == null) return;
+                var snap = _snap;
+                if (snap == null || _aiParty == null) return;
+                var s = Settings.Current;
+                if (s == null || !s.ReliefWaitsWhenOutmatched) return;
+                var p = _aiParty(__instance);
+                Vec2 c;
+                var site = Check(snap, p, out c);
+                if (site == null || p.TargetSettlement != __0) return;
+                if (PrisonerTerms384.PactBlocks(p, site.Lap)) { Interlocked.Increment(ref _iPact); return; }
+                Interlocked.Increment(ref _iEval);
+                bool garIn;
+                float local = Local(site, p, c, out garIn);
+                double now = CampaignTime.Now.ToHours;
+                Hold h;
+                _hold.TryGetValue(p, out h);
+                if (!(site.Bes > Edge * local))
+                {
+                    if (h != null && _hold.TryRemove(p, out h)) { Interlocked.Increment(ref _iRelease); Note("puszczona", p, site, local, garIn, p.GetPosition2D.Distance(c), now - h.Since); }
+                    else Interlocked.Increment(ref _iGo);
+                    return;
+                }
+                Vec2 pp = p.GetPosition2D;
+                float dist = pp.Distance(c);
+                // jeszcze daleko: droga gry w strone obozu (ten sam kierunek), czekanie zaczyna sie na pierscieniu - bez szukania sciezki z daleka
+                if (dist > site.Ring * 1.1f) { Interlocked.Increment(ref _iFar); return; }
+                CampaignVec2 pt;
+                bool atRing;
+                if (h != null && h.St == __0 && now - h.H < 1.0 && h.C.Distance(c) < 1f && (h.AtRing || pp.Distance(h.Pt.ToVec2()) > 0.3f)) { pt = h.Pt; atRing = h.AtRing; }
+                else
+                {
+                    if (dist >= site.Ring * 0.97f && dist <= site.Ring * 1.1f) { pt = p.Position; atRing = true; }   // na pierscieniu - stoi
+                    else if (!RingPoint(p, c, pp, dist, site.Ring, out pt)) { Interlocked.Increment(ref _iNoPoint); return; }   // brak punktu - decyduje gra
+                    else atRing = false;
+                    bool fresh = h == null || h.St != __0;
+                    var nh = new Hold { St = __0, Pt = pt, C = c, H = now, Since = fresh ? now : h.Since, AtRing = atRing };
+                    _hold[p] = nh;
+                    if (fresh)
+                    {
+                        Interlocked.Increment(ref _iHoldStart);
+                        if (site.Lap.IsMainParty) Interlocked.Increment(ref _iPlayer);
+                        Note("czeka", p, site, local, garIn, dist, 0.0);
+                    }
+                }
+                __1 = AiBehavior.GoToPoint;
+                __2 = pt;
+                Interlocked.Increment(ref _iHoldTick);
+                if (_dayHeld.Count < 5000) _dayHeld[p] = 1;
+            }
+            catch (Exception e) { Stumble(ref _sHold, "HoldPostfix", e); }
+        }
+
+        /// <summary>Punkt na pierscieniu po stronie lorda (obrot do 80 st. co 20), na ladzie i z droga - jak GetDefendingPosition gry. Tylko odczyt.</summary>
+        private static bool RingPoint(MobileParty p, Vec2 c, Vec2 pp, float dist, float ring, out CampaignVec2 pt)
+        {
+            pt = p.Position;
+            Vec2 u = dist > 0.01f ? (pp - c) * (1f / dist) : new Vec2(1f, 0f);
+            var dm = Campaign.Current.Models.MapDistanceModel;
+            CampaignVec2 from = p.Position;
+            for (int k = 0; k <= 8; k++)
+            {
+                int step = (k + 1) / 2 * (k % 2 == 1 ? 1 : -1);
+                Vec2 v = u;
+                if (step != 0) v.RotateCCW(step * 20f * (float)Math.PI / 180f);
+                var cand = new CampaignVec2(c + v * ring, true);
+                if (!cand.IsValid() || !NavigationHelper.IsPositionValidForNavigationType(cand, MobileParty.NavigationType.Default)) continue;
+                if (!dm.PathExistBetweenPoints(in from, in cand, MobileParty.NavigationType.Default)) continue;
+                pt = cand;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Postfiks (priorytet 50: po 591 VeryLow, przed 335 Last) GetBestInitiativeBehavior czynnego modelu (watki AI). Nie rzuca.</summary>
+        public static void InitPostfix(MobileParty __0, ref AiBehavior __1, ref MobileParty __2, ref float __3, ref Vec2 __4)
+        {
+            _tP = null; _tLap = null;
+            try
+            {
+                var snap = _snap;
+                if (snap == null || __0 == null || __2 == null) return;
+                if (__1 != AiBehavior.FleeToPoint && __1 != AiBehavior.EngageParty) return;
+                var s = Settings.Current;
+                if (s == null || !s.ReliefWaitsWhenOutmatched) return;
+                var p = __0;
+                Vec2 c;
+                var site = Check(snap, p, out c);
+                if (site == null) return;
+                bool garIn;
+                float local = Local(site, p, c, out garIn);
+                if (!(site.Bes > Edge * local)) return;
+                var e = __2;
+                if (__1 == AiBehavior.FleeToPoint)
+                {
+                    // (2) model daje ucieczke przed napastnikiem celu - gra by ja zdjela (:488); znacznik dla transpilera w tym samym GetBehaviors
+                    if (e != site.Lap || !(__3 > 1f)) return;
+                    _tP = p; _tLap = e;
+                    Interlocked.Increment(ref _iFleeSet);
+                    return;
+                }
+                // (3) atak na innego wroga stojacego przy obozie (gra liczy oboz z waga 0.2) - ucieczka od niego
+                if (e == site.Lap || !(__3 > 1f)) return;
+                if (e.GetPosition2D.Distance(c) > 2f * R) return;
+                if (!Campaign.Current.Models.MobilePartyAIModel.ShouldConsiderAvoiding(p, e)) { Interlocked.Increment(ref _iEngagePact); return; }   // 386 AvoidPact
+                Vec2 toE = e.GetPosition2D - p.GetPosition2D;
+                float l = toE.Length;
+                __1 = AiBehavior.FleeToPoint;
+                __3 = Score;
+                __4 = l > 0.01f ? toE * (1f / l) : Vec2.Zero;
+                Interlocked.Increment(ref _iEngageCut);
+                Note("nie atakuje przy obozie", p, site, local, garIn, p.GetPosition2D.Distance(c), 0.0, e);
+            }
+            catch (Exception ex) { Stumble(ref _sInit, "InitPostfix", ex); }
+        }
+
+        /// <summary>Wstawka transpilera w GetBehaviors :488 zamiast _mobileParty.TargetSettlement.LastAttackerParty: null (= wyjatek gry nie dziala) tylko gdy
+        /// postfiks inicjatywy tej samej partii w tym watku zostawil znacznik dla tego napastnika. Zawsze zuzywa znacznik. Nie rzuca (poza NRE gry przy s == null).</summary>
+        public static MobileParty Lap592(Settlement s, MobilePartyAi ai)
+        {
+            if (s == null) return null;
+            var lap = s.LastAttackerParty;
+            var tp = _tP;
+            if (tp == null) return lap;
+            var tl = _tLap;
+            _tP = null; _tLap = null;
+            try
+            {
+                if (lap != null && tl == lap && _aiParty != null && ai != null && _aiParty(ai) == tp) { Interlocked.Increment(ref _iFleeUsed); return null; }
+            }
+            catch (Exception e) { Stumble(ref _sGate, "Lap592", e); }
+            return lap;
+        }
+
+        public static IEnumerable<CodeInstruction> GateTranspiler(IEnumerable<CodeInstruction> instructions)
+        {
+            var L = new List<CodeInstruction>(instructions);
+            try
+            {
+                var gLap = AccessTools.PropertyGetter(typeof(Settlement), "LastAttackerParty");
+                var gTs = AccessTools.PropertyGetter(typeof(MobileParty), "TargetSettlement");
+                var repl = AccessTools.Method(typeof(ReliefWait592), nameof(Lap592));
+                int init = -1, sw = -1;
+                for (int i = 0; i < L.Count; i++)
+                {
+                    var mi = L[i].operand as MethodInfo;
+                    if (init < 0 && mi != null && (L[i].opcode == OpCodes.Callvirt || L[i].opcode == OpCodes.Call) && mi.Name == "GetBestInitiativeBehavior") init = i;
+                    if (init >= 0 && L[i].opcode == OpCodes.Switch) { sw = i; break; }
+                }
+                int hits = 0, at = -1;
+                if (init >= 0 && sw > init)
+                    for (int i = init + 1; i < sw; i++)
+                        if (L[i].Calls(gLap) && i > 0 && L[i - 1].Calls(gTs)) { hits++; at = i; }
+                _anchors = hits;
+                if (hits != 1 || repl == null || gLap == null) return L;
+                var ldThis = new CodeInstruction(OpCodes.Ldarg_0);
+                ldThis.labels.AddRange(L[at].labels); L[at].labels.Clear();
+                ldThis.blocks.AddRange(L[at].blocks); L[at].blocks.Clear();
+                L[at].opcode = OpCodes.Call; L[at].operand = repl;
+                L.Insert(at, ldThis);
+            }
+            catch (Exception e) { _anchors = -2; Stumble(ref _sOther, "GateTranspiler", e); }
+            return L;
+        }
+
+        private static void Note(string kind, MobileParty p, Site site, float local, bool garIn, float d, double hours, MobileParty foe = null)
+        {
+            lock (ExGate)
+            {
+                if (_ex.Count >= ExMax * 2) return;
+                int same = 0;
+                for (int i = 0; i < _ex.Count; i++) { if (_ex[i].Kind == kind) same++; if (_ex[i].Who == p && _ex[i].Kind == kind) return; }
+                if (same >= ExMax) return;
+                _ex.Add(new Ex { Kind = kind, Who = p, Foe = foe ?? site.Lap, St = site.St, Local = local, Bes = site.Bes, Gar = site.Gar, GarIn = garIn, Ring = site.Ring, D = d, Hours = hours });
+            }
+        }
+
+        private static string Nm(MobileParty p)
+        {
+            if (p == null) return "?";
+            if (p.IsMainParty) return "GRACZ";
+            try
+            {
+                var h = p.LeaderHero;
+                string n = h != null ? h.Name.ToString() : p.Name.ToString();
+                var f = p.MapFaction;
+                return f != null ? n + " [" + f.Name + "]" : n;
+            }
+            catch { return "?"; }
+        }
+
+        private static string F0(float v) { return v.ToString("F0", Inv); }
+        private static string F1(float v) { return v.ToString("F1", Inv); }
+
+        // ------------------------------------------------------------ watek glowny
+        internal static void Hourly()
+        {
+            var s = Settings.Current;
+            if (s == null) return;
+            try { Build(s); } catch (Exception e) { Stumble(ref _sOther, "Hourly.Build", e); }
+            int day = (int)CampaignTime.Now.ToDays;
+            if (_day < 0) _day = day;
+            else if (day != _day) { DayLine(s); ClearDay(); _day = day; }
+        }
+
+        private static void DayLine(Settings s)
+        {
+            try
+            {
+                int st = _sHold + _sInit + _sGate + _sOther;
+                int act = Volatile.Read(ref _iHoldTick) + Volatile.Read(ref _iFleeSet) + Volatile.Read(ref _iEngageCut) + Volatile.Read(ref _iRelease);
+                if (!s.ReliefWaitsWhenOutmatched && act + st == 0) return;
+                var sb = new StringBuilder(1024);
+                sb.Append(Tag).Append("doba ").Append(_day).Append(" | klucz ").Append(s.ReliefWaitsWhenOutmatched ? "TAK" : "NIE")
+                  .Append(" | migawka: osad w potrzebie z odsiecza ").Append(_snapSites).Append(", lordow z obrona w zakresie ").Append(_snapScope)
+                  .Append(" | ocen odsieczy (GoToPoint pod oboz / pozycje obrony) ").Append(Volatile.Read(ref _iEval))
+                  .Append(": WSTRZYMANYCH (nowe czekanie) ").Append(Volatile.Read(ref _iHoldStart)).Append(" (przed graczem ").Append(Volatile.Read(ref _iPlayer)).Append(")")
+                  .Append(", CZEKAJACYCH lordow ").Append(_dayHeld.Count).Append(" (tikow czekania ").Append(Volatile.Read(ref _iHoldTick)).Append(")")
+                  .Append(", PUSZCZONYCH (odsiecz urosla) ").Append(Volatile.Read(ref _iRelease))
+                  .Append(", koniec oblezenia / zmiana celu w czasie czekania ").Append(Volatile.Read(ref _iEnded))
+                  .Append(", jedzie od razu (odsiecz wystarczy, <= 1.3) ").Append(Volatile.Read(ref _iGo))
+                  .Append(", slabsza jeszcze w drodze do pierscienia (tiki) ").Append(Volatile.Read(ref _iFar))
+                  .Append(", bez punktu na pierscieniu (decyduje gra) ").Append(Volatile.Read(ref _iNoPoint))
+                  .Append(", pakt 386 (bez czekania) ").Append(Volatile.Read(ref _iPact))
+                  .Append(" | ucieczka przed napastnikiem celu (wyjatek gry :488 zdjety): znaczniki ").Append(Volatile.Read(ref _iFleeSet))
+                  .Append(", uzyte w GetBehaviors ").Append(Volatile.Read(ref _iFleeUsed))
+                  .Append(" | atak na wroga przy obozie zamieniony na ucieczke ").Append(Volatile.Read(ref _iEngageCut)).Append(" (pakt/model bez ucieczki ").Append(Volatile.Read(ref _iEngagePact)).Append(")")
+                  .Append(" | potkniecia ").Append(st).Append(".");
+                lock (ExGate)
+                {
+                    for (int i = 0; i < _ex.Count; i++)
+                    {
+                        var x = _ex[i];
+                        string stName = "?";
+                        try { stName = x.St != null ? x.St.Name.ToString() : "?"; } catch { }
+                        sb.Append(" | przyklad (").Append(x.Kind).Append("): ").Append(Nm(x.Who)).Append(" -> ").Append(stName)
+                          .Append(x.Kind == "nie atakuje przy obozie" ? ", wrog " + Nm(x.Foe) : ", napastnik " + Nm(x.Foe))
+                          .Append(" - odsiecz na miejscu ").Append(F0(x.Local)).Append(x.GarIn ? " (z zaloga " + F0(x.Gar) + ")" : " (zaloga " + F0(x.Gar) + " nie wyjdzie)")
+                          .Append(" / oblegajacy z sojusznikami (waga 1) ").Append(F0(x.Bes)).Append(" = x").Append((x.Local > 0.01f ? x.Bes / x.Local : 0f).ToString("F2", Inv))
+                          .Append(", od obozu ").Append(F1(x.D)).Append(" jedn., pierscien ").Append(F1(x.Ring));
+                        if (x.Kind == "puszczona") sb.Append(", czekal ").Append(x.Hours.ToString("F1", Inv)).Append(" h");
+                    }
+                }
+                Log.Info(sb.ToString());
+            }
+            catch (Exception e) { Stumble(ref _sOther, "DayLine", e); }
+        }
+
+        /// <summary>OnSessionLaunched: latki MobilePartyAi raz na proces, postfiks na typie czynnego modelu (raz na typ), migawka, linia startu. Nie rzuca.</summary>
+        internal static void SessionStart()
+        {
+            if (_h == null) _h = new Harmony("com.jeff.armoury.reliefwait592");
+            if (!_tried)
+            {
+                _tried = true;
+                try
+                {
+                    _aiParty = AccessTools.FieldRefAccess<MobilePartyAi, MobileParty>("_mobileParty");
+                    var m = AccessTools.DeclaredMethod(typeof(MobilePartyAi), "GetDefendSettlementBehavior");
+                    if (m == null) _hHold = "BRAK (GetDefendSettlementBehavior)";
+                    else { _h.Patch(m, postfix: new HarmonyMethod(typeof(ReliefWait592), nameof(HoldPostfix)) { priority = Priority.Low }); _hHold = "TAK (Low, po 528)"; }
+                }
+                catch (Exception e) { _hHold = "wyjatek " + e.GetType().Name; Stumble(ref _sOther, "SessionStart.Hold", e); }
+                try
+                {
+                    var g = AccessTools.DeclaredMethod(typeof(MobilePartyAi), "GetBehaviors");
+                    if (g == null) _hGate = "BRAK (GetBehaviors)";
+                    else
+                    {
+                        _h.Patch(g, transpiler: new HarmonyMethod(typeof(ReliefWait592), nameof(GateTranspiler)));
+                        _hGate = _anchors == 1 ? "TAK (kotwica 1/1)" : "BRAK (kotwic " + _anchors + "/1 - wyjatek gry :488 zostaje)";
+                    }
+                }
+                catch (Exception e) { _hGate = "wyjatek " + e.GetType().Name; Stumble(ref _sOther, "SessionStart.Gate", e); }
+            }
+            try
+            {
+                var model = Campaign.Current != null && Campaign.Current.Models != null ? Campaign.Current.Models.MobilePartyAIModel : null;
+                var m = PatchTarget.OfActive(model, "GetBestInitiativeBehavior",
+                    new[] { typeof(MobileParty), typeof(AiBehavior).MakeByRefType(), typeof(MobileParty).MakeByRefType(), typeof(float).MakeByRefType(), typeof(Vec2).MakeByRefType() },
+                    "odsiecz czeka (592)");
+                if (m == null) _hInit = "BRAK (GetBestInitiativeBehavior)";
+                else if (_patchedInit.Contains(m)) _hInit = "TAK (juz wczesniej w tym procesie, " + (m.DeclaringType != null ? m.DeclaringType.Name : "?") + ")";
+                else
+                {
+                    _h.Patch(m, postfix: new HarmonyMethod(typeof(ReliefWait592), nameof(InitPostfix)) { priority = 50 });
+                    _patchedInit.Add(m);
+                    _hInit = "TAK (50: po 591 VeryLow, przed 335 Last; " + (m.DeclaringType != null ? m.DeclaringType.Name : "?") + ")";
+                }
+            }
+            catch (Exception e) { _hInit = "wyjatek " + e.GetType().Name; Stumble(ref _sOther, "SessionStart.Init", e); }
+            var s = Settings.Current;
+            try { if (s != null) Build(s); } catch (Exception e) { Stumble(ref _sOther, "SessionStart.Build", e); }
+            try
+            {
+                float r = R;
+                Log.Info(Tag + "start sesji | klucz Relief Waits When Outmatched " + (s != null && s.ReliefWaitsWhenOutmatched ? "TAK" : "NIE")
+                         + " | czekanie (GetDefendSettlementBehavior) " + _hHold + " | wyjatek gry :488 (GetBehaviors) " + _hGate + " | inicjatywa " + _hInit
+                         + " | lord AI z obrona osady oblezonej / lupionej: oblegajacy z sojusznikami w " + F1(2f * r) + " jedn. (waga 1) > 1.3 x odsiecz na miejscu (zaloga gdy razem > 1.5 x) -> czeka na pierscieniu "
+                         + F1(4f * r) + "-" + F1(6f * r) + " jedn. od obozu (wzrok oblegajacego + 1), ucieczka przed napastnikiem dozwolona, bez ataku na wroga przy obozie | migawka: osad "
+                         + _snapSites + ", lordow " + _snapScope + ".");
+            }
+            catch (Exception e) { Stumble(ref _sOther, "SessionStart", e); }
+        }
+    }
+}
