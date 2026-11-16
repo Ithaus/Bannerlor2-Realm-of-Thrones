@@ -30,8 +30,10 @@ namespace Armoury
     ///      - ucieczka (MobileParty.IsFleeing - gra, 590, 591, 592 bok);
     ///      - zostaje w przyjaznej twierdzy po ucieczce 591, bo wrog z pamieci grozi (RoadSight591.StaysInFort);
     ///      - zaopatrzenie: wodz w osadzie nie-wrogiej albo jedzie do niej (GoToSettlement) i armia potrzebuje: jedzenia (wodz albo doczepiona druzyna na
-    ///        < 5 dob), leczenia (ranni >= 20% ludzi armii, osada miasto / zamek) albo rekrutow (wodz < 75% limitu druzyny); najwyzej 48 h z rzedu
-    ///        (potem gra liczy dalej - armia nie siedzi w miescie bez konca);
+    ///        < 5 dob), leczenia (ranni >= 20% ludzi armii, osada miasto / zamek) albo rekrutow (wodz < 75% limitu druzyny); najwyzej 48 h pominietych
+    ///        na pobyt w jednej osadzie (recenzja 600: lacznie, noc i inne powody nie zeruja; zeruje wyjscie, inna osada albo akcja) - potem gra liczy dalej;
+    ///      - bezpiecznik (recenzja 600): wszystkie pominiete godziny od ostatniej akcji (walka, oblezenie, rabunek, obrona) najwyzej 2 x prog (416 h),
+    ///        potem kazda bezczynna godzina liczy sie jak w grze - armia bez celu zawsze sie kiedys rozpadnie;
     ///      Rabunek z nocnym postojem 577/578 (DefaultBehavior RaidSettlement), czekanie odsieczy 592 (DefendSettlement) i walka - gra sama liczy -2 / -1;
     ///      zbiorki (342 / OB5 / 326c) - gra pomija cala godzine (IsWaitingForArmyMembers).
     ///  (3) walka, oblezenie, rabunek, obrona - jak gra.
@@ -47,16 +49,19 @@ namespace Armoury
         private const float FoodDays = 5f;        // jedzenie na mniej niz tyle dob - wodz jedzie / stoi po zywnosc
         private const float WoundShare = 0.2f;    // ranni >= 20% ludzi armii - leczenie w twierdzy
         private const float RecruitShare = 0.75f; // wodz ponizej 75% limitu druzyny - zaciag
-        private const double SupplyCapH = 48.0;   // zaopatrzenie pomijane najwyzej tyle godzin z rzedu
+        private const double SupplyCapH = 48.0;   // zaopatrzenie pomijane najwyzej tyle godzin na pobyt w jednej osadzie (recenzja 600: lacznie, noc nie zeruje)
+        private const double SkipCapX = 2.0;      // bezpiecznik (recenzja 600): wszystkie pominiete godziny od ostatniej akcji najwyzej 2 x prog, potem jak gra
 
-        private sealed class Rec { internal double V; internal int Wrote = -1; internal double SupplyRun; }
+        // V - nasz licznik (h); Wrote - co zapisalismy do gry; SupplySt / SupplyRun - osada pobytu po zaopatrzenie i pominiete w niej godziny (lacznie);
+        // SkipRun - wszystkie pominiete godziny od ostatniej akcji (walka, oblezenie, rabunek, obrona)
+        private sealed class Rec { internal double V; internal int Wrote = -1; internal Settlement SupplySt; internal double SupplyRun; internal double SkipRun; }
 
         private static readonly string[] WhyName = { "sen / oboz nocny", "dzien odpoczynku", "ucieczka", "zostaje w twierdzy (591)", "jedzenie", "leczenie", "rekruci" };
         private const int WNight = 0, WRest = 1, WFlee = 2, WFort = 3, WFood = 4, WHeal = 5, WRecruit = 6;
 
         private static readonly Dictionary<Army, Rec> _rec = new Dictionary<Army, Rec>();
         private static readonly int[] _dSkip = new int[7];
-        private static int _dIdle, _dCalls, _dDisband, _dSupplyCap, _errors;
+        private static int _dIdle, _dCalls, _dDisband, _dSupplyCap, _dSkipCap, _errors;
         private static AccessTools.FieldRef<Army, int> _ctr;
         private static Harmony _h;
         private static bool _tried;
@@ -102,7 +107,6 @@ namespace Armoury
             if (r.Wrote != c) r.V = c * scale;   // nowa armia, wczytanie albo ktos zmienil licznik gry (ArmyRestDay przywraca) - od wartosci gry
 
             double d = 0.0;
-            bool supply = false;
             if (!a.IsWaitingForArmyMembers())
             {
                 int bas = 0;
@@ -123,21 +127,31 @@ namespace Armoury
                     case AiBehavior.DefendSettlement:
                         bas = -2; break;
                 }
+                bool engage = lead.ShortTermBehavior == AiBehavior.EngageParty;
+                if (bas < 0 || engage) { r.SupplyRun = 0.0; r.SupplySt = null; r.SkipRun = 0.0; }   // prawdziwa akcja - limity od nowa
+                else
+                {
+                    // pobyt po zaopatrzenie liczony na osade: zeruje tylko wyjscie z osady (bez celu GoToSettlement) albo inna osada;
+                    // noc, odpoczynek, ucieczka, twierdza i godziny po limicie NIE zeruja (recenzje 600)
+                    Settlement st = SupplySettlement(lead);
+                    if (st == null) { r.SupplyRun = 0.0; r.SupplySt = null; }
+                    else if (st != r.SupplySt) { r.SupplyRun = 0.0; r.SupplySt = st; }
+                }
                 if (bas > 0)
                 {
-                    int why = Why(a, lead, r);
+                    int why = Why(a, lead, r, thr);
                     if (why >= 0)
                     {
                         _dSkip[why]++;
                         bas = 0;
-                        if (why >= WFood) { supply = true; r.SupplyRun += 1.0; }
+                        r.SkipRun += 1.0;
+                        if (why >= WFood) r.SupplyRun += 1.0;
                     }
                     else _dIdle++;
                 }
                 d = bas;
-                if (lead.ShortTermBehavior == AiBehavior.EngageParty) d -= 1.0;
+                if (engage) d -= 1.0;
             }
-            if (!supply) r.SupplyRun = 0.0;
 
             double v = r.V + d;
             if (v < 0.0) v = 0.0;
@@ -160,22 +174,31 @@ namespace Armoury
         }
 
         /// <summary>Powod pominiecia godziny (indeks WhyName) albo -1 = bezczynnosc jak w grze.</summary>
-        private static int Why(Army a, MobileParty lead, Rec r)
+        private static int Why(Army a, MobileParty lead, Rec r, double thr)
         {
+            if (r.SkipRun >= SkipCapX * thr) { _dSkipCap++; return -1; }   // bezpiecznik: armia bez akcji nie stoi bez konca z zadnego powodu
             if (NightRest.NightHolds(lead)) return WNight;
             if (ArmyRestDay.Resting(a)) return WRest;
             if (lead.IsFleeing()) return WFlee;
             if (RoadSight591.StaysInFort(lead)) return WFort;
 
-            Settlement st = lead.CurrentSettlement;
-            if (st == null && lead.DefaultBehavior == AiBehavior.GoToSettlement) st = lead.TargetSettlement;
-            if (st == null || st.MapFaction == null || lead.MapFaction == null || st.MapFaction.IsAtWarWith(lead.MapFaction)) return -1;
-            if (r.SupplyRun >= SupplyCapH) { _dSupplyCap++; return -1; }
+            Settlement st = r.SupplySt;
+            if (st == null) return -1;
+            if (r.SupplyRun >= SupplyCapH) { _dSupplyCap++; return -1; }   // limit pobytu wyczerpany - zostaje >= limitu do wyjscia / innej osady / akcji
             if (Hungry(lead)) return WFood;
             if ((st.IsTown || st.IsCastle) && WoundedShare(lead) >= WoundShare) return WHeal;
             var pb = lead.Party;
             if (pb != null && pb.PartySizeLimit > 0 && lead.MemberRoster != null && lead.MemberRoster.TotalManCount < RecruitShare * pb.PartySizeLimit) return WRecruit;
             return -1;
+        }
+
+        /// <summary>Osada nie-wroga, w ktorej wodz stoi albo do ktorej jedzie (GoToSettlement); inaczej null.</summary>
+        private static Settlement SupplySettlement(MobileParty lead)
+        {
+            Settlement st = lead.CurrentSettlement;
+            if (st == null && lead.DefaultBehavior == AiBehavior.GoToSettlement) st = lead.TargetSettlement;
+            if (st == null || st.MapFaction == null || lead.MapFaction == null || st.MapFaction.IsAtWarWith(lead.MapFaction)) return null;
+            return st;
         }
 
         private static bool Hungry(MobileParty lead)
@@ -242,7 +265,8 @@ namespace Armoury
                          + " | prog bezczynnosci " + (GameThreshold() * sc).ToString("0", Inv) + " h (gra " + GameThreshold().ToString("0", Inv) + " h)"
                          + " | bez bezczynnosci: sen/oboz nocny, dzien odpoczynku, ucieczka, zostaje w twierdzy (591), zaopatrzenie w przyjaznej osadzie (jedzenie < "
                          + FoodDays.ToString("0", Inv) + " dob, ranni >= " + (WoundShare * 100).ToString("0", Inv) + "%, wodz < " + (RecruitShare * 100).ToString("0", Inv)
-                         + "% limitu; najwyzej " + SupplyCapH.ToString("0", Inv) + " h z rzedu).");
+                         + "% limitu; najwyzej " + SupplyCapH.ToString("0", Inv) + " h na pobyt w osadzie, noce wliczone)"
+                         + " | bezpiecznik: pominiete od ostatniej akcji najwyzej " + (SkipCapX * GameThreshold() * sc).ToString("0", Inv) + " h.");
             }
             catch (Exception e) { Stumble("SessionStart.Line", e); }
         }
@@ -250,7 +274,7 @@ namespace Armoury
         private static void ClearDay()
         {
             for (int i = 0; i < _dSkip.Length; i++) _dSkip[i] = 0;
-            _dIdle = _dCalls = _dDisband = _dSupplyCap = 0;
+            _dIdle = _dCalls = _dDisband = _dSupplyCap = _dSkipCap = 0;
         }
 
         /// <summary>Linia doby: armie AI, maks. / srednia bezczynnosc vs prog, godziny pominiete wedlug powodu, rozpady z bezczynnosci dzis. Sprzata pamiec.</summary>
@@ -291,7 +315,8 @@ namespace Armoury
                          + " | bezczynnosc maks. " + max.ToString("0", Inv) + " h" + (maxName != null ? " (" + maxName + ")" : "") + ", srednio " + (n > 0 ? (sum / n).ToString("0.0", Inv) : "-")
                          + " h, prog " + (On ? thr : GameThreshold()).ToString("0", Inv) + " h"
                          + " | armio-godziny policzone " + _dCalls + ", bezczynne " + _dIdle + ", pominiete " + skipped + (sb.Length > 0 ? " (" + sb + ")" : "")
-                         + (_dSupplyCap > 0 ? ", zaopatrzenie ponad " + SupplyCapH.ToString("0", Inv) + " h z rzedu " + _dSupplyCap : "")
+                         + (_dSupplyCap > 0 ? ", zaopatrzenie ponad " + SupplyCapH.ToString("0", Inv) + " h pobytu " + _dSupplyCap : "")
+                         + (_dSkipCap > 0 ? ", bezpiecznik (pominiete ponad " + (SkipCapX * thr).ToString("0", Inv) + " h bez akcji) " + _dSkipCap : "")
                          + " | rozpady z bezczynnosci dzis (600) " + _dDisband + " | potkniecia " + _errors + ".");
             }
             catch (Exception e) { Stumble("Daily", e); }
