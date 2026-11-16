@@ -1,5 +1,30 @@
 # DZIENNIK ZMIAN
 
+## 611: szybsze przygotowanie obozu oblezniczego (ok. 3x), machiny bez zmian - Armoury (WorldPace.cs, Settings.cs, McmSettings.cs)
+
+**Problem (z dowodem):** Jeff 17.11 oblega Sweetport (castle_EW8) 229-235 ludzmi: "tak rob szybszy oboz". Log `Armoury-2026-11-16_23-26-01.log`: `WorldPace: budowa preparations (24 osobodni, strona Attacker, zdrowych 235): gra (z innymi modami) 0.48%/h -> po suwaku 50% i OB4 x1.000 0.24%/h = ~417 h (17.4 dnia) od zera`; linie dnia: 0.0% (doba 109432) -> 4.6% -> 10.4% -> 16.2% ... -> 50.7% (109441), czyli ok. 5.8%/dobe i ~17 dob na sam oboz, zanim ruszy jakakolwiek machina. Historycznie oboz i okopy to kilka dni, machiny 1-3 tygodnie.
+
+**Przyczyna (dekompilacja):**
+- `SiegeEvent.ConstructionTick` (tw-campaign SiegeEvent.cs:1098-1123): dopoki `SiegePreparations` nie jest aktywne, buduje sie TYLKO ono; tempo z tej samej metody co machiny - `SiegeEventModel.GetConstructionProgressPerHour(SiegePreparations.SiegeEngine, ...)`, typ `DefaultSiegeEngineTypes.Preparations` (BesiegerCamp.cs:184). Koszt: Native `siegeengines.xml` 48 osobodni, RBM `RBMCombat_siege_engines.xml` 24 (w grze 24 - log).
+- `DefaultSiegeEventModel.GetConstructionProgressPerHour` (:351-400): sqrt(zdrowych) / (osobodni x 24) + Engineering, perki (ImprovedTools tylko dla przygotowan); BK postfix na Default (VanillaModelTweakPatches.cs:1433: SiegeOverseer x1.2, `LongerSieges` x(1-v)).
+- RB `RealisticSiegeEventModel.GetConstructionProgressPerHour` (:16-51): wynik Default x `SiegeConstructionSpeedMultiplier` (MCM Jeffa 0.40), oblegajacy bez Tools w obozie jeszcze x0.75.
+- Nasz `WorldPace.SiegePostfix` (raz na lancuch, `SpeedDepth.OutermostSiege`): x `SiegePacePercent` 50%, potem OB4 `SiegeWalls.PrepFactor` (klasa twierdzy; zamek x1). Razem dla przygotowan: gra 0.48%/h x 0.5 = 0.24%/h.
+
+**Zmiana (klucz MCM `SiegeCampPrepFaster` = true, grupa "The marching column" obok `SiegePacePercent`; recznie w Settings.cs i McmSettings.cs):**
+- `WorldPace.PrepK` (WorldPace.cs:146): tylko typ `Preparations` i strona oblegajaca - zamiast suwaka tempa (x0.5) mnoznik 1/sqrt(mnoznik RB), czyli polowa (w skali mnozenia) kary RB. RB 0.40 -> x1.581 zamiast x0.5 = x3.16 wobec stanu przed 611. Bez RB jako modelu oblezen (albo RB >= 1) - x1, czyli samo zdjecie suwaka (x2).
+- `WorldPace.RbMult` (:156): mnoznik RB czytany refleksja raz na dobe, tylko gdy `RealisticSiegeEventModel` jest modelem oblezen gry (bez MCM 0.40 jak w RB); bledy liczone (najwyzej 3 wpisy).
+- Bez zmian: machiny (taran, wieza, trebusz, katapulty, takze trebusz TB2), Tools x0.75 RB, BK, Engineering i perki, OB4 (miasto x1.5, stolica x2.5 dalej spowalnia oboz), obroncy. Gracz i AI ta sama regula (postfiks jednego modelu).
+- Linia `WorldPace: oblezenie ... dzien d:` dostaje `611 przygotowania x1.581 zamiast suwaka tempa (polowa kary RB 0.40), tempo X%/h -> ~N dob do konca`; jednorazowa linia `WorldPace: budowa preparations` pokazuje `po 611 przygotowania x1.581 (bez suwaka 50%)`.
+
+**Liczby przed/po (z logu i modeli):**
+- Sweetport, 235 zdrowych, zamek: gra 0.48%/h; przed 0.24%/h = 417 h = 17.4 doby; po 0.48 x 1.581 = 0.76%/h = 132 h = 5.5 doby. Bez Tools (dodatkowe x0.75 RB): przed ~23 doby, po ~7.3 doby.
+- Armia AI 4000 zdrowych (sqrt = 63.2, wzgledem Sweetport 15.3 -> x4.13), zamek: gra ~1.98%/h; przed ~0.99%/h = ~4.2 doby; po ~3.13%/h = ~1.3 doby; pod miastem (OB4 x1/1.5) ~2 doby, pod stolica (x1/2.5) ~3.3 doby.
+- Machiny bez zmian, np. taran / onager dalej przez suwak 50%.
+
+**Ryzyko:** Duze armie AI koncza oboz w 1-2 doby pod zamkiem (wczesniej ~4) - szturmy AI moga przyjsc wczesniej; OB1 (mury, losowanie, brama bez taranu i wiezy) dalej je wstrzymuje, bo machiny buduja sie tak jak przedtem. Zapis bez zmian (brak nowych danych). Klucz NIE = dokladnie jak przed 611.
+
+**Status:** build Release kod 0; NIE wgrane, gra nie uruchamiana. Do sprawdzenia w grze: linia `WorldPace: oblezenie` u Jeffa - `611 przygotowania x1.581` i tempo ok. 3x wyzsze niz 0.24%/h.
+
 ## 598: krol w niewoli konczy wojne (zgodnie z 330 sekcja H) - Armoury (CaptiveKing598.cs nowy, WarTruce.cs, WarTruce.Surrender.cs, WarTruce.Test.cs, Ransom178.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
 
 **Problem:** Jeff 16.11 wieczorem: "jesli ktos schwyta np. krola Robba Starka to koniec wojny, zmeczenie wojna jest 100 dla np. Polnocy i musza sie zgodzic na srogie warunki, dlatego KROLOWIE czy wladcy rodow NIE JEZDZA SAMI!!!!" (projekt docs/PROJEKT-594-KROL-NIE-JEZDZI-SAM.md, paczka 598). Dzis pojmanie krola daje ok. 0.1-0.4 pkt zmeczenia Diplomacy, okup 178 uwalnia go w 1-12 dob, a K2 330 (21 dob niewoli i sila Polnocy < 0.67 korony) przy obecnej sile nie ruszy nigdy.

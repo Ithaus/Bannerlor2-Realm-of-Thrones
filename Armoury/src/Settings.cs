@@ -1077,6 +1077,8 @@ namespace Armoury
         public bool InfluenceWatchEnabled = true;          // diagnostic: log the full daily breakdown of your clan influence - the game itself never shows it anywhere
         public bool SpeedAuditEnabled = true;              // once a day the full speed breakdown of your party is written to Armoury.log (before the marching-column cap and sleep debt)
         public bool WorldMeasureLog = true;                // once a day Armoury.log measures the world: how many km a day the AI lords' hosts really march (median and 90th percentile, big hosts, army leaders and all-mounted parties, the world pace in force) and how many days of food every town and castle has left, the North apart - log only, changes nothing in the game
+        // 611 (Jeff 17.11 "tak rob szybszy oboz"): przygotowania obozu bez suwaka SiegePacePercent i z polowa kary RB (x1/sqrt) - ok. 3x szybciej; machiny bez zmian
+        public bool SiegeCampPrepFaster = true;            // the siege camp is made ready about three times sooner - ditches filled and the ground levelled in days, not weeks; the slow pace of the world and of Realistic Bannerlord keeps only half its weight on the camp. Siege engines (rams, towers, trebuchets, catapults) take as long as before. AI lords and you alike. Off = as before
         public int SiegePacePercent = 50;                  // siege engine construction speed - 50% makes sieges last twice as long, so starving a fortress out matters again
         public bool SiegeSicknessEnabled = true;           // camp fever: long sieges breed dysentery - the sick go down as wounded, some die; medicine is the shield
         public int SiegeSicknessIncubationDays = 14;       // clean-camp grace period before the fever wakes

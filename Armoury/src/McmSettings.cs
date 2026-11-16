@@ -2730,6 +2730,10 @@ namespace Armoury
         [SettingPropertyGroup("The marching column")]
         public int SiegePacePercent { get; set; } = 50;
 
+        [SettingPropertyBool("Siege Camp Prep Faster", HintText = "the siege camp is made ready about three times sooner - ditches filled and the ground levelled in days, not weeks; the slow pace of the world and of Realistic Bannerlord keeps only half its weight on the camp. Siege engines (rams, towers, trebuchets, catapults) take as long as before. AI lords and you alike. Off = as before", RequireRestart = false)]
+        [SettingPropertyGroup("The marching column")]
+        public bool SiegeCampPrepFaster { get; set; } = true;
+
         [SettingPropertyBool("Siege Sickness Enabled", HintText = "camp fever: long sieges breed dysentery - the sick go down as wounded, some die; medicine is the shield", RequireRestart = false)]
         [SettingPropertyGroup("The marching column")]
         public bool SiegeSicknessEnabled { get; set; } = true;
@@ -14782,6 +14786,7 @@ namespace Armoury
             s.SpeedAuditEnabled = SpeedAuditEnabled;
             s.WorldMeasureLog = WorldMeasureLog;
             s.SiegePacePercent = SiegePacePercent;
+            s.SiegeCampPrepFaster = SiegeCampPrepFaster;
             s.SiegeSicknessEnabled = SiegeSicknessEnabled;
             s.SiegeSicknessIncubationDays = SiegeSicknessIncubationDays;
             s.SiegeSicknessBasePercent = SiegeSicknessBasePercent;
