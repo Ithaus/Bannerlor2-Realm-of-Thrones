@@ -10005,6 +10005,10 @@ namespace Armoury
         [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
         public bool CaravanReports { get; set; } = true;
 
+        [SettingPropertyBool("Caravan Payout After Top Ups", HintText = "A caravan's daily payout first pays back what your clan (or a lord's clan) put into its purse to keep it above 5,000. Only the rest is profit: trade skill, Great Investor renown and the profit message come from profit only. The coin your clan gets is the same. Off = all of it counts as profit, as before", RequireRestart = false)]
+        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        public bool CaravanPayoutAfterTopUps { get; set; } = true;
+
         [SettingPropertyBool("Village Cart Brings Goods", HintText = "what a village could not buy in its own market town - salt, tools, flax and linen, pots, beer - it buys when its cart sells the village's produce in another town or castle: up to seven days of the village's need from that stall, paid from the village purse (off = only the market town, as before)", RequireRestart = false)]
         [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
         public bool VillageCartBringsGoods { get; set; } = true;
@@ -16555,6 +16559,7 @@ namespace Armoury
             s.CaravanOneCapitalFloorWageDays = CaravanOneCapitalFloorWageDays;
             s.CaravanClanSettlement = CaravanClanSettlement;
             s.CaravanReports = CaravanReports;
+            s.CaravanPayoutAfterTopUps = CaravanPayoutAfterTopUps;
             s.VillageCartBringsGoods = VillageCartBringsGoods;
             s.VillageClothHalfReserve = VillageClothHalfReserve;
             s.WorkshopPaceByMarket = WorkshopPaceByMarket;

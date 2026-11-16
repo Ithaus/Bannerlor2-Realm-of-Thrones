@@ -82,6 +82,7 @@ namespace Armoury
             lock (_lk) { _s586FeeN = _s586FeePl = _s586St = _s586StSess = 0; _s586FeeG = 0; }   // 586
             Reset584();   // recenzja 584: rekordy kupionych statkow (przed SyncData)
             lock (_lk) { _d434BkN = 0; _d434BkV = 0; }   // 434
+            Reset602();   // 602: dlug doplat rodu (przed SyncData)
             LastPaid = LastPaidPlayer = 0;
             PlayerReset();
             TestReset();
@@ -193,6 +194,7 @@ namespace Armoury
             public bool NoRefund;
             public int CapModel, Funded;          // recenzja 259: kapital z modelu gry i dany przez E3/7 (-1 - brak zapisu, kapital z modelu)
             public long Ships; public int ShipsN;  // 584: statki karawany gracza po cenie odkupu portu (klucz PlayerCaravanShipsFromSurplus; inaczej 0)
+            public long Debt; public int Repay;  // 602: dlug doplat rodu przed wyplata, czesc wyplaty, ktora jest splata dlugu (reszta - zysk); klucz WYL - 0
             public bool CapE37 { get { return Funded >= 0; } }
         }
 
@@ -213,6 +215,7 @@ namespace Armoury
             if (Player584(mp)) c.Ships = ShipsValue(mp, out c.ShipsN);   // 584: tylko karawana rodu gracza; AI bez zmian
             c.Worth = c.Purse + c.Goods + c.Ships;
             c.Payout = Formula(c.Worth, c.Capital, c.Purse, c.Floor);
+            if (TopOn) { c.Debt = DebtNow(mp); c.Repay = (int)Math.Min(c.Debt, (long)c.Payout); }   // 602: najpierw splata doplat rodu, zysk = reszta
             return c;
         }
 
@@ -401,6 +404,9 @@ namespace Armoury
                     moved = Math.Max(0, g0 - __0.PartyTradeGold);
                 }
                 __result = moved;
+                int rep602 = 0;
+                try { rep602 = Settle602(__0, c, moved); } catch (Exception e) { Stumble("Settle602", e); }   // 602: splata doplat rodu przed zyskiem
+                int profit = moved - rep602;
                 lock (_lk)
                 {
                     _dCtlFrom += moved; _dCtlTo += __result;
@@ -408,16 +414,16 @@ namespace Armoury
                     if (c.Worth < c.Capital) _dBelow++;
                     else if (pay <= 0 && c.Worth > c.Capital) _dNoCash++;
                 }
-                if (moved > 0)
+                if (profit > 0)
                 {
-                    // te same skutki co wyplata gry (AddIncomeFromParty): XP handlu wodza, slawa za Great Investor, zdarzenie gracza
+                    // te same skutki co wyplata gry (AddIncomeFromParty): XP handlu wodza, slawa za Great Investor, zdarzenie gracza - 602: tylko od zysku, nie od splaty doplat
                     try
                     {
-                        if (__0.LeaderHero != null) SkillLevelingManager.OnTradeProfitMade(__0.LeaderHero, moved);
+                        if (__0.LeaderHero != null) SkillLevelingManager.OnTradeProfitMade(__0.LeaderHero, profit);
                         var oc = __0.Party != null && __0.Party.Owner != null ? __0.Party.Owner.Clan : null;
                         if (oc != null && oc.Leader != null && oc.Leader.GetPerkValue(DefaultPerks.Trade.GreatInvestor)) oc.AddRenown(DefaultPerks.Trade.GreatInvestor.PrimaryBonus);
                         if (__1 == Clan.PlayerClan && CampaignEventDispatcher.Instance != null)
-                            CampaignEventDispatcher.Instance.OnPlayerEarnedGoldFromAsset(DefaultClanFinanceModel.AssetIncomeType.Caravan, moved);
+                            CampaignEventDispatcher.Instance.OnPlayerEarnedGoldFromAsset(DefaultClanFinanceModel.AssetIncomeType.Caravan, profit);
                     }
                     catch (Exception e) { Stumble("IncomePrefix(skutki)", e); }
                 }
@@ -592,6 +598,7 @@ namespace Armoury
             try
             {
                 var sb = new StringBuilder(1200);
+                var sb602 = new StringBuilder(400);
                 lock (_lk)
                 {
                     paid = _dPaid; paidPl = _dPaidPl;
@@ -614,6 +621,9 @@ namespace Armoury
                     int fundN; lock (_funded) fundN = _funded.Count;
                     sb.Append(" | kapital karawan: z E3/7 ").Append(_dCapE37).Append(" (nizszy od modelu ").Append(_dCapE37Low).Append("), z modelu ").Append(_dCapModel)
                       .Append(", nowe zapisy E3/7 ").Append(_dFundNew).Append(" (rekordow ").Append(fundN).Append(").");
+                    sb602.Append(P602).Append("dzien ").Append(day);
+                    DayText602(sb602);   // 602: doplaty rodu, splata, zysk, dlug - osobna linia (format linii 259 bez zmian dla sprawdz_logi)
+                    sb602.Append('.');
                     ZeroDay();
                     // porzadki strazy doby: karawany, ktorych juz nie ma
                     if (_paidDay.Count > 0)
@@ -624,11 +634,13 @@ namespace Armoury
                     }
                 }
                 Log.Info(sb.ToString());
+                Log.Info(sb602.ToString());
             }
             catch (Exception e) { Stumble("Daily", e); }
             LastPaid = paid; LastPaidPlayer = paidPl;
             try { FundPrune(); } catch (Exception e) { Stumble("FundPrune", e); }
             try { PlayerDaily(s, day); } catch (Exception e) { Stumble("PlayerDaily", e); }
+            try { Daily602(); } catch (Exception e) { Stumble("Daily602", e); }   // 602: po linii gracza - zero licznikow dnia, rekordy zniklych karawan
             try { Daily305(s, day); } catch (Exception e) { Stumble("Daily305", e); }   // 305a: linia "Karawany gracza - osobna linia zoldu (305a)" z samotestem
             try { TestStep(day); } catch (Exception e) { Stumble("TestStep", e); }
         }
@@ -714,7 +726,9 @@ namespace Armoury
                      + " | regula: wyplata = min(wartosc - kapital, kiesa - podloga); kapital z CaravanModel.GetInitialTradeGold; podloga = PartyGoldLowerThreshold + zold doby"
                      + " (bez zwrotu zoldu przez rod - " + CaravanGoods.KeepWageDays + " dni zoldu); towar: nizsza z kosztu (ksiega E3-T1) i rynku (wartosc x srednia indeksu), bez kosztu - wartosc x min(1, srednia indeksu)."
                      + " | recenzja 259: kapital = min(model, dane przez E3/7) - rekordy kapitalu z zapisu " + _fundImp + " (bledne " + _fundImpBad + (_fundHad ? "" : "; brak klucza arm_259_kapital - karawany sprzed recenzji z modelu") + ")"
-                     + "; towar liczy tez zwierzeta i inne przedmioty kupione z kiesy (ksiega E3-T1), bez jucznych do liczby ludzi.");
+                     + "; towar liczy tez zwierzeta i inne przedmioty kupione z kiesy (ksiega E3-T1), bez jucznych do liczby ludzi."
+                     + " | 602 wyplata bez doplat rodu: klucz Caravan Payout After Top Ups " + (s.CaravanPayoutAfterTopUps ? "tak" : "nie") + " - doplata = zmiana kiesy w rozliczeniu rodu + wyplata 259, gdy dodatnia;"
+                     + " wyplata najpierw splaca dlug doplat, zysk (XP handlu, slawa, zdarzenie gracza) = reszta; rekordy dlugu z zapisu " + _debtImp + " (bledne " + _debtImpBad + (_debtHad ? "" : "; brak klucza arm_602_dlug - gracz: doplaty - wyplaty od zakupu, lordowie 0") + ").");
         }
     }
 }
