@@ -6644,6 +6644,10 @@ namespace Armoury
         [SettingPropertyGroup("A night's rest")]
         public bool AiSleepDebt { get; set; } = true;
 
+        [SettingPropertyBool("No Sleep Penalty When Fleeing", HintText = "An AI lord fleeing from a stronger enemy rides on adrenaline: no speed penalty for sleepless nights while he flees (and for an hour after); the sleep debt stays and still counts, and the penalty comes back after the flight. Morale and drill penalties stay. You always keep the penalty. Off = the fleeing lord is as slow as his debt makes him", RequireRestart = false)]
+        [SettingPropertyGroup("A night's rest")]
+        public bool NoSleepPenaltyWhenFleeing { get; set; } = true;
+
         [SettingPropertyBool("Ai Night Relief Wider", HintText = "on: lords also march through the night to relieve a BESIEGED town or castle of their realm, and army leaders ride to relief too; off: only a lone lord, and only to stop a raid in progress", RequireRestart = false)]
         [SettingPropertyGroup("A night's rest")]
         public bool AiNightReliefWider { get; set; } = false;
@@ -15707,6 +15711,7 @@ namespace Armoury
             s.AiCampDangerRadius = AiCampDangerRadius;
             s.AiNightMarchByReason = AiNightMarchByReason;
             s.AiSleepDebt = AiSleepDebt;
+            s.NoSleepPenaltyWhenFleeing = NoSleepPenaltyWhenFleeing;
             s.AiNightReliefWider = AiNightReliefWider;
             s.MaxForcedNights = MaxForcedNights;
             s.CampTentIcon = CampTentIcon;

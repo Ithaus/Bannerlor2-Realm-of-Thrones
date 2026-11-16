@@ -2120,6 +2120,9 @@ namespace Armoury
                     return;
                 }
                 if (!SpeedDepth.OutermostFinal) return;          // lancuch modeli (ROT->RB->vanilla): kara tylko raz
+                // 593 (NoSleepPenaltyWhenFleeing): lord AI uciekajacy przed wrogiem (i AdrenalineHoldH po ucieczce) - bez kary predkosci, dlug zostaje;
+                // gracz zawsze z kara. Odczyt zbioru podmienianego w calosci w watku glownym (FleeFreeFrame).
+                if (mobileParty != MobileParty.MainParty && s.NoSleepPenaltyWhenFleeing && FleeFree(mobileParty)) return;
                 // kara od WYNIKU (po suficie kolumny MarchPace - nasz postfix
                 // biegnie ostatni), nie od bazy: -25% ma byc widoczne takze
                 // w wolnej, objuczonej kolumnie. Vanillowy LimitMin(1) trzyma.
@@ -2210,6 +2213,7 @@ namespace Armoury
                 // m103-drobne (RaidCountsAsWork): klatka z rabunkiem druzyny gracza - chwila do ksiegi snu (rabunek skonczony w srodku godziny i tak czyni ja godzina pracy)
                 // 577 (Raid Night Halt): postoj nocny przy rabunku - PRZED odczytem rabunku (rabunek stojacy na noc nie jest praca tej klatki)
                 RaidHaltFrame(s);
+                FleeFreeFrame(s);     // 593: zbior lordow AI bez kary snu w ucieczce (migawka dla watkow predkosci)
                 RaidHaltAiFrame(s);   // 578: wylacznik postoju AI, gracz w cudzej armii, koniec wioski pobocznej w postoju
                 if (s.RaidCountsAsWork && Campaign.Current != null) { bool sideR; if (PlayerRaidingNow(out sideR)) { _lastRaidAt = CampaignTime.Now.ToHours; _lastRaidSide = sideR; } }
 

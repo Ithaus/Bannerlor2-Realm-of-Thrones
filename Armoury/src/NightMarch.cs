@@ -692,6 +692,7 @@ namespace Armoury
             _nrWasOn = false;
             _hourTick = 0; _lastTickH = -1; _lastDawnH = -1; _restExN = 0;
             _day = new DayCounters();
+            FleeFreeReset();   // 593: zbior partii bez kary snu w ucieczce od zera
         }
 
         /// <summary>
@@ -1144,6 +1145,7 @@ namespace Armoury
             if (isDawn)
             {
                 try { LogDawn(on); } catch (Exception ex) { Log.Error("NocnyMarsz.LogDawn", ex); }
+                FleeFreeLogDay(s);   // 593: ile razy kara predkosci za dlug snu zdjeta w ucieczce (wlasny try)
                 WorldClock7.MusterDawn(ByReason(s));   // E7/0 (224): linia "Zbiorka (E7/0)" - po ostatniej godzinie obozu (ruch tej godziny policzony wyzej); wlasny try
                 if (on) { try { LogPenaltySample(); } catch (Exception ex) { Log.Error("NocnyMarsz.LogPenaltySample", ex); } }
                 _day = new DayCounters();
@@ -1389,11 +1391,12 @@ namespace Armoury
             var pen = _aiPenalty;
             if (pen.Count == 0) { Log.Info("NocnyMarsz: kara - brak partii AI z dlugiem snu (nic do sprawdzenia)."); return; }
             var pick = new List<MobileParty>();
-            foreach (var kv in pen) if (kv.Key.IsActive && IsLeader(kv.Key)) { pick.Add(kv.Key); break; }
+            // 593: probka bez partii w ucieczce (kara predkosci zdjeta celowo - porownanie z tablica by klamalo)
+            foreach (var kv in pen) if (kv.Key.IsActive && IsLeader(kv.Key) && !FleeFree(kv.Key)) { pick.Add(kv.Key); break; }
             foreach (var kv in pen)
             {
                 if (pick.Count >= 3) break;
-                if (kv.Key.IsActive && !pick.Contains(kv.Key)) pick.Add(kv.Key);
+                if (kv.Key.IsActive && !pick.Contains(kv.Key) && !FleeFree(kv.Key)) pick.Add(kv.Key);
             }
             string name = _txtSleepless.ToString();
             var ci = CultureInfo.InvariantCulture;

@@ -1,5 +1,26 @@
 # DZIENNIK ZMIAN
 
+## 593: bez kary snu w ucieczce - lord AI uciekajacy przed silniejszym nie traci predkosci za nieprzespane noce ("adrenalina"); dlug zostaje - Armoury
+
+**Problem:** decyzja B Jeffa 16.11 ("A i B zapisz, zrobie to na drugim koncie"; regula 25.10 "AI walczy o zycie"). Log Jeffa 16.11 (Armoury-2026-11-16_16-31-45.log) linia 35410: "Lady Charlotte Darry's Party dlug 1: predkosc 2.46 -> 1.85 (-25.0%)"; linia 36121: ta sama partia rozbita w bitwie z graczem (uciekala zmeczona, gracz ja dogonil).
+
+**Przyczyna:** `NightRest.SpeedCore` (postfiks `CalculateFinalSpeed` wszystkich modeli predkosci) zdejmuje -25/-40/-90% za dlug snu kazdej partii z `_aiPenalty`, bez wzgledu na to, co partia robi - takze w ucieczce (audyt wf_826d0f68, punkt D).
+
+**Zmiana (nowy `NightFlee593.cs` w czesci `NightRest`, klucz MCM `NoSleepPenaltyWhenFleeing` = true, grupa "A night's rest", recznie w Settings.cs i McmSettings.cs):**
+- Kogo: partia lorda AI z dlugiem snu (`_aiPenalty`), nie gracz (gracz sam wybiera - kara zostaje), nie czlonek doczepiony do armii (jedzie z wodzem; wodz armii objety), nie w osadzie.
+- Kiedy: gra uznaje, ze ucieka - `MobileParty.IsFleeing()` (dekompilacja MobileParty.cs :2912: ShortTermBehavior albo DefaultBehavior FleeToPoint / FleeToGate / FleeToParty); obejmuje ucieczki 590/591/592 (podaja grze FleeToPoint) i NocnyMarsz R1. Adrenalina trzyma 1 h gry po koncu ucieczki (wahadlo: `DefaultMobilePartyAIModel` :557 - promien zagrozenia rosnie, gdy partia wolniejsza od wroga; bez zapasu szybsza w ucieczce partia mogla przestac uciekac, zwolnic i znow uciekac).
+- Co: `SpeedCore` po bramce `SpeedDepth.OutermostFinal` - partia w zbiorze `_fleeFree` bez wpisu "Sleepless nights". Dlug w ksiedze bez zmian (ucieczka noca dalej noc bez snu), morale i musztra bez zmian; po adrenalinie kara wraca.
+- Watki: predkosc liczona rownolegle - `SpeedCore` czyta tylko zbior `_fleeFree` podmieniany w calosci w watku glownym (`FleeFreeFrame` z `OnTickCore`, tylko gdy czas gry plynie, przeglad samych dluznikow; alokacja tylko przy zmianie). Pamiec predkosci gry (`_lastCalculatedSpeed`, MobileParty.cs :3098-3135) odswieza `UpdateVersionNo` (VersionNo w `GetVersionNoForBaseSpeedCalculation` :3084-3096) - `Touch` przy kazdej zmianie zbioru.
+- Linia doby (o swicie po linii NocnyMarsz): "NocnyMarsz (593): doba | klucz ... | kara predkosci za dlug snu zdjeta w ucieczce: N razy, partii M ... | przyklady: nazwa (dlug, predkosc bez kary)". Probka kary o swicie (`LogPenaltySample`) pomija partie w ucieczce (inaczej "niezgodna z tablica").
+
+**Ryzyko / co sprawdzic:**
+- Rozpiska predkosci: `ExplainedNumber.Add` pomija wpis 0 (ExplainedNumber.cs :228-233), wiec bez linii w tooltipie - partia AI, wiec dotyczy tylko podgladu cudzej partii.
+- Zachowanie gry: szybsza uciekajaca partia ma mniejszy promien zagrozenia (:557) - mozliwe wczesniejsze przerwanie ucieczki; adrenalina 1 h to lagodzi. Do obejrzenia w logu: linia doby 593, probka kary bez uciekajacych.
+- Wydajnosc: przeglad dluznikow (w logu Jeffa 4-ok. 10 partii z dlugiem na 481 w ksiedze) raz na klatke z plynacym czasem.
+- Wylacznik: `NoSleepPenaltyWhenFleeing` = false albo `NightRestEnabled` = false - zbior czyszczony, kara jak dotad.
+
+**Status:** DO SPRAWDZENIA (zbudowane, niewgrane).
+
 ## 592: odsiecz bez samotnego wjazdu w oblezenie - lord AI z obrona osady, wyraznie slabszy od oblegajacych, czeka poza ich wzrokiem, az odsiecz urosnie; ucieczka przed napastnikiem dozwolona - Armoury (ReliefWait592.cs nowy, Settings.cs, McmSettings.cs, ArmouryBehavior.cs)
 
 **Problem:** Jeff 16.11: wrogi lord z zadaniem "pomoc w odbiciu zamku albo zamek jest atakowany ... jedzie bez sensu przed siebie, ja go napadam i rozbijam"; po 590 decyzja A ("A i B zapisz, zrobie to na drugim koncie"). Audyt wf_826d0f68, przyczyna C (odsiecz).
