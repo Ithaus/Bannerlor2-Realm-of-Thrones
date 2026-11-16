@@ -173,6 +173,11 @@ namespace Armoury
         /// <summary>Wazny wedlug 596: R1, R2 albo glowa rodu bez lenna (R3 rodzaj 1). Watek glowny.</summary>
         private static int Important596(MobileParty mp)
         {
+            // 596b (Jeff 16.11: "zelazni ludzie nie maja tej zasady, tam ma byc lupienie i podbijanie"): Zelazni (sturgia = Iron Islands w ROT)
+            // poza regula - ich glowy rodow lupia i oblegaja same jak dotad (ReaverLaw, 334e); gwardia 594/595, wezwanie 597 i 598 dalej ich dotycza.
+            var fk = mp.ActualClan != null ? (IFaction)mp.ActualClan.Kingdom : null;
+            fk = fk ?? mp.MapFaction;
+            if (fk != null && fk.StringId == ReaverLaw.IronId) return 0;
             int kind;
             int r = RankOf(mp.LeaderHero, mp.ActualClan, out kind);
             if (r <= 2) return r;
