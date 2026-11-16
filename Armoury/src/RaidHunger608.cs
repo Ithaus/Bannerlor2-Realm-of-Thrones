@@ -44,7 +44,7 @@ namespace Armoury
         internal static bool HungerOn { get { var s = S; return s != null && s.RaidWhenHungry; } }
         internal static bool CoastOn { get { var s = S; return s != null && s.IronCoastTargets && WarFront334.IronOn; } }
 
-        private sealed class VS { public Settlement St; public IFaction F; public Vec2 Pos; public bool Normal; public bool HasFood; public double Food; public bool Burned; public double LootSea; }
+        private sealed class VS { public Settlement St; public IFaction F; public Vec2 Pos; public bool Normal; public bool HasFood; public double Food; public bool Burned; public double LootSea; public float MilStr; }
         private sealed class US { public MobileParty Lead; public IFaction F; public Vec2 Pos; public float Str; }
         private sealed class HRec { public Settlement V; public int H; public float Before; public bool Saw; }
 
@@ -58,7 +58,7 @@ namespace Armoury
         private static readonly HashSet<MobileParty> _dHungry = new HashSet<MobileParty>(), _dRaid = new HashSet<MobileParty>(), _dPort = new HashSet<MobileParty>(), _dNoWay = new HashSet<MobileParty>();
         private static readonly HashSet<MobileParty> _dThreat = new HashSet<MobileParty>(), _dRelief = new HashSet<MobileParty>(), _dCoast = new HashSet<MobileParty>();
         private static readonly List<float> _dBefore = new List<float>(), _dAfter = new List<float>();
-        private static int _dKeep, _dCoastOffers, _dStumbles, _stumbles;
+        private static int _dKeep, _dCoastOffers, _dStumbles, _stumbles, _dSmall;
         private static readonly List<string> _dEx = new List<string>();
         private static readonly HashSet<string> _err = new HashSet<string>();
 
@@ -74,7 +74,7 @@ namespace Armoury
         private static void ZeroDay()
         {
             _dHungry.Clear(); _dRaid.Clear(); _dPort.Clear(); _dNoWay.Clear(); _dThreat.Clear(); _dRelief.Clear(); _dCoast.Clear();
-            _dBefore.Clear(); _dAfter.Clear(); _dEx.Clear(); _dKeep = _dCoastOffers = _dStumbles = 0;
+            _dBefore.Clear(); _dAfter.Clear(); _dEx.Clear(); _dKeep = _dCoastOffers = _dStumbles = _dSmall = 0;
         }
 
         private static void Stumble(string where, Exception e)
@@ -125,6 +125,10 @@ namespace Armoury
                         bool burned;
                         x.LootSea = ReaverLaw.LootEstimate(st, MobileParty.NavigationType.Naval, out burned);   // ta sama pamiec godziny co WW3 (wypalenie - DistrictRaid.BurnedOutNow)
                         x.Burned = burned;
+                        // recenzja 608: milicja wsi broni jej przy rabunku - sila jak PartyBase.EstimatedStrength (sam tier: P(t) = (2+t)(10+t) x 0.02, DefaultMilitaryPowerModel)
+                        int t = 2;
+                        try { var mt = st.Culture != null ? st.Culture.MeleeMilitiaTroop : null; if (mt != null) t = mt.Tier; } catch { }
+                        x.MilStr = Math.Max(0f, st.Militia) * (2 + t) * (10 + t) * 0.02f;
                     }
                     vl.Add(x);
                 }
@@ -255,6 +259,9 @@ namespace Armoury
                 float thr = Threshold();
                 int days = FoodDaysGame(party);
                 if (!(days < thr)) return false;
+                // recenzja 608: druzyna < 10 ludzi bez jedzenia nie rusza na wies z milicja - zachowanie gry (port Z1 / D tez jej nie prowadza)
+                int men = party.MemberRoster != null ? party.MemberRoster.TotalManCount : 0;
+                if (men < WarFront334.StuckSmallMen608 && !(party.Food > 0f)) { lock (_lk) { _dHungry.Add(party); _dNoWay.Add(party); _dSmall++; } return false; }
                 VS[] vills; US[] units; float range;
                 lock (_lk) { vills = _vills; units = _units; range = _range; _dHungry.Add(party); }
                 if (vills.Length == 0) return false;
@@ -297,7 +304,7 @@ namespace Armoury
                     if (nav == MobileParty.NavigationType.None || !(dist >= 0f)) continue;
                     if (range > 0f && dist > range) continue;
                     if (dist >= pd) continue;
-                    if (Foe(units, kv.Value.Pos, see, f, party) >= mine / LocalFront334e.RaidThreatMargin609) { threat = true; continue; }
+                    if (Foe(units, kv.Value.Pos, see, f, party) + kv.Value.MilStr >= mine / LocalFront334e.RaidThreatMargin609) { threat = true; continue; }
                     pick = kv.Value; pd = dist; pnav = nav; pfp = fp;
                 }
                 // rynek: Zelazni - port Z1, inni - najblizsze przyjazne miasto z jedzeniem
@@ -357,7 +364,7 @@ namespace Armoury
             }
             // rabunek z glodu (nasza oferta) albo rabunek, w ktorym druzyna zglodniala (ocena gry dla glodnego = 0 - pierwsza mysl konczylaby rabunek)
             if (!mine && !(FoodDaysGame(party) < Threshold())) return false;
-            if (!mine) lock (_lk) _track[party] = new HRec { V = v, H = Hour, Before = FoodDaysGame(party), Saw = true };
+            if (!mine) { float b0 = FoodDaysGame(party); lock (_lk) { _track[party] = new HRec { V = v, H = Hour, Before = b0, Saw = true }; _dBefore.Add(b0); } }   // recenzja 608: ta sama grupa przed/po
             if (v.MapFaction == null || !FactionManager.IsAtWarAgainstFaction(v.MapFaction, f)) return false;
             float see = 1f;
             try { see = Math.Max(1f, party.SeeingRange); } catch { }
@@ -367,6 +374,8 @@ namespace Armoury
             for (int i = 0; i < scores.Count; i++)
             {
                 var e = scores[i];
+                if (e.Item1.AiBehavior == AiBehavior.DefendSettlement && e.Item2 > 0f && e.Item1.Party is Settlement ds && ds.MapFaction == f && ds.IsUnderSiege)
+                { lock (_lk) _dRelief.Add(party); return false; }   // recenzja 608: odsiecz wlasnej twierdzy (OB5 podbita wczesniej) wygrywa tez z rabunkiem w toku
                 if (e.Item1.AiBehavior == AiBehavior.RaidSettlement && ReferenceEquals(e.Item1.Party, v) && (e.Item2 > 0f || e.Item2 <= -1f)) return false;   // gra ocenia sama albo cudze weto
                 if (e.Item2 > best) best = e.Item2;
             }
@@ -502,17 +511,18 @@ namespace Armoury
             try
             {
                 if (s == null || Campaign.Current == null || !s.LogEnabled) return;
-                int day = (int)CampaignTime.Now.ToDays - 1;
+                int day = (int)CampaignTime.Now.ToDays;   // recenzja 608: ten sam numer doby co linia 334 (WarFront334.Today)
                 lock (_lk)
                 {
                     var sb = new StringBuilder(600);
                     sb.Append(Tag608).Append("dzien ").Append(day).Append(" | klucz ").Append(s.RaidWhenHungry ? "TAK" : "NIE").Append(", prog jedzenia ").Append(Threshold().ToString("0.#", Inv)).Append(" dni")
                       .Append(" | glodnych ").Append(_dHungry.Count).Append(", rabunek ").Append(_dRaid.Count).Append(", port ").Append(_dPort.Count).Append(", bez wyjscia ").Append(_dNoWay.Count)
-                      .Append(" (wrog silniejszy przy wsi ").Append(_dThreat.Count).Append(", odsiecz wlasnej twierdzy ").Append(_dRelief.Count).Append(')')
+                      .Append(" (wrog silniejszy przy wsi ").Append(_dThreat.Count).Append(", odsiecz wlasnej twierdzy ").Append(_dRelief.Count).Append(", mala druzyna bez jedzenia ").Append(_dSmall).Append(" mysli)")
                       .Append(" | mediana dni jedzenia przed/po rabunku ").Append(M(Med(_dBefore))).Append('/').Append(M(Med(_dAfter))).Append(" (").Append(_dBefore.Count).Append('/').Append(_dAfter.Count).Append(')')
                       .Append(", podtrzymanie rabunku z glodu (mysli) ").Append(_dKeep).Append(", w toku ").Append(_track.Count)
                       .Append(" | migawka ").Append(_vills.Length).Append(" wsi, ").Append(_units.Length).Append(" druzyn, ").Append(_snapMs.ToString("0.0", Inv)).Append(" ms")
                       .Append(" | potkniecia ").Append(_dStumbles).Append(" (sesja ").Append(_stumbles).Append(')');
+                    sb.Append(" | ").Append(SiegeHunger(Threshold()));
                     if (_dEx.Count > 0) sb.Append(" | przyklady: ").Append(string.Join("; ", _dEx.ToArray()));
                     Log.Info(sb.Append('.').ToString());
                 }
@@ -520,6 +530,28 @@ namespace Armoury
             }
             catch (Exception e) { Stumble("Daily", e); }
             finally { lock (_lk) ZeroDay(); }
+        }
+
+        /// <summary>
+        /// Recenzja 608 (pomiar, watek glowny): druzyny lordow w obozach oblezniczych - A ich nie odciaga od oblezenia; furaz obozu ze wsi okregu daje 471b-3
+        /// (SiegeCampForage, do KeepDays 5 dni - ponizej progu Raider 8, wiec licza sie do "ponizej progu" linii 334).
+        /// </summary>
+        private static string SiegeHunger(float thr)
+        {
+            int n = 0, low = 0, keep = 0;
+            try
+            {
+                foreach (var mp in MobileParty.AllLordParties)
+                {
+                    if (mp == null || !mp.IsActive || mp.BesiegerCamp == null) continue;
+                    n++;
+                    int d = mp.GetNumDaysForFoodToLast();
+                    if (d < thr) low++;
+                    if (d < SiegeForage471.KeepDays) keep++;
+                }
+            }
+            catch (Exception e) { Stumble("SiegeHunger", e); }
+            return "w obozach oblezniczych " + n + " druzyn, ponizej progu " + low + " (ponizej " + SiegeForage471.KeepDays.ToString("0", Inv) + " dni " + keep + " - furaz 471b-3 " + (SiegeForage471.On ? "TAK" : "NIE") + ", oboz nie rusza na rabunek z glodu)";
         }
 
         /// <summary>B: wsie wroga w zasiegu floty druzyn Wysp (suma bez powtorzen) - Normal N, nie Normal M, srednia czujnosc d (RaidAlertMaxDays) zlupionych.</summary>

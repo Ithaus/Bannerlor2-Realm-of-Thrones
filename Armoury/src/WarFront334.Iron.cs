@@ -58,7 +58,7 @@ namespace Armoury
         private sealed class PortTrack { public Settlement Port; public float D0; public int H0, LastH; }
         private static readonly Dictionary<MobileParty, PortTrack> _portTrack = new Dictionary<MobileParty, PortTrack>();
         private static readonly Dictionary<MobileParty, Dictionary<Settlement, int>> _portBan = new Dictionary<MobileParty, Dictionary<Settlement, int>>();
-        private static int _dStuck, _dStuckNone, _dStarveSkip;
+        private static int _dStuck, _dStuckNone, _dStarveSkip, _dNotGoing;
         internal const int StuckHours608 = 24, StuckBanHours608 = 72, StuckSmallMen608 = 10;
         internal const float StuckGain608 = 0.10f;
         private static bool StuckOn { get { var s = S; return s != null && s.IronPortStuckSwap; } }
@@ -79,7 +79,7 @@ namespace Armoury
         {
             _dToPort = _dToPortFood = _dToPortHull = _dToPortSafe = _dRepairs = _dIronSiegesN = _dLootN = _dCrewBuy = 0; _dRepairGold = 0;
             _dIronSieges.Clear(); _dLoot.Clear();
-            _dPortP.Clear(); _dPortFoodP.Clear(); _dPortHullP.Clear(); _dPortSafeP.Clear(); _dStuck = _dStuckNone = _dStarveSkip = 0;
+            _dPortP.Clear(); _dPortFoodP.Clear(); _dPortHullP.Clear(); _dPortSafeP.Clear(); _dStuck = _dStuckNone = _dStarveSkip = _dNotGoing = 0;
         }
 
         private static string ReflectAmp()
@@ -251,8 +251,12 @@ namespace Armoury
                 int men = party.MemberRoster != null ? party.MemberRoster.TotalManCount : 0;
                 if (men < StuckSmallMen608 && !(party.Food > 0f)) { _dStarveSkip++; return; }   // zachowanie gry (rozpad / kupno w drodze) - bez oceny Z1
                 PortTrack tr;
+                // recenzja 608: mierzymy tylko druzyne, ktora naprawde plynie do tego portu (wybor poprzedniej mysli) - stojaca z wyboru (inna opcja wygrala) nie "utyka"
+                bool going = party.DefaultBehavior == AiBehavior.GoToSettlement && party.TargetSettlement == pr.Port;
+                if (!going) { _portTrack.Remove(party); _dNotGoing++; }
                 // nowy pomiar: inny port albo przerwa w plynieciu do portu (> 7 h bez oceny Z1 - rabunek, bitwa, postoj) - inaczej stary dystans dawal falszywe utkniecie
-                if (!_portTrack.TryGetValue(party, out tr) || tr.Port != pr.Port || hour - tr.LastH > 7) { tr = new PortTrack { Port = pr.Port, D0 = dist, H0 = hour, LastH = hour }; _portTrack[party] = tr; }
+                if (!going) { /* bez pomiaru tej godziny */ }
+                else if (!_portTrack.TryGetValue(party, out tr) || tr.Port != pr.Port || hour - tr.LastH > 7) { tr = new PortTrack { Port = pr.Port, D0 = dist, H0 = hour, LastH = hour }; _portTrack[party] = tr; }
                 else if (hour - tr.H0 < StuckHours608) tr.LastH = hour;
                 else
                 {
@@ -567,7 +571,7 @@ namespace Armoury
               .Append(", ponizej progu jedzenia ").Append(hungry).Append('/').Append(P)
               .Append(" | Z1 do portu ").Append(_dPortP.Count).Append(" druzyn (").Append(_dToPort).Append(" mysli; jedzenie ").Append(_dPortFoodP.Count).Append('/').Append(_dToPortFood)
               .Append(", kadlub ").Append(_dPortHullP.Count).Append('/').Append(_dToPortHull).Append(", safe-sail ").Append(_dPortSafeP.Count).Append('/').Append(_dToPortSafe).Append(" druzyn/mysli)")
-              .Append(", 608 utkniete ").Append(_dStuck).Append(" (bez innego portu ").Append(_dStuckNone).Append("), mala druzyna bez jedzenia bez Z1 ").Append(_dStarveSkip).Append(" mysli")
+              .Append(", 608 utkniete ").Append(_dStuck).Append(" (bez innego portu ").Append(_dStuckNone).Append("), mala druzyna bez jedzenia bez Z1 ").Append(_dStarveSkip).Append(" mysli").Append(", poza droga do portu (bez pomiaru) ").Append(_dNotGoing)
               .Append(", Z2 naprawy ").Append(_dRepairs).Append(" (").Append(_dRepairGold).Append(" zl), Z2b zgody na zakup statku ponad ideal (zaloga>pojemnosc) ").Append(_dCrewBuy)
               .Append(" | armie ").Append(armies).Append(", oblezenia ").Append(sieges.Count).Append(sieges.Count > 0 ? " [" + string.Join(", ", sieges.ToArray()) + "]" : "")
               .Append(", nowe oblezenia dzis ").Append(_dIronSiegesN).Append(_dIronSieges.Count > 0 ? " [" + string.Join(", ", _dIronSieges.ToArray()) + "]" : "")
