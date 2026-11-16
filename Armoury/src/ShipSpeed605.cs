@@ -80,7 +80,9 @@ namespace Armoury
 
         private static readonly TextObject _txtFleet = new TextObject("{=!}Fleet keeps formation");
 
-        private static PerkObject _pShore, _pFleetCmd, _pFairWinds;
+        // Recenzja 605: perki NavalDLC powstaja dopiero przy starcie kampanii (NavalDLCManager.InitializeNavalGameObjects) i kazda kampania
+        // ma nowe obiekty - zamiast zapamietanego obiektu z menu (zawsze null) trzymamy delegat gettera i czytamy perk przy kazdym obliczeniu (bez alokacji)
+        private static Func<PerkObject> _gShore, _gFleetCmd, _gFairWinds;
         private static string _hookNote = "nie wpinane";
         private static bool _hullHooked, _baseHooked, _windHooked;
 
@@ -131,10 +133,10 @@ namespace Armoury
                 _baseHooked = One(h, tSpeed, "CalculateNavalBaseSpeed", "FleetPostfix", notes, "kara floty");
                 _windHooked = One(h, tSpeed, "CalculateWindBoostForParty", "WindPostfix", notes, "kat wiatru");
                 var tPerks = AccessTools.TypeByName("NavalDLC.CharacterDevelopment.NavalPerks+Shipmaster");
-                _pShore = Perk(tPerks, "ShoreMaster");
-                _pFleetCmd = Perk(tPerks, "FleetCommander");
-                _pFairWinds = Perk(tPerks, "FairWinds");
-                notes.Append(", perki ").Append(_pShore != null && _pFleetCmd != null && _pFairWinds != null ? "gotowe" : "NIEKOMPLETNE (perki pominiete)");
+                _gShore = Getter(tPerks, "ShoreMaster");
+                _gFleetCmd = Getter(tPerks, "FleetCommander");
+                _gFairWinds = Getter(tPerks, "FairWinds");
+                notes.Append(", perki ").Append(_gShore != null && _gFleetCmd != null && _gFairWinds != null ? "gettery gotowe" : "NIEKOMPLETNE (perki pominiete)");
             }
             catch (Exception e) { notes.Append(" | wyjatek ").Append(e.GetType().Name); Log.Error("ShipSpeed605.ApplyAll", e); }
             _hookNote = notes.ToString();
@@ -154,13 +156,22 @@ namespace Armoury
             return true;
         }
 
-        private static PerkObject Perk(Type t, string name)
+        /// <summary>Delegat statycznego gettera perka (NavalPerks.Shipmaster.X) - null, gdy brak wlasciwosci albo innego typu.</summary>
+        private static Func<PerkObject> Getter(Type t, string name)
         {
             try
             {
-                var pi = t != null ? AccessTools.Property(t, name) : null;
-                return pi != null ? pi.GetValue(null, null) as PerkObject : null;
+                var m = t != null ? AccessTools.PropertyGetter(t, name) : null;
+                return m != null ? Delegate.CreateDelegate(typeof(Func<PerkObject>), m, false) as Func<PerkObject> : null;
             }
+            catch { return null; }
+        }
+
+        /// <summary>Biezacy perk kampanii (poza kampania / przed InitializeNavalGameObjects - null).</summary>
+        private static PerkObject Perk(Func<PerkObject> g)
+        {
+            if (g == null) return null;
+            try { return g(); }
             catch { return null; }
         }
 
@@ -215,8 +226,9 @@ namespace Armoury
         private static float PerkMul(MobileParty mp)
         {
             float m = 1f;
-            if (_pShore != null && mp.HasPerk(_pShore, true)) m *= 1f + _pShore.SecondaryBonus;
-            if (_pFleetCmd != null && mp.HasPerk(_pFleetCmd)) m *= 1f + _pFleetCmd.PrimaryBonus;
+            var shore = Perk(_gShore); var cmd = Perk(_gFleetCmd);
+            if (shore != null && mp.HasPerk(shore, true)) m *= 1f + shore.SecondaryBonus;
+            if (cmd != null && mp.HasPerk(cmd)) m *= 1f + cmd.PrimaryBonus;
             return m;
         }
 
@@ -225,6 +237,8 @@ namespace Armoury
             try
             {
                 if (!On(Settings.Current) || __0 == null) return;
+                // recenzja 605: bez wlasnych statkow gra wychodzi wczesnie z ExplainedNumber(4) bez kary floty (:68-71) - nie ma czego zmieniac
+                if (__0.Ships == null || __0.Ships.Count == 0) return;
                 _fleetCalls++;
                 int n = FleetCount(__0);
                 if (n <= 3) return;   // gra kary nie dala
@@ -252,7 +266,8 @@ namespace Armoury
                 if (a >= 120f) return;          // ta sama galaz gry (>= 120 stopni) - wynik gry bez zmian
                 float v = len * (1f - a / 120f) * 1.5f;   // MBMath.Map(a, 0, 120, len, 0) x 1.5
                 if (v < 0f) v = 0f; else if (v > 1.5f) v = 1.5f;
-                if (_pFairWinds != null && __0.HasPerk(_pFairWinds)) v += _pFairWinds.PrimaryBonus;
+                var fair = Perk(_gFairWinds);
+                if (fair != null && __0.HasPerk(fair)) v += fair.PrimaryBonus;
                 __result = v;
                 _windFixed++;
             }
@@ -366,6 +381,7 @@ namespace Armoury
               .Append(", sufit 10->12 ").Append(_capRaised).Append(" (inny sufit ").Append(_capOther).Append(')')
               .Append(", na wodzie bez postoju ").Append(_seaSkips).Append(", bez kary Sleepless ").Append(_sleeplessSkips)
               .Append(" | potkniecia ").Append(_stumbles)
+              .Append(" | perki kampanii ").Append(Perk(_gShore) != null && Perk(_gFleetCmd) != null && Perk(_gFairWinds) != null ? "sa" : "BRAK")
               .Append(" | latki: ").Append(_hookNote).Append('.');
             Log.Info(sb.ToString());
         }

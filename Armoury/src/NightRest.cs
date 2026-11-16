@@ -298,7 +298,7 @@ namespace Armoury
                 // grupa11: czesc wspolna z musztra (osada, oboz obleznikow, krok <= 0.35 jedn.) - jedna funkcja Drill.RestHour;
                 // morze i sluzba ROT to zasady snu (nie postoju) - dochodza tylko tutaj
                 bool resting = Drill.RestHour(mp, step)
-                               || (s.SleepAtSeaFree && mp.IsCurrentlyAtSea)
+                               || (s.SleepAtSeaFree && ShipSpeed605.Afloat(mp))   // recenzja 605: woda = morze, przejscie, tratwa
                                || RotEnlisted();
                 // noc 15/16.10 (NightLedgerClock, jak AI T10-R R7): tick nadrabiany w tej samej klatce - pozycja ta sama, wiec krok 0 dalby darmowy
                 // odpoczynek; ta godzina wyglada jak poprzednia (odpoczynek i ruch). Zwijanie namiotu wyzej liczy prawdziwy krok, jak dotad
@@ -935,7 +935,7 @@ namespace Armoury
                         if (mp == null || !mp.IsActive || mp == MobileParty.MainParty) continue;
                         if (!mp.IsLordParty && !mp.IsCaravan) continue;
                         if (mp.CurrentSettlement != null || mp.MapEvent != null || mp.BesiegerCamp != null) continue;
-                        if (mp.AttachedTo != null || mp.IsCurrentlyAtSea) continue;
+                        if (mp.AttachedTo != null || ShipSpeed605.Afloat(mp)) continue;
                         if (_tented.Contains(mp)) continue;
                         if (mp.GetPosition2D.Distance(me) > radius) continue;
                         if (!IsStill(mp)) continue;

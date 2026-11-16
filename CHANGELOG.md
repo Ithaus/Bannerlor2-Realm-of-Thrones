@@ -50,6 +50,20 @@
 
 **Status:** build Release kod 0; NIE wgrane, gra nie uruchamiana (Jeff gra). Do zrobienia: autotest 220 dob - brak kapitulacji z prologu (Ned), linia 598 przy kazdym pojmaniu krola, rozejmy 330 najwyzej x1.5 przebiegu bazowego; TE/TE2 na kopii zapisu autotestu.
 
+### Recenzja 605
+
+Dwie recenzje (logika kary floty i perkow / reguly snu na wodzie). Poprawione (ShipSpeed605.cs, NightMarch.cs, NightRest.cs, SleepGate.cs, MarchPace.cs):
+- **Perki Shore Master / Fleet Commander / Fair Winds zawsze puste** (recenzja 1): ApplyAll biegl w menu, a perki NavalDLC powstaja dopiero przy starcie kampanii (`NavalPerks.cs:272` -> `NavalDLCManager.cs:103`) - getter rzucal NRE, perki null. Skutek: kara floty z perkami liczona zle (6 statkow z oboma perkami +3.6% zamiast -1.5% x 0.49). Teraz delegat gettera (bez alokacji) czytany przy kazdym obliczeniu, perki zawsze z biezacej kampanii; linia doby `perki kampanii sa/BRAK`.
+- **Straznik dlugu usypial na tratwie i w przejsciu lad-morze** (obie): `KeepAsleep(SkDebt)` sprawdzal tylko `IsCurrentlyAtSea` - teraz `ShipSpeed605.Afloat` (NightMarch.cs HoldDebtSleepers).
+- **Kara floty dla wodza bez wlasnych statkow** (obie): gra wychodzi wczesnie z 4 bez kary floty (`NavalDLCPartySpeedCalculationModel.cs:68-71`), a latka doliczala premie za statki doczepionych (+7..10%). FleetPostfix wychodzi przy `Ships.Count == 0`.
+- **Bramka rozkazow trzymala spiaca partie na wodzie** (recenzja 1): SleepGate.Gate przepuszcza rozkaz partii na wodzie (przy kluczu) i kasuje stary zapamietany rozkaz (oboz swiata / sen dlugu), zeby swit go nie nadpisal; licznik `605: rozkazy spiacych na wodzie przepuszczone` w linii E7/O1.
+- **Sufit 12 nie wchodzil przy wylaczonych pozostalych kluczach MarchPace** (recenzja 2): latka MarchPace wpinana takze przy samym `ShipSpeedHistoric`.
+- **Godziny przejscia i tratwy nie byly odpoczynkiem** (recenzja 2): `resting` gracza (NightRest) i AI (NightMarch) oraz namioty AI i DryClassify uzywaja `Afloat` - przy wylaczonym kluczu jak dotad (`IsCurrentlyAtSea`).
+
+Odrzucone: brak. Uwagi bez zmian: stala szacunku AI 4.03 (WarFront334.Iron, zasieg desantow) - po 605 blizej prawdy; karawany wybieraja statki po `BaseSpeed` z XML (bez premii); wpis "Shallow Draft" rosnie razem z premia - do obejrzenia w rozpisce predkosci w tescie.
+
+**Status:** zbudowane (kod 0), commit bez wgrania; dalej wymaga testu 120 dob przed wgraniem.
+
 ### Recenzja 598
 
 Dwie recenzje (fabula / sekcja H, logika / regresja 330). Poprawione (CaptiveKing598.cs, Prologue.End.cs, WarTruce.Test.cs):

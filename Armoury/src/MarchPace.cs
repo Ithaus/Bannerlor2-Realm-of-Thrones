@@ -368,7 +368,7 @@ namespace Armoury
                 var c = Settings.Current;
                 // SW-DROGI: ta sama latka niesie premie drogi (MapRoads.SpeedRoad) - wpinana takze przy wylaczonej kolumnie, gdy MapRoadSpeedBonus wlaczony
                 // (kolumna sprawdza wtedy swoj klucz w ColumnPostfix i wychodzi); oba klucze wylaczone = jak przed zmiana
-                if (c == null || (!c.MarchPaceEnabled && !c.MapRoadSpeedBonus && !c.SeaStormSlowsShips && !c.CampCartEnabled && !HorsePace.AnyOn(c) && !c.MarchPairsSpeed)) { Log.Info("MarchPace: wylaczony."); return; }   // 311d: latka niesie tez konie a tempo (HorsePace)   // m97-oboz: latka niesie tez kare wozu   // p6-sztormy: latka niesie tez kare burzy na morzu
+                if (c == null || (!c.MarchPaceEnabled && !c.MapRoadSpeedBonus && !c.SeaStormSlowsShips && !c.CampCartEnabled && !HorsePace.AnyOn(c) && !c.MarchPairsSpeed && !c.ShipSpeedHistoric)) { Log.Info("MarchPace: wylaczony."); return; }   // recenzja 605: latka niesie tez sufit morza 12 (ShipSpeed605.Cap)   // 311d: latka niesie tez konie a tempo (HorsePace)   // m97-oboz: latka niesie tez kare wozu   // p6-sztormy: latka niesie tez kare burzy na morzu
 
                 var post = new HarmonyMethod(typeof(MarchPace).GetMethod("SpeedPostfix",
                     BindingFlags.Public | BindingFlags.Static)) { priority = Priority.Last };

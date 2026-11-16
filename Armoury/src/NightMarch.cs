@@ -889,7 +889,7 @@ namespace Armoury
         private static bool DryClassify(MobileParty mp, Settings s, AiSleep e, HashSet<MobileParty> campSet, out NReason r, out bool alarm)
         {
             r = NReason.None; alarm = false;
-            if (mp.AttachedTo != null || mp.IsCurrentlyAtSea || Undead.Party(mp)) return false;
+            if (mp.AttachedTo != null || ShipSpeed605.Afloat(mp) || Undead.Party(mp)) return false;
             bool leader = IsLeader(mp);
             bool asleep = campSet.Contains(mp);
             NightOrder mine = null;
@@ -1046,7 +1046,7 @@ namespace Armoury
                         else if (!withLead && (mp.AttachedTo == main || !on) && !_debtSleep.ContainsKey(mp)) LeaveAcc(e);
                         // grupa11: czesc wspolna z gracza i musztra - Drill.RestHour (osada, oboz obleznikow, krok <= 0.35 jedn.);
                         // morze, oboz swiata (_bedPos) i sen dlugu to zasady snu - dochodza tylko tutaj
-                        bool resting = Drill.RestHour(mp, step) || (s.SleepAtSeaFree && mp.IsCurrentlyAtSea)
+                        bool resting = Drill.RestHour(mp, step) || (s.SleepAtSeaFree && ShipSpeed605.Afloat(mp))   // recenzja 605: woda = morze, przejscie, tratwa
                                        || _bedPos.ContainsKey(mp) || _debtSleep.ContainsKey(mp);
                         // 578 (Raid Night Halt AI): partia w rabunku po stronie napastnika - postoj nocny trzyma = sen (stoi przy wsi, jak dotad); rabunek idzie = praca
                         // (RaidCountsAsWork - ta sama regula co gracz; tylko przy czynnym postoju AI, inaczej jak dotad). Przed powtorka ticku nadrabianego (LastRest)
@@ -1661,7 +1661,7 @@ namespace Armoury
                     if (mp == null || !mp.IsActive) { if (mp != null) _debtSleep.Remove(mp); continue; }
                     // E7/O1 (228): AI dluznika odnawiane przed terminem - takze w osadzie (gra nie wypusci partii z wylaczonym AI); nie przy warunkach,
                     // przy ktorych AiDebtCamp i tak zwolni go o pelnej godzinie (bitwa, doczepiony, oboz oblezenia, morze, oblezona osada)
-                    if (phase && mp.MapEvent == null && mp.AttachedTo == null && mp.BesiegerCamp == null && !mp.IsCurrentlyAtSea
+                    if (phase && mp.MapEvent == null && mp.AttachedTo == null && mp.BesiegerCamp == null && !ShipSpeed605.Afloat(mp)   // recenzja 605: takze przejscie lad-morze i tratwa
                         && (mp.CurrentSettlement == null || mp.CurrentSettlement.SiegeEvent == null))
                         KeepAsleep(mp, SkDebt);
                     if (mp.MapEvent != null || mp.CurrentSettlement != null) continue;   // bitwa/osada - nie nasza sprawa

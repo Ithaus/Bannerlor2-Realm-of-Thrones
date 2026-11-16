@@ -39,6 +39,7 @@ namespace Armoury
 
         // liczniki od poprzedniej linii AiNightCamp / NightRest swit (zerowane w ResetHourCounters, czyli razem z wypisaniem)
         private static int _gLord, _gLordSet, _gLordPt, _gLordEng, _gCar, _gCarBk, _gOther, _gDebt, _gDebtNew, _gGivenDebt;
+        private static int _gAfloat;   // recenzja 605: rozkazy spiacych na wodzie przepuszczone
         private static int _rnCamp, _rnDebt, _rnTown, _awLord, _awCar, _awOther, _wokenLord, _wokenCar;
         private static long _gateCalls; private static double _gateUsSum;
         private static int _dawnAiCamp, _dawnAiTown, _dawnGated, _dawnDebtors;
@@ -216,6 +217,15 @@ namespace Armoury
             {
                 int k = SleepKind(mp);
                 if (k != SkCamp && k != SkDebt) return true;
+                // recenzja 605: na wodzie nikt nie spi (straznik pomija tam Hold) - rozkaz idzie jak w grze; stary zapamietany rozkaz kasowany,
+                // zeby swit / koniec dlugu nie nadpisal nim nowego
+                if (ShipSpeed605.On(s) && ShipSpeed605.Afloat(mp))
+                {
+                    if (k == SkCamp) _orders.Remove(mp);
+                    else { DebtSleeper ds0; if (_debtSleep.TryGetValue(mp, out ds0) && ds0 != null) ds0.Order = null; }
+                    _gAfloat++;
+                    return true;
+                }
                 // bitwa - bez bramki; osada - gra nie wypusci partii z wylaczonym AI (CheckExitingSettlementParallel), rozkaz czeka w partii (R5)
                 if (mp.MapEvent != null || mp.CurrentSettlement != null) return true;
                 var o = new NightOrder { Behavior = b, Settlement = st, Party = tp, Point = pt, HasPoint = hasPt, Nav = nav, Port = port, Gated = true };
@@ -308,7 +318,7 @@ namespace Armoury
         private static void ResetGateHour()
         {
             _kLord = 0; _kCar = 0; _kOther = 0;   // F7
-            _gLord = 0; _gLordSet = 0; _gLordPt = 0; _gLordEng = 0; _gCar = 0; _gCarBk = 0; _gOther = 0; _gDebt = 0; _gDebtNew = 0; _gGivenDebt = 0;
+            _gLord = 0; _gLordSet = 0; _gLordPt = 0; _gLordEng = 0; _gCar = 0; _gCarBk = 0; _gOther = 0; _gDebt = 0; _gDebtNew = 0; _gGivenDebt = 0; _gAfloat = 0;
             _rnCamp = 0; _rnDebt = 0; _rnTown = 0; _awLord = 0; _awCar = 0; _awOther = 0; _wokenLord = 0; _wokenCar = 0;
             _gateCalls = 0; _gateUsSum = 0; _townDhMax = 0;
             _dawnAiCamp = 0; _dawnAiTown = 0; _dawnGated = 0; _dawnDebtors = 0;
@@ -337,7 +347,8 @@ namespace Armoury
                    + (_gateUsSum / 1000.0).ToString("0.000", ci) + " ms, potkniecia w sesji " + _gateStumbles + "; przeglad osad maks. odstep "
                    + _townDhMax.ToString("0.000", ci) + " h"
                    // F7: dopisek NA KONCU (wzorce narzedzia czytaja poczatek dopisku E7/O1 - bez zmian)
-                   + " | F7: cudze rozkazy zlapane przez straznika i zachowane do switu: lordowie " + _kLord + ", karawany " + _kCar + ", inne " + _kOther;
+                   + " | F7: cudze rozkazy zlapane przez straznika i zachowane do switu: lordowie " + _kLord + ", karawany " + _kCar + ", inne " + _kOther
+                   + " | 605: rozkazy spiacych na wodzie przepuszczone " + _gAfloat;
         }
 
         /// <summary>Dopisek E7/O1 do linii switu (DawnWake liczy przed wypisaniem).</summary>
