@@ -27,6 +27,26 @@
 
 **Status:** DO SPRAWDZENIA (zbudowane, niewgrane, bez testu w grze).
 
+### Recenzja 604
+
+Dwie recenzje. Przyjete (zweryfikowane w dekompilacji 1.4.8):
+- R1-B1 (krytyczny) oblezenie staje, gdy wodzem obozu jest czlonek armii: szturm zaczyna tylko wodz obozu (MobilePartyAi.GetBesiegeBehavior :714 `BesiegerCamp.LeaderParty == _mobileParty`), wodz obozu liczony tylko przy Add/RemoveSiegePartyInternal (BesiegerCamp :219/:246), a GetLeaderOfEventInternal zawsze wybiera wladce (IsKingdomLeader) - wyczerpany krol-czlonek zostawal wodzem obozu i dowodca bitwy. Poprawka (a): postfiksy `DefaultEncounterModel.GetLeaderOfSiegeEvent` i `GetLeaderOfMapEvent` (Priority.Low, po finalizerze BK) - wladca AI, ktory jest CZLONKIEM cudzej armii AI, oddaje dowodzenie wodzowi tej armii, gdy ten jest po tej samej stronie (oboz / osada / strona MapEvent); gracz i armia gracza bez zmian; gra sama nigdy nie robi wladcy czlonkiem (CanLordCreateArmy), wiec postfiks dziala tylko po 604. Po scaleniu w obozie wodz obozu liczony od nowa (refleksja `_leaderParty`/`_faction` + ChangeSiegeStrategyIfNeeded) - lapie tez odmiane bez krola (wchlonieta armia N=1, jej wodz byl wodzem obozu); dowodzacy dostaje SetMoveBesiegeSettlement, gdy nie oblega. Kontrola: `wodz obozu == dowodzacy`, inaczej BLAD.
+- R1-B2 teleport jadacych w obozie: `wasInCamp` (BesiegerCamp == oboz albo doczepiony do wodza wchlanianej) zapisany PRZED przypisaniem; w obozie od razu doczepiani tylko oni, reszta - prog odleglosci gry; kontrola liczy `w obozie >= doczepionych`.
+- R1-M4 zwrot wplywu nadpisywal migawke: teraz roznica wplywu wokol kazdego przypisania `p.Army = dow` (dokladnie pobrany koszt OnAddPartyInternal) i dodanie do BIEZACEJ wartosci - zmiany od sluchaczy ArmyDispersed (BK) zostaja.
+- R1 drobna (blokada morska): para w obozie z aktywna blokada nie laczy sie, gdy czlonek (nie wodz) ktorejkolwiek armii ma statki (zdjecie z obozu wylacza blokade, RemoveSiegePartyInternal :231, ponowne dodanie jej nie wlacza) - odmowa "blokada morska - czlonek ze statkami".
+- R2-B1 cel tylko z DefaultBehavior: zbiorka (SendLeaderPartyToReachablePointAroundPosition -> GoToPoint, Army.cs :725) i patrol mialy "brak celu". Teraz cel = zachowanie wodza, inaczej `Army.AiBehaviorObject` (nowy rodzaj "cel armii X"); "brak celu" tylko bez obu; rozne osady = odmowa "rozne cele armii"; przejecie celu wchlonietej tylko przez armie bez AiBehaviorObject; linia pokazuje typ armii (ArmyType) i cel armii obu stron.
+- R2-B2 kaskada laczenia: laczy sie para z wladca albo marszalkiem, albo para z tym samym celem (jeden front); dwie armie lordow bez wspolnego celu - odmowa "osobne fronty" (334e: sila lokalna). Linia doby: "armii krolestw N -> M".
+- R2-U3 wydajnosc: klucz "raz na dobe" liczbowy (para x hash kategorii), linia budowana tylko gdy idzie do logu, odmowa pary po Fill pamietana 6 h (ponowne liczenie wczesniej tylko gdy zmieni sie spojnosc o >= 1, HP wodza, DefaultBehavior wodza albo AiBehaviorObject armii); licznik "odmowy z pamieci 6 h".
+- R2-U4 (czesc) doczepianie w polu: "blisko" = armie STOJA RAZEM (odleglosc^2 wodzow < MaximumAllowedLandDistanceForEncounteringMobilePartyInArmy, ten sam prog co Army.Tick) zamiast 2 x GatheringPositionMaxDistance - czlonkowie doczepiani od razu, bez ponownego czekania na zbiorke (IsWaitingForArmyMembers); przypadek Jeffa (armie jedna na drugiej) w srodku. Doby do celu: predkosc najwolniejszej niedoczepionej druzyny obu armii i obu wodzow.
+
+Odrzucone:
+- R1-M3 histereza W1 (20/30 z 500-b): 500-b nie trzyma stanu wodzow armii - AiWounded500b.Step dla `mp.Army != null` robi Clear i zwraca None (Resting/ArmyOut tez wychodza przy armii), wiec wodz armii nigdy nie jest "w postoju 500-b". W1 = prog wejscia 20 = prog rannego gry; wahadla nie ma, bo po scaleniu dowodztwo nie jest liczone od nowa (jedna armia).
+- R2-U4 (czesc) "predkosc po scaleniu nizsza": DefaultPartySpeedCalculatingModel liczy armie z udzialow (konni/piesi, waga/udzwig, ranni, limit) sumujac doczepione - po scaleniu udzialy sa srednia obu armii, wiec predkosc lezy miedzy predkosciami obu, nie ponizej najwolniejszej; mnoznik nA/(nA+nB) zanizylby ja bez podstawy w modelu.
+- R2 "brak linii Status": wpis 604 ma "**Status:** DO SPRAWDZENIA" (ostatnia linia wpisu).
+- R1 drobna BesiegedRelief._armyFor (wchlonieta armia odsieczy): bez zmian - po zmianie bramki celow armia odsieczy (AiBehaviorObject = osada) laczy sie tylko z armia bez celu albo z tym samym celem, a dowodzacy bez celu przejmuje AiBehaviorObject odsieczy; zostaje do sprawdzenia w logu.
+
+**Status:** DO SPRAWDZENIA (zbudowane, niewgrane, bez testu w grze).
+
 ## 593b - kara snu w ucieczce taka sama jak u gracza (NoSleepPenaltyWhenFleeing domyslnie WYL)
 
 - Problem: Jeff 16.11 po wgraniu 273: "593 (B): lord AI w ucieczce nie ma kary za nieprzespane noce. Ty ja dalej masz - ale ma miec taka sama kare jak ja!".
