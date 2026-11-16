@@ -54,7 +54,10 @@ namespace Armoury
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private const string Tag = "Odsiecz czeka (592): ";
         private const float RDef = 3f;
-        private const float Edge = 1.3f;        // oblegajacy wyraznie silniejsi: > 1.3 x odsiecz (prog 530)
+        private const float Edge = 1.3f;        // oblegajacy wyraznie silniejsi: > 1.3 x odsiecz (prog 530) - poczatek czekania
+        private const float EdgeGo = 1.15f;     // recenzja 592 (histereza): czekajacy rusza dopiero przy <= 1.15 x
+        private const float EdgeBack = 1.6f;    // recenzja 592 (histereza): puszczony wraca na pierscien dopiero przy > 1.6 x
+        private const string Id335 = "com.jeff.armoury.lordescort223";   // Harmony 335 (Init335Postfix, Priority.Last)
         private const float SallyEdge = 1.5f;   // gra: zaloga wychodzi do bitwy odsieczy przy 1.5 x (SallyOutsCampaignBehavior.CheckSallyOut num6)
         private const float Score = 1.01f;
         private const int ExMax = 4;
@@ -80,15 +83,18 @@ namespace Armoury
 
         private static Harmony _h;
         private static bool _tried;
-        private static string _hHold = "nie wpieta", _hGate = "nie wpiety", _hInit = "nie wpieta";
+        private static string _hHold = "nie wpieta", _hGate = "nie wpiety", _hInit = "nie wpieta", _hFinal = "nie wpieta";
         private static readonly HashSet<MethodBase> _patchedInit = new HashSet<MethodBase>();
+        private static readonly HashSet<MethodBase> _patchedFinal = new HashSet<MethodBase>();
         private static AccessTools.FieldRef<MobilePartyAi, MobileParty> _aiParty;
         private static int _anchors;
         private static Snap _snap;
-        private static int _day = -1, _snapSites, _snapScope;
-        private static int _iEval, _iHoldStart, _iHoldTick, _iNoPoint, _iRelease, _iEnded, _iPact, _iFleeSet, _iFleeUsed, _iEngageCut, _iEngagePact, _iPlayer, _iGo, _iFar, _sHold, _sInit, _sGate, _sOther;
+        private static int _day = -1, _snapSites, _snapScope, _snapNeed;
+        private static int _iEval, _iHoldStart, _iHoldTick, _iNoPoint, _iRelease, _iEnded, _iPact, _iFleeSet, _iFleeUsed, _iEngageCut, _iEngagePact, _iPlayer, _iGo, _iFar, _iReHold, _iBand, _iEngHold, _iFlagCut, _sHold, _sInit, _sGate, _sOther;
         private static ConcurrentDictionary<MobileParty, Hold> _hold = new ConcurrentDictionary<MobileParty, Hold>();
-        private static ConcurrentDictionary<MobileParty, byte> _dayHeld = new ConcurrentDictionary<MobileParty, byte>();
+        // recenzja 592 (histereza): puszczeni z czekania - osada; nowe czekanie dla nich dopiero przy > EdgeBack
+        private static ConcurrentDictionary<MobileParty, Settlement> _released = new ConcurrentDictionary<MobileParty, Settlement>();
+        private static ConcurrentDictionary<MobileParty, byte> _dayHeld =new ConcurrentDictionary<MobileParty, byte>();
         private static readonly object ExGate = new object();
         private static readonly List<Ex> _ex = new List<Ex>(ExMax * 2);
 
@@ -101,6 +107,7 @@ namespace Armoury
             ClearDay();
             Volatile.Write(ref _snap, null);
             _hold = new ConcurrentDictionary<MobileParty, Hold>();
+            _released = new ConcurrentDictionary<MobileParty, Settlement>();
             _sHold = _sInit = _sGate = _sOther = 0;
         }
 
@@ -110,6 +117,7 @@ namespace Armoury
             Interlocked.Exchange(ref _iRelease, 0); Interlocked.Exchange(ref _iEnded, 0); Interlocked.Exchange(ref _iPact, 0); Interlocked.Exchange(ref _iFleeSet, 0);
             Interlocked.Exchange(ref _iFleeUsed, 0); Interlocked.Exchange(ref _iEngageCut, 0); Interlocked.Exchange(ref _iEngagePact, 0); Interlocked.Exchange(ref _iPlayer, 0);
             Interlocked.Exchange(ref _iGo, 0); Interlocked.Exchange(ref _iFar, 0);
+            Interlocked.Exchange(ref _iReHold, 0); Interlocked.Exchange(ref _iBand, 0); Interlocked.Exchange(ref _iEngHold, 0); Interlocked.Exchange(ref _iFlagCut, 0);
             _dayHeld = new ConcurrentDictionary<MobileParty, byte>();
             lock (ExGate) _ex.Clear();
         }
@@ -211,7 +219,7 @@ namespace Armoury
                         sites[st] = site;   // null = osada nie w potrzebie (zapamietane, bez ponownego liczenia)
                     }
                     if (site == null) continue;
-                    if (mp.AttachedTo == null && (mp.Army == null || mp.Army.LeaderParty == mp) && Field(mp)) { site.RP.Add(mp); site.RS.Add(Str(mp)); site.RV.Add(mp.GetPosition2D); }
+                    if (mp.AttachedTo == null && (mp.Army == null || mp.Army.LeaderParty == mp) && Field(mp)) { site.RP.Add(mp); site.RS.Add(Str(mp) + Catching(mp)); site.RV.Add(mp.GetPosition2D); }
                 }
                 catch (Exception e) { Stumble(ref _sOther, "Build", e); }
             }
@@ -232,7 +240,9 @@ namespace Armoury
                 catch (Exception e) { Stumble(ref _sOther, "Build.Main", e); }
                 clean[kv.Key] = site;
             }
-            _snapSites = clean.Count; _snapScope = scope.Count;
+            int need = 0;
+            foreach (var kv in clean) if (kv.Value.RP.Count > 0) need++;
+            _snapSites = clean.Count; _snapNeed = need; _snapScope = scope.Count;
             Volatile.Write(ref _snap, new Snap { Sites = clean, Scope = scope });
             // czekajacy, ktorych osada juz nie w potrzebie (koniec oblezenia / najazdu, zdobyta) albo zmienili cel - wypis
             try
@@ -248,8 +258,38 @@ namespace Armoury
                     }
                     if (drop != null) { Hold h; foreach (var p in drop) if (_hold.TryRemove(p, out h)) Interlocked.Increment(ref _iEnded); }
                 }
+                if (_released.Count > 0)
+                {
+                    List<MobileParty> drop = null;
+                    foreach (var kv in _released)
+                    {
+                        var p = kv.Key;
+                        if (p == null || !p.IsActive || p.DefaultBehavior != AiBehavior.DefendSettlement || p.TargetSettlement != kv.Value || !clean.ContainsKey(kv.Value))
+                        { if (drop == null) drop = new List<MobileParty>(); drop.Add(p); }
+                    }
+                    if (drop != null) { Settlement x; foreach (var p in drop) _released.TryRemove(p, out x); }
+                }
             }
             catch (Exception e) { Stumble(ref _sOther, "Build.Hold", e); }
+        }
+
+        /// <summary>Recenzja 592 (R2-3): czlonkowie armii wodza jeszcze niedoczepieni, w polu, w 9 jedn. od wodza (jak 326c C1) - Army.EstimatedStrength ich nie liczy.</summary>
+        private static float Catching(MobileParty lead)
+        {
+            var a = lead.Army;
+            if (a == null || a.LeaderParty != lead) return 0f;
+            float rr = 9f;
+            try { rr = Campaign.Current.Models.MobilePartyAIModel.SettlementDefendingNearbyPartyCheckRadius; } catch { }
+            float sum = 0f;
+            var lp = lead.GetPosition2D;
+            var ps = a.Parties;
+            for (int i = 0; i < ps.Count; i++)
+            {
+                var q = ps[i];
+                if (q == null || q == lead || q.AttachedTo != null || !Field(q)) continue;
+                if (q.GetPosition2D.Distance(lp) <= rr) sum += q.Party.EstimatedStrength;
+            }
+            return sum;
         }
 
         private static Site MakeSite(Settlement st, float r)
@@ -287,18 +327,21 @@ namespace Armoury
         }
 
         // ------------------------------------------------------------ watki AI
-        /// <summary>Odsiecz na miejscu dla lorda p (tylko odczyt): p + odsiecz w polu do pierscienia + 2R od obozu; zaloga przy warunku wypadu gry.</summary>
+        /// <summary>Odsiecz na miejscu dla lorda p (tylko odczyt): p + odsiecz w polu, ktora juz stoi na pierscieniu albo blizej obozu (do 1.1 x pierscien -
+        /// recenzja 592 R1-3: nie ci, co jeszcze jada); zaloga przy warunku wypadu gry.</summary>
         private static float Local(Site site, MobileParty p, Vec2 c, out bool garIn)
         {
-            float r = R;
-            float lim = site.Ring + 2f * r;
-            float sum = Str(p) + 0.01f;
+            float lim = site.Ring * 1.1f;
+            float sum = 0.01f;
+            bool self = false;
             for (int i = 0; i < site.RP.Count; i++)
             {
                 var q = site.RP[i];
-                if (q == p || q == null) continue;
+                if (q == null) continue;
+                if (q == p) { sum += site.RS[i]; self = true; continue; }   // z migawki - z doganiajacymi czlonkami armii (R2-3)
                 if (site.RV[i].Distance(c) <= lim) sum += site.RS[i];
             }
+            if (!self) sum += Str(p);
             garIn = site.Siege && sum + site.Gar > SallyEdge * site.Bes;
             return garIn ? sum + site.Gar : sum;
         }
@@ -325,7 +368,11 @@ namespace Armoury
         {
             try
             {
-                if (__1 != AiBehavior.GoToPoint || __0 == null) return;
+                if (__0 == null) return;
+                // recenzja 592 R1-1: atak gry / 326c C2 na oboz (napastnik albo wodz obozu poza bitwa) jak ruch pod oboz - inaczej najsilniejszy atakuje sam,
+                // a reszta (GoToPoint do niego) czeka; atak na wroga juz w bitwie (dolaczenie do bitwy sojusznika) zostaje
+                bool eng = __1 == AiBehavior.EngageParty && __3 != null && __3.MapEvent == null;
+                if (__1 != AiBehavior.GoToPoint && !eng) return;
                 var snap = _snap;
                 if (snap == null || _aiParty == null) return;
                 var s = Settings.Current;
@@ -334,6 +381,7 @@ namespace Armoury
                 Vec2 c;
                 var site = Check(snap, p, out c);
                 if (site == null || p.TargetSettlement != __0) return;
+                if (eng && __3 != site.Lap && __3 != site.Lead) return;
                 if (PrisonerTerms384.PactBlocks(p, site.Lap)) { Interlocked.Increment(ref _iPact); return; }
                 Interlocked.Increment(ref _iEval);
                 bool garIn;
@@ -341,9 +389,20 @@ namespace Armoury
                 double now = CampaignTime.Now.ToHours;
                 Hold h;
                 _hold.TryGetValue(p, out h);
-                if (!(site.Bes > Edge * local))
+                // recenzja 592 R1-2 / R2-1 (histereza): czekajacy rusza przy <= 1.15 x, puszczony wraca na pierscien dopiero przy > 1.6 x, pozostali czekaja od > 1.3 x
+                bool held = h != null && h.St == __0;
+                Settlement rs;
+                bool rel = !held && _released.TryGetValue(p, out rs) && rs == __0;
+                float edge = held ? EdgeGo : rel ? EdgeBack : Edge;
+                if (!(site.Bes > edge * local))
                 {
-                    if (h != null && _hold.TryRemove(p, out h)) { Interlocked.Increment(ref _iRelease); Note("puszczona", p, site, local, garIn, p.GetPosition2D.Distance(c), now - h.Since); }
+                    if (held && _hold.TryRemove(p, out h))
+                    {
+                        _released[p] = __0;
+                        Interlocked.Increment(ref _iRelease);
+                        Note("puszczona", p, site, local, garIn, p.GetPosition2D.Distance(c), now - h.Since);
+                    }
+                    else if (rel && site.Bes > Edge * local) Interlocked.Increment(ref _iBand);
                     else Interlocked.Increment(ref _iGo);
                     return;
                 }
@@ -360,6 +419,7 @@ namespace Armoury
                     else if (!RingPoint(p, c, pp, dist, site.Ring, out pt)) { Interlocked.Increment(ref _iNoPoint); return; }   // brak punktu - decyduje gra
                     else atRing = false;
                     bool fresh = h == null || h.St != __0;
+                    if (rel) { Settlement x; if (_released.TryRemove(p, out x)) Interlocked.Increment(ref _iReHold); }
                     var nh = new Hold { St = __0, Pt = pt, C = c, H = now, Since = fresh ? now : h.Since, AtRing = atRing };
                     _hold[p] = nh;
                     if (fresh)
@@ -369,6 +429,7 @@ namespace Armoury
                         Note("czeka", p, site, local, garIn, dist, 0.0);
                     }
                 }
+                if (eng) Interlocked.Increment(ref _iEngHold);
                 __1 = AiBehavior.GoToPoint;
                 __2 = pt;
                 Interlocked.Increment(ref _iHoldTick);
@@ -440,8 +501,20 @@ namespace Armoury
             catch (Exception ex) { Stumble(ref _sInit, "InitPostfix", ex); }
         }
 
+        /// <summary>Recenzja 592 R2-4: postfiks Priority.Last po 335 (after = Harmony 335) - znacznik zostaje tylko, gdy KONCOWY wynik to nadal ucieczka tej
+        /// partii przed tym samym napastnikiem; 335 mogl zamienic wynik na atak - wtedy wyjatek gry :488 zostaje i blokuje atak slabszego. Nie rzuca.</summary>
+        public static void FinalPostfix(MobileParty __0, ref AiBehavior __1, ref MobileParty __2)
+        {
+            var tp = _tP;
+            if (tp == null) return;
+            if (tp == __0 && __1 == AiBehavior.FleeToPoint && __2 == _tLap) return;
+            _tP = null; _tLap = null;
+            Interlocked.Increment(ref _iFlagCut);
+        }
+
         /// <summary>Wstawka transpilera w GetBehaviors :488 zamiast _mobileParty.TargetSettlement.LastAttackerParty: null (= wyjatek gry nie dziala) tylko gdy
-        /// postfiks inicjatywy tej samej partii w tym watku zostawil znacznik dla tego napastnika. Zawsze zuzywa znacznik. Nie rzuca (poza NRE gry przy s == null).</summary>
+        /// postfiks inicjatywy tej samej partii w tym watku zostawil znacznik dla tego napastnika. Zawsze zuzywa znacznik. Przy s == null zwraca null (gra
+        /// rzucilaby NRE - tu inicjatywa przechodzi; nieosiagalne w praktyce: DefendSettlement ma cel). Nie rzuca.</summary>
         public static MobileParty Lap592(Settlement s, MobilePartyAi ai)
         {
             if (s == null) return null;
@@ -538,17 +611,21 @@ namespace Armoury
                 if (!s.ReliefWaitsWhenOutmatched && act + st == 0) return;
                 var sb = new StringBuilder(1024);
                 sb.Append(Tag).Append("doba ").Append(_day).Append(" | klucz ").Append(s.ReliefWaitsWhenOutmatched ? "TAK" : "NIE")
-                  .Append(" | migawka: osad w potrzebie z odsiecza ").Append(_snapSites).Append(", lordow z obrona w zakresie ").Append(_snapScope)
+                  .Append(" | migawka: osad w potrzebie ").Append(_snapSites).Append(", z odsiecza ").Append(_snapNeed).Append(", lordow z obrona w zakresie ").Append(_snapScope)
                   .Append(" | ocen odsieczy (GoToPoint pod oboz / pozycje obrony) ").Append(Volatile.Read(ref _iEval))
                   .Append(": WSTRZYMANYCH (nowe czekanie) ").Append(Volatile.Read(ref _iHoldStart)).Append(" (przed graczem ").Append(Volatile.Read(ref _iPlayer)).Append(")")
                   .Append(", CZEKAJACYCH lordow ").Append(_dayHeld.Count).Append(" (tikow czekania ").Append(Volatile.Read(ref _iHoldTick)).Append(")")
-                  .Append(", PUSZCZONYCH (odsiecz urosla) ").Append(Volatile.Read(ref _iRelease))
+                  .Append(", PUSZCZONYCH (odsiecz urosla, <= 1.15) ").Append(Volatile.Read(ref _iRelease))
+                  .Append(", ponownie wstrzymanych (> 1.6) ").Append(Volatile.Read(ref _iReHold))
+                  .Append(", puszczeni w pasie 1.3-1.6 bez zawracania (tiki) ").Append(Volatile.Read(ref _iBand))
+                  .Append(", atak gry / 326c na oboz zamieniony na czekanie (tiki) ").Append(Volatile.Read(ref _iEngHold))
                   .Append(", koniec oblezenia / zmiana celu w czasie czekania ").Append(Volatile.Read(ref _iEnded))
                   .Append(", jedzie od razu (odsiecz wystarczy, <= 1.3) ").Append(Volatile.Read(ref _iGo))
                   .Append(", slabsza jeszcze w drodze do pierscienia (tiki) ").Append(Volatile.Read(ref _iFar))
                   .Append(", bez punktu na pierscieniu (decyduje gra) ").Append(Volatile.Read(ref _iNoPoint))
                   .Append(", pakt 386 (bez czekania) ").Append(Volatile.Read(ref _iPact))
                   .Append(" | ucieczka przed napastnikiem celu (wyjatek gry :488 zdjety): znaczniki ").Append(Volatile.Read(ref _iFleeSet))
+                  .Append(", zdjete po 335 (koncowy wynik nie ucieczka) ").Append(Volatile.Read(ref _iFlagCut))
                   .Append(", uzyte w GetBehaviors ").Append(Volatile.Read(ref _iFleeUsed))
                   .Append(" | atak na wroga przy obozie zamieniony na ucieczke ").Append(Volatile.Read(ref _iEngageCut)).Append(" (pakt/model bez ucieczki ").Append(Volatile.Read(ref _iEngagePact)).Append(")")
                   .Append(" | potkniecia ").Append(st).Append(".");
@@ -615,14 +692,30 @@ namespace Armoury
                 }
             }
             catch (Exception e) { _hInit = "wyjatek " + e.GetType().Name; Stumble(ref _sOther, "SessionStart.Init", e); }
+            try
+            {
+                var model = Campaign.Current != null && Campaign.Current.Models != null ? Campaign.Current.Models.MobilePartyAIModel : null;
+                var m = PatchTarget.OfActive(model, "GetBestInitiativeBehavior",
+                    new[] { typeof(MobileParty), typeof(AiBehavior).MakeByRefType(), typeof(MobileParty).MakeByRefType(), typeof(float).MakeByRefType(), typeof(Vec2).MakeByRefType() },
+                    "odsiecz czeka (592, znacznik po 335)");
+                if (m == null) _hFinal = "BRAK";
+                else if (_patchedFinal.Contains(m)) _hFinal = "TAK (juz wczesniej w tym procesie)";
+                else
+                {
+                    _h.Patch(m, postfix: new HarmonyMethod(typeof(ReliefWait592), nameof(FinalPostfix)) { priority = Priority.Last, after = new[] { Id335 } });
+                    _patchedFinal.Add(m);
+                    _hFinal = "TAK (Last, po 335)";
+                }
+            }
+            catch (Exception e) { _hFinal = "wyjatek " + e.GetType().Name; Stumble(ref _sOther, "SessionStart.Final", e); }
             var s = Settings.Current;
             try { if (s != null) Build(s); } catch (Exception e) { Stumble(ref _sOther, "SessionStart.Build", e); }
             try
             {
                 float r = R;
                 Log.Info(Tag + "start sesji | klucz Relief Waits When Outmatched " + (s != null && s.ReliefWaitsWhenOutmatched ? "TAK" : "NIE")
-                         + " | czekanie (GetDefendSettlementBehavior) " + _hHold + " | wyjatek gry :488 (GetBehaviors) " + _hGate + " | inicjatywa " + _hInit
-                         + " | lord AI z obrona osady oblezonej / lupionej: oblegajacy z sojusznikami w " + F1(2f * r) + " jedn. (waga 1) > 1.3 x odsiecz na miejscu (zaloga gdy razem > 1.5 x) -> czeka na pierscieniu "
+                         + " | czekanie (GetDefendSettlementBehavior) " + _hHold + " | wyjatek gry :488 (GetBehaviors) " + _hGate + " | inicjatywa " + _hInit + " | znacznik po 335 " + _hFinal
+                         + " | lord AI z obrona osady oblezonej / lupionej: oblegajacy z sojusznikami w " + F1(2f * r) + " jedn. (waga 1) > 1.3 x odsiecz na pierscieniu i blizej (zaloga gdy razem > 1.5 x; czekajacy rusza przy <= 1.15, puszczony wraca przy > 1.6) -> czeka na pierscieniu "
                          + F1(4f * r) + "-" + F1(6f * r) + " jedn. od obozu (wzrok oblegajacego + 1), ucieczka przed napastnikiem dozwolona, bez ataku na wroga przy obozie | migawka: osad "
                          + _snapSites + ", lordow " + _snapScope + ".");
             }
