@@ -12965,6 +12965,10 @@ namespace Armoury
         [SettingPropertyGroup("AI readiness before battle (25.10)")]
         public bool ArmyMemberSeesOwnStrength { get; set; } = true;
 
+        [SettingPropertyBool("Lords Avoid Stronger On Road", HintText = "An AI lord on his way somewhere (to a settlement, to defend one or to escort a friend), outside an army or leading one, watches the road as far as he can see (shorter at night, as the game sees) and not only the short distance the game looks at: a clearly stronger enemy ahead of him, or coming at him and able to catch him, with the friends close to each side counted, makes him turn away early as the game would flee - a faster lord rides around the enemy and back to his road, a slower one draws back or makes for a friendly party or fortress on his way. His goal stays, and he rides on when the road is clear. Pacts of your clan still count. Off = he sees enemies only when they are almost upon him", RequireRestart = false)]
+        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        public bool LordsAvoidStrongerOnRoad { get; set; } = true;
+
         [SettingPropertyBool("New Lord Party Armed Men Only", HintText = "When a lord takes the field again with a new party (after captivity, ransom or a lost battle) and his clan's warband would come from the free hands of his villages, he calls up only the men he can arm: their kit is priced at the nearest friendly town within AI Arms Trip Max Days and paid from his gold above his reserve (and, with New Lord Party Kit Loan, by an Iron Bank loan up to his house's credit limit) - first one weapon for every man, then the rest of the kit as far as the money goes. Every man who gets a weapon comes; men who would get no weapon come only up to Unarmed Men Allowed (%) of the party, the rest stay at home in their villages. He rides to that town and buys the kit off the shelf as lords already do, weapons first. Your clan, the Night's Watch and the dead are untouched. Off = he takes the full warband even with no kit for them", RequireRestart = false)]
         [SettingPropertyGroup("AI readiness before battle (25.10)")]
         public bool NewLordPartyArmedMenOnly { get; set; } = true;
@@ -17275,6 +17279,7 @@ namespace Armoury
             s.AiAttackOdds = AiAttackOdds;
             s.AiAttackEdgePercent = AiAttackEdgePercent;
             s.ArmyMemberSeesOwnStrength = ArmyMemberSeesOwnStrength;
+            s.LordsAvoidStrongerOnRoad = LordsAvoidStrongerOnRoad;
             s.NewLordPartyArmedMenOnly = NewLordPartyArmedMenOnly;
             s.NewLordPartyKitLoan = NewLordPartyKitLoan;
             s.UnarmedMenSentHome = UnarmedMenSentHome;
