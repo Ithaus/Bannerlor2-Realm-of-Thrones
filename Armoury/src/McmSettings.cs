@@ -13081,6 +13081,10 @@ namespace Armoury
         [SettingPropertyGroup("Player caravans: wages line, caravan diary and caravan loss (305a)")]
         public bool PlayerCaravanHorsesNeedProfit { get; set; } = true;
 
+        [SettingPropertyBool("Player Caravan Horses Reachable", HintText = "Only towns your caravan can actually reach soon count (ports by sea for ship caravans, towns by road for others). Horses are kept only up to their share of what towns buy; extra horses and horses carried over 30 days are sold at a small loss, never cheaper than the best reachable town pays. Needs Player Caravan Horses Need Profit. Off = any town counts, as before", RequireRestart = false)]
+        [SettingPropertyGroup("Player caravans: wages line, caravan diary and caravan loss (305a)")]
+        public bool PlayerCaravanHorsesReachable { get; set; } = true;
+
         [SettingPropertyBool("Banner Loss Break Ignores Morale", HintText = "with Banner Companies: a company that has lost a third of its men (half the base chance) and again when it has lost half (full chance) rolls to break even when its men's morale is still high - losses frighten men whatever the game's morale says. Veterans still hold far longer (the chance is divided by the morale resistance of their tier, and high morale keeps it at its lowest). Off = no roll at a third, and the roll at half is skipped while morale is 50 or more, as before", RequireRestart = false)]
         [SettingPropertyGroup("Battle: fighting for life (305c)")]
         public bool BannerLossBreakIgnoresMorale { get; set; } = true;
@@ -17320,6 +17324,7 @@ namespace Armoury
             s.CaravanLossNotice = CaravanLossNotice;
             s.PlayerCaravanShipsFromSurplus = PlayerCaravanShipsFromSurplus;
             s.PlayerCaravanHorsesNeedProfit = PlayerCaravanHorsesNeedProfit;
+            s.PlayerCaravanHorsesReachable = PlayerCaravanHorsesReachable;
             s.BannerLossBreakIgnoresMorale = BannerLossBreakIgnoresMorale;
             s.CavalryPursuitNearVictim = CavalryPursuitNearVictim;
             s.CavalrySlowsForOwnFoot = CavalrySlowsForOwnFoot;

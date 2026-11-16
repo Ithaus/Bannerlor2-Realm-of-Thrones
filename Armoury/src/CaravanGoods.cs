@@ -222,6 +222,8 @@ namespace Armoury
 
         /// <summary>284 (CaravanTrade284): srednia indeksu kategorii w 97 miastach (ta sama miara co BK) - pamiec doby.</summary>
         internal static float AvgIndexOf(ItemCategory c) { return AvgIndex(c); }
+        /// <summary>601: wiek 'dlugo w jukach' (regula 5 T1, MaxAgeDays) - kon karawany gracza starszy niz to schodzi z mala strata (CaravanHorse585.SellGuard).</summary>
+        internal static double AgedDays { get { return MaxAgeDays; } }
 
         private static readonly object _worthLock = new object();
 
