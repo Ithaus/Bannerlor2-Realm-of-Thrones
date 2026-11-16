@@ -23,6 +23,23 @@
 
 **Status:** build Release kod 0 (0 bledow); NIE wgrane, gra nie uruchamiana. Do zrobienia: test 120 dob z sumami kies, spichlerzy i ksiegi towarow (bilanse v2 = 0), linia 609 (kroki AI > 1, zloto % kiesy > 50 w pelnych sesjach), recenzja.
 
+### Recenzja 609-lup
+
+Dwie recenzje commita 83a5aec8. Poprawione (build Release kod 0):
+- R1-1 (prawdziwe): sam klucz C przy B off prawie nic nie ladowal - sR = s0, a s0 spichlerza juz plonie w uderzeniach (Devastation StrikeChunk -> Famine.Burn), wiec reszta w LootGrain <= 0. Zmiana: przy C on i B off udzial spichlerza sF = ReachShare (ten sam wzor co B, tylko spichlerz; zloto, towar i stado dalej z sR = s0). C dziala teraz samodzielnie; obieg bez zmian (spichlerz -> tabor albo spalone, _dBal3).
+- R1-3 (prawdziwe, tylko log): linia 588 "(609 spalone ponad uderzenia Y)" - Y juz jest w "spalone X racji"; teraz "(w tym 609 spalone ponad uderzenia Y)". Linia doby liczy _dGrainBurn osobno (bez podwojenia).
+- R2-1 (prawdziwe): FinalizePrefix bez sprawdzenia wojny - koniec zdarzenia z SettlementClaimantCampaignBehavior (wies przeszla na frakcje w pokoju z napastnikiem), rozpadu klanu albo wyjscia z krolestwa dawal Win (Looted, RaidCompleted, kara relacji). Teraz prefiks wychodzi, gdy frakcja wodza napastnika nie jest w wojnie z frakcja wsi - koniec jak w 275 (EndPre: lup za zrobiona czesc, pamiec 580, Normal).
+- R2-3 (prawdziwe ryzyko): latka na publicznym jednolinijkowcu MapEvent.FinalizeEvent (wklejenie JIT, mala metoda z detourem - zawieszenie GC 19.10). Teraz prefiks na prywatnej MapEvent.FinalizeEventAux (duza). Zwykly koniec FinishBattle tez tam wchodzi - prefiks pomija go (IsFinalized, DiplomaticallyFinished, HasWinner, Done, napastnik bez ludzi, walka z obroncami).
+- R2-2 (prawdziwe): odsiecz z calej mapy (TargetSettlement == wies bez odleglosci). Teraz odsiecz tylko: zachowanie GoToSettlement/DefendSettlement z ta wsia jako celem albo EngageParty na wodza napastnika, ORAZ odleglosc <= max(zasieg wzroku, predkosc x 8 h marszu) (RaidReliefHours609).
+- R2-4 (prawdziwe, niskie): sila napastnika tylko z armii wodza (StrOf). Teraz max(StrOf, suma EstimatedStrength wszystkich partii AttackerSide zdarzenia).
+
+Odrzucone / bez zmiany kodu:
+- R1-2 (stado traci min(0.9, 1.5 x s), nie s): zachowanie modelu stad z 275 (VillageHerds.TakeMult 1.5 - czesc zwierzat ginie albo sie rozbiega, nie tylko pedzona; zabite w _dKilled, pedzone do taboru, obieg dobry) - nie blad kodu. Bledna byla liczba w raporcie: stado traci ok. 1.5 x sR na krok (sR 0.28 -> ok. 42%, Zelazni z zelazna cena do 75-90% w pierwszym kroku, dno Floor). Liczby przed/po wyzej: "28% towaru/stada" czytac jako towar 28%, stado ok. 42%.
+- Uwaga R1 (Famine.Take liczy sie w dobie Famine jako "zjedzone przez napastnikow"): bez zmiany - bilans dobry; zboze do taboru w linii doby 609 osobno ("zboze do taboru").
+- Uwaga R2 (zboze ladowane przed AiGoesOn - lord z pelnym spichlerzem konczy po 1. osadzie "pelne wozy"): zgodne ze specyfikacja (wozy pelne i nie glodny = wraca); do sprawdzenia w tescie 120 dob ("koniec: pelne wozy" w linii 609), bo moze nie dac > 50% kiesy w pelnej sesji.
+
+Status: build kod 0; NIE wgrane, gra nie uruchamiana; test 120 dob dalej do zrobienia.
+
 ## 598: krol w niewoli konczy wojne (zgodnie z 330 sekcja H) - Armoury (CaptiveKing598.cs nowy, WarTruce.cs, WarTruce.Surrender.cs, WarTruce.Test.cs, Ransom178.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
 
 **Problem:** Jeff 16.11 wieczorem: "jesli ktos schwyta np. krola Robba Starka to koniec wojny, zmeczenie wojna jest 100 dla np. Polnocy i musza sie zgodzic na srogie warunki, dlatego KROLOWIE czy wladcy rodow NIE JEZDZA SAMI!!!!" (projekt docs/PROJEKT-594-KROL-NIE-JEZDZI-SAM.md, paczka 598). Dzis pojmanie krola daje ok. 0.1-0.4 pkt zmeczenia Diplomacy, okup 178 uwalnia go w 1-12 dob, a K2 330 (21 dob niewoli i sila Polnocy < 0.67 korony) przy obecnej sile nie ruszy nigdy.

@@ -16,8 +16,9 @@ namespace Armoury
     internal static partial class LocalFront334e
     {
         internal const double RaidThreatMargin609 = 1.15;
+        internal const double RaidReliefHours609 = 8.0;                       // odsiecz w drodze: do 8 godzin marszu od wsi (jedna noc postoju 578 rabunku)
 
-        internal static bool RaidThreat609(Settlement st, MobileParty raider, out double foe, out double mine, out bool relief)
+        internal static bool RaidThreat609(Settlement st, MobileParty raider, double sideStr, out double foe, out double mine, out bool relief)
         {
             foe = 0.0; mine = 0.0; relief = false;
             if (st == null || raider == null || raider.Party == null) return false;
@@ -27,6 +28,7 @@ namespace Armoury
                 if (rf == null) return false;
                 int men;
                 mine = StrOf(raider, out men);
+                if (sideStr > mine) mine = sideStr;                               // recenzja 609 R2-4: cala strona napastnika w zdarzeniu (druzyny spoza armii wodza)
                 float r = 0f;
                 try { r = raider.SeeingRange; } catch { r = 0f; }
                 if (!(r > 1f)) r = 1f;
@@ -44,7 +46,23 @@ namespace Armoury
                     var f = mp.MapFaction;
                     if (f == null || f == rf || !FactionManager.IsAtWarAgainstFaction(f, rf)) continue;
                     bool near = mp.GetPosition2D.DistanceSquared(pos) <= r2;
-                    bool going = !near && mp.TargetSettlement == st;
+                    // recenzja 609 R2-2: odsiecz tylko blisko (RaidReliefHours609 marszu, nie mniej niz zasieg wzroku) i w zachowaniu odsieczy - idzie do wsi,
+                    // broni jej albo goni napastnika; cel z drugiego konca mapy (rekruci, stary cel) to nie odsiecz (gracz w okienku E7/R2 tez jej nie widzi)
+                    bool going = false;
+                    if (!near && mp.TargetSettlement == st)
+                    {
+                        var bh = mp.DefaultBehavior;
+                        if (bh == AiBehavior.GoToSettlement || bh == AiBehavior.DefendSettlement)
+                        {
+                            double reach = Math.Max((double)r, (double)Spd(mp) * RaidReliefHours609);
+                            going = mp.GetPosition2D.DistanceSquared(pos) <= reach * reach;
+                        }
+                    }
+                    else if (!near && mp.DefaultBehavior == AiBehavior.EngageParty && mp.TargetParty == raider)
+                    {
+                        double reach = Math.Max((double)r, (double)Spd(mp) * RaidReliefHours609);
+                        going = mp.GetPosition2D.DistanceSquared(pos) <= reach * reach;
+                    }
                     if (!near && !going) continue;
                     int m2;
                     double str = StrOf(mp, out m2);

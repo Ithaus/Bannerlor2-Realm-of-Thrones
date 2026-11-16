@@ -644,7 +644,9 @@ namespace Armoury
                 catch { hungry = false; }
                 if (!room && !hungry) { _dAiStopFull++; return false; }
                 double foe, mine; bool relief;
-                if (LocalFront334e.RaidThreat609(st, lead, out foe, out mine, out relief)) { _dAiStopThreat++; if (relief) _dAiStopRelief++; return false; }
+                double side = 0.0;                                              // recenzja 609 R2-4: sila calej strony napastnika (takze druzyny spoza armii wodza)
+                foreach (var mep in att.Parties) { try { if (mep != null && mep.Party != null) side += mep.Party.EstimatedStrength; } catch { } }
+                if (LocalFront334e.RaidThreat609(st, lead, side, out foe, out mine, out relief)) { _dAiStopThreat++; if (relief) _dAiStopRelief++; return false; }
                 _dAiNext++;
                 return true;
             }
@@ -864,7 +866,18 @@ namespace Armoury
             catch (Exception e) { Stumble("Loot(zloto)", e); }
             LootGoods(ss, comp, s, rg);
             // 609-lup C (RaidFoodToCapacity): zboze ze spichlerza do taboru PO towarze (najcenniejsze na kilogram najpierw - zboze tanie), reszta udzialu sR spichlerza plonie
-            if (FoodOn) { try { LootGrain(ss, comp, sR); } catch (Exception e) { Stumble("Loot(zboze)", e); } }
+            // Recenzja 609 R1-1: udzial spichlerza zawsze z zasiegu (ReachShare) - przy B off sR = s0, a s0 juz spalone w uderzeniach (Devastation StrikeChunk), wiec C
+            // samo nie ladowaloby nic; tu C ma wlasny udzial z osad, do ktorych napastnik dotarl (ten sam wzor co B, tylko spichlerz; zloto i towar dalej z sR)
+            if (FoodOn)
+            {
+                try
+                {
+                    double sF = sR;
+                    if (!ReachOn && u > 0.0) { try { sF = ReachShare(ss, s0, u, first, lp != null ? lp.LeaderHero : null); } catch (Exception e) { sF = sR; Stumble("Loot(sF)", e); } }
+                    LootGrain(ss, comp, sF);
+                }
+                catch (Exception e) { Stumble("Loot(zboze)", e); }
+            }
         }
 
         /// <summary>Towar kroku z magazynu wsi (wydzielone z Loot w 609-lup bez zmian w regule): udzial s, konie i zywy inwentarz z napastnikiem, reszta wedlug wolnego
@@ -1303,6 +1316,12 @@ namespace Armoury
                 if (__instance.IsFinalized || __instance.DiplomaticallyFinished || __instance.HasWinner) return;
                 var def = comp.DefenderSide; var att = comp.AttackerSide;
                 if (def == null || att == null || def.TroopCount > 0 || att.TroopCount <= 0 || ss.V == null || ss.V.Settlement == null) return;
+                // Recenzja 609 R2-1: koniec bez wojny (wies przeszla na frakcje w pokoju z napastnikiem - SettlementClaimant, rozpad klanu, wyjscie z krolestwa)
+                // nie jest rabunkiem do konca - gra konczy go jak dzis (EndPre: lup za zrobiona czesc, pamiec 580, wies Normal)
+                var alp = att.LeaderParty;
+                var af = alp != null ? alp.MapFaction : null;
+                var vf = ss.V.Settlement.MapFaction;
+                if (af == null || vf == null || !FactionManager.IsAtWarAgainstFaction(af, vf)) return;
                 double rest = Math.Min(ss.Prog, ss.Work) - ss.Struck;
                 if (rest > 1e-9) StrikeChunk(ss, rest, comp);
                 Loot(ss, comp);
@@ -1727,15 +1746,17 @@ namespace Armoury
                 // 609-lup A: koniec rabunku AI w srodku kroku po >= 1 osadzie jak "End Raiding" gracza. Brak - taki rabunek konczy sie jak przerwany (Normal, pamiec 580)
                 try
                 {
-                    var m = AccessTools.Method(typeof(MapEvent), "FinalizeEvent", Type.EmptyTypes);
+                    // Recenzja 609 R2-3: prywatna FinalizeEventAux (duza - JIT jej nie wkleja; publiczna FinalizeEvent to jednolinijkowiec - wklejenie albo zawieszenie GC
+                    // na malej metodzie z detourem, 19.10). Zwykly koniec (FinishBattle) tez tu wchodzi - prefiks go pomija (Done, HasWinner, DiplomaticallyFinished)
+                    var m = AccessTools.Method(typeof(MapEvent), "FinalizeEventAux", Type.EmptyTypes);
                     if (m != null && m.DeclaringType == typeof(MapEvent))
                     {
                         h.Patch(m, prefix: new HarmonyMethod(typeof(DistrictRaid), nameof(FinalizePrefix)) { priority = Priority.First });
-                        _wired.Add("609 koniec AI po >= 1 osadzie (MapEvent.FinalizeEvent)");
+                        _wired.Add("609 koniec AI po >= 1 osadzie (MapEvent.FinalizeEventAux)");
                     }
-                    else _missing.Add("MapEvent.FinalizeEvent (609: przerwany rabunek AI po >= 1 osadzie konczy sie jak przerwany)");
+                    else _missing.Add("MapEvent.FinalizeEventAux (609: przerwany rabunek AI po >= 1 osadzie konczy sie jak przerwany)");
                 }
-                catch (Exception e) { _missing.Add("MapEvent.FinalizeEvent (" + e.GetType().Name + ")"); Log.Error("DistrictRaid.ApplyAll(FinalizeEvent)", e); }
+                catch (Exception e) { _missing.Add("MapEvent.FinalizeEventAux (" + e.GetType().Name + ")"); Log.Error("DistrictRaid.ApplyAll(FinalizeEventAux)", e); }
             }
             try
             {

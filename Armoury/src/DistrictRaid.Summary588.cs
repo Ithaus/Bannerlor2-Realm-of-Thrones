@@ -134,7 +134,7 @@ namespace Armoury
                      + (ss.TPort > 0 ? ", nabrzeze portu " + ss.TPort : "")
                      + " | udzial lupu sR ostatniego kroku " + (double.IsNaN(ss.SR) ? "-" : F(ss.SR, "0.000")) + " (609: " + (ReachOn ? "z zasiegu" : "NIE - trafieni") + ")"
                      + " | towar: do taborow " + ss.TTake + " szt. (wartosc " + ss.TTakeVal + (ss.THerd > 0 ? ", w tym stado " + ss.THerd + " szt." : ", bez stada") + "), spalone " + ss.TBurn + (ss.Player ? "" : ", do taboru gracza " + ss.TMine)
-                     + " | spichlerz: zjedzone " + F(ss.TFoodEat, "0") + " racji, spalone " + F(ss.TFoodBurn, "0") + " racji, zboze do taboru " + F(ss.TGrain, "0") + " szt. (609 spalone ponad uderzenia " + F(ss.TGrainBurn, "0") + " racji)"
+                     + " | spichlerz: zjedzone " + F(ss.TFoodEat, "0") + " racji, spalone " + F(ss.TFoodBurn, "0") + " racji, zboze do taboru " + F(ss.TGrain, "0") + " szt. (w tym 609 spalone ponad uderzenia " + F(ss.TGrainBurn, "0") + " racji)"
                      + " | osady spalone " + F(settl, "0.##") + " z " + n + " (ksiega: spalone teraz " + bookBurned + "), krokow " + ss.Steps
                      + " | trafieni " + F(ss.Hit, "0.0") + ": zabici " + F(ss.Dead, "0.0") + ", las " + F(ss.Fled, "0.0") + ", uchodzcy " + F(ss.Ref, "0.0") + ", jency E4/9 " + captives
                      + " | noce postoju " + ss.Nights + ", doby zegara " + (double.IsNaN(days) ? "?" : F(days, "0.0")) + ", doby pracy " + F(ss.LootDays, "0.0")
