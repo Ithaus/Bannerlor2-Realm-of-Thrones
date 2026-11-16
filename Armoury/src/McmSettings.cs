@@ -13245,6 +13245,10 @@ namespace Armoury
         [SettingPropertyGroup("Sieges, workshop prices, estates (307c)")]
         public bool BkEstateShareCapSum { get; set; } = true;
 
+        [SettingPropertyBool("Bk Estate Land Price", HintText = "Banner Kings counts the land of an estate in its price, as Banner Kings meant to: price per acre (from the village's hearths and its town's prosperity) times fields, half of pasture and 15% of woodland. Banner Kings already lists this land in the price window but left it out of the total. Estates tied to a Better Economy plot are unchanged. Off = price without land, as in Banner Kings", RequireRestart = false)]
+        [SettingPropertyGroup("Sieges, workshop prices, estates (307c)")]
+        public bool BkEstateLandPrice { get; set; } = true;
+
         [SettingPropertyFloatingInteger("Routed Winners Return Share", 0.00f, 1.00f, "0.00", HintText = "Men who fled the field return to their own party after the battle when their side won it; this share of them comes back at once, the rest go home or to the woods as fled men always have. Men of a beaten side are untouched (they gather under their lord's banner or scatter, as before). 0 = none return, as before", RequireRestart = false)]
         [SettingPropertyGroup("Battle: the fled, a stalled field, companies that see the day won (307e)")]
         public float RoutedWinnersReturnShare { get; set; } = 0.9f;
@@ -17369,6 +17373,7 @@ namespace Armoury
             s.SiegeMbSameRoll = SiegeMbSameRoll;
             s.SiegeRepelHoldRansom = SiegeRepelHoldRansom;
             s.BkEstateShareCapSum = BkEstateShareCapSum;
+            s.BkEstateLandPrice = BkEstateLandPrice;
             s.RoutedWinnersReturnShare = RoutedWinnersReturnShare;
             s.BannerBreakBattleState = BannerBreakBattleState;
             s.BattleStallBreak = BattleStallBreak;
