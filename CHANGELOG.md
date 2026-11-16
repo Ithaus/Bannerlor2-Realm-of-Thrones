@@ -1,5 +1,11 @@
 # DZIENNIK ZMIAN
 
+## 593b - kara snu w ucieczce taka sama jak u gracza (NoSleepPenaltyWhenFleeing domyslnie WYL)
+
+- Problem: Jeff 16.11 po wgraniu 273: "593 (B): lord AI w ucieczce nie ma kary za nieprzespane noce. Ty ja dalej masz - ale ma miec taka sama kare jak ja!".
+- Zmiana: domyslna wartosc klucza NoSleepPenaltyWhenFleeing true -> false (Settings.cs, McmSettings.cs). Kod 593 zostaje, nieczynny - lord AI w ucieczce zwalnia z dlugu snu tak samo jak gracz.
+- Ryzyko: brak (powrot do zachowania sprzed 593). Status: WGRANE 273b.
+
 ## 600: armie nie rozpadaja sie z bezczynnosci po 2 dobach - prog na dlugi rok (208 h), nasze celowe postoje to nie bezczynnosc - Armoury
 
 **Problem:** Jeff 16.11: "Armie aby szybko sie nie rozpadaly ..." -> "wydluz armie, niech sie nie rozpadaja z bezczynnosci". Logi Jeffa 15-16.11, linie "Spojnosc armii (AC wiek)": Inactivity to prawie kazdy rozpad - sesja 16.11 03:16 39 z 41 (srednio 19.1 doby), 06:00 26 z 30, 07:58 28 z 32, 12:53 23 z 27, 16:31 10 z 11; Armoury-2026-11-16_19-17-31.log dzien 109407 "rozwiazane dzis 1 (Inactivity 1)".
