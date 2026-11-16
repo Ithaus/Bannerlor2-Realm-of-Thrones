@@ -27,6 +27,26 @@
 
 **Status:** DO SPRAWDZENIA (zbudowane, niewgrane, bez autotestu).
 
+### Recenzja 594
+
+Dwie recenzje (kod czytany, bez gry). Poprawione (wszystko w `Armoury/src/HeroCaution.Bodyguard594.cs`, chyba ze napisano inaczej):
+- **Gwardia jechala za uciekajacym wodzem do krawedzi pola** (R1.1, prawda: `BgAssign` przerywal, `BgMove` nie). Nowe `BgLordOff`: wodz `IsRunningAway` / `InPanic` / `OrderedRetreat` szyku -> gwardia zwolniona (powod "wodz padl/uszedl/ucieka/gracz"). Odwrot rannego 143 / 149 - gwardia zostaje.
+- **Szyk gracza po przydziale** (R1.2, prawda: `GuardOk` sprawdzal tylko przy przydziale). `BgPrune`: straznik w szyku gracza (`HasPlayerControlledTroop` / `PlayerForm`) zwolniony; wodz w szyku gracza albo w druzynie gracza-wodza -> cala gwardia zwolniona (te same warunki co `RoleOf`).
+- **Rola 441 nadana po przydziale** (R1.3 = R2.4, prawda): `Doctrine.C441Hard(x.Formation)` -> straznik zwolniony (pozycja zdjeta), jak 335 why=6. Bez wyjatku dla szyku wodza - kandydaci z szyku 441 i tak nie sa brani (`GuardOk`), wiec wyjatek dawalby niespojnosc.
+- **Kierunek do wroga** (R1.4, prawda - dekompilacja `TeamQuerySystem.cs:307`: bez `MedianTargetFormation` zwraca mediane WLASNEJ druzyny). `BgDir`: najpierw najblizszy wrog w 12 m przy samym wodzu (z pomiaru 0.5 s, swiezy 1 s - atak z boku / tylu, drugie skrzydlo), potem mediana celu tylko przy `MedianTargetFormation != null`, potem `AverageEnemyPosition`, potem kierunek szyku.
+- **Dobor z daleka** (R1.5 = uwaga R2, prawda): kandydaci spoza szyku wodza po kontakcie albo przy doborze tylko w 80 m (`GuardReach` 335); pierwszy przydzial przed kontaktem - cala partia (rozstawienie, czas na dojscie). Licznik "dalej niz 80 m pominieci".
+- **Kilku chronionych rozbiera jeden szyk** (R2.1, prawda). Limit puli: straznicy wszystkich chronionych z jednej puli (szyk / partia, jeden rodzaj) najwyzej 20% puli (min. 3); chroniony w 12 m od innego z gwardia (>= 3) nie dostaje wlasnej (licznik "pod gwardia sasiada", ponowna proba co 10 s, gdy sie rozejda). Pierwszenstwo do puli: najpierw wodz druzyny i krol / nastepca, potem kapitanowie i glowy rodow (dwie rundy przydzialu).
+- **Skok obciazenia przy przydziale** (R2.2, prawda): budzet 4 przeglady `m.Agents` na pass 0.5 s (reszta w nastepnym passie, termin bez zmian), wiec 50 chronionych rozklada sie na ok. 6 s. Komparator: `IComparer` (statyczny) zamiast `Comparison` (w .NET Framework `List.Sort(Comparison)` tworzy obiekt przy kazdym wywolaniu - stary `BgCmp` byl statyczny, ale opakowanie nie).
+- **Ruch bez budzetu** (R2.3, prawda): najwyzej 80 nowych pozycji na krok 0.25 s; wodz, ktory sie nie miesci, czeka do nastepnego kroku (poczatek listy rotuje); gwardia konna odswiezana przy przesunieciu wodza o 4 m (piesza 2 m).
+- **Wyscig z podnoszeniem sztandaru** (uwaga R2, prawda - okno do 0.25 s po zdjeciu pozycji przez RBM): `BannerCompanies.Pickup.cs` `Fit` pomija `HeroCaution.IsBodyguardAnyThread`.
+
+Nie poprawione:
+- "Bezczynna piechota" gwardii pieszej (uwaga R2) - pytanie projektowe, nie blad; po limicie puli 20% najwyzej piata czesc szyku. Do oceny w autotescie -LordBattles: czas bitwy i straty z kluczem TAK i NIE.
+
+Linia "Gwardia (594)" ma nowe pola: "bez gwardii - za malo ludzi N, pod gwardia sasiada w 12 m S" oraz "budzet: przeglad odlozony, ruch odlozony, pula 20% przycieta, sasiad z gwardia, dalej niz 80 m pominieci".
+
+**Status recenzji:** zbudowane (kod 0), niewgrane, bez autotestu (Jeff gra).
+
 ## 593: bez kary snu w ucieczce - lord AI uciekajacy przed silniejszym nie traci predkosci za nieprzespane noce ("adrenalina"); dlug zostaje - Armoury
 
 **Problem:** decyzja B Jeffa 16.11 ("A i B zapisz, zrobie to na drugim koncie"; regula 25.10 "AI walczy o zycie"). Log Jeffa 16.11 (Armoury-2026-11-16_16-31-45.log) linia 35410: "Lady Charlotte Darry's Party dlug 1: predkosc 2.46 -> 1.85 (-25.0%)"; linia 36121: ta sama partia rozbita w bitwie z graczem (uciekala zmeczona, gracz ja dogonil).

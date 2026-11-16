@@ -107,6 +107,9 @@ namespace Armoury
             public int BgClass, BgWant, BgCnt, BgSetCnt = -1, BgStartN, BgEndCnt, BgFails, BgFate;
             public float BgNext, BgReachedAt = -1f, BgLone, BgPresent, FairLone, FairPresent;
             public Vec2 BgAt = Vec2.Invalid, BgDirAt = Vec2.Invalid;
+            public Vec2 BgFoeAt = Vec2.Invalid;   // recenzja 594: najblizszy wrog w 12 m (pomiar) - kierunek gwardii
+            public float BgFoeT = -1f;
+            public bool BgShared;                 // recenzja 594: ostatnio bez gwardii, bo obok chroniony z gwardia
             public Vec2 Target = Vec2.Invalid;
             public WorldPosition Wp = WorldPosition.Invalid;
         }

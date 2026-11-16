@@ -455,7 +455,8 @@ namespace Armoury
             if (_runners.ContainsKey(a) || fl.Tried.Contains(a) || _noRun.Contains(a)) return false;
             if (a.HumanAIComponent == null || !a.CanBeAssignedForScriptedMovement()) return false;
             if (model != null && !model.CanAgentPickUpAnyBanner(a)) return false;   // gra: bez sztandaru, bez IsPanicked, nie w waznej akcji walki
-            if (SurvivalMode.InPanic(a) || Withdrawing(a) || HorsePursuit.RidingAnyThread(a) || HorsePursuit.HuntAnyThread(a) || Doctrine.H447AnyThread(a) || WindedShow.Posing(a)) return false;   // 204 / 447: pod sterowaniem 204 / polowania
+            if (SurvivalMode.InPanic(a) || Withdrawing(a) || HorsePursuit.RidingAnyThread(a) || HorsePursuit.HuntAnyThread(a) || Doctrine.H447AnyThread(a) || WindedShow.Posing(a)
+                || HeroCaution.IsBodyguardAnyThread(a)) return false;   // 204 / 447: pod sterowaniem 204 / polowania; recenzja 594: straznik gwardii (okno, gdy RBM zdejmie pozycje)
             if (Undead.Character(a.Character) || a.IsInWater()) return false;
             return a.CanUseObject(fl.Sie);   // IsInteractableFormationBanner: szyk sztandaru albo kapitan
         }

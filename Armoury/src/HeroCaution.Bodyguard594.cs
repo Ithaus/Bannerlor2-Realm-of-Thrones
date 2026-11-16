@@ -34,7 +34,9 @@ namespace Armoury
     ///  - KONIEC: wodz padl / uszedl / przejety przez gracza, klucz NIE w trakcie, koniec bitwy - pozycje zdjete (DisableScriptedMovement), ludzie wracaja do szyku.
     ///    Straznik w PANICE, odwrocie rannego 143 albo ucieczce - wypada bez dotykania (droga gry).
     ///  - JEDEN WLASCICIEL: straznik w GuardSet 335 (Summon / Rally 359 go nie wezma) i w tablicy IsBodyguardAnyThread (148, 204, 283, 311a, 333-test, 447 pomijaja).
-    ///    Koniec zagrozenia 335 zwalnia tylko dowolanych (osobna lista Guards). Szyki w roli 441 - bez zmian (rola rzadzi szykiem, straznik idzie za wodzem).
+    ///    Koniec zagrozenia 335 zwalnia tylko dowolanych (osobna lista Guards). Recenzja 594: szyk straznika w twardej roli 441 albo pod gracza - straznik zwolniony
+    ///    (jak 335 why=6), wodz uciekajacy / w odwrocie szyku / pod gracza - gwardia zwolniona; jedna pula (szyk / partia, rodzaj) daje najwyzej 20% na gwardie
+    ///    wszystkich chronionych, chroniony obok innego z gwardia (12 m) bez wlasnej; dobor po kontakcie tylko w 80 m; budzety: 4 przeglady na pass, 80 pozycji na krok.
     ///  - RANNY (149, ponizej 45%): przy wejsciu w tryb rannego, gdy przy nim mniej niz 3 straznikow w 12 m - dowolanie strazy 335 (Summon).
     /// Pomiar (co 0.5 s, takze klucz NIE): "z gwardia" = co najmniej 3 straznikow 594 w 12 m; uczciwa samotnosc = mniej niz 3 swoich (nie uciekajacych) w 12 m;
     /// kontakt = pierwszy wrog (nie uciekajacy) w 10 m. Linia "Gwardia (594): ..." raz na bitwe po linii 335; w autotescie wpis na bohatera.
@@ -50,6 +52,12 @@ namespace Armoury
         internal const float BgContactR = 10f;       // kontakt: wrog w 10 m (FoeRadius)
         private const int BgFailsOut = 3;
         private const int BgMaxIndex = 65536;
+        // recenzja 594
+        private const int BgScanPerPass = 4;         // przeglady m.Agents (przydzial / dobor) na pass 0.5 s - bez skoku w jednej klatce
+        private const int BgMovePerStep = 80;        // nowe pozycje straznikow na krok 0.25 s (reszta w nastepnym)
+        private const float BgRepathRide = 4f;       // gwardia konna: nowe miejsca przy przesunieciu wodza o 4 m (piesza 2 m - GuardRepath)
+        private const float BgPoolShare = 0.2f;      // z jednej puli (szyk / partia, jeden rodzaj) najwyzej 20% na gwardie wszystkich chronionych
+        private const float BgFoeFresh = 1f;         // wrog z pomiaru wazny 1 s dla kierunku gwardii
         // pierscienie: piesi przed wodzem (2.5 m, potem co 1 m), konni za nim (5 / 8 / 11 m); pojemnosc pierscienia
         private static readonly float[] BgFootR = { 2.5f, 3.5f, 4.5f, 5.5f, 6.5f };
         private static readonly int[] BgFootCap = { 7, 10, 12, 15, 999 };
@@ -74,6 +82,7 @@ namespace Armoury
         private static int _bgContactN, _bgContactOk, _bgFellWith, _bgKoWith, _bgFellWithout, _bgKoWithout;
         private static float _bgLone, _bgPresent, _bgFairLone, _bgFairPresent;
         private static bool _bgEndDone;
+        private static int _bgScanLeft, _bgMoveLeft, _bgRot, _bgScanDefer, _bgMoveDefer, _bgShared, _bgCapped, _bgFar;
 
         /// <summary>Dowolny watek (148, 204, 283, 311a, 447, test 333): czlowiek jest straznikiem gwardii 594 - nie brac go. Bez blokady.</summary>
         internal static bool IsBodyguardAnyThread(Agent a)
@@ -131,6 +140,7 @@ namespace Armoury
             _bgContactN = _bgContactOk = _bgFellWith = _bgKoWith = _bgFellWithout = _bgKoWithout = 0;
             _bgLone = _bgPresent = _bgFairLone = _bgFairPresent = 0f;
             _bgEndDone = false;
+            _bgScanLeft = _bgMoveLeft = _bgRot = _bgScanDefer = _bgMoveDefer = _bgShared = _bgCapped = _bgFar = 0;
         }
 
         // ------------------------------------------------------------ pass (z HeroCaution.Pass, po petli 149/335)
@@ -145,24 +155,39 @@ namespace Armoury
             else
             {
                 BgPrune();
-                for (int i = 0; i < List.Count; i++)
+                int cnt = List.Count;
+                if (full)
                 {
-                    var man = List[i];
-                    if (man.Out || man.Excl || man.BgOff) continue;
-                    try
+                    // recenzja 594: budzet przegladow na pass; kolejnosc - najpierw wodz druzyny i krol / nastepca (pierwszenstwo do puli), potem reszta
+                    _bgScanLeft = BgScanPerPass;
+                    for (int i = 0; i < cnt; i++)
                     {
-                        if (full) BgAssign(man, m, now);
-                        if (man.BgCnt > 0) BgMove(man, m);
+                        var man = List[i];
+                        if (man.Out || man.Excl || man.BgOff) continue;
+                        try { BgInit(man, now); } catch (Exception e) { BgFail(man, e); }
                     }
-                    catch (Exception e)
+                    for (int round = 0; round < 2; round++)
                     {
-                        BgStumble("HeroCaution.Gwardia594", e);
-                        if (++man.BgFails >= BgFailsOut)
+                        for (int i = 0; i < cnt; i++)
                         {
-                            man.BgOff = true;
-                            _bgDropped++;
-                            try { BgReleaseOf(man, BeKey); } catch { }
+                            var man = List[i];
+                            if (man.Out || man.Excl || man.BgOff || !man.BgTried) continue;
+                            bool prio = man.BgBig || man.BgClass == BcKing;
+                            if (prio != (round == 0)) continue;
+                            try { BgAssign(man, m, now); } catch (Exception e) { BgFail(man, e); }
                         }
+                    }
+                }
+                // ruch: budzet pozycji na krok, poczatek listy rotuje (kazdy wodz po kolei pierwszy)
+                _bgMoveLeft = BgMovePerStep;
+                if (cnt > 0)
+                {
+                    if (++_bgRot >= cnt) _bgRot = 0;
+                    for (int j = 0; j < cnt; j++)
+                    {
+                        var man = List[(j + _bgRot) % cnt];
+                        if (man.Out || man.Excl || man.BgOff || man.BgCnt <= 0) continue;
+                        try { BgMove(man, m, now); } catch (Exception e) { BgFail(man, e); }
                     }
                 }
             }
@@ -176,7 +201,32 @@ namespace Armoury
             }
         }
 
-        /// <summary>Straznicy, ktorzy odpadli (polegli, panika / ucieczka / 143, przejeci, wodz padl lub przejety przez gracza).</summary>
+        private static void BgFail(Man man, Exception e)
+        {
+            BgStumble("HeroCaution.Gwardia594", e);
+            if (++man.BgFails >= BgFailsOut)
+            {
+                man.BgOff = true;
+                _bgDropped++;
+                try { BgReleaseOf(man, BeKey); } catch { }
+            }
+        }
+
+        /// <summary>Recenzja 594: wodz nie potrzebuje juz gwardii - padl / uszedl, ucieka (panika, ucieczka, odwrot szyku na rozkaz - gwardia nie jedzie za nim
+        /// do krawedzi pola), przejety przez gracza albo jego szyk / druzyna pod rozkazami gracza. Odwrot rannego 143 / 149 - gwardia zostaje.</summary>
+        private static bool BgLordOff(Man o)
+        {
+            if (o == null || o.Out || o.BgOff || o.A == null) return true;
+            var a = o.A;
+            if (!a.IsActive() || !a.IsAIControlled || a.IsMainAgent) return true;
+            if (a.IsRunningAway || SurvivalMode.InPanic(a) || SurvivalMode.OrderedRetreat(a, a.CommonAIComponent)) return true;
+            var t = a.Team;
+            if (t != null && t.IsPlayerTeam && t.IsPlayerGeneral) return true;
+            var f = a.Formation;
+            return f != null && (f.HasPlayerControlledTroop || HorsePursuit.PlayerForm(f));
+        }
+
+        /// <summary>Straznicy, ktorzy odpadli (polegli, panika / ucieczka / 143, przejeci, szyk gracza / rola 441, wodz padl / ucieka / przejety przez gracza).</summary>
         private static void BgPrune()
         {
             for (int i = _bgN - 1; i >= 0; i--)
@@ -190,7 +240,13 @@ namespace Armoury
                 else if (x.IsRunningAway || SurvivalMode.InPanic(x) || Withdrawing(x)) { why = BePanic; touch = false; }
                 else if (x.IsMainAgent || !x.IsAIControlled || HorsePursuit.HuntAnyThread(x) || HorsePursuit.RidingAnyThread(x) || HorsePursuit.TestRunAnyThread(x)
                          || Doctrine.H447AnyThread(x)) { why = BeTaken; touch = false; }   // inny mechanizm wzial czlowieka - jego pozycja
-                else if (o == null || o.Out || o.BgOff || o.A == null || !o.A.IsActive() || !o.A.IsAIControlled || o.A.IsMainAgent) why = BeLord;
+                else
+                {
+                    var xf = x.Formation;
+                    if (xf != null && (xf.HasPlayerControlledTroop || HorsePursuit.PlayerForm(xf))) why = BeTaken;   // recenzja 594: szyk gracza nigdy (takze po przydziale)
+                    else if (Doctrine.C441Hard(xf)) why = BeTaken;           // recenzja 594: szyk dostal role jazdy 441 - rozkaz roli prowadzi (jak 335 why=6)
+                    else if (BgLordOff(o)) why = BeLord;
+                }
                 if (why < 0) continue;
                 BgRemoveAt(i, why, touch);
             }
@@ -274,28 +330,55 @@ namespace Armoury
         }
 
         /// <summary>Pierwszy przydzial (rola > 0, pierwszy pass po rozstawieniu albo przy pojawieniu sie) i dobor co 10 s.</summary>
+        private static void BgInit(Man man, float now)
+        {
+            if (man.BgTried || man.Role == RoleNone) return;
+            var a = man.A;
+            if (a == null || !a.IsActive() || !a.IsAIControlled || a.IsMainAgent) return;
+            man.BgTried = true;
+            bool big;
+            man.BgClass = BgClass(a, out big);
+            man.BgBig = big;
+            man.BgNext = now;
+            _bgProt++;
+            BgCls[man.BgClass]++;
+        }
+
+        /// <summary>Recenzja 594: inny chroniony z gwardia (co najmniej 3) stoi w 12 m - ten jest pod jego gwardia, nie zakladamy drugiej z tej samej puli.</summary>
+        private static bool BgNeighbourGuarded(Man man, Vec2 c, Team t)
+        {
+            float r2 = BgNearR * BgNearR;
+            for (int i = 0; i < List.Count; i++)
+            {
+                var o = List[i];
+                if (ReferenceEquals(o, man) || o.Out || o.BgOff || o.BgCnt < BgWith || o.A == null || !o.A.IsActive() || !ReferenceEquals(o.A.Team, t)) continue;
+                if (o.A.Position.AsVec2.DistanceSquared(c) <= r2) return true;
+            }
+            return false;
+        }
+
         private static void BgAssign(Man man, Mission m, float now)
         {
             var a = man.A;
             if (a == null || !a.IsActive() || !a.IsAIControlled || a.IsMainAgent) return;
-            if (!man.BgTried)
-            {
-                if (man.Role == RoleNone) return;
-                man.BgTried = true;
-                bool big;
-                man.BgClass = BgClass(a, out big);
-                man.BgBig = big;
-                man.BgNext = now;
-                _bgProt++;
-                BgCls[man.BgClass]++;
-            }
             if (now < man.BgNext) return;
-            man.BgNext = now + BgRefill;
-            if (man.BgEver && man.BgCnt >= man.BgWant) return;
-            if (SurvivalMode.InPanic(a) || a.IsRunningAway || Withdrawing(a)) return;
+            if (man.BgEver && man.BgCnt >= man.BgWant) { man.BgNext = now + BgRefill; return; }
+            if (BgLordOff(man) || Withdrawing(a)) { man.BgNext = now + BgRefill; return; }
             var t = a.Team;
-            if (!MissionTeams.Valid(t)) return;
+            if (!MissionTeams.Valid(t)) { man.BgNext = now + BgRefill; return; }
+            if (_bgScanLeft <= 0) { _bgScanDefer++; return; }                 // recenzja 594: budzet - nastepny pass (termin bez zmian)
             bool first = !man.BgEver;
+            Vec2 hc2 = a.Position.AsVec2;
+            if (first && hc2.IsValid && BgNeighbourGuarded(man, hc2, t))
+            {
+                if (!man.BgShared) { man.BgShared = true; _bgShared++; }
+                man.BgNext = now + BgRefill;                                 // sprobuje, gdy sie rozejda
+                return;
+            }
+            _bgScanLeft--;
+            man.BgNext = now + BgRefill;
+            bool farOk = first && !man.BgContact;                           // pierwszy przydzial przed kontaktem: cala partia; potem tylko w 80 m (GuardReach 335)
+            float reach2 = GuardReach * GuardReach;
             Formation hf = a.Formation;
             IBattleCombatant hc = null;
             try { hc = a.Origin != null ? a.Origin.BattleCombatant : null; } catch { hc = null; }
@@ -316,6 +399,7 @@ namespace Armoury
                     IBattleCombatant xc = null;
                     try { xc = x.Origin != null ? x.Origin.BattleCombatant : null; } catch { xc = null; }
                     if (hc == null || !ReferenceEquals(xc, hc)) continue;
+                    if (!farOk && hc2.IsValid && x.Position.AsVec2.DistanceSquared(hc2) > reach2) { _bgFar++; continue; }   // recenzja 594: nie przez cale pole
                 }
                 if (!GuardOk(x, a, t, true)) continue;                      // 335: szeregowy AI, nie chorazy, nie w walce wrecz, wolny (szarza dozwolona)
                 bool xr = x.MountAgent != null;
@@ -331,16 +415,38 @@ namespace Armoury
             }
             else footGuard = man.BgFoot;
             int cands = footGuard ? foot : riders;
+            // recenzja 594: limit puli - straznicy innych chronionych z tej samej puli (szyk / partia, ten rodzaj) + nowi najwyzej 20% puli (min. 3)
+            int used = 0;
+            for (int i = 0; i < _bgN; i++)
+            {
+                var g = _bg[i];
+                if (ReferenceEquals(g.Of, man) || g.A == null || !g.A.IsActive() || (g.A.MountAgent != null) == footGuard) continue;
+                bool inPool = hf != null && ReferenceEquals(g.A.Formation, hf);
+                if (!inPool && hc != null)
+                {
+                    IBattleCombatant gc = null;
+                    try { gc = g.A.Origin != null ? g.A.Origin.BattleCombatant : null; } catch { gc = null; }
+                    inPool = ReferenceEquals(gc, hc);
+                }
+                if (inPool) used++;
+            }
+            int poolLeft = Math.Max(BgWith, (int)((cands + used + Math.Max(0, man.BgCnt)) * BgPoolShare)) - used;
             if (first)
             {
                 if (cands < BgWith) { _gCand.Clear(); return; }             // za malo ludzi - sprobuje przy doborze (posilki), w linii "bez gwardii"
                 int want = Math.Max(BgWith, Math.Min(GuardsMax, cands / 10));
                 if (man.BgBig) want = Math.Min(GuardsMax, (int)Math.Ceiling(want * 1.5f));
+                if (poolLeft < want)
+                {
+                    _bgCapped++;
+                    if (poolLeft < BgWith) { _gCand.Clear(); return; }      // pula juz oddana innym chronionym - sprobuje przy doborze
+                    want = poolLeft;
+                }
                 man.BgWant = want;
             }
-            int need = man.BgWant - Math.Max(0, man.BgCnt);
+            int need = Math.Min(man.BgWant, poolLeft) - Math.Max(0, man.BgCnt);
             if (need <= 0 || cands <= 0) { _gCand.Clear(); return; }
-            _gCand.Sort(BgCmp);
+            _gCand.Sort(BgCmpI);
             int added = 0;
             for (int i = 0; i < _gCand.Count && added < need; i++)
             {
@@ -351,6 +457,7 @@ namespace Armoury
             }
             _gCand.Clear();
             if (added == 0) return;
+            man.BgShared = false;
             if (first)
             {
                 man.BgEver = true;
@@ -363,7 +470,12 @@ namespace Armoury
             else _bgAdded += added;
         }
 
-        private static readonly Comparison<KeyValuePair<float, Agent>> BgCmp = (x, y) => x.Key.CompareTo(y.Key);
+        // recenzja 594: IComparer zamiast Comparison (List.Sort(Comparison) w .NET Framework tworzy obiekt przy kazdym wywolaniu)
+        private sealed class BgKeyCmp : IComparer<KeyValuePair<float, Agent>>
+        {
+            public int Compare(KeyValuePair<float, Agent> x, KeyValuePair<float, Agent> y) { return x.Key.CompareTo(y.Key); }
+        }
+        private static readonly BgKeyCmp BgCmpI = new BgKeyCmp();
 
         private static void BgAdd(Agent x, Man man)
         {
@@ -377,15 +489,25 @@ namespace Armoury
 
         // ------------------------------------------------------------ ruch
 
-        private static Vec2 BgDir(Agent a, Vec2 c)
+        /// <summary>Kierunek do wroga dla gwardii. Recenzja 594: najpierw najblizszy wrog przy samym wodzu (pomiar, swiezy 1 s - atak z boku / tylu); potem mediana
+        /// celu druzyny tylko przy MedianTargetFormation != null (gra: TeamQuerySystem.cs:307 - bez celu zwraca mediane WLASNEJ druzyny); potem srednia wroga.</summary>
+        private static Vec2 BgDir(Man man, Agent a, Vec2 c, float now)
         {
             Vec2 d = Vec2.Invalid;
-            try
+            if (man.BgFoeT >= 0f && now - man.BgFoeT <= BgFoeFresh && man.BgFoeAt.IsValid) d = man.BgFoeAt - c;
+            if (!d.IsValid || d.LengthSquared < 1f)
             {
-                var q = a.Team.QuerySystem;
-                if (q != null) d = q.MedianTargetFormationPosition.AsVec2 - c;
+                try
+                {
+                    var q = a.Team.QuerySystem;
+                    if (q != null)
+                    {
+                        if (q.MedianTargetFormation != null) d = q.MedianTargetFormationPosition.AsVec2 - c;
+                        else { var e = q.AverageEnemyPosition; d = e.IsValid && e.LengthSquared > 0.01f ? e - c : Vec2.Invalid; }
+                    }
+                }
+                catch { d = Vec2.Invalid; }
             }
-            catch { d = Vec2.Invalid; }
             if (!d.IsValid || d.LengthSquared < 1f)
             {
                 var f = a.Formation;
@@ -419,15 +541,17 @@ namespace Armoury
             return c + fwd * ((float)Math.Cos(rad) * r) + right * ((float)Math.Sin(rad) * r);
         }
 
-        private static void BgMove(Man man, Mission m)
+        private static void BgMove(Man man, Mission m, float now)
         {
             var a = man.A;
             if (a == null || !a.IsActive()) return;
             Vec2 c = a.Position.AsVec2;
             if (!c.IsValid) return;
-            Vec2 fwd = BgDir(a, c);
-            bool all = man.BgSetCnt != man.BgCnt || !man.BgAt.IsValid || c.DistanceSquared(man.BgAt) > GuardRepath * GuardRepath
+            Vec2 fwd = BgDir(man, a, c, now);
+            float rp = man.BgFoot ? GuardRepath : BgRepathRide;               // recenzja 594: gwardia konna co 4 m
+            bool all = man.BgSetCnt != man.BgCnt || !man.BgAt.IsValid || c.DistanceSquared(man.BgAt) > rp * rp
                        || !man.BgDirAt.IsValid || Vec2.DotProduct(fwd, man.BgDirAt) < BgTurnCos;
+            if (all && _bgMoveLeft < Math.Max(1, man.BgCnt) && _bgMoveLeft < BgMovePerStep) { _bgMoveDefer++; return; }   // budzet kroku - nastepny krok (lista rotuje)
             WorldPosition hw = WorldPosition.Invalid;
             bool hwDone = false;
             int k = 0, n = Math.Max(0, man.BgCnt);
@@ -453,6 +577,7 @@ namespace Armoury
                 }
                 else w = hw;
                 x.SetScriptedPosition(ref w, false, Agent.AIScriptedFrameFlags.None);   // bez NoAttack (broni sie), bez DoNotRun
+                _bgMoveLeft--;
                 _bg[i].Slot = slot;
                 if (lost) _bgRestored++; else _bgSets++;
             }
@@ -489,6 +614,8 @@ namespace Armoury
             int own = 0;
             bool foe = false;
             float fr2 = BgContactR * BgContactR;
+            float best = float.MaxValue;
+            Vec2 bestAt = Vec2.Invalid;
             try
             {
                 m.GetNearbyAgents(c, BgNearR, _gNear);
@@ -499,10 +626,17 @@ namespace Armoury
                     int s = SideOf(x.Team);
                     if (s < 0) continue;
                     if (s == side) { if (!SurvivalMode.InPanic(x)) own++; }
-                    else if (!foe && !SurvivalMode.InPanic(x) && x.Position.AsVec2.DistanceSquared(c) <= fr2) foe = true;
+                    else if (!SurvivalMode.InPanic(x))
+                    {
+                        Vec2 xp = x.Position.AsVec2;
+                        float d2 = xp.DistanceSquared(c);
+                        if (d2 <= fr2) foe = true;
+                        if (d2 < best) { best = d2; bestAt = xp; }          // recenzja 594: kierunek gwardii od najblizszego wroga
+                    }
                 }
             }
             finally { _gNear.Clear(); }
+            if (bestAt.IsValid) { man.BgFoeAt = bestAt; man.BgFoeT = now; }
             man.FairPresent += PassEvery;
             _bgFairPresent += PassEvery;
             if (own < BgWith) { man.FairLone += PassEvery; _bgFairLone += PassEvery; }
@@ -565,10 +699,11 @@ namespace Armoury
               .Append(" / ").Append(BcName[BcClan]).Append(' ').Append(BgCls[BcClan]).Append(" / ").Append(BcName[BcKing]).Append(' ').Append(BgCls[BcKing])
               .Append("; konny z gwardia konna ").Append(_bgRideRide).Append(", konny z piesza ").Append(_bgRideFoot).Append(", pieszy z piesza ").Append(_bgFoot);
             int none = 0;
-            for (int i = 0; i < List.Count; i++) if (List[i].BgTried && !List[i].BgEver) none++;
-            sb.Append(", bez gwardii - za malo ludzi ").Append(none).Append(')');
+            int shared = 0;
+            for (int i = 0; i < List.Count; i++) if (List[i].BgTried && !List[i].BgEver) { if (List[i].BgShared) shared++; else none++; }
+            sb.Append(", bez gwardii - za malo ludzi ").Append(none).Append(", pod gwardia sasiada w ").Append(F0(BgNearR)).Append(" m ").Append(shared).Append(')');
             sb.Append(" | gwardia start ").Append(_bgStartN).Append(" koniec ").Append(_bgEndN).Append(" (dobrano ").Append(_bgAdded).Append("; odpadli: polegli ").Append(BgEnd[BeDead])
-              .Append(", panika/ucieczka/143 ").Append(BgEnd[BePanic]).Append(", przejeci ").Append(BgEnd[BeTaken]).Append(", wodz padl/uszedl ").Append(BgEnd[BeLord])
+              .Append(", panika/ucieczka/143 ").Append(BgEnd[BePanic]).Append(", przejeci/szyk gracza/441 ").Append(BgEnd[BeTaken]).Append(", wodz padl/uszedl/ucieka/gracz ").Append(BgEnd[BeLord])
               .Append(", klucz NIE/potkniecia ").Append(BgEnd[BeKey]).Append(')');
             sb.Append(" | czas samotnosci ").Append(Pct(_bgLone, _bgPresent)).Append(" (cel <5%; ").Append(F1(_bgLone)).Append(" s z ").Append(F1(_bgPresent))
               .Append(" s chronionych z gwardia), uczciwa samotnosc chronionych (mniej niz ").Append(BgWith).Append(" swoich w ").Append(F0(BgNearR)).Append(" m, wszyscy, takze klucz NIE) ")
@@ -577,6 +712,8 @@ namespace Armoury
             sb.Append(" | polegli z gwardia ").Append(_bgFellWith).Append(" (nieprzytomni z gwardia ").Append(_bgKoWith).Append("), nieprzytomni bez gwardii ").Append(_bgKoWithout)
               .Append(" (polegli bez gwardii ").Append(_bgFellWithout).Append(')');
             sb.Append(" | ranny: dowolanie 335 ").Append(_bgWound).Append(" | pozycji ").Append(_bgSets).Append(", przywrocen ").Append(_bgRestored).Append(", poza siatka ").Append(_bgNoNav)
+              .Append(" | budzet: przeglad odlozony ").Append(_bgScanDefer).Append(", ruch odlozony ").Append(_bgMoveDefer).Append(", pula 20% przycieta ").Append(_bgCapped)
+              .Append(", sasiad z gwardia ").Append(_bgShared).Append(", dalej niz ").Append(F0(GuardReach)).Append(" m pominieci ").Append(_bgFar)
               .Append(" | potkniecia 594 ").Append(_bgStum).Append(" (wypadli ").Append(_bgDropped).Append(").");
             Log.Info(sb.ToString());
             int mode = LogGate.Mode;
