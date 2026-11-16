@@ -54,6 +54,9 @@ namespace Armoury
     ///  Mala strata (1-3 i 'nieosiagalne' w B - zaden osiagalny port/miasto nie placi kosztu + drogi): cena po mycie tutaj nie nizsza niz min(koszt, najlepsza cena
     ///  osiagalnego miasta po mycie i koszcie drogi / marza przewoznika 1.03) - ta sama regula co stary towar 294b (DepthAgedFloor): nie taniej niz tam, dokad
     ///  karawana i tak jedzie. Sprzedaje BK / gra wedlug swojej reguly - my tylko przestajemy wstrzymywac.
+    ///  Recenzja 601: bez ceny odniesienia (brak miasta osiagalnego albo droga zjada cala cene) - bez progu 0: stary kon do progu 294b (DepthAgedFloor z miasta
+    ///  odniesienia swiata), inaczej wstrzymanie jak 585; karawana ze statkami w miescie bez portu - osiagalne droga ladowa; obecny cel - kazda droga (lad, gdy morska
+    ///  nie istnieje); pamiec zasiegu z celem; ponad limit (2) - z mala strata min(koszt, najlepsza osiagalna) / 1.03 takze gdy osiagalne miasto placi wiecej.
     /// </summary>
     internal static class CaravanHorse585
     {
@@ -65,11 +68,11 @@ namespace Armoury
         private static long _uN, _uG, _uLost, _keepN, _keepG, _visits, _sellHeldN, _sellHeldC, _aiN, _aiG, _aiCalls;
         private static int _stumbles, _stumbleSess;
         // 601: A - cofniete bez osiagalnego miasta / ponad limit; B - sztuki dopuszczone ponizej kosztu wedlug powodu (szt., koszt); zasieg (suma dob, ocen), miasta osiagalne
-        private static long _uNoReach, _uCap, _sNoReachN, _sNoReachC, _sCapN, _sCapC, _sAgedN, _sAgedC, _reachN, _reachTowns, _reachNone;
+        private static long _sNoMkt, _sNoMktC, _uNoReach, _uCap, _sNoReachN, _sNoReachC, _sCapN, _sCapC, _sAgedN, _sAgedC, _reachN, _reachTowns, _reachNone;
         private static double _reachH;
         private static int _shareDay = -1; private static double _share = double.NaN;
         private static HashSet<ItemCategory> _animCats;
-        private sealed class ReachMemo { public Settlement From; public double Hour; public double H; public List<KeyValuePair<Town, double>> L; }
+        private sealed class ReachMemo { public Settlement From, Tgt; public double Hour; public double H; public List<KeyValuePair<Town, double>> L; }
         private static readonly Dictionary<MobileParty, ReachMemo> _reach = new Dictionary<MobileParty, ReachMemo>();
         private static readonly HashSet<string> _err = new HashSet<string>();
 
@@ -91,7 +94,7 @@ namespace Armoury
         private static void ZeroDay()
         {
             _uN = _uG = _uLost = _keepN = _keepG = _visits = _sellHeldN = _sellHeldC = _aiN = _aiG = _aiCalls = 0; _stumbles = 0;
-            _uNoReach = _uCap = _sNoReachN = _sNoReachC = _sCapN = _sCapC = _sAgedN = _sAgedC = _reachN = _reachTowns = _reachNone = 0; _reachH = 0;
+            _sNoMkt = _sNoMktC = _uNoReach = _uCap = _sNoReachN = _sNoReachC = _sCapN = _sCapC = _sAgedN = _sAgedC = _reachN = _reachTowns = _reachNone = 0; _reachH = 0;
             _reach.Clear();
         }
 
@@ -410,15 +413,15 @@ namespace Armoury
         private static List<KeyValuePair<Town, double>> Reach(MobileParty mp, Settlement from, out double horizon)
         {
             double hour = Math.Floor(CampaignTime.Now.ToHours);
+            Settlement tgt = null;
+            try { tgt = mp.TargetSettlement; } catch { }
             ReachMemo m;
-            if (_reach.TryGetValue(mp, out m) && m.From == from && m.Hour == hour) { horizon = m.H; return m.L; }
+            if (_reach.TryGetValue(mp, out m) && m.From == from && m.Tgt == tgt && m.Hour == hour) { horizon = m.H; return m.L; }   // recenzja 601: klucz z celem
             horizon = Horizon(mp);
             var res = new List<KeyValuePair<Town, double>>();
             var c = Campaign.Current;
             var dm = c != null && c.Models != null ? c.Models.MapDistanceModel : null;
-            bool naval = mp.HasNavalNavigationCapability;
-            Settlement tgt = null;
-            try { tgt = mp.TargetSettlement; } catch { }
+            bool naval = mp.HasNavalNavigationCapability && from != null && from.HasPort;   // recenzja 601: statki w miescie bez portu - dalej ladem
             foreach (var t in Town.AllTowns)
             {
                 if (t == null || !t.IsTown || t.MarketData == null || t.Settlement == null || t.Settlement == from) continue;
@@ -426,26 +429,26 @@ namespace Armoury
                 try
                 {
                     if (mp.MapFaction != null && st.MapFaction != null && FactionManager.IsAtWarAgainstFaction(mp.MapFaction, st.MapFaction)) continue;
-                    double d;
+                    double d = -1.0;
                     if (naval)
                     {
                         d = CaravanSea308.SeaDaysFrom(from, st);
-                        if (d < 0) continue;
-                        d = Math.Max(1.0, d);
+                        if (d >= 0) d = Math.Max(1.0, d);
                     }
-                    else
+                    if (d < 0 && (!naval || st == tgt))   // recenzja 601: obecny cel - takze droga ladowa, gdy morskiej nie ma
                     {
                         if (dm == null) continue;
                         float ld = dm.GetDistance(from, st, false, false, MobileParty.NavigationType.Default);
                         if (!(ld >= 0f && ld < CartTownExit.BkLimit)) continue;
                         d = CaravanWait139.Days(mp, st);
                     }
+                    if (d < 0) continue;
                     if (d > horizon + 1e-6 && st != tgt) continue;
                     res.Add(new KeyValuePair<Town, double>(t, d));
                 }
                 catch (Exception e) { Stumble("Reach", e); }
             }
-            _reach[mp] = new ReachMemo { From = from, Hour = hour, H = horizon, L = res };
+            _reach[mp] = new ReachMemo { From = from, Tgt = tgt, Hour = hour, H = horizon, L = res };
             _reachN++; _reachTowns += res.Count; _reachH += horizon; if (res.Count == 0) _reachNone++;
             return res;
         }
@@ -558,10 +561,18 @@ namespace Armoury
         private static int Low601(MobileParty mp, Settlement st, EquipmentElement el, ItemObject it, int n, int k, double unit)
         {
             double best = BestReachNet(mp, st, el);
-            double floor = double.IsNaN(best) ? 0.0 : Math.Min(unit, Math.Max(0.0, best) / CaravanTrade284.CarrierMargin);
+            bool aged = CaravanGoods.AgeOf(mp, it) > CaravanGoods.AgedDays;
+            double floor;
+            if (double.IsNaN(best) || !(best > 0.0))
+            {
+                // recenzja 601: bez ceny odniesienia nie ma progu 0 (oddanie za bezcen) - stary kon do progu 294b z miasta odniesienia swiata, reszta czeka (jak 585)
+                floor = aged ? CaravanTrade284.DepthAgedFloor(unit, CaravanTrade284.DepthNetAged(mp, it)) : 0.0;
+                if (!(floor > 0.0)) { _sNoMkt += n - k; _sNoMktC += (long)Math.Round((n - k) * unit); return k; }
+            }
+            else floor = Math.Min(unit, best / CaravanTrade284.CarrierMargin);
             int why = 0, cap = n;
-            if (CaravanGoods.AgeOf(mp, it) > CaravanGoods.AgedDays) why = 3;
-            else if (double.IsNaN(best) || best < unit) why = 1;
+            if (aged) why = 3;
+            else if (best < unit) why = 1;
             else
             {
                 double sh = AnimalShare();
@@ -569,7 +580,11 @@ namespace Armoury
                 {
                     double worth, a = AnimalCost(mp, out worth);
                     double over = a - sh * worth;
-                    if (over > 0 && unit > 0) { why = 2; cap = (int)Math.Min(n, Math.Ceiling(over / unit)); }
+                    if (over > 0 && unit > 0)
+                    {
+                        why = 2; cap = (int)Math.Min(n, Math.Ceiling(over / unit));
+                        floor = unit / CaravanTrade284.CarrierMargin;   // recenzja 601: ponad limit - mala strata (koszt / 1.03), choc osiagalne miasto placi wiecej
+                    }
                 }
             }
             if (why == 0 || !(floor < unit)) return k;
@@ -624,9 +639,10 @@ namespace Armoury
                   .Append(": zasieg ").Append(_reachN > 0 ? (_reachH / _reachN).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "-").Append(" dob, miast osiagalnych sr. ")
                   .Append(_reachN > 0 ? (_reachTowns / (double)_reachN).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "-").Append(" (ocen ").Append(_reachN).Append(", bez miasta ").Append(_reachNone).Append(")")
                   .Append(", limit zwierzat (udzial w popycie miast) ").Append(double.IsNaN(shD) ? "-" : (shD * 100.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "%")
-                  .Append("; gabka cofnieta: nieosiagalne ").Append(_uNoReach).Append(" szt., ponad limit ").Append(_uCap).Append(" szt.")
+                  .Append("; gabka cofnieta: bez zysku w miastach osiagalnych ").Append(_uNoReach).Append(" szt., ponad limit ").Append(_uCap).Append(" szt.")
                   .Append("; sprzedaz ponizej kosztu dopuszczona: nieosiagalne ").Append(_sNoReachN).Append(" szt. (koszt ").Append(_sNoReachC).Append(" zl), ponad limit ").Append(_sCapN)
                   .Append(" szt. (koszt ").Append(_sCapC).Append(" zl), za dlugo w jukach ").Append(_sAgedN).Append(" szt. (koszt ").Append(_sAgedC).Append(" zl)")
+                  .Append("; wstrzymane bez ceny odniesienia (brak rynku osiagalnego) ").Append(_sNoMkt).Append(" szt. (koszt ").Append(_sNoMktC).Append(" zl)")
                   .Append(" | AI bez zmian (na sucho): gabka kupila zwierzat ").Append(_aiN).Append(" szt. w ").Append(_aiCalls).Append(" wyjazdach, zloto netto calej gabki w tych wyjazdach ").Append(_aiG).Append(" zl")
                   .Append(" | potkniecia ").Append(_stumbles).Append(" (sesja ").Append(_stumbleSess).Append(").");
                 Log.Info(sb.ToString());

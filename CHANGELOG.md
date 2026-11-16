@@ -14,6 +14,15 @@
 - Ryzyko: Amanda sprzeda czesc koni ponizej kosztu (strata ksiegowa przy uwolnieniu kapitalu); limit z popytu moze byc niski - wtedy gabka prawie nie zostawi koni (zgodne z rynkiem; liczba w linii 585). Zwykly zakup BK (BuyCategory) zwierzat nie jest objety limitem - tylko gabka. Klucz NIE = jak 585.
 - Status: zbudowane (kod 0), NIE wgrane, bez testu w grze.
 
+### Recenzja 601
+- POPRAWIONE (B1, obie recenzje, wazny): bez ceny odniesienia (brak miasta osiagalnego - np. karawana ze statkami w miescie bez portu, wyspa z samymi wrogimi portami - albo droga zjada cala cene) prog byl 0, wiec caly zapas koni schodzil w jednej wizycie za bezcen. Teraz: stary kon (> 30 dob) do progu 294b z miasta odniesienia swiata (DepthAgedFloor / DepthNetAged), inaczej konie czekaja jak w 585 (nowy licznik 'wstrzymane bez ceny odniesienia').
+- POPRAWIONE (B1 cd.): karawana ze statkami w miescie bez portu liczy miasta osiagalne droga ladowa; obecny cel liczy sie przy kazdej drodze (lad, gdy morskiej nie ma) - sprawdzenie celu przed odcieciem d < 0.
+- POPRAWIONE (B2, recenzja 1): pamiec zasiegu bez celu - w tej samej godzinie nowy cel BK nie wchodzil do listy. Klucz pamieci = miasto + cel + godzina.
+- POPRAWIONE (slabosc 2, recenzja 2): 'ponad limit' prawie nic nie robilo (prog min(koszt, najlepsza / 1.03) = koszt, gdy osiagalne miasto placi wiecej). Teraz sztuki ponad limit schodza z mala strata do koszt / 1.03 (ta sama marza przewoznika), tylko liczba sztuk ponad limit, porcjami (MaxAtCost).
+- POPRAWIONE (slabosc 3, recenzja 2, log): licznik gabki 'nieosiagalne' liczy tez miasta osiagalne bez zysku - nazwa w linii 585 'bez zysku w miastach osiagalnych'. Suma z 'ponad limit' nie przekracza przybylych (rozlaczne: najpierw Keep, potem limit).
+- ODRZUCONE (B3, recenzja 1): 'zwrot do kiesy nie liczony w room' - wartosc karawany w A to kiesa + towar z przybylymi konmi po koszcie zaplaconym; zwrot przenosi te sama kwote z towaru do kiesy, wartosc sie nie zmienia, wiec room jest poprawny.
+- Opis MCM (Settings.cs, McmSettings.cs): 'sold at a small loss (about 3%). With no reachable market they are kept.' Build 0 bledow.
+
 ## 593b - kara snu w ucieczce taka sama jak u gracza (NoSleepPenaltyWhenFleeing domyslnie WYL)
 
 - Problem: Jeff 16.11 po wgraniu 273: "593 (B): lord AI w ucieczce nie ma kary za nieprzespane noce. Ty ja dalej masz - ale ma miec taka sama kare jak ja!".

@@ -13081,7 +13081,7 @@ namespace Armoury
         [SettingPropertyGroup("Player caravans: wages line, caravan diary and caravan loss (305a)")]
         public bool PlayerCaravanHorsesNeedProfit { get; set; } = true;
 
-        [SettingPropertyBool("Player Caravan Horses Reachable", HintText = "Only towns your caravan can actually reach soon count (ports by sea for ship caravans, towns by road for others). Horses are kept only up to their share of what towns buy; extra horses and horses carried over 30 days are sold at a small loss, never cheaper than the best reachable town pays. Needs Player Caravan Horses Need Profit. Off = any town counts, as before", RequireRestart = false)]
+        [SettingPropertyBool("Player Caravan Horses Reachable", HintText = "Only towns your caravan can actually reach soon count (ports by sea for ship caravans, towns by road for others). Horses are kept only up to their share of what towns buy; extra horses and horses carried over 30 days are sold at a small loss (about 3%). With no reachable market they are kept. Needs Player Caravan Horses Need Profit. Off = any town counts, as before", RequireRestart = false)]
         [SettingPropertyGroup("Player caravans: wages line, caravan diary and caravan loss (305a)")]
         public bool PlayerCaravanHorsesReachable { get; set; } = true;
 
