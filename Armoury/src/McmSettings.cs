@@ -8285,6 +8285,18 @@ namespace Armoury
         [SettingPropertyGroup("Ships and the ports (stage 3)")]
         public bool ShipPortsBuyToIdeal { get; set; } = true;
 
+        [SettingPropertyBool("Ship Market For All", HintText = "Ships bought from or sold to a port, ship repairs and ship upkeep follow one market for you, the AI lords and the caravans: no more 1% price for the AI. A port asks the hull's market worth times 1.5, more when it has few ships for sale and less when it has many, never below its building cost plus a small margin, and buys back at 30% of its own price minus repairs. Trade ships are worth what they earn in a 364-day year (a knarr about 19,000, a trade cog about 26,000); warships keep their worth. Caravans and minor houses pay the port for repairs. Off = as in War Sails (the AI pays 1%, repairs for free)", RequireRestart = false)]
+        [SettingPropertyGroup("Ships and the ports (stage 3)")]
+        public bool ShipMarketForAll { get; set; } = true;
+
+        [SettingPropertyBool("Ship Upkeep", HintText = "a ship that is not on the open sea today (in port, on land with its host, or sailing along the coast) costs 5% of its hull's worth a year (364 days) - a dromon about 11 denars a day, a longship 3, a knarr 1 - paid by the head of the house (a caravan from its purse) to the nearest port of the house or realm ('Ship upkeep' in the gold tooltip). On the open sea the sea wear and repairs are the upkeep. Unpaid upkeep wears the hull down by as much. Yours and the AI's alike. Off = ships cost nothing to keep, as before", RequireRestart = false)]
+        [SettingPropertyGroup("Ships and the ports (stage 3)")]
+        public bool ShipUpkeep { get; set; } = true;
+
+        [SettingPropertyBool("Ironborn Fleet Terms", HintText = "the Ironborn live by their ships: in the ports of the Iron Islands they buy ships at the building cost plus half the port's margin, repair at half price and build with half the shipwrights' wages, keep their ships for half the upkeep, and the island shipyards sell to outsiders only what is above half of the ships they want to keep. Off = the Ironborn pay like everyone else", RequireRestart = false)]
+        [SettingPropertyGroup("Ships and the ports (stage 3)")]
+        public bool IronbornFleetTerms { get; set; } = true;
+
         [SettingPropertyInteger("Town Folk Mode", 0, 1, "0", HintText = "0 off; 1 = the townsfolk's purse is counted every day from the real flows (wages, services, the basket by the people of each town) and written to the log only - it changes nothing in the game unless Town Folk Live is on (then the purse is real coin); 0 also turns the live purse off", RequireRestart = false)]
         [SettingPropertyGroup("The townsfolk's purse")]
         public int TownFolkMode { get; set; } = 1;
@@ -16173,6 +16185,9 @@ namespace Armoury
             s.ShipTradeThroughPort = ShipTradeThroughPort;
             s.ShipPrizesToPort = ShipPrizesToPort;
             s.ShipPortsBuyToIdeal = ShipPortsBuyToIdeal;
+            s.ShipMarketForAll = ShipMarketForAll;
+            s.ShipUpkeep = ShipUpkeep;
+            s.IronbornFleetTerms = IronbornFleetTerms;
             s.TownFolkMode = TownFolkMode;
             s.TownFolkLive = TownFolkLive;
             s.TownFolkServiceShare = TownFolkServiceShare;

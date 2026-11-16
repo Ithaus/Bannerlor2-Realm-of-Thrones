@@ -518,6 +518,7 @@ namespace Armoury
             var s = S;
             double per = Math.Max(0.0, s.ShipyardTimberPer1000), share = Math.Max(0.0, Math.Min(1.0, s.ShipyardLabourShare));
             int logs = (int)Math.Ceiling(Math.Max(0, value) / 1000.0 * per);
+            share *= ShipMarket606.LabourMul(town);   // 606 (6): porty Wysp - Zelazni buduja z polowa placy ciesli (IronbornFleetTerms)
             int wage = (int)Math.Round(Math.Max(0, value) * share);
             if (_hardwood == null) { try { _hardwood = MBObjectManager.Instance.GetObject<ItemObject>("hardwood"); _planks = MBObjectManager.Instance.GetObject<ItemObject>("planks"); } catch { } }
             var shelf = town.Settlement.ItemRoster;

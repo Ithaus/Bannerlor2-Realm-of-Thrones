@@ -599,6 +599,7 @@ namespace Armoury
         {
             public Trade Prev; public Settlement Port; public bool SellerPort, BuyerPort, Player; public int Who, Price, Pay;
             public bool Over, SimOk;                        // pomiar (recenzja 1): port kupuje ponad liczbe idealna stoczni; przy WYL - port zaplacilby (bramka przepuscilaby)
+            public Ship Ship; public PartyBase Before;      // 606: statek i wlasciciel przed transakcja (linia "Rynek statkow (606)")
         }
 
         private static Trade _trade;                        // kontekst biezacego ChangeShipOwnerAction.ApplyInternal (ApplyByTrade)
@@ -618,7 +619,7 @@ namespace Armoury
             {
                 var owner = __1.Owner; var buyer = __0;
                 if (owner == null) return true;
-                c = new Trade { Prev = _trade, SellerPort = owner.IsSettlement, BuyerPort = buyer.IsSettlement };
+                c = new Trade { Prev = _trade, SellerPort = owner.IsSettlement, BuyerPort = buyer.IsSettlement, Ship = __1, Before = owner };
                 if (c.SellerPort == c.BuyerPort) return true;                   // takich wywolan gra nie ma - bez zmian
                 c.Port = c.SellerPort ? owner.Settlement : buyer.Settlement;
                 var mp = (c.SellerPort ? buyer : owner).MobileParty;
@@ -654,6 +655,7 @@ namespace Armoury
                         if (!on && spare < c.Price) { _playerShortSimN++; _playerShortSim += c.Price - Math.Max(0L, spare); }
                     }
                 }
+                else if (c.SellerPort && ShipMarket606.IronReserved(c.Port, mp)) { if (_swap) _swapRejected = true; return false; }   // 606 (6): pierwszenstwo Zelaznych w portach Wysp (gracz i AI)
                 else if (c.SellerPort && on)
                 {
                     if (_swap && _swapRejected) { _swapSkipN++; return false; }   // wymiana: sprzedaz starego odrzucona -> bez kupna (limit statkow druzyny)
@@ -669,7 +671,12 @@ namespace Armoury
             return true;
         }
 
-        public static void TradeFin(Trade __state) { if (__state != null) _trade = __state.Prev; }
+        public static void TradeFin(Trade __state)
+        {
+            if (__state == null) return;
+            _trade = __state.Prev;
+            ShipMarket606.NoteTrade(__state.Ship, __state.Before, __state.Who, __state.SellerPort, __state.Price);   // 606: transakcja doszla do skutku - licznik linii
+        }
 
         public static void SwapPre(out bool __state) { __state = _swap; _swap = true; _swapRejected = false; }
         public static void SwapFin(bool __state) { _swap = __state; _swapRejected = false; }
@@ -956,6 +963,7 @@ namespace Armoury
                 ChangeShipOwnerAction.ApplyByTransferring(port.Party, __0);
                 moved = true;
                 int paid = PayPrize(st, port, pk.Pay);
+                ShipMarket606.NotePrize(paid);              // 606 (5): pryz po cenie odkupu portu
                 if (over) NoteOver(OvPrize, false, paid);
                 if (paid <= 0) _freeShips++;
                 _r4Real.Note(pk, paid);

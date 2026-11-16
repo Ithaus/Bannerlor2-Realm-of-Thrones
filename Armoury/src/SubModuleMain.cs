@@ -330,6 +330,8 @@ namespace Armoury
                 try { SeaStorms.ApplyAll(_harmony); } catch (Exception e) { Log.Error("SeaStorms.ApplyAll", e); }
                 // 605 (ShipSpeedHistoric): premia kadluba, kara floty i kat wiatru NavalDLC (sufit morza w latce MarchPace)
                 try { ShipSpeed605.ApplyAll(_harmony); } catch (Exception e) { Log.Error("ShipSpeed605.ApplyAll", e); }
+                // 606 (ShipMarketForAll / ShipUpkeep / IronbornFleetTerms): wycena i naprawa statkow NavalDLC bez znizki AI, platne naprawy AI
+                try { ShipMarket606.ApplyAll(_harmony); } catch (Exception e) { Log.Error("ShipMarket606.ApplyAll", e); }
                 // p6-drogi (R3-07d): AI wybiera drogi - postfiks MobileParty.ComputePath (objazd droga) i straznik ucieczki RecalculateLongTermPath; wpiete zawsze, dziala przy kluczu MapRoadAiRoutes
                 try { AiRoadRoutes.ApplyAll(_harmony); } catch (Exception e) { Log.Error("AiRoadRoutes.ApplyAll", e); }
                 TerrainEase.ApplyAll(_harmony);

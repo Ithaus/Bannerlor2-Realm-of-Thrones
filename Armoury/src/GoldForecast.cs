@@ -1024,6 +1024,7 @@ namespace Armoury
             new[] { "BuildFunding.", "Building projects" }, new[] { "BuildDiary.", "Building projects" },
             new[] { "Sutlers.", "Sutlers" }, new[] { "PlayerFees8.", "Fees" }, new[] { "QuestPay8.", "Quest rewards" }, new[] { "TourneyPay.", "Tournaments" },
             new[] { "Ransom178.", "Ransoms" }, new[] { "RansomFlows.", "Ransoms" }, new[] { "SiegeRansom.", "Ransoms" },
+            new[] { "ShipMarket606.", "Ship upkeep" },   // 606: utrzymanie statkow
             new[] { "VetPurse.", "Veterans' purses" }, new[] { "CraftOrders8.", "Smithy orders" }, new[] { "CraftOrdersPurse.", "Smithy orders" }, new[] { "ArmouryZb.", "Smithy orders" },
         };
 
