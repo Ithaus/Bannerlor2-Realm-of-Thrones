@@ -167,6 +167,14 @@ namespace Armoury
         /// VillageLooted po takim rabunku bralo 60% stada drogi zapasowej (OnLooted), choc regula E7/R1 nic nie zabiera.</summary>
         internal static int OnRaid(Village v, double s, MobileParty leader)
         {
+            long value;
+            return OnRaid(v, s, leader, out value);
+        }
+
+        /// <summary>609-lup (D, 588): to samo z wartoscia pedzonych zwierzat (cena bazowa sztuki gry x sztuki) - do wartosci towaru w podsumowaniu rabunku.</summary>
+        internal static int OnRaid(Village v, double s, MobileParty leader, out long value)
+        {
+            value = 0;
             if (v == null || !KeyOn) return 0;
             try
             {
@@ -204,6 +212,7 @@ namespace Armoury
                     var gf = GoodsLedger.Begin(GoodsLedger.FVillage, v);   // prawdziwe zwierzeta okregu - w ksiedze jako produkcja wsi (stado -> tabor)
                     try { for (int k = 0; k < 3; k++) if (drive[k] > 0) leader.ItemRoster.AddToCounts(items[k], drive[k]); }
                     finally { GoodsLedger.End(gf); }
+                    for (int k = 0; k < 3; k++) if (drive[k] > 0 && items[k] != null) value += (long)items[k].Value * drive[k];
                 }
                 _dDriveS += drive[0] + drive[1]; _dDriveC += drive[2]; _sDrive += total;
                 long killed = (long)Math.Round(Math.Max(0.0, all - total));

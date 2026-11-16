@@ -26,7 +26,7 @@ namespace Armoury
     /// Kontrola (linia doby): racje ubyle ze spichlerzy = sztuki zboza przybyle do obozu x 20 (roznica do logu).
     /// Klucz NIE albo spichlerze wylaczone (Famine.On) = nic sie nie dzieje (oboz zyje z tego, co niesie - jak dotad). Wyjatek per druzyna = licznik potkniec.
     /// </summary>
-    internal static class SiegeForage471
+    internal static partial class SiegeForage471
     {
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         internal const double KeepDays = 5.0, MaxDays = 2.0, RationsPerGrain = 20.0;
@@ -35,7 +35,8 @@ namespace Armoury
         internal static bool On { get { var s = Settings.Current; return s != null && s.SiegeCampForage; } }
         private static bool LogOn { get { var s = Settings.Current; return s != null && s.SiegeWallsLog && s.LogEnabled; } }
 
-        private sealed class Rec { public long Pieces; public int Days, Rel; public readonly Dictionary<string, int> RelOf = new Dictionary<string, int>(StringComparer.Ordinal); public readonly HashSet<string> Vill = new HashSet<string>(StringComparer.Ordinal), Done = new HashSet<string>(StringComparer.Ordinal); }
+        private sealed class Rec { public long Pieces, Herd, Goods, Gold; public int Days, Rel, Men, Rep, Lost;   // 610: Men - ludzio-doby oddzialow, Rep - odparci, Lost - polegli
+                                    public readonly Dictionary<string, int> RelOf = new Dictionary<string, int>(StringComparer.Ordinal); public readonly HashSet<string> Vill = new HashSet<string>(StringComparer.Ordinal), Done = new HashSet<string>(StringComparer.Ordinal); }
         private static readonly Dictionary<SiegeEvent, Rec> _recs = new Dictionary<SiegeEvent, Rec>();
         private static readonly HashSet<string> _told = new HashSet<string>(StringComparer.Ordinal);   // 471b-5: wsie gracza, o ktorych juz napisano (osada|wies|start oblezenia)
         private static int _stumbles;
@@ -50,8 +51,8 @@ namespace Armoury
         private static string F(double v, string f) { return v.ToString(f, Inv); }
 
         /// <summary>Z SiegeWalls.Reset (nowa kampania i kazde wczytanie).</summary>
-        internal static void Reset() { _recs.Clear(); _told.Clear(); _stumbles = 0; _err.Clear(); Zero(); }
-        private static void Zero() { _dPieces = 0; _dDrop = _dBal = 0.0; _dParties = _dRel = _dSieges = _dEmpty = 0; }
+        internal static void Reset() { _recs.Clear(); _told.Clear(); _stumbles = 0; _err.Clear(); Zero(); ResetV2(); }
+        private static void Zero() { _dPieces = 0; _dDrop = _dBal = 0.0; _dParties = _dRel = _dSieges = _dEmpty = 0; ZeroV2(); }
 
         /// <summary>Z SiegeWalls.SessionStart: linia startowa 471b-3.</summary>
         internal static void SessionStart()
@@ -61,6 +62,14 @@ namespace Armoury
                 Log.Info("Furaz obozu (471b-3 start): klucz Siege Camp Forages The Villages " + (On ? "TAK" : "NIE") + ", spichlerze wsi (Famine) " + (Famine.On ? "tak" : "NIE - furaz niemozliwy")
                          + " | druzyna obozu AI ponizej " + F(KeepDays, "0") + " dob jedzenia bierze najwyzej " + F(MaxDays, "0") + " doby zuzycia na dobe ze spichlerzy wsi okregu (" + F(RationsPerGrain, "0")
                          + " racji za sztuke zboza, bez zaplaty) | opinia: relacja lorda z notablami wsi -1 za dobe rabunku, najwyzej " + RelCap + " na oblezenie.");
+                Log.Info("Furaz obozu (610 start): klucz Siege Foragers Raid The Countryside " + (V2On ? "TAK" : "NIE") + (V2Active ? "" : " (nieczynny - 471b-3 jak dotad)")
+                         + " | oboz AI ponizej " + F(SiegeThreshold(), "0") + " dob zapasu (prog oblezenia gry) wysyla furazerow do wsi wroga w promieniu pol doby marszu: zboze do progu, stado, towar, zloto (lup jak rabunek 609),"
+                         + " oddzial najwyzej do (zaloga + odsiecz w czasie nieobecnosci) / oboz bez niego " + F(LocalFront334e.OpenQ, "0.0") + " i pol obozu (sad ODSTAP - brak), poza obozem 1 dobe (okolica wyczerpana - doba marszu, 2 doby),"
+                         + " wsie z milicja ponad sily i ze silniejszym wrogiem pominiete, odparcie tylko przy niepewnej przewadze, doba dzielona miedzy wsie.");
+                var s611 = Settings.Current;
+                Log.Info("Furaz gracza (611 start): menu oblezenia Send foragers " + (PlayerMenuOn ? "TAK" : "NIE") + ", automat " + (PlayerAutoOn ? "TAK" : "NIE")
+                         + " | furaz w polu ze spichlerzy wsi (ForageFromGranary) " + (Leaks310.FieldGranaryOn ? "TAK" : "NIE") + (s611 != null && s611.ForageFromGranary && !Leaks310.FieldGranaryOn ? " (spichlerze wsi wylaczone)" : "")
+                         + " | oddzial gracza ranny do powrotu (1 doba, dalszy 2), druzyny nakarmione furazem obozu bez furazu marszu przez 24 h.");
             }
             catch (Exception e) { Stumble("SessionStart", e); }
         }
@@ -73,18 +82,22 @@ namespace Armoury
                 List<SiegeEvent> gone = null;
                 foreach (var kv in _recs) if (kv.Key == null || kv.Key.BesiegedSettlement == null || kv.Key.BesiegedSettlement.SiegeEvent != kv.Key) { if (gone == null) gone = new List<SiegeEvent>(); gone.Add(kv.Key); }
                 if (gone != null) foreach (var ev in gone) _recs.Remove(ev);
+                DropAway(gone);                                                    // 610: oddzialy po koncu oblezenia i po powrocie
+                try { PruneFed(); } catch (Exception e) { Stumble("PruneFed", e); }   // 611: druzyny nakarmione furazem obozu (24 h bez furazu marszu)
                 if (!On || !Famine.On) return;
                 var mgr = Campaign.Current != null ? Campaign.Current.SiegeEventManager : null;
                 if (mgr == null || mgr.SiegeEvents == null) return;
                 var grain = DefaultItems.Grain;
                 if (grain == null) return;
                 var sb = new StringBuilder(800);
+                bool v2 = V2On;
                 foreach (var ev in new List<SiegeEvent>(mgr.SiegeEvents))
                 {
-                    try { One(ev, grain, sb); }
+                    try { if (v2) OneV2(ev, grain, sb); else One(ev, grain, sb); }   // 610: klucz SiegeForageV2 - furazerzy; NIE - 471b-3
                     catch (Exception e) { Stumble("One", e); }
                 }
-                if (LogOn)
+                if (v2) DayLineV2();
+                else if (LogOn)
                     Log.Info("Furaz obozu (471b-3 doba): dzien " + (int)CampaignTime.Now.ToDays + " | oblezen z furazem " + _dSieges + ", druzyn nakarmionych " + _dParties + ", bez jedzenia we wsiach " + _dEmpty
                              + " | zboze do obozow " + _dPieces + " szt. (" + F(_dPieces * RationsPerGrain, "0") + " racji), spichlerze wsi ubyly " + F(_dDrop, "0") + " racji, kontrola (przybyle - ubyle) " + F(_dBal, "0.0")
                              + " | relacja z notablami -" + _dRel + " | " + (sb.Length == 0 ? "-" : sb.ToString()) + (_stumbles > 0 ? " | potkniecia " + _stumbles : "") + ".");
@@ -191,7 +204,10 @@ namespace Armoury
         internal static string EndText(SiegeEvent ev)
         {
             Rec r;
-            if (ev == null || !_recs.TryGetValue(ev, out r)) return "furaz (471b-3): " + (On ? "brak" : "klucz NIE");
+            if (ev == null || !_recs.TryGetValue(ev, out r)) return "furaz (" + (V2Active ? "610" : "471b-3") + "): " + (On ? "brak" : "klucz NIE");
+            if (r.Men > 0 || r.Rep > 0)   // 610: oboz z furazerami
+                return "furaz (610): " + r.Pieces + " szt. zboza, stado " + r.Herd + ", towar " + r.Goods + " szt., zloto " + r.Gold + " z " + r.Vill.Count + " wsi w " + r.Days + " dob, oddzialy " + r.Men
+                       + " ludzio-dob, odparci " + r.Rep + " (polegli " + r.Lost + "), relacja lord-notable obnizona " + r.Rel + " razy";
             return "furaz (471b-3): " + r.Pieces + " szt. zboza (" + F(r.Pieces * RationsPerGrain, "0") + " racji) z " + r.Vill.Count + " wsi w " + r.Days + " dob, relacja lord-notable obnizona " + r.Rel + " razy";
         }
     }

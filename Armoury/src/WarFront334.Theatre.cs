@@ -202,13 +202,21 @@ namespace Armoury
                 var f = party.MapFaction;
                 if (f == null) return;
                 string id = f.StringId;
-                if (!Canon) return;
+                bool canon = Canon;
+                if (!canon)
+                {
+                    RaidHunger608.Think(party, partyThinkParams, false, false);   // 608-zelazni A: glod -> rabunek takze w kampanii klasycznej (klucz RaidWhenHungry)
+                    return;
+                }
                 if (id != NorthId && id != IronId)
                 {
                     // 334e: teatr korony (tylko przy zdjetym "za frontem" 274)
-                    if (!LocalFront334e.RestraintOff) return;
-                    var sc = partyThinkParams.AIBehaviorScores;
-                    if (sc != null && sc.Count > 0) TheatreThink(party, partyThinkParams, f);
+                    if (LocalFront334e.RestraintOff)
+                    {
+                        var sc = partyThinkParams.AIBehaviorScores;
+                        if (sc != null && sc.Count > 0) TheatreThink(party, partyThinkParams, f);
+                    }
+                    RaidHunger608.Think(party, partyThinkParams, true, false);    // 608-zelazni A: po wecie teatru (kandydat z wetem odpada sam)
                     return;
                 }
                 var scores = partyThinkParams.AIBehaviorScores;
@@ -220,9 +228,15 @@ namespace Armoury
                     lock (_ironLock)
                     {
                         IronOptions(party, partyThinkParams);
-                        IronPort(party, partyThinkParams);
+                        // 608-zelazni: glod -> rabunek (A) przed portem Z1 - gdy rabunek wybrany, Z1 tej godziny nie dodaje oceny; inaczej cele wzdluz wybrzeza (B) i port
+                        if (!RaidHunger608.Think(party, partyThinkParams, true, true))
+                        {
+                            RaidHunger608.Coast(party, partyThinkParams, FindKingdom(NorthId));
+                            IronPort(party, partyThinkParams);
+                        }
                     }
                 }
+                else RaidHunger608.Think(party, partyThinkParams, true, false);
             }
             catch (Exception e) { Stumble("ThinkPostfix", e); }
         }

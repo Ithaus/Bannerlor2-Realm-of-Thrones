@@ -202,15 +202,19 @@ namespace Armoury
 
         /// <summary>471-p U3: powod "poza regula" albo null. Gracz: wodz obozu, PlayerSiege, druzyna gracza w obozie, oblega te osade albo w niej stoi.
         /// Bez IsPlayerSiegeEvent (rzuca NRE przy LeaderParty == null - tu lp sprawdzony wyzej).</summary>
-        private static string Out471(SiegeEvent ev, Settlement st, MobileParty lp)
+        private static string Out471(SiegeEvent ev, Settlement st, MobileParty lp, bool player = true)
         {
             var main = MobileParty.MainParty;
-            if (lp.IsMainParty || PlayerSiege.PlayerSiegeEvent == ev) return "gracz";
-            if (main != null && (main.BesiegedSettlement == st || main.CurrentSettlement == st)) return "gracz";
-            var camp = ev.BesiegerCamp;
-            if (camp != null && main != null)
-                foreach (var pb in camp.GetInvolvedPartiesForEventType(TaleWorlds.CampaignSystem.MapEvents.MapEvent.BattleTypes.Siege))
-                    if (pb != null && pb.IsMobile && pb.MobileParty == main) return "gracz";
+            if (player)   // 611: furaz pyta bez warunkow gracza (ForageRule611) - gracz tylko jako wodz obozu
+            {
+                if (lp.IsMainParty || PlayerSiege.PlayerSiegeEvent == ev) return "gracz";
+                if (main != null && (main.BesiegedSettlement == st || main.CurrentSettlement == st)) return "gracz";
+                var camp = ev.BesiegerCamp;
+                if (camp != null && main != null)
+                    foreach (var pb in camp.GetInvolvedPartiesForEventType(TaleWorlds.CampaignSystem.MapEvents.MapEvent.BattleTypes.Siege))
+                        if (pb != null && pb.IsMobile && pb.MobileParty == main) return "gracz";
+            }
+            else if (lp.IsMainParty) return "gracz";
             if (Und(lp, st)) return "Inni";
             if (Scripted(lp)) return "skrypt fabuly";
             return null;
@@ -232,6 +236,27 @@ namespace Armoury
                 return null;
             }
             catch (Exception e) { Stumble("Acts471", e); return "blad"; }
+        }
+
+        /// <summary>
+        /// 611-gracz-armie: regula furazu obozu (610) bez warunkow gracza. Acts471 wyklucza oblezenie, gdy gracz w nim jest w jakiejkolwiek roli (zegar 471 nie
+        /// dotyczy gracza) - furaz to co innego: oboz AI glodnieje tak samo, gdy gracz broni osady albo idzie w armii lorda. Powod pominiecia albo null; "gracz" tylko,
+        /// gdy wodzem obozu jest gracz (furaz z menu albo automat 611). Inni, skrypt fabuly, osada klanu gracza przy D5 NIE - jak Acts471. Nie rzuca.
+        /// </summary>
+        internal static string ForageRule611(SiegeEvent ev)
+        {
+            try
+            {
+                var st = ev != null ? ev.BesiegedSettlement : null;
+                if (st == null || st.SiegeEvent != ev || st.Town == null) return "brak oblezenia";
+                var lp = ev.BesiegerCamp != null ? ev.BesiegerCamp.LeaderParty : null;
+                if (lp == null) return "oboz bez wodza";
+                string why = Out471(ev, st, lp, false);
+                if (why != null) return why;
+                if (st.OwnerClan != null && st.OwnerClan == Clan.PlayerClan && !PlayerHoldingsOn) return "osada klanu gracza (klucz D5 NIE)";
+                return null;
+            }
+            catch (Exception e) { Stumble("ForageRule611", e); return "blad"; }
         }
 
         /// <summary>Rekord 471 oblezenia (tworzony przy pierwszym uzyciu: doba albo bramka szturmu). U8: zegar z zapisu, jesli jest (osada i start zgodne).</summary>

@@ -92,6 +92,59 @@ namespace Armoury
             return got;
         }
 
+        // ------------------------------------------------------------ A2 (611-gracz-armie). furaz w polu ze spichlerzy wsi
+        // DOWOD (3.10/Leaks310): armia na wrogiej ziemi chciala 1 + ludzie/250 szt. dziennie z magazynu wsi (Settlement.ItemRoster), ktory w okregu z kiesa
+        // i spichlerzem (m96, E4/6) jest prawie pusty - przyklad 3.10: chcialy 33, dostaly 3. Zywnosc wsi lezy w SPICHLERZU okregu (Famine), nie na polce.
+        // ODTAD (klucz ForageFromGranary): partia bierze dzienne zuzycie (gra: ludzie/20 na dobe - FoodChange) ze spichlerza tej wsi (Famine.Take, 20 racji
+        // za sztuke zboza, ramka ksiegi FRaid jak furaz obozu), reszte do dawnej ilosci z magazynu wsi (Forage). Druzyna nakarmiona furazem obozu 610/611
+        // w ostatnich 24 h - nic (jeden furaz na dobe). Spustoszenie okregu (DevastationPerForagerDay) bez zmian - ScorchedEarth. Klucz NIE = 3.10 jak dotad.
+        private static int _gParties, _gWant, _gGrain, _gStock, _gSkip, _gCamp; private static double _gDrop, _gBal;
+
+        internal static bool FieldGranaryOn { get { var s = S; return s != null && s.ForageFromGranary && Famine.On; } }
+
+        /// <summary>611: ScorchedEarth.OnDaily (klucz ForageFromGranary) - dzienne zuzycie partii ze spichlerza wsi, reszta do `oldWant` z magazynu wsi. Zwraca, ile wziela.</summary>
+        internal static int ForageField(Village v, MobileParty mp, int oldWant)
+        {
+            int got = 0;
+            try
+            {
+                if (v == null || v.Settlement == null || mp == null || mp.ItemRoster == null || mp.MemberRoster == null) return 0;
+                if (SiegeForage471.FedRecently(mp)) { _gSkip++; return 0; }
+                // recenzja 611 (B1): druzyna w obozie oblezniczym je TYLKO z furazu obozu 610/611 (oddzial poza obozem, milicja, opinia, granica FracMax) - inaczej
+                // codzienny darmowy furaz ze spichlerza najblizszej wsi trzyma zapas obozu i prog 12 dob nigdy nie przychodzi. AI - gdy 610 czynny; gracz - gdy menu 611 czynne.
+                if (SiegeForage471.CampFedOnly(mp)) { _gCamp++; return 0; }
+                var grain = DefaultItems.Grain;
+                if (grain == null) return Forage(v, mp, oldWant);
+                double use = 0.0;
+                try { float ch = mp.FoodChange; if (ch < 0f) use = -ch; } catch { use = 0.0; }
+                if (!(use > 0.0) || double.IsNaN(use) || double.IsInfinity(use)) use = mp.MemberRoster.TotalManCount / 20.0;
+                int want = Math.Max(1, (int)Math.Ceiling(use));
+                _gParties++; _gWant += want;
+                double f0, f1;
+                bool hf = Famine.FoodOf(v, out f0);
+                int g0 = mp.ItemRoster.GetItemNumber(grain);
+                int n = Famine.Take(v, want, SiegeForage471.RationsPerGrain);
+                if (n > 0)
+                {
+                    var gf = GoodsLedger.Begin(GoodsLedger.FRaid, mp);
+                    try { mp.ItemRoster.AddToCounts(grain, n); }
+                    finally { GoodsLedger.End(gf); }
+                    int g1 = mp.ItemRoster.GetItemNumber(grain);
+                    double drop = hf && Famine.FoodOf(v, out f1) ? f0 - f1 : n * SiegeForage471.RationsPerGrain;
+                    _gGrain += n; _gDrop += drop; _gBal += (g1 - g0) * SiegeForage471.RationsPerGrain - drop;
+                    got += n;
+                }
+                int rest = Math.Max(0, Math.Min(want, oldWant) - n);   // spichlerz pusty albo prawie - magazyn wsi najwyzej do dawnej ilosci
+                if (rest > 0) { int k = Forage(v, mp, rest); _gStock += k; got += k; }
+            }
+            catch (Exception e)
+            {
+                _fStumbles++;
+                if (!_errF) { _errF = true; Log.Error("Leaks310.ForageField", e); }
+            }
+            return got;
+        }
+
         // ------------------------------------------------------------ B. herszt kryjowki z wlasnych ludzi
         public struct BossState { public MobileParty Party; public CharacterObject Boss; public bool Had; }
 
@@ -321,6 +374,7 @@ namespace Armoury
         private static void ZeroDay()
         {
             _fParties = _fWant = _fGrain = _fOther = _fShort = _fStumbles = 0;
+            _gParties = _gWant = _gGrain = _gStock = _gSkip = _gCamp = 0; _gDrop = _gBal = 0.0;
             _bPromoted = _bNoMen = _bSkipped = _bStumbles = 0;
             _pRemoved = 0; _pRemovedN = 0; _pDue = 0; _pPaid = 0; _pHeroes = 0; _pLord = null; _pStumbles = 0;
         }
@@ -353,6 +407,11 @@ namespace Armoury
                         sb.Append(" | potkniecia: furaz ").Append(_fStumbles).Append(", herszt ").Append(_bStumbles).Append(", zold ").Append(_pStumbles);
                     sb.Append('.');
                     Log.Info(sb.ToString());
+                    if (s.ForageFromGranary)   // 611: furaz w polu ze spichlerzy wsi
+                        Log.Info("Furaz w polu (611): dzien " + ((int)CampaignTime.Now.ToDays).ToString(Inv) + (FieldGranaryOn ? "" : " (spichlerze wsi wylaczone - 3.10 jak dotad)")
+                                 + " | armie " + _gParties + ", chcialy " + _gWant + " szt., dostaly " + (_gGrain + _gStock) + " (ze spichlerzy " + _gGrain + " szt. = " + _gDrop.ToString("0", Inv)
+                                 + " racji, z magazynu wsi " + _gStock + "), zabraklo " + Math.Max(0, _gWant - _gGrain - _gStock) + " | pominiete (furaz obozu w 24 h) " + _gSkip + ", pominiete (oboz oblezenia - tylko furaz obozu) " + _gCamp
+                                 + " | kontrola (przybyle - ubyle, racje) " + _gBal.ToString("0.0", Inv) + ".");
                 }
             }
             catch (Exception e) { Log.Error("Leaks310.Daily", e); }

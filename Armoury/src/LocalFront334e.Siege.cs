@@ -36,6 +36,7 @@ namespace Armoury
             public double BadH = -1;   // 334f: godzina ostatniej oceny ODSTAP (histereza z mysli dowodcy, nie z godzin zegara)
             public int TLeftH = -1; public float TLeft;   // 334g (W3): pozostaly czas - raz na godzine zegara
             public IFaction K;   // 543: strona, ktora wydala ostatni sad (stan z pamieci tylko dla tej samej strony)
+            public double FGar, FRel1, FRel2, FCamp;  // 610 (recenzja): baza granicy furazu z ostatniego sadu - zaloga, odsiecz z przyjazdem <= 1 / <= 2 doby, oboz PELNY (bez odliczenia furazerow)
             public readonly Dictionary<MobileParty, float> Dist = new Dictionary<MobileParty, float>();
             public readonly Dictionary<MobileParty, KeyValuePair<double, float>> Mem = new Dictionary<MobileParty, KeyValuePair<double, float>>();   // 334f: odsiecz z zamiarem -> (godzina, odleglosc)
             public readonly List<MobileParty> RelLeads = new List<MobileParty>();   // 340 (c): odsiecz policzona w ostatnim sadzie (do pamieci po odwrocie)
@@ -428,15 +429,41 @@ namespace Armoury
         }
         private const int StaleMaxHours = 24;
 
+        /// <summary>610 (recenzja 610 R1-1, R2-3): baza granicy oddzialu furazu z ostatniego sadu tego obozu (ta strona, nie starszy niz StaleMaxHours): stan sadu,
+        /// zaloga, odsiecz, ktora dojedzie w czasie nieobecnosci oddzialu (days &lt;= 1 - odsiecz z przyjazdem do 1 doby, inaczej do 2 dob), oboz PELNY (bez odliczenia
+        /// furazerow, bez sojusznikow w drodze - jeszcze ich nie ma). Odsiecz dalsza nie grozi obozowi, zanim oddzial wroci. false - brak sadu. Watek glowny; pod _lk.</summary>
+        internal static bool LastForageBase(SiegeEvent ev, IFaction k, double days, out int state, out double gar, out double relNear, out double campFull)
+        {
+            state = -1; gar = relNear = campFull = 0;
+            try
+            {
+                lock (_lk)
+                {
+                    CampRec r;
+                    if (ev == null || !_camps.TryGetValue(ev, out r) || r.Hour < 0 || r.State < 0 || !ReferenceEquals(r.K, k)) return false;
+                    int age = NowH - r.Hour;
+                    if (age < 0 || age > StaleMaxHours || !(r.FCamp > 0)) return false;
+                    state = r.State; gar = r.FGar; relNear = days <= 1.0 ? r.FRel1 : r.FRel2; campFull = r.FCamp;
+                    return true;
+                }
+            }
+            catch (Exception e) { Stumble("LastForageBase", e); return false; }
+        }
+
         private static int JudgeCore(MobileParty party, BesiegerCamp camp, SiegeEvent ev, Settlement st, PartyThinkParams pt, out long wait)
         {
             wait = 0;
             var k = party.MapFaction;
             double camp0 = 0;
             foreach (var pb in camp.GetInvolvedPartiesForEventType(MapEvent.BattleTypes.Siege)) camp0 += PStr(pb);
+            double campFull = camp0;
+            double away = SiegeForage471.AwayFrac(ev);   // 610: furazerzy poza obozem (1-2 doby) - sad liczy oboz bez nich
+            if (away > 0) camp0 *= 1.0 - away;
             double gar = 0;
             foreach (var pb in st.GetInvolvedPartiesForEventType(MapEvent.BattleTypes.Siege)) gar += PStr(pb);
+            // 610 (recenzja R2-4): decyzja GLOD jak dotad z jedzenia wodza (armii); jedzenie calego obozu tylko do wiersza (klucz SiegeForageV2)
             float food = SiegeWalls2.FoodDays(party);
+            float campFood = SiegeForage471.V2Active ? SiegeWalls2.CampFoodDays(camp) : -1f;
             int state, bad; double q, qr = 0, relief = 0, campS = camp0, allyIn = 0; float arrival = float.MaxValue, tLeft; int nGo = 0, nScout = 0, nMem = 0;
             long w0 = Ts();
             lock (_lk)
@@ -568,6 +595,9 @@ namespace Armoury
                     r.Bad = BadStep(r.Bad, r.BadH, state, nowH, out r.BadH);
                     bad = r.Bad;
                     r.Hour = h; r.Q = q; r.K = k;
+                    // 610 (recenzja): baza granicy furazu - zaloga, odsiecz bliska (przyjazd <= 1 / 2 doby), oboz pelny
+                    r.FGar = gar; r.FCamp = campFull; r.FRel1 = 0; r.FRel2 = 0;
+                    foreach (var kv in rel) { if (kv.Key <= 1f) r.FRel1 += kv.Value; if (kv.Key <= 2f) r.FRel2 += kv.Value; }
                     if (state >= 0 && state < _dStates.Length) _dStates[state]++;
                     bool change = r.State != state;
                     r.State = state;
@@ -576,7 +606,7 @@ namespace Armoury
                         r.SaidDay = Today; _dSiegeLines++;
                         Log.Info(Tag + "oblezenie | dzien " + Today + " | " + st.StringId + " (" + Nm(st) + ") | " + Nm(party) + " (" + Id(k) + ") | oboz " + F0(campS) + (allyIn > 0 ? " (w drodze " + F0(allyIn) + ")" : "")
                                  + " | odsiecz " + F0(relief) + " (idzie " + nGo + ", pamiec " + nMem + ", zwiad " + nScout + ", zaloga " + F0(gar) + ") | q_obl " + F2(q) + " | q_odw " + F2(qr) + " | przyjazd " + (arrival == float.MaxValue ? "-" : F2(arrival))
-                                 + " | pozostalo " + F2(tLeft) + " | jedzenie " + (food >= 999f ? "-" : F2(food)) + " | stan " + StateName[state] + (state == 4 ? " (" + bad + "/2 mysli)" : "") + (grace ?? "") + ".");
+                                 + " | pozostalo " + F2(tLeft) + (campFood >= 0f ? " | jedzenie obozu " + (campFood >= 999f ? "-" : F2(campFood)) + " (wodz " + (food >= 999f ? "-" : F2(food)) + ")" : " | jedzenie " + (food >= 999f ? "-" : F2(food))) + (away > 0 ? " | furazerzy " + F0(100.0 * away) + "% sily" : "") + " | stan " + StateName[state] + (state == 4 ? " (" + bad + "/2 mysli)" : "") + (grace ?? "") + ".");
                     }
                 }
             }
