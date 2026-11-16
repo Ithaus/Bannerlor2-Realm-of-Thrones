@@ -31,9 +31,9 @@ namespace Armoury
     ///    x sila lokalna wroga. Sila lokalna wroga = max(suma wrogich partii lordow / armii / gracza w polu w CivilWorksFrontRange (doba drogi, armia raz),
     ///    sila wlasna) - na wojnie wrog moze zawsze wystawic przynajmniej tyle co lord; bez towarzystwa (sojusznicy &lt; 0.3 x sila wlasna) wazny jest zawsze "sam".
     /// Regula (klucz NoLoneLordsInEnemyLand596; postfiks Priority.Last CampaignEventDispatcher.AiHourlyTick wpiety PO 223 - w kolejnosci Harmony po nim):
-    ///  wazny sam: najazd -1; oblezenie / szturm bez WillGatherArmy -1; patrol wokol osady innej frakcji -1 (bez WillGatherArmy); odsiecz osady innego rodu,
-    ///  gdy lord na pograniczu / ziemi wroga albo osada na ziemi wroga -1; poscig (EngageParty / GoAroundParty) na ziemi wroga przy przewadze &lt; 1.3 -1.
-    ///  Zebranie armii (WillGatherArmy) x1.5 na pograniczu / ziemi wroga, w eskorcie albo gdy cos zablokowano (na wlasnej ziemi bez zakazu - jak gra). Na ziemi wroga (i w eskorcie po rozpadzie armii), gdy nie zostaje zebranie armii ani obrona osady wlasnego rodu:
+    ///  wazny sam: najazd -1; oblezenie / szturm bez WillGatherArmy -1; patrol wokol osady frakcji wrogiej -1 (bez WillGatherArmy); odsiecz osady innego rodu,
+    ///  gdy osada na ziemi wroga -1 (recenzja: nie z samego pogranicza); poscig (EngageParty / GoAroundParty) na ziemi wroga przy przewadze &lt; 1.3 -1.
+    ///  Zebranie armii (WillGatherArmy) x1.5 (nie w stanie 223 - recenzja) na pograniczu / ziemi wroga, w eskorcie albo gdy cos zablokowano (na wlasnej ziemi bez zakazu - jak gra). Na ziemi wroga (i w eskorcie po rozpadzie armii), gdy nie zostaje zebranie armii ani obrona osady wlasnego rodu:
     ///  cel = najblizsza bezpieczna twierdza (Fort 223 - najpierw wlasnego rodu), ocena p9 (max(0.5, 1.2 x najlepsza) + 0.01). 223 w stanie narazenia prowadzi
     ///  sam (bez drugiego celu). Wymuszenie przemyslenia (RethinkAtNextHourlyTick) raz na 6 h, gdy wazny sam ma juz taki rozkaz - nie czeka 6 h do mysli gry.
     ///  Postfiks Priority.Last GetBestInitiativeBehavior (po 335): wazny sam nie sciga celu na ziemi wroga przy przewadze &lt; 1.3 (bez obrony przed goniacym,
@@ -42,10 +42,10 @@ namespace Armoury
     ///  Ucieczka (inicjatywa ucieczki) i jazda do domu / twierdzy nie sa ruszane.
     /// Eskorta (klucz EscortAfterArmyDispersed596): CampaignEvents.ArmyDispersed (Army.DisperseInternal :773 - przed zdjeciem czlonkow) -> w nastepnej godzinie:
     ///  wodz wazny na pograniczu / ziemi wroga poza twierdza: najblizsi (dawni czlonkowie armii, jego rod, dla wladcy krolestwa - lordowie krolestwa) w dobie
-    ///  drogi dostaja EscortParty na niego (ocena max(1, 1.2 x najlepsza) + 0.01), az sila razem &gt;= 1.3 x sila lokalna wroga (najwyzej 6 partii); wodz jedzie
+    ///  drogi dostaja EscortParty na niego (ocena max(1, 1.2 x najlepsza) + 0.01), az sila razem &gt;= 1.3 x sila wroga w zasiegu (pogranicze bez wroga - bez eskorty; ziemia wroga - najmniej sila wlasna; najwyzej 6 partii; bez najemnikow, lowcow 222 i wodza armii regenta); wodz jedzie
     ///  do najblizszej twierdzy (regula wyzej). Koniec: wlasna ziemia albo twierdza nie-wroga (dojechal), AiArmsWaitMaxDays dob, niewola, nowa armia.
     /// Linia doby: "596 sami wazni: pogranicze A (R1 a1) / ziemia wroga B (R1 b1) | najazd r, oblezenie s, patrol p, odsiecz d, poscig c | zablokowane Z,
-    /// do domu H, armia G | eskorta E (dojechali e)" + ogon (godziny, 223 keepKin, 222, 334, przemyslenia, potkniecia). Liczone takze przy kluczu NIE (A/B).
+    /// do domu H, armia G | eskorta E (dojechali e)" + ogon (godziny, 223 keepKin, 222, recenzja, przemyslenia, potkniecia). Liczone takze przy kluczu NIE (A/B).
     /// </summary>
     internal static partial class LordEscort
     {
@@ -74,8 +74,8 @@ namespace Armoury
         // doba (watek glowny, poza oznaczonymi)
         private static readonly HashSet<MBGUID> _dA596 = new HashSet<MBGUID>(), _dA1596 = new HashSet<MBGUID>(), _dB596 = new HashSet<MBGUID>(), _dB1596 = new HashSet<MBGUID>(),
                                                 _dZ596 = new HashSet<MBGUID>(), _dH596 = new HashSet<MBGUID>(), _dG596 = new HashSet<MBGUID>();
-        private static int _dAh596, _dBh596, _dRaid596, _dSiege596, _dPatrol596, _dDef596, _dEngT596, _dE596, _de596, _dEnd596, _dNoEsc596, _dEscMen596, _dRethink596, _dEx596, _dNoFort596;
-        private static int _vChase596, _vKin596, _v222596, _v334596, _vStum596;   // Interlocked (watki AI, 222, 334)
+        private static int _dAh596, _dBh596, _dRaid596, _dSiege596, _dPatrol596, _dDef596, _dEngT596, _dE596, _de596, _dEnd596, _dNoEsc596, _dEscMen596, _dRethink596, _dEx596, _dNoFort596, _dDrop596, _dNoFoe596;
+        private static int _vChase596, _vKin596, _v222596, _vStum596;   // Interlocked (watki AI, 222)
 
         private static bool On596 { get { var s = Settings.Current; return s != null && s.NoLoneLordsInEnemyLand596; } }
         private static bool Esc596On { get { var s = Settings.Current; return s != null && s.EscortAfterArmyDispersed596; } }
@@ -97,9 +97,9 @@ namespace Armoury
         private static void Lone596ClearDay()
         {
             _dA596.Clear(); _dA1596.Clear(); _dB596.Clear(); _dB1596.Clear(); _dZ596.Clear(); _dH596.Clear(); _dG596.Clear();
-            _dAh596 = _dBh596 = _dRaid596 = _dSiege596 = _dPatrol596 = _dDef596 = _dEngT596 = _dE596 = _de596 = _dEnd596 = _dNoEsc596 = _dEscMen596 = _dRethink596 = _dEx596 = _dNoFort596 = 0;
+            _dAh596 = _dBh596 = _dRaid596 = _dSiege596 = _dPatrol596 = _dDef596 = _dEngT596 = _dE596 = _de596 = _dEnd596 = _dNoEsc596 = _dEscMen596 = _dRethink596 = _dEx596 = _dNoFort596 = _dDrop596 = _dNoFoe596 = 0;
             Interlocked.Exchange(ref _vChase596, 0); Interlocked.Exchange(ref _vKin596, 0); Interlocked.Exchange(ref _v222596, 0);
-            Interlocked.Exchange(ref _v334596, 0); Interlocked.Exchange(ref _vStum596, 0);
+            Interlocked.Exchange(ref _vStum596, 0);
         }
 
         // ------------------------------------------------------------ ziemia
@@ -193,6 +193,13 @@ namespace Armoury
         /// <summary>Sila wlasna z sojusznikami w CompanyRadius596 i sila lokalna wroga (suma w Range, armia raz) przy punkcie. Watek glowny.</summary>
         private static void Local596(MobileParty mp, Vec2 pos, IFaction f, out float own, out float foe)
         {
+            float raw;
+            Local596(mp, pos, f, out own, out foe, out raw);
+        }
+
+        /// <summary>Jak wyzej + raw = sama suma wroga w Range (bez dolnej granicy sily wlasnej) - dla eskorty (recenzja 596, uwaga 3). Watek glowny.</summary>
+        private static void Local596(MobileParty mp, Vec2 pos, IFaction f, out float own, out float foe, out float raw)
+        {
             own = Str596(mp);
             float allies = 0f, sum = 0f, r = Range;
             HashSet<Army> seen = null;
@@ -223,6 +230,7 @@ namespace Armoury
                 }
                 catch (Exception e) { S596("Local", e); }
             }
+            raw = sum;
             foe = Math.Max(sum, own);
             own += allies;
         }
@@ -311,9 +319,9 @@ namespace Armoury
                 case AiBehavior.AssaultSettlement:
                     return mp.Army == null;
                 case AiBehavior.PatrolAroundPoint:
-                    return ts != null && ts.MapFaction != mp.MapFaction;
+                    return ts != null && Hostile596(l.F, ts.MapFaction);
                 case AiBehavior.DefendSettlement:
-                    return ts != null && ts.OwnerClan != mp.ActualClan && (l.Cat >= 1 || EnemyLand596(ts, l.F, fs));
+                    return ts != null && ts.OwnerClan != mp.ActualClan && EnemyLand596(ts, l.F, fs);
                 case AiBehavior.EngageParty:
                 case AiBehavior.GoAroundParty:
                     var t = mp.TargetParty;
@@ -339,13 +347,13 @@ namespace Armoury
                 {
                     if (d.WillGatherArmy) return 0;
                     var st = d.Party as Settlement;
-                    return st != null && st.MapFaction != party.MapFaction ? 3 : 0;
+                    return st != null && Hostile596(l.F, st.MapFaction) ? 3 : 0;   // recenzja 596 (2/3): tylko osada wroga, nie pokoj / rozejm 384
                 }
                 case AiBehavior.DefendSettlement:
                 {
                     var st = d.Party as Settlement;
                     if (st == null || st.OwnerClan == party.ActualClan) return 0;
-                    return l.Cat >= 1 || EnemyLand596(st, l.F, fs) ? 4 : 0;
+                    return EnemyLand596(st, l.F, fs) ? 4 : 0;   // recenzja 596 (2/2): odsiecz osady po wlasnej stronie granicy zostaje, takze z pogranicza
                 }
                 case AiBehavior.EngageParty:
                 case AiBehavior.GoAroundParty:
@@ -376,8 +384,13 @@ namespace Armoury
                 MobileParty lord;
                 if (s.EscortAfterArmyDispersed596 && _escBy596.Count > 0 && _escBy596.TryGetValue(party, out lord))
                 {
-                    if (party.Army == null && lord != null && lord.IsActive) AimEscort596(party, partyThinkParams, scores, lord);
-                    return;
+                    // recenzja 596 (1/2): lowca 222, wodz armii regenta i partia w stanie 223 (oslabla w drodze) - koniec eskorty, decyduje 222 / 223
+                    if (Exposed(party) || RescueHunt.HasOrder596(party) || RescueHunt.Hosts596(party)) Drop596(party, lord);
+                    else
+                    {
+                        if (party.Army == null && lord != null && lord.IsActive) AimEscort596(party, partyThinkParams, scores, lord);
+                        return;
+                    }
                 }
                 if (!s.NoLoneLordsInEnemyLand596) return;
                 var map = _l596;
@@ -400,13 +413,14 @@ namespace Armoury
                     int why = Block596(in d, party, l, fs);
                     if (why > 0)
                     {
-                        partyThinkParams.SetBehaviorScore(in d, -1f);
+                        Set596(partyThinkParams, scores, i, -1f);
                         blocked = true;
                         if (why == 1) _dRaid596++; else if (why == 2) _dSiege596++; else if (why == 3) _dPatrol596++; else if (why == 4) _dDef596++; else _dEngT596++;
                     }
                 }
                 // zebranie armii x1.5 - na pograniczu / ziemi wroga, w eskorcie albo gdy wazny chcial isc sam (zakaz wyzej); na wlasnej ziemi bez zakazu jak gra
-                bool boost = l.Cat >= 1 || escorted || blocked;
+                // recenzja 596 (1/1): lord w stanie 223 (narazony) - decyzja 223 (twierdza / za silniejszym), bez mnoznika, ktory przebijal 1.2 x najlepsza
+                bool boost = !Exposed(party) && (l.Cat >= 1 || escorted || blocked);
                 for (int i = 0; i < scores.Count; i++)
                 {
                     var e = scores[i];
@@ -415,7 +429,7 @@ namespace Armoury
                     float v = e.Item2;
                     if (d.WillGatherArmy)
                     {
-                        if (boost) { v = e.Item2 * 1.5f; partyThinkParams.SetBehaviorScore(in d, v); }
+                        if (boost) { v = e.Item2 * 1.5f; Set596(partyThinkParams, scores, i, v); }
                         if (v > gather) gather = v;
                     }
                     if (ArmsFirst.IsOwnDefend(in d, clan) && v > ownDef) ownDef = v;
@@ -441,6 +455,25 @@ namespace Armoury
                 }
             }
             catch (Exception e) { S596("Think", e); }
+        }
+
+        /// <summary>Ocena pozycji i (recenzja 596, uwaga 4): SetBehaviorScore zmienia pierwsza rowna pozycje - duplikat opcji (np. najazd armii 334e) zostalby
+        /// z ocena ponad -1, a mnoznik x1.5 trafialby kilka razy w ten sam wpis. Lista ocen to MBList - zapis po indeksie; inaczej jak gra. Watek glowny.</summary>
+        private static void Set596(PartyThinkParams p, MBReadOnlyList<(AIBehaviorData, float)> scores, int i, float v)
+        {
+            var list = scores as MBList<(AIBehaviorData, float)>;
+            if (list != null && i >= 0 && i < list.Count) { list[i] = (list[i].Item1, v); return; }
+            var d = scores[i].Item1;
+            p.SetBehaviorScore(in d, v);
+        }
+
+        /// <summary>Zdjecie partii z eskorty (lowca 222, wodz armii regenta, stan 223). Watek glowny.</summary>
+        private static void Drop596(MobileParty party, MobileParty lord)
+        {
+            _escBy596.Remove(party);
+            Esc596 e;
+            if (lord != null && _escLord596.TryGetValue(lord, out e)) e.Escorts.Remove(party);
+            _dDrop596++;
         }
 
         /// <summary>Eskorta: EscortParty na wodza max(1, 1.2 x najlepsza inna) + 0.01; obrona osady wlasnego rodu jako najlepsza wygrywa. Watek glowny.</summary>
@@ -484,9 +517,9 @@ namespace Armoury
                 if (Guard335Busy(__0)) return;                       // para 335 (obrona / chroniony) - decyzja 335
                 if (__2.ShortTermTargetParty == __0) return;          // obrona przed goniacym
                 if (RescueHunt.Chases(__0, __2)) return;              // lowy 222 licza sile same
+                if (l.Own >= Edge596 * Str596(__2)) return;          // recenzja 596 (2/5): tanie porownanie przed petla po twierdzach
                 var fs = _f596;
                 if (fs == null || Cat596(__2.GetPosition2D, l.F, fs, _avg596) != 2) return;
-                if (l.Own >= Edge596 * Str596(__2)) return;
                 __1 = AiBehavior.None;
                 __2 = null;
                 __3 = 0f;
@@ -495,7 +528,7 @@ namespace Armoury
             catch { Interlocked.Increment(ref _vStum596); }
         }
 
-        // ------------------------------------------------------------ dla 223 / 222 / 334
+        // ------------------------------------------------------------ dla 223 / 222
 
         /// <summary>223: odsiecz osady krolestwa (keepKin) nie zostaje dla R1-R3 ponizej progu wypelnienia (klucz 596). Watek glowny.</summary>
         internal static bool NoKeepKin596(int rank, bool low)
@@ -511,29 +544,6 @@ namespace Armoury
             if (regentCase || mp == null || mp.Army != null || !On596) return false;
             if (!Ransom178.IsRulerOrHeir(mp.LeaderHero)) return false;
             Interlocked.Increment(ref _v222596);
-            return true;
-        }
-
-        /// <summary>334 (B8 BK nastepny cel): wazny sam nie dostaje celu armii gleboko na ziemi wroga - osada dalej niz 2 x srednia odleglosc miast od najblizszej
-        /// twierdzy frakcji wodza. Tylko odczyt migawki.</summary>
-        internal static bool FarTarget596(MobileParty leader, Settlement st)
-        {
-            if (leader == null || st == null || !On596) return false;
-            var map = _l596;
-            L596 l;
-            var fs = _f596;
-            if (fs == null || map.Count == 0 || !map.TryGetValue(leader, out l) || !l.Alone) return false;
-            Vec2 p = st.GetPosition2D;
-            float lim = 2f * _avg596, bd = float.MaxValue;
-            lim *= lim;
-            for (int i = 0; i < fs.Pos.Length; i++)
-            {
-                if (!ReferenceEquals(fs.Fac[i], l.F)) continue;
-                float d = p.DistanceSquared(fs.Pos[i]);
-                if (d < bd) bd = d;
-            }
-            if (bd <= lim) return false;
-            Interlocked.Increment(ref _v334596);
             return true;
         }
 
@@ -557,7 +567,8 @@ namespace Armoury
         {
             if (t == null || t == lord || !t.IsActive || !t.IsLordParty || t.IsMainParty || t.LeaderHero == null || t.MapFaction != lord.MapFaction) return false;
             var c = t.ActualClan;
-            if (c == null || c == Clan.PlayerClan) return false;
+            if (c == null || c == Clan.PlayerClan || c.IsUnderMercenaryService) return false;   // recenzja 596 (1/2): najemnik nie jest choragwia
+            if (RescueHunt.HasOrder596(t) || RescueHunt.Hosts596(t)) return false;              // lowca 222, wodz armii regenta 222/376
             if (t.Army != null || t.MapEvent != null || t.BesiegedSettlement != null || t.IsCurrentlyAtSea != lord.IsCurrentlyAtSea) return false;
             if (t.CurrentSettlement != null && t.CurrentSettlement.SiegeEvent != null) return false;
             if (t.Party.IsStarving || ArmsFirst.Unready(t) || ArmsFirst.CapTripActive(t) || Exposed(t)) return false;
@@ -581,9 +592,11 @@ namespace Armoury
             Vec2 pos = lord.GetPosition2D;
             int cat = Cat596(pos, f, fs, _avg596);
             if (cat == 0) return;
-            float own, foe;
-            Local596(lord, pos, f, out own, out foe);
-            float need = Edge596 * foe, have = own;
+            float own, foe, raw;
+            Local596(lord, pos, f, out own, out foe, out raw);
+            // recenzja 596 (1/3): potrzeba z samej sumy wroga w zasiegu wzroku (projekt 594 :106); pogranicze bez wroga - bez eskorty; ziemia wroga - najmniej sila wlasna
+            if (cat == 1 && !(raw > 0f)) { _dNoFoe596++; return; }
+            float need = Edge596 * (cat == 2 ? foe : raw), have = own;
             var e = new Esc596 { Lord = lord, StartH = now, Need = need };
             if (have < need)
             {
@@ -705,7 +718,7 @@ namespace Armoury
                   .Append(", poscig ").Append(Volatile.Read(ref _vChase596) + _dEngT596)
                   .Append(" | zablokowane ").Append(_dZ596.Count).Append(", do domu ").Append(_dH596.Count).Append(", armia ").Append(_dG596.Count)
                   .Append(" | eskorta ").Append(_dE596).Append(" (dojechali ").Append(_de596).Append(')')
-                  // ogon (szczegoly): godziny samotnych waznych, eskorta, 223/222/334, przemyslenia, potkniecia
+                  // ogon (szczegoly): godziny samotnych waznych, eskorta, 223/222/recenzja, przemyslenia, potkniecia
                   .Append(" | godzin: pogranicze ").Append(_dAh596).Append(", ziemia wroga ").Append(_dBh596)
                   .Append(" | poscig: inicjatywa ").Append(Volatile.Read(ref _vChase596)).Append(", mysl ").Append(_dEngT596)
                   .Append(" | eskorta: zakonczone ").Append(_dEnd596).Append(", bez eskorty w zasiegu ").Append(_dNoEsc596).Append(", ludzi eskorty ").Append(_dEscMen596)
@@ -713,7 +726,7 @@ namespace Armoury
                   .Append(" | bez twierdzy w zasiegu ").Append(_dNoFort596).Append(", przemyslenia wymuszone ").Append(_dRethink596)
                   .Append(" | 223 bez odsieczy krolestwa (R1-R3 ponizej progu) ").Append(Volatile.Read(ref _vKin596))
                   .Append(", 222 wladcy/nastepcy pominieci jako lowcy ").Append(Volatile.Read(ref _v222596))
-                  .Append(", 334 BK daleki cel pominiety ").Append(Volatile.Read(ref _v334596))
+                  .Append(" | recenzja: zdjeci z eskorty (222/223) ").Append(_dDrop596).Append(", pogranicze bez wroga - bez eskorty ").Append(_dNoFoe596)
                   .Append(" | waznych w migawce ").Append(_l596.Count).Append(", potkniecia ").Append(Volatile.Read(ref _vStum596)).Append('.');
                 Log.Info(sb.ToString());
             }

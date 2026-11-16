@@ -453,7 +453,6 @@ namespace Armoury
                 string why;
                 bool loc;
                 if (VetoedAny(k, c.Key, out why, party, out loc)) continue;
-                if (LordEscort.FarTarget596(party, c.Key)) continue;   // 596: wazny sam - bez dalekiego celu gleboko na ziemi wroga
                 float dist, lr;
                 try { dist = Campaign.Current.Models.MapDistanceModel.GetDistance(party, c.Key, false, nav, out lr); }
                 catch { continue; }

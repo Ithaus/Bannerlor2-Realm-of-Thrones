@@ -31,6 +31,25 @@
 
 **Status:** DO SPRAWDZENIA (zbudowane, niewgrane, bez autotestu).
 
+### Recenzja 596
+
+Dwie recenzje (kod czytany, bez gry). Poprawione (`Armoury/src/LordEscort.LoneLord596.cs`, chyba ze napisano inaczej):
+- **Mnoznik x1.5 za zebranie armii przebijal decyzje 223** (R1.1, prawda): 223 nie pozwala slabemu (wypelnienie < 0.6) zakladac armii i daje mu twierdze / "za silniejszym" z ocena 1.2 x najlepsza + 0.01; 1.5 x g wygrywalo juz od g > 0.033 - lord z kilkunastoma ludzmi zakladal armie. Teraz `boost` tylko dla lorda poza stanem 223 (`!Exposed`).
+- **Eskorta nadpisywala 222 i 223** (R1.2, prawda): `EscortOk596` nie wykluczal lowcy z rozkazem 222 ani wodza armii regenta 222/376 (eskorta 1.2 x najlepsza przebijala rozkaz lowow) ani najemnikow (dla krola kandydatami byli wszyscy lordowie krolestwa - najemnik nie jest choragwia). Teraz wykluczeni. Eskortujacy, ktory w drodze wpadl w stan 223 albo dostal rozkaz 222, jest zdejmowany z eskorty (`Drop596`) i decyduje 223 / 222 (licznik w ogonie linii doby "zdjeci z eskorty").
+- **Eskorta bez wroga w okolicy** (R1.3, prawda): potrzeba liczona z dolna granica = sila wlasna, wiec po kazdym rozpadzie armii na pograniczu 1-2 partie dostawaly eskorte bez zadnego wroga. Teraz `Local596` oddaje tez surowa sume wroga: pogranicze bez wroga w zasiegu - bez eskorty (licznik "pogranicze bez wroga - bez eskorty"), potrzeba = 1.3 x suma wroga; na ziemi wroga zostaje najmniej sila wlasna (wrog moze nadejsc).
+- **Duplikaty opcji przepuszczaly zakaz, mnoznik trafial kilka razy w ten sam wpis** (R1.4, prawda: `PartyThinkParams.SetBehaviorScore` zmienia pierwsza rowna pozycje, a np. najazd armii 334e jest dodawany bez szukania). Teraz zapis po indeksie (`Set596` - lista ocen to `MBList`; awaryjnie jak gra).
+- **Odsiecz zamku wasala po wlasnej stronie granicy zakazana z pogranicza** (R2.2, prawda): zakaz byl takze, gdy sam lord stal na pograniczu. Teraz tylko odsiecz osady na ziemi wroga (`Block596` i `Bad596`) - obrona kraju zostaje.
+- **Zakaz patrolu wokol kazdej obcej osady** (R2.3, prawda): takze frakcji w pokoju / rozejmie 384. Teraz tylko osada frakcji wrogiej (`Hostile596`), w `Block596` i `Bad596`.
+- **Cel BK dla armii obcinany** (R2.4, prawda, ale przyczyna szersza niz w recenzji): `BKArmyBehavior.FindArmyObjective` jest wolane tylko z `EvaluateCreateArmy` przy `party.Army == null` - zawsze przy ZAKLADANIU armii, wiec wodz byl wtedy samotny w migawce i `FarTarget596` ucinal cele kazdej nowej armii waznego lorda. To odwrotnosc prosby Jeffa (krol i glowy rodow zbieraja armie i z nimi ida w glab ziemi wroga). Poprawka z recenzji (`leader.Army != null`) by nie pomogla - wywolanie `FarTarget596` w `WarFront334.Theatre.cs` (`NextBkTarget`) i sama funkcja usuniete.
+- **Kolejnosc warunkow w `Init596Postfix`** (R2.5, prawda): najpierw tanie porownanie sily, potem petla po twierdzach (`Cat596`).
+
+Odrzucone:
+- **R2.1 "zakazy dzialaja tez na wlasnej ziemi - regresja wojny"**: najazd i samotne oblezenie maja cel zawsze na ziemi wroga, wiec ruszenie po nie z wlasnej ziemi to wlasnie "zapuszczenie sie samemu na ziemie wroga", ktorego Jeff zabronil wprost ("nigdy krol ... czy dowodca rodu nie zapuszcza sie na ziemie wroga sam"; "krol czy dowodcy rodow zbieraja armie i one sie zapuszczaja"). Zakaz dotyczy tylko R1, R2 i glowy rodu bez lenna bez towarzystwa - czlonkowie rodow dalej najezdzaja i oblegaja sami, a glowa rodu zaklada armie (x1.5) albo do niej dolacza. Wariant (a) z recenzji (zakaz dopiero od pogranicza) wpuszczalby samotnego wodza na najazd z glebi kraju az do celu za granica. Ryzyko spadku podbojow zostaje w kryterium testu (zdobyte twierdze nie moga spasc o > 15%; Zelazni: liczba opcji najazdu i najazdow z lupem - R1 ryzyko 5).
+
+Ryzyko: zapis oceny po indeksie zmienia liste gry bezposrednio (ta sama operacja co `SetBehaviorScore`, tylko na wskazanej pozycji). Usuniecie `FarTarget596` - armie waznych lordow wybieraja cele BK jak przed 596 (z wetami 334).
+
+**Status:** DO SPRAWDZENIA (zbudowane, niewgrane, bez autotestu).
+
 ## 595: smycz wodza - wodz AI nie wyprzedza swojej gwardii; wodz armii, krol i nastepca nie szarzuja; krol, nastepca i glowa rodu chronieni takze bez dowodzenia - Armoury (HeroCaution.Leash595.cs nowy, HeroCaution.Guard335.cs, HeroCaution.Bodyguard594.cs, HeroCaution.cs, Settings.cs, McmSettings.cs)
 
 **Problem:** Jeff 16.11 wieczorem: "jesli piechur ma obstawe piechoty nie moze byc tak ze lata sam, podazaja za nim gwardia przyboczna" (projekt docs/PROJEKT-594-KROL-NIE-JEZDZI-SAM.md, paczka 595, P3-P6, P9). Log Jeffa 19-17-31 20:44:21: wodz "z eskorta" sam 17.5 s; 16-31-45 18:27:31: wodz na stanowisku 3 m za szykiem bez nikogo przy nim.
