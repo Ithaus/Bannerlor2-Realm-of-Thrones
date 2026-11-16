@@ -6658,7 +6658,7 @@ namespace Armoury
 
         [SettingPropertyBool("No Sleep Penalty When Fleeing", HintText = "An AI lord fleeing from a stronger enemy rides on adrenaline: no speed penalty for sleepless nights only while he flees; the sleep debt stays and still counts, and the penalty comes back as soon as the flight ends. Morale and drill penalties stay. You always keep the penalty. Off = the fleeing lord is as slow as his debt makes him", RequireRestart = false)]
         [SettingPropertyGroup("A night's rest")]
-        public bool NoSleepPenaltyWhenFleeing { get; set; } = true;
+        public bool NoSleepPenaltyWhenFleeing { get; set; } = false;
 
         [SettingPropertyBool("Ai Night Relief Wider", HintText = "on: lords also march through the night to relieve a BESIEGED town or castle of their realm, and army leaders ride to relief too; off: only a lone lord, and only to stop a raid in progress", RequireRestart = false)]
         [SettingPropertyGroup("A night's rest")]
@@ -7560,6 +7560,10 @@ namespace Armoury
         [SettingPropertyBool("Army Cohesion Year Scale", HintText = "An army's cohesion falls each day at the pace the game meant for its 84-day year, scaled to the long year (84 / 364 = 0.23): a lord's army of five parties holds together about 80 days instead of about 19, and about 45 days instead of 12 deep in enemy land; your own army likewise. Starving, low-morale and weak parties still drain it faster, and a commander can still spend influence to restore it. Off = the game's daily loss", RequireRestart = false)]
         [SettingPropertyGroup("Armies of the realms (175)")]
         public bool ArmyCohesionYearScale { get; set; } = true;
+
+        [SettingPropertyBool("Army Inactivity Long Year", HintText = "A lord's army no longer breaks up from idleness after two days: the game's limit of 48 idle hours is scaled to the long year (364 / 84, about 208 hours, 8.7 days), and hours the army stands still on purpose do not count as idle - the night camp and sleep, a day of rest, fleeing a stronger foe, sheltering in a friendly fortress while that foe is near, and up to 48 waking hours per stay in a friendly town or castle (or riding to it) to buy food, heal the wounded or recruit. Battles, sieges, raids and defending still count as activity, as in the game. A safeguard: once an army has stood still on purpose for twice the limit (about 416 hours) without any fighting, siege or raid, its idle hours count again, so a host with nothing to do always breaks up in time. Cohesion still falls each day and still ends an army in time. Off = the game's rule", RequireRestart = false)]
+        [SettingPropertyGroup("Armies of the realms (175)")]
+        public bool ArmyInactivityLongYear { get; set; } = true;
 
         [SettingPropertyBool("Army Rest Day", HintText = "armies keep a day of rest: after this many days of marching in a row (Army Rest Day After March Days) a lord's army halts for a whole day, and a clean day of rest after such a march gives the army cohesion and every party in its camp morale (Army Rest Day Cohesion / Morale). Your own army gets the same if you hold it still for a day after such a march - you are told when it is due. A host does not halt while besieging, raiding, fighting, riding to defend or relieve, or with a stronger foe near, and breaks the rest if danger comes. Off = armies march on, as before", RequireRestart = false)]
         [SettingPropertyGroup("Armies of the realms (175)")]
@@ -15968,6 +15972,7 @@ namespace Armoury
             s.Army175ValeReachKnights = Army175ValeReachKnights;
             s.Army175FreyHorseArchers = Army175FreyHorseArchers;
             s.ArmyCohesionYearScale = ArmyCohesionYearScale;
+            s.ArmyInactivityLongYear = ArmyInactivityLongYear;
             s.ArmyRestDay = ArmyRestDay;
             s.ArmyRestDayAfterMarchDays = ArmyRestDayAfterMarchDays;
             s.ArmyRestDayCohesion = ArmyRestDayCohesion;

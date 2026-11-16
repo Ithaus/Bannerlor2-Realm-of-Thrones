@@ -103,6 +103,14 @@ namespace Armoury
         private static readonly HashSet<MobileParty> _exLords = new HashSet<MobileParty>();
         private static int _snapScope, _snapField;
 
+        /// <summary>600 (watek glowny, tylko odczyt): lord stoi w przyjaznej osadzie po ucieczce 591, a wrog z pamieci jeszcze grozi (pamiec odswiezana
+        /// przez galaz "zostaje w twierdzy" co tik AI, Until = teraz + 1 h). Bezczynnosc armii (600) nie rosnie w tej godzinie.</summary>
+        internal static bool StaysInFort(MobileParty p)
+        {
+            Mem m;
+            return p != null && p.CurrentSettlement != null && _mem.TryGetValue(p, out m) && m != null && m.Foe != null && m.Until >= CampaignTime.Now.ToHours;
+        }
+
         internal static void Reset()
         {
             _day = -1;

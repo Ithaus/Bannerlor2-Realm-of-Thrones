@@ -227,6 +227,42 @@ Nie poprawione:
 Linia "Gwardia (594)" ma nowe pola: "bez gwardii - za malo ludzi N, pod gwardia sasiada w 12 m S" oraz "budzet: przeglad odlozony, ruch odlozony, pula 20% przycieta, sasiad z gwardia, dalej niz 80 m pominieci".
 
 **Status recenzji:** zbudowane (kod 0), niewgrane, bez autotestu (Jeff gra).
+## 593b - kara snu w ucieczce taka sama jak u gracza (NoSleepPenaltyWhenFleeing domyslnie WYL)
+
+- Problem: Jeff 16.11 po wgraniu 273: "593 (B): lord AI w ucieczce nie ma kary za nieprzespane noce. Ty ja dalej masz - ale ma miec taka sama kare jak ja!".
+- Zmiana: domyslna wartosc klucza NoSleepPenaltyWhenFleeing true -> false (Settings.cs, McmSettings.cs). Kod 593 zostaje, nieczynny - lord AI w ucieczce zwalnia z dlugu snu tak samo jak gracz.
+- Ryzyko: brak (powrot do zachowania sprzed 593). Status: WGRANE 273b.
+
+## 600: armie nie rozpadaja sie z bezczynnosci po 2 dobach - prog na dlugi rok (208 h), nasze celowe postoje to nie bezczynnosc - Armoury
+
+**Problem:** Jeff 16.11: "Armie aby szybko sie nie rozpadaly ..." -> "wydluz armie, niech sie nie rozpadaja z bezczynnosci". Logi Jeffa 15-16.11, linie "Spojnosc armii (AC wiek)": Inactivity to prawie kazdy rozpad - sesja 16.11 03:16 39 z 41 (srednio 19.1 doby), 06:00 26 z 30, 07:58 28 z 32, 12:53 23 z 27, 16:31 10 z 11; Armoury-2026-11-16_19-17-31.log dzien 109407 "rozwiazane dzis 1 (Inactivity 1)".
+
+**Przyczyna:** gra 1.4.8 `Army.CheckInactivity` (Army.cs :440-476, co godzine z `HourlyTick` -> `CheckArmyDispersion`, tylko armie AI): +1 za godzine wodza z Hold / PatrolAroundPoint / GoToSettlement do osady nie-wrogiej, -2 przy Assault/Raid/Besiege/Defend, -1 przy EngageParty; prog `InactivityThreshold` = 48 h -> `DisbandArmyAction.ApplyByInactivity`. Spojnosc mamy x 84 / rok (AC), prog bezczynnosci zostal 48 h, a nasze postoje (sen nocny NightRest/NightMarch/HoldSleepers, dzien odpoczynku, zostaje w twierdzy 591) to Hold - gra liczyla je jako bezczynnosc.
+
+**Zmiana (nowy `ArmyInactivity600.cs`, klucz MCM `ArmyInactivityLongYear` = true, grupa "Armies of the realms (175)", recznie w Settings.cs i McmSettings.cs):**
+- Prefiks prywatnej `Army.CheckInactivity` (kotwica: dokladnie 1 metoda bez parametrow + pole `_inactivityCounter`; brak - nic nie wpinamy, linia "BRAK"). Klucz wylaczony albo wyjatek - metoda gry.
+- (1) Prog x rok / 84 (`PregnancyYear.YearFactor`, jak AC; rok <= 84 - x1): 48 h -> 208 h (8.7 doby).
+- (2) Godzina, ktora gra liczy +1, nie liczy sie, gdy wodz: spi / obozuje / alarm nocy / stoi w osadzie w godzinach obozu (`NightRest.NightHolds`), ma dzien odpoczynku (`ArmyRestDay.Resting`), ucieka (`IsFleeing` - gra/590/591/592), zostaje w przyjaznej twierdzy po ucieczce 591 (nowe `RoadSight591.StaysInFort`), albo stoi w / jedzie do osady nie-wrogiej po zaopatrzenie (jedzenie < 5 dob u wodza albo doczepionej druzyny, ranni >= 20% armii w miescie/zamku, wodz < 75% limitu druzyny) - zaopatrzenie najwyzej 48 pominietych h na pobyt w jednej osadzie (po recenzji: lacznie, noc nie zeruje); bezpiecznik: wszystkie pominiete h od ostatniej akcji najwyzej 2 x prog (416 h).
+- (3) Walka, oblezenie, rabunek (z postojem nocnym 577/578 - RaidSettlement), obrona i czekanie odsieczy 592 (DefendSettlement) - jak gra; zbiorki 342/OB5/326c - gra pomija godzine (`IsWaitingForArmyMembers`), bez zmian.
+- Licznik: wlasny zmiennoprzecinkowy per armia (start = `_inactivityCounter` x skala; gdy licznik gry zmienil ktos inny - wczytanie, ArmyRestDay przywraca - od nowa od gry), zapis z powrotem `_inactivityCounter` = floor(nasz / skala) (trwa przez zapis gry, bez SyncData), rozpad tylko przy nasz >= 48 x skala.
+- Linie: "Bezczynnosc armii (600): start sesji ..." i "Bezczynnosc armii (600): dzien N | armie AI | bezczynnosc maks./srednio h, prog | armio-godziny policzone, bezczynne, pominiete wedlug powodu | rozpady z bezczynnosci dzis (600)".
+
+**Ryzyko / co sprawdzic:**
+- Armie zyja dluzej (rozpad z bezczynnosci najwczesniej po 8.7 doby bezczynnych godzin, nasze postoje nie licza sie) - wiecej armii naraz na mapie; nadal rozwiazuje je spojnosc (AC), glod, brak wojny.
+- Przy wczytaniu ulamek licznika (< skala godzin) przepada - armia moze stac do ok. 4 h dluzej.
+- Zaopatrzenie z regula "wodz < 75% limitu" moze trafiac czesto; ogranicza je limit 48 pominietych h na pobyt w osadzie (z nocami to ok. 3-4 doby stania) i bezpiecznik 416 h.
+- Wylacznik: `ArmyInactivityLongYear` = false - metoda gry (licznik gry juz zapisany w skali gry - armia z licznikiem bliskim 47 moze sie rozpasc w najblizszej godzinie bezczynnosci).
+
+**Status:** DO SPRAWDZENIA (zbudowane, niewgrane).
+
+### Recenzja 600
+
+Dwie recenzje, ten sam blad - przyjety:
+- **Limit zaopatrzenia "48 h z rzedu" nie dzialal** (`ArmyInactivity600.Run`: `if (!supply) r.SupplyRun = 0.0;`). (a) Kazda godzina nocy (`NightHolds` sprawdzany przed zaopatrzeniem), dnia odpoczynku, ucieczki, twierdzy 591 i zbiorki zerowala licznik - dzien ma < 48 h jawy, wiec armia AI z wodzem < 75% limitu mogla stac w przyjaznym zamku bez konca. (b) Sama godzina po limicie (Why -1) zerowala licznik - 1 bezczynna godzina na 49, prog 208 h po ponad roku gry. Poprawka: pobyt liczony na osade (`Rec.SupplySt`, `SupplyRun` lacznie); zeruje go tylko wyjscie z osady bez celu GoToSettlement, inna osada albo akcja (`bas < 0` - oblezenie, szturm, rabunek, obrona - albo EngageParty); po limicie licznik zostaje >= 48 i kolejne godziny w tej osadzie ida jako bezczynnosc.
+- **Bezpiecznik (zalecenie recenzji 2) - przyjety:** `Rec.SkipRun` = wszystkie pominiete godziny (kazdy powod) od ostatniej akcji; od 2 x prog (416 h przy roku 364) zadna godzina nie jest pomijana - gra liczy bezczynnosc. Domyka tez `StaysInFort` 591 (wrog zblizajacy sie nie wygasa po `WaitMax`). Armia bez celu rozpada sie najpozniej po ok. 416 + 208 h stania. W linii doby: "bezpiecznik (pominiete ponad 416 h bez akcji) N".
+- **Opis klucza (blad 2 recenzji 2) - poprawiony** w Settings.cs i McmSettings.cs: "up to 48 waking hours per stay" + zdanie o bezpieczniku; wpis 600 wyzej poprawiony.
+- Odrzucone: brak (roznica GoToSettlement bez osady - u nas 0, w grze NRE - bez znaczenia, zgodnie z recenzja 1).
+- Build Release kod 0. Nadal bez testu w grze.
 
 ## 593: bez kary snu w ucieczce - lord AI uciekajacy przed silniejszym nie traci predkosci za nieprzespane noce ("adrenalina"); dlug zostaje - Armoury
 
