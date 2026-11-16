@@ -222,6 +222,7 @@ namespace Armoury
             if (MobileParty.MainParty != null && MobileParty.MainParty.Army == a) return false;   // gracz w armii - dolacza i odchodzi sam
             if (l.MapFaction != k || l.LeaderHero.IsPrisoner) return false;
             if (Undead.Party(l)) return false;
+            if (RescueHunt.Hosts596(l)) return false;   // integracja 275: armia ratunkowa regenta 222/376 - nie laczona (222 stracilby HostArmy)
             if (l.IsCurrentlyAtSea) return false;
             return true;
         }

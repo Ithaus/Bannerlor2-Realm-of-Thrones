@@ -326,6 +326,30 @@ Odrzucone:
 
 **Status:** DO SPRAWDZENIA (zbudowane, niewgrane, bez testu w grze).
 
+### Integracja 275
+
+Scalenie noc/scal-perki: 594-598 (+596b) + 600/593b + 601-603 + 604 (merge 19bab0e9, 4a63d7a3; konflikty: CHANGELOG i linia konstruktora ArmouryBehavior - Reset obu stron). Dwie recenzje scalenia. Przyjete (sprawdzone w kodzie):
+- **Krol-czlonek armii eskorta wodza po rozpadzie** (R1-B1, prawda): po 604 wyczerpany krol jest czlonkiem armii Tywina; po rozpadzie StartEscort596 bral go z czlonkow (`mem`) na eskorte Tywina - krol jechal za Tywinem, bez blokad 596 i bez wezwania 597 (Trigger597 pomija `_escBy596`). Poprawka: `EscortOk596` - wladca / nastepca nigdy eskorta cudzej pary (`Ransom178.IsRulerOrHeir`, zasada 335/597).
+- **Krol-czlonek bez wlasnej eskorty po rozpadzie** (R1-B2, prawda): `OnArmyDispersed596` kolejkowal tylko wodza armii. Teraz najpierw wpis dla kazdego czlonka R1 (`Important596 == 1`; Zelazni poza 596b) z reszta armii i dawnym wodzem jako kandydatami, potem wodz; StartEscort596 pomija lorda, ktory juz eskortuje wladce (`_escBy596`) - Tywin jedzie z krolem, nie zbiera wlasnej eskorty.
+- **Wezwanie 597 bralo armie z krolem** (R1 ryzyko, przyjete jako blad zasady): Start597 zamienia czlonka na wodza armii, wiec nastepca / glowa rodu wolali armie, w ktorej jedzie krol (i samotnego krola). Teraz przy wolajacym nie-krolu kandydat odpada, gdy jego partia albo armia wiezie wladce (`RulerIn597`). Krol wolajacy - bez zmian.
+- **Armia ratunkowa regenta laczona przez 604** (R1 uwaga poboczna, prawda): `ArmyMerge604.Eligible` pomija armie wodza 222/376 (`RescueHunt.Hosts596`) - wchloniecie rozwiazywalo jego armie i 222 tracil HostArmy.
+- **Brak wpisu 596b** (R2-1, prawda): dopisany ponizej.
+
+Odrzucone:
+- R2 "593b bez ### Recenzja": zmiana samej wartosci domyslnej, wpis juz WGRANE 273b - nie blad scalenia.
+
+Ryzyko: krol po rozpadzie armii zabiera z soba najblizszych z dawnej armii (do MaxEscorts596), wodz-eskorta nie ma juz wlasnej eskorty; nastepca / glowa rodu nie dostaja krola na wezwanie - moze wiecej "bez kandydatow" w linii 597.
+
+**Status:** DO SPRAWDZENIA (zbudowane, niewgrane, bez testu w grze).
+
+## 596b: Zelazni (sturgia = Iron Islands w ROT) poza regula 596 - Armoury (LordEscort.LoneLord596.cs)
+
+**Problem:** Jeff 16.11: "zelazni ludzie nie maja tej zasady, tam ma byc lupienie i podbijanie".
+
+**Zmiana:** `Important596` zwraca 0 dla rodu / partii frakcji `ReaverLaw.IronId` - ich glowy rodow najezdzaja i oblegaja same jak dotad (ReaverLaw, 334e), bez eskorty po rozpadzie armii. Gwardia 594/595, wezwanie 597 i 598 dalej ich dotycza.
+
+**Status:** DO SPRAWDZENIA (zbudowane, niewgrane).
+
 ## 593b - kara snu w ucieczce taka sama jak u gracza (NoSleepPenaltyWhenFleeing domyslnie WYL)
 
 - Problem: Jeff 16.11 po wgraniu 273: "593 (B): lord AI w ucieczce nie ma kary za nieprzespane noce. Ty ja dalej masz - ale ma miec taka sama kare jak ja!".

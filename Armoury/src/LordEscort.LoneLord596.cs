@@ -563,6 +563,18 @@ namespace Armoury
                 if (lp == null || lp.IsMainParty || !lp.IsActive) return;
                 var m = new List<MobileParty>(army.Parties.Count);
                 foreach (var p in army.Parties) if (p != null && p != lp) m.Add(p);
+                // integracja 275: wladca / nastepca - czlonek armii (604 wciela wyczerpanego krola pod Tywina) - wlasna eskorta z reszty armii, przed wodzem
+                foreach (var p in m)
+                {
+                    try
+                    {
+                        if (!p.IsActive || p.IsMainParty || Important596(p) != 1) continue;
+                        var rest = new List<MobileParty>(m.Count) { lp };
+                        foreach (var x in m) if (x != p) rest.Add(x);
+                        _disp596.Add(new Disp596 { Lord = p, Members = rest.ToArray() });
+                    }
+                    catch (Exception e) { S596("ArmyDispersed.R1", e); }
+                }
                 _disp596.Add(new Disp596 { Lord = lp, Members = m.ToArray() });
             }
             catch (Exception e) { S596("ArmyDispersed", e); }
@@ -574,6 +586,7 @@ namespace Armoury
             var c = t.ActualClan;
             if (c == null || c == Clan.PlayerClan || c.IsUnderMercenaryService) return false;   // recenzja 596 (1/2): najemnik nie jest choragwia
             if (RescueHunt.HasOrder596(t) || RescueHunt.Hosts596(t)) return false;              // lowca 222, wodz armii regenta 222/376
+            if (Ransom178.IsRulerOrHeir(t.LeaderHero)) return false;                            // integracja 275: wladca / nastepca nigdy eskorta cudzej pary (zasada 335/597; po 604 krol bywa czlonkiem armii)
             if (t.Army != null || t.MapEvent != null || t.BesiegedSettlement != null || t.IsCurrentlyAtSea != lord.IsCurrentlyAtSea) return false;
             if (t.CurrentSettlement != null && t.CurrentSettlement.SiegeEvent != null) return false;
             if (t.Party.IsStarving || ArmsFirst.Unready(t) || ArmsFirst.CapTripActive(t) || Exposed(t)) return false;
@@ -588,6 +601,7 @@ namespace Armoury
             if (lord == null || !lord.IsActive || lord.Army != null || lord.MapEvent != null || lord.IsCurrentlyAtSea || !Covered(lord)) return;
             var h = lord.LeaderHero;
             if (h == null || h.IsPrisoner || _escLord596.ContainsKey(lord)) return;
+            if (_escBy596.ContainsKey(lord)) return;   // integracja 275: juz eskortuje wladce / nastepce z tej samej armii - jedzie z nim, bez wlasnej eskorty
             int r = Important596(lord);
             if (r == 0) return;
             var cs = lord.CurrentSettlement;

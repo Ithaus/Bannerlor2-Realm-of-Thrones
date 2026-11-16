@@ -230,6 +230,16 @@ namespace Armoury
         }
 
         /// <summary>Wezwany mozliwy: lord AI tej frakcji, nie gracz / jego rod / najemnik, wolny od bitwy, obozu, obrony oblezonej osady i innych rozkazow ochrony.</summary>
+        /// <summary>Integracja 275: partia lub jej armia wiezie wladce krolestwa. Watek glowny.</summary>
+        private static bool RulerIn597(MobileParty t)
+        {
+            if (t.LeaderHero != null && t.LeaderHero.IsKingdomLeader) return true;
+            var a = t.Army;
+            if (a == null) return false;
+            foreach (var x in a.Parties) if (x != null && x.LeaderHero != null && x.LeaderHero.IsKingdomLeader) return true;
+            return false;
+        }
+
         private static bool CallOk597(MobileParty t, MobileParty lord)
         {
             if (t == null || t == lord || !t.IsActive || !t.IsLordParty || t.IsMainParty || t.IsDisbanding || t.LeaderHero == null || t.MapFaction != lord.MapFaction) return false;
@@ -370,6 +380,8 @@ namespace Armoury
                     if (ta != null && !seenArmy.Add(ta)) continue;
                     // recenzja 597: armia idaca oblegac nie jest wolana przez nastepce / glowe rodu (krol - za wszelka cene, ale po samotnych lordach)
                     if (ta != null && !king && ta.ArmyType == Army.ArmyTypes.Besieger) continue;
+                    // integracja 275: wladca nie jest obronca cudzej pary (335/597) - nastepca / glowa rodu nie wola krola ani armii, w ktorej jedzie krol (604)
+                    if (!king && RulerIn597(t)) continue;
                     double cu;
                     if (_coolCalled597.TryGetValue(t, out cu) && now < cu) continue;
                     if (!CallOk597(t, lord)) continue;
