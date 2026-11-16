@@ -2730,6 +2730,10 @@ namespace Armoury
         [SettingPropertyGroup("The marching column")]
         public int SiegePacePercent { get; set; } = 50;
 
+        [SettingPropertyBool("Siege Camp Prep Faster", HintText = "the siege camp is made ready about three times sooner - ditches filled and the ground levelled in days, not weeks; the slow pace of the world and of Realistic Bannerlord keeps only half its weight on the camp. Siege engines (rams, towers, trebuchets, catapults) take as long as before. AI lords and you alike. Off = as before", RequireRestart = false)]
+        [SettingPropertyGroup("The marching column")]
+        public bool SiegeCampPrepFaster { get; set; } = true;
+
         [SettingPropertyBool("Siege Sickness Enabled", HintText = "camp fever: long sieges breed dysentery - the sick go down as wounded, some die; medicine is the shield", RequireRestart = false)]
         [SettingPropertyGroup("The marching column")]
         public bool SiegeSicknessEnabled { get; set; } = true;
@@ -2944,7 +2948,7 @@ namespace Armoury
 
         [SettingPropertyFloatingInteger("Siege Ladder Storm Ratio", 0.00f, 30.00f, "0.0", HintText = "with Siege Ladder Overwhelm: an AI host at least this many times stronger than the defenders may storm with ladders from the first days of the siege, as soon as its camp is built, without waiting for a ram and a siege tower - until its first assault is repulsed; after that the usual rule (Siege Ladder Min Days and Min Ratio) applies. Never lower than Siege Ladder Min Ratio (a smaller value counts as that ratio). 0 = off", RequireRestart = false)]
         [SettingPropertyGroup("The marching column")]
-        public float SiegeLadderStormRatio { get; set; } = 8f;
+        public float SiegeLadderStormRatio { get; set; } = 10f;
 
         [SettingPropertyInteger("Siege Ladder Storm Days", 1, 364, "0", HintText = "with Siege Ladder Storm Ratio: the day of the siege from which the overwhelming host may storm with ladders (1 = from the first day, as soon as the camp is built)", RequireRestart = false)]
         [SettingPropertyGroup("The marching column")]
@@ -14073,6 +14077,14 @@ namespace Armoury
         [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
         public float SiegeCampOutbreakChancePercent { get; set; } = 4f;
 
+        [SettingPropertyBool("Camp Disease Real Causes", HintText = "With Siege Camp Attrition By Medicine: camp sickness comes from its true causes, not from the surgeon alone - the daily loss and the chance of an outbreak grow with the crowd of the camp (a lord's retinue of two hundred hardly sickens, a host of seven thousand is half again a common camp of three thousand), with the time the camp stands in one place (nothing in the first week, the full rate after three weeks, half again after four), with the cold of winter where the camp stands (only where snow lies on the map by the castle or town: the far north the most, the warm south less, isles and coasts without snow not at all; the outbreak chance leaves the cold to the camp fever) and with hunger in the camp (a starving company pays for its hunger by starving, its sickness grows only for the fed men beside it). The best surgeon still cuts it as before. AI lords and you alike. Off = the daily loss by Medicine alone, as before", RequireRestart = false)]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        public bool CampDiseaseRealCauses { get; set; } = true;
+
+        [SettingPropertyBool("Camp Sickness Refund 612b", HintText = "Once per campaign, on the first hour on the map after loading: the men of your party who died of camp sickness in your last siege before the fix of camp sickness (and since) rejoin your party, healthy, of the same kinds as your party now (at most 60). Off = the refund waits until you turn it on", RequireRestart = false)]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        public bool CampSicknessRefund612b { get; set; } = true;
+
         [SettingPropertyBool("Siege Camp Forages The Villages", HintText = "A besieging host of the lords of the world (not you) that runs low on food takes grain from the granaries of the besieged place's villages without paying - each piece is taken from a village's granary, the village goes hungry sooner, and the lord who takes it loses one point of relation with the village's notables for each day his men rob it (at most 20 per siege). Off = the camp lives on what it carries, as before", RequireRestart = false)]
         [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
         public bool SiegeCampForage { get; set; } = true;
@@ -14802,6 +14814,7 @@ namespace Armoury
             s.SpeedAuditEnabled = SpeedAuditEnabled;
             s.WorldMeasureLog = WorldMeasureLog;
             s.SiegePacePercent = SiegePacePercent;
+            s.SiegeCampPrepFaster = SiegeCampPrepFaster;
             s.SiegeSicknessEnabled = SiegeSicknessEnabled;
             s.SiegeSicknessIncubationDays = SiegeSicknessIncubationDays;
             s.SiegeSicknessBasePercent = SiegeSicknessBasePercent;
@@ -17632,6 +17645,8 @@ namespace Armoury
             s.SiegeCampAttritionLowMedicinePercent = SiegeCampAttritionLowMedicinePercent;
             s.SiegeCampAttritionHighMedicinePercent = SiegeCampAttritionHighMedicinePercent;
             s.SiegeCampOutbreakChancePercent = SiegeCampOutbreakChancePercent;
+            s.CampDiseaseRealCauses = CampDiseaseRealCauses;
+            s.CampSicknessRefund612b = CampSicknessRefund612b;
             s.SiegeCampForage = SiegeCampForage;
             s.SiegeTimeByFactors = SiegeTimeByFactors;
             s.SiegeTimeLimitFactor = SiegeTimeLimitFactor;

@@ -115,6 +115,130 @@ Odrzucone: brak. Bez zmian (swiadomie): ulepszenia czesci AI dalej x0.01 (zloto 
 **Ryzyko:** szybsze desanty Zelaznych i karawany morskie (wiecej kursow, szybsze wyrownanie cen); rybacy tez szybsi. AI szacuje morze stala x1.2 ladu (`Campaign.cs:1196-1203`) - dzis statek realnie ok. 0.73 ladu, po zmianie ok. 1.4, wiec rozjazd maleje. Sufit 12 dziala tylko gdy na wyjsciu lancucha stoi sufit NavalDLC 10 (licznik "inny sufit" w linii doby). Wylaczenie klucza = wszystko jak przed 605.
 
 **Status:** zbudowane (kod 0), commit bez wgrania; wymaga testu 120 dob (ceny w portach, desanty, wybor drogi morskiej) przed wgraniem.
+## 611b - szybkie drabiny AI dopiero przy przewadze 10:1 (SiegeLadderStormRatio 8 -> 10)
+
+- Problem: po 611 obozy AI sa gotowe ok. 3x szybciej, wiec szturm na drabinach przy przewadze 8:1 (572) przychodzi ok. 3x wczesniej i odsiecz ma mniej czasu. Jeff 17.11: "Daj przewage 10:1" ("tak, o drabiny chodzilo").
+- Zmiana: domyslna SiegeLadderStormRatio 8 -> 10 (Settings.cs, McmSettings.cs). Klucza nie ma w Armoury.json Jeffa - dziala domyslna.
+- Ryzyko: mniej szybkich szturmow AI; reszta regul 572 bez zmian. Status: DO SPRAWDZENIA (wgranie 276).
+
+## 612b: zwrot zmarlych na chorobe obozu (Sweetport) - Armoury (SiegeCamp612b.cs nowy, SiegeCamp471.cs, PeopleBook.Origin.cs, Log.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
+
+**Problem:** Jeff 17.11 o zolnierzach zmarlych na choroby obozu pod Sweetport (castle_EW8) przed poprawka 612 (stawka 0.29%/d przy Med 106): "i oddaj mi tych zabitych ludzi".
+
+**Skad liczba N:** 471b-2 trzyma "razem N" tylko w pamieci sesji (`SiegeCamp471.Acc`, kasowany przy kazdym wczytaniu) i na caly oboz, nie na druzyne - w zapisie licznika nie ma. Dlatego:
+- od tej wersji trwaly licznik zgonow druzyny gracza z 471b-2 (osada + liczba, klucz zapisu `arm_612b_refund`, nowa osada oblezenia = od nowa);
+- zgony sprzed wersji - jednorazowy odczyt starszych `Armoury-*.log` w folderze modulu (bez pliku biezacej sesji, najnowsze pierwsze, najwyzej 12 plikow): linie `Straty obozu (471b-2 doba)`, odcinek osady z chirurgiem `(imie bohatera gracza)` (Hero.MainHero.Name), `zmarli X` sumowane po dobach (ta sama doba w kilku plikach - nowszy plik wygrywa; "razem" zeruje sie po wczytaniu, wiec go nie sumujemy), tylko doby <= doby pierwszego wczytania z ta wersja (Ironman po awarii), tylko ostatni ciagly odcinek (przerwa > 3 doby = starsze oblezenie pominiete), ostatnia doba dalej niz 60 dob od dzis = inna kampania. Osada: licznik, inaczej oblezenie gracza teraz, inaczej ostatnia osada z logu.
+- N = log + licznik, sufit 60. Dzis z logu Jeffa `Armoury-2026-11-16_23-26-01.log`: doby 109432..109441, zmarli 0+1+1+0+1+1+1+1+1+1 = **8** (zgodne z `razem 8`); zgony w sesjach przed wgraniem dolicza sie same (kolejne pliki logu).
+
+**Zwrot:** pierwsza godzina mapy po wczytaniu (druzyna poza bitwa), raz na kampanie (flaga w zapisie; nowa kampania - flaga od razu, bez zwrotu). N szeregowych do MemberRoster gracza jako zdrowi, typy proporcjonalnie do obecnego skladu (bez bohaterow i jencow) - podzial najwiekszych reszt (deterministyczny). Komunikat: "N men who died of camp sickness at Sweetport rejoin your party." (nazwa osady z danych). Linia logu `Zwrot zmarlych na chorobe obozu (612b)` z wyliczeniem (pliki, doby, suma, licznik, sufit) i linia `(612b start)`.
+
+**Ksiega ludzi (E4/7):** zwrot to cofniecie zgonu, nie ludzie z niczego - ale zmarlych zdjeto przez `FDiePlague` z udzialami regionow, ktorych zapis nie trzyma. Dlatego wejscie z nazwana przyczyna `PeopleBook.FBack612b = 68` ("powrot zmarlych na chorobe obozu (612b)", FKinds 68 -> 69, koszyk bez pochodzenia - jawna korekta jak 555); linia doby ksiegi pokazuje ja tylko gdy > 0. Tablice FKinds tylko w pamieci doby - poszerzenie bez skutku dla zapisow.
+
+**Klucz MCM `CampSicknessRefund612b` = true** (grupa "Sieges: length, supplies and yielding (471)"; recznie w Settings.cs i McmSettings.cs). NIE = zwrot czeka (licznik liczy dalej), flaga dopiero po zwrocie. Zapis zgodny wstecz: brak klucza = zapis sprzed 612b (zwrot do zrobienia); starsza DLL klucz ignoruje. Wyjatki = potkniecia (`SiegeCamp612b.*`), po wyjatku flaga ustawiona (bez powtorek). Zapisu Jeffa recznie nie ruszamy.
+
+**Ryzyko:** licznik w logu jest na caly oboz (oboz Sweetport = tylko druzyna gracza, `partie w obozie: Przemyslaw's Party 229/229`); gdyby gracz byl w obozie z lordami AI, a chirurgiem obozu byl bohater gracza, zwrot liczylby tez ich zmarlych (sufit 60). Odczyt logu (do ~1 GB przy 12 plikach) raz na kampanie, przy pierwszej godzinie.
+
+### Recenzja 612b
+
+Zweryfikowane w kodzie i logach (5 uwag recenzji - wszystkie prawdziwe, poprawione):
+- **Limit druzyny (powazny, prawda):** druzyna gracza tez podlega dezercji z przepelnienia (`OverflowHome`: `party.IsMainParty` -> `_homePlayer`), a oboz Sweetport byl `229/229`. Zwrot daje teraz tylko tyle, ile miesci limit druzyny gry (`PartySizeLimitModel.GetPartyMemberSizeLimit(main.Party).ResultNumber` wprost, miara `Party.NumberOfAllMembers` - jak 555b). Reszta CZEKA w zapisie (liczba + osada, format `2|...`; `1|...` dalej czytany) i dochodzi w kolejnych godzinach mapy, gdy zwolni sie miejsce; flaga "zrobione" dopiero po oddaniu wszystkich. Komunikaty: przy pelnej druzynie raz na sesje "N men who died of camp sickness at Sweetport will rejoin your party when it has room."; przy oddaniu "K men who died of camp sickness at Sweetport rejoin your party." (+ " R more will rejoin when your party has room." gdy reszta czeka). Linia logu przy kazdym oddaniu (druzyna przed/po, limit, ile czeka).
+- **Wybor osady (sredni, prawda):** osada = osada ostatniej doby z logu z chirurgiem gracza; licznik od wersji dopiero bez linii w logu; oblezenie gracza teraz na koncu. Gracz pod innym zamkiem w chwili wgrania nie kasuje zmarlych spod Sweetport. Licznik od wersji doliczany tylko, gdy jego osada = wybrana.
+- **Pusty plik logu (sredni, prawda):** pusty plik jest pomijany, nie przerywa (usuniete `if (seen) break` i `MaxEmptyBefore`); granice robi `GapMax` po dobach i `MaxFiles` 12.
+- **Rotacja logow / autotesty (ryzyko, prawda):** doby spisane z `Armoury-2026-11-16_23-26-01.log` (castle_EW8, doby 109432..109441: 0,1,1,0,1,1,1,1,1,1 = 8) sa dolna granica w kodzie - tylko przy bohaterze `Przemyslaw`, tylko gdy doba wersji >= 109441; doba z logu wygrywa, gdy wieksza (nadpisanie przez bieg autotestu nie zmniejszy). Nowsze doby (gra Jeffa do wgrania) dalej tylko z logow - autotest na kopii kampanii moze je zastapic innym losowaniem (pozostale ryzyko).
+- **SessionStart pominiety (niskie, prawda):** `Hourly` przy `_sinceDay < 0` wola `SessionStart` (nowa kampania - flaga, wczytanie - doba wersji) zamiast liczyc z pustym filtrem dob.
+- **Dodatkowo (wlasne):** odczyt logow (12 plikow do ~180 MB, razem ok. 900 MB) idzie w watku tla (`ThreadPool`, bez obiektow gry); wynik bierze nastepna godzina mapy - bez zaciecia mapy. Wyjatek w godzinie = potkniecie; flaga dopiero po 3 potknieciach (nie po pierwszym).
+
+**Dzis:** z logu Jeffa 8 (castle_EW8, Sweetport) + zgony z jego sesji do wgrania (kolejne pliki logu), sufit 60.
+
+## 612: choroby obozu oblezniczego z prawdziwych przyczyn (tlok, czas w miejscu, zimno miejsca, glod) - Armoury (SiegeCamp471.cs, Settings.cs, McmSettings.cs)
+
+**Problem (z dowodem):** Jeff 17.11 oblega Sweetport (castle_EW8) 229 ludzmi, syty: "jakie choroby w tak malej armii z pelna iloscia wyzywienia, na wyspie nie ma zimy". Log `Armoury-2026-11-16_23-26-01.log` l.16691 (dzien 109441): `castle_EW8 229 ludzi, Med 106 (Przemyslaw), 0.29% -> zmarli 1, razem 8, bez choroby (szansa 2.4%)` - 8 zmarlych w 9 dob; obozy AI 2600-7600 ludzi tylko 0.10-0.19% (Med 155-255).
+
+**Przyczyna:** 471b-2 (`SiegeCamp471.Rate`) liczyl stawke TYLKO z najlepszej Medycyny obozu: 0.5% (Med 0) .. 0.1% (Med 200), od pierwszej doby, bez wzgledu na liczbe ludzi, czas oblezenia, pore roku, klimat i jedzenie. Szansa wybuchu `ObChance` tak samo (4% .. 1%). Mala druzyna gracza z Med 106 tracila wiec 3x wiecej niz armia 7400 z Med 255. Linia startowa l.682: `stawka dzienna 0.50% (Medycyna 0) .. 0.10% (Medycyna 200+)`.
+
+**Zmiana (klucz MCM `CampDiseaseRealCauses` = true, grupa "Sieges: length, supplies and yielding (471)"; recznie w Settings.cs i McmSettings.cs):**
+- `SiegeCamp471.Causes` (SiegeCamp471.cs:73): stawka = Rate(Med) x E, E = TLOK x CZAS x ZIMNO x GLOD, sufit 2.5. Historycznie choroba obozowa (dyzenteria, tyfus) rosla ze scisku, brudu i wody po tygodniach w jednym miejscu, glodu i zimna/wilgoci; Medycyna dalej tnie (Rate bez zmian).
+  - TLOK = min(1.5, sqrt(ludzi obozu / 3000)) - typowy oboz AI z logu (2600-3000) = 1, druzyna 229 = 0.28, 7400 = 1.5;
+  - CZAS = clamp((doby oblezenia - inkubacja/2) / inkubacja, 0, 1.5), inkubacja zarazy CampFever (`SiegeSicknessIncubationDays` 14): pierwszy tydzien 0, pelna stawka po 3 tygodniach, 1.5 po 4;
+  - ZIMNO = 1 + `CampFever.WinterTerm(osada)` x `WinterBite.NorthOf(osada)` - ta sama zima co zaraza (Fever Winter Factor 1.5 x kraina osady: Wyspy Letnie 0, cieple poludnie 0.4) z gradientem polnocy; poza zima 1;
+  - GLOD = 1 + udzial ludzi obozu w druzynach glodujacych.
+- Szansa wybuchu (`Outbreak`, :247) = ObChance(Med) x min(2, E) - rzadka w malym i krotkim obozie, do 2x w duzym i dlugim.
+- Linia `Straty obozu (471b-2 doba)` rozbija stawke: `0.29% (Medycyna) x E 0.057 = tlok 0.28 x czas 0.14 (9 dob) x zimno 1.45 x glod 1.00 = 0.016%`; tak samo linia wybuchu, `(471) start` i linia startowa sesji. Gracz i AI ta sama regula.
+
+**Liczby przed/po (stan z l.16691, dzien 109441; doby oblezenia z linii `(471) start`):**
+
+| Oboz | ludzi | Med | doby | E | stawka przed -> po | zmarli/dobe przed -> po | 30 dob przed -> po | wybuch przed -> po |
+|---|---|---|---|---|---|---|---|---|
+| castle_EW8 Sweetport (gracz) | 229 | 106 | 9 | 0.057 | 0.29% -> 0.016% | 0.66 -> 0.04 (9 dob: ~6 -> ~0.1) | 20 -> 5 | 2.41% -> 0.14% |
+| ROT_castle40 Ashemark | 7426 | 255 | 25.5 | 2.50 | 0.10% -> 0.25% | 7.4 -> 18.6 | 223 -> 288 | 1.00% -> 2.00% |
+| castle_N7 The Rills (Polnoc) | 2779 | 195 | 40 | 2.26 | 0.11% -> 0.25% | 3.1 -> 6.9 | 92 -> 90 | 1.08% -> 2.15% |
+| castle_EW7 Harvest Hall | 4692 | 229 | 7.7 | 0.088 | 0.10% -> 0.009% | 4.7 -> 0.4 | 141 -> 159 | 1.00% -> 0.09% |
+| ROT_castle63 Nightsong | 2633 | 155 | 10.7 | 0.35 | 0.19% -> 0.066% | 5.0 -> 1.7 | 150 -> 128 | 1.67% -> 0.58% |
+| AI 7000 Polnoc, 30 dob zimy, Med 200 | 7000 | 200 | 30 | 2.50 | 0.10% -> 0.25% | 7 -> 17.5 | 210 -> 281 | 1.00% -> 2.00% |
+| AI 7000 Polnoc, 30 dob zimy, Med 0 | 7000 | 0 | 30 | 2.50 | 0.50% -> 1.25% | 35 -> 87.5 | 1050 -> 1403 | 4.00% -> 8.00% |
+
+**Ryzyko:** Duze obozy po 3+ tygodniach w zimie traca ok. 2.5x wiecej dziennie niz dotad (laczna strata 30 dob +30%); pierwszy tydzien kazdego oblezenia bez strat. Bez Medycyny wielki oboz zimowy do 1.25%/d (poziom epidemii pod Harfleur 1415). Sweetport (Dragonstone) model zimy liczy jako pelna zime (kraina x1, polnoc 0.90) - przy 229 ludziach i 9 dobach bez znaczenia (E 0.06). Klucz NIE = 471b-2 co do bitu jak przed (E = 1).
+
+**Status:** build Release kod 0; NIE wgrane, gra nie uruchamiana. Do sprawdzenia w grze: linia `Straty obozu (471b-2 doba)` z rozbiciem E; Sweetport ok. 0 zmarlych.
+
+### Recenzja 612
+
+- Recenzja 1 blad 1 (glodujaca druzyna karana za glod dwa razy: strata RB przepuszczona przez `RbPartyPre` + stawka x GLOD do 2): PRAWDA - poprawione wariantem (c): druzyna, ktora sama gloduje, dostaje stawke bez czlonu GLOD (`EFed`: min(2.5, tlok x czas x zimno)), bo za glod placi strata RB; czlon GLOD dostaja syci towarzysze obozu (zaraza z glodnych przechodzi na reszte obozu). Podwojenie RB + stawka 471b-2 dla glodujacej druzyny istnialo przed 612 i zostaje (osobne zjawiska: glod i choroba).
+- Recenzja 1 blad 2 / Recenzja 2 pkt 1 (Sweetport liczony jako pelna zima - kraina z kultury `dragonstone`, nie klimat miejsca): PRAWDA co do specyfikacji ("zimno wedlug klimatu MIEJSCA, wyspa/poludnie bez kary"). Kultura `dragonstone` obejmuje tez lad (Rook's Rest, Hull, Celtigar Keep, Fellwood), wiec lista kultur bylaby zla. Poprawione inaczej niz w obu propozycjach: ZIMNO liczy sie tylko, gdy na mapie przy osadzie lezy snieg (pogoda mapy `Snowy`/`Blizzard`, `DefaultMapWeatherModel`: snieg = sniezna tekstura terenu x pora nieba > 0.55, bez losowania - ten sam snieg, ktory gracz widzi). Bez sniegu (wyspa, wybrzeze, poludnie) ZIMNO = 1. `WinterRealm` i zaraza CampFever bez zmian. Blad odczytu pogody = kraina x polnoc jak przed recenzja (potkniecie `Causes.Snow`). Linia doby pokazuje zrodlo: `zimno 1.00 (bez sniegu)` / `zimno 1.45 (snieg)`.
+- Recenzja 1 uwaga 3 / Recenzja 2 pkt 2 (tlok i zima liczone w szansie wybuchu i drugi raz w przebiegu CampFever): CZESCIOWO - zima naprawde liczy sie dwa razy (CampFever `WinterTerm(druzyna)` zaostrza przebieg), wiec szansa wybuchu = ObChance x min(2, tlok x czas x glod), bez ZIMNA. Tlok zostaje w szansie: specyfikacja (e) "wybuch wiekszy w duzych dlugich obozach" - czestosc i ciezkosc epidemii to dwa zjawiska (wiecej ludzi = wiecej nosicieli i wiecej zarazonych w jednym wybuchu).
+- Recenzja 1 uwaga 4 (`StartText(null)` rzuca w wewnetrznym try): PRAWDA - `StartText` zwraca "brak oblezenia", `Causes` sprawdza `ev != null` przed `SiegeStartTime`.
+- Recenzja 2 pkt 3 (pierwszy tydzien bez strat, takze przy glodzie): ODRZUCONE - zgodne ze specyfikacja (b) i historia (choroba obozowa potrzebuje czasu: brud, woda, wszy); glod w pierwszym tygodniu juz zabija strata RB glodujacych druzyn (kara RB U(2..5) + doba/5 na druzyne), wiec glodny oboz nie jest bez strat.
+- Recenzja 1 uwaga 5 / reszta Recenzji 2: bez zastrzezen, bez zmian.
+
+Liczby po recenzji (te same przypadki; "snieg" = na mapie przy osadzie lezy snieg, "bez" = nie lezy; sprawdzenie, czy lezy, tylko w grze):
+
+| Oboz | ludzi | Med | doby | E snieg / bez | stawka przed -> po (snieg / bez) | zmarli/dobe przed -> po (snieg / bez) | 30 dob przed -> po (snieg / bez) | wybuch przed -> po |
+|---|---|---|---|---|---|---|---|---|
+| castle_EW8 Sweetport (gracz) | 229 | 106 | 9 | 0.057 / 0.039 | 0.29% -> 0.016% / 0.011% | 0.66 -> 0.04 / 0.03 | 20 -> 5 / 3 | 2.41% -> 0.10% |
+| ROT_castle40 Ashemark | 7426 | 255 | 25.5 | 2.50 / 1.98 | 0.10% -> 0.25% / 0.20% | 7.4 -> 18.6 / 14.7 | 223 -> 279 / 209 | 1.00% -> 1.98% |
+| castle_N7 The Rills (Polnoc) | 2779 | 195 | 40 | 2.26 / 1.44 | 0.11% -> 0.25% / 0.16% | 3.1 -> 6.9 / 4.4 | 92 -> 86 / 55 | 1.08% -> 1.55% |
+| castle_EW7 Harvest Hall | 4692 | 229 | 7.7 | 0.088 / 0.063 | 0.10% -> 0.009% / 0.006% | 4.7 -> 0.4 / 0.3 | 141 -> 153 / 110 | 1.00% -> 0.06% |
+| ROT_castle63 Nightsong | 2633 | 155 | 10.7 | 0.35 / 0.25 | 0.19% -> 0.066% / 0.047% | 5.0 -> 1.7 / 1.2 | 150 -> 123 / 88 | 1.67% -> 0.41% |
+| AI 7000 Polnoc, 30 dob zimy, Med 200 | 7000 | 200 | 30 | 2.50 / 2.25 | 0.10% -> 0.25% / 0.225% | 7 -> 17.5 / 15.8 | 210 -> 273 / 197 | 1.00% -> 2.00% |
+| AI 7000 Polnoc, 30 dob zimy, Med 0 | 7000 | 0 | 30 | 2.50 / 2.25 | 0.50% -> 1.25% / 1.125% | 35 -> 87.5 / 78.8 | 1050 -> 1364 / 984 | 4.00% -> 8.00% |
+
+Kolumna "30 dob" = suma od poczatku oblezenia z rampa CZASU (dlatego The Rills ma mniej mimo wiekszej stawki dziennej). Wybuch po recenzji nie zalezy od sniegu.
+
+- Ryzyko po recenzji: pogoda mapy liczy pore NIEBA (WesterosClimate Sky), a zima zarazy pore gospodarki (Econ) - gdy sie roznia, ZIMNO = 1 do czasu sniegu na mapie. Gdzie na mapie w zimie nie ma sniegu, duze obozy traca mniej niz w wersji 612 przed recenzja.
+- Build Release kod 0 po recenzji.
+
+## 611: szybsze przygotowanie obozu oblezniczego (ok. 3x), machiny bez zmian - Armoury (WorldPace.cs, Settings.cs, McmSettings.cs)
+
+**Problem (z dowodem):** Jeff 17.11 oblega Sweetport (castle_EW8) 229-235 ludzmi: "tak rob szybszy oboz". Log `Armoury-2026-11-16_23-26-01.log`: `WorldPace: budowa preparations (24 osobodni, strona Attacker, zdrowych 235): gra (z innymi modami) 0.48%/h -> po suwaku 50% i OB4 x1.000 0.24%/h = ~417 h (17.4 dnia) od zera`; linie dnia: 0.0% (doba 109432) -> 4.6% -> 10.4% -> 16.2% ... -> 50.7% (109441), czyli ok. 5.8%/dobe i ~17 dob na sam oboz, zanim ruszy jakakolwiek machina. Historycznie oboz i okopy to kilka dni, machiny 1-3 tygodnie.
+
+**Przyczyna (dekompilacja):**
+- `SiegeEvent.ConstructionTick` (tw-campaign SiegeEvent.cs:1098-1123): dopoki `SiegePreparations` nie jest aktywne, buduje sie TYLKO ono; tempo z tej samej metody co machiny - `SiegeEventModel.GetConstructionProgressPerHour(SiegePreparations.SiegeEngine, ...)`, typ `DefaultSiegeEngineTypes.Preparations` (BesiegerCamp.cs:184). Koszt: Native `siegeengines.xml` 48 osobodni, RBM `RBMCombat_siege_engines.xml` 24 (w grze 24 - log).
+- `DefaultSiegeEventModel.GetConstructionProgressPerHour` (:351-400): sqrt(zdrowych) / (osobodni x 24) + Engineering, perki (ImprovedTools tylko dla przygotowan); BK postfix na Default (VanillaModelTweakPatches.cs:1433: SiegeOverseer x1.2, `LongerSieges` x(1-v)).
+- RB `RealisticSiegeEventModel.GetConstructionProgressPerHour` (:16-51): wynik Default x `SiegeConstructionSpeedMultiplier` (MCM Jeffa 0.40), oblegajacy bez Tools w obozie jeszcze x0.75.
+- Nasz `WorldPace.SiegePostfix` (raz na lancuch, `SpeedDepth.OutermostSiege`): x `SiegePacePercent` 50%, potem OB4 `SiegeWalls.PrepFactor` (klasa twierdzy; zamek x1). Razem dla przygotowan: gra 0.48%/h x 0.5 = 0.24%/h.
+
+**Zmiana (klucz MCM `SiegeCampPrepFaster` = true, grupa "The marching column" obok `SiegePacePercent`; recznie w Settings.cs i McmSettings.cs):**
+- `WorldPace.PrepK` (WorldPace.cs:146): tylko typ `Preparations` i strona oblegajaca - zamiast suwaka tempa (x0.5) mnoznik 1/sqrt(mnoznik RB), czyli polowa (w skali mnozenia) kary RB. RB 0.40 -> x1.581 zamiast x0.5 = x3.16 wobec stanu przed 611. Bez RB jako modelu oblezen (albo RB >= 1) - x1, czyli samo zdjecie suwaka (x2).
+- `WorldPace.RbMult` (:156): mnoznik RB czytany refleksja raz na dobe, tylko gdy `RealisticSiegeEventModel` jest modelem oblezen gry (bez MCM 0.40 jak w RB); bledy liczone (najwyzej 3 wpisy).
+- Bez zmian: machiny (taran, wieza, trebusz, katapulty, takze trebusz TB2), Tools x0.75 RB, BK, Engineering i perki, OB4 (miasto x1.5, stolica x2.5 dalej spowalnia oboz), obroncy. Gracz i AI ta sama regula (postfiks jednego modelu).
+- Linia `WorldPace: oblezenie ... dzien d:` dostaje `611 przygotowania x1.581 zamiast suwaka tempa (polowa kary RB 0.40), tempo X%/h -> ~N dob do konca`; jednorazowa linia `WorldPace: budowa preparations` pokazuje `po 611 przygotowania x1.581 (bez suwaka 50%)`.
+
+**Liczby przed/po (z logu i modeli):**
+- Sweetport, 235 zdrowych, zamek: gra 0.48%/h; przed 0.24%/h = 417 h = 17.4 doby; po 0.48 x 1.581 = 0.76%/h = 132 h = 5.5 doby. Bez Tools (dodatkowe x0.75 RB): przed ~23 doby, po ~7.3 doby.
+- Armia AI 4000 zdrowych (sqrt = 63.2, wzgledem Sweetport 15.3 -> x4.13), zamek: gra ~1.98%/h; przed ~0.99%/h = ~4.2 doby; po ~3.13%/h = ~1.3 doby; pod miastem (OB4 x1/1.5) ~2 doby, pod stolica (x1/2.5) ~3.3 doby.
+- Machiny bez zmian, np. taran / onager dalej przez suwak 50%.
+
+**Ryzyko:** Duze armie AI koncza oboz w 1-2 doby pod zamkiem (wczesniej ~4). Przy zwyklej przewadze OB1 (mury, losowanie, brama bez taranu i wiezy) dalej wstrzymuje szturm, bo machiny buduja sie tak jak przedtem. ALE przy przewadze >= 8:1 (572 szybkie drabiny, `SiegeWalls2.StormWindow`: oboz gotowy + doba >= `SiegeLadderStormDays` 1 + bez odparcia, omija weto OB1) jedyna blokada szturmu byl czas obozu: armia AI 4000 na zamek z 300-400 obroncami ruszy na drabiny po ~1.3 doby zamiast ~4.2 (miasto ~2 zamiast ~6.3, stolica ~3.3 zamiast ~10.5), a odsiecz OB5 ma ok. 3x mniej czasu. To samo MB (`Unblock`: machina w budowie nie wstrzymuje szturmu - tez od gotowego obozu) i bramka okupu O0 (`SiegeRansom.Besieger.cs:100`). Zapis bez zmian (brak nowych danych). Klucz NIE = dokladnie jak przed 611.
+
+**Status:** build Release kod 0; NIE wgrane, gra nie uruchamiana. Do sprawdzenia w grze: linia `WorldPace: oblezenie` u Jeffa - `611 przygotowania x1.581` i tempo ok. 3x wyzsze niz 0.24%/h.
+
+### Recenzja 611
+
+- Recenzja 1: BRAK BLEDOW - potwierdzone (PrepK tylko Preparations + Attacker, raz na lancuch przez `SpeedDepth.OutermostSiege`, odczyt RB zgodny z dekompilacja). Uwagi bez zmian w kodzie: (1) mod opakowujacy model RB -> RB=1, oboz tylko x2 zamiast x3.16 - ostrozne, widoczne w linii dnia (`polowa kary RB 1.00`); (2) 611 obejmuje tez obozy Innych i skryptu fabuly - tak samo jak dotychczasowy suwak 50%, ktory ich nie pomijal; zostaje; (3) przy suwaku 100% oboz tez x1.581 - zgodne ze specyfikacja (polowa kary RB), x3 dotyczy suwaka 50%.
+- Recenzja 2 pkt 1 [SREDNI] (szybkie drabiny 572 / MB / okup ruszaja od gotowego obozu, wiec przy 8:1 szturm przychodzi ok. 3x wczesniej): PRAWDA - sprawdzone w `SiegeWalls2.cs` `StormWindow` (warunek tylko `IsPreparationComplete`, doba >= StormDays, `RepelsOf == 0`) i `Unblock` (:914). Wybrano wariant (a): kod bez zmian, poprawione Ryzyko powyzej. Uzasadnienie: Jeff chce szybszego obozu, a 572 (Jeff 15.11 "tak") swiadomie pozwala miazdzacej armii isc na drabiny "as soon as its camp is built"; historycznie szturm z marszu (escalade) przy wielkiej przewadze bywal w pierwszych dniach. Wariant (b) (dawny czas oczekiwania dla drabin) dawalby AI inna regule niz graczowi, ktory po gotowym obozie moze szturmowac od razu - wbrew zasadzie "AI te same zasady co gracz". Jesli w grze odsiecz OB5 bedzie stale spozniona, prog: `SiegeLadderStormDays` w MCM (np. 3).
+- Recenzja 2 pkt 2 [NISKI] (zdanie "OB1 dalej je wstrzymuje" w raporcie): PRAWDA - poprawione razem z pkt 1.
+- Recenzja 2 drobiazg (`_rbMult` odswiezany raz na dobe): prawda, bez wplywu na wynik poza pierwsza doba po zmianie MCM; zostaje.
+- Build Release kod 0 po recenzji (zmiana tylko w CHANGELOG).
 
 ## 598: krol w niewoli konczy wojne (zgodnie z 330 sekcja H) - Armoury (CaptiveKing598.cs nowy, WarTruce.cs, WarTruce.Surrender.cs, WarTruce.Test.cs, Ransom178.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
 
