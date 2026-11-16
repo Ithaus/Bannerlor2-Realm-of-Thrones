@@ -24,6 +24,29 @@
 
 **Status:** build Release kod 0 (0 bledow, 0 nowych ostrzezen); NIE wgrane, gra nie uruchamiana. Do zrobienia: test (menu oblezenia gracza, linie `Furaz gracza (611)` i `Furaz w polu (611)`, kontrola 0), recenzja.
 
+### Recenzja 611-gracz-armie
+
+**Problem z dowodem (2 recenzje, kod bb858ea7):**
+- B1 (obie recenzje): `ScorchedEarth.OnDaily` pomija tylko partie w osadzie albo w bitwie - druzyna w obozie oblezniczym (`CurrentSettlement == null`, `MapEvent == null`) dostawala co dobe pelne zuzycie ze spichlerza najblizszej wrogiej wsi (`Leaks310.ForageField`). Zapas obozu nie spadal, prog 12 dob 610/611 nie przychodzil; furaz bez wyjscia oddzialu, milicji, opinii, stanu Looted, granicy FracMax; gracz - furaz bez rozkazu przy automacie NIE.
+- B2: `Execute` oznaczal jako nakarmione (`NoteFed`) wszystkie druzyny planu, gdy `tried > 0` - takze po odparciu przy pierwszej wsi albo gdy udzwig skonczyl sie przed ich kolejka.
+- B3: tryb 2 (gracz w obozie AI) liczyl granice oddzialu od calego obozu, bez oddzialu AI juz poza obozem (`AwayFrac`) - razem poza obozem wiecej niz pozwala sad 334e.
+
+**Przyczyna:** furaz marszu nie znal obozu oblezniczego; NoteFed bez sprawdzenia przydzialu; tryb 2 bez odjecia AwayFrac.
+
+**Zmiana:**
+- B1: `SiegeForage471.CampFedOnly` - druzyna z `BesiegerCamp` (SiegeEvent czynny) nie bierze furazu marszu (`ForageField` - wyjscie na poczatku): AI gdy 610 czynny (`V2Active`), gracz gdy menu 611 czynne (`PlayerMenuOn`; inaczej gracz nie ma zadnej drogi - jak dotad). Spustoszenie okregu (`Devastation.Forage`) bez zmian. Linia `Furaz w polu (611)` ma licznik `pominiete (oboz oblezenia - tylko furaz obozu) N`. Klucz ForageFromGranary NIE - 3.10 jak dotad.
+- B2: `Execute` kopiuje przydzialy przed uderzeniami; `NoteFed(es, qa0, qa)` oznacza tylko druzyny, ktorym przydzial spadl.
+- B3: tryb 2: `menMax = min(menMax, floor(healthy * max(0, fracMax - AwayFrac(ev))))`.
+
+**Odrzucone:**
+- B3 czesc tryb 0 (odjac ludzi `_pAway` od oddzialu AI): falszywe - tryb 0 w ogole nie liczy druzyny gracza (ani sily, ani zdrowych: `isMain && mode == 0` - continue przed sumami), wiec ranni gracza nie zawyzaja granicy AI; AI liczy oboz bez gracza (ostrozniej niz naprawde).
+- "Raport mowi, ze ForageRule611 nie wyklucza Innych/skryptu/D5": kod i CHANGELOG (punkt ForageRule611: "Inni, skrypt fabuly, osada klanu gracza przy D5 NIE - jak dotad") sa zgodne i poprawne; blad byl tylko w slowach raportu.
+- Leczenie rannego z bitwy w czasie nieobecnosci (`Return`): juz opisane w Ryzyku 611, bez zmiany.
+
+**Ryzyko:** obozy oblezenia AI (610 czynny) jedza teraz tylko z taboru i furazu obozu - przy pelnym taborze bez zmian, przy pustym prog 12 dob przychodzi wczesniej (zamierzone). Gracz z menu wylaczonym - jak dotad.
+
+**Status:** build Release kod 0; NIE wgrane, gra nie uruchamiana.
+
 ## 610-furaz: furazerzy obozu oblezniczego AI - prawdziwy rabunek okolicy po jedzenie - Armoury (SiegeForage471.V2.cs nowy, DistrictRaid.Forage610.cs nowy, SiegeForage471.cs, DistrictRaid.cs, LocalFront334e.Siege.cs, SiegeWalls2.Hold.cs, Settings.cs, McmSettings.cs)
 
 **Problem z dowodem:** Jeff 16.11 noc: "pamietaj, ze jak jest oblezenie, to wojsko rabuje okoliczne wsie w celu zdobycia jedzenia". Logi 16.11 (22-20-38), linie `Furaz obozu (471b-3 doba)` i `Sila lokalna (334e): oblezenie`:

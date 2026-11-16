@@ -317,6 +317,8 @@ namespace Armoury
             double fracMax = FracMax(ev, kf, st, str, days, out qb, out why);
             int menMax = (int)Math.Floor(healthy * fracMax);
             if (mode != 0) menMax = Math.Min(menMax, regs);   // 611: gracz wysyla zdrowych szeregowych (tryb 2 - tylko swoich)
+            // recenzja 611 (B3): tryb 2 - oddzial AI tego obozu moze byc juz poza obozem (AwayFrac); razem nie wiecej niz granica sadu FracMax
+            if (mode == 2) menMax = Math.Min(menMax, (int)Math.Floor(healthy * Math.Max(0.0, fracMax - AwayFrac(ev))));
             if (menMax < 1)
             {
                 pl = "oboz za slaby na furaz (" + (why != null ? why + ", " : "") + "zaloga + odsiecz do " + F(days, "0") + " dob / oboz " + F(qb, "0.00")
@@ -401,6 +403,7 @@ namespace Armoury
             var names = new List<string>();
             int repelled = 0, lost = 0, tried = 0;
             var qa = c.Qa;
+            var qa0 = qa != null ? (int[])qa.Clone() : null;   // recenzja 611 (B2): przydzialy przed uderzeniami - NoteFed tylko dla nakarmionych
             foreach (var cd in c.Plan)
             {
                 if (carry < c.Gw) break;
@@ -436,7 +439,7 @@ namespace Armoury
                     lock (_awayLk) _away[ev] = new KeyValuePair<double, double>(CampaignTime.Now.ToHours + 24.0 * c.Days, frac);
                 }
                 else SendAway(ev, c.CampP, Math.Max(0, men - lost), c.Days);
-                NoteFed(c.Es);
+                NoteFed(c.Es, qa0, qa);
             }
             double d1 = (c.Food + o.Grain) / c.Use;
             rec.Pieces += o.Grain;

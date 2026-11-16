@@ -98,7 +98,7 @@ namespace Armoury
         // ODTAD (klucz ForageFromGranary): partia bierze dzienne zuzycie (gra: ludzie/20 na dobe - FoodChange) ze spichlerza tej wsi (Famine.Take, 20 racji
         // za sztuke zboza, ramka ksiegi FRaid jak furaz obozu), reszte do dawnej ilosci z magazynu wsi (Forage). Druzyna nakarmiona furazem obozu 610/611
         // w ostatnich 24 h - nic (jeden furaz na dobe). Spustoszenie okregu (DevastationPerForagerDay) bez zmian - ScorchedEarth. Klucz NIE = 3.10 jak dotad.
-        private static int _gParties, _gWant, _gGrain, _gStock, _gSkip; private static double _gDrop, _gBal;
+        private static int _gParties, _gWant, _gGrain, _gStock, _gSkip, _gCamp; private static double _gDrop, _gBal;
 
         internal static bool FieldGranaryOn { get { var s = S; return s != null && s.ForageFromGranary && Famine.On; } }
 
@@ -110,6 +110,9 @@ namespace Armoury
             {
                 if (v == null || v.Settlement == null || mp == null || mp.ItemRoster == null || mp.MemberRoster == null) return 0;
                 if (SiegeForage471.FedRecently(mp)) { _gSkip++; return 0; }
+                // recenzja 611 (B1): druzyna w obozie oblezniczym je TYLKO z furazu obozu 610/611 (oddzial poza obozem, milicja, opinia, granica FracMax) - inaczej
+                // codzienny darmowy furaz ze spichlerza najblizszej wsi trzyma zapas obozu i prog 12 dob nigdy nie przychodzi. AI - gdy 610 czynny; gracz - gdy menu 611 czynne.
+                if (SiegeForage471.CampFedOnly(mp)) { _gCamp++; return 0; }
                 var grain = DefaultItems.Grain;
                 if (grain == null) return Forage(v, mp, oldWant);
                 double use = 0.0;
@@ -371,7 +374,7 @@ namespace Armoury
         private static void ZeroDay()
         {
             _fParties = _fWant = _fGrain = _fOther = _fShort = _fStumbles = 0;
-            _gParties = _gWant = _gGrain = _gStock = _gSkip = 0; _gDrop = _gBal = 0.0;
+            _gParties = _gWant = _gGrain = _gStock = _gSkip = _gCamp = 0; _gDrop = _gBal = 0.0;
             _bPromoted = _bNoMen = _bSkipped = _bStumbles = 0;
             _pRemoved = 0; _pRemovedN = 0; _pDue = 0; _pPaid = 0; _pHeroes = 0; _pLord = null; _pStumbles = 0;
         }
@@ -407,7 +410,7 @@ namespace Armoury
                     if (s.ForageFromGranary)   // 611: furaz w polu ze spichlerzy wsi
                         Log.Info("Furaz w polu (611): dzien " + ((int)CampaignTime.Now.ToDays).ToString(Inv) + (FieldGranaryOn ? "" : " (spichlerze wsi wylaczone - 3.10 jak dotad)")
                                  + " | armie " + _gParties + ", chcialy " + _gWant + " szt., dostaly " + (_gGrain + _gStock) + " (ze spichlerzy " + _gGrain + " szt. = " + _gDrop.ToString("0", Inv)
-                                 + " racji, z magazynu wsi " + _gStock + "), zabraklo " + Math.Max(0, _gWant - _gGrain - _gStock) + " | pominiete (furaz obozu w 24 h) " + _gSkip
+                                 + " racji, z magazynu wsi " + _gStock + "), zabraklo " + Math.Max(0, _gWant - _gGrain - _gStock) + " | pominiete (furaz obozu w 24 h) " + _gSkip + ", pominiete (oboz oblezenia - tylko furaz obozu) " + _gCamp
                                  + " | kontrola (przybyle - ubyle, racje) " + _gBal.ToString("0.0", Inv) + ".");
                 }
             }

@@ -65,11 +65,31 @@ namespace Armoury
         private static bool PlayerAway(SiegeEvent ev) { return _pAway != null && _pAway.Ev == ev && CampaignTime.Now.ToHours < _pAway.Until; }
 
         /// <summary>610/611: druzyny nakarmione furazem obozu (eaters planu) - ScorchedEarth ich nie karmi przez 24 h.</summary>
-        private static void NoteFed(List<MobileParty> es)
+        private static void NoteFed(List<MobileParty> es, int[] qa0, int[] qa)
         {
             if (es == null) return;
             double now = CampaignTime.Now.ToHours;
-            foreach (var mp in es) if (mp != null) _fed[mp] = now;
+            // recenzja 611 (B2): nakarmiona tylko druzyna, ktorej przydzial naprawde spadl (odparci przy pierwszej wsi albo koniec udzwigu - nie)
+            for (int i = 0; i < es.Count; i++)
+            {
+                var mp = es[i];
+                if (mp == null) continue;
+                if (qa0 != null && qa != null && i < qa0.Length && i < qa.Length && qa[i] >= qa0[i]) continue;
+                _fed[mp] = now;
+            }
+        }
+
+        /// <summary>recenzja 611 (B1): druzyna w obozie oblezniczym - furaz marszu (Leaks310.ForageField) jej nie karmi; jedzenie tylko z furazu obozu 610/611.
+        /// AI: gdy 610 czynny (V2Active); gracz: gdy menu 611 czynne (inaczej gracz nie ma zadnej drogi furazu - jak dotad 3.10). Watek glowny. Nie rzuca.</summary>
+        internal static bool CampFedOnly(MobileParty mp)
+        {
+            try
+            {
+                var camp = mp != null ? mp.BesiegerCamp : null;
+                if (camp == null || camp.SiegeEvent == null) return false;
+                return mp.IsMainParty ? PlayerMenuOn : V2Active;
+            }
+            catch { return false; }
         }
 
         /// <summary>611: druzyna dostala furaz obozu (610/611) w ostatnich 24 h - furaz marszu (ScorchedEarth/Leaks310) jej nie karmi. Watek glowny.</summary>
