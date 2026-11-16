@@ -50,14 +50,15 @@ namespace Armoury
         private static void RestoreSums(Sess ss, string body)
         {
             var a = body.Split('/');
-            if (a.Length != 12) return;
-            var d = new double[12];
-            for (int i = 0; i < 12; i++)
+            if (a.Length != 12 && a.Length != 13) return;                // 609-lup: 13. pole - zwierzeta stada (zapis sprzed 609 - 12)
+            var d = new double[a.Length];
+            for (int i = 0; i < a.Length; i++)
                 if (!double.TryParse(a[i], NumberStyles.Float, Inv, out d[i]) || double.IsInfinity(d[i]) || (i >= 2 && double.IsNaN(d[i]))) return;
             ss.Purse0 = double.IsNaN(d[0]) ? double.NaN : Math.Max(0.0, d[0]); ss.SessH0 = d[1];
             ss.TGold = (long)Math.Max(0.0, d[2]); ss.TPort = (long)Math.Max(0.0, d[3]); ss.TTake = (long)Math.Max(0.0, d[4]); ss.TTakeVal = (long)Math.Max(0.0, d[5]);
             ss.TBurn = (long)Math.Max(0.0, d[6]); ss.TMine = (long)Math.Max(0.0, d[7]); ss.TFoodEat = Math.Max(0.0, d[8]); ss.TFoodBurn = Math.Max(0.0, d[9]);
             ss.Nights = (int)Math.Max(0.0, Math.Min(100000.0, d[10])); ss.PlayerIn = !ss.Player && d[11] > 0.5;
+            if (a.Length >= 13) ss.THerd = (long)Math.Max(0.0, d[12]);
             ss.SumsRestored = true;
         }
 
@@ -117,7 +118,7 @@ namespace Armoury
             string name = st.Name != null ? st.Name.ToString() : st.StringId;
             long purse1 = Math.Max(0, v.Gold);
             double p0 = double.IsNaN(ss.Purse0) ? purse1 + ss.TGold : ss.Purse0;
-            double settl = ss.Player ? ss.Settl : (ss.Done ? ss.M : 0.0);
+            double settl = ss.Player || ss.Steps > 0 ? ss.Settl : (ss.Done ? ss.M : 0.0);   // 609-lup A: lord AI krok po kroku - osady pelnych krokow sesji
             int burned = (int)Math.Round(Math.Max(0.0, settl));
             string vname, dname; int bookBurned, n; bool sb0, wb0;
             if (!VillageBook.LootNews(v, comp, out vname, out dname, out bookBurned, out n, out sb0, out wb0))
@@ -131,8 +132,9 @@ namespace Armoury
             Log.Info("Rabunek gracza (588): " + name + " (" + st.StringId + ") - " + why + " | " + (ss.Player ? "wodz gracz" : "gracz w armii " + leader)
                      + " | kiesa wsi: start " + N0(p0) + ", wziete " + ss.TGold + " (" + (p0 >= 1.0 ? F(100.0 * ss.TGold / p0, "0.0") : "-") + "%), po " + purse1
                      + (ss.TPort > 0 ? ", nabrzeze portu " + ss.TPort : "")
-                     + " | towar: do taborow " + ss.TTake + " szt. (wartosc " + ss.TTakeVal + ", bez stada), spalone " + ss.TBurn + (ss.Player ? "" : ", do taboru gracza " + ss.TMine)
-                     + " | spichlerz: zjedzone " + F(ss.TFoodEat, "0") + " racji, spalone " + F(ss.TFoodBurn, "0") + " racji"
+                     + " | udzial lupu sR ostatniego kroku " + (double.IsNaN(ss.SR) ? "-" : F(ss.SR, "0.000")) + " (609: " + (ReachOn ? "z zasiegu" : "NIE - trafieni") + ")"
+                     + " | towar: do taborow " + ss.TTake + " szt. (wartosc " + ss.TTakeVal + (ss.THerd > 0 ? ", w tym stado " + ss.THerd + " szt." : ", bez stada") + "), spalone " + ss.TBurn + (ss.Player ? "" : ", do taboru gracza " + ss.TMine)
+                     + " | spichlerz: zjedzone " + F(ss.TFoodEat, "0") + " racji, spalone " + F(ss.TFoodBurn, "0") + " racji, zboze do taboru " + F(ss.TGrain, "0") + " szt. (609 spalone ponad uderzenia " + F(ss.TGrainBurn, "0") + " racji)"
                      + " | osady spalone " + F(settl, "0.##") + " z " + n + " (ksiega: spalone teraz " + bookBurned + "), krokow " + ss.Steps
                      + " | trafieni " + F(ss.Hit, "0.0") + ": zabici " + F(ss.Dead, "0.0") + ", las " + F(ss.Fled, "0.0") + ", uchodzcy " + F(ss.Ref, "0.0") + ", jency E4/9 " + captives
                      + " | noce postoju " + ss.Nights + ", doby zegara " + (double.IsNaN(days) ? "?" : F(days, "0.0")) + ", doby pracy " + F(ss.LootDays, "0.0")

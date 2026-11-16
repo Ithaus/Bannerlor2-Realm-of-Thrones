@@ -9109,6 +9109,18 @@ namespace Armoury
         [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
         public bool RaidKeepsStepProgress { get; set; } = true;
 
+        [SettingPropertyBool("Raid AI Continue Steps", HintText = "a lord's raid goes on settlement by settlement as yours does: after each settlement he raids the next while the countryside still burns, his wagons have room or his men need food, and no stronger enemy is near or coming (off = a lord burns one settlement and ends)", RequireRestart = false)]
+        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        public bool RaidAiContinueSteps { get; set; } = true;
+
+        [SettingPropertyBool("Raid Loot By Reach", HintText = "a raid takes its share of the village purse, storehouse and herds from every settlement the raiders reach, the village itself first; villagers keep what they hide, by the raid leader's Roguery (off = only the share of the people struck)", RequireRestart = false)]
+        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        public bool RaidLootByReach { get; set; } = true;
+
+        [SettingPropertyBool("Raid Food To Capacity", HintText = "after each settlement the raiders load the district's grain onto their wagons up to their free carry weight, the rest of that share burns (off = raiders take only what they eat)", RequireRestart = false)]
+        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        public bool RaidFoodToCapacity { get; set; } = true;
+
         [SettingPropertyBool("Player Raid Summary", HintText = "when your raid ends (a village and its settlements, or a side village), one short message says what you took: denars out of how much the village purse held and what share, goods, settlements burned, people killed, fled and driven off; inside another lord's army it says what the army took. The step window also shows the village purse and what you took so far. Off = no summary", RequireRestart = false)]
         [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
         public bool PlayerRaidSummary { get; set; } = true;
@@ -16375,6 +16387,9 @@ namespace Armoury
             s.RaidAlertMaxDays = RaidAlertMaxDays;
             s.RaidPlayerStepPopup = RaidPlayerStepPopup;
             s.RaidKeepsStepProgress = RaidKeepsStepProgress;
+            s.RaidAiContinueSteps = RaidAiContinueSteps;
+            s.RaidLootByReach = RaidLootByReach;
+            s.RaidFoodToCapacity = RaidFoodToCapacity;
             s.PlayerRaidSummary = PlayerRaidSummary;
             s.RaidTributeEnabled = RaidTributeEnabled;
             s.RaidTributeShareLow = RaidTributeShareLow;

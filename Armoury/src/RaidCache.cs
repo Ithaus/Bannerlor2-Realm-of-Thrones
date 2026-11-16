@@ -98,6 +98,23 @@ namespace Armoury
             roguery = 0;
             var s = Settings.Current;
             if (s == null || !s.RaidCacheByRoguery || leader == null) return 0.0;
+            return Calc(s, leader, out roguery);
+        }
+
+        /// <summary>609-lup (RaidLootByReach): ten sam wzor S bez klucza 362 - czesc ruchomego dobra, ktorej chlopi nie ukryja przed tym wodzem (1 - h). Bez wodza
+        /// (banda bez bohatera) - Base. Tylko odczyt.</summary>
+        internal static double RawAny(Hero leader, out int roguery)
+        {
+            roguery = 0;
+            var s = Settings.Current;
+            if (s == null) return 0.0;
+            if (leader == null) return Math.Min(Clamp01(s.RaidCacheCap), Math.Max(0.0, (double)s.RaidCacheBase));
+            return Calc(s, leader, out roguery);
+        }
+
+        private static double Calc(Settings s, Hero leader, out int roguery)
+        {
+            roguery = 0;
             try
             {
                 roguery = leader.GetSkillValue(DefaultSkills.Roguery);

@@ -81,6 +81,7 @@ namespace Armoury
         private const int ChoiceNext = 1, ChoiceEnd = 2; // E7/R2: wybor gracza z okienka (0 = jeszcze nie wybral)
         private const int FieldsR1 = 19, FieldsR2 = 31;  // pola wpisu sesji w zapisie: E7/R1 i z krokiem gracza (E7/R2)
         private const int FieldsR3 = 34;                 // 580: + Done0, DmgOff, HitPrev (krok wznowiony z pamieci wsi)
+        private const int FieldsR4 = 35;                 // 609-lup: + LD0 (doby lupienia na poczatku biezacego kroku - wiele krokow AI)
         private const int LoopDays = 10, LoopStarts = 5; // 580: petla = ta sama para wodz-wies >= 5 startow rabunku w 10 dobach (linia doby)
 
         internal static bool On { get { var s = Settings.Current; return s != null && s.RaidBySettlementEnabled && _ready; } }
@@ -89,6 +90,12 @@ namespace Armoury
         /// <summary>m97-wioski (Jeff 20.10: "pladrowanie wioski trzeba robic kazda osobno, nie tak, ze robi sie to z glownej"): rabunek wsi gry, ktory prowadzi gracz, pali tylko
         /// osady wsi gry - wioski poboczne gracz rabuje osobno z ich menu (SideVillageVisit). Klucze RaidBySettlementEnabled i SideVillagesEnterable; AI bez zmian.</summary>
         internal static bool PlayerMainOnly { get { return On && SideVillageVisit.On; } }
+        /// <summary>609-lup A: lord AI rabuje krok po kroku (decyzja na koncu kroku - AiGoesOn). Off = 275 (jeden krok i koniec).</summary>
+        internal static bool AiStepsOn { get { var s = Settings.Current; return s != null && s.RaidAiContinueSteps; } }
+        /// <summary>609-lup B: udzial lupu z osad w zasiegu (ReachShare). Off = 275 (udzial trafionych s0).</summary>
+        internal static bool ReachOn { get { var s = Settings.Current; return s != null && s.RaidLootByReach; } }
+        /// <summary>609-lup C: zboze ze spichlerza do taboru do wolnego udzwigu (LootGrain). Off = 275 (tylko to, co zjedza).</summary>
+        internal static bool FoodOn { get { var s = Settings.Current; return s != null && s.RaidFoodToCapacity; } }
 
         internal sealed class Sess
         {
@@ -130,6 +137,13 @@ namespace Armoury
             public long TGold, TPort, TTake, TTakeVal, TBurn, TMine;   // zloto z kiesy wsi, z nabrzeza portu (WW1), sztuki do taborow (wartosc), spalone, do taboru gracza
             public int Nights;                               // noce postoju (577/578) w sesji
             public bool SumsRestored;                        // 588 recenzja: sumy sesji odtworzone z sekcji s: zapisu (bez niej po wczytaniu - od wczytania)
+            // 609-lup: krok po kroku u AI, udzial z zasiegu, zboze do taboru
+            public bool StepCounted;                         // biezacy krok AI juz policzony w linii doby (RaidAiContinueSteps liczy na koncu kroku, nie w EndFin); bez zapisu
+            public double LD0;                               // LootDays na poczatku biezacego kroku (dni na osade kroku przy wielu krokach AI); zapis pole 35 wpisu r:
+            public double SR = double.NaN;                   // udzial lupu ostatniego kroku (sR - linia 588); bez zapisu
+            public double Store0 = double.NaN;               // sztuki w magazynie wsi na poczatku sesji (towar % magazynu w linii doby); bez zapisu
+            public long TStoreOut, THerd;                    // sesja: sztuki z magazynu wsi (do taborow + spalone); zwierzeta ze stada do taboru (588: "bez stada" tylko przy 0) - THerd w s:
+            public double TGrain, TGrainBurn;                // sesja: zboze do taboru (szt.), racje spalone z udzialu 609 ponad spalone przy uderzeniach; bez zapisu
             public bool Watch { get { return Player || PlayerIn; } }
         }
 
@@ -142,7 +156,7 @@ namespace Armoury
         internal sealed class EndCtx { public Sess Ss; public long Cap0; public double RaidDead; }
 
         /// <summary>Plan kroku przy stanie okregu teraz (Start i szacunek "about N days" okienka E7/R2 - jedna arytmetyka).</summary>
-        private struct StepPlan { public double M, Work, U, L, Home, Sv; public bool BurnedOut, UClamped; }
+        private struct StepPlan { public double M, Work, U, L, Home, Sv, Open; public bool BurnedOut, UClamped; }   // 609-lup: Open - ludzie w domu w pasmie zasiegu (udzial lupu)
 
         private static readonly Dictionary<RaidEventComponent, Sess> _sess = new Dictionary<RaidEventComponent, Sess>();
         private static readonly HashSet<RaidEventComponent> _notMine = new HashSet<RaidEventComponent>();
@@ -181,6 +195,12 @@ namespace Armoury
         private static int _dPStarted, _dPEnded, _dPWon, _dPCalled, _dPBroken, _dPSteps, _dAsk, _dShown, _dShownAgain, _dNoNext, _dNext, _dEndPopup, _dEndMenu, _dEndMenu0, _dAutoEnd, _dAskFail;
         private static double _dPSettl;
 
+        // 609-lup: liczniki doby (kroki AI, udzial sR, zloto i towar jako czesc kiesy / magazynu sesji, zboze do taboru)
+        private static int _dAiNext, _dAiStopBurned, _dAiStopFull, _dAiStopThreat, _dAiStopRelief, _dAiEndMid, _dAiSess;
+        private static readonly List<double> _dAiStepsPer = new List<double>(), _dSRList = new List<double>(), _dGoldPct = new List<double>(), _dStorePct = new List<double>();
+        private static long _dGrainTab;
+        private static double _dGrainBurn;
+
         internal static void Reset()
         {
             _sess.Clear(); _notMine.Clear(); _pendingR.Clear(); _pendingS.Clear(); _alert.Clear(); _mem.Clear(); _pairs.Clear(); _pendingDays = 0; _offLogged = false;
@@ -201,6 +221,9 @@ namespace Armoury
             _dPSettl = 0.0;
             _dMemSaved = _dMemResumed = _dMemOther = _dMemExpired = _dMemDropped = _dMemOff = 0;
             _dMemSavedWork = _dMemResumedWork = _dMemCut = _dMemQ0 = 0.0;
+            _dAiNext = _dAiStopBurned = _dAiStopFull = _dAiStopThreat = _dAiStopRelief = _dAiEndMid = _dAiSess = 0;
+            _dAiStepsPer.Clear(); _dSRList.Clear(); _dGoldPct.Clear(); _dStorePct.Clear();
+            _dGrainTab = 0; _dGrainBurn = 0.0;
         }
 
         /// <summary>580: RaidDamage w TICKU tej sesji - bez czesci kroku wniesionej z pamieci (gra liczy z niego tempo rabunku: RaidDamage / doby tej sesji).
@@ -277,6 +300,7 @@ namespace Armoury
             try { Restore(ss); } catch (Exception e) { Stumble("Restore", e); }
             if (!ss.Restored) { try { NoteStart(ss, lid, lname); } catch (Exception e) { Stumble("NoteStart", e); } }
             SumBegin(ss);                                         // 588: kiesa wsi i zegar na poczatku sesji (po wczytaniu - od wczytania)
+            if (!ss.Restored) { try { ss.Store0 = Pieces(v.Settlement.ItemRoster); } catch { ss.Store0 = double.NaN; } }   // 609-lup: towar % magazynu (linia doby)
             if (ss.Player && ss.Ask && !ss.Done) _ask = ss;       // E7/R2: wczytanie w stanie decyzji - tick menu otworzy okienko znowu
             return ss;
         }
@@ -436,6 +460,8 @@ namespace Armoury
                     if (ss.Work - ss.Struck > 1e-9) StrikeChunk(ss, ss.Work - ss.Struck, __instance);
                     Loot(ss, __instance);
                     if (ss.Player && PlayerStepDone(ss, __instance, st)) return false;    // E7/R2: gracz decyduje w okienku - pasek 99%, oryginal dalej nie biegnie
+                    // 609-lup A: lord AI decyduje jak gracz w okienku - nastepna osada (ten sam Plan i NextStep) albo koniec (Win, Looted, czujnosc)
+                    if (!ss.Player && AiStepsOn && AiGoesOn(ss, __instance, st, men)) { NextStep(ss, __instance, men, st); return false; }
                     Win(ss, __instance, me, st);
                     finish = true;
                     return false;
@@ -484,7 +510,7 @@ namespace Armoury
             p.Work = p.BurnedOut ? 0.0 : Math.Max(0.0, Math.Min(p.M * sv, open));
             p.U = reach > 0.0 ? open / reach : 0.0;
             if (p.U < UFloor) { p.U = UFloor; p.UClamped = true; }
-            p.L = l; p.Home = home; p.Sv = sv;
+            p.L = l; p.Home = home; p.Sv = sv; p.Open = Math.Max(0.0, open);
             return p;
         }
 
@@ -578,9 +604,81 @@ namespace Armoury
             ss.Prog = 0.0; ss.Struck = 0.0; ss.PdPend = 0.0; ss.LootGiven = false; ss.Done0 = 0.0; ss.DmgOff = 0.0;   // 580: Done0/DmgOff tylko w pierwszym kroku (recenzja 580: takze przy M < 1, Steps bez zmian)
             ss.SHit = ss.SDead = ss.SFled = ss.SRef = ss.SCap = ss.SFoodBurn = ss.SFoodEat = 0.0;
             ss.SGold = ss.STake = ss.SBurn = 0;
+            ss.StepCounted = false; ss.LD0 = ss.LootDays;   // 609-lup: krok AI liczony od nowa, dni na osade tego kroku od teraz
             _setHp(st, 1f);
             ss.StartH = double.NaN;   // recenzja 578: zegar nowego kroku od teraz (Start)
             Start(ss, comp, men);
+        }
+
+        /// <summary>
+        /// 609-lup A (RaidAiContinueSteps): koniec pelnego kroku lorda AI (lup kroku juz wydany) - TEN SAM rachunek co przycisk "Raid the next settlement" okienka gracza
+        /// (ShowStep: Plan nastepnego kroku przy stanie okregu teraz, rate = R x N x f x u), plus to, co gracz widzi sam na mapie: (b) wolny udzwig taborow napastnika
+        /// (choc jedna sztuka zboza) albo zapas jedzenia wodza ponizej progu oblezenia gry (MobilePartyAIModel.NeededFoodsInDaysThresholdForSiege, 12 dni - glod pcha
+        /// do rabunku); (c) brak zagrozenia - wrog w zasiegu wzroku wodza od wsi i odsiecz w drodze do niej razem < sila napastnika / 1.15 (LocalFront334e.RaidThreat609,
+        /// migawka 334e). true - nastepny krok (NextStep). Krok liczony tu (linia doby, Steps/Settl jak u gracza), wiec EndFin go nie liczy drugi raz.
+        /// Zelazna cena i skrytki dalej raz na sesje (Loot: first = Steps 0); postoj nocny 578 i pamiec 580 bez zmian. Wyjatek - koniec jak 275 (Win), licznik potkniec.
+        /// </summary>
+        private static bool AiGoesOn(Sess ss, RaidEventComponent comp, Settlement st, int men)
+        {
+            CountAiStep(ss, true);
+            try
+            {
+                var s = Settings.Current;
+                if (s == null || ss.BurnedOut) { _dAiStopBurned++; return false; }
+                var p = Plan(ss.V, men, false, ss.Fid);
+                double rate = Math.Max(0f, s.DevastationPerRaiderDay) * men * ss.F * p.U;
+                if (p.BurnedOut || p.M < 1.0 || !(p.Work > 0.0) || !(rate > 0.0)) { _dAiStopBurned++; return false; }
+                var att = comp.AttackerSide;
+                var lp = att != null ? att.LeaderParty : null;
+                var lead = lp != null ? lp.MobileParty : null;
+                if (lead == null) { _dAiStopBurned++; return false; }
+                var grain = DefaultItems.Grain;
+                double gw = grain != null ? Math.Max(0.1, (double)grain.Weight) : 1.0;
+                bool room = FreeRoom(comp) >= gw;
+                bool hungry = false;
+                try
+                {
+                    float thr = Campaign.Current.Models.MobilePartyAIModel.NeededFoodsInDaysThresholdForSiege;
+                    hungry = (float)lead.GetNumDaysForFoodToLast() < thr;
+                }
+                catch { hungry = false; }
+                if (!room && !hungry) { _dAiStopFull++; return false; }
+                double foe, mine; bool relief;
+                if (LocalFront334e.RaidThreat609(st, lead, out foe, out mine, out relief)) { _dAiStopThreat++; if (relief) _dAiStopRelief++; return false; }
+                _dAiNext++;
+                return true;
+            }
+            catch (Exception e) { ss.Stumbles++; Stumble("AiGoesOn", e); return false; }
+        }
+
+        /// <summary>609-lup: wolny udzwig wszystkich partii napastnika (InventoryCapacity - TotalWeightCarried, nie mniej niz 0).</summary>
+        private static double FreeRoom(RaidEventComponent comp)
+        {
+            double sum = 0.0;
+            var att = comp != null ? comp.AttackerSide : null;
+            if (att == null) return 0.0;
+            foreach (var mep in att.Parties)
+            {
+                var mp = mep != null && mep.Party != null ? mep.Party.MobileParty : null;
+                if (mp == null) continue;
+                try { sum += Math.Max(0.0, mp.InventoryCapacity - mp.TotalWeightCarried); } catch { }
+            }
+            return sum;
+        }
+
+        /// <summary>Krok lorda AI w linii doby (dawniej tylko EndFin): kroki, osady, dni pracy na osade tego kroku (LootDays - LD0), doby zegara (578).
+        /// multi (609-lup A) - takze Steps/Settl sesji jak u gracza (zelazna cena i skrytki raz na sesje, osady w podsumowaniu 588).</summary>
+        private static void CountAiStep(Sess ss, bool multi)
+        {
+            if (ss.StepCounted) return;
+            ss.StepCounted = true;
+            _dSteps++; _dSettl += ss.M;
+            double ld = Math.Max(0.0, ss.LootDays - ss.LD0);
+            if (ss.Lord && ss.M >= 1.0 && _dDaysPer.Count < 4096) _dDaysPer.Add(ld / ss.M);
+            // 578: doby zegara kroku (z nocnym postojem i walka) - kroki zaczete w tej sesji gry (StartH bez zapisu)
+            // 580: krok wznowiony z pamieci - bez dni zegara (przerwa miedzy sesjami to nie krok; dni pracy wyzej licza caly krok); 609: kolejne kroki AI nie sa wznowione
+            if (ss.Lord && ss.M >= 1.0 && (!ss.Resumed || ss.Steps > 0) && ss.DmgOff <= 0.0 && !double.IsNaN(ss.StartH) && _dWallPer.Count < 4096) _dWallPer.Add(Math.Max(0.0, CampaignTime.Now.ToHours - ss.StartH) / 24.0 / ss.M);
+            if (multi && ss.M >= 1.0) { ss.Steps++; ss.Settl += ss.M; }
         }
 
         /// <summary>Mnoznik tempa z czynnego modelu rabunku (perki gry, BK, BKROT, NavalDLC - wszystko AddFactor): ResultNumber / BaseNumber; przy bazie 0 - poprzedni.</summary>
@@ -606,7 +704,7 @@ namespace Armoury
             double c0 = 0.0, b0 = 0.0, b1;
             bool hasB = false;
             if (ss.Player) c0 = ss.Rs != null ? ss.Rs.CapWould : 0.0;
-            if (ss.Watch) hasB = Famine.FoodOf(ss.V, out b0);                       // 588: takze gracz w cudzej armii (podsumowanie)
+            if (ss.Watch || FoodOn) hasB = Famine.FoodOf(ss.V, out b0);             // 588: takze gracz w cudzej armii (podsumowanie); 609-lup C: spalone kroku u kazdego (LootGrain)
             // m97-wioski: krok gracza (tylko wies gry) albo napastnik, ktoremu wioski zaplacily okup - uderzenie nie wieksze niz miejsce czesci, ktore wolno palic, TERAZ
             // (ludzie okregu maleja z kazdym uderzeniem, osady zapelniaja sie szybciej niz praca kroku - bez obciecia ludzie szliby z domow innych wiosek bez palenia)
             double ask = people, room, cap, nb, hh, aw, op, rc;
@@ -694,10 +792,22 @@ namespace Armoury
             bool first = ss.Steps == 0;
             // 580: u = czesc kroku zrobiona W TEJ SESJI (bez Done0 z pamieci - za nia zelazna cena / skrytki poszly przy przerwaniu poprzedniej sesji)
             double u = ss.Work > 0.0 ? Clamp01((Math.Min(ss.Prog, ss.Work) - ss.Done0) / ss.Work) : 0.0;
-            double s = first ? ReaverLaw.IronShare(rg, s0, u) : s0;   // towar i stado; zloto ze skrytek (362, RaidCache) - nizej, tylko zloto
+            // 609-lup B (RaidLootByReach): sR = max(s0, sReach x (1 - h) x u) - udzial z osad, do ktorych napastnik dotarl, nie tylko spalonych (ReachShare). Off - s0 (275)
+            double sR = s0;
+            if (ReachOn && u > 0.0) { try { sR = ReachShare(ss, s0, u, first, lp != null ? lp.LeaderHero : null); } catch (Exception e) { sR = s0; Stumble("Loot(sR)", e); } }
+            ss.SR = sR;
+            if (_dSRList.Count < 4096) _dSRList.Add(sR);
+            double s = first ? ReaverLaw.IronShare(rg, sR, u) : sR;   // towar i stado; zloto ze skrytek (362, RaidCache) - nizej, tylko zloto; zelazna cena = max(sR, Q x u)
             // R3-06c (p5-stada): stado okregu najpierw - ubytek stada za udzial s, zwierzeta do taboru wodza (liczba do okienka gracza); znacznik rabunku takze przy s = 0 (VillageHerds; wlasny try w srodku)
             if (!ss.Player && !ss.PlayerIn) { try { ss.PlayerIn = PlayerInSide(comp); } catch { } }   // 588: gracz dolaczyl do armii w trakcie
-            try { long hn = VillageHerds.OnRaid(v, s, lp != null ? lp.MobileParty : null); ss.STake += hn; ss.TTake += hn; } catch (Exception e) { Stumble("Loot(stado)", e); }
+            try
+            {
+                long hv;
+                long hn = VillageHerds.OnRaid(v, s, lp != null ? lp.MobileParty : null, out hv);
+                ss.STake += hn; ss.TTake += hn;
+                ss.THerd += hn; ss.TTakeVal += hv;                                  // 609-lup D (588): zwierzeta stada w wartosci towaru sesji
+            }
+            catch (Exception e) { Stumble("Loot(stado)", e); }
             if (!(s > 0.0)) return;
             // Recenzja R1-1: rabunek z morza jak w grze i NavalDLC - napastnik na morzu (MapEvent.IsNavalMapEvent dla rabunku jest zawsze false: pozycja wsi na ladzie)
             bool sea = rg >= 0 && first && ReaverLaw.RaiderAtSea(att);
@@ -711,11 +821,11 @@ namespace Armoury
                 {
                     long g0 = leader.Gold, v0 = v.Gold;
                     if (double.IsNaN(ss.Purse0)) ss.Purse0 = Math.Max(0L, v0);   // 588: kiesa nieodczytana na starcie - przed pierwszym lupem
-                    long due = (long)Math.Round(s0 * Math.Max(0, v.Gold));
+                    long due = (long)Math.Round(sR * Math.Max(0, v.Gold));      // 609-lup B: sR (klucz off - sR = s0, jak 275)
                     long paid = SmallGold.PayRaidLoot(v, leader, due);
                     // WW1: przyrost zelaznej ceny ponad s - OSOBNY przelew tym samym platnikiem (kiesa wsi -> wodz), do kosza WW2 (ReaverLaw.NoteIronGold)
                     long extra = 0;
-                    if (s > s0)
+                    if (s > sR)
                     {
                         long dueI = (long)Math.Round(s * Math.Max(0L, v0)) - paid;
                         if (dueI > 0) extra = SmallGold.PayRaidLoot(v, leader, dueI);
@@ -752,6 +862,18 @@ namespace Armoury
                 }
             }
             catch (Exception e) { Stumble("Loot(zloto)", e); }
+            LootGoods(ss, comp, s, rg);
+            // 609-lup C (RaidFoodToCapacity): zboze ze spichlerza do taboru PO towarze (najcenniejsze na kilogram najpierw - zboze tanie), reszta udzialu sR spichlerza plonie
+            if (FoodOn) { try { LootGrain(ss, comp, sR); } catch (Exception e) { Stumble("Loot(zboze)", e); } }
+        }
+
+        /// <summary>Towar kroku z magazynu wsi (wydzielone z Loot w 609-lup bez zmian w regule): udzial s, konie i zywy inwentarz z napastnikiem, reszta wedlug wolnego
+        /// udzwigu (najcenniejsze na kilogram najpierw), nadwyzka "spalone w rabunku".</summary>
+        private static void LootGoods(Sess ss, RaidEventComponent comp, double s, int rg)
+        {
+            var v = ss.V; var st = v.Settlement;
+            var att = comp.AttackerSide;
+            var lp = att != null ? att.LeaderParty : null;
             // towar z magazynu wsi
             try
             {
@@ -834,6 +956,7 @@ namespace Armoury
                 _dTake += take; _dBurn += burn;
                 ss.STake += take; ss.SBurn += burn;
                 ss.TTake += take; ss.TBurn += burn;                             // 588: sesja; wartosc i czesc gracza (tabor druzyny gracza w armii)
+                ss.TStoreOut += take + burn;                                    // 609-lup: towar % magazynu sesji (linia doby)
                 var mainP = MobileParty.MainParty;
                 for (int k = 0; k < mvP.Count; k++)
                 {
@@ -856,6 +979,88 @@ namespace Armoury
         }
 
         private static bool Walks(ItemObject it) { return it != null && (it.HasHorseComponent || it.IsAnimal); }
+
+        /// <summary>
+        /// 609-lup B (RaidLootByReach): udzial lupu kroku sR = max(s0, sReach x (1 - h) x u). sReach - czesc okregu, do ktorej napastnik w tym kroku dotarl:
+        /// (trafieni kroku + ludzie w domu w pasmie zasiegu TERAZ, Plan.Open - ta sama miara Room co uderzenie; m97: gracz MainOnly i okup frakcji jak w kroku)
+        /// / ludzie w domu na poczatku kroku. Pierwszy krok sesji uderza w glowna wies (kiesa, dziesiecina, stodola - m96/BK): sReach >= MainShareOf (gracz MainOnly
+        /// - CacheSh, czesc wsi gry). 1 - h = S skrytek (RaidCache.RawAny - ten sam wzor co 362 bez klucza 362: zlodziej z wysokim Roguery wyciaga wiecej, reszte
+        /// chlopi ukryja albo uniosa). u - czesc kroku zrobiona w tej sesji (przerwany krok - mniej). Tylko odczyt.
+        /// </summary>
+        private static double ReachShare(Sess ss, double s0, double u, bool first, Hero leader)
+        {
+            var v = ss.V;
+            if (v == null || !(ss.Home0 > 0.0)) return s0;
+            var p = Plan(v, 0, ss.MainOnly, ss.Fid);
+            double reach = Clamp01((Math.Max(0.0, ss.SHit) + p.Open) / ss.Home0);
+            if (first)
+            {
+                double fl = ss.MainOnly ? (double.IsNaN(ss.CacheSh) ? MainShareOf(v) : ss.CacheSh) : MainShareOf(v);
+                if (fl > reach) reach = fl;
+            }
+            int rog;
+            double keep = Clamp01(RaidCache.RawAny(leader, out rog));
+            return Math.Max(s0, Clamp01(reach * keep * Clamp01(u)));
+        }
+
+        /// <summary>
+        /// 609-lup C (RaidFoodToCapacity): koniec kroku (takze przerwanego - u w sR): ubytek spichlerza kroku = sR x (spichlerz teraz + spalone przy uderzeniach kroku
+        /// + zjedzone w kroku). Od tego odejmujemy to, co juz spalone i zjedzone (bez liczenia dwa razy); reszta: kazda partia napastnika (wodz najpierw) bierze
+        /// Famine.Take(v, n, 20) zboza, n = min(wolny udzwig / waga zboza, reszta / 20); czego nie uniosa - Famine.Burn (plonie). Obieg: racje spichlerza ->
+        /// zboze w taborze (ramka ksiegi FRaid jak posilek K4) albo spalone; bilans _dBal3: zboze w taborze x 20 - ubytek spichlerza.
+        /// </summary>
+        private static void LootGrain(Sess ss, RaidEventComponent comp, double sR)
+        {
+            var v = ss.V;
+            double f1;
+            if (v == null || !(sR > 0.0) || !Famine.FoodOf(v, out f1) || !(f1 > 0.0)) return;
+            double before = Math.Max(0.0, ss.SFoodBurn) + Math.Max(0.0, ss.SFoodEat);
+            double rest = Clamp01(sR) * (f1 + before) - before;
+            if (!(rest > RationsPerGrain * 0.5)) return;
+            var grain = DefaultItems.Grain;
+            var att = comp.AttackerSide;
+            if (grain != null && att != null)
+            {
+                double gw = Math.Max(0.1, (double)grain.Weight);
+                var parties = new List<MobileParty>();
+                var lp = att.LeaderParty;
+                if (lp != null && lp.MobileParty != null) parties.Add(lp.MobileParty);
+                foreach (var mep in att.Parties) { var mp = mep != null && mep.Party != null ? mep.Party.MobileParty : null; if (mp != null && !parties.Contains(mp)) parties.Add(mp); }
+                foreach (var mp in parties)
+                {
+                    int pool = (int)Math.Floor(rest / RationsPerGrain);
+                    if (pool <= 0) break;
+                    try
+                    {
+                        if (mp.ItemRoster == null) continue;
+                        double free = 0.0;
+                        try { free = Math.Max(0.0, mp.InventoryCapacity - mp.TotalWeightCarried); } catch { free = 0.0; }
+                        int n = (int)Math.Min(pool, Math.Floor(free / gw));
+                        if (n <= 0) continue;
+                        double fa, fb;
+                        bool hasF = Famine.FoodOf(v, out fa);
+                        int g0 = mp.ItemRoster.GetItemNumber(grain);
+                        int got = Famine.Take(v, n, RationsPerGrain);
+                        if (got <= 0) break;
+                        var gf = GoodsLedger.Begin(GoodsLedger.FRaid, mp);
+                        try { mp.ItemRoster.AddToCounts(grain, got); }
+                        finally { GoodsLedger.End(gf); }
+                        int g1 = mp.ItemRoster.GetItemNumber(grain);
+                        double drop = hasF && Famine.FoodOf(v, out fb) ? fa - fb : got * RationsPerGrain;
+                        rest -= drop;
+                        ss.TGrain += got; _dGrainTab += got;
+                        _dBal3 += (g1 - g0) * RationsPerGrain - drop;            // niezalezny bilans: zboze do taboru - ubytek spichlerza
+                    }
+                    catch (Exception e) { Stumble("LootGrain(partia)", e); }
+                }
+            }
+            if (!(rest > 0.0)) return;
+            double fc, fd;
+            if (!Famine.FoodOf(v, out fc) || !(fc > 0.0)) return;
+            Famine.Burn(v, Math.Min(1.0, rest / fc));
+            double burned = Famine.FoodOf(v, out fd) ? Math.Max(0.0, fc - fd) : 0.0;
+            ss.TGrainBurn += burned; ss.TFoodBurn += burned; ss.SFoodBurn += burned; _dGrainBurn += burned;
+        }
 
         /// <summary>362: udzial wsi gry w ludziach okregu w domu (VillageBook.PartsOf). Ksiega nieczynna albo okreg nieznany - 1 (MainOnly i tak nic wtedy nie wyklucza).</summary>
         private static double MainShareOf(Village v)
@@ -913,17 +1118,18 @@ namespace Armoury
                     _dCap += Devastation.CapTakenAll - __state.Cap0;              // jency E4/9 z tej sesji (BK ExecuteCapture na RaidCompleted -> ThrallLaw)
                     try { ReaverLaw.NoteCaptives(ReaverLaw.RaidGroup(__instance.AttackerSide != null ? __instance.AttackerSide.LeaderParty : null), Devastation.CapTakenAll - __state.Cap0); } catch { }   // WW1: thralle najezdzcow (tylko licznik)
                     if (ss.Watch) { try { Summary(ss, __instance, Devastation.CapTakenAll - __state.Cap0); } catch (Exception e) { Stumble("Summary588", e); } }   // 588: rabunek gracza
+                    if (!ss.Player)
+                    {
+                        // 609-lup: sesja AI w linii doby - pelne kroki, zloto jako czesc kiesy na starcie, towar jako czesc magazynu na starcie (sesje z zapisu - bez czesci)
+                        _dAiSess++;
+                        if (_dAiStepsPer.Count < 4096) _dAiStepsPer.Add(ss.Steps > 0 ? ss.Steps : (ss.Done && ss.M >= 1.0 ? 1 : 0));
+                        if (!ss.Restored && !double.IsNaN(ss.Purse0) && ss.Purse0 >= 1.0 && _dGoldPct.Count < 4096) _dGoldPct.Add(100.0 * ss.TGold / ss.Purse0);
+                        if (!ss.Restored && !double.IsNaN(ss.Store0) && ss.Store0 >= 1.0 && _dStorePct.Count < 4096) _dStorePct.Add(100.0 * ss.TStoreOut / ss.Store0);
+                    }
                     if (ss.Done)
                     {
                         if (ss.Player) _dPWon++;                                  // E7/R2: kroki gracza policzone przy kazdym pelnym kroku (PlayerStepDone); mediana lordow - tylko AI
-                        else
-                        {
-                            _dSteps++; _dSettl += ss.M;
-                            if (ss.Lord && ss.M >= 1.0 && _dDaysPer.Count < 4096) _dDaysPer.Add(ss.LootDays / ss.M);
-                            // 578: doby zegara kroku (z nocnym postojem i walka) - kroki zaczete w tej sesji gry (StartH bez zapisu)
-                            // 580: krok wznowiony z pamieci - bez dni zegara (przerwa miedzy sesjami to nie krok; dni pracy wyzej licza caly krok)
-                            if (ss.Lord && ss.M >= 1.0 && !ss.Resumed && ss.DmgOff <= 0.0 && !double.IsNaN(ss.StartH) && _dWallPer.Count < 4096) _dWallPer.Add(Math.Max(0.0, CampaignTime.Now.ToHours - ss.StartH) / 24.0 / ss.M);
-                        }
+                        else CountAiStep(ss, false);                                  // 609-lup: krok AI policzony juz na koncu kroku (AiGoesOn) - tu nic drugi raz
                         var v = ss.V;
                         // 580: krok skonczony - pamiec tej wsi juz niepotrzebna (takze pamiec innej frakcji: osady kroku spalone)
                         if (v != null && v.Settlement != null && v.Settlement.StringId != null && _mem.Remove(v.Settlement.StringId)) _dMemDropped++;
@@ -1079,6 +1285,34 @@ namespace Armoury
             catch (Exception e) { Stumble("R2.EndRaiding", e); }
         }
 
+        /// <summary>
+        /// 609-lup A: prefiks MapEvent.FinalizeEvent (VOID, oryginal biegnie ZAWSZE). Lord AI po >= 1 pelnym kroku (RaidAiContinueSteps) konczy rabunek w srodku
+        /// nastepnego kroku (mysl co godzine - 580, odwrot przed wrogiem) - dokladnie jak gracz opcja "End Raiding" po >= 1 osadzie (EndRaidingPrefix): czesc biezacego
+        /// kroku do ksiegi, lup za nia, Win (punkty 0, AttackerVictory) PRZED FinalizeEventAux, wiec gra konczy zdarzenie jak pelny rabunek (Looted, RaidCompleted
+        /// napastnika, kara relacji, jency E4/9, czujnosc). Bez tego spalone osady konczylyby sie wsia Normal. Nie dotyczy: gracz-wodz (EndRaidingPrefix), walka
+        /// z obroncami, napastnik bez ludzi, pokoj, zdarzenie z wynikiem. Zwykla klatka: jedno sprawdzenie typu komponentu.
+        /// </summary>
+        public static void FinalizePrefix(MapEvent __instance)
+        {
+            try
+            {
+                var comp = __instance != null ? __instance.Component as RaidEventComponent : null;
+                if (comp == null || _sess.Count == 0) return;
+                Sess ss;
+                if (!_sess.TryGetValue(comp, out ss) || ss == null || ss.Player || !ss.Started || ss.Done || ss.Steps < 1 || !AiStepsOn) return;
+                if (__instance.IsFinalized || __instance.DiplomaticallyFinished || __instance.HasWinner) return;
+                var def = comp.DefenderSide; var att = comp.AttackerSide;
+                if (def == null || att == null || def.TroopCount > 0 || att.TroopCount <= 0 || ss.V == null || ss.V.Settlement == null) return;
+                double rest = Math.Min(ss.Prog, ss.Work) - ss.Struck;
+                if (rest > 1e-9) StrikeChunk(ss, rest, comp);
+                Loot(ss, comp);
+                ss.StepCounted = true;                                       // czesciowy krok nie jest pelnym krokiem (linia doby)
+                Win(ss, comp, __instance, ss.V.Settlement);
+                _dAiEndMid++;
+            }
+            catch (Exception e) { Stumble("FinalizePrefix609", e); }
+        }
+
         // ------------------------------------------------------------ czujnosc: VillageHealCampaignBehavior.DailyTickSettlement - prefiks (tylko odklada leczenie)
         public static bool HealPrefix(Settlement settlement)
         {
@@ -1122,7 +1356,8 @@ namespace Armoury
                   .Append('/').Append(ss.Steps.ToString(Inv)).Append('/').Append(F(ss.Settl, "R")).Append('/').Append(F(ss.SHit, "R")).Append('/').Append(F(ss.SDead, "R"))
                   .Append('/').Append(F(ss.SFled, "R")).Append('/').Append(F(ss.SRef, "R")).Append('/').Append(F(ss.SCap, "R")).Append('/').Append(F(ss.SFoodBurn, "R"))
                   .Append('/').Append(F(ss.SFoodEat, "R")).Append('/').Append(ss.SGold.ToString(Inv)).Append('/').Append(ss.STake.ToString(Inv)).Append('/').Append(ss.SBurn.ToString(Inv))
-                  .Append('/').Append(F(ss.Done0, "R")).Append('/').Append(F(ss.DmgOff, "R")).Append('/').Append(F(ss.HitPrev, "R"));   // 580: pola 32-34
+                  .Append('/').Append(F(ss.Done0, "R")).Append('/').Append(F(ss.DmgOff, "R")).Append('/').Append(F(ss.HitPrev, "R"))   // 580: pola 32-34
+                  .Append('/').Append(F(ss.LD0, "R"));                                                                                 // 609-lup: pole 35
                 nr++;
             }
             foreach (var kv in _pendingR)                                       // wczytane, a jeszcze nieodebrane (zapis zaraz po wczytaniu) - nie gubimy
@@ -1166,7 +1401,7 @@ namespace Armoury
                 sb.Append(ss.V.Settlement.StringId).Append('=').Append(F(ss.Purse0, "R")).Append('/').Append(F(ss.SessH0, "R")).Append('/').Append(ss.TGold.ToString(Inv))
                   .Append('/').Append(ss.TPort.ToString(Inv)).Append('/').Append(ss.TTake.ToString(Inv)).Append('/').Append(ss.TTakeVal.ToString(Inv)).Append('/').Append(ss.TBurn.ToString(Inv))
                   .Append('/').Append(ss.TMine.ToString(Inv)).Append('/').Append(F(ss.TFoodEat, "R")).Append('/').Append(F(ss.TFoodBurn, "R")).Append('/').Append(ss.Nights.ToString(Inv))
-                  .Append('/').Append(ss.PlayerIn ? "1" : "0");
+                  .Append('/').Append(ss.PlayerIn ? "1" : "0").Append('/').Append(ss.THerd.ToString(Inv));   // 609-lup D: pole 13 - zwierzeta stada
             }
             foreach (var kv in _pendingS)                                       // wczytane, a nieodebrane - razem z wpisem r: (inaczej zgubione)
             {
@@ -1191,7 +1426,7 @@ namespace Armoury
                     if (eq <= 0) { if (item.Length > 0) bad++; continue; }
                     string id = item.Substring(0, eq), body = item.Substring(eq + 1);
                     int nf = body.Split('/').Length;
-                    if (nf != FieldsR1 && nf != FieldsR2 && nf != FieldsR3) { bad++; continue; }        // 19 pol = zapis E7/R1, 31 = z krokiem gracza (E7/R2), 34 = z pamiecia kroku (580)
+                    if (nf != FieldsR1 && nf != FieldsR2 && nf != FieldsR3 && nf != FieldsR4) { bad++; continue; }        // 19 pol = zapis E7/R1, 31 = z krokiem gracza (E7/R2), 34 = z pamiecia kroku (580)
                     _pendingR[id] = body;
                 }
             if (!string.IsNullOrEmpty(sc))
@@ -1206,7 +1441,8 @@ namespace Armoury
                 foreach (var item in sm588.Split(';'))
                 {
                     int eq = item.IndexOf('=');
-                    if (eq <= 0 || item.Substring(eq + 1).Split('/').Length != 12) { if (item.Length > 0) bad++; continue; }
+                    int nf = eq > 0 ? item.Substring(eq + 1).Split('/').Length : 0;
+                    if (eq <= 0 || (nf != 12 && nf != 13)) { if (item.Length > 0) bad++; continue; }   // 609-lup: 13 pol (+ stado), 12 - zapis sprzed 609
                     _pendingS[item.Substring(0, eq)] = item.Substring(eq + 1);
                 }
             // 580: pamiec przerwanych krokow (k:) - zepsuty wpis pominiety (krok od zera jak przed 580)
@@ -1275,6 +1511,9 @@ namespace Armoury
             }
             else { ss.SHit = ss.Hit; ss.SDead = ss.Dead; ss.SFled = ss.Fled; ss.SRef = ss.Ref; ss.SCap = Math.Max(0.0, x[14]); }
             ss.Done0 = Math.Max(0.0, Math.Min(ss.Work, z[0])); ss.DmgOff = Clamp01(z[1]); ss.HitPrev = Math.Max(0.0, z[2]);   // 580 (zero bez pol)
+            // 609-lup: pole 35 (LD0) - zapis sprzed 609 bez niego: 0 (jedyny krok AI = sesja)
+            double ld0;
+            if (a.Length >= FieldsR4 && double.TryParse(a[FieldsR3], NumberStyles.Float, Inv, out ld0) && !double.IsNaN(ld0) && !double.IsInfinity(ld0)) ss.LD0 = Math.Max(0.0, Math.Min(ss.LootDays, ld0));
             ss.Started = true; ss.Restored = true;
             if (sbody != null) { try { RestoreSums(ss, sbody); } catch (Exception e) { Stumble("RestoreSums588", e); } }
             if (ss.Rs != null) { ss.Rs.Hit = ss.Hit; ss.Rs.Dead = ss.Dead; ss.Rs.CapWould = Math.Max(0.0, x[14]); }   // stan rabunku bez zapisu - odtworzony z sesji (jency E4/9, Inni)
@@ -1377,7 +1616,7 @@ namespace Armoury
             sb.Append(" | lup: zloto z kiesy wsi ").Append(_dGold).Append(" zl, towar z magazynu ").Append(_dTake).Append(" szt. (").Append(_dTakeValue).Append(" zl), spalone w rabunku ")
               .Append(_dBurn).Append(" szt. (").Append(_dBurnValue).Append(" zl), jedzenie ze spichlerza ").Append(_dEat).Append(" szt. (").Append(F(_dEat * RationsPerGrain, "0")).Append(" racji)");
             sb.Append(" | bilans (v2): zloto wodza - kiesa wsi ").Append(F(_dBal1, "0")).Append(", towar + spalone - magazyn ").Append(F(_dBal2, "0"))
-              .Append(", zjedzone - spichlerz ").Append(F(_dBal3, "0.###"));
+              .Append(", zjedzone + do taboru - spichlerz ").Append(F(_dBal3, "0.###"));
             sb.Append(" | jency z rabunkow R1 ").Append(_dCap).Append(", zabici w stanie rabunku (RaidDead) ").Append(F(_dRaidDead, "0.#")).Append(" (zabici R1 ").Append(F(_dCheckDead, "0.#")).Append(')');
             sb.Append(" | czujnosc: wsi ").Append(_alert.Count).Append(" (nowe ").Append(_dAlertNew).Append(", leczenie wstrzymane ").Append(_dHealHeld).Append(')');
             sb.Append(" | w toku: sesji ").Append(act).Append(" (z zapisu ").Append(actR).Append("), nowych ").Append(_dStarted).Append(", podjetych z zapisu ").Append(_dRestored);
@@ -1398,6 +1637,20 @@ namespace Armoury
                 foreach (var p in _pairs.Values) { int n = p.Starts.Count; if (n >= LoopStarts) { loops++; if (n > best) { best = n; bp = p; } } }
                 sb.Append(" | petle (ta sama para wodz-wies >= ").Append(LoopStarts).Append(" startow w ").Append(LoopDays).Append(" dobach): par ").Append(loops);
                 if (bp != null) sb.Append(", najwiecej ").Append(bp.Who).Append(" -> ").Append(bp.Where).Append(' ').Append(best).Append(" startow (wznowien z pamieci ").Append(bp.Resumed).Append(')');
+            }
+            // 609-lup: kroki AI na sesje, udzial sR, zloto i towar jako czesc kiesy / magazynu sesji, zboze do taboru, spalone racje
+            {
+                double mSt = Median(_dAiStepsPer), mSr = Median(_dSRList), mG = Median(_dGoldPct), mT = Median(_dStorePct);
+                sb.Append(" | 609 lup (krok po kroku AI ").Append(s.RaidAiContinueSteps ? "TAK" : "NIE").Append(", z zasiegu ").Append(s.RaidLootByReach ? "TAK" : "NIE")
+                  .Append(", zboze do taboru ").Append(s.RaidFoodToCapacity ? "TAK" : "NIE").Append("): sesji AI ").Append(_dAiSess)
+                  .Append(", kroki AI na sesje mediana ").Append(double.IsNaN(mSt) ? "-" : F(mSt, "0.#"))
+                  .Append(" (dalej ").Append(_dAiNext).Append(", koniec: wypalone ").Append(_dAiStopBurned).Append(", pelne wozy ").Append(_dAiStopFull)
+                  .Append(", zagrozenie ").Append(_dAiStopThreat).Append(" w tym odsiecz ").Append(_dAiStopRelief).Append(", w srodku kroku po >= 1 osadzie ").Append(_dAiEndMid).Append(')')
+                  .Append(", sR mediana ").Append(double.IsNaN(mSr) ? "-" : F(mSr, "0.000")).Append(" (krokow ").Append(_dSRList.Count).Append(')')
+                  .Append(", zloto % kiesy mediana ").Append(double.IsNaN(mG) ? "-" : F(mG, "0.0")).Append(" (sesji ").Append(_dGoldPct.Count).Append(')')
+                  .Append(", towar % magazynu mediana ").Append(double.IsNaN(mT) ? "-" : F(mT, "0.0")).Append(" (sesji ").Append(_dStorePct.Count).Append(')')
+                  .Append(", zboze do taboru ").Append(_dGrainTab).Append(" szt. (").Append(F(_dGrainTab * RationsPerGrain, "0")).Append(" racji)")
+                  .Append(", spalone racje (ponad uderzenia) ").Append(F(_dGrainBurn, "0"));
             }
             sb.Append(" | czas ").Append(F(_dTicks * 1000.0 / Stopwatch.Frequency, "0.0")).Append(" ms");
             if (_dHaltTicks > 0) sb.Append(" | postoj nocny gracza (577): tykniec rabunku bez postepu ").Append(_dHaltTicks);
@@ -1471,6 +1724,18 @@ namespace Armoury
                     else _missing.Add("RaidEventComponent.OnBeforeFinalize");
                 }
                 catch (Exception e) { _missing.Add("RaidEventComponent.OnBeforeFinalize (" + e.GetType().Name + ")"); Log.Error("DistrictRaid.ApplyAll(OnBeforeFinalize)", e); }
+                // 609-lup A: koniec rabunku AI w srodku kroku po >= 1 osadzie jak "End Raiding" gracza. Brak - taki rabunek konczy sie jak przerwany (Normal, pamiec 580)
+                try
+                {
+                    var m = AccessTools.Method(typeof(MapEvent), "FinalizeEvent", Type.EmptyTypes);
+                    if (m != null && m.DeclaringType == typeof(MapEvent))
+                    {
+                        h.Patch(m, prefix: new HarmonyMethod(typeof(DistrictRaid), nameof(FinalizePrefix)) { priority = Priority.First });
+                        _wired.Add("609 koniec AI po >= 1 osadzie (MapEvent.FinalizeEvent)");
+                    }
+                    else _missing.Add("MapEvent.FinalizeEvent (609: przerwany rabunek AI po >= 1 osadzie konczy sie jak przerwany)");
+                }
+                catch (Exception e) { _missing.Add("MapEvent.FinalizeEvent (" + e.GetType().Name + ")"); Log.Error("DistrictRaid.ApplyAll(FinalizeEvent)", e); }
             }
             try
             {

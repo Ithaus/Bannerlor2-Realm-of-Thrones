@@ -11969,7 +11969,7 @@ def etap7_r1(rep, lines, start, win, until=120, **kw):
     bad2 = []
     for d in live:
         g = num(r"towar \+ spalone - magazyn " + F_, rows[d], float)
-        f = num(r"zjedzone - spichlerz " + F_, rows[d], float)
+        f = num(r"zjedzone (?:\+ do taboru )?- spichlerz " + F_, rows[d], float)
         if g is None or f is None or abs(g) >= 1 or abs(f) >= 0.5:
             bad2.append(f"d{d}: {g}/{f}")
     rep.add("E7/R1 T2: bilans towaru (towar + spalone - magazyn) i spichlerza (zjedzone - spichlerz) w kazdej dobie", f"dob niezgodnych {len(bad2)}" + (f" ({', '.join(bad2[:6])})" if bad2 else ""),
