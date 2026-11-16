@@ -30,13 +30,16 @@ namespace Armoury
         }
 
         /// <summary>
-        /// 610-furaz: doba furazu `men` ludzi z obozu wodza `lead` w okregu wsi v. eaters/quota - druzyny obozu i sztuki zboza, ktore kazda jeszcze potrzebuje
-        /// (zmniejszane o dostane); carryKg - udzwig oddzialu (zmniejszany o zboze i towar). Zwraca trafionych ludzi okregu. Rzuca (wolajacy w try).
+        /// 610-furaz: czesc doby `u` (0..1] furazu `men` ludzi z obozu wodza `lead` w okregu wsi v. eaters/quota - druzyny obozu i sztuki zboza, ktore kazda jeszcze
+        /// potrzebuje (zmniejszane o dostane); carryKg - udzwig oddzialu (zmniejszany o zboze i towar); carriers - druzyny obozu, ktore przyjmuja towar (wodz pierwszy).
+        /// Recenzja 610 (R2-2): oddzial dzieli dobe miedzy wsie planu (u = 1 / liczba wsi) - spustoszenie i osobodni zbrojnych x u. Zwraca trafionych ludzi okregu.
+        /// Rzuca (wolajacy w try).
         /// </summary>
-        internal static double ForageStrike(Village v, int men, MobileParty lead, List<MobileParty> eaters, int[] quota, ref double carryKg, ForageOut o)
+        internal static double ForageStrike(Village v, int men, double u, MobileParty lead, List<MobileParty> eaters, int[] quota, List<MobileParty> carriers, ref double carryKg, ForageOut o)
         {
             var s = Settings.Current;
             if (v == null || v.Settlement == null || men <= 0 || lead == null || s == null || o == null) return 0.0;
+            u = Math.Max(0.05, Math.Min(1.0, u));
             var st = v.Settlement;
             o.Strikes++;
             // 1. uderzenie: oddzial przeczesuje okreg przez dobe tempem rabujacego (DevastationPerRaiderDay na czlowieka i dobe) - rdzen StrikePeople (ten sam co krok rabunku)
@@ -45,11 +48,11 @@ namespace Armoury
             double fb0, fb1;
             bool hasF = Famine.FoodOf(v, out fb0);
             double d, f, r;
-            double h = Devastation.StrikePeople(v, men * Math.Max(0f, s.DevastationPerRaiderDay), men, null, lead, out d, out f, out r);
+            double h = Devastation.StrikePeople(v, men * u * Math.Max(0f, s.DevastationPerRaiderDay), men * u, null, lead, out d, out f, out r);
             o.Hit += h; o.Dead += d; o.Fled += f; o.Ref += r;
             if (hasF && Famine.FoodOf(v, out fb1)) o.FoodBurn += Math.Max(0.0, fb0 - fb1);
             // 2. udzial lupu sR jak 609-lup B (ReachShare): zasieg = trafieni + ludzie w domu w pasmie zasiegu TERAZ / ludzie w domu przed; pierwsze uderzenie w glowna
-            // wies (kiesa, stodola) - co najmniej jej czesc; S skrytek (RaidCache.RawAny - Roguery wodza) - reszte chlopi ukryja albo uniosa. Oddzial konczy dobe (u = 1)
+            // wies (kiesa, stodola) - co najmniej jej czesc; S skrytek (RaidCache.RawAny - Roguery wodza) - reszte chlopi ukryja albo uniosa. Zasieg z trafionych w czesci doby u
             double s0 = hasP && home0 > 0.0 ? Clamp01(h / home0) : 0.0;
             double reach = 1.0;
             if (hasP && home0 > 0.0)
@@ -108,17 +111,29 @@ namespace Armoury
                     o.GrainBal += (g1 - g0) * RationsPerGrain - drop;      // przybylo w taborze (racje) - ubylo ze spichlerza
                 }
             }
-            // 6. towar sR z magazynu wsi wedlug reszty udzwigu oddzialu (konie i zywy inwentarz ida same) - rdzen GoodsCore jak 609
-            if (sR > 0.0)
+            // 6. towar sR z magazynu wsi wedlug reszty udzwigu oddzialu (konie i zywy inwentarz ida same) - rdzen GoodsCore jak 609. Recenzja 610 (R2-5): towar trafia
+            // do taborow druzyn obozu wedlug ich WOLNEGO udzwigu (jak 609: pojemnosc - niesione), razem najwyzej udzwig oddzialu - nikt nie dostaje ponad swoj tabor
+            if (sR > 0.0 && carryKg > 0.0)
             {
                 try
                 {
-                    var parties = new List<MobileParty> { lead };
-                    var free = new List<double> { Math.Max(0.0, carryKg) };
-                    var g = GoodsCore(st, parties, free, sR, rg);
+                    var parties = new List<MobileParty>();
+                    var free = new List<double>();
+                    double tot = 0.0;
+                    if (carriers != null)
+                        foreach (var mp in carriers)
+                        {
+                            if (mp == null || mp.ItemRoster == null || parties.Contains(mp)) continue;
+                            double cap = 0.0;
+                            try { cap = Math.Max(0.0, mp.InventoryCapacity - mp.TotalWeightCarried); } catch { cap = 0.0; }
+                            parties.Add(mp); free.Add(cap); tot += cap;
+                        }
+                    if (tot > carryKg && tot > 0.0) { double k = carryKg / tot; for (int i = 0; i < free.Count; i++) free[i] *= k; tot = carryKg; }
+                    var g = parties.Count > 0 && tot > 0.0 ? GoodsCore(st, parties, free, sR, rg) : null;
                     if (g != null)
                     {
-                        carryKg = Math.Max(0.0, free[0]);
+                        double left = 0.0; foreach (var x in free) left += Math.Max(0.0, x);
+                        carryKg = Math.Max(0.0, carryKg - Math.Max(0.0, tot - left));
                         o.Goods += g.Take; o.GoodsVal += g.TakeVal; o.Burn += g.Burn;
                         o.GoodsBal += g.Bal;
                     }

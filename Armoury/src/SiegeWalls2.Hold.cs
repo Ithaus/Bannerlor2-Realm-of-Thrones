@@ -77,20 +77,23 @@ namespace Armoury
         }
 
         /// <summary>610 (klucz SiegeForageV2): jedzenie CALEGO obozu w dniach - suma Food / -suma FoodChange druzyn obozu (gracz pominiety); bez ubytku - 999.
-        /// Tylko odczyt (mysl AI).</summary>
+        /// Tylko odczyt (mysl AI). Recenzja 610 (R1-6): te same druzyny i ta sama miara co zapas furazu (SiegeForage471.CampFoodOk) - gracz, druzyny w bitwie
+        /// i nieumarli pominieci, zuzycie tylko z ujemnych FoodChange (druzyna z nadwyzka nie karmi innych).</summary>
         internal static float CampFoodDays(BesiegerCamp camp)
         {
             if (camp == null) return -1f;
-            float food = 0f, change = 0f;
+            double food = 0.0, use = 0.0;
             var seen = new HashSet<MobileParty>();
             foreach (var pb in camp.GetInvolvedPartiesForEventType())
             {
                 var mp = pb != null ? pb.MobileParty : null;
-                if (mp == null || !mp.IsActive || mp.IsMainParty || !seen.Add(mp)) continue;
-                food += Math.Max(0f, mp.Food); change += mp.FoodChange;
+                if (mp == null || !seen.Add(mp) || !SiegeForage471.CampFoodOk(mp)) continue;
+                food += Math.Max(0f, mp.Food);
+                float ch = mp.FoodChange;
+                if (ch < 0f) use += -ch;
             }
-            if (change > -0.0001f) return 999f;
-            return food / -change;
+            if (!(use > 0.0001)) return 999f;
+            return (float)(food / use);
         }
 
         private static string FacOf(MobileParty mp) { return mp != null && mp.MapFaction != null ? mp.MapFaction.StringId : null; }

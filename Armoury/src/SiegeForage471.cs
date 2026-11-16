@@ -64,7 +64,8 @@ namespace Armoury
                          + " racji za sztuke zboza, bez zaplaty) | opinia: relacja lorda z notablami wsi -1 za dobe rabunku, najwyzej " + RelCap + " na oblezenie.");
                 Log.Info("Furaz obozu (610 start): klucz Siege Foragers Raid The Countryside " + (V2On ? "TAK" : "NIE") + (V2Active ? "" : " (nieczynny - 471b-3 jak dotad)")
                          + " | oboz AI ponizej " + F(SiegeThreshold(), "0") + " dob zapasu (prog oblezenia gry) wysyla furazerow do wsi wroga w promieniu pol doby marszu: zboze do progu, stado, towar, zloto (lup jak rabunek 609),"
-                         + " oddzial najwyzej do q_obl " + F(LocalFront334e.OpenQ, "0.0") + " bez niego i pol obozu, poza obozem 1 dobe, milicja silniejsza - odparci.");
+                         + " oddzial najwyzej do (zaloga + odsiecz w czasie nieobecnosci) / oboz bez niego " + F(LocalFront334e.OpenQ, "0.0") + " i pol obozu (sad ODSTAP - brak), poza obozem 1 dobe (okolica wyczerpana - doba marszu, 2 doby),"
+                         + " wsie z milicja ponad sily i ze silniejszym wrogiem pominiete, odparcie tylko przy niepewnej przewadze, doba dzielona miedzy wsie.");
             }
             catch (Exception e) { Stumble("SessionStart", e); }
         }

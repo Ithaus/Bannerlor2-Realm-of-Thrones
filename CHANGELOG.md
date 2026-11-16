@@ -25,6 +25,25 @@
 
 **Status:** build Release kod 0 (0 bledow); NIE wgrane, gra nie uruchamiana. Do zrobienia: test (linie `Furaz obozu (610)`, bilans 0, The Rills zapas obozu, sad 334e), recenzja, potem 611.
 
+### Recenzja 610-furaz
+
+Dwie recenzje (12 uwag, 3 wspolne). Poprawione wszystkie prawdziwe; odrzucona 1 czesc (osobny sygnal "okolica wyczerpana" do 334e - zbedny, ponizej).
+- **R1.1 granica oddzialu liczyla cala odsiecz, takze daleka** (prawda: `LastQFull` = r.Q, a q_obl w `JudgeRule` = (odsiecz + zaloga) / oboz; The Rills 109422-109424: oboz 4137-4148, zaloga 625-627, odsiecz 3612-3708 z pamieci 25-27, przyjazd "-", stan SRODEK - oboz stoi, a furazu by nie bylo). Poprawka: sad 334e zapisuje baze furazu (`CampRec.FGar/FRel1/FRel2/FCamp`): zaloga, odsiecz z przyjazdem <= 1 doby (<= 2 przy furazu dalszym), oboz PELNY; `SiegeForage471.FracMax`: f <= 1 - (zaloga + odsiecz bliska) / (0.8 x oboz pelny), najwyzej 0.5; sad ODSTAP (4) - brak furazu. Odsiecz dalsza nie zdazy, zanim oddzial wroci. The Rills: zaloga / oboz = 0.15 - bez bliskiej odsieczy oddzial do pol obozu.
+- **R2.3 `LastQFull` bledne przy sojusznikach w drodze** (prawda: r.Q liczone na oboz x (1 - a) + allyIn, iloczyn Q x (1 - a) zanizal q). Poprawka: jak R1.1 - baza zapisana wprost (oboz pelny bez sojusznikow w drodze - jeszcze ich nie ma), `LastQFull` usuniete.
+- **R1.4 bez sadu zastepcze q z sama zaloga** (prawda). Poprawka: bez sadu z 24 h ta sama regula z sama zaloga, ale najwyzej 1/4 obozu (`NoJudgeFrac`), w linii "bez sadu 334e".
+- **R1.2 = R2.1 oddzial codziennie szedl na znana silniejsza milicje** (prawda: `men = min(menMax, milicja + 1)`, odparcie deterministyczne przy `mil > men`, potem `break`). Poprawka: PLAN przed wyjsciem (zwiad, jak gracz): wies z milicja + 1 > granica - pominieta (licznik "milicja za silna"), wies ze silniejszym wrogiem - pominieta, wsie bez zboza (Spent) nie w planie; oddzial w przewadze 1.25 (AbandonQ 334e) nad najsilniejsza milicja planu, gdy granica pozwala; odparcie tylko przy niepewnej przewadze (milicja > 0.8 x oddzial), szansa = milicja / (oddzial + milicja); plan pusty - oddzial nie wychodzi (bez `_away`, bez strat).
+- **R2.2 ten sam oddzial robil pelna dobe w kazdej z 3 wsi** (prawda: `people = men x DevastationPerRaiderDay`, `personDays = men` przy kazdym `ForageStrike`). Poprawka: `ForageStrike(..., u, ...)` - doba dzielona miedzy wsie planu, u = 1 / liczba wsi planu; spustoszenie i osobodni x u.
+- **R1.3 brak reakcji na wyczerpana okolice** (prawda: same Spent - oddzial i tak wychodzil, oboz w 334e oslabiony za nic). Poprawka: brak swiezej wsi w pol doby marszu - raz promien doby marszu (oddzial 2 doby poza obozem, granica z odsiecza do 2 dob, licznik "furaz o dobe marszu"); dalej nic - oddzial nie wychodzi, linia "okolica wyczerpana ... oboz glodnieje"; nowy oddzial nie wychodzi, dopoki stary jest poza obozem ("oddzial jeszcze poza obozem"). Odrzucone: osobny sygnal do 334e - sad i tak przechodzi w GLOD (stan 5) z jedzenia wodza/armii (`FoodDays`), gdy furazu brak.
+- **R1.5 `Kill` przeskakiwal pozycje** (prawda: wyzerowana pozycja znika z rostera, `i++` pomija nastepna). Poprawka: petla od konca.
+- **R2.4 jedzenie obozu zmienialo decyzje GLOD** (prawda: `food` z `CampFoodDays` szlo do `JudgeRule`; specyfikacja mowila o wierszu). Poprawka: decyzja jak dotad z `FoodDays(party)` (wodz, przy armii cala armia); wiersz 334e przy kluczu: "jedzenie obozu X (wodz Y)".
+- **R1.6 dwie miary jedzenia obozu** (prawda). Poprawka: wspolny filtr `SiegeForage471.CampFoodOk` (aktywna, nie gracz, nie w bitwie, z taborem, nie nieumarli) i zuzycie tylko z ujemnych FoodChange - w `CampFoodDays` i w `OneV2`.
+- **R1.7 promien z predkosci wodza (konnica)** (prawda). Poprawka: `LandRadius` - `PartySpeedCalculatingModel.BaseSpeed` (marsz pieszy z modelu gry, 4), wodz wolniejszy - jego predkosc.
+- **R2.5 towar ponad udzwig wodza** (prawda: `free = carryKg` jednej partii). Poprawka: towar do taborow druzyn obozu (wodz pierwszy) wedlug ich wolnego udzwigu (pojemnosc - niesione, jak 609), razem najwyzej udzwig oddzialu.
+
+**Ryzyko:** pod The Rills furaz zalezy od tego, ile odsieczy z pamieci (27 druzyn, przyjazd "-") ma przyjazd <= 1 doby - log tego nie pokazuje; odparcie jest teraz losowe (MBRandom). Furaz dalszy dowozi zboze od razu, choc oddzial wraca po 2 dobach (uproszczenie).
+
+**Status:** build Release kod 0; NIE wgrane, gra nie uruchamiana.
+
 ## 608-zelazni: glod wybiera rabunek, cele wzdluz wybrzeza, licznik portu, utkniecie, diagnoza The Rills - Armoury (RaidHunger608.cs nowy, WarFront334.Iron.cs, WarFront334.Theatre.cs, ReaverLaw.cs, DistrictRaid.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
 
 **Problem z dowodem:** Jeff 16.11 noc (raport o Zelaznych: "tak zbadaj i napraw ... plus pamietaj, ze jak jest oblezenie, to wojsko rabuje okoliczne wsie w celu zdobycia jedzenia"). Logi 16.11 (16-31-45, 19-17-31, 22-20-38), linia `Balans wojny (334): Zelazni`, doby 109327-109436:
