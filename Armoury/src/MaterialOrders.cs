@@ -513,8 +513,10 @@ namespace Armoury
             if (m >= M0) _l285Try[m - M0]++;
             if (m == Ore) _o2Try++;   // 282: proby zamowien rudy (linia 282)
             long tc = Cost174.Begin(Cost174.SMoOrder);   // 174b.5 F6 (probka 1/16, tylko log)
+            int yard0 = m == Wood607 && town.Settlement != null && ShipyardTimber607.Logs(town) > 0 ? InTransit(town.Settlement, m) : -1;   // 607: tylko licznik linii
             try { Order(town, m, day, ahead); } catch (Exception e) { Stumble("Order", e); }
             finally { Cost174.End(Cost174.SMoOrder, tc); }
+            if (yard0 >= 0) { try { ShipyardTimber607.NoteOrdered(InTransit(town.Settlement, m) - yard0); } catch (Exception e) { Stumble("Order(607)", e); } }
         }
 
         // ------------------------------------------------------------ 174b.0: nazwy miast bez rudy i strzal
@@ -756,7 +758,7 @@ namespace Armoury
             if (dest == null || dest.IsUnderSiege || town.Owner == null || town.Owner.ItemRoster == null) return;
             float use = UseDest(town, m), D = TravelDays(town, m);
             int haveDst = town.Owner.ItemRoster.GetItemNumber(item), inTrDst = InTransit(dest, m);
-            int want = (int)Math.Ceiling(Math.Max(10f, D + 4f) * use) - haveDst - inTrDst;
+            int want = Math.Max((int)Math.Ceiling(Math.Max(10f, D + 4f) * use) - haveDst - inTrDst, YardLack(town, m, haveDst, inTrDst));   // 607: stocznia - do zapasu rzemiosla + pni kadluba
             if (want <= 0) { _dEnough++; if (m == Ore) _o2Enough++; return; }
             bool oreEq = EqOn(m);   // 282 (F3): ruda - zrodlo do wlasnego punktu zamowienia i rownego zapasu dni; 284: kazdy surowiec tabeli (TownMaterialOrderEqualCoverAll)
             bool perDay = s.TownMaterialOrderNeediestFirst;               // 282 (F2): wybor zrodla wedlug zysku na dobe drogi wozu
@@ -951,6 +953,7 @@ namespace Armoury
             if (t == null) return;
             NoteTrip(t, m, Math.Max(1, days));
             if (m >= M0 && m < M) _l285Arr[m - M0] += n;   // 285: tylko log
+            if (m == Wood607) ShipyardTimber607.NoteArrived(t, n, ShipyardTimber607.ByCart);   // 607: tylko licznik linii
             if (m == Ore) { int q; _dstOreCartSince.TryGetValue(t, out q); _dstOreCartSince[t] = q + n; _o2CartDone += n; }   // 282: + licznik doby
         }
 
@@ -1088,7 +1091,7 @@ namespace Armoury
                 bool naval = seaOk && (!landOk || dS * sea < dL);   // tansza droga: lad = droga, morze = rejs x udzial morza (jak oplata kontraktu)
                 float d = naval ? dS : dL;
                 int days = TradeCarts.DaysFor(d);
-                int want = (int)Math.Ceiling(Math.Max(10f, days + 4f) * use) - haveDst - inTr;
+                int want = Math.Max((int)Math.Ceiling(Math.Max(10f, days + 4f) * use) - haveDst - inTr, YardLack(town, m, haveDst, inTr));   // 607: stocznia
                 if (want <= 0) continue;
                 anyWant = true;
                 int q = Math.Min(Math.Max(want, minPcs), surplus);
@@ -1157,6 +1160,17 @@ namespace Armoury
             float est = 0f;
             try { est = CaravanBulk.UseNow(town, _items[m]); } catch { }
             return Math.Max(meas, est);
+        }
+
+        private const int Wood607 = 1;   // indeks drewna w tabeli Ids
+
+        /// <summary>607 (klucz ShipyardTimberOrders): brak drewna portu wobec potrzeby stoczni z zamowieniem (zapas rzemiosla + pnie kadluba) minus polka
+        /// i towar w drodze; inny surowiec, brak zamowienia albo klucz wylaczony - int.MinValue / 2 (nie zmienia ilosci). Sam odczyt.</summary>
+        private static int YardLack(Town t, int m, int have, int inTr)
+        {
+            if (m != Wood607) return int.MinValue / 2;
+            int need = ShipyardTimber607.ShelfNeed(t);
+            return need > 0 ? need - have - inTr : int.MinValue / 2;
         }
 
         /// <summary>174b.2: srednia dob drogi 3 ostatnich dostaw surowca m do miasta (domyslnie 4 - mediana 2.9 doby i srednia 3.55 z modelu drog B dla 29 miast).</summary>
@@ -1605,6 +1619,7 @@ namespace Armoury
             if (c.Packs) _dDonePacks++;
             if (c.Mat == Ore && sold > 0 && town != null) { int dq; _dstOreSince.TryGetValue(town, out dq); _dstOreSince[town] = dq + sold; _o2CarDone += sold; }   // 282: + licznik doby
             if (c.Mat >= M0 && c.Mat < M) _l285Done[c.Mat - M0] += sold;   // 285: tylko log
+            if (c.Mat == Wood607 && sold > 0 && town != null) ShipyardTimber607.NoteArrived(town, sold, ShipyardTimber607.ByContract);   // 607: tylko licznik linii
             // poprawka 174b (recenzja): dni drogi od chwili zawarcia (Start), nie od doby ucietej do int - bez fazy taktu doby (w sklad6 ok. +0.2 doby);
             // srednia "dob drogi" w linii dnia liczy dalej od c.Day (porownywalna z sklad6)
             NoteTrip(town, c.Mat, (float)(CampaignTime.Now.ToDays - (c.Start >= 0.0 ? c.Start : c.Day)));

@@ -9393,6 +9393,10 @@ namespace Armoury
         [SettingPropertyGroup("Old loose ends (A17)")]
         public bool ShipyardWoodAboveCraftStock { get; set; } = true;
 
+        [SettingPropertyBool("Shipyard Timber Orders", HintText = "a shipyard that lacks timber for a ship orders it on the market: caravans, merchants' carts and timber contracts bring the logs the build needs above the town's craft stock to that port, the town pays for them like any other timber, and the shipyard's demand raises the local timber price until the ship is built. Off = the shipyard waits for whatever timber happens to come, as before", RequireRestart = false)]
+        [SettingPropertyGroup("Old loose ends (A17)")]
+        public bool ShipyardTimberOrders { get; set; } = true;
+
         [SettingPropertyBool("A17 Port Fish Pays Folk", HintText = "outside the start calibration, the coin a Banner Kings harbour town pays for its daily catch goes to the townsfolk as the fishermen's wages instead of vanishing (works together with the fish setting above); off = the coin vanishes, as in Banner Kings", RequireRestart = false)]
         [SettingPropertyGroup("Old loose ends (A17)")]
         public bool A17PortFishPaysFolk { get; set; } = true;
@@ -16462,6 +16466,7 @@ namespace Armoury
             s.ShipyardTimberPer1000 = ShipyardTimberPer1000;
             s.ShipyardLabourShare = ShipyardLabourShare;
             s.ShipyardWoodAboveCraftStock = ShipyardWoodAboveCraftStock;
+            s.ShipyardTimberOrders = ShipyardTimberOrders;
             s.A17PortFishPaysFolk = A17PortFishPaysFolk;
             s.A17AuthorLines = A17AuthorLines;
             s.RblPeaceNeedsQuiet = RblPeaceNeedsQuiet;

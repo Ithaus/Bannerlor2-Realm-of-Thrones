@@ -336,6 +336,7 @@ namespace Armoury
             float game = model != null ? model.GetDailyDemandForCategory(town, cat, 1000) : 0f;
             home = Math.Max(0f, game) * Math.Max(0f, HistoricalPrices.HouseShare(cat));
             craft = Math.Max(0f, use - fix) * Math.Max(1, item.Value);
+            if (item.StringId == "hardwood") craft += ShipyardTimber607.DemandPerDay(town) * Math.Max(1, item.Value);   // 607: zamowienie stoczni podnosi popyt drewna portu, poki statek nie powstanie (0 bez zamowienia / klucza)
             off = (F7Workshops.UseOf(town, item) + F7Workshops.ExportOf(town, item)) * Math.Max(1, item.Value);   // f7-browary K2 + f14-rynek K4 (wywoz kupcow): 0 przy wylaczonych kluczach i dla innych towarow
             return off > 0f ? home + craft + off : home + craft;
         }

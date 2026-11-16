@@ -509,6 +509,9 @@ namespace Armoury
 
         private static int Count(ItemRoster r, ItemObject it) { return r != null && it != null ? r.GetItemNumber(it) : 0; }
 
+        /// <summary>Pnie drewna na budowe za value (ShipyardTimberPer1000 na 1000 wartosci, w gore) - PayBuild i zamowienie stoczni 607.</summary>
+        private static int LogsFor(int value) { var s = S; return s == null ? 0 : (int)Math.Ceiling(Math.Max(0, value) / 1000.0 * Math.Max(0.0, s.ShipyardTimberPer1000)); }
+
         /// <summary>Zaplata budowy z polki i kasy miasta (jedna regula dla kadluba i czesci): drewno = ceil(wartosc/1000 x ShipyardTimberPer1000) pni (deska = 1/5 pnia)
         /// z polki w ramce budow ksiegi towarow (+ OreLedger.NoteBuild), place = wartosc x ShipyardLabourShare z nadwyzki kasy ponad zapas kupcow -> kiesa ludu
         /// (KBuildLabour; bez kiesy ludu placa zostaje w kasie). Wynik: 0 - zaplacone, 1 - brak drewna, 2 - brak nadwyzki kasy (wtedy nic nie zdjete).</summary>
@@ -516,8 +519,8 @@ namespace Armoury
         {
             useHw = usePl = wagePaid = wageKept = 0;
             var s = S;
-            double per = Math.Max(0.0, s.ShipyardTimberPer1000), share = Math.Max(0.0, Math.Min(1.0, s.ShipyardLabourShare));
-            int logs = (int)Math.Ceiling(Math.Max(0, value) / 1000.0 * per);
+            double share = Math.Max(0.0, Math.Min(1.0, s.ShipyardLabourShare));
+            int logs = LogsFor(value);   // 607: jeden wzor z zamowieniem stoczni (ShipyardTimber607)
             share *= ShipMarket606.LabourMul(town);   // 606 (6): porty Wysp - Zelazni buduja z polowa placy ciesli (IronbornFleetTerms)
             int wage = (int)Math.Round(Math.Max(0, value) * share);
             if (_hardwood == null) { try { _hardwood = MBObjectManager.Instance.GetObject<ItemObject>("hardwood"); _planks = MBObjectManager.Instance.GetObject<ItemObject>("planks"); } catch { } }
@@ -567,13 +570,15 @@ namespace Armoury
                 _forcedHull = null;
                 int have = town.AvailableShips != null ? town.AvailableShips.Count : 0;
                 int ideal = _idealOf != null ? (int)_idealOf.Invoke(null, new object[] { town }) : int.MaxValue;
-                if (have >= ideal) { _sFull++; return false; }                    // jedna regula z portami (ShipPortsBuyToIdeal): ponad liczbe idealna stocznia kasuje
+                ShipyardTimber607.NoteTry(town);                                 // 607: porty (rozne) w linii "Stocznie drewno (607)"
+                if (have >= ideal) { _sFull++; ShipyardTimber607.NoteFull(town); return false; }   // jedna regula z portami (ShipPortsBuyToIdeal): ponad liczbe idealna stocznia kasuje; 607: zamowienie drewna zamkniete
                 var hull = _hullPick != null ? _hullPick.Invoke(__instance, new object[] { town }) as ShipHull : null;
                 if (hull == null) { _sNoHull++; return false; }
                 int useHw, usePl, wagePaid, wageKept;
                 int r = PayBuild(town, hull.Value, out useHw, out usePl, out wagePaid, out wageKept);
-                if (r == 1) { _sNoWood++; return false; }
-                if (r == 2) { _sNoGold++; return false; }
+                if (r == 1) { _sNoWood++; ShipyardTimber607.NoteNoWood(town, LogsFor(hull.Value)); return false; }   // 607: zamowienie drewna stoczni (klucz ShipyardTimberOrders)
+                if (r == 2) { _sNoGold++; ShipyardTimber607.NoteNoGold(town); return false; }
+                ShipyardTimber607.NoteBuilt(town);                               // 607: drewno zuzyte - zamowienie zamkniete
                 _sWage += wagePaid; _sWageKept += wageKept;
                 _sWood += useHw; _sPlanks += usePl; _sValue += hull.Value;
                 _forcedHull = hull;

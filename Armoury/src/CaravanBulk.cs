@@ -251,8 +251,18 @@ namespace Armoury
                    && (mp.Ai == null || !mp.Ai.DoNotMakeNewDecisions || MaterialOrders.HasContract(mp));   // karawany posilkow DTE nie handluja; 174.2: karawana z kontraktem surowca handluje
         }
 
-        /// <summary>Zapas docelowy miasta w sztukach rynku. Zamek nie ma rzemieslnikow ani warsztatow - nie trzyma nic dla siebie.</summary>
+        /// <summary>Zapas docelowy miasta w sztukach rynku. Zamek nie ma rzemieslnikow ani warsztatow - nie trzyma nic dla siebie.
+        /// 607 (klucz ShipyardTimberOrders): drewno portu z zamowieniem stoczni - nie mniej niz zapas rzemiosla + pnie zamowionego kadluba (ShipyardTimber607.ShelfNeed);
+        /// karawany dowoza, prog nadwyzki (Keep) go nie sprzedaje. Zapas rzemiosla (TargetFor - prog budow i stoczni) liczy dalej CraftTarget.</summary>
         private static int Target(Town town, Good g, Settings s)
+        {
+            int t = CraftTarget(town, g, s);
+            if (g.Ix == WoodIx && t > 0) { int yard = ShipyardTimber607.ShelfNeed(town); if (yard > t) t = yard; }
+            return t;
+        }
+
+        /// <summary>Zapas docelowy rzemiosla (bez stoczni 607) - jak Target przed 607.</summary>
+        private static int CraftTarget(Town town, Good g, Settings s)
         {
             if (!town.IsTown) return 0;
             float use = Use(town, g, s);
@@ -371,7 +381,7 @@ namespace Armoury
         {
             var s = Settings.Current;
             if (s == null || town == null || item == null || !town.IsTown || !Ready()) return 0;
-            foreach (var g in _goods) if (g.Item == item) return MineKeepOn(town, g, s) ? Math.Max(g.Floor, (int)Math.Ceiling(Math.Max(0, s.CaravanBulkStockDays) * UseMines(town, g, s))) : Target(town, g, s);
+            foreach (var g in _goods) if (g.Item == item) return MineKeepOn(town, g, s) ? Math.Max(g.Floor, (int)Math.Ceiling(Math.Max(0, s.CaravanBulkStockDays) * UseMines(town, g, s))) : CraftTarget(town, g, s);   // 607: zapas rzemiosla bez zamowienia stoczni
             return 0;
         }
 
@@ -419,7 +429,7 @@ namespace Armoury
                 if (!MineKeepOn(town, g, s)) return 0;
                 need = Bloomery.MineShelfNeed(town);
                 int nu = Math.Max(g.Floor, (int)Math.Ceiling(Math.Max(0, s.CaravanBulkStockDays) * UseMines(town, g, s)));
-                return Math.Max(0, nu - Target(town, g, s));
+                return Math.Max(0, nu - CraftTarget(town, g, s));   // 607: porownanie zapasow rzemiosla (bez stoczni)
             }
             return 0;
         }
@@ -994,6 +1004,7 @@ namespace Armoury
                 {
                     g.Sold += moved;
                     _townsPaid += got;
+                    if (g.Ix == WoodIx) ShipyardTimber607.NoteArrived(town, moved, ShipyardTimber607.ByCaravan);   // 607: tylko licznik linii (drewno do portu z zamowieniem stoczni)
                     g.Carried = Math.Max(0, g.Carried - moved);
                     if (lack > 0)
                     {
