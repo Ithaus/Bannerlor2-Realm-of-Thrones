@@ -1140,6 +1140,9 @@ namespace Armoury
             // m96-receptury: otwarte ladunki lnu i skory kuzni gracza w kg (SmithStock, format "1|id:kg"); wlasny try; brak klucza (stary zapis) = nic otwartego
             try { string st = dataStore.IsSaving ? SmithStock.Export() : null; SaveText.Sync(dataStore, "arm_smith_stock", ref st); if (dataStore.IsLoading) SmithStock.Import(st); }
             catch (Exception e) { Log.Error("SyncData.arm_smith_stock", e); }
+            // 612b: zwrot zmarlych na chorobe obozu - flaga "raz na kampanie" i licznik zgonow gracza od wersji (format "1|"); wlasny try; brak klucza (zapis sprzed 612b) = zwrot do zrobienia
+            try { string rf = dataStore.IsSaving ? SiegeCamp612b.Export() : null; SaveText.Sync(dataStore, "arm_612b_refund", ref rf); if (dataStore.IsLoading) SiegeCamp612b.Import(rf); }
+            catch (Exception e) { Log.Error("SyncData.arm_612b_refund", e); }
             // GL-0: odniesienia skal "ludzie okregu" (srednia wies, sredni rynek, srednie podzamcze) i zamrozone przypisanie wsi do targu (format "1|"); wlasny try;
             // brak klucza (stary zapis), inny format albo blad = kalibracja przy pierwszym spisie po wczytaniu (PeopleScale.Import)
             try { string ps = dataStore.IsSaving ? PeopleScale.Export() : null; SaveText.Sync(dataStore, "arm_peoplescale", ref ps); if (dataStore.IsLoading) PeopleScale.Import(ps); }
@@ -1810,6 +1813,7 @@ namespace Armoury
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("AiWounded500b.Hourly", delegate { try { AiWounded500b.Hourly(); } catch (Exception e) { Log.Error("AiWounded500b.Hourly", e); } }));   // 500-b: stan poturbowanych partii AI (postoj / twierdza), migawka ostroznosci, linia doby
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("AttackOdds530.Hourly", delegate { try { AttackOdds530.Hourly(); } catch (Exception e) { Log.Error("AttackOdds530.Hourly", e); } }));   // 530: nowa pamiec sil co godzine, linia doby "Przewaga lokalna (530)"
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("ArmyBlind590.Hourly", delegate { try { ArmyBlind590.Hourly(); } catch (Exception e) { Log.Error("ArmyBlind590.Hourly", e); } }));   // 590: linia doby "Martwe pole armii (590)"
+            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("SiegeCamp612b.Hourly", delegate { SiegeCamp612b.Hourly(); }));   // 612b: jednorazowy zwrot zmarlych na chorobe obozu (wyjatki liczy sam)
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("RoadSight591.Hourly", delegate { try { RoadSight591.Hourly(); } catch (Exception e) { Log.Error("RoadSight591.Hourly", e); } }));   // 591: migawka (zakres, wzrok, sojusznicy) co godzine, linia doby "Widzi i omija (591)"
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("ReliefWait592.Hourly", delegate { try { ReliefWait592.Hourly(); } catch (Exception e) { Log.Error("ReliefWait592.Hourly", e); } }));   // 592: migawka odsieczy (oboz, sily, zaloga, pierscien) co godzine, linia doby "Odsiecz czeka (592)"
             CampaignEvents.OnPlayerBattleEndEvent.AddNonSerializedListener(this, Litter501.OnPlayerBattleEnd);   // 501: HP gracza po bitwie - nosze od razu, nie po godzinie (tylko bitwy gracza)

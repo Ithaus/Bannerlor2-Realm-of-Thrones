@@ -130,6 +130,58 @@ namespace Armoury
         }
 
         private static readonly HashSet<string> _siegeLogged = new HashSet<string>();
+
+        // 611: ostatnie tempo przygotowan obozu gracza (tylko do linii dnia)
+        private static float _prepRate, _prepK;
+        private static SiegeEvent _prepEv;
+        // 611: mnoznik RB z MCM (odswiezany raz na dobe; 1 = RB nie jest modelem oblezen gry)
+        private static float _rbMult = 1f;
+        private static int _rbDay = -1;
+        private static int _rbStumbles;
+
+        /// <summary>611 (Jeff 17.11: "tak rob szybszy oboz"): mnoznik tempa PRZYGOTOWAN obozu (DefaultSiegeEngineTypes.Preparations, strona
+        /// oblegajaca) zamiast suwaka SiegePacePercent: 1/sqrt(mnoznik RB) - polowa (w skali mnozenia) kary RealisticBannerlord. Przy 50% i RB 0.40:
+        /// 0.5 -> 1.581, czyli x3.16 wobec stanu przed 611. 0 = bez zmian (klucz NIE, inna machina, obronca). Machiny, Tools x0.75, BK LongerSieges
+        /// i OB4 (klasa twierdzy) bez zmian.</summary>
+        private static float PrepK(SiegeEngineType type, ISiegeEventSide side, Settings s)
+        {
+            if (s == null || !s.SiegeCampPrepFaster || type == null || side == null) return 0f;
+            if (type != DefaultSiegeEngineTypes.Preparations || side.BattleSide != BattleSideEnum.Attacker) return 0f;
+            float rb = RbMult();
+            return rb > 0.05f && rb < 1f ? (float)(1.0 / Math.Sqrt(rb)) : 1f;
+        }
+
+        /// <summary>611: SiegeConstructionSpeedMultiplier RealisticBannerlord, gdy jego model jest modelem oblezen gry (RB bez MCM - 0.40 jak w RB);
+        /// inaczej 1. Odczyt refleksja raz na dobe kampanii (watek glowny - ConstructionTick).</summary>
+        private static float RbMult()
+        {
+            int day;
+            try { day = (int)CampaignTime.Now.ToDays; } catch { return _rbMult; }
+            if (day == _rbDay) return _rbMult;
+            _rbDay = day;
+            float v = 1f;
+            try
+            {
+                var tModel = AccessTools.TypeByName("RealisticBannerlord.Systems.Siege.RealisticSiegeEventModel");
+                var cur = Campaign.Current != null && Campaign.Current.Models != null ? Campaign.Current.Models.SiegeEventModel : null;
+                if (tModel != null && cur != null && tModel.IsInstanceOfType(cur))
+                {
+                    v = 0.4f;
+                    var tRb = AccessTools.TypeByName("RealisticBannerlord.Settings.RealisticSettings");
+                    var tGs = AccessTools.TypeByName("MCM.Abstractions.Base.Global.GlobalSettings`1");
+                    if (tRb != null && tGs != null)
+                    {
+                        var inst = AccessTools.Property(tGs.MakeGenericType(tRb), "Instance").GetValue(null, null);
+                        var pv = inst != null ? AccessTools.Property(tRb, "SiegeConstructionSpeedMultiplier") : null;
+                        if (pv != null) v = Convert.ToSingle(pv.GetValue(inst, null));
+                    }
+                }
+            }
+            catch (Exception e) { if (++_rbStumbles <= 3) Log.Error("WorldPace.RbMult (611)", e); }
+            if (float.IsNaN(v) || v <= 0f) v = 1f;
+            _rbMult = v;
+            return v;
+        }
         private static int _siegeDayLogged = -1;
 
         /// <summary>17.09 (Jeff: "buduje onager, nie postepuje ani o 1%"): raz na dzien
@@ -152,6 +204,18 @@ namespace Armoury
                   .Append(" dzien ").Append(day).Append(": ");
                 var prep = side.SiegeEngines != null ? side.SiegeEngines.SiegePreparations : null;
                 if (prep != null) sb.Append("przygotowania obozu ").Append((prep.Progress * 100f).ToString("0.0")).Append("%").Append(prep.IsConstructed ? " (gotowe)" : " (W BUDOWIE - machiny czekaja)").Append("; ");
+                // 611: mnoznik przygotowan i szacunek dob do konca (tempo z ostatniego liczenia gry dla tego obozu)
+                try
+                {
+                    if (prep != null && !prep.IsConstructed)
+                    {
+                        sb.Append("611 przygotowania ").Append(_prepK > 0f ? "x" + _prepK.ToString("0.000") + " zamiast suwaka tempa (polowa kary RB " + _rbMult.ToString("0.00") + ")" : "bez zmian (klucz SiegeCampPrepFaster NIE)");
+                        if (_prepEv == siegeEvent && _prepRate > 0f)
+                            sb.Append(", tempo ").Append((_prepRate * 100f).ToString("0.00")).Append("%/h -> ~").Append(((1f - prep.Progress) / _prepRate / 24f).ToString("0.0")).Append(" dob do konca");
+                        sb.Append("; ");
+                    }
+                }
+                catch { }
                 try
                 {
                     var building = new List<string>();
@@ -201,7 +265,11 @@ namespace Armoury
                 var s = Settings.Current;
                 int p = s != null ? s.SiegePacePercent : 100;
                 float before = __result;
-                if (p < 100 && p >= 5) __result *= p / 100f;
+                // 611 (Jeff 17.11 "tak rob szybszy oboz"): przygotowania obozu (typ Preparations, tylko strona oblegajaca) bez suwaka tempa
+                // i z polowa kary RB (x1/sqrt(mnoznik RB)) - ok. 3x szybciej; machiny bez zmian. AI i gracz tak samo.
+                float prepK = PrepK(type, side, s);
+                if (prepK > 0f) __result *= prepK;
+                else if (p < 100 && p >= 5) __result *= p / 100f;
                 // OB4 (Jeff 14.10: "realistyczne oblezenia takze dla mnie i czas budowy tez realistyczny"): strona OBLEGAJACA - AI i gracz - x SiegeBesiegerPrepPercent
                 // / klasa twierdzy (miasto 1.5, stolica 2.5); bez Innych i obozow skryptu fabuly; raz na lancuch (tu, po OutermostSiege); TB2-b: trebusz bez klasy
                 float ob4 = SiegeWalls.PrepFactor(siegeEvent, side, type);
@@ -210,6 +278,7 @@ namespace Armoury
                 try
                 {
                     if (siegeEvent == null || type == null || side == null || !siegeEvent.IsPlayerSiegeEvent) return;
+                    if (type == DefaultSiegeEngineTypes.Preparations && side.BattleSide == BattleSideEnum.Attacker) { _prepRate = __result; _prepK = prepK; _prepEv = siegeEvent; }
                     SiegeDaily(siegeEvent, side);
                     string key = type.StringId + "|" + side.BattleSide;
                     if (_siegeLogged.Contains(key)) return;
@@ -218,7 +287,7 @@ namespace Armoury
                     try { men = MobileParty.MainParty != null ? MobileParty.MainParty.MemberRoster.TotalHealthyCount : 0; } catch { }
                     float hoursNow = __result > 0f ? 1f / __result : 0f;
                     Log.Info("WorldPace: budowa " + type.StringId + " (" + type.ManDayCost + " osobodni, strona " + side.BattleSide + ", zdrowych " + men
-                             + "): gra (z innymi modami) " + (before * 100f).ToString("0.00") + "%/h -> po suwaku " + p + "% i OB4 x" + ob4.ToString("0.000") + " " + (__result * 100f).ToString("0.00")
+                             + "): gra (z innymi modami) " + (before * 100f).ToString("0.00") + "%/h -> po " + (prepK > 0f ? "611 przygotowania x" + prepK.ToString("0.000") + " (bez suwaka " + p + "%)" : "suwaku " + p + "%") + " i OB4 x" + ob4.ToString("0.000") + " " + (__result * 100f).ToString("0.00")
                              + "%/h = ~" + hoursNow.ToString("0") + " h (" + (hoursNow / 24f).ToString("0.0") + " dnia) od zera.");
                 }
                 catch { }

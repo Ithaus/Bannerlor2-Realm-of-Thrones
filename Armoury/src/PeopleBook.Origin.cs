@@ -60,7 +60,10 @@ namespace Armoury
             FDieHunger = 66,
             // 555 recenzja: wejscie (Give) - jednorazowy dar zalogi Banefortu z rozkazu Jeffa 15.11 (ludzie z niczego, koszyk bez pochodzenia)
             FGift555 = 67,
-            FKinds = 68;
+            // 612b: wejscie (Give) - jednorazowy zwrot zmarlych na chorobe obozu 471b-2 (Jeff 17.11 "oddaj mi tych zabitych ludzi"; koszyk bez pochodzenia - korekta FDiePlague)
+            FBack612b = 68,
+            FKinds = 69;
+        internal const string FBack612bName = "powrot zmarlych na chorobe obozu (612b)";
         private static readonly string[] FName =
         {
             "wsie", "miasta", "zamki", "karczmy AI", "A5", "gracz", "karczma gracza", "pobor wymuszony",
@@ -76,7 +79,7 @@ namespace Armoury
             "z karczmy (WETERANI, E4/10)",
             "Straz z Muru (E4/9)", "Straz z pul wyrzutkow Westeros (E4/9)", "Straz z ludnosci Westeros (E4/9)", "Straz bez pokrycia (podloga, E4/9)", "pojmani z rabunku (E4/9)",
             "polegli w oblezeniu (ostrzal)", "ucieczka z lochu (ponad limit partii; przy pracy 519)",
-            "rozbici pod choragiew (N7)", "wypadki przy pracy jencow (509)", "glod jencow lochu (D3)", "dar zalogi Banefort (555)"
+            "rozbici pod choragiew (N7)", "wypadki przy pracy jencow (509)", "glod jencow lochu (D3)", "dar zalogi Banefort (555)", FBack612bName
         };
 
         // rodzaj rosteru (nazwy "bez pochodzenia" / "z niczego" / "w nicosc")
@@ -2209,6 +2212,7 @@ namespace Armoury
               .Append(", pojmani z rabunku (E4/9) ").Append(M0(_fIn[FCapturedRaid]))
               .Append(", rozbici pod choragiew (N7) ").Append(M0(_fIn[FRally]));
             if (_fIn[FGift555] > 0) sb.Append(", ").Append(FName[FGift555]).Append(' ').Append(M0(_fIn[FGift555]));   // 555 recenzja: dar z rozkazu Jeffa - nazwany naplyw
+            if (_fIn[FBack612b] > 0) sb.Append(", ").Append(FName[FBack612b]).Append(' ').Append(M0(_fIn[FBack612b]));   // 612b: zwrot zmarlych z rozkazu Jeffa - nazwany naplyw
             if (_pressIn > 0 || _pressLost > 0 || _pressHome > 0)
             {
                 // E4/7b: zdjeci z DOM = wzieci + wrocili do domu (+ bez powrotu tylko przy wylaczonym Press Untaken Go Home)
