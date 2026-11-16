@@ -1,5 +1,22 @@
 # DZIENNIK ZMIAN
 
+## 612b: zwrot zmarlych na chorobe obozu (Sweetport) - Armoury (SiegeCamp612b.cs nowy, SiegeCamp471.cs, PeopleBook.Origin.cs, Log.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
+
+**Problem:** Jeff 17.11 o zolnierzach zmarlych na choroby obozu pod Sweetport (castle_EW8) przed poprawka 612 (stawka 0.29%/d przy Med 106): "i oddaj mi tych zabitych ludzi".
+
+**Skad liczba N:** 471b-2 trzyma "razem N" tylko w pamieci sesji (`SiegeCamp471.Acc`, kasowany przy kazdym wczytaniu) i na caly oboz, nie na druzyne - w zapisie licznika nie ma. Dlatego:
+- od tej wersji trwaly licznik zgonow druzyny gracza z 471b-2 (osada + liczba, klucz zapisu `arm_612b_refund`, nowa osada oblezenia = od nowa);
+- zgony sprzed wersji - jednorazowy odczyt starszych `Armoury-*.log` w folderze modulu (bez pliku biezacej sesji, najnowsze pierwsze, najwyzej 12 plikow): linie `Straty obozu (471b-2 doba)`, odcinek osady z chirurgiem `(imie bohatera gracza)` (Hero.MainHero.Name), `zmarli X` sumowane po dobach (ta sama doba w kilku plikach - nowszy plik wygrywa; "razem" zeruje sie po wczytaniu, wiec go nie sumujemy), tylko doby <= doby pierwszego wczytania z ta wersja (Ironman po awarii), tylko ostatni ciagly odcinek (przerwa > 3 doby = starsze oblezenie pominiete), ostatnia doba dalej niz 60 dob od dzis = inna kampania. Osada: licznik, inaczej oblezenie gracza teraz, inaczej ostatnia osada z logu.
+- N = log + licznik, sufit 60. Dzis z logu Jeffa `Armoury-2026-11-16_23-26-01.log`: doby 109432..109441, zmarli 0+1+1+0+1+1+1+1+1+1 = **8** (zgodne z `razem 8`); zgony w sesjach przed wgraniem dolicza sie same (kolejne pliki logu).
+
+**Zwrot:** pierwsza godzina mapy po wczytaniu (druzyna poza bitwa), raz na kampanie (flaga w zapisie; nowa kampania - flaga od razu, bez zwrotu). N szeregowych do MemberRoster gracza jako zdrowi, typy proporcjonalnie do obecnego skladu (bez bohaterow i jencow) - podzial najwiekszych reszt (deterministyczny). Komunikat: "N men who died of camp sickness at Sweetport rejoin your party." (nazwa osady z danych). Linia logu `Zwrot zmarlych na chorobe obozu (612b)` z wyliczeniem (pliki, doby, suma, licznik, sufit) i linia `(612b start)`.
+
+**Ksiega ludzi (E4/7):** zwrot to cofniecie zgonu, nie ludzie z niczego - ale zmarlych zdjeto przez `FDiePlague` z udzialami regionow, ktorych zapis nie trzyma. Dlatego wejscie z nazwana przyczyna `PeopleBook.FBack612b = 68` ("powrot zmarlych na chorobe obozu (612b)", FKinds 68 -> 69, koszyk bez pochodzenia - jawna korekta jak 555); linia doby ksiegi pokazuje ja tylko gdy > 0. Tablice FKinds tylko w pamieci doby - poszerzenie bez skutku dla zapisow.
+
+**Klucz MCM `CampSicknessRefund612b` = true** (grupa "Sieges: length, supplies and yielding (471)"; recznie w Settings.cs i McmSettings.cs). NIE = zwrot czeka (licznik liczy dalej), flaga dopiero po zwrocie. Zapis zgodny wstecz: brak klucza = zapis sprzed 612b (zwrot do zrobienia); starsza DLL klucz ignoruje. Wyjatki = potkniecia (`SiegeCamp612b.*`), po wyjatku flaga ustawiona (bez powtorek). Zapisu Jeffa recznie nie ruszamy.
+
+**Ryzyko:** licznik w logu jest na caly oboz (oboz Sweetport = tylko druzyna gracza, `partie w obozie: Przemyslaw's Party 229/229`); gdyby gracz byl w obozie z lordami AI, a chirurgiem obozu byl bohater gracza, zwrot liczylby tez ich zmarlych (sufit 60). Odczyt logu (do ~1 GB przy 12 plikach) raz na kampanie, przy pierwszej godzinie.
+
 ## 612: choroby obozu oblezniczego z prawdziwych przyczyn (tlok, czas w miejscu, zimno miejsca, glod) - Armoury (SiegeCamp471.cs, Settings.cs, McmSettings.cs)
 
 **Problem (z dowodem):** Jeff 17.11 oblega Sweetport (castle_EW8) 229 ludzmi, syty: "jakie choroby w tak malej armii z pelna iloscia wyzywienia, na wyspie nie ma zimy". Log `Armoury-2026-11-16_23-26-01.log` l.16691 (dzien 109441): `castle_EW8 229 ludzi, Med 106 (Przemyslaw), 0.29% -> zmarli 1, razem 8, bez choroby (szansa 2.4%)` - 8 zmarlych w 9 dob; obozy AI 2600-7600 ludzi tylko 0.10-0.19% (Med 155-255).
