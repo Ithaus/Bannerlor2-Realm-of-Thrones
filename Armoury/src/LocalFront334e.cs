@@ -609,42 +609,43 @@ namespace Armoury
             }
         }
 
-        /// <summary>613c (skarbiec przy przewadze wroga, KingdomTreasury.CrownSurplus.cs): sila krolestwa `k` w polu i sila w polu wszystkich, z kim jest w wojnie -
-        /// ta sama miara co linia "Sila lokalna (334e): krolestwo" (druzyny lordow i armie z EstimatedStrength, bez zalog, bez band i Innych). Migawka z dzis albo
-        /// z wczoraj (krok doby biegnie przed pierwsza godzina nowej doby, migawka powstaje od godziny 1); bez migawki (klucze 334e wylaczone, pierwsza doba sesji) -
-        /// liczona tu z druzyn lordow tym samym filtrem co MakeUnit. men - ludzie swoich jednostek. false - brak krolestwa. Nie rzuca.</summary>
+        /// <summary>613c (skarbiec przy przewadze wroga, KingdomTreasury.CrownSurplus.cs), po recenzji: SILA LOKALNA wokol ziem krolestwa `k` - jak OwnFieldOf (SCA 3.3):
+        /// jednostki w polu (druzyny lordow i armie z EstimatedStrength, bez zalog, bez band i Innych) w zasiegu CanonWarBalance.DefendRangeDays (8.02 doby drogi)
+        /// od najblizszej twierdzy `k`. own - swoi i ta sama strona (SameSide, koalicja 274), foe - ci, z kim `k` jest w wojnie i nie sa po jego stronie. Druzyna
+        /// gracza liczona po obu stronach (to realna sila w polu). Armie korony stojace na drugim froncie nie licza sie przeciw krolestwu, ktorego ziem nie dosiegaja.
+        /// Migawka 334e z dzis albo z wczoraj (krok doby biegnie przed pierwsza godzina nowej doby, migawka powstaje od godziny 1). Bez migawki (klucze 334e
+        /// wylaczone, pierwsza doba sesji) albo bez twierdz - false (613c nieczynne tej doby, tempo jak dotad). men - ludzie po stronie `k` w zasiegu. Nie rzuca.</summary>
         internal static bool FieldBalance(Kingdom k, out double own, out double foe, out int men)
         {
             own = 0; foe = 0; men = 0;
             if (k == null || k.IsEliminated) return false;
             try
             {
+                var forts = new List<Settlement>();
+                foreach (var st in k.Settlements) if (st != null && st.IsFortification) forts.Add(st);
+                if (forts.Count == 0) return false;
                 lock (_lk)
                 {
-                    if (_snap.Day >= 0 && _snap.Day >= Today - 1 && _snap.Units.Count > 0)
+                    if (!(_snap.Day >= 0 && _snap.Day >= Today - 1 && _snap.Units.Count > 0)) return false;
+                    float reach = _avgLand * CampaignTime.HoursInDay * CanonWarBalance.DefendRangeDays;
+                    foreach (var u in _snap.Units)
                     {
-                        foreach (var u in _snap.Units)
+                        try
                         {
-                            if (u.F == k) { own += u.Str; men += u.Men; }
-                            else if (u.F != null && FactionManager.IsAtWarAgainstFaction(k, u.F)) foe += u.Str;
+                            if (u == null || u.F == null) continue;
+                            bool mine = SameSide(k, u.F);
+                            if (!mine && !FactionManager.IsAtWarAgainstFaction(k, u.F)) continue;
+                            Settlement nb = null; float bd = float.MaxValue;
+                            for (int i = 0; i < forts.Count; i++) { float d = u.Pos.DistanceSquared(forts[i].GetPosition2D); if (d < bd) { bd = d; nb = forts[i]; } }
+                            if (nb == null) continue;
+                            float lim = reach / (u.Ships ? 0.35f : 1f);
+                            if (bd > lim * lim) continue;
+                            float dd = DaysTo(u, nb);
+                            if (!(dd >= 0f) || dd > CanonWarBalance.DefendRangeDays) continue;
+                            if (mine) { own += u.Str; men += u.Men; } else foe += u.Str;
                         }
-                        return true;
+                        catch (Exception e) { Stumble("FieldBalance(jednostka)", e); }
                     }
-                }
-                foreach (var mp in MobileParty.AllLordParties)
-                {
-                    try
-                    {
-                        if (mp == null || !mp.IsActive || mp.Party == null) continue;
-                        if (mp.Army != null && mp.Army.LeaderParty != mp && mp.AttachedTo != null) continue;
-                        if (!mp.IsMainParty) { var h = mp.LeaderHero; if (h == null || h.IsPrisoner || !h.IsAlive || mp.IsDisbanding) continue; }
-                        var F = mp.MapFaction;
-                        if (F == null || ScaNoBandits320.Skip(F) != 0) continue;
-                        int m; float st = StrOf(mp, out m);
-                        if (F == k) { own += st; men += m; }
-                        else if (FactionManager.IsAtWarAgainstFaction(k, F)) foe += st;
-                    }
-                    catch (Exception e) { Stumble("FieldBalance(druzyna)", e); }
                 }
                 return true;
             }

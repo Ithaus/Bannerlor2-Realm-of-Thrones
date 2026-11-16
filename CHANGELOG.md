@@ -19,6 +19,26 @@
 
 **Status:** zbudowane (Armoury kod 0), nie wgrane, nie testowane w grze.
 
+### Recenzja 613c
+
+**Problem z dowodem (recenzja 2, BLAD 1 - PRAWDZIWY):** `FieldBalance` liczyl swoich bez sojusznikow i wroga z calej mapy. Z linii "Sila lokalna (334e): krolestwo" dnia 109441 (`Armoury-2026-11-16_23-26-01.log:17225-17231`) tak liczone p > 1 mialo 6 z 7 krolestw w wojnie: korona 21556/12536 = 1,72, Reach 1,82, Polnoc 35433/16837 = 2,10, Zelazni 1,53, Nocna Straz 1,69, Dragonstone 5,17 (tylko Wolni Ludzie 0,59). Te same armie korony i Reach liczyly sie jako wrog i dla Polnocy, i dla Stannisa. Specyfikacja mowila "sila lokalna jak 334e/336", Jeff 06.11: "z armii w polu w okolicy celu, nie z sumy krolestwa".
+
+**Przyczyna:** `FieldBalance` sumowal `_snap.Units` po frakcji (F == k / w wojnie z k) bez odleglosci i bez koalicji 274.
+
+**Zmiana:**
+- LocalFront334e.cs `FieldBalance` - sila lokalna jak `OwnFieldOf` (SCA 3.3): tylko jednostki w zasiegu `CanonWarBalance.DefendRangeDays` (8,02 doby drogi) od najblizszej twierdzy krolestwa; swoi = ta sama strona (`SameSide`, koalicja 274), wrog = w wojnie z krolestwem i nie po jego stronie; druzyna gracza po obu stronach liczona (realna sila). Bez migawki 334e (dzis/wczoraj) albo bez twierdz - brak pomiaru, tempo jak dotad (wczesniej liczyl na zywo cala mape - fallback usuniety, bo bez migawki nie ma kotwic drog).
+- Orientacyjnie (miara SCA z tej samej linii, "wrog/swoi" = front F334 / swoi z koalicja w zasiegu): Reach 16696/20688 = 0,81, Zelazni 16836/18208 = 0,92, korona 21542/23605 = 0,91, Polnoc 34069/37145 = 0,92 - przy sile lokalnej zadne z nich nie przyspiesza. Dragonstone: swoi z koalicja w zasiegu 10542 (nie 4718); wroga lokalnego log nie pokazuje (front "-") - p Stannisa pokaze dopiero nowa linia 613c w grze (przyspieszy, gdy wrog przy jego twierdzach > 10,5 tys. sily).
+- KingdomTreasury.CrownSurplus.cs - (uwaga 1b) gdy pula z 613c nie wieksza od puli zwyklym tempem (potrzeba rodow miesci sie w 1/30), krolestwo nie liczy sie jako "SZYBCIEJ" (bylo "+0"), linia pisze "bez skutku"; (uwaga 1a) usuniety martwy `OutnumberedOn`; linia 613c: "swoi z koalicja w zasiegu", "wrog w zasiegu", zasieg w regule, licznik krolestw bez pomiaru.
+- Settings.cs / McmSettings.cs - (recenzja 2 uwaga 2) podpowiedz: "1 / Crown War Aid Recruit Step, 10 days by default" zamiast sztywnego "10 days"; opis "near its own castles and towns ... than the realm and its allies on the same side"; (uwaga 1c) opis `CrownSurplusAidDays` mowi, ze przy przewadze wroga tempo jest krotsze (najkrocej 1 / Crown War Aid Recruit Step).
+
+**Odrzucone:**
+- Recenzja 1 uwaga 1d (fallback bez druzyny gracza) - nieaktualne: fallback usuniety.
+- Recenzja 2 uwaga 3 ("biedne rody" = kiesa ponizej rezerwy, nie potrzeba W5) - nie blad kodu; zostaje jako pytanie (rozne miary R: f20 "ponizej R: rodow 0" a budzet-rodow.csv 17 z 22). Pula idzie przez potrzebe W5, bo tylko ona przeklada sie na pulap ClanBudget (zold/werbunek), jak chce specyfikacja.
+
+**Ryzyko:** koszt - dla kazdego krolestwa w wojnie z nadwyzka raz na dobe przeglad jednostek migawki z DaysTo (pamiec drog 334f) - jak `OwnFieldOf` w BuildSnap. Przy wylaczonych kluczach 334e 613c nie dziala (brak migawki) - widac w linii ("bez pomiaru"). Zapis bez zmian.
+
+**Status:** zbudowane (Armoury kod 0), nie wgrane, nie testowane w grze.
+
 ## 613b: skarbiec krolestwa upadlego przez smierc wladcy - do krolestwa, do ktorego przeszla wiekszosc rodow; zwrot 640 023 Stannisowi - Armoury (FallenCrown.cs, IronBank.Dividends.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
 
 **Problem z dowodem:** Jeff 17.11 (raport o Stannisie, punkt b i zwrot): `Armoury-2026-11-16_16-31-45.log:40017` "Skarbiec upadlego krolestwa (G14): dzien 109370 | Stormlands | upadek bez szturmu i bez pokoju (smierc wladcy, bunt, inne) | skarbiec 640023 ... reszta 640023 -> kapital Banku (brak zywego odbiorcy)". W tej samej sekundzie (linie S11 39948-39983) 11 z 12 rodow Stormlands z lennem przeszlo do Dragonstone, 1 (Buckler) do King's Landing - skarbiec Renly'ego trafil do Banku, a Stannis (skarbiec 985 tys., 17 z 22 rodow ponizej rezerwy) nie dostal nic.
