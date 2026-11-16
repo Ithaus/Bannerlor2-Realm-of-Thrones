@@ -1492,6 +1492,9 @@ namespace Armoury
             // brak klucza (stary zapis, klucz wylaczony) = start od zera w pierwszej dobie (koszt = dzisiejszy dlug, pula 0)
             try { string bd = dataStore.IsSaving ? IronBank.DvExport() : null; SaveText.Sync(dataStore, "arm_bankdiv", ref bd); if (dataStore.IsLoading) IronBank.DvImport(bd); }
             catch (Exception e) { Log.Error("SyncData.arm_bankdiv", e); }
+            // 613b: flaga jednorazowego zwrotu skarbca Renly'ego z Banku do Dragonstone "1"/"0" - brak klucza (stary zapis) = zwrot sprawdzony przy starcie sesji; wlasny try
+            try { string rf = dataStore.IsSaving ? FallenCrown.ExportRefund() : null; SaveText.Sync(dataStore, "arm_613b_refund", ref rf); if (dataStore.IsLoading) FallenCrown.ImportRefund(rf); }
+            catch (Exception e) { Log.Error("SyncData.arm_613b_refund", e); }
             // musztra: zapas cwiczebny gracza, maska godzin ruchu gracza, liczniki zuzycia i zlom czekajacy na kowali, flaga zasilenia autotestu - wlasny try;
             // Export tylko przy zapisie; brak klucza (stary zapis) = pusty zapas (linia "Musztra: start ... z zapisu: brak klucza")
             try { string dr = dataStore.IsSaving ? Drill.Export() : null; SaveText.Sync(dataStore, "arm_drill", ref dr); if (dataStore.IsLoading) Drill.Import(dr); }
@@ -2616,6 +2619,7 @@ namespace Armoury
             RotBows420.ApplyAmmo();   // 420-p: strzaly dla lukow spoza listy ROT - PIERWSZE, przed kazdym spisem ze wzorcow nizej (wlasny try/catch; ustawienia gotowe od OnGameStart)
             MorningLater357.Reset();   // 357: oczekujacy poranny meldunek nie przechodzi miedzy kampaniami/wczytaniami
             SaveText.ReportAfterLoad();   // 161: ile dlugich napisow uratowal ratunek przy wczytaniu
+            FallenCrown.Refund613();   // 613b: jednorazowy zwrot skarbca Renly'ego z kapitalu Banku do Dragonstone (flaga arm_613b_refund; wlasny try, nie rzuca)
             RawPrice.MemoryLive = true;   // 299b: od teraz wygladzanie podazy rynku w tempie PriceSupplyMemoryDaily (ticki startowe nowej kampanii byly przed - tempo gry)
             try { HideoutBossTalk.AddDialogs(starter); } catch (Exception e) { Log.Error("HideoutBossTalk.AddDialogs", e); }   // 293: rozmowa z hersztem kryjowki zawsze pyta o pojedynek (warunek w kluczu HideoutBossTalkFix)
             try { TavernKeeperAle.AddDialogs(starter); } catch (Exception e) { Log.Error("TavernKeeperAle.AddDialogs", e); }   // 474-P3: "Pour me an ale. What's the news?" u karczmarza miasta (klucz InnKeeperAleLine)

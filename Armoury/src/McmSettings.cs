@@ -9553,6 +9553,14 @@ namespace Armoury
         [SettingPropertyGroup("The sack of towns and castles")]
         public bool FallenCrownTreasury { get; set; } = true;
 
+        [SettingPropertyBool("Fallen Crown Treasury To Heir", HintText = "with Fallen Crown Treasury: when a realm ends with no one left to take its treasury (its ruler and his house are dead), the treasury goes to the realm that most of its houses went over to, instead of the Iron Bank; off = to the Iron Bank, as before", RequireRestart = false)]
+        [SettingPropertyGroup("The sack of towns and castles")]
+        public bool FallenCrownTreasuryToHeir { get; set; } = true;
+
+        [SettingPropertyBool("Fallen Crown Refund 613", HintText = "once per campaign, on load: Renly's royal treasury (640,023), which went to the Iron Bank when the Stormlands fell before this fix, is handed by the Bank to King Stannis's treasury (as much as the Bank has); off = the Bank keeps it", RequireRestart = false)]
+        [SettingPropertyGroup("The sack of towns and castles")]
+        public bool FallenCrownRefund613 { get; set; } = true;
+
         [SettingPropertyBool("Enemy Caravans Seized", HintText = "caravans of the conqueror's enemies that stand inside a town or castle when it is stormed are seized instead of riding away: their coin goes to the victorious commander (the crown takes its ninth from a vassal, as with any beaten caravan), their goods, horses and pack animals into his baggage, their master into captivity, and their guards go home; caravans with ships in harbour still sail away; off = they leave with everything, as in the game", RequireRestart = false)]
         [SettingPropertyGroup("The sack of towns and castles")]
         public bool EnemyCaravansSeized { get; set; } = true;
@@ -16506,6 +16514,8 @@ namespace Armoury
             s.CapitalTreasurySeized = CapitalTreasurySeized;
             s.CapitalTreasuryShare = CapitalTreasuryShare;
             s.FallenCrownTreasury = FallenCrownTreasury;
+            s.FallenCrownTreasuryToHeir = FallenCrownTreasuryToHeir;
+            s.FallenCrownRefund613 = FallenCrownRefund613;
             s.EnemyCaravansSeized = EnemyCaravansSeized;
             s.EnemyCaravansSiegeTrapped = EnemyCaravansSiegeTrapped;
             s.SiegeCaravansStayInWalls = SiegeCaravansStayInWalls;

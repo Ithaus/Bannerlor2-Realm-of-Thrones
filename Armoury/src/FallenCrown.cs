@@ -24,7 +24,13 @@ namespace Armoury
     ///     przesunieta jak L5b-1), zdobywca bez krolestwa - kiesa glowy jego rodu; Inni - nie (trup monety nie bierze, dalej (b)); (b) upadek przy stole pokoju
     ///     (pokoj z krolestwem k w tej samej godzinie - Diplomacy konczy krolestwo bez lenn przy pokoju) - do skarbca drugiej strony tego pokoju (zwyciezca wojny);
     ///     (c) inaczej (smierc wladcy, bunt, upadek bez szturmu i pokoju) - do kiesy glowy rodu panujacego (rod wychodzi z krolestwa zywy - dwor wywozi skarbiec);
+    ///     (c2) 613b (klucz FallenCrownTreasuryToHeir): nikt z (a)-(c) - do skarbca krolestwa, do ktorego przeszla wiekszosc rodow upadlego (rody, ktore wyszly z niego
+    ///     w ostatniej dobie przed upadkiem i dalej sa w tym krolestwie; wiecej rodow wygrywa, remis - wiecej lenn, potem StringId). Liczba RODOW, nie sila ani lenna:
+    ///     Jeff "do ktorego przeszla wiekszosc jego rodow"; lenna rozstrzygaja tylko remis. Dowod: Renly d109370 (RenlyDeathEvent: rod panujacy zniszczony, rody ->
+    ///     Dragonstone, Buckler -> King's Landing; S11: 11 z 12 rodow z lennem do Dragonstone) - skarbiec 640 023 poszedl do Banku, bo nie bylo zywej glowy dworu;
     ///     (d) brak zywego odbiorcy - do kapitalu Banku (nic nie znika).
+    /// 613b ZWROT (klucz FallenCrownRefund613): jednorazowo przy wczytaniu kampanii, w ktorej Stormlands juz upadlo (przed 613b) - 640 023 z kapitalu Banku do skarbca
+    ///     Dragonstone (wladca Stannis lord_1_11), najwyzej tyle, ile Bank ma; flaga w zapisie arm_613b_refund; Stormlands zywe przy wczytaniu = nie dotyczy (flaga od razu).
     /// OBIEG: skarbiec -> Bank / skarbiec / kiesa w jednej chwili, zdjete = dopisane (kontrola w linii); "Pieniadz swiata" bez zmiany (odbiorcy sa w swiecie, skarbiec
     /// wypada pusty). Linia "Skarbiec upadlego krolestwa (G14)" przy kazdym upadku z niepustym skarbcem. Stan: pamiec rodow panujacych (pamiec sesji, bez zapisu).
     /// Wyjatek per zdarzenie - licznik potkniec w linii, bez globalnego wylacznika.
@@ -36,10 +42,19 @@ namespace Armoury
         private static readonly Dictionary<string, KeyValuePair<IFaction, double>> _peace = new Dictionary<string, KeyValuePair<IFaction, double>>(StringComparer.Ordinal);   // id krolestwa -> druga strona ostatniego pokoju, godzina
         private static int _stumbles;
         private static readonly HashSet<string> _err = new HashSet<string>();
+        private static readonly Dictionary<string, List<KeyValuePair<Clan, double>>> _left = new Dictionary<string, List<KeyValuePair<Clan, double>>>(StringComparer.Ordinal);   // 613b: id krolestwa -> rody, ktore z niego wyszly, godzina (ostatnie 48 h; pamiec sesji)
+        private const double HeirWindowHours = 24.0;   // 613b: rody wychodza w tej samej chwili co upadek (DiscontinueKingdom, RenlyDeathEvent) - doba z zapasem
+        private static bool _refundDone;               // 613b: zwrot 640 023 zrobiony albo nie dotyczy (zapis arm_613b_refund)
+        internal const long Refund613Amount = 640023;  // log Jeffa Armoury-2026-11-16_16-31-45.log:40017 "reszta 640023 -> kapital Banku (brak zywego odbiorcy)"
 
         internal static bool On { get { var s = Settings.Current; return s != null && s.FallenCrownTreasury; } }
+        internal static bool HeirOn { get { var s = Settings.Current; return s != null && s.FallenCrownTreasuryToHeir; } }
 
-        internal static void Reset() { _ruler.Clear(); _peace.Clear(); _stumbles = 0; _err.Clear(); }
+        internal static void Reset() { _ruler.Clear(); _peace.Clear(); _stumbles = 0; _err.Clear(); _left.Clear(); _refundDone = false; }
+
+        /// <summary>613b: zapis flagi zwrotu "1"/"0"; brak klucza (stary zapis) = zwrot jeszcze nie sprawdzony.</summary>
+        internal static string ExportRefund() { return _refundDone ? "1" : "0"; }
+        internal static void ImportRefund(string v) { _refundDone = v == "1"; }
 
         /// <summary>Nasluch MakePeace: ostatni pokoj kazdego krolestwa (druga strona i godzina) - upadek przy stole pokoju (b). Tylko pamiec.</summary>
         internal static void OnMakePeace(IFaction a, IFaction b, MakePeaceAction.MakePeaceDetail detail)
@@ -69,8 +84,112 @@ namespace Armoury
             try
             {
                 if (clan != null && oldKingdom != null && oldKingdom.StringId != null && ReferenceEquals(oldKingdom.RulingClan, clan)) _ruler[oldKingdom.StringId] = clan;
+                // 613b: kazdy rod wychodzacy z krolestwa (dokad poszedl - czytane przy upadku z clan.Kingdom); stare wpisy (> 48 h) wycinane
+                if (clan != null && oldKingdom != null && oldKingdom.StringId != null && !ReferenceEquals(oldKingdom, newKingdom))
+                {
+                    double h = CampaignTime.Now.ToHours;
+                    List<KeyValuePair<Clan, double>> l;
+                    if (!_left.TryGetValue(oldKingdom.StringId, out l)) { l = new List<KeyValuePair<Clan, double>>(); _left[oldKingdom.StringId] = l; }
+                    l.RemoveAll(x => h - x.Value > 2 * HeirWindowHours);
+                    l.Add(new KeyValuePair<Clan, double>(clan, h));
+                }
             }
             catch (Exception e) { Stumble("OnClanChangedKingdom", e); }
+        }
+
+        /// <summary>613b: krolestwo, do ktorego przeszla wiekszosc rodow upadajacego `k` (rody wychodzace w ostatniej dobie, ktore dalej w nim sa); null - brak.
+        /// Liczba rodow, remis - lenna, potem StringId. Krolestwo Innych - nie (monety nie bierze). Nie rzuca.</summary>
+        private static Kingdom HeirOf(Kingdom k, out int nBest, out int nAll, out int fBest, out string tally)
+        {
+            nBest = 0; nAll = 0; fBest = 0; tally = "";
+            try
+            {
+                List<KeyValuePair<Clan, double>> l;
+                if (k == null || k.StringId == null || !_left.TryGetValue(k.StringId, out l)) return null;
+                double now = CampaignTime.Now.ToHours;
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                var cnt = new Dictionary<Kingdom, int[]>();
+                for (int i = l.Count - 1; i >= 0; i--)
+                {
+                    var c = l[i].Key;
+                    if (c == null || c.StringId == null || now - l[i].Value > HeirWindowHours || !seen.Add(c.StringId)) continue;
+                    nAll++;
+                    if (c.IsEliminated) continue;
+                    var nk = c.Kingdom;
+                    if (nk == null || nk.IsEliminated || ReferenceEquals(nk, k)) continue;
+                    bool undead = false;
+                    try { undead = nk.RulingClan != null && ClanIncomeBook.IsUndeadClan(nk.RulingClan); } catch { undead = false; }
+                    if (undead) continue;
+                    int[] r;
+                    if (!cnt.TryGetValue(nk, out r)) { r = new int[2]; cnt[nk] = r; }
+                    r[0]++;
+                    try { r[1] += c.Fiefs != null ? c.Fiefs.Count : 0; } catch { }
+                }
+                Kingdom best = null;
+                var sb = new StringBuilder();
+                foreach (var kv in cnt)
+                {
+                    if (sb.Length > 0) sb.Append(", ");
+                    sb.Append(Nm(kv.Key)).Append(' ').Append(kv.Value[0]).Append(" (lenna ").Append(kv.Value[1]).Append(')');
+                    if (best == null || kv.Value[0] > nBest || (kv.Value[0] == nBest && (kv.Value[1] > fBest || (kv.Value[1] == fBest && string.CompareOrdinal(kv.Key.StringId, best.StringId) < 0))))
+                    { best = kv.Key; nBest = kv.Value[0]; fBest = kv.Value[1]; }
+                }
+                tally = sb.ToString();
+                return best;
+            }
+            catch (Exception e) { Stumble("HeirOf", e); return null; }
+        }
+
+        private static Kingdom FindKingdom(string id)
+        {
+            foreach (var x in Kingdom.All) if (x != null && x.StringId == id) return x;
+            return null;
+        }
+
+        /// <summary>613b ZWROT: przy starcie sesji (po wczytaniu zapisu) - raz na kampanie (flaga arm_613b_refund). Skarbiec Renly'ego (640 023) poszedl przed 613b
+        /// do kapitalu Banku (brak zywego odbiorcy); teraz z kapitalu Banku do skarbca Dragonstone (krol Stannis), najwyzej tyle, ile Bank ma. Obieg: Bank -x, skarbiec +x.
+        /// Stormlands zywe przy wczytaniu (nowa kampania, zapis sprzed upadku) - nie dotyczy, flaga od razu (upadek pojdzie regula 613b). Nie rzuca.</summary>
+        internal static void Refund613()
+        {
+            try
+            {
+                if (_refundDone) return;
+                int day = (int)CampaignTime.Now.ToDays;
+                const string tag = "Zwrot skarbca Renly'ego (613b): dzien ";
+                Kingdom storm = FindKingdom("stormlands"), drag = FindKingdom("dragonstone");
+                if (storm == null || !storm.IsEliminated)
+                {
+                    _refundDone = true;
+                    Log.Info(tag + day + " | nie dotyczy: Stormlands " + (storm == null ? "brak w swiecie" : "istnieje") + " - upadek pojdzie regula 613b; flaga ustawiona.");
+                    return;
+                }
+                var s = Settings.Current;
+                string wait = null;
+                Hero king = null;
+                try { king = drag != null ? drag.Leader : null; } catch { king = null; }
+                if (s == null || !s.FallenCrownRefund613) wait = "klucz Fallen Crown Refund 613 wylaczony";
+                else if (!IronBank.On) wait = "Bank Zelazny wylaczony";
+                else if (drag == null || drag.IsEliminated) wait = "krolestwo Dragonstone nie istnieje";
+                else if (king == null || king.StringId != "lord_1_11" || !king.IsAlive) wait = "wladca Dragonstone to nie Stannis (" + (king != null ? king.Name.ToString() : "-") + ")";
+                else if (IronBank.CapitalNow <= 0) wait = "Bank bez kapitalu";
+                if (wait != null) { Log.Info(tag + day + " | CZEKA (" + wait + ") - flaga nie ustawiona, proba przy nastepnym wczytaniu."); return; }
+                long cap0 = IronBank.CapitalNow;
+                long amt = Math.Min(Refund613Amount, cap0);
+                long w0 = drag.KingdomBudgetWallet;
+                IronBank.CapitalAdd(-amt);
+                IronBank.NoteCapitalOutNoLoss(amt);
+                drag.KingdomBudgetWallet += (int)amt;
+                long got = (long)drag.KingdomBudgetWallet - w0;
+                CrownIncome.ShiftSnapshot(drag, got, 'k');                                   // przejety skarb, nie wplyw dnia
+                _refundDone = true;
+                long cap1 = IronBank.CapitalNow;
+                Log.Info(tag + day + " | Stormlands upadlo przed 613b, skarbiec 640023 poszedl do kapitalu Banku | do zwrotu " + Refund613Amount + ", Bank ma " + cap0
+                         + (amt < Refund613Amount ? " (mniej - zwrot tyle, ile ma)" : "") + " | kapital Banku " + cap0 + " -> " + cap1 + " | skarbiec " + Nm(drag) + " (krol " + king.Name + ") "
+                         + w0 + " -> " + drag.KingdomBudgetWallet + " | kontrola: Bank -" + (cap0 - cap1) + ", skarbiec +" + got + " = " + (cap0 - cap1 - got) + " | flaga ustawiona | potkniecia " + _stumbles + '.');
+                try { Log.Player("Renly's treasury, held by the Iron Bank, passes to King Stannis (" + got.ToString("N0", Inv) + " denars)."); }
+                catch (Exception e) { Stumble("Refund613(wiadomosc)", e); }
+            }
+            catch (Exception e) { Stumble("Refund613", e); }
         }
 
         private static Hero LiveHead(Clan c)
@@ -108,12 +227,19 @@ namespace Armoury
                 Hero wHead = wf != null && wk == null && !undead ? LiveHead(wf as Clan) : null;
                 Hero rHead = LiveHead(royal);
                 double debt = CrownBorrow.DebtOf(k);
+                // 613b: nikt z (a)-(c) - krolestwo, do ktorego przeszla wiekszosc rodow (klucz FallenCrownTreasuryToHeir; wylaczony - linia w cieniu, Bank jak dotad)
+                Kingdom hk = null; int hN = 0, hAll = 0, hF = 0; string hTally = "";
+                if (wk == null && wHead == null && rHead == null) hk = HeirOf(k, out hN, out hAll, out hF, out hTally);
+                bool heirOn = HeirOn;
+                string heirNote = hk != null ? "wiekszosc rodow - skarbiec krolestwa " + Nm(hk) + " (rodow " + hN + " z " + hAll + " wychodzacych w dobie, lenna " + hF + "; wszyscy: " + hTally + ")" : null;
+                Kingdom rk = wk ?? (heirOn ? hk : null);                                   // krolestwo-odbiorca (zdobywca/pokoj albo 613b)
                 // komu reszta (ten sam wybor przy kluczu i w cieniu)
                 string to;
                 if (wk != null) to = (atPeace ? "druga strona pokoju" : "zdobywca") + " - skarbiec krolestwa " + Nm(wk);
                 else if (wHead != null) to = "zdobywca bez krolestwa - kiesa glowy rodu " + wHead.Name;
                 else if (rHead != null) to = "dwor - kiesa glowy rodu panujacego " + Nm(royal) + " (" + rHead.Name + ")";
-                else to = "kapital Banku (brak zywego odbiorcy)";
+                else if (rk != null) to = "613b " + heirNote;
+                else to = "kapital Banku (brak zywego odbiorcy)" + (heirNote != null ? " [613b W CIENIU - klucz Fallen Crown Treasury To Heir wylaczony; z kluczem: " + heirNote + "]" : "");
                 string why = atPeace ? "upadek przy stole pokoju (pokoj z " + Nm(wf) + " w tej godzinie)"
                              : wf != null ? "szturm ostatniej twierdzy (zdobywca " + Nm(wf) + (undead ? ", Inni - monety nie biora" : "") + ")" : "upadek bez szturmu i bez pokoju (smierc wladcy, bunt, inne)";
                 var sb = new StringBuilder(600);
@@ -137,13 +263,13 @@ namespace Armoury
                     int ir = (int)Math.Min(int.MaxValue, rest);
                     k.KingdomBudgetWallet -= ir;                                  // najpierw skarbiec, potem odbiorca: odbiorca dostaje dokladnie to, co zeszlo
                     moved = ir;
-                    if (wk != null)
+                    if (rk != null)
                     {
-                        long v0 = wk.KingdomBudgetWallet;
-                        wk.KingdomBudgetWallet += ir;
-                        got = (long)wk.KingdomBudgetWallet - v0;
-                        CrownIncome.ShiftSnapshot(wk, got, 'k');                       // 165: skarb przejety, nie wplyw dnia (jak L5b-1)
-                        pGot = Clan.PlayerClan != null && ReferenceEquals(Clan.PlayerClan.Kingdom, wk);
+                        long v0 = rk.KingdomBudgetWallet;
+                        rk.KingdomBudgetWallet += ir;
+                        got = (long)rk.KingdomBudgetWallet - v0;
+                        CrownIncome.ShiftSnapshot(rk, got, 'k');                       // 165: skarb przejety, nie wplyw dnia (jak L5b-1)
+                        pGot = Clan.PlayerClan != null && ReferenceEquals(Clan.PlayerClan.Kingdom, rk);
                     }
                     else
                     {
@@ -170,7 +296,7 @@ namespace Armoury
                     try
                     {
                         Log.Player("The realm of " + Nm(k) + " is no more: " + got.ToString("N0", Inv) + " denars from its royal treasury "
-                                   + (wk != null ? "pass to the treasury of " + Nm(wk) + "." : "are now in your purse."));
+                                   + (rk != null ? "pass to the treasury of " + Nm(rk) + "." : "are now in your purse."));
                     }
                     catch (Exception e) { Stumble("OnKingdomDestroyed(wiadomosc)", e); }
                 }

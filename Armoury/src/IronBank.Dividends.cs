@@ -131,6 +131,18 @@ namespace Armoury
             catch (Exception e) { DvStumble("NoteCapitalNoProfit", e); }
         }
 
+        /// <summary>613b: wyplata z kapitalu, ktora NIE jest strata ani pozyczka - zwrot skarbca Renly'ego (FallenCrown.Refund613, zaraz po IronBank.CapitalAdd(-x));
+        /// lustro NoteCapitalNoProfit: migawka i kapital wlasny maleja o te kwote - wplyw doby jej nie widzi (zysk dnia bez zmian). Bez startu f20-d3 - nic.</summary>
+        internal static void NoteCapitalOutNoLoss(double amount)
+        {
+            try
+            {
+                if (!_dvInit || !(amount > 0)) return;
+                _dvSnap -= amount; _dvOwnIn -= amount;
+            }
+            catch (Exception e) { DvStumble("NoteCapitalOutNoLoss", e); }
+        }
+
         /// <summary>DebtLadder.Inherit: czesc dlugu wymarlego rodu (part z tego, co z niego jeszcze zostalo - left) przechodzi na dziedzica - koszt w tej samej
         /// proporcji (ostatni dziedzic: part = left - caly koszt). Bez tego dlug dziedzica bylby "bez kosztu" (splata = zysk), a znikniecie dlugu wymarlego - strata.</summary>
         internal static void MoveCost(string fromId, Clan to, double part, double left)
