@@ -42,6 +42,12 @@ namespace Armoury
     ///    lezacej w kierunku ucieczki. Cel strategiczny (DefaultBehavior) NIE ruszany - gdy droga wolna, AI wraca do niego samo.
     ///  - pamiec zagrozenia 1 h (bez wahadla co 0.25 h): po wyzwoleniu ucieczka przed tym wrogiem trwa, dopoki jest w zasiegu wzroku x 1.25 i nadal
     ///    silniejszy, najdluzej 1 h od ostatniego pelnego wyzwolenia (gdy odwrocony plecami kat juz nie pasuje).
+    ///  - recenzja 591: (1) czekanie najwyzej 6 h na tego samego wroga, ktory NIE zbliza sie i nie goni (epizod = wyzwolenia w odstepach &lt;= 3 h) -
+    ///    potem decyduje gra w 3R (koniec wahadla na skraju wzroku); (2) lord, ktory uciekl do przyjaznej twierdzy, zostaje w niej (ucieczka gry
+    ///    w osadzie = zostan, MobilePartyAi.GetFleeBehavior :741), dopoki wrog z pamieci stoi w zasiegu wzroku x 1.25 od bramy, dalej niz 3R
+    ///    i nadal silniejszy (ten sam limit 6 h); (3) sojusznicy liczeni dla PARY partia-wrog jak 530 (nie w wojnie ze swoim, w wojnie z wrogiem -
+    ///    sojusze Diplomacy), niedoczepieni czlonkowie tej samej armii tez (Army.EstimatedStrength liczy tylko doczepionych); (4) wrog stojacy
+    ///    grozi tylko przy drodze, oddalajacy sie - tylko przy drodze albo gdy wroci; (5) wzrok w migawce takze dla lorda w osadzie.
     /// Kolizje: 590 (Low) - inny zakres; 335 (Last) moze nadpisac (obronca/chroniony - EngageParty/EscortParty wobec X); 500-b / 530 - postfiksy
     /// CalculateInitiativeScoresForEnemy dla wrogow w 3R, nie dotycza; NightRest/NightMarch - sen = AI wylaczone / Hold, inicjatywa nie biegnie.
     /// Watki AI: tylko odczyty jak gra, migawka (zakres, wzrok, sojusznicy) budowana w watku glownym i podmieniana w calosci, liczniki Interlocked,
@@ -61,14 +67,19 @@ namespace Armoury
         private const float FleeEdge = 1.06f;     // prog gry dla ucieczki z daleka (0.9434 x 1/a > 1)
         private const float Score = 1.01f;
         private const float MemHours = 1f;
+        private const float WaitMax = 6f;         // recenzja 591: najdluzej tyle godzin czeka na niezblizajacego sie wroga
+        private const float EpisodeGap = 3f;      // wyzwolenia przed tym samym wrogiem w odstepie <= 3 h = ten sam epizod czekania
+        private const float CosRecede = 0.3f;     // wrog jedzie od partii
+
+        private sealed class Nb { internal MobileParty[] P; internal float[] S; }
 
         private sealed class Snap
         {
-            internal Dictionary<MobileParty, float> See;      // zakres reguly -> SeeingRange (watek glowny, ta godzina)
-            internal Dictionary<MobileParty, float> Allies;   // partia w polu -> sila sojusznikow w 2R (waga b), bez niej samej
+            internal Dictionary<MobileParty, float> See;   // zakres reguly -> SeeingRange (watek glowny, ta godzina; takze w osadzie)
+            internal Dictionary<MobileParty, Nb> Near;     // partia w polu -> partie w polu w 2R (sila x waga b), strona liczona dla pary
         }
 
-        private sealed class Mem { internal MobileParty Foe; internal double Until; }
+        private sealed class Mem { internal MobileParty Foe; internal double Until, Start, Last; }
 
         private sealed class Ex
         {
@@ -84,7 +95,7 @@ namespace Armoury
         private static readonly HashSet<System.Reflection.MethodBase> _patched = new HashSet<System.Reflection.MethodBase>();
         private static Snap _snap;
         private static int _day = -1;
-        private static int _iEval, _iGame, _iSeen, _iPact, _iWeaker, _iSide, _iSkip592, _iFlee, _iArc, _iBack, _iMem, _iPlayer, _sInit, _sOther;
+        private static int _iEval, _iGame, _iSeen, _iPact, _iWeaker, _iSide, _iSkip592, _iFlee, _iArc, _iBack, _iMem, _iPlayer, _iStay, _iGiveUp, _sInit, _sOther;
         private static ConcurrentDictionary<MobileParty, byte> _dayLords = new ConcurrentDictionary<MobileParty, byte>();
         private static ConcurrentDictionary<MobileParty, Mem> _mem = new ConcurrentDictionary<MobileParty, Mem>();
         private static readonly object ExGate = new object();
@@ -106,6 +117,7 @@ namespace Armoury
             Interlocked.Exchange(ref _iEval, 0); Interlocked.Exchange(ref _iGame, 0); Interlocked.Exchange(ref _iSeen, 0); Interlocked.Exchange(ref _iPact, 0);
             Interlocked.Exchange(ref _iWeaker, 0); Interlocked.Exchange(ref _iSide, 0); Interlocked.Exchange(ref _iSkip592, 0); Interlocked.Exchange(ref _iFlee, 0);
             Interlocked.Exchange(ref _iArc, 0); Interlocked.Exchange(ref _iBack, 0); Interlocked.Exchange(ref _iMem, 0); Interlocked.Exchange(ref _iPlayer, 0);
+            Interlocked.Exchange(ref _iStay, 0); Interlocked.Exchange(ref _iGiveUp, 0);
             _dayLords = new ConcurrentDictionary<MobileParty, byte>();
             lock (ExGate) { _ex.Clear(); _exLords.Clear(); }
         }
@@ -160,43 +172,47 @@ namespace Armoury
             if (!s.LordsAvoidStrongerOnRoad) { Volatile.Write(ref _snap, null); return; }
             float r = R;
             var see = new Dictionary<MobileParty, float>(256);
-            var allies = new Dictionary<MobileParty, float>(512);
+            var near = new Dictionary<MobileParty, Nb>(512);
+            var np = new List<MobileParty>(16);
+            var ns = new List<float>(16);
+            int field = 0;
             var all = MobileParty.All;
             for (int i = 0; i < all.Count; i++)
             {
                 var x = all[i];
                 try
                 {
-                    if (x == null || !(x.IsLordParty || x.IsMainParty) || !Field(x)) continue;
-                    var fx = x.MapFaction;
-                    if (fx == null) continue;
-                    float sum = 0f;
+                    if (x == null || !(x.IsLordParty || x.IsMainParty)) continue;
+                    if (StaticScope(x)) see[x] = x.SeeingRange;   // recenzja 591 (B3): takze lord w osadzie - wyjazd na odsiecz zaczyna sie z osady
+                    if (!Field(x) || x.MapFaction == null) continue;
+                    field++;
+                    np.Clear(); ns.Clear();
                     Vec2 xp = x.GetPosition2D;
                     var d = MobileParty.StartFindingLocatablesAroundPosition(xp, 2f * r);
                     for (var a = MobileParty.FindNextLocatable(ref d); a != null; a = MobileParty.FindNextLocatable(ref d))
                     {
-                        if (a == x || a.MapFaction != fx || !Field(a) || a.IsBandit) continue;
+                        if (a == x || a.MapFaction == null || !Field(a) || a.IsBandit) continue;
                         if (!(a.Aggressiveness > 0.01f) && !a.IsMainParty) continue;
-                        if (a.Army != null && a.Army == x.Army) continue;   // armia x liczona w Str(x)
+                        // recenzja 591: bez wycinania tej samej armii - Army.EstimatedStrength (Army.cs:122) liczy tylko wodza i doczepionych,
+                        // doczepieni odpadaja w Field, a niedoczepieni czlonkowie nie sa w Str(x) (gdy a wodzem - Str(a) bez x, bez podwojnego liczenia)
                         float dist = a.GetPosition2D.Distance(xp);
                         if (dist >= 2f * r) continue;
                         float w = dist < r ? 1f : 1f - (dist - r) / r;
-                        sum += Str(a) * w;
+                        np.Add(a); ns.Add(Str(a) * w);
                     }
-                    allies[x] = sum;
-                    if (StaticScope(x)) see[x] = x.SeeingRange;
+                    if (np.Count > 0) near[x] = new Nb { P = np.ToArray(), S = ns.ToArray() };
                 }
                 catch (Exception e) { Stumble(ref _sOther, "Build", e); }
             }
-            _snapScope = see.Count; _snapField = allies.Count;
-            Volatile.Write(ref _snap, new Snap { See = see, Allies = allies });
+            _snapScope = see.Count; _snapField = field;
+            Volatile.Write(ref _snap, new Snap { See = see, Near = near });
             try
             {
                 if (_mem.Count > 0)
                 {
                     double now = CampaignTime.Now.ToHours;
                     List<MobileParty> drop = null;
-                    foreach (var kv in _mem) if (kv.Key == null || !kv.Key.IsActive || kv.Value.Until < now) { if (drop == null) drop = new List<MobileParty>(); drop.Add(kv.Key); }
+                    foreach (var kv in _mem) if (kv.Key == null || !kv.Key.IsActive || Math.Max(kv.Value.Until, kv.Value.Last + EpisodeGap) < now) { if (drop == null) drop = new List<MobileParty>(); drop.Add(kv.Key); }
                     if (drop != null) { Mem m; foreach (var p in drop) _mem.TryRemove(p, out m); }
                 }
             }
@@ -204,6 +220,32 @@ namespace Armoury
         }
 
         // ------------------------------------------------------------ watki AI
+        /// <summary>Recenzja 591: sila stojacych obok x po stronie friend przeciw enemy - predykat jak 530 (nie w wojnie z friend, w wojnie z enemy),
+        /// wiec sojusze Diplomacy wchodza, a neutralni i wrogowie obu (bandy) nie. Tylko odczyt (migawka + frakcje).</summary>
+        private static float Side(Snap s, MobileParty x, IFaction friend, IFaction enemy)
+        {
+            Nb nb;
+            if (s.Near == null || !s.Near.TryGetValue(x, out nb)) return 0f;
+            float sum = 0f;
+            for (int i = 0; i < nb.P.Length; i++)
+            {
+                var f = nb.P[i].MapFaction;
+                if (f == null || FactionManager.IsAtWarAgainstFaction(f, friend) || !FactionManager.IsAtWarAgainstFaction(f, enemy)) continue;
+                sum += nb.S[i];
+            }
+            return sum;
+        }
+
+        /// <summary>Wrog jedzie w strone punktu (toE = kierunek od punktu do wroga) albo goni wlasnie te partie.</summary>
+        private static bool Approaching(MobileParty e, MobileParty p, Vec2 ep, Vec2 toE)
+        {
+            if (e.ShortTermTargetParty == p) return true;
+            if (!e.IsMoving) return false;
+            Vec2 mv = e.MoveTargetPoint.ToVec2() - ep;
+            float ml = mv.Length;
+            return ml > 0.01f && (mv * (1f / ml)).DotProduct(-toE) >= CosApproach;
+        }
+
         /// <summary>Postfiks Priority.VeryLow GetBestInitiativeBehavior czynnego modelu (watki AI, co AiCheckInterval). Po 590 (Low), przed 335 (Last). Nie rzuca.</summary>
         public static void InitPostfix(MobileParty __0, ref AiBehavior __1, ref MobileParty __2, ref float __3, ref Vec2 __4)
         {
@@ -216,14 +258,54 @@ namespace Armoury
                 var s = Settings.Current;
                 if (s == null || !s.LordsAvoidStrongerOnRoad) return;
                 var p = __0;
-                if (!p.IsActive || p.MapEvent != null || p.CurrentSettlement != null || p.BesiegerCamp != null || p.IsCurrentlyAtSea || p.IsInRaftState) return;
+                if (!p.IsActive || p.MapEvent != null || p.BesiegerCamp != null || p.IsCurrentlyAtSea || p.IsInRaftState) return;
                 if (p.AttachedTo != null || (p.Army != null && p.Army.LeaderParty != p)) return;
                 var beh = p.DefaultBehavior;
                 if (!Task(beh)) return;
+                if (p.CurrentSettlement != null && (!_mem.ContainsKey(p) || p.CurrentSettlement == p.TargetSettlement)) return;   // w osadzie tylko po ucieczce 591 (recenzja 591)
                 Interlocked.Increment(ref _iEval);
                 if (__3 > 1f) { Interlocked.Increment(ref _iGame); return; }   // gra (albo 590) juz ucieka / atakuje - jej decyzja
                 float r = R;
                 if (!(see > 3f * r)) return;   // noca wzrok (6) krotszy niz 3R - gra widzi tyle samo
+                var fp = p.MapFaction;
+                if (fp == null) return;
+                var lastAttacker = beh == AiBehavior.DefendSettlement && p.TargetSettlement != null ? p.TargetSettlement.LastAttackerParty : null;
+                double now = CampaignTime.Now.ToHours;
+                Mem mem;
+                if (!_mem.TryGetValue(p, out mem)) mem = null;
+                var model = Campaign.Current.Models.MobilePartyAIModel;
+
+                // recenzja 591 (2): lord w przyjaznej twierdzy po ucieczce przed wrogiem z pamieci - zostaje (ucieczka gry w osadzie = GoToSettlement do
+                // biezacej, MobilePartyAi.GetFleeBehavior :741), dopoki wrog stoi w zasiegu wzroku x 1.25 od bramy, dalej niz 3R i nadal silniejszy;
+                // bez tego: wyjazd (gra w osadzie widzi tylko 3R) -> 591 za brama -> wjazd -> wyjazd co tik AI
+                if (p.CurrentSettlement != null)
+                {
+                    var st = p.CurrentSettlement;
+                    if (mem == null || mem.Until < now || mem.Foe == null) return;
+                    if (!st.IsFortification || st.SiegeEvent != null || st.MapFaction == null || FactionManager.IsAtWarAgainstFaction(st.MapFaction, fp)) return;
+                    var e = mem.Foe;
+                    if (e == lastAttacker || !Field(e) || e.MapFaction == null || !FactionManager.IsAtWarAgainstFaction(e.MapFaction, fp)) return;
+                    Vec2 gp = st.GatePosition.ToVec2();
+                    Vec2 ep = e.GetPosition2D;
+                    float d = gp.Distance(ep);
+                    if (d <= 3f * r || d > see * 1.25f) return;   // blizej decyduje gra, dalej - droga wolna
+                    float foe = Str(e) + 0.01f + 0.9f * Side(snap, e, e.MapFaction, fp);
+                    float own = Str(p) + 0.01f;   // w osadzie bez sojusznikow z migawki (ostroznie - jak gra nie liczy zalogi)
+                    if (!(foe / own > FleeEdge)) return;
+                    if (!model.ShouldConsiderAvoiding(p, e)) { Interlocked.Increment(ref _iPact); return; }
+                    Vec2 toE = (ep - gp) * (1f / d);
+                    bool apprS = Approaching(e, p, ep, toE);
+                    if (!apprS && now - mem.Start > WaitMax) { Interlocked.Increment(ref _iGiveUp); return; }
+                    __1 = AiBehavior.FleeToPoint;
+                    __2 = e;
+                    __3 = Score;
+                    __4 = toE;
+                    _mem[p] = new Mem { Foe = e, Until = now + MemHours, Start = mem.Start, Last = now };
+                    Interlocked.Increment(ref _iStay);
+                    if (_dayLords.Count < 5000) _dayLords[p] = 1;
+                    return;
+                }
+
                 Vec2 pp = p.GetPosition2D;
                 Vec2 tp;
                 object goalRef;
@@ -241,19 +323,11 @@ namespace Armoury
                 }
                 float dT = pp.Distance(tp);
                 Vec2 dirT = dT > 0.01f ? (tp - pp) * (1f / dT) : Vec2.Zero;
-                var fp = p.MapFaction;
-                if (fp == null) return;
-                var lastAttacker = beh == AiBehavior.DefendSettlement && p.TargetSettlement != null ? p.TargetSettlement.LastAttackerParty : null;
-                double now = CampaignTime.Now.ToHours;
-                Mem mem;
-                MobileParty memFoe = _mem.TryGetValue(p, out mem) && mem.Until >= now ? mem.Foe : null;
+                MobileParty memFoe = mem != null && mem.Until >= now ? mem.Foe : null;
                 float spd = p.LastCalculatedBaseSpeed;
-                float own = Str(p) + 0.01f;
-                float ownAllies;
-                if (snap.Allies.TryGetValue(p, out ownAllies)) own += ownAllies;
-                var model = Campaign.Current.Models.MobilePartyAIModel;
+                float own0 = Str(p) + 0.01f;
 
-                MobileParty best = null; float bestKey = 0f, bestD = 0f, bestFoe = 0f, bestAng = 0f, bestFs = 0f; bool bestFull = false, bestAppr = false;
+                MobileParty best = null; float bestKey = 0f, bestD = 0f, bestFoe = 0f, bestOwn = 0f, bestAng = 0f, bestFs = 0f; bool bestFull = false, bestAppr = false;
                 float[] fs = null; Vec2[] fv = null; int fn = 0;
                 var data = MobileParty.StartFindingLocatablesAroundPosition(pp, see * 1.25f);
                 for (var e = MobileParty.FindNextLocatable(ref data); e != null; e = MobileParty.FindNextLocatable(ref data))
@@ -281,36 +355,48 @@ namespace Armoury
                         float t = MBMath.ClampFloat((ep - pp).DotProduct(dirT), 0f, dT);
                         nearRoad = (pp + dirT * t).Distance(ep) < 2f * r;
                     }
-                    bool appr = false;
-                    if (e.ShortTermTargetParty == p) appr = true;
-                    else if (e.IsMoving)
+                    bool appr = Approaching(e, p, ep, toE);
+                    bool moving = e.IsMoving;
+                    bool receding = false;
+                    if (moving && !appr)
                     {
                         Vec2 mv = e.MoveTargetPoint.ToVec2() - ep;
                         float ml = mv.Length;
-                        if (ml > 0.01f && (mv * (1f / ml)).DotProduct(-toE) >= CosApproach) appr = true;
+                        receding = ml > 0.01f && (mv * (1f / ml)).DotProduct(toE) > CosRecede;
                     }
-                    bool full = (front && (fast || nearRoad)) || (appr && fast);
+                    // recenzja 591 (B2): stojacy grozi tylko przy drodze; oddalajacy sie przed nim - tylko przy drodze; predkosc bazowa ("fast") nie
+                    // wystarcza sama - wrog musi jechac w nasza strone albo w poprzek drogi
+                    bool full = (front && nearRoad) || (fast && (appr || (front && moving && !receding)));
                     if (!full && !(isMem && d <= see * 1.25f)) { Interlocked.Increment(ref _iSide); continue; }
+                    // recenzja 591 (W1): najpierw tanie bramki (sila, pakt), sciezka na koncu
+                    float foe = Str(e) + 0.01f + 0.9f * Side(snap, e, fe, fp);
+                    float own = own0 + Side(snap, p, fp, fe);
+                    float adv = foe / own;
+                    if (!(adv > FleeEdge)) { Interlocked.Increment(ref _iWeaker); continue; }
+                    if (!model.ShouldConsiderAvoiding(p, e)) { Interlocked.Increment(ref _iPact); continue; }   // 386 AvoidPact i bramki gry
                     // droga do wroga jak gra (rzeka, morze)
                     float dn, lr;
                     if (!DistanceHelper.FindClosestDistanceFromMobilePartyToMobileParty(p, e, p.NavigationCapability, r * 2f * 10f, out dn, out lr)) { Interlocked.Increment(ref _iSide); continue; }
-                    if (!model.ShouldConsiderAvoiding(p, e)) { Interlocked.Increment(ref _iPact); continue; }   // 386 AvoidPact i bramki gry
-                    float foeAllies;
-                    float foe = Str(e) + 0.01f;
-                    if (snap.Allies.TryGetValue(e, out foeAllies)) foe += 0.9f * foeAllies;
-                    float adv = foe / own;
-                    if (!(adv > FleeEdge)) { Interlocked.Increment(ref _iWeaker); continue; }
                     float w = Math.Min(adv, 3f);
                     if (fs == null) { fs = new float[MaxFoes]; fv = new Vec2[MaxFoes]; }
                     if (fn < MaxFoes) { fs[fn] = w; fv[fn] = toE; fn++; }
                     float key = w * (see / d) * (full ? 1f : 0.5f);
                     if (key > bestKey)
                     {
-                        bestKey = key; best = e; bestD = d; bestFoe = foe; bestAng = (float)(Math.Acos(MBMath.ClampFloat(cosA, -1f, 1f)) * 180.0 / Math.PI);
+                        bestKey = key; best = e; bestD = d; bestFoe = foe; bestOwn = own; bestAng = (float)(Math.Acos(MBMath.ClampFloat(cosA, -1f, 1f)) * 180.0 / Math.PI);
                         bestFull = full; bestAppr = appr; bestFs = eSpd;
                     }
                 }
                 if (best == null || fn == 0) return;
+
+                // recenzja 591 (1): epizod czekania na tego samego wroga (wyzwolenia w odstepie <= 3 h); niezblizajacy sie i nie goniacy wrog
+                // zatrzymuje najwyzej na 6 h - potem decyduje gra w 3R (bez wahadla na skraju wzroku w nieskonczonosc)
+                double start = now;
+                if (bestFull)
+                {
+                    if (mem != null && mem.Foe == best && now - mem.Last <= EpisodeGap) start = mem.Start;
+                    if (!bestAppr && now - start > WaitMax) { Interlocked.Increment(ref _iGiveUp); return; }
+                }
 
                 // averageEnemyVec - osiem kierunkow, wzor gry (wektor w strone wrogow)
                 Vec2 vec = Vec2.Zero; float top = 0f;
@@ -330,14 +416,14 @@ namespace Armoury
                 __2 = best;
                 __3 = Score;
                 __4 = vec;
-                if (bestFull) _mem[p] = new Mem { Foe = best, Until = now + MemHours };
+                if (bestFull) _mem[p] = new Mem { Foe = best, Until = now + MemHours, Start = start, Last = now };
                 else Interlocked.Increment(ref _iMem);
                 Interlocked.Increment(ref _iFlee);
                 bool arc = spd > bestFs;   // gra: szybszy objezdza lukiem (CalculateFleePosition), wolniejszy cofa sie
                 if (arc) Interlocked.Increment(ref _iArc); else Interlocked.Increment(ref _iBack);
                 if (best.IsMainParty) Interlocked.Increment(ref _iPlayer);
                 if (_dayLords.Count < 5000) _dayLords[p] = 1;
-                Note(p, best, goalRef, beh, bestD, own, bestFoe, bestAng, spd, bestFs, see, arc, bestAppr);
+                Note(p, best, goalRef, beh, bestD, bestOwn, bestFoe, bestAng, spd, bestFs, see, arc, bestAppr);
             }
             catch (Exception e) { Stumble(ref _sInit, "InitPostfix", e); }
         }
@@ -399,7 +485,7 @@ namespace Armoury
             {
                 int flee = Volatile.Read(ref _iFlee);
                 int st = _sInit + _sOther;
-                if (!s.LordsAvoidStrongerOnRoad && flee + st == 0) return;
+                if (!s.LordsAvoidStrongerOnRoad && flee + st + Volatile.Read(ref _iStay) == 0) return;
                 var sb = new StringBuilder(768);
                 sb.Append(Tag).Append("doba ").Append(_day).Append(" | klucz ").Append(s.LordsAvoidStrongerOnRoad ? "TAK" : "NIE")
                   .Append(" | migawka: lordow z zadaniem w zakresie ").Append(_snapScope).Append(", partii w polu ").Append(_snapField)
@@ -412,7 +498,9 @@ namespace Armoury
                   .Append(", napastnik celu obroncy (592) ").Append(Volatile.Read(ref _iSkip592))
                   .Append(" | 591 ZMIENIL INICJATYWE ").Append(flee).Append(" razy (omija lukiem - szybszy ").Append(Volatile.Read(ref _iArc))
                   .Append(", cofa sie - wolniejszy ").Append(Volatile.Read(ref _iBack)).Append(", z pamieci 1 h ").Append(Volatile.Read(ref _iMem))
-                  .Append("), lordow ").Append(_dayLords.Count).Append(", przed graczem ").Append(Volatile.Read(ref _iPlayer))
+                  .Append("), zostal w twierdzy (wrog z pamieci w zasiegu) ").Append(Volatile.Read(ref _iStay))
+                  .Append(", koniec czekania > 6 h (wrog sie nie zbliza - decyduje gra) ").Append(Volatile.Read(ref _iGiveUp))
+                  .Append(", lordow ").Append(_dayLords.Count).Append(", przed graczem ").Append(Volatile.Read(ref _iPlayer))
                   .Append(" | potkniecia ").Append(st).Append(".");
                 lock (ExGate)
                 {
@@ -459,7 +547,7 @@ namespace Armoury
                 Log.Info(Tag + "start sesji | klucz Lords Avoid Stronger On Road " + (s != null && s.LordsAvoidStrongerOnRoad ? "TAK" : "NIE") + " | latka " + _hPatch
                          + " | lord AI z zadaniem (GoToSettlement/DefendSettlement/EscortParty) poza armia albo wodz widzi wroga od " + F1(3f * r)
                          + " jedn. (3R) do swojego wzroku (gra: 12 dzien / 6 noc + umiejetnosci); przed nim do 60 st. albo zbliza sie, zdolny dopasc, przewaga z sojusznikami w "
-                         + F1(2f * r) + " jedn. > 1.06 -> ucieczka gry (szybszy omija lukiem, wolniejszy cofa sie), cel zostaje; pamiec 1 h | migawka: lordow "
+                         + F1(2f * r) + " jedn. > 1.06 -> ucieczka gry (szybszy omija lukiem, wolniejszy cofa sie), cel zostaje; pamiec 1 h, czekanie na niezblizajacego sie najwyzej 6 h, w twierdzy po ucieczce zostaje | migawka: lordow "
                          + _snapScope + ", partii w polu " + _snapField + ".");
             }
             catch (Exception e) { Stumble(ref _sOther, "SessionStart", e); }
