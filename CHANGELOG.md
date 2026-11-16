@@ -1,5 +1,29 @@
 # DZIENNIK ZMIAN
 
+## 597: wezwanie choraszych - wazny lord sam wobec silniejszego wroga wzywa najblizszych; poprawki 335 na mapie - Armoury (LordEscort.Call597.cs nowy, LordEscort.Guard335.cs, LordEscort.cs, LordEscort.Probe.cs, Settings.cs, McmSettings.cs)
+
+**Problem:** Jeff 16.11 wieczorem: "jesli nawet jedzie sam i zobaczy wroga np. mnie, zobaczy Stark to wzywa swoich najblizszych choraszych aby go chronili i wszyscy sie zjezdzaja, KROL jest chroniony za wszelka cene!" (projekt docs/PROJEKT-594-KROL-NIE-JEZDZI-SAM.md, paczka 597). Logi Jeffa: 4946 odczytow 335 "bez obroncow", Robb jako OBRONCA Lanny Ryger przeciw Jeffowi, Blackfish za Katrina - pojmany; para waznego "lacznie slabsza" porzucana.
+
+**Przyczyna (dekompilacja 1.4.8 + kod 335):**
+- `AiPartyThinkBehavior.PartyHourlyAiTick` (:49-80) - kazda partia mysli sama, co 6 h; gra nie zna wezwania. Inicjatywa (`GetBestInitiativeBehavior`) widzi wroga tylko w 3R.
+- 335 (`LordEscort.Guard335.cs`) zbiera obroncow dopiero dla napastnika goniacego w 6R, w 22.5 jedn. i 2 h marszu; para lacznie slabsza odpada (`Assign335`); obronca moze byc kazdy lord krolestwa - takze krol (`:304` bez filtra rangi); margines 1.0 takze wobec gracza (`:288`, `:361`), ktory wybiera tylko bitwy, ktore wygra.
+- Rozwiazanie armii: gra rozwiazuje armie, gdy wodz wybierze EscortParty (`AiPartyThinkBehavior.cs:135`, `DisbandArmyAction.ApplyByUnknownReason`) - wodz armii nie moze dostac EscortParty w mysli; PatrolAroundPoint armii nie rozwiazuje.
+
+**Zmiana (klucz MCM `BannermenCallToLord597` = true, grupa "AI readiness before battle (25.10)", recznie w Settings.cs i McmSettings.cs):**
+- Wyzwalacz (watek glowny co godzine, po migawce 596 - ta sama definicja waznego i "samego"): wazny poza armia, bitwa, twierdza, obozem i morzem widzi wroga w swoim `SeeingRange` (gracz jak kazdy wrog; bez paktu 384), wrog moze go dogonic (predkosc >= 0.9 x jego - 591 CatchSpeed - albo go goni), sila lokalna wroga (z sojusznikami w 2R, armia raz) >= sila waznego z towarzyszami w 22.5 jedn. / 1.3. Para waznego porzucona przez 335 (lacznie slabsza albo bez obroncow) przechodzi wprost.
+- Kogo wzywa: krol - lordow krolestwa; nastepca i glowa rodu z lennem - swoj rod, potem krolestwo; glowa rodu bez lenna - swoj rod. Doba drogi (`CivilWorksFrontRange`), najblizsi pierwsi, najwyzej 8 partii, az razem 1.3 x napastnik. Czlonek armii -> wodz armii (cala armia). Bez bitwy, obozu, obrony oblezonej osady, najemnikow, rodu gracza, lowcow 222, eskorty 596, par 335, slabych 223, glodnych / p9, Strazy, Innych, prologu.
+- Wezwani (postfiks Last mysli, po 596): EscortParty na wolajacego, max(1, 1.2 x najlepsza) + 0.01; ustepuje tylko obronie oblezonej osady wlasnego rodu; wodz armii - PatrolAroundPoint w punkcie wolajacego.
+- Wolajacy: do najblizszego niedojechanego wezwanego, potem do najblizszej twierdzy frakcji - tylko w kierunku odchylonym od wroga > 60 st. (jak 335 :393); inaczej ucieczka gry.
+- Inicjatywa (postfiks Last, po 596; para 335 ma pierwszenstwo): grupa (wolajacy + dojechani w 3R) < 1.3 x wrog - wolajacy nie atakuje napastnika, wezwany daleko najpierw do wolajacego; grupa >= 1.3 - EngageParty razem (wrog w 6R), zakaz zaczepiania 223 / p9 / 530 nie obowiazuje (`GuardAllowsAttack`).
+- Armia: dojechany lord poza armia + `CanLordCreateArmy` czynnego modelu (342 / BK) -> `Kingdom.CreateArmy` (Defender, cel - najblizsza twierdza frakcji), proba co 3 h.
+- Koniec: wrog 6 h poza wzrokiem, twierdza nie-wroga, armia, niewola; najwyzej 3 doby.
+- Poprawki 335 (ten sam klucz): wladca i nastepca nigdy obronca cudzej pary (`:310`); glowa rodu (z lennem i bez) obronca cudzego rodu tylko, gdy grupa bez niego ma 1.3 x napastnik (`:360-370`); napastnik gracz - margines 1.3 (`:289`, `:375`); para waznego bez obroncow / lacznie slabsza -> 597 (`:390`, `:396`).
+- Linia doby: `597 wezwania: dzien N (klucz) | W (krol k, nastepca s, glowa rodu g) | wezwanych n, dojechalo d, sr. dojazd h | koniec: armia a / twierdza t / wrog odszedl o / pojmany przed dojazdem p (w trakcie wezwania) | krol obronca cudzej pary 0 (zablokowane b)` + ogon (limit 3 dob, bez kandydatow, z par 335, proby armii, decyzje mysli i inicjatywy, 335 glowa rodu odrzucona / margines gracza, pojmani R1 / R2 przez krolestwa - takze przy kluczu NIE).
+
+**Ryzyko:** wezwani porzucaja swoje zadania (oblezenia z armia nie - wodz armii tylko patroluje przy wolajacym; zalogi i obrona oblezonych osad nie ruszane); wiecej armii "Defender" krola (cel - wlasna twierdza); CreateArmy przez blokade BK moze nie przejsc - wtedy wezwanie trwa dalej. Koszt: przeglad wzroku ok. 100 waznych co godzine (przeszukanie lokalne), kandydaci tylko przy nowym wezwaniu (ProfileLog "LordEscort.Call597").
+
+**Status:** zbudowane (kod 0), NIE wgrane, NIE testowane w grze (Jeff gra). Test: 120 dob - p / W < 20%, pojmani R1-R2 przez krolestwa mniej niz przy kluczu NIE, "krol obronca cudzej pary 0", koszt < 2 ms na godzine gry.
+
 ## 596: mapa - krol, nastepca i glowa rodu nie jezdza sami po ziemi wroga; eskorta po rozpadzie armii - Armoury (LordEscort.LoneLord596.cs nowy, LordEscort.cs, LordEscort.Probe.cs, RescueHunt.cs, WarFront334.Theatre.cs, Settings.cs, McmSettings.cs)
 
 **Problem:** Jeff 16.11 wieczorem: "nigdy krol nie zapuszcza sie na ziemie wroga sam, czy dowodca rodu ... krol czy dowodcy rodow zbieraja armie i one sie zapuszczaja na teren wroga ... KROLOWIE czy wladcy rodow NIE JEZDZA SAMI" (projekt docs/PROJEKT-594-KROL-NIE-JEZDZI-SAM.md, paczka 596). Logi Jeffa: Robb z 17 ludzmi 11 dob jechal na odsiecz Maidenpool / The Rills (223 keepKin), 4946 odczytow 335 "bez obroncow", krol sam w glebi wroga po rozpadzie armii (Robb, 5700 ludzi, glod).

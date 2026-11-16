@@ -61,8 +61,9 @@ namespace Armoury
             internal MobileParty P, X;
             internal int Rank, RKind, Rk;
             internal bool Big, Army, Battle, Dropped;
-            internal float Sp, Foe, Group;
+            internal float Sp, Foe, Group, Mg = 1f;   // Mg - margines napastnika (597: gracz 1.3)
             internal string Key, Hid;
+            internal readonly HashSet<MobileParty> Cond = new HashSet<MobileParty>();   // 597: glowy obcych rodow - obroncy warunkowi
             internal readonly List<KeyValuePair<MobileParty, float>> Cands = new List<KeyValuePair<MobileParty, float>>();
             internal readonly List<MobileParty> Defs = new List<MobileParty>();
         }
@@ -285,12 +286,14 @@ namespace Armoury
                         }
                         sp = Str(p);                                               // sila P dopiero przy napastniku (EstimatedStrength nie dla kazdego lorda)
                     }
-                    if (foe <= sp) continue;                                       // sam da rade (z sojusznikami napastnika) - decyduje gra
+                    float mg = Margin597(s, x);                                    // 597: napastnik gracz - margines 1.3 (gracz wybiera bitwe, ktora wygra)
+                    if (foe * mg <= sp) continue;                                  // sam da rade (z sojusznikami napastnika) - decyduje gra
+                    if (foe <= sp) Margin597Hit();
                     int kind;
                     int rank = RankOf(p.LeaderHero, p.ActualClan, out kind);
                     bool army = p.Army != null && p.Army.LeaderParty == p;
                     bool big = rank <= 3 || army;
-                    var pr = new Pair335 { P = p, X = x, Rank = rank, RKind = kind, Rk = big ? Math.Min(rank, 3) : 4, Big = big, Army = army, Battle = battle, Sp = sp, Foe = foe };
+                    var pr = new Pair335 { P = p, X = x, Rank = rank, RKind = kind, Rk = big ? Math.Min(rank, 3) : 4, Big = big, Army = army, Battle = battle, Sp = sp, Foe = foe, Mg = mg };
                     pr.Hid = p.LeaderHero.StringId ?? "?";
                     pr.Key = pr.Hid + "|" + (x.StringId ?? "?");
                     _gdPairs.Add(pr.Key);
@@ -304,6 +307,8 @@ namespace Armoury
                         if (d == p || d.MapFaction != p.MapFaction || !Protectable(d)) continue;
                         float dist = pp.Distance(d.GetPosition2D);
                         if (dist > defR || Hours(d, dist) > maxH) continue;
+                        if (NoRulerDefender597(s, d)) continue;                    // 597: wladca / nastepca nigdy obronca cudzej pary
+                        if (CondDefender597(s, d, p)) pr.Cond.Add(d);              // 597: glowa obcego rodu - tylko gdy grupa bez niego ma 1.3
                         pr.Cands.Add(new KeyValuePair<MobileParty, float>(d, dist));
                     }
                     pairs.Add(pr);
@@ -352,13 +357,24 @@ namespace Armoury
                     pr.Defs.Add(e.D);
                     pr.Group += str[e.D];
                 }
+                // 597: glowa obcego rodu zostaje obronca tylko, gdy grupa bez niego ma 1.3 x napastnik (nie ryzykuje glowy rodu za cudzego lorda)
+                for (int i = 0; i < pairs.Count; i++)
+                {
+                    var pr = pairs[i];
+                    if (pr.Dropped || pr.Cond.Count == 0 || pr.Defs.Count == 0) continue;
+                    float cs = 0f;
+                    for (int j = 0; j < pr.Defs.Count; j++) if (pr.Cond.Contains(pr.Defs[j])) cs += str[pr.Defs[j]];
+                    if (!(cs > 0f) || pr.Group - cs >= Edge597 * pr.Foe) continue;
+                    for (int j = pr.Defs.Count - 1; j >= 0; j--) if (pr.Cond.Contains(pr.Defs[j])) { CondDropped597(pr.Defs[j]); pr.Defs.RemoveAt(j); }
+                    pr.Group -= cs;
+                }
                 Pair335 worst = null;
                 float wr = float.MaxValue;
                 for (int i = 0; i < pairs.Count; i++)
                 {
                     var pr = pairs[i];
                     if (pr.Dropped) continue;
-                    if (pr.Defs.Count > 0 && pr.Group >= pr.Foe) continue;
+                    if (pr.Defs.Count > 0 && pr.Group >= pr.Foe * pr.Mg) continue;
                     float r = pr.Defs.Count == 0 ? -1f : pr.Group / Math.Max(1f, pr.Foe);
                     if (r < wr) { wr = r; worst = pr; }
                 }
@@ -370,12 +386,14 @@ namespace Armoury
                 var pr = pairs[i];
                 try
                 {
-                    if (pr.Defs.Count == 0) { _gdNoDef++; continue; }
+                    bool imp = !pr.Battle && (pr.Rank <= 2 || (pr.Rank == 3 && pr.RKind == 1));   // wazny wg 596
+                    if (pr.Defs.Count == 0) { _gdNoDef++; if (imp) Hand597(pr.P, pr.X); continue; }   // 597: wazny bez obroncow - wezwanie choraszych
                     _gdRatioSum += pr.Foe > 0f ? pr.Group / pr.Foe : 0f; _gdRatioN++;
                     if (pr.Dropped)
                     {
                         _gdLose++;
                         if (pr.Big) _gdLoseBig++;
+                        if (imp) Hand597(pr.P, pr.X);                              // 597: para waznego lacznie slabsza - wezwanie choraszych
                         continue;                                                  // lacznie slabsi - ucieczka jak gra
                     }
                     var p = pr.P;
@@ -403,6 +421,7 @@ namespace Armoury
                         var d = pr.Defs[j];
                         map[d] = new G335 { Kind = 2, Rank = pr.Rk, X = x, P = p, Battle = pr.Battle };
                         _gdDefenders.Add(d.Id);
+                        KingDefender597(d);                                        // 597: przy kluczu TAK ma byc 0
                         if (pr.Battle) _gdToBattle.Add(d.Id);
                     }
                     if (fresh && _gdEx < MaxExamples) { _gdEx++; Example335(p, x, pr.Rank, pr.RKind, pr.Army, pr.Sp, pr.Foe, pr.Group, pr.Defs, near, near != null ? nd : -1f, pr.Battle); }
@@ -495,7 +514,9 @@ namespace Armoury
         /// <summary>LordEscort.AttackPostfix / ArmsFirst.AttackPostfix (watki AI): zakaz zaczepiania nie obowiazuje obroncy i chronionego wobec ich napastnika.</summary>
         internal static bool GuardAllowsAttack(MobileParty p, MobileParty t)
         {
-            if (!_g335On || p == null || t == null) return false;
+            if (p == null || t == null) return false;
+            try { if (Call597AllowsAttack(p, t)) return true; } catch { }   // 597: wolajacy i dojechani przy 1.3 x wroga
+            if (!_g335On) return false;
             try
             {
                 var map = _g335;

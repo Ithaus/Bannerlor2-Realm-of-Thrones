@@ -63,6 +63,7 @@ namespace Armoury
             {
                 if (prisoner == null || !prisoner.IsLord) return;   // takze przy kluczu NIE - porownanie A/B (recenzja 223)
                 Guard335Captured(prisoner);   // 335: pojmany z pary zagrozenia / chroniony grupa
+                Call597Captured(capturer, prisoner);   // 597: pojmani R1 / R2 przez krolestwa
                 var clan = prisoner.Clan;
                 if (clan == null || clan == Clan.PlayerClan || clan.IsBanditFaction) return;
                 _cLords++;

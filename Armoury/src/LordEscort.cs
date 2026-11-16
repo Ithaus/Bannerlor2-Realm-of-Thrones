@@ -148,6 +148,7 @@ namespace Armoury
             ClearDay(); _stumbles = 0;
             Guard335Reset();   // 335
             Lone596Reset();    // 596
+            Call597Reset();    // 597
         }
 
         private static void ClearDay()
@@ -1057,6 +1058,7 @@ namespace Armoury
             ClearDay();
             Guard335Daily();   // 335: linia "Ochrona wodza (335): mapa dzien N"
             Lone596Daily();    // 596: linia "596 sami wazni: dzien N"
+            Call597Daily();    // 597: linia "597 wezwania: dzien N"
         }
 
         // ------------------------------------------------------------ zapis
@@ -1113,6 +1115,7 @@ namespace Armoury
             CampaignEvents.MobilePartyDestroyed.AddNonSerializedListener(owner, (mp, pb) => { try { ForgetSaved(mp); Drop(mp); if (mp != null) _rebuiltH.Remove(mp.Id); } catch { } });
             Guard335Events(owner);   // 335: migawka ochrony wodza co AiCheckInterval
             Lone596Events(owner);    // 596: migawka waznych co godzine, rozpad armii, zmiana wlasciciela twierdzy
+            Call597Events(owner);    // 597: wezwania choraszych co godzine (po migawce 596)
             _events = true;
         }
 
@@ -1197,6 +1200,7 @@ namespace Armoury
             catch (Exception e) { Stumble("SessionStart.Line", e); }
             Guard335SessionStart();   // 335: postfiks GetBestInitiativeBehavior, linia "Ochrona wodza (335): mapa start sesji"
             Lone596SessionStart();    // 596: postfiksy mysli i inicjatywy Last (po 223 i 335), linia "596 sami wazni: start sesji"
+            Call597SessionStart();    // 597: postfiksy mysli i inicjatywy Last (po 596), linia "597 wezwania: start sesji"
         }
     }
 }

@@ -13037,6 +13037,10 @@ namespace Armoury
         [SettingPropertyGroup("AI readiness before battle (25.10)")]
         public bool EscortAfterArmyDispersed596 { get; set; } = true;
 
+        [SettingPropertyBool("Bannermen Call To Lord", HintText = "Bannermen Rally to Their Lord - a king, heir or clan leader who meets a stronger enemy alone (you count like any enemy) summons his nearest bannermen within a day's ride - a king the lords of his realm, an heir or clan leader his own house first: they drop what they are doing and ride to him (an army comes as a whole), while he rides towards them or to the nearest fortress of his realm, away from the enemy. Only when together they are about a third stronger than the enemy do they attack, and when the game lets him, he forms an army from them. The call ends when the enemy is out of sight for 6 hours, he is behind walls or in an army, or after 3 days. Also: a ruler or heir never rides out to defend another lord, a clan leader defends another house's lord only when the others are strong enough without him, and against you the defenders want a third more strength. Your clan is untouched. Off = he runs on his own, as before", RequireRestart = false)]
+        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        public bool BannermenCallToLord597 { get; set; } = true;
+
         [SettingPropertyBool("Player Arms As Firm", HintText = "your workshop's weapon and armour lines that take iron, wood or hides work as a real business, by the same rule as a notable's: the shop buys the iron, wood, leather and linen from the town's market out of its till, pays its hands, and the town buys each finished piece - the profit stays in the till and is paid out to you as workshop income. Lines with no input stay idle. Off = as before: the game makes those weapons from the town's iron for free and your workshop earns nothing on them", RequireRestart = false)]
         [SettingPropertyGroup("Your workshops (305b)")]
         public bool PlayerArmsAsFirm { get; set; } = true;
@@ -17325,6 +17329,7 @@ namespace Armoury
             s.LordsDefendThreatenedLord = LordsDefendThreatenedLord;
             s.NoLoneLordsInEnemyLand596 = NoLoneLordsInEnemyLand596;
             s.EscortAfterArmyDispersed596 = EscortAfterArmyDispersed596;
+            s.BannermenCallToLord597 = BannermenCallToLord597;
             s.PlayerArmsAsFirm = PlayerArmsAsFirm;
             s.WorkshopRetoolSettlesCapital = WorkshopRetoolSettlesCapital;
             s.WorkshopTradeBuyerMemory = WorkshopTradeBuyerMemory;
