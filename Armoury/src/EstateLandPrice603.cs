@@ -45,7 +45,7 @@ namespace Armoury
 
         // spis sesji
         private static bool _sweepDone, _sweeping;
-        private static int _swLegacy, _swParcel;
+        private static int _swLegacy, _swParcel, _swFree;
         private static double _swBefore, _swAfter, _swParcelSum;
         private static string _swExample = "-";
         private static float _swExampleLand;
@@ -58,7 +58,7 @@ namespace Armoury
         }
         private sealed class Seen { public float Before, After; }
         private static readonly Dictionary<object, Seen> _day = new Dictionary<object, Seen>(new RefEq());
-        private static int _dCalls, _dParcel, _calls, _stumbles, _dStumbles;
+        private static int _dCalls, _dParcel, _dFree, _calls, _stumbles, _dStumbles;
         private static string _dExample = "-";
         private static float _dExampleLand;
 
@@ -140,6 +140,15 @@ namespace Armoury
                 float acre = acreN.ResultNumber;
                 float land = acre * F(_farm, est) + acre * F(_past, est) * 0.5f + acre * F(_wood, est) * 0.15f;
                 if (float.IsNaN(land) || float.IsInfinity(land) || land < 0f) land = 0f;
+                // Recenzja 603: wolny majatek (bez wlasciciela) - kupujacy go nie dostaje z ta ziemia: BK EstateAction.TakeAction po zakupie wolnego
+                // wola ResetToFreshClaim (zostaje maly zagon), a cena wolnego to max(500, 10% ceny) = oplata za zgloszenie. Ziemi nie doliczamy.
+                Hero owner = null;
+                try { owner = _owner != null ? _owner.GetValue(est, null) as Hero : null; } catch { }
+                if (owner == null)
+                {
+                    if (_sweeping) _swFree++; else _dFree++;
+                    return;
+                }
                 float before = __result.ResultNumber;
                 if (On && land > 0f) __result.Add(land);   // bez opisu: wiersze Farmlands/Pasturelands/Woodlands BK juz sa w objasnieniu
                 float after = On ? __result.ResultNumber : before + land;
@@ -157,7 +166,7 @@ namespace Armoury
             {
                 Hero owner = null;
                 try { owner = _owner != null ? _owner.GetValue(est, null) as Hero : null; } catch { }
-                ex = (st.Name != null ? st.Name.ToString() : "?") + " (" + (owner != null && owner.Name != null ? owner.Name.ToString() : "wolny") + "): pola " + F(_farm, est).ToString("0")
+                ex = (st.Name != null ? st.Name.ToString() : "?") + " (" + (owner != null && owner.Name != null ? owner.Name.ToString() : "?") + "): pola " + F(_farm, est).ToString("0")
                      + ", pastwiska " + F(_past, est).ToString("0") + ", las " + F(_wood, est).ToString("0") + " akrow x " + acre.ToString("0") + " zl/akr = ziemia " + land.ToString("0")
                      + " | cena " + before.ToString("0") + " -> " + after.ToString("0");
             }
@@ -216,7 +225,7 @@ namespace Armoury
             finally { _sweeping = false; }
             int n = _swLegacy;
             Log.Info("Cena majatku BK (603): spis sesji | klucz " + (On ? "TAK" : "NIE") + " | wsie " + villages + ", majatki " + (_swLegacy + _swParcel)
-                     + " - sciezka akrow (bez dzialki BE) " + _swLegacy + ", dzialka BE " + _swParcel + (_swParcel > 0 ? " (srednia cena " + (_swParcelSum / _swParcel).ToString("0") + ", bez zmian)" : "")
+                     + " - sciezka akrow (bez dzialki BE, z wlascicielem) " + _swLegacy + ", wolne (ziemia nie doliczana, kupujacy dostaje nowy zagon) " + _swFree + ", dzialka BE " + _swParcel + (_swParcel > 0 ? " (srednia cena " + (_swParcelSum / _swParcel).ToString("0") + ", bez zmian)" : "")
                      + " | sciezka akrow: srednia cena BK (bez ziemi) " + (n > 0 ? (_swBefore / n).ToString("0") : "-") + " -> " + (On ? "z ziemia " : "z ziemia byloby ") + (n > 0 ? (_swAfter / n).ToString("0") : "-")
                      + " | przyklad (najwiecej ziemi): " + _swExample + " | potkniecia " + _stumbles + ".");
         }
@@ -231,17 +240,17 @@ namespace Armoury
                 double b = 0, a = 0; foreach (var s in _day.Values) { b += s.Before; a += s.After; }
                 int n = _day.Count;
                 Log.Info("Cena majatku BK (603): doba | latka " + _state + ", klucz " + (On ? "TAK" : "NIE") + " | wycen " + _dCalls + " (okna BK, zakup, nowy rod szlachty), majatkow sciezka akrow " + n
-                         + ", dzialka BE " + _dParcel + " wycen | srednia przed " + (n > 0 ? (b / n).ToString("0") : "-") + ", po " + (n > 0 ? (a / n).ToString("0") : "-")
+                         + ", wolne " + _dFree + " wycen, dzialka BE " + _dParcel + " wycen | srednia przed " + (n > 0 ? (b / n).ToString("0") : "-") + ", po " + (n > 0 ? (a / n).ToString("0") : "-")
                          + " | przyklad: " + _dExample + " | w sesji wycen " + _calls + ", potkniecia " + _stumbles + " (doba " + _dStumbles + ").");
             }
-            _day.Clear(); _dCalls = _dParcel = _dStumbles = 0; _dExample = "-"; _dExampleLand = 0f;
+            _day.Clear(); _dCalls = _dParcel = _dFree = _dStumbles = 0; _dExample = "-"; _dExampleLand = 0f;
         }
 
         /// <summary>Nowa sesja: liczniki i spis od nowa (latka zostaje - raz na proces).</summary>
         internal static void Reset()
         {
-            _day.Clear(); _dCalls = _dParcel = _dStumbles = _calls = _stumbles = 0; _dExample = "-"; _dExampleLand = 0f;
-            _sweepDone = false; _swLegacy = _swParcel = 0; _swBefore = _swAfter = _swParcelSum = 0; _swExample = "-"; _swExampleLand = 0f;
+            _day.Clear(); _dCalls = _dParcel = _dFree = _dStumbles = _calls = _stumbles = 0; _dExample = "-"; _dExampleLand = 0f;
+            _sweepDone = false; _swLegacy = _swParcel = _swFree = 0; _swBefore = _swAfter = _swParcelSum = 0; _swExample = "-"; _swExampleLand = 0f;
         }
     }
 }
