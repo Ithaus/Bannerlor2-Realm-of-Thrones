@@ -65,6 +65,9 @@ namespace Armoury
         // (2) podaz
         private const float SupplySpan = 0.5f, SupplyMin = 0.5f, SupplyMax = 1.5f;
         private const float MinMargin = 0.10f;
+        private const float SellPenalty = 0.3f;         // NavalDLCShipCostModel.GetShipSellingPenalty
+        private const float TitheShare = 0.15f;         // NavalKingdomPolicyCampaignBehaviour :158 KingsTitheOnKeels
+        private const float ReservedPrice = 1e9f;       // statek zarezerwowany dla Zelaznych - poza zasiegiem AI (bez przepelnienia int)
         // (4) utrzymanie
         private const double UpkeepPerYear = 0.05;
         private const float WearFloor = 0.10f;
@@ -93,6 +96,11 @@ namespace Armoury
         private static int _upkN, _upkUnpaidN, _upkNoPort, _upkWornShips;
         private static long _upkGold, _upkPlayer, _upkIron, _upkUnpaid;
         private static int _prizeN;
+        // recenzja 606: naprawy lordow AI (0 - reszta, 1 - Zelazni): pelne / czesciowe / brak zlota; statki zniszczone
+        private static readonly int[] _lrFullN = new int[2], _lrPartN = new int[2], _lrNoneN = new int[2];
+        private static readonly long[] _lrGold = new long[2];
+        private static readonly Dictionary<string, int> _dstByDetail = new Dictionary<string, int>(StringComparer.Ordinal), _dstLordByK = new Dictionary<string, int>(StringComparer.Ordinal);
+        private static int _dstLordSess;
         private static long _prizeGold;
         private static int _stumbles, _stumblesSess;
         private static readonly HashSet<string> _errSites = new HashSet<string>();
@@ -100,7 +108,7 @@ namespace Armoury
 
         internal static void Reset()
         {
-            try { ClearDay(); _carry.Clear(); _errSites.Clear(); _stumblesSess = 0; _hardwood = null; } catch { }
+            try { ClearDay(); _carry.Clear(); _errSites.Clear(); _stumblesSess = 0; _dstLordSess = 0; _hardwood = null; } catch { }
         }
 
         private static void ClearDay()
@@ -111,6 +119,8 @@ namespace Armoury
             _repN = _repUnpaid = _repPortlessFree = 0; _repGold = 0;
             _upkN = _upkUnpaidN = _upkNoPort = _upkWornShips = 0; _upkGold = _upkPlayer = _upkIron = _upkUnpaid = 0;
             _prizeN = 0; _prizeGold = 0; _stumbles = 0;
+            Array.Clear(_lrFullN, 0, 2); Array.Clear(_lrPartN, 0, 2); Array.Clear(_lrNoneN, 0, 2); Array.Clear(_lrGold, 0, 2);
+            _dstByDetail.Clear(); _dstLordByK.Clear();
         }
 
         private static void Stumble(string where, Exception e)
@@ -133,6 +143,7 @@ namespace Armoury
                 One(h, tRep, "RepairCaravanPartyShips", "RepCaravanPre", notes, "naprawa karawan");
                 One(h, tRep, "RepairMinorFactionLordPartyShips", "RepMinorPre", notes, "naprawa pomniejszych rodow");
                 One(h, tRep, "RepairPortlessFactionPartyShips", "RepPortlessPre", notes, "naprawa rodow bez portu");
+                One(h, tRep, "RepairLordPartyShips", "RepLordPre", notes, "naprawa lordow");
                 var tBoat = AccessTools.TypeByName("NavalDLC.CharacterDevelopment.NavalPerks+Boatswain");
                 _gMasterShipwright = Getter<PerkObject>(tBoat, "MasterShipwright");
                 _gMerchantPrince = Getter<PerkObject>(tBoat, "MerchantPrince");
@@ -284,18 +295,26 @@ namespace Armoury
             if (!MarketOn || ship == null || seller == null || ship.ShipHull == null) return true;
             try
             {
-                float num = (MarketHull(ship.ShipHull) + Pieces(ship, seller) * PieceMul) * BuyMul;
+                // recenzja 606 (uwaga 1): bez kupujacego (MapEvent :1801, NavalShipDistribution :54, migracja :53 - zloto z niczego) wartosc gry, nie rynkowa
+                float hullV = buyer != null ? MarketHull(ship.ShipHull) : ship.ShipHull.Value;
+                float pieces = Pieces(ship, seller) * PieceMul;
+                float num = (hullV + pieces) * BuyMul;
                 Town portSells = seller.IsSettlement && seller.Settlement != null && buyer != null && buyer.IsMobile ? seller.Settlement.Town : null;
                 Town portBuys = seller.IsMobile && buyer != null && buyer.IsSettlement && buyer.Settlement != null ? buyer.Settlement.Town : null;
                 float cost = 0f;
                 if (portSells != null)
                 {
+                    // recenzja 606 (bledy 1/3): statek zarezerwowany dla Zelaznych - AI i karawany go nie wybieraja (ShipTradeCampaignBehavior :129/:150,
+                    // CaravansCampaignBehavior :829 - cena ponad zloto); inaczej wymiana sprzedaje stary statek przed odrzuconym kupnem. Gracz - bramka 181 z komunikatem.
+                    var bmp = buyer.MobileParty;
+                    // tylko statek jeszcze w porcie (danina KingsTitheOnKeels liczy cene PO zmianie wlasciciela - tam bez rezerwacji)
+                    if (bmp != null && ReferenceEquals(ship.Owner, seller) && bmp.ActualClan != Clan.PlayerClan && IronReservedPure(seller.Settlement, bmp)) { __result = ReservedPrice; return false; }
                     num *= Supply(portSells, 0);
                     cost = BuildCost(portSells, ship.ShipHull.Value);
                     var bc = buyer.MobileParty != null ? buyer.MobileParty.ActualClan : null;
                     if (IronOn && IronPort(portSells) && bc != null && IsIron(bc.Kingdom) && num > cost) num = cost + IronMarginShare * (num - cost);
                 }
-                else if (portBuys != null) num *= Supply(portBuys, 1);
+                else if (portBuys != null) num *= Math.Min(1f, Supply(portBuys, 1));   // recenzja 606 (blad 2): odkup bez premii pustego portu - odkup <= 0.45 x wartosc
                 if (buyer != null)
                 {
                     Clan clan = null; Kingdom kingdom = null;
@@ -312,6 +331,10 @@ namespace Armoury
                     if (portSells != null)
                     {
                         float floor = cost * (1f + MinMargin);
+                        // recenzja 606 (blad 2): bez pompy kup-sprzedaj dla nikogo (Zelazni, polityki krola, danina KingsTitheOnKeels 15% wraca do krola):
+                        // cena kupna netto po daninie > najwyzszy odkup (wartosc x 1.5 x 0.3, podaz <= 1)
+                        float noPump = (hullV + pieces) * BuyMul * SellPenalty / (1f - TitheShare) + 1f;
+                        if (floor < noPump) floor = noPump;
                         if (num < floor) num = floor;
                     }
                     if (seller.IsMobile && buyer.IsSettlement)
@@ -401,6 +424,104 @@ namespace Armoury
             catch (Exception e) { Stumble("RepPortlessPre", e); return true; }
         }
 
+        /// <summary>
+        /// Recenzja 606 (blad duzy): prefiks ShipRepairCampaignBehavior.RepairLordPartyShips (:233-246). Gra naprawia statek lorda tylko w calosci, gdy
+        /// zloto pana > cena - po 606 cena 100 x wyzsza, a statek z 0 HP ginie (Ship.cs:540-543). Ta sama regula co gra (pelna naprawa za pelna cene),
+        /// dodane rynkowo: gdy pan nie ma na cala naprawe, kupuje tyle, na ile go stac - do 1/4 swojego zlota (najpierw najbardziej uszkodzony kadlub),
+        /// po tej samej stawce za punkt kadluba, do kasy portu. Liczniki wedlug krolestwa (Zelazni osobno). Gracz - bez zmian (jak gra).
+        /// </summary>
+        public static bool RepLordPre(MobileParty __0, Settlement __1)
+        {
+            var mp = __0; var st = __1;
+            if (!MarketOn || mp == null || st == null || mp.LeaderHero == null || mp.ActualClan == Clan.PlayerClan) return true;
+            try
+            {
+                var model = Campaign.Current.Models.ShipCostModel;
+                var ships = new List<Ship>(mp.Ships);
+                ships.Sort((a, b) => Hull(a).CompareTo(Hull(b)));
+                var k = mp.ActualClan != null ? mp.ActualClan.Kingdom : null;
+                bool iron = IsIron(k);
+                int partBudget = -1;
+                foreach (var ship in ships)
+                {
+                    try
+                    {
+                        if (ship == null || ship.MaxHitPoints <= 0f || ship.HitPoints >= ship.MaxHitPoints) continue;
+                        float cost = model.GetShipRepairCost(ship, mp.Party);
+                        int gold = mp.PartyTradeGold;
+                        if ((float)gold > cost)
+                        {
+                            RepairShipAction.Apply(ship, st);   // jak gra (:243): cena do kasy portu
+                            NoteLordRep(iron, 0, (long)cost);
+                            continue;
+                        }
+                        if (partBudget < 0) partBudget = Math.Max(0, gold / 4);
+                        int pay = (int)Math.Min((float)partBudget, cost);
+                        if (pay < 1 || cost <= 0f) { NoteLordRep(iron, 2, 0); continue; }
+                        float frac = pay / cost;
+                        GiveGoldAction.ApplyForPartyToSettlement(mp.Party, st, pay, true);
+                        ship.HitPoints = Math.Min(ship.MaxHitPoints, ship.HitPoints + frac * (ship.MaxHitPoints - ship.HitPoints));
+                        partBudget -= pay;
+                        NoteLordRep(iron, 1, pay);
+                    }
+                    catch (Exception e) { Stumble("RepLordPre.ship", e); }
+                }
+                return false;
+            }
+            catch (Exception e) { Stumble("RepLordPre", e); return true; }
+        }
+
+        private static float Hull(Ship s) { return s == null || s.MaxHitPoints <= 0f ? 1f : s.HitPoints / s.MaxHitPoints; }
+
+        private static void NoteLordRep(bool iron, int kind, long gold)
+        {
+            int i = iron ? 1 : 0;
+            if (kind == 0) { _lrFullN[i]++; _lrGold[i] += gold; }
+            else if (kind == 1) { _lrPartN[i]++; _lrGold[i] += gold; }
+            else _lrNoneN[i]++;
+        }
+
+        /// <summary>Recenzja 606: CampaignEvents.OnShipDestroyedEvent - statki zniszczone wedlug przyczyny i wlasciciela (lordowie AI wg krolestwa, Zelazni osobno).</summary>
+        internal static void OnShipDestroyed(PartyBase owner, Ship ship, DestroyShipAction.ShipDestroyDetail detail)
+        {
+            try
+            {
+                string d = detail.ToString();
+                int x; _dstByDetail.TryGetValue(d, out x); _dstByDetail[d] = x + 1;
+                var mp = owner != null ? owner.MobileParty : null;
+                if (mp == null || !mp.IsLordParty || mp.ActualClan == Clan.PlayerClan) return;
+                var k = mp.ActualClan != null ? mp.ActualClan.Kingdom : null;
+                string key = IsIron(k) ? "Zelazni" : k != null && k.Name != null ? k.Name.ToString() : "bez krolestwa";
+                _dstLordByK.TryGetValue(key, out x); _dstLordByK[key] = x + 1;
+                _dstLordSess++;
+            }
+            catch (Exception e) { Stumble("OnShipDestroyed", e); }
+        }
+
+        /// <summary>Recenzja 606 (blad 4): mnoznik naprawy dla partii w danym porcie (Zelazni w porcie Wysp x0.5) - do szacunku "czy stac na naprawe" z morza.</summary>
+        internal static float RepairMulAt(MobileParty mp, Settlement port)
+        {
+            if (!MarketOn || !IronOn || mp == null || port == null || mp.ActualClan == null || !IsIron(mp.ActualClan.Kingdom)) return 1f;
+            return IronPort(port.Town) ? IronRepair : 1f;
+        }
+
+        /// <summary>Recenzja 606 (blad 4): najblizszy nieoblezony port Wysp dla partii Zelaznych (null - brak).</summary>
+        internal static Settlement NearestIronPort(MobileParty mp)
+        {
+            var towns = Town.AllTowns;
+            if (towns == null || mp == null) return null;
+            Vec2 pos = mp.GetPosition2D;
+            Settlement best = null; float bd = float.MaxValue;
+            for (int i = 0; i < towns.Count; i++)
+            {
+                var t = towns[i];
+                if (t == null || t.Settlement == null || t.IsUnderSiege || !IronPort(t)) continue;
+                float d = pos.DistanceSquared(t.Settlement.GetPosition2D);
+                if (d < bd) { bd = d; best = t.Settlement; }
+            }
+            return best;
+        }
+
         /// <summary>Port do placenia: wlasny port rodu (ownOnly albo pierwszenstwo), port krolestwa, port frakcji nie w wojnie - najblizszy.</summary>
         private static Settlement NearestPort(MobileParty mp, bool ownFirst)
         {
@@ -428,16 +549,23 @@ namespace Armoury
 
         // ------------------------------------------------------------ (6) pierwszenstwo Zelaznych (181 TradePrefix)
         /// <summary>Port Wysp sprzedaje obcym tylko statki ponad polowe liczby idealnej stoczni - te same zasady dla gracza i AI.</summary>
+        /// <summary>Sam warunek pierwszenstwa (bez licznikow) - tez dla wyceny AI (TradeValuePre).</summary>
+        private static bool IronReservedPure(Settlement port, MobileParty buyer)
+        {
+            if (!IronOn || port == null || buyer == null || port.Town == null || !IronPort(port.Town)) return false;
+            var c = buyer.ActualClan;
+            if (c != null && IsIron(c.Kingdom)) return false;
+            int ideal = Ideal(port.Town);
+            int have = port.Town.AvailableShips != null ? port.Town.AvailableShips.Count : 0;
+            return have <= (int)Math.Ceiling(ideal * IronReserveShare);
+        }
+
         internal static bool IronReserved(Settlement port, MobileParty buyer)
         {
             try
             {
-                if (!IronOn || port == null || buyer == null || !IronPort(port.Town)) return false;
+                if (!IronReservedPure(port, buyer)) return false;
                 var c = buyer.ActualClan;
-                if (c != null && IsIron(c.Kingdom)) return false;
-                int ideal = Ideal(port.Town);
-                int have = port.Town.AvailableShips != null ? port.Town.AvailableShips.Count : 0;
-                if (have > (int)Math.Ceiling(ideal * IronReserveShare)) return false;
                 if (c == Clan.PlayerClan)
                 {
                     _ironReservePlayerN++;
@@ -565,11 +693,20 @@ namespace Armoury
               .Append(", IronbornFleetTerms ").Append(IronOn ? "TAK" : "nie").Append(", rok ").Append(DaysInYear).Append(" dob");
             sb.Append(" | kupione od portow (sztuk / zl / cena wobec 1.5 x wartosc gry):");
             for (int w = 0; w < Whos; w++) sb.Append(w == 0 ? " " : ", ").Append(WhoName[w]).Append(' ').Append(_buyN[w]).Append(" / ").Append(_buyGold[w]).Append(" / ").Append(Pct(_buyGold[w], _buyRef[w]));
-            sb.Append("; Zelazni ").Append(_ironBuyN).Append(" / ").Append(_ironBuyGold).Append(", pierwszenstwo Wysp - odmowy obcym AI ").Append(_ironReserveN).Append(", gracz ").Append(_ironReservePlayerN);
+            sb.Append("; Zelazni ").Append(_ironBuyN).Append(" / ").Append(_ironBuyGold).Append(", pierwszenstwo Wysp - odmowy przy kupnie AI (AI i tak nie wybiera) ").Append(_ironReserveN).Append(", gracz ").Append(_ironReservePlayerN);
             sb.Append(" | sprzedane portom (sztuk / zl / wobec 1.5 x wartosc):");
             for (int w = 0; w < Whos; w++) sb.Append(w == 0 ? " " : ", ").Append(WhoName[w]).Append(' ').Append(_sellN[w]).Append(" / ").Append(_sellGold[w]).Append(" / ").Append(Pct(_sellGold[w], _sellRef[w]));
             sb.Append(" | pryzy (181, cena odkupu) ").Append(_prizeN).Append(" / ").Append(_prizeGold);
             sb.Append(" | naprawy AI platne ").Append(_repN).Append(" / ").Append(_repGold).Append(", bez pieniedzy ").Append(_repUnpaid).Append(", bez portu (jak gra) ").Append(_repPortlessFree);
+            sb.Append(" | naprawy lordow AI (pelne / czesciowe do 1/4 zlota / bez zlota / zl): reszta ").Append(_lrFullN[0]).Append(" / ").Append(_lrPartN[0]).Append(" / ").Append(_lrNoneN[0]).Append(" / ").Append(_lrGold[0])
+              .Append(", Zelazni ").Append(_lrFullN[1]).Append(" / ").Append(_lrPartN[1]).Append(" / ").Append(_lrNoneN[1]).Append(" / ").Append(_lrGold[1]);
+            sb.Append(" | statki zniszczone (przyczyna):");
+            if (_dstByDetail.Count == 0) sb.Append(" 0");
+            foreach (var kv in _dstByDetail) sb.Append(' ').Append(kv.Key).Append(' ').Append(kv.Value);
+            sb.Append("; lordow AI wg krolestwa:");
+            if (_dstLordByK.Count == 0) sb.Append(" 0");
+            foreach (var kv in _dstLordByK) sb.Append(' ').Append(kv.Key).Append(' ').Append(kv.Value);
+            sb.Append(" (sesja ").Append(_dstLordSess).Append(')');
             sb.Append(" | utrzymanie: zaplacone ").Append(_upkN).Append(" partii / ").Append(_upkGold).Append(" zl (gracz ").Append(_upkPlayer).Append(", Zelazni ").Append(_upkIron)
               .Append("), niezaplacone ").Append(_upkUnpaidN).Append(" / ").Append(_upkUnpaid).Append(" (kadluby zuzyte ").Append(_upkWornShips).Append("), bez portu ").Append(_upkNoPort);
             Ports(sb);

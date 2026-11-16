@@ -675,7 +675,7 @@ namespace Armoury
         {
             if (__state == null) return;
             _trade = __state.Prev;
-            ShipMarket606.NoteTrade(__state.Ship, __state.Before, __state.Who, __state.SellerPort, __state.Price);   // 606: transakcja doszla do skutku - licznik linii
+            ShipMarket606.NoteTrade(__state.Ship, __state.Before, __state.Who, __state.SellerPort, __state.SellerPort ? __state.Price : __state.Pay);   // 606: transakcja doszla do skutku - licznik linii (sprzedaz portowi: ile port zaplacil, recenzja 606 blad 5)
         }
 
         public static void SwapPre(out bool __state) { __state = _swap; _swap = true; _swapRejected = false; }

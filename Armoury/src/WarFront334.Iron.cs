@@ -186,6 +186,13 @@ namespace Armoury
                 float cost = float.MaxValue;
                 if (worst != null && wh < 1f) { try { cost = Campaign.Current.Models.ShipCostModel.GetShipRepairCost(worst, party.Party); } catch { } }
                 bool canRepair = worst != null && wh < 1f && party.PartyTradeGold > cost;
+                // recenzja 606 (blad 4): z morza koszt liczony bez znizki portu Wysp (x0.5 tylko w porcie Wysp) - stac na naprawe tylko na Wyspach -> port Wysp
+                Settlement ironRepairPort = null;
+                if (!canRepair && worst != null && wh < 1f && cost < float.MaxValue)
+                {
+                    var ip = ShipMarket606.NearestIronPort(party);
+                    if (ip != null && party.PartyTradeGold > cost * ShipMarket606.RepairMulAt(party, ip)) { canRepair = true; ironRepairPort = ip; }
+                }
                 float sail;
                 if (ReaverLaw.FoodDays(party, 0) < need && lead.Gold > CanonWarBalance.FamilyFloor) why = "jedzenie";
                 else if (worst != null && wh <= 0.2f) { if (canRepair) why = "kadlub"; }
@@ -198,7 +205,7 @@ namespace Armoury
                 if (why != null)
                 {
                     pr.Why = why;
-                    pr.Port = NearestPort(party, why == "jedzenie" ? FoodNeedUnits(party, need) : 0f, hour);
+                    pr.Port = why != "jedzenie" && ironRepairPort != null && !VisitedRecently(party, ironRepairPort, hour) ? ironRepairPort : NearestPort(party, why == "jedzenie" ? FoodNeedUnits(party, need) : 0f, hour);
                 }
                 _portCache[party] = pr;
             }

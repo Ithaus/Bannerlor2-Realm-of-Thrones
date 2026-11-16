@@ -1736,6 +1736,7 @@ namespace Armoury
             CampaignEvents.MobilePartyDestroyed.AddNonSerializedListener(this, DayProfile.Destroyed("CirculationWindows.OnPartyDestroyed", CirculationWindows.OnPartyDestroyed));    // paczka 169: kiesy partii bez wodza, ktore znikaja z mapy (tylko log) - MUSI byc pierwszym nasluchem MobilePartyDestroyed
             Seal31.RegisterEvents(this);   // 3.1 (31): Reset stanu kampanii; nasluch MobilePartyDestroyed DRUGI (biegnie przedostatni - po 3.2 i 112, przed ksiega obiegu), OnPartyRemoved, upadek krolestw, zdarzenia zlota
             CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, OnSessionLaunched);
+            CampaignEvents.OnShipDestroyedEvent.AddNonSerializedListener(this, ShipMarket606.OnShipDestroyed);   // recenzja 606: statki zniszczone w linii "Rynek statkow (606)" (tylko licznik)
             CampaignEvents.OnNewGameCreatedEvent.AddNonSerializedListener(this, _ => Perk511.OnNewGame());   // 511 (perki): ksiega wlasnej roboty z poprzedniej gry
             CampaignEvents.OnNewGameCreatedEvent.AddNonSerializedListener(this, _ => DayPass.Clear());   // przeglad 07.10: doby kuzni z poprzedniej gry
             CampaignEvents.OnNewGameCreatedEvent.AddNonSerializedListener(this, _ => CamelLaw.OnNewGame());   // E6/M2 (208): wielblady tylko w Qarthu - tylko nowa kampania (flaga w zapisie)
