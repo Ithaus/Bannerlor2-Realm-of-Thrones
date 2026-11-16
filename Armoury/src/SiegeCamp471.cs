@@ -150,7 +150,7 @@ namespace Armoury
         private static string Hn(Hero h) { try { return h != null && h.Name != null ? h.Name.ToString() : "-"; } catch { return "?"; } }
 
         /// <summary>Z SiegeWalls.Reset (nowa kampania i kazde wczytanie).</summary>
-        internal static void Reset() { _acc.Clear(); _stumbles = 0; _err.Clear(); _dRbSkip = _dRbStarve = _dDead = _dObNew = _dSieges = 0; }
+        internal static void Reset() { _acc.Clear(); _stumbles = 0; _err.Clear(); _dRbSkip = _dRbStarve = _dDead = _dObNew = _dSieges = 0; SiegeCamp612b.Reset(); }   // 612b: zwrot - stan od zera (Import po konstruktorze)
 
         private static Acc AccOf(SiegeEvent ev)
         {
@@ -252,6 +252,7 @@ namespace Armoury
                             + F(TimeMax, "0.0") + " x zimno (1 + zima zarazy x kraina x polnoc osady, tylko przy sniegu na mapie przy osadzie) x glod (1 + udzial glodujacych; druzyna glodujaca sama bez glodu - placi RB), sufit E " + F(EMax, "0.0") + ", wybuch x min(" + F(ObEMax, "0.0") + ", tlok x czas x glod)" : "NIE (E = 1)") + ".");
             }
             catch (Exception e) { Stumble("SessionStart", e); }
+            SiegeCamp612b.SessionStart();                                              // 612b: linia startowa zwrotu, doba wersji (nie rzuca)
         }
 
         // ------------------------------------------------------------ (3) wybuch choroby (z CampFever.TickSiege)
@@ -374,6 +375,7 @@ namespace Armoury
             if (dead > 0) SiegeMisery.AddCorpses(st, false, dead, SiegeMisery.SrcFever);   // znacznik sanitarny pod murami (nie rzuca)
             a.Dead += dead; a.Days++; a.RateSum += p;
             _dDead += dead; if (dead > 0) _dSieges++;
+            if (mine > 0) SiegeCamp612b.NoteMine(st, mine);                           // 612b: trwaly licznik zgonow druzyny gracza (nie rzuca)
             a.MinePend += mine;                                                        // 471b-p6 (recenzja A7): komunikat przy pierwszej stracie, potem najwyzej raz na 7 dob z suma
             int today = (int)CampaignTime.Now.ToDays;
             if (a.MinePend > 0 && (a.MineDay < 0 || today - a.MineDay >= 7))

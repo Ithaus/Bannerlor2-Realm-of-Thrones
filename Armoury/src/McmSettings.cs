@@ -14061,6 +14061,10 @@ namespace Armoury
         [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
         public bool CampDiseaseRealCauses { get; set; } = true;
 
+        [SettingPropertyBool("Camp Sickness Refund 612b", HintText = "Once per campaign, on the first hour on the map after loading: the men of your party who died of camp sickness in your last siege before the fix of camp sickness (and since) rejoin your party, healthy, of the same kinds as your party now (at most 60). Off = the refund waits until you turn it on", RequireRestart = false)]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        public bool CampSicknessRefund612b { get; set; } = true;
+
         [SettingPropertyBool("Siege Camp Forages The Villages", HintText = "A besieging host of the lords of the world (not you) that runs low on food takes grain from the granaries of the besieged place's villages without paying - each piece is taken from a village's granary, the village goes hungry sooner, and the lord who takes it loses one point of relation with the village's notables for each day his men rob it (at most 20 per siege). Off = the camp lives on what it carries, as before", RequireRestart = false)]
         [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
         public bool SiegeCampForage { get; set; } = true;
@@ -17617,6 +17621,7 @@ namespace Armoury
             s.SiegeCampAttritionHighMedicinePercent = SiegeCampAttritionHighMedicinePercent;
             s.SiegeCampOutbreakChancePercent = SiegeCampOutbreakChancePercent;
             s.CampDiseaseRealCauses = CampDiseaseRealCauses;
+            s.CampSicknessRefund612b = CampSicknessRefund612b;
             s.SiegeCampForage = SiegeCampForage;
             s.SiegeTimeByFactors = SiegeTimeByFactors;
             s.SiegeTimeLimitFactor = SiegeTimeLimitFactor;

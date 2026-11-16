@@ -12,6 +12,8 @@ namespace Armoury
     internal static class Log
     {
         private static string _path, _topicDir;
+        internal static string PathNow { get { return _path; } }                                   // 612b: plik biezacej sesji (pomijany przy odczycie starych logow)
+        internal static string Dir { get { try { return _path != null ? Path.GetDirectoryName(_path) : null; } catch { return null; } } }   // 612b: folder modulu z logami
         private static readonly object Gate = new object();
         private const int KeepLogs = 12;      // ile ostatnich sesji trzymamy
         // E8/0 (242): laczny czas zapisu linii (Info, Csv, Error) i liczba zapisow od ostatniej linii profilu - pod Gate (tylko pomiar)
