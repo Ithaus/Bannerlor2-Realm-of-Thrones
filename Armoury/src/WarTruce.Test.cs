@@ -152,14 +152,22 @@ namespace Armoury
             int jC0 = CaptiveKing598.Jump(CaptiveKing598.RoleHead, 0, false), jC6 = CaptiveKing598.Jump(CaptiveKing598.RoleHead, 6, false), jR = CaptiveKing598.Jump(CaptiveKing598.RoleHeir, 3, true);
             float a = CaptiveKing598.After(40f, 100), b = CaptiveKing598.Back(100f, 60), nd = CaptiveKing598.After(-1f, 100);
             string w;
+            // recenzja 598: skok w parze 330 tylko krol / nastepca i nie w F1 / F2; komunikat "escaped" tylko po ucieczce / bitwie, "ransomed" po okupie
+            bool pK0 = CaptiveKing598.PairJumps(CaptiveKing598.RoleKing, 0), pK1 = CaptiveKing598.PairJumps(CaptiveKing598.RoleKing, 1), pK2 = CaptiveKing598.PairJumps(CaptiveKing598.RoleKing, 2);
+            bool pK3 = CaptiveKing598.PairJumps(CaptiveKing598.RoleKing, 3), pH = CaptiveKing598.PairJumps(CaptiveKing598.RoleHead, 3), pN = CaptiveKing598.PairJumps(CaptiveKing598.RoleHeir, 0);
+            int mE = CaptiveKing598.FreeMsg(TaleWorlds.CampaignSystem.Actions.EndCaptivityDetail.ReleasedAfterEscape), mB = CaptiveKing598.FreeMsg(TaleWorlds.CampaignSystem.Actions.EndCaptivityDetail.ReleasedAfterBattle);
+            int mR = CaptiveKing598.FreeMsg(TaleWorlds.CampaignSystem.Actions.EndCaptivityDetail.Ransom), mP = CaptiveKing598.FreeMsg(TaleWorlds.CampaignSystem.Actions.EndCaptivityDetail.ReleasedAfterPeace);
             int gR = WarTruce.Gate(3, true, false, false, int.MaxValue, 0, 10, 0, true, out w), gR2 = WarTruce.Gate(2, true, false, false, int.MaxValue, 0, 10, 0, true, out w);
             text = "K2k 3/3 " + (kD ?? "-") + ", 2/3 " + (kW ?? "-") + ", klucz NIE " + (kOff ?? "-") + " | korona liczniki 99 -> " + crown + " (ma byc 0), Polnoc K2k -> " + north + " (" + (sB ?? "-") + ")"
                    + " | skok krol " + jK + ", nastepca " + jH + ", rod panujacy " + jKin + ", glowa rodu poziom 0/6 " + jC0 + "/" + jC6 + ", nastepca powtorka " + jR
                    + " | 40+100 -> " + a.ToString("0") + ", ucieczka 100-60/2 -> " + b.ToString("0") + ", bez Diplomacy " + nd.ToString("0")
-                   + " | brama rozejmu z okupem F3 " + gR + ", F2 " + gR2;
+                   + " | brama rozejmu z okupem F3 " + gR + ", F2 " + gR2
+                   + " | para 330 skok krol F0/F1/F2/F3 " + pK0 + pK1 + pK2 + pK3 + ", glowa rodu " + pH + ", nastepca " + pN
+                   + " | komunikat ucieczka/bitwa/okup/pokoj " + mE + mB + mR + mP;
             return kD != null && kD.StartsWith("K2k", StringComparison.Ordinal) && kW == null && kOff == null && crown == 0 && sA == null && north == 1 && sB != null
                    && jK == 100 && jH == 30 && jKin == 10 && jC0 == 5 && jC6 == 15 && jR == 15 && a == 100f && b == 70f && nd < 0f
-                   && gR == WarTruce.GateTruce && gR2 == WarTruce.GateNone;
+                   && gR == WarTruce.GateTruce && gR2 == WarTruce.GateNone
+                   && pK0 && !pK1 && !pK2 && pK3 && !pH && pN && mE == 1 && mB == 1 && mR == 2 && mP == 0;
         }
 
         private static void Run()

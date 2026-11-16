@@ -25,6 +25,20 @@
 
 **Status:** build Release kod 0; NIE wgrane, gra nie uruchamiana (Jeff gra). Do zrobienia: autotest 220 dob - brak kapitulacji z prologu (Ned), linia 598 przy kazdym pojmaniu krola, rozejmy 330 najwyzej x1.5 przebiegu bazowego; TE/TE2 na kopii zapisu autotestu.
 
+### Recenzja 598
+
+Dwie recenzje (fabula / sekcja H, logika / regresja 330). Poprawione (CaptiveKing598.cs, Prologue.End.cs, WarTruce.Test.cs):
+- **Krol korony wolny bez okupu** (obie): KingRansomTruce sprawdza cene z Ransom178.KingRansom598 - krol wychodzi (ApplyByRansom) tylko po zaplaconym okupie; cena 0 (178 wylaczone / porywacz nieznany / umowa odrzucona 430) - rozejm bez okupu, krol zostaje w niewoli i wychodzi jak po pokoju (PeaceHold), komunikat bez slow o okupie ("With {KING} in chains, {KINGDOM} buys a truce of N days."). MarkDone dopiero po udanym StartTruce; w czasie okupu sprawa ma znacznik Paying (OnReleased jej nie zamyka); rozejm nie wszedl - Unpay: krol wolny po okupie - polowa skoku wraca (linia "wykupiony, rozejm nie wszedl"), krol w niewoli - sprawa dalej otwarta.
+- **Zly komunikat po okupie** (rec. 2): "{KING} has escaped captivity - {KINGDOM} fights on." tylko po ucieczce / odbiciu w bitwie; po okupie przed warunkami "{KING} has been ransomed - {KINGDOM} fights on."; inne wyjscia (bez zdarzenia, inne powody) - tylko linia logu. Para 264 (Dbl) i sprawy bez skoku (Applied 0) zamykane bez Back598 i bez licznika "wolni przed warunkami".
+- **Robb w zadaniu wesela / jency pary 330 w F1-F2** (rec. 1): w parze Polnoc-korona przy fazie 330 F1 lub F2 - tylko linia ("faza 330 F.. - warunki odlozone"), bez skoku, bez wstrzymania okupu i bez komunikatu (ROT RedWeddingEvent sam uwalnia Robba co godzine).
+- **Jeniec sceny prologu po pojmaniu** (rec. 1): zamkniecie sprawy w dobie cofa caly skok (bez komunikatu), linia "skok N cofniety".
+- **Ned w lochu po oknie NedProtected** (rec. 1): nowy Prologue.NedInDungeon (Ned jencem po upadku krola, przed NedEvent - bez warunku okna i klucza NedKey) w SceneHeld - Ned nie wlacza K2k.
+- **Rytm rozejmow 330** (rec. 2, ryzyko): w parze Polnoc-korona skok tylko krol i nastepca; glowa rodu i rod panujacy - zwykle zmeczenie Diplomacy (linia "para 330: skok tylko krol / nastepca"). Inne pary bez zmian (glowa rodu 5..15, rod panujacy 10).
+- Testy: TE rozszerzone o PairJumps (krol F0/F1/F2/F3, glowa rodu, nastepca) i FreeMsg (ucieczka / bitwa / okup / pokoj).
+
+Odrzucone: brak.
+Status: build Release 0 bledow; nie wgrane, autotest 220 dob nadal do zrobienia.
+
 ## 597: wezwanie choraszych - wazny lord sam wobec silniejszego wroga wzywa najblizszych; poprawki 335 na mapie - Armoury (LordEscort.Call597.cs nowy, LordEscort.Guard335.cs, LordEscort.cs, LordEscort.Probe.cs, Settings.cs, McmSettings.cs)
 
 **Problem:** Jeff 16.11 wieczorem: "jesli nawet jedzie sam i zobaczy wroga np. mnie, zobaczy Stark to wzywa swoich najblizszych choraszych aby go chronili i wszyscy sie zjezdzaja, KROL jest chroniony za wszelka cene!" (projekt docs/PROJEKT-594-KROL-NIE-JEZDZI-SAM.md, paczka 597). Logi Jeffa: 4946 odczytow 335 "bez obroncow", Robb jako OBRONCA Lanny Ryger przeciw Jeffowi, Blackfish za Katrina - pojmany; para waznego "lacznie slabsza" porzucana.

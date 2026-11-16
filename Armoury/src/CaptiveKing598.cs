@@ -46,6 +46,7 @@ namespace Armoury
             public string Hero = "", K = "", Cap = "";
             public int Role, Day, Applied;   // Applied - przyrost naprawde dodany (po przycieciu do 100)
             public bool Done, Dbl;           // Done - warunki weszly (bez cofania); Dbl - para 264: okup krola x2, bez skoku
+            public bool Paying;              // recenzja 598: okup krola w toku (KingRansomTruce) - uwolnienie z okupu nie zamyka sprawy, decyduje wynik rozejmu
         }
 
         private static readonly Dictionary<string, Rec> _open = new Dictionary<string, Rec>(StringComparer.Ordinal);
@@ -93,6 +94,18 @@ namespace Armoury
         /// <summary>Wartosc po ucieczce przed warunkami: polowa przyrostu wraca (nie ponizej 0). Czysta funkcja.</summary>
         internal static float Back(float now, int applied) { return now < 0f ? now : Math.Max(0f, now - applied / 2f); }
 
+        /// <summary>Recenzja 598: skok w parze 330 (Polnoc-korona) - tylko krol i nastepca (glowa rodu / rod panujacy maja zwykle zmeczenie Diplomacy, inaczej
+        /// dziesiatki pojman lordow lamalyby rytm rozejmow 330); faza F1 (wesele w toku) i F2 (Polnoc walczy po Krwawych Godach) - zaden skok (warunki i tak odlozone,
+        /// ROT sam uwalnia Robba w zadaniu wesela). Czysta funkcja.</summary>
+        internal static bool PairJumps(int role, int phase330) { return (role == RoleKing || role == RoleHeir) && phase330 != 1 && phase330 != 2; }
+
+        /// <summary>Recenzja 598: komunikat gracza po wyjsciu krola przed warunkami: 1 - ucieczka / odbity w bitwie ("escaped"), 2 - wykupiony ("ransomed"),
+        /// 0 - bez komunikatu (inne). Czysta funkcja.</summary>
+        internal static int FreeMsg(EndCaptivityDetail d)
+        {
+            return d == EndCaptivityDetail.ReleasedAfterEscape || d == EndCaptivityDetail.ReleasedAfterBattle ? 1 : d == EndCaptivityDetail.Ransom ? 2 : 0;
+        }
+
         // ---------------------------------------------------------------- rola i wyjatki
 
         /// <summary>Rola jenca w jego krolestwie (k - krolestwo); RoleNone - nie liczy sie. Watek glowny.</summary>
@@ -116,7 +129,7 @@ namespace Armoury
         /// <summary>Jeniec sceny prologu (Ned, wiersze scen) - nie liczy sie.</summary>
         internal static bool SceneHeld(Hero h)
         {
-            try { return h != null && (Prologue.HeldByScene(h) != null || Prologue.NedHeld(h)); } catch { return false; }
+            try { return h != null && (Prologue.HeldByScene(h) != null || Prologue.NedHeld(h) || Prologue.NedInDungeon(h)); } catch { return false; }
         }
 
         /// <summary>Powod braku skutku (null - liczy sie): porywacz, wojna, Straz, Wolni Ludzie, Inni, scena prologu.</summary>
@@ -189,6 +202,15 @@ namespace Armoury
                     Info(who + ": zmeczenie bez zmian, skutek=" + (r.Dbl ? "okup krola x2" : "tylko log") + " (pokoj pary wymuszony przez ROT / 264).");
                     return;
                 }
+                if (pair)
+                {
+                    string pw; int ph = CanonPeaceLock.Phase330(k, capK, out pw);
+                    if (!PairJumps(role, ph))
+                    {
+                        Info(who + ": zmeczenie bez zmian, skutek=tylko log (" + (ph == 1 || ph == 2 ? "faza 330 F" + ph + " - warunki odlozone" : "para 330: skok tylko krol / nastepca") + ").");
+                        return;
+                    }
+                }
                 int last;
                 bool repeat = _last.TryGetValue(h.StringId, out last) && Today - last < RepeatDays;
                 int jump = Jump(role, h.Clan != null ? h.Clan.Tier : 0, repeat);
@@ -220,24 +242,27 @@ namespace Armoury
             {
                 Rec r;
                 if (h == null || h.StringId == null || !_open.TryGetValue(h.StringId, out r)) return;
+                if (r.Paying) return;   // okup rozejmu korony w toku - wynik ustala KingRansomTruce (MarkDone / Unpay)
                 _open.Remove(h.StringId);
                 if (r.Done || d == EndCaptivityDetail.Death) return;
+                if (r.Dbl || r.Applied <= 0) { Info(Name(h) + " (" + RoleName(r.Role) + ") wolny (" + d + ") - sprawa zamknieta, skoku nie bylo" + (r.Dbl ? " (para 264, okup x2)" : "") + "."); return; }
                 var k = Prologue.KingdomById(r.K); var cap = Prologue.KingdomById(r.Cap);
                 if (d == EndCaptivityDetail.ReleasedAfterPeace || k == null || cap == null || !k.IsAtWarWith(cap)) { _dDone++; Info(Name(h) + " (" + RoleName(r.Role) + ") wolny po pokoju - warunki wedlug pokoju, zmeczenie zostaje."); return; }
-                Back598(h, r, k, cap, d == EndCaptivityDetail.ReleasedAfterEscape ? "ucieczka" : d == EndCaptivityDetail.ReleasedAfterBattle ? "odbity w bitwie" : "uwolniony (" + d + ")");
+                Back598(h, r, k, cap, d == EndCaptivityDetail.ReleasedAfterEscape ? "ucieczka" : d == EndCaptivityDetail.ReleasedAfterBattle ? "odbity w bitwie" : d == EndCaptivityDetail.Ransom ? "wykupiony" : "uwolniony (" + d + ")", FreeMsg(d));
             }
             catch (Exception e) { Stumble("OnReleased", e); }
         }
 
         /// <summary>Wolny przed warunkami: polowa przyrostu wraca; krol - komunikat. Wojna trwa.</summary>
-        private static void Back598(Hero h, Rec r, Kingdom k, Kingdom cap, string how)
+        private static void Back598(Hero h, Rec r, Kingdom k, Kingdom cap, string how, int msg)
         {
             _dBack++;
             float before = WarTruce.Exh(k, cap), after = Back(before, r.Applied);
             bool set = r.Applied > 0 && before >= 0f && after < before && SetExh(k, cap, after);
             Info(Name(h) + " (" + RoleName(r.Role) + ") " + Name(k) + " wolny przed warunkami (" + how + "): zmeczenie " + F(before) + "->" + F(set ? WarTruce.Exh(k, cap) : before)
                  + " (polowa skoku " + r.Applied + " wraca), skutek=brak - wojna trwa.");
-            if (r.Role == RoleKing) { try { Log.Player(Name(h) + " has escaped captivity - " + Name(k) + " fights on.", false); } catch { } }
+            if (r.Role == RoleKing && msg == 1) { try { Log.Player(Name(h) + " has escaped captivity - " + Name(k) + " fights on.", false); } catch { } }
+            else if (r.Role == RoleKing && msg == 2) { try { Log.Player(Name(h) + " has been ransomed - " + Name(k) + " fights on.", false); } catch { } }
         }
 
         /// <summary>Warunki weszly (kapitulacja K2k, rozejm z okupem) - bez cofania przy uwolnieniu.</summary>
@@ -247,10 +272,28 @@ namespace Armoury
             {
                 Rec r;
                 if (h == null || h.StringId == null || !_open.TryGetValue(h.StringId, out r) || r.Done) return;
-                r.Done = true; _dDone++;
+                r.Done = true; r.Paying = false; _dDone++;
                 Info(Name(h) + " (" + RoleName(r.Role) + "): warunki weszly - " + what + ".");
             }
             catch (Exception e) { Stumble("MarkDone", e); }
+        }
+
+        /// <summary>Recenzja 598: okup rozejmu korony w toku (uwolnienie z okupu nie zamyka sprawy).</summary>
+        internal static void BeginPay(Hero h) { Rec r; if (h != null && h.StringId != null && _open.TryGetValue(h.StringId, out r)) r.Paying = true; }
+
+        /// <summary>Recenzja 598: rozejm korony nie wszedl - krol wolny (po okupie): polowa skoku wraca, sprawa zamknieta; krol w niewoli: sprawa dalej otwarta.</summary>
+        internal static void Unpay(Hero h, Kingdom k, Kingdom cap)
+        {
+            try
+            {
+                Rec r;
+                if (h == null || h.StringId == null || !_open.TryGetValue(h.StringId, out r)) return;
+                r.Paying = false;
+                if (r.Done || h.IsPrisoner) return;
+                _open.Remove(h.StringId);
+                if (k != null && cap != null && k.IsAtWarWith(cap) && r.Applied > 0) Back598(h, r, k, cap, "wykupiony, rozejm nie wszedl", 2);
+            }
+            catch (Exception e) { Stumble("Unpay", e); }
         }
 
         internal static bool IsDone(Hero h) { Rec r; return h != null && h.StringId != null && _open.TryGetValue(h.StringId, out r) && r.Done; }
@@ -303,10 +346,19 @@ namespace Armoury
                         // wolny bez zdarzenia (inny mod) - jak uwolnienie
                         _open.Remove(id);
                         var k = Prologue.KingdomById(r.K); var cap = Prologue.KingdomById(r.Cap);
-                        if (!r.Done && k != null && cap != null && k.IsAtWarWith(cap)) Back598(h, r, k, cap, "wolny bez zdarzenia");
+                        if (!r.Done && !r.Dbl && r.Applied > 0 && k != null && cap != null && k.IsAtWarWith(cap)) Back598(h, r, k, cap, "wolny bez zdarzenia", 0);
                         continue;
                     }
-                    if (!r.Done && SceneHeld(h)) { _open.Remove(id); Info(Name(h) + ": jeniec sceny prologu - sprawa 598 zamknieta bez skutku."); continue; }
+                    if (!r.Done && SceneHeld(h))
+                    {
+                        // recenzja 598: jeniec sceny prologu dopiero po pojmaniu - caly skok wraca (bez komunikatu)
+                        _open.Remove(id);
+                        var ks = Prologue.KingdomById(r.K); var cs = Prologue.KingdomById(r.Cap);
+                        float b0 = ks != null && cs != null ? WarTruce.Exh(ks, cs) : -1f, b1 = b0;
+                        if (r.Applied > 0 && b0 >= 0f && SetExh(ks, cs, Math.Max(0f, b0 - r.Applied))) b1 = WarTruce.Exh(ks, cs);
+                        Info(Name(h) + ": jeniec sceny prologu - sprawa 598 zamknieta bez skutku, zmeczenie " + F(b0) + "->" + F(b1) + " (skok " + r.Applied + " cofniety).");
+                        continue;
+                    }
                     if (!r.Done)
                     {
                         var k = Prologue.KingdomById(r.K); var cap = Prologue.KingdomById(r.Cap);
@@ -407,22 +459,35 @@ namespace Armoury
                 string why;
                 int g = Gate(ph, n.IsAtWarWith(c), false, false, int.MaxValue, 0, Today, 0, true, out why);
                 if (g != GateTruce) { InfoOnce("598odl", "598: rozejm z okupem krola odlozony (" + why + ", faza " + PhaseName(ph) + ")."); return false; }
+                // recenzja 598: krol wolny tylko po zaplaconym okupie (cena > 0); bez okupu (178 wylaczone / porywacz nieznany / umowa odrzucona 430) rozejm bez okupu,
+                // krol zostaje w niewoli (wyjdzie jak po pokoju - PeaceHold). Sprawa zamknieta (MarkDone) dopiero po rozejmie; rozejm nie wszedl - Unpay (krol wolny:
+                // polowa skoku wraca, krol w niewoli: sprawa otwarta).
                 string how;
+                CaptiveKing598.BeginPay(king);
                 long price = Ransom178.KingRansom598(king, out how);
-                CaptiveKing598.MarkDone(king, "rozejm korony (" + how + ")");
                 bool freed = false;
-                try
+                if (price > 0)
                 {
-                    if (king.IsPrisoner) EndCaptivityAction.ApplyByRansom(king, Ransom178.DeciderOf(king) ?? king);
-                    freed = !king.IsPrisoner;
+                    try
+                    {
+                        if (king.IsPrisoner) EndCaptivityAction.ApplyByRansom(king, Ransom178.DeciderOf(king) ?? king);
+                        freed = !king.IsPrisoner;
+                    }
+                    catch (Exception e) { Stumble("KingRansomTruce.Free", e); }
                 }
-                catch (Exception e) { Stumble("KingRansomTruce.Free", e); }
                 int days = TruceDays;
-                if (!StartTruce(n, c, "598 okup krola", days, c, true)) { Info("598: rozejm korony NIE wszedl po okupie (" + how + ", krol " + (freed ? "wolny" : "w niewoli") + ") - wojna dalej."); return false; }
+                if (!StartTruce(n, c, "598 okup krola", days, c, true))
+                {
+                    CaptiveKing598.Unpay(king, c, n);
+                    Info("598: rozejm korony NIE wszedl (" + how + ", krol " + (freed ? "wolny" : "w niewoli") + ") - wojna dalej.");
+                    return false;
+                }
+                CaptiveKing598.MarkDone(king, "rozejm korony (" + how + ")");
                 string ret = ReturnNorth598(n, c, Today);
-                Info("598 ROZEJM korony: " + Name(king) + " w niewoli Polnocy - rozejm " + days + " d, " + how + ", krol " + (freed ? "wolny" : "NADAL w niewoli") + ", " + ret
+                Info("598 ROZEJM korony: " + Name(king) + " w niewoli Polnocy - rozejm " + days + " d, " + how + ", krol " + (freed ? "wolny" : "NADAL w niewoli (bez okupu - wyjdzie jak po pokoju)") + ", " + ret
                      + " | bez kapitulacji i bez stalego pokoju (sekcja H) | droga " + src + ".");
-                try { Log.Player("With " + Name(king) + " in chains, " + Name(c) + " buys a truce of " + days + " days and pays a king's ransom.", false); } catch { }
+                if (price > 0) { try { Log.Player("With " + Name(king) + " in chains, " + Name(c) + " buys a truce of " + days + " days and pays a king's ransom.", false); } catch { } }
+                else { try { Log.Player("With " + Name(king) + " in chains, " + Name(c) + " buys a truce of " + days + " days.", false); } catch { } }
                 return true;
             }
             catch (Exception e) { Stumble("KingRansomTruce", e); return false; }

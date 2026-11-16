@@ -71,6 +71,13 @@ namespace Armoury
             return Active && h != null && h.StringId == NedId && NedKey && h.IsAlive && h.IsPrisoner && _kingFallen && _kingsAlive && !_nedDone && NedProtected();
         }
 
+        /// <summary>Recenzja 598: Ned w lochu po koncu prologu, przed egzekucja (NedEvent) - niezaleznie od okna ochrony NedProtected i klucza NedKey (jeniec sceny,
+        /// nie krol Polnocy w niewoli korony dla K2k 598).</summary>
+        internal static bool NedInDungeon(Hero h)
+        {
+            return Active && h != null && h.StringId == NedId && h.IsAlive && h.IsPrisoner && _kingFallen && !_nedDone;
+        }
+
         /// <summary>m116: jednorazowy zwrot okupu Neda w kampanii Jeffa - skarbiec korony (vlandia, dostala okup) -> skarbiec Polnocy (battania, zaplacila). Wzor
         /// BookHoldings.RefundTreasury: najpierw platnik, potem odbiorca; migawka 165 i historia E1 przesuniete u obu stron. Raz (znacznik nr, takze "none"). Nie rzuca.</summary>
         private static void TryNedRefund()
