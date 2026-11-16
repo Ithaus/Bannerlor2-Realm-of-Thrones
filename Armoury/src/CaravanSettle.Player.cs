@@ -568,7 +568,8 @@ namespace Armoury
                     // 587: krotko - kapital, ktory karawany zatrzymuja, zostaje w logu (ponizej)
                     // 587 recenzja: przy jednej karawanie sama nazwa (kwota juz na poczatku napisu - bez powtorzenia)
                     string list = string.Join(", ", pays.ToArray());
-                    string shown = pays.Count == 0 ? "" : pays.Count == 1 ? "caravan profit from " + payNames[0] : "caravan profit - " + list;
+                    // recenzja 602: przy splacie doplat kwota na poczatku to splata + zysk - przy jednej karawanie z zyskiem podac kwote zysku
+                    string shown = pays.Count == 0 ? "" : pays.Count == 1 ? (reps.Count > 0 ? "caravan profit " + pays[0].Substring(payNames[0].Length + 1) + " from " + payNames[0] : "caravan profit from " + payNames[0]) : "caravan profit - " + list;
                     // 602: splata doplat rodu osobno ("Convoy of Amanda repaid 1,200 your clan advanced, 7,110 still owed - no profit yet")
                     if (reps.Count > 0) { shown = (shown.Length > 0 ? shown + "; " : "") + string.Join("; ", reps.ToArray()); list = list + (list.Length > 0 ? " | " : "") + "602 splata: " + string.Join("; ", reps.ToArray()); }
                     if (PayNotes.On) { PayNotes.Got("caravans", (int)Math.Min(int.MaxValue, t259), ": " + shown + "."); payMsg = "PayNotes"; }

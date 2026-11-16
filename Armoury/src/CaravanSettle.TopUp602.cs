@@ -106,7 +106,7 @@ namespace Armoury
             {
                 if (rep > 0) { _d602RepN++; _d602Rep += rep; }
                 if (moved - rep > 0) { _d602ProN++; _d602Pro += moved - rep; }
-                else if (c.Debt > 0 && c.Worth > c.Capital) _d602HeldN++;   // nadwyzka ponad kapital, ale zysku brak - dlug doplat
+                else if (rep > 0) _d602HeldN++;   // recenzja 602: cala wyplata poszla na splate doplat (zysk 0 przez dlug); brak gotowki (moved 0) nie liczy sie tu
             }
             Note602Pay(mp, moved);
             return rep;
@@ -193,6 +193,9 @@ namespace Armoury
         /// <summary>Daily (po PlayerDaily): zero licznikow dnia, rekordy karawan, ktorych juz nie ma.</summary>
         private static void Daily602()
         {
+            // recenzja 602: klucz WYL - bez rekordow, zeby po ponownym wlaczeniu dlug odtworzyl sie od nowa (gracz: doplaty - wyplaty od zakupu,
+            // lordowie 0), a nie z nieaktualnego rekordu bez doplat i wyplat z okresu wylaczenia
+            if (!TopOn) { lock (_debt) _debt.Clear(); return; }
             var live = new HashSet<string>(StringComparer.Ordinal);
             foreach (var mp in MobileParty.AllCaravanParties) if (mp != null && mp.IsActive && mp.StringId != null) live.Add(mp.StringId);
             lock (_debt)

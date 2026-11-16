@@ -8,6 +8,14 @@
 - Ryzyko: niskie - kwota zdejmowana z kiesy i wynik AddIncomeFromParty bez zmian (sprawdz_logi K259-2 dalej wazne), linia doby 259 bez zmian formatu. Inny ruch kiesy w oknie DailyTickClan (cudzy mod) policzylby sie jako doplata. Lordowie startuja z dlugiem 0. Klucz WYL = jak dotad.
 - Status: build kod 0; nie wgrane, bez testu w grze.
 
+### Recenzja 602
+
+- Poprawione: licznik 'zysk wstrzymany dlugiem' (linia 602) liczyl tez doby, gdy wyplaty nie bylo z braku gotowki w kiesie - teraz tylko gdy cala wyplata poszla na splate doplat (TopUp602.cs Settle602).
+- Poprawione: klucz CaravanPayoutAfterTopUps WYL -> WL zostawial stary dlug bez doplat i wyplat z okresu wylaczenia. Teraz przy WYL rekordy 602 sa czyszczone (Daily602), po wlaczeniu dlug odtwarza sie od nowa (gracz: doplaty - wyplaty od zakupu, lordowie 0).
+- Poprawione: komunikat przy jednej karawanie ze splata i zyskiem naraz pokazywal na poczatku sama sume (splata + zysk) i "caravan profit from X" - czytalo sie jak zysk calej kwoty. Teraz "caravan profit 3,800 from X; X repaid the last 1,200 your clan advanced".
+- Odrzucone (zostaje jak jest, decyzja projektu): wyplata nie jest wstrzymywana w kiesie, tylko najpierw splaca doplaty. Przy wstrzymaniu pieniadze rodu leza w kiesie karawany ponad podloga 5 000 i rod ich nie odzyskuje, dopoki karawana nie zginie albo nie zostanie sprzedana; przy splacie rod odzyskuje swoje doplaty, a zyskiem (XP handlu, slawa, zdarzenie, napis "profit") jest tylko to, co karawana naprawde zarobila ponad kapital i doplaty. Convoy of Amanda: dlug 8 310, zysku brak, dopoki go nie splaci.
+- Bez zmian (opisane, nie bledy): zold oddawany przez BK karawanie nie wchodzi do dlugu (to koszt rodu, jak dotad w dzienniku 586); dawne wplaty karawany poza 259 obnizaja tylko dlug startowy z rekordu gracza; kazdy inny ruch kiesy w oknie rozliczenia rodu liczy sie jako doplata (to samo zalozenie co 586).
+
 ## 601 - konie w karawanie gracza tylko tam, dokad karawana naprawde dojedzie (585; klucz PlayerCaravanHorsesReachable, domyslnie WL)
 
 - Problem z dowodem: Jeff 16.11 "tak rob naprawe karawany". Armoury-2026-11-16_19-17-31.log:21089 (dzien 109410): 'Convoy of Amanda' (morska) - z towaru o koszcie 34 060 zl zwierzeta to 30 271 (89%), kiesa 411 przy podlodze BK 5 000 (doplata rodu 200 zl/d, 18 000 od zakupu, wynik po koszcie ok. -3,6 tys.); od ok. 100 dob kursuje tylko Blacktyde - Ten Towers. Regula 585 w dobach 109328-109409 zostawila w jukach 313 zwierzat za 59 839 zl jako 'zysk osiagalny' i wstrzymala sprzedaz 132 szt. (koszt 27 364); cofnela tylko owce.
