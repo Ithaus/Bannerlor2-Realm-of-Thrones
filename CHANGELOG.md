@@ -17,6 +17,18 @@
 
 **Ryzyko:** licznik w logu jest na caly oboz (oboz Sweetport = tylko druzyna gracza, `partie w obozie: Przemyslaw's Party 229/229`); gdyby gracz byl w obozie z lordami AI, a chirurgiem obozu byl bohater gracza, zwrot liczylby tez ich zmarlych (sufit 60). Odczyt logu (do ~1 GB przy 12 plikach) raz na kampanie, przy pierwszej godzinie.
 
+### Recenzja 612b
+
+Zweryfikowane w kodzie i logach (5 uwag recenzji - wszystkie prawdziwe, poprawione):
+- **Limit druzyny (powazny, prawda):** druzyna gracza tez podlega dezercji z przepelnienia (`OverflowHome`: `party.IsMainParty` -> `_homePlayer`), a oboz Sweetport byl `229/229`. Zwrot daje teraz tylko tyle, ile miesci limit druzyny gry (`PartySizeLimitModel.GetPartyMemberSizeLimit(main.Party).ResultNumber` wprost, miara `Party.NumberOfAllMembers` - jak 555b). Reszta CZEKA w zapisie (liczba + osada, format `2|...`; `1|...` dalej czytany) i dochodzi w kolejnych godzinach mapy, gdy zwolni sie miejsce; flaga "zrobione" dopiero po oddaniu wszystkich. Komunikaty: przy pelnej druzynie raz na sesje "N men who died of camp sickness at Sweetport will rejoin your party when it has room."; przy oddaniu "K men who died of camp sickness at Sweetport rejoin your party." (+ " R more will rejoin when your party has room." gdy reszta czeka). Linia logu przy kazdym oddaniu (druzyna przed/po, limit, ile czeka).
+- **Wybor osady (sredni, prawda):** osada = osada ostatniej doby z logu z chirurgiem gracza; licznik od wersji dopiero bez linii w logu; oblezenie gracza teraz na koncu. Gracz pod innym zamkiem w chwili wgrania nie kasuje zmarlych spod Sweetport. Licznik od wersji doliczany tylko, gdy jego osada = wybrana.
+- **Pusty plik logu (sredni, prawda):** pusty plik jest pomijany, nie przerywa (usuniete `if (seen) break` i `MaxEmptyBefore`); granice robi `GapMax` po dobach i `MaxFiles` 12.
+- **Rotacja logow / autotesty (ryzyko, prawda):** doby spisane z `Armoury-2026-11-16_23-26-01.log` (castle_EW8, doby 109432..109441: 0,1,1,0,1,1,1,1,1,1 = 8) sa dolna granica w kodzie - tylko przy bohaterze `Przemyslaw`, tylko gdy doba wersji >= 109441; doba z logu wygrywa, gdy wieksza (nadpisanie przez bieg autotestu nie zmniejszy). Nowsze doby (gra Jeffa do wgrania) dalej tylko z logow - autotest na kopii kampanii moze je zastapic innym losowaniem (pozostale ryzyko).
+- **SessionStart pominiety (niskie, prawda):** `Hourly` przy `_sinceDay < 0` wola `SessionStart` (nowa kampania - flaga, wczytanie - doba wersji) zamiast liczyc z pustym filtrem dob.
+- **Dodatkowo (wlasne):** odczyt logow (12 plikow do ~180 MB, razem ok. 900 MB) idzie w watku tla (`ThreadPool`, bez obiektow gry); wynik bierze nastepna godzina mapy - bez zaciecia mapy. Wyjatek w godzinie = potkniecie; flaga dopiero po 3 potknieciach (nie po pierwszym).
+
+**Dzis:** z logu Jeffa 8 (castle_EW8, Sweetport) + zgony z jego sesji do wgrania (kolejne pliki logu), sufit 60.
+
 ## 612: choroby obozu oblezniczego z prawdziwych przyczyn (tlok, czas w miejscu, zimno miejsca, glod) - Armoury (SiegeCamp471.cs, Settings.cs, McmSettings.cs)
 
 **Problem (z dowodem):** Jeff 17.11 oblega Sweetport (castle_EW8) 229 ludzmi, syty: "jakie choroby w tak malej armii z pelna iloscia wyzywienia, na wyspie nie ma zimy". Log `Armoury-2026-11-16_23-26-01.log` l.16691 (dzien 109441): `castle_EW8 229 ludzi, Med 106 (Przemyslaw), 0.29% -> zmarli 1, razem 8, bez choroby (szansa 2.4%)` - 8 zmarlych w 9 dob; obozy AI 2600-7600 ludzi tylko 0.10-0.19% (Med 155-255).
