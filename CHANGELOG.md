@@ -1,5 +1,32 @@
 # DZIENNIK ZMIAN
 
+## 604: laczenie armii krolestwa pod najwyzsza ranga niewyczerpana + zasada spojnosci (srednia wazona druzynami, minimum 50, dokup za wplyw) - Armoury
+
+**Problem:** Jeff 16.11 (zrzut: armie Joffreya i Tywina jedna na drugiej): "jak sa dwie armie to lacza sie pod dowodztwem krola aby byla silniejsza armia ale niech sprawdza czy krol nie jest na wyczerpaniu bo jak jest to Tywin przejmuje dowodzenie"; dopisek: "spojnosc armii - zeby nie bylo ze polacza sie a armia krola miala spojnosc 2 i sie zaraz rozpadnie. Trzeba na to dac jakas zasade". Dowod: Armoury-2026-11-16_19-17-31.log / 22-20-38.log - armia Joffreya (17-18 druzyn, spojnosc 86 -> 74) i armia Tywina (6 druzyn, 99 -> 94) stoja w jednym obozie pod Maidenpool przez 15 dob (109403-109417, OB5 "druzyn 23, sila 6755"), szturm 109413 z obu armii odparty, dwie osobne armie.
+
+**Przyczyna:** gra nigdzie nie laczy armii; wodza armii nie da sie zmienic (Army.LeaderParty private set; wyjscie wodza = DisbandArmyAction.ApplyByLeaderPartyRemoved, Army.cs OnRemovePartyInternal); filtr wezwan CanLordCreateArmy:131 pomija druzyny w armii i wladce. BK (CallBanners, JoinArmies) i SCA tez nie lacza armii.
+
+**Zmiana (nowy `ArmyMerge604.cs`, klucz MCM `ArmiesMergeUnderKing` = true, grupa "Armies of the realms (175)", recznie w Settings.cs i McmSettings.cs; wpiecie: ArmouryBehavior tick godzinowy po ArmyRestDay.Hourly, Daily obok ArmyCohesionYear/600, Reset w konstruktorze):**
+- Co godzine pary armii AI jednego krolestwa. Bramka: bez gracza (w armii albo wodzem), bez Innych, bez morza, bez bitwy (wodz, osada pod murami), szturmu, ucieczki (IsFleeing - gra/590-593), poscigu; blisko = ten sam oboz oblezenia / ta sama oblezona osada albo wodzowie <= 2 x GatheringPositionMaxDistanceToTheSettlement; cele zgodne (brak celu z kazdym; oblega/idzie oblegac te sama osade; broni tej samej; rabuje te sama). Najwyzej 1 scalenie na krolestwo na godzine.
+- Wyczerpanie wodza (progi gry/moda): W1 HP <= AiWoundedRestHp (20), W2 rana Grave (HeroWounds), W3 spojnosc < 50 (prog ThinkAboutCohesionBoost; < 30 rozpad), W4 ponad polowa druzyn glodna, W5 morale armii <= 25. Dlug snu tylko w linii.
+- Dowodzi: niewyczerpany przed wyczerpanym, potem wladca > marszalek BK rodu panujacego (rada "Marshall", refleksja, bufor na dobe) > glowa rodu > lord, Clan.Tier, sila armii, Leadership+Tactics, StringId. Przypadek Jeffa: Joffrey zdrowy - druzyny Tywina i Tywin do armii krola; Joffrey wyczerpany - druzyny krola i krol do armii Tywina (krol zostaje czlonkiem, dowodztwo nie wraca w trakcie).
+- ZASADA SPOJNOSCI: po scaleniu (nA x CA + nB x CB) / (nA + nB), n = druzyny armii (gra liczy spojnosc na druzyne: spadek -0.25/druzyne AI, cena dokupu = suma CalculatePartyInfluenceCost, CalculateNewCohesion gry to tez srednia po druzynach). Wymagane max(50, 30 + |spadek po scaleniu| x doby do celu); spadek po scaleniu = spadek armii dowodzacej x (2.375 + 0.25 x (doczepione razem - 1)) / (2.375 + 0.25 x (jej doczepione - 1)); w oblezeniu doby = 0. Ponizej - dowodca dokupuje roznice metoda gry BoostCohesionWithInfluence po cenie z CalculateTotalInfluenceCost, gdy rod ma wplyw (szacunek z gory x1.25); inaczej NIE (armia o niskiej spojnosci nie wchlania ani nie jest wchlaniana - rozpada sie wedlug gry, wolne druzyny dolaczaja pojedynczo za zwykly koszt).
+- Scalenie: czlonkowie wchlanianej -> MobileParty.Army = armia dowodzaca, doczepienie od razu (AddPartyToMergedParties) w tym samym obozie/osadzie albo blizej niz prog gry (LengthSquared < 1.5, jak Army.Tick); potem DisbandArmyAction.ApplyByObjectiveFinished (zostal sam wodz) i wodz dolacza jako czlonek; zwrot kosztu wejscia (Clan._influence z migawki, wzor KingInTheNorth); spojnosc = srednia, dokup; dowodzacy bez celu przejmuje cel wchlonietej (oblezenie - SetMoveBesiegeSettlement). Kontrola: wszyscy w armii, w obozie ten sam BesiegerCamp - inaczej "BLAD".
+- POPRAWKA projektu: armia w obozie oblezenia albo w oblezonej osadzie laczy sie tylko z armia z tego samego obozu/osady (odpiecie od wodza zdejmuje BesiegerCamp - SetAttachedToInternal; oboz bez druzyn konczy oblezenie - RemoveSiegePartyInternal). Kolejnosc: najpierw czlonkowie, potem rozpad armii z samym wodzem (bez przestawiania pozycji przez DisperseInternal).
+- Linie: "Laczenie armii (604): dzien D | krolestwo | A: wodz (ranga, druzyn, ludzi, spojnosc, zmiana/d, HP, dlug snu, wyczerpany) | B: ... | odleglosc | cele | dowodzi X (powod) | spojnosc po (wzor) = C | zmiana po, do celu T dob, zapas do 30 | wplyw: zwrot, dokup | DECYZJA polacz/nie | powod | po: spojnosc, zmiana, druzyn | kontrola" (odmowa tej samej pary z tym samym powodem raz na dobe) i doby: pary blisko, polaczone (pod wladca, druzyn, zmiany dowodcy po wyczerpaniu wedlug W), odmowy wedlug powodu, dokup, zwrot wplywu, potkniecia.
+- Gracz: komunikat po angielsku tylko w jego krolestwie ("Tywin Lannister's army joins the host of King Joffrey Baratheon." / "X is wounded - Y takes command, ...").
+- Zapis: brak (decyzja bezstanowa).
+
+**Ryzyko / co sprawdzic:**
+- Wiecej duzych armii (pary blisko z zgodnym celem lacza sie zawsze) - mniej frontow naraz; liczba druzyn w armiach bez zmian. Predkosc duzej armii liczy model gry.
+- Rozpad wchlanianej armii idzie jako ObjectiveFinished - linie AC/342/SiegeWalls licza go jako zwykly rozpad (linia 604 podaje liczbe scalen).
+- Dokup: koszt po scaleniu (druzyny doczepione blisko) zwykle mniejszy niz szacunek; gdy jednak wiekszy - dokup czesciowy, linia "dokup NIEUDANY"/mniejsza spojnosc.
+- Doby do celu: odleglosc z MapDistanceModel / predkosc wolniejszego wodza x 24 - przyblizenie (armia po scaleniu moze byc wolniejsza).
+- 594 (galaz nscal): krol jako czlonek armii (Army != null) - 596/597 go pomijaja; sprawdzic po scaleniu galezi.
+- Wylacznik: `ArmiesMergeUnderKing` = false - bez laczenia, linia doby liczy tylko pary blisko.
+
+**Status:** DO SPRAWDZENIA (zbudowane, niewgrane, bez testu w grze).
+
 ## 593b - kara snu w ucieczce taka sama jak u gracza (NoSleepPenaltyWhenFleeing domyslnie WYL)
 
 - Problem: Jeff 16.11 po wgraniu 273: "593 (B): lord AI w ucieczce nie ma kary za nieprzespane noce. Ty ja dalej masz - ale ma miec taka sama kare jak ja!".
