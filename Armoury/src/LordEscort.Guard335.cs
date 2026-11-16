@@ -288,7 +288,7 @@ namespace Armoury
                     }
                     float mg = Margin597(s, x);                                    // 597: napastnik gracz - margines 1.3 (gracz wybiera bitwe, ktora wygra)
                     if (foe * mg <= sp) continue;                                  // sam da rade (z sojusznikami napastnika) - decyduje gra
-                    if (foe <= sp) Margin597Hit();
+                    if (foe <= sp) Margin597Hit(p);
                     int kind;
                     int rank = RankOf(p.LeaderHero, p.ActualClan, out kind);
                     bool army = p.Army != null && p.Army.LeaderParty == p;
@@ -308,6 +308,7 @@ namespace Armoury
                         float dist = pp.Distance(d.GetPosition2D);
                         if (dist > defR || Hours(d, dist) > maxH) continue;
                         if (NoRulerDefender597(s, d)) continue;                    // 597: wladca / nastepca nigdy obronca cudzej pary
+                        if (Call597Busy(s, d)) continue;                           // recenzja 597: wolajacy / wezwany nie jest obronca innej pary
                         if (CondDefender597(s, d, p)) pr.Cond.Add(d);              // 597: glowa obcego rodu - tylko gdy grupa bez niego ma 1.3
                         pr.Cands.Add(new KeyValuePair<MobileParty, float>(d, dist));
                     }

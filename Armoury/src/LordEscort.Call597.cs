@@ -64,11 +64,21 @@ namespace Armoury
             internal double StartH, SeenH, ArmyH = -100;
             internal float FoeStr, Group;
             internal bool Strong, From335;
+            internal bool ArmyMade;                  // recenzja 597: armie zalozyl 597 (koniec "armia" tylko wtedy albo przy doczepionych)
+            internal MobileParty PrevGoal;           // recenzja 597: zmiana celu -> RethinkAtNextHourlyTick
+            internal Settlement PrevFort;
+            internal bool PrevStrong;
             internal readonly List<MobileParty> Called = new List<MobileParty>();
             internal readonly HashSet<MobileParty> Arrived = new HashSet<MobileParty>();
         }
 
-        private sealed class Pub597 { internal int Kind; internal MobileParty Lord, Foe; internal bool Strong; }
+        private sealed class Pub597 { internal int Kind; internal MobileParty Lord, Foe; internal bool Strong; internal float Group, FoeStr; }
+
+        /// <summary>Recenzja 597: przerwa po koncu wezwania (limit 3 dob - 24 h na kazdego wroga; wrog odszedl - 12 h na tego samego wroga).</summary>
+        private sealed class Cool597 { internal double Until; internal MobileParty Foe; }
+        private const double CoolMax597 = 24.0, CoolLost597 = 12.0;
+        private static readonly Dictionary<MobileParty, Cool597> _cool597 = new Dictionary<MobileParty, Cool597>();
+        private static readonly Dictionary<MobileParty, double> _coolCalled597 = new Dictionary<MobileParty, double>();   // wezwany po limicie 3 dob - 24 h spokoju
 
         private static volatile Dictionary<MobileParty, Pub597> _pub597 = new Dictionary<MobileParty, Pub597>();
         private static readonly Dictionary<MobileParty, Call597> _call597 = new Dictionary<MobileParty, Call597>();
@@ -79,10 +89,10 @@ namespace Armoury
 
         // doba (watek glowny)
         private static int _dW597, _dWk597, _dWs597, _dWg597, _dN597, _dD597, _dA597, _dT597, _dO597, _dP597, _dPp597, _dX597, _dGone597, _dNoCand597,
-                           _dFrom335, _dArmyTry597, _dEx597, _dKingDef597, _dGo597, _dFort597;
+                           _dFrom335, _dArmyTry597, _dEx597, _dKingDef597, _dGo597, _dFort597, _dPeace597, _dCool597, _dRethink597, _dLeader597;
         private static double _dArrH597;
         private static readonly HashSet<MBGUID> _dBlk1597 = new HashSet<MBGUID>(), _dBlk2597 = new HashSet<MBGUID>(), _dCapR1597 = new HashSet<MBGUID>(), _dCapR2597 = new HashSet<MBGUID>();
-        private static int _dMargin597;
+        private static readonly HashSet<MBGUID> _dMargin597 = new HashSet<MBGUID>();   // recenzja 597: rozni lordowie (migawka 335 co 0.25 h liczyla te sama pare 4 razy)
         // watki AI / 335 (Interlocked)
         private static int _vEng597, _vHold597, _vGather597, _vAtk597, _vStum597;
 
@@ -97,16 +107,17 @@ namespace Armoury
         internal static void Call597Reset()
         {
             _pub597 = new Dictionary<MobileParty, Pub597>();
-            _call597.Clear(); _callBy597.Clear(); _hand597.Clear();
+            _call597.Clear(); _callBy597.Clear(); _hand597.Clear(); _cool597.Clear(); _coolCalled597.Clear();
             Call597ClearDay();
         }
 
         private static void Call597ClearDay()
         {
             _dW597 = _dWk597 = _dWs597 = _dWg597 = _dN597 = _dD597 = _dA597 = _dT597 = _dO597 = _dP597 = _dPp597 = _dX597 = _dGone597 = _dNoCand597 = 0;
-            _dFrom335 = _dArmyTry597 = _dEx597 = _dKingDef597 = _dGo597 = _dFort597 = _dMargin597 = 0;
+            _dFrom335 = _dArmyTry597 = _dEx597 = _dKingDef597 = _dGo597 = _dFort597 = 0;
+            _dPeace597 = _dCool597 = _dRethink597 = _dLeader597 = 0;
             _dArrH597 = 0;
-            _dBlk1597.Clear(); _dBlk2597.Clear(); _dCapR1597.Clear(); _dCapR2597.Clear();
+            _dBlk1597.Clear(); _dBlk2597.Clear(); _dCapR1597.Clear(); _dCapR2597.Clear(); _dMargin597.Clear();
             Interlocked.Exchange(ref _vEng597, 0); Interlocked.Exchange(ref _vHold597, 0); Interlocked.Exchange(ref _vGather597, 0);
             Interlocked.Exchange(ref _vAtk597, 0); Interlocked.Exchange(ref _vStum597, 0);
         }
@@ -135,7 +146,14 @@ namespace Armoury
         /// <summary>335: margines napastnika - gracz 1.3 (klucz 597), reszta 1.0.</summary>
         internal static float Margin597(Settings s, MobileParty x) { return s != null && s.BannermenCallToLord597 && x != null && x.IsMainParty ? Edge597 : 1f; }
 
-        internal static void Margin597Hit() { _dMargin597++; }
+        internal static void Margin597Hit(MobileParty p) { if (p != null) _dMargin597.Add(p.Id); }
+
+        /// <summary>Recenzja 597: wolajacy i wezwani nie sa obroncami par 335 (inaczej 335 ciagnie ich do innego napastnika wbrew mysli 597). Watek glowny.</summary>
+        internal static bool Call597Busy(Settings s, MobileParty d)
+        {
+            if (s == null || !s.BannermenCallToLord597 || d == null) return false;
+            return _call597.ContainsKey(d) || _callBy597.ContainsKey(d);
+        }
 
         /// <summary>335: para waznego (596) lacznie slabsza albo bez obroncow - przekazana do 597 (napastnik X). Watek glowny.</summary>
         internal static void Hand597(MobileParty p, MobileParty x)
@@ -237,15 +255,33 @@ namespace Armoury
             if (!s.BannermenCallToLord597)
             {
                 if (_call597.Count > 0 || _callBy597.Count > 0 || _pub597.Count > 0) { _call597.Clear(); _callBy597.Clear(); _pub597 = new Dictionary<MobileParty, Pub597>(); }
-                _hand597.Clear();
+                _hand597.Clear(); _cool597.Clear(); _coolCalled597.Clear();
                 return;
             }
             double now = Math.Floor(CampaignTime.Now.ToHours);
             float R = R597;
+            try { PruneCool597(now); } catch (Exception e) { S597("Cool", e); }
             if (_call597.Count > 0) { try { Keep597(now, R); } catch (Exception e) { S597("Keep", e); } }
             try { Trigger597(s, now, R); } catch (Exception e) { S597("Trigger", e); }
             _hand597.Clear();
             try { Publish597(); } catch (Exception e) { S597("Publish", e); }
+        }
+
+        /// <summary>Recenzja 597: wygasle przerwy usuwane (slowniki male - kilka wpisow). Watek glowny.</summary>
+        private static void PruneCool597(double now)
+        {
+            if (_cool597.Count > 0)
+            {
+                List<MobileParty> rm = null;
+                foreach (var kv in _cool597) if (kv.Key == null || !kv.Key.IsActive || now >= kv.Value.Until) { if (rm == null) rm = new List<MobileParty>(); rm.Add(kv.Key); }
+                if (rm != null) foreach (var p in rm) _cool597.Remove(p);
+            }
+            if (_coolCalled597.Count > 0)
+            {
+                List<MobileParty> rm = null;
+                foreach (var kv in _coolCalled597) if (kv.Key == null || !kv.Key.IsActive || now >= kv.Value) { if (rm == null) rm = new List<MobileParty>(); rm.Add(kv.Key); }
+                if (rm != null) foreach (var p in rm) _coolCalled597.Remove(p);
+            }
         }
 
         private static void Trigger597(Settings s, double now, float R)
@@ -260,7 +296,16 @@ namespace Armoury
                 {
                     if (mp == null || !mp.IsActive || _call597.ContainsKey(mp) || _callBy597.ContainsKey(mp) || _escBy596.ContainsKey(mp)) continue;
                     if (mp.MapEvent != null || mp.BesiegedSettlement != null || mp.BesiegerCamp != null || mp.IsCurrentlyAtSea) continue;
-                    if (mp.Army != null) continue;                         // wodz armii (takze zbierajacej sie) - czlonkowie juz do niego jada
+                    // recenzja 597: wodz armii bez doczepionych (np. krol zbiera armie, czlonkowie daleko) jest sam jak w 596 - tez wzywa
+                    if (mp.Army != null && (mp.Army.LeaderParty != mp || (mp.AttachedParties != null && mp.AttachedParties.Count > 0))) continue;
+                    // recenzja 597: przerwa po koncu wezwania (limit - kazdy wrog, wrog odszedl - ten sam wrog)
+                    MobileParty banned = null;
+                    Cool597 cl;
+                    if (_cool597.TryGetValue(mp, out cl) && now < cl.Until)
+                    {
+                        if (cl.Foe == null) { _dCool597++; continue; }
+                        banned = cl.Foe;
+                    }
                     var cs = mp.CurrentSettlement;
                     if (cs != null && (cs.IsFortification || cs.SiegeEvent != null)) continue;
                     if (RescueHunt.HasOrder596(mp) || RescueHunt.Hosts596(mp)) continue;
@@ -272,7 +317,7 @@ namespace Armoury
                     float foeStr = 0f;
                     bool from335 = false;
                     MobileParty hx;
-                    if (_hand597.TryGetValue(mp, out hx) && hx != null && Foe597(hx, mp, f))
+                    if (_hand597.TryGetValue(mp, out hx) && hx != null && hx != banned && Foe597(hx, mp, f))
                     {
                         foe = hx; foeStr = FoeLocal597(hx, mp, f, R); from335 = true;
                     }
@@ -283,13 +328,14 @@ namespace Armoury
                         var data = MobileParty.StartFindingLocatablesAroundPosition(pos, see);
                         for (var t = MobileParty.FindNextLocatable(ref data); t != null; t = MobileParty.FindNextLocatable(ref data))
                         {
-                            if (!Foe597(t, mp, f) || pos.Distance(t.GetPosition2D) > see || !CanCatch597(t, mp)) continue;
+                            if (t == banned || !Foe597(t, mp, f) || pos.Distance(t.GetPosition2D) > see || !CanCatch597(t, mp)) continue;
                             float st = FoeLocal597(t, mp, f, R);
                             if (st > foeStr) { foeStr = st; foe = t; }
                         }
                     }
                     if (foe == null) continue;
                     if (!(l.Own < Edge597 * foeStr)) continue;            // z towarzyszami w 22.5 ma 1.3 x wroga - nie jest sam
+                    if (mp.Army != null) _dLeader597++;
                     Start597(s, mp, h, l, foe, foeStr, from335, now, R);
                 }
                 catch (Exception e) { S597("Trigger.Party", e); }
@@ -318,12 +364,19 @@ namespace Armoury
                     if (t == null || t == lord || t.MapFaction != lord.MapFaction) continue;
                     if (t.Army != null && t.Army.LeaderParty != t) t = t.Army.LeaderParty;   // czlonek armii - wolany wodz armii
                     if (t == null || t == lord) continue;
-                    if (t.Army != null && !seenArmy.Add(t.Army)) continue;
-                    if (!CallOk597(t, lord)) continue;
-                    float dd = pos.DistanceSquared(t.GetPosition2D);
+                    float dd = pos.DistanceSquared(t.GetPosition2D);          // recenzja 597: tania odleglosc przed CallOk597
                     if (dd > r2) continue;
-                    if (king || t.ActualClan == clan) own.Add(new KeyValuePair<MobileParty, float>(t, dd));
-                    else if (ext) realm.Add(new KeyValuePair<MobileParty, float>(t, dd));
+                    var ta = t.Army;
+                    if (ta != null && !seenArmy.Add(ta)) continue;
+                    // recenzja 597: armia idaca oblegac nie jest wolana przez nastepce / glowe rodu (krol - za wszelka cene, ale po samotnych lordach)
+                    if (ta != null && !king && ta.ArmyType == Army.ArmyTypes.Besieger) continue;
+                    double cu;
+                    if (_coolCalled597.TryGetValue(t, out cu) && now < cu) continue;
+                    if (!CallOk597(t, lord)) continue;
+                    // recenzja 597: najpierw samotni lordowie, armie dopiero gdy ich sila nie wystarcza (front nie staje)
+                    float key = ta != null ? dd + 1e7f : dd;                 // dd <= 300^2 - dokladnosc float zachowana
+                    if (king || t.ActualClan == clan) own.Add(new KeyValuePair<MobileParty, float>(t, key));
+                    else if (ext) realm.Add(new KeyValuePair<MobileParty, float>(t, key));
                 }
                 catch (Exception e) { S597("Start.Cand", e); }
             }
@@ -347,6 +400,7 @@ namespace Armoury
             }
             try { lord.Ai.RethinkAtNextHourlyTick = true; } catch { }
             Goal597(c, R);
+            c.PrevGoal = c.Goal; c.PrevFort = c.Fort; c.PrevStrong = c.Strong;
             if (_dEx597 < MaxExamples)
             {
                 _dEx597++;
@@ -404,13 +458,16 @@ namespace Armoury
             foreach (var kv in _call597)
             {
                 var lord = kv.Key; var c = kv.Value;
-                int why = 0;   // 1 armia, 2 twierdza, 3 wrog odszedl, 4 pojmany, 5 limit 3 dob, 6 zniknal
+                int why = 0;   // 1 armia, 2 twierdza, 3 wrog odszedl, 4 pojmany, 5 limit 3 dob, 6 zniknal, 7 pokoj / rozejm / pakt z wrogiem
                 try
                 {
                     var h = c.H;
+                    var la = lord.Army;
                     if (h != null && h.IsPrisoner) why = 4;
                     else if (h == null || !h.IsAlive || !lord.IsActive || lord.LeaderHero != h) why = 6;
-                    else if (lord.Army != null) why = 1;
+                    // recenzja 597: wodz armii bez doczepionych wola dalej - koniec "armia" przy armii 597, cudzej armii albo doczepionych
+                    else if (la != null && (c.ArmyMade || la.LeaderParty != lord || (lord.AttachedParties != null && lord.AttachedParties.Count > 0))) why = 1;
+                    else if (c.Foe != null && (!Hostile596(lord.MapFaction, c.Foe.MapFaction) || PrisonerTerms384.PactBlocks(lord, c.Foe))) why = 7;   // recenzja 597
                     else if (lord.CurrentSettlement != null && lord.CurrentSettlement.IsFortification && !Hostile596(lord.MapFaction, lord.CurrentSettlement.MapFaction)) why = 2;
                     else if (now - c.StartH >= Max597) why = 5;
                     if (why == 0)
@@ -452,9 +509,18 @@ namespace Armoury
                         foreach (var t in c.Arrived) if (t != null && t.IsActive && lord.GetPosition2D.Distance(t.GetPosition2D) <= 3f * R) g += Str596(t);
                         c.Group = g;
                         c.Strong = g >= Edge597 * c.FoeStr;
-                        if (TryArmy597(c, now)) why = 1;
+                        if (TryArmy597(c, now)) { c.ArmyMade = true; why = 1; }
                     }
-                    if (why == 0) Goal597(c, R);
+                    if (why == 0)
+                    {
+                        Goal597(c, R);
+                        // recenzja 597: partia spoza armii mysli co 6 h - nowy cel / zmiana sily grupy od razu w nastepnej godzinie
+                        if (c.Goal != c.PrevGoal || c.Fort != c.PrevFort || c.Strong != c.PrevStrong)
+                        {
+                            try { lord.Ai.RethinkAtNextHourlyTick = true; _dRethink597++; } catch { }
+                            c.PrevGoal = c.Goal; c.PrevFort = c.Fort; c.PrevStrong = c.Strong;
+                        }
+                    }
                 }
                 catch (Exception e) { S597("Keep.Call", e); why = 6; }
                 if (why == 0) continue;
@@ -467,8 +533,12 @@ namespace Armoury
                     case 3: _dO597++; break;
                     case 4: _dP597++; if (c.Arrived.Count == 0) _dPp597++; break;
                     case 5: _dX597++; break;
+                    case 7: _dPeace597++; break;
                     default: _dGone597++; break;
                 }
+                // recenzja 597: przerwa - po limicie 3 dob 24 h na kazdego wroga (i wezwani 24 h wolni), po odejsciu wroga 12 h na tego samego wroga
+                if (why == 5) _cool597[lord] = new Cool597 { Until = now + CoolMax597, Foe = null };
+                else if (why == 3 && c.Foe != null) _cool597[lord] = new Cool597 { Until = now + CoolLost597, Foe = c.Foe };
             }
             if (end == null) return;
             foreach (var lord in end)
@@ -476,9 +546,12 @@ namespace Armoury
                 Call597 c;
                 if (!_call597.TryGetValue(lord, out c)) continue;
                 _call597.Remove(lord);
+                Cool597 cl;
+                bool rest = _cool597.TryGetValue(lord, out cl) && cl.Foe == null && cl.Until > now;
                 foreach (var t in c.Called)
                 {
                     MobileParty who;
+                    if (t != null && rest) _coolCalled597[t] = now + CoolMax597;
                     if (t != null && _callBy597.TryGetValue(t, out who) && who == lord) _callBy597.Remove(t);
                     try { if (t != null && t.IsActive) t.Ai.RethinkAtNextHourlyTick = true; } catch { }
                 }
@@ -534,8 +607,8 @@ namespace Armoury
             foreach (var kv in _call597)
             {
                 var c = kv.Value;
-                map[kv.Key] = new Pub597 { Kind = 1, Lord = kv.Key, Foe = c.Foe, Strong = c.Strong };
-                foreach (var t in c.Called) if (t != null) map[t] = new Pub597 { Kind = 2, Lord = kv.Key, Foe = c.Foe, Strong = c.Strong };
+                map[kv.Key] = new Pub597 { Kind = 1, Lord = kv.Key, Foe = c.Foe, Strong = c.Strong, Group = c.Group, FoeStr = c.FoeStr };
+                foreach (var t in c.Called) if (t != null) map[t] = new Pub597 { Kind = 2, Lord = kv.Key, Foe = c.Foe, Strong = c.Strong, Group = c.Group, FoeStr = c.FoeStr };
             }
             _pub597 = map;
         }
@@ -563,11 +636,20 @@ namespace Armoury
                     return;
                 }
                 Call597 c;
-                if (!_call597.TryGetValue(party, out c) || party.Army != null) return;
-                if (c.Strong) return;                                       // grupa silna - decyzja gry (inicjatywa: atak razem)
+                if (!_call597.TryGetValue(party, out c)) return;
+                if (party.Army != null && party.Army.LeaderParty != party) return;
+                if (c.Strong) return;                                       // grupa silna - decyzja gry (inicjatywa: wolno atakowac razem)
                 float other = 0f;
                 for (int i = 0; i < scores.Count; i++) if (scores[i].Item2 > other) other = scores[i].Item2;
-                if (c.Goal != null && c.Goal.IsActive) { AimEscort(partyThinkParams, scores, c.Goal, other); _dGo597++; }
+                if (c.Goal != null && c.Goal.IsActive)
+                {
+                    // recenzja 597: wodz armii - EscortParty rozwiazuje armie (AiPartyThinkBehavior :131), wiec patrol w punkcie wezwanego
+                    if (party.Army != null)
+                        partyThinkParams.AddBehaviorScore((new AIBehaviorData(c.Goal.Position, AiBehavior.PatrolAroundPoint, MobileParty.NavigationType.Default, false, false, false),
+                                                           Math.Max(1f, ArmsFirst.Edge * other) + 0.01f));
+                    else AimEscort(partyThinkParams, scores, c.Goal, other);
+                    _dGo597++;
+                }
                 else if (c.Fort != null) { Aim(partyThinkParams, scores, c.Fort, other); _dFort597++; }
             }
             catch (Exception e) { S597("Think", e); }
@@ -578,7 +660,11 @@ namespace Armoury
         private static void AimCalled597(MobileParty party, PartyThinkParams p, MBReadOnlyList<(AIBehaviorData, float)> scores, MobileParty lord)
         {
             var clan = party.ActualClan;
+            var fac = party.MapFaction;
             bool army = party.Army != null && party.Army.LeaderParty == party;
+            // recenzja 597: przy wezwaniu nastepcy / glowy rodu wezwany ustepuje obronie kazdej oblezonej osady swojej frakcji; przy krolu - tylko wlasnego rodu
+            Call597 cc;
+            bool king = _call597.TryGetValue(lord, out cc) && cc.Rank == 1;
             float other = 0f, ownSiege = -1f;
             for (int i = 0; i < scores.Count; i++)
             {
@@ -586,7 +672,7 @@ namespace Armoury
                 float v = scores[i].Item2;
                 if (!army && d.AiBehavior == AiBehavior.EscortParty && ReferenceEquals(d.Party, lord)) continue;
                 var st = d.Party as Settlement;
-                if (d.AiBehavior == AiBehavior.DefendSettlement && st != null && st.OwnerClan == clan && st.IsUnderSiege && v > ownSiege) ownSiege = v;
+                if (d.AiBehavior == AiBehavior.DefendSettlement && st != null && st.IsUnderSiege && (st.OwnerClan == clan || (!king && st.MapFaction == fac)) && v > ownSiege) ownSiege = v;
                 if (v > other) other = v;
             }
             if (ownSiege >= 0f && ownSiege >= other) return;
@@ -623,13 +709,17 @@ namespace Armoury
                 var x = g.Foe;
                 var lord = g.Lord;
                 if (x == null || lord == null || !lord.IsActive) return;
+                if (!Hostile596(__0.MapFaction, x.MapFaction)) return;    // recenzja 597: pokoj / rozejm w trakcie godziny - bez ataku (Keep597 konczy wezwanie)
                 float R = 3f;
                 try { R = Campaign.Current.Models.EncounterModel.GetEncounterJoiningRadius; } catch { }
                 bool foeOk = x.IsActive && x.CurrentSettlement == null && x.IsCurrentlyAtSea == __0.IsCurrentlyAtSea;
                 bool atFoe = __2 != null && (__2 == x || (x.Army != null && __2.Army == x.Army)) && (__1 == AiBehavior.EngageParty || __1 == AiBehavior.GoAroundParty);
                 Vec2 lp = lord.GetPosition2D;
                 bool near = g.Kind == 1 || __0.GetPosition2D.Distance(lp) <= 3f * R;
-                if (g.Strong && near && foeOk && lp.Distance(x.GetPosition2D) <= 6f * R)
+                bool strong = StrongNow597(g, x);                         // recenzja 597: 1.3 z biezacej sily wroga (posilki w ciagu godziny)
+                bool flee = __1 == AiBehavior.FleeToPoint || __1 == AiBehavior.FleeToGate || __1 == AiBehavior.FleeToParty;
+                // recenzja 597: "wolno atakowac", nie "musi" - wymuszenie tylko u wezwanego przy wolajacym i nie zamiast ucieczki; wolajacy (krol) decyduje sam
+                if (g.Kind == 2 && strong && near && !flee && foeOk && lp.Distance(x.GetPosition2D) <= 6f * R)
                 {
                     if (atFoe && __3 > 1f) return;
                     __1 = AiBehavior.EngageParty; __2 = x; __3 = Math.Max(__3, 1f) + 0.01f;
@@ -638,11 +728,11 @@ namespace Armoury
                 }
                 if (g.Kind == 1)
                 {
-                    if (atFoe && !g.Strong) { __1 = AiBehavior.None; __2 = null; __3 = 0f; Interlocked.Increment(ref _vHold597); }   // nie atakuje przed zebraniem
+                    if (atFoe && !strong) { __1 = AiBehavior.None; __2 = null; __3 = 0f; Interlocked.Increment(ref _vHold597); }   // nie atakuje przed zebraniem
                     return;
                 }
                 // wezwany daleko od wolajacego: atak (na napastnika albo inny cel) zamieniony na dojazd do wolajacego - nie wpada pojedynczo
-                if (!near && __3 > 1f && (__1 == AiBehavior.EngageParty || __1 == AiBehavior.GoAroundParty) && (atFoe || !g.Strong))
+                if (!near && __3 > 1f && (__1 == AiBehavior.EngageParty || __1 == AiBehavior.GoAroundParty) && (atFoe || !strong))
                 {
                     __1 = AiBehavior.EscortParty; __2 = lord; __3 = Math.Max(__3, 1f) + 0.01f;
                     Interlocked.Increment(ref _vGather597);
@@ -659,8 +749,18 @@ namespace Armoury
             Pub597 g;
             if (!map.TryGetValue(p, out g) || !g.Strong || g.Foe == null) return false;
             if (t != g.Foe && !(t.Army != null && t.Army == g.Foe.Army)) return false;
+            if (!Hostile596(p.MapFaction, t.MapFaction) || !StrongNow597(g, g.Foe)) return false;   // recenzja 597: pokoj w trakcie godziny, posilki wroga
             Interlocked.Increment(ref _vAtk597);
             return true;
+        }
+
+        /// <summary>Recenzja 597: grupa (z ostatniej godziny) &gt;= 1.3 x wieksza z: sila lokalna z godziny, biezaca sila napastnika (armia od wodza). Tylko odczyt.</summary>
+        private static bool StrongNow597(Pub597 g, MobileParty x)
+        {
+            if (!g.Strong) return false;
+            float fs = g.FoeStr, cur = x != null ? Str596(x) : 0f;
+            if (cur > fs) fs = cur;
+            return g.Group >= Edge597 * fs;
         }
 
         // ------------------------------------------------------------ pojmanie, doba, start
@@ -699,10 +799,12 @@ namespace Armoury
                   // ogon
                   .Append(" | limit 3 dob ").Append(_dX597).Append(", odpadli / znikneli ").Append(_dGone597).Append(", bez kandydatow ").Append(_dNoCand597)
                   .Append(", z par 335 ").Append(_dFrom335).Append(", proby armii ").Append(_dArmyTry597)
-                  .Append(" | mysl: wolajacy do wezwanego ").Append(_dGo597).Append(", do twierdzy ").Append(_dFort597)
+                  .Append(", pokoj / pakt z wrogiem ").Append(_dPeace597).Append(", wodz armii bez doczepionych ").Append(_dLeader597)
+                  .Append(", pominiete (przerwa po limicie) ").Append(_dCool597).Append(", w przerwie teraz ").Append(_cool597.Count).Append(" / wezwanych ").Append(_coolCalled597.Count)
+                  .Append(" | mysl: wolajacy do wezwanego ").Append(_dGo597).Append(", do twierdzy ").Append(_dFort597).Append(", zmiana celu ").Append(_dRethink597)
                   .Append(" | inicjatywa: atak razem ").Append(Volatile.Read(ref _vEng597)).Append(", wstrzymany atak przed zebraniem ").Append(Volatile.Read(ref _vHold597))
                   .Append(", wezwany najpierw do wolajacego ").Append(Volatile.Read(ref _vGather597)).Append(", wyjatki zakazu zaczepiania ").Append(Volatile.Read(ref _vAtk597))
-                  .Append(" | 335: glowa rodu obronca cudzego rodu odrzucona ").Append(_dBlk2597.Count).Append(", gracz margines 1.3 ").Append(_dMargin597)
+                  .Append(" | 335: glowa rodu obronca cudzego rodu odrzucona ").Append(_dBlk2597.Count).Append(", gracz margines 1.3 (lordow) ").Append(_dMargin597.Count)
                   .Append(" | pojmani przez krolestwa: R1 ").Append(_dCapR1597.Count).Append(", R2 ").Append(_dCapR2597.Count)
                   .Append(" | teraz wezwan ").Append(_call597.Count).Append(" (wezwanych ").Append(_callBy597.Count).Append("), potkniecia ").Append(Volatile.Read(ref _vStum597)).Append('.');
                 Log.Info(sb.ToString());
@@ -716,7 +818,7 @@ namespace Armoury
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(owner, DayProfile.Hr("LordEscort.Call597", Call597Hourly));
             CampaignEvents.MobilePartyDestroyed.AddNonSerializedListener(owner, (mp, pb) =>
             {
-                try { if (mp != null) { _callBy597.Remove(mp); _hand597.Remove(mp); } } catch { }
+                try { if (mp != null) { _callBy597.Remove(mp); _hand597.Remove(mp); _cool597.Remove(mp); _coolCalled597.Remove(mp); } } catch { }
             });
         }
 

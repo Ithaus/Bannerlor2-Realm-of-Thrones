@@ -24,6 +24,28 @@
 
 **Status:** zbudowane (kod 0), NIE wgrane, NIE testowane w grze (Jeff gra). Test: 120 dob - p / W < 20%, pojmani R1-R2 przez krolestwa mniej niz przy kluczu NIE, "krol obronca cudzej pary 0", koszt < 2 ms na godzine gry.
 
+### Recenzja 597
+
+Dwie recenzje (logika, wydajnosc / regresja wojny). Poprawione (LordEscort.Call597.cs, LordEscort.Guard335.cs):
+- **Pokoj w trakcie wezwania** (obie): Keep597 konczy wezwanie, gdy wrog nie jest juz wrogiem (Hostile596 - wojna bez rozejmu 384) albo jest pakt 384 (nowy powod "pokoj / pakt z wrogiem"); inicjatywa i GuardAllowsAttack sprawdzaja wrogosc przy kazdym wywolaniu (tani odczyt) - zadnego ataku w czasie pokoju / paktu z graczem.
+- **Bez przerwy po koncu** (obie): po limicie 3 dob - 24 h bez nowego wezwania tego lorda na kogokolwiek, a jego wezwani 24 h nie sa wolani; po "wrog odszedl" - 12 h bez wezwania na tego samego wroga (inny wrog - od razu). Licznik W nie rosnie juz sztucznie.
+- **Nowy cel czekal do 6 h** (1): zmiana celu, twierdzy albo sily grupy ustawia wolajacemu RethinkAtNextHourlyTick (AiPartyThinkBehavior.cs:55-60 - partia spoza armii mysli co 6 h).
+- **335 zabieral wolajacego / wezwanego** (1): Call597Busy - nie sa kandydatami na obroncow par 335.
+- **Wodz armii bez doczepionych nie wzywal** (1): wzywa (jak 596 - jest sam; typowo krol zbiera armie, czlonkowie daleko); mysl - PatrolAroundPoint w punkcie wezwanego (EscortParty rozwiazuje armie, :131) albo GoToSettlement do twierdzy; koniec "armia" tylko przy armii 597, cudzej armii albo doczepionych czlonkach.
+- **Wezwania zabieraly armie z frontu** (2): kandydaci - najpierw samotni lordowie, armie dopiero, gdy ich sila nie wystarcza; nastepca / glowa rodu nie wolaja armii Besieger; wezwany ustepuje obronie kazdej oblezonej osady swojej frakcji (przy krolu - jak dotad tylko wlasnego rodu: "krol chroniony za wszelka cene").
+- **"Wolno atakowac" bylo "musi"** (2): wolajacy (krol) nie jest juz zmuszany do szarzy - tylko zdjety zakaz; wymuszenie ataku tylko u wezwanego przy wolajacym i nie zamiast ucieczki; 1.3 przeliczane z biezacej sily napastnika (posilki w ciagu godziny).
+- **Kolejnosc sprawdzen** (2): odleglosc przed CallOk597.
+- Uwaga (2): "gracz margines 1.3" liczy roznych lordow (migawka 335 co 0.25 h liczyla te sama pare ok. 4 razy).
+
+Odrzucone:
+- (2) odrzucac wezwanego z MapEvent w Keep597 - wezwany w bitwie najczesciej walczy wlasnie przy wolajacym; mysl i inicjatywa juz go pomijaja w bitwie, a po bitwie wraca do wezwania.
+- (2) przerywac wyszukiwanie wroga w Trigger597 przy pierwszym wyzwalajacym - zmienia wybor napastnika (najsilniejszy wyznacza potrzebna sile wezwania); koszt maly - garstka widocznych partii u ok. 100 waznych co godzine.
+- (2) wplyw na armie z TryArmy597 - nie blad, do sprawdzenia w tescie 120 dob (proby armii, wplyw wladcow).
+
+Linia doby - nowe pola ogona: "pokoj / pakt z wrogiem", "wodz armii bez doczepionych", "pominiete (przerwa po limicie)", "w przerwie teraz x / wezwanych y", "zmiana celu", "gracz margines 1.3 (lordow)".
+
+**Status:** zbudowane (kod 0), NIE wgrane, NIE testowane w grze.
+
 ## 596: mapa - krol, nastepca i glowa rodu nie jezdza sami po ziemi wroga; eskorta po rozpadzie armii - Armoury (LordEscort.LoneLord596.cs nowy, LordEscort.cs, LordEscort.Probe.cs, RescueHunt.cs, WarFront334.Theatre.cs, Settings.cs, McmSettings.cs)
 
 **Problem:** Jeff 16.11 wieczorem: "nigdy krol nie zapuszcza sie na ziemie wroga sam, czy dowodca rodu ... krol czy dowodcy rodow zbieraja armie i one sie zapuszczaja na teren wroga ... KROLOWIE czy wladcy rodow NIE JEZDZA SAMI" (projekt docs/PROJEKT-594-KROL-NIE-JEZDZI-SAM.md, paczka 596). Logi Jeffa: Robb z 17 ludzmi 11 dob jechal na odsiecz Maidenpool / The Rills (223 keepKin), 4946 odczytow 335 "bez obroncow", krol sam w glebi wroga po rozpadzie armii (Robb, 5700 ludzi, glod).
