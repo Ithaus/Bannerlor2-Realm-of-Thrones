@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Text;
 using HarmonyLib;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.ComponentInterfaces;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -43,6 +44,14 @@ namespace Armoury
     ///           cieple poludnie 0.4) z gradientem polnocy; poza zima 1;
     ///   GLOD  = 1 + udzial ludzi obozu w druzynach glodujacych (0..1).
     ///  Szansa wybuchu = ObChance(Med) x min(2, E). Klucz NIE = 471b-2 jak dotad (E = 1).
+    /// 612 po recenzji (17.11):
+    ///  R1 GLOD nie dwa razy: druzyna glodujaca placi za glod strata RB (RbPartyPre ja przepuszcza) - jej wlasna stawka choroby bez czlonu GLOD
+    ///     (E bez glodu); GLOD dostaja syci towarzysze obozu (zaraza z glodnych przechodzi na reszte obozu).
+    ///  R2 ZIMNO wedlug MIEJSCA, nie samej krainy: zima liczy sie tylko, gdy na mapie przy osadzie lezy snieg (pogoda mapy Snowy/Blizzard -
+    ///     DefaultMapWeatherModel: snieg, gdy sniezna tekstura terenu x pora nieba > 0.55, bez losowania; ten sam snieg, ktory gracz widzi na mapie).
+    ///     Bez sniegu (wyspa, wybrzeze, poludnie) ZIMNO = 1. Blad odczytu pogody = jak przed recenzja (kraina x polnoc), potkniecie.
+    ///  R3 szansa wybuchu x min(2, TLOK x CZAS x GLOD) - bez ZIMNA, bo zima juz zaostrza przebieg zarazy w CampFever (WinterTerm druzyny).
+    ///  R4 StartText bez oblezenia - bez wyjatku.
     /// </summary>
     internal static class SiegeCamp471
     {
@@ -61,12 +70,23 @@ namespace Armoury
         /// <summary>612: przyczyny choroby obozu tej doby (E = Crowd x Time x Cold x Food, sufit EMax).</summary>
         internal struct Cause
         {
-            public double Crowd, Time, Cold, Food, E; public int Days; public bool Real;
+            public double Crowd, Time, Cold, Food, E; public int Days; public bool Real; public string ColdWhy;   // R2: skad ZIMNO (snieg / bez sniegu / kraina)
             public string Text()
             {
                 if (!Real) return "E 1 (612 wylaczone)";
-                return "E " + F(E, "0.000") + " = tlok " + F(Crowd, "0.00") + " x czas " + F(Time, "0.00") + " (" + Days + " dob) x zimno " + F(Cold, "0.00") + " x glod " + F(Food, "0.00") + (Crowd * Time * Cold * Food > EMax ? " (sufit " + F(EMax, "0.0") + ")" : "");
+                return "E " + F(E, "0.000") + " = tlok " + F(Crowd, "0.00") + " x czas " + F(Time, "0.00") + " (" + Days + " dob) x zimno " + F(Cold, "0.00") + (string.IsNullOrEmpty(ColdWhy) ? "" : " (" + ColdWhy + ")") + " x glod " + F(Food, "0.00") + (Crowd * Time * Cold * Food > EMax ? " (sufit " + F(EMax, "0.0") + ")" : "");
             }
+        }
+
+        /// <summary>612 R1: E bez czlonu GLOD - stawka druzyny, ktora sama gloduje (za glod placi strata RB).</summary>
+        internal static double EFed(Cause c) { return c.Real ? Math.Min(EMax, c.Crowd * c.Time * c.Cold) : c.E; }
+
+        /// <summary>612 R2: czy na mapie przy osadzie lezy snieg (pogoda mapy Snowy/Blizzard). Rzuca - wolajacy liczy potkniecie.</summary>
+        private static bool SnowAt(Settlement st)
+        {
+            var wm = Campaign.Current.Models.MapWeatherModel;
+            var w = wm.GetWeatherEventInPosition(st.GetPosition2D);
+            return w == MapWeatherModel.WeatherEvent.Snowy || w == MapWeatherModel.WeatherEvent.Blizzard;
         }
 
         /// <summary>612: czynniki choroby obozu. men - zywi ludzie obozu, parties - druzyny obozu (bez Innych). Klucz NIE - E = 1. Nie rzuca.</summary>
@@ -79,13 +99,20 @@ namespace Armoury
                 c.Real = true;
                 c.Crowd = Math.Min(CrowdMax, Math.Sqrt(Math.Max(0, men) / CrowdRef));
                 double days = 0.0;
-                try { days = Math.Max(0.0, ev.SiegeStartTime.ElapsedDaysUntilNow); } catch (Exception e) { Stumble("Causes.Days", e); }
+                if (ev != null) try { days = Math.Max(0.0, ev.SiegeStartTime.ElapsedDaysUntilNow); } catch (Exception e) { Stumble("Causes.Days", e); }   // R4
                 c.Days = (int)days;
                 var s = Settings.Current;
                 double inc = Math.Max(1, s != null ? s.SiegeSicknessIncubationDays : 14);
                 c.Time = Math.Max(0.0, Math.Min(TimeMax, (days - inc / 2.0) / inc));
                 double w = 0.0;
                 try { w = CampFever.WinterTerm(st) * WinterBite.NorthOf(st); } catch (Exception e) { Stumble("Causes.Cold", e); }
+                if (w > 0.0 && st != null)                                             // R2: zima liczy sie tylko przy sniegu na mapie przy osadzie
+                {
+                    bool snow = true;
+                    try { snow = SnowAt(st); c.ColdWhy = snow ? "snieg" : "bez sniegu"; }
+                    catch (Exception e) { Stumble("Causes.Snow", e); c.ColdWhy = "kraina (bez pogody)"; }
+                    if (!snow) w = 0.0;
+                }
                 c.Cold = 1.0 + Math.Max(0.0, w);
                 int starving = 0;
                 if (parties != null)
@@ -100,7 +127,7 @@ namespace Armoury
         }
 
         /// <summary>612: mnoznik szansy wybuchu z przyczyn (1 bez klucza).</summary>
-        private static double ObMul(Cause c) { return c.Real ? Math.Min(ObEMax, c.E) : 1.0; }
+        private static double ObMul(Cause c) { return c.Real ? Math.Min(ObEMax, c.Crowd * c.Time * c.Food) : 1.0; }   // R3: bez ZIMNA (zima w przebiegu CampFever)
 
         private sealed class Acc
         {
@@ -222,7 +249,7 @@ namespace Armoury
                          + " | wybuch choroby" + (FeverOn ? "" : " (zaraza obozowa CampFever WYLACZONA - bez wybuchow)") + ": po inkubacji zarazy szansa " + F(ObChance(0) * 100.0, "0.0") + "% .. " + F(ObChance((int)MedFull) * 100.0, "0.0") + "% na dobe, trwa " + ObMin + "-" + ObMax
                          + " dob (zaraza CampFever obozu tylko w wybuchu; obroncy bez zmian)"
                          + " | 612 przyczyny choroby (klucz Camp Disease Real Causes) " + (RealOn ? "TAK: stawka i szansa x E = tlok min(" + F(CrowdMax, "0.0") + ", sqrt(ludzi/" + F(CrowdRef, "0") + ")) x czas (doby - inkubacja/2)/inkubacja do "
-                            + F(TimeMax, "0.0") + " x zimno (1 + zima zarazy x kraina x polnoc osady) x glod (1 + udzial glodujacych), sufit E " + F(EMax, "0.0") + ", wybuch sufit " + F(ObEMax, "0.0") : "NIE (E = 1)") + ".");
+                            + F(TimeMax, "0.0") + " x zimno (1 + zima zarazy x kraina x polnoc osady, tylko przy sniegu na mapie przy osadzie) x glod (1 + udzial glodujacych; druzyna glodujaca sama bez glodu - placi RB), sufit E " + F(EMax, "0.0") + ", wybuch x min(" + F(ObEMax, "0.0") + ", tlok x czas x glod)" : "NIE (E = 1)") + ".");
             }
             catch (Exception e) { Stumble("SessionStart", e); }
         }
@@ -311,6 +338,7 @@ namespace Armoury
             var cs = Causes(ev, st, parties, men);                                     // 612: przyczyny (klucz NIE - E = 1)
             double p0r = Rate(med);
             double p = p0r * cs.E;
+            double pHungry = p0r * EFed(cs);                                           // R1: druzyna glodujaca - bez czlonu GLOD (glod placi RB)
             var a = AccOf(ev);
             a.Med = med; a.MedWho = Hn(who);
             int dead = 0, mine = 0;
@@ -328,7 +356,9 @@ namespace Armoury
                         healthy += r.GetElementNumber(i) - r.GetElementWoundedNumber(i);
                     }
                     if (healthy <= 0) continue;
-                    int n = MBRandom.RoundRandomized((float)(healthy * p));
+                    bool hungry = false;
+                    try { hungry = mp.Party != null && mp.Party.IsStarving; } catch (Exception e) { Stumble("Party.Starving", e); }
+                    int n = MBRandom.RoundRandomized((float)(healthy * (hungry ? pHungry : p)));
                     if (n <= 0) continue;
                     int m0 = Measure40.MenOf(mp), p0 = PeopleBook.MenOf(mp);
                     int k = 0;
@@ -392,6 +422,7 @@ namespace Armoury
                 int med, men; Hero who;
                 var parties = Camp(ev, out med, out who, out men);
                 var cs = Causes(ev, ev != null ? ev.BesiegedSettlement : null, parties, men);   // 612
+                if (ev == null) return "straty obozu (471b-2): brak oblezenia";   // R4
                 return "straty obozu (471b-2): " + F(Rate(med) * 100.0, "0.00") + "%/d" + (cs.Real ? " x 612 " + cs.Text() + " = " + F(Rate(med) * cs.E * 100.0, "0.000") + "%/d" : "") + ", najlepsza Medycyna " + med + " (" + Hn(who) + "), szansa wybuchu choroby " + F(ObChance(med) * ObMul(cs) * 100.0, "0.00") + "%/d" + (FeverOn ? "" : " (zaraza wylaczona - bez wybuchow)");
             }
             catch (Exception e) { Stumble("StartText", e); return "straty obozu: blad"; }

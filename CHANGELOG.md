@@ -31,6 +31,32 @@
 
 **Status:** build Release kod 0; NIE wgrane, gra nie uruchamiana. Do sprawdzenia w grze: linia `Straty obozu (471b-2 doba)` z rozbiciem E; Sweetport ok. 0 zmarlych.
 
+### Recenzja 612
+
+- Recenzja 1 blad 1 (glodujaca druzyna karana za glod dwa razy: strata RB przepuszczona przez `RbPartyPre` + stawka x GLOD do 2): PRAWDA - poprawione wariantem (c): druzyna, ktora sama gloduje, dostaje stawke bez czlonu GLOD (`EFed`: min(2.5, tlok x czas x zimno)), bo za glod placi strata RB; czlon GLOD dostaja syci towarzysze obozu (zaraza z glodnych przechodzi na reszte obozu). Podwojenie RB + stawka 471b-2 dla glodujacej druzyny istnialo przed 612 i zostaje (osobne zjawiska: glod i choroba).
+- Recenzja 1 blad 2 / Recenzja 2 pkt 1 (Sweetport liczony jako pelna zima - kraina z kultury `dragonstone`, nie klimat miejsca): PRAWDA co do specyfikacji ("zimno wedlug klimatu MIEJSCA, wyspa/poludnie bez kary"). Kultura `dragonstone` obejmuje tez lad (Rook's Rest, Hull, Celtigar Keep, Fellwood), wiec lista kultur bylaby zla. Poprawione inaczej niz w obu propozycjach: ZIMNO liczy sie tylko, gdy na mapie przy osadzie lezy snieg (pogoda mapy `Snowy`/`Blizzard`, `DefaultMapWeatherModel`: snieg = sniezna tekstura terenu x pora nieba > 0.55, bez losowania - ten sam snieg, ktory gracz widzi). Bez sniegu (wyspa, wybrzeze, poludnie) ZIMNO = 1. `WinterRealm` i zaraza CampFever bez zmian. Blad odczytu pogody = kraina x polnoc jak przed recenzja (potkniecie `Causes.Snow`). Linia doby pokazuje zrodlo: `zimno 1.00 (bez sniegu)` / `zimno 1.45 (snieg)`.
+- Recenzja 1 uwaga 3 / Recenzja 2 pkt 2 (tlok i zima liczone w szansie wybuchu i drugi raz w przebiegu CampFever): CZESCIOWO - zima naprawde liczy sie dwa razy (CampFever `WinterTerm(druzyna)` zaostrza przebieg), wiec szansa wybuchu = ObChance x min(2, tlok x czas x glod), bez ZIMNA. Tlok zostaje w szansie: specyfikacja (e) "wybuch wiekszy w duzych dlugich obozach" - czestosc i ciezkosc epidemii to dwa zjawiska (wiecej ludzi = wiecej nosicieli i wiecej zarazonych w jednym wybuchu).
+- Recenzja 1 uwaga 4 (`StartText(null)` rzuca w wewnetrznym try): PRAWDA - `StartText` zwraca "brak oblezenia", `Causes` sprawdza `ev != null` przed `SiegeStartTime`.
+- Recenzja 2 pkt 3 (pierwszy tydzien bez strat, takze przy glodzie): ODRZUCONE - zgodne ze specyfikacja (b) i historia (choroba obozowa potrzebuje czasu: brud, woda, wszy); glod w pierwszym tygodniu juz zabija strata RB glodujacych druzyn (kara RB U(2..5) + doba/5 na druzyne), wiec glodny oboz nie jest bez strat.
+- Recenzja 1 uwaga 5 / reszta Recenzji 2: bez zastrzezen, bez zmian.
+
+Liczby po recenzji (te same przypadki; "snieg" = na mapie przy osadzie lezy snieg, "bez" = nie lezy; sprawdzenie, czy lezy, tylko w grze):
+
+| Oboz | ludzi | Med | doby | E snieg / bez | stawka przed -> po (snieg / bez) | zmarli/dobe przed -> po (snieg / bez) | 30 dob przed -> po (snieg / bez) | wybuch przed -> po |
+|---|---|---|---|---|---|---|---|---|
+| castle_EW8 Sweetport (gracz) | 229 | 106 | 9 | 0.057 / 0.039 | 0.29% -> 0.016% / 0.011% | 0.66 -> 0.04 / 0.03 | 20 -> 5 / 3 | 2.41% -> 0.10% |
+| ROT_castle40 Ashemark | 7426 | 255 | 25.5 | 2.50 / 1.98 | 0.10% -> 0.25% / 0.20% | 7.4 -> 18.6 / 14.7 | 223 -> 279 / 209 | 1.00% -> 1.98% |
+| castle_N7 The Rills (Polnoc) | 2779 | 195 | 40 | 2.26 / 1.44 | 0.11% -> 0.25% / 0.16% | 3.1 -> 6.9 / 4.4 | 92 -> 86 / 55 | 1.08% -> 1.55% |
+| castle_EW7 Harvest Hall | 4692 | 229 | 7.7 | 0.088 / 0.063 | 0.10% -> 0.009% / 0.006% | 4.7 -> 0.4 / 0.3 | 141 -> 153 / 110 | 1.00% -> 0.06% |
+| ROT_castle63 Nightsong | 2633 | 155 | 10.7 | 0.35 / 0.25 | 0.19% -> 0.066% / 0.047% | 5.0 -> 1.7 / 1.2 | 150 -> 123 / 88 | 1.67% -> 0.41% |
+| AI 7000 Polnoc, 30 dob zimy, Med 200 | 7000 | 200 | 30 | 2.50 / 2.25 | 0.10% -> 0.25% / 0.225% | 7 -> 17.5 / 15.8 | 210 -> 273 / 197 | 1.00% -> 2.00% |
+| AI 7000 Polnoc, 30 dob zimy, Med 0 | 7000 | 0 | 30 | 2.50 / 2.25 | 0.50% -> 1.25% / 1.125% | 35 -> 87.5 / 78.8 | 1050 -> 1364 / 984 | 4.00% -> 8.00% |
+
+Kolumna "30 dob" = suma od poczatku oblezenia z rampa CZASU (dlatego The Rills ma mniej mimo wiekszej stawki dziennej). Wybuch po recenzji nie zalezy od sniegu.
+
+- Ryzyko po recenzji: pogoda mapy liczy pore NIEBA (WesterosClimate Sky), a zima zarazy pore gospodarki (Econ) - gdy sie roznia, ZIMNO = 1 do czasu sniegu na mapie. Gdzie na mapie w zimie nie ma sniegu, duze obozy traca mniej niz w wersji 612 przed recenzja.
+- Build Release kod 0 po recenzji.
+
 ## 611: szybsze przygotowanie obozu oblezniczego (ok. 3x), machiny bez zmian - Armoury (WorldPace.cs, Settings.cs, McmSettings.cs)
 
 **Problem (z dowodem):** Jeff 17.11 oblega Sweetport (castle_EW8) 229-235 ludzmi: "tak rob szybszy oboz". Log `Armoury-2026-11-16_23-26-01.log`: `WorldPace: budowa preparations (24 osobodni, strona Attacker, zdrowych 235): gra (z innymi modami) 0.48%/h -> po suwaku 50% i OB4 x1.000 0.24%/h = ~417 h (17.4 dnia) od zera`; linie dnia: 0.0% (doba 109432) -> 4.6% -> 10.4% -> 16.2% ... -> 50.7% (109441), czyli ok. 5.8%/dobe i ~17 dob na sam oboz, zanim ruszy jakakolwiek machina. Historycznie oboz i okopy to kilka dni, machiny 1-3 tygodnie.
