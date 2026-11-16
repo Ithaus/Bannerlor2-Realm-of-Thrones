@@ -3244,6 +3244,10 @@ namespace Armoury
         [SettingPropertyGroup("The marching column")]
         public float SeaStormShipSpeedPercent { get; set; } = 15f;
 
+        [SettingPropertyBool("Ship Speed Historic", HintText = "ships sail at their historical pace: each hull gets its own speed (a light longship about 6 knots, a drakkar or longship 5.5, a cog or dromon 4, a roundship 3.5), a fleet loses no speed up to 5 ships and then 1.5% per extra ship (at most 12%, was up to 20% from 4 ships), the top speed at sea is 12 (9 at world pace 75%), a following wind is no longer lost when course and wind lie on either side of south, and nothing makes a ship stop at sea - no night camp, no sleep hold, no 'Sleepless nights' slowdown (crews sleep in watches). Yours and the AI's alike. Off = as in War Sails, as before", RequireRestart = false)]
+        [SettingPropertyGroup("The marching column")]
+        public bool ShipSpeedHistoric { get; set; } = true;
+
         [SettingPropertyBool("Sea Storm Winter Carts", HintText = "winter sea crossings for goods: while there are more storms at sea in winter (Sea Storm Winter), every load of goods that crosses the sea - food for the islands, smithing materials, merchants' wares, castle supplies, wood for bloomeries - waits in port for a weather window and arrives later (1 extra day at Winter Factor 2). Goods are never lost and no route is closed. Off = sea loads take as long in winter as in summer, as before", RequireRestart = false)]
         [SettingPropertyGroup("The marching column")]
         public bool SeaStormWinterCarts { get; set; } = true;
@@ -14910,6 +14914,7 @@ namespace Armoury
             s.SeaStormWinterFactor = SeaStormWinterFactor;
             s.SeaStormSlowsShips = SeaStormSlowsShips;
             s.SeaStormShipSpeedPercent = SeaStormShipSpeedPercent;
+            s.ShipSpeedHistoric = ShipSpeedHistoric;
             s.SeaStormWinterCarts = SeaStormWinterCarts;
             s.MapRoadAiRoutes = MapRoadAiRoutes;
             s.MapRoadAiMinDistance = MapRoadAiMinDistance;

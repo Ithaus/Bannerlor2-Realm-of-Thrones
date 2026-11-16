@@ -1,5 +1,30 @@
 # DZIENNIK ZMIAN
 
+## 605: statki - predkosc historyczna i morze bez postojow - Armoury (ShipSpeed605.cs nowy, MarchPace.cs, NightRest.cs, NightMarch.cs, ArmyRestDay.cs, NightRest.TrainBeforeSleep.cs, SubModuleMain.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
+
+**Problem z dowodem:** Jeff 16.11: "rob glowna wersje" (propozycja 605 po sceptyku); wczesniej "statek moze plynac non stop". Log `Armoury-2026-11-16_22-20-38.log:9782`: flota Jeffa 13 statkow, 226 ludzi, przy brzegu **1.78** (baza 2.75, Over fleet size -0.56 = -20%, plycizny +0.12, wiatr +0.05, tempo swiata x0.75); ten sam oddzial konno po trakcie **3.14** (`:7508`). Statki AI srednio 2.23 (`16_19-17-31.log:20860`). Statek byl wolniejszy od konnicy na godzine ruchu, historycznie jest 1.2-1.8 raza szybszy.
+
+**Przyczyna (dekompilacja NavalDLC 1.4.8):**
+- `ship_hulls.xml`: wszystkie 23 kadluby kampanii maja predkosc 2.7-3.0 (+-5%; historycznie snekkja ok. 6 w, nawa ok. 3.5 w).
+- `NavalDLCPartySpeedCalculationModel.cs:141-155`: kara floty od 4 statkow (-5.4%) do -20% (13+).
+- `:208` sufit morza 10; `WorldPace.FinalPostfix` mnozy granice x tempo - dzis 7.5, predkosc 9 nieosiagalna.
+- `:216` kat wiatru = |kurs - wiatr| bez sprowadzenia do 0-180 stopni: kurs i wiatr po dwoch stronach +-180 tracily premie z wiatru w plecy.
+- Bitwa morska: `GetCampaignSpeed` / `CampaignSpeedBonusFactor` czyta tylko `Ship.cs:327, 464` i model predkosci mapy (`:186`, `:251`) - grep po calej dekompilacji NavalDLC (z `NavalDLC.Missions*`, `MissionObjects`, `ShipControl`, `NavalPhysics`) i TaleWorlds.CampaignSystem; misja tego nie uzywa, premia kadluba nie zmienia statku w bitwie.
+
+**Zmiana (klucz MCM `ShipSpeedHistoric` = true, grupa "The marching column"):**
+- (a) Premia kadluba w postfiksie `NavalDLCCampaignShipParametersModel.GetCampaignSpeedBonusFactor`, mnoznikowo `(1 + ulepszenia) x (1 + premia) - 1`: Light Longship +139%, Longship +127%, Liburna +120%, Drakkar +119%, Birlinn/Dhow +114%, Sambuk +109%, Knarr +103%, Barlinnger +99%, Battle Knarr +92%, galery +88%, Dromon/Dromakion/Ghurab +82%, Cog/Corbita +76%, Lodya +71%, Trade Cog +65%, Roundship/Qalguk +59%, Fishing/Southern Fishing +50%. Id sprawdzone w `ship_hulls.xml` (ROT nie ma wlasnych kadlubow); kadluby fabuly DLC bez premii. Bez zmian XML i zapisu.
+- (b) Sufit morza 10 -> 12 (po tempie 75% = 9): `MarchPace.SpeedPostfix` -> `ShipSpeed605.Cap` przed sztormem i WorldPace, tylko gdy na morzu stoi dokladnie sufit NavalDLC.
+- (c) Kara Over fleet size: 0 do 5 statkow, potem -1.5% za kazdy kolejny, najwyzej -12%; perki Shore Master / Fleet Commander dalej ja zmniejszaja (postfiks prywatnej `CalculateNavalBaseSpeed`, wpis "Fleet keeps formation" = stara kara - nowa).
+- (d) Kat wiatru: postfiks prywatnej `CalculateWindBoostForParty` - przy surowej roznicy > 180 liczony jeszcze raz z 360 - roznica (wzor gry z FairWinds).
+- (e) Przeglad regul snu/postoju na morzu (gracz i AI). Juz dobrze: sen na pokladzie liczy sie jako odpoczynek (`SleepAtSeaFree`, NightRest :301, NightMarch :1049), stara sciezka obozu AI "morze", LordNight W2, oboz splaty, ArmyRestDay, trening 311e, namiot/pytanie/ostrzezenie gracza, 591/592/590 (pomijaja morze i tratwe), 577/578 (rabunek na ladzie), 600 (na morzu nie Hold). Poprawione: kara predkosci **"Sleepless nights" dzialala na morzu** (dlug z ladu) - teraz na wodzie bez kary (`NightRest.SpeedCore`); przejscie lad-morze i tratwa (`IsTransitionInProgress`, `IsInRaftState`) traktowane jak morze we wszystkich tych regulach (`ShipSpeed605.Afloat`); straznicy Hold (HoldSleepers, straznik dluznikow, alarm nocy) nie trzymaja partii na wodzie.
+- Linia doby `Statki (605): dzien N` - srednia predkosc statkow gracza i AI przy brzegu / na otwartym morzu, konny lord na trakcie i stosunek, premia kadluba (baza floty x), kara floty gra -> teraz, liczniki latek i potkniecia.
+
+**Liczby przed / po** (pelna zaloga, do 3 statkow, tempo 75%; przy brzegu / otwarte morze): Light Longship 2.40 / 3.04 -> 5.7 / 7.3 (z wiatrem do 9); Longship 2.32 / 2.94 -> 5.3 / 6.7; Cog 2.17 / 3.15 -> 3.8 / 5.5; Roundship 2.10 / 3.04 -> 3.35 / 4.85. Kara floty 13 statkow -19.4% -> -12%, 6 statkow -10% -> -1.5%. Flota Jeffa 1.78 -> ok. 3.3-4.0 przy brzegu (typy statkow nie sa w logu). Konnica po trakcie bez zmian (3.14).
+
+**Ryzyko:** szybsze desanty Zelaznych i karawany morskie (wiecej kursow, szybsze wyrownanie cen); rybacy tez szybsi. AI szacuje morze stala x1.2 ladu (`Campaign.cs:1196-1203`) - dzis statek realnie ok. 0.73 ladu, po zmianie ok. 1.4, wiec rozjazd maleje. Sufit 12 dziala tylko gdy na wyjsciu lancucha stoi sufit NavalDLC 10 (licznik "inny sufit" w linii doby). Wylaczenie klucza = wszystko jak przed 605.
+
+**Status:** zbudowane (kod 0), commit bez wgrania; wymaga testu 120 dob (ceny w portach, desanty, wybor drogi morskiej) przed wgraniem.
+
 ## 598: krol w niewoli konczy wojne (zgodnie z 330 sekcja H) - Armoury (CaptiveKing598.cs nowy, WarTruce.cs, WarTruce.Surrender.cs, WarTruce.Test.cs, Ransom178.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
 
 **Problem:** Jeff 16.11 wieczorem: "jesli ktos schwyta np. krola Robba Starka to koniec wojny, zmeczenie wojna jest 100 dla np. Polnocy i musza sie zgodzic na srogie warunki, dlatego KROLOWIE czy wladcy rodow NIE JEZDZA SAMI!!!!" (projekt docs/PROJEKT-594-KROL-NIE-JEZDZI-SAM.md, paczka 598). Dzis pojmanie krola daje ok. 0.1-0.4 pkt zmeczenia Diplomacy, okup 178 uwalnia go w 1-12 dob, a K2 330 (21 dob niewoli i sila Polnocy < 0.67 korony) przy obecnej sile nie ruszy nigdy.

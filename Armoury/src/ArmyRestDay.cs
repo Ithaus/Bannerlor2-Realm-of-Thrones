@@ -279,7 +279,7 @@ namespace Armoury
             if (lead.MapEvent != null) return "bitwa";
             if (lead.BesiegerCamp != null || lead.SiegeEvent != null) return "oblezenie";
             if (lead.CurrentSettlement != null && lead.CurrentSettlement.SiegeEvent != null) return "oblezona osada";
-            if (lead.IsCurrentlyAtSea) return "morze";
+            if (ShipSpeed605.Afloat(lead)) return "morze";   // 605: takze przejscie lad-morze i tratwa
             if (lead.AttachedTo != null) return "doczepiony";
             if (atStart)
             {

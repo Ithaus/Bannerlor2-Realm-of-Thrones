@@ -818,7 +818,7 @@ namespace Armoury
                 if (NowH() - al.AtH < 0.01) { t.AlarmPending++; return; }   // alarm z tego samego ticku (sciezka dlugu)
                 _alarmed.Remove(mp);                                          // stary alarm - rozstrzyga nowa godzina
             }
-            if (mp.IsCurrentlyAtSea) { t.Sea++; Mark(e, StOther); return; }   // W2: straze na pokladzie (gracz tez)
+            if (ShipSpeed605.Afloat(mp)) { t.Sea++; Mark(e, StOther); return; }   // W2: straze na pokladzie (gracz tez); 605: takze przejscie lad-morze i tratwa
             if (mp.AttachedTo != null) { Mark(e, StOther); return; }            // doczepieni ida z wodzem
             if (Undead.Party(mp)) { Mark(e, StOther); return; }                 // Inni nie spia
             bool leader = IsLeader(mp);
@@ -1520,7 +1520,7 @@ namespace Armoury
                     }
                     bool want = ed >= 1 && evening;   // 315c: kazdy dluznik spi w godzinach obozu (oboz splaty), za dnia nie - bez dosypiania (bylo: dlug 2-3 sen ciagly o kazdej porze)
                     var st = mp.CurrentSettlement;
-                    bool can = mp.AttachedTo == null && mp.MapEvent == null && mp.BesiegerCamp == null && !mp.IsCurrentlyAtSea
+                    bool can = mp.AttachedTo == null && mp.MapEvent == null && mp.BesiegerCamp == null && !ShipSpeed605.Afloat(mp)   // 605: na wodzie bez obozu splaty
                                && (st == null || st.SiegeEvent == null);
                     if (!want || !can) { if (inDebt) ReleaseDebt(mp, e, ds); continue; }
                     bool leader = IsLeader(mp);
@@ -1665,6 +1665,7 @@ namespace Armoury
                         && (mp.CurrentSettlement == null || mp.CurrentSettlement.SiegeEvent == null))
                         KeepAsleep(mp, SkDebt);
                     if (mp.MapEvent != null || mp.CurrentSettlement != null) continue;   // bitwa/osada - nie nasza sprawa
+                    if (ShipSpeed605.SkipHold(mp)) continue;   // 605: na wodzie bez Hold (AiDebtCamp zwolni go o pelnej godzinie)
                     float drift = mp.GetPosition2D.Distance(ds.Bed);
                     bool ordered = mp.DefaultBehavior != AiBehavior.Hold || mp.TargetSettlement != null || mp.TargetParty != null;
                     if (!ordered && drift <= 0.3f) continue;
@@ -1707,6 +1708,7 @@ namespace Armoury
                     _ai.TryGetValue(mp, out e);
                     if (!mp.IsActive) { _alarmed.Remove(mp); continue; }
                     if (mp.MapEvent != null || mp.CurrentSettlement != null) { _alarmed.Remove(mp); _alarmBattle++; continue; }
+                    if (ShipSpeed605.SkipHold(mp)) { _alarmed.Remove(mp); continue; }   // 605: alarm na wodzie - bez powrotu do Hold, AI wolne
                     if (mp.IsFleeing())
                     {
                         _alarmed.Remove(mp); _alarmFled++;

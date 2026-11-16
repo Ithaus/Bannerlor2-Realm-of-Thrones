@@ -133,7 +133,7 @@ namespace Armoury
             if (PlayerEncounter.Current != null || mp.MapEvent != null) return "spotkanie albo bitwa";
             if (mp.SiegeEvent != null || mp.BesiegerCamp != null) return "oblezenie";
             if (mp.CurrentSettlement != null) return "w osadzie";
-            if (mp.IsCurrentlyAtSea) return "na morzu";
+            if (ShipSpeed605.Afloat(mp)) return "na morzu";   // 605: takze przejscie lad-morze i tratwa
             if (mp.AttachedTo != null || (mp.Army != null && mp.Army.LeaderParty != mp)) return "w cudzej armii";
             if (mp.ShortTermBehavior == AiBehavior.EngageParty || mp.DefaultBehavior == AiBehavior.EngageParty) return "poscig albo atak na partie";
             string drill = CampDrill.WhyNot();

@@ -259,6 +259,7 @@ namespace Armoury
             finally { HorsePace.End(); }
             MapRoads.SpeedRoad(__0, ref __result);
             MapMud.Speed(__0, ref __result);   // p5-bloto (R3-07c): poza droga w deszczu -MapMudSpeedPercent% (wpis "Mud"); klucz wylaczony = wychodzi od razu
+            ShipSpeed605.Cap(__0, ref __result);   // 605 (ShipSpeedHistoric): sufit morza NavalDLC 10 -> 12 (po tempie swiata 9) - PRZED sztormem i WorldPace
             SeaStorms.Speed(__0, ref __result);   // p6-sztormy (R3-05d): statek na morzu w burzy -SeaStormShipSpeedPercent% (wpis "Storm"); klucz wylaczony = wychodzi od razu
             CampCart.Speed(__0, ref __result);    // m97-oboz (recenzja): woz gracza w zaprzegu -CartSpeedPenaltyPercent% PO suficie kolumny (wpis "Supply cart"); bez wozu = wychodzi od razu
         }

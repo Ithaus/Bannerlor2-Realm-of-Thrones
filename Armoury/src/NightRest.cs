@@ -354,7 +354,7 @@ namespace Armoury
                 // nie uruchamia") - nocny postoj w polu to oboz, takze bez menu
                 if (InCamp(h) && resting && !PlayerCamped && s.CampTentIcon && !forced
                     && mp.CurrentSettlement == null && mp.MapEvent == null
-                    && mp.AttachedTo == null && !mp.IsCurrentlyAtSea && !raidNow)
+                    && mp.AttachedTo == null && !ShipSpeed605.Afloat(mp) && !raidNow)
                 {
                     Tent(mp, true);
                     PlayerCamped = true;
@@ -425,7 +425,7 @@ namespace Armoury
                     promptHour = false;
                 if (promptHour && CampStart != CampEnd && movedH && s.NightPromptSkipWhenRested && FullNight(_restTonight - Math.Max(0f, _dawnOwed), BaseHours())
                     && s.NightfallPromptEnabled && CampPromptMode != 2 && !_sleeping && !PlayerCamped && !captive
-                    && mp.CurrentSettlement == null && mp.MapEvent == null && mp.AttachedTo == null && !mp.IsCurrentlyAtSea
+                    && mp.CurrentSettlement == null && mp.MapEvent == null && mp.AttachedTo == null && !ShipSpeed605.Afloat(mp)
                     && PlayerEncounter.Current == null && !enl && !raidNow)
                 {
                     _promptDay = (int)CampaignTime.Now.ToDays;
@@ -439,7 +439,7 @@ namespace Armoury
                     && s.NightfallPromptEnabled && CampPromptMode != 2 && !_sleeping && !PlayerCamped
                     && !captive
                     && mp.CurrentSettlement == null && mp.MapEvent == null
-                    && mp.AttachedTo == null && !mp.IsCurrentlyAtSea
+                    && mp.AttachedTo == null && !ShipSpeed605.Afloat(mp)
                     && PlayerEncounter.Current == null && !RotEnlisted() && !raidNow)
                 {
                     _promptDay = (int)CampaignTime.Now.ToDays;
@@ -472,7 +472,7 @@ namespace Armoury
                 bool sleptHour = _sleeping || _menuSleptHour;
                 _menuSleptHour = _sleeping;
                 bool marchField = CampStart != CampEnd && movedH && !resting && !PlayerCamped && !sleptHour
-                    && mp.CurrentSettlement == null && mp.MapEvent == null && mp.AttachedTo == null && !mp.IsCurrentlyAtSea
+                    && mp.CurrentSettlement == null && mp.MapEvent == null && mp.AttachedTo == null && !ShipSpeed605.Afloat(mp)
                     && PlayerEncounter.Current == null && !captive && !enl && !raidNow;
                 if (marchField && InCamp(h - 1)) _marchHoursDay++;
                 if (marchField && InCamp(h))
@@ -831,6 +831,7 @@ namespace Armoury
                         // E7/O1 (228, O1-magazyn): legowisko wypada razem z obozem - inaczej SleepKind uznalby za spiacego partie, ktorej nikt nie pilnuje
                         if (mp == null || !mp.IsActive) { _camping.RemoveAt(i); if (mp != null) _bedPos.Remove(mp); continue; }
                         if (mp.MapEvent != null || mp.CurrentSettlement != null) continue;   // bitwa/osada - nie nasza sprawa
+                        if (ShipSpeed605.SkipHold(mp)) continue;   // 605: na wodzie (morze, przejscie lad-morze, tratwa) nikt nie stoi w Hold
                         if (phase) KeepAsleep(mp, SkCamp);
                         Vec2 bed;
                         if (!_bedPos.TryGetValue(mp, out bed)) { bed = mp.GetPosition2D; _bedPos[mp] = bed; }
@@ -1395,7 +1396,7 @@ namespace Armoury
                     if (!armyLeader && s.AiCampSkipPercent > 0 &&
                         (mp.Id.InternalValue + (uint)CampaignTime.Now.ToDays) % 100u
                             < (uint)Math.Max(0, Math.Min(95, s.AiCampSkipPercent))) cause = "los";
-                    else if (mp.IsCurrentlyAtSea) cause = "morze";
+                    else if (ShipSpeed605.Afloat(mp)) cause = "morze";   // 605: takze przejscie lad-morze i tratwa (przy kluczu ShipSpeedHistoric)
                     else if (mp.Army != null && mp.Army.LeaderParty != mp) cause = "armia";   // eskorta idzie za wodzem
                     else if (Undead.Party(mp)) cause = "umarli";                                // Inni maszeruja noca
                     else
@@ -2120,6 +2121,8 @@ namespace Armoury
                     return;
                 }
                 if (!SpeedDepth.OutermostFinal) return;          // lancuch modeli (ROT->RB->vanilla): kara tylko raz
+                // 605 (ShipSpeedHistoric + SleepAtSeaFree): na wodzie zaloga spi na wachty - bez kary predkosci Sleepless nights (dlug z ladu splaca sie snem na pokladzie)
+                if (ShipSpeed605.NoSleeplessAtSea(s, mobileParty)) return;
                 // 593 (NoSleepPenaltyWhenFleeing): lord AI uciekajacy przed wrogiem (tylko w trakcie ucieczki, bez bocznego kroku 592 (3)) - bez kary predkosci, dlug zostaje;
                 // gracz zawsze z kara. Odczyt zbioru podmienianego w calosci w watku glownym (FleeFreeFrame).
                 if (mobileParty != MobileParty.MainParty && s.NoSleepPenaltyWhenFleeing && FleeFree(mobileParty)) return;
