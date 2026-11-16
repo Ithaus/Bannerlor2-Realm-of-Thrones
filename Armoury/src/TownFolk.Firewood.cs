@@ -134,7 +134,7 @@ namespace Armoury
                         want += n;
                         var shelf = f.St.ItemRoster;
                         int have = shelf != null ? shelf.GetItemNumber(wood) : 0;
-                        int keep = Math.Max(ShelfKeep, CaravanBulk.TargetFor(town, wood));   // zapas rzemiosla (kuznie, dymarki, warsztaty, deski) ma pierwszenstwo
+                        int keep = Math.Max(ShelfKeep, CaravanBulk.TargetFor(town, wood)) + ShipyardTimber607.Logs(town);   // zapas rzemiosla (kuznie, dymarki, warsztaty, deski) ma pierwszenstwo; 607 recenzja: i pnie zamowienia stoczni (0 bez zamowienia / klucza)
                         kept += Math.Min(have, keep);
                         int room = have - keep;
                         if (room <= 0) { waitShelf++; short0 += n; continue; }

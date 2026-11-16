@@ -53,7 +53,9 @@ namespace Armoury
 
         /// <summary>K1: ile sztuk materialu budowa zostawia na polce targu dla rzemiosla miasta - dla drewna zapas rzemiosla (CaravanBulk.TargetFor), dla reszty 0;
         /// klucz wylaczony albo blad - 0 (jak dotad). folk - licznik robot ludu (P2), inaczej pana. Licznik: raz na targ i dobe, sztuki zostawione = min(polka, zapas).</summary>
-        internal static int WoodHold(Settlement market, ItemObject it, bool folk)
+        /// Recenzja 607 nr 3 (klucz ShipyardTimberOrders): budowy pana i ludu zostawiaja takze pnie zamowienia stoczni portu (ShipyardTimber607.Logs) - dowiezione
+        /// drewno czeka na kadlub; yard = true - wola sama stocznia (A17Fix.PayBuild), bez tego dodatku (inaczej zablokowalaby sama siebie).
+        internal static int WoodHold(Settlement market, ItemObject it, bool folk, bool yard = false)
         {
             try
             {
@@ -61,6 +63,7 @@ namespace Armoury
                 int keep = CaravanBulk.TargetFor(market.Town, it);
                 if (keep <= 0) return 0;
                 if (WoodHalfOn && market.Town.GetItemCategoryPriceIndex(it.ItemCategory) < 1f) { keep = Math.Max(Math.Min(keep, 20), keep / 2); _woodHalf.Add(market); }   // E3-B1b: drewno tanie - polowa zapasu
+                if (!yard) keep += ShipyardTimber607.Logs(market.Town);   // 607: 0 bez zamowienia / klucza
                 int shelf = market.ItemRoster != null ? market.ItemRoster.GetItemNumber(it) : 0;
                 if (shelf > 0)
                 {
@@ -74,7 +77,8 @@ namespace Armoury
 
         /// <summary>399-p (stosy pogrzebowe oblezen, SiegeMisery): ten sam zapas drewna rzemiosla miasta co WoodHold dla pana (folk = false), ale TYLKO ODCZYT -
         /// bez licznikow linii "Roboty ludu (P2)" (to nie budowa). Klucz wylaczony, zamek albo blad - 0.</summary>
-        internal static int WoodReserve(Settlement market, ItemObject it)
+        /// Recenzja 607 nr 3: jak WoodHold - stosy oblezen zostawiaja tez pnie zamowienia stoczni; yard = true - potrzeba stoczni (ShipyardTimber607.ShelfNeed) bez dodatku.
+        internal static int WoodReserve(Settlement market, ItemObject it, bool yard = false)
         {
             try
             {
@@ -82,6 +86,7 @@ namespace Armoury
                 int keep = CaravanBulk.TargetFor(market.Town, it);
                 if (keep <= 0) return 0;
                 if (WoodHalfOn && market.Town.GetItemCategoryPriceIndex(it.ItemCategory) < 1f) keep = Math.Max(Math.Min(keep, 20), keep / 2);   // E3-B1b: drewno tanie - polowa zapasu
+                if (!yard) keep += ShipyardTimber607.Logs(market.Town);   // 607: 0 bez zamowienia / klucza
                 return keep;
             }
             catch (Exception e) { _woodErrN++; if (!_woodErr) { _woodErr = true; Log.Error("BuildFunding.WoodReserve", e); } return 0; }

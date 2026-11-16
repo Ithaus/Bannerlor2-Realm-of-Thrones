@@ -29,14 +29,15 @@ namespace Armoury
     /// </summary>
     internal static class ShipyardTimber607
     {
-        private struct Ord { public int Logs; public int Day; public int Arrived; }
+        // Met (recenzja 607): drewno na zamowiony kadlub lezy na polce (stocznia czeka na kase / nastepna probe) - popyt ceny stoczni wtedy 0, rezerwa polki zostaje
+        private struct Ord { public int Logs; public int Day; public int Arrived; public bool Met; }
 
         private const int ExpireDays = 30;
         private static readonly object _lock = new object();
         private static readonly Dictionary<Town, Ord> _ord = new Dictionary<Town, Ord>();
         // liczniki doby (od ostatniego Daily)
         private static readonly HashSet<Town> _tried = new HashSet<Town>(), _noWood = new HashSet<Town>(), _noGold = new HashSet<Town>(), _built = new HashSet<Town>(), _full = new HashSet<Town>();
-        private static long _new, _doneBuilt, _doneFull, _expired, _ordered, _arrCaravan, _arrContract, _arrCart;
+        private static long _new, _doneBuilt, _doneFull, _expired, _ordered, _arrCaravan, _arrContract, _arrCart, _grown;
         private static int _stumble, _stumbleAll;
         private static bool _err;
         private static ItemObject _wood;
@@ -48,7 +49,7 @@ namespace Armoury
         {
             lock (_lock) { _ord.Clear(); }
             _tried.Clear(); _noWood.Clear(); _noGold.Clear(); _built.Clear(); _full.Clear();
-            _new = _doneBuilt = _doneFull = _expired = _ordered = _arrCaravan = _arrContract = _arrCart = 0;
+            _new = _doneBuilt = _doneFull = _expired = _ordered = _arrCaravan = _arrContract = _arrCart = _grown = 0;
             _stumble = _stumbleAll = 0; _err = false; _wood = null;
         }
 
@@ -79,7 +80,20 @@ namespace Armoury
             try { lock (_lock) { if (_ord.Remove(t)) _doneFull++; } } catch (Exception e) { Stumble("NoteFull", e); }
         }
 
-        internal static void NoteNoGold(Town t) { if (t != null) _noGold.Add(t); }
+        /// <summary>Drewno bylo, zabraklo kasy na place ciesli (recenzja 607 nr 1): stocznia dalej probuje - data zamowienia odswiezona (inaczej po 30 dobach
+        /// zamowienie wygasa, rezerwa znika i karawany wykupuja tanio drewno, za ktore port zaplacil); drewno jest - popyt ceny stoczni wylaczony (Met).</summary>
+        internal static void NoteNoGold(Town t)
+        {
+            if (t == null) return;
+            _noGold.Add(t);
+            if (!On || _ord.Count == 0) return;
+            try
+            {
+                int day = Today;
+                lock (_lock) { Ord o; if (_ord.TryGetValue(t, out o)) { o.Day = day; o.Met = true; _ord[t] = o; } }
+            }
+            catch (Exception e) { Stumble("NoteNoGold", e); }
+        }
 
         /// <summary>Brak drewna na kadlub za logs pni: zamowienie (pierwszy brak) albo odswiezenie daty; sygnal braku dla kontraktow 174.</summary>
         internal static void NoteNoWood(Town t, int logs)
@@ -93,8 +107,8 @@ namespace Armoury
                 lock (_lock)
                 {
                     Ord o;
-                    if (_ord.TryGetValue(t, out o)) { o.Day = day; _ord[t] = o; }
-                    else { _ord[t] = new Ord { Logs = logs, Day = day, Arrived = 0 }; _new++; }
+                    if (_ord.TryGetValue(t, out o)) { o.Day = day; o.Met = false; if (logs > o.Logs) { o.Logs = logs; _grown++; } _ord[t] = o; }   // recenzja 607 nr 2: wiekszy kadlub - zamowienie rosnie (do zbudowania)
+                    else { _ord[t] = new Ord { Logs = logs, Day = day, Arrived = 0, Met = false }; _new++; }
                 }
                 var w = Wood;
                 if (w != null) MaterialOrders.NoteMiss(t, w);   // kontrakt / woz kupcow 174 przy nastepnym Daily (ilosc - YardLack)
@@ -125,15 +139,19 @@ namespace Armoury
             int logs = Logs(t);
             if (logs <= 0) return 0;
             int hold = 0;
-            try { if (A17Fix.ShipWoodHoldOn && t.Settlement != null && Wood != null) hold = Math.Max(0, BuildFunding.WoodReserve(t.Settlement, Wood)); }
+            try { if (A17Fix.ShipWoodHoldOn && t.Settlement != null && Wood != null) hold = Math.Max(0, BuildFunding.WoodReserve(t.Settlement, Wood, true)); }   // true - sam zapas rzemiosla, bez pni zamowienia (inaczej podwojnie)
             catch (Exception e) { Stumble("ShelfNeed", e); }
             return hold + logs;
         }
 
-        /// <summary>Popyt stoczni do ceny drewna (sztuki na dobe): pnie zamowienia rozlozone na CaravanBulkStockDays (ten sam horyzont co zapas docelowy).</summary>
+        /// <summary>Popyt stoczni do ceny drewna (sztuki na dobe): pnie zamowienia rozlozone na CaravanBulkStockDays (ten sam horyzont co zapas docelowy).
+        /// Recenzja 607 nr 2b: tylko gdy drewna jeszcze brak - zamowienie spelnione (Met: proba bez kasy albo polka >= potrzeby przy Daily) nie podnosi ceny.</summary>
         internal static float DemandPerDay(Town t)
         {
-            int logs = Logs(t);
+            if (t == null || _ord.Count == 0 || !On) return 0f;
+            int logs = 0;
+            try { lock (_lock) { Ord o; if (_ord.TryGetValue(t, out o) && !o.Met) logs = o.Logs; } }
+            catch { return 0f; }
             if (logs <= 0) return 0f;
             var s = S;
             return logs / Math.Max(1f, s != null ? s.CaravanBulkStockDays : 10f);
@@ -168,7 +186,7 @@ namespace Armoury
             var sb = new StringBuilder(900);
             try
             {
-                int act = 0; long logsAll = 0, shelfAll = 0, needAll = 0;
+                int act = 0, met = 0; long logsAll = 0, shelfAll = 0, needAll = 0;
                 var worst = new List<KeyValuePair<Town, int>>();
                 lock (_lock)
                 {
@@ -190,14 +208,17 @@ namespace Armoury
                     int shelf = w != null && t.Settlement != null && t.Settlement.ItemRoster != null ? t.Settlement.ItemRoster.GetItemNumber(w) : 0;
                     shelfAll += shelf; needAll += need;
                     worst.Add(new KeyValuePair<Town, int>(t, need - shelf));
+                    bool ok = need > 0 && shelf >= need;   // recenzja 607: popyt ceny tylko przy braku na polce (drewno zjedzone - popyt wraca)
+                    if (ok) met++;
+                    lock (_lock) { Ord o; if (_ord.TryGetValue(t, out o) && o.Met != ok) { o.Met = ok; _ord[t] = o; } }
                 }
                 worst.Sort((a, b) => b.Value.CompareTo(a.Value));
                 sb.Append("Stocznie drewno (607): dzien ").Append(day).Append(" | klucz ShipyardTimberOrders ").Append(On ? "TAK" : "NIE")
                   .Append(" | porty (rozne, nie proby) probujace budowac ").Append(_tried.Count).Append(": zbudowaly ").Append(_built.Count)
                   .Append(", stoja z braku drewna ").Append(_noWood.Count).Append(", z braku kasy na place ").Append(_noGold.Count).Append(", pelne ").Append(_full.Count)
                   .Append(" (proby tej samej doby - linia Stocznie (A17 F5); NavalDLC wola stocznie do 10 razy na dobe)")
-                  .Append(" | zamowienia stoczni: czynne ").Append(act).Append(" (pni ").Append(logsAll).Append("), nowe ").Append(_new)
-                  .Append(", zamkniete budowa ").Append(_doneBuilt).Append(", port pelny ").Append(_doneFull).Append(", wygasle (").Append(ExpireDays).Append(" dob bez proby) ").Append(_expired)
+                  .Append(" | zamowienia stoczni: czynne ").Append(act).Append(" (pni ").Append(logsAll).Append("), drewno na polce (czeka na kase / probe) ").Append(met).Append(", nowe ").Append(_new).Append(", powiekszone (wiekszy kadlub) ").Append(_grown)
+                  .Append(", zamkniete budowa ").Append(_doneBuilt).Append(", port pelny ").Append(_doneFull).Append(", wygasle (").Append(ExpireDays).Append(" dob bez proby - brak drewna albo kasy) ").Append(_expired)
                   .Append(" | drewno do portow z zamowieniem: zamowione kontraktem / wozem kupcow 174 ").Append(_ordered).Append(" szt., dowiezione - karawany ").Append(_arrCaravan)
                   .Append(", kontrakty ").Append(_arrContract).Append(", wozy ").Append(_arrCart)
                   .Append(" | polki tych portow ").Append(shelfAll).Append(" szt. wobec potrzeby stoczni (zapas rzemiosla + pnie) ").Append(needAll)
@@ -216,7 +237,7 @@ namespace Armoury
             catch (Exception e) { Stumble("Daily", e); }
             if (sb.Length > 0) Log.Info(sb.ToString());
             _tried.Clear(); _noWood.Clear(); _noGold.Clear(); _built.Clear(); _full.Clear();
-            _new = _doneBuilt = _doneFull = _expired = _ordered = _arrCaravan = _arrContract = _arrCart = 0;
+            _new = _doneBuilt = _doneFull = _expired = _ordered = _arrCaravan = _arrContract = _arrCart = _grown = 0;
             _stumble = 0;
         }
     }

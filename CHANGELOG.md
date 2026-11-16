@@ -25,6 +25,21 @@
 
 **Status:** build Release kod 0; NIE wgrane, gra nie uruchamiana. Test 120 dob: linie "Stocznie drewno (607)", "Stocznie (A17 F5)", "Kontrakty surowca (174)" (drewno), "Rynek statkow (606)".
 
+### Recenzja 607
+
+Dwie recenzje (commit c1b5eb64). Poprawione:
+- **Brak kasy nie odswiezal zamowienia (sredni, recenzja 1):** po dowozie drewna kazda proba konczyla sie brakiem kasy na place, data zamowienia stala, po 30 dobach zamowienie wygasalo, rezerwa i popyt znikaly, a karawany wykupowaly tanio drewno, za ktore port zaplacil (petla kup drogo - sprzedaj tanio). `ShipyardTimber607.NoteNoGold` odswieza date zamowienia. Wygasa teraz tylko port, ktory 30 dob nie probuje budowac.
+- **Dowiezione drewno zjadal opal i budowy (wazny, recenzja 2):** opal mieszczan (`TownFolk.Firewood.cs:137`, `TownFolk.Opal.cs:206`), budowy pana i ludu (`BuildFunding.WoodHold` - wszystkie wywolania w BuildFunding*.cs) i stosy oblezen (`BuildFunding.WoodReserve` w `SiegeMisery.cs:446`) braly drewno ponad sam zapas rzemiosla - stocznia, ktora potrzebuje calego kadluba naraz, przegrywala z drobnymi zakupami. Teraz zostawiaja na polce takze pnie zamowienia stoczni (`ShipyardTimber607.Logs`, 0 bez zamowienia / klucza). Sama stocznia wola `WoodHold(..., yard: true)` (`A17Fix.cs:530`) i `ShelfNeed` - `WoodReserve(..., true)`, bez dodatku (inaczej zablokowalaby sama siebie). Kowale i dymarki bez zmian (ich jest zapas rzemiosla).
+- **Popyt ceny przy drewnie juz na polce (sredni, recenzja 2):** zamowienie ma znacznik "drewno jest" (`Met`): ustawia go proba bez kasy oraz linia doby, gdy polka >= potrzeby stoczni; wtedy `DemandPerDay` = 0 (cena drewna nie rosnie dla kowali za zaspokojony popyt). Gdy drewno zniknie z polki albo proba znow trafi na brak drewna - popyt wraca. Odczyt pod lockiem, bez alokacji.
+- **Zamowienie nie roslo przy wiekszym kadlubie (lekki, obie recenzje):** kolejny brak drewna podnosi pnie zamowienia do wiekszego kadluba (`max`), do zbudowania statku albo zapelnienia portu.
+- Linia `Stocznie drewno (607)`: nowe pola "drewno na polce (czeka na kase / probe)" i "powiekszone (wiekszy kadlub)"; wygasle opisane "brak drewna albo kasy".
+
+Odrzucone: brak. Bez zmian (swiadomie): osobne warunki drewna dla Zelaznych w 607 - nie dodane (Zelazni maja lepsze warunki floty z 606: polowa placy ciesli w portach Wysp, tansza naprawa, pierwszenstwo); kontrakt morski 174 (`seaOn`) dziala tez dla Wysp. **Propozycja do oceny Jeffa:** jesli test pokaze, ze porty Wysp stoja z braku drewna (na Wyspach malo lasu), mozna dac im pierwszenstwo kontraktu drewna - osobna paczka.
+
+**Ryzyko po recenzji:** port bez kasy na place trzyma zamowione drewno na polce tak dlugo, jak probuje budowac (opal i budowy tego portu biora tylko ponad zapas rzemiosla + pnie) - mieszczanie tego portu moga palic mniej drewna; linia opalu (`Opal mieszczan`) w tescie pokaze, czy to odczuwalne.
+
+**Status:** build Release kod 0; NIE wgrane, gra nie uruchamiana.
+
 ## 606: rynek statkow - jedna cena dla gracza i AI, podaz portu, platne naprawy i utrzymanie, Zelazni - Armoury (ShipMarket606.cs nowy, ShipsToPort181.cs, A17Fix.cs, GoldForecast.cs, SubModuleMain.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
 
 **Problem z dowodem:** Jeff 16.11: "AI nie ma znizki na statki, chyba ze wynikajace z handlu - ma to byc rynkowe. Port sprzedaje statek z zarobkiem chociaz minimalnym, ale traktuje to rynkowo. Naprawa jest platna i utrzymanie dla mnie i dla AI. 5 - tak (pryzy po cenie odkupu). 6 - tak (cena z podazy portu), ale Zelazni maja tutaj lepsze warunki"; "zwroty statkow policzono na 84-dniowym roku, a w naszym modzie rok ma 364 dni ... dostosuj do roku 364 dni". Logi Jeffa (doby 109159-109423): AI kupilo od portow 818 statkow za 179 345 (srednio 219 zl), sprzedalo portom 149 za 845 309 - kasy portow ok. -666 tys.; `Armoury-2026-11-16_23-26-01.log` 23:36:43 "Statki (181)": lordowie AI kupili 5 statkow za 972 zl, sprzedali 1 za 2 700.

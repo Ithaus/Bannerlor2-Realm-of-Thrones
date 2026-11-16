@@ -203,7 +203,7 @@ namespace Armoury
                         var shelf = st.ItemRoster; var w = FwWood();
                         if (shelf != null && w != null)
                         {
-                            int have = shelf.GetItemNumber(w), keep = Math.Max(ShelfKeep, CaravanBulk.TargetFor(town, w));
+                            int have = shelf.GetItemNumber(w), keep = Math.Max(ShelfKeep, CaravanBulk.TargetFor(town, w)) + ShipyardTimber607.Logs(town);   // 607 recenzja: pnie zamowienia stoczni nie sa zapasem opalu
                             if (have > keep) stock = (have - keep) / (double)FwWin;
                         }
                     }

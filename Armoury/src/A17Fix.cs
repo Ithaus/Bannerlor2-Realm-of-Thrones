@@ -527,7 +527,7 @@ namespace Armoury
             var shelf = town.Settlement.ItemRoster;
             int hw = Count(shelf, _hardwood), pl = Count(shelf, _planks);
             // m103 P7a (klucz ShipyardWoodAboveCraftStock): stocznia to budowa - pnie tylko ponad zapas rzemiosla miasta (K1, BuildFunding.WoodHold; klucz K1 wylaczony - 0); deski bez zmian
-            int hold = ShipWoodHoldOn && hw > 0 && logs > 0 ? BuildFunding.WoodHold(town.Settlement, _hardwood, false) : 0;
+            int hold = ShipWoodHoldOn && hw > 0 && logs > 0 ? BuildFunding.WoodHold(town.Settlement, _hardwood, false, true) : 0;   // 607 recenzja: true - stocznia nie trzyma swojego zamowienia przed soba
             int hw0 = hw;
             if (hold > 0) { hw = Math.Max(0, hw - hold); _sWoodLeft += Math.Min(hw0, hold); }
             int uh = Math.Min(hw, logs), up = Math.Min(pl, (logs - uh) * 5);
