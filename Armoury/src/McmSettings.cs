@@ -7549,6 +7549,10 @@ namespace Armoury
         [SettingPropertyGroup("Armies of the realms (175)")]
         public bool ArmyCohesionYearScale { get; set; } = true;
 
+        [SettingPropertyBool("Army Inactivity Long Year", HintText = "A lord's army no longer breaks up from idleness after two days: the game's limit of 48 idle hours is scaled to the long year (364 / 84, about 208 hours, 8.7 days), and hours the army stands still on purpose do not count as idle - the night camp and sleep, a day of rest, fleeing a stronger foe, sheltering in a friendly fortress while that foe is near, and up to two days in a friendly town or castle (or riding to it) to buy food, heal the wounded or recruit. Battles, sieges, raids and defending still count as activity, as in the game. Cohesion still falls each day and still ends an army in time. Off = the game's rule", RequireRestart = false)]
+        [SettingPropertyGroup("Armies of the realms (175)")]
+        public bool ArmyInactivityLongYear { get; set; } = true;
+
         [SettingPropertyBool("Army Rest Day", HintText = "armies keep a day of rest: after this many days of marching in a row (Army Rest Day After March Days) a lord's army halts for a whole day, and a clean day of rest after such a march gives the army cohesion and every party in its camp morale (Army Rest Day Cohesion / Morale). Your own army gets the same if you hold it still for a day after such a march - you are told when it is due. A host does not halt while besieging, raiding, fighting, riding to defend or relieve, or with a stronger foe near, and breaks the rest if danger comes. Off = armies march on, as before", RequireRestart = false)]
         [SettingPropertyGroup("Armies of the realms (175)")]
         public bool ArmyRestDay { get; set; } = true;
@@ -15937,6 +15941,7 @@ namespace Armoury
             s.Army175ValeReachKnights = Army175ValeReachKnights;
             s.Army175FreyHorseArchers = Army175FreyHorseArchers;
             s.ArmyCohesionYearScale = ArmyCohesionYearScale;
+            s.ArmyInactivityLongYear = ArmyInactivityLongYear;
             s.ArmyRestDay = ArmyRestDay;
             s.ArmyRestDayAfterMarchDays = ArmyRestDayAfterMarchDays;
             s.ArmyRestDayCohesion = ArmyRestDayCohesion;

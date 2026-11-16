@@ -1,5 +1,27 @@
 # DZIENNIK ZMIAN
 
+## 600: armie nie rozpadaja sie z bezczynnosci po 2 dobach - prog na dlugi rok (208 h), nasze celowe postoje to nie bezczynnosc - Armoury
+
+**Problem:** Jeff 16.11: "Armie aby szybko sie nie rozpadaly ..." -> "wydluz armie, niech sie nie rozpadaja z bezczynnosci". Logi Jeffa 15-16.11, linie "Spojnosc armii (AC wiek)": Inactivity to prawie kazdy rozpad - sesja 16.11 03:16 39 z 41 (srednio 19.1 doby), 06:00 26 z 30, 07:58 28 z 32, 12:53 23 z 27, 16:31 10 z 11; Armoury-2026-11-16_19-17-31.log dzien 109407 "rozwiazane dzis 1 (Inactivity 1)".
+
+**Przyczyna:** gra 1.4.8 `Army.CheckInactivity` (Army.cs :440-476, co godzine z `HourlyTick` -> `CheckArmyDispersion`, tylko armie AI): +1 za godzine wodza z Hold / PatrolAroundPoint / GoToSettlement do osady nie-wrogiej, -2 przy Assault/Raid/Besiege/Defend, -1 przy EngageParty; prog `InactivityThreshold` = 48 h -> `DisbandArmyAction.ApplyByInactivity`. Spojnosc mamy x 84 / rok (AC), prog bezczynnosci zostal 48 h, a nasze postoje (sen nocny NightRest/NightMarch/HoldSleepers, dzien odpoczynku, zostaje w twierdzy 591) to Hold - gra liczyla je jako bezczynnosc.
+
+**Zmiana (nowy `ArmyInactivity600.cs`, klucz MCM `ArmyInactivityLongYear` = true, grupa "Armies of the realms (175)", recznie w Settings.cs i McmSettings.cs):**
+- Prefiks prywatnej `Army.CheckInactivity` (kotwica: dokladnie 1 metoda bez parametrow + pole `_inactivityCounter`; brak - nic nie wpinamy, linia "BRAK"). Klucz wylaczony albo wyjatek - metoda gry.
+- (1) Prog x rok / 84 (`PregnancyYear.YearFactor`, jak AC; rok <= 84 - x1): 48 h -> 208 h (8.7 doby).
+- (2) Godzina, ktora gra liczy +1, nie liczy sie, gdy wodz: spi / obozuje / alarm nocy / stoi w osadzie w godzinach obozu (`NightRest.NightHolds`), ma dzien odpoczynku (`ArmyRestDay.Resting`), ucieka (`IsFleeing` - gra/590/591/592), zostaje w przyjaznej twierdzy po ucieczce 591 (nowe `RoadSight591.StaysInFort`), albo stoi w / jedzie do osady nie-wrogiej po zaopatrzenie (jedzenie < 5 dob u wodza albo doczepionej druzyny, ranni >= 20% armii w miescie/zamku, wodz < 75% limitu druzyny) - zaopatrzenie najwyzej 48 h z rzedu.
+- (3) Walka, oblezenie, rabunek (z postojem nocnym 577/578 - RaidSettlement), obrona i czekanie odsieczy 592 (DefendSettlement) - jak gra; zbiorki 342/OB5/326c - gra pomija godzine (`IsWaitingForArmyMembers`), bez zmian.
+- Licznik: wlasny zmiennoprzecinkowy per armia (start = `_inactivityCounter` x skala; gdy licznik gry zmienil ktos inny - wczytanie, ArmyRestDay przywraca - od nowa od gry), zapis z powrotem `_inactivityCounter` = floor(nasz / skala) (trwa przez zapis gry, bez SyncData), rozpad tylko przy nasz >= 48 x skala.
+- Linie: "Bezczynnosc armii (600): start sesji ..." i "Bezczynnosc armii (600): dzien N | armie AI | bezczynnosc maks./srednio h, prog | armio-godziny policzone, bezczynne, pominiete wedlug powodu | rozpady z bezczynnosci dzis (600)".
+
+**Ryzyko / co sprawdzic:**
+- Armie zyja dluzej (rozpad z bezczynnosci najwczesniej po 8.7 doby bezczynnych godzin, nasze postoje nie licza sie) - wiecej armii naraz na mapie; nadal rozwiazuje je spojnosc (AC), glod, brak wojny.
+- Przy wczytaniu ulamek licznika (< skala godzin) przepada - armia moze stac do ok. 4 h dluzej.
+- Zaopatrzenie z regula "wodz < 75% limitu" moze trafiac czesto; ogranicza je limit 48 h z rzedu.
+- Wylacznik: `ArmyInactivityLongYear` = false - metoda gry (licznik gry juz zapisany w skali gry - armia z licznikiem bliskim 47 moze sie rozpasc w najblizszej godzinie bezczynnosci).
+
+**Status:** DO SPRAWDZENIA (zbudowane, niewgrane).
+
 ## 593: bez kary snu w ucieczce - lord AI uciekajacy przed silniejszym nie traci predkosci za nieprzespane noce ("adrenalina"); dlug zostaje - Armoury
 
 **Problem:** decyzja B Jeffa 16.11 ("A i B zapisz, zrobie to na drugim koncie"; regula 25.10 "AI walczy o zycie"). Log Jeffa 16.11 (Armoury-2026-11-16_16-31-45.log) linia 35410: "Lady Charlotte Darry's Party dlug 1: predkosc 2.46 -> 1.85 (-25.0%)"; linia 36121: ta sama partia rozbita w bitwie z graczem (uciekala zmeczona, gracz ja dogonil).
