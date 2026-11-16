@@ -404,15 +404,100 @@ namespace CrashScribe
             try
             {
                 float k = ScaleK();
-                if (Math.Abs(k - 1f) < 0.001f || _pWarStart == null || _pWarEnd == null) return;
+                if (_pWarStart == null || _pWarEnd == null) return;
                 int s = (int)_pWarStart.GetValue(__instance, null);
                 int e = (int)_pWarEnd.GetValue(__instance, null);
                 if (s <= 0 && e <= 0) return;
+                bool scale = Math.Abs(k - 1f) >= 0.001f;
+                int ns = s > 0 && scale ? (int)Math.Round(s * k) : s;
+                int ne = e > 0 && scale ? (int)Math.Round(e * k) : e;
+                // 613a: wojna zwiazana ze smiercia Renly'ego - bramka daty otwarta, gdy minal odstep z osi ROT (0 = bez bramki daty w Enforced)
+                if (s > 0 && Config.WarsFollowRenlyDeath && RenlyWarOpen(__instance, s, ns)) ns = 0;
+                if (ns == s && ne == e) return;
                 __state = new[] { s, e };
-                if (s > 0) _pWarStart.SetValue(__instance, (int)Math.Round(s * k), null);
-                if (e > 0) _pWarEnd.SetValue(__instance, (int)Math.Round(e * k), null);
+                if (ns != s) _pWarStart.SetValue(__instance, ns, null);
+                if (ne != e) _pWarEnd.SetValue(__instance, ne, null);
             }
             catch { __state = null; }
+        }
+
+        // ---------------------------------------------------------- 613a: wojny Stannisa po smierci Renly'ego (Jeff 17.11)
+        // ROT (ROTStorylineWars.OnNewGameCreated): Dragonstone - Westerlands (Stannis - korona) i TheReach - Dragonstone, obie
+        // StartDay 135, bez wyzwalacza. RenlyDeathEvent: bramka 120 (ConditionsMet), smierc 14 dni po StartEvent (DailyTickEvent),
+        // wiec w osi ROT wojny ruszaja dobe po smierci. Os x4.33: Renly 520 (+14), wojny 585 - ok. 50 dni pozniej.
+        // Tu: gdy RenlyDeathEvent zakonczone (TotalEvents > 0, nie trwa) i Renly nie zyje - wojna wymuszona od
+        // EventStartTime + (StartDay - 120) (= 15 dni). Liczone od czasu wydarzenia (CampaignTime.Now - EventStartTime), wiec
+        // niezalezne od tego, od czego Enforced liczy dni (start kalendarza czy opowiesci). Przed smiercia - data z osi jak dotad.
+        // Inne wojny (Stormlands - Westerlands, Westerlands - TheReach) - bez zmian (ROT i tak je wylacza przy smierci Renly'ego).
+        // Bez zapisu w grze: stan czytany co godzine z wydarzenia ROT (EventStartTime jest w zapisie ROT).
+        private const float RenlyGateRot = 120f;   // RenlyDeathEvent.ConditionsMet: CampaignStartTime + 120 dni
+        private static System.Reflection.PropertyInfo _pWarF1, _pWarF2, _pEvStart;
+        private static int _renlyHour = int.MinValue;
+        private static Campaign _renlyCampaign;
+        private static double _renlySince = -1.0;   // dni od startu RenlyDeathEvent, gdy Renly zginal w tym wydarzeniu; -1 = nie
+        private static double _renlyEvDay;
+        private static readonly HashSet<string> _renlySaid = new HashSet<string>();
+        private static int _renlyStumbles;
+
+        private static bool RenlyWarOpen(object war, int s, int scaledStart)
+        {
+            try
+            {
+                if (s <= RenlyGateRot) return false;
+                if (_pWarF1 == null || _pWarF2 == null) { var t = war.GetType(); _pWarF1 = AccessTools.Property(t, "Faction1"); _pWarF2 = AccessTools.Property(t, "Faction2"); }
+                if (_pWarF1 == null || _pWarF2 == null) return false;
+                var f1 = _pWarF1.GetValue(war, null) as IFaction;
+                var f2 = _pWarF2.GetValue(war, null) as IFaction;
+                if (f1 == null || f2 == null) return false;
+                var ds = RotStatic("ROTKingdoms", "Dragonstone") as Kingdom;
+                if (ds == null || (f1 != ds && f2 != ds)) return false;
+                var other = f1 == ds ? f2 : f1;
+                bool crown = other != null && other == RotStatic("ROTKingdoms", "Westerlands") as Kingdom;
+                bool reach = other != null && other == RotStatic("ROTKingdoms", "TheReach") as Kingdom;
+                if (!crown && !reach) return false;
+
+                int hour = (int)CampaignTime.Now.ToHours;
+                if (hour != _renlyHour || _renlyCampaign != Campaign.Current)
+                {
+                    _renlyHour = hour;
+                    _renlyCampaign = Campaign.Current;
+                    _renlySince = -1.0;
+                    var list = Events();
+                    var ev = list != null ? FindEvent(list, "RenlyDeathEvent") : null;
+                    var renly = RotStatic("ROTLords", "RenlyBaratheon") as Hero;
+                    if (ev != null && Props(ev) && renly != null && !renly.IsAlive
+                        && Convert.ToInt32(_pTotal.GetValue(ev, null)) > 0 && !Convert.ToBoolean(_pActive.GetValue(ev, null)))
+                    {
+                        if (_pEvStart == null) _pEvStart = AccessTools.Property(Type.GetType("ROT.Events.EventBase, ROT") ?? ev.GetType(), "EventStartTime");
+                        if (_pEvStart != null)
+                        {
+                            var t0 = (CampaignTime)_pEvStart.GetValue(ev, null);
+                            _renlySince = (CampaignTime.Now - t0).ToDays;
+                            _renlyEvDay = (t0 - StoryClock.Start()).ToDays;
+                        }
+                    }
+                }
+                double need = s - RenlyGateRot;
+                if (_renlySince < need) return false;
+
+                string key = (f1.StringId ?? "?") + "-" + (f2.StringId ?? "?");
+                double day = DayNow();
+                if (day < scaledStart && _renlySaid.Add(key))
+                {
+                    bool atWar = FactionManager.IsAtWarAgainstFaction(f1, f2);
+                    Scribe.Line("FABULA (613a): wojna fabularna " + f1.Name + " - " + f2.Name + " (" + (crown ? "Stannis - korona" : "Reach - Stannis")
+                                + ") wymuszona po smierci Renly'ego: RenlyDeathEvent od dnia " + (int)_renlyEvDay + " (smierc ok. dnia " + (int)(_renlyEvDay + 14)
+                                + "), +" + (int)need + " dni jak w osi ROT (" + s + " - " + (int)RenlyGateRot + ") zamiast dnia " + scaledStart
+                                + " z osi x" + ScaleK() + " | dzien " + (int)day + " | w wojnie juz: " + (atWar ? "TAK (nic nie zmienia)" : "NIE (ROT wypowie przy dobowym ticku)") + ".");
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _renlyStumbles++;
+                if (_renlyStumbles <= 5) try { Scribe.Line("FABULA (613a): wojna po smierci Renly'ego NIE (" + ex.GetType().Name + ": " + ex.Message + ", potkniecie " + _renlyStumbles + ") - data z osi jak dotad."); } catch { }
+                return false;
+            }
         }
 
         public static Exception WarFinalizer(object __instance, int[] __state, Exception __exception)
@@ -504,7 +589,7 @@ namespace CrashScribe
                         }
                     }
                 }
-                Scribe.Line("Fabula: wojny fabularne " + (mEnf != null ? "x" + ScaleK() + " (StartDay/EndDay)" : "BRAK ROTStorylineWar.Enforced")
+                Scribe.Line("Fabula: wojny fabularne " + (mEnf != null ? "x" + ScaleK() + " (StartDay/EndDay)" + (Config.WarsFollowRenlyDeath ? "; Stannis - korona i Reach - Stannis po smierci Renly'ego +15 dni (613a)" : "; 613a wylaczone") : "BRAK ROTStorylineWar.Enforced")
                             + ", progi Innych x" + ScaleK() + " w " + others + " metodach (podmienionych stalych " + _othersSwapped + ").");
             }
             catch (Exception e) { try { Scribe.Report("CrashScribe", e, "Fabula.InstallWars", null); } catch { } }

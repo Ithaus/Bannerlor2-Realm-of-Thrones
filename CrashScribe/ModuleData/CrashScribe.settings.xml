@@ -212,6 +212,14 @@
        Set FabulaHarrenhalResolve to false to let them wait at the head of the story queue as before. -->
   <FabulaHarrenhalResolve>true</FabulaHarrenhalResolve>
 
+  <!-- Stannis's wars follow Renly's death (needs Realm of Thrones). Realm of Thrones starts Stannis's war on the crown
+       and the Reach's war on Stannis on day 135, a day after Renly's death in its own story (the news of Melisandre
+       comes on day 120, Renly dies 14 days later). The stretched story calendar (FabulaTimeScale) pushed these two
+       wars about 50 days past Renly's death. With this on they start the day after Renly is slain by the shadow, as
+       in the books and the show; before that, and when Renly did not die in that event, they keep the stretched date.
+       Wars already being fought are not touched. Set WarsFollowRenlyDeath to false for the stretched date only. -->
+  <WarsFollowRenlyDeath>true</WarsFollowRenlyDeath>
+
   <!-- Releasing the commander of the Free Folk attack on the Wall (needs Realm of Thrones). The commander of the attack
        is held in place for the whole event (no decisions of his own). When the event ends, Realm of Thrones only
        disbands the army Mance Rayder is in and only releases Free Folk lords who are not in any army - a stand-in

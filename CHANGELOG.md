@@ -1,5 +1,21 @@
 # DZIENNIK ZMIAN
 
+## 613a: wojny Stannisa zaraz po smierci Renly'ego - CrashScribe (Fabula.cs, Config.cs, CrashScribe.settings.xml)
+
+**Problem z dowodem:** Jeff 17.11 (raport o Stannisie, punkt a): wojny fabularne Stannis - korona i Reach - Stannis ruszaly dlugo po smierci Renly'ego. Kampania Jeffa: `session-*.log` CrashScribe "FABULA: wydarzenie RenlyDeathEvent WYSTARTOWALO (dzien 520)" - smierc 14 dni pozniej (ok. dzien 534), a wojny z osi x4.33 dopiero w dniu 585 (135 x 4.33) - ok. 50 dni Stannis bez wojny z korona, z rodami Renly'ego na karku.
+
+**Przyczyna:** ROT (`ROTStorylineWars.OnNewGameCreated`, dekompilacja rot/ROT.CampaignBehaviors/ROTStorylineWars.cs:79 i :83) daje wojnom Dragonstone - Westerlands i TheReach - Dragonstone StartDay 135 bez wyzwalacza; `RenlyDeathEvent` ma bramke 120 i zabija Renly'ego 14 dni po starcie (RenlyDeathEvent.DailyTickEvent) - w osi ROT wojny ruszaja dobe po smierci. Fabula rozciaga StartDay x `FabulaTimeScale` (Fabula.WarPrefix), a wydarzenie Renly'ego przesuwa rozrusznik (kolejka, tempo) - odstep rosl z 1 do ok. 50 dni.
+
+**Zmiana (klucz `WarsFollowRenlyDeath` = true w ModuleData/CrashScribe.settings.xml, Config.cs:44 i :219):**
+- `Fabula.WarPrefix` (Fabula.cs:401-422): przy wojnie z RenlyWarOpen bramka daty otwarta (StartDay 0 na czas wywolania `Enforced`, potem przywracane jak dotad); reszta wojen x skala bez zmian (przy skali 1.0 bez podmiany jak dotad).
+- `Fabula.RenlyWarOpen` (Fabula.cs:424-501, nowe): tylko pary Dragonstone - Westerlands i Dragonstone - TheReach (w dowolnej kolejnosci, StartDay > 120). Gdy `RenlyDeathEvent` zakonczone (TotalEvents > 0, nie trwa) i Renly nie zyje: wojna wymuszona od `EventStartTime` + (StartDay - 120) = 15 dni (doba po smierci, jak w osi ROT), liczone od czasu wydarzenia, wiec niezalezne od zegara Enforced (start kalendarza z prologiem 298 czy opowiesci). Stan czytany raz na godzine kampanii. Przed smiercia albo gdy Renly nie zginal w tym wydarzeniu - data z osi jak dotad. Pozostale daty i wojny (Stormlands - Westerlands, Westerlands - TheReach, Zelazni, Polnoc...) bez zmian.
+- Linia `FABULA (613a): wojna fabularna ... wymuszona po smierci Renly'ego: RenlyDeathEvent od dnia X (smierc ok. dnia X+14), +15 dni ... zamiast dnia 585 ... | w wojnie juz: TAK/NIE` - raz na wojne na sesje, tylko gdy otwarcie jest wczesniejsze niz data z osi. Wyjatki: potkniecia liczone (do 5 linii), wtedy data z osi. Linia startu "Fabula: wojny fabularne" mowi, czy 613a jest wlaczone.
+- Liczby: nowa kampania x4.33 - Renly 520 (smierc ok. 534), wojny Stannisa: przed 585, po ok. 535 (dzien startu wydarzenia + 15). Kampania Jeffa (dzien ok. 624 > 585): bez zmian, wojny juz wymuszone i trwaja.
+
+**Ryzyko:** od dnia smierci + 1 obie wojny sa "wymuszone" (`IsWarForced`) wczesniej niz dotad - pokoj Stannis - korona i Reach - Stannis ROT wypowiada od nowa, reparacje 0 (StorylineReparations) - to samo, co dotad od dnia 585. Bez zapisu w grze (EventStartTime jest w zapisie ROT), zgodne wstecz. Pokoj korona - Polnoc (330 H) nie ruszany.
+
+**Status:** zbudowane (CrashScribe kod 0), nie wgrane, nie testowane w grze.
+
 ## 607: drewno stoczni - stocznia zamawia drewno na rynku - Armoury (ShipyardTimber607.cs nowy, A17Fix.cs, CaravanBulk.cs, MaterialOrders.cs, RawPrice.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
 
 **Problem z dowodem:** Jeff 16.11: "7 napraw brak drewna (w stoczniach)". `Armoury-2026-11-16_22-20-38.log`, "Stocznie (A17 F5): dzien 109424": chciane 320, zbudowane 0, brak drewna 119, brak nadwyzki kasy na place 51, port pelny 150; z 119 prob bez drewna **82 pominiete tylko przez zapas rzemiosla** (drewno lezy na polce, ale jest zostawione kowalom i dymarkom). Srednio ze wszystkich logow 16.11 (1 050 dob): chciane 274, zbudowane 4.6, brak drewna 159 (w tym tylko przez zapas 88 = 55%), brak kasy 54.
