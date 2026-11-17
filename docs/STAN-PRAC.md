@@ -1,5 +1,9 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 17.11 23:30 - 619 TEST ZE ZDJECIAMI OK, POKAZANE JEFFOWI (NIE WGRANE)
+
+- at-619 (8 dob, n619 c83082d6, DLL 240799b0, flaga raport618): OK kod 0, CS 23. 16 zdjec -> <gra>/karty619-podglad/*.jpg (oboz, armia 9 zakladek, lup, rachunek 618, pasek). Pominiete (brak sytuacji w zapisie): Night Falls, panel O, karta kroku i konca rabunku - do sprawdzenia w grze. Herb na karcie = gladki czerwony, ale na mapie Stonedance i druzyna Jeffa tez maja gladki czerwony herb rodu - prawdopodobnie poprawny. Sprzatniete: zapis testowy -> archiwum D:, flaga usunieta, HS on. Czeka na uwagi Jeffa; wgranie 619 po jego zgodzie (wieksza zmiana UI).
+
 ## STAN 17.11 23:15 - WGRANIE 281 = 620 + 620b + 620c; 619 PARTIA 1 GOTOWA (bez testu)
 
 - W grze: Armoury cffec12d = n620 noc/620-flota 13708c9f (280 + 620 flota AI na morzu + 620b linia "TWIERDZA GRACZA" + 620c DungeonPrisonersHeal620: ranni jency lochu lecza sie w tempie zalogi). CrashScribe bez zmian d8a3f9db. Cofniecie: Armoury.dll.bak-2026-11-17-przed-wgranie281 (= 161a7cb8 = 280). Kopie wgrane/2026-11-17-wgranie281.
