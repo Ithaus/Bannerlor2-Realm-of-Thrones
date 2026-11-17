@@ -47,6 +47,7 @@ namespace Armoury
             public int Role, Day, Applied;   // Applied - przyrost naprawde dodany (po przycieciu do 100)
             public bool Done, Dbl;           // Done - warunki weszly (bez cofania); Dbl - para 264: okup krola x2, bez skoku
             public bool Paying;              // recenzja 598: okup krola w toku (KingRansomTruce) - uwolnienie z okupu nie zamyka sprawy, decyduje wynik rozejmu
+            public bool T615, X2;            // 615a: krol pary spoza 330 / 264 - rozejm z okupem i warunkami (WarTruce.KingTruce615) zamiast skoku zmeczenia; X2 - ROT wymusza wojne (okup x2)
         }
 
         private static readonly Dictionary<string, Rec> _open = new Dictionary<string, Rec>(StringComparer.Ordinal);
@@ -56,6 +57,7 @@ namespace Armoury
         internal static void Reset()
         {
             _open.Clear(); _last.Clear(); _stumbles = 0; _dTaken = _dKings = _dBack = _dDone = 0; _importBad = 0;
+            WarTruce.Reset615();
         }
 
         private static void Stumble(string where, Exception e)
@@ -202,6 +204,20 @@ namespace Armoury
                     Info(who + ": zmeczenie bez zmian, skutek=" + (r.Dbl ? "okup krola x2" : "tylko log") + " (pokoj pary wymuszony przez ROT / 264).");
                     return;
                 }
+                if (!pair && role == RoleKing && WarTruce.AllOn)
+                {
+                    // 615a: krol dowolnego krolestwa (poza 330 i 264) - rozejm z okupem krola, danina i zwrotem twierdz zwyciezcy (WarTruce.KingTruce615 w dobie),
+                    // bez skoku zmeczenia i bez pustego pokoju Diplomacy; ROT nie wymusza tej wojny przez czas rozejmu
+                    bool x2 = false;
+                    try { x2 = Prologue.RotWarForced(k, capK); } catch { }
+                    r.T615 = true; r.X2 = x2;
+                    _open[h.StringId] = r;
+                    var hold = Ransom178.HolderOf(h);
+                    Info(who + ": zmeczenie bez zmian, skutek=615a rozejm " + WarTruce.TruceDays + " d + okup krola" + (x2 ? " x2 (ROT wymusza te wojne)" : "") + " + danina + zwrot twierdz "
+                         + Name(capK) + (hold == Clan.PlayerClan ? " - NIE: jeniec gracza, okup i warunki w rekach gracza (366)" : " - w nastepnej dobie, okup czeka do " + HoldDays + " d") + ".");
+                    try { Log.Player(Name(h) + " has been taken captive by " + Name(captor != null && captor.LeaderHero != null ? (object)captor.LeaderHero : capK) + ". " + Name(k) + " must buy a truce and pay a king's ransom.", true); } catch { }
+                    return;
+                }
                 if (pair)
                 {
                     string pw; int ph = CanonPeaceLock.Phase330(k, capK, out pw);
@@ -298,6 +314,42 @@ namespace Armoury
 
         internal static bool IsDone(Hero h) { Rec r; return h != null && h.StringId != null && _open.TryGetValue(h.StringId, out r) && r.Done; }
 
+        /// <summary>615a: otwarta sprawa krola tej pary przed warunkami (pokoj z zewnatrz - WarTruce.OnPeace615). Watek glowny.</summary>
+        internal static bool OpenKing615(Kingdom a, Kingdom b, out Hero king, out Kingdom loser, out Kingdom winner, out bool x2)
+        {
+            king = null; loser = winner = null; x2 = false;
+            try
+            {
+                if (!On || a == null || b == null) return false;
+                foreach (var r in _open.Values)
+                {
+                    if (!r.T615 || r.Done || r.Role != RoleKing) continue;
+                    bool ab = r.K == a.StringId && r.Cap == b.StringId, ba = r.K == b.StringId && r.Cap == a.StringId;
+                    if (!ab && !ba) continue;
+                    var h = Hero.Find(r.Hero);
+                    if (h == null || !h.IsAlive) continue;
+                    if (Ransom178.HolderOf(h) == Clan.PlayerClan) continue;
+                    king = h; loser = ab ? a : b; winner = ab ? b : a; x2 = r.X2;
+                    return true;
+                }
+            }
+            catch (Exception e) { Stumble("OpenKing615", e); }
+            return false;
+        }
+
+        /// <summary>615a doba: krol w niewoli zwyciezcy, wojna trwa, nie jeniec gracza, gracz nie rzadzi strona - rozejm z warunkami (WarTruce.KingTruce615).</summary>
+        private static void Terms615(Hero h, Rec r)
+        {
+            var k = Prologue.KingdomById(r.K); var cap = Prologue.KingdomById(r.Cap);
+            if (k == null || cap == null || k.IsEliminated || cap.IsEliminated || !k.IsAtWarWith(cap)) return;   // dalej: "wojna skonczona" nizej
+            var p = h.PartyBelongedToAsPrisoner;
+            if (p == null || p.MapFaction != cap) { Info(Name(h) + " (krol): 615a - jeniec juz nie u " + Name(cap) + " (" + (p != null ? Name(p.MapFaction) : "-") + "), warunki czekaja."); return; }
+            if (Ransom178.HolderOf(h) == Clan.PlayerClan || h.Clan == Clan.PlayerClan) return;   // 366: gracz decyduje
+            if (Prologue.RulesRealm(k) || Prologue.RulesRealm(cap)) return;
+            if (!WarTruce.AllOn) return;
+            WarTruce.KingTruce615(k, cap, h, r.X2, "doba 598");
+        }
+
         /// <summary>Ransom178.ConsiderPrefix: okup krola czeka (najwyzej 7 dob od pojmania), az warunki 598 wejda. Nie u gracza, nie para 264 (tam okup x2 od razu).</summary>
         internal static bool HoldRansom(Hero h)
         {
@@ -305,7 +357,7 @@ namespace Armoury
             {
                 Rec r;
                 if (!On || h == null || h.StringId == null || !_open.TryGetValue(h.StringId, out r)) return false;
-                if (r.Role != RoleKing || r.Done || r.Dbl || Today - r.Day >= HoldDays) return false;
+                if (r.Role != RoleKing || r.Done || (r.Dbl && !r.T615) || Today - r.Day >= HoldDays) return false;
                 var holder = Ransom178.HolderOf(h);
                 return holder != Clan.PlayerClan && h.Clan != Clan.PlayerClan;
             }
@@ -318,8 +370,8 @@ namespace Armoury
             try
             {
                 Rec r;
-                if (!On || h == null || h.StringId == null || !_open.TryGetValue(h.StringId, out r) || !r.Dbl || r.Done) return 1.0;
-                Info(Name(h) + " (krol): okup x2 (pokoj pary wymuszony przez ROT / 264).");
+                if (!On || h == null || h.StringId == null || !_open.TryGetValue(h.StringId, out r) || r.Done || !(r.T615 ? r.X2 : r.Dbl)) return 1.0;
+                Info(Name(h) + " (krol): okup x2 (" + (r.T615 ? "615a: ROT wymusza te wojne, warunki nie weszly" : "pokoj pary wymuszony przez ROT / 264") + ").");
                 return 2.0;
             }
             catch (Exception e) { Stumble("RansomMult", e); return 1.0; }
@@ -334,6 +386,7 @@ namespace Armoury
         {
             try
             {
+                WarTruce.Daily615();   // 615a: rozejmy par po pojmaniu krola (koniec, zwroty, linia)
                 if (_open.Count == 0 && _dTaken == 0 && _dBack == 0 && _dDone == 0) return;
                 int day = Today, kings = 0;
                 foreach (var id in new List<string>(_open.Keys))
@@ -358,6 +411,11 @@ namespace Armoury
                         if (r.Applied > 0 && b0 >= 0f && SetExh(ks, cs, Math.Max(0f, b0 - r.Applied))) b1 = WarTruce.Exh(ks, cs);
                         Info(Name(h) + ": jeniec sceny prologu - sprawa 598 zamknieta bez skutku, zmeczenie " + F(b0) + "->" + F(b1) + " (skok " + r.Applied + " cofniety).");
                         continue;
+                    }
+                    if (!r.Done && r.T615)
+                    {
+                        try { Terms615(h, r); } catch (Exception e) { Stumble("Terms615", e); }
+                        if (!_open.ContainsKey(id)) continue;   // Unpay zamknal sprawe
                     }
                     if (!r.Done)
                     {
@@ -385,11 +443,12 @@ namespace Armoury
             {
                 if (!first) sb.Append(';'); first = false;
                 sb.Append(r.Hero).Append(',').Append(r.K).Append(',').Append(r.Cap).Append(',').Append(r.Role).Append(',').Append(r.Day).Append(',').Append(r.Applied)
-                  .Append(',').Append(r.Done ? 1 : 0).Append(',').Append(r.Dbl ? 1 : 0);
+                  .Append(',').Append(r.Done ? 1 : 0).Append(',').Append(r.Dbl ? 1 : 0).Append(',').Append(r.T615 ? 1 : 0).Append(',').Append(r.X2 ? 1 : 0);   // pola 9-10: 615a
             }
             sb.Append('|');
             first = true;
             foreach (var kv in _last) { if (!first) sb.Append(';'); first = false; sb.Append(kv.Key).Append(',').Append(kv.Value); }
+            sb.Append('|').Append(WarTruce.ExportPairs615()).Append('|').Append(WarTruce.ExportRet615());   // pola 4-5 (615a): rozejmy par, zwrot twierdz czeka
             return sb.ToString();
         }
 
@@ -397,7 +456,7 @@ namespace Armoury
 
         internal static void Import(string v)
         {
-            _open.Clear(); _last.Clear();
+            _open.Clear(); _last.Clear(); WarTruce.Reset615();
             if (string.IsNullOrEmpty(v)) return;
             var f = v.Split('|');
             if (f.Length < 3 || f[0] != "v1") { _importBad++; return; }
@@ -405,7 +464,8 @@ namespace Armoury
             {
                 var p = x.Split(',');
                 if (p.Length < 8 || p[0].Length == 0) { if (x.Length > 0) _importBad++; continue; }
-                _open[p[0]] = new Rec { Hero = p[0], K = p[1], Cap = p[2], Role = I(p[3], 0), Day = I(p[4], 0), Applied = I(p[5], 0), Done = p[6] == "1", Dbl = p[7] == "1" };
+                _open[p[0]] = new Rec { Hero = p[0], K = p[1], Cap = p[2], Role = I(p[3], 0), Day = I(p[4], 0), Applied = I(p[5], 0), Done = p[6] == "1", Dbl = p[7] == "1",
+                                        T615 = p.Length >= 9 && p[8] == "1", X2 = p.Length >= 10 && p[9] == "1" };   // stary zapis bez pol 9-10 - jak dotad
             }
             foreach (var x in f[2].Split(';'))
             {
@@ -413,6 +473,7 @@ namespace Armoury
                 if (p.Length < 2 || p[0].Length == 0) continue;
                 _last[p[0]] = I(p[1], 0);
             }
+            if (f.Length >= 4) WarTruce.ImportPairs615(f[3], f.Length >= 5 ? f[4] : "", ref _importBad);   // 615a; stary zapis bez pol - pusto
         }
 
         /// <summary>Autotest: liczba otwartych spraw (TE).</summary>

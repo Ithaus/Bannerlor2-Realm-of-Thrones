@@ -1,5 +1,21 @@
 # DZIENNIK ZMIAN
 
+## 615a: pojmany krol kazdego krolestwa = rozejm i warunki (okup, danina, zwrot twierdz), ROT nie wznawia wojny przez rozejm - Armoury (WarTruce.Pairs615.cs, CaptiveKing598.cs, WarTruce.cs, Ransom178.cs, Settings.cs, McmSettings.cs) i CrashScribe (StorylineReparations.cs T9)
+
+**Problem z dowodem:** Jeff 17.11 ("tak rob wszystkie 5" po raporcie o pojmaniu Stannisa): `Armoury-2026-11-17_00-45-46.log:5169-5171` - 598 podbil zmeczenie Dragonstone do 100, Diplomacy zawarl pokoj bez warunkow (CrashScribe T9 wyzerowal reparacje 122 800, bo ROT wymusza te wojne), a ROT EnforceWars (ROTStorylineWars.cs:234-258, para dragonstone-vlandia od 135. dnia bez konca) wypowiedzial wojne w tej samej sekundzie. Rozejm 42 d z okupem krola byl tylko dla pary Polnoc-korona (WarTruce 330), galaz "okup krola x2" tylko dla par 264.
+
+**Zmiana (klucz `CaptiveKingTruceAll` = true, grupa MCM "Wars of the books", wymaga `CaptiveKingEndsWar598`):**
+- WarTruce.Pairs615.cs (nowy) - rozejm per para krolestw (slownik `_pt`, klucz pary bez kolejnosci stron): `KingTruce615` (okup krola Ransom178 - x2, gdy ROT wymusza wojne; krol wolny po okupie; pokoj gry z danina pokonanego z DiplomacyModel na WarTruceDays; zwrot twierdz zwyciezcy, ktore trzyma pokonany - pan z danych ROT z krolestwa zwyciezcy, droga 326b TryCede, czekajace do 30 dob), `PairHolds615`/`Blocks615`, `Enforced615` (H4), `OnPeace615` (pokoj z zewnatrz z krolem w niewoli przed warunkami = ten sam rozejm z okupem), `OnWar615`, `Daily615` (koniec rozejmu bez wypowiedzenia z naszej strony - ROT moze wznowic; linia doby), zapis.
+- CaptiveKing598.cs - krol pary spoza 330 i 264: zamiast skoku zmeczenia do 100 sprawa `T615` (okup czeka do 7 d), warunki w nastepnej dobie (`Terms615`), nie gdy jeniec gracza (366) albo gracz rzadzi strona; `RansomMult` x2 dla T615 z ROT; `OpenKing615`; zapis arm_598: pola rekordu 9-10 i pola 4-5 (rozejmy par, zwroty) - stary zapis bez pol = pusto.
+- WarTruce.cs - `BlocksWar` (H5, H5b, ocena BK, CaptiveGrudge) i `AddDecisionPrefix` / `CallToWarPrefix` / `EnforcedPostfix` znaja pary 615a; `OnPeace` / `OnWar` przekazuja inne pary do 615a. Para Polnoc-korona (330, sekcja H) bez zmian.
+- Ransom178.cs - `KingRansom598(captive, out how, mult = 1.0)`.
+- CrashScribe StorylineReparations.cs (T9) - gdy wladca jednej strony w niewoli drugiej strony: reparacje Diplomacy NIE zerowane (linia z dopiskiem "krol w niewoli").
+- Linie: "598 jeniec: ... skutek=615a rozejm 42 d + okup krola x2 ..." przy pojmaniu; "615a rozejm krola: dzien N | ROZEJM para A-B ...: rozejm d.X-d.Y | okup Z zl (x2) | danina ... | zwrot twierdz ..." przy warunkach; linia doby "615a rozejm krola: ... doba: rozejmy n [...]".
+
+**Ryzyko:** krolestwo z pojmanym krolem traci skarbiec (okup x2 przy wojnach ROT - reszta dlug ratami) i twierdze zwyciezcy; wojny ROT pary stoja 42 d. Zwrot twierdz idzie linia "Wojna do kapitulacji (330)" w BookHoldings (wspolny TryCede).
+
+**Status:** zbudowane (Armoury i CrashScribe kod 0), nie wgrane, nie testowane w grze.
+
 ## 613c: skarbiec krolestwa szybciej doplaca biednym rodom przy duzej przewadze wroga w polu - Armoury (KingdomTreasury.CrownSurplus.cs, KingdomTreasury.NeedAid.cs, KingdomTreasury.MidAid.cs, LocalFront334e.cs, Settings.cs, McmSettings.cs)
 
 **Problem z dowodem:** Jeff 17.11 (raport o Stannisie, punkt c): `Armoury-2026-11-16_23-26-01.log:16941` (linia W5, dzien 109441) Dragonstone - "potrzeba 25862 u 19 rodow ... ze skarbca ponad zapas 3563 z puli 16254 (nadwyzka 487643, zapas wojny 500000), niepokryte 6447"; `:16965` "Skarbce: ... Dragonstone (WOJNA): skarbiec 985244 ... z zapasu 3563 (W5b 3563 ...)"; `:17231` "Sila lokalna (334e): krolestwo ... dragonstone ... pole: 59 jednostek, 3647 ludzi, 4718 sily ... wrog w polu 24398". 17 z 22 rodow ponizej rezerwy (budzet-rodow.csv, doba 109438). Skarbiec trzyma prawie pol miliona ponad zapas wojny, a przy ponad pieciokrotnej przewadze wroga oddaje rodom na zold tym samym tempem co w rownej wojnie.

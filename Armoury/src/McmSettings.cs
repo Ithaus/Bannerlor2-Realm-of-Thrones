@@ -12349,6 +12349,10 @@ namespace Armoury
         [SettingPropertyGroup("Wars of the books")]
         public bool CaptiveKingEndsWar598 { get; set; } = true;
 
+        [SettingPropertyBool("Captive King Buys a Truce", HintText = "with Captive King Ends War on: when the king of any realm is taken by a realm at war with it, his realm buys a truce of War Truce Days instead of a bare peace that the story breaks at once: it pays a king's ransom (doubled while the story forces that war on), pays tribute for the truce and gives back the castles and towns of the winner it holds; the king goes free once the ransom is paid. While the truce holds the story does not force that war and no realm declares it; afterwards the story may bring the war back. The North and the crown keep their own rules. Off = as before", RequireRestart = false)]
+        [SettingPropertyGroup("Wars of the books")]
+        public bool CaptiveKingTruceAll { get; set; } = true;
+
         [SettingPropertyBool("Strategic AI Ignores Bandits", HintText = "the Strategic Campaign AI mod no longer counts bandits, the Others and outlaw bands as enemy strength when it judges whether a realm is worn out by war. Only realms and real rival clans count, so a realm is no longer pushed into a defensive, peace-seeking stance by bandit gangs or the dead beyond the Wall. Castles count as threatened only by real enemy lords nearby or a real enemy siege, not by the Others or outlaws. Raided villages still count as before. Off = as the Strategic Campaign AI mod decides", RequireRestart = false)]
         [SettingPropertyGroup("Wars of the books")]
         public bool StrategicAiIgnoresBandits { get; set; } = true;
@@ -17265,6 +17269,7 @@ namespace Armoury
             s.WarSurrenderTributeDays = WarSurrenderTributeDays;
             s.WarSurrenderClansToCrown = WarSurrenderClansToCrown;
             s.CaptiveKingEndsWar598 = CaptiveKingEndsWar598;
+            s.CaptiveKingTruceAll = CaptiveKingTruceAll;
             s.StrategicAiIgnoresBandits = StrategicAiIgnoresBandits;
             s.StrategicAiFightsOnWhenPeaceBlocked = StrategicAiFightsOnWhenPeaceBlocked;
             s.KingdomStrengthFieldOnly336 = KingdomStrengthFieldOnly336;
