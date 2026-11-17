@@ -409,7 +409,7 @@ namespace Armoury
                 return;
             }
             _guardOffLogged = false;
-            int swapped = 0, gone = 0, mine = 0, fixedLeft = 0, failed = 0, chron = 0;
+            int swapped = 0, gone = 0, mine = 0, ownDup = 0, fixedLeft = 0, failed = 0, chron = 0;
             var notes = new List<string>();
             var player = new List<string>();
             foreach (var id in map.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList())
@@ -440,7 +440,9 @@ namespace Armoury
                     if (c.Mine)
                     {
                         mine++;
-                        player.Add(it.Name + " (" + (c.En ?? "yours") + "): the true piece stays with " + (kept.En ?? "its owner") + " - "
+                        // recenzja 616c: zostaje tez sztuka gracza (wlasciciel nie zyje / nie ma swojej) - inny napis, nic nie poszlo do kogos innego
+                        if (kept.Mine) ownDup++;
+                        player.Add(it.Name + " (" + (c.En ?? "yours") + "): " + (kept.Mine ? "a duplicate - you keep the one with " + (kept.En ?? "your stores") : "the true piece stays with " + (kept.En ?? "its owner")) + " - "
                                    + (sub != null ? sub.Name + " took its place." : "nothing took its place."));
                     }
                     if (chron++ < MaxChronicle)
@@ -462,7 +464,8 @@ namespace Armoury
             if (player.Count > 0)
             {
                 Log.Player(player.Count + (player.Count == 1 ? " copy" : " copies") + " of named gear " + (player.Count == 1 ? "was" : "were")
-                           + " found in your hands and stores - the true pieces belong to their owners; ordinary gear of the same kind took their place.", true);
+                           + " found in your hands and stores - " + (ownDup == player.Count ? "you keep one of each" : ownDup > 0 ? "you keep one of each of your own; the rest belong to their owners" : "the true pieces belong to their owners")
+                           + "; ordinary gear of the same kind took their place.", true);
                 foreach (var s in player.Take(5)) Log.Player(s);
                 if (player.Count > 5) Log.Player("...and " + (player.Count - 5) + " more.");
             }
@@ -519,7 +522,8 @@ namespace Armoury
                     {
                         if (c.Ref == null) return false;
                         sub = UniqueLaw.StandInFor(it, c.Cul, null);
-                        ValyrianBlades.StockSwap(c.Ref, c.Id, sub);
+                        // recenzja 616c: StockSwap mowi, czy pozycja jeszcze byla (sprzedaz Spoils mogla ja zabrac) - inaczej "nieudanych"
+                        if (!ValyrianBlades.StockSwap(c.Ref, c.Id, sub)) { sub = null; return false; }
                         return true;
                     }
                 default:

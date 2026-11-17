@@ -733,20 +733,20 @@ namespace Armoury
 
         /// <summary>Magazyn wojenny: jedna sztuka id -> zamiennik (ta sama pozycja "z lupu" albo nie; listy rownolegle jak WarStockpile.AddItem
         /// i sprzedaz automatyczna Spoils - pusta pozycja znika ze wszystkich trzech list).</summary>
-        internal static void StockSwap(object sp, string id, ItemObject repl)   // 616c: tez UniqueCensus.Fix
+        internal static bool StockSwap(object sp, string id, ItemObject repl)   // 616c: tez UniqueCensus.Fix; recenzja 616c: true = pozycja byla i zmniejszona
         {
             try
             {
-                if (sp == null) return;
+                if (sp == null) return false;
                 var t = sp.GetType();
                 var ids = AccessTools.Property(t, "ItemIds").GetValue(sp, null) as List<string>;
                 var counts = AccessTools.Property(t, "ItemCounts").GetValue(sp, null) as List<int>;
                 var pLoot = AccessTools.Property(t, "ItemIsLooted");
                 var looted = pLoot != null ? pLoot.GetValue(sp, null) as List<bool> : null;
-                if (ids == null || counts == null) return;
+                if (ids == null || counts == null) return false;
                 int i = -1;
                 for (int j = 0; j < ids.Count && j < counts.Count; j++) if (ids[j] == id && counts[j] > 0) { i = j; break; }
-                if (i < 0) return;
+                if (i < 0) return false;
                 bool lo = looted != null && i < looted.Count && looted[i];
                 counts[i]--;
                 if (counts[i] <= 0)
@@ -754,13 +754,14 @@ namespace Armoury
                     ids.RemoveAt(i); counts.RemoveAt(i);
                     if (looted != null && i < looted.Count) looted.RemoveAt(i);
                 }
-                if (repl == null) return;
+                if (repl == null) return true;
                 for (int j = 0; j < ids.Count && j < counts.Count; j++)
-                    if (ids[j] == repl.StringId && (looted == null || j >= looted.Count || looted[j] == lo)) { counts[j]++; return; }
+                    if (ids[j] == repl.StringId && (looted == null || j >= looted.Count || looted[j] == lo)) { counts[j]++; return true; }
                 ids.Add(repl.StringId); counts.Add(1);
                 if (looted != null) { while (looted.Count < ids.Count - 1) looted.Add(false); looted.Add(lo); }
+                return true;
             }
-            catch (Exception e) { if (_stumbles++ < 3) Log.Error("ValyrianBlades.StockSwap", e); }
+            catch (Exception e) { if (_stumbles++ < 3) Log.Error("ValyrianBlades.StockSwap", e); return false; }
         }
 
         // ------------------------------------------------------------ straznik dobowy

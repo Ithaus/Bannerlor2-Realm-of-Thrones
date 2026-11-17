@@ -1,5 +1,18 @@
 # DZIENNIK ZMIAN
 
+## Recenzja 616c: licznik zamian w magazynie Spoils i napis dla gracza, gdy zostaje jego wlasna sztuka - Armoury (UniqueCensus.cs, ValyrianBlades.cs)
+
+### Recenzja 616c
+
+**Poprawione:**
+- **Spoils - zamiana, ktorej nie bylo (R1 uwaga, R2-1):** `ValyrianBlades.StockSwap` zwraca bool (true = pozycja byla i zostala zmniejszona; false = brak pozycji, brak list, wyjatek). `UniqueCensus.Swap` (Kind.Stock) zwraca ten wynik - gdy sprzedaz Spoils albo wczesniejsza zamiana zabrala pozycje, sztuka idzie do "nieudanych", nie do "zamienionych"/"u gracza", gracz nie dostaje linii o zamianie, a sztuka zostaje na liscie dla kuzni 616b (Remember). Pozostale wywolania StockSwap (ValyrianBlades, ValyrianBlades.Ingots) wynik ignoruja - bez zmian w dzialaniu.
+- **Mylacy napis, gdy obie sztuki sa gracza (R1 uwaga, R2-2):** gdy zostaje sztuka gracza (wlasciciel nie zyje albo swojej nie ma), linia brzmi "<item> (<where>): a duplicate - you keep the one with <kept> - <sub> took its place.". Naglowek: wszystkie takie - "you keep one of each"; czesc - "you keep one of each of your own; the rest belong to their owners"; zadna - jak dotad "the true pieces belong to their owners".
+
+**Odrzucone (nie bledy):**
+- Kuznia w toku z pierwszenstwem rodu gracza (10) przed bohaterami AI (R1) - zgodne z 2.3 (rod gracza przed innym bohaterem); 616b i tak kuje tylko, gdy innych sztuk nie ma.
+- Brienne-towarzyszka ze zbroja w zestawie bojowym i cywilnym = 2 sztuki (R1) - zgodne z regula Physical (w rodzie gracza kazdy slot to osobna sztuka); zostaje sztuka w zestawie bojowym (liczony pierwszy).
+- Ok. 100 linii "nadmiaru juz nie ma" w unikaty.log dzien po pierwszej naprawie (R2) - jednorazowe, informacyjne.
+
 ## 616c: usuwanie nadmiaru unikatow - zostaje 1 sztuka wedlug pierwszenstwa, reszta w miejscu na zwykly odpowiednik (naprawa zapisu przy wczytaniu i raz na dobe) - Armoury (UniqueCensus.cs, ValyrianBlades.cs, Settings.cs, McmSettings.cs)
 
 **Problem:** spis 616a pokazal kopie unikatow w kampanii Jeffa (melisandre_dress x57, mace_* x3, lyanna_* x3-4, blackfish_* x5-6, brienne_armor na polkach...). 616b zamknal zrodla nowych kopii, ale kopie juz zapisane zostaly. Zapisu Ironman nie ruszamy recznie - naprawa w modzie.
