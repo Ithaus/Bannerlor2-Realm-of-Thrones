@@ -1,5 +1,9 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 17.11 22:10 - 620 FLOTA AI STOI PRZY BRZEGU (W TOKU)
+
+- Jeff: "979" przy Rambton = wroga armia na lodziach, stoi przy brzegu i nic nie robi; gdy Jeff plynie sam - gonia go. Workflow wf_b8697d44-ced: rozpoznanie (nasz kod 605/606, NavalDLC, logi), diagnoza, naprawa w worktree scratchpad/n620 galaz noc/620-flota od 49917aa5 + zrzut diagnostyczny (flaga CrashScribe/armoury-flota620.flag), recenzja. Potem autotest na kopii zapisu Jeffa (gdy nie gra), wgranie po tescie.
+
 ## STAN 17.11 22:00 - WGRANIE 280 = 617g
 
 - W grze: Armoury 161a7cb8 (nscal noc/scal-perki 49917aa5 = 279b + 617g przedmioty rodowe zwykle), CrashScribe bez zmian d8a3f9db. Cofniecie: Armoury.dll.bak-2026-11-17-przed-wgranie280 (= 5131bf64). Kopie: Backup-Bannerlord-C/wgrane i D:/Backup-Bannerlord/wgrane/2026-11-17-wgranie280. Mala zmiana - bez autotestu (zgoda Jeffa na male zmiany).
