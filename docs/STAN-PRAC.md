@@ -1,5 +1,11 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 17.11 18:40 - 618 PROTOTYP: ZRZUTY Z GRY POKAZANE JEFFOWI
+
+- noc/618-raport-proto 32ba6b56 (worktree scratchpad/n618), Armoury test 7e6d1397, test/m618; at-618 (2 doby, flaga CrashScribe/armoury-raport618.flag) OK, CS 23, zapisy Jeffa nietkniete, DLL przywrocone, flaga usunieta, zapis testowy -> D:/Backup-Bannerlord/zapisy-testowe-archiwum/2026-11-17-at618.
+- Zrzuty: <gra>/raport618-podglad/raport618-scroll.jpg i -heraldic.jpg (+ pelne PNG 3840x2160). Okno: GUI/Prefabs/ArmStewardReport618.xml, Images/Raport618/*.png (skrypt tools/raport618/rysuj_raport618.py), src/StewardReport618.cs, menu "Town affairs".
+- Uwagi do poprawy: herb gracza w stylu 5 wyszedl jako gladki ciemnoczerwony proporzec (sprawdzic, czy to prawdziwy herb rodu Jeffa czy nieudany render); znak rozwiniecia listy "-". Czeka na wybor/uwagi Jeffa; potem prawdziwa ksiega pobytu. NIE wgrane do gry.
+
 ## STAN 17.11 - 618 PROTOTYP RAPORTU Z MIASTA W TOKU (wf_ec903c93-757, worktree scratchpad/n618, galaz noc/618-raport-proto od a3dca592)
 
 - Jeff: system raportow "The steward's account" (pobyt w miescie: dni, wydatki, naprawy, zakupy broni/pancerzy/koni po kliknieciu) w klimacie pergaminu. Z 5 makiet wybral 4 (zwoj z pieczecia) i 5 (karta herbowa) -> prototyp okna w grze + zrzuty z autotestu na kopii zapisu, pokazac Jeffowi. Prawdziwa ksiega pobytu - dopiero po akceptacji wygladu.
