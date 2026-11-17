@@ -1,5 +1,10 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 18.11 - 621 ZBUDOWANE, CZEKA NA TEST (Jeff gra)
+
+- n621 noc/621-jency-zaloga 8dbe920f (od c83082d6 = 619): 2554a441 budowa, 63ca0ccf recenzja (bez OnTroopRecruited - DTE dawal sprzet z niczego; piechota nie czeka na rannych lucznikow), 8dbe920f flaga testu armoury-jency621.flag (wlacza werbunek w twierdzach gracza bez wpisu). DLL 214b16f7. Menu: opcja "Prisoners for the garrison: Yes/No" w lochu zamku/miasta i w zamku pod "Go to the barracks". MCM: PrisonGarrisonRecruit621 (TAK), PrisonGarrisonAi621 (NIE), PrisonGarrisonDesert621 0.2. Bandyci nie (gra zabrania), Nocna Straz nie, bez zalogi nikt. Tempo z modelu gry: tier 2 ok. 0.86 czlowieka/dobe na zamek.
+- KOLEJNOSC po zamknieciu gry: (1) wgranie 282 z paczki czeka-wgranie282 (619), (2) autotest 621 na kopii zapisu z flaga armoury-jency621.flag, 12+ dob, linia "Jency do zalogi (621)" Stonedance, (3) wgranie 283 = 621 (+ prefabow nie zmienia).
+
 ## STAN 17.11 23:40 - 619 ZAAKCEPTOWANE, CZEKA NA ZAMKNIECIE GRY (WGRANIE 282); 621 W TOKU
 
 - Jeff: "karty ok wgraj jak przejdzie test" (test at-619 juz OK). Gra wlaczona -> paczka D:/Backup-Bannerlord/czeka-wgranie282 (Armoury.dll 240799b0 = n619 c83082d6 + 5 prefabow Arm*Card5/ArmStewardReport618 + Images/Card5 + Images/Raport618). Wgrac po zamknieciu gry: .bak-2026-11-17-przed-wgranie282 (= cffec12d), kopie wgrane/, md5.
