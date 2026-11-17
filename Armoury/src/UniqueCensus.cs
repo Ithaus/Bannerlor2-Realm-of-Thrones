@@ -31,7 +31,8 @@ namespace Armoury
         // pierwszenstwo (2.3; uzyje 616c): wlasciciel 0, rod gracza 10, glowa rodu 20, inny bohater 21, tabor AI 30, magazyn DTE AI / zaloga 40, targ i woz 50
         // integracja 278: PriOwnerCiv - sztuka wlasciciela tylko w zestawie cywilnym/ukrycia (stare zapisy: blizniak po zdobyczy bojowej) - przegrywa
         // z rodem gracza, wygrywa z innymi bohaterami
-        private const int PriOwner = 0, PriPlayer = 10, PriOwnerCiv = 11, PriLeader = 20, PriHero = 21, PriBag = 30, PriArmory = 40, PriMarket = 50;
+        // 617b: PriKin - swoj dla wzoru (czlonek zakonu z kanonu, czlonek rodu z nazwy wzoru; UniqueCanon.IsKin) - po wlascicielu, przed rodem gracza
+        private const int PriOwner = 0, PriKin = 5, PriPlayer = 10, PriOwnerCiv = 11, PriLeader = 20, PriHero = 21, PriBag = 30, PriArmory = 40, PriMarket = 50;
 
         internal enum Kind { Hero, Bag, Market, Stash, PlayerDte, Armory, Garrison, Stock, Cart, Forge }
 
@@ -263,10 +264,10 @@ namespace Armoury
             if (!any) return;
             bool player = ValyrianBlades.Physical(h);
             bool leader = h.Clan != null && h.Clan.Leader == h;
-            foreach (var p in ValyrianBlades.Pieces(h, null, match, 9))
+            foreach (var p in ValyrianBlades.Pieces(h, null, match, 11))   // 617b: sloty 0-11 (uprzaz rodu/zakonu; kon 10 - smoki i konie poza lista)
             {
                 var owner = UniqueCanon.OwnerOf(p.Id);
-                int pri = owner == h ? (p.Battle ? PriOwner : PriOwnerCiv) : player ? PriPlayer : leader ? PriLeader : PriHero;
+                int pri = owner == h ? (p.Battle ? PriOwner : PriOwnerCiv) : UniqueCanon.IsKin(p.Id, h) ? PriKin : player ? PriPlayer : leader ? PriLeader : PriHero;
                 string state = h.IsDisabled ? "nieaktywny " : h.IsPrisoner ? "w niewoli " : "nosi ";
                 add(new Copy { Id = p.Id, Kind = Kind.Hero, Pri = pri, Hero = h, Ref = p, Where = state + h.Name + (p.Battle ? "" : " (cywilny/ukrycie)"),
                                En = h.Name != null ? h.Name.ToString() : "a lord", Mine = player, Cul = h.Culture });
@@ -276,7 +277,7 @@ namespace Armoury
         private static bool AnySlot(Equipment eq, Func<ItemObject, bool> match)
         {
             if (eq == null) return false;
-            for (int s = 0; s <= 9; s++)
+            for (int s = 0; s <= 11; s++)   // 617b: z uprzeza
             {
                 try { var el = eq[(EquipmentIndex)s]; if (!el.IsEmpty && match(el.Item)) return true; } catch { }
             }
@@ -319,9 +320,11 @@ namespace Armoury
                 if (el.Amount <= 0 || it == null || !UniqueCanon.IsCensusId(it.StringId)) continue;
                 if (w == null) { w = where(); e = en(); }
                 bool own = lead != null && UniqueCanon.OwnerOf(it.StringId) == lead;
+                bool kin = !own && lead != null && UniqueCanon.IsKin(it.StringId, lead);   // 617b: tabor swojego (rod / zakon)
                 for (int n = 0; n < el.Amount; n++)
-                    add(new Copy { Id = it.StringId, Kind = kind, Pri = own ? PriOwner : pri, Roster = r, Ref = el.EquipmentElement, Where = own ? w + " (tabor wlasciciela)" : w,
-                                   En = own ? lead.Name.ToString() : e, Mine = mine, Cul = cul });
+                    add(new Copy { Id = it.StringId, Kind = kind, Pri = own ? PriOwner : kin ? Math.Min(pri, PriKin) : pri, Roster = r, Ref = el.EquipmentElement,
+                                   Where = own ? w + " (tabor wlasciciela)" : kin ? w + " (tabor swojego)" : w,
+                                   En = own || kin ? lead.Name.ToString() : e, Mine = mine, Cul = cul });
             }
         }
 
@@ -412,6 +415,7 @@ namespace Armoury
             }
             _guardOffLogged = false;
             int swapped = 0, gone = 0, mine = 0, ownDup = 0, fixedLeft = 0, failed = 0, chron = 0;
+            var g617 = new Dictionary<string, int[]>();   // 617b: grupa -> [bohaterowie, reszta]
             var notes = new List<string>();
             var player = new List<string>();
             foreach (var id in map.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList())
@@ -439,6 +443,12 @@ namespace Armoury
                     l.Remove(c);
                     if (sub != null) swapped++; else gone++;
                     int pk; perKind.TryGetValue(c.Kind, out pk); perKind[c.Kind] = pk + 1;
+                    var grp = UniqueCanon.Group617(id);
+                    if (grp != null)
+                    {
+                        int[] gc; if (!g617.TryGetValue(grp, out gc)) g617[grp] = gc = new int[2];
+                        gc[c.Kind == Kind.Hero ? 0 : 1]++;
+                    }
                     if (c.Mine)
                     {
                         mine++;
@@ -458,6 +468,9 @@ namespace Armoury
                               + (fixedHere > 0 ? (perKind.Count > 0 ? "; " : "") + "nie do zmiany " + fixedHere : "") + ")");
             }
             if (chron > MaxChronicle) Log.Info("Kronika unikatow: ... i " + (chron - MaxChronicle) + " kopii wiecej (liczby w glownym logu, linia Unikaty (naprawa).");
+            if (g617.Count > 0)
+                Log.Info("Unikaty 617b (naprawa, dzien " + (int)CampaignTime.Now.ToDays + "): podmiany nazw wlasnych - "
+                         + string.Join(", ", g617.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Key + ": bohaterowie " + x.Value[0] + ", tabory/magazyny/zbrojownie/targi " + x.Value[1]).ToArray()) + ".");
             if (notes.Count == 0 && failed == 0) return;
             Log.Info("Unikaty (naprawa, dzien " + (int)CampaignTime.Now.ToDays + "): zamienionych " + swapped + ", bez zamiennika " + gone + ", u gracza " + mine
                      + (fixedLeft > 0 ? ", nie do zmiany (woz/kuznia) " + fixedLeft : "") + (failed > 0 ? ", nieudanych " + failed : "")
@@ -487,16 +500,52 @@ namespace Armoury
             if (lim == int.MaxValue) { why = "bez limitu"; return int.MaxValue; }
             Hero owner = null;
             try { owner = UniqueCanon.OwnerOf(id); } catch { }
-            if (owner != null && owner.IsAlive && UniqueLaw.OwnerHolds(owner, it))
+            int taken = owner != null && owner.IsAlive && UniqueLaw.OwnerHolds(owner, it) ? 1 : 0;
+            // 617b: swoi spoza rodu gracza (czlonkowie zakonu z kanonu, czlonkowie rodu z nazwy wzoru) ze swoja sztuka zajmuja miejsca przed graczem
+            Hero kin1 = null;
+            int kin = KinHolding(id, it, owner, lim - taken, out kin1);
+            if (taken + kin > 0)
             {
-                why = "wlasciciel " + owner.Name + " zyje i ma swoja sztuke";
-                whyEn = owner.Name + " still has the true piece";
-                return Math.Max(0, lim - 1);
+                var who = taken > 0 ? owner : kin1;
+                why = taken > 0 ? "wlasciciel " + owner.Name + " zyje i ma swoja sztuke" : "swoi (rod/zakon) maja " + kin + " szt., np. " + kin1.Name;
+                if (taken > 0 && kin > 0) why += "; swoi maja " + kin;
+                whyEn = taken > 0 ? owner.Name + " still has the true piece" : (kin > 1 ? kin + " of its rightful bearers, " + who.Name + " among them, hold theirs" : who.Name + " holds the true piece");
+                return Math.Max(0, lim - taken - kin);
             }
             why = !UniqueCanon.OwnerKnown(id) ? "wzor jeszcze bez wpisu w mapie wlascicieli" : owner == null ? "bez pana"
                 : !owner.IsAlive ? "wlasciciel " + owner.Name + " nie zyje" : "wlasciciel " + owner.Name + " nie ma swojej sztuki";
             whyEn = "you already have one";
             return lim;
+        }
+
+        /// <summary>617b: ilu "swoich" (UniqueCanon.IsKin) spoza rodu gracza i poza wlascicielem trzyma swoja sztuke (UniqueLaw.OwnerHolds) - najwyzej max.
+        /// Rod: bohaterowie rodow o tej nazwie; zakon: zywi bohaterowie o imionach z RotUniques617.OrderMembers.</summary>
+        private static int KinHolding(string id, ItemObject it, Hero owner, int max, out Hero first)
+        {
+            first = null;
+            if (max <= 0) return 0;
+            int n = 0;
+            try
+            {
+                string house = UniqueCanon.HouseOf(id);
+                IEnumerable<Hero> pool = null;
+                if (house != null)
+                {
+                    var l = new List<Hero>();
+                    foreach (var c in Clan.All) if (c != null && c != Clan.PlayerClan && UniqueCanon.ClanIs(c, house)) l.AddRange(c.Heroes);
+                    pool = l;
+                }
+                else if (UniqueCanon.OrderOf(id) != null) pool = Hero.AllAliveHeroes;
+                if (pool == null) return 0;
+                foreach (var h in pool)
+                {
+                    if (h == null || h == owner || !h.IsAlive || ValyrianBlades.Physical(h) || !UniqueCanon.IsKin(id, h) || !UniqueLaw.OwnerHolds(h, it)) continue;
+                    if (first == null) first = h;
+                    if (++n >= max) break;
+                }
+            }
+            catch { }
+            return n;
         }
 
         /// <summary>616d: decyzja dla n sztuk wzoru u rodu gracza w jednym miejscu: ile zostaje (reszta - nadmiar do zamiany). others = sztuki rodu
@@ -541,7 +590,7 @@ namespace Armoury
                         foreach (var eq in ValyrianBlades.Sets(h))
                         {
                             if (eq == null) continue;
-                            for (int s = 0; s <= 9; s++) { try { if (eq[(EquipmentIndex)s].Item == it) n++; } catch { } }
+                            for (int s = 0; s <= 11; s++) { try { if (eq[(EquipmentIndex)s].Item == it) n++; } catch { } }   // 617b: z uprzeza
                         }
                     }
             }

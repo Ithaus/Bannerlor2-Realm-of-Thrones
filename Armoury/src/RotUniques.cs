@@ -44,13 +44,15 @@ namespace Armoury
         // (mundur Clegane'ow i Gwardii, rasa olbrzymow, Inni, luki z surowca - Jeff 20.10). Prefiksy i pelne id.
         // 616b: jaime_leather/2, lyanna_armor/_shoulders, renly_gloves wracaja do unikatow (limit 1, nazwa z imieniem - decyzja przekazana Jeffowi):
         // szablony zolnierzy i edukacji dzieci, ktore je nosily (recenzja 616a), czysci UniqueTemplates616 (zamiennik StandInFor) przy kazdym wczytaniu.
+        // 617b: gold_cloak_* i rot_horse_armor19 (mundur domu Clegane), kg_/kingsguard_/dayne_ (Gwardia Krolewska, rod Dayne) zdjete z typow -
+        // nazwa rodu albo zakonu o stalej liczbie czlonkow = unikat (RotUniques617, tools/rot_uniques617.py). Straz Miejska to goldcloak_* (bez podkreslnika) - zwykly sprzet.
         internal static readonly string[] UniformPrefixes =
         {
-            "gold_cloak_", "giant_", "whitewalker_", "kg_", "kingsguard_", "dayne_",
+            "giant_", "whitewalker_",
         };
         internal static readonly HashSet<string> UniformIds = new HashSet<string>
         {
-            "rot_horse_armor19", "nightking_blade", "nightking_boots", "nightking_bracers", "ice_sword2", "white_walker_saddle",
+            "nightking_blade", "nightking_boots", "nightking_bracers", "ice_sword2", "white_walker_saddle",
             "weirwood_bow", "dragonbone_bow", "goldenheart_longbow",
         };
 

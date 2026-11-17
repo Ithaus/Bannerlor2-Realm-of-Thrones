@@ -1,5 +1,47 @@
 # DZIENNIK ZMIAN
 
+## 617: kuznia gracza bez limitu sztuk, nazwy wlasne = unikat, klingi rodowe ze stali valyrianskiej - Armoury (UniqueForged617.cs, RotUniques617.cs, UniqueCanon.cs, UniqueCensus.cs, UniqueLaw.cs, UniqueTemplates616.cs, ValyrianBlades.House617.cs, Forge.cs, Perk511Smithy.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs), CrashScribe (Mends.cs, Mends617.cs)
+
+Polecenia Jeffa 17.11; decyzje slowami gracza: docs/PROJEKT-617.md; spis przedmiotow: docs/ROT-UNIKATY-617.md (generator tools/rot_uniques617.py).
+
+### 617a
+
+**Problem:** Jeff: "Ja moge wykuc wiecej rzeczy - jak rozbiore oryginal, przetopie go lub naucze sie wzoru, moge kuc wiecej." Regula 616b (`UniqueForgeOnlyIfNone`, domyslnie true) nie pozwalala wykuc drugiej sztuki unikatu, dopoki pierwsza istniala, a spis 616c zabieralby kazda sztuke ponad 1 - takze wykuta przez gracza.
+
+**Zmiany:**
+- **Nowy klucz MCM `UniqueForgeOneOfAKind617` ("Unique Forge One Of A Kind"), domyslnie false:** opanowany wzor unikatu kuje dowolnie wiele sztuk, takze gdy oryginal istnieje. `Forge.UniqueExists` (kowadlo, menu kowala, napis kafelka PatternGate) czyta nowy klucz. Stary klucz `UniqueForgeOnlyIfNone` zostaje martwy (opis MCM "no longer used (617)") - zapisane MCM Jeffa moze miec w nim true; MCM trzyma wartosci po nazwie wlasciwosci (json2, brak klucza w pliku = domysl z kodu), wiec nowa nazwa daje pewne false.
+- **Ksiega wykutych unikatow `UniqueForged617`** (id -> sztuk, tylko rosnie; zapis `arm_uniq_forged617`, SaveText, wlasny try): dopisuje `Perk511.Made` (wszystkie drogi wydania wyrobu - Forge.Deliver, Forge.Finish, Forge.Smith bez zegara, awaryjne wydanie ForgeClock). Tylko unikaty z UniqueCanon - stal valyrianska bez zmian (Qohor + Legendarny Kowal 275, przetop VS jak dotad, rejestr ValyrianBlades).
+- **Limit swiata = kanon + wykute:** `UniqueCanon.Limit(id) = BaseLimit(id) + UniqueForged617.Count(id)` - jedyne zrodlo dla spisu 616c (`Fix`), `PlayerShare`/`PlayerKeep` (tabor, magazyn DTE gracza, drzwi DTE). Wykuta sztuka sprzedana albo dana komus nadal jest legalna (liczy sie liczba sztuk w swiecie).
+- **`UniqueLaw.MayWear`:** wzor z limitem wiekszym niz 1 (zakon albo sztuki wykute) - nosi, kto ma; nadmiar zalatwia spis wedlug pierwszenstwa. Inaczej wykuta kopia u towarzysza schodzilaby przy wczytaniu, gdy wlasciciel z kanonu ma oryginal.
+- Log: `Unikaty (617a): wykuty przez gracza <id> xN - wykutych razem K, dozwolonych w swiecie L`; linia `UniqueCanon: ...` podaje sume wykutych ponad kanon.
+
+### 617b
+
+**Problem:** Jeff: "Wszystko ma byc unikatem co ma nazwy wlasne - zabierz zolnierzom i usun, a daj im zamienniki." Spis rozpoznania (1511 przedmiotow ROT-Content, 4743 postaci, 4304 zestawy): 18 rzeczy z imieniem osoby poza lista (Harras Harlaw, Vardis Egen, Vargo Hoat, Marlon Manderly, Dunc), Gwardia Krolewska, Teczowa Gwardia i Zmijowe Bekarcice jako zwykly sprzet, ok. 400 rzeczy z nazwa rodu (Stark Helmet, Lannister Shield, Clegane Armor...) noszonych przez 336 jednostek.
+
+**Zmiany:**
+- **Regula (NAZWA WIDOCZNA W GRZE, tekst z ROT-Core Languages/EN):** imie osoby -> 1 sztuka; zakon o stalej liczbie czlonkow -> tyle, ilu czlonkow (Kingsguard 7, Rainbow Guard 7, Sandsnake 8); nazwa szlacheckiego rodu z gry (spclans.xml, is_noble, bez bandytow/najemnikow/pomniejszych; pierwsze slowo "Baratheon,Renly" -> Baratheon) -> 1 sztuka. Samo id z imieniem nie robi unikatu (jon_snow_boots = Northern Leather Boots, jonsnow_*, jaime_clothes, podrick_armor2 - decyzja Jeffa 05.10). Nazwy miejsc (Casterly Rock, Dragonstone) i ludow - nie. Bez zmian (typ): giant_ (rasa), whitewalker_ i nightking_blade/_boots/_bracers ("White Walker ..." - rasa; "Night King" Armor/Spikes juz unikat), luki z surowca, Straz Miejska goldcloak_*. Smoki (Horse) - poza lista: zwierze, nie sprzet, zamiennika nie ma (algorytm dalby slonia), liczbe pilnuje ROT-Dragon.
+- **Dane: `RotUniques617.cs` (generator `tools/rot_uniques617.py`, spis `docs/ROT-UNIKATY-617.md`):** PersonIds 18 (z wlascicielem do tabeli imion), OrderIds 25 + OrderLimit + OrderMembers (czlonkowie z kanonu: Barristan, Jaime, Arys Oakheart, Meryn Trant, Boros Blount, Balon Swann, Osmund Kettleblack, Loras, Sandor...; Teczowa Gwardia; osiem Zmijowych Bekarcic), HouseIds 402 w 33 rodach. `RotUniques.UniformPrefixes`/`UniformIds`: zdjete `gold_cloak_` i `rot_horse_armor19` (mundur domu Clegane - rod), `kg_`, `kingsguard_` (zakon), `dayne_` (rod Dayne / "Targaryen Kingsguard" - zakon); `tools/rot_uniques.py` zgodnie.
+- **`UniqueCanon`:** Build dokleja osoby i zakony (klucz `UniqueProperNames617`, domyslnie true) i rody (klucz `UniqueHouseGear617`, domyslnie true; wylaczony - rzeczy rodu, takze gold_cloak_*, znowu zwykle); `BaseLimit` (zakon = liczba czlonkow), `OrderOf`, `HouseOf`, `Group617`, `IsKin` ("swoj": czlonek zakonu z kanonu albo rodu z nazwy wzoru), `ClanIs`; tabela imion dalej z PersonIds (`PartsFor`); EnsureOwners: zakon bez jednego pana, rod - posiadacz z XML ze swojego rodu pierwszy. Sloty 0-11 (uprzaz z nazwa rodu/zakonu: Clegane/Kingsguard Horse Armor); kon (10) poza lista.
+- **Pierwszenstwo (spis 616c, `UniqueCensus`):** nowe `PriKin = 5` - swoj (rod/zakon) zaraz po wlascicielu z kanonu, przed rodem gracza (sztuka swoich jest prawdziwa, u obcego kopia; gracz w tym rodzie - tez swoj); tabor partii swojego tez. `PlayerShare` liczy miejsca zajete przez swoich spoza rodu gracza (`KinHolding`). Sloty 0-11 w spisie, `OwnerHolds`, `PlayerSideCount`, `SweepHeroes` (bez sztandaru 4 i konia 10).
+- **Zolnierze:** szablony w pamieci (`UniqueTemplates616` - jednostki, rekruci, edukacja dzieci, szablony bohaterow i zestawy, wedrowcy) -> zamiennik `StandInFor` (ta sama klasa, tier nie wyzszy, kultura postaci); magazyny DTE AI, zbrojownie zalog, tabory, targi - nadmiar przez spis 616c; drzwi DTE (nabor) jak dla kazdego unikatu.
+- **CrashScribe Mends:** `partial`, nowa lista `UniqueIds617` (`Mends617.cs`, ten sam generator) w `IsUniqueGear` - ta sama lista co Armoury (NotMerchandise, czystka targow).
+- **UniqueNameColour426:** zlota nazwa takze dla wzorow z modyfikatorem z calej listy UniqueCanon.
+- Log: `UniqueCanon: ... 617b: osoby 18, zakony 25 (limit = liczba czlonkow), rody 402`; `Unikaty 617b (szablony): podmiany nazw wlasnych u zolnierzy i w szablonach - osoby/zakony/rody: jednostki A, szablony bohaterow/zestawy B, wedrowcy C`; `Unikaty 617b (naprawa, dzien N): ... bohaterowie X, tabory/magazyny/zbrojownie/targi Y`.
+
+### 617c
+
+**Problem:** Jeff: "mieczy valyrianskiej stali bylo wiecej w Westeros niz 17, mowi o tym ksiazka, i to samo w Essos". Rejestr ValyrianBlades mial 17 kling (stan startowy ROT).
+
+**Zmiany (`ValyrianBlades.House617.cs`, klucz MCM `ValyrianHouseBlades617`, domyslnie true):**
+- **Regula (AI i gracz te same):** rod szlachecki (nie bandyci, nie pomniejsza frakcja/najemnicy, nie wyeliminowany) z zywa glowa; kultura Westeros (aserai, battania, crownlands, dragonstone, reach, river, stormlands, sturgia, vale, vlandia) i tier 4+ ALBO kultura Wolnego Miasta (empire/Braavos, lyseni, myrish, nord/Lorath, norvos, pentoshi, qohorik, tyroshi, volantine) i tier 3+; rod bez klingi (zaden zywy czlonek nie niesie stali valyrianskiej, rod nie jest wlascicielem klingi ze stanu startowego, takze zgubionej). Tier z gry w chwili nadania, kultura rodu (nie krolestwo).
+- **Nadanie:** glowa rodu dostaje jedna bezimienna klinge (Serial; wzor stalym skrotem FNV-1a z StringId rodu - Westeros koa_sword_tier_5 i _2.._7, dwureczny _8 tylko tier 5+ (1/4 takich rodow); Essos _2.._7, blue, red) przez `UniqueSpoils.Give` (lord AI zaklada, rod gracza - do taboru); rejestr +1 na sztuke; bilans 563c `NoteLegacy(gramy)`. Dalej jak kazda klinga: spis, straznik, dziedziczenie po poleglym, cena.
+- **Raz na kampanie:** `GrantHouse617` na koncu `ValyrianBlades.OnSession` (po rejestrze, przed spisem startowym) - nowa kampania przy starcie, zapis Jeffa przy pierwszym wczytaniu; znacznik `arm_vs_house617` ("v1|rod:wzor:bohater;..."; stawiany zawsze po probie, takze przy wyjatku w polowie). Wylaczony klucz - nic i bez znacznika (wlaczenie pozniej nada przy nastepnym wczytaniu).
+- Szacunek z danych XML: 87 rodow Westeros + 47 Wolnych Miast spelnia regule, minus rody z klinga (ok. 12-15) - ok. 120 kling (ok. 2/3 Westeros, 1/3 Essos); dokladna liczba z gry w logu.
+- Log: `Stal valyrianska 617c: klingi rodowe - N (Westeros W, Wolne Miasta E), X kg stali; rejestr 17 -> M klng; rody z klinga juz wczesniej pominiete K` + `Stal valyrianska 617c: lista - Rod (kultura, tier) -> wzor u Glowy; ...`.
+
+**Do sprawdzenia w autotescie (nie na grze Jeffa):** po wczytaniu z nadaniem spis = rejestr (bez "Z NICZEGO" i ERROR bilansu 563c); ponowne wczytanie nie nadaje drugi raz; linia 617b z liczbami podmian; kucie unikatu przy zyjacym oryginale przechodzi i nie znika w spisie.
+
 ## Recenzja 616d: dwie sztuki tego samego wzoru w jednym magazynie gracza (rozny stan) - zostaje jedna - Armoury (UniqueLaw.cs)
 
 ### Recenzja 616d

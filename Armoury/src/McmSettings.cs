@@ -3488,7 +3488,19 @@ namespace Armoury
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueCensus { get; set; } = true;
 
-        [SettingPropertyBool("Unique Forge Only If None", HintText = "A mastered pattern of a named unique can be forged only when no piece of it exists in the world - there can be only one. Off = a mastered pattern forges as many as you like", RequireRestart = false)]
+        [SettingPropertyBool("Unique Forge One Of A Kind", HintText = "A named unique you can forge (its pattern mastered - learned, taken apart or melted down) may be forged only while no piece of it exists in the world - there can be only one. Off (default) = a mastered pattern forges as many pieces as you like, even while the original exists; every piece you forge stays lawful, also when sold or given away (the world may hold as many as it began with plus all you forged). Valyrian steel keeps its own rules", RequireRestart = false)]
+        [SettingPropertyGroup("Army purchases")]
+        public bool UniqueForgeOneOfAKind617 { get; set; } = false;
+
+        [SettingPropertyBool("Unique Proper Names", HintText = "Gear bearing a person's name or the name of an order with a fixed number of sworn brothers is one of a kind: a person's piece exists once, the Kingsguard's and the Rainbow Guard's seven times, the Sand Snakes' eight times. Soldiers, recruits, children's kits and lord templates get ordinary gear of the same kind instead; sworn members keep theirs first. Takes effect on the next load", RequireRestart = false)]
+        [SettingPropertyGroup("Army purchases")]
+        public bool UniqueProperNames617 { get; set; } = true;
+
+        [SettingPropertyBool("Unique House Gear", HintText = "Gear bearing the name of a noble house (Stark Helmet, Lannister Shield, Clegane Armor...) exists once: the house's own lords keep it first, soldiers and everyone else get ordinary gear of the same kind. Off = house gear is ordinary gear again. Takes effect on the next load", RequireRestart = false)]
+        [SettingPropertyGroup("Army purchases")]
+        public bool UniqueHouseGear617 { get; set; } = true;
+
+        [SettingPropertyBool("Unique Forge Only If None", HintText = "no longer used (617): replaced by Unique Forge One Of A Kind - kept only so old settings files load", RequireRestart = false)]
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueForgeOnlyIfNone { get; set; } = true;
 
@@ -3503,6 +3515,10 @@ namespace Armoury
         [SettingPropertyBool("Valyrian Guard", HintText = "Valyrian steel is a finite store - no smith alive can make more: every blade in the world is counted each day against the blades the world began with (and those reworked in Qohor); a copy beyond that, from any source, is only a fine forgery and becomes ordinary steel of the same kind; a blade that goes missing is reported in the log (off = only counted; the first count after this version - forgeries made ordinary, lost blades returned to their line - waits until it is on)", RequireRestart = false)]
         [SettingPropertyGroup("Valyrian steel")]
         public bool ValyrianGuard { get; set; } = true;
+
+        [SettingPropertyBool("Valyrian House Blades", HintText = "The great houses of Westeros (clan tier 4 and up) and the old blood of the Free Cities (tier 3 and up) hold one ancestral Valyrian blade without a name each, if they have none yet - a new campaign at its start, an older save once on loading. The blades join the count of Valyrian steel (guarded, inherited, priced like the rest). The same rule for your house and the AI", RequireRestart = false)]
+        [SettingPropertyGroup("Valyrian steel")]
+        public bool ValyrianHouseBlades617 { get; set; } = true;
 
         [SettingPropertyBool("Valyrian No Smelt", HintText = "no forge but the masters of Qohor can work Valyrian steel: Valyrian blades are not on the smelting list and cannot be melted down (other legendary pieces as before); off = a Valyrian blade melts like any other and its steel is lost to the world for good. With Valyrian Ingots on, any smith may melt it into ingots (forging them needs Legendary Smith)", RequireRestart = false)]
         [SettingPropertyGroup("Valyrian steel")]
@@ -15085,6 +15101,10 @@ namespace Armoury
             s.UniqueNamesGold = UniqueNamesGold;
             s.UniqueCensus = UniqueCensus;
             s.UniqueForgeOnlyIfNone = UniqueForgeOnlyIfNone;
+            s.UniqueForgeOneOfAKind617 = UniqueForgeOneOfAKind617;
+            s.UniqueProperNames617 = UniqueProperNames617;
+            s.UniqueHouseGear617 = UniqueHouseGear617;
+            s.ValyrianHouseBlades617 = ValyrianHouseBlades617;
             s.UniqueCopyGuard = UniqueCopyGuard;
             s.ValyrianGuard = ValyrianGuard;
             s.ValyrianNoSmelt = ValyrianNoSmelt;

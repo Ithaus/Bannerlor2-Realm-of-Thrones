@@ -60,8 +60,8 @@ cs = ["using System.Collections.Generic;", "", "namespace Armoury", "{", "    //
       "        internal static readonly HashSet<string> Ids = new HashSet<string>", "        {"]
 for k in range(0, len(ids), 6): cs.append("            " + ", ".join('"%s"' % x for x in ids[k:k + 6]) + ",")
 # 616a: sekcje UNIFORM (typy - bez limitu) i ADD (unikaty spoza sita nazw) - UniqueCanon = Ids + AddIds + korony - Uniform
-UNIFORM_PREFIXES = ["gold_cloak_", "giant_", "whitewalker_", "kg_", "kingsguard_", "dayne_"]
-UNIFORM_IDS = ["rot_horse_armor19", "nightking_blade", "nightking_boots", "nightking_bracers", "ice_sword2", "white_walker_saddle",
+UNIFORM_PREFIXES = ["giant_", "whitewalker_"]   # 617b: gold_cloak_/kg_/kingsguard_/dayne_ i rot_horse_armor19 - unikaty rodu/zakonu (rot_uniques617.py)
+UNIFORM_IDS = ["nightking_blade", "nightking_boots", "nightking_bracers", "ice_sword2", "white_walker_saddle",
                "weirwood_bow", "dragonbone_bow", "goldenheart_longbow"]
 ADD_IDS = ["lion_sword", "durrandons_grief", "aemon_armor", "aemon_helmet", "aemon_pauldrons", "aemon_gauntlets",
            "aemon_boots", "houndskull", "barristan_sword", "viper_spear", "ice_spear", "dragonglass_axe"]

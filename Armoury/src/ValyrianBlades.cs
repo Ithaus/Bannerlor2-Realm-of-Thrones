@@ -189,6 +189,7 @@ namespace Armoury
             _lossLogged.Clear(); _lastSummary = ""; _stumbles = 0; _measure.Clear(); _own.Clear(); _dteGone = 0; _dteWeapon = 0; _dteOther = 0; _prizeSwaps = 0; _smeltBlocked = 0;
             _gram.Clear(); _gramDiffLogged.Clear();   // 563c
             ResetIngots();   // 563: sztaby, bilans, projektant
+            ResetHouse617();   // 617c: znacznik klng rodowych
         }
 
         /// <summary>"v1|R|id:liczba:wlasciciel:gramy;..." (R = odzysk po pierwszym wczytaniu jeszcze czeka; gramy - 563c, starszy zapis bez pola). Pusto - rejestru brak.</summary>
@@ -504,6 +505,7 @@ namespace Armoury
                     }
                     foreach (var id in AllIds) if (!_owner.ContainsKey(id) || string.IsNullOrEmpty(_owner[id])) _owner[id] = ChooseOwner(id);
                 }
+                GrantHouse617();   // 617c: klingi rodowe - raz na kampanie (znacznik arm_vs_house617), przed spisem startowym
                 var copies = Gather();
                 Summary(copies, true);
                 var miss = new List<string>();

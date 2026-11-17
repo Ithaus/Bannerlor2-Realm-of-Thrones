@@ -582,6 +582,9 @@ namespace Armoury
             {
                 string id = it.StringId;
                 // integracja 278: wzor spoza starej tabeli Owners i bez wpisu w mapie (np. czeka na postac z tabeli imion) - zostaje; nadmiar zalatwi spis
+                // 617a/617b: limit wiekszy niz 1 (zakon o stalej liczbie czlonkow; sztuki wykute przez gracza) - nosi, kto ma; nadmiar ponad limit
+                // zalatwia spis 616c wedlug pierwszenstwa (wlasciciel, swoi, rod gracza...). Inaczej wykuta przez gracza kopia schodzilaby z towarzysza.
+                if (UniqueCanon.Limit(id) > 1) return true;
                 if (!UniqueCanon.OwnerKnown(id)) return !InOldOwners(id) || OldMayWear(h, it);
                 var owner = UniqueCanon.OwnerOf(id);
                 if (owner == null || owner == h) return true;
@@ -603,7 +606,7 @@ namespace Armoury
                 {
                     if (eq == null) continue;
                     if (!phys && !ReferenceEquals(eq, owner.BattleEquipment)) continue;
-                    for (int s = 0; s <= 9; s++)
+                    for (int s = 0; s <= 11; s++)   // 617b: z uprzeza
                         if (eq[(EquipmentIndex)s].Item == it) return true;
                 }
                 var mp = owner.PartyBelongedTo;
@@ -673,9 +676,9 @@ namespace Armoury
                     foreach (var eq in new[] { h.BattleEquipment, h.CivilianEquipment })
                     {
                         if (eq == null) continue;
-                        for (int s = 0; s <= 9; s++)
+                        for (int s = 0; s <= 11; s++)
                         {
-                            if (s == 4) continue;
+                            if (s == 4 || s == 10) continue;   // sztandar i kon poza prawem; 617b: uprzaz (11) z nazwa rodu/zakonu - tak
                             ItemObject it;
                             try { it = eq[(EquipmentIndex)s].Item; } catch { continue; }
                             if (it == null || !UniqueGear.Is(it) || MayWear(h, it)) continue;

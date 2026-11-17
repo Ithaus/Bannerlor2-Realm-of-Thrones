@@ -285,6 +285,7 @@ namespace Armoury
         /// <summary>Sztuki wykute przez gracza (dostawa z lawy, wlasny projekt, kucie bez lawy) - do ksiegi.</summary>
         internal static void Made(ItemObject it, int count)
         {
+            UniqueForged617.Note(it, count);   // 617a: ksiega wykutych unikatow (tylko rosnie) - limit swiata = kanon + wykute
             try
             {
                 if (!Ledgerable(it) || count <= 0) return;

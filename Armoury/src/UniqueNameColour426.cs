@@ -111,7 +111,7 @@ namespace Armoury
             if (oc != _ownSeen) { _modded.Clear(); _ownSeen = oc; }
             if (_modded.TryGetValue(id, out v)) return v;
             v = false;
-            foreach (var u in RotUniques.Ids.Concat(ValyrianBlades.AllIds))
+            foreach (var u in UniqueCanon.Ids.Concat(ValyrianBlades.AllIds))   // 617b: cala lista unikatow (osoby, zakony, rody)
             {
                 if (u == null || id.Length <= u.Length || !id.StartsWith(u, StringComparison.Ordinal)) continue;
                 if (om.GetObject<ItemModifier>(id.Substring(u.Length)) == null) continue;

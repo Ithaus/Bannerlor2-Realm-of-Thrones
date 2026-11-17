@@ -33,6 +33,7 @@ namespace Armoury
         private static Dictionary<string, string> _owner;        // id -> StringId wlasciciela ("" = bez pana); null = jeszcze nie liczone
         private static readonly Dictionary<string, Hero> _ownerHero = new Dictionary<string, Hero>();
         private static bool _ownerLoaded;
+        private static bool _namesOn = true, _houseOn = true;     // 617b: klucze MCM z chwili budowy listy (UniqueProperNames617, UniqueHouseGear617)
 
         // Wlasciciele wedlug imienia (rozszerzone UniqueLaw.Owners). Klucz = pelne id albo poczatek id (pierwszy pasujacy wygrywa - pelne id
         // przed prefiksami), wartosc = fragmenty imienia w kolejnosci pierwszenstwa, rozdzielone '|'. Melisandre bez Kinvary (ma wlasna suknie).
@@ -107,7 +108,7 @@ namespace Armoury
                     foreach (var eq in ro.AllEquipments)
                     {
                         if (eq == null) continue;
-                        for (int s = 0; s <= 9; s++)
+                        for (int s = 0; s <= 11; s++)   // 617b: takze uprzaz (11) - Clegane Horse Armor, Kingsguard Horse Armor
                         {
                             ItemObject it;
                             try { it = eq[(EquipmentIndex)s].Item; } catch { continue; }
@@ -153,10 +154,7 @@ namespace Armoury
         internal static bool NamedOwnerIs(string id, string name)
         {
             if (id == null || string.IsNullOrEmpty(name)) return false;
-            string parts = null;
-            for (int i = 0; i < OwnerNames.Length && parts == null; i++)
-                if (id == OwnerNames[i][0] || (OwnerNames[i][0].EndsWith("_", StringComparison.Ordinal) && id.StartsWith(OwnerNames[i][0], StringComparison.Ordinal)))
-                    parts = OwnerNames[i][1];
+            string parts = PartsFor(id);
             if (parts == null) return false;
             name = name.Trim();
             foreach (var part in parts.Split('|'))
@@ -166,6 +164,17 @@ namespace Armoury
                 else if (WordsIn(name, part)) return true;
             }
             return false;
+        }
+
+        /// <summary>Fragmenty imienia wlasciciela z tabeli OwnerNames; 617b: dalej osoby z RotUniques617.PersonIds (Harras Harlaw, Vardis Egen...). null = bez wpisu.</summary>
+        private static string PartsFor(string id)
+        {
+            for (int i = 0; i < OwnerNames.Length; i++)
+                if (id == OwnerNames[i][0] || (OwnerNames[i][0].EndsWith("_", StringComparison.Ordinal) && id.StartsWith(OwnerNames[i][0], StringComparison.Ordinal)))
+                    return OwnerNames[i][1];
+            string p;
+            if (_namesOn && RotUniques617.PersonIds.TryGetValue(id, out p) && !string.IsNullOrEmpty(p)) return p;
+            return null;
         }
 
         private static bool WordsIn(string n, string part)
@@ -194,6 +203,17 @@ namespace Armoury
             var set = new HashSet<string>();
             foreach (var id in RotUniques.Ids) set.Add(id);
             foreach (var id in RotUniques.AddIds) set.Add(id);
+            // 617b (Jeff 17.11: "wszystko ma byc unikatem, co ma nazwy wlasne"): osoby i zakony (UniqueProperNames617), rody (UniqueHouseGear617)
+            var st = Settings.Current;
+            _namesOn = st == null || st.UniqueProperNames617;
+            _houseOn = st == null || st.UniqueHouseGear617;
+            if (_namesOn)
+            {
+                foreach (var id in RotUniques617.PersonIds.Keys) set.Add(id);
+                foreach (var id in RotUniques617.OrderIds.Keys) set.Add(id);
+            }
+            if (_houseOn) foreach (var id in RotUniques617.HouseIds.Keys) set.Add(id);
+            else set.RemoveWhere(id => RotUniques617.HouseIds.ContainsKey(id));   // mundur Clegane'ow (gold_cloak_*) jest tez w RotUniques.Ids
             _crowns = 0;
             _missing.Clear();
             var known = new HashSet<string>();
@@ -237,13 +257,87 @@ namespace Armoury
         internal static int Limit(string id)
         {
             if (IsVs(id)) return Math.Max(1, ValyrianBlades.Registered(id));
-            return IsLimited(id) ? 1 : int.MaxValue;
+            if (!IsLimited(id)) return int.MaxValue;
+            // 617a: sztuki wykute przez gracza (UniqueForged617, tylko rosnie) sa legalne - takze sprzedane albo dane komus
+            return BaseLimit(id) + UniqueForged617.Count(id);
+        }
+
+        /// <summary>617b: limit z kanonu - zakon o stalej liczbie czlonkow = liczba czlonkow (Gwardia Krolewska 7, Teczowa Gwardia 7, Zmijowe Bekarcice 8), reszta 1.</summary>
+        internal static int BaseLimit(string id)
+        {
+            var o = OrderOf(id);
+            int n;
+            if (o != null && RotUniques617.OrderLimit.TryGetValue(o, out n)) return n;
+            return 1;
+        }
+
+        /// <summary>617b: klucz zakonu (kingsguard, rainbow, sandsnakes) albo null.</summary>
+        internal static string OrderOf(string id)
+        {
+            if (id == null || !Limited.Contains(id) || !_namesOn) return null;
+            string o;
+            return RotUniques617.OrderIds.TryGetValue(id, out o) ? o : null;
+        }
+
+        /// <summary>617b: rod z nazwy wzoru (Stark, Lannister, Clegane...) albo null.</summary>
+        internal static string HouseOf(string id)
+        {
+            if (id == null || !Limited.Contains(id) || !_houseOn) return null;
+            string h;
+            return RotUniques617.HouseIds.TryGetValue(id, out h) ? h : null;
+        }
+
+        /// <summary>617b: grupa do logu - "osoby", "zakony", "rody" (nowe w 617) albo null (lista 616).</summary>
+        internal static string Group617(string id)
+        {
+            if (id == null || !Limited.Contains(id)) return null;
+            if (_namesOn && RotUniques617.PersonIds.ContainsKey(id)) return "osoby";
+            if (OrderOf(id) != null) return "zakony";
+            if (HouseOf(id) != null) return "rody";
+            return null;
+        }
+
+        /// <summary>617b: "swoj" dla wzoru - czlonek zakonu z kanonu (imie z RotUniques617.OrderMembers) albo czlonek rodu z nazwy wzoru (pierwsze slowo
+        /// nazwy rodu w grze: "Baratheon,Renly" -> Baratheon). Pierwszenstwo w spisie zaraz po wlascicielu z kanonu - przed rodem gracza (jak wlasciciel:
+        /// sztuka swoich jest prawdziwa, u obcego kopia). Gracz w tym rodzie / zakonie - tez swoj (te same zasady dla AI i gracza).</summary>
+        internal static bool IsKin(string id, Hero h)
+        {
+            if (h == null || id == null) return false;
+            try
+            {
+                var o = OrderOf(id);
+                if (o != null)
+                {
+                    string[] m;
+                    string n = h.Name != null ? h.Name.ToString() : null;
+                    if (string.IsNullOrEmpty(n) || !RotUniques617.OrderMembers.TryGetValue(o, out m)) return false;
+                    foreach (var x in m) if (WordsIn(n, x)) return true;
+                    return false;
+                }
+                var house = HouseOf(id);
+                return house != null && ClanIs(h.Clan, house);
+            }
+            catch { return false; }
+        }
+
+        /// <summary>617b: nazwa rodu w grze (pierwsze slowo przed ',' albo '-') rowna rodowi z nazwy wzoru.</summary>
+        internal static bool ClanIs(Clan c, string house)
+        {
+            if (c == null || c.Name == null || house == null) return false;
+            string n = c.Name.ToString();
+            int k = n.IndexOfAny(new[] { ',', '-' });
+            if (k >= 0) n = n.Substring(0, k);
+            return string.Equals(n.Trim(), house, StringComparison.OrdinalIgnoreCase);
         }
 
         internal static string BuildLine()
         {
             return "UniqueCanon: " + Limited.Count + " wzorow z limitem 1 (w tym koron " + _crowns + "), stal valyrianska " + ValyrianBlades.AllIds.Count()
                    + " wzorow (ValyrianBlades), typy bez limitu: prefiksy " + RotUniques.UniformPrefixes.Length + " + id " + RotUniques.UniformIds.Count
+                   + "; 617b: osoby " + (_namesOn ? RotUniques617.PersonIds.Count.ToString(CultureInfo.InvariantCulture) : "wyl.")
+                   + ", zakony " + (_namesOn ? RotUniques617.OrderIds.Count + " (limit = liczba czlonkow)" : "wyl.")
+                   + ", rody " + (_houseOn ? RotUniques617.HouseIds.Count.ToString(CultureInfo.InvariantCulture) : "wyl.")
+                   + "; 617a: wykute przez gracza ponad kanon " + UniqueForged617.Total
                    + (_missing.Count > 0 ? "; brak w danych gry " + _missing.Count + ": " + string.Join(", ", _missing.ToArray()) : "") + ".";
         }
 
@@ -347,7 +441,7 @@ namespace Armoury
                 Action<Equipment> xmlScan = eq =>
                 {
                     if (eq == null) return;
-                    for (int s = 0; s <= 9; s++)
+                    for (int s = 0; s <= 11; s++)
                     {
                         ItemObject it;
                         try { it = eq[(EquipmentIndex)s].Item; } catch { continue; }
@@ -376,7 +470,7 @@ namespace Armoury
                 foreach (var eq in ValyrianBlades.Sets(h))
                 {
                     if (eq == null) continue;
-                    for (int s = 0; s <= 9; s++)
+                    for (int s = 0; s <= 11; s++)
                     {
                         ItemObject it;
                         try { it = eq[(EquipmentIndex)s].Item; } catch { continue; }
@@ -395,12 +489,18 @@ namespace Armoury
                 List<Hero> l; holders.TryGetValue(id, out l);
                 HashSet<Hero> w; wearers.TryGetValue(id, out w);
                 // tabela imion rozstrzyga sama: nikogo o tym imieniu = jeszcze bez wpisu (postac moze sie pojawic), nie "ktokolwiek, kto nosi"
+                if (OrderOf(id) != null)
+                {
+                    // 617b: zakon (limit = liczba czlonkow) - bez jednego pana; pierwszenstwo maja czlonkowie z kanonu (IsKin)
+                    _owner[id] = ""; written++; none++;
+                    continue;
+                }
                 bool named;
                 Hero pick = ByName(id, bodies, l, w, out named);
                 if (named && pick == null) { pending++; continue; }
                 if (!named && id == "durrandons_grief") pick = HouseHead("Dondarrion");
                 if (!named && pick == null && l != null && l.Count > 0)
-                    pick = l.OrderBy(x => XmlHero(x) ? 0 : 1).ThenBy(x => x.Clan != null && x.Clan.Leader == x ? 0 : 1).ThenBy(x => x.IsAlive ? 0 : 1)
+                    pick = l.OrderBy(x => IsKin(id, x) ? 0 : 1).ThenBy(x => XmlHero(x) ? 0 : 1).ThenBy(x => x.Clan != null && x.Clan.Leader == x ? 0 : 1).ThenBy(x => x.IsAlive ? 0 : 1)
                             .ThenBy(x => x.StringId, StringComparer.Ordinal).First();
                 _owner[id] = pick != null ? pick.StringId : "";
                 written++;
@@ -416,10 +516,7 @@ namespace Armoury
         private static Hero ByName(string id, List<Hero> bodies, List<Hero> holders, HashSet<Hero> wearers, out bool named)
         {
             named = false;
-            string parts = null;
-            for (int i = 0; i < OwnerNames.Length && parts == null; i++)
-                if (id == OwnerNames[i][0] || (OwnerNames[i][0].EndsWith("_", StringComparison.Ordinal) && id.StartsWith(OwnerNames[i][0], StringComparison.Ordinal)))
-                    parts = OwnerNames[i][1];
+            string parts = PartsFor(id);
             if (parts == null) return null;
             named = true;
             foreach (var part in parts.Split('|'))

@@ -22,7 +22,7 @@ namespace CrashScribe
     /// przechwytujemy zdanie dialogowe o id "lord_spy_reaction_fail" i odgrywamy
     /// jego skutki sami, juz z poprawna sygnatura.
     /// </summary>
-    internal static class Mends
+    internal static partial class Mends   // 617b: partial - lista UniqueIds617 w Mends617.cs (generator tools/rot_uniques617.py)
     {
         // ---- E8/M (247): odczyt ustawien innego moda - jedna linia przy pierwszym odczycie (raz na proces) ----
         // Klucz = literal (nazwa odczytu albo pola), bez skladania napisow przed sprawdzeniem - ArmouryFloat
@@ -1190,7 +1190,7 @@ namespace CrashScribe
             var id = it.StringId ?? "";
             for (int i = 0; i < UniquePrefixes.Length; i++)
                 if (id.StartsWith(UniquePrefixes[i], StringComparison.Ordinal)) return true;
-            if (UniqueIdSet.Contains(id)) return true;
+            if (UniqueIdSet.Contains(id) || UniqueIds617.Contains(id)) return true;   // 617b: osoby, zakony, rody (nazwy wlasne)
             return id.EndsWith("_crown", StringComparison.Ordinal) && it.ItemType == ItemObject.ItemTypeEnum.HeadArmor;   // 616b: korony jak UniqueCanon
         }
 

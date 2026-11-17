@@ -50,6 +50,7 @@ namespace Armoury
             }
             int swaps = 0, gone = 0, unitSwaps = 0, heroSwaps = 0, wandSwaps = 0, keptWanderer = 0, rosters = 0;
             var ids = new Dictionary<string, int>();
+            var g617 = new Dictionary<string, int[]>();   // 617b: grupa -> [jednostki, szablony bohaterow i zestawy, wedrowcy]
             var done = new HashSet<Equipment>();   // zestaw wspoldzielony (EquipmentSet dodany do kilku postaci) - raz
             // wedrowcy PIERWSI: zestaw wspoldzielony z innym szablonem zachowuje wlasne unikaty wedrowca (done - drugi szablon go nie rusza)
             var order = wanderer.Keys.Concat(MBObjectManager.Instance.GetObjectTypeList<MBEquipmentRoster>().Where(r => r != null && !wanderer.ContainsKey(r))).ToList();
@@ -69,7 +70,7 @@ namespace Armoury
                 foreach (var eq in ro.AllEquipments)
                 {
                     if (eq == null || !done.Add(eq)) continue;
-                    for (int sl = 0; sl <= 9; sl++)
+                    for (int sl = 0; sl <= 11; sl++)   // 617b: takze uprzaz (11) - Clegane/Kingsguard Horse Armor; kon (10) - zaden kon nie jest na liscie
                     {
                         ItemObject it;
                         try { it = eq[(EquipmentIndex)sl].Item; } catch { continue; }
@@ -81,6 +82,8 @@ namespace Armoury
                         if (sub == null) gone++;
                         if (isW) wandSwaps++; else if (unit) unitSwaps++; else heroSwaps++;
                         int c; ids.TryGetValue(it.StringId, out c); ids[it.StringId] = c + 1;
+                        var g = UniqueCanon.Group617(it.StringId);
+                        if (g != null) { int[] gc; if (!g617.TryGetValue(g, out gc)) g617[g] = gc = new int[3]; gc[isW ? 2 : unit ? 0 : 1]++; }
                     }
                 }
                 if (touched) rosters++;
@@ -90,6 +93,9 @@ namespace Armoury
                      + (gone > 0 ? "; bez zamiennika - slot pusty " + gone : "") + "; wlasne unikaty wedrowcow kanonu zostawione " + keptWanderer + ")"
                      + (ids.Count > 0 ? ": " + string.Join(", ", ids.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal).Take(25)
                                                                    .Select(kv => kv.Key + " x" + kv.Value).ToArray()) + (ids.Count > 25 ? ", ... +" + (ids.Count - 25) : "") : "") + ".");
+            Log.Info("Unikaty 617b (szablony): podmiany nazw wlasnych u zolnierzy i w szablonach - "
+                     + (g617.Count == 0 ? "brak" : string.Join(", ", g617.OrderBy(x => x.Key, StringComparer.Ordinal)
+                         .Select(x => x.Key + ": jednostki " + x.Value[0] + ", szablony bohaterow/zestawy " + x.Value[1] + ", wedrowcy " + x.Value[2]).ToArray())) + ".");
         }
 
         /// <summary>Recenzja 616b (LegendaryLaw.SweepTemplates): szablony wedrowcow (nie-bohater, occupation Wanderer) - roster -> postac.</summary>

@@ -617,7 +617,10 @@ namespace Armoury
             try
             {
                 var s = Settings.Current;
-                if (item == null || s == null || !s.UniqueForgeOnlyIfNone || !UniqueCanon.IsCensusId(item.StringId)) return false;
+                // 617a (Jeff 17.11 "rozbiore oryginal, przetopie go lub naucze sie wzoru - moge kuc wiecej"): nowy klucz UniqueForgeOneOfAKind617, domyslnie
+                // false (opanowany wzor kuje dowolnie wiele, takze gdy oryginal istnieje; wykute licza sie do limitu swiata - UniqueForged617). Stary klucz
+                // UniqueForgeOnlyIfNone nie dziala (zapisane MCM ma true).
+                if (item == null || s == null || !s.UniqueForgeOneOfAKind617 || !UniqueCanon.IsCensusId(item.StringId)) return false;
                 string who = HeldByPlayerSide(item);
                 if (who == null)
                 {
