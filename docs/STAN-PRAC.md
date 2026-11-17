@@ -1,5 +1,11 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 17.11 23:15 - WGRANIE 281 = 620 + 620b + 620c; 619 PARTIA 1 GOTOWA (bez testu)
+
+- W grze: Armoury cffec12d = n620 noc/620-flota 13708c9f (280 + 620 flota AI na morzu + 620b linia "TWIERDZA GRACZA" + 620c DungeonPrisonersHeal620: ranni jency lochu lecza sie w tempie zalogi). CrashScribe bez zmian d8a3f9db. Cofniecie: Armoury.dll.bak-2026-11-17-przed-wgranie281 (= 161a7cb8 = 280). Kopie wgrane/2026-11-17-wgranie281.
+- Test at-620b (12 dob, kopia zapisu 65ee0d9d, flaga floty): OK kod 0, 846/846, CS 23 = baza. Stonedance: rannych 182 -> 106 w 11 dob, pracuje 3 -> 67 (+0.3% -> +6.7%). Flota: armia Denisa bar Emmona (odsiecz Haystack Hall) rosnie i plynie, straznik 620 bez interwencji; "utknieci >24h" = konwoje morskie (stan "na morzu" od wczytania, nie postoj) - licznik do poprawy (mierzyc ruch). at-620a (6 dob) przerwany limitem czasu (wczytywanie 8 min) - nie blad. Zapisy testowe w archiwum D:, flaga usunieta, HS on.
+- 619 partia 1: n619 noc/619-karta5 c83082d6 (619a-e + Recenzja 619 32dafe50 + merge 620). Build OK. NASTEPNIE: autotest ze zdjeciami kart (flaga armoury-raport618.flag), pokazac Jeffowi, potem wgranie.
+
 ## STAN 17.11 - 620 FLOTA GOTOWA, CZEKA NA AUTOTEST (Jeff gra)
 
 - n620 noc/620-flota 50181c39 (od 49917aa5 = 280), DLL md5 07727c60. Klucze (grupa "Armies at sea"): FleetDump620 (zrzut floty raz na dobe, z flaga armoury-flota620.flag co godzine), ArmySeaReach620 (615d/597/596 nie dolaczaja/wzywaja partii, ktore nie dojda do wodza na morzu; 592 pomija przejscia), TransitionCancelCap620 (334c: 2. anulowanie w 72 h -> koniec przejscia w porcie/bramie osady), ArmyWaitIdle620 (600: czekanie bez szans liczy sie jako postoj, tez GoToPoint bez ruchu), FleetStall620 (straznik: 12 h zwolnij nie-dochodzacych, 24 h do portu, ~312 h rozpad). Poscig za graczem na morzu = zachowanie gry (ten sam stan lad/morze), bez zmian. Przyczyna przy Rambton NIEPOTWIERDZONA - potwierdzi zrzut w autotescie.
