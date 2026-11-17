@@ -58,7 +58,7 @@ namespace Armoury
         private static readonly HashSet<MobileParty> _dHungry = new HashSet<MobileParty>(), _dRaid = new HashSet<MobileParty>(), _dPort = new HashSet<MobileParty>(), _dNoWay = new HashSet<MobileParty>();
         private static readonly HashSet<MobileParty> _dThreat = new HashSet<MobileParty>(), _dRelief = new HashSet<MobileParty>(), _dCoast = new HashSet<MobileParty>();
         private static readonly List<float> _dBefore = new List<float>(), _dAfter = new List<float>();
-        private static int _dKeep, _dCoastOffers, _dStumbles, _stumbles, _dSmall;
+        private static int _dKeep, _dCoastOffers, _dStumbles, _stumbles, _dSmall, _dVeto;
         private static readonly List<string> _dEx = new List<string>();
         private static readonly HashSet<string> _err = new HashSet<string>();
 
@@ -74,7 +74,7 @@ namespace Armoury
         private static void ZeroDay()
         {
             _dHungry.Clear(); _dRaid.Clear(); _dPort.Clear(); _dNoWay.Clear(); _dThreat.Clear(); _dRelief.Clear(); _dCoast.Clear();
-            _dBefore.Clear(); _dAfter.Clear(); _dEx.Clear(); _dKeep = _dCoastOffers = _dStumbles = _dSmall = 0;
+            _dBefore.Clear(); _dAfter.Clear(); _dEx.Clear(); _dKeep = _dCoastOffers = _dStumbles = _dSmall = _dVeto = 0;
         }
 
         private static void Stumble(string where, Exception e)
@@ -259,6 +259,7 @@ namespace Armoury
                 float thr = Threshold();
                 int days = FoodDaysGame(party);
                 if (!(days < thr)) return false;
+                if (Vetoed(party, f)) { lock (_lk) { _dHungry.Add(party); _dVeto++; } return false; }   // Integracja 277: zakaz innej reguly
                 // recenzja 608: druzyna < 10 ludzi bez jedzenia nie rusza na wies z milicja - zachowanie gry (port Z1 / D tez jej nie prowadza)
                 int men = party.MemberRoster != null ? party.MemberRoster.TotalManCount : 0;
                 if (men < WarFront334.StuckSmallMen608 && !(party.Food > 0f)) { lock (_lk) { _dHungry.Add(party); _dNoWay.Add(party); _dSmall++; } return false; }
@@ -291,6 +292,7 @@ namespace Armoury
                     if (cand.Count == Near && d2 >= cand[Near - 1].Key) continue;
                     if (RaidTribute.SparedNow(x.St, f)) continue;
                     if (canon && WarFront334.TheatreVeto(f, x.St) != 0) continue;
+                    if (CrossingLaw.AimBlocks(party, x.St)) continue;   // Integracja 277: cel zablokowany na przeprawie (CrossingLaw AimPostfix)
                     int k = cand.Count;
                     while (k > 0 && cand[k - 1].Key > d2) k--;
                     cand.Insert(k, new KeyValuePair<float, VS>(d2, x));
@@ -348,8 +350,29 @@ namespace Armoury
         }
 
         /// <summary>A: rabunek z glodu w toku (druzyna poza armia - armie podtrzymuje 580b) - mysl dostaje ocene tej wsi; wrog silniejszy przy wsi - bez oferty.</summary>
+        /// <summary>
+        /// Integracja 277 (recenzja 608): gra nie daje glodnej druzynie zadnej opcji rabunku, wiec latki przed nami (postfiksy AiHourlyTick o wyzszym priorytecie)
+        /// nie maja czego zgasic - ich zakazy sprawdzamy tu sami: Straz nie pali wsi (WatchLaw H1), partia bez broni najpierw po bron (p9 ArmsFirst: Unready,
+        /// wyjazd po sprzet), ranny wodz albo poturbowana partia w drodze do twierdzy (HeroWounds 408 / 500-b). p9 i rany ustepuja glodowi (IsStarving) - jak u nich.
+        /// Tylko odczyt, nie rzuca.
+        /// </summary>
+        private static bool Vetoed(MobileParty party, IFaction f)
+        {
+            try
+            {
+                var s = S;
+                if (s != null && s.WatchDoesNotRaid && party.IsLordParty && !party.IsMainParty && CrownGifts.IsWatch(f)) return true;
+                if (party.Party != null && party.Party.IsStarving) return false;
+                if (ArmsFirst.Unready(party) || ArmsFirst.CapTripActive(party)) return true;
+                if (HeroWounds.RestingParty(party) || AiWounded500b.WantsFort(party)) return true;
+                return false;
+            }
+            catch { return false; }
+        }
+
         private static bool Keep(MobileParty party, PartyThinkParams p, IFaction f)
         {
+            { var s0 = S; if (s0 != null && s0.WatchDoesNotRaid && party.IsLordParty && !party.IsMainParty && CrownGifts.IsWatch(f)) return false; }   // Integracja 277: Straz nie przedluza rabunku
             var me = party.MapEvent;
             if (me == null || !me.IsRaid || party.Army != null || party.IsCurrentlyAtSea) return false;
             var v = me.MapEventSettlement;
@@ -445,6 +468,7 @@ namespace Armoury
                 if (party.MapEvent != null || party.SiegeEvent != null || party.BesiegedSettlement != null) return;
                 var f = party.MapFaction;
                 if (f == null || !FactionManager.IsAtWarAgainstFaction(f, north)) return;
+                if (Vetoed(party, f)) { lock (_lk) _dVeto++; return; }   // Integracja 277: zakaz innej reguly
                 float reach = FleetReach(party);
                 if (!(reach > 0f)) return;
                 VS[] vills;
@@ -463,6 +487,7 @@ namespace Armoury
                     if (!x.Normal || x.Burned || x.F == f || !FactionManager.IsAtWarAgainstFaction(x.F, f)) continue;
                     if (pos.DistanceSquared(x.Pos) > r2) continue;
                     if (RaidTribute.SparedNow(x.St, f) || WarFront334.TheatreVeto(f, x.St) != 0) continue;
+                    if (CrossingLaw.AimBlocks(party, x.St)) continue;   // Integracja 277: przeprawa
                     cand.Add(x);
                 }
                 if (cand.Count == 0) return;
@@ -517,7 +542,7 @@ namespace Armoury
                     var sb = new StringBuilder(600);
                     sb.Append(Tag608).Append("dzien ").Append(day).Append(" | klucz ").Append(s.RaidWhenHungry ? "TAK" : "NIE").Append(", prog jedzenia ").Append(Threshold().ToString("0.#", Inv)).Append(" dni")
                       .Append(" | glodnych ").Append(_dHungry.Count).Append(", rabunek ").Append(_dRaid.Count).Append(", port ").Append(_dPort.Count).Append(", bez wyjscia ").Append(_dNoWay.Count)
-                      .Append(" (wrog silniejszy przy wsi ").Append(_dThreat.Count).Append(", odsiecz wlasnej twierdzy ").Append(_dRelief.Count).Append(", mala druzyna bez jedzenia ").Append(_dSmall).Append(" mysli)")
+                      .Append(" (wrog silniejszy przy wsi ").Append(_dThreat.Count).Append(", odsiecz wlasnej twierdzy ").Append(_dRelief.Count).Append(", mala druzyna bez jedzenia ").Append(_dSmall).Append(" mysli, zakaz innej reguly ").Append(_dVeto).Append(" mysli)")
                       .Append(" | mediana dni jedzenia przed/po rabunku ").Append(M(Med(_dBefore))).Append('/').Append(M(Med(_dAfter))).Append(" (").Append(_dBefore.Count).Append('/').Append(_dAfter.Count).Append(')')
                       .Append(", podtrzymanie rabunku z glodu (mysli) ").Append(_dKeep).Append(", w toku ").Append(_track.Count)
                       .Append(" | migawka ").Append(_vills.Length).Append(" wsi, ").Append(_units.Length).Append(" druzyn, ").Append(_snapMs.ToString("0.0", Inv)).Append(" ms")

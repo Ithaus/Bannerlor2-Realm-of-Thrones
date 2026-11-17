@@ -267,7 +267,11 @@ namespace Armoury
             if (!(use > 0.0) || eaters.Count == 0) { en = "Your men eat nothing here."; return null; }
             double thr = SiegeThreshold();
             double d0 = food / use;
-            if (d0 >= thr) { en = "Enough food for " + F(d0, "0") + " days (foragers go below " + F(thr, "0") + ")."; return null; }
+            // Integracja 277 (recenzja 610/611): srednia obozu zakrywa male druzyny bez jedzenia (wodz z 30 dobami) - a CampFedOnly zabiera im furaz marszu.
+            // Furaz rusza takze, gdy ktorakolwiek druzyna ma wlasny zapas ponizej KeepDays (5 dob); przydzialy nizej i tak sa na druzyne.
+            double dMin = double.MaxValue;
+            for (int i = 0; i < eaters.Count; i++) { double di = Math.Max(0f, eaters[i].Food) / need[i]; if (di < dMin) dMin = di; }
+            if (d0 >= thr && dMin >= KeepDays) { en = "Enough food for " + F(d0, "0") + " days (foragers go below " + F(thr, "0") + ")."; return null; }
             if (live) _vCamps++;
             string tag = st.StringId + " (" + st.Name + ")";
             // oddzial jeszcze poza obozem (furaz dalszy - 2 doby): nowego nie ma (gracz - wlasna pamiec, PlayerAway)

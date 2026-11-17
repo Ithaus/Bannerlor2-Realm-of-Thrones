@@ -39,6 +39,20 @@
 
 **Status:** zbudowane (Armoury kod 0), nie wgrane, nie testowane w grze.
 
+### Integracja 277
+
+Scalenie noc/scal-perki (merge 5110607d): 605-607 statki, 611 przygotowanie obozu + 611b drabiny 10:1, 612 + 612b choroby obozu, 613a/b/c Stannis oraz z noc/608-rabunek: 608-zelazni, 609-lup, 610-furaz, 611-gracz-armie (UWAGA: "611" w WorldPace.cs = szybsze przygotowanie obozu; "611-gracz-armie" = SiegeForage471.Player611.cs i Leaks310.cs A2 - nie zachodza na siebie). Jedyny konflikt: CHANGELOG (oba wpisy zostaly). Dwie recenzje scalenia. Przyjete (sprawdzone w kodzie):
+- **Male druzyny AI glodne w bogatym obozie** (R1-B1, prawda): `Prepare` (SiegeForage471.V2.cs) konczyl przy sredniej obozu d0 >= progu 12 dob - wodz z 30 dobami zakrywal druzyny z 0-2 dobami, a od 9878c08c `CampFedOnly` zabiera im furaz marszu (ForageField); 334e patrzy na jedzenie wodza, gra nie dzieli jedzenia w armii. Teraz furaz rusza takze, gdy ktorakolwiek druzyna ma wlasny zapas ponizej KeepDays (5 dob); przydzialy na druzyne bez zmian, nadal jeden furaz na dobe.
+- **Druzyny AI w armii gracza bez furazu** (R1-B2, prawda): `CampFedOnly` (SiegeForage471.Player611.cs) dla druzyny AI w obozie, ktorego wodzem jest gracz, zwraca `PlayerAutoOn` (automat obozu gracza, domyslnie NIE) zamiast `V2Active` - furaz marszu odciety tylko tam, gdzie oboz furazuje sam.
+- **Rabunek z glodu (608) omijal zakazy latek przed nim** (R2, prawda): gra nie dodaje glodnej druzynie opcji rabunku (`foodScoreForActionType > 0` przed AddBehaviorScore), wiec postfiksy o wyzszym priorytecie niz 48 nie mialy czego zgasic, a `old <= -1` (cudze weto) nigdy nie zachodzil. RaidHunger608.cs: nowe `Vetoed` w `Think` i `Coast` - Straz nie pali wsi (WatchDoesNotRaid, zawsze), p9 ArmsFirst (Unready, CapTripActive), ranny wodz / poturbowana partia (HeroWounds.RestingParty, AiWounded500b.WantsFort); p9 i rany ustepuja przy IsStarving - jak w ich wlasnych regulach. Cele zablokowane na przeprawie (`CrossingLaw.AimBlocks`) odpadaja z kandydatow. `Keep` nie przedluza rabunku Strazy. Linia doby "Glod -> rabunek (608)": nowy licznik "zakaz innej reguly N mysli".
+
+Odrzucone / bez zmian:
+- R2 uwaga drobna (pomiar): rabunek 608 zgaszony pozniej przez 596 albo NorthConquest liczy sie w linii doby jako "rabunek" - tylko pomiar, zachowanie dobre (596 wygrywa); bez zmian, do odczytu linii doby z ta poprawka.
+
+Ryzyko: obozy AI czesciej wysylaja oddzial furazu (takze przy duzym zapasie wodza) - wiecej rabunku wsi okregu oblezonej osady; glodne partie Strazy, rannych i niegotowych nie rabuja - jada do rynku/portu albo gloduja dalej (IsStarving zwalnia p9 i rany). Oboz gracza: bez zmian dla samej druzyny gracza (CampFedOnly gracza = menu 611).
+
+**Status:** DO SPRAWDZENIA (zbudowane, niewgrane, bez testu w grze).
+
 ## 613b: skarbiec krolestwa upadlego przez smierc wladcy - do krolestwa, do ktorego przeszla wiekszosc rodow; zwrot 640 023 Stannisowi - Armoury (FallenCrown.cs, IronBank.Dividends.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
 
 **Problem z dowodem:** Jeff 17.11 (raport o Stannisie, punkt b i zwrot): `Armoury-2026-11-16_16-31-45.log:40017` "Skarbiec upadlego krolestwa (G14): dzien 109370 | Stormlands | upadek bez szturmu i bez pokoju (smierc wladcy, bunt, inne) | skarbiec 640023 ... reszta 640023 -> kapital Banku (brak zywego odbiorcy)". W tej samej sekundzie (linie S11 39948-39983) 11 z 12 rodow Stormlands z lennem przeszlo do Dragonstone, 1 (Buckler) do King's Landing - skarbiec Renly'ego trafil do Banku, a Stannis (skarbiec 985 tys., 17 z 22 rodow ponizej rezerwy) nie dostal nic.

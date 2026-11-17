@@ -87,7 +87,11 @@ namespace Armoury
             {
                 var camp = mp != null ? mp.BesiegerCamp : null;
                 if (camp == null || camp.SiegeEvent == null) return false;
-                return mp.IsMainParty ? PlayerMenuOn : V2Active;
+                if (mp.IsMainParty) return PlayerMenuOn;
+                // Integracja 277: druzyna AI w obozie gracza - oboz furazuje sam tylko z automatem (domyslnie NIE); bez niego zostaje furaz marszu
+                var main = MobileParty.MainParty;
+                if (main != null && camp.LeaderParty == main) return PlayerAutoOn;
+                return V2Active;
             }
             catch { return false; }
         }
