@@ -12,7 +12,7 @@
 
 **Klucze MCM** (grupa "The steward's account (prototype)"): `ReportPrototype618` (TAK) - opcja menu; `ReportPrototypeStyle618` (4) - styl startowy.
 
-**Autotest zdjec:** plik `CrashScribermoury-raport618.flag` + DLL autotestu (LogGate 1/2): 30 s po wczytaniu na mapie okno w stylu 4 -> zdjecie `CrashScribe\zdjecia\raport618\raport618-scroll-HHmmss.png` -> styl 5 z rozwinieta lista broni -> zdjecie `raport618-heraldic-HHmmss.png` -> zamkniecie (BMP mimo rozszerzenia). Linie `Raport (618): ...`. CrashScribe bez zmian.
+**Autotest zdjec:** plik `CrashScribe\armoury-raport618.flag` + DLL autotestu (LogGate 1/2): 30 s po wczytaniu na mapie okno w stylu 4 -> zdjecie `CrashScribe\zdjecia\raport618\raport618-scroll-HHmmss.png` -> styl 5 z rozwinieta lista broni -> zdjecie `raport618-heraldic-HHmmss.png` -> zamkniecie (BMP mimo rozszerzenia). Linie `Raport (618): ...`. CrashScribe bez zmian.
 
 **Pliki:** Armoury - `src/StewardReport618.cs` (nowy), `GUI/Prefabs/ArmStewardReport618.xml` (nowy), `Images/Raport618/raport618_scroll.png`, `raport618_heraldic.png`, `raport618_heraldic_wolf.png` (nowe), `Settings.cs`, `McmSettings.cs`, `ArmouryBehavior.cs`, `SubModuleMain.cs`, `StoryPictures.cs`; `tools/raport618/rysuj_raport618.py`; `docs/PROJEKT-618-RAPORT.md`.
 
