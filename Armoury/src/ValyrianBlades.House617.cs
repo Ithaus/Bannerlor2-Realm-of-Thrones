@@ -6,6 +6,7 @@ using System.Text;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Roster;
+using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 
 namespace Armoury
@@ -21,7 +22,7 @@ namespace Armoury
     ///  - rod nie ma klingi: zaden zywy czlonek nie niesie stali valyrianskiej (nazwanej ani seryjnej) i rod nie jest wlascicielem klingi ze stanu
     ///    startowego (Ice, Heartsbane, Red Rain... nawet zgubionej).
     /// Glowa rodu dostaje JEDNA bezimienna klinge (Serial; wybor wzoru stalym skrotem FNV z StringId rodu: Westeros koa_sword_tier_5 i _2.._7,
-    /// dwureczny _8 tylko tier 5+; Essos _2.._7, blue, red) droga UniqueSpoils.Give (lord AI zaklada, rod gracza - do taboru). Rejestr +1 na sztuke
+    /// dwureczny _8 tylko tier 5+; Essos _2.._7, blue, red) droga UniqueSpoils.HeirloomWear (617d: lord AI zaklada - bojowy albo cywilny, nigdy polka; rod gracza - do taboru). Rejestr +1 na sztuke
     /// (spis, straznik, dziedziczenie po poleglym, cena - jak kazda klinga); bilans gramow 563c: NoteLegacy (start w gore; nowa kampania - start
     /// liczy sie przy pierwszym spisie, juz z klingami). Jednorazowo: nowa kampania przy starcie, zapis Jeffa przy pierwszym wczytaniu - znacznik
     /// arm_vs_house617 (lista rod:wzor:bohater). Klucz MCM ValyrianHouseBlades617 (wylaczony - nic i bez znacznika). Bezimienne klingi nie sa
@@ -93,6 +94,90 @@ namespace Armoury
             return h;
         }
 
+        /// <summary>617d NAPRAWA (jednorazowa, zapis z 617c): w autotescie at-279 39 kling rodowych 617c od razu trafilo na polki targow (glowa rodu
+        /// ponizej wymogu umiejetnosci - Wear odkladal przez Park na polke), a stamtad kupcy wiezli je wozami (SupplyDemand.DailyTrade -> TradeCarts).
+        /// Z listy znacznika arm_vs_house617 (rod:wzor:bohater): rod, ktory dzis nie ma w rekach zadnej stali valyrianskiej (spis rejestru - ta sama
+        /// regula co przy nadaniu), dostaje z polki targu sztuke SWOJEGO wzoru z powrotem - zaklada ja obecna glowa rodu (UniqueSpoils.HeirloomWear).
+        /// Klinga w wozie kupcow czeka, az dojedzie na polke (woz jedzie najwyzej 30 dob, potem wraca na polke zrodla) - naprawa biegnie przy wczytaniu
+        /// i raz na dobe az do 31 dob od pierwszego biegu albo do chwili, gdy nic juz nie jedzie; potem znacznik "|r617d:done". Przeniesienie
+        /// polka -> bohater: rejestr i bilans gramow bez zmian (spis = rejestr). Rod gracza pomijany (jego klinga szla do taboru gracza - jego
+        /// decyzja). Klucz ValyrianHouseBladesKept617d wylaczony - nic (znacznik bez zmian, naprawa przy wlaczeniu).</summary>
+        private static void FixHouse617(string when)
+        {
+            if (_house617 == null || !_house617.StartsWith("v1|", StringComparison.Ordinal) || !UniqueSpoils.KeptOn617d()) return;
+            if (_house617.Contains("|r617d:done")) return;
+            try
+            {
+                int today = (int)CampaignTime.Now.ToDays, start = today;
+                int at = _house617.IndexOf("|r617d:", StringComparison.Ordinal);
+                if (at >= 0) int.TryParse(_house617.Substring(at + 7), NumberStyles.Integer, CultureInfo.InvariantCulture, out start);
+                else { at = _house617.Length; _house617 += "|r617d:" + today.ToString(CultureInfo.InvariantCulture); }
+                string body = _house617.Substring(3);
+                int bar = body.IndexOf('|');
+                if (bar >= 0) body = body.Substring(0, bar);
+
+                var copies = Gather();
+                var rosterClan = new Dictionary<ItemRoster, Clan>();
+                foreach (var mp in MobileParty.All)
+                    if (mp != null && mp.ItemRoster != null && !rosterClan.ContainsKey(mp.ItemRoster))
+                        rosterClan[mp.ItemRoster] = mp.LeaderHero != null ? mp.LeaderHero.Clan : mp.ActualClan;
+                var hasBlade = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var kv in copies)
+                {
+                    if (kv.Key == IngotId || kv.Value == null) continue;
+                    foreach (var c in kv.Value) { var k = UniqueCanon.HouseKey(HolderClan617(c, rosterClan)); if (!string.IsNullOrEmpty(k)) hasBlade.Add(k); }
+                }
+                var shelfOf = new Dictionary<ItemRoster, Settlement>();
+                foreach (var st in Settlement.All) if (st != null && st.ItemRoster != null && !shelfOf.ContainsKey(st.ItemRoster)) shelfOf[st.ItemRoster] = st;
+                var clans = new Dictionary<string, Clan>(StringComparer.Ordinal);
+                foreach (var c in Clan.All) if (c != null && c.StringId != null && !clans.ContainsKey(c.StringId)) clans[c.StringId] = c;
+
+                int kept = 0, back = 0, road = 0, lost = 0, skipped = 0;
+                var lines = new List<string>();
+                var done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var e in body.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var f = e.Split(':');
+                    if (f.Length < 2) continue;
+                    Clan clan;
+                    if (!clans.TryGetValue(f[0], out clan) || clan == null || clan.IsEliminated || clan == Clan.PlayerClan) { skipped++; continue; }
+                    string house = UniqueCanon.HouseKey(clan);
+                    if (string.IsNullOrEmpty(house) || !done.Add(house)) { skipped++; continue; }
+                    if (hasBlade.Contains(house)) { kept++; continue; }
+                    var lead = clan.Leader;
+                    if (!UniqueSpoils.Usable(lead) || lead.IsPrisoner) { skipped++; continue; }
+                    string id = f[1];
+                    List<Copy> l;
+                    copies.TryGetValue(id, out l);
+                    Copy pick = null; bool onRoad = false;
+                    if (l != null)
+                        foreach (var c in l)
+                        {
+                            if (c.Kind == K.Cart) { onRoad = true; continue; }
+                            if (c.Kind != K.Roster || c.Roster == null || !shelfOf.ContainsKey(c.Roster) || c.El.IsEmpty) continue;
+                            int ix = c.Roster.FindIndexOfElement(c.El); if (ix < 0 || c.Roster.GetElementNumber(ix) <= 0) continue;
+                            pick = c; break;
+                        }
+                    if (pick == null) { if (onRoad) road++; else lost++; continue; }
+                    l.Remove(pick);
+                    var town = shelfOf[pick.Roster];
+                    pick.Roster.AddToCounts(pick.El, -1);
+                    UniqueSpoils.HeirloomWear(lead, pick.El, "617d naprawa - klinga rodowa " + clan.Name + " z polki " + town.Name, "an heirloom of House " + house);
+                    hasBlade.Add(house);
+                    back++;
+                    lines.Add(id + " z polki " + town.Name + " -> " + lead.Name + " (" + clan.Name + ")");
+                }
+                bool finish = road == 0 || today - start >= 31;
+                if (finish) _house617 = _house617.Substring(0, at) + "|r617d:done";
+                if (back > 0 || finish || when == "wczytanie")
+                    Log.Info("Stal valyrianska 617d (naprawa kling rodowych, " + when + ", doba " + (today - start) + "): wrocilo do glowy rodu " + back
+                             + ", rody z klinga w rekach " + kept + ", czeka w wozie kupcow " + road + ", brak wzoru na polkach i w wozach " + lost
+                             + ", pominiete (rod gracza, wygasly, dalsza galaz, glowa w niewoli) " + skipped
+                             + (finish ? "; naprawa zakonczona" : "") + (lines.Count > 0 ? " | " + string.Join("; ", lines.ToArray()) : "") + ".");
+            }
+            catch (Exception ex) { Log.Error("ValyrianBlades.FixHouse617", ex); }
+        }
+
         /// <summary>Koniec OnSession (rejestr gotowy): nadanie raz na kampanie. Wolane przed spisem startowym, wiec linia spisu juz je widzi.</summary>
         private static void GrantHouse617()
         {
@@ -154,7 +239,8 @@ namespace Armoury
                     string id = w && c.Tier >= 5 && hsh % 4 == 0 ? GreatBlade617 : pool[(int)(hsh % (uint)pool.Length)];
                     var it = Item(id);
                     if (it == null) { failed++; continue; }
-                    UniqueSpoils.Give(lead, new EquipmentElement(it), lead, null, "617c klinga rodowa " + c.Name, "an heirloom of House " + house);
+                    // 617d: glowa rodu ja NOSI (bojowy, gdy udzwignie; inaczej zestaw cywilny - bron rodowa przy boku), nie polka targu
+                    UniqueSpoils.HeirloomWear(lead, new EquipmentElement(it), "617c klinga rodowa " + c.Name, "an heirloom of House " + house);
                     int n; _reg.TryGetValue(id, out n); _reg[id] = n + 1;
                     int g = SteelG(id);
                     grams += g;

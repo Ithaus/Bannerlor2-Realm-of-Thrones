@@ -506,6 +506,7 @@ namespace Armoury
                     foreach (var id in AllIds) if (!_owner.ContainsKey(id) || string.IsNullOrEmpty(_owner[id])) _owner[id] = ChooseOwner(id);
                 }
                 GrantHouse617();   // 617c: klingi rodowe - raz na kampanie (znacznik arm_vs_house617), przed spisem startowym
+                FixHouse617("wczytanie");   // 617d: klingi rodowe 617c z polek targow wracaja do glowy rodu (raz, do 31 dob na wozy kupcow)
                 var copies = Gather();
                 Summary(copies, true);
                 var miss = new List<string>();
@@ -774,6 +775,7 @@ namespace Armoury
             try
             {
                 var s = Settings.Current;
+                FixHouse617("doba");   // 617d: przed spisem - klingi rodowe, ktore dojechaly wozem kupcow na polke, wracaja do glowy rodu
                 var copies = Gather();
                 int fromNothing = 0, recovered = 0, fromDead = 0, moved = 0, smelted = 0;
                 var notes = new List<string>();

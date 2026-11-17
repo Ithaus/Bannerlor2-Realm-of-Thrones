@@ -3524,6 +3524,10 @@ namespace Armoury
         [SettingPropertyGroup("Valyrian steel")]
         public bool ValyrianHouseBlades617 { get; set; } = true;
 
+        [SettingPropertyBool("Valyrian House Blades Kept", HintText = "A house blade stays in the house: the head of the house wears it - in his battle gear if his skill can wield it, otherwise at his side in his civilian clothes (not used in battle) - and never lies on a market shelf; merchants never buy Valyrian steel to haul it to another market. Once on an older save, house blades that ended up on market shelves or in merchant wagons go back to the head of the house they were given to (a blade still on the road is taken when it arrives). The same rule for your house and the AI", RequireRestart = false)]
+        [SettingPropertyGroup("Valyrian steel")]
+        public bool ValyrianHouseBladesKept617d { get; set; } = true;
+
         [SettingPropertyBool("Valyrian No Smelt", HintText = "no forge but the masters of Qohor can work Valyrian steel: Valyrian blades are not on the smelting list and cannot be melted down (other legendary pieces as before); off = a Valyrian blade melts like any other and its steel is lost to the world for good. With Valyrian Ingots on, any smith may melt it into ingots (forging them needs Legendary Smith)", RequireRestart = false)]
         [SettingPropertyGroup("Valyrian steel")]
         public bool ValyrianNoSmelt { get; set; } = true;
@@ -15110,6 +15114,7 @@ namespace Armoury
             s.UniqueHouseGear617 = UniqueHouseGear617;
             s.UniqueStandInFit617 = UniqueStandInFit617;
             s.ValyrianHouseBlades617 = ValyrianHouseBlades617;
+            s.ValyrianHouseBladesKept617d = ValyrianHouseBladesKept617d;
             s.UniqueCopyGuard = UniqueCopyGuard;
             s.ValyrianGuard = ValyrianGuard;
             s.ValyrianNoSmelt = ValyrianNoSmelt;

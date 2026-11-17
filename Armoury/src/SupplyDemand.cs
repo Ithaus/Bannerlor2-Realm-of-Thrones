@@ -798,6 +798,7 @@ namespace Armoury
                 bool carts = TradeCarts.On;   // E6/R3 (215): wywoz wozem - sztuki w drodze licza sie do polki celu, oblezone osady bez handlu
                 bool exoticHome = c.ExoticMountsNeverVanish;   // r2-konie: wielblad, rydwan, slon, mamut tylko do celu, ktory je trzyma (MountLaw) - zostaja u zrodla
                 int exoticHeld = 0;
+                bool vsOff = UniqueSpoils.KeptOn617d();   // 617d: stal valyrianska poza hurtem kupcow
                 int harness = 0;
                 long t0 = System.Diagnostics.Stopwatch.GetTimestamp();   // sklad8-p: czas wywozu (wyceny sztuka po sztuce) - tylko log
 
@@ -816,6 +817,8 @@ namespace Armoury
                         var el = shelf.GetElementCopyAtIndex(i);
                         var it = el.EquipmentElement.Item;
                         if (el.Amount <= 0 || !Equipmentish(it)) continue;
+                        // 617d (at-279: klingi rodowe 617c w wozach kupcow): stal valyrianska nie jest towarem hurtu - kupcy jej nie wywoza (klucz Valyrian House Blades Kept)
+                        if (vsOff && ValyrianBlades.Is(it)) continue;
                         int k = (int)it.ItemType * 10 + TierOf(it);
                         int n; b.TryGetValue(k, out n); b[k] = n + el.Amount;
                         if (!sample.ContainsKey(k)) sample[k] = it;
@@ -903,6 +906,7 @@ namespace Armoury
                                 var el = shelf.GetElementCopyAtIndex(i);
                                 var it = el.EquipmentElement.Item;
                                 if (el.Amount <= 0 || it == null || (int)it.ItemType * 10 + TierOf(it) != key) continue;
+                                if (vsOff && ValyrianBlades.Is(it)) continue;   // 617d: stal valyrianska nie jedzie wozem kupcow
                                 // r2-konie (PLAN 6.9): koszyk "kon tieru t" niosl wielblady Qarthu do miast, ktore ich nie trzymaja - tam LegendaryLaw kasowal je z polki;
                                 // teraz sztuka egzotyczna jedzie tylko do celu, ktory ja trzyma, inaczej zostaje na polce zrodla (ten sam warunek co SweepMarkets)
                                 if (exoticHome && it.ItemType == ItemObject.ItemTypeEnum.Horse && MountLaw.IsExotic(it) && !MountLaw.AllowedForSettlement(best, it)) { exoticHeld += el.Amount; continue; }

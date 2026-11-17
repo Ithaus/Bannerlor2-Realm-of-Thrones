@@ -55,7 +55,7 @@ namespace Armoury
         internal static string Export() { return _initDone ? "init" : ""; }
         internal static void Import(string s) { _initDone = s == "init"; }
 
-        private static void ClearDay() { _dInherit = _dDestroyed = _dRestored = _dParked = _dKin = _dShelved = _dStandRoster = _dStandNothing = _dStandNone = _dStandDead = 0; }
+        private static void ClearDay() { _dInherit = _dDestroyed = _dRestored = _dParked = _dKin = _dShelved = _dStandRoster = _dStandNothing = _dStandNone = _dStandDead = _dCivil617 = 0; }
 
         // wpis 66 (test 16:53): "noble_default" (domyslne nakrycie glowy szlachty, poza handlem w ROT) nosza setki postaci - dlatego dotad
         // prog UniqueMaxWearers: co nosi wiecej niz N postaci, to stroj, nie unikat.
@@ -335,11 +335,88 @@ namespace Armoury
             if (ValyrianBlades.Is(el.Item) && mp != MobileParty.MainParty && (h == null || h.Clan == null || h.Clan != Clan.PlayerClan))
             {
                 if (KinWear(h, el, why)) return;
+                // 617d: nikt z rodu nie udzwignie klingi w boju - zostaje w rodzie w zestawie cywilnym (bez sita umiejetnosci: w boju jej nie uzywa),
+                // najpierw ten bohater, potem glowa rodu; polka miasta dopiero, gdy i tam nie ma miejsca
+                if (KeptOn617d() && (CivilKeep617(h, el, why) || (h != null && h.Clan != null && h.Clan.Leader != h && CivilKeep617(h.Clan.Leader, el, why)))) return;
                 Shelve(el, TownFor(h, mp), why + " (" + (h != null ? h.Name.ToString() : "?") + " - stal valyrianska nie do taboru AI)");
                 return;
             }
             if (mp != null && mp != avoid && mp.ItemRoster != null) { mp.ItemRoster.AddToCounts(el, 1); _dParked++; return; }
             Shelve(el, TownFor(h, mp), why + " (" + (h != null ? h.Name.ToString() : "?") + " bez partii)");
+        }
+
+        /// <summary>617d: klucz ValyrianHouseBladesKept617d (bez ustawien - TAK).</summary>
+        internal static bool KeptOn617d()
+        {
+            var s = Settings.Current;
+            return s == null || s.ValyrianHouseBladesKept617d;
+        }
+
+        private static int _dCivil617;
+
+        /// <summary>617d: stal valyrianska w zestawie cywilnym bohatera AI (spoza rodu gracza) - bron rodowa noszona przy boku, nie w boju, wiec
+        /// bez sita umiejetnosci (ta sama regula co ekran gracza: ponad umiejetnosc nie wchodzi do zestawu bojowego). Warunki: zywy, wolny,
+        /// osobny zestaw cywilny (nie ten sam obiekt co bojowy), zaden jego zestaw nie niesie juz tego samego wzoru (u bohatera spoza rodu gracza
+        /// ta sama klinga w bojowym i cywilnym to JEDNA sztuka spisu - ValyrianBlades.Pieces), slot broni pusty albo bez unikatu i bez stali
+        /// valyrianskiej; zdjeta zwykla sztuka idzie przez Park (tabor albo polka - jak przy Wear). false - nie weszla.</summary>
+        internal static bool CivilKeep617(Hero h, EquipmentElement el, string why)
+        {
+            try
+            {
+                if (el.IsEmpty || el.Item == null || !ValyrianBlades.Is(el.Item) || !Usable(h) || h.IsPrisoner || h.IsChild) return false;
+                if (h == Hero.MainHero || (h.Clan != null && h.Clan == Clan.PlayerClan)) return false;
+                if (GiantGear.On && GiantGear.Is(el.Item) && h.CharacterObject != null && !GiantGear.MayWear(h.CharacterObject)) return false;
+                var cv = h.CivilianEquipment;
+                if (cv == null || ReferenceEquals(cv, h.BattleEquipment)) return false;
+                string id = el.Item.StringId;
+                foreach (var eq in ValyrianBlades.Sets(h))
+                    for (int i = 0; i <= (int)EquipmentIndex.ExtraWeaponSlot; i++) { var x = eq[(EquipmentIndex)i].Item; if (x != null && x.StringId == id) return false; }
+                int slot = -1;
+                for (int i = 0; i < 4; i++) if (cv[(EquipmentIndex)i].IsEmpty) { slot = i; break; }
+                if (slot < 0)
+                    for (int i = 0; i < 4; i++) { var x = cv[(EquipmentIndex)i].Item; if (x != null && x.ItemType == el.Item.ItemType && !Is(x)) { slot = i; break; } }
+                if (slot < 0)
+                    for (int i = 0; i < 4; i++) { var x = cv[(EquipmentIndex)i].Item; if (x != null && !Is(x)) { slot = i; break; } }
+                if (slot < 0) return false;
+                var old = cv[(EquipmentIndex)slot];
+                cv[(EquipmentIndex)slot] = el;
+                _dCivil617++;
+                Log.Info("Kronika unikatow: " + id + " -> " + h.Name + " (zestaw cywilny - bron rodowa przy boku; " + why + ").");
+                if (!old.IsEmpty) Park(h, old, null, why);
+                return true;
+            }
+            catch (Exception e) { if (_stumbles++ < 3) Log.Error("UniqueSpoils.CivilKeep617", e); return false; }
+        }
+
+        /// <summary>617d (autotest at-279: 39 ze 106 kling rodowych 617c od razu na polkach targow, potem w wozach kupcow - glowa rodu ponizej
+        /// wymogu umiejetnosci, Wear -> Park -> KinWear nikt -> Shelve): klinga rodowa dla glowy rodu AI. Udzwignie (HeroGearRequirements) - zaklada
+        /// jak Wear (zestaw bojowy, slot bez unikatu); nie udzwignie albo bojowy pelen unikatow - zestaw cywilny glowy rodu (CivilKeep617); na koniec
+        /// zwykla droga Wear (krewny, potem cywilny tego bohatera, polka tylko gdy nigdzie nie ma miejsca). Rod gracza - Give (tabor gracza).</summary>
+        internal static void HeirloomWear(Hero h, EquipmentElement el, string why, string playerWhy)
+        {
+            if (el.IsEmpty) return;
+            if (!KeptOn617d() || !Usable(h) || h == Hero.MainHero || (h.Clan != null && h.Clan == Clan.PlayerClan)) { Give(h, el, h, null, why, playerWhy); return; }
+            try
+            {
+                var s0 = Settings.Current;
+                bool can = !(s0 != null && s0.HeroGearRequirements && h.CharacterObject != null && el.Item != null && !ItemReq.MeetsHero(h.CharacterObject, el.Item))
+                           && !(GiantGear.On && GiantGear.Is(el.Item) && h.CharacterObject != null && !GiantGear.MayWear(h.CharacterObject));
+                if (can)
+                {
+                    var eq = h.BattleEquipment;
+                    int slot = eq != null ? SlotFor(eq, el.Item) : -1;
+                    if (slot >= 0)
+                    {
+                        var old = eq[(EquipmentIndex)slot];
+                        eq[(EquipmentIndex)slot] = el;
+                        if (!old.IsEmpty) Park(h, old, null, why);
+                        return;
+                    }
+                }
+                if (CivilKeep617(h, el, why + (can ? ", bojowy pelen unikatow" : ", ponad umiejetnosc"))) return;
+            }
+            catch (Exception e) { if (_stumbles++ < 3) Log.Error("UniqueSpoils.HeirloomWear", e); }
+            Wear(h, el, null, why);
         }
 
         /// <summary>177-fix: stal valyrianska bez miejsca w rekach bohatera AI - zaklada ja ktos z jego rodu (zywy, wolny, dorosly, Z16 - udzwignie,
@@ -772,9 +849,9 @@ namespace Armoury
                 _last = now;
                 if (changes.Count > 0)
                     Log.Info("Kronika unikatow: dzien " + (int)CampaignTime.Now.ToDays + (first ? " - stan swiata (" + now.Count + " unikatow w obiegu): " : " - zmiany: ") + string.Join(" | ", changes.ToArray()) + ".");
-                if (_dInherit + _dDestroyed + _dRestored + _dParked + _dShelved + _dStandRoster + _dStandNothing + _dStandNone + _dStandDead + ClaimDaySum() > 0)
+                if (_dInherit + _dDestroyed + _dRestored + _dParked + _dShelved + _dCivil617 + _dStandRoster + _dStandNothing + _dStandNone + _dStandDead + ClaimDaySum() > 0)
                     Log.Info("Unikaty (177): dzien " + (int)CampaignTime.Now.ToDays + " - dziedziczenie stali valyrianskiej " + _dInherit + ", unikaty z taborow znikajacych partii " + _dDestroyed
-                             + ", zostawione w rekach przy przebraniu przez gre " + _dRestored + ", odlozone do taboru " + _dParked + ", stal valyrianska do krewnego " + _dKin + ", na polke miasta " + _dShelved
+                             + ", zostawione w rekach przy przebraniu przez gre " + _dRestored + ", odlozone do taboru " + _dParked + ", stal valyrianska do krewnego " + _dKin + ", do zestawu cywilnego (617d) " + _dCivil617 + ", na polke miasta " + _dShelved
                              + "; zamiennik pojmanego/zabitego: z jego taboru " + _dStandRoster + ", z niczego (zwykly zamiennik kultury) " + _dStandNothing + ", brak (pusty slot) " + _dStandNone + "; zabity w walce - pusty slot " + _dStandDead + ClaimDayText() + ".");
             }
             catch (Exception e) { Log.Error("UniqueSpoils.Daily", e); }
