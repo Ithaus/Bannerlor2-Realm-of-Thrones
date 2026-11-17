@@ -13,6 +13,16 @@
 
 **Ryzyko:** dluzsza linia (ok. +300 znakow x 7 na dobe); 3 linie wiecej na dobe. Zapis: brak. Bez autotestu (NIE wgrane).
 
+### Recenzja 615e
+
+- Przyjete (1, recenzja 1): CanonWarWatch.OnMapEventEnded wracal, gdy zadna strona bitwy nie byla z 3 krolestw (polnoc, korona, Dorzecze) - bitwy Stannisa / Reach / Balona z graczem, bandytami albo innym krolestwem ROT nie liczyly sie w "dzis: bitwy polowe / oblezenia / najazdy" (a "bitwy N h" z godziny tak). Teraz wejscie i powrot tylko gdy nie ma ani krolestwa, ani partii wladcow (_pp); liczniki krolestw bez zmian.
+- Przyjete (2, obie recenzje): WarTruce.Pairs615.cs - opis "Doba (CaptiveKing598.Daily)..." wrocil nad Daily615 (Watch615 mial dwa opisy).
+- Przyjete (3, recenzja 2): rozejm 615a - przy okupie sama kwota (Payer / Recv to strony daniny, przy okupie bez daniny bylo "zl ->"); strzalka platnik -> odbiorca przy daninie.
+- Przyjete (4, recenzja 2): nazwy zamiast identyfikatorow - druga strona pary, platnik / odbiorca daniny, krol (WarTruce.KName615 / HName615, zapas identyfikator) i porywacz w sprawie 598 (CaptiveKing598.WatchCase).
+- Przyjete (5, recenzja 2): opis klasy CanonWarWatch - 7 linii wladcy na dobe, do 7 porownan na mysl, 7 partii na godzine.
+- Przyjete (6, recenzja 1 uwaga 1): linia "glowa rodu clan_vlandia_1" (Tywin), gdy jest w krolestwie wladcy korony i nim nie jest - "armia obronna 615d: jak wladca korony, ta partia w armii 615d tak / nie" i "rozejm 615a: jak wladca korony, sprawa 598 <Tywina>" (sprawa 598 zostaje - dotyczy jego samego). Licznik godzin we wszystkich liniach nazwany "godzin dzis w armii 615d" (to godziny tej partii, nie krola). Autotest T7 dalej znajduje 3 pola.
+- Bez zmian (recenzja 1 uwaga 2): 7 porownan referencji na mysl, bez alokacji - akceptowalne.
+
 ## 615d: armia krola z druzyn odsieczy + krol nie jedzie sam - Armoury (KingsReliefArmy615d.cs nowy, BesiegedRelief.cs, LordEscort.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
 
 **Problem z dowodem:** Jeff 17.11 ("tak rob wszystkie 5" po raporcie o pojmaniu Stannisa, sledztwo wf_aae0caa9): Smocza Skala nie zalozyla zadnej armii (334e "armie w polu 0" od dnia 109367), 41 druzyn szlo na odsiecz Hull pojedynczo i wpadalo na gracza, a Stannis (204 ludzi) jechal sam (223 "odsiecz osady krolestwa (OB5)", log Armoury-2026-11-17_00-45-46:2595). Opcja armii wladcy OB5 (`BesiegedReliefKingsArmy`) nie zadzialala: "opcje armii wladcy 0 (wladca bez druzyn do wezwania 2)" (:2869) - liste do wezwania daje model SCA (`StrategicArmyManagementModel.CanLordCreateArmy` :17-40): przerwa po armii (`IsArmyCreationOnCooldown`), "niewypoczete" (`IsRecoveredEnoughToLead/JoinArmy` - 22/80 i 10/35), >= 2 czlonkow i sila >= 260; a SCA `OnArmyCreated` rozwiazuje armie wodza na przerwie / niewypoczetego.

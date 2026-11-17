@@ -350,7 +350,7 @@ namespace Armoury
             {
                 Rec r;
                 if (h == null || h.StringId == null || !_open.TryGetValue(h.StringId, out r) || r == null) return "brak";
-                return RoleName(r.Role) + " u " + r.Cap + " od d." + r.Day + (r.Done ? ", warunki weszly" : ", warunki czekaja") + (r.Paying ? ", okup w toku" : "")
+                return RoleName(r.Role) + " u " + WarTruce.KName615(r.Cap) + " od d." + r.Day + (r.Done ? ", warunki weszly" : ", warunki czekaja") + (r.Paying ? ", okup w toku" : "")
                        + (r.T615 ? ", droga 615a" + (r.X2 ? " x2 (ROT wymusza)" : "") : "") + (r.Dbl ? ", para 264 okup x2" : "");
             }
             catch { return "?"; }

@@ -32,8 +32,8 @@ namespace Armoury
     ///    x0.55 przy wyczerpaniu, x0.35 przy ForcePeace / WantsPeace, x0.35 przy wodzu w niewoli, x0.25 gdy wrog w poblizu silniejszy (tylko cytat w tekscie).
     ///    Hipoteza do sprawdzenia: SCA sumuje CurrentTotalStrength WSZYSTKICH frakcji z FactionsAtWarWith (z bandami i Innymi) - linia krolestwa podaje
     ///    rozbicie wroga na krolestwa i reszte oraz wyczerpanie bez band.
-    /// Linie: "Wojna kanonu - wladca (264): dzien D | ..." (4 na dobe) i "Wojna kanonu - krolestwo (264): dzien D | ..." (3 na dobe). Koszt: postfiks mysli -
-    /// 4 porownania na mysl partii; godzina - 4 partie (DayProfile.Hr); doba - ok. 7 linii i kilka wywolan odbiciem.
+    /// Linie: "Wojna kanonu - wladca (264): dzien D | ..." (7 na dobe od 615e) i "Wojna kanonu - krolestwo (264): dzien D | ..." (3 na dobe). Koszt: postfiks mysli -
+    /// do 7 porownan na mysl partii; godzina - 7 partii (DayProfile.Hr); doba - ok. 10 linii i kilka wywolan odbiciem.
     /// Zapis: brak (pamiec doby).
     /// 615e (Jeff 17.11 "tak rob wszystkie 5", pojmanie Stannisa): ta sama linia takze dla wladcow Smoczej Skaly (dragonstone - Stannis), Reach (empire_w)
     /// i Zelaznych Wysp (sturgia - Balon) - 7 linii na dobe. W kazdej linii wladcy po "armia:" pola 615e: "wezwania 597" (stan wezwania wolajacego, przerwa,
@@ -225,12 +225,12 @@ namespace Armoury
         /// <summary>Sluchacz MapEventEnded: bitwy partii wladcow (albo ich armii) i krolestw wojny kanonu. Nie rzuca.</summary>
         internal static void OnMapEventEnded(MapEvent me)
         {
-            if (me == null || (_kRef[0] == null && _kRef[1] == null && _kRef[2] == null)) return;
+            if (me == null || (_kRef[0] == null && _kRef[1] == null && _kRef[2] == null && _pp.Length == 0)) return;   // recenzja 615e (1): _pp tez wpuszcza
             try
             {
                 IFaction fa = me.AttackerSide != null ? me.AttackerSide.MapFaction : null, fd = me.DefenderSide != null ? me.DefenderSide.MapFaction : null;
                 int ka = KIndex(fa), kd = KIndex(fd);
-                if (ka < 0 && kd < 0) return;
+                if (ka < 0 && kd < 0 && _pp.Length == 0) return;   // recenzja 615e (1): bitwy wladcow spoza 3 krolestw (Stannis z graczem, Reach-Smocza Skala) tez licza sie w linii wladcy
                 int kind = Kind(me);
                 if (ka >= 0) Bump(_k[ka], kind);
                 if (kd >= 0 && kd != ka) Bump(_k[kd], kind);
@@ -449,8 +449,19 @@ namespace Armoury
             {
                 bool call = false, kin = false;
                 sb.Append(" | wezwania 597: ").Append(mp != null ? LordEscort.Watch597(mp, out call) : "-").Append(" (godzin dzis ").Append(w.CallH).Append(')');
-                sb.Append(" | armia obronna 615d: ").Append(k != null ? KingsReliefArmy615d.Watch(k, mp, out kin) : "-").Append(" (godzin dzis krola w armii ").Append(w.ReliefH).Append(')');
-                sb.Append(" | rozejm 615a: ").Append(k != null ? WarTruce.Watch615(k, h) : "-");
+                // recenzja 615e (uwaga 1): glowa rodu Tywina w krolestwie wladcy korony - pola krolestwa jak w linii korony; zostaje to, co dotyczy tej partii i tego bohatera
+                var crownK = _w[1].Hero != null && _w[1].Hero.Clan != null ? _w[1].Hero.Clan.Kingdom : null;
+                if (w == _w[3] && k != null && k == crownK && h != _w[1].Hero)
+                {
+                    sb.Append(" | armia obronna 615d: jak wladca korony, ta partia w armii 615d ").Append(KingsReliefArmy615d.InArmy615d(mp) ? "tak" : "nie")
+                      .Append(" (godzin dzis w armii 615d ").Append(w.ReliefH).Append(')');
+                    sb.Append(" | rozejm 615a: jak wladca korony, sprawa 598 ").Append(CaptiveKing598.WatchCase(h));
+                }
+                else
+                {
+                    sb.Append(" | armia obronna 615d: ").Append(k != null ? KingsReliefArmy615d.Watch(k, mp, out kin) : "-").Append(" (godzin dzis w armii 615d ").Append(w.ReliefH).Append(')');
+                    sb.Append(" | rozejm 615a: ").Append(k != null ? WarTruce.Watch615(k, h) : "-");
+                }
             }
             catch (Exception e) { Stumble("RulerLine615e", e); sb.Append(" | 615e: ?"); }
             // dzis

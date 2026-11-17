@@ -312,7 +312,6 @@ namespace Armoury
             catch (Exception e) { Stumble("OnWar615", e); }
         }
 
-        /// <summary>Doba (CaptiveKing598.Daily): koniec rozejmow (bez wypowiedzenia - ROT moze wznowic), zwroty czekajace, linia. Nie rzuca.</summary>
         /// <summary>615e (CanonWarWatch, watek glowny, tylko odczyt): rozejmy krolestwa - 615a (para, koniec, kto placi, krol) i 330 Polnoc-korona; sprawa 598
         /// tego krola. Nie rzuca.</summary>
         internal static string Watch615(Kingdom k, Hero king)
@@ -328,8 +327,10 @@ namespace Armoury
                 {
                     if (p == null || (p.A != k.StringId && p.B != k.StringId) || day >= p.To) continue;
                     if (l.Count >= 4) break;
-                    l.Add((p.A == k.StringId ? p.B : p.A) + " do d." + p.To + (p.Price > 0 ? ", okup " + p.Price + " zl " + p.Payer + "->" + p.Recv : "")
-                          + (p.Daily > 0 ? ", danina " + p.Daily + "/doba" : "") + (p.King.Length > 0 ? ", krol " + p.King : ""));
+                    // recenzja 615e (2, 3): Payer/Recv to strony daniny, nie okupu; nazwy zamiast identyfikatorow (identyfikator jako zapas)
+                    l.Add(KName615(p.A == k.StringId ? p.B : p.A) + " do d." + p.To + (p.Price > 0 ? ", okup " + p.Price + " zl" : "")
+                          + (p.Daily > 0 ? ", danina " + p.Daily + "/doba " + KName615(p.Payer) + "->" + KName615(p.Recv) : "")
+                          + (p.King.Length > 0 ? ", krol " + HName615(p.King) : ""));
                 }
                 sb.Append(", 615a ").Append(l.Count > 0 ? "[" + string.Join("; ", l.ToArray()) + "]" : "brak");
                 if (k.StringId == NorthId || k.StringId == CrownId)
@@ -340,6 +341,20 @@ namespace Armoury
             catch (Exception e) { Stumble("Watch615", e); return "?"; }
         }
 
+        /// <summary>615e: nazwa krolestwa po identyfikatorze (zapas - identyfikator). Nie rzuca.</summary>
+        internal static string KName615(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return "-";
+            try { var x = Prologue.KingdomById(id); return x != null && x.Name != null ? x.Name.ToString() : id; } catch { return id; }
+        }
+
+        private static string HName615(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return "-";
+            try { var x = Prologue.HeroById(id); return x != null && x.Name != null ? x.Name.ToString() : id; } catch { return id; }
+        }
+
+        /// <summary>Doba (CaptiveKing598.Daily): koniec rozejmow (bez wypowiedzenia - ROT moze wznowic), zwroty czekajace, linia. Nie rzuca.</summary>
         internal static void Daily615()
         {
             try
