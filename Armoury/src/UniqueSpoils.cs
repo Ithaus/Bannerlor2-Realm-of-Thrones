@@ -183,7 +183,9 @@ namespace Armoury
                 // inaczej przepada z nim (osobny licznik ujscia w linii doby - GiantPiece)
                 if (giantRule && GiantGear.Is(el.Item) && GiantPiece(death, toPlayer) == 0) continue;
                 eq[slot] = StandIn(from, el.Item, death);
-                if (ValyrianBlades.Is(el.Item)) ClearTwin(from, el.Item.StringId);   // bohater spoza rodu gracza: blizniak w zestawie cywilnym to ta sama klinga
+                // integracja 278 (recenzja): blizniak w zestawie cywilnym/ukrycia bohatera spoza rodu gracza to ta sama sztuka - dla KAZDEGO unikatu
+                // (korona Joffreya jest w szablonie bojowym i cywilnym), nie tylko stali; inaczej spis 616c widzi druga sztuke u jenca i zabiera zdobycz
+                ClearTwin(from, el.Item.StringId);
                 if (toPlayer) MobileParty.MainParty.ItemRoster.AddToCounts(el, 1);
                 else
                 {
@@ -260,7 +262,7 @@ namespace Armoury
                 foreach (var eq in ValyrianBlades.Sets(h))
                 {
                     if (ReferenceEquals(eq, h.BattleEquipment)) continue;
-                    for (int s = 0; s <= (int)EquipmentIndex.ExtraWeaponSlot; s++)
+                    for (int s = 0; s < (int)EquipmentIndex.NumEquipmentSetSlots; s++)   // integracja 278: wszystkie sloty (korony, zbroje), nie tylko bron
                     {
                         var it = eq[(EquipmentIndex)s].Item;
                         if (it != null && it.StringId == id) { eq[(EquipmentIndex)s] = EquipmentElement.Invalid; break; }

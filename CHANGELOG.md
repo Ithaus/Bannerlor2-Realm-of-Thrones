@@ -1,5 +1,17 @@
 # DZIENNIK ZMIAN
 
+## Integracja 278 (scalenie 614 + 616a-c + 615a-e): blizniak unikatu na jencu i stara regula przy pierwszym wczytaniu - Armoury (UniqueSpoils.cs, UniqueCensus.cs, UniqueLaw.cs)
+
+### Integracja 278
+
+**Poprawione (recenzja 1):**
+- **Druga sztuka unikatu na pojmanym lordzie (blad 1):** `UniqueSpoils.Take` czyscil blizniaka w zestawie cywilnym/ukrycia tylko dla stali valyrianskiej - korona Joffreya (szablon bojowy i cywilny) zostawala na jencu, spis 616c dawal jej pierwszenstwo wlasciciela (0) przed graczem (10) i zabieral zdobycz. Teraz `ClearTwin` dla kazdego unikatu i na wszystkich slotach (wczesniej tylko bron 0-4). Stare zapisy: `UniqueCensus.HeroCopies` - sztuka wlasciciela tylko w zestawie cywilnym/ukrycia ma pierwszenstwo 11 (przegrywa z rodem gracza, wygrywa z innymi bohaterami); `UniqueLaw.OwnerHolds` u bohatera spoza rodu gracza liczy tylko zestaw bojowy i tabor (rod gracza - kazdy zestaw to osobna sztuka).
+- **Stara regula przy pierwszym wczytaniu z 616 (blad 2):** `UniqueLaw.OnSession` buduje liste i mape wlascicieli (`UniqueCanon.Build` + `EnsureOwners`) przed `SweepHeroes` - wczesniej mapa powstawala dopiero w spisie (pierwsza godzina gry), a `SweepHeroes` wedlug 19 wpisow `Owners` zdejmowal zdobyte loras_*, blackfish_* itd. Wzor nadal bez wpisu w mapie (czeka na postac z tabeli imion) i spoza `Owners` - zostaje na nosicielu, nadmiar zalatwia spis.
+
+**Odrzucone:** brak (recenzja 2: bez bledow - potwierdzone).
+
+**Uwaga:** przy pierwszym wczytaniu `SweepRoster(magazyn DTE)` zamienia na zamienniki unikaty dopisane w 616b lezace w magazynie DTE gracza (polityka drzwi DTE, bez zmian).
+
 ## Recenzja 616c: licznik zamian w magazynie Spoils i napis dla gracza, gdy zostaje jego wlasna sztuka - Armoury (UniqueCensus.cs, ValyrianBlades.cs)
 
 ### Recenzja 616c

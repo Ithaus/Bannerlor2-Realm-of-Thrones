@@ -29,7 +29,9 @@ namespace Armoury
     internal static class UniqueCensus
     {
         // pierwszenstwo (2.3; uzyje 616c): wlasciciel 0, rod gracza 10, glowa rodu 20, inny bohater 21, tabor AI 30, magazyn DTE AI / zaloga 40, targ i woz 50
-        private const int PriOwner = 0, PriPlayer = 10, PriLeader = 20, PriHero = 21, PriBag = 30, PriArmory = 40, PriMarket = 50;
+        // integracja 278: PriOwnerCiv - sztuka wlasciciela tylko w zestawie cywilnym/ukrycia (stare zapisy: blizniak po zdobyczy bojowej) - przegrywa
+        // z rodem gracza, wygrywa z innymi bohaterami
+        private const int PriOwner = 0, PriPlayer = 10, PriOwnerCiv = 11, PriLeader = 20, PriHero = 21, PriBag = 30, PriArmory = 40, PriMarket = 50;
 
         internal enum Kind { Hero, Bag, Market, Stash, PlayerDte, Armory, Garrison, Stock, Cart, Forge }
 
@@ -264,7 +266,7 @@ namespace Armoury
             foreach (var p in ValyrianBlades.Pieces(h, null, match, 9))
             {
                 var owner = UniqueCanon.OwnerOf(p.Id);
-                int pri = owner == h ? PriOwner : player ? PriPlayer : leader ? PriLeader : PriHero;
+                int pri = owner == h ? (p.Battle ? PriOwner : PriOwnerCiv) : player ? PriPlayer : leader ? PriLeader : PriHero;
                 string state = h.IsDisabled ? "nieaktywny " : h.IsPrisoner ? "w niewoli " : "nosi ";
                 add(new Copy { Id = p.Id, Kind = Kind.Hero, Pri = pri, Hero = h, Ref = p, Where = state + h.Name + (p.Battle ? "" : " (cywilny/ukrycie)"),
                                En = h.Name != null ? h.Name.ToString() : "a lord", Mine = player, Cul = h.Culture });
@@ -558,7 +560,7 @@ namespace Armoury
                         case Kind.Forge: forge++; break;
                     }
                 }
-                if (UniqueCanon.OwnerOf(kv.Key) != null) { owners++; if (kv.Value.Any(c => c.Pri == PriOwner)) ownersHave++; }
+                if (UniqueCanon.OwnerOf(kv.Key) != null) { owners++; if (kv.Value.Any(c => c.Pri == PriOwner)) ownersHave++; else if (kv.Value.Any(c => c.Pri == PriOwnerCiv)) ownersHave++; }
                 int lim = UniqueCanon.Limit(kv.Key);
                 if (n > lim) { surplus += n - lim; surplusIds++; over.Add(new KeyValuePair<string, int>(kv.Key, n)); }
             }
@@ -599,7 +601,7 @@ namespace Armoury
         private static string Detail(string id, List<Copy> l)
         {
             var owner = UniqueCanon.OwnerOf(id);
-            string pan = owner == null ? "bez pana" : "pan: " + owner.Name + (!owner.IsAlive ? ", nie zyje" : l.Any(c => c.Pri == PriOwner) ? ", ma" : ", nie ma");
+            string pan = owner == null ? "bez pana" : "pan: " + owner.Name + (!owner.IsAlive ? ", nie zyje" : l.Any(c => c.Pri == PriOwner || c.Pri == PriOwnerCiv) ? ", ma" : ", nie ma");
             var groups = l.OrderBy(c => c.Pri).GroupBy(c => c.Where).Select(g => g.Key + (g.Count() > 1 ? " x" + g.Count() : "") + (g.First().Fixed ? " (nie do zmiany)" : "")).ToList();
             const int max = 40;
             return "Unikaty (spis) - " + id + " x" + l.Count + " (" + pan + "): " + string.Join("; ", groups.Take(max).ToArray())

@@ -156,6 +156,9 @@ namespace Armoury
                     Log.Player("The quartermaster struck " + (g1 + g2) + " pieces of named heroes' regalia from your stores - they belong to their owners.");
                 SweepAiArmories("wczytanie");
                 if (!_aiRedressed) { RedressAiArmories(); _aiRedressed = true; }
+                // integracja 278: mapa wlascicieli kanonu PRZED czystka bohaterow - pierwsze wczytanie z 616 nie ma arm_uniq_owner, a stara regula
+                // (19 wpisow Owners) zdejmowala zdobyte unikaty dopisane w 616b (loras_*, blackfish_*...). Kopia szablonow juz jest (LegendaryLaw.OnSession).
+                try { UniqueCanon.Build(); int l0, n0; UniqueCanon.EnsureOwners(out l0, out n0); } catch (Exception e) { Log.Error("UniqueLaw.EnsureOwners", e); }
                 SweepHeroes();
             }
             catch (Exception e) { Log.Error("UniqueLaw.OnSession", e); }
@@ -509,7 +512,8 @@ namespace Armoury
             try
             {
                 string id = it.StringId;
-                if (!UniqueCanon.OwnerKnown(id)) return OldMayWear(h, it);
+                // integracja 278: wzor spoza starej tabeli Owners i bez wpisu w mapie (np. czeka na postac z tabeli imion) - zostaje; nadmiar zalatwi spis
+                if (!UniqueCanon.OwnerKnown(id)) return !InOldOwners(id) || OldMayWear(h, it);
                 var owner = UniqueCanon.OwnerOf(id);
                 if (owner == null || owner == h) return true;
                 if (!owner.IsAlive) return true;
@@ -523,9 +527,13 @@ namespace Armoury
         {
             try
             {
+                // integracja 278: u bohatera spoza rodu gracza liczy sie tylko zestaw bojowy - cywilny/ukrycia to blizniak tej samej sztuki
+                // (po zdobyczy bojowej zostawal na jencu i odbieral zdobywcy prawo do unikatu); rod gracza - kazdy zestaw to osobna sztuka
+                bool phys = ValyrianBlades.Physical(owner);
                 foreach (var eq in ValyrianBlades.Sets(owner))
                 {
                     if (eq == null) continue;
+                    if (!phys && !ReferenceEquals(eq, owner.BattleEquipment)) continue;
                     for (int s = 0; s <= 9; s++)
                         if (eq[(EquipmentIndex)s].Item == it) return true;
                 }
@@ -533,6 +541,13 @@ namespace Armoury
                 if (mp != null && mp.LeaderHero == owner && mp.ItemRoster != null && mp.ItemRoster.GetItemNumber(it) > 0) return true;
             }
             catch { }
+            return false;
+        }
+
+        private static bool InOldOwners(string id)
+        {
+            if (id == null) return false;
+            for (int i = 0; i < Owners.Length; i++) if (id.StartsWith(Owners[i][0], StringComparison.Ordinal)) return true;
             return false;
         }
 
