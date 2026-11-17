@@ -630,6 +630,44 @@ namespace Armoury
             catch (Exception e) { Stumble("SessionStart", e); }
         }
 
+        /// <summary>615e (CanonWarWatch, watek glowny, tylko odczyt): armie obronne 615d krolestwa (wodz, cel, druzyn), krol w nich, oblezone osady bez
+        /// towarzystwa dla krola (migawka godziny), przerwy SCA po rozbiciu. kingIn - partia krola w armii 615d. Nie rzuca.</summary>
+        internal static string Watch(Kingdom k, MobileParty kingParty, out bool kingIn)
+        {
+            kingIn = false;
+            try
+            {
+                if (k == null) return "-";
+                var sb = new StringBuilder(200);
+                sb.Append(On ? "klucz TAK" : "klucz NIE");
+                var arm = new List<string>();
+                int n = 0;
+                foreach (var kv in _mine)
+                {
+                    var a = kv.Key;
+                    if (a == null || !ReferenceEquals(a.Kingdom, k)) continue;
+                    n++;
+                    bool kin = kingParty != null && (a.LeaderParty == kingParty || kingParty.Army == a);
+                    if (kin) kingIn = true;
+                    if (arm.Count < 3) arm.Add(Nm(a.LeaderParty) + " -> " + Nm(kv.Value) + " (druzyn " + a.Parties.Count + (kin ? ", krol w niej" : "") + ")");
+                }
+                sb.Append(", armii teraz ").Append(n).Append(arm.Count > 0 ? " [" + string.Join("; ", arm.ToArray()) + "]" : "");
+                var alone = new List<string>();
+                var set = _alone;
+                if (set != null) foreach (var st in set) if (st != null && ReferenceEquals(st.MapFaction, k) && alone.Count < 3) alone.Add(Nm(st));
+                sb.Append(", oblezone bez towarzystwa dla krola ").Append(alone.Count > 0 ? string.Join(", ", alone.ToArray()) : "-");
+                double now = Math.Floor(CampaignTime.Now.ToHours);
+                var q = new List<string>();
+                foreach (var kv in _quiet) if (kv.Key != null && ReferenceEquals(kv.Key.MapFaction, k) && now < kv.Value && q.Count < 3) q.Add(Nm(kv.Key) + " " + F0((float)(kv.Value - now)) + " h");
+                sb.Append(", przerwa nowej armii ").Append(q.Count > 0 ? string.Join(", ", q.ToArray()) : "-");
+                return sb.ToString();
+            }
+            catch (Exception e) { Stumble("Watch", e); return "?"; }
+        }
+
+        /// <summary>615e (CanonWarWatch, godzina, watek glowny): partia w armii 615d. Tylko odczyt.</summary>
+        internal static bool InArmy615d(MobileParty p) { return p != null && p.Army != null && _mine.ContainsKey(p.Army); }
+
         internal static void Daily()
         {
             try

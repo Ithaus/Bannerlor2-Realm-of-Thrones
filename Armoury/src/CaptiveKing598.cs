@@ -343,6 +343,19 @@ namespace Armoury
 
         internal static bool IsDone(Hero h) { Rec r; return h != null && h.StringId != null && _open.TryGetValue(h.StringId, out r) && r.Done; }
 
+        /// <summary>615e (CanonWarWatch, tylko odczyt): sprawa 598 bohatera - "brak" albo rola, porywacz, doba, stan. Nie rzuca.</summary>
+        internal static string WatchCase(Hero h)
+        {
+            try
+            {
+                Rec r;
+                if (h == null || h.StringId == null || !_open.TryGetValue(h.StringId, out r) || r == null) return "brak";
+                return RoleName(r.Role) + " u " + r.Cap + " od d." + r.Day + (r.Done ? ", warunki weszly" : ", warunki czekaja") + (r.Paying ? ", okup w toku" : "")
+                       + (r.T615 ? ", droga 615a" + (r.X2 ? " x2 (ROT wymusza)" : "") : "") + (r.Dbl ? ", para 264 okup x2" : "");
+            }
+            catch { return "?"; }
+        }
+
         /// <summary>615a: otwarta sprawa krola tej pary przed warunkami (pokoj z zewnatrz - WarTruce.OnPeace615). Watek glowny.</summary>
         internal static bool OpenKing615(Kingdom a, Kingdom b, out Hero king, out Kingdom loser, out Kingdom winner, out bool x2)
         {

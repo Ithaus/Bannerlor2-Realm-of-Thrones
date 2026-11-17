@@ -313,6 +313,33 @@ namespace Armoury
         }
 
         /// <summary>Doba (CaptiveKing598.Daily): koniec rozejmow (bez wypowiedzenia - ROT moze wznowic), zwroty czekajace, linia. Nie rzuca.</summary>
+        /// <summary>615e (CanonWarWatch, watek glowny, tylko odczyt): rozejmy krolestwa - 615a (para, koniec, kto placi, krol) i 330 Polnoc-korona; sprawa 598
+        /// tego krola. Nie rzuca.</summary>
+        internal static string Watch615(Kingdom k, Hero king)
+        {
+            try
+            {
+                if (k == null) return "-";
+                var sb = new StringBuilder(200);
+                sb.Append(AllOn ? "klucz TAK" : "klucz NIE");
+                var l = new List<string>();
+                int day = Today;
+                foreach (var p in _pt.Values)
+                {
+                    if (p == null || (p.A != k.StringId && p.B != k.StringId) || day >= p.To) continue;
+                    if (l.Count >= 4) break;
+                    l.Add((p.A == k.StringId ? p.B : p.A) + " do d." + p.To + (p.Price > 0 ? ", okup " + p.Price + " zl " + p.Payer + "->" + p.Recv : "")
+                          + (p.Daily > 0 ? ", danina " + p.Daily + "/doba" : "") + (p.King.Length > 0 ? ", krol " + p.King : ""));
+                }
+                sb.Append(", 615a ").Append(l.Count > 0 ? "[" + string.Join("; ", l.ToArray()) + "]" : "brak");
+                if (k.StringId == NorthId || k.StringId == CrownId)
+                    sb.Append(", 330 Polnoc-korona ").Append(TruceHolds ? "TRWA do d." + _tTo : TruceActive ? "koniec d." + _tTo : "brak");
+                sb.Append(", sprawa 598 ").Append(CaptiveKing598.WatchCase(king));
+                return sb.ToString();
+            }
+            catch (Exception e) { Stumble("Watch615", e); return "?"; }
+        }
+
         internal static void Daily615()
         {
             try

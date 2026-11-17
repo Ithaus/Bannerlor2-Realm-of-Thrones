@@ -1,5 +1,18 @@
 # DZIENNIK ZMIAN
 
+## 615e: linia logu Stannisa - "Wojna kanonu - wladca (264)" dla wladcow Smoczej Skaly, Reach i Zelaznych Wysp + pola 597 / 615d / 615a - Armoury (CanonWarWatch.cs, LordEscort.Call597.cs, KingsReliefArmy615d.cs, WarTruce.Pairs615.cs, CaptiveKing598.cs, CanonPeaceLock.Test.cs)
+
+**Problem z dowodem:** Jeff 17.11 ("tak rob wszystkie 5" po raporcie o pojmaniu Stannisa, sledztwo wf_aae0caa9): linia doby wladcy (264) obejmowala tylko Robba, wladce korony, wladce Dorzecza i Tywina - o Stannisie (partia, zadanie AI, samotna odsiecz Hull, brak armii, wezwania) trzeba bylo skladac obraz z kilku linii i godzin logu.
+
+**Zmiana (tylko log, bez klucza - jak 264):**
+- CanonWarWatch.cs - 3 nowe linie doby: "wladca Smoczej Skaly" (dragonstone - Stannis), "wladca Reach" (empire_w), "wladca Zelaznych Wysp" (sturgia - Balon); ten sam format co 264 (partia, AI z celem, armia, bitwy dnia, mysl AI z progiem gry, dlaczego stoi, SCA). Krolestwo zniszczone / brak - "brak bohatera". Bramka latki mysli: tablica partii (7) podmieniana co godzine zamiast 4 pol.
+- W kazdej linii wladcy (7) po "armia:" nowe pola: "wezwania 597: TRWA (rola, od N h, wrog, sila, grupa, wezwanych / dojechalo, cel, armia 597) | przerwa | brak [, wezwany przez X] (godzin dzis N)"; "armia obronna 615d: klucz, armii teraz N [wodz -> osada (druzyn, krol w niej)], oblezone bez towarzystwa dla krola, przerwa nowej armii (godzin dzis krola w armii N)"; "rozejm 615a: klucz, 615a [para do d., okup, danina, krol], 330 Polnoc-korona (tylko polnoc / korona), sprawa 598 (rola u kogo od d., warunki, okup w toku, droga 615a x2)".
+- Odczyty: LordEscort.Watch597 / Active597, KingsReliefArmy615d.Watch / InArmy615d, WarTruce.Watch615, CaptiveKing598.WatchCase - watek glowny, tylko odczyt, nie rzucaja (potkniecia w licznikach tych modulow).
+- Autotest T7 (CanonPeaceLock.Test.cs): linii = CanonWarWatch.RulerCount (7), kazda z polami 615e.
+- tools/sprawdz_logi.py bez zmian: regex "ruler" czyta nowe pola jako czesc pola "armia" (leniwe dopasowanie do " | dzis:"); P264-5 wymaga >= 4 wladcow na dobe - spelnione.
+
+**Ryzyko:** dluzsza linia (ok. +300 znakow x 7 na dobe); 3 linie wiecej na dobe. Zapis: brak. Bez autotestu (NIE wgrane).
+
 ## 615d: armia krola z druzyn odsieczy + krol nie jedzie sam - Armoury (KingsReliefArmy615d.cs nowy, BesiegedRelief.cs, LordEscort.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
 
 **Problem z dowodem:** Jeff 17.11 ("tak rob wszystkie 5" po raporcie o pojmaniu Stannisa, sledztwo wf_aae0caa9): Smocza Skala nie zalozyla zadnej armii (334e "armie w polu 0" od dnia 109367), 41 druzyn szlo na odsiecz Hull pojedynczo i wpadalo na gracza, a Stannis (204 ludzi) jechal sam (223 "odsiecz osady krolestwa (OB5)", log Armoury-2026-11-17_00-45-46:2595). Opcja armii wladcy OB5 (`BesiegedReliefKingsArmy`) nie zadzialala: "opcje armii wladcy 0 (wladca bez druzyn do wezwania 2)" (:2869) - liste do wezwania daje model SCA (`StrategicArmyManagementModel.CanLordCreateArmy` :17-40): przerwa po armii (`IsArmyCreationOnCooldown`), "niewypoczete" (`IsRecoveredEnoughToLead/JoinArmy` - 22/80 i 10/35), >= 2 czlonkow i sila >= 260; a SCA `OnArmyCreated` rozwiazuje armie wodza na przerwie / niewypoczetego.

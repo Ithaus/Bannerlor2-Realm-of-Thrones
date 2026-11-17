@@ -35,6 +35,10 @@ namespace Armoury
     /// Linie: "Wojna kanonu - wladca (264): dzien D | ..." (4 na dobe) i "Wojna kanonu - krolestwo (264): dzien D | ..." (3 na dobe). Koszt: postfiks mysli -
     /// 4 porownania na mysl partii; godzina - 4 partie (DayProfile.Hr); doba - ok. 7 linii i kilka wywolan odbiciem.
     /// Zapis: brak (pamiec doby).
+    /// 615e (Jeff 17.11 "tak rob wszystkie 5", pojmanie Stannisa): ta sama linia takze dla wladcow Smoczej Skaly (dragonstone - Stannis), Reach (empire_w)
+    /// i Zelaznych Wysp (sturgia - Balon) - 7 linii na dobe. W kazdej linii wladcy po "armia:" pola 615e: "wezwania 597" (stan wezwania wolajacego, przerwa,
+    /// wezwany przez; godzin dzis z wezwaniem), "armia obronna 615d" (armie 615d krolestwa, krol w niej, oblezone bez towarzystwa dla krola, przerwa nowej
+    /// armii; godzin dzis krola w armii 615d), "rozejm 615a" (rozejmy 615a krolestwa, 330 Polnoc-korona, sprawa 598 wladcy). Tylko odczyt.
     /// </summary>
     internal static class CanonWarWatch
     {
@@ -42,6 +46,8 @@ namespace Armoury
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private const string TywinClanId = "clan_vlandia_1";
         private static readonly string[] KingdomIds = { Prologue.NorthId, Prologue.Crown, Prologue.RiverId };
+        // 615e: wladcy innych krolestw wojen kanonu (Smocza Skala - Stannis, Reach, Zelazne Wyspy - Balon); kolejnosc jak _w[4..6]
+        private static readonly string[] ExtraIds = { "dragonstone", "empire_w", "sturgia" };
 
         private sealed class W
         {
@@ -50,19 +56,24 @@ namespace Armoury
             public MobileParty Party;
             public int Thinks, Below, Hours, InTown, SiegeH, BattleH, Field, Siege, Raid, Other;
             public int DncThinks;   // 556: mysli doby z DoNotChangeBehavior (wodz armii w zbiorce)
+            public int CallH, ReliefH;   // 615e: godzin doby z wezwaniem 597 tej partii / w armii obronnej 615d
             public bool Dnc;        // 556: ostatnia mysl z DoNotChangeBehavior
             public string Top = "-", LastThink = "-";
             public float Best = -1f, Thr, Obj;
-            public void ZeroDay() { Thinks = Below = Hours = InTown = SiegeH = BattleH = Field = Siege = Raid = Other = DncThinks = 0; Dnc = false; Top = "-"; LastThink = "-"; Best = -1f; Thr = 0f; Obj = 0f; }
+            public void ZeroDay() { Thinks = Below = Hours = InTown = SiegeH = BattleH = Field = Siege = Raid = Other = DncThinks = CallH = ReliefH = 0; Dnc = false; Top = "-"; LastThink = "-"; Best = -1f; Thr = 0f; Obj = 0f; }
         }
 
         private sealed class KD { public int Field, Siege, Raid; public void Zero() { Field = Siege = Raid = 0; } }
 
-        private static readonly W[] _w = { new W { Label = "Robb" }, new W { Label = "wladca korony" }, new W { Label = "wladca Dorzecza" }, new W { Label = "glowa rodu " + TywinClanId } };
+        private static readonly W[] _w = { new W { Label = "Robb" }, new W { Label = "wladca korony" }, new W { Label = "wladca Dorzecza" }, new W { Label = "glowa rodu " + TywinClanId },
+                                           new W { Label = "wladca Smoczej Skaly" }, new W { Label = "wladca Reach" }, new W { Label = "wladca Zelaznych Wysp" } };
+        /// <summary>615e: liczba linii wladcow na dobe (autotest T7).</summary>
+        internal static int RulerCount { get { return _w.Length; } }
         private static readonly KD[] _k = { new KD(), new KD(), new KD() };
         private static readonly Kingdom[] _kRef = new Kingdom[3];
-        // bramka latki mysli (odswiezana co godzine)
-        private static MobileParty _p0, _p1, _p2, _p3;
+        private static readonly Kingdom[] _xRef = new Kingdom[3];   // 615e: krolestwa ExtraIds
+        // bramka latki mysli (odswiezana co godzine); 615e: tablica partii (watki AI czytaja referencje tablicy, watek glowny podmienia cala)
+        private static volatile MobileParty[] _pp = new MobileParty[0];
         private static Hero _robb;
         private static Clan _tywinClan;
         private static int _heroDay = int.MinValue;
@@ -74,7 +85,8 @@ namespace Armoury
             foreach (var w in _w) { w.ZeroDay(); w.Hero = null; w.Party = null; }
             foreach (var k in _k) k.Zero();
             for (int i = 0; i < _kRef.Length; i++) _kRef[i] = null;
-            _p0 = _p1 = _p2 = _p3 = null; _robb = null; _tywinClan = null; _heroDay = int.MinValue;
+            for (int i = 0; i < _xRef.Length; i++) _xRef[i] = null;
+            _pp = new MobileParty[0]; _robb = null; _tywinClan = null; _heroDay = int.MinValue;
             _stumbles = _dStumbles = 0;
         }
 
@@ -118,11 +130,14 @@ namespace Armoury
         /// <summary>Postfiks Last CampaignEventDispatcher.AiHourlyTick: obserwowana partia - 3 najlepsze oceny i prog gry (tylko odczyt). Nie rzuca.</summary>
         public static void ThinkPostfix(MobileParty __0, PartyThinkParams __1)
         {
-            if (__0 == null || (__0 != _p0 && __0 != _p1 && __0 != _p2 && __0 != _p3)) return;
+            if (__0 == null) return;
+            var pp = _pp;
+            int pi = -1;
+            for (int i = 0; i < pp.Length; i++) if (pp[i] == __0) { pi = i; break; }
+            if (pi < 0) return;
             try
             {
-                W w = null;
-                for (int i = 0; i < _w.Length; i++) if (_w[i].Party == __0) { w = _w[i]; break; }
+                W w = pi < _w.Length ? _w[pi] : null;   // 615e: _pp[i] = _w[i].Party (ta sama godzina)
                 if (w == null || __1 == null) return;
                 var list = __1.AIBehaviorScores;
                 int n = list != null ? list.Count : 0;
@@ -169,7 +184,7 @@ namespace Armoury
         /// <summary>Co godzine (DayProfile.Hr): bohaterowie raz na dobe, partie i probka godziny.</summary>
         internal static void Hourly()
         {
-            if (Campaign.Current == null || !On) { _p0 = _p1 = _p2 = _p3 = null; return; }
+            if (Campaign.Current == null || !On) { if (_pp.Length > 0) _pp = new MobileParty[0]; return; }
             try
             {
                 int day = (int)CampaignTime.Now.ToDays;
@@ -179,25 +194,30 @@ namespace Armoury
                     _robb = Prologue.HeroById(Prologue.RobbId);
                     _tywinClan = Prologue.C(TywinClanId);
                     for (int i = 0; i < KingdomIds.Length; i++) _kRef[i] = Prologue.KingdomById(KingdomIds[i]);
+                    for (int i = 0; i < ExtraIds.Length; i++) _xRef[i] = Prologue.KingdomById(ExtraIds[i]);
                 }
                 _w[0].Hero = _robb;
                 _w[1].Hero = _kRef[1] != null ? _kRef[1].Leader : null;
                 _w[2].Hero = _kRef[2] != null ? _kRef[2].Leader : null;
                 _w[3].Hero = _tywinClan != null ? _tywinClan.Leader : null;
+                for (int i = 0; i < _xRef.Length; i++) _w[4 + i].Hero = _xRef[i] != null && !_xRef[i].IsEliminated ? _xRef[i].Leader : null;
+                var np = new MobileParty[_w.Length];
                 for (int i = 0; i < _w.Length; i++)
                 {
                     var w = _w[i];
                     var h = w.Hero;
                     var mp = h != null && h.IsAlive && !h.IsPrisoner && h.PartyBelongedTo != null && h.PartyBelongedTo.LeaderHero == h ? h.PartyBelongedTo : null;
                     w.Party = mp;
+                    np[i] = mp;
                     if (mp == null) continue;
                     w.Hours++;
                     if (mp.CurrentSettlement != null) w.InTown++;
                     if (mp.MapEvent != null) w.BattleH++;
                     var lead = mp.Army != null ? mp.Army.LeaderParty : null;
                     if (mp.SiegeEvent != null || mp.BesiegedSettlement != null || (lead != null && lead.BesiegedSettlement != null)) w.SiegeH++;
+                    try { if (LordEscort.Active597(mp)) w.CallH++; if (KingsReliefArmy615d.InArmy615d(mp)) w.ReliefH++; } catch (Exception e) { Stumble("Hourly615e", e); }
                 }
-                _p0 = _w[0].Party; _p1 = _w[1].Party; _p2 = _w[2].Party; _p3 = _w[3].Party;
+                _pp = np;
             }
             catch (Exception e) { Stumble("Hourly", e); }
         }
@@ -214,7 +234,7 @@ namespace Armoury
                 int kind = Kind(me);
                 if (ka >= 0) Bump(_k[ka], kind);
                 if (kd >= 0 && kd != ka) Bump(_k[kd], kind);
-                if (_p0 == null && _p1 == null && _p2 == null && _p3 == null) return;
+                if (_pp.Length == 0) return;
                 foreach (var w in _w)
                 {
                     var p = w.Party;
@@ -424,6 +444,15 @@ namespace Armoury
                   .Append(", partii ").Append(army.Parties.Count).Append(", ludzi ").Append(am).Append(", spojnosc ").Append(army.Cohesion.ToString("0", Inv));
                 try { if (ArmyRestDay.Resting(army)) why.Add("armia na dniu odpoczynku (m118)"); } catch { }
             }
+            // 615e: wezwania 597, armia obronna 615d, rozejm 615a (tylko odczyt; przed "dzis" - stare czytniki licza je do pola armii)
+            try
+            {
+                bool call = false, kin = false;
+                sb.Append(" | wezwania 597: ").Append(mp != null ? LordEscort.Watch597(mp, out call) : "-").Append(" (godzin dzis ").Append(w.CallH).Append(')');
+                sb.Append(" | armia obronna 615d: ").Append(k != null ? KingsReliefArmy615d.Watch(k, mp, out kin) : "-").Append(" (godzin dzis krola w armii ").Append(w.ReliefH).Append(')');
+                sb.Append(" | rozejm 615a: ").Append(k != null ? WarTruce.Watch615(k, h) : "-");
+            }
+            catch (Exception e) { Stumble("RulerLine615e", e); sb.Append(" | 615e: ?"); }
             // dzis
             sb.Append(" | dzis: bitwy polowe ").Append(w.Field).Append(", oblezenia ").Append(w.Siege).Append(", najazdy ").Append(w.Raid)
               .Append(" (godzin oblezenia ").Append(w.SiegeH).Append(", bitwy ").Append(w.BattleH).Append(", w osadzie ").Append(w.InTown).Append('/').Append(w.Hours).Append(')');
