@@ -54,7 +54,7 @@ namespace Armoury
 
         // V - nasz licznik (h); Wrote - co zapisalismy do gry; SupplySt / SupplyRun - osada pobytu po zaopatrzenie i pominiete w niej godziny (lacznie);
         // SkipRun - wszystkie pominiete godziny od ostatniej akcji (walka, oblezenie, rabunek, obrona)
-        private sealed class Rec { internal double V; internal int Wrote = -1; internal Settlement SupplySt; internal double SupplyRun; internal double SkipRun; internal double WaitSinceH = -1.0; }
+        private sealed class Rec { internal double V; internal int Wrote = -1; internal Settlement SupplySt; internal double SupplyRun; internal double SkipRun; internal double WaitSinceH = -1.0; internal TaleWorlds.Library.Vec2 LastPos; internal bool HasPos; }
 
         private static readonly string[] WhyName = { "sen / oboz nocny", "dzien odpoczynku", "ucieczka", "zostaje w twierdzy (591)", "jedzenie", "leczenie", "rekruci" };
         private const int WNight = 0, WRest = 1, WFlee = 2, WFort = 3, WFood = 4, WHeal = 5, WRecruit = 6;
@@ -108,8 +108,14 @@ namespace Armoury
 
             double d = 0.0;
             bool wait = a.IsWaitingForArmyMembers();
+            bool hopeless = false;
             if (!wait) r.WaitSinceH = -1.0;
-            else if (WaitHopeless(a, lead, r)) wait = false;   // 620 (F4): czekanie bez szans (zbiorka nie ruszyla 24 h / brakujacy nie dojda) liczy sie jak gra liczy postoj
+            else if (WaitHopeless(a, lead, r)) { wait = false; hopeless = true; }   // 620 (F4): czekanie bez szans (zbiorka nie ruszyla 24 h / brakujacy nie dojda) liczy sie jak gra liczy postoj
+            // recenzja 620: wodz czekajacej armii stoi na rozkazie GoToPoint (punkt zbiorki gry - MoveLeaderToGatheringLocationIfNeeded); ani gra, ani 600 nie licza
+            // GoToPoint jako postoju, wiec bez tego F4 nic nie liczylo. Przy czekaniu bez szans GoToPoint bez ruchu (< 0.5 jedn. od poprzedniej godziny) = postoj.
+            TaleWorlds.Library.Vec2 pos620 = lead.GetPosition2D;
+            bool still620 = r.HasPos && pos620.Distance(r.LastPos) < 0.5f;
+            r.LastPos = pos620; r.HasPos = true;
             if (!wait)
             {
                 int bas = 0;
@@ -118,6 +124,9 @@ namespace Armoury
                     case AiBehavior.Hold:
                     case AiBehavior.PatrolAroundPoint:
                         bas = 1; break;
+                    case AiBehavior.GoToPoint:
+                        if (hopeless && still620) bas = 1;   // recenzja 620 (F4)
+                        break;
                     case AiBehavior.GoToSettlement:
                         {
                             var ts = lead.TargetSettlement;
