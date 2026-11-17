@@ -9785,6 +9785,10 @@ namespace Armoury
         [SettingPropertyGroup("Relief of besieged towns")]
         public float BesiegedReliefCastleForce { get; set; } = 1.2f;
 
+        [SettingPropertyBool("Kings Relief Army", HintText = "When a fortress of a realm is besieged and at least two of the realm's lords are riding to relieve it from within about a day's march, the ruler - or, when he is not near, the highest-ranking lord among them - gathers them into one army instead of letting them ride in one by one; lords riding to a relief that already has an army join that army. This holds even when the strategic AI would not let them form an army now (an army only recently disbanded, a worn-out party, too small a force). The call costs the leader's influence as usual; when his clan has not enough, the realm's treasury pays it in gold at the game's rate. A ruler does not ride alone to such a relief: with no other lord or army near it, he keeps to safer company. Your party and your clan are never called. Off = as before", RequireRestart = false)]
+        [SettingPropertyGroup("Relief of besieged towns")]
+        public bool KingsReliefArmy { get; set; } = true;
+
         [SettingPropertyBool("Besieged Relief Kings Army", HintText = "with Besieged Relief First: the ruler of a realm whose town or castle is besieged, when he is free, within reach and has lords he can call, raises an army to relieve it - the same call to arms as for a siege, at the same cost of influence - unless an army of the realm is already gathering for it or marching to it. Off = only the armies the game and Banner Kings raise on their own", RequireRestart = false)]
         [SettingPropertyGroup("Relief of besieged towns")]
         public bool BesiegedReliefKingsArmy { get; set; } = true;
@@ -16641,6 +16645,7 @@ namespace Armoury
             s.BesiegedReliefTownForce = BesiegedReliefTownForce;
             s.BesiegedReliefCastleForce = BesiegedReliefCastleForce;
             s.BesiegedReliefKingsArmy = BesiegedReliefKingsArmy;
+            s.KingsReliefArmy = KingsReliefArmy;
             s.BesiegedReliefOnlyWhenReachable = BesiegedReliefOnlyWhenReachable;
             s.BesiegedReliefArrivesInTime = BesiegedReliefArrivesInTime;
             s.ReliefEndsGatheringOnAdvantage = ReliefEndsGatheringOnAdvantage;

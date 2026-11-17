@@ -214,6 +214,9 @@ namespace Armoury
             return 4;
         }
 
+        /// <summary>615d (KingsReliefArmy615d): ranga 596/597 do wyboru wodza armii z druzyn odsieczy (1 wladca/nastepca, 2 glowa rodu z lennem, 3 znany lord, 4 lord).</summary>
+        internal static int Rank615d(Hero h, Clan clan) { int kind; return RankOf(h, clan, out kind); }
+
         private static string KindName(int k) { return k == 1 ? "glowa rodu bez lenna" : (k == 2 ? "rod wielki lub panujacy" : (k == 3 ? "postac ksiag" : "?")); }
 
         private static string RankName(int r, int kind)
@@ -589,6 +592,7 @@ namespace Armoury
                 SetNoAtk(party, rank <= 3 && low);
 
                 float other = 0f, own = -1f, kin = -1f, gather = -1f;
+                Settlement kinSt = null;   // 615d: osada najlepszej odsieczy krolestwa
                 HashSet<Settlement> blocked = null;
                 for (int i = 0; i < scores.Count; i++)
                 {
@@ -600,7 +604,7 @@ namespace Armoury
                         continue;
                     }
                     if (ArmsFirst.IsOwnDefend(in e.Item1, clan)) { if (e.Item2 > own) own = e.Item2; }
-                    else if (ArmsFirst.IsKinDefend(in e.Item1, party)) { if (e.Item2 > kin) kin = e.Item2; }
+                    else if (ArmsFirst.IsKinDefend(in e.Item1, party)) { if (e.Item2 > kin) { kin = e.Item2; kinSt = e.Item1.Party as Settlement; } }
                     else if (e.Item2 > other) other = e.Item2;
                     // zebranie armii - kazdy wpis z WillGatherArmy (gra 1.4.8 tylko oblezenie; 222 PatrolAroundPoint "wezwij armie") - recenzja 223b
                     if (e.Item1.WillGatherArmy && e.Item2 > gather) gather = e.Item2;
@@ -608,6 +612,10 @@ namespace Armoury
                 bool keepKin = own < 0f && kin >= 0f && kin >= other;
                 // 596: R1-R3 ponizej progu wypelnienia nie jezdza na odsiecz cudzej osady krolestwa (Robb z 17 ludzmi 11 dob na Maidenpool / The Rills)
                 if (keepKin && NoKeepKin596(rank, low)) keepKin = false;
+                // 615d (Jeff 17.11 "krolowie nie jezdza sami"; Stannis 204 ludzi sam na odsiecz Hull): wladca nie bierze samotnej odsieczy oblezonej twierdzy, gdy w dobie
+                // drogi od niej nie ma innej druzyny odsieczy ani armii dla tej osady (migawka godziny 615d) - dalej droga 223 (eskorta silniejszego, twierdza);
+                // gdy towarzysze sa, jedzie, a 615d zbiera ich pod nim w armie albo dolacza go do armii odsieczy
+                if (keepKin && rank == 1 && KingsReliefArmy615d.KingAlone(party, kinSt)) keepKin = false;
                 string act = null;
                 if (own >= 0f) { _dOwnDef.Add(party.Id); act = "broni osady wlasnego rodu"; }
                 else if (keepKin) { _dKin.Add(party.Id); act = "odsiecz osady krolestwa (OB5)"; }

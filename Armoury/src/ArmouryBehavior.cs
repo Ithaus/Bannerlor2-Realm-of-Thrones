@@ -830,6 +830,9 @@ namespace Armoury
         // 615c: pamiec porazki i liczniki doby od zera przy nowej kampanii / przed wczytaniem (osobna linia, jak 530)
         private readonly bool _p615cReset = P615cReset();
         private static bool P615cReset() { try { TaskEdge615c.Reset(); } catch (Exception e) { Log.Error("P615cReset", e); } return true; }
+        // 615d: migawka "krol bez towarzystwa", przerwy prob i liczniki doby od zera przy nowej kampanii / przed wczytaniem
+        private readonly bool _p615dReset = P615dReset();
+        private static bool P615dReset() { try { KingsReliefArmy615d.Reset(); } catch (Exception e) { Log.Error("P615dReset", e); } return true; }
         // 590: liczniki doby i lista wcielonych przez 223 od zera przy nowej kampanii / przed wczytaniem (osobna linia, jak 530)
         private readonly bool _p590Reset = P590Reset();
         private static bool P590Reset() { try { ArmyBlind590.Reset(); } catch (Exception e) { Log.Error("P590Reset", e); } return true; }
@@ -2217,6 +2220,7 @@ namespace Armoury
                     try { NightRest.OnHourly(); } catch { }
                     try { InnDrink.Hourly(); } catch (Exception e) { Log.Error("InnDrink.Hourly", e); }   // m98-plotki: PO ksiedze snu - koniec kaca, komunikat po pobudce
                     try { ArmyRestDay.Hourly(); } catch (Exception e) { Log.Error("ArmyRestDay.Hourly", e); }   // R3-08a: PO obozie swiata (swit oddaje rozkazy, potem postoj)
+                    try { KingsReliefArmy615d.Hourly(); } catch (Exception e) { Log.Error("KingsReliefArmy615d.Hourly", e); }   // 615d: armia krola z druzyn odsieczy oblezonej twierdzy (przed 604 - laczenie widzi nowa armie)
                     try { ArmyMerge604.Hourly(); } catch (Exception e) { Log.Error("ArmyMerge604.Hourly", e); }   // 604: laczenie armii AI krolestwa pod najwyzsza ranga niewyczerpana, zasada spojnosci (po postoju R3-08a)
                     qt[4] = System.Diagnostics.Stopwatch.GetTimestamp();
                     try { MaterialOrders.Hourly(); } catch (Exception e) { Log.Error("MaterialOrders.Hourly", e); }   // 174b.1: kontrakt surowca trzyma cel - ZARAZ PO obozie tej godziny
@@ -2803,6 +2807,7 @@ namespace Armoury
             try { Perk513.EnsureHooks(); } catch (Exception e) { Log.Error("Perk513.EnsureHooks", e); }   // 513: perki leczenia - latki w kampanii (raz na proces), linia startu "Perki leczenia (513)"
             try { AiWounded500b.SessionStart(); } catch (Exception e) { Log.Error("AiWounded500b.SessionStart", e); }   // 500-b: latki (postoj High, ostroznosc 55, inicjatywa) raz na proces, linia startu "AI ranni (500-b)"
             try { AttackOdds530.SessionStart(); } catch (Exception e) { Log.Error("AttackOdds530.SessionStart", e); }   // 530: atak AI tylko z przewaga, sojusznicy celu z innych krolestw liczeni (inicjatywa VeryLow, mysl 52), linia startu "Przewaga lokalna (530)"
+            try { KingsReliefArmy615d.SessionStart(); } catch (Exception e) { Log.Error("KingsReliefArmy615d.SessionStart", e); }   // 615d: prefiks SCA OnArmyCreated (raz na proces), linia startu "Armia krola z odsieczy (615d)"
             try { TaskEdge615c.SessionStart(); } catch (Exception e) { Log.Error("TaskEdge615c.SessionStart", e); }   // 615c: lord z zadaniem nie skreca na wroga przy przewadze < 2, pamiec porazki (inicjatywa 50 po 530 VeryLow 100, mysl 51 po 530 52), linia startu "Zadanie bez zaczepek (615c)"
             try { RoadSight591.SessionStart(); } catch (Exception e) { Log.Error("RoadSight591.SessionStart", e); }   // 591: lord z zadaniem widzi silniejszego wroga na drodze (postfiks VeryLow GetBestInitiativeBehavior, po 590 Low, przed 335 Last), linia startu "Widzi i omija (591)"
             try { ReliefWait592.SessionStart(); } catch (Exception e) { Log.Error("ReliefWait592.SessionStart", e); }   // 592: odsiecz czeka przy wyraznej przewadze oblegajacych (postfiks Low GetDefendSettlementBehavior, transpiler GetBehaviors :488, inicjatywa 50 po 591, przed 335), linia startu "Odsiecz czeka (592)"
@@ -3193,7 +3198,8 @@ namespace Armoury
             try { RaceLaw.Daily(); } catch (Exception e) { Log.Error("RaceLaw.Daily", e); } DayProfile.Lap("RaceLaw.Daily");   // Jeff 10.10: linia "Rasy: dzien N" - tylko gdy cos zablokowano
             try { PregnancyYear.Daily(); } catch (Exception e) { Log.Error("PregnancyYear.Daily", e); } DayProfile.Lap("PregnancyYear.Daily");   // CR (zasada Jeffa 14.10): linia "Ciaza i plodnosc (CR): dzien N" - ciaze w toku, poczecia, porody, rzuty szansy (tylko log)
             try { ArmyCohesionYear.Daily(); } catch (Exception e) { Log.Error("ArmyCohesionYear.Daily", e); } DayProfile.Lap("ArmyCohesionYear.Daily");   // AC: linia "Spojnosc armii (AC): dzien N"
-            try { ArmyMerge604.Daily(); } catch (Exception e) { Log.Error("ArmyMerge604.Daily", e); } DayProfile.Lap("ArmyMerge604.Daily");   // 604: linia "Laczenie armii (604): dzien N"
+            try { ArmyMerge604.Daily(); } catch (Exception e) { Log.Error("ArmyMerge604.Daily", e); } DayProfile.Lap("ArmyMerge604.Daily");
+            try { KingsReliefArmy615d.Daily(); } catch (Exception e) { Log.Error("KingsReliefArmy615d.Daily", e); } DayProfile.Lap("KingsReliefArmy615d.Daily");   // 615d: linia "Armia krola z odsieczy (615d): doba N"   // 604: linia "Laczenie armii (604): dzien N"
             try { ArmyInactivity600.Daily(); } catch (Exception e) { Log.Error("ArmyInactivity600.Daily", e); } DayProfile.Lap("ArmyInactivity600.Daily");   // 600: linia "Bezczynnosc armii (600): dzien N"
             try { ArmedStrength.Daily(); } catch (Exception e) { Log.Error("ArmedStrength.Daily", e); } DayProfile.Lap("ArmedStrength.Daily");   // p9: linia "Gotowosc do bitwy (p9): dzien N"
             try { NewLordKit.Daily(); } catch (Exception e) { Log.Error("NewLordKit.Daily", e); } DayProfile.Lap("NewLordKit.Daily");   // 159: ludzie bez broni ponad UnarmedMenAllowedPercent do domu (UnarmedMenSentHome, 159b), wygasle plany, linia "Nowe druzyny i sprzet (159): dzien N"

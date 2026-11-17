@@ -726,6 +726,22 @@ namespace Armoury
             catch (Exception e) { Stumble("OnArmyCreated", e); }
         }
 
+        /// <summary>615d (KingsReliefArmy615d): armia zalozona z druzyn odsieczy -> osada odsieczy (OB5 liczy ja jako idaca odsiecz; linia konca - "armie krola").
+        /// Armia juz przypisana przez OnArmyCreated - tylko osada, bez drugiego liczenia. Nie rzuca.</summary>
+        internal static void Note615d(Army army, Settlement st)
+        {
+            try
+            {
+                if (army == null || st == null) return;
+                bool had = _armyFor.ContainsKey(army);
+                _armyFor[army] = st;
+                if (had) return;
+                _dArmies++;
+                foreach (var kv in _tracks) if (ReferenceEquals(kv.Value.St, st)) { kv.Value.Armies++; break; }
+            }
+            catch (Exception e) { Stumble("Note615d", e); }
+        }
+
         /// <summary>Armia rozwiazana - wpis "armia OB5 -> osada odsieczy" usuwany (slownik nie rosnie przez kampanie). Nie rzuca.</summary>
         internal static void OnArmyDispersed(Army army, Army.ArmyDispersionReason reason, bool isPlayersArmy)
         {
