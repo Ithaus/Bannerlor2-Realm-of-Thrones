@@ -563,4 +563,10 @@
        CrashScribe log shows how many questions were answered from memory and which towns and realms are asked about most.
        Set SaiStrengthCache to false to let the mod compute every time (takes effect after restarting the game). -->
   <SaiStrengthCache>true</SaiStrengthCache>
+  <!-- Banner on armour guard. Armour that paints its owner's banner on itself (tabards) gets the banner a moment after the soldier
+       appears in battle. If by then the engine has already rebuilt that piece (cloth), the game hit a missing material and crashed the
+       whole battle. With this on, such a piece is simply shown without the banner; a line "Mends: herb na zbroi (617e)" at the end of
+       the battle in the CrashScribe log counts how often that happened. Set to false for the game's own code (takes effect after
+       restarting the game). -->
+  <BannerArmourGuard617e>true</BannerArmourGuard617e>
 </CrashScribe>

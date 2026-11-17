@@ -1,5 +1,20 @@
 # DZIENNIK ZMIAN
 
+## 617e: crash bitwy - herb na zbroi (tabard) - Armoury (UniqueLaw.cs, Settings.cs, McmSettings.cs), CrashScribe (Mends617e.cs, Config.cs, SubModuleMain.cs, CrashScribe.settings.xml)
+
+### 617e
+
+**Problem (autotest at-279d, 17.11 15:34:43, pierwsza bitwa w polu z Highland Brigands, 3 s po starcie misji):** `NullReferenceException` w `MissionScreen.ApplyBannerTextureToMesh` <- `ThumbnailCache.OnThumbnailRenderCompleted` <- `ThumbnailCacheManager.OnThumbnailRenderComplete` (CrashScribe `crash-original-2026-11-17_15-34-43.log`).
+
+**Przyczyna:** gra przy wystawianiu agenta (`MissionScreen.OnEquipItemsFromSpawnEquipment`) dla zbroi z `using_tableau` i siatki z tagiem `banner_replacement_mesh` zleca render herbu, a herb naklada odroczony callback - na siatke, ktora silnik juz przebudowal (u czterech tabardow ROT siatka herbu ma `uses_cloth_simulation`); `GetMaterial()/CreateCopy()/GetShader()` zwraca null. Petla callbackow `ThumbnailCache` nie ma try/catch - jeden agent wywraca gre. Luka gry jest stara, ale uspiona: 617b (zamienniki unikatow `UniqueLaw.StandInFor`) wpisalo tabardy z herbem do szablonow (log Armoury 15:32:10: 5 zbroi -> `chain_armor_long_tabbard`, `kg_armor -> chain_armor_short_tabbard`, `lyanna_armor -> northern_knight_armor`); wczesniej dlugi tabard nie byl w zadnym szablonie.
+
+**Zmiany:**
+- **U zrodla - Armoury, klucz MCM `UniqueStandInNoTableau617e` "Unique Stand-In Without Banner Armour" (domyslnie true):** `StandInFor` pomija kandydatow z `IsUsingTableau` (tabardy z herbem, `northern_knight_armor`, zbroje Velaryonow) - zamiennikiem zostaje zwykla zbroja tego samego typu (np. plyta z tej samej kultury). Pamiec zamiennikow czysci sie co gre, szablony liczone przy wczytaniu - zapis bez naprawy. Trzech rycerzy koronnych ROT (`realm_hedge_knight`, `realm_knight`, `realm_paladin`) z krotkim tabardem w XML - bez zmian (oslania ich bezpiecznik). Wylaczony - jak dotad.
+- **Bezpiecznik - CrashScribe, klucz `BannerArmourGuard617e` w `CrashScribe.settings.xml` (domyslnie true; false = latka nie wpieta po restarcie):** prefiks na `ApplyBannerTextureToMesh(Mesh, Texture)` w `MissionScreen`, `AgentVisuals`, `BasicCharacterTableau`, `CharacterTableau` (typy przez `AccessTools.TypeByName`; brak metody - linia w logu, bez wpiecia). Prefiks robi to samo co gra, z kontrola null na kazdym kroku (siatka/tekstura, material, kopia, shader) i catch - brak = herb pominiety (zbroja bez herbu), wyjatek nie wychodzi do petli `ThumbnailCache`. Log: `Mends: herb na zbroi (617e) - prefiks ... wpiety N/4`, linia przy pierwszym pominieciu danej siatki i powodu (najwyzej 30 na sesje) i raport zbiorczy na koniec misji `misja pole: nalozone X, pominiete N (brak siatki/tekstury, brak materialu, brak kopii, brak shadera, wyjatki)`.
+- **Ryzyko szczatkowe:** gdy siatka jest juz zwolniona (wiszacy wskaznik), kontrola managed tego nie wykryje - dlatego wlasciwa naprawa jest punkt pierwszy.
+
+**Test (watek glowny):** ta sama bitwa autotestu; Armoury - brak linii `-> chain_armor_long_tabbard`, `-> chain_armor_short_tabbard` i `-> northern_knight_armor` w zamiennikach; CrashScribe - linia `Mends: herb na zbroi (617e)`; pominiete > 0 potwierdza wariant "siatka bez materialu".
+
 ## 617d: klinga rodowa zostaje u glowy rodu - bez polki targu i bez wozow kupcow, naprawa zapisu - Armoury (UniqueSpoils.cs, ValyrianBlades.House617.cs, ValyrianBlades.cs, SupplyDemand.cs, Settings.cs, McmSettings.cs)
 
 ### Recenzja 617d

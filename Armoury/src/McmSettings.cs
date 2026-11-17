@@ -3504,6 +3504,10 @@ namespace Armoury
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueStandInFit617 { get; set; } = true;
 
+        [SettingPropertyBool("Unique Stand-In Without Banner Armour", HintText = "A stand-in for named gear is never a tabard or other armour that paints the owner's banner on itself - such armour could crash a battle when the banner was applied to its cloth. Off = such armour may be picked as a stand-in again. Takes effect on the next load", RequireRestart = false)]
+        [SettingPropertyGroup("Army purchases")]
+        public bool UniqueStandInNoTableau617e { get; set; } = true;
+
         [SettingPropertyBool("Unique Forge Only If None", HintText = "no longer used (617): replaced by Unique Forge One Of A Kind - kept only so old settings files load", RequireRestart = false)]
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueForgeOnlyIfNone { get; set; } = true;
@@ -15113,6 +15117,7 @@ namespace Armoury
             s.UniqueProperNames617 = UniqueProperNames617;
             s.UniqueHouseGear617 = UniqueHouseGear617;
             s.UniqueStandInFit617 = UniqueStandInFit617;
+            s.UniqueStandInNoTableau617e = UniqueStandInNoTableau617e;
             s.ValyrianHouseBlades617 = ValyrianHouseBlades617;
             s.ValyrianHouseBladesKept617d = ValyrianHouseBladesKept617d;
             s.UniqueCopyGuard = UniqueCopyGuard;

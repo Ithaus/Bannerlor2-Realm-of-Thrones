@@ -179,6 +179,9 @@ namespace CrashScribe
 
         public static bool PeaceSkipForbiddenProposal = true;   // wniosek gry o pokoj (ConsiderPeace), ktorego zgody gry nie dopuszczaja (ROT: wojna fabularna wymuszona; Diplomacy), nie powstaje - gra i tak anulowalaby go w StartElection, ale dopiero po pobraniu wplywow wnioskodawcy; wymaga PovertyPeace; false = jak w grze (wplyw przepada)
 
+        // --- 617e (17.11, crash at-279d: NRE w MissionScreen.ApplyBannerTextureToMesh z petli ThumbnailCache; Mends617e.cs) ---
+        public static bool BannerArmourGuard617e = true;   // herb na zbroi (using_tableau): siatka bez materialu/shadera = herb pominiety zamiast NRE w odroczonym callbacku gry, ktory wywraca gre; raport na koniec misji "Mends: herb na zbroi (617e)"; false = latka nie wpieta (po restarcie gry)
+
         internal static void Load(string moduleDataDir)
         {
             try
@@ -297,6 +300,7 @@ namespace CrashScribe
                         case "RotDragonShipsOnLand": RotDragonShipsOnLand = B(v); break;
                         case "PeaceSkipForbiddenProposal": PeaceSkipForbiddenProposal = B(v); break;
                         case "SaiStrengthCache": SaiStrengthCache = B(v); break;
+                        case "BannerArmourGuard617e": BannerArmourGuard617e = B(v); break;
                     }
                 }
             }

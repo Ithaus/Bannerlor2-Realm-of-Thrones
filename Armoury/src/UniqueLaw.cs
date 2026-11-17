@@ -255,6 +255,9 @@ namespace Armoury
                 var stFit = Settings.Current;
                 bool fit = stFit == null || stFit.UniqueStandInFit617;
                 int fam = uniq.ArmorComponent != null ? uniq.ArmorComponent.FamilyType : -1;
+                // 617e (crash at-279d, MissionScreen.ApplyBannerTextureToMesh): zamiennik bez zbroi z herbem (using_tableau - tabardy z herbem na plotnie,
+                // northern_knight_armor) - gra naklada herb odroczonym callbackiem na siatke, ktora silnik juz przebudowal (plotno) - NRE w petli ThumbnailCache
+                bool noTab = stFit == null || stFit.UniqueStandInNoTableau617e;
                 for (int pass = 0; pass < (fit ? 3 : 1) && best == null; pass++)
                 foreach (var it in MBObjectManager.Instance.GetObjectTypeList<ItemObject>())
                 {
@@ -262,6 +265,7 @@ namespace Armoury
                     if (it.ItemType != uniq.ItemType) continue;
                     if (UniqueGear.Is(it) || LegendaryLaw.IsLegend(it) || IsDead(it) || it.NotMerchandise) continue;
                     if (it.StringId.EndsWith("_crown", StringComparison.Ordinal)) continue;
+                    if (noTab && it.IsUsingTableau) continue;   // 617e: zamiennik nigdy z herbem na zbroi
                     if (pass < 2 ? it.Tier > uniq.Tier : it.Tier <= uniq.Tier) continue;
                     if (pass == 0 && it.IsCivilian != uniq.IsCivilian) continue;
                     if (wearCo != null && !ItemReq.MeetsHero(wearCo, it)) continue;   // Z16: noszacy musi go udzwignac

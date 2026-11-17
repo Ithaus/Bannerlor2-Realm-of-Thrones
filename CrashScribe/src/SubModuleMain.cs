@@ -102,6 +102,7 @@ namespace CrashScribe
                 PovertyPeace.Install(_harmony);  // E1: pokoj z biedy (glos rodu o pokoj + ocena wojny BK)
                 Army175.Install(_harmony);       // 175: dopisek pieszych Dothrakow do puli ROT (postfiks ROTTroopRecruiter.Settings)
                 UniqueCompanions.Install(_harmony);   // 14.10: unikaty ROT - zmarly zostaje martwy, przeprowadzki zamiast usuniecia, dzieci
+                BannerArmourGuard.Install(_harmony);  // 617e: herb na zbroi - bez NRE w odroczonym callbacku ThumbnailCache (Mends617e.cs)
                 Scribe.Line("Net ready.");
                 UnwindRepair.Request("menu");   // UW: naprawa opisu stosu malych zalatanych metod - na pierwszym ticku, gdy WSZYSTKIE mody skoncza swoje OnBeforeInitialModuleScreenSetAsRoot
                 Watchdog.Start();
@@ -150,6 +151,8 @@ namespace CrashScribe
                 if (DragonShips.Installed && mission != null) mission.AddMissionBehavior(new DragonShips.Logic());
             }
             catch (Exception e) { try { Scribe.Report("CrashScribe", e, "OnMissionBehaviorInitialize.DragonShips", null); } catch { } }
+            try { if (BannerArmourGuard.Installed && mission != null) mission.AddMissionBehavior(new BannerArmourGuard.Logic()); }   // 617e: raport na koniec misji
+            catch (Exception e) { try { Scribe.Report("CrashScribe", e, "OnMissionBehaviorInitialize.BannerArmourGuard", null); } catch { } }
         }
 
         protected override void OnGameStart(Game game, IGameStarter gameStarterObject)
