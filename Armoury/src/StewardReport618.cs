@@ -1,0 +1,467 @@
+using System;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.GameMenus;
+using TaleWorlds.CampaignSystem.GameState;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.Core;
+using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
+using TaleWorlds.Engine.GauntletUI;
+using TaleWorlds.InputSystem;
+using TaleWorlds.Library;
+using TaleWorlds.MountAndBlade;
+using TaleWorlds.ScreenSystem;
+
+namespace Armoury
+{
+    /// <summary>
+    /// 618 - PROTOTYP okna "The steward's account" (Jeff 17.11: "zrob prototyp 4 i 5 w grze"): raport z pobytu w miescie na pergaminie, w dwoch stylach
+    /// z makiet - 4 "zwoj z pieczecia" i 5 "karta herbowa" - zeby Jeff zobaczyl na zrzucie z gry, jak to wyglada. Docs: docs/PROJEKT-618-RAPORT.md.
+    /// OKNO: wlasna warstwa Gauntlet (wzor SpoilsWindow: GauntletLayer 4500, LoadMovie, fokus, ograniczenia wejscia), prefab GUI/Prefabs/ArmStewardReport618.xml.
+    /// Pergamin = tekstura z pliku Images/Raport618/*.png (StoryPictures.Acquire - walidacja bajtow, Texture.CreateFromMemory, sprite "arm_&lt;nazwa&gt;";
+    /// zwolnienie po zamknieciu - StoryPictures.Drop, a AppTick obrazkow czeka, dopoki okno otwarte). Tekstury rysuje skrypt tools/raport618/rysuj_raport618.py.
+    /// Styl 5: herb rodu gracza (BannerImageIdentifierVM + MaskedTextureWidget z pedzlem Clan.TornBanner) pod drazkiem narysowanym w teksturze; bez herbu -
+    /// tekstura z lbem wilka w tarczy.
+    /// DANE: PRAWDZIWE - miasto, dni w murach (od wjazdu gracza - CampaignEvents.SettlementEntered; wjazd sprzed wczytania = od wczytania, notka to mowi),
+    /// sakiewka przy bramie i teraz (Hero.MainHero.Gold). PRZYKLADOWE (stale) - chleb/piwo/nocleg, zold, naprawy, bron i zbroje z rozwinieciem, konie, lup.
+    /// Bez zapisu w grze (prototyp). Prawdziwa ksiega pobytu - pozniej.
+    /// WEJSCIE: menu miasta "Steward's account (prototype)" (klucz MCM ReportPrototype618), styl startowy ReportPrototypeStyle618 (4/5), w oknie przelacznik
+    /// Scroll / Heraldic. Esc i Enter zamykaja (w nastepnej klatce - jak okno lupu).
+    /// AUTOTEST ZDJEC: DLL autotestu CrashScribe (LogGate 1/2) + plik CrashScribe\armoury-raport618.flag: na mapie, 30 s (czas rzeczywisty) po wczytaniu - okno
+    /// w stylu 4, zdjecie, styl 5 z rozwinieta lista broni, zdjecie, zamkniecie. Zdjecia CrashScribe\zdjecia\raport618\raport618-scroll|heraldic-HHmmss.png
+    /// (silnik zapisuje BMP mimo rozszerzenia). Linie "Raport (618): ...".
+    /// </summary>
+    internal static class StewardReport618
+    {
+        internal const string P = "Raport (618): ";
+        internal const string FlagName = "armoury-raport618.flag";
+        private const string Movie = "ArmStewardReport618";
+        private const string Dir = "Raport618";
+        private const string OptId = "arm_steward618";
+        private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+        private static GauntletLayer _layer;
+        private static object _movie;
+        private static ScreenBase _screen;
+        private static StewardReport618VM _vm;
+        private static string _sprite;
+        private static string _closeKey;
+        private static int _stumbles, _opens;
+
+        // pobyt (bez zapisu - prototyp)
+        private static string _stayId;
+        private static CampaignTime _stayFrom;
+        private static int _stayGold = -1;
+        private static bool _staySeen;
+
+        internal static bool IsOpen { get { return _layer != null; } }
+
+        private static bool On { get { var s = Settings.Current; return s != null && s.ReportPrototype618; } }
+
+        private static void Stumble(string where, Exception e)
+        {
+            _stumbles++;
+            if (_stumbles <= 6) Log.Error("StewardReport618." + where + " (potkniecie " + _stumbles + ")", e);
+        }
+
+        // ------------------------------------------------------------ menu miasta i wjazd
+
+        internal static void AddMenus(CampaignGameStarter starter)
+        {
+            starter.AddGameMenuOption("town", OptId, "{=!}Steward's account (prototype)",
+                delegate (MenuCallbackArgs a)
+                {
+                    a.optionLeaveType = GameMenuOption.LeaveType.Manage;
+                    if (!On) return false;
+                    var st = Settlement.CurrentSettlement;
+                    return st != null && st.IsTown;
+                },
+                delegate (MenuCallbackArgs a)
+                {
+                    var s = Settings.Current;
+                    Open(s != null && s.ReportPrototypeStyle618 == 5 ? 5 : 4, false, "menu miasta");
+                },
+                false, -1);
+            Log.Info(P + "opcja menu miasta wpieta (klucz Report Prototype " + (On ? "TAK" : "NIE") + ", styl " + (Settings.Current != null ? Settings.Current.ReportPrototypeStyle618 : 4) + ").");
+        }
+
+        /// <summary>CampaignEvents.SettlementEntered: wjazd gracza do miasta - dzien i sakiewka przy bramie.</summary>
+        internal static void OnEntered(MobileParty p, Settlement st, Hero h)
+        {
+            try
+            {
+                if (p == null || !p.IsMainParty || st == null || !st.IsTown) return;
+                _stayId = st.StringId;
+                _stayFrom = CampaignTime.Now;
+                _stayGold = Hero.MainHero != null ? Hero.MainHero.Gold : 0;
+                _staySeen = true;
+            }
+            catch (Exception e) { Stumble("OnEntered", e); }
+        }
+
+        // ------------------------------------------------------------ dane okna
+
+        internal sealed class Data
+        {
+            public string Town, From, To, Note;
+            public int Days, Gate, Now;
+            public bool Seen, InTown;
+        }
+
+        private static Data Collect()
+        {
+            var d = new Data();
+            var st = Settlement.CurrentSettlement;
+            var mp = MobileParty.MainParty;
+            if (st == null && mp != null) st = mp.LastVisitedSettlement;
+            d.InTown = Settlement.CurrentSettlement != null && Settlement.CurrentSettlement.IsTown;
+            d.Town = st != null && st.Name != null ? st.Name.ToString() : "the town";
+            int gold = Hero.MainHero != null ? Hero.MainHero.Gold : 0;
+            if (_stayGold < 0 || st == null || _stayId != st.StringId)
+            {
+                // wjazdu nie widzielismy (gracz stal w miescie przy wczytaniu) - liczymy od teraz
+                _stayId = st != null ? st.StringId : null;
+                _stayFrom = CampaignTime.Now;
+                _stayGold = gold;
+                _staySeen = false;
+            }
+            double days = (CampaignTime.Now - _stayFrom).ToDays;
+            d.Days = Math.Max(1, (int)Math.Ceiling(days - 1e-6));
+            d.Gate = _stayGold;
+            d.Now = gold;
+            d.Seen = _staySeen;
+            d.From = DayText(_stayFrom);
+            d.To = DayText(CampaignTime.Now);
+            if (_stayFrom.GetYear == CampaignTime.Now.GetYear)
+            {
+                d.From = "day " + (_stayFrom.GetDayOfYear + 1).ToString(Inv);
+                d.To = "day " + (CampaignTime.Now.GetDayOfYear + 1).ToString(Inv) + " of the year " + CampaignTime.Now.GetYear.ToString(Inv);
+            }
+            d.Note = "Prototype: the days and the purse are true, the other lines are sample figures until the steward keeps his full ledger."
+                     + (d.Seen ? "" : " Your arrival came before this load, so the days are counted from the load.");
+            return d;
+        }
+
+        private static string DayText(CampaignTime t)
+        {
+            return "day " + (t.GetDayOfYear + 1).ToString(Inv) + " of " + t.GetYear.ToString(Inv);
+        }
+
+        internal static string N(int v) { return v.ToString("N0", Inv); }
+
+        // ------------------------------------------------------------ okno
+
+        private static string Stem(int style, bool banner)
+        {
+            if (style == 4) return "raport618_scroll";
+            return banner ? "raport618_heraldic" : "raport618_heraldic_wolf";
+        }
+
+        private static bool HasBanner()
+        {
+            try { return Clan.PlayerClan != null && Clan.PlayerClan.Banner != null; } catch { return false; }
+        }
+
+        internal static bool Open(int style, bool armsOpen, string why)
+        {
+            try
+            {
+                if (_layer != null) Close("ponowne otwarcie");
+                var top = ScreenManager.TopScreen;
+                if (top == null) { Log.Info(P + "okno NIE otwarte (" + why + "): brak ekranu."); return false; }
+                bool banner = HasBanner();
+                string how;
+                string sprite = StoryPictures.Acquire(Dir, Stem(style, banner), out how);
+                if (sprite == null) { Log.Info(P + "okno NIE otwarte (" + why + "): pergamin " + Stem(style, banner) + " - " + how + "."); return false; }
+                var data = Collect();
+                var vm = new StewardReport618VM(data, style, armsOpen, sprite, banner ? Clan.PlayerClan.Banner : null);
+                var layer = new GauntletLayer("ArmStewardReport618", 4500);
+                _vm = vm; _layer = layer; _screen = top; _sprite = sprite; _closeKey = null;
+                _movie = layer.LoadMovie(Movie, vm);
+                if (_movie == null) { Log.Info(P + "okno NIE otwarte (" + why + "): brak prefabu " + Movie + "."); Close("brak prefabu"); return false; }
+                layer.InputRestrictions.SetInputRestrictions();
+                layer.IsFocusLayer = true;
+                top.AddLayer(layer);
+                ScreenManager.TrySetFocus(layer);
+                _opens++;
+                Log.Info(P + "okno otwarte (" + why + ") - styl " + style + (style == 5 ? (banner ? " z herbem gracza" : " z wilkiem (brak herbu)") : "") + ", pergamin " + how
+                         + " | " + data.Town + ", dni " + data.Days + (data.Seen ? "" : " (od wczytania)") + ", sakiewka " + data.Gate + " -> " + data.Now
+                         + (data.InTown ? "" : " | poza miastem") + " | otwarc w sesji " + _opens + ".");
+                return true;
+            }
+            catch (Exception e) { Stumble("Open", e); Close("blad otwarcia"); return false; }
+        }
+
+        internal static void SetStyle(int style)
+        {
+            if (_vm == null || style == _vm.Style) return;
+            try
+            {
+                bool banner = HasBanner();
+                string how;
+                string sprite = StoryPictures.Acquire(Dir, Stem(style, banner), out how);
+                if (sprite == null) { Log.Info(P + "styl " + style + " NIE zmieniony: " + how + "."); return; }
+                _sprite = sprite;
+                _vm.SetStyle(style, sprite);
+                var s = Settings.Current;
+                if (s != null) s.ReportPrototypeStyle618 = style;   // na sesje (MCM zapisze, gdy gracz zmieni klucz w menu)
+                Log.Info(P + "styl " + style + " - pergamin " + how + ".");
+            }
+            catch (Exception e) { Stumble("SetStyle", e); }
+        }
+
+        internal static void Close(string why)
+        {
+            var l = _layer; var scr = _screen;
+            _layer = null; _screen = null; _closeKey = null;
+            try
+            {
+                if (l != null)
+                {
+                    try { l.InputRestrictions.ResetInputRestrictions(); } catch { }
+                    try { l.IsFocusLayer = false; ScreenManager.TryLoseFocus(l); } catch { }
+                    if (_movie is GauntletMovieIdentifier m) l.ReleaseMovie(m);
+                    if (scr != null && scr.HasLayer(l)) scr.RemoveLayer(l);
+                    else if (ScreenManager.TopScreen != null && ScreenManager.TopScreen.HasLayer(l)) ScreenManager.TopScreen.RemoveLayer(l);
+                }
+            }
+            catch (Exception e) { Stumble("Close", e); }
+            _movie = null;
+            try { if (_vm != null) _vm.OnFinalize(); } catch (Exception e) { Stumble("Close.OnFinalize", e); }
+            bool was = _vm != null;
+            _vm = null;
+            if (_sprite != null) { try { StoryPictures.Drop(_sprite); } catch { } _sprite = null; }
+            if (was) Log.Info(P + "okno zamkniete (" + why + ").");
+        }
+
+        internal static void GameEnd()
+        {
+            Close("wyjscie z kampanii");
+            _stayId = null; _stayGold = -1; _staySeen = false;
+            _shotDone = false; _shotStage = 0; _shotReady = 0f; _want = -1;
+        }
+
+        /// <summary>SubModuleMain.OnApplicationTick (co klatke): klawisze, zmiana ekranu, autotest zdjec.</summary>
+        internal static void AppTick(float dt)
+        {
+            if (_layer != null)
+            {
+                try { FrameTick(); }
+                catch (Exception e) { Stumble("FrameTick", e); Close("blad ticku"); }
+            }
+            ShotTick(dt);
+        }
+
+        private static void FrameTick()
+        {
+            var l = _layer;
+            if (_screen == null || !ReferenceEquals(ScreenManager.TopScreen, _screen) || !_screen.HasLayer(l)) { Close("zmiana ekranu"); return; }
+            if (_closeKey != null) { string k = _closeKey; _closeKey = null; Close(k); return; }
+            var inp = l.Input;
+            if (inp == null) return;
+            if (inp.IsKeyReleased(InputKey.Escape)) { _closeKey = "Esc"; return; }
+            if (inp.IsKeyReleased(InputKey.Enter) || inp.IsKeyReleased(InputKey.NumpadEnter)) _closeKey = "Enter";
+        }
+
+        // ------------------------------------------------------------ autotest zdjec (flaga armoury-raport618.flag)
+
+        private static int _want = -1, _shotStage;
+        private static float _shotReady, _shotClock, _shotAt, _shotAcc;
+        private static bool _shotDone;
+
+        private static string ShotDir()
+        {
+            var docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            return Path.Combine(Path.Combine(docs, "Mount and Blade II Bannerlord"), "CrashScribe");
+        }
+
+        private static bool ShotWanted()
+        {
+            if (_want >= 0) return _want == 1;
+            if (Campaign.Current == null) return false;   // tryb LogGate pewny dopiero w kampanii
+            _want = 0;
+            int m = LogGate.Mode;
+            if (m != 1 && m != 2) return false;
+            try { if (File.Exists(Path.Combine(ShotDir(), FlagName))) _want = 1; } catch { }
+            if (_want == 1) Log.Info(P + "autotest zdjec - plik " + FlagName + " jest; okno po 30 s na mapie.");
+            return _want == 1;
+        }
+
+        private static void ShotTick(float dt)
+        {
+            if (_shotDone || !ShotWanted()) return;
+            _shotClock += dt;
+            _shotAcc += dt;
+            if (_shotAcc < 0.25f) return;
+            float step = _shotAcc;
+            _shotAcc = 0f;
+            try { ShotStep(step); }
+            catch (Exception e)
+            {
+                Stumble("ShotStep", e);
+                Close("autotest - wyjatek");
+                Log.Info(P + "autotest zdjec przerwany wyjatkiem " + e.GetType().Name + ".");
+                _shotDone = true;
+            }
+        }
+
+        private static string Shot(string kind)
+        {
+            string dir = Path.Combine(Path.Combine(ShotDir(), "zdjecia"), "raport618");
+            Directory.CreateDirectory(dir);
+            string name = "raport618-" + kind + "-" + DateTime.Now.ToString("HHmmss", Inv) + ".png";
+            TaleWorlds.Engine.Utilities.TakeScreenshot(Path.Combine(dir, name).Replace('\\', '/'));
+            return "zdjecia\\raport618\\" + name;
+        }
+
+        private static void ShotStep(float step)
+        {
+            var gsm = Game.Current != null ? Game.Current.GameStateManager : null;
+            if (_shotStage == 0)
+            {
+                if (Campaign.Current == null || gsm == null || Mission.Current != null || !(gsm.ActiveState is MapState) || InformationManager.IsAnyInquiryActive()
+                    || SpoilsWindow.Busy) { _shotReady = 0f; return; }
+                _shotReady += step;
+                if (_shotReady < 30f) return;
+                if (!Open(4, false, "autotest zdjec"))
+                {
+                    Log.Info(P + "autotest zdjec - okno sie nie otworzylo, koniec.");
+                    _shotDone = true;
+                    return;
+                }
+                _shotStage = 1; _shotAt = _shotClock + 2.5f;
+                return;
+            }
+            if (_shotClock < _shotAt) return;
+            if (!IsOpen)
+            {
+                Log.Info(P + "autotest zdjec - okno zamkniete przed zdjeciem (etap " + _shotStage + "), koniec.");
+                _shotDone = true;
+                return;
+            }
+            switch (_shotStage)
+            {
+                case 1:
+                    Log.Info(P + "zdjecie styl 4 (zwoj): " + Shot("scroll") + ".");
+                    _shotStage = 2; _shotAt = _shotClock + 1.0f;
+                    return;
+                case 2:
+                    SetStyle(5);
+                    if (_vm != null) _vm.ExecuteToggleArms();
+                    Log.Info(P + "styl 5, lista broni " + (_vm != null && _vm.ArmsOpen ? "rozwinieta" : "ZWINIETA") + ".");
+                    _shotStage = 3; _shotAt = _shotClock + 2.5f;
+                    return;
+                case 3:
+                    Log.Info(P + "zdjecie styl 5 (karta herbowa): " + Shot("heraldic") + ".");
+                    _shotStage = 4; _shotAt = _shotClock + 1.0f;
+                    return;
+                default:
+                    Close("autotest zdjec");
+                    Log.Info(P + "autotest zdjec - koniec (2 zdjecia w CrashScribe\\zdjecia\\raport618, BMP mimo rozszerzenia .png).");
+                    _shotDone = true;
+                    return;
+            }
+        }
+    }
+
+    internal sealed class StewardRow618VM : ViewModel
+    {
+        private readonly string _label, _value;
+        private readonly bool _gain;
+        internal StewardRow618VM(string label, string value, bool gain = false) { _label = label ?? ""; _value = value ?? ""; _gain = gain; }
+        [DataSourceProperty] public string Label { get { return _label; } }
+        [DataSourceProperty] public string Value { get { return _value; } }
+        [DataSourceProperty] public bool IsGain { get { return _gain; } }
+        [DataSourceProperty] public bool IsPlain { get { return !_gain; } }
+    }
+
+    internal sealed class StewardReport618VM : ViewModel
+    {
+        private readonly MBBindingList<StewardRow618VM> _top = new MBBindingList<StewardRow618VM>();
+        private readonly MBBindingList<StewardRow618VM> _arms = new MBBindingList<StewardRow618VM>();
+        private readonly MBBindingList<StewardRow618VM> _bottom = new MBBindingList<StewardRow618VM>();
+        private readonly StewardReport618.Data _d;
+        private readonly BannerImageIdentifierVM _banner;
+        private string _sprite;
+        private int _style;
+        private bool _armsOpen;
+
+        // przykladowe pozycje (prototyp): bron i zbroje - rozwiniecie sumuje sie do wiersza
+        private static readonly string[] ArmsNames = { "Swords and axes, 14", "Spears and pikes, 22", "Mail hauberks, 6", "Shields, 9", "Arrows, 12 sheaves" };
+        private static readonly int[] ArmsCost = { 1540, 880, 2400, 450, 360 };
+
+        internal StewardReport618VM(StewardReport618.Data d, int style, bool armsOpen, string sprite, Banner banner)
+        {
+            _d = d; _style = style; _armsOpen = armsOpen; _sprite = sprite ?? "";
+            if (banner != null) { try { _banner = new BannerImageIdentifierVM(banner, false); } catch { _banner = null; } }
+            _top.Add(new StewardRow618VM("Days within the walls", d.Days.ToString(CultureInfo.InvariantCulture)));
+            _top.Add(new StewardRow618VM("Bread, ale and lodging", StewardReport618.N(412)));
+            _top.Add(new StewardRow618VM("Wages paid", StewardReport618.N(1860)));
+            _top.Add(new StewardRow618VM("Mending of mail and blades", StewardReport618.N(238)));
+            for (int i = 0; i < ArmsNames.Length; i++) _arms.Add(new StewardRow618VM(ArmsNames[i], StewardReport618.N(ArmsCost[i])));
+            _bottom.Add(new StewardRow618VM("Horses bought, 3", StewardReport618.N(2700)));
+            _bottom.Add(new StewardRow618VM("Loot sold to merchants", "+ " + StewardReport618.N(3950), true));
+        }
+
+        internal int Style { get { return _style; } }
+
+        internal void SetStyle(int style, string sprite)
+        {
+            _style = style;
+            _sprite = sprite ?? "";
+            OnPropertyChanged("ParchmentSprite");
+            OnPropertyChanged("ContentTop");
+            OnPropertyChanged("ShowBanner");
+            OnPropertyChanged("StyleScrollText");
+            OnPropertyChanged("StyleHeraldicText");
+        }
+
+        [DataSourceProperty] public string ParchmentSprite { get { return _sprite; } }
+        [DataSourceProperty] public float ContentTop { get { return _style == 4 ? 140f : 215f; } }
+        [DataSourceProperty] public bool ShowBanner { get { return _style == 5 && _banner != null; } }
+        [DataSourceProperty] public BannerImageIdentifierVM Banner { get { return _banner; } }
+        [DataSourceProperty] public string Title { get { return "THE STEWARD'S ACCOUNT"; } }
+        [DataSourceProperty] public string Subtitle { get { return "of the stay in " + _d.Town + ", " + _d.From + " to " + _d.To; } }
+        [DataSourceProperty] public MBBindingList<StewardRow618VM> RowsTop { get { return _top; } }
+        [DataSourceProperty] public MBBindingList<StewardRow618VM> ArmsItems { get { return _arms; } }
+        [DataSourceProperty] public MBBindingList<StewardRow618VM> RowsBottom { get { return _bottom; } }
+        [DataSourceProperty] public bool ArmsOpen { get { return _armsOpen; } }
+        [DataSourceProperty] public string ArmsLabel { get { return (_armsOpen ? "-  " : ">  ") + "Arms and armour bought"; } }
+        [DataSourceProperty] public string ArmsValue { get { int s = 0; foreach (var c in ArmsCost) s += c; return StewardReport618.N(s); } }
+        [DataSourceProperty] public string PurseLabel { get { return "Purse at the gate"; } }
+        [DataSourceProperty] public string PurseValue { get { return StewardReport618.N(_d.Gate) + "  to  " + StewardReport618.N(_d.Now); } }
+        [DataSourceProperty] public string Note { get { return _d.Note; } }
+        [DataSourceProperty] public string EarlierText { get { return "Earlier stays"; } }
+        [DataSourceProperty] public string CloseText { get { return "Close"; } }
+        [DataSourceProperty] public string StyleTitle { get { return "Style (prototype)"; } }
+        [DataSourceProperty] public string StyleScrollText { get { return (_style == 4 ? "> " : "   ") + "Scroll"; } }
+        [DataSourceProperty] public string StyleHeraldicText { get { return (_style == 5 ? "> " : "   ") + "Heraldic"; } }
+
+        public void ExecuteToggleArms()
+        {
+            _armsOpen = !_armsOpen;
+            OnPropertyChanged("ArmsOpen");
+            OnPropertyChanged("ArmsLabel");
+        }
+
+        public void ExecuteEarlier()
+        {
+            InformationManager.DisplayMessage(new InformationMessage("The steward has written down no earlier stays yet (prototype)."));
+        }
+
+        public void ExecuteClose() { StewardReport618.Close("przycisk Close"); }
+
+        public void ExecuteStyleScroll() { StewardReport618.SetStyle(4); }
+
+        public void ExecuteStyleHeraldic() { StewardReport618.SetStyle(5); }
+
+        public override void OnFinalize()
+        {
+            base.OnFinalize();
+            try { if (_banner != null) _banner.OnFinalize(); } catch { }
+        }
+    }
+}

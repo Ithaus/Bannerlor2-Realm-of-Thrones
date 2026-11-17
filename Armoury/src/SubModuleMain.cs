@@ -588,6 +588,13 @@ namespace Armoury
             CampWalk.TestTick();   // m109-oboz: test spaceru pod plikiem autotestu (armoury-oboz-spacer.flag; w grze zamyka sie po pierwszym sprawdzeniu, wlasny try)
             SideVillageVisit.WalkTestTick();   // 474-P7: test spaceru po wiosce pobocznej pod plikiem autotestu (armoury-wies-spacer.flag; w grze zamyka sie po pierwszym sprawdzeniu, wlasny try)
             RoadsideInnInterior.TestTick();   // 474-P8: test wnetrza zajazdu pod plikiem autotestu (armoury-zajazd-wnetrze.flag; w grze zamyka sie po pierwszym sprawdzeniu, wlasny try)
+            // 618: prototyp okna raportu z pobytu (StewardReport618.AppTick - klawisze okna, autotest zdjec pod plikiem armoury-raport618.flag; wlasne try w srodku) -
+            // tu tylko blad ladowania typu, liczony (po 3 okno nie dziala do konca sesji). PRZED returnem wiosek.
+            if (_report618Fails < 3)
+            {
+                try { Report618Tick(dt); }
+                catch (Exception e) { _report618Fails++; Log.Error("StewardReport618.AppTick: nie laduje sie (proba " + _report618Fails + "/3)", e); }
+            }
             // m109-kuznia: autotest ekranu kucia (ForgeBillTest - tylko plik armoury-kuznia.flag; bez niego od razu wyjscie, wlasny try w srodku) - tu tylko blad
             // ladowania typu, liczony (po 3 test nie startuje do konca sesji). PRZED returnem wiosek.
             if (_forgeTestFails < 3)
@@ -652,6 +659,14 @@ namespace Armoury
             FiefsShotTest.AppTick(dt);   // m112-inwest: autotest zakladki Fiefs (tylko plik armoury-fiefs-test.flag)
         }
 
+        private static int _report618Fails;   // 618: blad ladowania typu prototypu raportu z pobytu (StewardReport618.AppTick)
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void Report618Tick(float dt)
+        {
+            StewardReport618.AppTick(dt);
+        }
+
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         private static void ForgeTestTick(float dt)
         {
@@ -705,7 +720,8 @@ namespace Armoury
             try { MapChatLog.Reset(); } catch (Exception e) { Log.Error("OnGameEnd (dziennik m105)", e); }
             try { EventMusic.RestoreNow("wyjscie z kampanii"); } catch (Exception e) { Log.Error("OnGameEnd (muzyka m108)", e); }   // m108-muzyka: muzyka gry z powrotem   // m105-dziennik: linia kampanii i test od nowa
             try { Chronicle.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (Kronika Westeros)", e); }   // m105-kronika: stan kampanii Kroniki od zera
-            try { SpoilsWindow.Close("wyjscie z kampanii"); } catch (Exception e) { Log.Error("OnGameEnd (okno lupu)", e); }   // noc 25.10 P5: warstwa zdjeta, obrazek zwolniony
+            try { SpoilsWindow.Close("wyjscie z kampanii"); } catch (Exception e) { Log.Error("OnGameEnd (okno lupu)", e); }
+            try { StewardReport618.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (raport z pobytu 618)", e); }   // 618: warstwa zdjeta, pergamin zwolniony, pobyt i autotest zdjec od zera   // noc 25.10 P5: warstwa zdjeta, obrazek zwolniony
             try { GiantGear.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (sprzet olbrzymow 424)", e); }   // 424: rasa, pamiec reguly szablonu i liczniki nie zostaja po kampanii
             try { ArmourLadder423.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (drabina pancerzy 423)", e); }   // 423-p: pola korpusow do danych ROT, ksiega pusta, drabina i iglica 423b nieczynne poza kampania (latka 423b zostaje w procesie)
             try { HeroWounds.Reset(); } catch (Exception e) { Log.Error("OnGameEnd (ksiega ran 401)", e); }   // 401: ksiega ran (bohaterowie) nie zostaje po kampanii - latki bez wpisow nic nie robia

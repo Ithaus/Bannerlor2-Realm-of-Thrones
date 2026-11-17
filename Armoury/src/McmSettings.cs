@@ -3508,6 +3508,14 @@ namespace Armoury
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueStandInNoTableau617e { get; set; } = true;
 
+        [SettingPropertyBool("Steward's Account Prototype", HintText = "Prototype (618): Steward's account (prototype) in the town menu opens the steward's account of your stay on parchment. Days within the walls and the purse are true, the other lines are sample figures until the full ledger is kept. Off = no menu option", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool ReportPrototype618 { get; set; } = true;
+
+        [SettingPropertyInteger("Steward's Account Style", 4, 5, "0", HintText = "Style the steward's account opens in: 4 = scroll with a wax seal, 5 = heraldic card with your banner. The window also has a Scroll / Heraldic switch", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public int ReportPrototypeStyle618 { get; set; } = 4;
+
         [SettingPropertyBool("Unique Forge Only If None", HintText = "no longer used (617): replaced by Unique Forge One Of A Kind - kept only so old settings files load", RequireRestart = false)]
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueForgeOnlyIfNone { get; set; } = true;
@@ -15118,6 +15126,8 @@ namespace Armoury
             s.UniqueHouseGear617 = UniqueHouseGear617;
             s.UniqueStandInFit617 = UniqueStandInFit617;
             s.UniqueStandInNoTableau617e = UniqueStandInNoTableau617e;
+            s.ReportPrototype618 = ReportPrototype618;
+            s.ReportPrototypeStyle618 = ReportPrototypeStyle618 == 5 ? 5 : 4;
             s.ValyrianHouseBlades617 = ValyrianHouseBlades617;
             s.ValyrianHouseBladesKept617d = ValyrianHouseBladesKept617d;
             s.UniqueCopyGuard = UniqueCopyGuard;

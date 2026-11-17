@@ -1,5 +1,21 @@
 # DZIENNIK ZMIAN
 
+## 618: prototyp okna "The steward's account" - raport z pobytu w miescie na pergaminie, style 4 i 5 - Armoury (StewardReport618.cs, GUI/Prefabs/ArmStewardReport618.xml, Images/Raport618/*.png, Settings.cs, McmSettings.cs, ArmouryBehavior.cs, SubModuleMain.cs, StoryPictures.cs), tools/raport618/rysuj_raport618.py
+
+### 618
+
+**Prototyp (Jeff 17.11: "zrob prototyp 4 i 5 w grze").** W menu miasta **Steward's account (prototype)** otwiera okno na srodku ekranu (przyciemnione tlo): tytul THE STEWARD'S ACCOUNT, podtytul "of the stay in <miasto>, day X to day Y of the year R", tabela (Days within the walls, Bread, ale and lodging, Wages paid, Mending of mail and blades, > Arms and armour bought - klikniecie rozwija 5 pozycji, Horses bought 3, Loot sold to merchants na zielono, Purse at the gate X to Y pod grubsza kreska), notka, przyciski Earlier stays i Close. Dwa style do wyboru (klucz MCM `ReportPrototypeStyle618`, w oknie przelacznik Scroll / Heraldic): **4 zwoj z pieczecia** (pergamin z poszarpanymi bokami, walki zwoju z kreskowaniem, woskowa pieczec z wstazkami) i **5 karta herbowa** (podwojna ramka atramentem, plecione wezly w rogach, proporce na drzewcach, w srodku u gory **prawdziwy herb rodu gracza**; bez herbu - leb wilka w tarczy).
+
+**Dane:** prawdziwe - miasto, dni w murach od wjazdu gracza, sakiewka przy bramie i teraz (wjazd sprzed wczytania = od wczytania, notka to mowi); reszta przykladowa (prototyp, bez zapisu w grze).
+
+**Grafika:** tekstury PNG 1800x2080 rysuje skrypt `tools/raport618/rysuj_raport618.py` (PIL + numpy) - reczny rysunek atramentem: drzaca linia, podwojne pociagniecie, kreskowanie cieni, ziarno papieru; pergamin z szumu z plamami, wloknami, piegami, ciemniejszymi brzegami. Gra laduje je przez `StoryPictures.Acquire` (podmiana PNG bez przebudowy DLL); tekst czcionka gry Galahad (pedzel `Kingdom.Voter.TupleName.Text`), atrament #4A2E18.
+
+**Klucze MCM** (grupa "The steward's account (prototype)"): `ReportPrototype618` (TAK) - opcja menu; `ReportPrototypeStyle618` (4) - styl startowy.
+
+**Autotest zdjec:** plik `CrashScribermoury-raport618.flag` + DLL autotestu (LogGate 1/2): 30 s po wczytaniu na mapie okno w stylu 4 -> zdjecie `CrashScribe\zdjeciaaport618aport618-scroll-HHmmss.png` -> styl 5 z rozwinieta lista broni -> zdjecie `raport618-heraldic-HHmmss.png` -> zamkniecie (BMP mimo rozszerzenia). Linie `Raport (618): ...`. CrashScribe bez zmian.
+
+**Pliki:** Armoury - `src/StewardReport618.cs` (nowy), `GUI/Prefabs/ArmStewardReport618.xml` (nowy), `Images/Raport618/raport618_scroll.png`, `raport618_heraldic.png`, `raport618_heraldic_wolf.png` (nowe), `Settings.cs`, `McmSettings.cs`, `ArmouryBehavior.cs`, `SubModuleMain.cs`, `StoryPictures.cs`; `tools/raport618/rysuj_raport618.py`; `docs/PROJEKT-618-RAPORT.md`.
+
 ## 617e: crash bitwy - herb na zbroi (tabard) - Armoury (UniqueLaw.cs, Settings.cs, McmSettings.cs), CrashScribe (Mends617e.cs, Config.cs, SubModuleMain.cs, CrashScribe.settings.xml); recenzja: naprawa zapisu Fix617e, piata kopia, BannerFix w diagnozie
 
 ### Recenzja 617e

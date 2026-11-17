@@ -435,7 +435,8 @@ namespace Armoury
             try
             {
                 if (EventWindowOnStack()) return;
-                if (SpoilsWindow.IsOpen) return;   // noc 25.10 P5: okno lupu (wlasna warstwa) moze rysowac obrazek z pliku - zwolnienie po zamknieciu
+                if (SpoilsWindow.IsOpen) return;
+                if (StewardReport618.IsOpen) return;   // 618: okno raportu z pobytu rysuje pergamin z pliku (przy zmianie stylu poprzedni czeka w kolejce do zamkniecia)   // noc 25.10 P5: okno lupu (wlasna warstwa) moze rysowac obrazek z pliku - zwolnienie po zamknieciu
                 long now = Stopwatch.GetTimestamp();
                 for (int i = _pending.Count - 1; i >= 0; i--)
                 {

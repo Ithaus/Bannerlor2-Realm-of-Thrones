@@ -2194,6 +2194,7 @@ namespace Armoury
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("WorldMeasure.Hourly", delegate { try { WorldMeasure.Hourly(); } catch (Exception e) { Log.Error("WorldMeasure.Hourly", e); } }));
             // E8/P3 (245): postoj karawan AI w miastach - godzina wjazdu i wyjazdu (tylko pamiec i licznik, wylacznik Stage8WorldLog; kolejnosc wobec innych nasluchow bez znaczenia)
             CampaignEvents.SettlementEntered.AddNonSerializedListener(this, DayProfile.Settle("Stage8World.OnEntered", Stage8World.OnEntered));
+            CampaignEvents.SettlementEntered.AddNonSerializedListener(this, StewardReport618.OnEntered);   // 618 (prototyp): dzien i sakiewka przy bramie miasta (tylko gracz; wlasny try)
             CampaignEvents.OnSettlementLeftEvent.AddNonSerializedListener(this, Stage8World.OnLeft);
             // E7/T (225): probka kar terenu - partie AI w ruchu w lesie / na pustyni / na rowninie i do 8 rozpisek gry na godzine (tylko log, Stage7MeasureLog)
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("TerrainEase.Hourly", delegate { try { TerrainEase.Hourly(); } catch (Exception e) { Log.Error("TerrainEase.Hourly", e); } }));
@@ -2887,6 +2888,7 @@ namespace Armoury
             try { PerkTexts.SessionStart(); } catch (Exception e) { Log.Error("PerkTexts.SessionStart", e); }   // 540: opisy perkow wedlug dzialania - PO CastleSteel (Steel Maker 3) i Drill.SessionStart (CampDrill)
             try { Restitution0831(); } catch (Exception e) { Log.Error("Restitution0831", e); }
             try { IronBank.AddMenus(starter); } catch (Exception e) { Log.Error("IronBank.AddMenus", e); }
+            try { StewardReport618.AddMenus(starter); } catch (Exception e) { Log.Error("StewardReport618.AddMenus", e); }   // 618 (prototyp): "Steward's account (prototype)" w menu miasta
             try { GarrisonKit.AddMenus(starter); } catch (Exception e) { Log.Error("GarrisonKit.AddMenus", e); }   // K1 (B6): "Hand kit to the garrison"
             try { PeopleMenu.AddMenus(starter); } catch (Exception e) { Log.Error("PeopleMenu.AddMenus", e); }     // E4/7 (U21): "People of this land" - okno ksiegi ludzi regionu
             try { TownDebt.AddMenus(starter); } catch (Exception e) { Log.Error("TownDebt.AddMenus", e); }   // m96-dlugi: "The council's debts" w menu miasta (m95-menu przenosi do Town affairs)
