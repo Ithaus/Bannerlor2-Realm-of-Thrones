@@ -1,5 +1,10 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 17.11 22:00 - WGRANIE 280 = 617g
+
+- W grze: Armoury 161a7cb8 (nscal noc/scal-perki 49917aa5 = 279b + 617g przedmioty rodowe zwykle), CrashScribe bez zmian d8a3f9db. Cofniecie: Armoury.dll.bak-2026-11-17-przed-wgranie280 (= 5131bf64). Kopie: Backup-Bannerlord-C/wgrane i D:/Backup-Bannerlord/wgrane/2026-11-17-wgranie280. Mala zmiana - bez autotestu (zgoda Jeffa na male zmiany).
+- Otwarte: Jeff pytal o armie "979" bez modelu przy Rambton (niebieski "!") - czeka na zrzut podpowiedzi. Galaz 619 (workflow wf_af482057-794) polaczyc z 617g.
+
 ## STAN 17.11 19:30 - 617g CZEKA NA WGRANIE (gra Jeffa wlaczona)
 
 - Jeff: "Legendary Mallister Hammer" i "Targaryen Shield 2" na targu w King's Landing - przedmioty rodowe to styl rodu robiony w jego ziemiach, NIE unikaty. 617g w nscal noc/scal-perki 49917aa5: nowy klucz UniqueHouseGear617g (MCM "House Gear Is Unique") domyslnie WYL. -> 402 wzory rodowe zwykle (zolnierze, targi, bez limitu), osoby i zakony dalej unikaty. Build 0 bledow. Wgrac Armoury po zamknieciu gry (mala zmiana, procedura z kopia .bak). Galaz 619 trzeba potem polaczyc z 617g.
