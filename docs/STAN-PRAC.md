@@ -1,5 +1,227 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## PRZEKAZANIE 17.11 16:45 (czas polski) - START TUTAJ
+
+**W grze: WGRANIE 279b** = Armoury 5131bf64 + CrashScribe d8a3f9db = kod `noc/scal-perki` a3dca592 (drzewo nscal: C:/Users/GAME/AppData/Local/Temp/claude/bfd708ab6e1d6456/264cfac3-8338-4c40-91b8-6c1304da3584/scratchpad/nscal). Cofniecie do 278: pliki `*.dll.bak-2026-11-17-przed-wgranie279b` obok DLL w grze (Armoury 390d30af, CS 4e2b298b); kopie DLL: C:/Users/GAME/Backup-Bannerlord-C/wgrane i D:/Backup-Bannerlord/wgrane (2026-11-17-wgranie278, -wgranie279b). Zapis Jeffa sprzed 278/279: D:/Backup-Bannerlord/zapisy-jeffa-2026-11-17-przed-278/IronmanvjLD7j1TD6g1.sav (md5 91753645). Jeff na 279 jeszcze nie gral (17.11 16:45).
+
+**Co weszlo dzis (17.11)** - szczegoly w CHANGELOG (### 615a-e, 616a-d, 617a-e) i docs/PROJEKT-616-UNIKATY.md, PROJEKT-617.md, ROT-UNIKATY-617.md:
+- 615: pojmany krol dowolnego krolestwa = rozejm + okup (gracz: 7 dni na warunki), krol w niewoli nie ucieka, druzyny z zadaniem nie skrecaja przy przewadze < 2:1, armia odsieczy krola, linie logu wladcow.
+- 616: unikaty - 137 kopii zamienionych u 70 bohaterow, magazyn DTE gracza wedlug pierwszenstwa, kuznia/zrodla kopii zamkniete.
+- 617a: gracz z opanowanym wzorem kuje dowolnie wiele (UniqueForgeOneOfAKind617 off; ksiega wykutych arm_uniq_forged617, limit = kanon + wykute; stary klucz UniqueForgeOnlyIfNone martwy).
+- 617b: nazwy wlasne = unikat (osoby 18, zakony 25: Kingsguard 7 / Teczowa 7 / Zmijowe 8, rody 402 - kazdy bohater rodu po sztuce); zolnierze -> zamiennik (386 jednostek, bez pustych slotow). Naprawa dobowa w swiecie spada do 1-3/dobe.
+- 617c+d: 106 bezimiennych kling rodowych VS (Westeros 61, Wolne Miasta 45; tier 4+/3+, jedna na rod, bez 12 rodow bez stali w ksiazkach) - rejestr 17 -> 123; klinga zostaje u glowy rodu (zestaw bojowy albo cywilny), kupcy nie biora VS.
+- 617e: crash bitwy NRE MissionScreen.ApplyBannerTextureToMesh (tabardy z herbem na plotnie jako zamiennik 617b) - zamienniki bez zbroi using_tableau + Fix617e naprawa zapisu + bezpiecznik CrashScribe Mends617e.cs (5 kopii metody).
+
+**Testy:** at-279e (kopia zapisu Jeffa, 30 dob + 6 bitew + 3 bitwy lordow) OK, kod 0, CS 23 = baza. Nowy CS autotestu: C:/Users/GAME/bannerlord-autotest/cs/CrashScribe-at-n617e.dll, zrodlo scratchpad/cs-at617 (= CrashScribe z nscal + pliki at z cs-at392hs + haki Autotest w SubModuleMain/Scribe/Watchdog/Fabula + klucz AutotestHeroShooter w Config.cs). PRZY ZMIANIE CrashScribe: nalozyc `git diff` CrashScribe z nscal na cs-at617 (Config.cs recznie) i przebudowac. Polecenie testu: bieg-bitwa-335.ps1 -DllDir test/m279 -CsAt cs/CrashScribe-at-n617e.dll -Tree <nscal> -Days 30 -Battles 6 -BattleSec 200 -NoArena -LordBattles 3 -LoadSave autotest-przekierowany-IronmanvjLD7j1TD6g1 -SwitchWaitSec 1500 (hs-przelacz.py off/on wokol); build z -p:GameLibs=C:/Users/GAME/Bannerlor2-Realm-of-Thrones/libs.
+
+**Otwarte / do Jeffa:**
+- Rzeczy z imieniem tylko w id (jon_snow_boots, jaime_clothes, podrick_armor2) = zwykly sprzet (decyzja 05.10); smoki poza prawem unikatow.
+- Obserwowac: linia "Rynek statkow (606)" (floty AI), 615c progi 2.0 / x1.7-x3 dobrane przez Claude, 615d krol dalej niz 2 dni nie jedzie na odsiecz.
+- CrashScribe.settings.xml w grze bez wpisow 613a/617e (domysl true w Config - dziala).
+- Galezie robocze: noc/617-unikaty-kuznia-vs (wcielona ff), worktree scratchpad/n617 do sprzatniecia.
+
+## STAN 17.11 16:40 - WGRANIE 279b (617a-e) PO AUTOTESCIE at-279e
+
+- Armoury 5131bf64 + CrashScribe d8a3f9db = noc/scal-perki a3dca592. Kopie: .bak-2026-11-17-przed-wgranie279b (= 278: 390d30af / 4e2b298b), C: i D: wgrane/2026-11-17-wgranie279b.
+- at-279e (kopia zapisu Jeffa, 30 dob + 6 bitew + 3 bitwy lordow, CS-at n617e): OK 839/839, kod 0, bitwy 9/6 + lordow 3/3 z KONIEC, CS 23 = baza, zapisy Jeffa nietkniete. 617e: bezpiecznik 5/5 wpiety, herb nalozony 10, pominiete 0; naprawa zapisu: 2 tabardy w DTE gracza -> stormlands_plate/armor. VS 123/123 OK do konca. 617b naprawa dobowa spada do 1-3/dobe. Zapis testowy: D:/Backup-Bannerlord/zapisy-testowe-archiwum/2026-11-17-at279e.
+- CrashScribe.settings.xml w grze bez wpisow 613a/617e - klucze maja domysl true w Config (bez zmian).
+
+## STAN 17.11 - 617e GOTOWE (a3dca592), test at-279e w toku (W GRZE 278)
+
+- 617e: zamienniki StandInFor bez zbroi using_tableau (tabardy z herbem na plotnie - klucz UniqueStandInNoTableau617e) + Fix617e naprawa zapisu raz + CrashScribe Mends617e.cs bezpiecznik ApplyBannerTextureToMesh (5 kopii, BannerArmourGuard617e). DLL D:/czeka-wgranie279: Armoury 5131bf64, CS d8a3f9db. CS-at: cs/CrashScribe-at-n617e.dll (109ea241; cs-at617 + latka 617e).
+- at-279e: -Days 30 -Battles 6 -BattleSec 200 -NoArena -LordBattles 3. Jesli dalej crash herbu: test z BannerFix wylaczonym (CHANGELOG ### Recenzja 617e).
+
+## STAN 17.11 15:50 - W GRZE ZNOWU 278 (cofniete) - crash 279 w bitwie, 617e (wf_796315ec-8b8) w toku
+
+- at-279c: CS-at bez hakow Autotest (przelacznik niezuzyty) - naprawione w cs-at617 (Arm/Install/Tick/OnMissionInit/AutotestBehavior/NoteError/Watchdog/Fabula + Config AutotestHeroShooter); CrashScribe-at-n617.dll aad5f73d.
+- at-279d: pierwsza bitwa w polu -> NRE MissionScreen.ApplyBannerTextureToMesh w ThumbnailCache.OnThumbnailRenderCompleted (crash-original-2026-11-17_15-34-43.log). Jeff nie gral na 279 (zapis 91753645) -> DLL cofniete do 278 (Armoury 390d30af, CS 4e2b298b).
+- Po 617e: przeniesc zmienione pliki CrashScribe do cs-at617, zbudowac CS-at, powtorzyc test 30 dob + bitwy; petla do czystego wyniku, potem wgranie 279b.
+
+## STAN 17.11 - PETLA TESTOW 279 (Jeff: "zrob test, ja nie gram, jak sa bledy poprawiaj az naprawisz i rob testy")
+
+- Nowy CS autotestu: bannerlord-autotest/cs/CrashScribe-at-n617.dll (3b132175) = nscal 8cd6bd44 CrashScribe + pliki at z scratchpad/cs-at392hs (Autotest*.cs, Census.cs, FrameProfiler.cs, System.Drawing, klucz AutotestHeroShooter w Config.cs); drzewo scratchpad/cs-at617.
+- at-279c: -Days 30 -Battles 6 -BattleSec 200 -NoArena -LordBattles 3, kopia zapisu Jeffa (91753645). Po: ocenic bledy CS, linie 617, bitwy (sprzet zolnierzy), poprawki workflowem -> kolejny test; zapis testowy do archiwum D: po serii.
+
+## STAN 17.11 - WGRANIE 279 (617a-c kuznia gracza bez limitu / nazwy wlasne = unikat / klingi rodowe VS + 617d klinga zostaje u rodu), PO AUTOTESCIE at-279b
+
+- Armoury 8358ef6a + CrashScribe c968fc48 = noc/scal-perki 8cd6bd44. Kopie: .bak-2026-11-17-przed-wgranie279 (= 278: Armoury 390d30af, CS 4e2b298b), C: i D: wgrane/2026-11-17-wgranie279 i -przed.
+- at-279b: 817/817, kod 0, CS 23 = baza, zapisy Jeffa nietkniete. VS 123 klng (na bohaterach 122, tabor 1, targi 0) caly bieg, bilans OK; 617d naprawa przy wczytaniu 1 (Lydden). 617b naprawa dobowa spada 185 -> 59 (zrodla dalej produkuja rzeczy rodow - obserwowac). Zapis testowy: D:/Backup-Bannerlord/zapisy-testowe-archiwum/2026-11-17-at279.
+- Do Jeffa (otwarte): imie tylko w id (jon_snow_boots...) zostaje zwyklym sprzetem; smoki poza prawem unikatow; 2 klingi kupione z polek w at-279 (nie dotyczy zapisu Jeffa - tam nadanie od razu poprawne).
+
+## STAN 17.11 - at-279 wynik: OK technicznie, ale 39 kling rodowych 617c na targach -> 617d (wf_bc1990af-7d7) w toku
+
+- at-279: 817/817, kod 0, CS 23 = baza, zapisy Jeffa nietkniete, DLL przywrocone. 617b: jednostki rody 386 / szablony 1285 / wedrowcy 147, bez pustego slotu; naprawa doba 1: rody bohaterowie 386, magazyny/targi 7489 (bez zamiennika 9), potem ok. 186-189/dobe (zrodla dalej produkuja rzeczy rodow). 617c: 106 kling (Westeros 61, Wolne Miasta 45), rejestr 17->123, bilans OK, ALE targi 39 od razu, potem kupcy wioza (w drodze wozem 7-9). NIE WGRANE.
+- Po 617d: powtorka at-279b (kopia zapisu z D:/Backup-Bannerlord/zapisy-jeffa-2026-11-17-przed-278 - autotest-przekierowany-* w Game Saves nadpisac swieza kopia), potem wgranie 279, test-zapis do archiwum D:.
+
+## STAN 17.11 - 617 GOTOWE, AUTOTEST at-279 W TOKU (Jeff: "gra wylaczona wgraj jak skonczysz")
+
+- 617 (wf_a37929ce-d19) = noc/scal-perki 1a28cb6f (ff z noc/617-unikaty-kuznia-vs): A kuznia gracza bez limitu (UniqueForgeOneOfAKind617 off, ksiega wykutych arm_uniq_forged617, limit = kanon + wykute); B nazwy wlasne = unikat (osoby 18, zakony 25: Kingsguard 7/Teczowa 7/Zmijowe 8, rody 402 - kazdy bohater rodu po sztuce, zolnierze zamiennik; klucze UniqueProperNames617/UniqueHouseGear617/UniqueStandInFit617); C klingi rodowe VS (ValyrianHouseBlades617, Westeros tier4+, Wolne Miasta tier3+, jedna na rod, bez 12 rodow bez stali w ksiazkach; ok. 100-105 kling, raz - znacznik arm_vs_house617). Odrzucone do Jeffa: imie tylko w id (jon_snow_boots...), smoki.
+- DLL: D:/Backup-Bannerlord/czeka-wgranie279 (Armoury b2f71e8b, CrashScribe 8969a08f). Test: test/m279, at-279 -Days 8, kopia zapisu Jeffa (91753645, oryginal na D: przed-278). Logi Jeffa: D:/Backup-Bannerlord/logi-jeffa-2026-11-17-przed-at279. CS-at stary (n393-hs) - CS 617 tylko build+recenzja.
+- Po tescie: przeniesc autotest-przekierowany-* na D: archiwum, przy czystym tescie wgrac 279 (jak 278: .bak-2026-11-17-przed-wgranie279, kopie C:/D: wgrane).
+
+## STAN 17.11 - WGRANIE 278 (615a-e pojmany krol / armia krola, 616a-d unikaty, integracja), PO AUTOTESCIE at-278b
+
+- Armoury 390d30af + CrashScribe 4e2b298b = noc/scal-perki 54947239. Kopie: .bak-2026-11-17-przed-wgranie278 (Armoury = 277b 7ac06e4f, CrashScribe = 277 26dcdd61), C: i D: wgrane/2026-11-17-wgranie278 i -przed. Zapis Jeffa sprzed 278: D:/Backup-Bannerlord/zapisy-jeffa-2026-11-17-przed-278/IronmanvjLD7j1TD6g1.sav (md5 91753645).
+- at-278b (kopia zapisu Jeffa, 8 dob): OK 817/817, kod 0, bledy CS 23 = baza, zapisy Jeffa nietkniete, DLL przywrocone. Wczytanie: bohaterowie 137 zamienionych u 70 osob (gracz 1), DTE gracza: blackfish_shoulders -> zamiennik (Blackfish ma swoje), blackfish_armor 1 zostaje + 1 nadmiar zamieniony; tabor gracza 4 zostawione (zwyczaj wojenny); spis: nadmiar 1 -> 0 od doby 109464; VS 17/17 OK; spis 18-20 ms.
+- Zapis testowy przeniesiony do D:/Backup-Bannerlord/zapisy-testowe-archiwum/2026-11-17-at278 (Game Saves czyste).
+
+## STAN 17.11 - at-278 wynik + 616d w toku
+
+- at-278 (kod 1, NIE DOTARL - miekki limit 8 min, wczytanie zapisu Jeffa 6.2 min, bieg 0.6 min; bledy CS 23 = baza; DLL w grze przywrocone 277b, zapisy Jeffa nietkniete). Wczytanie: UniqueLaw bohaterowie 137 zamienionych u 70 osob (gracz 0; melisandre_dress 112), magazyn DTE gracza 3 szt. zamienionych (bez nazw - stara polityka 'drzwi DTE' wbrew pierwszenstwu rodu gracza), magazyny AI 7. Spis/naprawa 616c dobowa nie zdazyla.
+- Sprostowanie: lyanna_armor/_shoulders, jaime_leather, renly_gloves - 616b PRZYWROCIL na liste unikatow (limit 1); mundury bez limitu: Kingsguard, Clegane.
+- W toku 616d (wf_aad89a91-0c6): DTE gracza wg pierwszenstwa 616c + nazwy w logu. Potem powtorka testu: bieg-bitwa-335.ps1 ... -Days 8 -LoadSave autotest-przekierowany-IronmanvjLD7j1TD6g1 (plik testowy dalej lezy w Game Saves - USUNAC po serii).
+
+## STAN 17.11 - AUTOTEST at-278 W TOKU (gra Jeffa wylaczona)
+
+- 278 = noc/scal-perki b962d245 (Integracja 278: druga sztuka unikatu na jencu, mapa wlascicieli przed czystka). Kopie DLL: D:/Backup-Bannerlord/czeka-wgranie278/Armoury.dll (ad6d5932) + CrashScribe.dll (43a91ac2).
+- Test: bieg-bitwa-335.ps1 -DllDir test/m278 -CsAt cs/CrashScribe-at-n393-hs.dll -Days 2 -LoadSave autotest-przekierowany-IronmanvjLD7j1TD6g1 (kopia zapisu Jeffa 01:54, md5 91753645; oryginal tez na D:/Backup-Bannerlord/zapisy-jeffa-2026-11-17-przed-278/). Logi Jeffa skopiowane: D:/Backup-Bannerlord/logi-jeffa-2026-11-17-przed-at278. hs-przelacz off/on wokol biegu.
+- Po tescie: przywrocone DLL testu? (skrypt sam przywraca 277b), USUNAC autotest-przekierowany-IronmanvjLD7j1TD6g1.sav (i autozapisy testu), ocenic linie UniqueCensus/UniqueLaw (616c), 615, bledy CS; przy czystym tescie wgrac 278 (Armoury + CrashScribe).
+
+## STAN 17.11 - 616 GOTOWE + 615 SCALONE, recenzja integracji 278 w toku
+
+- 616 (nscal): projekt 18c86339 (docs/PROJEKT-616-UNIKATY.md), 616a d64c09d5/5433ea05 (UniqueCanon: jedna lista, wlasciciel z szablonu XML, tabela pelnych imion; jaime_leather*, lyanna_armor/shoulders, renly_gloves = mundury bez limitu - DECYZJA DO JEFFA), 616b 74ad4831/bee65d2f (zrodla kopii: szablony co gre, wedrowcy spoza kanonu bez cudzych unikatow, magazyny, targi, turnieje, kuznia 'there can be only one' - ODWRACA regule Jeffa z 30.08, przelacznik MCM; Kingsguard/Clegane = mundury), 616c cf57939d/4cb9ef94 (usuwanie nadmiaru przy wczytaniu i raz na dobe, zamiennik zwykly, kopia gracza gdy oryginal u wlasciciela - zamiana + komunikat). Audyt: VS OK (17 = rejestr, 13430 g); suknia Melisandre 57, Mace 3, Lyanna 3-4, Blackfish naramienniki 5-6, miecz Boltonow 3, Brienne Armor na targach.
+- noc/scal-perki d174c8f5 = 616 + merge noc/615-krol-jeniec 6d7d74cf. Build Armoury i CrashScribe 0. Workflow integracja-278 wf_f9c0b67e-5fc; potem wgranie 278 (oba DLL) po zamknieciu gry. Brak testu na kopii zapisu (616c pierwsze wczytanie - masowe zamiany).
+
+## STAN 17.11 - WGRANIE 277b (614 stal valyrianska: przetop dla kazdego kowala, kucie od 275), bez autotestu
+
+- Armoury.dll 7ac06e4f = noc/scal-perki b5f36020 (277 + 614); CrashScribe bez zmian (277). Kopie: .bak-2026-11-17-przed-wgranie277b (= 277 7d8e86fa), C: i D: wgrane/2026-11-17-wgranie277b i -przed. W toku dalej: 615 (n615), 616 (nscal).
+
+## STAN 17.11 - W TOKU 616 (wielki audyt unikatow + usuwanie kopii)
+
+- Jeff: "wielki audyt przedmiotow: kopie zbroi/broni z imieniem bohaterow, stal valyrianska, unikaty x10 - i popraw od razu, usuwajac z gry np. Brienne armor, jesli jest wiecej niz 1". Workflow wf_8f6a1b62-012 w nscal (noc/scal-perki od b5f36020 = 277 + 614): audyt danych (lista unikatow, dozwolone N, szablony) + audyt swiata (ile kopii, skad: lup, DTE, zbrojownie 171, kuznia z czesci legendy, sklepy, turnieje) -> projekt docs/PROJEKT-616-UNIKATY.md -> 616a-c (spis, usuwanie nadmiaru - zostaje 1 wg pierwszenstwa, zamkniecie zrodel). Rownolegle n615 (615a-e). Potem scalic i wgrac 278.
+
+## STAN 17.11 - W TOKU 614 (stal valyrianska) i 615a-e (pojmany krol, armia krola)
+
+- 614 GOTOWE: noc/scal-perki b5f36020 (792f2784 + recenzja), Armoury 7ac06e4f, kopia D:/Backup-Bannerlord/czeka-wgranie278/Armoury-614.dll. Opis: przetop valyrianskiej klingi na sztaby + wzory dla kazdego kowala; kucie VS dalej od Legendary Smith 275 (Jeff po przetopie Lightbringer - ten nie jest valyrianski, dal zwykly metal + 4 wzory).
+- 615 GOTOWE (n615 noc/615-krol-jeniec 6d7d74cf, 11 commitow od 3747cb10; Armoury + CrashScribe): 615a 600f9a79 (WarTruce per para, H6b prefiks OnMakePeaceEvent, krol u gracza-wasala: 7 dni na warunki, potem okup do gracza + rozejm; T9 pyta Armoury CaseForT9), 615b baa17661 (ucieczka wstrzymana 7 dni, w sprawie 615a do rozejmu, max 49 dni), 615c 2b93c7a1 (priorytet 50 po 530; prog zadania 2.0; pamiec porazki x1.7-x3 do 30 dob), 615d a1522391 (armia obronna krola, krol nie wchodzi do cudzej armii, przerwa 18-48 h po rozbiciu), 615e 6d7d74cf (7 linii 264 wladcow). Czeka na scalenie z nscal po 616. Opis:
+- 615 (worktree scratchpad sesji 346c126f /n615, noc/615-krol-jeniec od 3747cb10, wf_8725c3d2-8ab), Jeff "tak rob wszystkie 5" po sledztwie wf_aae0caa9-e8e (pojmany Stannis -> 598 zmeczenie 100 -> pusty pokoj Diplomacy, ROT EnforceWars wznowil wojne w tej samej sekundzie; Stannis uciekl 4%/d; dragonstone 0 armii - SCA nie daje druzyn; lordowie z zadaniem skrecali na Jeffa przy 1.58): 615a rozejm+okup dla kazdego krola, WarTruce per para, ROT nie wznawia w rozejmie, T9 nie zeruje; 615b krol nie ucieka czekajac na warunki; 615c druzyna z zadaniem nie atakuje przy malej przewadze + pamiec porazki wodza; 615d armia krola z druzyn odsieczy; 615e linia 264 dla Stannisa.
+- Potem: scalic noc/615-krol-jeniec do noc/scal-perki (po 614), recenzja integracji, wgranie 278.
+
+## STAN 17.11 - WGRANIE 277 (Armoury 7d8e86fa + CrashScribe 26dcdd61 = noc/scal-perki 3747cb10), bez autotestu (Jeff: 'gra wylaczona wgraj')
+
+- Kopie: Armoury .bak-2026-11-17-przed-wgranie277 (= 276 cbf089b1), CrashScribe .bak-2026-11-17-przed-wgranie277 (= 32cb75a3), C: i D: wgrane/2026-11-17-wgranie277 i -przed. Przy cofaniu 613b: wylaczyc FallenCrownRefund613 (inaczej zwrot drugi raz).
+- W TOKU: sledztwo wf_aae0caa9-e8e - Jeff pojmal Stannisa: pokoj i zaraz wojna bez rozejmu; Stannis walczyl pojedynczymi druzynami zamiast jedna armia.
+
+## STAN 17.11 - 277 GOTOWE DO WGRANIA (gra Jeffa wlaczona - czekam na 'wgraj')
+
+- noc/scal-perki 3747cb10 (Integracja 277: furaz rusza takze gdy mala druzyna < 5 dob; druzyny AI w armii gracza bez automatu -> furaz marszu; 608 Vetoed - Straz, bez broni, ranni, przeprawa). Build: Armoury 7d8e86fa, CrashScribe 26dcdd61, kopie D:/Backup-Bannerlord/czeka-wgranie277/. Wgranie = OBA pliki (Armoury.dll + CrashScribe.dll), kopie .bak-2026-11-17-przed-wgranie277 przy obu, C: i D: wgrane/.
+- Zawartosc 277 ponad 276: 613a/b/c (Stannis + 640 023 z Banku), 609-lup, 608-zelazni, 610-furaz, 611-gracz-armie (menu 'Send foragers').
+- Po wgraniu sprawdzic: 'Furaz gracza (611 start)', 612 i zapas jedzenia Jeffa pod Sweetport, 'Zwrot skarbca Renly'ego (613b)', linie 609/608/610, licznik 'zakaz innej reguly'.
+
+## STAN 17.11 - 608-611r GOTOWE i SCALONE, recenzja integracji 277 w toku
+
+- n608 noc/608-rabunek 9878c08c: projekt ce6e6708 (docs/PROJEKT-608-RABUNEK.md); 609-lup (83a5aec8/8807fbbd: lord AI rabuje krok po kroku, lup wedlug osad w zasiegu, zboze na wozy wg udzwigu, reszta plonie; Raid Food To Capacity, Raid Loot By Reach), 608-zelazni (ade35d3f/bd7f3e9c: RaidWhenHungry - glodny rabuje najblizsza wies zamiast portu, IronCoast cele wzdluz wybrzeza, licznik 'do portu' poprawiony (bylo 25/d to godziny namyslu, naprawde 2-12 druzyn), utkniety w drodze do portu dostaje inny), 610-furaz (405ecf19/ae128caf: furazerzy obozu AI ponizej 12 dni jedzenia, wsie wroga w pol dnia marszu), 611-gracz-armie (bb858ea7/9878c08c: menu 'Send foragers' gracza, armie na wrogiej ziemi jedza ze spichlerzy wsi, CampFedOnly). UWAGA: tag 611 uzyty dwa razy (611 oboz != 611-gracz-armie).
+- Dowod dla Jeffa: dzis rabunek bierze ~2% kiesy wsi (Brass Bell 323 z 15 882), ~2% spichlerza okregu; AI robi 1 krok; gra nie pozwala rabowac przy < 8 dniach jedzenia.
+- noc/scal-perki 5110607d = 2c3e66d1 (613 + 276) + merge noc/608-rabunek. Build 0, Armoury 891de11b. Workflow integracja-277 (wf_3881fce0-ac2): oboz (CampFedOnly x 611/612/612b - czy oboz Jeffa pod Sweetport nie zacznie glodowac) + wojna/morze/zloto; potem wgranie 277 (Armoury + CrashScribe) po zamknieciu gry.
+
+## STAN 17.11 - 613 GOTOWE (Stannis), czeka na wgranie 277 razem z 608-610
+
+- noc/scal-perki 2c3e66d1 = e6187d89 + 613a (8e282424/334d8f78, CrashScribe Fabula: wojny Stannisa dzien po smierci Renly'ego z wydarzenia, tylko nowa kampania) + 613b (c3ae8d00/f106302b: skarbiec upadlej korony do krolestwa wiekszosci rodow; JEDNORAZOWO 640 023 z kapitalu Banku do skarbca dragonstone, flaga w zapisie, warunek: Renly lord_1_9 martwy i jego rod zniszczony; komunikat w 1. godzinie) + 613c (198619ee/50c2fd52: szybsza doplata skarbca do biednych rodow przy przewadze wroga - SILA LOKALNA 334e w 8.02 dob od twierdz) + merge noc/276-wgranie (wgrane 276). Build: Armoury 4dabc3cd, CrashScribe 6ff38414 (kopie D:/Backup-Bannerlord/czeka-wgranie277/). Wgranie 277 = Armoury + CrashScribe.
+- UWAGA 613b: po cofnieciu DLL do starszej i ponownym wgraniu zwrot moze pojsc drugi raz - wtedy wylaczyc FallenCrownRefund613.
+- W toku: 608-610 (n608, wf_701199a2-38d) - scalic do scal-perki przed 277.
+
+## STAN 17.11 - WGRANIE 276 (605-607 statki, 611 oboz, 612 choroby, 612b zwrot zmarlych, 611b drabiny 10:1), bez autotestu (Jeff: 'gra wylaczona wgraj wszystko co gotowe')
+
+- Armoury.dll cbf089b1 = noc/276-wgranie 9d7ea693 (worktree scratchpad sesji 346c126f /n276) = noc/scal-perki e6187d89 (275 + 605-607) + merge noc/611-oboz 7883b8fb. Kopie: .bak-2026-11-17-przed-wgranie276 (= 275 25e4e595), C: i D: wgrane/2026-11-17-wgranie276 i -przed.
+- NIE weszly: 613 Stannis (w toku w nscal na noc/scal-perki) i 608-610 rabunek (n608). Przed nastepnym wgraniem: scalic noc/276-wgranie (czyli noc/611-oboz) + noc/608-rabunek do noc/scal-perki (po 613).
+- Do sprawdzenia u Jeffa: 'Statki (605)' (perki kampanii sa), 'Rynek statkow (606)', 607 drewno stoczni, 'WorldPace: oblezenie' 611 przygotowania x1.581, 'Straty obozu (471b-2)' czynniki 612, komunikat zwrotu 8 ludzi (612b), drabiny 10:1.
+
+## STAN 17.11 - 611/612 GOTOWE, W TOKU 612b (zwrot zmarlych) i 613 (Stannis)
+
+- n611 noc/611-oboz 44a300eb: 611 (8a5b981b/02adcad3) przygotowania obozu x1.581 zamiast suwaka tempa + polowa kary RB (Sweetport ~17.4 -> ~5.5 doby; AI 4000 zamek 4.2 -> 1.3 doby; szybkie drabiny 8:1 przyjda wczesniej - w razie spoznien odsieczy SiegeLadderStormDays w MCM), 612 (043a3664/44a300eb) choroby obozu: scisk, czas (1. tydzien ~0), glod (tylko syci towarzysze), zimno tylko gdy snieg na mapie przy osadzie (Sweetport 0.29% -> ~0.01%/d), szansa wybuchu z tloku x czasu x glodu.
+- ZROBIONE: 612b zwrot zmarlych 24326896 (8 ludzi z dob 109432-109441 wpisane w kod + doliczane z logow do 60, w ramach limitu druzyny, reszta czeka w zapisie; odczyt logow w watku tla) i 611b drabiny 10:1 7883b8fb (SiegeLadderStormRatio 8 -> 10). n611 noc/611-oboz gotowa do scalenia.
+- W TOKU: 613 Stannis a/b/c + 640 023 z Banku (wf_b15a9e44-a2a, nscal), 608-610 rabunek (wf_701199a2-38d, n608). Potem scalic n608 + n611 do noc/scal-perki, build, wgranie 276 (Armoury + CrashScribe po 613a).
+
+## STAN 17.11 - STANNIS (sledztwo wf_7f8b0d6c-eb7, tylko odczyt) - propozycja czeka na Jeffa
+
+- W polu 3647 (59 partii), zalogi 4746; wrog w polu (korona + Reach) 24 398 (1:6.7). Przyczyny (nasze): (1) CrashScribe Fabula.cs:401-414 mnozy daty wojen ROT x4.33 - wojna Stannis-korona dzien 585 zamiast ~12-15 dni po smierci Renly'ego (~535) -> 50 dni pokoju, budzet pokojowy rozpuscil wojsko (627 w polu); (2) FallenCrown.cs:113-116 skarbiec Renly'ego 640 023 -> Bank (brak zywego odbiorcy) zamiast do Stannisa; (3) 17/22 rodow ponizej rezerwy -> pulap 0.64 x D (inni ~1.5); skarbiec krolestwa 985 tys. (485 ponad zapas) oddaje rodom tylko ~3.5 tys./d (1/91). Plus straty z Jeffem ~600 ludzi.
+- Propozycja: (a) wojny po RenlyDeath bez x4.33 (start zaraz po smierci), (b) skarbiec upadlego krolestwa do krolestwa, ktore przejelo wiekszosc rodow, (c) szybsza doplata ze skarbca ponad zapas wojny przy duzej przewadze wroga. Szacunek: 5-6 tys. w polu.
+
+## STAN 17.11 - 605-607 GOTOWE (statki), czekaja na wgranie
+
+- noc/scal-perki e6187d89 = 275 (af7adb0d) + 605 (441a23df/ab1e3757: premia kadluba, sufit 12, kara floty od 6 statkow -1.5%/statek max -12%, perki z biezacej kampanii, morze bez snu/postoju takze tratwa i przejscie) + 606 (31bc9e3f/bc2f09c3: jedna cena bez 1%, wskaznik podazy 0.5-1.5, port nie ponizej kosztu budowy + odkup/0.85, naprawy platne (lordowie AI czesciowo do 1/4 zlota), utrzymanie 5%/rok 364 poza otwartym morzem, pryzy, handlowce wg zarobku kadluba (Knarr 9 000 -> 28 574), Zelazni: w portach Wysp koszt + pol marzy, naprawa i utrzymanie x0.5, A17 pol placy ciesli, pierwszenstwo - obcy tylko statki ponad pol liczby idealnej) + 607 (c1b5eb64/e6187d89: zamowienia drewna stoczni). Build 0, md5 06c2debc, kopia D:/Backup-Bannerlord/czeka-wgranie273/Armoury-605-607.dll. Plik WarFront334.Iron.cs byl wyzerowany przez skrypt agenta i przywrocony (502 linie OK).
+- 17.11 Jeff: 'zasady dla zelaznych okay' - warunki IronbornFleetTerms (606 pkt 6) ZATWIERDZONE bez zmian.
+- Otwarte 606: zakup nowych statkow przez floty AI przy pelnej cenie (zmierzyc), ulepszenia czesci AI nadal 1%.
+
+## STAN 17.11 - W TOKU 611-612 (oboz Jeffa pod Sweetport) + ZWROT ZMARLYCH
+
+- Jeff oblega Sweetport (castle_EW8) ~229 ludzmi: przygotowania obozu +5.8%/d (~17 dob; WorldPace oblezen 0.5 x RB 0.4 x bez Tools 0.75), smiertelnosc obozu 471b 0.29%/d (Med 106) -> 8 zmarlych do 109441. Jeff: "tak rob szybszy oboz, i jakie choroby w tak malej armii z pelna iloscia wyzywienia, na wyspie nie ma zimy" + "i oddaj mi tych zabitych ludzi".
+- Workflow oboz-611-612 (wf_ed4d3462-c80) w worktree scratchpad sesji 346c126f /n611 (noc/611-oboz od af7adb0d): 611 przygotowania obozu ~3x (machiny bez zmian, SiegeCampPrepFaster), 612 choroby obozu z przyczyn (scisk, czas, glod, klimat MIEJSCA, epidemia; CampDiseaseRealCauses).
+- DO ZROBIENIA PO WORKFLOW (Jeff prosil): 612b jednorazowy zwrot graczowi zmarlych z 471b w oblezeniu Sweetport - liczba z licznika obozu gracza ('razem N', log nie podaje typow), typy proporcjonalnie do skladu druzyny przy pierwszym wczytaniu z 612, komunikat po angielsku, flaga w zapisie (raz). Nie ruszac zapisu Jeffa recznie (Ironman, gra wlaczona).
+- UWAGA dla Jeffa (podane): 222 Odbicie - Addam Whitehead 9 druzyn sila ~876 szuka druzyny gracza (538).
+
+## STAN 16.11 noc - W TOKU 608-610 (rabunek, Zelazni, furazowanie)
+
+- Jeff po raporcie o Zelaznych (okazje rabunku 16-34/d, rabunki z lupem 0-3/d, 10-15/50 glodnych, 25/d do portu, The Rills 24 doby rownowagi): "zbadaj i napraw" + "czy lupienie wsi naprawde zabiera wiekszosc produktow i kasy - wies zachowuje wiekszosc" + "przy oblezeniu wojsko rabuje okoliczne wsie po jedzenie". Workflow wf_701199a2-38d (audyt 3x -> projekt docs/PROJEKT-608-RABUNEK.md -> paczki z recenzjami) w worktree scratchpad sesji 346c126f /n608 (noc/608-rabunek od af7adb0d). Rownolegle nscal: 605-607 statki (wf_6aea9a29-db8). Scalic oba przed wgraniem 276.
+
+## STAN 16.11 noc - WGRANIE 275 (601-603 karawana/majatki BK, 604 laczenie armii, integracja), bez autotestu (Jeff: 'pozostale rzeczy ktore zrobiles wgraj')
+
+- Armoury.dll 25e4e595 = noc/scal-perki af7adb0d. Kopie: .bak-2026-11-16-przed-wgranie275 (= 274 85f35fda), C: i D: wgrane/2026-11-16-wgranie275 i -przed.
+- W TOKU: workflow statki-605-607 (wf_6aea9a29-db8, wznowiony po dopisku roku 364) w nscal od af7adb0d: 605 predkosc statkow wersja glowna + morze bez postojow, 606 rynek statkow (AI bez zniżki poza handlem, port z min. zyskiem rynkowo + wskaznik podazy, naprawa i utrzymanie dla wszystkich, pryzy, rok 364 - handlowce drozej wedlug zwrotu 1.5-3 lata, Zelazni lepsze warunki - propozycja wdrozona do oceny), 607 drewno stoczni. Pamiec: jeff-statki-rynek-i-predkosc.
+
+## STAN 16.11 noc - 275 SCALONE (601-604), recenzja integracji w toku
+
+- noc/scal-perki 4a63d7a3 = 274 (471459f5) + merge 19bab0e9 (noc/600-armia-bezczynnosc 4a5917b7: 601-603) + merge 4a63d7a3 (noc/604-laczenie-armii a26e41e8: 604 laczenie armii pod krolem, latki GetLeaderOfSiegeEvent/MapEvent, zasada spojnosci). Konflikty: CHANGELOG (oba wpisy), ArmouryBehavior konstruktor (CaptiveKing598.Reset + ArmyMerge604.Reset). Build 0, md5 d8f141d0.
+- Integracja 275 GOTOWA: af7adb0d (596 krol nie eskortuje cudzej pary + krol czlonek rozpadlej armii dostaje eskorte, 597 nikt poza krolem nie wzywa krola/armii z krolem, 604 nie laczy armii ratunkowej regenta 222, CHANGELOG 596b). Build 0. Kopia DLL: D:/Backup-Bannerlord/czeka-wgranie273/Armoury-275.dll. WGRAC po zamknieciu gry.
+- 605 propozycje pokazane Jeffowi (predkosc: tabela kadlubow, premia na kadlub w GetCampaignSpeedBonusFactor, sufit 12, kara floty 0 do 5 statkow potem -1.5%/statek max -12%; wariant 80%) i ceny statkow (kroki 1-3, 5: pompa AI kup 1%/sprzedaz 45%, port nie ponizej kosztu budowy A17, naprawa AI platna, pryzy; 4 utrzymanie po sprawdzeniu zuzycia; 6 cena z podazy pozniej; 7 drewno stoczni). Czeka na decyzje Jeffa.
+- 605 statki: TYLKO propozycja (Jeff 'na razie propozycja'): wf_69e06b6e-747 pomiar predkosci (3.1 = Jeff KONNO na drodze) + wf_b2391fbb-0e1 ceny statkow - wyniki pokazac Jeffowi, kodu 605 nie ma.
+
+## STAN 16.11 noc - W TOKU 605 (statki non stop + historyczna predkosc)
+
+- Jeff: na morzu zadne reguly snu/postoju ("na morzu maja nie dzialac", "statek moze plynac non stop"); statki wolniejsze od pieszej kolumny - za wolno. Wstepnie: SleepAtSeaFree TAK, NightRest pomija morze; WorldPacePercent 50% obcina tez statki (WorldPace.cs 'wszyscy rowno ... morze') + SeaStorms. Cel historyczny: statek/godz. ok. 2-2.5x pieszej kolumny, na dobe 5-6x. Workflow wf_77e9b743-5e8 w nscal (od 471459f5; poprzedni wf_63d2ba4f zatrzymany w audycie). Klucz ShipSpeedHistoric. Jeff: 'zmniejsz kare floty, statki maja plynac szybciej (droga 3.1 -> statek ok. 6, najszybsze do 9)' - 'to byly przyklady, te liczby sam policz historycznie': tabela kadlub NavalDLC -> odpowiednik historyczny -> wezly -> gra, odniesienie = marsz droga 3.1 ~ 4 km/h; Over fleet size zmniejszona wedlug historii konwoju.
+- Kolejka do wgrania 275: 601-603 GOTOWE (n600 noc/600-armia-bezczynnosc 4a5917b7: 601 a4d09d09, 602 98255bba, 603 4a5917b7; build 0), 604 (n604, w toku), 605 (nscal, w toku - nie scalac do nscal, dopoki 605 pisze).
+
+## STAN 16.11 noc - WGRANIE 274 (594-598 krol i wodz nie sami + 596b Zelazni poza 596 + 273b: 590-593b, 600), bez autotestu (Jeff: 'wgrywaj gra wylaczona')
+
+- Armoury.dll 85f35fda = noc/scal-perki 471459f5 (0b831c8c 594-598 + 26dd2003 596b + merge e057a86d z noc/600-armia-bezczynnosc). Kopie: .bak-2026-11-16-przed-wgranie274 (= 273b 559659d1), C: i D: wgrane/2026-11-16-wgranie274 i -przed.
+- 596b: Jeff "zelazni ludzie nie maja tej zasady, tam ma byc lupienie i podbijanie" - Important596 zwraca 0 dla krolestwa sturgia (ReaverLaw.IronId). Wolni Ludzie (freefolk) NIE wylaczeni (Jeff poprawil sie: 'tfu nie wolni ludzie, zelazni ludzie').
+- NIE weszly: 601-603 (workflow w n600 w toku, galaz noc/600-armia-bezczynnosc za e057a86d) i 604 (n604) - nastepne wgranie 275 = scalenie obu do noc/scal-perki.
+- Do sprawdzenia u Jeffa: linie 'Gwardia (594)', 'smycz 595', '596 sami wazni', '597 wezwania', '598 jeniec', 'Bezczynnosc armii (600)'; ryzyko 596 - mniej podbojow AI (bez Zelaznych).
+
+## STAN 16.11 noc - 594-598 GOTOWE (czekaja na scalenie i wgranie)
+
+- noc/scal-perki 0b831c8c (od c942a656): projekt 868f63f6 (docs/PROJEKT-594-KROL-NIE-JEZDZI-SAM.md); 594 gwardia przyboczna w bitwie (e14e172d), 595 smycz wodza (42b379a5), 596 wazni lordowie nie jezdza sami po ziemi wroga + eskorta po rozpadzie armii (08655e43), 597 wezwanie choraszych (209500d9), 598 krol w niewoli konczy wojne - Polnoc kapituluje po 3 d, korona rozejm 42 d z okupem (0b831c8c). Wszystko po recenzjach, BEZ autotestu (Jeff testuje). Ryzyka: 596 mniej podbojow (glowy rodow bez samotnych najazdow/oblezen), Zelazni (prawie same glowy rodow); 598 rozejmy 330.
+- Scalanie przed wgraniem 274: noc/scal-perki + noc/600-armia-bezczynnosc (593b, 600, 601-603) + noc/604-laczenie-armii; build, wgranie po zamknieciu gry.
+
+## STAN 16.11 noc - W TOKU 604 (laczenie armii pod krolem)
+
+- Jeff (zrzut Joffrey+Tywin): dwie armie krolestwa obok siebie lacza sie pod krolem; krol wyczerpany -> dowodzi Tywin; dopisek: spojnosc - nie laczyc tak, by armia z niska spojnoscia zaraz sie rozpadla (zasada: niska spojnosc = wyczerpanie dowodzenia, progi gry 30/50, spojnosc po scaleniu srednia wazona druzynami, scalenie tylko gdy >= 50). Workflow wf_5105a219-f10 w worktree n604 (noc/604-laczenie-armii od e057a86d). Klucz ArmiesMergeUnderKing.
+- Do scalenia przed wgraniem: noc/scal-perki (594) + noc/600-armia-bezczynnosc (601-603) + noc/604-laczenie-armii.
+
+## STAN 16.11 noc - W TOKU 601-603 (Jeff: 'tak rob naprawe karawany + blad BK ziemia w cenie majatku')
+
+- Workflow wf_84a314a5-471 w n600 (od e057a86d): 601 konie karawany (585 tylko osiagalne porty/droga, limit udzialu zwierzat, sprzedaz po czasie; klucz PlayerCaravanHorsesReachable), 602 wyplata 259 dopiero po splacie doplat rodu/BK (CaravanPayoutAfterTopUps; Amanda dlug doplat 8310), 603 ziemia w cenie majatku BK (AddLegacyAcrePrice dostaje ExplainedNumber przez wartosc; BkEstateLandPrice). Sledztwo: wf_b8a46659-93e (karawana realnie -3.6 tys., strata w pierwszych 100 dobach przez gabke BK; majatki ~10 zl/d).
+- 594 (nscal, BEZ 600/593b/601-603) - przed wgraniem scalic noc/600-armia-bezczynnosc do noc/scal-perki.
+
+## STAN 16.11 noc - WGRANIE 273b (593b: kara snu w ucieczce AI taka sama jak u gracza)
+
+- Jeff: "ma miec taka sama kare jak ja!" -> NoSleepPenaltyWhenFleeing domyslnie false (klucza nie ma w Armoury.json Jeffa - dziala domyslna). noc/600-armia-bezczynnosc e057a86d, Armoury.dll 559659d1. Kopia .bak-2026-11-16-przed-wgranie273b (= 273 980f5d6b), C: i D: wgrane/2026-11-16-wgranie273b.
+
+## STAN 16.11 noc - WGRANIE 273 (590 martwe pole czlonka armii, 591 widzi i omija, 592 odsiecz czeka, 593 bez kary snu w ucieczce, 600 armie bez rozpadu z bezczynnosci), bez autotestu (Jeff: 'gra wylaczona mozesz wgrac')
+
+- Armoury.dll 980f5d6b = noc/600-armia-bezczynnosc 6de01bed (= noc/scal-perki c942a656 + 600). Kopie: .bak-2026-11-16-przed-wgranie273 (= 272 3e13190d), Backup-Bannerlord-C/wgrane i D:/Backup-Bannerlord/wgrane (2026-11-16-wgranie273 i -przed). Przy problemie: cofnac do 272 albo wylaczyc klucz (ArmyMemberSeesOwnStrength, LordsAvoidStrongerOnRoad, ReliefWaitsWhenOutmatched, NoSleepPenaltyWhenFleeing, ArmyInactivityLongYear).
+- 594+ (krol nie jezdzi sam) NIE wgrane - workflow w toku w nscal (od c942a656, BEZ 600): przed wgraniem scalic noc/600-armia-bezczynnosc do noc/scal-perki.
+- W toku tez: workflow majatki-bk-i-karawana-gracza (wf_b8a46659-93e, tylko odczyt): zwrot majatkow BK, czemu Convoy of Amanda traci (gabka BK -63 tys., zwierzeta 30 tys. w jukach).
+
+## STAN 16.11 wieczor - W TOKU: 594+ (krol nie jezdzi sam) i 600 (armia bez rozpadu z bezczynnosci)
+
+- 594+ (Jeff: wodz w bitwie z obstawa, krol/glowy rodow nie jezdza sami po ziemi wroga, wzywaja chorazych, schwytanie krola = koniec wojny): workflow wf_904d05b4-6d7 (audyt 3x -> projekt docs/PROJEKT-594-KROL-NIE-JEZDZI-SAM.md -> paczki z recenzjami) w nscal na c942a656. Pamiec: jeff-krol-nie-jezdzi-sam.
+- 600 (Jeff: 'wydluz armie, niech sie nie rozpadaja z bezczynnosci'): Army.CheckInactivity gry - prog 48 h; zmiana: prog x 364/84, nasze postoje (sen, dzien odpoczynku, postoj nocny rabunku, 591/592 czekanie, zbiorki) i zaopatrzenie w przyjaznej osadzie nie licza sie; klucz ArmyInactivityLongYear. Workflow wf_6da3cead-6c9 w OSOBNYM worktree scratchpad sesji 346c126f /n600 (galaz noc/600-armia-bezczynnosc od c942a656) - po 594 scalic do noc/scal-perki.
+- 600 GOTOWE: noc/600-armia-bezczynnosc 6de01bed (c51b4055 + recenzja), build 0, md5 a83258c9 (n600). Prog 208 h (x4.333), pomijane: sen/oboz nocny, dzien odpoczynku, ucieczka, 591 twierdza, zaopatrzenie (jedzenie < 5 dob, ranni >= 20% w miescie/zamku, wodz < 75% limitu) max 48 h na pobyt; bezpiecznik 416 h pominietych bez akcji. Dowod z logu Jeffa 19-17-31: Ashford (dzien odpoczynku od 24/48), Farman i Hewett (noce obozu ~8 h/noc) - Inactivity; w logach 15-16.11 ok. 150 rozpadow Inactivity wobec 0 ze spojnosci. Do scalenia z noc/scal-perki po 594.
+- Wgranie razem (273 + 594+ + 600) po zamknieciu gry przez Jeffa.
+
+## STAN 16.11 wieczor - GOTOWE DO WGRANIA 273 (czeka na zamkniecie gry przez Jeffa)
+
+- noc/scal-perki c942a656 = 272 + 590 + 591 (a1d0e683) + 592 (f9ffe503) + 593 (c942a656), wszystko po recenzjach, build kod 0. Armoury.dll md5 4e798b3a -> kopie: bannerlord-autotest/test/m593/Armoury.dll i D:/Backup-Bannerlord/czeka-wgranie273/. BEZ autotestu (Jeff gra i testuje sam). Wgranie: .bak-2026-11-16-przed-wgranie273 (= 272 3e13190d), Backup C: i D:, podmiana, md5.
+- Do sprawdzenia w logu Jeffa: 590 licznik wcielonych/ucieczek czlonka armii; 591 linia dobowa omin/cofniec, 'zostal w twierdzy', 'koniec czekania > 6 h'; 592 start: 'kotwica 1/1', 'znacznik po 335 TAK', dobowa: wstrzymane/puszczone/ponownie wstrzymane, 'atak gry / 326c na oboz zamieniony na czekanie'; 593 kara snu zdjeta w ucieczce N.
+- Otwarte: 530 (AttackOdds530.cs:144) pomija niedoczepionych czlonkow armii wodza (ten sam blad co 591 R1-3, nie ruszone); komentarz naglowka ReliefWait592.cs :35-37 nieaktualny; 6 h czekania 591 i progi 1.3/1.15/1.6 w 592 wybrane bez danych z gry.
+
+## STAN 16.11 wieczor - W TOKU (drugie konto, Jeff: 'dokoncz rzeczy'): 591 + A=592 + B=593
+
+- Workflow ai-591-592-593 (run wf_ed5fb46a-838, sesja 346c126f; skrypt w .claude/projects/C--Program-Files--x86--Steam...Bannerlord/346c126f-.../workflows/scripts/) w worktree nscal (noc/scal-perki od e877e6e8): 591 widzi i omija (LordsAvoidStrongerOnRoad), 592 odsiecz czeka przy przewadze oblegajacych z waga 1 + ucieczka przed LastAttackerParty (ReliefWaitsWhenOutmatched), 593 bez kary snu w ucieczce AI, gracz dalej z kara (NoSleepPenaltyWhenFleeing). Warianty A/B wybrane przez Claude (Jeff nie chce pytan o parametry), kazdy pod wylacznikiem MCM.
+- Jeff potwierdzil: 'A - tak, B - tak'; 'rob w tle potem wgrasz jak skonczy grac'.
+- Jeff 16.11 wieczor: 'ja gram ty tylko rob ja bede testowal' - BEZ autotestu; po workflow gotowa DLL czeka, wgranie dopiero po zamknieciu gry (Jeff testuje w grze). Dawny plan: autotest 220 dob (590-593 razem; bieg-bitwa-335.ps1, cs/CrashScribe-at-n393-hs.dll), przy czystym tescie WGRANIE 273. Przerwane? Wznowic workflow z resumeFromRunId albo czytac journal.jsonl.
+
 ## STAN 16.11 - PRZEKAZANIE (drugie konto): 588-591 i decyzje A/B
 
 - Galaz noc/scal-perki (worktree nscal sesji 264cfac3): HEAD e877e6e8 = 271 + 588 (podsumowanie rabunku gracza: kiesa wsi przed/po, % wziety, towar, osady, zabici/las/uchodzcy; po recenzji 32b9abb8) + 589 (log bitwy gracza z lordem: sily, armia, odleglosc; po recenzji 1238d321) + 590 (martwe pole czlonka armii - niedoczepiony czlonek ocenia wroga swoja sila + sojusznicy w 2R, ucieczka, rozkaz do wodza zostaje; klucz ArmyMemberSeesOwnStrength; po recenzji e877e6e8). 591 (lord z zadaniem widzi silniejszego na drodze z SeeingRange i omija/cofa sie, potem wraca do celu; klucz LordsAvoidStrongerOnRoad) NIE ZACZETY - workflow zatrzymany (malo tokenow). Audyt przyczyny: journal workflow audit-ai-blind-march (wf_826d0f68-bc1).
