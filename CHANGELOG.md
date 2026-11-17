@@ -1,5 +1,23 @@
 # DZIENNIK ZMIAN
 
+## 621: jency do zalogi - Armoury (PrisonGarrison621.cs)
+
+### 621
+Zwykli jency z lochu twojego zamku albo miasta moga teraz przysiac sluzbe i wejsc do zalogi. O wszystkim decydujesz osobno dla kazdej twierdzy w jej menu, nie w MCM.
+- **Gdzie ustawiasz:** w lochu zamku albo miasta oraz w zamku w "Go to the barracks" jest opcja "Prisoners for the garrison". Otwiera okno, w ktorym wybierasz:
+  - werbunek tak albo nie (na start kazda twierdza ma "nie");
+  - najwiecej bylych jencow w sluzbie: 10, 25, 50, 75 albo 100 (domyslnie 50);
+  - najwiecej nowych na dobe: 1, 3, 5 albo 10 (domyslnie 5);
+  - kogo brac: tylko lucznikow, piechote i lucznikow, cala piechote (z harcownikami) albo wszystkich, takze konnych (konny wchodzi tylko wtedy, gdy w zbrojowni zalogi czeka wolny kon);
+  - przy "piechota i lucznicy": ilu lucznikow wsrod nich, 25, 50 albo 75% (domyslnie 50%).
+- **Okno pokazuje:** ilu jest jencow, ilu zdrowych pasuje, ilu chce juz sluzyc, ilu bylych jencow sluzy i jaki jest limit, ilu weszlo i ilu uciekli w ostatnich 7 dniach, a takze powod, jesli dzis nikt nie wejdzie.
+- **Kto i kiedy:** tylko zdrowi zwykli zolnierze od 2. poziomu wzwyz. Nigdy lordowie, ranni, bandyci (gra tez ich nie pozwala werbowac) ani Inni. Jency z czasem nabieraja checi tak samo jak w twojej druzynie, liczone modelem gry. Dobry Leadership zarzadcy przyspiesza. Przy 185 jencach to sprawa miesiecy, nie dni.
+- **Kiedy nikt nie wchodzi:** gdy twierdza jest oblezona albo glodna, zaloga jest pelna, brakuje miejsca w limicie zoldu zalogi albo twoj rod zalega z dlugami (sama pozyczka nie blokuje). Zamki Nocnej Strazy nie biora przysiegi od jencow.
+- **Po wejsciu** byly jeniec jest zwyklym czlonkiem zalogi. Bierze zwykly zold, codziennie dostaje doswiadczenie zalogi z placu cwiczen (jesli ma czym cwiczyc) i awansuje tak jak reszta zalogi. Nic dodatkowego nie dostaje.
+- **Dezercja:** przez pierwsze 30 dni kazdy byly jeniec moze uciec (0.2% na dobe). Wraca wtedy do domu jak zbiegly jeniec.
+- Ludzie przechodza z lochu do zalogi w ksiedze ludzi jako "wcieleni jency", wiec nikt nie bierze sie z niczego.
+- **MCM** (grupa "The slow mending"): Prisoners Join Garrisons (wlaczone; wylaczone = nikt nie wchodzi i opcji w menu nie ma), AI Prisoners Join Garrisons (wylaczone; wlaczone = zamki lordow AI werbuja na tych samych zasadach z ustawieniami domyslnymi), Former Prisoner Desertion Percent (0.2).
+
 ## 619: widoki w stylu 5 ("karta herbowa" na pergaminie) - Armoury (Card5.cs, SpoilsWindow.Card619.cs, GUI/Prefabs/ArmCard5.xml, ArmSpoilsCard5.xml, Images/Card5/*.png)
 
 ### Recenzja 619

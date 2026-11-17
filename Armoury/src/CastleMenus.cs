@@ -65,6 +65,7 @@ namespace Armoury
             new Move("leave_troops_to_garrison", MenuBarracks, "gra", "Donate troops - leave some of your men to strengthen the castle's garrison."),
             new Move("arm_garrison_kit_castle", MenuBarracks, "Armoury", "Hand kit to the garrison - arms and armour for the men who hold the castle."),
             new Move("repair_equipment_castle", MenuBarracks, "RB", "The castle smith - pay him to repair the gear of you and your companions."),
+            new Move(PrisonGarrison621.OptCastle, MenuBarracks, "Armoury", "Prisoners for the garrison - whether prisoners in your dungeon may swear to serve here, and on what terms."),   // 621
             // sprawy zamku i ksiegi
             new Move("arm_people_castle", MenuAffairs, "Armoury", "People of this land - who lives here, who serves under arms, who is held or outlawed."),
             new Move("arm_estates_castle", MenuAffairs, "Armoury", "Estates and livelihood - the estates of this place and how well they live."),

@@ -1048,6 +1048,19 @@ namespace Armoury
         [SettingPropertyGroup("The slow mending")]
         public bool DungeonPrisonersHeal620 { get; set; } = true;
 
+        // 621 (Jeff 17.11): jency do zalogi - warunki per twierdza w menu twierdzy, tu tylko wylacznik i AI
+        [SettingPropertyBool("Prisoners Join Garrisons", HintText = "Common prisoners in the dungeon of your castles and towns may swear to serve in the garrison. Whether they do, and on what terms (how many, how many a day, which kinds, how many archers), you choose for each castle in its dungeon or barracks menu: Prisoners for the garrison. Every castle starts at No. Prisoners grow willing day by day as in your own party; only healthy common soldiers of tier 2 or higher, never lords, bandits or the Others. Off = no prisoner ever joins a garrison and the menu option is gone", RequireRestart = false)]
+        [SettingPropertyGroup("The slow mending")]
+        public bool PrisonGarrisonRecruit621 { get; set; } = true;
+
+        [SettingPropertyBool("AI Prisoners Join Garrisons", HintText = "AI lords' castles and towns take willing prisoners into their garrisons by the same rules as yours, with the default terms (at most 50 former prisoners serving, 5 a day, infantry and archers half and half). Off = only your castles, and only where you turn it on", RequireRestart = false)]
+        [SettingPropertyGroup("The slow mending")]
+        public bool PrisonGarrisonAi621 { get; set; } = false;
+
+        [SettingPropertyFloatingInteger("Former Prisoner Desertion Percent", 0.000f, 5.000f, "0.000", HintText = "chance in percent each day that a former prisoner deserts the garrison during his first 30 days of service; he makes his way home like an escaped prisoner. 0 = they never desert", RequireRestart = false)]
+        [SettingPropertyGroup("The slow mending")]
+        public float PrisonGarrisonDesert621 { get; set; } = 0.2f;
+
         [SettingPropertyBool("Prisoners Heal Like Your Men", HintText = "your wounded prisoners (common soldiers, not lords) recover as fast as your own wounded men: the same daily rate shown for your troops, with your surgeon's Medicine, perks, Healing Regen Percent and the bonus for resting in a town or castle. With Prisoner Care Xp on, each of them still gives Medicine experience once when he recovers. Only prisoners held by your own party - AI lords' prisoners keep the game's pace. Off = the game's pace (1 wounded prisoner per day)", RequireRestart = false)]
         [SettingPropertyGroup("The slow mending")]
         public bool PrisonersHealLikeYourMen { get; set; } = true;
@@ -14572,6 +14585,9 @@ namespace Armoury
             s.PrisonerCareXp = PrisonerCareXp;
             s.PrisonersHealLikeYourMen = PrisonersHealLikeYourMen;
             s.DungeonPrisonersHeal620 = DungeonPrisonersHeal620;
+            s.PrisonGarrisonRecruit621 = PrisonGarrisonRecruit621;   // 621
+            s.PrisonGarrisonAi621 = PrisonGarrisonAi621;
+            s.PrisonGarrisonDesert621 = PrisonGarrisonDesert621;
             s.PrisonerCareXpPercent = PrisonerCareXpPercent;
             s.StarvationWoundPercent = StarvationWoundPercent;
             s.AutoSortParty = AutoSortParty;
