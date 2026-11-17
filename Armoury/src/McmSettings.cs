@@ -1044,6 +1044,10 @@ namespace Armoury
         [SettingPropertyGroup("The slow mending")]
         public bool PrisonerCareXp { get; set; } = true;
 
+        [SettingPropertyBool("Dungeon Prisoners Heal", HintText = "Wounded common prisoners in the dungeon of a castle or town recover as fast as the wounded men of its garrison (the same daily rate the game uses for the garrison: Medicine of the governor, perks, the castle bonus; no healing while the castle starves). Applies to every castle and town, yours and the AI's. Off = the game's pace (1 wounded prisoner per dungeon per day)", RequireRestart = false)]
+        [SettingPropertyGroup("The slow mending")]
+        public bool DungeonPrisonersHeal620 { get; set; } = true;
+
         [SettingPropertyBool("Prisoners Heal Like Your Men", HintText = "your wounded prisoners (common soldiers, not lords) recover as fast as your own wounded men: the same daily rate shown for your troops, with your surgeon's Medicine, perks, Healing Regen Percent and the bonus for resting in a town or castle. With Prisoner Care Xp on, each of them still gives Medicine experience once when he recovers. Only prisoners held by your own party - AI lords' prisoners keep the game's pace. Off = the game's pace (1 wounded prisoner per day)", RequireRestart = false)]
         [SettingPropertyGroup("The slow mending")]
         public bool PrisonersHealLikeYourMen { get; set; } = true;
@@ -14523,6 +14527,7 @@ namespace Armoury
             s.AiWoundedLog = AiWoundedLog;
             s.PrisonerCareXp = PrisonerCareXp;
             s.PrisonersHealLikeYourMen = PrisonersHealLikeYourMen;
+            s.DungeonPrisonersHeal620 = DungeonPrisonersHeal620;
             s.PrisonerCareXpPercent = PrisonerCareXpPercent;
             s.StarvationWoundPercent = StarvationWoundPercent;
             s.AutoSortParty = AutoSortParty;

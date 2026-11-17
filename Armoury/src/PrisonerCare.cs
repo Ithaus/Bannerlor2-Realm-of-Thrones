@@ -119,8 +119,10 @@ namespace Armoury
         {
             try
             {
-                if (__0 == null || __0 != PartyBase.MainParty || __instance == null || _accRef == null || !Like) return;
+                if (__0 == null || __instance == null || _accRef == null) return;
                 if (__1 <= 0f) return;
+                if (__0 != PartyBase.MainParty) { Dungeon620(__instance, __0, __1); return; }   // 620c: lochy twierdz
+                if (!Like) return;
                 var r = __0.PrisonRoster;
                 if (r == null || r.TotalWoundedRegulars <= 0) return;
                 var model = Campaign.Current != null ? Campaign.Current.Models.PartyHealingModel : null;
@@ -141,6 +143,38 @@ namespace Armoury
             }
             catch (Exception e) { Stumble("LikePrefix", e); }
         }
+
+        /// <summary>620c: loch twierdzy (gracza i AI) - ranni jency szeregowi zdrowieja w tempie rannych zalogi (HealingRateForMemberRegulars partii zalogi,
+        /// czynny model z calym lancuchem); bez zalogi albo przy glodzie (tempo zalogi <= 0) - ryczalt gry. Gra wola to dla osady raz na dobe (healFrequencyPerDay 1).</summary>
+        private static void Dungeon620(PartyHealCampaignBehavior inst, PartyBase pb, float freq)
+        {
+            try
+            {
+                var s = Settings.Current;
+                if (s == null || !s.DungeonPrisonersHeal620 || !pb.IsSettlement) return;
+                var st = pb.Settlement;
+                if (st == null || !st.IsFortification || st.Town == null) return;
+                var r = pb.PrisonRoster;
+                if (r == null || r.TotalWoundedRegulars <= 0) return;
+                var g = st.Town.GarrisonParty;
+                if (g == null || g.Party == null) return;
+                var model = Campaign.Current != null ? Campaign.Current.Models.PartyHealingModel : null;
+                if (model == null) return;
+                float member = g.Party.HealingRateForMemberRegulars;
+                float pris = model.GetDailyHealingForRegulars(pb, true, false).ResultNumber;
+                if (member <= 0f || pris < 0f) return;
+                float extraDay = member - pris;
+                if (extraDay <= 0f) return;
+                var acc = _accRef(inst);
+                if (acc == null) return;
+                float v;
+                acc.TryGetValue(pb, out v);
+                acc[pb] = v + extraDay / freq;
+                Interlocked.Increment(ref Dungeon620Days);
+            }
+            catch (Exception e) { Stumble("Dungeon620", e); }
+        }
+        internal static int Dungeon620Days;
 
         private static void EnsureHooks()
         {
