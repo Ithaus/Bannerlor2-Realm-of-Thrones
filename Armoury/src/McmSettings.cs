@@ -3496,9 +3496,9 @@ namespace Armoury
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueProperNames617 { get; set; } = true;
 
-        [SettingPropertyBool("Unique House Gear", HintText = "Gear bearing the name of a noble house (Stark Helmet, Lannister Shield, Clegane Armor...) belongs to that house: every lord and lady of the house may keep one piece of it, and outside the house only one piece of each exists. Soldiers, recruits and everyone else get ordinary gear of the same kind. Off = house gear is ordinary gear again. Takes effect on the next load", RequireRestart = false)]
+        [SettingPropertyBool("House Gear Is Unique", HintText = "Off (default): gear bearing a house name (Stark Helmet, Mallister Hammer, Targaryen Shield...) is ordinary gear made in that house's style in its lands - soldiers wear it and markets sell it. On = each such piece is a one-of-a-kind house heirloom (the 617 rule). Takes effect on the next load", RequireRestart = false)]
         [SettingPropertyGroup("Army purchases")]
-        public bool UniqueHouseGear617 { get; set; } = true;
+        public bool UniqueHouseGear617g { get; set; } = false;   // 617g: Jeff 17.11 - gear rodowy to styl rodu, nie unikat
 
         [SettingPropertyBool("Unique Stand-In Fit", HintText = "When named gear is replaced with ordinary gear: horse barding only for the same kind of mount (no elephant barding on a horse), and if nothing of the same kind and tier exists, the closest match is taken (a lady's piece may become a common one, civilian and battle gear may stand in for each other, and at worst the lowest tier above) instead of leaving the slot empty. Off = the old search (empty slot when nothing fits)", RequireRestart = false)]
         [SettingPropertyGroup("Army purchases")]
@@ -15115,7 +15115,7 @@ namespace Armoury
             s.UniqueForgeOnlyIfNone = UniqueForgeOnlyIfNone;
             s.UniqueForgeOneOfAKind617 = UniqueForgeOneOfAKind617;
             s.UniqueProperNames617 = UniqueProperNames617;
-            s.UniqueHouseGear617 = UniqueHouseGear617;
+            s.UniqueHouseGear617 = UniqueHouseGear617g;
             s.UniqueStandInFit617 = UniqueStandInFit617;
             s.UniqueStandInNoTableau617e = UniqueStandInNoTableau617e;
             s.ValyrianHouseBlades617 = ValyrianHouseBlades617;
