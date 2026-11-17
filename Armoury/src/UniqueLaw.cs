@@ -135,9 +135,14 @@ namespace Armoury
             {
                 if (!Settings.Current.UniqueGearLawEnabled) { Log.Info("UniqueLaw: wylaczone w ustawieniach."); return; }
                 var pc = PlayerCulture();
+                // 616d: mapa wlascicieli kanonu przed czystka magazynu DTE i taboru gracza (decyzja pierwszenstwa 616c potrzebuje wlasciciela)
+                try { UniqueCanon.Build(); int l0, n0; UniqueCanon.EnsureOwners(out l0, out n0); } catch (Exception e) { Log.Error("UniqueLaw.EnsureOwners", e); }
+                _playerLines = new List<string>();
                 int g1, g2, g3 = 0, s3 = 0, k1, k2, k3 = 0;
-                int s1 = SweepRoster(DteArmory(), pc, false, out g1, out k1);
-                int s2 = SweepRoster(MobileParty.MainParty != null ? MobileParty.MainParty.ItemRoster : null, pc, true, out g2, out k2);
+                var dte = DteArmory();
+                var mainRoster = MobileParty.MainParty != null ? MobileParty.MainParty.ItemRoster : null;
+                int s1 = SweepRoster(dte, pc, false, out g1, out k1, "magazyn DTE gracza", "your quartermaster's stores", dte);
+                int s2 = SweepRoster(mainRoster, pc, true, out g2, out k2, "tabor gracza", "your baggage", dte);
                 int aiBags = 0;
                 foreach (var mp in MobileParty.All)
                 {
@@ -147,19 +152,23 @@ namespace Armoury
                     if (s > 0 || g > 0) aiBags++;
                     s3 += s; g3 += g; k3 += k;
                 }
-                Log.Info("UniqueLaw (wczytanie): magazyn DTE gracza - " + s1 + " szt. zamienionych, " + g1 + " znikly; tabor gracza - "
-                         + s2 + " zamienionych, " + g2 + " znikly; tabory AI - " + s3 + " zamienionych, " + g3 + " znikly w " + aiBags + " partiach"
-                         + "; unikaty zwyczaju wojennego zostawione w taborach (sklad9-p, Jeff 09.10 12:15) - gracz " + k2 + ", AI " + k3 + ".");
-                if (s1 + s2 > 0)
-                    Log.Player("The quartermaster exchanged " + (s1 + s2) + " pieces of named heroes' gear for honest equipment of your own people.");
-                else if (g1 + g2 > 0)
-                    Log.Player("The quartermaster struck " + (g1 + g2) + " pieces of named heroes' regalia from your stores - they belong to their owners.");
+                Log.Info("UniqueLaw (wczytanie): magazyn DTE gracza - " + s1 + " szt. zamienionych, " + g1 + " znikly, " + k1 + " zostawione (616d); tabor gracza - "
+                         + s2 + " zamienionych, " + g2 + " znikly, " + k2 + " zostawione; tabory AI - " + s3 + " zamienionych, " + g3 + " znikly w " + aiBags + " partiach"
+                         + "; unikaty zwyczaju wojennego zostawione w taborach AI (sklad9-p, Jeff 09.10 12:15) - " + k3 + ".");
+                if (!UniqueCensus.GuardOn)
+                {
+                    // klucz UniqueCopyGuard wylaczony - napis jak przed 616d
+                    if (s1 + s2 > 0)
+                        Log.Player("The quartermaster exchanged " + (s1 + s2) + " pieces of named heroes' gear for honest equipment of your own people.");
+                    else if (g1 + g2 > 0)
+                        Log.Player("The quartermaster struck " + (g1 + g2) + " pieces of named heroes' regalia from your stores - they belong to their owners.");
+                }
                 SweepAiArmories("wczytanie");
                 if (!_aiRedressed) { RedressAiArmories(); _aiRedressed = true; }
                 // integracja 278: mapa wlascicieli kanonu PRZED czystka bohaterow - pierwsze wczytanie z 616 nie ma arm_uniq_owner, a stara regula
-                // (19 wpisow Owners) zdejmowala zdobyte unikaty dopisane w 616b (loras_*, blackfish_*...). Kopia szablonow juz jest (LegendaryLaw.OnSession).
-                try { UniqueCanon.Build(); int l0, n0; UniqueCanon.EnsureOwners(out l0, out n0); } catch (Exception e) { Log.Error("UniqueLaw.EnsureOwners", e); }
+                // (19 wpisow Owners) zdejmowala zdobyte unikaty dopisane w 616b (loras_*, blackfish_*...). 616d: liczona juz na poczatku OnSession.
                 SweepHeroes();
+                PlayerSummary();
             }
             catch (Exception e) { Log.Error("UniqueLaw.OnSession", e); }
         }
@@ -327,9 +336,20 @@ namespace Armoury
         /// i tak zamienia unikat w drzwiach). kept - ile sztuk zostawiono.</summary>
         private static int SweepRoster(ItemRoster roster, BasicCultureObject cul, bool keepSpoils, out int gone, out int kept)
         {
+            return SweepRoster(roster, cul, keepSpoils, out gone, out kept, null, null, null);
+        }
+
+        /// <summary>616d: place != null = miejsce rodu gracza (magazyn DTE gracza, tabor gracza). Pod UniqueCopyGuard zamienia tylko nadmiar wedlug
+        /// pierwszenstwa 616c (UniqueCensus.PlayerKeep: wlasciciel z kanonu zywy i ma swoja sztuke albo rod gracza ma juz inna sztuke tego wzoru);
+        /// jedna sztuka, ktora moze zostac u rodu gracza, zostaje (Jeff: "zdobyles uczciwie - zostaje u ciebie"). Kazda zamiana i kazda zostawiona
+        /// sztuka - linia logu z nazwa, miejscem i powodem; zamiany ida do zbiorczego komunikatu gracza (PlayerSummary). Guard wylaczony - jak dotad
+        /// (wszystko na zamienniki, z linia logu na kazda zamiane).</summary>
+        private static int SweepRoster(ItemRoster roster, BasicCultureObject cul, bool keepSpoils, out int gone, out int kept, string place, string placeEn, ItemRoster dte)
+        {
             gone = 0; kept = 0;
             int swapped = 0;
             if (roster == null) return 0;
+            bool decide = place != null && UniqueCensus.GuardOn;
             try
             {
                 for (int i = roster.Count - 1; i >= 0; i--)
@@ -339,16 +359,63 @@ namespace Armoury
                     if (it == null || el.Amount <= 0 || !UniqueGear.Is(it)) continue;
                     bool spoil = false;
                     try { spoil = keepSpoils && UniqueSpoils.Is(it); } catch { }   // blad spisu - jak dotad (zamiana)
-                    if (spoil) { kept += el.Amount; continue; }
-                    int n = el.Amount;
-                    roster.AddToCounts(el.EquipmentElement, -n);
+                    if (spoil)
+                    {
+                        kept += el.Amount;
+                        if (place != null) Log.Info("UniqueLaw (wczytanie): " + place + " - " + it.StringId + " (" + it.Name + ") x" + el.Amount + " zostaje (zwyczaj wojenny, sklad9-p).");
+                        continue;
+                    }
+                    int n = el.Amount, keep = 0;
+                    string why = "polityka drzwi DTE (Unique Copy Guard wylaczony)", whyEn = "it belongs to its owner";
+                    if (decide)
+                    {
+                        try
+                        {
+                            int others = UniqueCensus.PlayerSideCount(it, roster, false, dte);
+                            keep = UniqueCensus.PlayerKeep(it, n, others, out why, out whyEn);
+                        }
+                        catch (Exception e) { Log.Error("UniqueLaw.SweepRoster(616d)", e); keep = 0; why = "blad decyzji 616d - polityka drzwi"; whyEn = "it belongs to its owner"; }
+                        if (keep > 0)
+                        {
+                            kept += keep;
+                            Log.Info("UniqueLaw (wczytanie): " + place + " - " + it.StringId + " (" + it.Name + ") x" + keep + " zostaje (616d: " + why + ").");
+                        }
+                    }
+                    int k = n - keep;
+                    if (k <= 0) continue;
+                    roster.AddToCounts(el.EquipmentElement, -k);
                     var sub = StandInFor(it, cul);
-                    if (sub != null) { roster.AddToCounts(sub, n); swapped += n; }
-                    else gone += n;
+                    if (sub != null) { roster.AddToCounts(sub, k); swapped += k; }
+                    else gone += k;
+                    if (place != null)
+                    {
+                        Log.Info("UniqueLaw (wczytanie): " + place + " - " + it.StringId + " (" + it.Name + ") x" + k + " -> " + (sub != null ? sub.StringId : "nic (brak zamiennika)")
+                                 + " (" + why + ").");
+                        if (decide && _playerLines != null)
+                            _playerLines.Add(it.Name + (k > 1 ? " x" + k : "") + " (" + placeEn + "): " + whyEn + " - " + (sub != null ? sub.Name + " took its place." : "nothing took its place."));
+                    }
                 }
             }
             catch (Exception e) { Log.Error("UniqueLaw.SweepRoster", e); }
             return swapped;
+        }
+
+        private static List<string> _playerLines;   // 616d: zamiany u rodu gracza przy wczytaniu - jeden komunikat zbiorczy (jak 616c)
+
+        /// <summary>616d: komunikat zbiorczy dla gracza po czystkach wczytania (magazyn DTE, tabor, bohaterowie rodu) - naglowek + do 5 linii.</summary>
+        private static void PlayerSummary()
+        {
+            var l = _playerLines;
+            _playerLines = null;
+            if (l == null || l.Count == 0) return;
+            try
+            {
+                Log.Player(l.Count + (l.Count == 1 ? " piece" : " pieces") + " of named heroes' gear in your house's hands and stores " + (l.Count == 1 ? "was" : "were")
+                           + " not yours to keep - ordinary gear of the same kind took " + (l.Count == 1 ? "its" : "their") + " place.", true);
+                for (int i = 0; i < l.Count && i < 5; i++) Log.Player(l[i]);
+                if (l.Count > 5) Log.Player("...and " + (l.Count - 5) + " more.");
+            }
+            catch { }
         }
 
         private static ItemRoster DteArmory()
@@ -523,7 +590,7 @@ namespace Armoury
         }
 
         /// <summary>616b: wlasciciel ma swoja sztuke - w zestawie (bojowy, cywilny, ukrycia; sloty 0-9) albo w taborze partii, ktora prowadzi.</summary>
-        private static bool OwnerHolds(Hero owner, ItemObject it)
+        internal static bool OwnerHolds(Hero owner, ItemObject it)   // 616d: takze UniqueCensus.PlayerShare
         {
             try
             {
@@ -542,6 +609,21 @@ namespace Armoury
             }
             catch { }
             return false;
+        }
+
+        /// <summary>616d: powod zdjecia unikatu z bohatera (MayWear = false) - do logu (PL) i komunikatu gracza (EN).</summary>
+        private static void WearReason(ItemObject it, out string why, out string whyEn)
+        {
+            why = "stara regula (szablon/nazwisko)"; whyEn = "it belongs to its owner";
+            try
+            {
+                if (!UniqueCanon.OwnerKnown(it.StringId)) return;
+                var owner = UniqueCanon.OwnerOf(it.StringId);
+                if (owner == null) return;
+                why = "wlasciciel " + owner.Name + " zyje i ma swoja sztuke";
+                whyEn = owner.Name + " still has the true piece";
+            }
+            catch { }
         }
 
         private static bool InOldOwners(string id)
@@ -599,13 +681,20 @@ namespace Armoury
                             eq[(EquipmentIndex)s] = sub != null ? new EquipmentElement(sub) : default(EquipmentElement);
                             if (sub != null) swapped++; else gone++;
                             touched = true;
+                            string why, whyEn;
+                            WearReason(it, out why, out whyEn);
+                            bool mine = ValyrianBlades.Physical(h);
                             Log.Info("UniqueLaw: " + h.Name + " (" + (h.Culture != null ? h.Culture.StringId : "?") + ") zdejmuje "
-                                     + it.StringId + " -> " + (sub != null ? sub.StringId : "nic") + ".");
-                            if (h == Hero.MainHero)
+                                     + it.StringId + " (" + it.Name + ") -> " + (sub != null ? sub.StringId : "nic") + " (" + why + (mine ? ", rod gracza" : "") + ").");
+                            if (mine)
                             {
                                 player++;
-                                Log.Player(it.Name + " belongs to its owner alone - "
-                                           + (sub != null ? "you wear " + sub.Name + " instead." : "it is gone from your back."), sub == null);
+                                string who = h == Hero.MainHero ? "you" : h.Name.ToString();
+                                if (_playerLines != null)   // 616d: zbiorczo z magazynem i taborem (PlayerSummary)
+                                    _playerLines.Add(it.Name + " (worn by " + who + "): " + whyEn + " - " + (sub != null ? sub.Name + " took its place." : "nothing took its place."));
+                                else if (h == Hero.MainHero)
+                                    Log.Player(it.Name + " belongs to its owner alone - "
+                                               + (sub != null ? "you wear " + sub.Name + " instead." : "it is gone from your back."), sub == null);
                             }
                         }
                     }
@@ -620,25 +709,68 @@ namespace Armoury
 
         // ---------------------------------------------------------------- nabor DTE
 
+        // 616d: glebokosc wywolan DTE, ktore tworza sprzet z niczego (zakup broni miotanej za nadmiar, sprzet startowy rekrutow) - tam drzwi zamieniaja
+        // kazdy unikat jak dotad (sztuka z niczego to kopia); lup, zwrot sprzetu z bitwy i sprzet poleglych to przeniesienie - decyzja pierwszenstwa
+        [ThreadStatic] private static int _fromNothing;
+        public static void FromNothingPrefix() { _fromNothing++; }
+        public static void FromNothingFinalizer() { if (_fromNothing > 0) _fromNothing--; }
+
         /// <summary>Prefix na DTE ArmyArmory.AddItemToArmory(ItemObject item, int count):
-        /// unikat w drzwiach magazynu gracza zamienia sie w zamiennik (kultura gracza).</summary>
-        public static bool IntakePlayer(ref ItemObject __0, int __1)
+        /// unikat w drzwiach magazynu gracza zamienia sie w zamiennik (kultura gracza).
+        /// 616d (pod UniqueCopyGuard): sztuka przeniesiona (lup, zwrot z bitwy) zostaje, jesli wedlug pierwszenstwa 616c moze byc u rodu gracza
+        /// (UniqueCensus.PlayerKeep - wlasciciel nie zyje albo nie ma swojej, a rod gracza nie ma innej sztuki); zamienia sie tylko nadmiar. Linia logu
+        /// z nazwa, miejscem i powodem na kazda zamiane i kazda zostawiona sztuke.</summary>
+        public static bool IntakePlayer(ref ItemObject __0, ref int __1)
         {
             try
             {
                 if (__0 == null || !Settings.Current.UniqueGearLawEnabled || !UniqueGear.Is(__0)) return true;
                 var was = __0;
-                var sub = StandInFor(was, PlayerCulture());
                 int n = Math.Max(1, __1);
+                int keep = 0;
+                string why = _fromNothing > 0 ? "sprzet z niczego (zakup/rekrut DTE)" : "polityka drzwi DTE (Unique Copy Guard wylaczony)";
+                string whyEn = "it is not yours to keep";
+                if (_fromNothing <= 0 && UniqueCensus.GuardOn)
+                {
+                    try
+                    {
+                        var dte = DteArmory();
+                        int others = UniqueCensus.PlayerSideCount(was, null, false, dte);
+                        keep = UniqueCensus.PlayerKeep(was, n, others, out why, out whyEn);
+                    }
+                    catch (Exception e) { Log.Error("UniqueLaw.IntakePlayer(616d)", e); keep = 0; why = "blad decyzji 616d - polityka drzwi"; }
+                    if (keep > 0)
+                        Log.Info("UniqueLaw (drzwi): magazyn DTE gracza - " + was.StringId + " (" + was.Name + ") x" + keep + " zostaje (616d: " + why + ").");
+                    if (keep >= n) return true;
+                }
+                int k = n - keep;
+                var sub = StandInFor(was, PlayerCulture());
+                Log.Info("UniqueLaw (drzwi): magazyn DTE gracza - " + was.StringId + " (" + was.Name + ") x" + k + " -> " + (sub != null ? sub.StringId : "nic (brak zamiennika)")
+                         + " (" + why + ").");
+                string tail = whyEn == "it is not yours to keep" ? "" : " (" + whyEn + ")";
+                if (keep > 0)
+                {
+                    // czesc zostaje: oryginal wchodzi w liczbie keep, nadmiar - zamiennik wprost do rosteru DTE
+                    __1 = keep;
+                    if (sub != null)
+                    {
+                        var r = DteArmory();
+                        if (r != null) { r.AddToCounts(sub, k); _inPlayer += k; } else _inGone += k;
+                    }
+                    else _inGone += k;
+                    Log.Player(was.Name + " x" + k + " is not yours to keep" + tail + " - "
+                               + (sub != null ? "the quartermaster took " + sub.Name + " in its place; you keep one." : "struck from the stores; you keep one."));
+                    return true;
+                }
                 if (sub == null)
                 {
                     _inGone += n;
-                    Log.Player(was.Name + " x" + n + " is not yours to keep - struck from the stores.", true);
+                    Log.Player(was.Name + " x" + n + " is not yours to keep" + tail + " - struck from the stores.", true);
                     return false;
                 }
                 _inPlayer += n;
                 __0 = sub;
-                Log.Player(was.Name + " x" + n + " is not yours to keep - the quartermaster took " + sub.Name + " in its place.");
+                Log.Player(was.Name + " x" + n + " is not yours to keep" + tail + " - the quartermaster took " + sub.Name + " in its place.");
                 return true;
             }
             catch { return true; }
@@ -673,9 +805,24 @@ namespace Armoury
                 if (mA != null) h.Patch(mA, prefix: new HarmonyMethod(typeof(UniqueLaw), "IntakePlayer"));
                 if (mE != null) h.Patch(mE, prefix: new HarmonyMethod(typeof(UniqueLaw), "IntakeAi"));
                 Log.Info("UniqueLaw: nabor do magazynow DTE " + (mA != null ? "gracza" : "gracza BRAK") + " / " + (mE != null ? "AI" : "AI BRAK")
-                         + " - unikaty imienne zamieniaja sie w drzwiach na zamienniki wlasnej kultury.");
+                         + " - unikaty imienne zamieniaja sie w drzwiach na zamienniki wlasnej kultury (gracz: 616d - tylko nadmiar wedlug pierwszenstwa).");
             }
             catch (Exception e) { Log.Error("UniqueLaw.ApplyAll", e); }
+            // 616d: zrodla sprzetu z niczego u gracza - drzwi zamieniaja tam kazdy unikat (flaga _fromNothing)
+            try
+            {
+                var tA = AccessTools.TypeByName("DynamicTroopEquipmentReupload.ArmyArmory");
+                var tR = AccessTools.TypeByName("DynamicTroopEquipmentReupload.Patches.RecruitmentPatch");
+                var m1 = tA != null ? AccessTools.Method(tA, "SellExcessEquipmentForThrowingWeapons") : null;
+                var m2 = tR != null ? AccessTools.Method(tR, "AddStartingEquipmentToPlayerArmory") : null;
+                var pre = new HarmonyMethod(typeof(UniqueLaw), nameof(FromNothingPrefix));
+                var fin = new HarmonyMethod(typeof(UniqueLaw), nameof(FromNothingFinalizer));
+                if (m1 != null) h.Patch(m1, prefix: pre, finalizer: fin);
+                if (m2 != null) h.Patch(m2, prefix: pre, finalizer: fin);
+                Log.Info("UniqueLaw (616d): sprzet z niczego w drzwiach gracza - zakup broni miotanej " + (m1 != null ? "OK" : "BRAK") + ", sprzet rekruta " + (m2 != null ? "OK" : "BRAK")
+                         + "; reszta naboru (lup, zwrot z bitwy) - decyzja pierwszenstwa 616c.");
+            }
+            catch (Exception e) { Log.Error("UniqueLaw.ApplyAll(616d)", e); }
             // 616b: wybor nagrody turnieju TXP (gracz wybiera z listy - SetTournamentSelectedPrize omija FightTournamentGame.GetTournamentPrize i PrizePostfix)
             try
             {

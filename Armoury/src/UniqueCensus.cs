@@ -473,6 +473,112 @@ namespace Armoury
             }
         }
 
+        // ------------------------------------------------------------ 616d decyzja dla rodu gracza (magazyn DTE, tabor, drzwi DTE)
+
+        /// <summary>616d: ile sztuk wzoru wolno miec rodowi gracza wedlug pierwszenstwa 616c (2.3, ta sama kolejnosc co Fix): Limit(id) miejsc,
+        /// pierwsze bierze wlasciciel z kanonu, gdy zyje i ma swoja sztuke przy sobie (PriOwner 0 bije PriPlayer 10 - UniqueLaw.OwnerHolds: zestaw
+        /// bojowy albo tabor partii, ktora prowadzi); wlasciciel nie zyje, nie ma swojej sztuki (zdobyta uczciwie), wzor bez pana albo mapa jeszcze
+        /// nie zna wzoru (nadmiar zalatwi pozniej spis) - miejsce jest dla rodu gracza. why - powod po polsku do logu, whyEn - dla gracza.</summary>
+        internal static int PlayerShare(ItemObject it, out string why, out string whyEn)
+        {
+            why = null; whyEn = null;
+            string id = it != null ? it.StringId : null;
+            int lim = UniqueCanon.Limit(id);
+            if (lim == int.MaxValue) { why = "bez limitu"; return int.MaxValue; }
+            Hero owner = null;
+            try { owner = UniqueCanon.OwnerOf(id); } catch { }
+            if (owner != null && owner.IsAlive && UniqueLaw.OwnerHolds(owner, it))
+            {
+                why = "wlasciciel " + owner.Name + " zyje i ma swoja sztuke";
+                whyEn = owner.Name + " still has the true piece";
+                return Math.Max(0, lim - 1);
+            }
+            why = !UniqueCanon.OwnerKnown(id) ? "wzor jeszcze bez wpisu w mapie wlascicieli" : owner == null ? "bez pana"
+                : !owner.IsAlive ? "wlasciciel " + owner.Name + " nie zyje" : "wlasciciel " + owner.Name + " nie ma swojej sztuki";
+            whyEn = "you already have one";
+            return lim;
+        }
+
+        /// <summary>616d: decyzja dla n sztuk wzoru u rodu gracza w jednym miejscu: ile zostaje (reszta - nadmiar do zamiany). others = sztuki rodu
+        /// gracza w innych miejscach (PlayerSideCount). Powod nadmiaru: wlasciciel ma oryginal (PlayerShare = 0) albo rod gracza ma juz sztuke.</summary>
+        internal static int PlayerKeep(ItemObject it, int n, int others, out string why, out string whyEn)
+        {
+            int share = PlayerShare(it, out why, out whyEn);
+            if (share == int.MaxValue) return n;
+            int keep = Math.Max(0, Math.Min(n, share - others));
+            if (keep < n && share > 0)
+            {
+                why = "rod gracza ma juz " + (others + keep) + " szt. (" + why + ")";
+                whyEn = "you already have one";
+            }
+            return keep;
+        }
+
+        /// <summary>616d: sztuki wzoru u rodu gracza poza danym miejscem (except - roster pomijany; skipDte - magazyn DTE gracza pomijany): tabory
+        /// partii rodu (z taborem gracza), zestawy zywych bohaterow rodu (sloty 0-9, kazdy zestaw osobno - regula Physical), magazyn DTE gracza,
+        /// schowki gracza w osadach, magazyny DTE i zbrojownie partii rodu, magazyn wojenny Spoils, kuznia w toku. Te same miejsca co spis (Mine).</summary>
+        internal static int PlayerSideCount(ItemObject it, ItemRoster except, bool skipDte, ItemRoster dte)
+        {
+            if (it == null) return 0;
+            int n = 0;
+            var pc = Clan.PlayerClan;
+            try
+            {
+                foreach (var mp in MobileParty.All)
+                {
+                    if (mp == null || mp.ItemRoster == null || ReferenceEquals(mp.ItemRoster, except)) continue;
+                    if (mp != MobileParty.MainParty && (pc == null || mp.ActualClan != pc)) continue;
+                    n += mp.ItemRoster.GetItemNumber(it);
+                }
+            }
+            catch { }
+            try
+            {
+                if (pc != null)
+                    foreach (var h in pc.Heroes)
+                    {
+                        if (h == null || !h.IsAlive) continue;
+                        foreach (var eq in ValyrianBlades.Sets(h))
+                        {
+                            if (eq == null) continue;
+                            for (int s = 0; s <= 9; s++) { try { if (eq[(EquipmentIndex)s].Item == it) n++; } catch { } }
+                        }
+                    }
+            }
+            catch { }
+            try { if (!skipDte && dte != null && !ReferenceEquals(dte, except)) n += dte.GetItemNumber(it); } catch { }
+            try
+            {
+                foreach (var st in Settlement.All)
+                    if (st != null && st.Stash != null && !ReferenceEquals(st.Stash, except)) n += st.Stash.GetItemNumber(it);
+            }
+            catch { }
+            try
+            {
+                var dict = AiGear.Armories();
+                if (dict != null && pc != null)
+                    foreach (var kv in dict)
+                    {
+                        int c;
+                        if (kv.Value == null || !kv.Value.TryGetValue(it, out c) || c <= 0) continue;
+                        var mp = UniqueLaw.FindParty(kv.Key);
+                        if (mp != null && mp.ActualClan == pc) n += c;
+                    }
+            }
+            catch { }
+            try
+            {
+                string id = it.StringId;
+                ValyrianBlades.ForEachStockpile((key, sp, ids, counts) =>
+                {
+                    for (int i = 0; i < ids.Count && i < counts.Count; i++) if (ids[i] == id) n += counts[i];
+                });
+            }
+            catch { }
+            try { ValyrianBlades.ForEachForgeWork(x => x == it, (x, town, k) => n += k); } catch { }
+            return n;
+        }
+
         /// <summary>616c: jedna sztuka c -> zamiennik w tym samym miejscu (2.4). false = sztuki juz tam nie ma (nic nie zmienione).
         /// Bohater: wszystkie sloty tej sztuki (u bohatera spoza rodu gracza bojowy+cywilny to jedna sztuka); roster: -1 / +1; slownik DTE
         /// i zalog: [it]--, [sub]++ (klucz usuwany przy 0); Spoils: StockSwap. Brak zamiennika = sztuka znika.</summary>

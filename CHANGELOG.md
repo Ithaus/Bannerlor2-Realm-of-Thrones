@@ -1,5 +1,16 @@
 # DZIENNIK ZMIAN
 
+## 616d: magazyn DTE gracza, tabor gracza i drzwi DTE nie zamieniaja unikatu, ktory wedlug pierwszenstwa 616c moze zostac u rodu gracza - Armoury (UniqueLaw.cs, UniqueCensus.cs)
+
+**Problem:** autotest at-278 na kopii zapisu Jeffa (Armoury-2026-11-17_03-36-48.log, 03:40:03): "UniqueLaw (wczytanie): magazyn DTE gracza - 3 szt. zamienionych". Stara polityka drzwi DTE zamieniala KAZDY unikat w magazynie DTE gracza (przy wczytaniu i w drzwiach) bez patrzenia na spis i pierwszenstwo, i bez nazw w logu - takze sztuke zdobyta uczciwie od wlasciciela (Jeff: "jesli zdobyles przedmiot od wlasciciela uczciwie, zostaje u ciebie").
+
+**Zmiany:**
+- **Jedna decyzja pierwszenstwa (UniqueCensus.PlayerShare / PlayerKeep / PlayerSideCount):** rod gracza moze miec Limit(id) sztuk, minus sztuka wlasciciela z kanonu, gdy zyje i ma ja przy sobie (UniqueLaw.OwnerHolds - ta sama regula co PriOwner 0 > PriPlayer 10 w 616c). Liczba sztuk rodu gracza w innych miejscach: tabory partii rodu, zestawy zywych bohaterow rodu, magazyn DTE gracza, schowki, magazyny DTE partii rodu, magazyn wojenny Spoils, kuznia w toku. Zostaje tylko tyle, ile brakuje do limitu; reszta = nadmiar.
+- **Wczytanie (UniqueLaw.OnSession -> SweepRoster):** magazyn DTE gracza i tabor gracza zamieniaja tylko nadmiar (druga i kolejna sztuka u rodu gracza albo wlasciciel ma oryginal). Mapa wlascicieli (UniqueCanon.Build + EnsureOwners) liczona na poczatku OnSession, przed czystkami. Unikaty zwyczaju wojennego w taborze gracza - jak dotad zostaja.
+- **Drzwi DTE gracza (IntakePlayer):** lup i zwrot sprzetu z bitwy - ta sama decyzja; przy kilku sztukach naraz oryginal wchodzi w liczbie, ktora moze zostac, nadmiar jako zamiennik prosto do magazynu. Sprzet z niczego (DTE ArmyArmory.SellExcessEquipmentForThrowingWeapons, RecruitmentPatch.AddStartingEquipmentToPlayerArmory - flaga przez prefiks + finalizer) - kazdy unikat jak dotad na zamiennik.
+- **Logi i napisy:** kazda zamiana u gracza - linia logu z id, nazwa, miejscem i powodem ("UniqueLaw (wczytanie)/(drzwi): magazyn DTE gracza - id (Name) xN -> zamiennik (powod)"); kazda zostawiona sztuka - linia "zostaje (616d: powod)". Gracz przy wczytaniu dostaje jeden komunikat zbiorczy (naglowek + do 5 linii, jak 616c) dla magazynu, taboru i bohaterow rodu gracza (SweepHeroes: linia logu z powodem, takze dla towarzyszy); w drzwiach - napis z powodem ("X still has the true piece" / "you already have one").
+- **Bez zmian:** magazyny DTE AI i drzwi AI (polityka drzwi), tabory AI, regula MayWear bohaterow. Klucz: UniqueCopyGuard (wylaczony = stara polityka drzwi, z linia logu na kazda zamiane u gracza); calosc dalej pod UniqueGearLawEnabled.
+
 ## Integracja 278 (scalenie 614 + 616a-c + 615a-e): blizniak unikatu na jencu i stara regula przy pierwszym wczytaniu - Armoury (UniqueSpoils.cs, UniqueCensus.cs, UniqueLaw.cs)
 
 ### Integracja 278
