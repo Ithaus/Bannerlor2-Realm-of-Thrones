@@ -49,10 +49,15 @@ namespace Armoury
             try { HorseBarRegister(); } catch (Exception e) { Log.Error("HorseWindBarUi.Register (UIExtenderEx)", e); }
             // 541: pasek mapy - szersze pole tekstu dolnego rzedu (pelne ulamki pozycji Armoury); osobny UIExtender, wlasny try
             try { MarchHudUiRegister(); } catch (Exception e) { Log.Error("MarchHudUi.Register (UIExtenderEx)", e); }
+            // 619e: przyciski Army i Camp na pasku mapy (UIExtenderEx: wstawka MapBar + mixin MapBarVM; tylko gdy klucz MapBarButtons619 TAK przy starcie) - osobny UIExtender, wlasny try
+            try { LaunchUiRegister(); } catch (Exception e) { Log.Error("MapBarLaunchUi619.Register (UIExtenderEx)", e); }
         }
 
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         private static void MarchHudUiRegister() { MarchHudUi.Register(); }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void LaunchUiRegister() { MapBarLaunchUi619.Register(); }
 
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         private static void HorseBarRegister() { HorseWindBarUi.Register(); }
@@ -614,7 +619,7 @@ namespace Armoury
             // ladowania typu, liczony (po 3 karta zamyka sie tylko przyciskiem). PRZED oknem lupu (karta lupu) i PRZED returnem wiosek.
             if (_card5Fails < 3)
             {
-                try { Card5Tick(); }
+                try { Card5Tick(dt); }
                 catch (Exception e) { _card5Fails++; Log.Error("Card5.AppTick: nie laduje sie (proba " + _card5Fails + "/3)", e); }
             }
             // noc 25.10 P5: okno lupu po bitwie, oblezeniu i turnieju (SpoilsWindow.AppTick - bramka SceneGate, warstwa Gauntlet; wlasny try w srodku) - tu tylko blad
@@ -671,9 +676,10 @@ namespace Armoury
         private static int _card5Fails;   // 619a: blad ladowania typu wspolnej karty stylu 5 (Card5.AppTick)
 
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        private static void Card5Tick()
+        private static void Card5Tick(float dt)
         {
             Card5.AppTick();
+            MapBarLaunch619.AppTick(dt);   // 619e: przyciski Army/Camp paska mapy (odlozony klik, stan co 0,25 s; wlasny try w srodku)
             try { ArmyReview.AppTick619(); } catch (Exception e) { Card5.Stumble("ArmyReview.AppTick619", e); }   // 619d: karta przegladu armii (odlozone otwarcie, bezpiecznik pauzy)
             RaidCard619.AppTick();   // 619c: karta kroku rabunku (odlozona z ticku menu), karta konca rabunku (gdy ekran spokojny); wlasny try w srodku
         }
@@ -742,6 +748,7 @@ namespace Armoury
             try { SpoilsWindow.Close("wyjscie z kampanii"); } catch (Exception e) { Log.Error("OnGameEnd (okno lupu)", e); }
             try { ArmyReview.CardGameEnd619(); } catch (Exception e) { Log.Error("OnGameEnd (karta przegladu armii, 619d)", e); }
             try { RaidCard619.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karty rabunku, 619c)", e); }
+            try { MapBarLaunch619.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (przyciski paska, 619e)", e); }
             try { Card5.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karta stylu 5, 619a)", e); }
             try { CampMenuCard619.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karta obozu, 619b)", e); }   // 619b: bezpiecznik - VM karty obozu i pergamin zwolnione   // 619a: karta zdjeta (po oknie lupu - jego karta juz rozliczona), pergamin zwolniony
             try { StewardReport618.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (raport z pobytu 618)", e); }   // 618: warstwa zdjeta, pergamin zwolniony, pobyt i autotest zdjec od zera   // noc 25.10 P5: warstwa zdjeta, obrazek zwolniony

@@ -34,7 +34,7 @@ namespace Armoury
     /// w stylu 4, zdjecie, styl 5 z rozwinieta lista broni, zdjecie, zamkniecie. Zdjecia CrashScribe\zdjecia\raport618\raport618-scroll|heraldic-HHmmss.png
     /// (silnik zapisuje BMP mimo rozszerzenia). Linie "Raport (618): ...".
     /// </summary>
-    internal static class StewardReport618
+    internal static partial class StewardReport618
     {
         internal const string P = "Raport (618): ";
         internal const string FlagName = "armoury-raport618.flag";
@@ -85,6 +85,7 @@ namespace Armoury
                 },
                 delegate (MenuCallbackArgs a)
                 {
+                    if (OpenCard619("menu miasta")) return;   // 619e: wspolna karta stylu 5 (klucz StewardCard619); nie weszla - dawne okno 618
                     Open(StartStyle(), false, "menu miasta");
                 },
                 false, -1);
@@ -371,9 +372,11 @@ namespace Armoury
             if (_shotStage == 0)
             {
                 if (Campaign.Current == null || gsm == null || Mission.Current != null || !(gsm.ActiveState is MapState) || InformationManager.IsAnyInquiryActive()
-                    || SpoilsWindow.Busy) { _shotReady = 0f; return; }
+                    || SpoilsWindow.Busy || Card5.IsOpen) { _shotReady = 0f; return; }
                 _shotReady += step;
                 if (_shotReady < 30f) return;
+                // 619e: przy kluczu StewardCard619 karta stylu 5 zamiast dawnego okna (etapy 60-62), potem karty 619a-d od etapu 5
+                if (CardShotOpen619()) { _shotStage = 60; _shotAt = _shotClock + 2.5f; _shotRun = true; return; }
                 if (!Open(4, false, "autotest zdjec"))
                 {
                     Log.Info(P + "autotest zdjec - okno sie nie otworzylo, koniec.");
@@ -459,9 +462,12 @@ namespace Armoury
                     if (_shotStage >= 20 && _shotStage < 30) { CampShotStep(); return; }   // 619b
                     if (_shotStage >= 30 && _shotStage < 40) { RaidShotStep(); return; }   // 619c
                     if (_shotStage >= 40 && _shotStage < 50) { ArmyShotStep(); return; }   // 619d
+                    if (_shotStage >= 50 && _shotStage < 60) { BarShotStep(); return; }    // 619e: przyciski paska mapy
+                    if (_shotStage >= 60 && _shotStage < 70) { StewardShotStep(); return; }   // 619e: karta rachunku (przed etapem 5)
                     Log.Info(P + "autotest zdjec - koniec (CrashScribe\\zdjecia\\raport618: raport618-scroll, -heraldic, -karta5-lup, -karta5-lup-rozwinieta, -karta5-zmierzch,"
                              + " -karta5-oboz-panel, -karta5-oboz-menu, -karta5-rabunek-krok, -karta5-rabunek-koniec, -karta5-rabunek-towar, -karta5-rabunek-dawne,"
-                             + " -karta5-armia-ludzie/-choragwie/-konie/-zapasy/-marsz/-zold/-sprzet/-wiesci/-bitwa; BMP mimo rozszerzenia .png).");
+                             + " -karta5-armia-ludzie/-choragwie/-konie/-zapasy/-marsz/-zold/-sprzet/-wiesci/-bitwa, -karta5-rachunek, -karta5-rachunek-rozwiniety (619e, zamiast -scroll/-heraldic),"
+                             + " -karta5-pasek, -karta5-pasek-armia, -karta5-pasek-oboz; BMP mimo rozszerzenia .png).");
                     _shotDone = true;
                     return;
             }

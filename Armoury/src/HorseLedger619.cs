@@ -61,6 +61,7 @@ namespace Armoury
         // ------------------------------------------------------------ zapis: "1|dzien:a,b,c,d,e,f;..."
         internal static string Export()
         {
+            if (_days.Count == 0) return "";   // 619e: pusta ksiega - pusty napis (jak historia rabunkow), bez wpisu "1|" w kazdym zapisie
             var sb = new StringBuilder("1|");
             bool first = true;
             foreach (var kv in _days)

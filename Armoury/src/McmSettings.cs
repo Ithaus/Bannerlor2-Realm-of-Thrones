@@ -3512,9 +3512,13 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool ReportPrototype618 { get; set; } = true;
 
-        [SettingPropertyInteger("Steward's Account Style", 4, 5, "0", HintText = "Style the steward's account opens in: 4 = scroll with a wax seal, 5 = heraldic card with your banner. The window also has a Scroll / Heraldic switch", RequireRestart = false)]
+        [SettingPropertyInteger("Steward's Account Style", 4, 5, "0", HintText = "Only with Steward's Account As Parchment Card off: style the old steward's account window opens in: 4 = scroll with a wax seal, 5 = heraldic card with your banner. That window also has a Scroll / Heraldic switch", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
         public int ReportPrototypeStyle618 { get; set; } = 4;
+
+        [SettingPropertyBool("Steward's Account As Parchment Card", HintText = "The steward's account opens on the same heraldic parchment card with your banner as the other windows: each part opens with a click, Enter or Esc closes it. Steward's Account Style is then not used. Off = the old window with the Scroll / Heraldic switch", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool StewardCard619 { get; set; } = true;
 
         [SettingPropertyBool("Unique Forge Only If None", HintText = "no longer used (617): replaced by Unique Forge One Of A Kind - kept only so old settings files load", RequireRestart = false)]
         [SettingPropertyGroup("Army purchases")]
@@ -7007,6 +7011,10 @@ namespace Armoury
         [SettingPropertyBool("Map Speed Buttons", HintText = "three speed buttons above the clock on the campaign map: x1 (normal play), Fast and Very Fast. The chosen fast speed is used only while time runs fast - also by the game's own fast-forward button, key 3 and holding space; off = the fast-forward speed comes from Fast Forward Multiplier as before. The buttons are added to the map bar when the game starts: switched off, they are only hidden until you restart the game, and switched back on they come back after a restart (keys 4, 5 and 6 work at once)", RequireRestart = true)]
         [SettingPropertyGroup("Map speed buttons")]
         public bool MapSpeedButtons { get; set; } = true;
+
+        [SettingPropertyBool("Army And Camp Buttons On The Map Bar", HintText = "Two small parchment buttons above the clock of the campaign map bar: Army opens Review the army (the parchment card, or the old popups when that card is off), Camp is the same as the O key (pitch the tents here or set the nightfall orders). A button is greyed with the reason when it cannot be used. The buttons are added to the map bar when the game starts: switched off, they are hidden until you restart the game and then not added at all", RequireRestart = true)]
+        [SettingPropertyGroup("Map speed buttons")]
+        public bool MapBarButtons619 { get; set; } = true;
 
         [SettingPropertyInteger("Map Speed Fast", 2, 16, "0", HintText = "the Fast button: how many times faster than normal play", RequireRestart = false)]
         [SettingPropertyGroup("Map speed buttons")]
@@ -15156,6 +15164,7 @@ namespace Armoury
             s.UniqueStandInNoTableau617e = UniqueStandInNoTableau617e;
             s.ReportPrototype618 = ReportPrototype618;
             s.ReportPrototypeStyle618 = ReportPrototypeStyle618 == 5 ? 5 : 4;
+            s.StewardCard619 = StewardCard619;
             s.ValyrianHouseBlades617 = ValyrianHouseBlades617;
             s.ValyrianHouseBladesKept617d = ValyrianHouseBladesKept617d;
             s.UniqueCopyGuard = UniqueCopyGuard;
@@ -16026,6 +16035,7 @@ namespace Armoury
             s.DaySightFactor = DaySightFactor;
             s.NightSightFactor = NightSightFactor;
             s.MapSpeedButtons = MapSpeedButtons;
+            s.MapBarButtons619 = MapBarButtons619;
             s.MapSpeedFast = MapSpeedFast;
             s.MapSpeedVeryFast = MapSpeedVeryFast;
             s.MapSpeedKeys = MapSpeedKeys;

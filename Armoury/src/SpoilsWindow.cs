@@ -172,6 +172,7 @@ namespace Armoury
             finally { _selfGate = false; }
             if (why != null) return why;
             if (StoryWindow.IsOpen) return "okno opowiesci";
+            if (Card5.IsOpen) return "karta stylu 5 (" + Card5.Key + ")";   // 619e: okno/karta lupu czeka na zamkniecie innej karty (Card5.Open zamknelaby ja bez wyboru)
             if (SpoilsReport.SpoilsBusy()) return "Spoils w toku";
             try
             {

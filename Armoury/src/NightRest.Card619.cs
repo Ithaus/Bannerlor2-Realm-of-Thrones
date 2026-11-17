@@ -83,6 +83,8 @@ namespace Armoury
             if (PlayerEncounter.Current != null || mp.MapEvent != null) return "spotkanie albo bitwa";
             if (InformationManager.IsAnyInquiryActive()) return "okno wyboru gry na ekranie";
             if (Card5.IsOpen) return "inna karta otwarta (" + Card5.Key + ")";
+            if (SpoilsWindow.Busy) return "okno lupu";                 // 619e: jak karta konca rabunku (RaidCard619.ScreenNotReady)
+            if (StewardReport618.IsOpen) return "okno raportu 618";
             return null;
         }
 
@@ -168,6 +170,33 @@ namespace Armoury
             Log.Info(Card5.P + "karta decyzji " + (key ?? "-") + " zamknieta (" + why + ").");
         }
 
+        // ------------------------------------------------------------ 619e: przycisk "Camp" na pasku mapy (MapBarLaunch619)
+        /// <summary>619e: powod, czemu przycisk "Camp" jest teraz wylaczony (null - mozna): te same warunki co klawisz O (OnTickCore) - czysta mapa, poza osada,
+        /// na ladzie, bez spotkania i bitwy, panel jeszcze nie otwarty. Klucz klawisza (QuickCampKey) nie jest wymagany - przycisk ma wlasny klucz MapBarButtons619.</summary>
+        internal static string CampBlocked619()
+        {
+            try
+            {
+                if (_askOpen || _card619) return "The camp question is already open.";
+                var mp = MobileParty.MainParty;
+                if (Campaign.Current == null || mp == null) return "No campaign is running.";
+                var st = Game.Current != null && Game.Current.GameStateManager != null ? Game.Current.GameStateManager.ActiveState as MapState : null;
+                if (st == null || st.AtMenu) return "Only on the open map, not in a menu.";
+                if (mp.CurrentSettlement != null) return "Not inside a settlement.";
+                if (mp.IsCurrentlyAtSea) return "At sea there is nowhere to drive in a tent peg.";
+                if (PlayerEncounter.Current != null || mp.MapEvent != null) return "Not during an encounter or a battle.";
+                return null;
+            }
+            catch (Exception e) { Log.Error("NightRest.CampBlocked619", e); return "Not now."; }
+        }
+
+        /// <summary>619e: klik "Camp" (z klatki aplikacji) - to samo co klawisz O: panel obozu (karta decyzji 619b albo dawne okno wyboru).</summary>
+        internal static void CampFromBar619()
+        {
+            if (CampBlocked619() != null) return;
+            CampPanelAsk(false);
+        }
+
         // ------------------------------------------------------------ autotest zdjec (StewardReport618)
 
         /// <summary>Otwiera karte do zdjecia z prawdziwymi danymi (wybory nic nie robia). which: "zmierzch" albo "oboz-panel". null - otwarta; inaczej powod.</summary>
@@ -184,6 +213,18 @@ namespace Armoury
                 CampPanelAsk(true);
             }
             return _card619 && Card5.IsOpen && Card5.Key == which ? null : "karta nie weszla (szczegoly wyzej w logu)";
+        }
+
+        /// <summary>619e (autotest klik Camp): karta nie weszla i stoi dawne okno wyboru panelu - zamkniecie bez wyboru i odblokowanie klawisza O (_askOpen).</summary>
+        internal static void PhotoPanelCleanup619()
+        {
+            try
+            {
+                if (_card619 || !_askOpen) return;
+                if (InformationManager.IsAnyInquiryActive()) InformationManager.HideInquiry();
+                _askOpen = false;
+            }
+            catch (Exception e) { Log.Error("NightRest.PhotoPanelCleanup619", e); }
         }
 
         internal static bool PhotoDecisionOpen619 { get { return _card619 && Card5.IsOpen; } }

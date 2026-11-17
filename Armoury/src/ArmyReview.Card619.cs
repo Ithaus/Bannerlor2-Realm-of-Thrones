@@ -114,6 +114,27 @@ namespace Armoury
             }
         }
 
+        // ------------------------------------------------------------ 619e: przycisk "Army" na pasku mapy (MapBarLaunch619)
+        /// <summary>619e: powod, czemu przycisk "Army" jest teraz wylaczony (null - mozna): te same warunki co opcja "Review the army" (On, Can).</summary>
+        internal static string BarBlocked619()
+        {
+            try
+            {
+                if (!On) return "Review the army is switched off in the mod settings (Army Review Enabled).";
+                if (_pending619 || CardOpen619) return "The army review is already open.";
+                string why;
+                return Can(out why) ? null : why;
+            }
+            catch (Exception e) { Stumble("Card619.BarBlocked", e); return "Not now."; }
+        }
+
+        /// <summary>619e: klik "Army" (z klatki aplikacji) - ta sama droga co opcja menu (OpenSafe -> OpenMain: karta w nastepnej klatce albo dawne okienko).</summary>
+        internal static void OpenFromBar619()
+        {
+            if (BarBlocked619() != null) return;
+            OpenSafe();
+        }
+
         internal static void CardGameEnd619() { _pending619 = false; _pendingLog619 = false; Pause619(false); }
 
         // ------------------------------------------------------------ dane
