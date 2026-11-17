@@ -1,5 +1,9 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 17.11 19:30 - 617g CZEKA NA WGRANIE (gra Jeffa wlaczona)
+
+- Jeff: "Legendary Mallister Hammer" i "Targaryen Shield 2" na targu w King's Landing - przedmioty rodowe to styl rodu robiony w jego ziemiach, NIE unikaty. 617g w nscal noc/scal-perki 49917aa5: nowy klucz UniqueHouseGear617g (MCM "House Gear Is Unique") domyslnie WYL. -> 402 wzory rodowe zwykle (zolnierze, targi, bez limitu), osoby i zakony dalej unikaty. Build 0 bledow. Wgrac Armoury po zamknieciu gry (mala zmiana, procedura z kopia .bak). Galaz 619 trzeba potem polaczyc z 617g.
+
 ## STAN 17.11 19:15 - 619 KARTA STYLU 5, PARTIA 1 W TOKU
 
 - Katalog widokow: docs/WIDOKI-STYL5-KATALOG.md (A: armia/rabunek/lup/oboz, B: okna moda, C: ekrany gry, D: inne mody; kolejnosc partii 1-6). Ekranow druzyny/ekwipunku/postaci/krolestwa i obcych modow NIE przerabiamy (tylko przyciski do naszych kart).
