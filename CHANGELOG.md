@@ -2,6 +2,20 @@
 
 ## 619: widoki w stylu 5 ("karta herbowa" na pergaminie) - Armoury (Card5.cs, SpoilsWindow.Card619.cs, GUI/Prefabs/ArmCard5.xml, ArmSpoilsCard5.xml, Images/Card5/*.png)
 
+### Recenzja 619
+Poprawki po dwoch recenzjach kart stylu 5. Nowych kluczy MCM nie ma - wszystko dziala pod kluczami z 619a-619e (SpoilsWindowCard619, CampMenuCard619, NightfallCard619, RaidStepCard619, RaidFinalCard619, ArmyReviewCard619, HorseLedger619, MapBarButtons619, StewardCard619); po ich wylaczeniu dawne okna dzialaja jak dotad.
+- **Karta lupu: "Left on the field" bez podwojnego liczenia.** Czesci zbroi rozbite ciosem albo dodatkowo pekniete, ktore wrocily na liste trofeow jako wraki, nie sa juz liczone jako "zostawione" (Broken by the killing blow / Cracked beyond use). Sa tam, gdzie naprawde trafily: w Gear (gdy je zabrales), w "Not taken from the spoils" albo w "Wrecks too ruined to salvage". Liczba w naglowku sekcji jest przez to mniejsza i prawdziwa.
+- **Karta lupu zamyka sie jak dawne okno**, czyli tylko przy zmianie ekranu. Sama zmiana menu albo start misji jej nie zamyka, wiec raport nie znika nieprzeczytany.
+- **Karta konca rabunku:**
+  - "Counted: since the game was loaded" przy zlocie pokazuje sie tylko wtedy, gdy zloto naprawde liczono od wczytania. Rabunek wczytany z zapisu, ktory ma pelne sumy, pokazuje zloto za caly rabunek bez tej uwagi. Uwaga przy towarze i stratach dalej mowi, ze migawka taboru jest od wczytania.
+  - Ludzie druzyny to roznica netto: "Change in your men (net)" (np. +2, gdy dolaczylo 5 i ubylo 3) oraz "Fewer men than at the start (net)" w stratach z podpowiedzia, ze dolaczajacy znosza sie z ubytkami. Wczesniej etykiety obiecywaly osobne liczby dolaczonych i straconych.
+  - W cudzej armii naglowek zlota to "the army took X denars" w zwyklym kolorze, bez zielonego "+", bo zloto bierze wodz armii.
+  - Wioska poboczna pokazuje tez "Homesteads burned X of Y", jak dawny komunikat. Czas jej rabunku nazywa sie "Days of work" (godziny pracy), a nie "Days of raiding".
+  - "People of the village: N killed or driven off" - liczba wlicza zabitych, wiec napis to mowi.
+  - Zapis gry, gdy karta jeszcze czeka na spokojny ekran, rozlicza juz wpis historii rabunku (relacje, wina, jency, straty), wiec "Earlier raids" po wczytaniu ma pelne dane.
+- **Przeglad armii:** gdy takt kart nie dziala (blad ladowania), "Review the army" i przycisk Army od razu otwieraja dawne okienka zamiast nie robic nic.
+- **Bezpieczenstwo:** menu obozu wraca do menu gry takze wtedy, gdy pierwsza proba sie nie uda (druga proba w nastepnej klatce, bez pustego menu). Nieudane otwarcie karty nie zwalnia jej danych dwa razy. Odlozone pytanie Night Falls nie przechodzi do nastepnej kampanii.
+
 ### 619e
 **Przyciski Army i Camp na pasku mapy.** Nad lewa czescia zegara na dolnym pasku mapy sa dwa male przyciski na pergaminie, w tej samej ramce atramentem co przyciski kart: **Army** otwiera "Review the army" (karte z zakladkami z 619d; gdy ta karta jest wylaczona - dawne okienka), **Camp** robi to samo co klawisz O (rozbij oboz tutaj albo ustaw rozkazy na noc - karta z 619b albo dawne okno). Przycisk, ktorego nie da sie teraz uzyc (bitwa, morze, menu, osada, otwarte inne okno), jest szary, a po najechaniu mowi dlaczego. Przyciski stoja po lewej stronie zegara - przyciski biegu (x1 / Fast / Very Fast) sa po prawej, a przycisk AIInfluence i pozycje Banner Kings zostaja tam, gdzie byly. Okno otwiera sie w nastepnej klatce po kliknieciu, a nie w srodku obslugi paska.
 **Rachunek zarzadcy na tej samej karcie co reszta.** "Steward's account (prototype)" w menu miasta otwiera sie teraz na wspolnej karcie herbowej (ten sam pergamin, herb Twojego rodu, czesci rozwijane znakiem [+]): **The stay** (dni w murach i wydatki, po rozwinieciu bron i zbroje pozycja po pozycji) i **The purse** (przy bramie, teraz albo przy wyjezdzie, roznica). Enter i Esc zamykaja, **Earlier stays** jak dotad. Bez przelacznika Scroll / Heraldic - jest juz tylko styl 5. Prawdziwe sa dalej tylko dni i sakiewka, reszta to przykladowe liczby prototypu.

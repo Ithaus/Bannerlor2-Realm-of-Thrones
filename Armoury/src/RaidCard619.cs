@@ -146,6 +146,7 @@ namespace Armoury
         {
             public int Day, Kind, How, Burned, N, Nights, Dead, Fled, Refugees;   // Kind 0 - wies gry z osadami, 1 - wioska poboczna; How 0 pelny, 1 gracz wczesniej, 2 przerwany
             public bool Army, SinceLoad, NoSnap, Finalized, HasLord, HasFaction;
+            public bool SnapLoad;   // Recenzja 619: migawka taboru (towar, jency, straty) od wczytania - osobno od SinceLoad (zloto i doby, sumy s:)
             public string Name = "?", Lord = "", Faction = "";
             public long Gold, Port, Goods, Mine, Captives;
             public double Purse0 = -1, Days = -1;
@@ -188,7 +189,7 @@ namespace Armoury
                 bool known, snapLoad;
                 var items = Gained(tag, out known, out snapLoad);
                 r.NoSnap = !known;
-                if (known && snapLoad) r.SinceLoad = true;
+                if (known && snapLoad) r.SnapLoad = true;   // Recenzja 619: nie nadpisuje SinceLoad sum (zloto liczone za caly rabunek, gdy zapis mial sumy s:)
                 for (int i = 0; i < items.Count; i++) { if (i < MaxItemsSaved) { items[i].Name = Clean(items[i].Name); r.Items.Add(items[i]); } else r.ItemsMore += items[i].Count; }
                 _hist.Add(r);
                 while (_hist.Count > MaxHistory) _hist.RemoveAt(0);
@@ -284,7 +285,11 @@ namespace Armoury
             catch (Exception e) { Card5.Stumble("Raid619.AppTick", e); _pending = null; try { if (r != null && !string.IsNullOrEmpty(r.Msg)) Log.Player(r.Msg, r.Bad); } catch { } }
         }
 
-        internal static void GameEnd() { _pending = null; _snap = null; if (_cardOpen) { try { Card5.Close("wyjscie z kampanii"); } catch { } } _cardOpen = false; }
+        internal static void GameEnd()
+        {
+            if (_pending != null) Log.Info(P + "karta konca " + _pending.Name + " porzucona (wyjscie z kampanii przed spokojnym ekranem; wpis historii " + (_pending.Settled ? "rozliczony przy zapisie" : "bez rozliczenia") + ").");
+            _pending = null; _snap = null; if (_cardOpen) { try { Card5.Close("wyjscie z kampanii"); } catch { } } _cardOpen = false;
+        }
 
         // ------------------------------------------------------------ karta konca
 
@@ -338,7 +343,7 @@ namespace Armoury
             v.Mode = v.Mode == mode ? 0 : mode;
             v.Goods.TextValue = v.Mode == 1 ? "Show summary" : "Show goods";
             v.Earlier.TextValue = v.Mode == 2 ? "This raid" : "Earlier raids";
-            if (v.Mode == 1) { vm.IntroText = "Goods that came into your baggage during the raid on " + v.R.Name + "."; vm.SetSections(GoodsSections(v.R.Items, v.R.ItemsMore, !v.R.NoSnap, v.R.SinceLoad, true)); }
+            if (v.Mode == 1) { vm.IntroText = "Goods that came into your baggage during the raid on " + v.R.Name + "."; vm.SetSections(GoodsSections(v.R.Items, v.R.ItemsMore, !v.R.NoSnap, v.R.SnapLoad, true)); }
             else if (v.Mode == 2) { vm.IntroText = _hist.Count > 0 ? "Your last " + _hist.Count + " raids, newest first. Click a raid to see more." : "No raids recorded yet."; vm.SetSections(HistorySections()); }
             else { vm.IntroText = Intro(v.R); vm.SetSections(Summary(v.R)); }
         }
@@ -361,21 +366,26 @@ namespace Armoury
             var list = new List<Card5SectionVM>();
             // osady
             var s1 = new Card5SectionVM("Settlements raided", r.Kind == 1 ? "1 village" : Num(r.Burned) + " of " + Num(r.N), true);
-            if (r.Kind == 1) s1.Add("Side village", r.Name);
+            if (r.Kind == 1)
+            {
+                s1.Add("Side village", r.Name);
+                if (r.N > 0) s1.Add("Homesteads burned", Num(r.Burned) + " of " + Num(r.N));   // Recenzja 619: jak dawny komunikat 588 ("br of nw settlements burned")
+            }
             else { s1.Add("Settlements burned", Num(r.Burned)); s1.Add("Still standing", Num(Math.Max(0, r.N - r.Burned))); }
-            if (r.Days >= 0) s1.Add("Days of raiding", r.Days.ToString(r.Days < 10 ? "0.#" : "0", Inv));
+            if (r.Days >= 0) s1.Add(r.Kind == 1 ? "Days of work" : "Days of raiding", r.Days.ToString(r.Days < 10 ? "0.#" : "0", Inv));
             if (r.Nights > 0) s1.Add("Nights in camp by the village", Num(r.Nights));
             list.Add(s1);
             // zloto
-            var s2 = new Card5SectionVM("Coin", "+" + Num(r.Gold + r.Port) + " denars", true, Card5RowVM.Gain,
+            var s2 = new Card5SectionVM("Coin", r.Army ? "the army took " + Num(r.Gold + r.Port) + " denars" : "+" + Num(r.Gold + r.Port) + " denars", true,
+                r.Army ? Card5RowVM.Plain : Card5RowVM.Gain,
                 r.Army ? "In another lord's army the coin goes to the army's leader, as in the game." : null);
-            s2.Add(r.Army ? "The army took from the village purse" : "From the village purse", Num(r.Gold), Card5RowVM.Gain);
+            s2.Add(r.Army ? "The army took from the village purse" : "From the village purse", Num(r.Gold), r.Army ? Card5RowVM.Plain : Card5RowVM.Gain);
             if (r.Purse0 >= 1.0)
             {
                 s2.Add("The purse held", Num((long)Math.Round(r.Purse0)));
                 s2.Add("Share taken", Math.Round(100.0 * r.Gold / r.Purse0).ToString("0", Inv) + "%");
             }
-            if (r.Port > 0) s2.Add("From the port", Num(r.Port), Card5RowVM.Gain);
+            if (r.Port > 0) s2.Add("From the port", Num(r.Port), r.Army ? Card5RowVM.Plain : Card5RowVM.Gain);
             if (r.SinceLoad) s2.Add("Counted", "since the game was loaded");
             list.Add(s2);
             // towar
@@ -393,7 +403,7 @@ namespace Armoury
             }
             list.Add(s3);
             // ludzie wsi
-            var s4 = new Card5SectionVM("People of the village", Num(r.Dead + r.Fled + r.Refugees + (int)r.Captives) + " driven off", false);
+            var s4 = new Card5SectionVM("People of the village", Num(r.Dead + r.Fled + r.Refugees + (int)r.Captives) + " killed or driven off", false);
             s4.Add("Killed", Num(r.Dead));
             s4.Add("Gone to the woods", Num(r.Fled));
             s4.Add("Fled to the castle and the neighbours", Num(r.Refugees));
@@ -404,7 +414,7 @@ namespace Armoury
             {
                 var s5 = new Card5SectionVM("Prisoners and recruits", Signed(r.DPris) + " prisoners", false, r.DPris > 0 ? Card5RowVM.Gain : Card5RowVM.Plain);
                 s5.Add("Prisoners in your party", Signed(r.DPris), r.DPris > 0 ? Card5RowVM.Gain : r.DPris < 0 ? Card5RowVM.Loss : Card5RowVM.Plain);
-                s5.Add("Men who joined you", Num(Math.Max(0, r.DMen)), r.DMen > 0 ? Card5RowVM.Gain : Card5RowVM.Plain);
+                s5.Add("Change in your men (net)", Signed(r.DMen), r.DMen > 0 ? Card5RowVM.Gain : r.DMen < 0 ? Card5RowVM.Loss : Card5RowVM.Plain);
                 list.Add(s5);
                 var s6 = new Card5SectionVM("Relations and crime", r.HasLord ? Signed(r.DRelLord) + " with the lord" : "", false, r.DRelLord < 0 || r.DCrime > 0.05f ? Card5RowVM.Loss : Card5RowVM.Plain);
                 if (r.HasLord) s6.Add(r.Lord.Length > 0 ? r.Lord + ", lord of the village" : "Lord of the village", Signed(r.DRelLord), r.DRelLord < 0 ? Card5RowVM.Loss : Card5RowVM.Plain);
@@ -413,10 +423,11 @@ namespace Armoury
                                          r.DCrime > 0.05f ? Card5RowVM.Loss : Card5RowVM.Plain);
                 list.Add(s6);
                 int lost = Math.Max(0, -r.DMen);
-                var s7 = new Card5SectionVM("Losses", lost > 0 ? Num(lost) + " men" : "none", false, lost > 0 || r.DWounded > 0 ? Card5RowVM.Loss : Card5RowVM.Plain);
-                s7.Add("Men lost (killed, captured or gone)", Num(lost), lost > 0 ? Card5RowVM.Loss : Card5RowVM.Plain);
+                var s7 = new Card5SectionVM("Losses", lost > 0 ? Num(lost) + " men fewer" : "none", false, lost > 0 || r.DWounded > 0 ? Card5RowVM.Loss : Card5RowVM.Plain,
+                    "Your men now against the start of the raid: men who joined are set against men killed, captured or gone.");
+                s7.Add("Fewer men than at the start (net)", Num(lost), lost > 0 ? Card5RowVM.Loss : Card5RowVM.Plain);
                 s7.Add("Wounded", Signed(r.DWounded), r.DWounded > 0 ? Card5RowVM.Loss : Card5RowVM.Plain);
-                if (r.SinceLoad) s7.Add("Counted", "since the game was loaded");
+                if (r.SnapLoad) s7.Add("Counted", "since the game was loaded");
                 list.Add(s7);
             }
             else
@@ -496,6 +507,9 @@ namespace Armoury
 
         internal static string Export()
         {
+            // Recenzja 619: karta konca czeka na spokojny ekran, a gracz zapisuje - wpis historii rozliczony juz teraz (relacje, wina, straty w zapisie);
+            // tylko odczyt stanu gry, karta dalej moze sie otworzyc (Settle raz na wpis)
+            if (_pending != null) { try { Settle(_pending); } catch (Exception e) { Card5.Stumble("Raid619.Export.Settle", e); } }
             if (_hist.Count == 0) return "";
             var sb = new StringBuilder(4096);
             sb.Append("v1");
@@ -505,7 +519,7 @@ namespace Armoury
                 sb.Append(r.Day).Append('|').Append(r.Kind).Append('|').Append(r.How).Append('|').Append(r.Army ? 1 : 0).Append('|').Append(Clean(r.Name)).Append('|')
                   .Append(r.Burned).Append('|').Append(r.N).Append('|').Append(r.Gold).Append('|').Append(r.Port).Append('|').Append(r.Purse0.ToString("0", Inv)).Append('|')
                   .Append(r.Goods).Append('|').Append(r.Mine).Append('|').Append(r.Dead).Append('|').Append(r.Fled).Append('|').Append(r.Refugees).Append('|').Append(r.Captives).Append('|')
-                  .Append(r.Nights).Append('|').Append(r.Days.ToString("0.##", Inv)).Append('|').Append(r.SinceLoad ? 1 : 0).Append('|').Append(r.NoSnap ? 1 : 0).Append('|')
+                  .Append(r.Nights).Append('|').Append(r.Days.ToString("0.##", Inv)).Append('|').Append(LoadFlags(r)).Append('|').Append(r.NoSnap ? 1 : 0).Append('|')
                   .Append(r.Finalized ? 1 : 0).Append('|').Append(r.DMen).Append('|').Append(r.DWounded).Append('|').Append(r.DPris).Append('|')
                   .Append(r.HasLord ? 1 : 0).Append('|').Append(r.DRelLord).Append('|').Append(r.DRelNot).Append('|').Append(r.HasFaction ? 1 : 0).Append('|')
                   .Append(r.DCrime.ToString("0.##", Inv)).Append('|').Append(Clean(r.Lord)).Append('|').Append(Clean(r.Faction)).Append('|').Append(r.ItemsMore).Append('|');
@@ -518,6 +532,9 @@ namespace Armoury
             }
             return sb.ToString();
         }
+
+        /// <summary>Recenzja 619: pole 18 zapisu historii - 0 nic, 1 zloto i migawka od wczytania (tez dawne zapisy 619c), 2 tylko zloto, 3 tylko migawka.</summary>
+        private static int LoadFlags(Rec r) { return r.SinceLoad && r.SnapLoad ? 1 : r.SinceLoad ? 2 : r.SnapLoad ? 3 : 0; }
 
         internal static void Import(string s)
         {
@@ -536,7 +553,7 @@ namespace Armoury
                     {
                         Day = I(a[0]), Kind = I(a[1]), How = I(a[2]), Army = a[3] == "1", Name = a[4], Burned = I(a[5]), N = I(a[6]), Gold = L(a[7]), Port = L(a[8]), Purse0 = D(a[9]),
                         Goods = L(a[10]), Mine = L(a[11]), Dead = I(a[12]), Fled = I(a[13]), Refugees = I(a[14]), Captives = L(a[15]), Nights = I(a[16]), Days = D(a[17]),
-                        SinceLoad = a[18] == "1", NoSnap = a[19] == "1", Finalized = a[20] == "1", DMen = I(a[21]), DWounded = I(a[22]), DPris = I(a[23]),
+                        SinceLoad = a[18] == "1" || a[18] == "2", SnapLoad = a[18] == "1" || a[18] == "3", NoSnap = a[19] == "1", Finalized = a[20] == "1", DMen = I(a[21]), DWounded = I(a[22]), DPris = I(a[23]),
                         HasLord = a[24] == "1", DRelLord = I(a[25]), DRelNot = I(a[26]), HasFaction = a[27] == "1", DCrime = (float)D(a[28]), Lord = a[29], Faction = a[30], ItemsMore = I(a[31])
                     };
                     if (a[32].Length > 0)

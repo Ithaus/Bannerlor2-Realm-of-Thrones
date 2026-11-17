@@ -53,7 +53,8 @@ namespace Armoury
         private static object _owner;          // widok gry z nasza karta
         private static CampCard5VM _vm;
         private static string _sprite;
-        private static object _skipView;       // widok i menu, dla ktorych karta nie weszla (bez prob co klatke)
+        private static object _vanillaRetry;   // Recenzja 619: widok, ktoremu nie wrocil film menu gry (jedna ponowna proba)
+        private static object _skipView;      // widok i menu, dla ktorych karta nie weszla (bez prob co klatke)
         private static string _skipMenu;
         private static bool _dirty, _broken;
         private static int _fails, _stumbles, _loads, _restores;
@@ -141,6 +142,7 @@ namespace Armoury
             try
             {
                 if (ReferenceEquals(_skipView, __instance)) { _skipView = null; _skipMenu = null; }
+                if (ReferenceEquals(_vanillaRetry, __instance)) _vanillaRetry = null;
                 if (!ReferenceEquals(_owner, __instance)) return;
                 // gra juz zwolnila film z pola _movie (nasz) - zostaja VM, herb i pergamin
                 Drop("koniec widoku menu");
@@ -161,6 +163,7 @@ namespace Armoury
         private static void Sync(object view)
         {
             if (view == null || !_hooked) return;
+            if (_vanillaRetry != null && ReferenceEquals(_vanillaRetry, view)) { RetryVanilla(view); return; }
             string menu = MenuOf(view);
             bool mine = _vm != null && ReferenceEquals(_owner, view);
             bool want = !_broken && KeyOn && menu == MenuId;
@@ -228,8 +231,7 @@ namespace Armoury
                 Fail();
                 if (released && !assigned)
                 {
-                    try { _fMovie.SetValue(view, layer.LoadMovie(VanillaMovie, gvm)); ScreenManager.TrySetFocus(layer); Gain(view); }
-                    catch (Exception e2) { Stumble("Load.vanilla", e2); }
+                    if (!LoadVanilla(view, layer, gvm)) _vanillaRetry = view;
                 }
                 try { if (vm != null) vm.OnFinalize(); else if (bvm != null) bvm.OnFinalize(); } catch { }
                 try { StoryPictures.Drop(sprite); } catch { }
@@ -253,15 +255,47 @@ namespace Armoury
                 if (layer != null && gvm != null)
                 {
                     try { MBInformationManager.HideInformations(); } catch { }
+                    // Recenzja 619: pole _movie zostaje przy zwolnionym filmie do udanego LoadMovie - null wywrocilby OnFinalize gry
+                    // (GauntletLayer.ReleaseMovie(null) czyta MovieName), a drugie zwolnienie juz zwolnionego to tylko FailedAssert.
                     if (cur != null) layer.ReleaseMovie(cur);
-                    _fMovie.SetValue(view, layer.LoadMovie(VanillaMovie, gvm));
-                    try { ScreenManager.TrySetFocus(layer); } catch { }
-                    Gain(view);
+                    if (!LoadVanilla(view, layer, gvm)) { _vanillaRetry = view; Log.Info(P + "menu gry nie wrocilo - ponowna proba w nastepnej klatce."); }
                 }
                 _restores++;
             }
             catch (Exception e) { Stumble("Restore", e); Fail(); }
             Drop(why);
+        }
+
+        /// <summary>Recenzja 619: wczytuje film menu gry; pole _movie widoku ustawiane tylko po udanym LoadMovie. false - nie wyszlo (pole zostaje puste).</summary>
+        private static bool LoadVanilla(object view, GauntletLayer layer, GameMenuVM gvm)
+        {
+            try
+            {
+                var nm = layer.LoadMovie(VanillaMovie, gvm);
+                if (nm == null) return false;
+                _fMovie.SetValue(view, nm);
+                try { ScreenManager.TrySetFocus(layer); } catch { }
+                Gain(view);
+                return true;
+            }
+            catch (Exception e) { Stumble("LoadVanilla", e); return false; }
+        }
+
+        /// <summary>Recenzja 619: druga (ostatnia) proba przywrocenia menu gry po nieudanym Restore - z ticku widoku, nie z kliku.</summary>
+        private static void RetryVanilla(object view)
+        {
+            if (view == null || !ReferenceEquals(_vanillaRetry, view)) return;
+            _vanillaRetry = null;
+            try
+            {
+                var layer = _fLayer.GetValue(view) as GauntletLayer;
+                var gvm = _pVm.GetValue(view, null) as GameMenuVM;
+                if (layer == null || gvm == null) return;
+                var cur = _fMovie.GetValue(view) as GauntletMovieIdentifier;
+                if (cur != null && cur.Movie != null && !cur.Movie.IsReleased) return;   // film juz jest (np. podmieniony gdzie indziej)
+                Log.Info(P + "ponowna proba menu gry: " + (LoadVanilla(view, layer, gvm) ? "wrocilo." : "nie wyszlo."));
+            }
+            catch (Exception e) { Stumble("RetryVanilla", e); }
         }
 
         private static void Drop(string why)
@@ -277,7 +311,7 @@ namespace Armoury
         {
             // widok menu konczy sie razem z ekranem mapy (FinalizePostfix); tu tylko bezpiecznik pamieci
             if (_vm != null) Drop("wyjscie z kampanii");
-            _skipView = null; _skipMenu = null; _photoTime = false;
+            _skipView = null; _skipMenu = null; _photoTime = false; _vanillaRetry = null;
         }
 
         // ------------------------------------------------------------ liczby obozu (przy zaladowaniu i po kliku/odswiezeniu menu - nie co klatke)

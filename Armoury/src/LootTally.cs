@@ -375,6 +375,13 @@ namespace Armoury
                 w[WPadle] += b.B[k, BPadle]; w[WPrzep] += b.B[k, Przepadlo];
                 w[WSmok] += b.S[k, SSmok]; w[WLeg] += b.S[k, SLeg]; w[WEgz] += b.S[k, SEgz]; w[WZnisz] += b.S[k, SZnisz]; w[WWrak] += b.S[k, SWrak];
             }
+            // Recenzja 619: czesci rozbite ciosem i dodatkowo pekniete, ktore wrocily na liste trofeow jako wraki, nie sa "zostawione" - sa w lupie
+            // (zabrane = Gear, niezabrane = Not taken) albo w WWrak (wrak ponizej progu); odjete, zeby sztuka nie liczyla sie dwa razy
+            long wrecksIn = 0;
+            for (int k = 0; k < Kinds; k++) wrecksIn += b.C[k, CWraki];
+            long pekBack = Math.Min(w[WPek], Math.Min((long)b.PekWreck, wrecksIn));
+            w[WPek] -= pekBack;
+            w[WCios] -= Math.Min(w[WCios], Math.Max(0L, wrecksIn - pekBack));
             return w;
         }
 

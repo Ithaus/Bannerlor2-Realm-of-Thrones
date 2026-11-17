@@ -139,7 +139,7 @@ namespace Armoury
                 _vm = vm; _layer = layer; _screen = top; _sprite = sprite; _key = key ?? "-"; _closed = closed; _pendingKey = null;
                 _menuAtOpen = MenuId(); _missionAtOpen = Mission.Current != null;
                 _movie = layer.LoadMovie(movie, vm);
-                if (_movie == null) { Close("brak prefabu " + movie, false); return "LoadMovie " + movie + " = null"; }
+                if (_movie == null) { _vm = null; Close("brak prefabu " + movie, false); return "LoadMovie " + movie + " = null"; }
                 layer.InputRestrictions.SetInputRestrictions();
                 layer.IsFocusLayer = true;
                 top.AddLayer(layer);
@@ -149,7 +149,7 @@ namespace Armoury
                          + (_menuAtOpen != null ? ", menu " + _menuAtOpen : "") + ") | sekcji " + vm.Sections.Count + ", przyciskow " + vm.Buttons.Count + " | otwarc w sesji " + _opens + ".");
                 return null;
             }
-            catch (Exception e) { Stumble("Open", e); Close("blad otwarcia", false); return "wyjatek " + e.GetType().Name; }
+            catch (Exception e) { Stumble("Open", e); if (ReferenceEquals(_vm, vm)) _vm = null; Close("blad otwarcia", false); return "wyjatek " + e.GetType().Name; }
         }
 
         internal static void Close(string why) { Close(why, true); }
@@ -217,8 +217,10 @@ namespace Armoury
         {
             var l = _layer;
             if (_screen == null || !ReferenceEquals(ScreenManager.TopScreen, _screen) || !_screen.HasLayer(l)) { Close("zmiana ekranu"); return; }
-            if (!_missionAtOpen && Mission.Current != null) { Close("start misji"); return; }
-            string menu = MenuId();
+            var cvm = _vm;
+            bool keep = cvm != null && cvm.KeepOnMenuChange;
+            if (!keep && !_missionAtOpen && Mission.Current != null) { Close("start misji"); return; }
+            string menu = keep ? _menuAtOpen : MenuId();
             if (!string.Equals(menu, _menuAtOpen, StringComparison.Ordinal)) { Close("zmiana menu (" + (_menuAtOpen ?? "-") + " -> " + (menu ?? "-") + ")"); return; }
             if (_pendingKey != null)
             {
@@ -447,6 +449,8 @@ namespace Armoury
         internal Card5ButtonVM CancelButton;    // Esc (null - Esc zamyka karte)
         /// <summary>619c: Esc bez wlaczonego przycisku anulowania NIE zamyka karty (karta decyzji kroku rabunku bez nastepnej osady - jak stare okienko).</summary>
         internal bool EscKeepsOpen;
+        /// <summary>Recenzja 619: karta zamyka sie tylko przy zmianie ekranu (jak dawne okno lupu) - zmiana menu i start misji jej nie zamykaja.</summary>
+        internal bool KeepOnMenuChange;
 
         internal Card5VM(string title, string subtitle = null)
         {

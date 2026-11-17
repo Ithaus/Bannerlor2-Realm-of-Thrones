@@ -631,6 +631,7 @@ namespace Armoury
                 _tentClear.Clear(); _tentMore = false;   // f9-predkosc: kolejka namiotow poprzedniej kampanii (jej wizerunkow juz nie ma)
                 _lastHoldSweep = CampaignTime.Zero; _lastTentDrop = CampaignTime.Zero; _lastTentRefresh = DateTime.MinValue;
                 _cfgSig = -1;
+                _nightfallPending619 = false;   // Recenzja 619: odlozone pytanie zmierzchu nie przechodzi do nastepnej kampanii
                 // T10 poprawka recenzji: pozycja gracza z poprzedniej kampanii nie liczy sie jako ruch - pierwsza godzina po wczytaniu
                 // to postoj, tak samo dla gracza i dla partii AI (ksiega AI: brak poprzedniego odczytu = postoj)
                 _hadPos = false;

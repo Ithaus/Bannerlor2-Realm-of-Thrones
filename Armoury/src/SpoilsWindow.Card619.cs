@@ -148,6 +148,7 @@ namespace Armoury
         internal static Card5VM BuildCard(SpoilsReport.Rep r, Content c)
         {
             var vm = new Card5VM(c.Title, r.Date ?? "");
+            vm.KeepOnMenuChange = true;   // Recenzja 619: jak dawne okno - zamyka tylko zmiana ekranu (raport nie liczy sie jako pokazany po samej zmianie menu)
             vm.IntroText = c.Place ?? "";
             vm.FooterText = c.Total ?? "";
             var done = new Card5ButtonVM("Done", null, true, "Close the account of the spoils (Enter or Esc).");

@@ -41,6 +41,7 @@ namespace Armoury
         private static int _tab619;
         private static bool _pending619, _pendingLog619, _paused619, _photo619;
         private static int _pendingAt619;
+        private static int _tickSeen619 = Environment.TickCount - 100000;   // Recenzja 619: ostatnia klatka AppTick619 (takt kart nie biegnie = dawne okno od razu)
         private static readonly object PauseToken619 = new object();
         private static int _cardOpens619, _cardFallbacks619;
 
@@ -66,7 +67,7 @@ namespace Armoury
         // ------------------------------------------------------------ wejscie (OpenMain z kazdego miejsca dawnego okna)
         private static void OpenMain(bool logIt)
         {
-            if (CardOn619 && !WindowPhotos.Active)
+            if (CardOn619 && !WindowPhotos.Active && unchecked(Environment.TickCount - _tickSeen619) <= 2000)
             {
                 _pending619 = true; _pendingLog619 |= logIt; _pendingAt619 = Environment.TickCount;
                 return;
@@ -88,6 +89,7 @@ namespace Armoury
         /// <summary>Co klatke aplikacji (SubModuleMain po RaidCard619.AppTick): bezpiecznik pauzy i odlozone otwarcie karty.</summary>
         internal static void AppTick619()
         {
+            _tickSeen619 = Environment.TickCount;
             if (_paused619 && !CardOpen619) Pause619(false);
             if (!_pending619) return;
             bool log = _pendingLog619;
