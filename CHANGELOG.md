@@ -1,5 +1,30 @@
 # DZIENNIK ZMIAN
 
+## 619: widoki w stylu 5 ("karta herbowa" na pergaminie) - Armoury (Card5.cs, SpoilsWindow.Card619.cs, GUI/Prefabs/ArmCard5.xml, ArmSpoilsCard5.xml, Images/Card5/*.png)
+
+### 619a
+**Okno lupu na pergaminie.** Po bitwie, oblezeniu i turnieju okno lupu jest teraz karta herbowa: pergamin z wezlami w rogach, proporce i **herb Twojego rodu** pod drazkiem u gory, tytul ("Spoils of Battle", "The Sack of X", "The Tourney at X") i data, pod spodem jedno zdanie, gdzie i z kim walczyles. Nizej czesci, ktore rozwijasz kliknieciem w znak [+] w ramce (rozwinieta ma [-]):
+- **Coin** (otwarta od razu) - co weszlo do Twojej kiesy teraz, co zostaje ludziom (ich zold), dzialka korony o swicie (pod nia: ile z Twojej kiesy, ile z sakiewki ludzi), dar krola. Liczby te same co w starym oknie.
+- **Gear** - zbroje, bron i tarcze, pociski, konie, uprzaz, towary; kazda grupa rozwija sie w liste sztuk z wartoscia (do 14, reszta w jednym wierszu).
+- **Finest spoils** - do 5 najcenniejszych sztuk.
+- **Prisoners** - zolnierze (rozwiniecie: kto i ilu), lordowie i damy z imienia (wszyscy, nie tylko 3), wycena okupu.
+- **Losses** - Twoi polegli i ranni (po turnieju: kon i zbroja oddane w szrankach).
+- **Fame** - slawa i wplywy.
+- **Left on the field** - co zostalo: sztuki niezabrane z ekranu trofeow (z wartoscia) i sztuki, ktore w ogole do niego nie doszly, z przyczyna: rozbite ciosem, pekniete, cudzy sprzet zastepczy, nigdy nie bierzemy, konie padle na polu, przepadlo (lup zostal przy armii albo pola nie przeszukano), smocza robota, slawna bron wedlug zwyczaju, sprzet olbrzymow i zwierzeta nie dla Ciebie, za bardzo zniszczone, wraki nie do odzysku.
+Na dole suma (jak dotad) i przycisk **Done** (takze Enter i Esc). Najechanie na naglowek czesci albo przycisk pokazuje podpowiedz. Okno pokazuje sie dokladnie wtedy, kiedy dotad (warunki bez zmian); dlugie czesci przewijaja sie kolkiem myszy. Okno nic nie zmienia - tylko pokazuje.
+
+**Herb gracza naprawiony** (takze w oknie 618 "Steward's account"): herb rodu rysuje sie teraz jak na ekranie rodu w grze - zamiast samego ciemnoczerwonego proporca widac prawdziwy herb.
+
+**Klucz MCM** (grupa "The law of the battlefield"): `SpoilsWindowCard619` "Spoils Window As Parchment Card" (TAK). NIE - stare okno lupu w wygladzie ROT, bez zmian. Gdy karta z jakiegos powodu nie wejdzie (brak plikow karty), tez stare okno.
+
+**Wspolna karta na kolejne widoki:** jedna karta (prefab `ArmCard5.xml` + `Card5VM`) z naglowkiem, herbem, zakladkami, czesciami i wierszami rozwijanymi, 1-4 przyciskami z podpowiedzia (wylaczony przycisk jasniejszym atramentem, podpowiedz mowi dlaczego); zamyka sie sama przy zmianie ekranu, zmianie menu i starcie bitwy. Pergamin bez kartuszy przyciskow rysuje `tools/raport618/rysuj_raport618.py Armoury/Images/Card5 card5` (`card5_heraldic.png`, `card5_heraldic_wolf.png` - z lbem wilka, gdy brak herbu).
+
+**Nowy pomiar:** przyczyny "Left on the field" z pomiaru lupu bitwy (LootTally - liczniki, ktore dotad szly tylko do logu) przypiete do raportu jego bitwy. Bez zapisu w grze.
+
+**Autotest zdjec:** pod ta sama flaga co 618 (`CrashScribe\armoury-raport618.flag`) po zdjeciach okna 618 otwiera sie karta lupu - z ostatnim prawdziwym raportem lupu z tej sesji, a gdy go nie bylo, z raportem probnym (log to mowi) - i robi zdjecia `CrashScribe\zdjecia\raport618\raport618-karta5-lup-HHmmss.png` (jak przy otwarciu) i `raport618-karta5-lup-rozwinieta-HHmmss.png` (wszystko rozwiniete). Klucz NIE albo okno lupu zajete - linia "karta 5 lupu (619a) POMINIETA" i koniec. Proba zdjec okien (WindowPhotos 5-7) pokazuje karte, proba obrazkow lupu (SpoilsAtlas, obrazki 640x360) dalej stare okno.
+
+**Pliki do wgrania (poza DLL):** `Armoury\GUI\Prefabs\ArmCard5.xml`, `Armoury\GUI\Prefabs\ArmSpoilsCard5.xml`, `Armoury\Images\Card5\card5_heraldic.png`, `Armoury\Images\Card5\card5_heraldic_wolf.png`.
+
 ## 618: prototyp okna "The steward's account" - raport z pobytu w miescie na pergaminie, style 4 i 5 - Armoury (StewardReport618.cs, GUI/Prefabs/ArmStewardReport618.xml, Images/Raport618/*.png, Settings.cs, McmSettings.cs, ArmouryBehavior.cs, SubModuleMain.cs, StoryPictures.cs), tools/raport618/rysuj_raport618.py
 
 ### Recenzja 618

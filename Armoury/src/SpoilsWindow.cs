@@ -33,7 +33,7 @@ namespace Armoury
     /// (LogGate.Mode 1/2) samo po 1.5 s - inaczej test stanie. Zwolnienie: ReleaseMovie, RemoveLayer, OnFinalize VM, obrazek z pliku do kolejki
     /// StoryPictures (zwolnienie tekstury wstrzymane przy IsOpen - StoryPictures.AppTick). Bledy: licznik potkniec, bez globalnego wylacznika.
     /// </summary>
-    internal static class SpoilsWindow
+    internal static partial class SpoilsWindow
     {
         private const string Movie = "ArmSpoilsWindow";
         private const string DirLoot = "Loot";
@@ -61,7 +61,7 @@ namespace Armoury
         internal static int Stumbles { get { return _stumbles; } }
 
         /// <summary>noc P11: okno lupu (wlasna warstwa albo zapas) na ekranie - proba autotestu turnieju czeka.</summary>
-        internal static bool Busy { get { return _layer != null || _spec != null; } }
+        internal static bool Busy { get { return _layer != null || _cardOpen || _spec != null; } }
 
         private static void Stumble(string where, Exception e)
         {
@@ -75,7 +75,7 @@ namespace Armoury
             get
             {
                 if (_selfGate) return false;
-                if (_layer != null || _spec != null) return true;
+                if (_layer != null || _cardOpen || _spec != null) return true;
                 try { return SpoilsReport.AnyReady; } catch { return false; }
             }
         }
@@ -89,6 +89,7 @@ namespace Armoury
                 try { FrameTick(); }
                 catch (Exception e) { Stumble("FrameTick", e); Close("blad ticku warstwy"); }
             }
+            if (_cardOpen) CardTick();   // 619a: karta stylu 5 (klawisze i zmiana ekranu - Card5.AppTick; tu bezpiecznik autotestu)
             long t = Stopwatch.GetTimestamp();
             if (t - _lastCheck < CheckTicks) return;
             _lastCheck = t;
@@ -126,10 +127,10 @@ namespace Armoury
             SpoilsReport.EnsureGtWired();   // noc P11: latki GrandTourney (zakresy kiesy turnieju) - raz na proces, w kampanii; wlasny try
             SpoilsReport.TestStep();        // noc P11: proba autotestu okna turnieju (LogGate.Mode 1/2 + plik flagi) - bez nich od razu wyjscie; wlasny try
             if (_spec != null) { WatchFallback(); return; }
-            if (_layer != null) return;
+            if (_layer != null || _cardOpen) return;
             var r = SpoilsReport.NextReady();
             if (r == null) { _okSince = 0; return; }
-            if (!ReferenceEquals(r, _rep)) { _rep = r; _blocks.Clear(); }
+            if (!ReferenceEquals(r, _rep)) { _rep = r; _blocks.Clear(); TakeWhy(r); }
             string skip = SkipWhy(r);
             if (skip != null) { SpoilsReport.Finish(r, "pominiete", skip, null); _rep = null; return; }
             string why = Gate(c);
@@ -269,10 +270,16 @@ namespace Armoury
         private static void Show(SpoilsReport.Rep r)
         {
             var content = Build(r);
-            string header = Picture(r, out _fileSprite);
-            string why = GauntletUnavailable();
-            string mode = null;
-            if (why == null)
+            string mode = null, why = null, header = null;
+            // 619a: karta stylu 5 (klucz SpoilsWindowCard619); nie weszla - stare okno jak dotad (ten sam raport, ta sama tresc)
+            if (CardWanted())
+            {
+                why = ShowCard(r, content, false);
+                if (why == null) mode = "karta 5";
+                else Log.Info(Card5.P + "karta lupu nie weszla (" + why + ") - stare okno.");
+            }
+            if (mode == null) { header = Picture(r, out _fileSprite); why = GauntletUnavailable(); }
+            if (mode == null && why == null)
             {
                 try
                 {
@@ -281,7 +288,7 @@ namespace Armoury
                 }
                 catch (Exception e) { Stumble("Show.Gauntlet", e); why = "wyjatek " + e.GetType().Name; RemoveLayer(); }
             }
-            if (mode == null) mode = ShowFallback(r, content, header, why);
+            if (mode == null) mode = ShowFallback(r, content, header ?? "", why);
             if (mode == null)
             {
                 if (_fileSprite != null) { StoryPictures.Drop(_fileSprite); _fileSprite = null; }
@@ -577,6 +584,7 @@ namespace Armoury
         /// <summary>Zamkniecie okna (przycisk, Esc, Enter, zmiana ekranu, autotest, OnGameEnd). Idempotentne.</summary>
         internal static void Close(string why)
         {
+            if (_cardOpen) Card5.Close(why);   // 619a: zamkniecie karty wola OnCardClosed (FinishShown) - _layer jest wtedy null, bez drugiego rozliczenia
             bool had = _layer != null;
             if (had) RemoveLayer();
             if (_spec != null && why == "wyjscie z kampanii") { try { _spec.Done = true; } catch { } _spec = null; }
@@ -584,7 +592,7 @@ namespace Armoury
             if (why == "wyjscie z kampanii")
             {
                 if (_fileSprite != null) { try { StoryPictures.Drop(_fileSprite); } catch { } _fileSprite = null; }
-                _rep = null; _okSince = 0; _blocks.Clear();
+                _rep = null; _okSince = 0; _blocks.Clear(); _lastReal = null;   // 619a
             }
         }
 
@@ -597,8 +605,20 @@ namespace Armoury
         internal static string ShowPhoto(SpoilsReport.Rep r, string sprite = null, string title = null)
         {
             if (r == null) return "brak raportu probnego";
-            if (_layer != null || _spec != null) return "okno lupu juz otwarte";
+            if (_layer != null || _cardOpen || _spec != null) return "okno lupu juz otwarte";
             if (_rep != null && !_rep.Done) return "prawdziwy raport lupu czeka na okno";
+            // 619a: proba zdjec okien (WindowPhotos) - karta stylu 5, gdy klucz TAK; proba obrazkow (SpoilsAtlas - wymuszony sprite) zawsze w starym oknie (obrazek 640x360)
+            if (sprite == null && CardWanted())
+            {
+                string cw = ShowCard(r, Build(r), true);
+                if (cw == null)
+                {
+                    if (title != null) { try { Card5.Current.TitleText = title; } catch { } }
+                    _photo = true; _rep = null; _mode = "zdjecie (132) karta 5"; _openedAt = Stopwatch.GetTimestamp();
+                    return null;
+                }
+                Log.Info(Card5.P + "karta lupu (zdjecie) nie weszla (" + cw + ") - stare okno.");
+            }
             string why = GauntletUnavailable();
             if (why != null) return "wlasne okno niedostepne: " + why;
             var content = Build(r);
@@ -628,7 +648,7 @@ namespace Armoury
         }
 
         /// <summary>paczka 132: okno proby zdjec na ekranie.</summary>
-        internal static bool PhotoOpen { get { return _photo && _layer != null; } }
+        internal static bool PhotoOpen { get { return _photo && (_layer != null || _cardOpen); } }
 
         /// <summary>paczka 132: zamkniecie okna proby zdjec (nic, gdy zamkniete juz inaczej - Done, Esc, Enter, zmiana ekranu).</summary>
         internal static void ClosePhoto() { if (PhotoOpen) Close("proba zdjec (132)"); }
@@ -639,6 +659,7 @@ namespace Armoury
             _rep = null;
             if (_fileSprite != null) { try { StoryPictures.Drop(_fileSprite); } catch { } _fileSprite = null; }
             if (r == null) return;
+            if (!r.Test) _lastReal = r;   // 619a: ostatni prawdziwy raport sesji - zdjecie karty lupu w autotescie 618
             double waited = r.ReadyTicks != 0 ? (_openedAt - r.ReadyTicks) / (double)Stopwatch.Frequency : 0;
             string w = _mode + " | pokazane po " + waited.ToString("0.0", Inv) + " s od gotowosci"
                        + (_blocks.Count > 0 ? " (blokady: " + string.Join(", ", _blocks.ToArray()) + ")" : "")

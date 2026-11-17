@@ -1,0 +1,12 @@
+<Prefab>
+  <Constants>
+  </Constants>
+  <VisualDefinitions>
+  </VisualDefinitions>
+  <Window>
+    <!-- Armoury 619a: okno lupu po bitwie, oblezeniu i turnieju na wspolnej karcie stylu 5 (SpoilsWindow.Card619.cs, VM Card5VM). Cala karta z prefabu
+         bazowego ArmCard5.xml (pergamin z herbem gracza, sekcje rozwijane, przycisk Done) - tu tylko wstawka, zeby okno lupu mialo wlasny prefab na
+         przyszle zmiany. Stare okno (ArmSpoilsWindow.xml, wyglad ROT) zostaje zapasem (klucz MCM SpoilsWindowCard619 = NIE, brak tej karty). -->
+    <ArmCard5 />
+  </Window>
+</Prefab>

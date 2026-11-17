@@ -13037,6 +13037,10 @@ namespace Armoury
         [SettingPropertyGroup("The law of the battlefield")]
         public bool SpoilsWindowAfterSiege { get; set; } = true;
 
+        [SettingPropertyBool("Spoils Window As Parchment Card", HintText = "The spoils window after a battle, siege or tourney is a heraldic parchment card with your banner: coin, gear, finest spoils, prisoners, losses, fame and what was left on the field (and why), each part opens with a click. Off = the old window", RequireRestart = false)]
+        [SettingPropertyGroup("The law of the battlefield")]
+        public bool SpoilsWindowCard619 { get; set; } = true;
+
         [SettingPropertyBool("Spoils Window After Tourney", HintText = "the same window after a tourney you rode in or watched, once you leave the lists and the ransoms of horse and armour are settled: the champion, your bouts and the round you fell in, prize money, the prize and its worth, bets placed and won, the townsfolk's and the champion's purse, ransoms of horse and armour paid and received, horse and armour won or yielded, and renown. Also shown when you only lost, so you see what is left", RequireRestart = false)]
         [SettingPropertyGroup("The law of the battlefield")]
         public bool SpoilsWindowAfterTourney { get; set; } = true;
@@ -17502,6 +17506,7 @@ namespace Armoury
             s.SpoilsWindowAfterBattle = SpoilsWindowAfterBattle;
             s.SpoilsWindowAfterSiege = SpoilsWindowAfterSiege;
             s.SpoilsWindowAfterTourney = SpoilsWindowAfterTourney;
+            s.SpoilsWindowCard619 = SpoilsWindowCard619;
             s.SpoilsWindowMinWorth = SpoilsWindowMinWorth;
             s.FriendlyFireEnabled = FriendlyFireEnabled;
             s.FriendlyFireRangedPercent = FriendlyFireRangedPercent;

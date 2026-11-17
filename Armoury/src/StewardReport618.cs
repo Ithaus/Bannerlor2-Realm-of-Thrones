@@ -194,7 +194,8 @@ namespace Armoury
             try
             {
                 var b = Clan.PlayerClan != null ? Clan.PlayerClan.Banner : null;
-                return b != null ? new BannerImageIdentifierVM(b, false) : null;
+                // 619a: nineGrid TAK - jak ekran rodu gry (ClanManagementVM: pedzel Clan.TornBanner); bez tego pedzel wycinal z obrazka drazek i tlo (ciemnoczerwony proporzec zamiast herbu)
+                return b != null && !string.IsNullOrEmpty(b.BannerCode) ? new BannerImageIdentifierVM(b, true) : null;
             }
             catch (Exception e) { Stumble("MakeBanner", e); return null; }
         }
@@ -383,6 +384,7 @@ namespace Armoury
                 return;
             }
             if (_shotClock < _shotAt) return;
+            if (_shotStage >= 5) { CardShotStep(); return; }   // 619a: karty stylu 5 po oknie 618
             if (!IsOpen)
             {
                 Log.Info(P + "autotest zdjec - okno zamkniete przed zdjeciem (etap " + _shotStage + "), koniec.");
@@ -408,7 +410,49 @@ namespace Armoury
                 default:
                     Close("autotest zdjec");
                     _shotRun = false;
-                    Log.Info(P + "autotest zdjec - koniec (2 zdjecia w CrashScribe\\zdjecia\\raport618, BMP mimo rozszerzenia .png).");
+                    Log.Info(P + "autotest zdjec - okno 618 gotowe (2 zdjecia w CrashScribe\\zdjecia\\raport618, BMP mimo rozszerzenia .png); dalej karty stylu 5 (619).");
+                    _shotStage = 5; _shotAt = _shotClock + 1.0f;
+                    return;
+            }
+        }
+
+        /// <summary>619a: zdjecia kart stylu 5 pod ta sama flaga - karta lupu (ostatni prawdziwy raport sesji, bez niego probny) zwinieta i rozwinieta.
+        /// Nie da sie (klucz NIE, okno lupu zajete, brak prefabu) - linia logu i koniec, gra bez zmian.</summary>
+        private static void CardShotStep()
+        {
+            switch (_shotStage)
+            {
+                case 5:
+                    {
+                        string note;
+                        string why = SpoilsWindow.PhotoCard619(out note);
+                        if (why != null)
+                        {
+                            Log.Info(P + "karta 5 lupu (619a) POMINIETA: " + why + ".");
+                            _shotStage = 9;
+                            return;
+                        }
+                        Log.Info(P + "karta 5 lupu (619a) otwarta - " + note + ".");
+                        _shotStage = 6; _shotAt = _shotClock + 2.5f;
+                        return;
+                    }
+                case 6:
+                    if (!SpoilsWindow.PhotoOpen) { Log.Info(P + "karta 5 lupu zamknieta przed zdjeciem."); _shotStage = 9; return; }
+                    Log.Info(P + "zdjecie karty 5 lupu (sekcje jak przy otwarciu): " + Shot("karta5-lup") + ".");
+                    SpoilsWindow.PhotoExpandAll();
+                    _shotStage = 7; _shotAt = _shotClock + 2.0f;
+                    return;
+                case 7:
+                    if (!SpoilsWindow.PhotoOpen) { Log.Info(P + "karta 5 lupu zamknieta przed drugim zdjeciem."); _shotStage = 9; return; }
+                    Log.Info(P + "zdjecie karty 5 lupu (wszystko rozwiniete): " + Shot("karta5-lup-rozwinieta") + ".");
+                    _shotStage = 8; _shotAt = _shotClock + 1.0f;
+                    return;
+                case 8:
+                    SpoilsWindow.ClosePhoto();
+                    _shotStage = 9;
+                    return;
+                default:
+                    Log.Info(P + "autotest zdjec - koniec (CrashScribe\\zdjecia\\raport618: raport618-scroll, -heraldic, -karta5-lup, -karta5-lup-rozwinieta; BMP mimo rozszerzenia .png).");
                     _shotDone = true;
                     return;
             }

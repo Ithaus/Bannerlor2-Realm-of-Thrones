@@ -100,6 +100,7 @@ namespace Armoury
             public readonly List<MapEvent> Mes = new List<MapEvent>();   // 326d: bitwy raportu (ramki A) - dar krola z CrownWar314.PlayerGiftFor
             public readonly Dictionary<string, Gain> Gear = new Dictionary<string, Gain>(StringComparer.Ordinal);
             public int LeftN; public long LeftW;
+            public long[] Why;                    // 619a: przyczyny sztuk poza lupem z bitew raportu (LootTally.TakeReasons, indeksy LootTally.W*) - karta lupu; null - brak pomiaru
             public readonly Dictionary<CharacterObject, int> Troops = new Dictionary<CharacterObject, int>();
             public readonly List<Hero> Lords = new List<Hero>();
             public int Fallen, Wounded;

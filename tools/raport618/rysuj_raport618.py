@@ -826,7 +826,8 @@ def shield_outline(cx, top, w, h):
     return pts
 
 
-def style_heraldic(out_dir, wolf):
+def style_heraldic(out_dir, wolf, card5=False):
+    """card5=True (619a): wspolna karta stylu 5 (Card5.cs, prefab ArmCard5.xml) - bez kartuszy przyciskow (przyciski 1-4 rysuje prefab), pliki card5_heraldic*.png."""
     rng = np.random.default_rng(6185 if wolf else 6186)
     ink = Ink(rng)
     card = ragged_rect(u(16), u(18), u(884), u(1022), u(1.6), u(1.6), rng, scale=12)
@@ -879,13 +880,15 @@ def style_heraldic(out_dir, wolf):
                 ink.line([(sx, y + u(36)), (sx - u(5) + j * u(2.5), y + u(54))], w=1.0, passes=1)
             ink.line(ellipse_pts(sx, y + u(37), u(3.5), u(3), 16), w=1.6, passes=1)
     flourish(ink, TOP_HERALD + 98)
-    button_frames(ink)
+    if not card5:
+        button_frames(ink)
     rgb = paste_rgba(rgb, knots, grain)
     ia = ink.alpha(grain)
     rgb = apply_ink(rgb, ia)
     shadow = drop_shadow(alpha, off=(u(6), u(9)), r=u(9), k=0.6)
     img = compose(rgb, alpha, shadow)
-    p = os.path.join(out_dir, 'raport618_heraldic_wolf.png' if wolf else 'raport618_heraldic.png')
+    stem = 'card5_heraldic' if card5 else 'raport618_heraldic'
+    p = os.path.join(out_dir, stem + ('_wolf.png' if wolf else '.png'))
     save_png(img, p)
     return p
 
@@ -902,6 +905,10 @@ def main():
         done.append(style_heraldic(out, wolf=False))
     if only in ('all', 'wolf'):
         done.append(style_heraldic(out, wolf=True))
+    if only == 'card5':
+        # 619a: python -I tools/raport618/rysuj_raport618.py Armoury/Images/Card5 card5
+        done.append(style_heraldic(out, wolf=False, card5=True))
+        done.append(style_heraldic(out, wolf=True, card5=True))
     for p in done:
         print(p, os.path.getsize(p))
 

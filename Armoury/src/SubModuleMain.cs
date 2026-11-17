@@ -608,6 +608,13 @@ namespace Armoury
                 try { InvTestTick(dt); }
                 catch (Exception e) { _invTestFails++; Log.Error("InventoryLookTest.AppTick: nie laduje sie (proba " + _invTestFails + "/3)", e); }
             }
+            // 619a: wspolna karta stylu 5 (Card5.AppTick - Esc/Enter, zamkniecie przy zmianie ekranu, menu i starcie misji; wlasny try w srodku) - tu tylko blad
+            // ladowania typu, liczony (po 3 karta zamyka sie tylko przyciskiem). PRZED oknem lupu (karta lupu) i PRZED returnem wiosek.
+            if (_card5Fails < 3)
+            {
+                try { Card5Tick(); }
+                catch (Exception e) { _card5Fails++; Log.Error("Card5.AppTick: nie laduje sie (proba " + _card5Fails + "/3)", e); }
+            }
             // noc 25.10 P5: okno lupu po bitwie, oblezeniu i turnieju (SpoilsWindow.AppTick - bramka SceneGate, warstwa Gauntlet; wlasny try w srodku) - tu tylko blad
             // ladowania typu, liczony (po 3 okno lupu nie startuje do konca sesji, gra bez zmian). PRZED returnem wiosek - klucz Map Villages = off nie wylacza okna.
             if (_spoilsFails < 3)
@@ -657,6 +664,14 @@ namespace Armoury
         {
             InventoryLookTest.AppTick(dt);
             FiefsShotTest.AppTick(dt);   // m112-inwest: autotest zakladki Fiefs (tylko plik armoury-fiefs-test.flag)
+        }
+
+        private static int _card5Fails;   // 619a: blad ladowania typu wspolnej karty stylu 5 (Card5.AppTick)
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void Card5Tick()
+        {
+            Card5.AppTick();
         }
 
         private static int _report618Fails;   // 618: blad ladowania typu prototypu raportu z pobytu (StewardReport618.AppTick)
@@ -721,6 +736,7 @@ namespace Armoury
             try { EventMusic.RestoreNow("wyjscie z kampanii"); } catch (Exception e) { Log.Error("OnGameEnd (muzyka m108)", e); }   // m108-muzyka: muzyka gry z powrotem   // m105-dziennik: linia kampanii i test od nowa
             try { Chronicle.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (Kronika Westeros)", e); }   // m105-kronika: stan kampanii Kroniki od zera
             try { SpoilsWindow.Close("wyjscie z kampanii"); } catch (Exception e) { Log.Error("OnGameEnd (okno lupu)", e); }
+            try { Card5.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karta stylu 5, 619a)", e); }   // 619a: karta zdjeta (po oknie lupu - jego karta juz rozliczona), pergamin zwolniony
             try { StewardReport618.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (raport z pobytu 618)", e); }   // 618: warstwa zdjeta, pergamin zwolniony, pobyt i autotest zdjec od zera   // noc 25.10 P5: warstwa zdjeta, obrazek zwolniony
             try { GiantGear.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (sprzet olbrzymow 424)", e); }   // 424: rasa, pamiec reguly szablonu i liczniki nie zostaja po kampanii
             try { ArmourLadder423.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (drabina pancerzy 423)", e); }   // 423-p: pola korpusow do danych ROT, ksiega pusta, drabina i iglica 423b nieczynne poza kampania (latka 423b zostaje w procesie)

@@ -351,8 +351,63 @@ namespace Armoury
                 _dPekOne += b.PekOne; _dPekWreck += b.PekWreck; _dAmbig += b.Ambig;
             }
             catch (Exception e) { Stumble("Close", e); }
+            try { Snap(b); } catch (Exception e) { Stumble("Close.Snap", e); }   // 619a: przyczyny "Left on the field" do karty lupu
             foreach (var r in b.RiderList) r.Agent = null;
             b.HorseLoot.Clear();
+        }
+
+        // ------------------------------------------------------------ 619a: przyczyny "Left on the field" dla karty lupu (tylko odczyt licznikow bitwy)
+
+        /// <summary>619a: indeksy przyczyn sztuk, ktore nie weszly do lupu gracza (suma po rodzajach): z cial - rozbite ciosem, pekniete, zastepcze (sloty
+        /// tymczasowe DTE), czarna lista, inne; kolejka - konie padle, przepadlo (lup zostal przy armii); przesiane z listy trofeow - smoki, legendy,
+        /// olbrzymy i egzotyki, zniszczone, wraki ponizej progu.</summary>
+        internal const int WCios = 0, WPek = 1, WZast = 2, WOdrz = 3, WInne = 4, WPadle = 5, WPrzep = 6, WSmok = 7, WLeg = 8, WEgz = 9, WZnisz = 10, WWrak = 11, WCols = 12;
+
+        private sealed class Snapshot { public WeakReference Event; public int N; public readonly long[] W = new long[WCols]; }
+        private static readonly List<Snapshot> _snaps = new List<Snapshot>();
+
+        private static long[] Reasons(Battle b)
+        {
+            var w = new long[WCols];
+            for (int k = 0; k < Kinds; k++)
+            {
+                w[WCios] += b.A[k, ACios]; w[WPek] += b.A[k, APek]; w[WZast] += b.A[k, AZast]; w[WOdrz] += b.A[k, AOdrz]; w[WInne] += b.A[k, AInne];
+                w[WPadle] += b.B[k, BPadle]; w[WPrzep] += b.B[k, Przepadlo];
+                w[WSmok] += b.S[k, SSmok]; w[WLeg] += b.S[k, SLeg]; w[WEgz] += b.S[k, SEgz]; w[WZnisz] += b.S[k, SZnisz]; w[WWrak] += b.S[k, SWrak];
+            }
+            return w;
+        }
+
+        private static void Snap(Battle b)
+        {
+            if (b == null || b.EventRef == null) return;
+            var s = new Snapshot { Event = b.EventRef, N = b.N };
+            var w = Reasons(b);
+            Array.Copy(w, s.W, WCols);
+            _snaps.Add(s);
+            while (_snaps.Count > 12) _snaps.RemoveAt(0);
+        }
+
+        /// <summary>619a: przyczyny z zamknietych bitew raportu (jego MapEventy); zabrane bitwy znikaja z listy (kolejne wywolanie doklada tylko nowe).
+        /// null - zadna bitwa raportu nie byla mierzona (np. oblezenie bez misji, turniej).</summary>
+        internal static long[] TakeReasons(List<MapEvent> mes)
+        {
+            if (mes == null || mes.Count == 0) return null;
+            try
+            {
+                long[] sum = null;
+                for (int i = _snaps.Count - 1; i >= 0; i--)
+                {
+                    var me = Target(_snaps[i].Event) as MapEvent;
+                    if (me == null || !mes.Contains(me)) continue;
+                    if (sum == null) sum = new long[WCols];
+                    for (int k = 0; k < WCols; k++) sum[k] += _snaps[i].W[k];
+                    _snaps.RemoveAt(i);
+                }
+                // biezaca (niezamknieta) bitwa - nie: jej migawka przyjdzie przy Close i bylaby policzona drugi raz
+                return sum;
+            }
+            catch (Exception e) { Stumble("TakeReasons", e); return null; }
         }
 
         /// <summary>HorseFate.TakeKill: czy kon jezdzca powalonego przez druzyne gracza wszedl do jej lupu (1), nie wszedl (0 - nie ma czego zdejmowac,
@@ -858,6 +913,7 @@ namespace Armoury
         internal static void Reset()
         {
             try { Close("bez rozliczenia - nowa kampania albo wczytanie"); } catch { }
+            _snaps.Clear();   // 619a: po Close (ktore dopisuje migawke)
             _cur = null; _sifting = false;
             _lastListN = 0; _lastListW = 0;   // m114-lup
             ClearDay();
