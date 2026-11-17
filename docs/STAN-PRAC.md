@@ -1,5 +1,10 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 17.11 - 620 FLOTA GOTOWA, CZEKA NA AUTOTEST (Jeff gra)
+
+- n620 noc/620-flota 50181c39 (od 49917aa5 = 280), DLL md5 07727c60. Klucze (grupa "Armies at sea"): FleetDump620 (zrzut floty raz na dobe, z flaga armoury-flota620.flag co godzine), ArmySeaReach620 (615d/597/596 nie dolaczaja/wzywaja partii, ktore nie dojda do wodza na morzu; 592 pomija przejscia), TransitionCancelCap620 (334c: 2. anulowanie w 72 h -> koniec przejscia w porcie/bramie osady), ArmyWaitIdle620 (600: czekanie bez szans liczy sie jako postoj, tez GoToPoint bez ruchu), FleetStall620 (straznik: 12 h zwolnij nie-dochodzacych, 24 h do portu, ~312 h rozpad). Poscig za graczem na morzu = zachowanie gry (ten sam stan lad/morze), bez zmian. Przyczyna przy Rambton NIEPOTWIERDZONA - potwierdzi zrzut w autotescie.
+- Nastepny krok: gdy Jeff nie gra - autotest na kopii zapisu (flaga armoury-flota620.flag, ~5-10 dob), czytac linie "Flota (620)", "Straznik floty (620)", potem wgranie. Galaz 619 i 620 obie od 617g-lini - scalic przed wspolnym wgraniem.
+
 ## STAN 17.11 22:10 - 620 FLOTA AI STOI PRZY BRZEGU (W TOKU)
 
 - Jeff: "979" przy Rambton = wroga armia na lodziach, stoi przy brzegu i nic nie robi; gdy Jeff plynie sam - gonia go. Workflow wf_b8697d44-ced: rozpoznanie (nasz kod 605/606, NavalDLC, logi), diagnoza, naprawa w worktree scratchpad/n620 galaz noc/620-flota od 49917aa5 + zrzut diagnostyczny (flaga CrashScribe/armoury-flota620.flag), recenzja. Potem autotest na kopii zapisu Jeffa (gdy nie gra), wgranie po tescie.
