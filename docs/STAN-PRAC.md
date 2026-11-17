@@ -1,5 +1,10 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 17.11 19:15 - 619 KARTA STYLU 5, PARTIA 1 W TOKU
+
+- Katalog widokow: docs/WIDOKI-STYL5-KATALOG.md (A: armia/rabunek/lup/oboz, B: okna moda, C: ekrany gry, D: inne mody; kolejnosc partii 1-6). Ekranow druzyny/ekwipunku/postaci/krolestwa i obcych modow NIE przerabiamy (tylko przyciski do naszych kart).
+- W toku workflow wf_af482057-794: worktree scratchpad/n619, galaz noc/619-karta5 od 32ba6b56 (618). 619a wspolna karta ArmCard5 + okno lupu, 619b oboz na karcie, 619c rabunek (karta kroku + koncowa, historia), 619d przeglad armii z zakladkami (+ ksiega koni), 619e przyciski na pasku mapy + 618 na wspolnej karcie, recenzja x2, 619f poprawki. Potem: autotest ze zdjeciami (flaga armoury-raport618.flag), pokazac Jeffowi. Nie wgrywac bez testu.
+
 ## STAN 17.11 19:00 - JEFF WYBRAL STYL 5 (KARTA HERBOWA); ZADANIE: WSZYSTKIE WIDOKI
 
 - Jeff: styl 5; przerobic wszystkie widoki na ten styl + interaktywne przyciski. Wymienione: widok armii (wojsko, zolnierze, zapasy, zuzycie koni, uprzeze w uzyciu), po rabunku wsi, po bitwie (lup), decyzje obozu na karcie zamiast menu po lewej. Pyta: czy mozliwe i jaka lista widokow. W toku: workflow spisu widokow wf_404f7d63-079 (tylko odczyt). 618 nadal NIE w grze Jeffa.
