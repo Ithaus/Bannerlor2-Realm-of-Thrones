@@ -101,7 +101,7 @@ namespace Armoury
             try { BuildLegendSet(); } catch (Exception e) { Log.Error("LegendaryLaw.BuildLegendSet", e); }
             // 177-2: stan startowy stali valyrianskiej z szablonow postaci - PRZED SweepTemplates (ta podmienia klingi w szablonach w pamieci sesji)
             try { ValyrianBlades.CaptureTemplates(); } catch (Exception e) { Log.Error("ValyrianBlades.CaptureTemplates", e); }
-            // 616b: unikaty w szablonach sprzed czystek (posiadacz z XML dla mapy wlascicieli UniqueCanon) - raz na proces, PRZED SweepTemplates
+            // 616b: unikaty w szablonach sprzed czystek (posiadacz z XML dla mapy wlascicieli UniqueCanon) - co gre (kazda gra buduje szablony od nowa), PRZED SweepTemplates
             try { UniqueCanon.CaptureTemplates(); } catch (Exception e) { Log.Error("UniqueCanon.CaptureTemplates", e); }
             try { SweepTemplates(); } catch (Exception e) { Log.Error("LegendaryLaw.SweepTemplates", e); }
             // 561: jednorozec / kon umarlych u zywych schodzi z szablonow jednostek - tez przed TroopFit.Run (wymogi jazdy z koncowego szablonu)
@@ -698,7 +698,10 @@ namespace Armoury
         {
             var all = MBObjectManager.Instance.GetObjectTypeList<CharacterObject>();
             if (all == null) return;
-            int swapped = 0, troops = 0, civ = 0;
+            int swapped = 0, troops = 0, civ = 0, keptW = 0;
+            // recenzja 616b: wedrowiec kanonu zatrzymuje swoja bron z imieniem (Jaime ROTwanderer1 - Kingslayer's Sword, jedyna sztuka w danych);
+            // cudza legenda w szablonie wedrowca i stal valyrianska (Despair u valyrian_thief) schodza jak dotad
+            var wand = UniqueTemplates616.WandererRosters();
             foreach (var ch in all)
             {
                 if (ch == null || ch.IsHero) continue;
@@ -714,6 +717,7 @@ namespace Armoury
                     {
                         var item = eq[(EquipmentIndex)slot].Item;
                         if (!IsLegend(item)) continue;
+                        if (UniqueTemplates616.WandererKeeps(ch, item)) { keptW++; continue; }
                         var repl = ReplacementFor(item);
                         eq[(EquipmentIndex)slot] = repl != null
                             ? new EquipmentElement(repl) : new EquipmentElement(null);
@@ -724,7 +728,8 @@ namespace Armoury
                 if (touched) troops++;
             }
             if (swapped > 0)
-                Log.Info("LegendaryLaw: " + swapped + " legendarnych klng zdjetych z szablonow " + troops + " jednostek (w tym z zestawow cywilnych " + civ + ").");
+                Log.Info("LegendaryLaw: " + swapped + " legendarnych klng zdjetych z szablonow " + troops + " jednostek (w tym z zestawow cywilnych " + civ + ")"
+                         + (keptW > 0 ? "; wedrowcy kanonu zatrzymali swoja bron z imieniem " + keptW + " (Jaime - Kingslayer's Sword)" : "") + ".");
 
             // ZRODLO mnozenia: ROT-owe szablony WLADCOW (vla_bat_template_tywin
             // z brightroar) maja culture=neutral_culture + IsLordTemplate, wiec
@@ -740,6 +745,8 @@ namespace Armoury
                     foreach (var ro in rosters)
                     {
                         if (ro == null) continue;
+                        CharacterObject wch;
+                        wand.TryGetValue(ro, out wch);
                         foreach (var eq in ro.AllEquipments)
                         {
                             if (eq == null) continue;
@@ -747,6 +754,7 @@ namespace Armoury
                             {
                                 var item = eq[(EquipmentIndex)slot].Item;
                                 if (!IsLegend(item)) continue;
+                                if (wch != null && UniqueTemplates616.WandererKeeps(wch, item)) continue;
                                 var repl = ReplacementFor(item);
                                 eq[(EquipmentIndex)slot] = repl != null
                                     ? new EquipmentElement(repl) : new EquipmentElement(null);

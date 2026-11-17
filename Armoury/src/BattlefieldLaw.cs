@@ -891,8 +891,13 @@ namespace Armoury
                 var el = roster.GetElementCopyAtIndex(i);
                 var it = el.EquipmentElement.Item;
                 if (it == null || el.Amount <= 0 || !(LegendaryLaw.IsLegend(it) || ValyrianBlades.Is(it))) continue;
-                roster.AddToCounts(el.EquipmentElement, -el.Amount);
-                n += el.Amount; ids.Add(it.StringId);
+                // recenzja 616b: bron z imieniem z UniqueCanon (Needle, mlot Roberta, viper_spear, barristan_sword...) - jedna sztuka zostaje w lupie
+                // (lord AI odlozyl prawdziwa do taboru - UniqueSpoils.Park - i przegral: idzie do zwyciezcy, nie znika ze swiata); nadmiar ponad 1 - kopia
+                int cut = el.Amount;
+                if (!ValyrianBlades.Is(it) && UniqueGear.Is(it)) cut = el.Amount - 1;
+                if (cut <= 0) continue;
+                roster.AddToCounts(el.EquipmentElement, -cut);
+                n += cut; ids.Add(it.StringId);
             }
             if (n > 0) Log.Info("BattlefieldLaw: lup Spoils bez kopii legend - " + n + " szt. (" + string.Join(", ", ids.ToArray()) + ") - klinga zostaje przy bohaterze albo idzie zwyczajem wojennym.");
         }
@@ -930,9 +935,12 @@ namespace Armoury
                     }
                     if (LegendaryLaw.IsLegend(it))
                     {
-                        roster.AddToCounts(el.EquipmentElement, -el.Amount);
-                        legends += el.Amount;
-                        LootTally.SiftOut(it, el.Amount, LootTally.SLeg);   // m109-lup (recenzja L4)
+                        // recenzja 616b: bron z imieniem z UniqueCanon - jedna sztuka zostaje (jedyna prawdziwa z taboru pokonanego lorda), nadmiar to kopia
+                        int cut = !ValyrianBlades.Is(it) && UniqueGear.Is(it) ? el.Amount - 1 : el.Amount;
+                        if (cut <= 0) continue;
+                        roster.AddToCounts(el.EquipmentElement, -cut);
+                        legends += cut;
+                        LootTally.SiftOut(it, cut, LootTally.SLeg);   // m109-lup (recenzja L4)
                         continue;
                     }
                     // sprzet olbrzymow (Jeff 14.09): czlowiek go nie uzywa, wiec

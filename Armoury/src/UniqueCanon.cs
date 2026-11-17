@@ -23,7 +23,7 @@ namespace Armoury
     ///    tabela imion OwnerNames. Bez kandydata = "bez pana". Mapa liczona przy pierwszym spisie kampanii i zapisana (arm_uniq_owner).
     /// W 616a tylko lista i pomiar (UniqueCensus). 616b: UniqueGear.Is = IsCensusId (Mends ta sama lista), UniqueLaw.MayWear z OwnerOf,
     /// UniqueSpoils.Is = Canon (bez progu UniqueMaxWearers), szablony w pamieci czysci UniqueTemplates616 - dlatego CaptureTemplates zapamietuje
-    /// unikaty szablonow XML PRZED czystkami (raz na proces), a EnsureOwners szuka posiadacza w tej kopii.
+    /// unikaty szablonow XML PRZED czystkami (co wczytanie - recenzja 616b), a EnsureOwners i UniqueLaw.OldMayWear szukaja posiadacza w tej kopii.
     /// </summary>
     internal static class UniqueCanon
     {
@@ -82,15 +82,20 @@ namespace Armoury
             new[] { "rhaegar_", "Rhaegar Targaryen|Rhaegar" },
         };
 
-        // 616b: unikaty w szablonach (MBEquipmentRoster) sprzed czystek LegendaryLaw.SweepTemplates i UniqueTemplates616 - raz na proces (szablony zyja
-        // w pamieci procesu: drugie wczytanie widzi juz wyczyszczone, kopia z pierwszego zostaje prawdziwa). NIE czyszczona w Reset.
+        // 616b: unikaty w szablonach (MBEquipmentRoster) sprzed czystek LegendaryLaw.SweepTemplates i UniqueTemplates616.
+        // Recenzja 616b: KAZDE wczytanie (i nowa kampania) buduje szablony od nowa - Game.CreateGame/LoadSaveGame wolaja MBObjectManager.Init(),
+        // Game.Destroy niszczy stare obiekty. Kopia kluczowana obiektami z poprzedniej gry nic by nie znalazla (EnsureOwners zapisalby "bez pana"
+        // na stale w arm_uniq_owner), dlatego kopia jest robiona w kazdej grze (_tplGame), zanim pierwsza czystka tej gry ruszy szablony.
         private static Dictionary<MBEquipmentRoster, string[]> _tplSnap;
+        private static Game _tplGame;
 
         /// <summary>616b: zapamietaj unikaty (limit 1) w kazdym szablonie, zanim czystki je podmienia. Wolane w LegendaryLaw.OnSession przed SweepTemplates;
-        /// gdy juz jest (drugie wczytanie w tym procesie) - nic.</summary>
+        /// drugie wolanie w tej samej grze - nic (szablony sa juz wyczyszczone, kopia z pierwszego zostaje prawdziwa).</summary>
         internal static void CaptureTemplates()
         {
-            if (_tplSnap != null) return;
+            var g = Game.Current;
+            if (_tplSnap != null && g != null && ReferenceEquals(g, _tplGame)) return;
+            _tplSnap = null; _tplGame = g;
             var snap = new Dictionary<MBEquipmentRoster, string[]>();
             int ids = 0;
             try
@@ -118,7 +123,63 @@ namespace Armoury
             }
             catch (Exception e) { Log.Error("UniqueCanon.CaptureTemplates", e); }
             _tplSnap = snap;
-            Log.Info("UniqueCanon: szablony przed czystkami - " + snap.Count + " szablonow z unikatem (" + ids + " wpisow); posiadacz z XML liczony z tej kopii.");
+            Log.Info("UniqueCanon: szablony przed czystkami (ta gra) - " + snap.Count + " szablonow z unikatem (" + ids + " wpisow); posiadacz z XML liczony z tej kopii.");
+        }
+
+        /// <summary>Recenzja 616b: unikat w szablonie XML tej postaci (albo jej szablonu wedrowca) SPRZED czystek - UniqueLaw.OldMayWear (zywy szablon
+        /// jest juz wyczyszczony przez UniqueTemplates616, wiec stara regula zdejmowalaby oryginaly wlascicielom przy pierwszym wczytaniu z 616).
+        /// null = brak kopii z tej gry (pytaj zywy szablon).</summary>
+        internal static bool? InXmlTemplate(CharacterObject co, string id)
+        {
+            var snap = _tplSnap;
+            if (snap == null || co == null || id == null || !ReferenceEquals(Game.Current, _tplGame)) return null;
+            try
+            {
+                string[] got;
+                var ro = FRoster != null ? FRoster.GetValue(co) as MBEquipmentRoster : null;
+                if (ro != null && snap.TryGetValue(ro, out got) && Array.IndexOf(got, id) >= 0) return true;
+                var tpl = co.OriginalCharacter;
+                var rt = tpl != null && FRoster != null ? FRoster.GetValue(tpl) as MBEquipmentRoster : null;
+                if (rt != null && !ReferenceEquals(rt, ro) && snap.TryGetValue(rt, out got) && Array.IndexOf(got, id) >= 0) return true;
+            }
+            catch { }
+            return false;
+        }
+
+        /// <summary>Recenzja 616b: czy tabela imion (OwnerNames) wskazuje dla tego wzoru postac o tym imieniu - szablon wedrowca zatrzymuje TYLKO swoje
+        /// unikaty (Brienne ROTwanderer9 - brienne_*, Jaime ROTwanderer1 - lion_sword); cudze (Kinvara - suknia Melisandre, Shadow Shwani/Alyssa Storm -
+        /// Renly, Aemon Vezos - Rhaegar, Ser Duncan - Lyanna, Rodrik Cassel - Ned) schodza. Wzor bez wpisu w tabeli - false (schodzi).
+        /// Fragment jednowyrazowy (Gendry, Melisandre) - tylko cale imie; wielowyrazowy - jako cale slowa w imieniu ("Lord Petyr Baelish").</summary>
+        internal static bool NamedOwnerIs(string id, string name)
+        {
+            if (id == null || string.IsNullOrEmpty(name)) return false;
+            string parts = null;
+            for (int i = 0; i < OwnerNames.Length && parts == null; i++)
+                if (id == OwnerNames[i][0] || (OwnerNames[i][0].EndsWith("_", StringComparison.Ordinal) && id.StartsWith(OwnerNames[i][0], StringComparison.Ordinal)))
+                    parts = OwnerNames[i][1];
+            if (parts == null) return false;
+            name = name.Trim();
+            foreach (var part in parts.Split('|'))
+            {
+                if (part.Length == 0) continue;
+                if (part.IndexOf(' ') < 0) { if (string.Equals(name, part, StringComparison.OrdinalIgnoreCase)) return true; }
+                else if (WordsIn(name, part)) return true;
+            }
+            return false;
+        }
+
+        private static bool WordsIn(string n, string part)
+        {
+            int at = 0;
+            while ((at = n.IndexOf(part, at, StringComparison.OrdinalIgnoreCase)) >= 0)
+            {
+                bool l = at == 0 || !char.IsLetter(n[at - 1]);
+                int e = at + part.Length;
+                bool r = e >= n.Length || !char.IsLetter(n[e]);
+                if (l && r) return true;
+                at++;
+            }
+            return false;
         }
 
         internal static void Reset()
@@ -262,6 +323,7 @@ namespace Armoury
             if (todo.Count == 0) { PendingNamed = 0; return 0; }
             if (_owner == null) _owner = new Dictionary<string, string>();
             var need = new HashSet<string>(todo);
+            bool snapOk = _tplSnap != null && ReferenceEquals(Game.Current, _tplGame);   // recenzja 616b: kopia z poprzedniej gry = obce obiekty
             var holders = new Dictionary<string, List<Hero>>();       // szablon XML postaci (i szablon wedrowca)
             var wearers = new Dictionary<string, HashSet<Hero>>();    // biezace zestawy - tylko remis w ByName
             var bodies = new List<Hero>();
@@ -299,14 +361,14 @@ namespace Armoury
                 {
                     var co = h.CharacterObject;
                     var ro = FRoster != null ? FRoster.GetValue(co) as MBEquipmentRoster : null;
-                    // 616b: kopia sprzed czystek szablonow (CaptureTemplates); bez kopii - zywy szablon jak w 616a
-                    if (_tplSnap != null) snapScan(ro);
+                    // 616b: kopia sprzed czystek szablonow (CaptureTemplates, z TEJ gry); bez kopii - zywy szablon jak w 616a
+                    if (snapOk) snapScan(ro);
                     else if (ro != null && ro.AllEquipments != null) foreach (var eq in ro.AllEquipments) xmlScan(eq);
                     var tpl = co.OriginalCharacter;   // wedrowiec: szablon (gdyby CreateFrom nie przepisal rosteru)
                     var rt = tpl != null && FRoster != null ? FRoster.GetValue(tpl) as MBEquipmentRoster : null;
                     if (rt != null && !ReferenceEquals(rt, ro))
                     {
-                        if (_tplSnap != null) snapScan(rt);
+                        if (snapOk) snapScan(rt);
                         else if (rt.AllEquipments != null) foreach (var eq in rt.AllEquipments) xmlScan(eq);
                     }
                 }

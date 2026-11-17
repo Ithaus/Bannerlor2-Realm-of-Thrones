@@ -120,22 +120,50 @@ namespace Armoury
             catch (Exception e) { Stumble("UniqueCensus.Run", e); }
         }
 
-        /// <summary>616b: zapamietaj sztuki poza rodem gracza (kuznia). Pierwsza wedlug pierwszenstwa 2.3 - jej posiadacz idzie do napisu.</summary>
+        /// <summary>616b: zapamietaj sztuki, ktorych kuznia NIE sprawdza na zywo (Forge.HeldByPlayerSide). Pierwsza wedlug pierwszenstwa 2.3 - jej posiadacz
+        /// idzie do napisu. Recenzja 616b: dawniej pomijane bylo wszystko "Mine" - schowek gracza w miescie, magazyn wojenny Spoils, tabory i zbrojownie
+        /// partii rodu bez bohatera na czele (zalogi, karawany) nie byly widziane ani tu, ani na zywo (zbroja Brienne w schowku + druga z kuzni).</summary>
         private static void Remember(Dictionary<string, List<Copy>> map)
         {
             _lastOther.Clear();
+            var live = new HashSet<ItemRoster>();   // tabory, ktore kuznia sprawdza na zywo: gracza i partii prowadzonych przez zywego bohatera rodu
+            try
+            {
+                if (MobileParty.MainParty != null && MobileParty.MainParty.ItemRoster != null) live.Add(MobileParty.MainParty.ItemRoster);
+                if (Clan.PlayerClan != null)
+                    foreach (var h in Clan.PlayerClan.Heroes)
+                    {
+                        if (h == null || !h.IsAlive) continue;
+                        var hp = h.PartyBelongedTo;
+                        if (hp != null && hp.LeaderHero == h && hp.ItemRoster != null) live.Add(hp.ItemRoster);
+                    }
+            }
+            catch { }
             foreach (var kv in map)
             {
                 int n = 0; Copy best = null;
                 foreach (var c in kv.Value)
                 {
-                    if (c.Mine) continue;
+                    if (c.Mine && LiveChecked(c, live)) continue;
                     n++;
                     if (best == null || c.Pri < best.Pri) best = c;
                 }
                 if (n > 0) _lastOther[kv.Key] = new KeyValuePair<int, string>(n, best.En ?? "someone");
             }
             _lastValid = true;
+        }
+
+        /// <summary>Recenzja 616b: sztuka rodu gracza, ktora Forge.HeldByPlayerSide widzi sama (zestaw zywego bohatera rodu, tabor z live, magazyn DTE gracza, kuznia).</summary>
+        private static bool LiveChecked(Copy c, HashSet<ItemRoster> live)
+        {
+            switch (c.Kind)
+            {
+                case Kind.Hero: return c.Hero != null && c.Hero.IsAlive && c.Hero.Clan == Clan.PlayerClan;
+                case Kind.PlayerDte: return true;
+                case Kind.Forge: return true;
+                case Kind.Bag: return c.Roster != null && live.Contains(c.Roster);
+                default: return false;
+            }
         }
 
         internal static Dictionary<string, List<Copy>> Gather()

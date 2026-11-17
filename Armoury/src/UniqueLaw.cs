@@ -61,6 +61,9 @@ namespace Armoury
     internal sealed class UniqueLaw : CampaignBehaviorBase
     {
         private static readonly Dictionary<string, ItemObject> Repl = new Dictionary<string, ItemObject>();
+        // Recenzja 616b: Repl trzyma ItemObject - kazda gra (wczytanie, nowa kampania) ma nowe obiekty (MBObjectManager.Init), wiec pamiec zamiennikow
+        // z poprzedniej gry wpisywalaby do szablonow, zbrojowni DTE i nagrod obiekty zniszczonej gry (== i GetItemNumber przestaja trafiac). Czysc przy zmianie gry.
+        private static Game _replGame;
         private static int _inPlayer, _inAi, _inGone;      // nabor od ostatniego raportu dziennego
         private bool _aiRedressed;                         // 16.09: jednorazowe przebranie zamiennikow "bez kultury" (patrz RedressAiArmories)
 
@@ -221,6 +224,8 @@ namespace Armoury
             string key = uniq.StringId + "|" + cid + wkey;
             lock (Repl)
             {
+                var g = Game.Current;
+                if (!ReferenceEquals(g, _replGame)) { Repl.Clear(); _replGame = g; }
                 ItemObject cached;
                 if (Repl.TryGetValue(key, out cached)) return cached;
             }
@@ -229,7 +234,7 @@ namespace Armoury
             try
             {
                 string uid = uniq.StringId ?? "";
-                if (uid.EndsWith("_crown", StringComparison.Ordinal)) { Repl[key] = null; return null; }
+                if (uid.EndsWith("_crown", StringComparison.Ordinal)) { lock (Repl) Repl[key] = null; return null; }
                 bool essos = MountLaw.IsEssosCulture(cid);
                 bool female = (uniq.ItemFlags & ItemFlags.NotUsableByMale) != 0;
                 var wc = uniq.PrimaryWeapon != null ? uniq.PrimaryWeapon.WeaponClass : WeaponClass.Undefined;
@@ -532,12 +537,15 @@ namespace Armoury
         }
 
         /// <summary>Stara regula (do 615): item we wlasnym szablonie XML (wedrowcy ROT, lordowie z XML) albo nazwisko z Owners.
-        /// 616b: tylko gdy mapa wlascicieli kanonu nie zna tego wzoru.</summary>
+        /// 616b: tylko gdy mapa wlascicieli kanonu nie zna tego wzoru. Recenzja 616b: szablon z kopii SPRZED czystek (UniqueCanon.InXmlTemplate) -
+        /// UniqueTemplates616 czysci szablony bohaterow przed UniqueLaw.OnSession (LegendaryLaw rejestrowany wczesniej), wiec zywy szablon juz nie ma
+        /// unikatu i wlasciciele spoza tabeli Owners (Loras, Mace, Lyanna, Ned, Margaery...) tracili oryginaly przy pierwszym wczytaniu z 616.</summary>
         private static bool OldMayWear(Hero h, ItemObject it)
         {
             try
             {
-                if (InTemplate(h.CharacterObject, it)) return true;
+                var xml = UniqueCanon.InXmlTemplate(h.CharacterObject, it.StringId);
+                if (xml == true || (xml == null && InTemplate(h.CharacterObject, it))) return true;
                 string name = h.Name != null ? h.Name.ToString() : "";
                 string id = it.StringId ?? "";
                 for (int i = 0; i < Owners.Length; i++)
