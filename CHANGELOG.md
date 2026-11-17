@@ -2,6 +2,19 @@
 
 ## 618: prototyp okna "The steward's account" - raport z pobytu w miescie na pergaminie, style 4 i 5 - Armoury (StewardReport618.cs, GUI/Prefabs/ArmStewardReport618.xml, Images/Raport618/*.png, Settings.cs, McmSettings.cs, ArmouryBehavior.cs, SubModuleMain.cs, StoryPictures.cs), tools/raport618/rysuj_raport618.py
 
+### Recenzja 618
+Poprawki po recenzji prototypu okna "The steward's account" (StewardReport618.cs, ArmStewardReport618.xml, TownMenus.cs, ArmouryBehavior.cs, tools/raport618/rysuj_raport618.py, Images/Raport618/*.png):
+- (1) Opcja "Steward's account (prototype)" nie stoi juz pod "Leave town": wpis `arm_steward618` w planie TownMenus (podmenu Town affairs).
+- (2) Tekstura stylu 5 wybierana wedlug zbudowanego herbu (`BannerImageIdentifierVM`), nie wedlug `Clan.Banner != null` - wyjatek przy budowie herbu = karta z wilkiem, nie pusty drazek.
+- (3)/(4) PNG zapisywane w 1350x1560 (rysowane 2x, zmniejszone LANCZOS do 1.5x): pliki 2.4-3 MB zamiast ok. 5 MB, krotsze dekodowanie i mniej pamieci, cienkie linie mniej postrzepione bez mipmap.
+- (5) Zwoj: tresc 620 szeroka (`ContentWidth`), z dala od poszarpanego brzegu; karta herbowa dalej 660.
+- (6) Pobyt zamykany przy wyjezdzie (`OnSettlementLeftEvent` -> `StewardReport618.OnLeft`): na mapie okno pokazuje miasto pobytu, dni do wyjazdu i sakiewke przy wyjezdzie.
+- (7) Notka krotsza (najwyzej 2 wiersze) - nie wchodzi na kartusze przyciskow.
+- (8) Przyciski "Earlier stays" / "Close": kreska atramentem pod napisem przy najechaniu (Command.HoverBegin/HoverEnd).
+- (9) Przelacznik stylu nie nadpisuje juz `Settings.Current.ReportPrototypeStyle618`; styl zapamietany na sesje w pamieci, autotest go nie zmienia.
+- Grafika: walce zwoju cieniowane piorem takze w gornej polowie (kreski wzdluz walca, gradient slabszy); pieczec matowa, ciemniejszy wosk bez polysku, znak = tarcza z krokwia (czytelna) obrysowana i kreskowana piorem; proporce cieniowane olowkiem na calym placie (kreska wzdluz fal + gestsza przy drzewcu i w ogonie, akwarela slabsza).
+- Autotest zdjec: przed zdjeciem stylu 5 lista broni rozwijana tylko, gdy zwinieta.
+
 ### 618
 
 **Prototyp (Jeff 17.11: "zrob prototyp 4 i 5 w grze").** W menu miasta **Steward's account (prototype)** otwiera okno na srodku ekranu (przyciemnione tlo): tytul THE STEWARD'S ACCOUNT, podtytul "of the stay in <miasto>, day X to day Y of the year R", tabela (Days within the walls, Bread, ale and lodging, Wages paid, Mending of mail and blades, > Arms and armour bought - klikniecie rozwija 5 pozycji, Horses bought 3, Loot sold to merchants na zielono, Purse at the gate X to Y pod grubsza kreska), notka, przyciski Earlier stays i Close. Dwa style do wyboru (klucz MCM `ReportPrototypeStyle618`, w oknie przelacznik Scroll / Heraldic): **4 zwoj z pieczecia** (pergamin z poszarpanymi bokami, walki zwoju z kreskowaniem, woskowa pieczec z wstazkami) i **5 karta herbowa** (podwojna ramka atramentem, plecione wezly w rogach, proporce na drzewcach, w srodku u gory **prawdziwy herb rodu gracza**; bez herbu - leb wilka w tarczy).

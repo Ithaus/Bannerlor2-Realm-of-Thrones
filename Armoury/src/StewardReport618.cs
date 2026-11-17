@@ -54,6 +54,10 @@ namespace Armoury
         // pobyt (bez zapisu - prototyp)
         private static string _stayId;
         private static CampaignTime _stayFrom;
+        private static CampaignTime _stayTo;          // Recenzja 618 (6): dzien wyjazdu (OnSettlementLeftEvent); _left = pobyt zamkniety przy bramie
+        private static bool _left;
+        private static int _stayGoldOut = -1;         // sakiewka przy wyjezdzie
+        private static int _style = -1;               // Recenzja 618 (9): styl wybrany przelacznikiem - na sesje, bez zapisu w ustawieniach
         private static int _stayGold = -1;
         private static bool _staySeen;
 
@@ -81,8 +85,7 @@ namespace Armoury
                 },
                 delegate (MenuCallbackArgs a)
                 {
-                    var s = Settings.Current;
-                    Open(s != null && s.ReportPrototypeStyle618 == 5 ? 5 : 4, false, "menu miasta");
+                    Open(StartStyle(), false, "menu miasta");
                 },
                 false, -1);
             Log.Info(P + "opcja menu miasta wpieta (klucz Report Prototype " + (On ? "TAK" : "NIE") + ", styl " + (Settings.Current != null ? Settings.Current.ReportPrototypeStyle618 : 4) + ").");
@@ -98,8 +101,23 @@ namespace Armoury
                 _stayFrom = CampaignTime.Now;
                 _stayGold = Hero.MainHero != null ? Hero.MainHero.Gold : 0;
                 _staySeen = true;
+                _left = false; _stayGoldOut = -1;
             }
             catch (Exception e) { Stumble("OnEntered", e); }
+        }
+
+        /// <summary>CampaignEvents.OnSettlementLeftEvent (Recenzja 618, uwaga 6): wyjazd gracza z miasta pobytu - dzien i sakiewka przy wyjezdzie;
+        /// okno otwarte potem na mapie pokazuje zamkniety pobyt (dni do wyjazdu, nie do dzis).</summary>
+        internal static void OnLeft(MobileParty p, Settlement st)
+        {
+            try
+            {
+                if (p == null || !p.IsMainParty || st == null || !st.IsTown || _stayId != st.StringId || _left) return;
+                _stayTo = CampaignTime.Now;
+                _stayGoldOut = Hero.MainHero != null ? Hero.MainHero.Gold : 0;
+                _left = true;
+            }
+            catch (Exception e) { Stumble("OnLeft", e); }
         }
 
         // ------------------------------------------------------------ dane okna
@@ -120,6 +138,12 @@ namespace Armoury
             d.InTown = Settlement.CurrentSettlement != null && Settlement.CurrentSettlement.IsTown;
             d.Town = st != null && st.Name != null ? st.Name.ToString() : "the town";
             int gold = Hero.MainHero != null ? Hero.MainHero.Gold : 0;
+            // na mapie po wyjezdzie: zamkniety pobyt z OnLeft (miasto pobytu, nie ostatnie odwiedzone)
+            if (!d.InTown && _left && _stayId != null && _stayGold >= 0)
+            {
+                var stay = Settlement.Find(_stayId);
+                if (stay != null) { st = stay; d.Town = stay.Name != null ? stay.Name.ToString() : d.Town; }
+            }
             if (_stayGold < 0 || st == null || _stayId != st.StringId)
             {
                 // wjazdu nie widzielismy (gracz stal w miescie przy wczytaniu) - liczymy od teraz
@@ -127,21 +151,25 @@ namespace Armoury
                 _stayFrom = CampaignTime.Now;
                 _stayGold = gold;
                 _staySeen = false;
+                _left = false; _stayGoldOut = -1;
             }
-            double days = (CampaignTime.Now - _stayFrom).ToDays;
+            bool closed = _left && !d.InTown;
+            CampaignTime end = closed ? _stayTo : CampaignTime.Now;
+            double days = (end - _stayFrom).ToDays;
             d.Days = Math.Max(1, (int)Math.Ceiling(days - 1e-6));
             d.Gate = _stayGold;
-            d.Now = gold;
+            d.Now = closed && _stayGoldOut >= 0 ? _stayGoldOut : gold;
             d.Seen = _staySeen;
             d.From = DayText(_stayFrom);
-            d.To = DayText(CampaignTime.Now);
-            if (_stayFrom.GetYear == CampaignTime.Now.GetYear)
+            d.To = DayText(end);
+            if (_stayFrom.GetYear == end.GetYear)
             {
                 d.From = "day " + (_stayFrom.GetDayOfYear + 1).ToString(Inv);
-                d.To = "day " + (CampaignTime.Now.GetDayOfYear + 1).ToString(Inv) + " of the year " + CampaignTime.Now.GetYear.ToString(Inv);
+                d.To = "day " + (end.GetDayOfYear + 1).ToString(Inv) + " of the year " + end.GetYear.ToString(Inv);
             }
-            d.Note = "Prototype: the days and the purse are true, the other lines are sample figures until the steward keeps his full ledger."
-                     + (d.Seen ? "" : " Your arrival came before this load, so the days are counted from the load.");
+            // Recenzja 618 (7): notka krotsza - najwyzej 2 wiersze nad kartuszami przyciskow
+            d.Note = "Prototype: days and purse are true, the rest are sample figures."
+                     + (d.Seen ? "" : " Counted from the load, not from your arrival.");
             return d;
         }
 
@@ -160,9 +188,22 @@ namespace Armoury
             return banner ? "raport618_heraldic" : "raport618_heraldic_wolf";
         }
 
-        private static bool HasBanner()
+        /// <summary>Recenzja 618 (2): herb gracza jako VM; null = brak herbu albo wyjatek przy budowie - wtedy tekstura z wilkiem (nie pusty drazek).</summary>
+        private static BannerImageIdentifierVM MakeBanner()
         {
-            try { return Clan.PlayerClan != null && Clan.PlayerClan.Banner != null; } catch { return false; }
+            try
+            {
+                var b = Clan.PlayerClan != null ? Clan.PlayerClan.Banner : null;
+                return b != null ? new BannerImageIdentifierVM(b, false) : null;
+            }
+            catch (Exception e) { Stumble("MakeBanner", e); return null; }
+        }
+
+        private static int StartStyle()
+        {
+            if (_style == 4 || _style == 5) return _style;
+            var s = Settings.Current;
+            return s != null && s.ReportPrototypeStyle618 == 5 ? 5 : 4;
         }
 
         internal static bool Open(int style, bool armsOpen, string why)
@@ -172,12 +213,18 @@ namespace Armoury
                 if (_layer != null) Close("ponowne otwarcie");
                 var top = ScreenManager.TopScreen;
                 if (top == null) { Log.Info(P + "okno NIE otwarte (" + why + "): brak ekranu."); return false; }
-                bool banner = HasBanner();
+                var bvm = MakeBanner();
+                bool banner = bvm != null;
                 string how;
                 string sprite = StoryPictures.Acquire(Dir, Stem(style, banner), out how);
-                if (sprite == null) { Log.Info(P + "okno NIE otwarte (" + why + "): pergamin " + Stem(style, banner) + " - " + how + "."); return false; }
+                if (sprite == null)
+                {
+                    try { if (bvm != null) bvm.OnFinalize(); } catch { }
+                    Log.Info(P + "okno NIE otwarte (" + why + "): pergamin " + Stem(style, banner) + " - " + how + ".");
+                    return false;
+                }
                 var data = Collect();
-                var vm = new StewardReport618VM(data, style, armsOpen, sprite, banner ? Clan.PlayerClan.Banner : null);
+                var vm = new StewardReport618VM(data, style, armsOpen, sprite, bvm);
                 var layer = new GauntletLayer("ArmStewardReport618", 4500);
                 _vm = vm; _layer = layer; _screen = top; _sprite = sprite; _closeKey = null;
                 _movie = layer.LoadMovie(Movie, vm);
@@ -200,14 +247,13 @@ namespace Armoury
             if (_vm == null || style == _vm.Style) return;
             try
             {
-                bool banner = HasBanner();
+                bool banner = _vm.HasBanner;
                 string how;
                 string sprite = StoryPictures.Acquire(Dir, Stem(style, banner), out how);
                 if (sprite == null) { Log.Info(P + "styl " + style + " NIE zmieniony: " + how + "."); return; }
                 _sprite = sprite;
                 _vm.SetStyle(style, sprite);
-                var s = Settings.Current;
-                if (s != null) s.ReportPrototypeStyle618 = style;   // na sesje (MCM zapisze, gdy gracz zmieni klucz w menu)
+                if (!_shotRun) _style = style;   // Recenzja 618 (9): na sesje w pamieci, bez nadpisywania ustawien MCM; autotest nie zmienia stylu gracza
                 Log.Info(P + "styl " + style + " - pergamin " + how + ".");
             }
             catch (Exception e) { Stumble("SetStyle", e); }
@@ -240,8 +286,8 @@ namespace Armoury
         internal static void GameEnd()
         {
             Close("wyjscie z kampanii");
-            _stayId = null; _stayGold = -1; _staySeen = false;
-            _shotDone = false; _shotStage = 0; _shotReady = 0f; _want = -1;
+            _stayId = null; _stayGold = -1; _staySeen = false; _left = false; _stayGoldOut = -1; _style = -1;
+            _shotDone = false; _shotStage = 0; _shotReady = 0f; _want = -1; _shotRun = false;
         }
 
         /// <summary>SubModuleMain.OnApplicationTick (co klatke): klawisze, zmiana ekranu, autotest zdjec.</summary>
@@ -270,7 +316,7 @@ namespace Armoury
 
         private static int _want = -1, _shotStage;
         private static float _shotReady, _shotClock, _shotAt, _shotAcc;
-        private static bool _shotDone;
+        private static bool _shotDone, _shotRun;
 
         private static string ShotDir()
         {
@@ -303,6 +349,7 @@ namespace Armoury
             {
                 Stumble("ShotStep", e);
                 Close("autotest - wyjatek");
+                _shotRun = false;
                 Log.Info(P + "autotest zdjec przerwany wyjatkiem " + e.GetType().Name + ".");
                 _shotDone = true;
             }
@@ -332,7 +379,7 @@ namespace Armoury
                     _shotDone = true;
                     return;
                 }
-                _shotStage = 1; _shotAt = _shotClock + 2.5f;
+                _shotStage = 1; _shotAt = _shotClock + 2.5f; _shotRun = true;
                 return;
             }
             if (_shotClock < _shotAt) return;
@@ -350,7 +397,7 @@ namespace Armoury
                     return;
                 case 2:
                     SetStyle(5);
-                    if (_vm != null) _vm.ExecuteToggleArms();
+                    if (_vm != null && !_vm.ArmsOpen) _vm.ExecuteToggleArms();
                     Log.Info(P + "styl 5, lista broni " + (_vm != null && _vm.ArmsOpen ? "rozwinieta" : "ZWINIETA") + ".");
                     _shotStage = 3; _shotAt = _shotClock + 2.5f;
                     return;
@@ -360,6 +407,7 @@ namespace Armoury
                     return;
                 default:
                     Close("autotest zdjec");
+                    _shotRun = false;
                     Log.Info(P + "autotest zdjec - koniec (2 zdjecia w CrashScribe\\zdjecia\\raport618, BMP mimo rozszerzenia .png).");
                     _shotDone = true;
                     return;
@@ -393,10 +441,10 @@ namespace Armoury
         private static readonly string[] ArmsNames = { "Swords and axes, 14", "Spears and pikes, 22", "Mail hauberks, 6", "Shields, 9", "Arrows, 12 sheaves" };
         private static readonly int[] ArmsCost = { 1540, 880, 2400, 450, 360 };
 
-        internal StewardReport618VM(StewardReport618.Data d, int style, bool armsOpen, string sprite, Banner banner)
+        internal StewardReport618VM(StewardReport618.Data d, int style, bool armsOpen, string sprite, BannerImageIdentifierVM banner)
         {
             _d = d; _style = style; _armsOpen = armsOpen; _sprite = sprite ?? "";
-            if (banner != null) { try { _banner = new BannerImageIdentifierVM(banner, false); } catch { _banner = null; } }
+            _banner = banner;
             _top.Add(new StewardRow618VM("Days within the walls", d.Days.ToString(CultureInfo.InvariantCulture)));
             _top.Add(new StewardRow618VM("Bread, ale and lodging", StewardReport618.N(412)));
             _top.Add(new StewardRow618VM("Wages paid", StewardReport618.N(1860)));
@@ -407,6 +455,8 @@ namespace Armoury
         }
 
         internal int Style { get { return _style; } }
+        internal bool HasBanner { get { return _banner != null; } }
+        private bool _hoverEarlier, _hoverClose;
 
         internal void SetStyle(int style, string sprite)
         {
@@ -414,6 +464,7 @@ namespace Armoury
             _sprite = sprite ?? "";
             OnPropertyChanged("ParchmentSprite");
             OnPropertyChanged("ContentTop");
+            OnPropertyChanged("ContentWidth");
             OnPropertyChanged("ShowBanner");
             OnPropertyChanged("StyleScrollText");
             OnPropertyChanged("StyleHeraldicText");
@@ -421,6 +472,10 @@ namespace Armoury
 
         [DataSourceProperty] public string ParchmentSprite { get { return _sprite; } }
         [DataSourceProperty] public float ContentTop { get { return _style == 4 ? 140f : 215f; } }
+        /// <summary>Recenzja 618 (5): zwoj - tresc 620 (x 140..760, poszarpany brzeg papieru do x ~105), karta 660 (wewnetrzna ramka x 47..853).</summary>
+        [DataSourceProperty] public float ContentWidth { get { return _style == 4 ? 620f : 660f; } }
+        [DataSourceProperty] public bool HoverEarlier { get { return _hoverEarlier; } }
+        [DataSourceProperty] public bool HoverClose { get { return _hoverClose; } }
         [DataSourceProperty] public bool ShowBanner { get { return _style == 5 && _banner != null; } }
         [DataSourceProperty] public BannerImageIdentifierVM Banner { get { return _banner; } }
         [DataSourceProperty] public string Title { get { return "THE STEWARD'S ACCOUNT"; } }
@@ -446,6 +501,12 @@ namespace Armoury
             OnPropertyChanged("ArmsOpen");
             OnPropertyChanged("ArmsLabel");
         }
+
+        // Recenzja 618 (8): reakcja przyciskow na kursor - kreska atramentem pod napisem
+        public void ExecuteHoverEarlier() { _hoverEarlier = true; OnPropertyChanged("HoverEarlier"); }
+        public void ExecuteUnhoverEarlier() { _hoverEarlier = false; OnPropertyChanged("HoverEarlier"); }
+        public void ExecuteHoverClose() { _hoverClose = true; OnPropertyChanged("HoverClose"); }
+        public void ExecuteUnhoverClose() { _hoverClose = false; OnPropertyChanged("HoverClose"); }
 
         public void ExecuteEarlier()
         {

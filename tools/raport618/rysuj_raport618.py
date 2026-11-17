@@ -8,7 +8,8 @@
 
 Wszystko rysowane "recznie": linie z drzeniem i podwojnym pociagnieciem, kreskowanie cieni, atrament przepuszczony przez ziarno papieru,
 pergamin z szumu (wlokna, plamy z obwodka, piegi, ciemniejsze i nadpalone brzegi, poszarpana krawedz).
-Uklad w jednostkach okna 900x1040 (prefab GUI/Prefabs/ArmStewardReport618.xml), obraz 2x = 1800x2080. Polozenia, ktore musza sie zgadzac
+Uklad w jednostkach okna 900x1040 (prefab GUI/Prefabs/ArmStewardReport618.xml), rysowane 2x = 1800x2080, zapis 1.5x = 1350x1560
+(Recenzja 618: mniej postrzepienia cienkich linii bez mipmap, mniejszy plik i szybsze dekodowanie). Polozenia, ktore musza sie zgadzac
 z prefabem: ozdobnik pod podtytulem (top + 98), kartusze przyciskow (y 868..912, x 255..435 i 465..645), tarcza/herb (x 402..498, y 60..176).
 
 Uzycie:  python -I tools/raport618/rysuj_raport618.py [katalog_wyjscia]
@@ -21,7 +22,8 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-S = 2                      # pikseli na jednostke okna
+S = 2                      # pikseli na jednostke okna (rysowanie)
+OUT_SCALE = 1.5            # pikseli na jednostke okna w zapisanym PNG (Recenzja 618, uwaga 4)
 UW, UH = 900, 1040         # rozmiar okna w jednostkach Gauntlet
 W, H = UW * S, UH * S
 INK = np.array([52, 32, 18], np.float32)          # atrament (brazowy, jak tekst #4A2E18 - troche ciemniej)
@@ -32,6 +34,12 @@ BTNS = [(255, 435), (465, 645)]
 
 def u(v):
     return v * S
+
+
+def save_png(img, p):
+    """Zmniejszenie z 2x do 1.5x (LANCZOS, alfa premnozona w PIL) i zapis."""
+    ow, oh = int(round(UW * OUT_SCALE)), int(round(UH * OUT_SCALE))
+    img.resize((ow, oh), Image.LANCZOS).save(p, optimize=True)
 
 
 # ------------------------------------------------------------------ szum
@@ -549,7 +557,7 @@ def roller(rgb, ink, alpha, cy, x0, x1, rad, rng, grain, top=True):
     hl = np.exp(-((np.arange(H, dtype=np.float32)[:, None] - (cy - rad * 0.45)) / (rad * 0.18)) ** 2)
     pcol = np.array([226, 204, 160], np.float32)
     tex = 0.92 + 0.08 * vnoise(H, W, 5, rng)
-    col = pcol[None, None, :] * (tex[..., None] * (1.06 - 0.38 * shade[..., None] ** 1.4)) + 30 * hl[..., None]
+    col = pcol[None, None, :] * (tex[..., None] * (1.03 - 0.14 * shade[..., None])) + 8 * hl[..., None]   # Recenzja 618: cien robi pioro, nie gradient
     rgb[:] = rgb * (1 - bm[..., None]) + col * bm[..., None]
     alpha[:] = np.maximum(alpha, bm)
     # kontur walca
@@ -567,6 +575,10 @@ def roller(rgb, ink, alpha, cy, x0, x1, rad, rng, grain, top=True):
     ink.line(sp, w=1.3, passes=1, amp=0.6)
     # kreskowanie dolnej polowy walca (cien)
     ink.hatch(bm * np.clip((shade - 0.45) * 1.9, 0, 1), 90, 4.2, w=1.2, val=200, cross=True)
+    # Recenzja 618: gorna polowa - kreski wzdluz walca (kontur obly), rzadkie przy odblysku, gestsze przy gornej krawedzi i ku srodkowi
+    top_m = bm * np.clip(np.abs(shade - 0.27) / 0.24, 0, 1) ** 0.8 * (shade < 0.6) * 0.85
+    ink.hatch(top_m, 0, 5.2, w=1.0, val=175, amp=0.7, gaps=0.2)
+    ink.hatch(bm * np.clip((0.12 - shade) / 0.12, 0, 1) * 0.8, 90, 4.6, w=1.0, val=160)   # krotkie kreski tuz pod gorna krawedzia
     # linie wzdluz walca (zwoje)
     for k in range(3):
         yy = cy + rad * (0.35 + 0.18 * k)
@@ -624,9 +636,14 @@ def wax_seal(rgb, alpha, ink, cx, cy, r, rng, grain):
     ring_d = np.abs(d / r - 0.80)
     beads = (np.cos(ang * 28) * 0.5 + 0.5) * np.exp(-(ring_d / 0.035) ** 2)
     h += beads * 0.12
-    # emblemat: leb wilka wycisniety
-    em = poly_mask(wolf_shape(cx - r * 0.44, cy - r * 0.46, r * 0.88), 1.0)
-    h += blur(em, 1.6) * 0.42
+    # emblemat (Recenzja 618): prosta, czytelna tarcza z krokwia - wycisnieta (pole wglebione, obwodka i krokiew wypukle)
+    shp = shield_outline(cx, cy - r * 0.44, r * 0.74, r * 0.88)
+    shm = poly_mask(shp, 1.0)
+    sh_in = poly_mask(shield_outline(cx, cy - r * 0.44 + r * 0.07, r * 0.58, r * 0.72), 1.0)
+    chev = [(cx - r * 0.30, cy + r * 0.12), (cx, cy - r * 0.20), (cx + r * 0.30, cy + r * 0.12),
+            (cx + r * 0.30, cy + r * 0.27), (cx, cy - r * 0.05), (cx - r * 0.30, cy + r * 0.27)]
+    chm = poly_mask(chev, 1.0) * sh_in
+    h += blur(shm, 1.4) * 0.30 - blur(sh_in, 1.4) * 0.22 + blur(chm, 1.2) * 0.30
     h += (vnoise(H, W, 6, rng) - 0.5) * 0.03
     h *= blob
     hb = blur(h, 1.5) * r * 0.35
@@ -636,9 +653,9 @@ def wax_seal(rgb, alpha, ink, cx, cy, r, rng, grain):
     L = np.array([-0.55, -0.65, 0.75])
     L /= np.linalg.norm(L)
     sh = (-gx * L[0] - gy * L[1] + nz * L[2]) / nl
-    base = np.array([168, 24, 22], np.float32)
-    col = base[None, None, :] * (0.38 + 0.78 * np.clip(sh, 0, 1)[..., None])
-    spec = np.clip(sh, 0, 1) ** 28 * 170
+    base = np.array([146, 32, 26], np.float32)   # Recenzja 618: wosk matowy, ciemniejszy, bez polysku
+    col = base[None, None, :] * (0.62 + 0.42 * np.clip(sh, 0, 1)[..., None]) * (0.92 + 0.08 * grain[..., None])
+    spec = np.clip(sh, 0, 1) ** 10 * 22
     col += spec[..., None] * np.array([1.0, 0.85, 0.8], np.float32)
     col = np.clip(col, 0, 255)
     rgb[:] = rgb * (1 - blob[..., None]) + col * blob[..., None]
@@ -648,7 +665,12 @@ def wax_seal(rgb, alpha, ink, cx, cy, r, rng, grain):
                  cy + edge[int(np.clip(cy + math.sin(a) * r, 0, H - 1)), int(np.clip(cx + math.cos(a) * r, 0, W - 1))] * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 140)]
     ink.line(edge_pts, w=2.0, passes=1, amp=0.6)
     # kreskowanie po stronie cienia
-    ink.hatch(blob * np.clip((xx - cx + (yy - cy)) / (r * 1.6), 0, 1) * 0.9, 40, 4.2, w=1.0, val=130)
+    ink.hatch(blob * np.clip((xx - cx + (yy - cy)) / (r * 1.6), 0, 1) * 0.9, 40, 4.0, w=1.0, val=170, cross=True)
+    # znak obrysowany piorem (jak rysunek, nie render)
+    ink.line(shp, w=1.6, closed=True, passes=1, amp=0.5)
+    ink.line(chev, w=1.4, closed=True, passes=1, amp=0.4)
+    ink.hatch(sh_in * (1 - chm) * 0.6, 135, 3.6, w=0.9, val=140)
+    ink.line(ellipse_pts(cx, cy, r * 0.80 - u(3), r * 0.80 - u(3), 90), w=1.1, passes=1, amp=0.5, soft=True, val=170)
     return blob
 
 
@@ -679,7 +701,7 @@ def style_scroll(out_dir):
     shadow = drop_shadow(alpha, off=(u(6), u(9)), r=u(9), k=0.6)
     img = compose(rgb, alpha, shadow)
     p = os.path.join(out_dir, 'raport618_scroll.png')
-    img.save(p, optimize=True)
+    save_png(img, p)
     return p
 
 
@@ -726,7 +748,7 @@ def pennant(rgb, ink, pole_a, pole_b, length, rng, color, flip):
     mid = (tx - sx * u(26), (ty_u + ty_l) / 2)
     outline = upper + [mid] + lower[::-1]
     m = poly_mask(outline)
-    rgb[:] = wash(rgb, m, color, 0.62, rng)
+    rgb[:] = wash(rgb, m, color, 0.52, rng)
     # pas wzdluz proporca (druga barwa - jasniejsza)
     band = []
     for i in range(41):
@@ -748,7 +770,11 @@ def pennant(rgb, ink, pole_a, pole_b, length, rng, color, flip):
     xs = np.arange(W, dtype=np.float32)[None, :]
     tt = np.clip((xs - top0[0]) * sx / L, 0, 1)
     shade = np.clip(-np.sin(tt * math.pi * 2.2 + 0.3 + math.pi / 2), 0, 1) * (tt > 0.05)
-    ink.hatch(m * np.broadcast_to(shade, (H, W)) * 0.95, 70 if sx > 0 else 110, 4.0, w=1.1, val=190)
+    ink.hatch(m * np.broadcast_to(shade, (H, W)) * 0.95, 70 if sx > 0 else 110, 4.0, w=1.1, val=190, cross=True)
+    # Recenzja 618: caly plat cieniowany kreska wzdluz fal (olowek), a przy drzewcu i w ogonie gesciej
+    ink.hatch(m * 0.55, 6 if sx > 0 else 174, 4.4, w=0.9, val=150, amp=0.8, gaps=0.25)
+    near = np.clip(1 - tt * 3.0, 0, 1) + np.clip((tt - 0.8) * 4.0, 0, 1)
+    ink.hatch(m * np.broadcast_to(near, (H, W)) * 0.8, 120 if sx > 0 else 60, 3.8, w=1.0, val=175)
     # faldy
     for t in (0.33, 0.78):
         i = int(t * 40)
@@ -860,7 +886,7 @@ def style_heraldic(out_dir, wolf):
     shadow = drop_shadow(alpha, off=(u(6), u(9)), r=u(9), k=0.6)
     img = compose(rgb, alpha, shadow)
     p = os.path.join(out_dir, 'raport618_heraldic_wolf.png' if wolf else 'raport618_heraldic.png')
-    img.save(p, optimize=True)
+    save_png(img, p)
     return p
 
 

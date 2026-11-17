@@ -5,9 +5,9 @@ To prototyp wygladu: dane czesciowo prawdziwe, reszta przykladowa. Prawdziwa ksi
 
 ## Jak to otworzyc
 
-- Menu miasta: **Steward's account (prototype)** (na koncu listy opcji). Klucz MCM `ReportPrototype618` (grupa "The steward's account (prototype)", domyslnie TAK).
+- Menu miasta: **Steward's account (prototype)** (Recenzja 618: w podmenu **Town affairs** - wpis w planie TownMenus; bez porzadku menu m95 na koncu menu miasta). Klucz MCM `ReportPrototype618` (grupa "The steward's account (prototype)", domyslnie TAK).
 - Styl startowy: klucz `ReportPrototypeStyle618` (4 = zwoj, 5 = karta herbowa, domyslnie 4).
-- W oknie, z prawej strony karty, na przyciemnionym tle: przelacznik **Scroll / Heraldic** (zmienia styl od razu; na sesje zapamietuje w ustawieniach).
+- W oknie, z prawej strony karty, na przyciemnionym tle: przelacznik **Scroll / Heraldic** (zmienia styl od razu; Recenzja 618: zapamietany na sesje w pamieci, bez nadpisywania klucza MCM; autotest stylu gracza nie zmienia).
 - Zamykanie: przycisk **Close**, Esc albo Enter. **Earlier stays** - w prototypie tylko komunikat (wczesniejszych pobytow jeszcze nie ma).
 - Klikniecie wiersza **> Arms and armour bought** rozwija liste: Swords and axes 14, Spears and pikes 22, Mail hauberks 6, Shields 9, Arrows 12 sheaves.
 
@@ -24,7 +24,7 @@ To prototyp wygladu: dane czesciowo prawdziwe, reszta przykladowa. Prawdziwa ksi
 | Horses bought, 3 - 2,700; Loot sold to merchants + 3,950 (zielonkawo) | przykladowe |
 
 Wjazd zapisuje `CampaignEvents.SettlementEntered` (tylko gracz, tylko miasto). Bez zapisu w grze: gdy gracz stal w miescie juz przy wczytaniu,
-okno liczy od wczytania i notka pod tabela mowi to wprost ("Your arrival came before this load...").
+okno liczy od wczytania i notka pod tabela mowi to wprost ("Counted from the load, not from your arrival.").
 Notka pod tabela zawsze mowi, ze reszta to liczby przykladowe.
 
 ## Jak to dziala
@@ -51,7 +51,7 @@ Notka pod tabela zawsze mowi, ze reszta to liczby przykladowe.
 ## Grafika - skrypt
 
 `python -I tools/raport618/rysuj_raport618.py [katalog]` (domyslnie `Armoury/Images/Raport618`; PIL + numpy, bez scipy; stale ziarno = ten sam wynik).
-Obraz 1800x2080 (2x okna), RGBA - przezroczyste tlo poza kartka z miekkim cieniem; piksele przezroczyste maja ciemny kolor (gdyby gra pominela alfe - ciemne tlo).
+Obraz rysowany 1800x2080 (2x okna), zapisany 1350x1560 (1.5x, LANCZOS - Recenzja 618: mniej postrzepienia cienkich linii bez mipmap, ok. 2.4-3 MB), RGBA - przezroczyste tlo poza kartka z miekkim cieniem; piksele przezroczyste maja ciemny kolor (gdyby gra pominela alfe - ciemne tlo).
 Wszystko "recznie": linie z drzeniem (szum 1D wzdluz normalnej), podwojne pociagniecie (drugie ciensze, przesuniete, krotsze/dluzsze), kreskowanie cieni
 z przerwami i wygaszaniem, atrament przepuszczony przez ziarno papieru i nacisk piora; pergamin z szumu (plamy barwy, wlokna, zaschniete krople
 z obwodka, piegi, ciemniejsze i nadpalone brzegi, naderwania krawedzi).

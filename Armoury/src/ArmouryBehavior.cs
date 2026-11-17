@@ -2195,6 +2195,7 @@ namespace Armoury
             // E8/P3 (245): postoj karawan AI w miastach - godzina wjazdu i wyjazdu (tylko pamiec i licznik, wylacznik Stage8WorldLog; kolejnosc wobec innych nasluchow bez znaczenia)
             CampaignEvents.SettlementEntered.AddNonSerializedListener(this, DayProfile.Settle("Stage8World.OnEntered", Stage8World.OnEntered));
             CampaignEvents.SettlementEntered.AddNonSerializedListener(this, StewardReport618.OnEntered);   // 618 (prototyp): dzien i sakiewka przy bramie miasta (tylko gracz; wlasny try)
+            CampaignEvents.OnSettlementLeftEvent.AddNonSerializedListener(this, StewardReport618.OnLeft);   // Recenzja 618 (6): dzien wyjazdu - pobyt konczy sie przy bramie
             CampaignEvents.OnSettlementLeftEvent.AddNonSerializedListener(this, Stage8World.OnLeft);
             // E7/T (225): probka kar terenu - partie AI w ruchu w lesie / na pustyni / na rowninie i do 8 rozpisek gry na godzine (tylko log, Stage7MeasureLog)
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("TerrainEase.Hourly", delegate { try { TerrainEase.Hourly(); } catch (Exception e) { Log.Error("TerrainEase.Hourly", e); } }));

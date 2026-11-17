@@ -10,6 +10,8 @@
          herbowa; herb gracza rysuje MaskedTextureWidget pod drazkiem) albo raport618_heraldic_wolf (zapas bez herbu - leb wilka w tarczy).
          Polozenia narysowane na teksturze (skrypt tools/raport618/rysuj_raport618.py) - zmiana tu = zmiana tam: gora tresci (ContentTop: 140 zwoj, 215 karta),
          ozdobnik pod podtytulem (ContentTop + 98), kartusze przyciskow (y 868..912, x 255..435 i 465..645), herb (x 402..498, y 68..184).
+         Recenzja 618: szerokosc tresci ContentWidth (620 zwoj - z dala od poszarpanego brzegu, 660 karta); przyciski - kreska atramentem pod napisem
+         przy najechaniu (Command.HoverBegin/HoverEnd -> HoverEarlier/HoverClose).
          Tekst: pedzel gry Kingdom.Voter.TupleName.Text (Galahad, ciemny atrament bez poswiaty) z kolorem #4A2E18. -->
     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
       <Children>
@@ -27,7 +29,7 @@
             </Widget>
 
             <!-- tresc -->
-            <ListPanel WidthSizePolicy="Fixed" SuggestedWidth="660" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@ContentTop" StackLayout.LayoutMethod="VerticalTopToBottom">
+            <ListPanel WidthSizePolicy="Fixed" SuggestedWidth="@ContentWidth" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@ContentTop" StackLayout.LayoutMethod="VerticalTopToBottom">
               <Children>
                 <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="50" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="42" Brush.TextHorizontalAlignment="Center" Text="@Title" />
                 <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="34" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" />
@@ -95,14 +97,16 @@
             </ListPanel>
 
             <!-- przyciski na kartuszach narysowanych w teksturze -->
-            <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="180" SuggestedHeight="44" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="255" MarginTop="868" DoNotPassEventsToChildren="true" Command.Click="ExecuteEarlier">
+            <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="180" SuggestedHeight="44" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="255" MarginTop="868" DoNotPassEventsToChildren="true" Command.Click="ExecuteEarlier" Command.HoverBegin="ExecuteHoverEarlier" Command.HoverEnd="ExecuteUnhoverEarlier">
               <Children>
                 <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Center" Text="@EarlierText" />
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="120" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="9" Sprite="BlankWhiteSquare_9" Color="#4A2E18D0" IsVisible="@HoverEarlier" />
               </Children>
             </ButtonWidget>
-            <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="180" SuggestedHeight="44" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="465" MarginTop="868" DoNotPassEventsToChildren="true" Command.Click="ExecuteClose">
+            <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="180" SuggestedHeight="44" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="465" MarginTop="868" DoNotPassEventsToChildren="true" Command.Click="ExecuteClose" Command.HoverBegin="ExecuteHoverClose" Command.HoverEnd="ExecuteUnhoverClose">
               <Children>
                 <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Center" Text="@CloseText" />
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="120" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="9" Sprite="BlankWhiteSquare_9" Color="#4A2E18D0" IsVisible="@HoverClose" />
               </Children>
             </ButtonWidget>
 

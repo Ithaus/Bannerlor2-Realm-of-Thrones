@@ -85,6 +85,7 @@ namespace Armoury
             new Move("arm_towndebt_town", MenuAffairs, "Armoury", "The council's debts - what the town owes, to whom, and what it costs."),   // m96-dlugi
             new Move("gt_proclaim_tourney", MenuAffairs, "GT", "Proclaim a tourney - call the knights of the realm to your lists."),
             new Move("arm_garrison_kit_town", MenuAffairs, "Armoury", "Hand kit to the garrison - arms and armour for the men who hold the town."),
+            new Move("arm_steward618", MenuAffairs, "Armoury", "Steward's account (prototype) - what this stay has cost, written on parchment."),   // 618 (recenzja 1): nie pod "Leave town"
         };
 
         /// <summary>Nowe podmenu z wejsciem w menu miasta: przeniesione opcje (te same obiekty) i ich zdania opisu.</summary>
