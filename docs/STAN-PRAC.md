@@ -1,5 +1,10 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 17.11 - 618 PROTOTYP RAPORTU Z MIASTA W TOKU (wf_ec903c93-757, worktree scratchpad/n618, galaz noc/618-raport-proto od a3dca592)
+
+- Jeff: system raportow "The steward's account" (pobyt w miescie: dni, wydatki, naprawy, zakupy broni/pancerzy/koni po kliknieciu) w klimacie pergaminu. Z 5 makiet wybral 4 (zwoj z pieczecia) i 5 (karta herbowa) -> prototyp okna w grze + zrzuty z autotestu na kopii zapisu, pokazac Jeffowi. Prawdziwa ksiega pobytu - dopiero po akceptacji wygladu.
+- W grze bez zmian: 279b. Prototypu NIE wgrywac do gry Jeffa (tylko test ze zdjeciami).
+
 ## PRZEKAZANIE 17.11 16:45 (czas polski) - START TUTAJ
 
 **W grze: WGRANIE 279b** = Armoury 5131bf64 + CrashScribe d8a3f9db = kod `noc/scal-perki` a3dca592 (drzewo nscal: C:/Users/GAME/AppData/Local/Temp/claude/bfd708ab6e1d6456/264cfac3-8338-4c40-91b8-6c1304da3584/scratchpad/nscal). Cofniecie do 278: pliki `*.dll.bak-2026-11-17-przed-wgranie279b` obok DLL w grze (Armoury 390d30af, CS 4e2b298b); kopie DLL: C:/Users/GAME/Backup-Bannerlord-C/wgrane i D:/Backup-Bannerlord/wgrane (2026-11-17-wgranie278, -wgranie279b). Zapis Jeffa sprzed 278/279: D:/Backup-Bannerlord/zapisy-jeffa-2026-11-17-przed-278/IronmanvjLD7j1TD6g1.sav (md5 91753645). Jeff na 279 jeszcze nie gral (17.11 16:45).
