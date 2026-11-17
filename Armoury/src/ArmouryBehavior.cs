@@ -2230,6 +2230,8 @@ namespace Armoury
                     try { InnDrink.Hourly(); } catch (Exception e) { Log.Error("InnDrink.Hourly", e); }   // m98-plotki: PO ksiedze snu - koniec kaca, komunikat po pobudce
                     try { ArmyRestDay.Hourly(); } catch (Exception e) { Log.Error("ArmyRestDay.Hourly", e); }   // R3-08a: PO obozie swiata (swit oddaje rozkazy, potem postoj)
                     try { KingsReliefArmy615d.Hourly(); } catch (Exception e) { Log.Error("KingsReliefArmy615d.Hourly", e); }   // 615d: armia krola z druzyn odsieczy oblezonej twierdzy (przed 604 - laczenie widzi nowa armie)
+                    try { FleetStall620.Hourly(); } catch (Exception e) { Log.Error("FleetStall620.Hourly", e); }   // 620: straznik floty - armia AI stojaca na morzu (zwolnienie czlonkow bez drogi, port, rozpad)
+                    try { FleetDump620.Hourly(); } catch (Exception e) { Log.Error("FleetDump620.Hourly", e); }   // 620: stan partii na morzu; zrzut co godzine pod flaga armoury-flota620.flag
                     try { ArmyMerge604.Hourly(); } catch (Exception e) { Log.Error("ArmyMerge604.Hourly", e); }   // 604: laczenie armii AI krolestwa pod najwyzsza ranga niewyczerpana, zasada spojnosci (po postoju R3-08a)
                     qt[4] = System.Diagnostics.Stopwatch.GetTimestamp();
                     try { MaterialOrders.Hourly(); } catch (Exception e) { Log.Error("MaterialOrders.Hourly", e); }   // 174b.1: kontrakt surowca trzyma cel - ZARAZ PO obozie tej godziny
@@ -3209,6 +3211,7 @@ namespace Armoury
             try { ArmyCohesionYear.Daily(); } catch (Exception e) { Log.Error("ArmyCohesionYear.Daily", e); } DayProfile.Lap("ArmyCohesionYear.Daily");   // AC: linia "Spojnosc armii (AC): dzien N"
             try { ArmyMerge604.Daily(); } catch (Exception e) { Log.Error("ArmyMerge604.Daily", e); } DayProfile.Lap("ArmyMerge604.Daily");   // 604: linia "Laczenie armii (604): dzien N"
             try { KingsReliefArmy615d.Daily(); } catch (Exception e) { Log.Error("KingsReliefArmy615d.Daily", e); } DayProfile.Lap("KingsReliefArmy615d.Daily");   // 615d: linia "Armia krola z odsieczy (615d): doba N"
+            try { FleetDump620.Daily(); } catch (Exception e) { Log.Error("FleetDump620.Daily", e); } DayProfile.Lap("FleetDump620.Daily");   // 620: linia "Flota (620): dzien N" (przed 600 - liczniki doby 600 jeszcze nie wyzerowane)
             try { ArmyInactivity600.Daily(); } catch (Exception e) { Log.Error("ArmyInactivity600.Daily", e); } DayProfile.Lap("ArmyInactivity600.Daily");   // 600: linia "Bezczynnosc armii (600): dzien N"
             try { ArmedStrength.Daily(); } catch (Exception e) { Log.Error("ArmedStrength.Daily", e); } DayProfile.Lap("ArmedStrength.Daily");   // p9: linia "Gotowosc do bitwy (p9): dzien N"
             try { NewLordKit.Daily(); } catch (Exception e) { Log.Error("NewLordKit.Daily", e); } DayProfile.Lap("NewLordKit.Daily");   // 159: ludzie bez broni ponad UnarmedMenAllowedPercent do domu (UnarmedMenSentHome, 159b), wygasle plany, linia "Nowe druzyny i sprzet (159): dzien N"

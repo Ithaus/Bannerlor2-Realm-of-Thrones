@@ -54,7 +54,7 @@ namespace Armoury
 
         // V - nasz licznik (h); Wrote - co zapisalismy do gry; SupplySt / SupplyRun - osada pobytu po zaopatrzenie i pominiete w niej godziny (lacznie);
         // SkipRun - wszystkie pominiete godziny od ostatniej akcji (walka, oblezenie, rabunek, obrona)
-        private sealed class Rec { internal double V; internal int Wrote = -1; internal Settlement SupplySt; internal double SupplyRun; internal double SkipRun; }
+        private sealed class Rec { internal double V; internal int Wrote = -1; internal Settlement SupplySt; internal double SupplyRun; internal double SkipRun; internal double WaitSinceH = -1.0; }
 
         private static readonly string[] WhyName = { "sen / oboz nocny", "dzien odpoczynku", "ucieczka", "zostaje w twierdzy (591)", "jedzenie", "leczenie", "rekruci" };
         private const int WNight = 0, WRest = 1, WFlee = 2, WFort = 3, WFood = 4, WHeal = 5, WRecruit = 6;
@@ -107,7 +107,10 @@ namespace Armoury
             if (r.Wrote != c) r.V = c * scale;   // nowa armia, wczytanie albo ktos zmienil licznik gry (ArmyRestDay przywraca) - od wartosci gry
 
             double d = 0.0;
-            if (!a.IsWaitingForArmyMembers())
+            bool wait = a.IsWaitingForArmyMembers();
+            if (!wait) r.WaitSinceH = -1.0;
+            else if (WaitHopeless(a, lead, r)) wait = false;   // 620 (F4): czekanie bez szans (zbiorka nie ruszyla 24 h / brakujacy nie dojda) liczy sie jak gra liczy postoj
+            if (!wait)
             {
                 int bas = 0;
                 switch (lead.DefaultBehavior)
@@ -170,6 +173,50 @@ namespace Armoury
                 try { DisbandArmyAction.ApplyByInactivity(a); }
                 catch (Exception e) { Stumble("ApplyByInactivity", e); }
             }
+            return true;
+        }
+
+        // ------------------------------------------------------------ 620 (F4): czekanie na czlonkow, ktore nie moze sie udac
+        private static AccessTools.FieldRef<Army, float> _gather;
+        private static bool _gTried;
+        private static int _dHopeClock, _dHopeSea;
+        private const double HopeClockH = 24.0;
+
+        /// <summary>Czas startu zbiorki gry (Army._armyGatheringStartTime; 0 = zbiorka nie ruszyla; -1 = brak pola).</summary>
+        internal static float GatherStart(Army a)
+        {
+            if (!_gTried) { _gTried = true; try { _gather = AccessTools.FieldRefAccess<Army, float>("_armyGatheringStartTime"); } catch (Exception e) { Stumble("FieldRef.gather", e); } }
+            try { return _gather != null && a != null ? _gather(a) : -1f; } catch { return -1f; }
+        }
+
+        /// <summary>Nasz licznik bezczynnosci armii w godzinach (-1 = brak wpisu) i licznik gry (-1 = brak pola). Dla zrzutu floty 620.</summary>
+        internal static double OurHours(Army a) { Rec r; return a != null && _rec.TryGetValue(a, out r) ? r.V : -1.0; }
+        internal static int GameCounter(Army a) { try { return _ctr != null && a != null ? _ctr(a) : -1; } catch { return -1; } }
+
+        /// <summary>620 (F4, klucz ArmyWaitIdle620): armia "czeka na czlonkow", ale czekanie nie moze sie udac - zbiorka gry nie ruszyla przez 24 h
+        /// (zegar zbiorki 0: wodz nie stanal przy miejscu zbiorki) albo kazdy brakujacy czlonek nie dojdzie (lad bez statkow przy wodzu na morzu, inna wyspa).
+        /// Wtedy godzina liczy sie jak w grze bez czekania (postoj = bezczynnosc) - wraca wyjscie gry: rozpad z bezczynnosci po progu (ta sama regula co gracz).</summary>
+        private static bool WaitHopeless(Army a, MobileParty lead, Rec r)
+        {
+            var s = Settings.Current;
+            if (s == null || !s.ArmyWaitIdle620) return false;
+            double now = CampaignTime.Now.ToHours;
+            if (r.WaitSinceH < 0.0) r.WaitSinceH = now;
+            string why = null;
+            if (GatherStart(a) == 0f && now - r.WaitSinceH >= HopeClockH) { _dHopeClock++; why = "zbiorka nie ruszyla od " + (now - r.WaitSinceH).ToString("0", Inv) + " h"; }
+            else
+            {
+                int miss = 0, bad = 0;
+                foreach (var p in a.Parties)
+                {
+                    if (p == null || ReferenceEquals(p, lead) || p.AttachedTo != null) continue;
+                    miss++;
+                    if (Sea620.Unreachable(p, lead)) bad++;
+                }
+                if (miss > 0 && bad == miss) { _dHopeSea++; why = "brakujacy " + miss + " nie dojda (lad / morze, wyspa)"; }
+            }
+            if (why == null) return false;
+            FleetTrace.Note(lead, "600", "czekanie liczone jako postoj: " + why);
             return true;
         }
 
@@ -317,7 +364,10 @@ namespace Armoury
                          + " | armio-godziny policzone " + _dCalls + ", bezczynne " + _dIdle + ", pominiete " + skipped + (sb.Length > 0 ? " (" + sb + ")" : "")
                          + (_dSupplyCap > 0 ? ", zaopatrzenie ponad " + SupplyCapH.ToString("0", Inv) + " h pobytu " + _dSupplyCap : "")
                          + (_dSkipCap > 0 ? ", bezpiecznik (pominiete ponad " + (SkipCapX * thr).ToString("0", Inv) + " h bez akcji) " + _dSkipCap : "")
-                         + " | rozpady z bezczynnosci dzis (600) " + _dDisband + " | potkniecia " + _errors + ".");
+                         + " | rozpady z bezczynnosci dzis (600) " + _dDisband
+                         + " | czekanie bez szans liczone jako postoj (620, klucz ArmyWaitIdle620 " + (Settings.Current != null && Settings.Current.ArmyWaitIdle620 ? "TAK" : "NIE") + "): zbiorka nie ruszyla " + _dHopeClock + " h, brakujacy nie dojda " + _dHopeSea + " h"
+                         + " | potkniecia " + _errors + ".");
+                _dHopeClock = _dHopeSea = 0;
             }
             catch (Exception e) { Stumble("Daily", e); }
             ClearDay();

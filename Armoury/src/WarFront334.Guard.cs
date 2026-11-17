@@ -285,6 +285,29 @@ namespace Armoury
                     return true;
                 }
                 if (mp.EndPositionForNavigationTransition.IsValid() || !Ok(mp)) return true;
+                // 620 (F3, klucz TransitionCancelCap620): najwyzej jedno anulowanie w serii (72 h). Przy drugim - koniec przejscia z osady, z ktorej partia wyszla
+                // w trakcie przejscia (port przy zaokretowaniu, brama przy wysiadaniu - to samo miejsce, ktore gra miala przed wyjsciem), gdy partia jest przy niej
+                // (do 10 jedn.); inaczej anulowanie jak dotad. Bez petli zaokretowania bez konca z naszej strony.
+                if (Sea620.CapOn)
+                {
+                    int n620 = Sea620.CountCancel(mp);
+                    if (n620 >= 2 && _mSetEnd != null)
+                    {
+                        var ls = mp.LastVisitedSettlement;
+                        CampaignVec2 end = CampaignVec2.Invalid;
+                        if (ls != null) end = mp.IsCurrentlyAtSea ? ls.GatePosition : (ls.HasPort ? ls.PortPosition : CampaignVec2.Invalid);
+                        if (end.IsValid() && ls.GetPosition2D.Distance(mp.Position.ToVec2()) <= 10f)
+                        {
+                            _mSetEnd.Invoke(mp, new object[] { end });
+                            System.Threading.Interlocked.Increment(ref Sea620.DCap334);
+                            Note(mp);
+                            Say("przejscie bez konca - koniec z osady (620)", mp, end.ToVec2(), "anulowanie nr " + n620 + " w serii - gra konczy przejscie w " + ls.Name + (mp.IsCurrentlyAtSea ? " (brama)" : " (port)"));
+                            FleetTrace.Note(mp, "334c", "przejscie zakonczone przez gre w " + ls.Name + " (anulowanie nr " + n620 + ")");
+                            return true;
+                        }
+                    }
+                    FleetTrace.Note(mp, "334c", "przejscie anulowane (nr " + n620 + " w serii)");
+                }
                 // koniec Invalid poza osada (wyjscie z osady w trakcie przejscia): przejscie anulowane, partia zostaje na swojej pozycji i w swoim stanie lad/morze
                 mp.CancelNavigationTransition();
                 _dPreSkip++;

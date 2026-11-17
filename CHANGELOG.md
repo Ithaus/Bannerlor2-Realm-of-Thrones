@@ -1,5 +1,18 @@
 # DZIENNIK ZMIAN
 
+## 620: flota AI stoi na statkach przy brzegu, potem goni gracza na morzu - Armoury (FleetSea620.cs, FleetDump620.cs, KingsReliefArmy615d.cs, LordEscort.Call597.cs, LordEscort.LoneLord596.cs, ReliefWait592.cs, WarFront334.Guard.cs, ArmyInactivity600.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
+
+### 620
+Jeff 17.11: armia wroga (979 ludzi) stoi na statkach przy Rambton i nic nie robi, a gdy gracz odplywa sam - goni go po morzu.
+Co sie dzialo (z kodu gry i naszego): armia w grze czeka na swoich czlonkow, dopoki nie zbierze sie 90% sily. Czlonek na ladzie bez statkow nie dojdzie do wodza, ktory jest na morzu albo wsiada na statki - wiec armia czekala bez konca. Nasze reguly do tego dokladaly: armia odsieczy krola (615d) i wezwania pomocy (597/596) dopisywaly do armii lordow, ktorzy nie mieli jak dojechac, a nasza bezczynnosc armii (600) nie liczyla czekania jako postoju - armia nie rozpadala sie nawet po tygodniach. Poscig na morzu to zwykle zachowanie gry: armia atakuje tylko wroga w tym samym stanie (lad z ladem, morze z morzem), wiec na brzegu cie nie widziala, a na morzu juz tak.
+Zmiany (kazda z wlasnym kluczem MCM w grupie "Armies at sea", domyslnie WL., WYL. = jak dotad):
+- Armies Only From Reachable Parties 620 (ArmySeaReach620): lord na ladzie bez statkow nie trafia do armii ani wezwania, gdy wodz jest na morzu, wsiada na statki albo stoi na innej wyspie (615d, 597, 596); pierscien czekania odsieczy (592) nie zatrzymuje partii w trakcie wsiadania / wysiadania.
+- Boarding Not Cancelled Twice 620 (TransitionCancelCap620): nasza ochrona przed zla pozycja anuluje wsiadanie po wyjsciu z portu najwyzej raz z rzedu; za drugim razem gra konczy wsiadanie w porcie (wysiadanie przy bramie) tego miasta.
+- Hopeless Army Waiting Counts As Idle 620 (ArmyWaitIdle620): armia, ktora czeka na kogos, kto nie moze przyjsc (zbiorka nie ruszyla przez dobe albo wszyscy brakujacy nie dojda), liczy te godziny jako postoj - rozpada sie z bezczynnosci jak kazda inna armia.
+- Stuck Fleet Watch 620 (FleetStall620): armia AI stojaca na morzu bez ruchu - po 12 h zwalnia czlonkow bez drogi do wodza, po 24 h (bez celu oblezenia) plynie do najblizszego portu swojego krolestwa i laduje normalnie, po 72 h x dlugosc roku rozpada sie jak bezczynna. Bez szybszego wsiadania, bez darmowych statkow; armii gracza nie rusza.
+- Fleet Report 620 (FleetDump620): raz na dobe w logu lista partii i armii na morzu (statki, ludzie, rozkazy, czlonkowie, ktorzy nie dojda, ile godzin bez zmian, ostatnia decyzja naszego kodu). Plik armoury-flota620.flag w folderze CrashScribe - lista co godzine. Tylko log.
+Linie w logu: "Flota (620): dzien D godz H | ..." (naglowek), "Flota (620): <partia> ..." (partie), "Flota (620): UTKNIETY ..." (pod flaga, ponad 48 h), "Straznik floty (620): ...", w 600 "czekanie bez szans liczone jako postoj (620 ...)", w 615d "lad / morze (620): pominiete N", w 334c "przejscie bez konca - koniec z osady (620)".
+
 ## 617e: crash bitwy - herb na zbroi (tabard) - Armoury (UniqueLaw.cs, Settings.cs, McmSettings.cs), CrashScribe (Mends617e.cs, Config.cs, SubModuleMain.cs, CrashScribe.settings.xml); recenzja: naprawa zapisu Fix617e, piata kopia, BannerFix w diagnozie
 
 ### 617g

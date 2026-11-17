@@ -484,6 +484,13 @@ namespace Armoury
         /// <summary>Eskorta: EscortParty na wodza max(1, 1.2 x najlepsza inna) + 0.01; obrona osady wlasnego rodu jako najlepsza wygrywa. Watek glowny.</summary>
         private static void AimEscort596(MobileParty party, PartyThinkParams p, MBReadOnlyList<(AIBehaviorData, float)> scores, MobileParty lord)
         {
+            // 620 (F1): eskorta ladowa bez statkow do wodza na morzu / na innej wyspie - bez wymuszonej oceny (gra decyduje sama)
+            if (Sea620.ReachOn && Sea620.Unreachable(party, lord))
+            {
+                System.Threading.Interlocked.Increment(ref Sea620.DEsc596);
+                FleetTrace.Note(party, "596", "eskorta bez oceny: wodz " + Sea620.Nm(lord) + " na morzu / inna wyspa");
+                return;
+            }
             var clan = party.ActualClan;
             float other = 0f, ownDef = -1f;
             for (int i = 0; i < scores.Count; i++)
