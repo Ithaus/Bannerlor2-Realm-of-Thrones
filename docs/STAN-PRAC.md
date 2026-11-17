@@ -1,5 +1,9 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 17.11 19:00 - JEFF WYBRAL STYL 5 (KARTA HERBOWA); ZADANIE: WSZYSTKIE WIDOKI
+
+- Jeff: styl 5; przerobic wszystkie widoki na ten styl + interaktywne przyciski. Wymienione: widok armii (wojsko, zolnierze, zapasy, zuzycie koni, uprzeze w uzyciu), po rabunku wsi, po bitwie (lup), decyzje obozu na karcie zamiast menu po lewej. Pyta: czy mozliwe i jaka lista widokow. W toku: workflow spisu widokow wf_404f7d63-079 (tylko odczyt). 618 nadal NIE w grze Jeffa.
+
 ## STAN 17.11 18:40 - 618 PROTOTYP: ZRZUTY Z GRY POKAZANE JEFFOWI
 
 - noc/618-raport-proto 32ba6b56 (worktree scratchpad/n618), Armoury test 7e6d1397, test/m618; at-618 (2 doby, flaga CrashScribe/armoury-raport618.flag) OK, CS 23, zapisy Jeffa nietkniete, DLL przywrocone, flaga usunieta, zapis testowy -> D:/Backup-Bannerlord/zapisy-testowe-archiwum/2026-11-17-at618.
