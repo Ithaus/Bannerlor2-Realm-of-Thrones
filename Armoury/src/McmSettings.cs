@@ -12353,6 +12353,10 @@ namespace Armoury
         [SettingPropertyGroup("Wars of the books")]
         public bool CaptiveKingTruceAll { get; set; } = true;
 
+        [SettingPropertyBool("Captive King Cannot Escape", HintText = "with Captive King Ends War on: a king taken prisoner by a realm at war with his own cannot slip away while his fate is still being settled - while his realm has yet to pay the king's ransom, buy its truce or surrender, he does not escape from a lord's party, from your party or from a dungeon. He can still be freed by force in battle, set free by a peace, ransomed, or broken out of a dungeon. Once the terms are made, the war ends, or his realm refuses to pay, the usual chance of escape comes back. The same rule holds for kings held by you and by the lords of other realms. Off = as before", RequireRestart = false)]
+        [SettingPropertyGroup("Wars of the books")]
+        public bool CaptiveKingNoEscape { get; set; } = true;
+
         [SettingPropertyBool("Strategic AI Ignores Bandits", HintText = "the Strategic Campaign AI mod no longer counts bandits, the Others and outlaw bands as enemy strength when it judges whether a realm is worn out by war. Only realms and real rival clans count, so a realm is no longer pushed into a defensive, peace-seeking stance by bandit gangs or the dead beyond the Wall. Castles count as threatened only by real enemy lords nearby or a real enemy siege, not by the Others or outlaws. Raided villages still count as before. Off = as the Strategic Campaign AI mod decides", RequireRestart = false)]
         [SettingPropertyGroup("Wars of the books")]
         public bool StrategicAiIgnoresBandits { get; set; } = true;
@@ -17270,6 +17274,7 @@ namespace Armoury
             s.WarSurrenderClansToCrown = WarSurrenderClansToCrown;
             s.CaptiveKingEndsWar598 = CaptiveKingEndsWar598;
             s.CaptiveKingTruceAll = CaptiveKingTruceAll;
+            s.CaptiveKingNoEscape = CaptiveKingNoEscape;
             s.StrategicAiIgnoresBandits = StrategicAiIgnoresBandits;
             s.StrategicAiFightsOnWhenPeaceBlocked = StrategicAiFightsOnWhenPeaceBlocked;
             s.KingdomStrengthFieldOnly336 = KingdomStrengthFieldOnly336;

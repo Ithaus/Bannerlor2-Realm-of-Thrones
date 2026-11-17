@@ -402,6 +402,7 @@ namespace Armoury
                 else { h.Patch(m, prefix: new HarmonyLib.HarmonyMethod(typeof(WarTruce), nameof(ReleasePeacePrefix)) { priority = HarmonyLib.Priority.First }); _wH6b = "TAK"; }
             }
             catch (Exception e) { _wH6b = "BLAD (" + e.GetType().Name + ")"; Stumble("EnsureHooks.H6b", e); }
+            CaptiveKing598.EnsureEscapeHooks(h);   // 615b: krol czekajacy na warunki nie ucieka (prefiksy ucieczek gry)
         }
 
         /// <summary>H6b: pokoj pary spoza 330 z krolem 615a w niewoli - OnPeace615 teraz (okup, MarkDone); pozniejsze WarTruce.OnPeace nie znajdzie juz sprawy. Nie rzuca, zawsze przepuszcza.</summary>

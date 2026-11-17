@@ -165,6 +165,20 @@ namespace Armoury
             catch (Exception e) { Stumble("Refused", e); return false; }
         }
 
+        /// <summary>615b: rod jenca odmowil okupu temu trzymajacemu (decyzja zapadla, stan 2; takze po uplywie terminu - do ponownego rozwazenia). Czysty odczyt:
+        /// bez rzutu, bez Decide i bez usuwania wpisu. Nie rzuca.</summary>
+        internal static bool RefusedNow(Hero h)
+        {
+            try
+            {
+                Dec d;
+                if (h == null || h.StringId == null || !RefusalOn || _dec.Count == 0 || !h.IsPrisoner || !_dec.TryGetValue(h.StringId, out d)) return false;
+                var captor = Ransom178.HolderOf(h);
+                return captor != null && d.Captor == (captor.StringId ?? "") && d.State == 2;
+            }
+            catch (Exception e) { Stumble("RefusedNow", e); return false; }
+        }
+
         private static double Chance(Hero h, Clan captor, int n, int tries, out string why)
         {
             var s = Settings.Current;

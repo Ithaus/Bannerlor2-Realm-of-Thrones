@@ -158,16 +158,24 @@ namespace Armoury
             int mE = CaptiveKing598.FreeMsg(TaleWorlds.CampaignSystem.Actions.EndCaptivityDetail.ReleasedAfterEscape), mB = CaptiveKing598.FreeMsg(TaleWorlds.CampaignSystem.Actions.EndCaptivityDetail.ReleasedAfterBattle);
             int mR = CaptiveKing598.FreeMsg(TaleWorlds.CampaignSystem.Actions.EndCaptivityDetail.Ransom), mP = CaptiveKing598.FreeMsg(TaleWorlds.CampaignSystem.Actions.EndCaptivityDetail.ReleasedAfterPeace);
             int gR = WarTruce.Gate(3, true, false, false, int.MaxValue, 0, 10, 0, true, out w), gR2 = WarTruce.Gate(2, true, false, false, int.MaxValue, 0, 10, 0, true, out w);
+            // 615b: ucieczka wstrzymana tylko krolowi z otwarta sprawa przed warunkami, w niewoli wroga w trwajacej wojnie, bez odmowy okupu i poza scena prologu
+            int K = CaptiveKing598.RoleKing;
+            bool e0 = CaptiveKing598.HoldRule(true, K, false, true, true, true, false, false);
+            bool e1 = CaptiveKing598.HoldRule(true, K, true, true, true, true, false, false) || CaptiveKing598.HoldRule(true, CaptiveKing598.RoleHeir, false, true, true, true, false, false)
+                      || CaptiveKing598.HoldRule(true, K, false, true, false, true, false, false) || CaptiveKing598.HoldRule(true, K, false, true, true, false, false, false)
+                      || CaptiveKing598.HoldRule(true, K, false, true, true, true, true, false) || CaptiveKing598.HoldRule(true, K, false, true, true, true, false, true)
+                      || CaptiveKing598.HoldRule(false, K, false, true, true, true, false, false) || CaptiveKing598.HoldRule(true, K, false, false, true, true, false, false);
             text = "K2k 3/3 " + (kD ?? "-") + ", 2/3 " + (kW ?? "-") + ", klucz NIE " + (kOff ?? "-") + " | korona liczniki 99 -> " + crown + " (ma byc 0), Polnoc K2k -> " + north + " (" + (sB ?? "-") + ")"
                    + " | skok krol " + jK + ", nastepca " + jH + ", rod panujacy " + jKin + ", glowa rodu poziom 0/6 " + jC0 + "/" + jC6 + ", nastepca powtorka " + jR
                    + " | 40+100 -> " + a.ToString("0") + ", ucieczka 100-60/2 -> " + b.ToString("0") + ", bez Diplomacy " + nd.ToString("0")
                    + " | brama rozejmu z okupem F3 " + gR + ", F2 " + gR2
                    + " | para 330 skok krol F0/F1/F2/F3 " + pK0 + pK1 + pK2 + pK3 + ", glowa rodu " + pH + ", nastepca " + pN
-                   + " | komunikat ucieczka/bitwa/okup/pokoj " + mE + mB + mR + mP;
+                   + " | komunikat ucieczka/bitwa/okup/pokoj " + mE + mB + mR + mP
+                   + " | 615b ucieczka wstrzymana: krol przed warunkami " + e0 + ", po warunkach / nastepca / pokoj / trzymajacy bez wojny / odmowa okupu / scena / bez sprawy / wolny " + e1;
             return kD != null && kD.StartsWith("K2k", StringComparison.Ordinal) && kW == null && kOff == null && crown == 0 && sA == null && north == 1 && sB != null
                    && jK == 100 && jH == 30 && jKin == 10 && jC0 == 5 && jC6 == 15 && jR == 15 && a == 100f && b == 70f && nd < 0f
                    && gR == WarTruce.GateTruce && gR2 == WarTruce.GateNone
-                   && pK0 && !pK1 && !pK2 && pK3 && !pH && pN && mE == 1 && mB == 1 && mR == 2 && mP == 0;
+                   && pK0 && !pK1 && !pK2 && pK3 && !pH && pN && mE == 1 && mB == 1 && mR == 2 && mP == 0 && e0 && !e1;
         }
 
         private static void Run()

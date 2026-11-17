@@ -941,6 +941,7 @@ namespace Armoury
             {
                 var sb = new StringBuilder(400);
                 sb.Append(Tag).Append("start sesji | latki: ROT Enforced (H4) ").Append(_wH4).Append(", AddDecision wojna (H5) ").Append(_wH5).Append(", call-to-war (H5b) ").Append(_wH5b).Append(", pokoj przed zwolnieniem jencow (H6b, 615a) ").Append(_wH6b)
+                  .Append(", ucieczka krola czekajacego na warunki (615b) ").Append(CaptiveKing598.EscWire).Append(CaptiveKing598.NoEscapeOn ? "" : " (klucz NIE)")
                   .Append(", ocena BK (CanonThroneWars) ").Append(CanonThroneWars.WireText)
                   .Append(" | klucz Canon War Until Surrender ").Append(KeyOn ? "tak" : "nie").Append(_final ? " (KONIEC 330 - para poza regula)" : "")
                   .Append(" | zakres: ").Append(Prologue.CanonHere ? "kampania kanonu" : "kampania klasyczna - nie dotyczy")

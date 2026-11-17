@@ -1,5 +1,20 @@
 # DZIENNIK ZMIAN
 
+## 615b: krol czekajacy na warunki nie ucieka - Armoury (CaptiveKing598.cs, RansomHouse430.cs, WarTruce.Pairs615.cs, WarTruce.cs, WarTruce.Test.cs, Settings.cs, McmSettings.cs)
+
+**Problem z dowodem:** Jeff 17.11 ("tak rob wszystkie 5" po raporcie o pojmaniu Stannisa): Stannis uciekl z druzyny gracza przed warunkami - losowa ucieczka gry 4%/dobe (`PrisonerReleaseCampaignBehavior.DailyHeroTick`, dekompilacja :201-257; w druzynie w polu mnoznik 5 - (zdrowi)^0.25, u gracza x0.5), a przy nadmiarze jencow druzyny takze `ApplyEscapeChanceToExceededPrisoners` (:261-306, 10% na nadmiarowego jenca co godzine). Krol, za ktorego krolestwo ma zaplacic okup i kupic rozejm (598 / 615a), wymykal sie, zanim warunki weszly - zasada Jeffa: schwytanie krola = koniec wojny i srogie warunki.
+
+**Zmiana (klucz `CaptiveKingNoEscape` = true, grupa MCM "Wars of the books", wymaga `CaptiveKingEndsWar598`):**
+- CaptiveKing598.cs - `KeepFromEscape(hero)` (tylko odczyt): otwarta sprawa 598 roli krol, warunki nie weszly (`Done` = false; takze okup w toku `Paying`, jeniec gracza w 7 d na jego warunki, para 330 K2k / okup korony, para 264 okup x2), nadal jeniec, wojna pary trwa, trzymajacy w wojnie z krolestwem krola, rod nie odmowil okupu (430), nie jeniec sceny prologu -> ucieczka wstrzymana. Czysta regula `HoldRule` (autotest TruthE). Prefiksy (Priority.First) `PrisonerReleaseCampaignBehavior.DailyHeroTick(Hero)` (`DailyEscapePre`) i `ApplyEscapeChanceToExceededPrisoners(CharacterObject, MobileParty)` (`OverLimitEscapePre`, tylko bohater-krol; szeregowi jak w grze). Wpinane raz w `WarTruce.EnsureHooks615` (`EnsureEscapeHooks`).
+- RansomHouse430.cs - `RefusedNow(hero)`: odmowa okupu rodu temu trzymajacemu (stan 2) czystym odczytem, bez rzutu `Decide` (stary `Refused` potrafi rzucac przy wygaslej odmowie).
+- Bez zmian (droga gry): odbicie sila w bitwie (222 RescueHunt), pokoj (PeaceHold M6a-3 / zwolnienie gry), okup, zmiana pana osady, rozwiazanie druzyny trzymajacej (`DisbandPartyCampaignBehavior`), zdarzenia ROT (np. Czarny Nurt) i wlamanie do lochu (`PrisonBreakCampaignBehavior`, ucieczka z pomocnikiem). Po warunkach, koncu wojny albo odmowie okupu - zwykla szansa ucieczki gry. Ta sama regula dla krolow w rekach gracza i AI. Nastepca - bez zmian (nie czeka na zadne warunki - tylko skok zmeczenia).
+- Poprawka przy okazji (regresja recenzji 615a, 600f9a79): w `CaptiveKing598.OpenKing615` przypisania `loser` / `winner` / `x2` wpadly do komentarza - `WarTruce.OnPeace615` (pokoj z zewnatrz, H6b) dostawal `loser` = null (NullReferenceException w linii rozejmu po MarkDone -> potkniecie) i okup zawsze x1 zamiast x2 przy wojnie ROT. Przywrocone.
+- Linie: start sesji "Wojna do kapitulacji (330): start sesji | latki: ... ucieczka krola czekajacego na warunki (615b) TAK"; linia doby "598 jeniec: ... doba: ... | 615b ucieczek wstrzymanych N (Stannis Baratheon x1), sesja M, klucz TAK, latki TAK".
+
+**Ryzyko:** krol czekajacy na warunki, ktorego krolestwo nie placi i nie kupuje rozejmu (np. jeniec gracza z pary 330 / 264, o ktorym gracz nie decyduje), siedzi bez szansy ucieczki do decyzji gracza, odmowy okupu albo konca wojny; odbicie sila dalej mozliwe.
+
+**Status:** zbudowane (Armoury kod 0), nie wgrane, nie testowane w grze.
+
 ## 615a: pojmany krol kazdego krolestwa = rozejm i warunki (okup, danina, zwrot twierdz), ROT nie wznawia wojny przez rozejm - Armoury (WarTruce.Pairs615.cs, CaptiveKing598.cs, WarTruce.cs, Ransom178.cs, Settings.cs, McmSettings.cs) i CrashScribe (StorylineReparations.cs T9)
 
 **Problem z dowodem:** Jeff 17.11 ("tak rob wszystkie 5" po raporcie o pojmaniu Stannisa): `Armoury-2026-11-17_00-45-46.log:5169-5171` - 598 podbil zmeczenie Dragonstone do 100, Diplomacy zawarl pokoj bez warunkow (CrashScribe T9 wyzerowal reparacje 122 800, bo ROT wymusza te wojne), a ROT EnforceWars (ROTStorylineWars.cs:234-258, para dragonstone-vlandia od 135. dnia bez konca) wypowiedzial wojne w tej samej sekundzie. Rozejm 42 d z okupem krola byl tylko dla pary Polnoc-korona (WarTruce 330), galaz "okup krola x2" tylko dla par 264.
