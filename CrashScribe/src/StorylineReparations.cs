@@ -43,6 +43,8 @@ namespace CrashScribe
     /// Pokoj fabularny czeka potem na wznowienie wojny (zdarzenie WarDeclared tej pary albo stan wojny przy linii dobowej);
     /// gdy po drugiej pelnej dobie od pokoju wojny dalej brak - linia "NIE wznowiona" (np. pokoj w ostatniej dobie przed EndDay).
     /// Bledy: przy wyjatku oryginalna kwota zostaje (Diplomacy placi jak dotad), liczymy potkniecia, latka dziala dalej.
+    /// 615a (Jeff 17.11, pojmanie Stannisa): gdy wladca jednej strony siedzi w niewoli druzyny / osady drugiej strony, Armoury trzyma / zawrze rozejm 615a tej pary (Armoury.WarTruce.CaseForT9, odbicie) i placi krolestwo krola - reparacje NIE zerowane (pojmany krol
+    /// = srogie warunki; Armoury 615a i tak trzyma rozejm, ROT nie wymusza wojny). Linia jak pokoj niefabularny z dopiskiem "krol w niewoli".
     /// Wylacznik: StorylineWarNoReparations w ModuleData/CrashScribe.settings.xml. Bez zapisu w grze.
     /// </summary>
     internal static class StorylineReparations
@@ -61,6 +63,7 @@ namespace CrashScribe
             public Kingdom A, B, Payer, Receiver;
             public long Z;          // kwota Diplomacy przed latka
             public bool Forced;     // wojna fabularna ROT - wyzerowane
+            public string Held;     // 615a: krol strony w niewoli drugiej strony - reparacje NIE zerowane (null - nie)
             public CampaignTime At;
             public int Fiefs;       // zwrot lenn tej pary w chwili FiefAt (DoReturnFiefs tuz przed MakePeace)
             public CampaignTime FiefAt;
@@ -159,8 +162,15 @@ namespace CrashScribe
                 var payer = _pPayer.GetValue(__result, null) as Kingdom;
                 var receiver = _pReceiver.GetValue(__result, null) as Kingdom;
                 bool forced = IsForced(__0, __1);
+                Kingdom loser = null;
+                string held = forced ? KingHeld(__0, __1, out loser) : null;   // 615a (Jeff 17.11): pojmany krol = srogie warunki - bez zerowania
+                // recenzja 615a: nie zerujemy tylko, gdy Armoury naprawde trzyma / zawrze rozejm 615a tej pary (jeniec gracza-wladcy, klucz NIE, para 330 / 264 - ROT
+                // i tak zerwie pokoj, wiec zerujemy jak dotad) i gdy placi krolestwo pojmanego krola (warunki nie odwracaja sie na zwyciezce)
+                if (held != null && !(Armoury615(__0, __1) && (payer == loser || z == 0f))) held = null;
+                if (held != null) forced = false;
                 if (forced && z != 0f) SetZero(__result);
                 Remember(__0, __1, payer, receiver, z, forced);
+                if (held != null && _pending.Count > 0) _pending[_pending.Count - 1].Held = held;
             }
             catch (Exception e) { Stumble("StorylineReparations.Postfix", e); }
         }
@@ -171,6 +181,46 @@ namespace CrashScribe
             if (wars == null) return false;   // ROT bez zachowania wojen fabularnych w tej grze - nic nie wymusza
             object r = _mForced.Invoke(wars, new object[] { a, b });
             return r is bool && (bool)r;
+        }
+
+        /// <summary>615a: wladca jednej strony w niewoli druzyny / osady drugiej strony - imie krola; null - nie. Tylko odczyt.</summary>
+        private static string KingHeld(Kingdom a, Kingdom b, out Kingdom loser)
+        {
+            loser = null;
+            try
+            {
+                foreach (var pair in new[] { new[] { a, b }, new[] { b, a } })
+                {
+                    var l = pair[0] != null ? pair[0].Leader : null;
+                    if (l == null || !l.IsPrisoner) continue;
+                    var p = l.PartyBelongedToAsPrisoner;
+                    if (p != null && p.MapFaction == pair[1]) { loser = pair[0]; return (l.Name != null ? l.Name.ToString() : l.StringId) + " u " + N(pair[1]); }
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        private static bool _armTried;
+        private static MethodInfo _armCase;   // Armoury.WarTruce.CaseForT9(Kingdom, Kingdom) (internal static) - odbicie, CrashScribe nie zna typow Armoury
+
+        /// <summary>Recenzja 615a: Armoury trzyma / zawrze rozejm 615a tej pary. Brak Armoury / metody / wyjatek - false (zerujemy jak przed 615a).</summary>
+        private static bool Armoury615(Kingdom a, Kingdom b)
+        {
+            try
+            {
+                if (!_armTried)
+                {
+                    _armTried = true;
+                    var t = AccessTools.TypeByName("Armoury.WarTruce");
+                    _armCase = t != null ? AccessTools.Method(t, "CaseForT9", new[] { typeof(Kingdom), typeof(Kingdom) }) : null;
+                    if (_armCase == null || _armCase.ReturnType != typeof(bool)) { _armCase = null; Scribe.Line("Reparacje (T9): Armoury WarTruce.CaseForT9 NIEZNALEZIONE - pojmany krol nie wstrzymuje zerowania (jak przed 615a)."); }
+                }
+                if (_armCase == null) return false;
+                object r = _armCase.Invoke(null, new object[] { a, b });
+                return r is bool && (bool)r;
+            }
+            catch (Exception e) { Stumble("StorylineReparations.Armoury615", e); return false; }
         }
 
         private static void SetZero(object cost)
@@ -250,7 +300,7 @@ namespace CrashScribe
                 else
                 {
                     _dayOther++; _totOther++; _dayOtherSum += p.Z; _totOtherSum += p.Z;
-                    Scribe.Line("Reparacje (T9): dzien " + Day() + " - pokoj " + N(a) + " - " + N(b) + ", wojna niefabularna - reparacje Diplomacy bez zmian " + p.Z
+                    Scribe.Line("Reparacje (T9): dzien " + Day() + " - pokoj " + N(a) + " - " + N(b) + (p.Held != null ? ", wojna fabularna ROT, ale krol w niewoli (" + p.Held + ", 615a) - reparacje NIE zerowane " : ", wojna niefabularna - reparacje Diplomacy bez zmian ") + p.Z
                                 + (p.Z != 0 ? " (placi " + N(p.Payer) + ", dostaje " + N(p.Receiver) + ")" : "")
                                 + "; " + fiefTxt + ". Od wczytania: innych pokojow " + _totOther + ", reparacji naliczono razem " + _totOtherSum + ".");
                 }

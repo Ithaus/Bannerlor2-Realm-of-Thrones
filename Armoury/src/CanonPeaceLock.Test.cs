@@ -137,8 +137,9 @@ namespace Armoury
             int full = 0;
             foreach (var l in lines)
                 if (l.Contains(" | partia: ") && l.Contains(" | AI: ") && l.Contains(" | armia: ") && l.Contains(" | dzis: bitwy polowe ") && l.Contains(" | mysl AI (mysli ")
-                    && l.Contains(" | dlaczego stoi: ") && l.Contains(" | SCA: ")) full++;
-            Line("T7 diagnostyka wladcow: linii " + lines.Count + ", z kazdym polem " + full, lines.Count == 4 && full == 4);
+                    && l.Contains(" | dlaczego stoi: ") && l.Contains(" | SCA: ")
+                    && l.Contains(" | wezwania 597: ") && l.Contains(" | armia obronna 615d: ") && l.Contains(" | rozejm 615a: ")) full++;
+            Line("T7 diagnostyka wladcow: linii " + lines.Count + ", z kazdym polem " + full, lines.Count == CanonWarWatch.RulerCount && full == lines.Count);   // 615e: 7 wladcow
             // T5 / T6 bieg
             _eA = _eB = null;
             foreach (var a in Kingdom.All)

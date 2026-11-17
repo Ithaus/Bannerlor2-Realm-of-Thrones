@@ -413,7 +413,7 @@ namespace Armoury
         /// <summary>598 (rozejm korony z okupem krola): okup krola-jenca tym samym przeplywem (cena PriceOf - skarbiec, gotowka ponad rezerwe, reszta dlug korony ratami),
         /// odbiorca jak zawsze (skarbiec korony zdobywcy przy wielkim jencu albo glowa rodu porywacza). Jenca NIE uwalnia (robi to wolajacy). Wynik: cena; 0 - bez okupu
         /// (178 wylaczone / porywacz nieznany / umowa odrzucona - how mowi dlaczego). Watek glowny. Nie rzuca.</summary>
-        internal static long KingRansom598(Hero captive, out string how)
+        internal static long KingRansom598(Hero captive, out string how, double mult = 1.0)
         {
             how = "";
             try
@@ -422,7 +422,7 @@ namespace Armoury
                 if (captive == null || !captive.IsPrisoner || !Lord(captive)) { how = "nie jeniec-lord"; return 0; }
                 var holder = HolderClan(captive);
                 if (holder == null) { how = "porywacz nieznany - bez okupu"; return 0; }
-                if (!Execute(captive, holder, "598 okup krola (rozejm)")) { how = "umowa odrzucona (430 / brak odbiorcy) - bez okupu"; return 0; }
+                if (!Execute(captive, holder, mult != 1.0 ? "598/615a okup krola x" + mult.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " (rozejm)" : "598 okup krola (rozejm)", mult)) { how = "umowa odrzucona (430 / brak odbiorcy) - bez okupu"; return 0; }
                 how = "okup " + _lastExecPrice + " zl";
                 return _lastExecPrice;
             }

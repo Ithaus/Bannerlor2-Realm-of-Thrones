@@ -795,6 +795,44 @@ namespace Armoury
             catch { }
         }
 
+        /// <summary>615e (CanonWarWatch, watek glowny, tylko odczyt): stan wezwania 597 tej partii - jako wolajacy (TRWA / przerwa) albo wezwany. Nie rzuca.</summary>
+        internal static string Watch597(MobileParty lord, out bool active)
+        {
+            active = false;
+            try
+            {
+                if (lord == null) return "-";
+                double now = Math.Floor(CampaignTime.Now.ToHours);
+                var sb = new StringBuilder(200);
+                Call597 c;
+                if (_call597.TryGetValue(lord, out c) && c != null)
+                {
+                    active = true;
+                    int arr = 0;
+                    foreach (var t in c.Called) if (t != null && c.Arrived.Contains(t)) arr++;
+                    sb.Append("TRWA (").Append(c.Rank == 1 ? "krol" : c.Rank == 2 ? "nastepca" : "glowa rodu").Append(", od ").Append(F0(now - c.StartH)).Append(" h")
+                      .Append(", wrog ").Append(Nm(c.Foe)).Append(" sila ").Append(F0(c.FoeStr)).Append(", grupa ").Append(F0(c.Group)).Append(c.Strong ? " (dosc)" : " (za malo)")
+                      .Append(", wezwanych ").Append(c.Called.Count).Append(" dojechalo ").Append(arr)
+                      .Append(", cel ").Append(c.Goal != null ? Nm(c.Goal) : c.Fort != null && c.Fort.Name != null ? c.Fort.Name.ToString() : "-")
+                      .Append(c.ArmyMade ? ", armia 597 zalozona" : "").Append(c.From335 ? ", z pary 335" : "").Append(')');
+                }
+                else
+                {
+                    Cool597 cl;
+                    if (_cool597.TryGetValue(lord, out cl) && cl != null && now < cl.Until)
+                        sb.Append("przerwa ").Append(F0(cl.Until - now)).Append(" h").Append(cl.Foe != null ? " (wrog " + Nm(cl.Foe) + ")" : " (po limicie 3 dob)");
+                    else sb.Append("brak");
+                }
+                MobileParty by;
+                if (_callBy597.TryGetValue(lord, out by) && by != null) sb.Append(", wezwany przez ").Append(Nm(by));
+                return sb.ToString();
+            }
+            catch (Exception e) { S597("Watch", e); return "?"; }
+        }
+
+        /// <summary>615e (CanonWarWatch, godzina, watek glowny): wezwanie 597 tej partii trwa. Tylko odczyt.</summary>
+        internal static bool Active597(MobileParty lord) { return lord != null && _call597.ContainsKey(lord); }
+
         internal static void Call597Daily()
         {
             try

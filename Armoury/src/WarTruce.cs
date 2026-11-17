@@ -532,7 +532,8 @@ namespace Armoury
         {
             try
             {
-                if (_ourPeace || !IsPair(f1, f2)) return;
+                if (!IsPair(f1, f2)) { OnPeace615(f1, f2); return; }   // 615a: pokoj innej pary z krolem w niewoli przed warunkami - rozejm 615a
+                if (_ourPeace) return;
                 Kingdom n, c;
                 if (!Live(out n, out c)) return;
                 if (_firstSeen < 0) _firstSeen = Today;
@@ -572,7 +573,7 @@ namespace Armoury
         {
             try
             {
-                if (!IsPair(f1, f2)) return;   // recenzja 330: czyszczenie takze przy kluczu NIE (inaczej nieaktualny zatrzask Z po wlaczeniu)
+                if (!IsPair(f1, f2)) { OnWar615(f1, f2); return; }   // 615a: rozejm innej pary konczy sie; recenzja 330: czyszczenie takze przy kluczu NIE (inaczej nieaktualny zatrzask Z po wlaczeniu)
                 string src = _ourWar ? "nasza DeclareWar" : StackSource();
                 int d = Today;
                 if (_tFrom >= 0)
@@ -595,7 +596,8 @@ namespace Armoury
         {
             try
             {
-                if (!IsPair(a, b) || !GuardOn || !PeaceHeld) return false;
+                if (!IsPair(a, b)) return Blocks615(a, b);   // 615a: rozejm pary po pojmaniu krola
+                if (!GuardOn || !PeaceHeld) return false;
                 return !(Prologue.RulesRealm(a) || Prologue.RulesRealm(b));
             }
             catch { return false; }
@@ -638,6 +640,7 @@ namespace Armoury
                 else { h.Patch(m, prefix: new HarmonyMethod(typeof(WarTruce), nameof(CallToWarPrefix)) { priority = Priority.First }); _wH5b = "TAK"; }
             }
             catch (Exception e) { _wH5b = "BLAD (" + e.GetType().Name + ")"; Stumble("EnsureHooks.H5b", e); }
+            EnsureHooks615(h);   // recenzja 615a (2): H6b - rozejm 615a przed zwolnieniem jencow przy pokoju
         }
 
         /// <summary>H5b: prefiks AllianceCampaignBehavior.StartCallToWarAgreement(wzywajacy, wezwany, przeciw, ...) - wezwanie do wojny w parze w rozejmie / zatrzasku / KONCU 330:
@@ -653,6 +656,7 @@ namespace Armoury
                     if (PrisonerTerms384.RealmTruce(k, t) && !Prologue.RulesRealm(k)) { PrisonerTerms384.NoteRealmBlock(); return false; }
                     return true;
                 }
+                if (!IsPair(k, t)) { NoteBlock615(); if (_d615Said.Add("h5b|" + PairKey(k != null ? k.StringId : "?", t != null ? t.StringId : "?"))) Info615("blok: AI wojna w " + BlockName(k, t) + " (call-to-war sojuszu, wezwany " + Name(k) + " przeciw " + Name(t) + ")."); return false; }
                 _dBlockAi++; _sBlockAi++;
                 InfoOnce("h5b|" + (k != null ? k.StringId : "?"), "blok: AI wojna w " + BlockName() + " (call-to-war sojuszu, wezwany " + Name(k) + " przeciw " + Name(t) + ").");
                 return false;
@@ -671,7 +675,9 @@ namespace Armoury
         {
             try
             {
-                if (!__result || _bypass || __instance == null || !GuardOn || !PeaceHeld) return;
+                if (!__result || _bypass || __instance == null) return;
+                if (Enforced615(__instance, ref __result, ref disabledReason)) return;   // 615a: wpis ROT pary spoza 330 - rozejm po pojmaniu krola
+                if (!GuardOn || !PeaceHeld) return;
                 if (!Prologue.War330Pair(__instance)) return;
                 var n = North; var c = Crown;
                 if (n == null || c == null || PlayerRules(n, c)) return;
@@ -703,9 +709,19 @@ namespace Armoury
                     if (PrisonerTerms384.RealmTruce(k, t) && __0.ProposerClan != Clan.PlayerClan) { PrisonerTerms384.NoteRealmBlock(); return false; }
                     return true;
                 }
+                var who = __0.ProposerClan;
+                int to615;
+                if (!IsPair(k, t) && PairHolds615(k, t, out to615))
+                {
+                    // 615a: rozejm pary po pojmaniu krola - wniosek o wojne nie wchodzi (gracz wasal - komunikat raz na sesje)
+                    NoteBlock615();
+                    if (_d615Said.Add("h5|" + kind + "|" + PairKey(k != null ? k.StringId : "?", t != null ? t.StringId : "?")))
+                        Info615("blok: AI wojna w " + BlockName(k, t) + " (" + kind + ", wnioskodawca " + (who != null && who.Name != null ? who.Name.ToString() : "-") + ").");
+                    if (who != null && who == Clan.PlayerClan && !_playerToldWar) { _playerToldWar = true; Log.Player("The truce holds until day " + to615 + ": the council will not hear of breaking it.", true); }
+                    return false;
+                }
                 _dBlockAi++; _sBlockAi++;
                 if (WarTruceTest.Armed) WarTruceTest.Hits++;
-                var who = __0.ProposerClan;
                 InfoOnce("h5|" + kind + "|" + (k != null ? k.StringId : "?"), "blok: AI wojna w " + BlockName() + " (" + kind + ", wnioskodawca "
                                                                 + (who != null && who.Name != null ? who.Name.ToString() : "-") + ").");
                 if (who != null && who == Clan.PlayerClan && !_playerToldWar)
@@ -924,7 +940,8 @@ namespace Armoury
             try
             {
                 var sb = new StringBuilder(400);
-                sb.Append(Tag).Append("start sesji | latki: ROT Enforced (H4) ").Append(_wH4).Append(", AddDecision wojna (H5) ").Append(_wH5).Append(", call-to-war (H5b) ").Append(_wH5b)
+                sb.Append(Tag).Append("start sesji | latki: ROT Enforced (H4) ").Append(_wH4).Append(", AddDecision wojna (H5) ").Append(_wH5).Append(", call-to-war (H5b) ").Append(_wH5b).Append(", pokoj przed zwolnieniem jencow (H6b, 615a) ").Append(_wH6b)
+                  .Append(", ucieczka krola czekajacego na warunki (615b) ").Append(CaptiveKing598.EscWire).Append(CaptiveKing598.NoEscapeOn ? "" : " (klucz NIE)")
                   .Append(", ocena BK (CanonThroneWars) ").Append(CanonThroneWars.WireText)
                   .Append(" | klucz Canon War Until Surrender ").Append(KeyOn ? "tak" : "nie").Append(_final ? " (KONIEC 330 - para poza regula)" : "")
                   .Append(" | zakres: ").Append(Prologue.CanonHere ? "kampania kanonu" : "kampania klasyczna - nie dotyczy")

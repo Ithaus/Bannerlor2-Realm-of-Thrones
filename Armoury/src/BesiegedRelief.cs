@@ -700,6 +700,7 @@ namespace Armoury
             try
             {
                 if (!On || army == null || army.LeaderParty == null || army.Kingdom == null) return;
+                if (KingsReliefArmy615d.IsCreating) return;   // recenzja 615d: armie 615d przypisuje Note615d (osada odsieczy znana) - bez zgadywania po opcji wladcy
                 var lh = army.LeaderParty.LeaderHero;
                 if (lh == null || !WarLeader(lh, army.Kingdom) || army.ArmyType != Army.ArmyTypes.Defender) return;
                 // AiBehaviorObject armii to tu miejsce zbiorki, nie osada odsieczy - przypisanie po ostatniej opcji OB5 tego krolestwa (najwyzej 2 h temu)
@@ -724,6 +725,22 @@ namespace Armoury
                 }
             }
             catch (Exception e) { Stumble("OnArmyCreated", e); }
+        }
+
+        /// <summary>615d (KingsReliefArmy615d): armia zalozona z druzyn odsieczy -> osada odsieczy (OB5 liczy ja jako idaca odsiecz; linia konca - "armie krola").
+        /// Armia juz przypisana przez OnArmyCreated - tylko osada, bez drugiego liczenia. Nie rzuca.</summary>
+        internal static void Note615d(Army army, Settlement st)
+        {
+            try
+            {
+                if (army == null || st == null) return;
+                bool had = _armyFor.ContainsKey(army);
+                _armyFor[army] = st;
+                if (had) return;
+                _dArmies++;
+                foreach (var kv in _tracks) if (ReferenceEquals(kv.Value.St, st)) { kv.Value.Armies++; break; }
+            }
+            catch (Exception e) { Stumble("Note615d", e); }
         }
 
         /// <summary>Armia rozwiazana - wpis "armia OB5 -> osada odsieczy" usuwany (slownik nie rosnie przez kampanie). Nie rzuca.</summary>
@@ -951,6 +968,7 @@ namespace Armoury
             CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, delegate (CampaignGameStarter s3) { AnyLordArmy342.SessionStart(); });
             CampaignEvents.ArmyCreated.AddNonSerializedListener(this, AnyLordArmy342.OnArmyCreated);
             CampaignEvents.ArmyDispersed.AddNonSerializedListener(this, AnyLordArmy342.OnArmyDispersed);   // 342r (D5)
+            CampaignEvents.ArmyDispersed.AddNonSerializedListener(this, KingsReliefArmy615d.OnArmyDispersed);   // recenzja 615d: przerwa SCA po rozwiazaniu armii 615d
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, AnyLordArmy342.Daily);
         }
 

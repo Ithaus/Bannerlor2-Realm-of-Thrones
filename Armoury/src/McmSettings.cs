@@ -9797,6 +9797,10 @@ namespace Armoury
         [SettingPropertyGroup("Relief of besieged towns")]
         public float BesiegedReliefCastleForce { get; set; } = 1.2f;
 
+        [SettingPropertyBool("Kings Relief Army", HintText = "When a fortress of a realm is besieged and at least two of the realm's lords are riding to relieve it from within about a day's march, the ruler - or, when he is not near, the highest-ranking lord among them - gathers them into one army instead of letting them ride in one by one; lords riding to a relief that already has an army join that army. This holds even when the strategic AI would not let them form an army now (an army only recently disbanded, a worn-out party, too small a force). The call costs the leader's influence as usual; when his clan has not enough, the realm's treasury pays it in gold at the game's rate. A ruler does not ride alone to such a relief: with no other lord or army near it, he keeps to safer company. Your party and your clan are never called. Off = as before", RequireRestart = false)]
+        [SettingPropertyGroup("Relief of besieged towns")]
+        public bool KingsReliefArmy { get; set; } = true;
+
         [SettingPropertyBool("Besieged Relief Kings Army", HintText = "with Besieged Relief First: the ruler of a realm whose town or castle is besieged, when he is free, within reach and has lords he can call, raises an army to relieve it - the same call to arms as for a siege, at the same cost of influence - unless an army of the realm is already gathering for it or marching to it. Off = only the armies the game and Banner Kings raise on their own", RequireRestart = false)]
         [SettingPropertyGroup("Relief of besieged towns")]
         public bool BesiegedReliefKingsArmy { get; set; } = true;
@@ -12357,9 +12361,17 @@ namespace Armoury
         [SettingPropertyGroup("Wars of the books")]
         public bool WarSurrenderClansToCrown { get; set; } = false;
 
-        [SettingPropertyBool("Captive King Ends War", HintText = "when a king is taken prisoner by a realm he is at war with, his realm is broken: its war weariness (Diplomacy) jumps to the full 100. The North, whose king sits in the crown's prison for 3 days, surrenders to the crown (its lands outside the North, tribute; after the Battle of the Bastards for good). When the crown's king is held by the North, the crown buys a truce of War Truce Days: it pays a king's ransom from its treasury (what it lacks becomes a debt paid in instalments), pays tribute for the truce and gives back the castles of the North it holds - but it never surrenders, and a lasting peace still comes only with Bran Stark or Jon Snow on the throne. Any other realm with a captive king makes peace on the winner's terms (Diplomacy); where the story still forces the war on, the king's ransom is only doubled. A captured heir (+30), clan leader (+5 to +15 by clan tier) or member of the royal house (+10) wears the realm too; the same person caught again within 84 days counts half. While the terms are made the king is not ransomed (up to 7 days); if he escapes or is freed first, the realm fights on and half of the weariness is gone again. Never for bandits, the Night's Watch, the Free Folk, the Others or the prisoners of the prologue's scenes; if you rule either realm, only a log line. Off = as before", RequireRestart = false)]
+        [SettingPropertyBool("Captive King Ends War", HintText = "when a king is taken prisoner by a realm he is at war with, his realm is broken: its war weariness (Diplomacy) jumps to the full 100. The North, whose king sits in the crown's prison for 3 days, surrenders to the crown (its lands outside the North, tribute; after the Battle of the Bastards for good). When the crown's king is held by the North, the crown buys a truce of War Truce Days: it pays a king's ransom from its treasury (what it lacks becomes a debt paid in instalments), pays tribute for the truce and gives back the castles of the North it holds - but it never surrenders, and a lasting peace still comes only with Bran Stark or Jon Snow on the throne. Any other realm with a captive king buys a truce (Captive King Buys a Truce); with that switch off it makes peace on the winner's terms (Diplomacy), and where the story still forces the war on, the king's ransom is only doubled. A captured heir (+30), clan leader (+5 to +15 by clan tier) or member of the royal house (+10) wears the realm too; the same person caught again within 84 days counts half. While the terms are made the king is not ransomed (up to 7 days); if he escapes or is freed first, the realm fights on and half of the weariness is gone again. Never for bandits, the Night's Watch, the Free Folk, the Others or the prisoners of the prologue's scenes; if you rule either realm, only a log line. Off = as before", RequireRestart = false)]
         [SettingPropertyGroup("Wars of the books")]
         public bool CaptiveKingEndsWar598 { get; set; } = true;
+
+        [SettingPropertyBool("Captive King Buys a Truce", HintText = "with Captive King Ends War on: when the king of any realm is taken by a realm at war with it, his realm buys a truce of War Truce Days instead of a bare peace that the story breaks at once: it pays a king's ransom (doubled while the story forces that war on), pays tribute for the truce and gives back the castles and towns of the winner it holds; the king goes free once the ransom is paid. While the truce holds the story does not force that war and no realm declares it; afterwards the story may bring the war back. If you hold the king, you have 7 days to set your own terms (a ransom you take also brings the truce); then his realm pays you the ransom and buys the truce. If he escapes, the war goes on. The North and the crown keep their own rules. Off = as before", RequireRestart = false)]
+        [SettingPropertyGroup("Wars of the books")]
+        public bool CaptiveKingTruceAll { get; set; } = true;
+
+        [SettingPropertyBool("Captive King Cannot Escape", HintText = "with Captive King Ends War on: a king taken prisoner by a realm at war with his own cannot slip away while his fate is still being settled - while his realm has yet to pay the king's ransom, buy its truce or surrender, he does not escape from a lord's party, from your party or from a dungeon. He can still be freed by force in battle, set free by a peace, ransomed, or broken out of a dungeon. Once the terms are made, the war ends, or his realm refuses to pay, the usual chance of escape comes back. The same rule holds for kings held by you and by the lords of other realms. Off = as before", RequireRestart = false)]
+        [SettingPropertyGroup("Wars of the books")]
+        public bool CaptiveKingNoEscape { get; set; } = true;
 
         [SettingPropertyBool("Strategic AI Ignores Bandits", HintText = "the Strategic Campaign AI mod no longer counts bandits, the Others and outlaw bands as enemy strength when it judges whether a realm is worn out by war. Only realms and real rival clans count, so a realm is no longer pushed into a defensive, peace-seeking stance by bandit gangs or the dead beyond the Wall. Castles count as threatened only by real enemy lords nearby or a real enemy siege, not by the Others or outlaws. Raided villages still count as before. Off = as the Strategic Campaign AI mod decides", RequireRestart = false)]
         [SettingPropertyGroup("Wars of the books")]
@@ -13076,6 +13088,10 @@ namespace Armoury
         [SettingPropertyBool("Lords Avoid Stronger On Road", HintText = "An AI lord on his way somewhere (to a settlement, to defend one or to escort a friend), outside an army or leading one, watches the road as far as he can see (shorter at night, as the game sees) and not only the short distance the game looks at: a clearly stronger enemy ahead of him, or coming at him and able to catch him, with the friends close to each side counted, makes him turn away early as the game would flee - a faster lord rides around the enemy and back to his road, a slower one draws back or makes for a friendly party or fortress on his way. His goal stays, and he rides on when the road is clear. Pacts of your clan still count. Off = he sees enemies only when they are almost upon him", RequireRestart = false)]
         [SettingPropertyGroup("AI readiness before battle (25.10)")]
         public bool LordsAvoidStrongerOnRoad { get; set; } = true;
+
+        [SettingPropertyBool("Tasked Lords Avoid Small Edge", HintText = "An AI lord with a task - defending or relieving a settlement, escorting a friend, riding to join his army, gathering his army or riding to a settlement - does not turn aside to attack an enemy on his way unless his side, friends close by counted, is at least twice as strong as the enemy's side (or AI Attack Edge Percent, if higher); an enemy at his goal or on his road is judged as before. Also every AI lord remembers a defeat: a commander - you or any lord - who won a field battle in which the losers lost at least three times as many men as he did (more if he had more men at the start) is attacked only with a larger edge (x1.7 for three times the losses, up to x3, fading over 30 days; an enemy weaker than a quarter of the attacker's side may always be attacked). Off = as before", RequireRestart = false)]
+        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        public bool TaskedLordsAvoidSmallEdge { get; set; } = true;
 
         [SettingPropertyBool("Relief Waits When Outmatched", HintText = "An AI lord riding alone (or with his army) to relieve a besieged fortress or a raided village does not ride into a clearly stronger besieger (the besiegers and their friends close by are more than about a third stronger than the relief on the spot; the garrison counts only when it would sally out): he waits beyond the besieger's sight until enough friends have gathered there or the siege ends, may flee from the besieger like from any enemy, and does not attack enemies standing by the siege camp. Pacts of your clan still count. Off = the game's own rule: he rides up to the camp and waits beside it alone, and never flees from the besieger", RequireRestart = false)]
         [SettingPropertyGroup("AI readiness before battle (25.10)")]
@@ -16644,6 +16660,7 @@ namespace Armoury
             s.BesiegedReliefTownForce = BesiegedReliefTownForce;
             s.BesiegedReliefCastleForce = BesiegedReliefCastleForce;
             s.BesiegedReliefKingsArmy = BesiegedReliefKingsArmy;
+            s.KingsReliefArmy = KingsReliefArmy;
             s.BesiegedReliefOnlyWhenReachable = BesiegedReliefOnlyWhenReachable;
             s.BesiegedReliefArrivesInTime = BesiegedReliefArrivesInTime;
             s.ReliefEndsGatheringOnAdvantage = ReliefEndsGatheringOnAdvantage;
@@ -17280,6 +17297,8 @@ namespace Armoury
             s.WarSurrenderTributeDays = WarSurrenderTributeDays;
             s.WarSurrenderClansToCrown = WarSurrenderClansToCrown;
             s.CaptiveKingEndsWar598 = CaptiveKingEndsWar598;
+            s.CaptiveKingTruceAll = CaptiveKingTruceAll;
+            s.CaptiveKingNoEscape = CaptiveKingNoEscape;
             s.StrategicAiIgnoresBandits = StrategicAiIgnoresBandits;
             s.StrategicAiFightsOnWhenPeaceBlocked = StrategicAiFightsOnWhenPeaceBlocked;
             s.KingdomStrengthFieldOnly336 = KingdomStrengthFieldOnly336;
@@ -17459,6 +17478,7 @@ namespace Armoury
             s.AiAttackEdgePercent = AiAttackEdgePercent;
             s.ArmyMemberSeesOwnStrength = ArmyMemberSeesOwnStrength;
             s.LordsAvoidStrongerOnRoad = LordsAvoidStrongerOnRoad;
+            s.TaskedLordsAvoidSmallEdge = TaskedLordsAvoidSmallEdge;
             s.ReliefWaitsWhenOutmatched = ReliefWaitsWhenOutmatched;
             s.NewLordPartyArmedMenOnly = NewLordPartyArmedMenOnly;
             s.NewLordPartyKitLoan = NewLordPartyKitLoan;

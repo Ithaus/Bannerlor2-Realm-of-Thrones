@@ -130,6 +130,153 @@
 - Pkt 4 (prawdziwy, poprawiony): ValyrianBlades.Ingots.cs CraftingVmPrefix - petla 614 we wlasnym try (i try wokol IsOpened dla kazdego szablonu); _designerOpen = true zawsze po odkryciu czesci Qohoru.
 - Pkt 5 (stare zachowanie LockLegendPieces, poza 614) - bez zmian.
 - Build Armoury Release kod 0. Bilans gramow (S == T == U) i linia logu bez zmian.
+## 615e: linia logu Stannisa - "Wojna kanonu - wladca (264)" dla wladcow Smoczej Skaly, Reach i Zelaznych Wysp + pola 597 / 615d / 615a - Armoury (CanonWarWatch.cs, LordEscort.Call597.cs, KingsReliefArmy615d.cs, WarTruce.Pairs615.cs, CaptiveKing598.cs, CanonPeaceLock.Test.cs)
+
+**Problem z dowodem:** Jeff 17.11 ("tak rob wszystkie 5" po raporcie o pojmaniu Stannisa, sledztwo wf_aae0caa9): linia doby wladcy (264) obejmowala tylko Robba, wladce korony, wladce Dorzecza i Tywina - o Stannisie (partia, zadanie AI, samotna odsiecz Hull, brak armii, wezwania) trzeba bylo skladac obraz z kilku linii i godzin logu.
+
+**Zmiana (tylko log, bez klucza - jak 264):**
+- CanonWarWatch.cs - 3 nowe linie doby: "wladca Smoczej Skaly" (dragonstone - Stannis), "wladca Reach" (empire_w), "wladca Zelaznych Wysp" (sturgia - Balon); ten sam format co 264 (partia, AI z celem, armia, bitwy dnia, mysl AI z progiem gry, dlaczego stoi, SCA). Krolestwo zniszczone / brak - "brak bohatera". Bramka latki mysli: tablica partii (7) podmieniana co godzine zamiast 4 pol.
+- W kazdej linii wladcy (7) po "armia:" nowe pola: "wezwania 597: TRWA (rola, od N h, wrog, sila, grupa, wezwanych / dojechalo, cel, armia 597) | przerwa | brak [, wezwany przez X] (godzin dzis N)"; "armia obronna 615d: klucz, armii teraz N [wodz -> osada (druzyn, krol w niej)], oblezone bez towarzystwa dla krola, przerwa nowej armii (godzin dzis krola w armii N)"; "rozejm 615a: klucz, 615a [para do d., okup, danina, krol], 330 Polnoc-korona (tylko polnoc / korona), sprawa 598 (rola u kogo od d., warunki, okup w toku, droga 615a x2)".
+- Odczyty: LordEscort.Watch597 / Active597, KingsReliefArmy615d.Watch / InArmy615d, WarTruce.Watch615, CaptiveKing598.WatchCase - watek glowny, tylko odczyt, nie rzucaja (potkniecia w licznikach tych modulow).
+- Autotest T7 (CanonPeaceLock.Test.cs): linii = CanonWarWatch.RulerCount (7), kazda z polami 615e.
+- tools/sprawdz_logi.py bez zmian: regex "ruler" czyta nowe pola jako czesc pola "armia" (leniwe dopasowanie do " | dzis:"); P264-5 wymaga >= 4 wladcow na dobe - spelnione.
+
+**Ryzyko:** dluzsza linia (ok. +300 znakow x 7 na dobe); 3 linie wiecej na dobe. Zapis: brak. Bez autotestu (NIE wgrane).
+
+### Recenzja 615e
+
+- Przyjete (1, recenzja 1): CanonWarWatch.OnMapEventEnded wracal, gdy zadna strona bitwy nie byla z 3 krolestw (polnoc, korona, Dorzecze) - bitwy Stannisa / Reach / Balona z graczem, bandytami albo innym krolestwem ROT nie liczyly sie w "dzis: bitwy polowe / oblezenia / najazdy" (a "bitwy N h" z godziny tak). Teraz wejscie i powrot tylko gdy nie ma ani krolestwa, ani partii wladcow (_pp); liczniki krolestw bez zmian.
+- Przyjete (2, obie recenzje): WarTruce.Pairs615.cs - opis "Doba (CaptiveKing598.Daily)..." wrocil nad Daily615 (Watch615 mial dwa opisy).
+- Przyjete (3, recenzja 2): rozejm 615a - przy okupie sama kwota (Payer / Recv to strony daniny, przy okupie bez daniny bylo "zl ->"); strzalka platnik -> odbiorca przy daninie.
+- Przyjete (4, recenzja 2): nazwy zamiast identyfikatorow - druga strona pary, platnik / odbiorca daniny, krol (WarTruce.KName615 / HName615, zapas identyfikator) i porywacz w sprawie 598 (CaptiveKing598.WatchCase).
+- Przyjete (5, recenzja 2): opis klasy CanonWarWatch - 7 linii wladcy na dobe, do 7 porownan na mysl, 7 partii na godzine.
+- Przyjete (6, recenzja 1 uwaga 1): linia "glowa rodu clan_vlandia_1" (Tywin), gdy jest w krolestwie wladcy korony i nim nie jest - "armia obronna 615d: jak wladca korony, ta partia w armii 615d tak / nie" i "rozejm 615a: jak wladca korony, sprawa 598 <Tywina>" (sprawa 598 zostaje - dotyczy jego samego). Licznik godzin we wszystkich liniach nazwany "godzin dzis w armii 615d" (to godziny tej partii, nie krola). Autotest T7 dalej znajduje 3 pola.
+- Bez zmian (recenzja 1 uwaga 2): 7 porownan referencji na mysl, bez alokacji - akceptowalne.
+
+## 615d: armia krola z druzyn odsieczy + krol nie jedzie sam - Armoury (KingsReliefArmy615d.cs nowy, BesiegedRelief.cs, LordEscort.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
+
+**Problem z dowodem:** Jeff 17.11 ("tak rob wszystkie 5" po raporcie o pojmaniu Stannisa, sledztwo wf_aae0caa9): Smocza Skala nie zalozyla zadnej armii (334e "armie w polu 0" od dnia 109367), 41 druzyn szlo na odsiecz Hull pojedynczo i wpadalo na gracza, a Stannis (204 ludzi) jechal sam (223 "odsiecz osady krolestwa (OB5)", log Armoury-2026-11-17_00-45-46:2595). Opcja armii wladcy OB5 (`BesiegedReliefKingsArmy`) nie zadzialala: "opcje armii wladcy 0 (wladca bez druzyn do wezwania 2)" (:2869) - liste do wezwania daje model SCA (`StrategicArmyManagementModel.CanLordCreateArmy` :17-40): przerwa po armii (`IsArmyCreationOnCooldown`), "niewypoczete" (`IsRecoveredEnoughToLead/JoinArmy` - 22/80 i 10/35), >= 2 czlonkow i sila >= 260; a SCA `OnArmyCreated` rozwiazuje armie wodza na przerwie / niewypoczetego.
+
+**Zmiana (klucz `KingsReliefArmy` = true, grupa MCM "Relief of besieged towns", na zywo):**
+- KingsReliefArmy615d.cs - co godzine (watek glowny, przed 604): twierdza krolestwa oblegana przez wroga (nie Innych); druzyny odsieczy = lordowie krolestwa z DefendSettlement tej osady w dobie drogi (miara OB5 326c-D), wolni (poza armia / bitwa / oblezeniem / morzem; nie Inni, prolog, Straz; bez ArmsFirst.ArmyOut; jedzenie > MinimumNeededFoodInDaysToCallToArmy gry), bez gracza i rodu gracza. (1) Armia dla tej osady juz jest (OB5 / Army.Gather / wodz z DefendSettlement / AiBehaviorObject; wodz nie w oblezonej osadzie; nie armia gracza) - druzyny odsieczy i wolny krol obecny DOLACZAJA (`MobileParty.Army`, droga gry). (2) Inaczej przy >= 2 druzynach odsieczy (krol jadacy liczy sie) - `Kingdom.CreateArmy(wodz, osada, Defender, druzyny)`: wodz = krol obecny (wolny; jedzie na te odsiecz albo w dobie drogi, najwyzej 2 doby), inaczej najwyzsza ranga 596/597 (`LordEscort.Rank615d` = RankOf), Clan.Tier, sila; nie najemnik; do 3 prob (BK). Wyjatek od sita SCA dla obrony wlasnej twierdzy: przerwa, niewypoczete i prog 260 nie odcinaja; prefiks `StrategicCampaignAI145Behavior.OnArmyCreated` przepuszcza armie w toku tej reguly. Wplyw: koszt gry (`Army.OnAddPartyInternal`); gdy rod wodza ma mniej niz szacunek x1.25, placi skarbiec krolestwa (`KingdomBudgetWallet`) zlotem po kursie gry `DiplomacyModel.DenarsToInfluence` (500 zl za 1 wplywu), wplyw wraca rodowi; ani rod, ani skarbiec - bez armii. Odmowa - osada bez prob 6 h.
+- Krol nie jedzie sam: LordEscort.cs (223) - wladca AI nie bierze samotnej odsieczy oblezonej twierdzy (`keepKin`), gdy w dobie drogi od niej nie ma innej wolnej druzyny odsieczy ani armii dla tej osady (`KingsReliefArmy615d.KingAlone`, migawka godziny) - dalej droga 223 (eskorta silniejszego, twierdza). Gdy towarzysze sa - jedzie, a 615d zbiera ich pod nim (albo dolacza go do armii odsieczy).
+- BesiegedRelief.cs - `Note615d`: armia 615d -> osada odsieczy w `_armyFor` (OB5 liczy ja jako idaca odsiecz, 326c / 592 / 604 jak kazda armia obronna; "armie krola" w linii konca bez podwojnego liczenia).
+- Linie: start "Armia krola z odsieczy (615d): start | TAK | ... prefiks SCA OnArmyCreated TAK ..."; przy kazdej armii "... | ARMIA OBRONNA ZALOZONA | krolestwo | wodz X (krol / ranga N) | cel osada, oblegajacy sila B | druzyn N (imiona), sila S | wplyw rodu / skarbiec krolestwa Z zl | SCA: wodz przerwa TAK/NIE, niewypoczety TAK/NIE, czlonkow odcietych za przerwe a, niewypoczete b, zostaje c (sila) - ponizej progu 2 druzyn / 260 -> SCA NIE dalby armii | miejsce zbiorki"; dolaczenia "DOLACZENIE do armii ..."; doba "... doba D | armie obronne zalozone N (pod krolem, pod innym lordem), druzyn wezwanych, sila | dolaczenia (krol) | skarbiec placil | krol nie pojechal sam (223) | SCA przy tych armiach: przerwa, niewypoczete, ponizej 2 druzyn / 260 | odmowy | przyklady | potkniecia".
+- Zapis: brak (decyzja bezstanowa). Wylaczony klucz = jak dotad.
+
+**Ryzyko:** wiecej armii obronnych (takze w krolestwie gracza, bez druzyny i rodu gracza); zbiorka przy osadzie wybranej przez gre (`Army.Gather`) moze odciagnac druzyny spod oblezonej twierdzy na kilka godzin; skarbiec krolestwa placi za wezwania rodow bez wplywu. Bez autotestu (NIE wgrane).
+
+### Recenzja 615d
+
+Dwie recenzje; zweryfikowane w kodzie (dekompilacja DefaultArmyManagementCalculationModel.CanLordCreateArmy, Army.ArmyDispersionReason, ArmyMerge604 laczy przez DisbandArmyAction.ApplyByObjectiveFinished, Ransom178 - wzor wydatku skarbca).
+
+**Poprawione:**
+- B1: krol trafial jako CZLONEK do armii nizszego lorda (gra nigdy nie wzywa wladcy - CanLordCreateArmy `leaderHero == MapFaction.Leader -> continue`; 604 laczy tylko dwie armie). Teraz krol nigdy nie jest czlonkiem: przy armii nizszego lorda dla tej osady zaklada wlasna armie z wolnych druzyn odsieczy, a 604 laczy obie pod wladca; bez wolnych druzyn - zostaje przy armii (licznik "godzin bez druzyn do wlasnej"); po nieudanej probie krola druzyny dolaczaja do istniejacej armii. Gdy proba krola padnie przy zakladaniu, armia innego wodza powstaje bez krola.
+- B2 / #6: krol jadacy z daleka liczyl sie jako druga druzyna (rel 2 przy 1 kandydacie), wynik "brak czlonkow" + 6 h przerwy, a 223 puszczal go samego. Teraz krol liczy sie tylko, gdy bedzie w armii (`kingHere`); krol dalej niz 2 doby od oblezonej osady = "bez towarzystwa" (KingAlone - miara odleglosci, nie stanu DefendSettlement, bez wahadla co godzine); "brak czlonkow" bez przerwy.
+- B3: brak wplywu rodu krola (`break`) blokowal nastepnych wodzow z innych rodow. Teraz nastepny wodz probuje (do 3).
+- B4 / #1: w krolestwie gracza skarbiec gracza placil za armie AI. Teraz w krolestwie gracza placi tylko wplyw rodu wodza; bez niego - bez armii.
+- #3: brak rezerwy skarbca. Teraz skarbiec wydaje tylko wplywy dnia (`CrownIncome.LeftFor`) + zapas ponad rezerwe korony (`CrownReserveGold`) - ten sam wzor co okup krola (Ransom178); wydatek z wplywow dnia zapisany `CrownIncome.Spent`. Bez nowej stalej.
+- B5: `Free` bez warunkow wezwania gry - dopisane `IsInRaftState`, `Ai.DoNotMakeNewDecisions`, `Hero.CanLeadParty()`, `IDisbandPartyCampaignBehavior.IsPartyWaitingForDisband`.
+- #2: po rozbiciu armii 615d nowa armia z tych samych druzyn powstawala w nastepnej godzinie (fale pod mury, wplyw / zloto co godzine). Teraz `ArmyDispersed` armii tej reguly przy trwajacym oblezeniu - przerwa SCA dla nowej armii tej osady: 2 doby po stracie (LeaderPartyRemoved, ArmyLeaderIsDead, NotEnoughParty, NotEnoughTroop), 0.75 doby po innym rozwiazaniu; bez przerwy przy ObjectiveFinished (takze laczenie 604), NoActiveWar, KingdomChanged. Linia "ARMIA OBRONNA ROZWIAZANA (powod) ... nowa armia za N h". Dolaczanie do innej armii bez przerwy. Wyjatek od przerwy SCA zostaje tylko dla pierwszej armii.
+- #4: OB5 `OnArmyCreated` przypisywal armie 615d pod krolem do ostatniej opcji wladcy (mogla byc inna osada; falszywa linia "Odsiecz (OB5) armia krola", wlasciwa osada bez licznika). Teraz `KingsReliefArmy615d.IsCreating` - OB5 wychodzi, armie przypisuje tylko `Note615d`.
+- D1 / #5: licznik "krol nie pojechal sam (223)" liczyl kazda mysl partii. Teraz unikalne pary krol-osada na dobe.
+- D3: dolaczenie do armii najemnika. Teraz `ArmyFor` pomija armie wodza, ktory nie moze prowadzic (najemnik), oraz armie rodu gracza (dolaczenie placiloby wplywem rodu gracza - dopisane przy weryfikacji).
+- D2 / #7: komentarz linii 604 wrocil do linii 604 (ArmouryBehavior.Daily).
+- Uwaga recenzji 2 (krol w pelnej sile): 223 sprawdzal "krol nie jedzie sam" tylko w galezi slabych druzyn. Teraz `KingsReliefArmy615d.DropLoneRelief` (LordEscort, przed wyjsciem pelnych druzyn): opcje samotnej odsieczy oblezonej twierdzy krolestwa (nie osady wlasnego rodu - jak keepKin) -> -1, gdy KingAlone.
+
+**Odrzucone:** brak (wszystkie zgloszenia potwierdzone w kodzie).
+
+**Status:** zbudowane (Armoury kod 0), nie wgrane, nie testowane w grze.
+
+## 615c: druzyna z zadaniem nie skreca na wroga przy malej przewadze + pamiec porazki - Armoury (TaskEdge615c.cs nowy, AttackOdds530.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
+
+**Problem z dowodem:** Jeff 17.11 ("tak rob wszystkie 5" po raporcie o pojmaniu Stannisa, sledztwo wf_aae0caa9): druzyny Stannisa z zadaniem obrony Hull / Harvest Hall skrecaly na druzyne gracza (EngageParty z inicjatywy) przy przewadze lokalnej 1.58 (sila 830 vs 526; prog 530 `AiAttackEdgePercent` 130 przepuszczal) i przegrywaly do zera - gra zaniza sile druzyny gracza, a kolejne druzyny powtarzaly ten sam atak, bo AI nie pamieta wyniku poprzedniej bitwy z tym wodzem.
+
+**Zmiana (klucz `TaskedLordsAvoidSmallEdge` = true, grupa MCM "AI readiness before battle (25.10)", na zywo):**
+- TaskEdge615c.cs - postfiks `DefaultMobilePartyAIModel.CalculateInitiativeScoresForEnemy` priorytet 50 (po 530 VeryLow 100 i 500-b Low 200 - poprawione w recenzji; postfiksy `GetBestInitiativeBehavior` 590 / 591 / 335 / 596 biegna pozniej i widza przycieta inicjatywe). (A) lord AI z zadaniem (DefaultBehavior GoToSettlement / DefendSettlement / EscortParty, takze niedoczepiony czlonek armii; wodz armii czekajacej na zbiorke) zaczepia z inicjatywy tylko przy przewadze lokalnej z sojusznikami (miara 530 `Count`, wspolna pamiec 0.25 h) >= 2.0 (nie mniej niz prog 530); bez progu zadania: wrog 2R od celu / ostatni napastnik bronionej osady, wrog na drodze (odcinek partia-cel, 1R), wrog goniacy te partie. (B) pamiec porazki: koniec bitwy w polu z wygranym, strata przegranych (`TroopCasualties`) >= 3 x strata zwyciezcow i >= 20, po przegranej partia lorda - wodz zwyciezcow (gracz albo AI) dostaje mnoznik min(stosunek, 3), maleje liniowo do 1 w 30 dob; atakujacy go (partia albo jego armia) potrzebuja progu x mnoznik (inicjatywa i poscig z mysli - postfiks 51 AiHourlyTick po 530 52, EngageParty / GoAroundParty -> -1). Prog najwyzej 4 (bardzo slaby wrog zawsze). Wyjatki 530 bez zmian (obrona osady rodu, 335, lowy ratunkowe, dolaczenie do bitwy swoich); poscig za uciekajacym tylko bez zadania.
+- AttackOdds530.cs - `Odds`, `Edge`, `InScope`, `Exempt`, `Count` z private na internal (bez zmiany logiki).
+- ArmouryBehavior.cs - Reset (P615cReset), Hourly, MapEventEnded, SessionStart, SyncData klucz `arm_615c_rout` (napis v1; brak klucza = stary zapis, pamiec pusta; starsza DLL klucz ignoruje).
+- Linie: start "Zadanie bez zaczepek (615c): TAK (...) | latki: inicjatywa TAK (150, po 530), mysl (poscig) TAK (51, po 530) | pamiec porazki: wodzow N."; doba "Zadanie bez zaczepek (615c): doba D | inicjatywa: ataki wstrzymane X (zadanie Y, pamiec porazki Z), z przewaga ..., bez progu zadania: wrog przy celu / na drodze / goniacy ..., wyjatki 530 ... | mysl: poscigi -1 ... | pamiec porazki: wodzow N (Imie x2.40 po 312:41; ...) | nowe wpisy: ... | przyklady: [zadanie] A -> B przewaga 1.58 < prog 2.00; ... | potkniecia: ...".
+
+**Ryzyko:** lordowie z zadaniem rzadziej zaczepiaja slabszych wrogow w przedziale 1.3-2.0 (wiecej przejazdow obok siebie); pamiec porazki gracza po wygranej 3:1 oslania jego druzyne przed atakami AI do 30 dob (prog do x3, najwyzej 4).
+
+**Status:** zbudowane (Armoury kod 0), nie wgrane, nie testowane w grze.
+
+### Recenzja 615c
+
+Dwie recenzje; zweryfikowane w kodzie (HarmonyLib Priority: Last 0, VeryLow 100, Low 200 - wyzszy biegnie pierwszy; dekompilacja MapEventSide.HealthyTroopCountAtMapEventStart).
+
+**Poprawione:**
+- Kolejnosc latki inicjatywy (obie recenzje): priorytet 150 biegl PRZED 530 (VeryLow 100), nie po nim - liczniki i przyklady 615c zawyzone o ataki, ktore 530 i tak wstrzymywal, weta 530 zanizone (wynik gry ten sam). Teraz priorytet 50 (po 500-b 200 i 530 100); opis, linia startu "TAK (50, po 530 VeryLow 100 i 500-b Low 200)", komentarz ArmouryBehavior.
+- Podwojny licznik 335: `AttackOdds530.Exempt` (LordEscort.GuardAllowsAttack liczy `_gvAtk`) wolany w 530 i w 615c. Teraz, gdy 530 wlaczony i przewaga < jego progu, a cel nie ucieka, atak przeszedl przez 530 tylko z wyjatku - 615c przepuszcza bez drugiego wolania; Exempt wolany tylko przy przewadze >= progu 530 albo przy uciekajacym celu lorda z zadaniem.
+- Wrog goniacy zdejmowal prog zadania: gracz klikajacy druzyne Stannisa (krotki cel = ta druzyna) znosil prog 2.0 i przy 1.58 atak znow przechodzil. Wyjatek usuniety (skret na gonca nic nie daje - jak dogoni, bitwa i tak bedzie; przy ataku < 1 gra liczy ucieczke). Zostaja: wrog przy celu i na drodze.
+- Pamiec porazki bez stosunku sil (tarcza dla silniejszego): rozbicie slabszego dawalo x3. Teraz L = (strata przegranych / strata zwyciezcow) / max(1, ludzie zwyciezcow / ludzie przegranych na starcie - `HealthyTroopCountAtMapEventStart`); wpis przy L >= 3. Przyklad: 300 rozbija 60 (60:15) -> L 0.8, brak wpisu; gracz 526 vs 830 - liczy sie pelny stosunek strat.
+- Pamiec sie nie wyczerpywala (kazdy wpis x3, kazda wygrana odnawiala x3): mnoznik m0 = min(sqrt(L), 3) - L 3 -> x1.73, L 5 -> x2.24, L 9+ -> x3 (prawo kwadratowe: liczebnosc liczy sie w kwadracie); nowa bitwa odnawia wpis tylko, gdy jej m0 >= stary mnoznik po wygasaniu. Lord bez zadania wobec wodza po wygranej 3:1 potrzebuje 1.3 x 1.73 = 2.25 (bylo 3.9).
+- Komentarz MemDays "do zera" -> "do 1"; opis MCM / Settings bez "chasing him", z nowym mnoznikiem.
+
+**Odrzucone:** brak (skrocenie pamieci do 15 dob - nie; po zmiennym mnozniku i odnawianiu tylko silniejsza bitwa 30 dob zostaje, bo brak liczby w modelu gry).
+
+**Nierozstrzygniete:** gracz stojacy do 2R od bronionej osady dalej zdejmuje prog zadania (decyduje 530 1.3); straty bez jencow z konca bitwy (`TroopCasualties`) - stosunek moze byc nizszy niz faktyczny; "na drodze" po linii prostej.
+
+**Status:** zbudowane (Armoury kod 0), nie wgrane, nie testowane w grze.
+
+## 615b: krol czekajacy na warunki nie ucieka - Armoury (CaptiveKing598.cs, RansomHouse430.cs, WarTruce.Pairs615.cs, WarTruce.cs, WarTruce.Test.cs, Settings.cs, McmSettings.cs)
+
+**Problem z dowodem:** Jeff 17.11 ("tak rob wszystkie 5" po raporcie o pojmaniu Stannisa): Stannis uciekl z druzyny gracza przed warunkami - losowa ucieczka gry 4%/dobe (`PrisonerReleaseCampaignBehavior.DailyHeroTick`, dekompilacja :201-257; w druzynie w polu mnoznik 5 - (zdrowi)^0.25, u gracza x0.5), a przy nadmiarze jencow druzyny takze `ApplyEscapeChanceToExceededPrisoners` (:261-306, 10% na nadmiarowego jenca co godzine). Krol, za ktorego krolestwo ma zaplacic okup i kupic rozejm (598 / 615a), wymykal sie, zanim warunki weszly - zasada Jeffa: schwytanie krola = koniec wojny i srogie warunki.
+
+**Zmiana (klucz `CaptiveKingNoEscape` = true, grupa MCM "Wars of the books", wymaga `CaptiveKingEndsWar598`):**
+- CaptiveKing598.cs - `KeepFromEscape(hero)` (tylko odczyt): otwarta sprawa 598 roli krol, warunki nie weszly (`Done` = false; takze okup w toku `Paying`, jeniec gracza w 7 d na jego warunki, para 330 K2k / okup korony, para 264 okup x2), nadal jeniec, wojna pary trwa, trzymajacy w wojnie z krolestwem krola, rod nie odmowil okupu (430), nie jeniec sceny prologu -> ucieczka wstrzymana. Czysta regula `HoldRule` (autotest TruthE). Prefiksy (Priority.First) `PrisonerReleaseCampaignBehavior.DailyHeroTick(Hero)` (`DailyEscapePre`) i `ApplyEscapeChanceToExceededPrisoners(CharacterObject, MobileParty)` (`OverLimitEscapePre`, tylko bohater-krol; szeregowi jak w grze). Wpinane raz w `WarTruce.EnsureHooks615` (`EnsureEscapeHooks`).
+- RansomHouse430.cs - `RefusedNow(hero)`: odmowa okupu rodu temu trzymajacemu (stan 2) czystym odczytem, bez rzutu `Decide` (stary `Refused` potrafi rzucac przy wygaslej odmowie).
+- Bez zmian (droga gry): odbicie sila w bitwie (222 RescueHunt), pokoj (PeaceHold M6a-3 / zwolnienie gry), okup, zmiana pana osady, rozwiazanie druzyny trzymajacej (`DisbandPartyCampaignBehavior`), zdarzenia ROT (np. Czarny Nurt) i wlamanie do lochu (`PrisonBreakCampaignBehavior`, ucieczka z pomocnikiem). Po warunkach, koncu wojny albo odmowie okupu - zwykla szansa ucieczki gry. Ta sama regula dla krolow w rekach gracza i AI. Nastepca - bez zmian (nie czeka na zadne warunki - tylko skok zmeczenia).
+- Poprawka przy okazji (regresja recenzji 615a, 600f9a79): w `CaptiveKing598.OpenKing615` przypisania `loser` / `winner` / `x2` wpadly do komentarza - `WarTruce.OnPeace615` (pokoj z zewnatrz, H6b) dostawal `loser` = null (NullReferenceException w linii rozejmu po MarkDone -> potkniecie) i okup zawsze x1 zamiast x2 przy wojnie ROT. Przywrocone.
+- Linie: start sesji "Wojna do kapitulacji (330): start sesji | latki: ... ucieczka krola czekajacego na warunki (615b) TAK"; linia doby "598 jeniec: ... doba: ... | 615b ucieczek wstrzymanych N (Stannis Baratheon x1), sesja M, klucz TAK, latki TAK".
+
+**Ryzyko:** krol czekajacy na warunki siedzi bez szansy ucieczki najwyzej 7 d (sprawy bez automatycznych warunkow) albo do HoldDays + WarTruceDays (615a u zwyciezcy) - recenzja 615b; odbicie sila dalej mozliwe.
+
+**Status:** zbudowane (Armoury kod 0), nie wgrane, nie testowane w grze.
+
+### Recenzja 615b
+
+Dwie recenzje (tylko czytanie kodu). Przyjete i poprawione:
+- **Blokada bez konca (R1, PRAWDOPODOBNE; R2-1):** `KeepFromEscape` nie sprawdzal, czy warunki w ogole przyjda - krol u trzeciego krolestwa (Terms615 tylko pisze "warunki czekaja"), klucz `CaptiveKingTruceAll` NIE w trakcie gry, rozejm odrzucany co dobe przez inny mod (Unpay - sprawa otwarta), para 264 / 330 odlozona bramka, stara droga 598 (pokoj Diplomacy, ROT wznawia wojne) - przy wojnie wymuszanej przez ROT krol siedzialby bez ucieczki do konca gry. Teraz czysta `SettleRule` (autotest TruthE): pierwsze 7 d (HoldDays, tyle samo czeka okup AI) - blokada; dalej tylko sprawa 615a, ktora Terms615 naprawde rozstrzyga (klucz 615a TAK, krol w rekach krolestwa zwyciezcy, gracz nie rzadzi strona); nigdy dluzej niz HoldDays + WarTruceDays (49 d przy 42) od pojmania. Po tym - zwykla szansa ucieczki gry.
+- **`RefusedNow` bez `InScope` (R2-2):** dopisane jak w `Refused` - po wylaczeniu `RansomHouseAllCaptors` stara odmowa porywacza-AI nie liczy sie.
+
+Odrzucone:
+- **R2-3 "do konca rozejmu":** blokada konczy sie przy `Done` (start rozejmu); w 24-72 h PeaceHold krol i tak wychodzi na wolnosc przez pokoj, ucieczka w tym czasie daje ten sam skutek (wolny w rozejmie) - bez zmiany kodu.
+- **R2-1 licznik nieudanych prob:** pokryty ogolnym limitem HoldDays + WarTruceDays (bez nowego stanu w `Rec`).
+
+**Status:** zbudowane (Armoury kod 0), nie wgrane, nie testowane w grze.
+
+## 615a: pojmany krol kazdego krolestwa = rozejm i warunki (okup, danina, zwrot twierdz), ROT nie wznawia wojny przez rozejm - Armoury (WarTruce.Pairs615.cs, CaptiveKing598.cs, WarTruce.cs, Ransom178.cs, Settings.cs, McmSettings.cs) i CrashScribe (StorylineReparations.cs T9)
+
+**Problem z dowodem:** Jeff 17.11 ("tak rob wszystkie 5" po raporcie o pojmaniu Stannisa): `Armoury-2026-11-17_00-45-46.log:5169-5171` - 598 podbil zmeczenie Dragonstone do 100, Diplomacy zawarl pokoj bez warunkow (CrashScribe T9 wyzerowal reparacje 122 800, bo ROT wymusza te wojne), a ROT EnforceWars (ROTStorylineWars.cs:234-258, para dragonstone-vlandia od 135. dnia bez konca) wypowiedzial wojne w tej samej sekundzie. Rozejm 42 d z okupem krola byl tylko dla pary Polnoc-korona (WarTruce 330), galaz "okup krola x2" tylko dla par 264.
+
+**Zmiana (klucz `CaptiveKingTruceAll` = true, grupa MCM "Wars of the books", wymaga `CaptiveKingEndsWar598`):**
+- WarTruce.Pairs615.cs (nowy) - rozejm per para krolestw (slownik `_pt`, klucz pary bez kolejnosci stron): `KingTruce615` (okup krola Ransom178 - x2, gdy ROT wymusza wojne; krol wolny po okupie; pokoj gry z danina pokonanego z DiplomacyModel na WarTruceDays; zwrot twierdz zwyciezcy, ktore trzyma pokonany - pan z danych ROT z krolestwa zwyciezcy, droga 326b TryCede, czekajace do 30 dob), `PairHolds615`/`Blocks615`, `Enforced615` (H4), `OnPeace615` (pokoj z zewnatrz z krolem w niewoli przed warunkami = ten sam rozejm z okupem), `OnWar615`, `Daily615` (koniec rozejmu bez wypowiedzenia z naszej strony - ROT moze wznowic; linia doby), zapis.
+- CaptiveKing598.cs - krol pary spoza 330 i 264: zamiast skoku zmeczenia do 100 sprawa `T615` (okup czeka do 7 d), warunki w nastepnej dobie (`Terms615`), nie gdy jeniec gracza (366) albo gracz rzadzi strona; `RansomMult` x2 dla T615 z ROT; `OpenKing615`; zapis arm_598: pola rekordu 9-10 i pola 4-5 (rozejmy par, zwroty) - stary zapis bez pol = pusto.
+- WarTruce.cs - `BlocksWar` (H5, H5b, ocena BK, CaptiveGrudge) i `AddDecisionPrefix` / `CallToWarPrefix` / `EnforcedPostfix` znaja pary 615a; `OnPeace` / `OnWar` przekazuja inne pary do 615a. Para Polnoc-korona (330, sekcja H) bez zmian.
+- Ransom178.cs - `KingRansom598(captive, out how, mult = 1.0)`.
+- CrashScribe StorylineReparations.cs (T9) - gdy wladca jednej strony w niewoli drugiej strony: reparacje Diplomacy NIE zerowane (linia z dopiskiem "krol w niewoli").
+- Linie: "598 jeniec: ... skutek=615a rozejm 42 d + okup krola x2 ..." przy pojmaniu; "615a rozejm krola: dzien N | ROZEJM para A-B ...: rozejm d.X-d.Y | okup Z zl (x2) | danina ... | zwrot twierdz ..." przy warunkach; linia doby "615a rozejm krola: ... doba: rozejmy n [...]".
+
+**Ryzyko:** krolestwo z pojmanym krolem traci skarbiec (okup x2 przy wojnach ROT - reszta dlug ratami) i twierdze zwyciezcy; wojny ROT pary stoja 42 d. Zwrot twierdz idzie linia "Wojna do kapitulacji (330)" w BookHoldings (wspolny TryCede).
+
+**Status:** zbudowane (Armoury i CrashScribe kod 0), nie wgrane, nie testowane w grze.
+
+### Recenzja 615a
+
+Dwie recenzje (tylko czytanie kodu). Przyjete i poprawione:
+- **Jeniec gracza (R2-1, R1-1; scenariusz Stannisa u Jeffa):** krol 615a w rekach gracza-wasala nie dawal zadnego skutku (ani zmeczenia, ani rozejmu). Teraz: gracz ma 7 d (HoldDays) na swoje warunki - okup 366 albo okup gry konczy sie rozejmem 615a z danina i zwrotem twierdz bez drugiego okupu (`CaptiveKing598.Paid615`, `KingTruce615(..., paid: true)`); po 7 d bez umowy (i bez rozmowy / umowy w kolejce 366 - `CaptiveTerms.Pending`) krolestwo krola placi okup graczowi tym samym przeplywem co AI (`KingRansom598` -> Execute do gracza / skarbca korony) i kupuje rozejm. Ucieczka = wojna trwa (komunikat). Ta sama zasada dla okupu AI po 7 d. Komunikat przy pojmaniu dla jenca gracza mowi o 7 dobach.
+- **Pokoj z zewnatrz zwalnia krola przed rozejmem (R2-2, potwierdzone w PrisonerReleaseCampaignBehavior.cs:95-117):** nowy prefiks H6b na `PrisonerReleaseCampaignBehavior.OnMakePeaceEvent` (Priority.First) wola `OnPeace615` PRZED zwolnieniem jencow - okup krola i rozejm wchodza; zapas: `OnReleased` z `ReleasedAfterPeace` nie kasuje sprawy T615 (OnPeace615 bierze wolnego krola bez okupu). `OpenKing615` bierze tez jenca gracza-wasala (pokoj gry i tak go zwalnia - okup do gracza). Status w linii startu sesji 330 ("H6b").
+- **T9 nie zerowal na slepo (R1-1):** CrashScribe nie zeruje reparacji tylko, gdy Armoury naprawde trzyma albo zawrze rozejm 615a tej pary (`Armoury.WarTruce.CaseForT9` odbiciem: klucz TAK, gracz nie rzadzi strona, rozejm trwa albo otwarta sprawa krola T615) i placi krolestwo pojmanego krola. Inaczej (gracz wladca, klucz NIE, para 264, brak Armoury) - zeruje jak przed 615a.
+- **Dzienna wojna Dorzecze-korona lamala rozejm (R1-2):** `KingInTheNorth.SplitWar` nie wypowiada wojny, gdy `WarTruce.BlocksWar(river, crown)`.
+- **Para Polnoc-korona bez 330 (R1-3, R2-3):** warunek galezi 615a `!WarTruce.IsPair(k, capK)` - przy wylaczonym 330 / 264 / kampanii klasycznej para idzie stara droga 598 (skok zmeczenia).
+- **Nastepca / glowa rodu w wojnie wymuszanej przez ROT (R2-6):** bez skoku zmeczenia (tylko linia) - pusty pokoj z wyczerpania i tak bylby zerwany w tej samej sekundzie; warunki daje tylko pojmany krol.
+- **Linie i opisy (R2-4, R2-5):** "krol wolny" liczone po pokoju (pokoj gry zwalnia krola bez okupu - "wolny (pokoj, bez okupu)"); opis klucza 598 w Settings.cs / McmSettings.cs mowi o "Captive King Buys a Truce"; opis nowego klucza mowi o 7 dobach dla jenca gracza.
+
+Odrzucone: brak - wszystkie zgloszenia potwierdzone w kodzie. Uwaga R1 (podwojna oplata przy pokoju Diplomacy: okup + reparacje) - zgodne ze specyfikacja ("srogie warunki"), opisane tutaj; reparacje zostaja tylko, gdy placi krolestwo pojmanego krola.
+
+Build: Armoury kod 0, CrashScribe kod 0. Nie wgrane, gra nie uruchamiana.
 
 ## 613c: skarbiec krolestwa szybciej doplaca biednym rodom przy duzej przewadze wroga w polu - Armoury (KingdomTreasury.CrownSurplus.cs, KingdomTreasury.NeedAid.cs, KingdomTreasury.MidAid.cs, LocalFront334e.cs, Settings.cs, McmSettings.cs)
 
