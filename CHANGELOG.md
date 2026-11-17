@@ -1,5 +1,17 @@
 # DZIENNIK ZMIAN
 
+## Recenzja 616d: dwie sztuki tego samego wzoru w jednym magazynie gracza (rozny stan) - zostaje jedna - Armoury (UniqueLaw.cs)
+
+### Recenzja 616d
+
+**Poprawione:**
+- **B1 - dwie sztuki wzoru w jednym magazynie obie zostawaly:** `SweepRoster` liczyl `others` przez `PlayerSideCount(it, roster, ...)`, ktory pomija caly sprawdzany magazyn; ten sam wzor w kilku elementach (rozny modyfikator/stan, np. cala i zuzyta `brienne_armor`) dostawal kazdy `others = 0` i `keep = 1`. Teraz `others += Math.Max(0, roster.GetItemNumber(it) - n)` - doliczone sa sztuki wzoru w innych elementach tego samego magazynu (wczesniej obsluzone juz zeszly albo zostaly), wiec w magazynie zostaje najwyzej udzial rodu gracza (1 sztuka).
+
+**Odrzucone / bez zmian (nie bledy w zakresie 616d):**
+- U1 (wlasciciel w rodzie gracza, wzor tylko w zestawie cywilnym) - 616d zamienia sztuke z magazynu, spis 616c zamienilby cywilna; w obu przypadkach zostaje dokladnie 1 sztuka, przypadek rzadki, Fix po 616d nie ma juz nadmiaru.
+- U2 (magazyny DTE partii rodu gracza dalej pod polityka drzwi AI) - zgodne ze specyfikacja 616d ("magazyny DTE AI bez zmian"); liczone w `PlayerSideCount`, wiec nie daja dodatkowej sztuki.
+- U3 (`PlayerRecruit.AddToStores` poza flaga `_fromNothing`) - targi czyszczone z unikatow, w najgorszym razie 1 sztuka (decyzja `PlayerKeep`), nigdy nadmiar.
+
 ## 616d: magazyn DTE gracza, tabor gracza i drzwi DTE nie zamieniaja unikatu, ktory wedlug pierwszenstwa 616c moze zostac u rodu gracza - Armoury (UniqueLaw.cs, UniqueCensus.cs)
 
 **Problem:** autotest at-278 na kopii zapisu Jeffa (Armoury-2026-11-17_03-36-48.log, 03:40:03): "UniqueLaw (wczytanie): magazyn DTE gracza - 3 szt. zamienionych". Stara polityka drzwi DTE zamieniala KAZDY unikat w magazynie DTE gracza (przy wczytaniu i w drzwiach) bez patrzenia na spis i pierwszenstwo, i bez nazw w logu - takze sztuke zdobyta uczciwie od wlasciciela (Jeff: "jesli zdobyles przedmiot od wlasciciela uczciwie, zostaje u ciebie").

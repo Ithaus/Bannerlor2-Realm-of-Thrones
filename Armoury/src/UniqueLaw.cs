@@ -372,6 +372,8 @@ namespace Armoury
                         try
                         {
                             int others = UniqueCensus.PlayerSideCount(it, roster, false, dte);
+                            // recenzja 616d B1: ten sam wzor w innych elementach tego magazynu (inny stan/modyfikator) - wczesniej obsluzone juz zeszly
+                            try { others += Math.Max(0, roster.GetItemNumber(it) - n); } catch { }
                             keep = UniqueCensus.PlayerKeep(it, n, others, out why, out whyEn);
                         }
                         catch (Exception e) { Log.Error("UniqueLaw.SweepRoster(616d)", e); keep = 0; why = "blad decyzji 616d - polityka drzwi"; whyEn = "it belongs to its owner"; }
