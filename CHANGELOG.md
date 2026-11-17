@@ -13,6 +13,28 @@
 
 **Ryzyko:** wiecej armii obronnych (takze w krolestwie gracza, bez druzyny i rodu gracza); zbiorka przy osadzie wybranej przez gre (`Army.Gather`) moze odciagnac druzyny spod oblezonej twierdzy na kilka godzin; skarbiec krolestwa placi za wezwania rodow bez wplywu. Bez autotestu (NIE wgrane).
 
+### Recenzja 615d
+
+Dwie recenzje; zweryfikowane w kodzie (dekompilacja DefaultArmyManagementCalculationModel.CanLordCreateArmy, Army.ArmyDispersionReason, ArmyMerge604 laczy przez DisbandArmyAction.ApplyByObjectiveFinished, Ransom178 - wzor wydatku skarbca).
+
+**Poprawione:**
+- B1: krol trafial jako CZLONEK do armii nizszego lorda (gra nigdy nie wzywa wladcy - CanLordCreateArmy `leaderHero == MapFaction.Leader -> continue`; 604 laczy tylko dwie armie). Teraz krol nigdy nie jest czlonkiem: przy armii nizszego lorda dla tej osady zaklada wlasna armie z wolnych druzyn odsieczy, a 604 laczy obie pod wladca; bez wolnych druzyn - zostaje przy armii (licznik "godzin bez druzyn do wlasnej"); po nieudanej probie krola druzyny dolaczaja do istniejacej armii. Gdy proba krola padnie przy zakladaniu, armia innego wodza powstaje bez krola.
+- B2 / #6: krol jadacy z daleka liczyl sie jako druga druzyna (rel 2 przy 1 kandydacie), wynik "brak czlonkow" + 6 h przerwy, a 223 puszczal go samego. Teraz krol liczy sie tylko, gdy bedzie w armii (`kingHere`); krol dalej niz 2 doby od oblezonej osady = "bez towarzystwa" (KingAlone - miara odleglosci, nie stanu DefendSettlement, bez wahadla co godzine); "brak czlonkow" bez przerwy.
+- B3: brak wplywu rodu krola (`break`) blokowal nastepnych wodzow z innych rodow. Teraz nastepny wodz probuje (do 3).
+- B4 / #1: w krolestwie gracza skarbiec gracza placil za armie AI. Teraz w krolestwie gracza placi tylko wplyw rodu wodza; bez niego - bez armii.
+- #3: brak rezerwy skarbca. Teraz skarbiec wydaje tylko wplywy dnia (`CrownIncome.LeftFor`) + zapas ponad rezerwe korony (`CrownReserveGold`) - ten sam wzor co okup krola (Ransom178); wydatek z wplywow dnia zapisany `CrownIncome.Spent`. Bez nowej stalej.
+- B5: `Free` bez warunkow wezwania gry - dopisane `IsInRaftState`, `Ai.DoNotMakeNewDecisions`, `Hero.CanLeadParty()`, `IDisbandPartyCampaignBehavior.IsPartyWaitingForDisband`.
+- #2: po rozbiciu armii 615d nowa armia z tych samych druzyn powstawala w nastepnej godzinie (fale pod mury, wplyw / zloto co godzine). Teraz `ArmyDispersed` armii tej reguly przy trwajacym oblezeniu - przerwa SCA dla nowej armii tej osady: 2 doby po stracie (LeaderPartyRemoved, ArmyLeaderIsDead, NotEnoughParty, NotEnoughTroop), 0.75 doby po innym rozwiazaniu; bez przerwy przy ObjectiveFinished (takze laczenie 604), NoActiveWar, KingdomChanged. Linia "ARMIA OBRONNA ROZWIAZANA (powod) ... nowa armia za N h". Dolaczanie do innej armii bez przerwy. Wyjatek od przerwy SCA zostaje tylko dla pierwszej armii.
+- #4: OB5 `OnArmyCreated` przypisywal armie 615d pod krolem do ostatniej opcji wladcy (mogla byc inna osada; falszywa linia "Odsiecz (OB5) armia krola", wlasciwa osada bez licznika). Teraz `KingsReliefArmy615d.IsCreating` - OB5 wychodzi, armie przypisuje tylko `Note615d`.
+- D1 / #5: licznik "krol nie pojechal sam (223)" liczyl kazda mysl partii. Teraz unikalne pary krol-osada na dobe.
+- D3: dolaczenie do armii najemnika. Teraz `ArmyFor` pomija armie wodza, ktory nie moze prowadzic (najemnik), oraz armie rodu gracza (dolaczenie placiloby wplywem rodu gracza - dopisane przy weryfikacji).
+- D2 / #7: komentarz linii 604 wrocil do linii 604 (ArmouryBehavior.Daily).
+- Uwaga recenzji 2 (krol w pelnej sile): 223 sprawdzal "krol nie jedzie sam" tylko w galezi slabych druzyn. Teraz `KingsReliefArmy615d.DropLoneRelief` (LordEscort, przed wyjsciem pelnych druzyn): opcje samotnej odsieczy oblezonej twierdzy krolestwa (nie osady wlasnego rodu - jak keepKin) -> -1, gdy KingAlone.
+
+**Odrzucone:** brak (wszystkie zgloszenia potwierdzone w kodzie).
+
+**Status:** zbudowane (Armoury kod 0), nie wgrane, nie testowane w grze.
+
 ## 615c: druzyna z zadaniem nie skreca na wroga przy malej przewadze + pamiec porazki - Armoury (TaskEdge615c.cs nowy, AttackOdds530.cs, ArmouryBehavior.cs, Settings.cs, McmSettings.cs)
 
 **Problem z dowodem:** Jeff 17.11 ("tak rob wszystkie 5" po raporcie o pojmaniu Stannisa, sledztwo wf_aae0caa9): druzyny Stannisa z zadaniem obrony Hull / Harvest Hall skrecaly na druzyne gracza (EngageParty z inicjatywy) przy przewadze lokalnej 1.58 (sila 830 vs 526; prog 530 `AiAttackEdgePercent` 130 przepuszczal) i przegrywaly do zera - gra zaniza sile druzyny gracza, a kolejne druzyny powtarzaly ten sam atak, bo AI nie pamieta wyniku poprzedniej bitwy z tym wodzem.

@@ -700,6 +700,7 @@ namespace Armoury
             try
             {
                 if (!On || army == null || army.LeaderParty == null || army.Kingdom == null) return;
+                if (KingsReliefArmy615d.IsCreating) return;   // recenzja 615d: armie 615d przypisuje Note615d (osada odsieczy znana) - bez zgadywania po opcji wladcy
                 var lh = army.LeaderParty.LeaderHero;
                 if (lh == null || !WarLeader(lh, army.Kingdom) || army.ArmyType != Army.ArmyTypes.Defender) return;
                 // AiBehaviorObject armii to tu miejsce zbiorki, nie osada odsieczy - przypisanie po ostatniej opcji OB5 tego krolestwa (najwyzej 2 h temu)
@@ -967,6 +968,7 @@ namespace Armoury
             CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, delegate (CampaignGameStarter s3) { AnyLordArmy342.SessionStart(); });
             CampaignEvents.ArmyCreated.AddNonSerializedListener(this, AnyLordArmy342.OnArmyCreated);
             CampaignEvents.ArmyDispersed.AddNonSerializedListener(this, AnyLordArmy342.OnArmyDispersed);   // 342r (D5)
+            CampaignEvents.ArmyDispersed.AddNonSerializedListener(this, KingsReliefArmy615d.OnArmyDispersed);   // recenzja 615d: przerwa SCA po rozwiazaniu armii 615d
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, AnyLordArmy342.Daily);
         }
 

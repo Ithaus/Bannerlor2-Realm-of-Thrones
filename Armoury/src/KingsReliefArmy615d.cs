@@ -45,6 +45,9 @@ namespace Armoury
     ///    drogi od niej nie ma innej wolnej druzyny odsieczy ani armii dla tej osady (migawka tej godziny, KingAlone) - idzie droga 223 (eskorta silniejszego,
     ///    twierdza); gdy towarzysze sa - jedzie, a ta regula zbiera ich pod nim w armie (albo dolacza do armii, ktora juz idzie).
     ///  - Odmowa (brak wplywu i skarbca, BK, armia rozwiazana od razu) - ta osada bez prob przez 6 h.
+    ///  - Recenzja 615d: krol nie jest czlonkiem cudzej armii (przy armii nizszego lorda zaklada wlasna, 604 laczy); krol dalej niz 2 doby - KingAlone;
+    ///    krol w pelnej sile - DropLoneRelief; brak wplywu rodu wodza - nastepny wodz; skarbiec krolestwa gracza nie placi; skarbiec tylko ponad rezerwe
+    ///    korony (wzor Ransom178); warunki wezwania gry w Free; przerwa SCA po rozwiazaniu armii tej reguly (2 doby strata / 0.75 doby inaczej).
     /// Linie: "Armia krola z odsieczy (615d): start ...", przy kazdej armii / dolaczeniu (do 20 na dobe) i doba "Armia krola z odsieczy (615d): doba D ...".
     /// W liniach powod, czemu SCA nie dalby druzyn (przerwa, niewypoczete, prog 2 druzyn / 260) - tylko odczyt metod SCA (refleksja), watek glowny.
     /// Zapis: brak (decyzja bezstanowa - po zalozeniu zostaje armia gry).
@@ -72,11 +75,15 @@ namespace Armoury
         private static readonly List<MobileParty> _join = new List<MobileParty>();
         private static readonly SortedDictionary<string, int> _dNo = new SortedDictionary<string, int>(StringComparer.Ordinal);
         private static readonly List<string> _dEx = new List<string>();
-        private static int _dArmies, _dKingLed, _dOtherLed, _dCalled, _dJoined, _dJoinedKing, _dTreasury, _dLines, _dScaCool, _dScaTired, _dScaFloor, _dScaEval, _dSolo, _dStumbles, _stumbles;
+        private static int _dArmies, _dKingLed, _dOtherLed, _dCalled, _dJoined, _dKingOwn, _dKingBeside, _dLossQuiet, _dTreasury, _dLines, _dScaCool, _dScaTired, _dScaFloor, _dScaEval, _dStumbles, _stumbles;
         private static long _dGold;
         private static float _dStr;
         private static readonly object _soloLock = new object();
         private static readonly HashSet<string> _dSoloNames = new HashSet<string>(StringComparer.Ordinal);
+        private static readonly HashSet<string> _dSoloKeys = new HashSet<string>(StringComparer.Ordinal);   // recenzja 615d: pary krol-osada na dobe (nie kazda mysl)
+        private static readonly Dictionary<Army, Settlement> _mine = new Dictionary<Army, Settlement>();   // recenzja 615d: armie tej reguly -> osada (przerwa po rozbiciu)
+        private const double LossQuietHours = 48.0;      // SCA StrategicAiState: 2 doby przerwy po zniszczeniu druzyny
+        private const double DisbandQuietHours = 18.0;   // SCA StrategicAiState: 0.75 doby przerwy po rozwiazaniu armii
         private static readonly HashSet<string> _err = new HashSet<string>();
 
         private static Settings S { get { return Settings.Current; } }
@@ -86,7 +93,7 @@ namespace Armoury
         internal static void Reset()
         {
             _alone = new HashSet<Settlement>();
-            _quiet.Clear(); _cand.Clear(); _join.Clear();
+            _quiet.Clear(); _cand.Clear(); _join.Clear(); _mine.Clear();
             _creating = false;
             ResetDay();
             _stumbles = 0;
@@ -95,9 +102,9 @@ namespace Armoury
         private static void ResetDay()
         {
             _dNo.Clear(); _dEx.Clear();
-            _dArmies = _dKingLed = _dOtherLed = _dCalled = _dJoined = _dJoinedKing = _dTreasury = _dLines = _dScaCool = _dScaTired = _dScaFloor = _dScaEval = _dStumbles = 0;
+            _dArmies = _dKingLed = _dOtherLed = _dCalled = _dJoined = _dKingOwn = _dKingBeside = _dLossQuiet = _dTreasury = _dLines = _dScaCool = _dScaTired = _dScaFloor = _dScaEval = _dStumbles = 0;
             _dGold = 0; _dStr = 0f;
-            lock (_soloLock) { _dSolo = 0; _dSoloNames.Clear(); }
+            lock (_soloLock) { _dSoloKeys.Clear(); _dSoloNames.Clear(); }
         }
 
         private static void Stumble(string where, Exception e)
@@ -128,12 +135,73 @@ namespace Armoury
                 if (set == null || !set.Contains(st)) return false;
                 lock (_soloLock)
                 {
-                    _dSolo++;
-                    if (_dSoloNames.Count < 8) _dSoloNames.Add(Nm(h) + " -> " + Nm(st));
+                    // recenzja 615d (D1): licznik zdarzen - para krol-osada raz na dobe, nie kazda mysl partii
+                    if (_dSoloKeys.Add(party.StringId + ">" + st.StringId) && _dSoloNames.Count < 8) _dSoloNames.Add(Nm(h) + " -> " + Nm(st));
                 }
                 return true;
             }
             catch { return false; }
+        }
+
+        /// <summary>Recenzja 615d (uwaga recenzji 2): krol w PELNEJ sile (223 nie wchodzi w galaz slabych, gdzie dziala keepKin) - opcje samotnej odsieczy
+        /// oblezonej twierdzy krolestwa (nie osady wlasnego rodu - jak keepKin) -> -1, gdy KingAlone. Watek mysli partii: odczyt migawki godziny + SetBehaviorScore
+        /// tej partii (jak 223). Nie rzuca.</summary>
+        internal static void DropLoneRelief(MobileParty party, PartyThinkParams p)
+        {
+            try
+            {
+                if (party == null || p == null || !On) return;
+                var set = _alone;
+                if (set == null || set.Count == 0) return;
+                var k = party.MapFaction as Kingdom;
+                var h = party.LeaderHero;
+                if (k == null || h == null || !ReferenceEquals(k.Leader, h)) return;
+                var scores = p.AIBehaviorScores;
+                if (scores == null) return;
+                var clan = party.ActualClan;
+                List<AIBehaviorData> drop = null;
+                for (int i = 0; i < scores.Count; i++)
+                {
+                    var e = scores[i];
+                    if (!(e.Item2 > -1f) || e.Item1.AiBehavior != AiBehavior.DefendSettlement) continue;
+                    var st = e.Item1.Party as Settlement;
+                    if (st == null || st.SiegeEvent == null || st.OwnerClan == clan) continue;
+                    if (!KingAlone(party, st)) continue;
+                    if (drop == null) drop = new List<AIBehaviorData>(2);
+                    drop.Add(e.Item1);
+                }
+                if (drop != null) for (int i = 0; i < drop.Count; i++) { var d = drop[i]; p.SetBehaviorScore(in d, -1f); }
+            }
+            catch { }
+        }
+
+        /// <summary>Recenzja 615d (2/#4): w toku Kingdom.CreateArmy tej reguly - OB5 OnArmyCreated nie przypisuje armii do ostatniej opcji wladcy.</summary>
+        internal static bool IsCreating { get { return _creating; } }
+
+        /// <summary>Recenzja 615d (2/#2): armia tej reguly rozbita / rozwiazana, a oblezenie trwa - przerwa dla nowej armii tej osady wedlug SCA (2 doby po
+        /// stracie, 0.75 doby po rozwiazaniu); wyjatek od przerwy SCA tylko dla pierwszej armii. Laczenie 604 / cel osiagniety (ObjectiveFinished), koniec wojny
+        /// i zmiana krolestwa - bez przerwy. Dolaczanie do istniejacej armii - bez przerwy. Watek glowny. Nie rzuca.</summary>
+        internal static void OnArmyDispersed(Army a, Army.ArmyDispersionReason reason, bool isPlayers)
+        {
+            try
+            {
+                Settlement st;
+                if (a == null || !_mine.TryGetValue(a, out st)) return;
+                _mine.Remove(a);
+                if (reason == Army.ArmyDispersionReason.ObjectiveFinished || reason == Army.ArmyDispersionReason.NoActiveWar || reason == Army.ArmyDispersionReason.KingdomChanged) return;
+                if (st == null || st.SiegeEvent == null) return;
+                bool loss = reason == Army.ArmyDispersionReason.LeaderPartyRemoved || reason == Army.ArmyDispersionReason.ArmyLeaderIsDead
+                            || reason == Army.ArmyDispersionReason.NotEnoughParty || reason == Army.ArmyDispersionReason.NotEnoughTroop;
+                double until = Math.Floor(CampaignTime.Now.ToHours) + (loss ? LossQuietHours : DisbandQuietHours);
+                double q;
+                if (!_quiet.TryGetValue(st, out q) || q < until) _quiet[st] = until;
+                _dLossQuiet++;
+                if (_dLines++ < MaxLinesDay)
+                    Log.Info(Tag + "dzien " + Today + " | ARMIA OBRONNA ROZWIAZANA (" + reason + ") | " + Nm(a.Kingdom) + " | wodz " + Nm(a.LeaderParty) + " | cel " + Nm(st)
+                             + " (oblezenie trwa) | nowa armia dla tej osady za " + F0((float)(loss ? LossQuietHours : DisbandQuietHours)) + " h (przerwa SCA "
+                             + (loss ? "po stracie" : "po rozwiazaniu") + "); dolaczanie do innej armii bez przerwy.");
+            }
+            catch (Exception e) { Stumble("OnArmyDispersed", e); }
         }
 
         // ------------------------------------------------------------ SCA (refleksja, tylko odczyt w liniach + prefiks rozwiazania)
@@ -209,12 +277,15 @@ namespace Armoury
                 if (mp == null || !mp.IsActive || !mp.IsLordParty || mp.IsMainParty || mp.IsDisbanding) return false;
                 if (mp.Army != null || mp.AttachedTo != null || mp.MapEvent != null || mp.BesiegedSettlement != null || mp.IsCurrentlyAtSea) return false;
                 if (mp.CurrentSettlement != null && mp.CurrentSettlement.SiegeEvent != null) return false;
+                if (mp.IsInRaftState || (mp.Ai != null && mp.Ai.DoNotMakeNewDecisions)) return false;   // recenzja 615d (B5): warunki wezwania gry (CanLordCreateArmy)
                 var h = mp.LeaderHero;
-                if (h == null || !h.IsAlive || h.IsPrisoner || h == Hero.MainHero) return false;
+                if (h == null || !h.IsAlive || h.IsPrisoner || h == Hero.MainHero || !h.CanLeadParty()) return false;
                 var c = mp.ActualClan;
                 if (c == null || c == Clan.PlayerClan) return false;
                 if (Undead.Party(mp) || Prologue.Scripted(mp) || CrownGifts.IsWatchParty(mp) || ArmsFirst.ArmyOut(mp)) return false;
                 if (mp.GetNumDaysForFoodToLast() <= minFood) return false;   // warunek wezwania gry
+                var dis = Campaign.Current != null ? Campaign.Current.GetCampaignBehavior<TaleWorlds.CampaignSystem.CampaignBehaviors.IDisbandPartyCampaignBehavior>() : null;
+                if (dis != null && dis.IsPartyWaitingForDisband(mp)) return false;   // recenzja 615d (B5): druzyna czekajaca na rozwiazanie (jak gra)
                 return true;
             }
             catch { return false; }
@@ -237,6 +308,8 @@ namespace Armoury
                 var lp = a != null ? a.LeaderParty : null;
                 if (lp == null || !lp.IsActive || lp.IsMainParty || lp.LeaderHero == null) continue;
                 if (MobileParty.MainParty != null && ReferenceEquals(MobileParty.MainParty.Army, a)) continue;
+                // recenzja 615d (D3): armia najemnika (gra nie daje najemnikom armii) i armia rodu gracza (dolaczenie placilby wplywem rodu gracza) - nie cel dolaczenia
+                if (!CanLead(lp, k) || lp.ActualClan == Clan.PlayerClan) continue;
                 if (lp.BesiegedSettlement != null || (lp.CurrentSettlement != null && lp.CurrentSettlement.SiegeEvent != null)) continue;   // wodz w oblezonej osadzie - druzyny nie dojada do niego
                 var t = BesiegedRelief.ArmyFor(a) ?? ReliefStrike.GatherTarget(a);
                 if (ReferenceEquals(t, st)) return a;
@@ -290,17 +363,30 @@ namespace Armoury
             catch (Exception e) { Stumble("Hourly", e); }
         }
 
+        private static bool Quiet(Settlement st, double now)
+        {
+            double q;
+            if (!_quiet.TryGetValue(st, out q)) return false;
+            if (now < q) return true;
+            _quiet.Remove(st);
+            return false;
+        }
+
         private static void Eval(Kingdom k, Settlement st, float bes, string besName, double now, float perDay, float minFood,
                                  TaleWorlds.CampaignSystem.ComponentInterfaces.ArmyManagementCalculationModel model, HashSet<Settlement> alone)
         {
             _cand.Clear();
             // krol (wladca AI z wlasna druzyna, wolny)
-            MobileParty kingP = null;
+            MobileParty kingP = null, kingAny = null;
             var r = k.Leader;
             if (r != null && r != Hero.MainHero && r.IsAlive && !r.IsPrisoner)
             {
                 var rp = r.PartyBelongedTo;
-                if (rp != null && rp.LeaderHero == r && Free(rp, minFood) && CanLead(rp, k)) kingP = rp;
+                if (rp != null && rp.LeaderHero == r)
+                {
+                    kingAny = rp;
+                    if (Free(rp, minFood) && CanLead(rp, k)) kingP = rp;
+                }
             }
             bool kingRel = false;
             var wpcs = k.WarPartyComponents;
@@ -314,51 +400,67 @@ namespace Armoury
             }
             float kd = kingP != null ? Days(kingP, st, perDay) : 99f;
             bool kingHere = kingP != null && kd <= KingReachDays && (kingRel || kd <= ReachDays);
+            // recenzja 615d (B2): krol dalej niz 2 doby od osady jechalby sam przez cala droge - 223 nie zostawia mu tej odsieczy. Miara odleglosci (nie stanu
+            // DefendSettlement krola) - bez wahadla co godzine (stan "jedzie" zmienia sie od tej samej decyzji)
+            if (kingAny != null && Days(kingAny, st, perDay) > KingReachDays) alone.Add(st);
 
-            // armia dla tej osady juz jest - dolaczenie
+            // armia dla tej osady juz jest - dolaczenie druzyn odsieczy
             var ex = ArmyFor(k, st);
+            bool kingOwn = false;
             if (ex != null)
             {
-                _join.Clear();
-                _join.AddRange(_cand);
-                if (kingHere && !ReferenceEquals(ex.LeaderParty, kingP)) _join.Add(kingP);
-                if (_join.Count > 0) Join(ex, st, k, bes, besName, model);
-                return;
+                // recenzja 615d (B1): krol NIE jest czlonkiem cudzej armii (gra nie wzywa wladcy: CanLordCreateArmy "leaderHero == MapFaction.Leader -> continue").
+                // Przy armii nizszego lorda krol zaklada wlasna z wolnych druzyn odsieczy, a 604 laczy obie pod wyzsza ranga (wladca dowodzi)
+                bool kingLow = kingHere && !ReferenceEquals(ex.LeaderParty, kingP);
+                kingOwn = kingLow && _cand.Count >= 1 && !Quiet(st, now);
+                if (!kingOwn)
+                {
+                    if (kingLow && _cand.Count == 0) _dKingBeside++;   // godzin: krol przy armii nizszego lorda bez wolnych druzyn do wlasnej (czeka na 604 / wlasne druzyny)
+                    if (_cand.Count > 0) { _join.Clear(); _join.AddRange(_cand); Join(ex, st, k, bes, besName, model); }
+                    return;
+                }
             }
-            if (_cand.Count == 0) alone.Add(st);   // krol nie ma z kim jechac (223: KingAlone)
-            int rel = _cand.Count + (kingRel ? 1 : 0);
+            else if (_cand.Count == 0) alone.Add(st);   // krol nie ma z kim jechac (223: KingAlone)
+            // recenzja 615d (B2): krol liczy sie tylko, gdy bedzie w armii (kingHere) - jadacy z daleka nie daje drugiej druzyny
+            int rel = _cand.Count + (kingHere ? 1 : 0);
             if (rel < 2) return;
-            double q;
-            if (_quiet.TryGetValue(st, out q)) { if (now < q) return; _quiet.Remove(st); }
+            if (!kingOwn && Quiet(st, now)) return;
 
-            // wodz: krol obecny, inaczej najwyzsza ranga (596/597), Clan.Tier, sila
-            var order = new List<MobileParty>(_cand.Count);
-            for (int i = 0; i < _cand.Count; i++) if (CanLead(_cand[i], k)) order.Add(_cand[i]);
-            order.Sort(delegate (MobileParty a, MobileParty b)
+            // wodz: krol obecny, inaczej najwyzsza ranga (596/597), Clan.Tier, sila; przy armii nizszego lorda (kingOwn) - tylko krol
+            var order = new List<MobileParty>(_cand.Count + 1);
+            if (!kingOwn)
             {
-                int ra = LordEscort.Rank615d(a.LeaderHero, a.ActualClan), rb = LordEscort.Rank615d(b.LeaderHero, b.ActualClan);
-                if (ra != rb) return ra.CompareTo(rb);
-                int ta = a.ActualClan != null ? a.ActualClan.Tier : 0, tb = b.ActualClan != null ? b.ActualClan.Tier : 0;
-                if (ta != tb) return tb.CompareTo(ta);
-                return b.Party.EstimatedStrength.CompareTo(a.Party.EstimatedStrength);
-            });
+                for (int i = 0; i < _cand.Count; i++) if (CanLead(_cand[i], k)) order.Add(_cand[i]);
+                order.Sort(delegate (MobileParty a, MobileParty b)
+                {
+                    int ra = LordEscort.Rank615d(a.LeaderHero, a.ActualClan), rb = LordEscort.Rank615d(b.LeaderHero, b.ActualClan);
+                    if (ra != rb) return ra.CompareTo(rb);
+                    int ta = a.ActualClan != null ? a.ActualClan.Tier : 0, tb = b.ActualClan != null ? b.ActualClan.Tier : 0;
+                    if (ta != tb) return tb.CompareTo(ta);
+                    return b.Party.EstimatedStrength.CompareTo(a.Party.EstimatedStrength);
+                });
+            }
             if (kingHere) order.Insert(0, kingP);
             if (order.Count == 0) { No("brak wodza (sami najemnicy)"); return; }
             string lastWhy = null;
+            bool hardNo = false;
             for (int t = 0; t < order.Count && t < MaxLeaderTries; t++)
             {
                 var lp = order[t];
-                var mem = new List<MobileParty>(_cand.Count + 1);
+                // recenzja 615d (B1): krol nie jest czlonkiem armii innego wodza (gdy jego proba padla - armia bez niego)
+                var mem = new List<MobileParty>(_cand.Count);
                 for (int i = 0; i < _cand.Count; i++) if (!ReferenceEquals(_cand[i], lp)) mem.Add(_cand[i]);
-                if (kingHere && !ReferenceEquals(lp, kingP) && kingRel) mem.Add(kingP);   // (krol zawsze pierwszy - tu tylko gdy jego proba padla)
                 if (mem.Count < 1) { lastWhy = "brak czlonkow"; continue; }
                 string why;
-                if (Create(k, st, lp, mem, ReferenceEquals(lp, kingP), bes, besName, model, out why)) return;
-                lastWhy = why;
-                if (why == "brak wplywu i skarbca") break;   // nastepny wodz nie zmieni skarbca
+                if (Create(k, st, lp, mem, ReferenceEquals(lp, kingP), bes, besName, model, out why)) { if (kingOwn) _dKingOwn++; return; }
+                lastWhy = why; hardNo = true;
+                // recenzja 615d (B3): brak wplywu rodu TEGO wodza nie konczy prob - nastepny wodz (inny rod) placi sam albo skarbiec
             }
             No(lastWhy ?? "?");
-            _quiet[st] = now + QuietHours;
+            // recenzja 615d (B2): "brak czlonkow" bez przerwy - druga druzyna moze dojechac w nastepnej godzinie
+            if (hardNo) _quiet[st] = now + QuietHours;
+            // krol przy armii nizszego lorda nie zalozyl wlasnej - druzyny odsieczy dolaczaja do istniejacej (bez drugiej proby przez przerwe)
+            if (kingOwn && ex != null && _cand.Count > 0) { _join.Clear(); _join.AddRange(_cand); Join(ex, st, k, bes, besName, model); }
         }
 
         /// <summary>Wplyw: true = placi rod wodza (koszt gry), false = skarbiec krolestwa. Szacunek x1.25. Gdy ani jedno - null w why.</summary>
@@ -371,7 +473,21 @@ namespace Armoury
             if (c == null) return false;
             if (c.Influence >= est * CostMargin) return true;
             clanPays = false;
-            return k.KingdomBudgetWallet >= GoldFor(est * CostMargin);
+            if (PlayerRealm(k)) return false;   // recenzja 615d (B4): skarbiec krolestwa gracza nie placi za armie AI bez decyzji gracza - tylko wplyw rodu wodza
+            return TreasuryFree(k) >= GoldFor(est * CostMargin);
+        }
+
+        private static bool PlayerRealm(Kingdom k) { var pc = Clan.PlayerClan; return pc != null && ReferenceEquals(pc.Kingdom, k); }
+
+        /// <summary>Recenzja 615d (2/#3): ile skarbiec moze wydac - wzor okupu krola (Ransom178): wplywy dnia (CrownIncome.LeftFor) + zapas ponad rezerwe
+        /// korony (CrownReserveGold), najwyzej caly skarbiec. Rezerwa korony zostaje nietknieta.</summary>
+        private static long TreasuryFree(Kingdom k)
+        {
+            long wal = Math.Max(0, (long)k.KingdomBudgetWallet), left = 0;
+            try { left = CrownIncome.LeftFor(k); } catch { left = 0; }
+            var s = S;
+            long stock = Math.Max(0, wal - left - Math.Max(0, s != null ? s.CrownReserveGold : 0));
+            return Math.Min(left + stock, wal);
         }
 
         private static int GoldFor(float influence)
@@ -387,9 +503,13 @@ namespace Armoury
             if (clanPays || c == null) return 0;
             float charged = inf0 - c.Influence;
             if (charged <= 0f) return 0;
-            int gold = Math.Min(GoldFor(charged), Math.Max(0, k.KingdomBudgetWallet));
+            if (PlayerRealm(k)) return 0;   // recenzja 615d (B4)
+            long left = 0;
+            try { left = CrownIncome.LeftFor(k); } catch { left = 0; }
+            int gold = (int)Math.Min(GoldFor(charged), TreasuryFree(k));
             k.KingdomBudgetWallet -= gold;
-            ChangeClanInfluenceAction.Apply(c, charged);
+            try { CrownIncome.Spent(k, Math.Min(gold, left)); } catch { }
+            ChangeClanInfluenceAction.Apply(c, charged * Math.Min(1f, gold / (float)Math.Max(1, GoldFor(charged))));
             _dTreasury++; _dGold += gold;
             return gold;
         }
@@ -417,6 +537,7 @@ namespace Armoury
                 return false;
             }
             BesiegedRelief.Note615d(a, st);
+            _mine[a] = st;
             int called = 0; float str = 0f;
             var names = new StringBuilder(200);
             try
@@ -455,7 +576,7 @@ namespace Armoury
             bool clanPays; float est;
             if (!Funding(k, lp, _join, model, out clanPays, out est)) { No("dolaczenie: brak wplywu i skarbca"); return; }
             float inf0 = c.Influence;
-            int n = 0; bool kingIn = false;
+            int n = 0;
             var names = new StringBuilder(160);
             for (int i = 0; i < _join.Count; i++)
             {
@@ -466,7 +587,6 @@ namespace Armoury
                     p.Army = a;   // jak gra przy wezwaniu (Army.Gather: item.Army = this) - koszt wplywu wodza i RethinkAtNextHourlyTick w OnAddPartyInternal
                     if (!ReferenceEquals(p.Army, a)) continue;
                     n++;
-                    if (k.Leader != null && ReferenceEquals(p.LeaderHero, k.Leader)) kingIn = true;
                     if (n <= 6) { if (names.Length > 0) names.Append(", "); names.Append(Nm(p)); }
                 }
                 catch (Exception e) { Stumble("Join", e); }
@@ -474,10 +594,10 @@ namespace Armoury
             int gold = 0;
             try { gold = Settle(k, c, inf0, clanPays); } catch (Exception e) { Stumble("Settle.Join", e); }
             if (n == 0) return;
-            _dJoined += n; if (kingIn) _dJoinedKing++;
+            _dJoined += n;
             if (_dLines++ < MaxLinesDay)
                 Log.Info(Tag + "dzien " + Today + " | DOLACZENIE do armii " + Nm(h) + " (" + Nm(k) + ", druzyn teraz " + a.Parties.Count + ") na odsiecz " + Nm(st)
-                         + " (oblegajacy " + besName + " sila " + F0(bes) + ") | dolaczylo " + n + (kingIn ? " (z krolem)" : "") + ": " + names
+                         + " (oblegajacy " + besName + " sila " + F0(bes) + ") | dolaczylo " + n + ": " + names
                          + " | " + (clanPays ? "wplyw rodu " + F0(inf0 - c.Influence) + " (koszt gry)" : "skarbiec krolestwa " + gold + " zl") + ".");
         }
 
@@ -514,16 +634,18 @@ namespace Armoury
         {
             try
             {
-                if (!On && _dArmies + _dJoined + _dStumbles == 0) { ResetDay(); return; }
+                if (!On && _dArmies + _dJoined + _dLossQuiet + _dStumbles == 0) { ResetDay(); return; }
                 var sb = new StringBuilder(700);
                 sb.Append(Tag).Append("doba ").Append(Today).Append(" | ").Append(On ? "TAK" : "NIE")
                   .Append(" | armie obronne zalozone ").Append(_dArmies).Append(" (pod krolem ").Append(_dKingLed).Append(", pod innym lordem ").Append(_dOtherLed)
                   .Append("), druzyn wezwanych ").Append(_dCalled).Append(", sila armii razem ").Append(F0(_dStr))
-                  .Append(" | dolaczenia do armii odsieczy ").Append(_dJoined).Append(" (krol ").Append(_dJoinedKing).Append(")")
+                  .Append(" | dolaczenia do armii odsieczy ").Append(_dJoined)
+                  .Append(" | krol przy armii nizszego lorda: wlasna armia ").Append(_dKingOwn).Append(" (604 laczy), godzin bez druzyn do wlasnej ").Append(_dKingBeside)
+                  .Append(" | przerwa po rozwiazaniu armii 615d (SCA) ").Append(_dLossQuiet)
                   .Append(" | skarbiec placil ").Append(_dTreasury).Append(" razy, ").Append(_dGold).Append(" zl");
                 int solo; string soloN;
-                lock (_soloLock) { solo = _dSolo; soloN = string.Join(", ", new List<string>(_dSoloNames).ToArray()); }
-                sb.Append(" | krol nie pojechal sam (223): ").Append(solo).Append(solo > 0 ? " (" + soloN + ")" : "");
+                lock (_soloLock) { solo = _dSoloKeys.Count; soloN = string.Join(", ", new List<string>(_dSoloNames).ToArray()); }
+                sb.Append(" | krol nie pojechal sam (223, par krol-osada): ").Append(solo).Append(solo > 0 ? " (" + soloN + ")" : "");
                 sb.Append(" | SCA przy tych armiach (wyjatek 615d): ocen ").Append(_dScaEval).Append(", przerwa ").Append(_dScaCool).Append(", niewypoczete ").Append(_dScaTired)
                   .Append(", ponizej 2 druzyn / 260 ").Append(_dScaFloor);
                 sb.Append(" | odmowy: ");

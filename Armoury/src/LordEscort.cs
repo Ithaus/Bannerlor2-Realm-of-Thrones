@@ -525,6 +525,8 @@ namespace Armoury
                 float T = thr.Free;
                 // regula wypelnienia: R1, R2 i od 223b R3 (znani lordowie - Jeff "znani lordowie a juz glowy rodu")
                 bool low = rank <= 3 && fill < ratio, weaker = T > 0f && S + thr.Friends < T;
+                // recenzja 615d: krol w PELNEJ sile tez nie bierze samotnej odsieczy (galaz slabych nizej - keepKin); opcje samotnej odsieczy -> -1
+                if (!low && !weaker && rank == 1) KingsReliefArmy615d.DropLoneRelief(party, partyThinkParams);
                 var st = StateOf(party);
                 if (st != null && st.FreeUntilH > now) { SetNoAtk(party, false); return; }   // zwolniony - walczy tym, co ma
                 if (!low && !weaker)
