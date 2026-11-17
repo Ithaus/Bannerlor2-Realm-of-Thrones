@@ -119,10 +119,7 @@ namespace Armoury
                 foreach (var mp in MobileParty.All)
                 {
                     if (mp == null || mp.ItemRoster == null || !AnyIn(mp.ItemRoster)) continue;   // szybkie odrzucenie po HashSet id
-                    bool pl = mp == MobileParty.MainParty || (Clan.PlayerClan != null && mp.ActualClan == Clan.PlayerClan);
-                    var lead = mp.LeaderHero;
-                    RosterCopies(mp.ItemRoster, Kind.Bag, pl ? PriPlayer : PriBag, () => (pl ? "tabor gracza " : mp.IsCaravan ? "karawana " : mp.IsGarrison ? "tabor zalogi " : "tabor ") + mp.Name,
-                                 lead, add);
+                    PartyCopies(mp, add);   // lambda z napisem miejsca dopiero po trafieniu (recenzja 616a: bez obiektu na kazda partie)
                 }
             }
             catch (Exception e) { Stumble("UniqueCensus.Parties", e); }
@@ -132,9 +129,8 @@ namespace Armoury
                 foreach (var st in Settlement.All)
                 {
                     if (st == null) continue;
-                    var s0 = st;
-                    if (st.ItemRoster != null && AnyIn(st.ItemRoster)) RosterCopies(st.ItemRoster, Kind.Market, PriMarket, () => "targ " + s0.Name, null, add);
-                    if (st.Stash != null && AnyIn(st.Stash)) RosterCopies(st.Stash, Kind.Stash, PriPlayer, () => "schowek gracza " + s0.Name, null, add);
+                    if (st.ItemRoster != null && AnyIn(st.ItemRoster)) SettlementCopies(st.ItemRoster, Kind.Market, PriMarket, "targ ", st, add);
+                    if (st.Stash != null && AnyIn(st.Stash)) SettlementCopies(st.Stash, Kind.Stash, PriPlayer, "schowek gracza ", st, add);
                 }
             }
             catch (Exception e) { Stumble("UniqueCensus.Settlements", e); }
@@ -185,17 +181,10 @@ namespace Armoury
         private static void HeroCopies(Hero h, Func<ItemObject, bool> match, Action<Copy> add, HashSet<Hero> seen)
         {
             if (h == null || !seen.Add(h)) return;
-            var sets = ValyrianBlades.Sets(h);
-            bool any = false;
-            foreach (var eq in sets)
-            {
-                for (int s = 0; s <= 9 && !any; s++)
-                {
-                    try { var el = eq[(EquipmentIndex)s]; if (!el.IsEmpty && match(el.Item)) any = true; } catch { }
-                }
-                if (any) break;
-            }
-            if (!any) return;   // szybkie odrzucenie: zaden slot 0-9 w zadnym zestawie nie niesie unikatu
+            // szybkie odrzucenie bez alokacji (recenzja 616a): sloty 0-9 zestawow wprost, Sets/Pieces dopiero po trafieniu
+            bool any = AnySlot(h.BattleEquipment, match) || AnySlot(h.CivilianEquipment, match);
+            if (!any) { try { any = AnySlot(h.StealthEquipment, match); } catch { } }
+            if (!any) return;
             bool player = ValyrianBlades.Physical(h);
             bool leader = h.Clan != null && h.Clan.Leader == h;
             foreach (var p in ValyrianBlades.Pieces(h, null, match, 9))
@@ -205,6 +194,28 @@ namespace Armoury
                 string state = h.IsDisabled ? "nieaktywny " : h.IsPrisoner ? "w niewoli " : "nosi ";
                 add(new Copy { Id = p.Id, Kind = Kind.Hero, Pri = pri, Hero = h, Ref = p, Where = state + h.Name + (p.Battle ? "" : " (cywilny/ukrycie)") });
             }
+        }
+
+        private static bool AnySlot(Equipment eq, Func<ItemObject, bool> match)
+        {
+            if (eq == null) return false;
+            for (int s = 0; s <= 9; s++)
+            {
+                try { var el = eq[(EquipmentIndex)s]; if (!el.IsEmpty && match(el.Item)) return true; } catch { }
+            }
+            return false;
+        }
+
+        private static void PartyCopies(MobileParty mp, Action<Copy> add)
+        {
+            bool pl = mp == MobileParty.MainParty || (Clan.PlayerClan != null && mp.ActualClan == Clan.PlayerClan);
+            RosterCopies(mp.ItemRoster, Kind.Bag, pl ? PriPlayer : PriBag, () => (pl ? "tabor gracza " : mp.IsCaravan ? "karawana " : mp.IsGarrison ? "tabor zalogi " : "tabor ") + mp.Name,
+                         mp.LeaderHero, add);
+        }
+
+        private static void SettlementCopies(ItemRoster r, Kind kind, int pri, string label, Settlement st, Action<Copy> add)
+        {
+            RosterCopies(r, kind, pri, () => label + st.Name, null, add);
         }
 
         private static bool AnyIn(ItemRoster r)
@@ -306,6 +317,7 @@ namespace Armoury
               .Append(", magazyn wojenny ").Append(stock).Append(", wozy ").Append(carts).Append(", kuznia ").Append(forge)
               .Append("; wlasciciele: ").Append(ownersHave).Append(" z ").Append(owners).Append(" ma swoja sztuke");
             if (newOwners > 0) sb.Append(" (mapa wlascicieli: dopisano ").Append(newOwners).Append(" wzorow - z panem ").Append(lords).Append(", bez pana ").Append(none).Append(')');
+            if ((newOwners > 0 || load) && UniqueCanon.PendingNamed > 0) sb.Append(" (czeka na postac z tabeli imion: ").Append(UniqueCanon.PendingNamed).Append(" wzorow)");
             sb.Append("; VS: ").Append(vs).Append("; czas ").Append(ms.ToString("0.0", inv)).Append(" ms.");
             Log.Info(sb.ToString());
 

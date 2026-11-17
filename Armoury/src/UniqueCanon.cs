@@ -18,7 +18,7 @@ namespace Armoury
     ///    (mundury Clegane'ow i Gwardii, rasa olbrzymow, Inni, luki z surowca - zwykly sprzet bez limitu).
     ///  - Stal valyrianska (IsVs = ValyrianBlades.IsId): tez w Canon, ale liczy i pilnuje jej TYLKO ValyrianBlades (limit = rejestr).
     ///  - Wlasciciel (OwnerOf): jedna postac z kanonu. Kandydat = bohater z XML (CharacterObject.OriginalCharacter == null) albo wedrowiec ROT
-    ///    stworzony z szablonu, ktory nie jest bohaterem (Brienne = ROTwanderer9, Sandor = ROTwanderer3); dziecko i kopia z CreateFrom maja
+    ///    stworzony z szablonu wedrowca (occupation Wanderer: Brienne = ROTwanderer9, Sandor = ROTwanderer3); dziecko i kopia z CreateFrom maja
     ///    OriginalCharacter = postac-bohater i NIE sa kandydatami (Rhaelle w sukni Daenerys, Hobert w zbroi Mace'a). Gdy kandydatow jest kilku -
     ///    tabela imion OwnerNames. Bez kandydata = "bez pana". Mapa liczona przy pierwszym spisie kampanii i zapisana (arm_uniq_owner).
     /// W 616a tylko lista i pomiar (UniqueCensus); UniqueGear/UniqueLaw/UniqueSpoils przechodza na Canon w 616b.
@@ -34,47 +34,49 @@ namespace Armoury
 
         // Wlasciciele wedlug imienia (rozszerzone UniqueLaw.Owners). Klucz = pelne id albo poczatek id (pierwszy pasujacy wygrywa - pelne id
         // przed prefiksami), wartosc = fragmenty imienia w kolejnosci pierwszenstwa, rozdzielone '|'. Melisandre bez Kinvary (ma wlasna suknie).
+        // Recenzja 616a: pelne imiona, jak je wyswietla gra (ROT-Core Languages/EN) - samo imie trafialo w innych (Gregor -> Gregor Forrester,
+        // Robb -> Robb Footly, Joffrey -> Joffrey Lydden, Brynden -> Brynden Blackwood). Fragment jednowyrazowy (Gendry, Melisandre, Ygritte) lapie
+        // tylko cale imie albo bohatera z XML / posiadacza z szablonu XML (ByName).
         private static readonly string[][] OwnerNames = {
-            new[] { "ned_clothes", "Eddard|Ned Stark" },
-            new[] { "robb_crown", "Robb" },
-            new[] { "sansa_crown", "Sansa" },
-            new[] { "baratheon_crown", "Robert Baratheon|Stannis" },
+            new[] { "ned_clothes", "Eddard Stark" },
+            new[] { "robb_crown", "Robb Stark" },
+            new[] { "sansa_crown", "Sansa Stark" },
+            new[] { "baratheon_crown", "Robert Baratheon|Stannis Baratheon" },
             new[] { "baratheon_hammer", "Robert Baratheon" },
-            new[] { "joffrey_crown", "Joffrey|Tommen" },
-            new[] { "euron_", "Euron" },
-            new[] { "bolton_sword", "Roose" },
+            new[] { "joffrey_crown", "Joffrey Baratheon|Tommen Baratheon" },
+            new[] { "euron_", "Euron Greyjoy" },
+            new[] { "bolton_sword", "Roose Bolton" },
             new[] { "ygritte_armor", "Ygritte" },
-            new[] { "wildling_medium_armor", "Tormund" },
-            new[] { "lion_sword", "Jaime" },
-            new[] { "barristan_sword", "Barristan" },
-            new[] { "viper_spear", "Oberyn" },
-            new[] { "houndskull", "Sandor" },
+            new[] { "wildling_medium_armor", "Tormund Giantsbane" },
+            new[] { "lion_sword", "Jaime Lannister" },
+            new[] { "barristan_sword", "Barristan Selmy" },
+            new[] { "viper_spear", "Oberyn Martell" },
+            new[] { "houndskull", "Sandor Clegane" },
             new[] { "bull_helmet", "Gendry" },
             new[] { "gendry_hammer", "Gendry" },
-            new[] { "needle", "Arya" },
-            new[] { "lightbringer", "Stannis" },
-            new[] { "mountain_", "Gregor" },
-            new[] { "renly_", "Renly" },
+            new[] { "needle", "Arya Stark" },
+            new[] { "lightbringer", "Stannis Baratheon" },
+            new[] { "mountain_", "Gregor Clegane" },
+            new[] { "renly_", "Renly Baratheon" },
             new[] { "melisandre_", "Melisandre" },
-            new[] { "lyanna_", "Lyanna Mormont" },
-            new[] { "mace_", "Mace" },
-            new[] { "dany_", "Daenerys" },
-            new[] { "margaery_", "Margaery" },
-            new[] { "jaime_", "Jaime" },
-            new[] { "brienne_", "Brienne" },
-            new[] { "loras_", "Loras" },
-            new[] { "blackfish_", "Brynden|Blackfish" },
-            new[] { "podrick_", "Podrick" },
-            new[] { "bronn_", "Bronn" },
-            new[] { "ramsay_", "Ramsay" },
-            new[] { "cersei_", "Cersei" },
-            new[] { "stannis_", "Stannis" },
+            new[] { "mace_", "Mace Tyrell" },
+            new[] { "dany_", "Daenerys Targaryen|Daenerys" },
+            new[] { "margaery_", "Margaery Tyrell" },
+            new[] { "jaime_", "Jaime Lannister" },
+            new[] { "brienne_", "Brienne of Tarth" },
+            new[] { "loras_", "Loras Tyrell" },
+            new[] { "blackfish_", "Brynden Blackfish Tully|Blackfish" },
+            new[] { "podrick_", "Podrick Payne" },
+            new[] { "bronn_", "Bronn of the Blackwater|Bronn" },
+            new[] { "ramsay_", "Ramsay Snow|Ramsay Bolton" },
+            new[] { "cersei_", "Cersei Lannister" },
+            new[] { "stannis_", "Stannis Baratheon" },
             new[] { "nightking_", "Night King" },
-            new[] { "hound_", "Sandor" },
-            new[] { "tyrion_", "Tyrion" },
-            new[] { "varys_", "Varys" },
-            new[] { "baelish_", "Baelish|Petyr" },
-            new[] { "rhaegar_", "Rhaegar" },
+            new[] { "hound_", "Sandor Clegane" },
+            new[] { "tyrion_", "Tyrion Lannister" },
+            new[] { "varys_", "Lord Varys|Varys" },
+            new[] { "baelish_", "Petyr Baelish" },
+            new[] { "rhaegar_", "Rhaegar Targaryen|Rhaegar" },
         };
 
         internal static void Reset()
@@ -186,7 +188,8 @@ namespace Armoury
 
         private static readonly FieldInfo FRoster = AccessTools.Field(typeof(BasicCharacterObject), "_equipmentRoster");
 
-        /// <summary>Postac z kanonu: bohater z XML albo wedrowiec z szablonu-nie-bohatera. Kopia z CreateFrom bohatera (dziecko, krewny BK) - nie.</summary>
+        /// <summary>Postac z kanonu: bohater z XML albo wedrowiec z szablonu wedrowca (occupation Wanderer, nie bohater). Kopia z CreateFrom bohatera
+        /// (dziecko, krewny BK) - nie; postac z szablonu kultury (mieszczanin, lord BK z szablonu) - nie (recenzja 616a).</summary>
         internal static bool CanonBody(Hero h)
         {
             try
@@ -194,28 +197,38 @@ namespace Armoury
                 var co = h != null ? h.CharacterObject : null;
                 if (co == null) return false;
                 var o = co.OriginalCharacter;
-                return o == null || o.HeroObject == null;
+                return o == null || (o.HeroObject == null && o.Occupation == Occupation.Wanderer);
             }
             catch { return false; }
         }
 
-        /// <summary>Uzupelnia mape wlascicieli o wzory bez wpisu (pierwszy spis kampanii; nowy wzor po aktualizacji listy). Zwraca, ile dopisano.</summary>
+        private static bool XmlHero(Hero h)
+        {
+            try { return h != null && h.CharacterObject != null && h.CharacterObject.OriginalCharacter == null; } catch { return false; }
+        }
+
+        /// <summary>Wzory z tabeli imion, ktorych postaci jeszcze nie ma w swiecie (wedrowiec ROT tworzony stopniowo) - bez wpisu w mapie, nastepny spis szuka znowu.</summary>
+        internal static int PendingNamed { get; private set; }
+
+        /// <summary>Uzupelnia mape wlascicieli o wzory bez wpisu (pierwszy spis kampanii; nowy wzor po aktualizacji listy; postac z tabeli imion, ktorej
+        /// jeszcze nie bylo). Posiadacz = TYLKO szablon XML (recenzja 616a: w starej kampanii biezace zestawy niosa kopie z lupu, a mapa zapisuje sie
+        /// na stale); biezace zestawy rozstrzygaja tylko remis w tabeli imion. Zwraca, ile wpisow dopisano.</summary>
         internal static int EnsureOwners(out int lord, out int none)
         {
             lord = 0; none = 0;
             var todo = Limited.Where(id => _owner == null || !_owner.ContainsKey(id)).ToList();
-            if (todo.Count == 0) return 0;
+            if (todo.Count == 0) { PendingNamed = 0; return 0; }
             if (_owner == null) _owner = new Dictionary<string, string>();
             var need = new HashSet<string>(todo);
-            // posiadacze z kanonu: szablon XML i biezace zestawy
-            var holders = new Dictionary<string, List<Hero>>();
+            var holders = new Dictionary<string, List<Hero>>();       // szablon XML postaci (i szablon wedrowca)
+            var wearers = new Dictionary<string, HashSet<Hero>>();    // biezace zestawy - tylko remis w ByName
             var bodies = new List<Hero>();
             Action<Hero> scan = h =>
             {
                 if (h == null || !CanonBody(h)) return;
                 bodies.Add(h);
                 var seen = new HashSet<string>();
-                Action<Equipment> eqScan = eq =>
+                Action<Equipment> xmlScan = eq =>
                 {
                     if (eq == null) return;
                     for (int s = 0; s <= 9; s++)
@@ -230,33 +243,55 @@ namespace Armoury
                 };
                 try
                 {
-                    var ro = FRoster != null ? FRoster.GetValue(h.CharacterObject) as MBEquipmentRoster : null;
-                    if (ro != null && ro.AllEquipments != null) foreach (var eq in ro.AllEquipments) eqScan(eq);
+                    var co = h.CharacterObject;
+                    var ro = FRoster != null ? FRoster.GetValue(co) as MBEquipmentRoster : null;
+                    if (ro != null && ro.AllEquipments != null) foreach (var eq in ro.AllEquipments) xmlScan(eq);
+                    var tpl = co.OriginalCharacter;   // wedrowiec: szablon (gdyby CreateFrom nie przepisal rosteru)
+                    var rt = tpl != null && FRoster != null ? FRoster.GetValue(tpl) as MBEquipmentRoster : null;
+                    if (rt != null && !ReferenceEquals(rt, ro) && rt.AllEquipments != null) foreach (var eq in rt.AllEquipments) xmlScan(eq);
                 }
                 catch { }
-                foreach (var eq in ValyrianBlades.Sets(h)) eqScan(eq);
+                foreach (var eq in ValyrianBlades.Sets(h))
+                {
+                    if (eq == null) continue;
+                    for (int s = 0; s <= 9; s++)
+                    {
+                        ItemObject it;
+                        try { it = eq[(EquipmentIndex)s].Item; } catch { continue; }
+                        if (it == null || it.StringId == null || !need.Contains(it.StringId)) continue;
+                        HashSet<Hero> w;
+                        if (!wearers.TryGetValue(it.StringId, out w)) wearers[it.StringId] = w = new HashSet<Hero>();
+                        w.Add(h);
+                    }
+                }
             };
             foreach (var h in Hero.AllAliveHeroes) scan(h);
             foreach (var h in Hero.DeadOrDisabledHeroes) scan(h);
+            int written = 0, pending = 0;
             foreach (var id in todo)
             {
                 List<Hero> l; holders.TryGetValue(id, out l);
-                // tabela imion rozstrzyga sama: nikogo o tym imieniu (Ygritte nie zyje w tej kampanii) = bez pana, nie "ktokolwiek, kto nosi"
+                HashSet<Hero> w; wearers.TryGetValue(id, out w);
+                // tabela imion rozstrzyga sama: nikogo o tym imieniu = jeszcze bez wpisu (postac moze sie pojawic), nie "ktokolwiek, kto nosi"
                 bool named;
-                Hero pick = ByName(id, bodies, l, out named);
+                Hero pick = ByName(id, bodies, l, w, out named);
+                if (named && pick == null) { pending++; continue; }
                 if (!named && id == "durrandons_grief") pick = HouseHead("Dondarrion");
                 if (!named && pick == null && l != null && l.Count > 0)
-                    pick = l.OrderBy(x => x.Clan != null && x.Clan.Leader == x ? 0 : 1).ThenBy(x => x.IsAlive ? 0 : 1)
+                    pick = l.OrderBy(x => XmlHero(x) ? 0 : 1).ThenBy(x => x.Clan != null && x.Clan.Leader == x ? 0 : 1).ThenBy(x => x.IsAlive ? 0 : 1)
                             .ThenBy(x => x.StringId, StringComparer.Ordinal).First();
                 _owner[id] = pick != null ? pick.StringId : "";
+                written++;
                 if (pick != null) { _ownerHero[id] = pick; lord++; } else none++;
             }
-            return todo.Count;
+            PendingNamed = pending;
+            return written;
         }
 
-        /// <summary>Tabela imion: postac z kanonu o tym imieniu (pierwszy fragment, ktory kogos znajduje); posiadacz przed nie-posiadaczem,
-        /// bohater z XML przed wedrowcem, zywy przed martwym, potem najnizszy StringId. named = id ma wpis w tabeli (wtedy null = bez pana).</summary>
-        private static Hero ByName(string id, List<Hero> bodies, List<Hero> holders, out bool named)
+        /// <summary>Tabela imion: postac z kanonu o tym imieniu (pierwszy fragment, ktory kogos znajduje); posiadacz z XML przed innymi, bohater z XML
+        /// przed wedrowcem, nosi teraz przed nie nosi, zywy przed martwym, potem najnizszy StringId. Fragment jednowyrazowy: cale imie albo bohater z XML /
+        /// posiadacz z XML. named = id ma wpis w tabeli (wtedy null = postaci jeszcze nie ma).</summary>
+        private static Hero ByName(string id, List<Hero> bodies, List<Hero> holders, HashSet<Hero> wearers, out bool named)
         {
             named = false;
             string parts = null;
@@ -268,13 +303,20 @@ namespace Armoury
             foreach (var part in parts.Split('|'))
             {
                 if (part.Length == 0) continue;
-                var hit = bodies.Where(h => NameHas(h, part)).ToList();
+                bool single = part.IndexOf(' ') < 0;
+                var hit = bodies.Where(h => NameHas(h, part) && (!single || NameIs(h, part) || XmlHero(h) || (holders != null && holders.Contains(h)))).ToList();
                 if (hit.Count == 0) continue;
                 return hit.OrderBy(h => holders != null && holders.Contains(h) ? 0 : 1)
-                          .ThenBy(h => { try { return h.CharacterObject.OriginalCharacter == null ? 0 : 1; } catch { return 1; } })
+                          .ThenBy(h => XmlHero(h) ? 0 : 1)
+                          .ThenBy(h => wearers != null && wearers.Contains(h) ? 0 : 1)
                           .ThenBy(h => h.IsAlive ? 0 : 1).ThenBy(h => h.StringId, StringComparer.Ordinal).First();
             }
             return null;
+        }
+
+        private static bool NameIs(Hero h, string part)
+        {
+            try { return h.Name != null && string.Equals(h.Name.ToString().Trim(), part, StringComparison.OrdinalIgnoreCase); } catch { return false; }
         }
 
         /// <summary>Fragment imienia jako cale slowo(a) w imieniu bohatera (bez rozroznienia wielkosci liter; "Mace" nie lapie "Macey").</summary>
@@ -299,11 +341,14 @@ namespace Armoury
         {
             try
             {
+                Clan best = null;   // kilka rodow z ta nazwa (BK) - najnizszy StringId rodu, jak w projekcie
                 foreach (var c in Clan.All)
                 {
-                    if (c == null || c.Name == null || c.Leader == null) continue;
-                    if (c.Name.ToString().IndexOf(house, StringComparison.OrdinalIgnoreCase) >= 0) return c.Leader;
+                    if (c == null || c.Name == null || c.Leader == null || c.StringId == null) continue;
+                    if (c.Name.ToString().IndexOf(house, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    if (best == null || string.CompareOrdinal(c.StringId, best.StringId) < 0) best = c;
                 }
+                if (best != null) return best.Leader;
             }
             catch { }
             return null;

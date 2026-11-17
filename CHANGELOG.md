@@ -18,6 +18,18 @@
 
 **Status:** zbudowane (Armoury kod 0), nie wgrane, nie testowane w grze.
 
+### Recenzja 616a
+
+- UniqueCanon.EnsureOwners - posiadacz tylko z szablonu XML (roster postaci i szablonu wedrowca), nie z biezacych zestawow: w starej kampanii lordowie nosza kopie z lupu, a mapa `arm_uniq_owner` zapisuje sie na stale (aemon_*, tyrell_sword, blackfyre_* dostalyby pana z kopii). Biezace zestawy tylko jako remis w tabeli imion. Kolejnosc zapasowa: bohater z XML, glowa rodu, zywy, najnizszy StringId.
+- Tabela imion bez znalezionej postaci - brak wpisu zamiast "" (bez pana na zawsze): wedrowcy ROT (Jaime, Brienne, Sandor, Bronn, Podrick, Gendry, Varys, Baelish) pojawiaja sie stopniowo, nastepny spis szuka znowu. W logu "czeka na postac z tabeli imion: N wzorow".
+- Tabela imion - pelne imiona z ROT-Core Languages/EN (Gregor Clegane - nie Gregor Forrester, Robb Stark - nie Robb Footly, Joffrey Baratheon - nie Joffrey Lydden, Brynden Blackfish Tully - nie Brynden Blackwood, Brienne of Tarth, Jaime Lannister...). Fragment jednowyrazowy lapie tylko cale imie albo bohatera z XML / posiadacza z XML. Kandydat-wedrowiec tylko z szablonu occupation Wanderer (bez mieszczan i lordow BK z szablonow kultur).
+- Mundury zolnierzy do UNIFORM (bez limitu): jaime_leather, jaime_leather2 (4 szablony najemnikow), lyanna_armor, lyanna_shoulders (Mormont Man at Arms i inne), renly_gloves (szablon edukacji dzieci lordow) - lup z kazdej bitwy robilby "nadmiar". Odstepstwo od specyfikacji 616a - do wiadomosci Jeffa. RotUniques.cs + tools/rot_uniques.py.
+- HouseHead (durrandons_grief) - najnizszy StringId rodu Dondarrion, jak w projekcie.
+- UniqueCensus - bez alokacji dla partii, osad i bohaterow bez unikatu: lambda napisu miejsca w PartyCopies/SettlementCopies (wolane po AnyIn), u bohatera najpierw sloty 0-9 wprost (AnySlot), Sets/Pieces dopiero po trafieniu.
+- Odrzucone: brak. Uwaga recenzji o 2 sztukach u rekrutowanego wedrowca (bojowy + cywilny) - zgodne z mechanika gry, bez zmian.
+
+**Status:** zbudowane (Armoury kod 0), nie wgrane, nie testowane w grze.
+
 ## 614: przetop klingi valyrianskiej na sztaby - kazdy kowal; kucie ze stali valyrianskiej dalej od Legendary Smith (275) - Armoury (ValyrianBlades.Ingots.cs, ValyrianBlades.cs, SmeltTab.cs, PerkTexts.cs, SteelTooltip.cs, Settings.cs, McmSettings.cs)
 
 **Problem:** Jeff 17.11 przetopil Lightbringer Stannisa (nie jest valyrianski - w kanonie i w ValyrianBlades.Named go nie ma; przetop dal zwykly metal i 4 czesci wzoru) i pyta o prog: "zeby ta stal valyrianska byla i schemat, tylko dopiero bede mogl wykuc jak bede mial 275". Dzis klucz ValyrianNeedsLegendarySmith blokuje i przetop, i kucie (SmeltAllowed -> CanForge), a przetop klingi VS nie odblokowuje zadnych czesci (SmeltTab.DoSmeltingPostfix pomijal VS).
