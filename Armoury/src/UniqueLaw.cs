@@ -66,6 +66,7 @@ namespace Armoury
         private static Game _replGame;
         private static int _inPlayer, _inAi, _inGone;      // nabor od ostatniego raportu dziennego
         private bool _aiRedressed;                         // 16.09: jednorazowe przebranie zamiennikow "bez kultury" (patrz RedressAiArmories)
+        private bool _fix617e;                             // recenzja 617e: jednorazowa naprawa zapisu - zamienniki 617b ze zbroja z herbem (Fix617e)
 
         // DTE kluczuje magazyny MBGUID partii (MobileParty.Id). PULAPKA (16.09, pierwsze
         // wczytanie prawa): MBObjectManager.Instance.GetObject(MBGUID) NIE zna partii
@@ -127,6 +128,7 @@ namespace Armoury
         public override void SyncData(IDataStore dataStore)
         {
             dataStore.SyncData("armouryUniqueLawAiRedress", ref _aiRedressed);
+            dataStore.SyncData("armouryUniqueLawFix617e", ref _fix617e);
         }
 
         private void OnSession(CampaignGameStarter starter)
@@ -168,6 +170,8 @@ namespace Armoury
                 // integracja 278: mapa wlascicieli kanonu PRZED czystka bohaterow - pierwsze wczytanie z 616 nie ma arm_uniq_owner, a stara regula
                 // (19 wpisow Owners) zdejmowala zdobyte unikaty dopisane w 616b (loras_*, blackfish_*...). 616d: liczona juz na poczatku OnSession.
                 SweepHeroes();
+                // recenzja 617e B1: zamienniki 617b sa w zapisie (bohaterowie, magazyny DTE, tabory, targi) - raz na kampanie na nowy wynik StandInFor
+                if (!_fix617e && (Settings.Current == null || Settings.Current.UniqueStandInNoTableau617e)) { Fix617e(); _fix617e = true; }
                 PlayerSummary();
             }
             catch (Exception e) { Log.Error("UniqueLaw.OnSession", e); }
@@ -219,6 +223,13 @@ namespace Armoury
         /// HeroGearRequirements - jak dotad.</summary>
         internal static ItemObject StandInFor(ItemObject uniq, BasicCultureObject cul, Hero wearer)
         {
+            return StandInFor(uniq, cul, wearer, false);
+        }
+
+        /// <summary>Recenzja 617e: rule617b = wynik wedlug regul sprzed 617e (zbroja z herbem dozwolona) - tylko do rozpoznania zamiennikow 617b
+        /// w zapisie (Fix617e); osobny klucz pamieci, bez linii logu.</summary>
+        private static ItemObject StandInFor(ItemObject uniq, BasicCultureObject cul, Hero wearer, bool rule617b)
+        {
             if (uniq == null) return null;
             string cid = cul != null && cul.StringId != null ? cul.StringId : "-";
             CharacterObject wearCo = null;
@@ -233,7 +244,7 @@ namespace Armoury
                 }
             }
             catch { wearCo = null; wkey = ""; }
-            string key = uniq.StringId + "|" + cid + wkey;
+            string key = uniq.StringId + "|" + cid + wkey + (rule617b ? "|r617b" : "");
             lock (Repl)
             {
                 var g = Game.Current;
@@ -257,7 +268,9 @@ namespace Armoury
                 int fam = uniq.ArmorComponent != null ? uniq.ArmorComponent.FamilyType : -1;
                 // 617e (crash at-279d, MissionScreen.ApplyBannerTextureToMesh): zamiennik bez zbroi z herbem (using_tableau - tabardy z herbem na plotnie,
                 // northern_knight_armor) - gra naklada herb odroczonym callbackiem na siatke, ktora silnik juz przebudowal (plotno) - NRE w petli ThumbnailCache
-                bool noTab = stFit == null || stFit.UniqueStandInNoTableau617e;
+                // recenzja 617e: tylko zbroja (bez broni) - using_tableau maja tez 124 tarcze z herbem (zwykla droga gry, bez crasha); wczesniej odpadaly
+                // jako zamienniki tarcz. Zbroje z herbem w grze: chain/scale_armor_short/long_tabbard, northern_knight_armor, velaryon_(soldier_)armor
+                bool noTab = !rule617b && (stFit == null || stFit.UniqueStandInNoTableau617e);
                 for (int pass = 0; pass < (fit ? 3 : 1) && best == null; pass++)
                 foreach (var it in MBObjectManager.Instance.GetObjectTypeList<ItemObject>())
                 {
@@ -265,7 +278,7 @@ namespace Armoury
                     if (it.ItemType != uniq.ItemType) continue;
                     if (UniqueGear.Is(it) || LegendaryLaw.IsLegend(it) || IsDead(it) || it.NotMerchandise) continue;
                     if (it.StringId.EndsWith("_crown", StringComparison.Ordinal)) continue;
-                    if (noTab && it.IsUsingTableau) continue;   // 617e: zamiennik nigdy z herbem na zbroi
+                    if (noTab && IsBannerArmour(it)) continue;   // 617e: zamiennik nigdy z herbem na zbroi
                     if (pass < 2 ? it.Tier > uniq.Tier : it.Tier <= uniq.Tier) continue;
                     if (pass == 0 && it.IsCivilian != uniq.IsCivilian) continue;
                     if (wearCo != null && !ItemReq.MeetsHero(wearCo, it)) continue;   // Z16: noszacy musi go udzwignac
@@ -294,11 +307,18 @@ namespace Armoury
             }
             catch (Exception e) { Log.Error("UniqueLaw.StandInFor", e); }
             lock (Repl) { Repl[key] = best; }
+            if (rule617b) return best;
             Log.Info("UniqueLaw: zamiennik dla " + uniq.StringId + " (" + cid + (wearCo != null ? ", noszacy " + wearer.StringId + " " + wkey.Substring(1) : "") + ") -> "
                      + (best != null
                         ? best.StringId + " (t" + ((int)best.Tier + 1) + ", " + (best.Culture != null ? best.Culture.StringId : "bezkulturowy") + ")"
                         : "BRAK - sztuka znika") + ".");
             return best;
+        }
+
+        /// <summary>617e: zbroja, ktora maluje na sobie herb wlasciciela (using_tableau, bez broni - tarcze z herbem nie).</summary>
+        internal static bool IsBannerArmour(ItemObject it)
+        {
+            try { return it != null && it.IsUsingTableau && !it.HasWeaponComponent && it.ArmorComponent != null; } catch { return false; }
         }
 
         /// <summary>616b: sztuka z wzorca (szablon jednostki, dorobek zbrojowni, rzeczy rekruta) - unikat z UniqueCanon (bez stali valyrianskiej) daje
@@ -555,6 +575,179 @@ namespace Armoury
             }
             catch (Exception e) { Log.Error("UniqueLaw.RedressAiArmories", e); }
         }
+
+        // ---------------------------------------------------------------- recenzja 617e: naprawa zapisu
+
+        /// <summary>Recenzja 617e B1 (JEDNORAZOWO, znacznik armouryUniqueLawFix617e w zapisie): 617b wpisywalo zamienniki unikatow TRWALE - do zestawow
+        /// bohaterow (SweepHeroes, spis 616c), magazynu DTE gracza i taborow (SweepRoster), magazynow DTE partii AI (nabor, SweepAiArmories) i targow
+        /// (ValyrianBlades) - a czesc z nich to zbroja z herbem (tabard, northern_knight_armor; crash at-279d). Unikatu juz tam nie ma, wiec 617e
+        /// sam niczego ponownie nie podmieni. Tu: zbiory "co 617b dawalo w tej kulturze" (StandInFor wedlug regul 617b dla kazdego unikatu zbroi,
+        /// kultury bohaterow, partii i miast) - sztuka z tego zbioru zamienia sie na nowy wynik StandInFor tego unikatu (bez herbu), ta sama liczba
+        /// sztuk. Zbroja z herbem, ktorej 617b nie dawalo w zadnej kulturze (np. lup z rycerzy koronnych realm_*), i zbroja z wlasnego szablonu
+        /// bohatera - zostaja. Brak nowego zamiennika - sztuka zostaje (oslania ja bezpiecznik CrashScribe 617e). Linia logu na kazda zmiane
+        /// u bohatera i w miejscach gracza + podsumowanie; u rodu gracza - linia w komunikacie zbiorczym (PlayerSummary).</summary>
+        private static void Fix617e()
+        {
+            try
+            {
+                var uniqs = new List<ItemObject>();
+                bool any = false;
+                foreach (var it in MBObjectManager.Instance.GetObjectTypeList<ItemObject>())
+                {
+                    if (it == null) continue;
+                    if (IsBannerArmour(it)) any = true;
+                    else if (it.ArmorComponent != null && !it.HasWeaponComponent && UniqueGear.Is(it)) uniqs.Add(it);
+                }
+                if (!any || uniqs.Count == 0) { Log.Info("UniqueLaw (617e naprawa zapisu): brak zbroi z herbem albo unikatow zbroi - nic do zrobienia."); return; }
+                // kultura -> (zbroja z herbem, ktora 617b dawalo -> unikat o najwyzszym tierze, ktory ja dawal)
+                var byCul = new Dictionary<string, Dictionary<ItemObject, ItemObject>>();
+                var all = new Dictionary<ItemObject, ItemObject>();
+                Func<BasicCultureObject, Dictionary<ItemObject, ItemObject>> mapFor = cul =>
+                {
+                    string cid = cul != null && cul.StringId != null ? cul.StringId : "-";
+                    Dictionary<ItemObject, ItemObject> m;
+                    if (byCul.TryGetValue(cid, out m)) return m;
+                    m = new Dictionary<ItemObject, ItemObject>();
+                    foreach (var u in uniqs)
+                    {
+                        ItemObject old = null;
+                        try { old = StandInFor(u, cul, null, true); } catch { }
+                        if (old == null || !IsBannerArmour(old)) continue;
+                        ItemObject was;
+                        if (!m.TryGetValue(old, out was) || u.Tier > was.Tier) m[old] = u;
+                        if (!all.TryGetValue(old, out was) || u.Tier > was.Tier) all[old] = u;
+                    }
+                    byCul[cid] = m;
+                    return m;
+                };
+                // najpierw wszystkie kultury w grze - zbior "all" (u bohatera 617b liczylo zamiennik z umiejetnoscia noszacego, wiec sztuka moze byc spoza mapy jego kultury)
+                foreach (var h in Hero.AllAliveHeroes) if (h != null) mapFor(h.Culture);
+                foreach (var mp in MobileParty.All) if (mp != null) mapFor(PartyCulture(mp));
+                foreach (var st in TaleWorlds.CampaignSystem.Settlements.Settlement.All) if (st != null) mapFor(st.Culture);
+                mapFor(null);
+                if (all.Count == 0) { Log.Info("UniqueLaw (617e naprawa zapisu): 617b nie dawalo zbroi z herbem w zadnej kulturze - nic do zrobienia."); return; }
+                var names = new List<string>();
+                foreach (var kv in all) names.Add(kv.Key.StringId + " (za " + kv.Value.StringId + ")");
+                Log.Info("UniqueLaw (617e naprawa zapisu): zbroje z herbem, ktore 617b dawalo jako zamiennik - " + string.Join(", ", names.ToArray()) + ".");
+                Func<ItemObject, BasicCultureObject, Hero, ItemObject> fresh = (t, cul, wearer) =>
+                {
+                    ItemObject u;
+                    var m = mapFor(cul);
+                    if (!m.TryGetValue(t, out u) && !all.TryGetValue(t, out u)) return null;
+                    var sub = wearer != null ? StandInFor(u, cul, wearer) : StandInFor(u, cul);
+                    return sub != null && !IsBannerArmour(sub) ? sub : null;
+                };
+                int hSw = 0, hKept = 0, heroes = 0, rSw = 0, rKept = 0, places = 0, aSw = 0, aKept = 0, aParties = 0;
+                // (1) bohaterowie - zestaw bojowy i cywilny
+                foreach (var h in Hero.AllAliveHeroes)
+                {
+                    if (h == null) continue;
+                    bool touched = false;
+                    foreach (var eq in new[] { h.BattleEquipment, h.CivilianEquipment })
+                    {
+                        if (eq == null) continue;
+                        for (int s = 0; s <= 11; s++)
+                        {
+                            ItemObject it;
+                            try { it = eq[(EquipmentIndex)s].Item; } catch { continue; }
+                            if (it == null || !all.ContainsKey(it)) continue;
+                            bool own = false;
+                            try { own = UniqueCanon.InXmlTemplate(h.CharacterObject, it.StringId) == true; } catch { }
+                            if (own) continue;   // wlasny szablon XML (sprzed czystek 616) - legalna
+                            var sub = fresh(it, h.Culture, h);
+                            if (sub == null) { hKept++; Log.Info("UniqueLaw (617e naprawa zapisu): " + h.Name + " - " + it.StringId + " zostaje (brak zamiennika bez herbu)."); continue; }
+                            eq[(EquipmentIndex)s] = new EquipmentElement(sub);
+                            hSw++; touched = true;
+                            Log.Info("UniqueLaw (617e naprawa zapisu): " + h.Name + " (" + (h.Culture != null ? h.Culture.StringId : "?") + ") - " + it.StringId + " -> " + sub.StringId + ".");
+                            try
+                            {
+                                if (ValyrianBlades.Physical(h) && _playerLines != null)
+                                    _playerLines.Add(it.Name + " (worn by " + (h == Hero.MainHero ? "you" : h.Name.ToString()) + "): it bore its owner's banner and troubled the battle - " + sub.Name + " took its place.");
+                            }
+                            catch { }
+                        }
+                    }
+                    if (touched) heroes++;
+                }
+                // (2) magazyn DTE gracza, tabory (gracz i AI), targi miast
+                Action<ItemRoster, BasicCultureObject, string> fixRoster = (roster, cul, place) =>
+                {
+                    if (roster == null) return;
+                    bool touched = false;
+                    for (int i = roster.Count - 1; i >= 0; i--)
+                    {
+                        var el = roster.GetElementCopyAtIndex(i);
+                        var it = el.EquipmentElement.Item;
+                        if (it == null || el.Amount <= 0 || !all.ContainsKey(it)) continue;
+                        var sub = fresh(it, cul, null);
+                        if (sub == null) { rKept += el.Amount; continue; }
+                        int n = el.Amount;
+                        roster.AddToCounts(el.EquipmentElement, -n);
+                        roster.AddToCounts(sub, n);
+                        rSw += n; touched = true;
+                        if (place != null) Log.Info("UniqueLaw (617e naprawa zapisu): " + place + " - " + it.StringId + " x" + n + " -> " + sub.StringId + ".");
+                    }
+                    if (touched) places++;
+                };
+                var pc = PlayerCulture();
+                fixRoster(DteArmory(), pc, "magazyn DTE gracza");
+                foreach (var mp in MobileParty.All)
+                {
+                    if (mp == null || mp.ItemRoster == null) continue;
+                    bool main = mp == MobileParty.MainParty;
+                    fixRoster(mp.ItemRoster, main ? pc : PartyCulture(mp), main ? "tabor gracza" : null);
+                }
+                foreach (var st in TaleWorlds.CampaignSystem.Settlements.Settlement.All)
+                {
+                    try { if (st != null && st.IsTown && st.ItemRoster != null) fixRoster(st.ItemRoster, st.Culture, null); } catch { }
+                }
+                // (3) magazyny DTE partii AI (MBGUID -> item -> liczba)
+                try
+                {
+                    var t = AccessTools.TypeByName("DynamicTroopEquipmentReupload.EveryoneCampaignBehavior");
+                    var f = t != null ? AccessTools.Field(t, "PartyArmories") : null;
+                    var map = f != null ? f.GetValue(null) as System.Collections.IDictionary : null;
+                    if (map != null)
+                        foreach (System.Collections.DictionaryEntry e in map)
+                        {
+                            var inner = e.Value as System.Collections.IDictionary;
+                            if (inner == null) continue;
+                            List<object> keys = null;
+                            foreach (System.Collections.DictionaryEntry kv in inner)
+                            {
+                                var it = kv.Key as ItemObject;
+                                if (it == null || !all.ContainsKey(it)) continue;
+                                if (keys == null) keys = new List<object>();
+                                keys.Add(kv.Key);
+                            }
+                            if (keys == null) continue;
+                            BasicCultureObject cul = null;
+                            try { if (e.Key is MBGUID) cul = PartyCulture(FindParty((MBGUID)e.Key)); } catch { }
+                            bool touched = false;
+                            foreach (var k in keys)
+                            {
+                                int n = 0;
+                                try { n = Convert.ToInt32(inner[k]); } catch { }
+                                if (n <= 0) continue;
+                                var sub = fresh((ItemObject)k, cul, null);
+                                if (sub == null) { aKept += n; continue; }
+                                inner.Remove(k);
+                                int have = 0;
+                                try { if (inner.Contains(sub)) have = Convert.ToInt32(inner[sub]); } catch { }
+                                inner[sub] = have + n;
+                                aSw += n; touched = true;
+                            }
+                            if (touched) aParties++;
+                        }
+                }
+                catch (Exception e) { Log.Error("UniqueLaw.Fix617e(DTE AI)", e); }
+                Log.Info("UniqueLaw (617e naprawa zapisu, raz na kampanie): bohaterowie - " + hSw + " szt. zbroi z herbem zamienionych u " + heroes + " bohaterow, "
+                         + hKept + " zostawione (brak zamiennika); magazyn DTE gracza, tabory i targi - " + rSw + " szt. w " + places + " miejscach, " + rKept
+                         + " zostawione; magazyny DTE AI - " + aSw + " szt. w " + aParties + " partiach, " + aKept + " zostawione.");
+            }
+            catch (Exception e) { Log.Error("UniqueLaw.Fix617e", e); }
+        }
+
 
         private static bool Has(Equipment eq, ItemObject it)
         {

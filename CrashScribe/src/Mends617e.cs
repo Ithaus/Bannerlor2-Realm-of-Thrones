@@ -14,11 +14,14 @@ namespace CrashScribe
     /// dla zbroi z using_tableau i siatki z tagiem banner_replacement_mesh zleca render herbu, a herb naklada dopiero odroczony callback - na siatke,
     /// ktora silnik juz przebudowal (tabardy ROT: siatka herbu = plotno) - GetMaterial()/CreateCopy()/GetShader() zwraca null i NRE. Petla callbackow
     /// ThumbnailCache nie ma try/catch, wiec jeden zly agent wywraca gre. Naprawa u zrodla: Armoury UniqueStandInNoTableau617e (zamiennik unikatu
-    /// bez zbroi z herbem). Tu bezpiecznik: prefiks na 4 bliznieczych metodach gry (MissionScreen, AgentVisuals, BasicCharacterTableau,
+    /// bez zbroi z herbem). Tu bezpiecznik: prefiks na 5 bliznieczych metodach gry (MissionScreen, AgentVisuals, BasicCharacterTableau, GauntletSceneNotification,
     /// CharacterTableau) - to samo cialo co gra, ale z kontrola null na kazdym kroku i catch; brak materialu/shadera = herb pominiety (zbroja
     /// bez herbu), wyjatek nie wychodzi do petli ThumbnailCache. Klucz Config.BannerArmourGuard617e (settings.xml, domyslnie true; false = latka
     /// nie wpieta). Linia przy wpieciu, linia przy pierwszym pominieciu danej siatki (najwyzej 30 na sesje) i raport zbiorczy na koniec misji.
-    /// Ryzyko szczatkowe: siatka juz zwolniona (wiszacy wskaznik) - tego kontrola po stronie managed nie wykryje.
+    /// Recenzja 617e: piata kopia GauntletSceneNotification (sceny powiadomien); siatka w logu tylko jako wskaznik; licznik miedzy misjami osobno.
+    /// Ryzyko szczatkowe: siatka juz zwolniona (wiszacy wskaznik) - tego kontrola po stronie managed nie wykryje; nie jest wpieta sama petla
+    /// ThumbnailCache.OnThumbnailRenderCompleted/ThumbnailCacheManager.OnThumbnailRenderComplete - inny callback herbu (np. lambda Banner Fix
+    /// na spear_banner z mat.SetShaderFlags) nadal moze ja wywrocic.
     /// </summary>
     internal static class BannerArmourGuard
     {
@@ -43,6 +46,8 @@ namespace CrashScribe
                     "TaleWorlds.MountAndBlade.View.AgentVisuals",
                     "TaleWorlds.MountAndBlade.View.Tableaus.BasicCharacterTableau",
                     "TaleWorlds.MountAndBlade.View.Tableaus.CharacterTableau",
+                    // recenzja 617e B3: piata kopia - sceny powiadomien (siatki z tagiem banner_replacement_mesh), prywatna, instancyjna
+                    "TaleWorlds.MountAndBlade.GauntletUI.SceneNotification.GauntletSceneNotification",
                 };
                 int ok = 0;
                 var miss = new List<string>();
@@ -103,13 +108,14 @@ namespace CrashScribe
             return false;
         }
 
-        /// <summary>Jedna linia na siatke i powod (najwyzej 30 na sesje).</summary>
+        /// <summary>Jedna linia na siatke i powod (najwyzej 30 na sesje). Recenzja 617e B4: tylko wskaznik siatki (hex) - zadnych dalszych wywolan
+        /// natywnych (mesh.Name = IMesh.GetName) na siatce, ktora moze juz byc zwolniona; natywnego AV .NET Framework nie zlapie.</summary>
         private static void Seen(Mesh mesh, string why)
         {
             try
             {
                 string name = "?";
-                try { if ((object)mesh != null && mesh.Pointer != UIntPtr.Zero) name = mesh.Name ?? "?"; } catch { }
+                try { if ((object)mesh != null) name = "0x" + mesh.Pointer.ToUInt64().ToString("X"); } catch { }
                 string key = name + "|" + why;
                 lock (_seen)
                 {
@@ -128,7 +134,7 @@ namespace CrashScribe
             int skip = a + b + c + s + e;
             _doneAll += d; _skipAll += skip;
             if (d + skip == 0) return;
-            Scribe.Line(P + "misja " + kind + ": nalozone " + d + ", pominiete " + skip + " (brak siatki/tekstury " + a + ", brak materialu " + b
+            Scribe.Line(P + (kind.StartsWith("poza", StringComparison.Ordinal) ? "" : "misja ") + kind + ": nalozone " + d + ", pominiete " + skip + " (brak siatki/tekstury " + a + ", brak materialu " + b
                         + ", brak kopii " + c + ", brak shadera " + s + ", wyjatki " + e + ") | sesja: nalozone " + _doneAll + ", pominiete " + _skipAll
                         + " | koniec: " + how + ".");
         }
@@ -142,6 +148,9 @@ namespace CrashScribe
             public override void AfterStart()
             {
                 base.AfterStart();
+                // recenzja 617e B4: wywolania miedzy misjami (ekwipunek, druzyna, encyklopedia - CharacterTableau/BasicCharacterTableau; sceny powiadomien)
+                // osobno - inaczej wpadalyby do raportu tej misji
+                try { Flush("poza misja (od poprzedniej misji: ekwipunek, druzyna, encyklopedia, powiadomienia)", "start misji"); } catch { }
                 try
                 {
                     var m = Mission;

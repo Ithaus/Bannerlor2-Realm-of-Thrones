@@ -3504,7 +3504,7 @@ namespace Armoury
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueStandInFit617 { get; set; } = true;
 
-        [SettingPropertyBool("Unique Stand-In Without Banner Armour", HintText = "A stand-in for named gear is never a tabard or other armour that paints the owner's banner on itself - such armour could crash a battle when the banner was applied to its cloth. Off = such armour may be picked as a stand-in again. Takes effect on the next load", RequireRestart = false)]
+        [SettingPropertyBool("Unique Stand-In Without Banner Armour", HintText = "A stand-in for named gear is never a tabard or other armour that paints the owner's banner on itself - such armour could crash a battle when the banner was applied to its cloth. On the first load with this on, such stand-ins already given out (worn by heroes, in armouries, baggage and markets) are replaced once. Off = such armour may be picked as a stand-in again. Takes effect on the next load", RequireRestart = false)]
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueStandInNoTableau617e { get; set; } = true;
 
