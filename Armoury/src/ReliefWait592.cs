@@ -372,6 +372,7 @@ namespace Armoury
             if (snap == null || p == null || !snap.Scope.Contains(p)) return null;
             if (!p.IsActive || p.DefaultBehavior != AiBehavior.DefendSettlement || p.AttachedTo != null || (p.Army != null && p.Army.LeaderParty != p)) return null;
             if (p.CurrentSettlement != null || p.MapEvent != null || p.IsCurrentlyAtSea || p.IsInRaftState || p.BesiegerCamp != null) return null;
+            if (p.IsTransitionInProgress && Sea620.ReachOn) { System.Threading.Interlocked.Increment(ref Sea620.DWait592); return null; }   // 620 (F2): w trakcie zaokretowania / wysiadania - bez pierscienia czekania
             var st = p.TargetSettlement;
             Site site;
             if (st == null || !snap.Sites.TryGetValue(st, out site)) return null;

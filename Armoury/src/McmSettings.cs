@@ -1044,6 +1044,10 @@ namespace Armoury
         [SettingPropertyGroup("The slow mending")]
         public bool PrisonerCareXp { get; set; } = true;
 
+        [SettingPropertyBool("Dungeon Prisoners Heal", HintText = "Wounded common prisoners in the dungeon of a castle or town recover as fast as the wounded men of its garrison (the same daily rate the game uses for the garrison: Medicine of the governor, perks, the castle bonus; no healing while the castle starves). Applies to every castle and town, yours and the AI's. Off = the game's pace (1 wounded prisoner per dungeon per day)", RequireRestart = false)]
+        [SettingPropertyGroup("The slow mending")]
+        public bool DungeonPrisonersHeal620 { get; set; } = true;
+
         [SettingPropertyBool("Prisoners Heal Like Your Men", HintText = "your wounded prisoners (common soldiers, not lords) recover as fast as your own wounded men: the same daily rate shown for your troops, with your surgeon's Medicine, perks, Healing Regen Percent and the bonus for resting in a town or castle. With Prisoner Care Xp on, each of them still gives Medicine experience once when he recovers. Only prisoners held by your own party - AI lords' prisoners keep the game's pace. Off = the game's pace (1 wounded prisoner per day)", RequireRestart = false)]
         [SettingPropertyGroup("The slow mending")]
         public bool PrisonersHealLikeYourMen { get; set; } = true;
@@ -3496,9 +3500,9 @@ namespace Armoury
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueProperNames617 { get; set; } = true;
 
-        [SettingPropertyBool("Unique House Gear", HintText = "Gear bearing the name of a noble house (Stark Helmet, Lannister Shield, Clegane Armor...) belongs to that house: every lord and lady of the house may keep one piece of it, and outside the house only one piece of each exists. Soldiers, recruits and everyone else get ordinary gear of the same kind. Off = house gear is ordinary gear again. Takes effect on the next load", RequireRestart = false)]
+        [SettingPropertyBool("House Gear Is Unique", HintText = "Off (default): gear bearing a house name (Stark Helmet, Mallister Hammer, Targaryen Shield...) is ordinary gear made in that house's style in its lands - soldiers wear it and markets sell it. On = each such piece is a one-of-a-kind house heirloom (the 617 rule). Takes effect on the next load", RequireRestart = false)]
         [SettingPropertyGroup("Army purchases")]
-        public bool UniqueHouseGear617 { get; set; } = true;
+        public bool UniqueHouseGear617g { get; set; } = false;   // 617g: Jeff 17.11 - gear rodowy to styl rodu, nie unikat
 
         [SettingPropertyBool("Unique Stand-In Fit", HintText = "When named gear is replaced with ordinary gear: horse barding only for the same kind of mount (no elephant barding on a horse), and if nothing of the same kind and tier exists, the closest match is taken (a lady's piece may become a common one, civilian and battle gear may stand in for each other, and at worst the lowest tier above) instead of leaving the slot empty. Off = the old search (empty slot when nothing fits)", RequireRestart = false)]
         [SettingPropertyGroup("Army purchases")]
@@ -9857,6 +9861,26 @@ namespace Armoury
         [SettingPropertyGroup("Relief of besieged towns")]
         public float BesiegedReliefCastleForce { get; set; } = 1.2f;
 
+        [SettingPropertyBool("Fleet Report 620", HintText = "Once a day the mod log lists every party and army at sea or boarding/landing: ships, crew, orders, army members that cannot reach their leader, and how long nothing has changed. With the file armoury-flota620.flag in the CrashScribe folder the list is written every hour. Log only, changes nothing in the game. Off = no daily list (the flag file still works)", RequireRestart = false)]
+        [SettingPropertyGroup("Armies at sea")]
+        public bool FleetDump620 { get; set; } = true;
+
+        [SettingPropertyBool("Armies Only From Reachable Parties 620", HintText = "Lords on land without ships are no longer called into, or kept waiting for, an army or a lord that is at sea, boarding its ships or standing on another island: relief armies (615d), calls for help to a lone lord (597) and escorts (596) leave them out, and a relief waiting ring (592) does not stop a party in the middle of boarding or landing. Off = as before", RequireRestart = false)]
+        [SettingPropertyGroup("Armies at sea")]
+        public bool ArmySeaReach620 { get; set; } = true;
+
+        [SettingPropertyBool("Boarding Not Cancelled Twice 620", HintText = "When a party leaves a port in the middle of boarding or landing, the mod cancelled that boarding to avoid a broken position; now it does so only once in a row. The second time the game finishes the boarding or landing at the port or gate of that town, as it would have before the party left. Off = cancelled every time, as before", RequireRestart = false)]
+        [SettingPropertyGroup("Armies at sea")]
+        public bool TransitionCancelCap620 { get; set; } = true;
+
+        [SettingPropertyBool("Hopeless Army Waiting Counts As Idle 620", HintText = "An AI army that waits for members who can never come - the gathering never started for a day, or every missing member is on land without ships while the leader is at sea or on another island - counts those hours as idle, so it breaks up for inactivity under the same rule as any other army instead of waiting forever. Off = waiting never counts as idle, as before", RequireRestart = false)]
+        [SettingPropertyGroup("Armies at sea")]
+        public bool ArmyWaitIdle620 { get; set; } = true;
+
+        [SettingPropertyBool("Stuck Fleet Watch 620", HintText = "An AI army whose leader sits at sea or in boarding without moving: after 12 hours the members that cannot reach it are released from the army; after 24 hours at sea with no siege target it sails to the nearest port of its own realm and lands there the normal way; after 72 hours (scaled to the length of the year) it breaks up as an idle army. No faster boarding, no free ships, your army is never touched. Off = as before", RequireRestart = false)]
+        [SettingPropertyGroup("Armies at sea")]
+        public bool FleetStall620 { get; set; } = true;
+
         [SettingPropertyBool("Kings Relief Army", HintText = "When a fortress of a realm is besieged and at least two of the realm's lords are riding to relieve it from within about a day's march, the ruler - or, when he is not near, the highest-ranking lord among them - gathers them into one army instead of letting them ride in one by one; lords riding to a relief that already has an army join that army. This holds even when the strategic AI would not let them form an army now (an army only recently disbanded, a worn-out party, too small a force). The call costs the leader's influence as usual; when his clan has not enough, the realm's treasury pays it in gold at the game's rate. A ruler does not ride alone to such a relief: with no other lord or army near it, he keeps to safer company. Your party and your clan are never called. Off = as before", RequireRestart = false)]
         [SettingPropertyGroup("Relief of besieged towns")]
         public bool KingsReliefArmy { get; set; } = true;
@@ -14547,6 +14571,7 @@ namespace Armoury
             s.AiWoundedLog = AiWoundedLog;
             s.PrisonerCareXp = PrisonerCareXp;
             s.PrisonersHealLikeYourMen = PrisonersHealLikeYourMen;
+            s.DungeonPrisonersHeal620 = DungeonPrisonersHeal620;
             s.PrisonerCareXpPercent = PrisonerCareXpPercent;
             s.StarvationWoundPercent = StarvationWoundPercent;
             s.AutoSortParty = AutoSortParty;
@@ -15159,7 +15184,7 @@ namespace Armoury
             s.UniqueForgeOnlyIfNone = UniqueForgeOnlyIfNone;
             s.UniqueForgeOneOfAKind617 = UniqueForgeOneOfAKind617;
             s.UniqueProperNames617 = UniqueProperNames617;
-            s.UniqueHouseGear617 = UniqueHouseGear617;
+            s.UniqueHouseGear617 = UniqueHouseGear617g;
             s.UniqueStandInFit617 = UniqueStandInFit617;
             s.UniqueStandInNoTableau617e = UniqueStandInNoTableau617e;
             s.ReportPrototype618 = ReportPrototype618;
@@ -16748,6 +16773,11 @@ namespace Armoury
             s.BesiegedReliefCastleForce = BesiegedReliefCastleForce;
             s.BesiegedReliefKingsArmy = BesiegedReliefKingsArmy;
             s.KingsReliefArmy = KingsReliefArmy;
+            s.FleetDump620 = FleetDump620;
+            s.ArmySeaReach620 = ArmySeaReach620;
+            s.TransitionCancelCap620 = TransitionCancelCap620;
+            s.ArmyWaitIdle620 = ArmyWaitIdle620;
+            s.FleetStall620 = FleetStall620;
             s.BesiegedReliefOnlyWhenReachable = BesiegedReliefOnlyWhenReachable;
             s.BesiegedReliefArrivesInTime = BesiegedReliefArrivesInTime;
             s.ReliefEndsGatheringOnAdvantage = ReliefEndsGatheringOnAdvantage;

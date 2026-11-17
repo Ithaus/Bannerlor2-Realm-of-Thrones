@@ -75,7 +75,7 @@ namespace Armoury
         private static readonly List<MobileParty> _join = new List<MobileParty>();
         private static readonly SortedDictionary<string, int> _dNo = new SortedDictionary<string, int>(StringComparer.Ordinal);
         private static readonly List<string> _dEx = new List<string>();
-        private static int _dArmies, _dKingLed, _dOtherLed, _dCalled, _dJoined, _dKingOwn, _dKingBeside, _dLossQuiet, _dTreasury, _dLines, _dScaCool, _dScaTired, _dScaFloor, _dScaEval, _dStumbles, _stumbles;
+        private static int _dArmies, _dKingLed, _dOtherLed, _dCalled, _dJoined, _dKingOwn, _dKingBeside, _dLossQuiet, _dTreasury, _dLines, _dScaCool, _dScaTired, _dScaFloor, _dScaEval, _dStumbles, _stumbles, _dSea620;
         private static long _dGold;
         private static float _dStr;
         private static readonly object _soloLock = new object();
@@ -102,7 +102,7 @@ namespace Armoury
         private static void ResetDay()
         {
             _dNo.Clear(); _dEx.Clear();
-            _dArmies = _dKingLed = _dOtherLed = _dCalled = _dJoined = _dKingOwn = _dKingBeside = _dLossQuiet = _dTreasury = _dLines = _dScaCool = _dScaTired = _dScaFloor = _dScaEval = _dStumbles = 0;
+            _dArmies = _dKingLed = _dOtherLed = _dCalled = _dJoined = _dKingOwn = _dKingBeside = _dLossQuiet = _dTreasury = _dLines = _dScaCool = _dScaTired = _dScaFloor = _dScaEval = _dStumbles = _dSea620 = 0;
             _dGold = 0; _dStr = 0f;
             lock (_soloLock) { _dSoloKeys.Clear(); _dSoloNames.Clear(); }
         }
@@ -278,6 +278,7 @@ namespace Armoury
                 if (mp.Army != null || mp.AttachedTo != null || mp.MapEvent != null || mp.BesiegedSettlement != null || mp.IsCurrentlyAtSea) return false;
                 if (mp.CurrentSettlement != null && mp.CurrentSettlement.SiegeEvent != null) return false;
                 if (mp.IsInRaftState || (mp.Ai != null && mp.Ai.DoNotMakeNewDecisions)) return false;   // recenzja 615d (B5): warunki wezwania gry (CanLordCreateArmy)
+                if (mp.IsTransitionInProgress && Sea620.ReachOn) return false;   // 620 (F1): w trakcie zaokretowania / wysiadania - ani wodz, ani czlonek
                 var h = mp.LeaderHero;
                 if (h == null || !h.IsAlive || h.IsPrisoner || h == Hero.MainHero || !h.CanLeadParty()) return false;
                 var c = mp.ActualClan;
@@ -311,6 +312,7 @@ namespace Armoury
                 // recenzja 615d (D3): armia najemnika (gra nie daje najemnikom armii) i armia rodu gracza (dolaczenie placilby wplywem rodu gracza) - nie cel dolaczenia
                 if (!CanLead(lp, k) || lp.ActualClan == Clan.PlayerClan) continue;
                 if (lp.BesiegedSettlement != null || (lp.CurrentSettlement != null && lp.CurrentSettlement.SiegeEvent != null)) continue;   // wodz w oblezonej osadzie - druzyny nie dojada do niego
+                if (Sea620.ReachOn && (lp.IsCurrentlyAtSea || lp.IsTransitionInProgress || lp.IsInRaftState)) { _dSea620++; continue; }   // 620 (F1): wodz na morzu / w przejsciu - druzyny ladowe nie dojda
                 var t = BesiegedRelief.ArmyFor(a) ?? ReliefStrike.GatherTarget(a);
                 if (ReferenceEquals(t, st)) return a;
                 if (lp.DefaultBehavior == AiBehavior.DefendSettlement && ReferenceEquals(lp.TargetSettlement, st)) return a;
@@ -449,7 +451,12 @@ namespace Armoury
                 var lp = order[t];
                 // recenzja 615d (B1): krol nie jest czlonkiem armii innego wodza (gdy jego proba padla - armia bez niego)
                 var mem = new List<MobileParty>(_cand.Count);
-                for (int i = 0; i < _cand.Count; i++) if (!ReferenceEquals(_cand[i], lp)) mem.Add(_cand[i]);
+                for (int i = 0; i < _cand.Count; i++)
+                {
+                    if (ReferenceEquals(_cand[i], lp)) continue;
+                    if (Sea620.ReachOn && Sea620.Unreachable(_cand[i], lp)) { _dSea620++; FleetTrace.Note(_cand[i], "615d", "poza armia " + Nm(lp) + " (inna wyspa / bez statkow)"); continue; }   // 620 (F1)
+                    mem.Add(_cand[i]);
+                }
                 if (mem.Count < 1) { lastWhy = "brak czlonkow"; continue; }
                 string why;
                 if (Create(k, st, lp, mem, ReferenceEquals(lp, kingP), bes, besName, model, out why)) { if (kingOwn) _dKingOwn++; return; }
@@ -584,6 +591,7 @@ namespace Armoury
                 try
                 {
                     if (p.Army != null) continue;
+                    if (Sea620.ReachOn && Sea620.Unreachable(p, lp)) { _dSea620++; FleetTrace.Note(p, "615d", "nie dolacza do " + Nm(lp) + " (wodz na morzu / inna wyspa, bez statkow)"); continue; }   // 620 (F1)
                     p.Army = a;   // jak gra przy wezwaniu (Army.Gather: item.Army = this) - koszt wplywu wodza i RethinkAtNextHourlyTick w OnAddPartyInternal
                     if (!ReferenceEquals(p.Army, a)) continue;
                     n++;
@@ -678,6 +686,7 @@ namespace Armoury
                   .Append(" | armie obronne zalozone ").Append(_dArmies).Append(" (pod krolem ").Append(_dKingLed).Append(", pod innym lordem ").Append(_dOtherLed)
                   .Append("), druzyn wezwanych ").Append(_dCalled).Append(", sila armii razem ").Append(F0(_dStr))
                   .Append(" | dolaczenia do armii odsieczy ").Append(_dJoined)
+                  .Append(" | lad / morze (620): pominiete ").Append(_dSea620)
                   .Append(" | krol przy armii nizszego lorda: wlasna armia ").Append(_dKingOwn).Append(" (604 laczy), godzin bez druzyn do wlasnej ").Append(_dKingBeside)
                   .Append(" | przerwa po rozwiazaniu armii 615d (SCA) ").Append(_dLossQuiet)
                   .Append(" | skarbiec placil ").Append(_dTreasury).Append(" razy, ").Append(_dGold).Append(" zl");

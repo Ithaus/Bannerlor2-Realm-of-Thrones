@@ -448,6 +448,8 @@ namespace Armoury
                     }
                     int w; bool pk;
                     float pct = Share(town, out w, out pk);   // bitwa, oblezenie, !PaidConstruction - 0 (Share)
+                    // 620b (Jeff 17.11: "czy w moim zamku z 187 niewolnikami bedzie dodatek do budowy"): linia na twierdze gracza z jencami - co dobe, tylko log
+                    try { if (st.OwnerClan == Clan.PlayerClan && st.Party.PrisonRoster != null && st.Party.PrisonRoster.TotalManCount > 0 && s.LogEnabled) { var cb = town.CurrentBuilding; Log.Info(P + "TWIERDZA GRACZA " + st.Name + ": jencow " + st.Party.PrisonRoster.TotalManCount + " (bohaterow " + st.Party.PrisonRoster.TotalHeroes + ", rannych " + st.Party.PrisonRoster.TotalWounded + "), pracuje " + w + ", premia +" + (100.0 * pct).ToString("0.0", CultureInfo.InvariantCulture) + "% punktow doby" + (pk ? " (ForcedLabor zarzadcy)" : "") + ", budowa: " + (cb != null && cb.BuildingType != null ? cb.BuildingType.Name.ToString() + " poz. " + (cb.CurrentLevel + 1) : "brak") + ", podstawa (punkty pana/moc) " + BuildFunding.LaborBase(town).ToString("0.0", CultureInfo.InvariantCulture) + ", glod x" + HungerWork(town).ToString("0.00", CultureInfo.InvariantCulture)); } } catch { }
                     if (!(pct > 0f) || w <= 0) continue;
                     // 509 recenzja: wypadki i liczniki tylko tam, gdzie jency naprawde pracowali - podstawa premii tej doby > 0 (punkty pana + przyspieszenie zlotem
                     // albo moc gry w lennie bez rozliczenia); pan nic nie oplacil = robot nie ma = ani premii, ani ran, ani smierci

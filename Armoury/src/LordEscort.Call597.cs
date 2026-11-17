@@ -502,6 +502,13 @@ namespace Armoury
                         var t = c.Called[i];
                         bool bad = t == null || !t.IsActive || t.LeaderHero == null || t.LeaderHero.IsPrisoner || t.MapFaction != lord.MapFaction
                                    || (t.Army != null && t.Army.LeaderParty != t && t.Army != lord.Army) || Exposed(t) || RescueHunt.HasOrder596(t);
+                        // 620 (F1): wodz odplynal (na morzu / zaokretowuje sie) albo stoi na innej wyspie, a wezwany na ladzie bez statkow - nie dojedzie, wezwanie konczy sie
+                        if (!bad && t != null && Sea620.ReachOn && Sea620.Unreachable(t, lord))
+                        {
+                            bad = true;
+                            System.Threading.Interlocked.Increment(ref Sea620.DCall597);
+                            FleetTrace.Note(t, "597", "wezwanie zakonczone: wodz " + Sea620.Nm(lord) + " na morzu / inna wyspa");
+                        }
                         if (bad)
                         {
                             c.Called.RemoveAt(i); c.Arrived.Remove(t);
