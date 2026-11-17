@@ -320,7 +320,7 @@ namespace Armoury
         private static float _shotReady, _shotClock, _shotAt, _shotAcc;
         private static bool _shotDone, _shotRun;
 
-        private static string ShotDir()
+        internal static string ShotDir()
         {
             var docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
             return Path.Combine(Path.Combine(docs, "Mount and Blade II Bannerlord"), "CrashScribe");

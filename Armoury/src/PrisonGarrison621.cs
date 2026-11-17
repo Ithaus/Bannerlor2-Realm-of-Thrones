@@ -220,11 +220,16 @@ namespace Armoury
             catch (Exception e) { Stumble("Daily(linia)", e); }
         }
 
+        private static int _flag = -1;
+        private static bool TestFlag() { if (_flag < 0) { try { _flag = System.IO.File.Exists(System.IO.Path.Combine(StewardReport618.ShotDir(), "armoury-jency621.flag")) ? 1 : 0; } catch { _flag = 0; } } return _flag == 1; }
+
         private static void DayOne(Settings s, Settlement st, int today)
         {
             Rec rec;
             _recs.TryGetValue(st.StringId, out rec);
             bool mine = Mine(st);
+            // autotest (plik CrashScribermoury-jency621.flag): werbunek wlaczony w twierdzach gracza bez wpisu, warunki domyslne - tylko test
+            if (rec == null && mine && TestFlag()) { rec = RecOf(st.StringId); rec.On = true; }
             var gar = st.Town.GarrisonParty;
             int ups = 0, des = 0, gone = 0;
             if (rec != null)
