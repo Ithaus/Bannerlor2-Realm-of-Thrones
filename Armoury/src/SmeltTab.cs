@@ -272,6 +272,7 @@ namespace Armoury
                 {
                     Log.Player("The " + item.Name + " is broken down to its bones - all " + opened
                                + " parts are yours, and yours alone, to reforge" + (vs && Settings.Current != null && Settings.Current.ValyrianNeedsLegendarySmith
+                                   && !ValyrianBlades.CanForge(currentCraftingHero)   // 614 recenzja pkt 3: kowal z perkiem - bez dopisku
                                    ? " (its Valyrian blade only by a Legendary Smith)" : "") + ".", true);
                     Log.Info("SmeltTab: legenda " + item.StringId + " rozebrana - " + opened + " czesci odkrytych i odblokowanych.");
                 }

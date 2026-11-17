@@ -20,6 +20,16 @@
 
 **Status:** zbudowane (Armoury kod 0), nie wgrane, nie testowane w grze.
 
+
+### Recenzja 614
+
+- Pkt 1 (prawdziwy, poprawiony): ValyrianBlades.Ingots.cs - klinga lzejsza niz sztaba (n == 0) dawala "into 0 Valyrian steel ingots"; teraz "You melt X into ... kg of Valyrian steel offcuts, kept at your forge. Only a Legendary Smith (275) can forge them."
+- Pkt 2 (kosmetyka zgodna ze specyfikacja): "You melt" takze przy towarzyszu - bez zmian.
+- Pkt 3 (prawdziwy, poprawiony): SmeltTab.cs - dopisek "(its Valyrian blade only by a Legendary Smith)" tylko, gdy przetapiajacy kowal nie moze kuc (ValyrianBlades.CanForge(currentCraftingHero)).
+- Pkt 4 (prawdziwy, poprawiony): ValyrianBlades.Ingots.cs CraftingVmPrefix - petla 614 we wlasnym try (i try wokol IsOpened dla kazdego szablonu); _designerOpen = true zawsze po odkryciu czesci Qohoru.
+- Pkt 5 (stare zachowanie LockLegendPieces, poza 614) - bez zmian.
+- Build Armoury Release kod 0. Bilans gramow (S == T == U) i linia logu bez zmian.
+
 ## 613c: skarbiec krolestwa szybciej doplaca biednym rodom przy duzej przewadze wroga w polu - Armoury (KingdomTreasury.CrownSurplus.cs, KingdomTreasury.NeedAid.cs, KingdomTreasury.MidAid.cs, LocalFront334e.cs, Settings.cs, McmSettings.cs)
 
 **Problem z dowodem:** Jeff 17.11 (raport o Stannisie, punkt c): `Armoury-2026-11-16_23-26-01.log:16941` (linia W5, dzien 109441) Dragonstone - "potrzeba 25862 u 19 rodow ... ze skarbca ponad zapas 3563 z puli 16254 (nadwyzka 487643, zapas wojny 500000), niepokryte 6447"; `:16965` "Skarbce: ... Dragonstone (WOJNA): skarbiec 985244 ... z zapasu 3563 (W5b 3563 ...)"; `:17231` "Sila lokalna (334e): krolestwo ... dragonstone ... pole: 59 jednostek, 3647 ludzi, 4718 sily ... wrog w polu 24398". 17 z 22 rodow ponizej rezerwy (budzet-rodow.csv, doba 109438). Skarbiec trzyma prawie pol miliona ponad zapas wojny, a przy ponad pieciokrotnej przewadze wroga oddaje rodom na zold tym samym tempem co w rownej wojnie.

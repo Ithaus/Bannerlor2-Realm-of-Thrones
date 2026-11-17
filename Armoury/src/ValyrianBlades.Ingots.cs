@@ -521,7 +521,10 @@ namespace Armoury
             var st = Settings.Current;
             if (st != null && st.ValyrianNeedsLegendarySmith && !CanForge(_smeltHero))
                 // 614: przetop ponizej progu - stal jest, kucie dopiero z perkiem
-                Log.Player("You melt " + item.Name + " into " + n + " Valyrian steel " + (n == 1 ? "ingot" : "ingots") + offcuts + ". Only a Legendary Smith (" + LegendaryAt() + ") can forge them.");
+                // 614 recenzja pkt 1: klinga lzejsza niz sztaba (n == 0) - sama skrzynka resztek, bez "0 ingots"
+                Log.Player(n > 0
+                    ? "You melt " + item.Name + " into " + n + " Valyrian steel " + (n == 1 ? "ingot" : "ingots") + offcuts + ". Only a Legendary Smith (" + LegendaryAt() + ") can forge them."
+                    : "You melt " + item.Name + " into " + KgText(g) + " kg of Valyrian steel offcuts, kept at your forge. Only a Legendary Smith (" + LegendaryAt() + ") can forge them.");
             else
                 Log.Player((_smeltHero != null ? _smeltHero.Name.ToString() : "Your smith") + " melts down " + item.Name + " (" + KgText(g) + " kg of Valyrian steel): "
                            + n + (n == 1 ? " ingot" : " ingots") + offcuts + ".");
@@ -719,18 +722,26 @@ namespace Armoury
                     _unhid.Add(p);
                 }
                 // 614: klingi VS odblokowane przetopem (SmeltTab.DoSmeltingPostfix - otwarte w zapisie, ukryte) - widoczne tylko na czas tej kuzni
-                var beh = Campaign.Current.GetCampaignBehavior<CraftingCampaignBehavior>();
-                if (beh != null && _vsPieces != null)
-                    foreach (var p in _vsPieces)
-                    {
-                        if (p == null || !p.IsHiddenOnDesigner || _revealPieces.Contains(p)) continue;
-                        bool opened = false;
-                        foreach (var t in CraftingTemplate.All)
-                            if (t != null && t.Pieces != null && t.Pieces.Contains(p) && beh.IsOpened(p, t)) { opened = true; break; }
-                        if (!opened) continue;
-                        _fHide.SetValue(p, false);
-                        _unhid.Add(p);
-                    }
+                // 614 recenzja pkt 4: wlasny try - wyjatek IsOpened nie moze zatrzymac _designerOpen (czesci Qohoru juz odkryte)
+                try
+                {
+                    var beh = Campaign.Current.GetCampaignBehavior<CraftingCampaignBehavior>();
+                    if (beh != null && _vsPieces != null)
+                        foreach (var p in _vsPieces)
+                        {
+                            if (p == null || !p.IsHiddenOnDesigner || _revealPieces.Contains(p)) continue;
+                            bool opened = false;
+                            foreach (var t in CraftingTemplate.All)
+                            {
+                                if (t == null || t.Pieces == null || !t.Pieces.Contains(p)) continue;
+                                try { if (beh.IsOpened(p, t)) { opened = true; break; } } catch { }
+                            }
+                            if (!opened) continue;
+                            _fHide.SetValue(p, false);
+                            _unhid.Add(p);
+                        }
+                }
+                catch (Exception e) { Stumble563("CraftingVmPrefix.614", e); }
                 _designerOpen = true;
             }
             catch (Exception e) { Stumble563("CraftingVmPrefix", e); }
