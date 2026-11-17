@@ -15,7 +15,7 @@
 **Testy:** at-279e (kopia zapisu Jeffa, 30 dob + 6 bitew + 3 bitwy lordow) OK, kod 0, CS 23 = baza. Nowy CS autotestu: C:/Users/GAME/bannerlord-autotest/cs/CrashScribe-at-n617e.dll, zrodlo scratchpad/cs-at617 (= CrashScribe z nscal + pliki at z cs-at392hs + haki Autotest w SubModuleMain/Scribe/Watchdog/Fabula + klucz AutotestHeroShooter w Config.cs). PRZY ZMIANIE CrashScribe: nalozyc `git diff` CrashScribe z nscal na cs-at617 (Config.cs recznie) i przebudowac. Polecenie testu: bieg-bitwa-335.ps1 -DllDir test/m279 -CsAt cs/CrashScribe-at-n617e.dll -Tree <nscal> -Days 30 -Battles 6 -BattleSec 200 -NoArena -LordBattles 3 -LoadSave autotest-przekierowany-IronmanvjLD7j1TD6g1 -SwitchWaitSec 1500 (hs-przelacz.py off/on wokol); build z -p:GameLibs=C:/Users/GAME/Bannerlor2-Realm-of-Thrones/libs.
 
 **Otwarte / do Jeffa:**
-- Rzeczy z imieniem tylko w id (jon_snow_boots, jaime_clothes, podrick_armor2) = zwykly sprzet (decyzja 05.10); smoki poza prawem unikatow.
+- ZAMKNIETE 17.11 (Jeff "zostaw tak jak jest"): imie tylko w id (jon_snow_boots = "Northern Leather Boots", 147 uzyc; jonsnow_*, jaime_clothes = Noble Clothes, podrick_armor2 = Dragonstone Leather Armor) zostaje zwyklym sprzetem - o unikacie decyduje nazwa w grze; 617f przerwane bez zmian w kodzie. Smoki poza prawem unikatow (Jeff ok).
 - Obserwowac: linia "Rynek statkow (606)" (floty AI), 615c progi 2.0 / x1.7-x3 dobrane przez Claude, 615d krol dalej niz 2 dni nie jedzie na odsiecz.
 - CrashScribe.settings.xml w grze bez wpisow 613a/617e (domysl true w Config - dziala).
 - Galezie robocze: noc/617-unikaty-kuznia-vs (wcielona ff), worktree scratchpad/n617 do sprzatniecia.
