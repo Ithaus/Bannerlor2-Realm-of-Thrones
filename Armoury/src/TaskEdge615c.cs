@@ -18,17 +18,22 @@ namespace Armoury
     /// Przyczyna (log Jeffa Armoury-2026-11-17_00-45-46, sledztwo wf_aae0caa9): druzyny Stannisa z zadaniem obrony Hull / Harvest Hall skrecaly na gracza
     /// (EngageParty z inicjatywy) przy przewadze 1.58 (sila 830 vs 526 - prog 530 to 1.30) i przegrywaly do zera; gra zaniza sile druzyny gracza, a kolejne
     /// druzyny powtarzaly ten sam blad, bo AI nie pamieta, jak skonczyla sie poprzednia bitwa z tym wodzem.
-    /// Regula (postfiks DefaultMobilePartyAIModel.CalculateInitiativeScoresForEnemy, priorytet 150 - PO 530 VeryLow (200) i 500-b Low; postfiksy
-    /// GetBestInitiativeBehavior 590 / 591 / 335 / 596 biegna pozniej i widza juz przycieta inicjatywe; watki AI, tylko odczyty):
+    /// Regula (postfiks DefaultMobilePartyAIModel.CalculateInitiativeScoresForEnemy, priorytet 50 - PO 500-b Low (200) i 530 VeryLow (100); w Harmony
+    /// wyzszy priorytet biegnie pierwszy - recenzja 615c; postfiksy GetBestInitiativeBehavior 590 / 591 / 335 / 596 biegna pozniej i widza juz przycieta
+    /// inicjatywe; watki AI, tylko odczyty). 615c widzi wiec tylko ataki, ktore 530 przepuscil:
     ///  (A) ZADANIE - lord AI (zakres 530: partia lorda, cel w polu, w wojnie) z zadaniem: DefaultBehavior GoToSettlement / DefendSettlement / EscortParty
     ///      (obrona i odsiecz osady, eskorta, dojazd do armii - niedoczepiony czlonek ma EscortParty do wodza) albo wodz armii czekajacej na zbiorke
     ///      (Army.IsWaitingForArmyMembers) - zaczepia wroga z inicjatywy tylko przy przewadze lokalnej z sojusznikami (miara 530: AttackOdds530.Count,
     ///      sojusznicy celu z innych krolestw) >= TaskEdge (2.0, nie mniej niz AiAttackEdgePercent). Bez progu (zostaje 530): wrog przy celu zadania (2R od
-    ///      bramy osady albo od eskortowanego; ostatni napastnik bronionej osady), wrog na drodze (na odcinku partia-cel, najwyzej 1R od niego), wrog
-    ///      goniacy te partie (jego krotki cel to ona - walka i tak bedzie).
+    ///      bramy osady albo od eskortowanego; ostatni napastnik bronionej osady), wrog na drodze (na odcinku partia-cel, najwyzej 1R od niego).
+    ///      Recenzja 615c: wrog goniacy te partie NIE zdejmuje progu (gracz klikajacy druzyne Stannisa znosil prog; skret na gonca nic nie daje - jak
+    ///      dogoni, bitwa i tak bedzie, a przy ataku &lt; 1 gra liczy ucieczke).
     ///  (B) PAMIEC PORAZKI - wodz X (gracz albo lord AI, ta sama zasada) wygral bitwe w polu (koniec MapEvent z wygranym, bez osady), a strata strony
-    ///      przegranej (TroopCasualties: zabici, ranni, rozbici) >= 3 x strata jego strony i >= MinFoeLoss ludzi, a po przegranej byla partia lorda.
-    ///      Mnoznik m0 = min(stosunek strat, MemMultMax 3); maleje liniowo do 1 w MemDays (30) dob. Kazdy lord AI atakujacy partie X (albo jego armie)
+    ///      przegranej (TroopCasualties: zabici, ranni, rozbici) >= MinFoeLoss ludzi, a po przegranej byla partia lorda. Recenzja 615c: liczy sie wygrana
+    ///      MIMO slabszej pozycji, nie sama wygrana - stosunek strat dzielony przez przewage liczebna zwyciezcy na starcie (HealthyTroopCountAtMapEventStart
+    ///      stron, gdy zwyciezca byl liczniejszy): L = (strata przegranych / strata zwyciezcow) / max(1, ludzie zwyciezcow / ludzie przegranych) >= 3.
+    ///      Mnoznik m0 = min(sqrt(L), MemMultMax 3) (prawo kwadratowe: L 3 -> x1.73, L 9 -> x3); maleje liniowo do 1 w MemDays (30) dob; nowa bitwa
+    ///      odnawia wpis tylko, gdy jej m0 >= stary mnoznik po wygasaniu (wiekszy z dwoch). Kazdy lord AI atakujacy partie X (albo jego armie)
     ///      potrzebuje przewagi prog x m (prog: zadanie - TaskEdge, bez zadania - prog 530, a przy wylaczonym 530 - 1). Dotyczy inicjatywy i poscigu
     ///      z mysli (postfiks 51 AiHourlyTick, po 530 52: EngageParty / GoAroundParty -> -1).
     ///  Gorny limit progu: NeedMax (4) - wrog z sojusznikami slabszy niz 1/4 wlasnej strony jest "bardzo slaby" i mozna go atakowac zawsze.
@@ -45,7 +50,7 @@ namespace Armoury
         internal const float NeedMax = 4.0f;      // gorny limit progu: wrog z sojusznikami < 1/4 wlasnej strony = bardzo slaby
         internal const float LossRatio = 3.0f;    // pamiec porazki: strata przegranych >= 3 x strata zwyciezcow
         internal const float MemMultMax = 3.0f;   // gorny limit mnoznika z pamieci
-        internal const double MemDays = 30.0;     // pamiec maleje liniowo do zera w tyle dob
+        internal const double MemDays = 30.0;     // mnoznik pamieci maleje liniowo do 1 w tyle dob
         internal const int MinFoeLoss = 20;       // najmniejsza strata przegranych, zeby bitwa sie liczyla (nie potyczka z garstka)
         private const int ExMax = 4;
 
@@ -61,7 +66,7 @@ namespace Armoury
         private static Harmony _h;
         private static string _hInit = "nie wpieta", _hThink = "nie wpieta";
         private static int _day = -1;
-        private static int _iVetoTask, _iVetoMem, _iOk, _iGoal, _iRoad, _iChased, _iExempt, _tVeto, _tOk, _sInit, _sThink, _sEnd, _sOther;
+        private static int _iVetoTask, _iVetoMem, _iOk, _iGoal, _iRoad, _iExempt, _tVeto, _tOk, _sInit, _sThink, _sEnd, _sOther;
 
         internal static void Reset()
         {
@@ -75,7 +80,7 @@ namespace Armoury
         private static void ClearDay()
         {
             Interlocked.Exchange(ref _iVetoTask, 0); Interlocked.Exchange(ref _iVetoMem, 0); Interlocked.Exchange(ref _iOk, 0);
-            Interlocked.Exchange(ref _iGoal, 0); Interlocked.Exchange(ref _iRoad, 0); Interlocked.Exchange(ref _iChased, 0); Interlocked.Exchange(ref _iExempt, 0);
+            Interlocked.Exchange(ref _iGoal, 0); Interlocked.Exchange(ref _iRoad, 0); Interlocked.Exchange(ref _iExempt, 0);
             _tVeto = _tOk = 0;
             lock (ExGate) { _ex.Clear(); _newToday.Clear(); }
         }
@@ -95,12 +100,15 @@ namespace Armoury
             return 1f + (m0 - 1f) * (float)(1.0 - ageDays / MemDays);
         }
 
-        /// <summary>Mnoznik z bitwy (0 = bitwa sie nie liczy): strata przegranych >= LossRatio x strata zwyciezcow i >= MinFoeLoss.</summary>
-        internal static float FromBattle(int ownLoss, int foeLoss)
+        /// <summary>Mnoznik z bitwy (0 = bitwa sie nie liczy; opis klasy, B): L = (strata przegranych / strata zwyciezcow) / max(1, ludzie zwyciezcow
+        /// / ludzie przegranych na starcie) >= LossRatio i strata przegranych >= MinFoeLoss; wynik min(sqrt(L), MemMultMax).</summary>
+        internal static float FromBattle(int ownLoss, int foeLoss, int ownStart, int foeStart)
         {
             if (foeLoss < MinFoeLoss) return 0f;
             float r = foeLoss / (float)Math.Max(1, ownLoss);
-            return r >= LossRatio ? Math.Min(r, MemMultMax) : 0f;
+            float edge = ownStart > 0 && foeStart > 0 ? ownStart / (float)foeStart : 1f;
+            float l = r / Math.Max(1f, edge);
+            return l >= LossRatio ? Math.Min((float)Math.Sqrt(l), MemMultMax) : 0f;
         }
 
         /// <summary>Prog przewagi: baza x mnoznik, najwyzej NeedMax.</summary>
@@ -120,10 +128,9 @@ namespace Armoury
             return b == AiBehavior.GoToSettlement || b == AiBehavior.DefendSettlement || b == AiBehavior.EscortParty;
         }
 
-        /// <summary>Wrog przy celu (1), na drodze (2), goni partie (3), inaczej 0. Tylko odczyty.</summary>
+        /// <summary>Wrog przy celu (1), na drodze (2), inaczej 0 (goniacy - bez wyjatku, recenzja 615c). Tylko odczyty.</summary>
         private static int Blocks(MobileParty a, MobileParty t)
         {
-            if (t.ShortTermTargetParty == a || (t.TargetParty == a && (t.DefaultBehavior == AiBehavior.EngageParty || t.DefaultBehavior == AiBehavior.GoAroundParty))) return 3;
             var b = a.DefaultBehavior;
             Vec2 goal;
             if (b == AiBehavior.EscortParty)
@@ -189,7 +196,7 @@ namespace Armoury
                 int bl = Blocks(a, t);
                 if (bl != 0)
                 {
-                    if (bl == 1) Interlocked.Increment(ref _iGoal); else if (bl == 2) Interlocked.Increment(ref _iRoad); else Interlocked.Increment(ref _iChased);
+                    if (bl == 1) Interlocked.Increment(ref _iGoal); else Interlocked.Increment(ref _iRoad);
                     tasked = false;
                     if (!(mult > 1.001f)) return 0;
                 }
@@ -200,6 +207,11 @@ namespace Armoury
             if (q >= need) { if (kind == 0) Interlocked.Increment(ref _iOk); else _tOk++; return 0; }
             if (q >= 1f && o.OwnBattle > 0f) { if (kind == 0) Interlocked.Increment(ref _iExempt); else _tOk++; return 0; }
             if (!tasked && q >= 1f && t.IsFleeing()) { if (kind == 0) Interlocked.Increment(ref _iExempt); else _tOk++; return 0; }
+            // recenzja 615c: 530 biegnie przed nami (inicjatywa 100 > 50, mysl 52 > 51) - gdy 530 wlaczony, a przewaga < jego progu, to 530 przepuscil atak
+            // tylko z wyjatku (uciekajacy / swoi w bitwie / Exempt). Uciekajacy przy zadaniu nie zwalnia; reszta tak - Exempt drugi raz nie wolamy
+            // (LordEscort.GuardAllowsAttack liczy _gvAtk, licznik 335 rosl podwojnie)
+            bool fleeing = q >= 1f && t.IsFleeing();
+            if (s.AiAttackOdds && q < e530 && !fleeing) { if (kind == 0) Interlocked.Increment(ref _iExempt); else _tOk++; return 0; }
             if (AttackOdds530.Exempt(a, t)) { if (kind == 0) Interlocked.Increment(ref _iExempt); else _tOk++; return 0; }
             // przyczyna: zadanie, gdy bez pamieci tez by wstrzymal
             int why = tasked && q < Need(true, e530, 1f) ? 1 : 2;
@@ -218,7 +230,7 @@ namespace Armoury
         }
 
         // ------------------------------------------------------------ inicjatywa (watki AI)
-        /// <summary>Postfiks 150 DefaultMobilePartyAIModel.CalculateInitiativeScoresForEnemy (po 530 VeryLow). atak &gt;= 1 i za mala przewaga -&gt; 0.99. Nie rzuca.</summary>
+        /// <summary>Postfiks 50 DefaultMobilePartyAIModel.CalculateInitiativeScoresForEnemy (po 530 VeryLow 100 i 500-b Low 200). atak &gt;= 1 i za mala przewaga -&gt; 0.99. Nie rzuca.</summary>
         public static void InitPostfix(MobileParty __0, MobileParty __1, ref float __3)
         {
             if (!(__3 >= 1f)) return;   // gra nie zaczepi (albo 530 / 500-b juz przyciely)
@@ -291,7 +303,8 @@ namespace Armoury
                 }
                 if (!lordLost) return;
                 int own = win.TroopCasualties, foe = lose.TroopCasualties;
-                float m0 = FromBattle(own, foe);
+                int ownStart = win.HealthyTroopCountAtMapEventStart, foeStart = lose.HealthyTroopCountAtMapEventStart;
+                float m0 = FromBattle(own, foe, ownStart, foeStart);
                 if (!(m0 > 1f)) return;
                 double nowH = CampaignTime.Now.ToHours;
                 var old = _mem;
@@ -300,7 +313,7 @@ namespace Armoury
                 var next = new Dictionary<string, Rec>(old);
                 next[hero.StringId] = new Rec { Name = hero.Name != null ? hero.Name.ToString() : hero.StringId, M0 = m0, AtH = nowH, Own = own, Foe = foe };
                 _mem = next;
-                lock (ExGate) { if (_newToday.Count < 6) _newToday.Add(next[hero.StringId].Name + " " + foe + ":" + own + " (x" + m0.ToString("F1", Inv) + ")"); }
+                lock (ExGate) { if (_newToday.Count < 6) _newToday.Add(next[hero.StringId].Name + " " + foe + ":" + own + " przy " + ownStart + " vs " + foeStart + " (x" + m0.ToString("F1", Inv) + ")"); }
             }
             catch (Exception e) { Stumble(ref _sEnd, "OnMapEventEnded", e); }
         }
@@ -389,7 +402,7 @@ namespace Armoury
                     else if (ps.Length < 4 || ps[0].ParameterType != typeof(MobileParty) || ps[1].ParameterType != typeof(MobileParty)
                              || ps[3].ParameterType != typeof(float).MakeByRefType())
                         _hInit = "BRAK (inna sygnatura)";
-                    else { _h.Patch(m, postfix: new HarmonyMethod(me, nameof(InitPostfix)) { priority = 150 }); _hInit = "TAK (150, po 530)"; }
+                    else { _h.Patch(m, postfix: new HarmonyMethod(me, nameof(InitPostfix)) { priority = 50 }); _hInit = "TAK (50, po 530 VeryLow 100 i 500-b Low 200)"; }
                 }
                 catch (Exception e) { _hInit = "wyjatek " + e.GetType().Name; Stumble(ref _sInit, "SessionStart.Init", e); }
                 try
@@ -406,8 +419,8 @@ namespace Armoury
                 if (s == null) return;
                 Log.Info(Tag + (s.TaskedLordsAvoidSmallEdge ? "TAK" : "NIE") + " (lord AI z zadaniem - obrona / odsiecz osady, eskorta, dojazd do armii, zbiorka, droga do osady -"
                          + " zaczepia wroga po drodze tylko przy przewadze lokalnej z sojusznikami >= " + TaskEdge.ToString("F1", Inv)
-                         + "; wrog przy celu, na drodze albo goniacy - jak 530; pamiec porazki: wodz, ktory wygral bitwe w polu ze strata wroga >= "
-                         + LossRatio.ToString("F0", Inv) + " x wlasnej (min " + MinFoeLoss + " ludzi), wymaga od atakujacych przewagi x stosunek strat (najwyzej x"
+                         + "; wrog przy celu albo na drodze - jak 530; pamiec porazki: wodz, ktory wygral bitwe w polu ze strata wroga >= "
+                         + LossRatio.ToString("F0", Inv) + " x wlasnej po odliczeniu jego przewagi liczebnej (min " + MinFoeLoss + " ludzi), wymaga od atakujacych przewagi x pierwiastek tego stosunku (najwyzej x"
                          + MemMultMax.ToString("F0", Inv) + ", maleje przez " + MemDays.ToString("F0", Inv) + " dob); prog najwyzej " + NeedMax.ToString("F0", Inv)
                          + ") | latki: inicjatywa " + _hInit + ", mysl (poscig) " + _hThink + " | pamiec porazki: wodzow " + _mem.Count + ".");
             }
@@ -440,7 +453,7 @@ namespace Armoury
                   .Append(" | inicjatywa: ataki wstrzymane ").Append(vt + vm).Append(" (zadanie ").Append(vt).Append(", pamiec porazki ").Append(vm)
                   .Append("), z przewaga ").Append(Volatile.Read(ref _iOk))
                   .Append(", bez progu zadania: wrog przy celu ").Append(Volatile.Read(ref _iGoal)).Append(", na drodze ").Append(Volatile.Read(ref _iRoad))
-                  .Append(", goniacy ").Append(Volatile.Read(ref _iChased)).Append(", wyjatki 530 ").Append(Volatile.Read(ref _iExempt))
+                  .Append(", wyjatki 530 ").Append(Volatile.Read(ref _iExempt))
                   .Append(" | mysl: poscigi -1 (pamiec porazki) ").Append(_tVeto).Append(", z przewaga ").Append(_tOk)
                   .Append(" | pamiec porazki: wodzow ").Append(mem.Count);
                 if (mem.Count > 0)
