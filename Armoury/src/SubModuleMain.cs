@@ -674,6 +674,7 @@ namespace Armoury
         private static void Card5Tick()
         {
             Card5.AppTick();
+            try { ArmyReview.AppTick619(); } catch (Exception e) { Card5.Stumble("ArmyReview.AppTick619", e); }   // 619d: karta przegladu armii (odlozone otwarcie, bezpiecznik pauzy)
             RaidCard619.AppTick();   // 619c: karta kroku rabunku (odlozona z ticku menu), karta konca rabunku (gdy ekran spokojny); wlasny try w srodku
         }
 
@@ -739,6 +740,7 @@ namespace Armoury
             try { EventMusic.RestoreNow("wyjscie z kampanii"); } catch (Exception e) { Log.Error("OnGameEnd (muzyka m108)", e); }   // m108-muzyka: muzyka gry z powrotem   // m105-dziennik: linia kampanii i test od nowa
             try { Chronicle.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (Kronika Westeros)", e); }   // m105-kronika: stan kampanii Kroniki od zera
             try { SpoilsWindow.Close("wyjscie z kampanii"); } catch (Exception e) { Log.Error("OnGameEnd (okno lupu)", e); }
+            try { ArmyReview.CardGameEnd619(); } catch (Exception e) { Log.Error("OnGameEnd (karta przegladu armii, 619d)", e); }
             try { RaidCard619.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karty rabunku, 619c)", e); }
             try { Card5.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karta stylu 5, 619a)", e); }
             try { CampMenuCard619.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karta obozu, 619b)", e); }   // 619b: bezpiecznik - VM karty obozu i pergamin zwolnione   // 619a: karta zdjeta (po oknie lupu - jego karta juz rozliczona), pergamin zwolniony

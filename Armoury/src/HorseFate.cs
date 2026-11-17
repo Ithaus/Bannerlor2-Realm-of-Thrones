@@ -413,10 +413,12 @@ namespace Armoury
                             if (killer != null && TakeKill(killer, d.Item, d.Rider, touched, ref pa)) _dMissionKiller++;
                             else _dMissionGone++;
                             _dDeadMission[cat]++;
+                            if (d.Party == MobileParty.MainParty) HorseLedger619.Note(HorseLedger619.Killed, 1);   // 619d: ksiega koni gracza
                             continue;
                         }
                         if (Perk510Gold.VetSaves(d.Party)) continue;   // 510 (perk 67): Veterinarian - kon tylko ranny, wraca (nie schodzi ze zbrojowni)
-                        if (TakeOne(d.Party, d.Item, touched, ref pa)) _dDeadMission[cat]++; else _dMissionOutside++;
+                        if (TakeOne(d.Party, d.Item, touched, ref pa)) { _dDeadMission[cat]++; if (d.Party == MobileParty.MainParty) HorseLedger619.Note(HorseLedger619.Killed, 1); }   // 619d: ksiega koni gracza
+                        else _dMissionOutside++;
                     }
                     catch (Exception e) { Stumble("ApplyMission(kon)", e); }
                 }

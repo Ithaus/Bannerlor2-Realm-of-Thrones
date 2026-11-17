@@ -458,8 +458,10 @@ namespace Armoury
                 default:
                     if (_shotStage >= 20 && _shotStage < 30) { CampShotStep(); return; }   // 619b
                     if (_shotStage >= 30 && _shotStage < 40) { RaidShotStep(); return; }   // 619c
+                    if (_shotStage >= 40 && _shotStage < 50) { ArmyShotStep(); return; }   // 619d
                     Log.Info(P + "autotest zdjec - koniec (CrashScribe\\zdjecia\\raport618: raport618-scroll, -heraldic, -karta5-lup, -karta5-lup-rozwinieta, -karta5-zmierzch,"
-                             + " -karta5-oboz-panel, -karta5-oboz-menu, -karta5-rabunek-krok, -karta5-rabunek-koniec, -karta5-rabunek-towar, -karta5-rabunek-dawne; BMP mimo rozszerzenia .png).");
+                             + " -karta5-oboz-panel, -karta5-oboz-menu, -karta5-rabunek-krok, -karta5-rabunek-koniec, -karta5-rabunek-towar, -karta5-rabunek-dawne,"
+                             + " -karta5-armia-ludzie/-choragwie/-konie/-zapasy/-marsz/-zold/-sprzet/-wiesci/-bitwa; BMP mimo rozszerzenia .png).");
                     _shotDone = true;
                     return;
             }
@@ -509,6 +511,41 @@ namespace Armoury
                     _shotStage = 40;
                     return;
             }
+        }
+
+        private static int _armyTab619;
+
+        /// <summary>619d: zdjecia karty przegladu armii pod ta sama flaga - karta otwarta na mapie z prawdziwymi danymi biezacej gry, jedno zdjecie na zakladke
+        /// (wszystko rozwiniete): raport618-karta5-armia-ludzie, -choragwie, -konie, -zapasy, -marsz, -zold, -sprzet, -wiesci, -bitwa. Nie da sie (klucz NIE,
+        /// gracz w bitwie/na morzu, inne okno lub karta) - linia logu i koniec, gra bez zmian. Etapy 40 (otwarcie), 41..49 (zdjecie i nastepna zakladka).</summary>
+        private static void ArmyShotStep()
+        {
+            if (_shotStage == 40)
+            {
+                _armyTab619 = 0;
+                string why = ArmyReview.PhotoCard619(0);
+                if (why != null) { Log.Info(P + "karta 5 przegladu armii (619d) POMINIETA: " + why + "."); _shotStage = 50; return; }
+                _shotStage = 41; _shotAt = _shotClock + 2.5f;
+                return;
+            }
+            if (!ArmyReview.PhotoOpen619)
+            {
+                Log.Info(P + "karta 5 przegladu armii zamknieta przed zdjeciem zakladki " + _armyTab619 + ".");
+                _shotStage = 50;
+                return;
+            }
+            int t = _armyTab619;
+            Log.Info(P + "zdjecie karty 5 przegladu armii - zakladka " + t + ": " + Shot("karta5-armia-" + ArmyReview.TabFiles619[t]) + ".");
+            _armyTab619++;
+            if (_armyTab619 >= ArmyReview.TabCount619 || _armyTab619 >= ArmyReview.TabFiles619.Length)
+            {
+                ArmyReview.PhotoClose619();
+                Log.Info(P + "karta 5 przegladu armii po " + _armyTab619 + " zdjeciach zamknieta.");
+                _shotStage = 50;
+                return;
+            }
+            ArmyReview.PhotoTab619(_armyTab619);
+            _shotStage = 41 + Math.Min(8, _armyTab619); _shotAt = _shotClock + 2.0f;
         }
 
         /// <summary>619b: zdjecia kart obozu pod ta sama flaga - pytanie Night Falls i panel O (karty decyzji, wybory nic nie robia, zamkniecie = Later/Cancel)

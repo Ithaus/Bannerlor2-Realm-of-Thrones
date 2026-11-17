@@ -367,7 +367,9 @@ namespace Armoury
         private static string Num(float f) { return f.ToString("0.0", CultureInfo.InvariantCulture); }
 
         // ------------------------------------------------------------ okno 1: przeglad
-        private static void OpenMain(bool logIt)
+        /// <summary>Dawne okno przegladu (lancuch okienek). 619d: OpenMain (ArmyReview.Card619.cs) otwiera karte stylu 5, a to okno jest zapasem (klucz NIE,
+        /// proba zdjec okien, karta nie weszla).</summary>
+        private static void OpenMainOld(bool logIt)
         {
             string why;
             if (!Can(out why)) { Log.Player(why, true); return; }

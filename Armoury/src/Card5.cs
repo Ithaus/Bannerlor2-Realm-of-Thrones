@@ -261,6 +261,13 @@ namespace Armoury
             _label = label ?? ""; _value = value ?? ""; _tone = tone; _hint = hint;
         }
 
+        /// <summary>619d: wiersz notatki - akapit tekstu na cala szerokosc (zawijany), bez wartosci i bez dzieci. Pokazuje go tylko prefab, ktory zna IsNote
+        /// (ArmArmyCard5.xml); w prefabie bazowym wyglada jak zwykly wiersz (etykieta ucieta).</summary>
+        internal static Card5RowVM Note(string text) { var r = new Card5RowVM(text, ""); r._note = true; return r; }
+        private bool _note;
+        [DataSourceProperty] public bool IsNote { get { return _note; } }
+        [DataSourceProperty] public bool IsLine { get { return !_note; } }
+
         internal Card5RowVM Add(Card5RowVM c) { if (c != null) _children.Add(c); return this; }
         internal Card5RowVM Add(string label, string value, int tone = Plain) { _children.Add(new Card5RowVM(label, value, tone)); return this; }
 
@@ -477,6 +484,14 @@ namespace Armoury
             if (isDefault) DefaultButton = b;
             if (isCancel) CancelButton = b;
             return b;
+        }
+
+        /// <summary>619d: przyciski od nowa (karta z zakladkami - kazda zakladka ma swoje przyciski). Enter/Esc zdjete - okno ustawia je znowu przez AddButton.</summary>
+        internal void ClearButtons()
+        {
+            foreach (var b in _buttons) { try { b.OnFinalize(); } catch { } }
+            _buttons.Clear();
+            DefaultButton = null; CancelButton = null;
         }
 
         /// <summary>619b: wiersz decyzji (pionowa lista pod wstepem - bez limitu 4). isDefault - Enter, isCancel - Esc; podpowiedz klawisza dopisana.</summary>

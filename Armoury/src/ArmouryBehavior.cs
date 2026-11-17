@@ -882,6 +882,7 @@ namespace Armoury
         {
             try { ArmyReview.Reset(); } catch (Exception e) { Log.Error("NocReset (ArmyReview)", e); }
             try { SpoilsReport.Reset(); } catch (Exception e) { Log.Error("NocReset (SpoilsReport)", e); }
+            try { HorseLedger619.Reset(); } catch (Exception e) { Log.Error("NocReset (HorseLedger619)", e); }   // 619d: ksiega koni gracza (potem Import z arm_horse_ledger619)
             return true;
         }
 
@@ -1146,6 +1147,9 @@ namespace Armoury
             // 619c: historia ostatnich 20 rabunkow gracza (karta konca rabunku, "Earlier raids"); pusty napis = brak; brak klucza = stary zapis (historia pusta)
             try { string rh = dataStore.IsSaving ? RaidCard619.Export() : null; SaveText.Sync(dataStore, "arm_raid_history619", ref rh); if (dataStore.IsLoading) RaidCard619.Import(rh); }
             catch (Exception e) { Log.Error("SyncData.arm_raid_history619", e); }
+            // 619d: ksiega koni gracza (60 dni: zabite, okulale, kupione, sprzedane, z lupu, do stajni piechoty); brak klucza = stary zapis (ksiega pusta)
+            try { string hl = dataStore.IsSaving ? HorseLedger619.Export() : null; SaveText.Sync(dataStore, "arm_horse_ledger619", ref hl); if (dataStore.IsLoading) HorseLedger619.Import(hl); }
+            catch (Exception e) { Log.Error("SyncData.arm_horse_ledger619", e); }
             // R3-06c / R3-06d (p5-stada): stada wsi po rabunkach i baza ziemi okregow; brak klucza (stary zapis) = pelne stada, baza od pierwszego rachunku
             try { string hd = dataStore.IsSaving ? VillageHerds.Export() : null; SaveText.Sync(dataStore, "arm_herds", ref hd); if (dataStore.IsLoading) VillageHerds.Import(hd); }
             catch (Exception e) { Log.Error("SyncData.arm_herds", e); }
@@ -2063,7 +2067,12 @@ namespace Armoury
             CampaignEvents.MakePeace.AddNonSerializedListener(this, FallenCrown.OnMakePeace);   // G14: druga strona ostatniego pokoju (upadek przy stole pokoju)
             CampaignEvents.PlayerInventoryExchangeEvent.AddNonSerializedListener(this, PlayerSale430.OnPlayerExchange);   // 430 (A6): przyrost koszykow na polce miasta do pamieci sprzedazy gracza (przed sprzataniem ekranu)
             CampaignEvents.PlayerInventoryExchangeEvent.AddNonSerializedListener(this, Perk511.OnPlayerExchange);   // 511 (perki): sprzedane sztuki wlasnej roboty schodza z ksiegi
-            CampaignEvents.PlayerInventoryExchangeEvent.AddNonSerializedListener(this, SellByCondition.OnPlayerExchange);   // cena sprzedazy sprzetu: kazda sprzedaz gracza do handel.log (tylko log)
+            CampaignEvents.PlayerInventoryExchangeEvent.AddNonSerializedListener(this, SellByCondition.OnPlayerExchange);
+            // 619d: ksiega koni gracza (HorseLedger619): handel, koniec bitwy gracza, spokojna godzina (lup), doba (okulale)
+            CampaignEvents.PlayerInventoryExchangeEvent.AddNonSerializedListener(this, HorseLedger619.OnPlayerExchange);
+            CampaignEvents.MapEventEnded.AddNonSerializedListener(this, HorseLedger619.OnMapEventEnded);
+            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, HorseLedger619.Hourly);
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, HorseLedger619.Daily);   // cena sprzedazy sprzetu: kazda sprzedaz gracza do handel.log (tylko log)
             CampaignEvents.MapEventEnded.AddNonSerializedListener(this, DayProfile.MapEnd("PeopleLedger.OnMapEventEnded", PeopleLedger.OnMapEventEnded));
             CampaignEvents.OnTroopRecruitedEvent.AddNonSerializedListener(this, PeopleLedger.OnTroopRecruited);
             CampaignEvents.OnUnitRecruitedEvent.AddNonSerializedListener(this, PeopleLedger.OnUnitRecruited);

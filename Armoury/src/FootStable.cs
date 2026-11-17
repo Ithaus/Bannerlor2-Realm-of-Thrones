@@ -325,6 +325,28 @@ namespace Armoury
 
         /// <summary>Okno jak stash (tryb Stash: bez XP za "discard" i bez zdarzenia wyrzucenia - tryb Default z pusta druga partia to "Discard").
         /// Zamkniecie - OnDone (takze Cancel: gra cofa rostery sama).</summary>
+        /// <summary>619d: powod, czemu okna "Footmen's mounts" nie da sie teraz otworzyc (null - mozna) - te same warunki co opcja menu (MenuCond).</summary>
+        internal static string Blocked619()
+        {
+            try
+            {
+                if (!On) return "Footmen's mounts work only with Footmen Mounts Stable, March Pairs Speed, Ridden Harness Weightless and Troops Fight With Own Kit Only on.";
+                if (QuartermasterEscrow.Active) return "The troops' armoury is open.";
+                var mp = MobileParty.MainParty;
+                if (mp == null) return "No campaign is running.";
+                if (mp.IsCurrentlyAtSea) return "At sea nobody rides - the horses and harness are with your baggage.";
+                if (Aside(mp)) return "While you march in another commander's army the horses and harness stay with your baggage, where his column counts them.";
+                return null;
+            }
+            catch (Exception e) { Stumble("Blocked619", e); return "Not now."; }
+        }
+
+        /// <summary>619d: okno "Footmen's mounts" z karty przegladu armii (karta juz zamknieta) - to samo co opcja menu obozu.</summary>
+        internal static void Open619()
+        {
+            try { if (Blocked619() == null) Open(); } catch (Exception e) { Stumble("Open619", e); }
+        }
+
         private static void Open()
         {
             var mp = MobileParty.MainParty;
@@ -562,6 +584,7 @@ namespace Armoury
             var bag = mp.ItemRoster;
             int toS = 0, toC = 0, toA = 0;
             int before = _snap.Pieces;
+            int mountsBefore = _snap.Mounts;   // 619d: ksiega koni gracza (konie przeniesione do stajni)
             // 6d: pary pod jezdzcami bez wlasnej pary - do zbrojowni DTE (najpierw ze stajni; z ladunku tylko przy pelnym przeliczeniu), wklad gracza w ksiedze
             if (six && arm.Count > 0)
                 foreach (var kv in arm)
@@ -598,6 +621,7 @@ namespace Armoury
             if (toS + toC + toA <= 0) return;
             _rebalMoved++; _toStable += toS; _toCargo += toC; _toArm += toA; _dToStable += toS; _dToCargo += toC; _dToArm += toA;
             RebuildSnap();
+            if (toS > 0 && _snap.Mounts > mountsBefore) HorseLedger619.Note(HorseLedger619.ToStable, _snap.Mounts - mountsBefore);
             // pierwsze napelnienie pustej stajni w sesji - jedno zdanie dla gracza (konie z ladunku nie zniknely)
             if (toS > 0 && before == 0 && !_told)
             {
