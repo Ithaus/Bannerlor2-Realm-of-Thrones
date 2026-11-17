@@ -174,6 +174,7 @@ namespace Armoury
                 Dec d;
                 if (h == null || h.StringId == null || !RefusalOn || _dec.Count == 0 || !h.IsPrisoner || !_dec.TryGetValue(h.StringId, out d)) return false;
                 var captor = Ransom178.HolderOf(h);
+                if (!InScope(captor)) return false;   // recenzja 615b (R2-2): jak Refused - porywacz poza 430 = stara odmowa nie liczy sie
                 return captor != null && d.Captor == (captor.StringId ?? "") && d.State == 2;
             }
             catch (Exception e) { Stumble("RefusedNow", e); return false; }

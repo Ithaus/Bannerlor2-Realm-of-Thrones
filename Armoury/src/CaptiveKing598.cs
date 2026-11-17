@@ -443,10 +443,20 @@ namespace Armoury
         internal static bool NoEscapeOn { get { var s = Settings.Current; return s != null && s.CaptiveKingNoEscape && s.CaptiveKingEndsWar598; } }
 
         /// <summary>615b: ucieczka wstrzymana - otwarta sprawa krola, warunki nie weszly, jeniec, wojna pary trwa, trzymajacy w wojnie z krolestwem krola, rod nie
-        /// odmowil okupu (430), nie jeniec sceny prologu. Czysta funkcja.</summary>
-        internal static bool HoldRule(bool open, int role, bool done, bool prisoner, bool atWar, bool holderAtWar, bool refused, bool scene)
+        /// odmowil okupu (430), nie jeniec sceny prologu, warunki da sie jeszcze rozstrzygnac (settle - SettleRule). Czysta funkcja.</summary>
+        internal static bool HoldRule(bool open, int role, bool done, bool prisoner, bool atWar, bool holderAtWar, bool refused, bool scene, bool settle)
         {
-            return open && role == RoleKing && !done && prisoner && atWar && holderAtWar && !refused && !scene;
+            return open && role == RoleKing && !done && prisoner && atWar && holderAtWar && !refused && !scene && settle;
+        }
+
+        /// <summary>Recenzja 615b (R1, R2-1): czy warunki tej sprawy jeszcze przyjda. Pierwsze HoldDays dob - zawsze (okup AI czeka tyle samo - HoldRansom). Dalej tylko sprawa
+        /// 615a, ktora Terms615 naprawde rozstrzyga (klucz 615a TAK, krol u krolestwa zwyciezcy, gracz nie rzadzi strona). Zawsze najwyzej HoldDays + WarTruceDays od pojmania
+        /// (rozejm odrzucany co dobe przez inny mod, Unpay - nie trzymac bez konca). Para 264 / 330 / stara droga Diplomacy / trzecie krolestwo: najwyzej HoldDays. Czysta funkcja.</summary>
+        internal static bool SettleRule(int days, int truceDays, bool t615, bool allOn, bool atCap, bool playerRules)
+        {
+            if (days >= HoldDays + Math.Max(0, truceDays)) return false;
+            if (days < HoldDays) return true;
+            return t615 && allOn && atCap && !playerRules;
         }
 
         /// <summary>615b: czy losowa ucieczka tego jenca jest teraz wstrzymana. Tylko odczyt (bez rzutow i zmian stanu). Watek glowny. Nie rzuca.</summary>
@@ -462,7 +472,9 @@ namespace Armoury
                 var p = h.PartyBelongedToAsPrisoner;
                 var pf = p != null ? p.MapFaction : null;
                 bool holderAtWar = pf != null && k != null && pf.IsAtWarWith(k);
-                return HoldRule(true, r.Role, r.Done, h.IsPrisoner, atWar, holderAtWar, RansomHouse430.RefusedNow(h), SceneHeld(h));
+                bool settle = SettleRule(Today - r.Day, WarTruce.TruceDays, r.T615, WarTruce.AllOn, pf != null && cap != null && pf == cap,
+                                         (k != null && Prologue.RulesRealm(k)) || (cap != null && Prologue.RulesRealm(cap)));
+                return HoldRule(true, r.Role, r.Done, h.IsPrisoner, atWar, holderAtWar, RansomHouse430.RefusedNow(h), SceneHeld(h), settle);
             }
             catch (Exception e) { Stumble("KeepFromEscape", e); return false; }
         }
