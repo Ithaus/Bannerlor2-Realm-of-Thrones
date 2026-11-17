@@ -437,6 +437,7 @@ namespace Armoury
                 if (EventWindowOnStack()) return;
                 if (SpoilsWindow.IsOpen) return;
                 if (Card5.IsOpen) return;   // 619a: wspolna karta stylu 5 rysuje pergamin z pliku Images/Card5
+                if (CampMenuCard619.Loaded) return;   // 619b: karta menu obozu (film w warstwie menu gry) rysuje ten sam pergamin
                 if (StewardReport618.IsOpen) return;   // 618: okno raportu z pobytu rysuje pergamin z pliku (przy zmianie stylu poprzedni czeka w kolejce do zamkniecia)   // noc 25.10 P5: okno lupu (wlasna warstwa) moze rysowac obrazek z pliku - zwolnienie po zamknieciu
                 long now = Stopwatch.GetTimestamp();
                 for (int i = _pending.Count - 1; i >= 0; i--)

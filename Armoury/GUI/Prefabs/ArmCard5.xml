@@ -60,6 +60,24 @@
 
                             <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="10" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Center" Text="@Intro" IsVisible="@HasIntro" />
 
+                            <!-- 619b: wiersze decyzji (Card5VM.AddChoice) - napis, opis drobnym pismem, klawisz po prawej; najechanie: jasne tlo i kreska z lewej;
+                                 wylaczony jasniejszym atramentem (podpowiedz = powod) -->
+                            <ListPanel DataSource="{Choices}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="8" StackLayout.LayoutMethod="VerticalTopToBottom" IsVisible="@HasChoices">
+                              <ItemTemplate>
+                                <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@RowHeight" MarginBottom="4" DoNotPassEventsToChildren="true" Command.Click="ExecuteClick" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd">
+                                  <Children>
+                                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#4A2E181C" IsVisible="@IsHover" />
+                                    <Widget WidthSizePolicy="Fixed" SuggestedWidth="3" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" IsVisible="@IsHover" />
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="34" VerticalAlignment="Top" MarginTop="4" MarginLeft="16" MarginRight="80" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="24" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@IsEnabled" />
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="34" VerticalAlignment="Top" MarginTop="4" MarginLeft="16" MarginRight="80" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#9C8466FF" Brush.FontSize="24" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@IsDisabled" />
+                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="36" MarginBottom="4" MarginLeft="16" MarginRight="80" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#6A4A30FF" Brush.FontSize="17" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Text="@Detail" IsVisible="@HasDetail" />
+                                    <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="76" HeightSizePolicy="Fixed" SuggestedHeight="34" HorizontalAlignment="Right" VerticalAlignment="Top" MarginTop="4" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#8A6A4AFF" Brush.FontSize="17" Brush.TextHorizontalAlignment="Right" Text="@KeyHint" />
+                                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E1850" />
+                                  </Children>
+                                </ButtonWidget>
+                              </ItemTemplate>
+                            </ListPanel>
+
                             <ListPanel DataSource="{Sections}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
                               <ItemTemplate>
                                 <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="4" StackLayout.LayoutMethod="VerticalTopToBottom">

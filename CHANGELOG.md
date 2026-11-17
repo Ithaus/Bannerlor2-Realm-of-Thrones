@@ -2,6 +2,24 @@
 
 ## 619: widoki w stylu 5 ("karta herbowa" na pergaminie) - Armoury (Card5.cs, SpoilsWindow.Card619.cs, GUI/Prefabs/ArmCard5.xml, ArmSpoilsCard5.xml, Images/Card5/*.png)
 
+### 619b
+**Oboz na pergaminie.** Menu obozu (po klawiszu O albo o zmierzchu) nie wysuwa sie juz z lewej - na srodku ekranu jest karta herbowa jak okno lupu: pergamin, **herb Twojego rodu**, tytul "The Camp" i data. U gory, w dwoch kolumnach, liczby obozu w chwili otwarcia (najechanie pokazuje wyjasnienie):
+- **Hour** - godzina i czy noc, czy dzien,
+- **Season** - pora roku i pogoda tam, gdzie stoisz (zima i sniezyca na czerwono),
+- **Sleep owed** - ile nocy snu jestes winien (0-3), **Rest today** - ile godzin odpoczynku z potrzebnych masz tej doby,
+- **Morale**, **Fit to fight** (zdolni do walki z wszystkich), **Wounded** (ranni),
+- **Food** - na ile dni starczy jedzenia,
+- **Camp fever** - tylko w oblezeniu: kiedy zaraza wstanie albo ze juz szaleje (albo ze oblezenie fabuly jest oszczedzone).
+Pod spodem tekst obozu i **wszystkie decyzje obozu jako wiersze do klikniecia**: Bed down and sleep, Train the men, Train before sleep, Walk through the camp, Visit the sutlers' row, Question the prisoners, Review the army, Footmen's mounts, Break camp and move on - i kazda opcja, ktora dopisze inny mod. Opcja, ktorej teraz nie da sie wybrac, jest szara; najechanie (albo klikniecie) mowi dlaczego. Klikniecie robi dokladnie to samo co dotad: sen i musztra przechodza do swoich menu z paskiem (tam zwykle menu gry), spacer po obozie otwiera scene, a po powrocie do obozu karta jest z powrotem. Czas w obozie stoi jak dotad, klawisz wyjscia z menu dziala jak dotad (zwija oboz). Liczby licza sie przy otwarciu i po kazdym wyborze, nie co klatke.
+
+**Night Falls i panel obozowy O na karcie.** Pytanie o zmierzchu ("Night Falls": Make camp / March on / Always make camp at nightfall / Never ask again / Forced march) i panel klawisza O ("Camp": Make camp here / Nightfall orders / Forced march / Train before sleep) to teraz karta herbowa: kazdy wybor w osobnym wierszu z opisem pod spodem, na dole stan druzyny (dlug snu, morale, jedzenie). **Enter = Make camp**, **Esc = Later / Cancel**. Mapa stoi, dopoki karta jest otwarta; po wyborze czas wraca, jak byl. Wybory robia dokladnie to samo co w starym okienku.
+
+Menu obozu BannerKings zostaje bez zmian (to menu z paskiem, a obecna wersja BannerKings swojego obozu nie wlacza).
+
+Klucze MCM (grupa "A night's rest", domyslnie wlaczone): **Camp Menu As Parchment Card** (CampMenuCard619) - wylaczony = stare menu obozu z lewej; **Nightfall And Camp Questions As Parchment Card** (NightfallCard619) - wylaczony = stare okienka wyboru. Gdy karta nie moze wejsc (brak pliku, inne okno na ekranie, blad), zawsze pokazuje sie stare menu albo stare okienko.
+
+Autotest zdjec (plik armoury-raport618.flag): po kartach 618/619a takze zdjecia karty Night Falls, panelu O i menu obozu (raport618-karta5-zmierzch, -karta5-oboz-panel, -karta5-oboz-menu) z prawdziwymi liczbami z zapisu; menu obozu otwierane bez namiotu i zamykane po zdjeciu. Gdy sie nie da (gracz w miescie, w bitwie, na morzu) - linia w logu i dalej.
+
 ### 619a
 **Okno lupu na pergaminie.** Po bitwie, oblezeniu i turnieju okno lupu jest teraz karta herbowa: pergamin z wezlami w rogach, proporce i **herb Twojego rodu** pod drazkiem u gory, tytul ("Spoils of Battle", "The Sack of X", "The Tourney at X") i data, pod spodem jedno zdanie, gdzie i z kim walczyles. Nizej czesci, ktore rozwijasz kliknieciem w znak [+] w ramce (rozwinieta ma [-]):
 - **Coin** (otwarta od razu) - co weszlo do Twojej kiesy teraz, co zostaje ludziom (ich zold), dzialka korony o swicie (pod nia: ile z Twojej kiesy, ile z sakiewki ludzi), dar krola. Liczby te same co w starym oknie.

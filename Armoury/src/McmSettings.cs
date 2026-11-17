@@ -6740,6 +6740,14 @@ namespace Armoury
         [SettingPropertyGroup("A night's rest")]
         public bool NightfallPromptEnabled { get; set; } = true;
 
+        [SettingPropertyBool("Camp Menu As Parchment Card", HintText = "The camp menu (after O or at nightfall) is a heraldic parchment card in the middle of the screen: the hour, season and weather, sleep owed, rest today, morale, men fit to fight, wounded, food and camp fever in a siege at the top, every camp choice below (also those other mods add; greyed with the reason when not possible). Off = the old menu on the left", RequireRestart = false)]
+        [SettingPropertyGroup("A night's rest")]
+        public bool CampMenuCard619 { get; set; } = true;
+
+        [SettingPropertyBool("Nightfall And Camp Questions As Parchment Card", HintText = "The Night Falls question and the camp panel of the O key are a parchment card with your banner: each choice with its description, Enter = Make camp, Esc = Later or Cancel; the map stands still while the card is open. Off = the old popups", RequireRestart = false)]
+        [SettingPropertyGroup("A night's rest")]
+        public bool NightfallCard619 { get; set; } = true;
+
         [SettingPropertyBool("Night Ledger Clock", HintText = "the sleep ledger keeps the true hour: the night camp, the dawn reckoning and your rest count by the hour each hourly tick was due, not the hour it happened to land in - at high speed no dawn is skipped and no camp night shrinks to five hours (yours and the AI's); off = the old way", RequireRestart = false)]
         [SettingPropertyGroup("A night's rest")]
         public bool NightLedgerClock { get; set; } = true;
@@ -15935,6 +15943,8 @@ namespace Armoury
             s.CampTentIcon = CampTentIcon;
             s.CoursePlotterEnabled = CoursePlotterEnabled;
             s.NightfallPromptEnabled = NightfallPromptEnabled;
+            s.CampMenuCard619 = CampMenuCard619;
+            s.NightfallCard619 = NightfallCard619;
             s.NightLedgerClock = NightLedgerClock;
             s.PlayerSleepGuard = PlayerSleepGuard;
             s.SleepUntilDawn = SleepUntilDawn;

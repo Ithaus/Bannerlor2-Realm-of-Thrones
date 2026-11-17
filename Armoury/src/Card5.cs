@@ -382,6 +382,16 @@ namespace Armoury
         internal bool Enabled { get { return _enabled; } }
         internal string Reason { get { return _reason; } }
 
+        // 619b: wiersz decyzji (Card5VM.AddChoice) - opis pod napisem i podpowiedz klawisza (Enter/Esc) po prawej
+        private string _detail = "", _keyHint = "";
+        internal string DetailText { get { return _detail; } set { _detail = value ?? ""; OnPropertyChanged("Detail"); OnPropertyChanged("HasDetail"); OnPropertyChanged("RowHeight"); } }
+        internal string KeyHintText { get { return _keyHint; } set { _keyHint = value ?? ""; OnPropertyChanged("KeyHint"); } }
+        [DataSourceProperty] public string Detail { get { return _detail; } }
+        [DataSourceProperty] public bool HasDetail { get { return _detail.Length > 0; } }
+        [DataSourceProperty] public string KeyHint { get { return _keyHint; } }
+        /// <summary>619b: wysokosc wiersza decyzji - z opisem dwie linie drobnym pismem.</summary>
+        [DataSourceProperty] public float RowHeight { get { return _detail.Length > 0 ? (_detail.Length > 74 ? 84f : 64f) : 42f; } }
+
         internal void SetEnabled(bool v, string reason)
         {
             _enabled = v; _reason = reason;
@@ -416,6 +426,7 @@ namespace Armoury
         private readonly MBBindingList<Card5SectionVM> _sections = new MBBindingList<Card5SectionVM>();
         private readonly MBBindingList<Card5TabVM> _tabs = new MBBindingList<Card5TabVM>();
         private readonly MBBindingList<Card5ButtonVM> _buttons = new MBBindingList<Card5ButtonVM>();
+        private readonly MBBindingList<Card5ButtonVM> _choices = new MBBindingList<Card5ButtonVM>();   // 619b: wiersze decyzji (pionowo, pod wstepem)
         private string _title = "", _subtitle = "", _intro = "", _footer = "", _sprite = "";
         private BannerImageIdentifierVM _banner;
         private int _tab = -1;
@@ -463,6 +474,19 @@ namespace Armoury
             return b;
         }
 
+        /// <summary>619b: wiersz decyzji (pionowa lista pod wstepem - bez limitu 4). isDefault - Enter, isCancel - Esc; podpowiedz klawisza dopisana.</summary>
+        internal Card5ButtonVM AddChoice(Card5ButtonVM b, bool isDefault = false, bool isCancel = false)
+        {
+            if (b == null) return null;
+            _choices.Add(b);
+            if (isDefault) { DefaultButton = b; b.KeyHintText = "Enter"; }
+            if (isCancel) { CancelButton = b; b.KeyHintText = "Esc"; }
+            OnPropertyChanged("HasChoices");
+            return b;
+        }
+
+        internal int ChoiceCount { get { return _choices.Count; } }
+
         internal void SetTabs(IList<string> names, int selected)
         {
             _tabs.Clear();
@@ -505,12 +529,15 @@ namespace Armoury
         [DataSourceProperty] public MBBindingList<Card5SectionVM> Sections { get { return _sections; } }
         [DataSourceProperty] public MBBindingList<Card5TabVM> Tabs { get { return _tabs; } }
         [DataSourceProperty] public MBBindingList<Card5ButtonVM> Buttons { get { return _buttons; } }
+        [DataSourceProperty] public MBBindingList<Card5ButtonVM> Choices { get { return _choices; } }
+        [DataSourceProperty] public bool HasChoices { get { return _choices.Count > 0; } }
 
         public override void OnFinalize()
         {
             base.OnFinalize();
             foreach (var s in _sections) { try { s.OnFinalize(); } catch { } }
             foreach (var b in _buttons) { try { b.OnFinalize(); } catch { } }
+            foreach (var b in _choices) { try { b.OnFinalize(); } catch { } }
             foreach (var t in _tabs) { try { t.OnFinalize(); } catch { } }
             try { if (_banner != null) _banner.OnFinalize(); } catch { }
             _banner = null;

@@ -338,6 +338,8 @@ namespace Armoury
                 // NightRest PO MarchPace: kara snu ma ciac REALNA predkosc
                 // kolumny (po suficie marszu), nie teoretyczna baze
                 NightRest.ApplyAll(_harmony);
+                // 619b: menu obozu arm_camp_wait na karcie stylu 5 (MENU-CARD - podmiana filmu w widoku menu gry; klucz CampMenuCard619); wlasny try w srodku
+                try { CampMenuCard619.ApplyAll(_harmony); } catch (Exception e) { Log.Error("CampMenuCard619.ApplyAll", e); }
                 // 564: tempo swiata jako mnoznik CALEJ predkosci - postfiks Priority.Last wpiety PO MarchPace i NightRest (biegnie po nich, na samym koncu)
                 WorldPace.ApplyFinal(_harmony);
                 // E7/O1 (228): sen do switu - prefiksy First na 10 MobileParty.SetMove* (spiacy w obozie / snem dlugu nie dostaje rozkazu ruchu; rozkaz czeka
@@ -736,7 +738,8 @@ namespace Armoury
             try { EventMusic.RestoreNow("wyjscie z kampanii"); } catch (Exception e) { Log.Error("OnGameEnd (muzyka m108)", e); }   // m108-muzyka: muzyka gry z powrotem   // m105-dziennik: linia kampanii i test od nowa
             try { Chronicle.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (Kronika Westeros)", e); }   // m105-kronika: stan kampanii Kroniki od zera
             try { SpoilsWindow.Close("wyjscie z kampanii"); } catch (Exception e) { Log.Error("OnGameEnd (okno lupu)", e); }
-            try { Card5.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karta stylu 5, 619a)", e); }   // 619a: karta zdjeta (po oknie lupu - jego karta juz rozliczona), pergamin zwolniony
+            try { Card5.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karta stylu 5, 619a)", e); }
+            try { CampMenuCard619.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karta obozu, 619b)", e); }   // 619b: bezpiecznik - VM karty obozu i pergamin zwolnione   // 619a: karta zdjeta (po oknie lupu - jego karta juz rozliczona), pergamin zwolniony
             try { StewardReport618.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (raport z pobytu 618)", e); }   // 618: warstwa zdjeta, pergamin zwolniony, pobyt i autotest zdjec od zera   // noc 25.10 P5: warstwa zdjeta, obrazek zwolniony
             try { GiantGear.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (sprzet olbrzymow 424)", e); }   // 424: rasa, pamiec reguly szablonu i liczniki nie zostaja po kampanii
             try { ArmourLadder423.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (drabina pancerzy 423)", e); }   // 423-p: pola korpusow do danych ROT, ksiega pusta, drabina i iglica 423b nieczynne poza kampania (latka 423b zostaje w procesie)

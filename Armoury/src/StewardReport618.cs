@@ -451,9 +451,72 @@ namespace Armoury
                     SpoilsWindow.ClosePhoto();
                     _shotStage = 9;
                     return;
+                case 9:
+                    Log.Info(P + "autotest zdjec - karty 618/619a gotowe (raport618-scroll, -heraldic, -karta5-lup, -karta5-lup-rozwinieta); dalej karty obozu 619b.");
+                    _shotStage = 20; _shotAt = _shotClock + 1.0f;
+                    return;
                 default:
-                    Log.Info(P + "autotest zdjec - koniec (CrashScribe\\zdjecia\\raport618: raport618-scroll, -heraldic, -karta5-lup, -karta5-lup-rozwinieta; BMP mimo rozszerzenia .png).");
+                    if (_shotStage >= 20 && _shotStage < 30) { CampShotStep(); return; }   // 619b
+                    Log.Info(P + "autotest zdjec - koniec (CrashScribe\\zdjecia\\raport618: raport618-scroll, -heraldic, -karta5-lup, -karta5-lup-rozwinieta, -karta5-zmierzch,"
+                             + " -karta5-oboz-panel, -karta5-oboz-menu; BMP mimo rozszerzenia .png).");
                     _shotDone = true;
+                    return;
+            }
+        }
+
+        private static int _campWait;
+
+        /// <summary>619b: zdjecia kart obozu pod ta sama flaga - pytanie Night Falls i panel O (karty decyzji, wybory nic nie robia, zamkniecie = Later/Cancel)
+        /// i menu obozu arm_camp_wait (otwarte samo, bez namiotu; po zdjeciu wyjscie z menu i czas jak przed). Prawdziwe dane biezacej gry. Nie da sie (klucz NIE,
+        /// gracz w osadzie/bitwie/na morzu, inne okno) - linia logu i nastepny krok, gra bez zmian.</summary>
+        private static void CampShotStep()
+        {
+            string why;
+            switch (_shotStage)
+            {
+                case 20:
+                    why = NightRest.PhotoDecision619("zmierzch");
+                    if (why != null) { Log.Info(P + "karta 5 Night Falls (619b) POMINIETA: " + why + "."); _shotStage = 22; _shotAt = _shotClock + 0.5f; return; }
+                    _shotStage = 21; _shotAt = _shotClock + 2.5f;
+                    return;
+                case 21:
+                    if (NightRest.PhotoDecisionOpen619) Log.Info(P + "zdjecie karty 5 Night Falls: " + Shot("karta5-zmierzch") + ".");
+                    else Log.Info(P + "karta 5 Night Falls zamknieta przed zdjeciem.");
+                    NightRest.PhotoDecisionClose619();
+                    _shotStage = 22; _shotAt = _shotClock + 1.5f;
+                    return;
+                case 22:
+                    why = NightRest.PhotoDecision619("oboz-panel");
+                    if (why != null) { Log.Info(P + "karta 5 panelu O (619b) POMINIETA: " + why + "."); _shotStage = 24; _shotAt = _shotClock + 0.5f; return; }
+                    _shotStage = 23; _shotAt = _shotClock + 2.5f;
+                    return;
+                case 23:
+                    if (NightRest.PhotoDecisionOpen619) Log.Info(P + "zdjecie karty 5 panelu O: " + Shot("karta5-oboz-panel") + ".");
+                    else Log.Info(P + "karta 5 panelu O zamknieta przed zdjeciem.");
+                    NightRest.PhotoDecisionClose619();
+                    _shotStage = 24; _shotAt = _shotClock + 1.5f;
+                    return;
+                case 24:
+                    why = CampMenuCard619.PhotoOpen();
+                    if (why != null) { Log.Info(P + "karta 5 menu obozu (619b) POMINIETA: " + why + "."); _shotStage = 30; return; }
+                    Log.Info(P + "menu obozu " + CampMenuCard619.MenuId + " otwarte do zdjecia (bez namiotu).");
+                    _campWait = 0;
+                    _shotStage = 25; _shotAt = _shotClock + 2.0f;
+                    return;
+                case 25:
+                    if (!CampMenuCard619.PhotoReady)
+                    {
+                        if (++_campWait < 12) { _shotAt = _shotClock + 0.5f; return; }
+                        Log.Info(P + "karta 5 menu obozu nie zaladowana po 8 s (menu gry albo inne menu) - bez zdjecia.");
+                        _shotStage = 26; return;
+                    }
+                    Log.Info(P + "zdjecie karty 5 menu obozu (" + CampMenuCard619.PhotoNote() + "): " + Shot("karta5-oboz-menu") + ".");
+                    _shotStage = 26; _shotAt = _shotClock + 1.0f;
+                    return;
+                default:
+                    CampMenuCard619.PhotoClose();
+                    Log.Info(P + "menu obozu po zdjeciu zamkniete.");
+                    _shotStage = 30;
                     return;
             }
         }

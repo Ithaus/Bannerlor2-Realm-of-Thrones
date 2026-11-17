@@ -1,0 +1,657 @@
+using System;
+using System.Collections.Generic;
+using PropertyChangedEventArgs = System.ComponentModel.PropertyChangedEventArgs;
+using System.Globalization;
+using System.Reflection;
+using HarmonyLib;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.ComponentInterfaces;
+using TaleWorlds.CampaignSystem.Encounters;
+using TaleWorlds.CampaignSystem.GameMenus;
+using TaleWorlds.CampaignSystem.GameState;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Siege;
+using TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu;
+using TaleWorlds.Core;
+using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
+using TaleWorlds.Engine.GauntletUI;
+using TaleWorlds.Library;
+using TaleWorlds.MountAndBlade;
+using TaleWorlds.ScreenSystem;
+
+namespace Armoury
+{
+    /// <summary>
+    /// 619b - MENU OBOZU NA KARCIE STYLU 5 (katalog docs/WIDOKI-STYL5-KATALOG.md A4, technika MENU-CARD). Menu obozu arm_camp_wait (NightRest.AddMenus) wyglada
+    /// jak karta herbowa na srodku ekranu zamiast wysuwanego menu z lewej. To NADAL to samo menu gry: ten sam widok gry (SandBox.GauntletUI.Menu.GauntletMenuBaseView),
+    /// ta sama warstwa "MapMenuView", ten sam GameMenuVM - podmieniony jest tylko film Gauntlet ("GameMenu" -> "ArmCampCard5"). Dzieki temu zostaja: wszystkie opcje
+    /// (takze dopisane przez inne mody), ich warunki, wlaczenie/wylaczenie z powodem, odswiezanie, klawisz wyjscia gry (MapScreen - GetLeaveMenuOption) i twarda pauza
+    /// obozu. Klik opcji wola GameMenuItemVM.ExecuteAction - dokladnie skutek opcji (menu snu/musztry/markietanow, spacer po obozie = misja, zwiniecie obozu).
+    /// LATKI (Harmony na typie z SandBox.GauntletUI, znalezionym po nazwie): OnInitialize (postfiks - widok tworzony z klatki MapScreen, nie z kliku),
+    /// OnFrameTick (prefiks - PODMIANA ODLOZONA: wejscie do arm_camp_wait laduje karte, wyjscie do innego menu laduje "GameMenu"; nigdy w OnActivate/
+    /// OnMenuContextRefreshed - to biegnie w srodku kliku opcji, a zwolnienie filmu z klikanym przyciskiem to wywrotka jak NightRest LeaveSleep),
+    /// OnFinalize (postfiks - gra zwolnila nasz film z pola _movie, my zwalniamy VM, herb i pergamin), OnActivate/OnResume/OnMenuContextRefreshed (postfiks - tylko
+    /// znacznik "liczby do przeliczenia"; liczy klatka). Blad podmiany: z powrotem "GameMenu" + linia logu; po 3 bledach karta wylaczona do konca sesji.
+    /// Klucz MCM CampMenuCard619 (NIE = stare menu gry dokladnie jak dotad; przelaczenie w trakcie dziala w nastepnej klatce).
+    /// Menu obozu BannerKings (bk_camping_wait_menu) - NIE: to menu oczekiwania z paskiem, a obecna wersja BK nie rejestruje zachowania obozu (NightRest:
+    /// TryBkCamp daje false) - zostaje menu gry.
+    /// </summary>
+    internal static class CampMenuCard619
+    {
+        internal const string P = "Karta obozu (619b): ";
+        internal const string Movie = "ArmCampCard5";
+        private const string VanillaMovie = "GameMenu";
+        internal const string MenuId = "arm_camp_wait";
+        private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+        private static Type _viewType;
+        private static FieldInfo _fMovie, _fLayer;
+        private static PropertyInfo _pVm;
+        private static MethodInfo _mGain;
+        private static bool _hooked;
+
+        private static object _owner;          // widok gry z nasza karta
+        private static CampCard5VM _vm;
+        private static string _sprite;
+        private static object _skipView;       // widok i menu, dla ktorych karta nie weszla (bez prob co klatke)
+        private static string _skipMenu;
+        private static bool _dirty, _broken;
+        private static int _fails, _stumbles, _loads, _restores;
+
+        internal static bool Loaded { get { return _vm != null; } }
+        internal static bool Hooked { get { return _hooked; } }
+
+        private static void Stumble(string where, Exception e)
+        {
+            _stumbles++;
+            if (_stumbles <= 8) Log.Error("CampMenuCard619." + where + " (potkniecie " + _stumbles + ")", e);
+        }
+
+        private static bool KeyOn
+        {
+            get { var s = Settings.Current; return s != null && s.CampMenuCard619; }
+        }
+
+        // ------------------------------------------------------------ latki
+
+        internal static void ApplyAll(Harmony h)
+        {
+            try
+            {
+                _viewType = AccessTools.TypeByName("SandBox.GauntletUI.Menu.GauntletMenuBaseView");
+                if (_viewType == null) { Log.Info(P + "brak typu GauntletMenuBaseView - karta obozu wylaczona, menu gry jak dotad."); return; }
+                _fMovie = AccessTools.Field(_viewType, "_movie");
+                _fLayer = AccessTools.Field(_viewType, "_layerAsGauntletLayer");
+                _pVm = AccessTools.Property(_viewType, "GameMenuDataSource");
+                _mGain = AccessTools.Method(_viewType, "GainGamepadNavigationAfterSeconds");
+                var mInit = AccessTools.Method(_viewType, "OnInitialize");
+                var mTick = AccessTools.Method(_viewType, "OnFrameTick");
+                var mFin = AccessTools.Method(_viewType, "OnFinalize");
+                if (_fMovie == null || _fLayer == null || _pVm == null || mInit == null || mTick == null || mFin == null
+                    || _fMovie.FieldType != typeof(GauntletMovieIdentifier) || !typeof(GauntletLayer).IsAssignableFrom(_fLayer.FieldType))
+                {
+                    Log.Info(P + "widok menu gry inny niz w 1.3 (pola _movie/_layerAsGauntletLayer/GameMenuDataSource albo metody) - karta obozu wylaczona, menu gry jak dotad.");
+                    return;
+                }
+                var self = typeof(CampMenuCard619);
+                h.Patch(mInit, postfix: new HarmonyMethod(self.GetMethod("InitPostfix", BindingFlags.NonPublic | BindingFlags.Static)));
+                h.Patch(mTick, prefix: new HarmonyMethod(self.GetMethod("TickPrefix", BindingFlags.NonPublic | BindingFlags.Static)));
+                h.Patch(mFin, postfix: new HarmonyMethod(self.GetMethod("FinalizePostfix", BindingFlags.NonPublic | BindingFlags.Static)));
+                int marks = 0;
+                foreach (var n in new[] { "OnActivate", "OnResume", "OnMenuContextRefreshed" })
+                {
+                    var m = AccessTools.Method(_viewType, n);
+                    if (m == null) continue;
+                    h.Patch(m, postfix: new HarmonyMethod(self.GetMethod("MarkPostfix", BindingFlags.NonPublic | BindingFlags.Static)));
+                    marks++;
+                }
+                _hooked = true;
+                Log.Info(P + "wpieta (GauntletMenuBaseView: OnInitialize, OnFrameTick, OnFinalize + " + marks + " znaczniki odswiezenia) | klucz Camp Menu As Parchment Card "
+                         + (KeyOn ? "TAK" : "NIE") + " | menu " + MenuId + " (menu obozu BannerKings bez zmian).");
+            }
+            catch (Exception e) { _hooked = false; Log.Error("CampMenuCard619.ApplyAll", e); }
+        }
+
+        private static void InitPostfix(object __instance)
+        {
+            try { Sync(__instance); } catch (Exception e) { Stumble("InitPostfix", e); }
+        }
+
+        private static void TickPrefix(object __instance)
+        {
+            try
+            {
+                Sync(__instance);
+                if (_dirty && _vm != null && ReferenceEquals(_owner, __instance))
+                {
+                    _dirty = false;
+                    _vm.RefreshFacts();
+                }
+            }
+            catch (Exception e) { Stumble("TickPrefix", e); }
+        }
+
+        private static void MarkPostfix(object __instance)
+        {
+            if (ReferenceEquals(_owner, __instance)) _dirty = true;
+        }
+
+        private static void FinalizePostfix(object __instance)
+        {
+            try
+            {
+                if (ReferenceEquals(_skipView, __instance)) { _skipView = null; _skipMenu = null; }
+                if (!ReferenceEquals(_owner, __instance)) return;
+                // gra juz zwolnila film z pola _movie (nasz) - zostaja VM, herb i pergamin
+                Drop("koniec widoku menu");
+            }
+            catch (Exception e) { Stumble("FinalizePostfix", e); }
+        }
+
+        // ------------------------------------------------------------ podmiana filmu
+
+        private static string MenuOf(object view)
+        {
+            var mv = view as SandBox.View.Menu.MenuView;
+            var mc = mv != null ? mv.MenuContext : null;
+            var gm = mc != null ? mc.GameMenu : null;
+            return gm != null ? gm.StringId : null;
+        }
+
+        private static void Sync(object view)
+        {
+            if (view == null || !_hooked) return;
+            string menu = MenuOf(view);
+            bool mine = _vm != null && ReferenceEquals(_owner, view);
+            bool want = !_broken && KeyOn && menu == MenuId;
+            if (want && !mine)
+            {
+                if (ReferenceEquals(_skipView, view) && _skipMenu == menu) return;
+                if (_vm != null) { Log.Info(P + "karta przy innym widoku menu - zwalniam."); Drop("inny widok"); }
+                string why = Load(view);
+                if (why != null)
+                {
+                    _skipView = view; _skipMenu = menu;
+                    Log.Info(P + "karta nie weszla (" + why + ") - menu gry jak dotad.");
+                }
+            }
+            else if (!want && mine)
+            {
+                Restore(view, menu != MenuId ? "menu " + (menu ?? "-") : (_broken ? "karta wylaczona po bledach" : "klucz MCM NIE"));
+            }
+            if (!want && _skipView != null) { _skipView = null; _skipMenu = null; }
+        }
+
+        private static void Gain(object view)
+        {
+            try { if (_mGain != null) _mGain.Invoke(view, new object[] { 0.25f }); } catch (Exception e) { Stumble("Gain", e); }
+        }
+
+        /// <summary>null - karta zaladowana; inaczej powod (menu gry zostaje albo wraca).</summary>
+        private static string Load(object view)
+        {
+            var layer = _fLayer.GetValue(view) as GauntletLayer;
+            var gvm = _pVm.GetValue(view, null) as GameMenuVM;
+            var old = _fMovie.GetValue(view) as GauntletMovieIdentifier;
+            if (layer == null || gvm == null) return "brak warstwy albo GameMenuVM";
+            string why = Card5.Unavailable(Movie);
+            if (why != null) return why;
+            BannerImageIdentifierVM bvm = Card5.MakeBanner();
+            string stem = bvm != null ? "card5_heraldic" : "card5_heraldic_wolf";
+            if (StoryPictures.FindFile(Card5.Dir, stem) == null) { try { if (bvm != null) bvm.OnFinalize(); } catch { } bvm = null; stem = "card5_heraldic_wolf"; }
+            string how;
+            string sprite = StoryPictures.Acquire(Card5.Dir, stem, out how);
+            if (sprite == null) { try { if (bvm != null) bvm.OnFinalize(); } catch { } return "pergamin " + stem + " - " + how; }
+            CampCard5VM vm = null;
+            bool released = false, assigned = false;
+            try
+            {
+                vm = new CampCard5VM(gvm, sprite, bvm);
+                bvm = null;
+                try { MBInformationManager.HideInformations(); } catch { }
+                if (old != null) { layer.ReleaseMovie(old); released = true; }
+                var nm = layer.LoadMovie(Movie, vm);
+                if (nm == null) throw new InvalidOperationException("LoadMovie " + Movie + " = null");
+                _fMovie.SetValue(view, nm);
+                assigned = true;
+                try { ScreenManager.TrySetFocus(layer); } catch { }
+                Gain(view);
+                _owner = view; _vm = vm; _sprite = sprite; _dirty = false;
+                _loads++;
+                Log.Info(P + "karta zaladowana (" + (vm.HasBanner ? "herb gracza" : "wilk - brak herbu") + ", pergamin " + how + ") | opcji " + vm.Options.Count
+                         + ", liczb " + vm.Facts.Count + " | zaladowan w sesji " + _loads + ".");
+                return null;
+            }
+            catch (Exception e)
+            {
+                Stumble("Load", e);
+                Fail();
+                if (released && !assigned)
+                {
+                    try { _fMovie.SetValue(view, layer.LoadMovie(VanillaMovie, gvm)); ScreenManager.TrySetFocus(layer); Gain(view); }
+                    catch (Exception e2) { Stumble("Load.vanilla", e2); }
+                }
+                try { if (vm != null) vm.OnFinalize(); else if (bvm != null) bvm.OnFinalize(); } catch { }
+                try { StoryPictures.Drop(sprite); } catch { }
+                return "wyjatek " + e.GetType().Name;
+            }
+        }
+
+        private static void Fail()
+        {
+            _fails++;
+            if (_fails >= 3 && !_broken) { _broken = true; Log.Info(P + "3 bledy podmiany - karta obozu wylaczona do konca sesji, menu gry jak dotad."); }
+        }
+
+        private static void Restore(object view, string why)
+        {
+            try
+            {
+                var layer = _fLayer.GetValue(view) as GauntletLayer;
+                var gvm = _pVm.GetValue(view, null) as GameMenuVM;
+                var cur = _fMovie.GetValue(view) as GauntletMovieIdentifier;
+                if (layer != null && gvm != null)
+                {
+                    try { MBInformationManager.HideInformations(); } catch { }
+                    if (cur != null) layer.ReleaseMovie(cur);
+                    _fMovie.SetValue(view, layer.LoadMovie(VanillaMovie, gvm));
+                    try { ScreenManager.TrySetFocus(layer); } catch { }
+                    Gain(view);
+                }
+                _restores++;
+            }
+            catch (Exception e) { Stumble("Restore", e); Fail(); }
+            Drop(why);
+        }
+
+        private static void Drop(string why)
+        {
+            var vm = _vm; string sprite = _sprite;
+            _vm = null; _owner = null; _sprite = null; _dirty = false;
+            try { if (vm != null) vm.OnFinalize(); } catch (Exception e) { Stumble("Drop.OnFinalize", e); }
+            if (sprite != null) { try { StoryPictures.Drop(sprite); } catch { } }
+            if (vm != null) Log.Info(P + "karta zdjeta (" + why + ") | zaladowan " + _loads + ", powrotow do menu gry " + _restores + ", bledow " + _fails + ".");
+        }
+
+        internal static void GameEnd()
+        {
+            // widok menu konczy sie razem z ekranem mapy (FinalizePostfix); tu tylko bezpiecznik pamieci
+            if (_vm != null) Drop("wyjscie z kampanii");
+            _skipView = null; _skipMenu = null; _photoTime = false;
+        }
+
+        // ------------------------------------------------------------ liczby obozu (przy zaladowaniu i po kliku/odswiezeniu menu - nie co klatke)
+
+        private static string SeasonName(CampaignTime.Seasons s)
+        {
+            switch (s)
+            {
+                case CampaignTime.Seasons.Spring: return "Spring";
+                case CampaignTime.Seasons.Summer: return "Summer";
+                case CampaignTime.Seasons.Autumn: return "Autumn";
+                default: return "Winter";
+            }
+        }
+
+        private static string WeatherName(MapWeatherModel.WeatherEvent w, out int tone)
+        {
+            tone = Card5RowVM.Plain;
+            switch (w)
+            {
+                case MapWeatherModel.WeatherEvent.LightRain: return "light rain";
+                case MapWeatherModel.WeatherEvent.HeavyRain: tone = Card5RowVM.Loss; return "heavy rain";
+                case MapWeatherModel.WeatherEvent.Snowy: return "snow";
+                case MapWeatherModel.WeatherEvent.Blizzard: tone = Card5RowVM.Loss; return "blizzard";
+                default: return "clear";
+            }
+        }
+
+        internal static string Nights(int n) { return n == 0 ? "none" : n + (n == 1 ? " night" : " nights"); }
+        internal static string Days(int n) { return n + (n == 1 ? " day" : " days"); }
+
+        /// <summary>Liczby obozu (prawdziwe dane biezacej gry): pora, pora roku i pogoda, dlug snu, odpoczynek doby, morale, zdolni, ranni, jedzenie, zaraza (w oblezeniu).</summary>
+        internal static List<Card5RowVM> BuildFacts()
+        {
+            var list = new List<Card5RowVM>();
+            var mp = MobileParty.MainParty;
+            if (Campaign.Current == null || mp == null) return list;
+            try
+            {
+                var now = CampaignTime.Now;
+                int h = now.GetHourOfDay;
+                bool night = now.IsNightTime;
+                list.Add(new Card5RowVM("Hour", h.ToString("00", Inv) + ":00, " + (night ? "night" : "day"), Card5RowVM.Plain,
+                    "The hour of the day. While you stay in camp time stands still - it moves only when you sleep, train or walk the camp."));
+            }
+            catch (Exception e) { Stumble("Facts.Hour", e); }
+            try
+            {
+                bool winter = WinterBite.WinterNow();
+                string season = SeasonName(WesterosClimate.Now());
+                int tone = winter ? Card5RowVM.Loss : Card5RowVM.Plain;
+                string wtxt = null;
+                var wm = Campaign.Current.Models != null ? Campaign.Current.Models.MapWeatherModel : null;
+                if (wm != null)
+                {
+                    int wt;
+                    var p = mp.GetPosition2D;
+                    wtxt = WeatherName(wm.GetWeatherEventInPosition(p), out wt);
+                    if (wt == Card5RowVM.Loss) tone = Card5RowVM.Loss;
+                }
+                list.Add(new Card5RowVM("Season", season + (wtxt != null ? ", " + wtxt : ""), tone,
+                    "The season and the weather where you stand." + (winter ? " Winter: the party eats more and the horses need fodder." : "")));
+            }
+            catch (Exception e) { Stumble("Facts.Season", e); }
+            try
+            {
+                int d = NightRest.Debt;
+                list.Add(new Card5RowVM("Sleep owed", Nights(d), d == 0 ? Card5RowVM.Gain : Card5RowVM.Loss,
+                    "Nights without enough sleep (at most 3). Sleep owed slows the march and lowers morale until you sleep it off."));
+                float r = NightRest.RestTodayHours619, need = NightRest.BaseHours();
+                list.Add(new Card5RowVM("Rest today", r.ToString("0.#", Inv) + " of " + need.ToString("0.#", Inv) + " h", r >= need ? Card5RowVM.Gain : Card5RowVM.Plain,
+                    "Hours of rest counted for this day; at dawn they are weighed against the hours the party needs."));
+            }
+            catch (Exception e) { Stumble("Facts.Sleep", e); }
+            try
+            {
+                float m = mp.Morale;
+                list.Add(new Card5RowVM("Morale", ((int)Math.Round(m)).ToString(Inv), m < 30f ? Card5RowVM.Loss : (m >= 70f ? Card5RowVM.Gain : Card5RowVM.Plain),
+                    "The party's morale (0 to 100)."));
+            }
+            catch (Exception e) { Stumble("Facts.Morale", e); }
+            try
+            {
+                var ro = mp.MemberRoster;
+                if (ro != null)
+                {
+                    int total = ro.TotalManCount, wounded = ro.TotalWounded;
+                    list.Add(new Card5RowVM("Fit to fight", Card5.N(Math.Max(0, total - wounded)) + " of " + Card5.N(total), Card5RowVM.Plain,
+                        "Men in your party able to fight, you and your companions included."));
+                    list.Add(new Card5RowVM("Wounded", wounded == 0 ? "none" : Card5.N(wounded), wounded == 0 ? Card5RowVM.Gain : (wounded * 4 > total ? Card5RowVM.Loss : Card5RowVM.Plain),
+                        "Wounded men in your party, heroes included."));
+                }
+            }
+            catch (Exception e) { Stumble("Facts.Men", e); }
+            try
+            {
+                int fd = mp.GetNumDaysForFoodToLast();
+                bool none = mp.TotalFoodAtInventory <= 0;
+                list.Add(new Card5RowVM("Food", none ? "none left" : Days(fd), none || fd < 3 ? Card5RowVM.Loss : Card5RowVM.Plain,
+                    "How many days the food in your baggage lasts at the present rate of eating."));
+            }
+            catch (Exception e) { Stumble("Facts.Food", e); }
+            try
+            {
+                var camp = mp.BesiegerCamp;
+                SiegeEvent ev = camp != null ? camp.SiegeEvent : null;
+                if (ev != null)
+                {
+                    int days = (int)ev.SiegeStartTime.ElapsedDaysUntilNow;
+                    var s = Settings.Current;
+                    string val; int tone;
+                    if (s == null || !s.SiegeSicknessEnabled) { val = "none"; tone = Card5RowVM.Plain; }
+                    else if (CampFever.Spared(ev) != null) { val = "spared"; tone = Card5RowVM.Gain; }
+                    else
+                    {
+                        int incub = Math.Max(1, s.SiegeSicknessIncubationDays);
+                        if (days < incub) { val = "stirs in " + Days(incub - days); tone = Card5RowVM.Plain; }
+                        else { val = "rife"; tone = Card5RowVM.Loss; }
+                    }
+                    list.Add(new Card5RowVM("Camp fever", val, tone,
+                        "Long sieges breed camp fever: the sick lie down among the wounded and some of them die. This is day " + (days + 1) + " of the siege."));
+                }
+            }
+            catch (Exception e) { Stumble("Facts.Fever", e); }
+            return list;
+        }
+
+        internal static string DateText()
+        {
+            try { return CampaignTime.Now.ToString(); } catch { return ""; }
+        }
+
+        /// <summary>Krotka linia stanu do kart decyzji (Night Falls, panel O): dlug snu, morale, jedzenie.</summary>
+        internal static string StatusLine()
+        {
+            try
+            {
+                var mp = MobileParty.MainParty;
+                if (mp == null) return "";
+                int fd = mp.GetNumDaysForFoodToLast();
+                return "Sleep owed: " + Nights(NightRest.Debt) + "   -   Morale " + ((int)Math.Round(mp.Morale)).ToString(Inv)
+                       + "   -   Food: " + (mp.TotalFoodAtInventory <= 0 ? "none left" : Days(fd));
+            }
+            catch (Exception e) { Stumble("StatusLine", e); return ""; }
+        }
+
+        // ------------------------------------------------------------ autotest zdjec (StewardReport618, flaga armoury-raport618.flag)
+
+        private static bool _photoTime;
+        private static CampaignTimeControlMode _photoMode;
+
+        /// <summary>Otwiera menu obozu do zdjecia (bez namiotu, bez skutkow - tylko ActivateGameMenu). null - otwarte; inaczej powod pominiecia.</summary>
+        internal static string PhotoOpen()
+        {
+            if (!_hooked) return "latki karty obozu nie wpiete";
+            if (!KeyOn) return "klucz Camp Menu As Parchment Card NIE";
+            if (_broken) return "karta wylaczona po bledach";
+            var c = Campaign.Current;
+            var mp = MobileParty.MainParty;
+            if (c == null || mp == null) return "brak kampanii";
+            var st = GameStateManager.Current != null ? GameStateManager.Current.ActiveState as MapState : null;
+            if (st == null || st.AtMenu || c.CurrentMenuContext != null) return "nie czysta mapa (menu albo inny stan)";
+            if (Mission.Current != null) return "misja";
+            if (mp.CurrentSettlement != null || mp.MapEvent != null || mp.IsCurrentlyAtSea || PlayerEncounter.Current != null || mp.BesiegerCamp != null)
+                return "gracz w osadzie, bitwie, oblezeniu, spotkaniu albo na morzu";
+            if (NightRest.SleepingNow || NightRest.PlayerCamped) return "gracz juz spi albo stoi w obozie";
+            _photoMode = c.TimeControlMode;
+            _photoTime = true;
+            GameMenu.ActivateGameMenu(MenuId);
+            return null;
+        }
+
+        /// <summary>Menu obozu z autotestu stoi, a karta zaladowana.</summary>
+        internal static bool PhotoReady { get { return _vm != null && Campaign.Current != null && Campaign.Current.CurrentMenuContext != null
+                                                       && Campaign.Current.CurrentMenuContext.GameMenu != null && Campaign.Current.CurrentMenuContext.GameMenu.StringId == MenuId; } }
+
+        internal static string PhotoNote()
+        {
+            var vm = _vm;
+            return vm == null ? "-" : "opcji " + vm.Options.Count + ", liczb " + vm.Facts.Count;
+        }
+
+        /// <summary>Wyjscie z menu obozu po zdjeciu (zwykle menu, nie menu oczekiwania - ExitToLast z taktu aplikacji, nie z ticku menu) i czas jak przed zdjeciem.</summary>
+        internal static void PhotoClose()
+        {
+            try
+            {
+                var c = Campaign.Current;
+                if (c != null && c.CurrentMenuContext != null && c.CurrentMenuContext.GameMenu != null && c.CurrentMenuContext.GameMenu.StringId == MenuId)
+                    GameMenu.ExitToLast();
+                if (_photoTime && c != null) c.TimeControlMode = _photoMode;
+            }
+            catch (Exception e) { Stumble("PhotoClose", e); }
+            _photoTime = false;
+        }
+    }
+
+    /// <summary>619b: korzen filmu ArmCampCard5 - pergamin, herb, naglowek z liczbami obozu, GameMenuVM gry (Menu) i lustro opcji (Options).</summary>
+    internal sealed class CampCard5VM : ViewModel
+    {
+        private readonly GameMenuVM _menu;
+        private readonly MBBindingList<CampOptionRowVM> _options = new MBBindingList<CampOptionRowVM>();
+        private readonly MBBindingList<Card5RowVM> _facts = new MBBindingList<Card5RowVM>();
+        private readonly string _sprite;
+        private BannerImageIdentifierVM _banner;
+        private string _subtitle = "";
+        private bool _hooked;
+
+        internal CampCard5VM(GameMenuVM menu, string sprite, BannerImageIdentifierVM banner)
+        {
+            _menu = menu; _sprite = sprite ?? ""; _banner = banner;
+            Rebuild();
+            if (_menu != null && _menu.ItemList != null) { _menu.ItemList.ListChanged += OnItems; _hooked = true; }
+            RefreshFacts();
+        }
+
+        internal bool HasBanner { get { return _banner != null; } }
+
+        /// <summary>Lustro ItemList gry - jeden wiersz na opcje, w tej samej kolejnosci (zmiana listy w srodku kliku - jak lista gry w starym filmie).</summary>
+        private void OnItems(object sender, ListChangedEventArgs e)
+        {
+            try
+            {
+                var src = _menu != null ? _menu.ItemList : null;
+                if (src == null) return;
+                switch (e.ListChangedType)
+                {
+                    case ListChangedType.ItemAdded:
+                        if (e.NewIndex >= 0 && e.NewIndex <= _options.Count && e.NewIndex < src.Count) _options.Insert(e.NewIndex, new CampOptionRowVM(src[e.NewIndex]));
+                        else { Rebuild(); return; }
+                        break;
+                    case ListChangedType.ItemBeforeDeleted:
+                        if (e.NewIndex >= 0 && e.NewIndex < _options.Count) { var r = _options[e.NewIndex]; _options.RemoveAt(e.NewIndex); r.OnFinalize(); }
+                        return;   // licznik zgodny dopiero po ItemDeleted
+                    case ListChangedType.ItemDeleted:
+                        break;
+                    default:
+                        Rebuild();
+                        return;
+                }
+                if (_options.Count != src.Count) Rebuild();
+            }
+            catch (Exception ex) { Log.Error("CampCard5VM.OnItems", ex); }
+        }
+
+        private void Rebuild()
+        {
+            foreach (var r in _options) { try { r.OnFinalize(); } catch { } }
+            _options.Clear();
+            var src = _menu != null ? _menu.ItemList : null;
+            if (src == null) return;
+            for (int i = 0; i < src.Count; i++) _options.Add(new CampOptionRowVM(src[i]));
+        }
+
+        internal void RefreshFacts()
+        {
+            foreach (var f in _facts) { try { f.OnFinalize(); } catch { } }
+            _facts.Clear();
+            foreach (var f in CampMenuCard619.BuildFacts()) _facts.Add(f);
+            _subtitle = CampMenuCard619.DateText();
+            OnPropertyChanged("Subtitle");
+        }
+
+        [DataSourceProperty] public string ParchmentSprite { get { return _sprite; } }
+        [DataSourceProperty] public bool ShowBanner { get { return _banner != null; } }
+        [DataSourceProperty] public BannerImageIdentifierVM Banner { get { return _banner; } }
+        [DataSourceProperty] public string Title { get { return PartyWords.NoTroops ? "Your Camp" : "The Camp"; } }
+        [DataSourceProperty] public string Subtitle { get { return _subtitle; } }
+        [DataSourceProperty] public GameMenuVM Menu { get { return _menu; } }
+        [DataSourceProperty] public MBBindingList<CampOptionRowVM> Options { get { return _options; } }
+        [DataSourceProperty] public MBBindingList<Card5RowVM> Facts { get { return _facts; } }
+
+        public override void OnFinalize()
+        {
+            base.OnFinalize();
+            if (_hooked) { try { _menu.ItemList.ListChanged -= OnItems; } catch { } _hooked = false; }
+            foreach (var r in _options) { try { r.OnFinalize(); } catch { } }
+            foreach (var f in _facts) { try { f.OnFinalize(); } catch { } }
+            try { if (_banner != null) _banner.OnFinalize(); } catch { }
+            _banner = null;
+        }
+    }
+
+    /// <summary>619b: wiersz opcji karty obozu - lustro GameMenuItemVM gry (napis, wlaczenie, podpowiedz, opcja wyjscia). Klik = ExecuteAction gry (skutek opcji);
+    /// wylaczona - powod w wiadomosci (jak przyciski Card5), najechanie - podpowiedz gry (u wylaczonej: powod).</summary>
+    internal sealed class CampOptionRowVM : ViewModel
+    {
+        private readonly GameMenuItemVM _it;
+        private bool _hover, _hooked;
+
+        internal CampOptionRowVM(GameMenuItemVM it)
+        {
+            _it = it;
+            if (_it != null)
+            {
+                _it.PropertyChanged += OnSrc;
+                _it.PropertyChangedWithValue += OnSrcValue;
+                _it.PropertyChangedWithBoolValue += OnSrcBool;
+                _hooked = true;
+            }
+        }
+
+        private void OnSrc(object s, PropertyChangedEventArgs e) { Changed(); }
+        private void OnSrcValue(object s, PropertyChangedWithValueEventArgs e) { Changed(); }
+        private void OnSrcBool(object s, PropertyChangedWithBoolValueEventArgs e) { Changed(); }
+
+        private void Changed()
+        {
+            OnPropertyChanged("Text"); OnPropertyChanged("IsEnabled"); OnPropertyChanged("IsDisabled");
+            OnPropertyChanged("ShowPlain"); OnPropertyChanged("ShowLeave"); OnPropertyChanged("IsHover");
+        }
+
+        private bool En { get { try { return _it != null && _it.IsEnabled; } catch { return false; } } }
+        private bool Leave
+        {
+            get
+            {
+                try { return _it != null && _it.GameMenuOption != null && _it.GameMenuOption.IsLeave; } catch { return false; }
+            }
+        }
+
+        private string Tip()
+        {
+            try
+            {
+                var h = _it != null ? _it.ItemHint : null;
+                var t = h != null ? h.HintText : null;
+                string s = t != null ? t.ToString() : null;
+                return string.IsNullOrEmpty(s) ? null : s;
+            }
+            catch { return null; }
+        }
+
+        [DataSourceProperty] public string Text { get { try { return _it != null ? (_it.Item ?? "") : ""; } catch { return ""; } } }
+        [DataSourceProperty] public bool IsEnabled { get { return En; } }
+        [DataSourceProperty] public bool IsDisabled { get { return !En; } }
+        [DataSourceProperty] public bool ShowPlain { get { return En && !Leave; } }
+        [DataSourceProperty] public bool ShowLeave { get { return En && Leave; } }
+        [DataSourceProperty] public bool IsHover { get { return _hover && En; } }
+
+        public void ExecuteClick()
+        {
+            if (_it == null) return;
+            try { MBInformationManager.HideInformations(); } catch { }
+            if (!En)
+            {
+                string r = Tip();
+                if (r != null) { try { InformationManager.DisplayMessage(new InformationMessage(r)); } catch { } }
+                return;
+            }
+            _it.ExecuteAction();   // skutek opcji gry (MenuContext.InvokeConsequence) - jak klik w starym menu
+        }
+
+        public void ExecuteHoverBegin()
+        {
+            _hover = true; OnPropertyChanged("IsHover");
+            string t = Tip();
+            if (t != null) { try { MBInformationManager.ShowHint(t); } catch { } }
+        }
+
+        public void ExecuteHoverEnd()
+        {
+            _hover = false; OnPropertyChanged("IsHover");
+            try { MBInformationManager.HideInformations(); } catch { }
+        }
+
+        public override void OnFinalize()
+        {
+            base.OnFinalize();
+            if (_hooked && _it != null)
+            {
+                try { _it.PropertyChanged -= OnSrc; _it.PropertyChangedWithValue -= OnSrcValue; _it.PropertyChangedWithBoolValue -= OnSrcBool; } catch { }
+                _hooked = false;
+            }
+        }
+    }
+}

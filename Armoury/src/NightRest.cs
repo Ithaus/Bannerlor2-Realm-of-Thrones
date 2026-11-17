@@ -2210,6 +2210,7 @@ namespace Armoury
             {
                 var s = Settings.Current;
                 if (s == null) return;
+                DecisionCardFrame619(s);   // 619b: karta decyzji (Night Falls / panel O) - pauza mapy, odlozone pytanie zmierzchu z ticku godzinowego
                 if (Campaign.Current != null) MasterSwitch(s);   // T10 poprawka recenzji: NightRestEnabled wylaczony w trakcie gry
                 // grupa11-p: ksiega snu AI z zapisu od pierwszej klatki po wczytaniu (kary AI od reki, jak dlug gracza) - raz, potem _aiPending == null
                 if (Campaign.Current != null) AiImportNow(s);
@@ -2277,7 +2278,7 @@ namespace Armoury
                     GuardTime(tg);
                 }
 
-                if (!s.QuickCampKey || _askOpen) return;
+                if (!s.QuickCampKey || _askOpen || _card619) return;   // 619b: karta decyzji otwarta - klawisz O czeka
                 bool down = Input.IsKeyDown(InputKey.O);
                 bool pressed = down && !_keyDown;
                 _keyDown = down;
@@ -2294,6 +2295,16 @@ namespace Armoury
                 // NIE otwieramy menu prosto z ticku - to klablo gre (GameMenuVM
                 // tykal w pol zbudowanego kontekstu). Pytajka jak w decyzji BK:
                 // jej callback biegnie bezpieczna sciezka UI, ta sama co u nich.
+                CampPanelAsk(false);   // 619b: panel obozowy wydzielony (ta sama tresc; karta stylu 5 albo stare okno wyboru)
+            }
+            catch { }
+        }
+
+        /// <summary>Panel obozowy klawisza O (dotad w srodku OnTickCore - 619b wydzielony bez zmian tresci; photo - autotest zdjec, wybor nic nie robi).</summary>
+        private static void CampPanelAsk(bool photo)
+        {
+            try
+            {
                 _askOpen = true;
                 // PANEL OBOZOWY (Jeff 31.08: "moge zmienic zdanie - to nie moze
                 // byc stale"): klawisz O poza rozbiciem obozu przestawia nocna
@@ -2321,9 +2332,8 @@ namespace Armoury
                 if (CampDrill.PlayerRuleOn)
                     copts.Add(new InquiryElement(5, "Train before sleep: " + TbsLabel(TbsHours), null, true,
                         "How many hours before nightfall the column halts each day to drill in camp (off, or 1 to 8 hours)."));
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
-                    "Camp", "Pitch the tents - or set the standing orders for nightfall.",
-                    copts, true, 1, 1, "Choose", GameTexts.FindText("str_cancel").ToString(),
+                // 619b: wybor jako zmienna - ten sam dla karty stylu 5 i dla starego okna wyboru (zapas)
+                Action<System.Collections.Generic.List<InquiryElement>> campPick =
                     delegate (System.Collections.Generic.List<InquiryElement> sel)
                     {
                         _askOpen = false;
@@ -2341,17 +2351,27 @@ namespace Armoury
                             }
                         }
                         catch (Exception e) { Log.Error("NightRest.CampPanel", e); }
-                    },
+                    };
+                if (CampPanelCard619(copts, campPick, photo)) return;   // 619b: karta stylu 5 (klucz NightfallCard619); nie weszla - stare okno
+                if (photo) { _askOpen = false; return; }   // autotest zdjec: bez starego okna
+                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                    "Camp", "Pitch the tents - or set the standing orders for nightfall.",
+                    copts, true, 1, 1, "Choose", GameTexts.FindText("str_cancel").ToString(),
+                    campPick,
                     delegate (System.Collections.Generic.List<InquiryElement> _) { _askOpen = false; }));
             }
-            catch { }
+            catch (Exception e) { _askOpen = false; Log.Error("NightRest.CampPanelAsk", e); }
         }
 
-        private static void NightfallAsk()
+        private static void NightfallAsk() { NightfallAskCore(false, false); }
+
+        /// <summary>619b: fromFrame - wolane z klatki mapy (odlozone pytanie z ticku godzinowego); photo - autotest zdjec (wybor nic nie robi).</summary>
+        private static void NightfallAskCore(bool fromFrame, bool photo)
         {
             try
             {
-                VillageEntryDiag.Popup("Night Falls");   // 316e
+                if (!fromFrame && NightfallDefer619()) return;   // 619b: karta stylu 5 - otwarcie w nastepnej klatce mapy (nie z ticku godzinowego)
+                if (!photo) VillageEntryDiag.Popup("Night Falls");   // 316e
                 bool noTroops = PartyWords.NoTroops;   // m110-sam: bez wojska nie ma kolumny - tekst do gracza
                 var opts = new System.Collections.Generic.List<InquiryElement>
                 {
@@ -2367,10 +2387,9 @@ namespace Armoury
                 // R3-08c (ForcedMarch.cs): marsz forsowny zamiast zwyklego "March on"
                 if (ForcedMarch.Offerable() && !ForcedMarch.Active)
                     opts.Add(new InquiryElement(4, "Forced march", null, true, ForcedMarch.Hint()));
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
-                    "Night Falls",
-                    noTroops ? "Darkness gathers and the road ahead disappears. Make camp?" : "Darkness gathers over the column and the road ahead disappears. Make camp?",
-                    opts, true, 1, 1, "Choose", "Later",
+                string nfText = noTroops ? "Darkness gathers and the road ahead disappears. Make camp?" : "Darkness gathers over the column and the road ahead disappears. Make camp?";
+                // 619b: wybor jako zmienna - ten sam dla karty stylu 5 i dla starego okna wyboru (zapas)
+                Action<System.Collections.Generic.List<InquiryElement>> nfPick =
                     delegate (System.Collections.Generic.List<InquiryElement> sel)
                     {
                         try
@@ -2386,7 +2405,14 @@ namespace Armoury
                             }
                         }
                         catch (Exception ex) { Log.Error("NightfallAsk.Selected", ex); }
-                    },
+                    };
+                if ((fromFrame || photo) && NightfallCard619(nfText, opts, nfPick, photo)) return;   // 619b: karta stylu 5; nie weszla - stare okno
+                if (photo) return;   // autotest zdjec: bez starego okna
+                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                    "Night Falls",
+                    nfText,
+                    opts, true, 1, 1, "Choose", "Later",
+                    nfPick,
                     delegate (System.Collections.Generic.List<InquiryElement> _) { }), true);
             }
             catch (Exception e) { Log.Error("NightfallAsk", e); }
@@ -2870,6 +2896,7 @@ namespace Armoury
         internal static void MapFramePostfix()
         {
             try { OnTick(0f); } catch { }
+            NightfallPendingFrame619();   // 619b: odlozone pytanie zmierzchu - karta tylko z klatki MapScreen (wlasny try)
             try { TentFrameWork(); }   // f9-predkosc: namioty AI po kilka na klatke (MapSpeedPerf)
             catch (Exception e) { _tentWorkStumbles++; if (_tentWorkStumbles <= 3 || _tentWorkStumbles % 1000 == 0) Log.Error("NightRest.TentFrameWork (potkniecie " + _tentWorkStumbles + ")", e); }
         }
@@ -2892,6 +2919,7 @@ namespace Armoury
                     harmony.Patch(mTick, postfix: new HarmonyMethod(typeof(NightRest).GetMethod(
                         "MapFramePostfix", BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Public)));
 
+                _mapFrame619 = mTick != null;   // 619b: karta pytania zmierzchu tylko, gdy klatka mapy wpieta (inaczej stare okno z ticku godzinowego)
                 Log.Info("Nocleg: kary snu wpiete (predkosc w " + spd + ", morale w " + mor + " modelach), "
                          + "klawisz O na klatce mapy: " + (mTick != null) + ".");
                 if (fails.Count > 0)
