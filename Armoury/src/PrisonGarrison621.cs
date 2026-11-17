@@ -220,11 +220,15 @@ namespace Armoury
             catch (Exception e) { Stumble("Daily(linia)", e); }
         }
 
+        private static readonly Dictionary<string, long> _xpMem = new Dictionary<string, long>(StringComparer.Ordinal);
+        private static long XpWas(Settlement st) { long v; return _xpMem.TryGetValue(st.StringId, out v) ? v : -1; }
         private static int _flag = -1;
         private static bool TestFlag() { if (_flag < 0) { try { _flag = System.IO.File.Exists(System.IO.Path.Combine(StewardReport618.ShotDir(), "armoury-jency621.flag")) ? 1 : 0; } catch { _flag = 0; } } return _flag == 1; }
 
+        private static long _xpBefore = -1, _xpAfter = -1;
         private static void DayOne(Settings s, Settlement st, int today)
         {
+            _xpBefore = _xpAfter = -1; _wRate = -1; _wHours = 0;
             Rec rec;
             _recs.TryGetValue(st.StringId, out rec);
             bool mine = Mine(st);
@@ -250,7 +254,9 @@ namespace Armoury
                 why = Blocked(st, gar);
                 if (why == null)
                 {
+                    _wRate = -1; _wHours = 0; _xpBefore = XpSum(pr, kinds);
                     Willing(st, gar, pr, kinds);
+                    _xpAfter = XpSum(pr, kinds);
                     if (rec == null) rec = RecOf(st.StringId);
                     joined = Join(st, gar, pr, rec, cap, perDay, kinds, arch, today, out why);
                 }
@@ -273,6 +279,8 @@ namespace Armoury
                      .Append(", zdezerterowalo dzis ").Append(des).Append(", odeszlo z licznika ").Append(gone)
                      .Append(", awanse bylych jencow ").Append(ups).Append(", XP zalogi/czl./dobe ").Append(xp);
                 if (gar != null) _mine.Append(", zaloga ").Append(gar.Party.NumberOfAllMembers).Append("/").Append(gar.Party.PartySizeLimit);
+                _mine.Append(", gotowosc XP lochu wczoraj->przed->po ").Append(XpWas(st)).Append("->").Append(_xpBefore).Append("->").Append(_xpAfter).Append(" (godzin ").Append(_wHours).Append(" x ").Append(_wRate).Append(")");
+                try { if (pr != null) _xpMem[st.StringId] = XpSum(pr, rec != null ? rec.Kinds : DefKinds); } catch { }
                 if (why != null) _mine.Append(", stop: ").Append(why);
                 if (watch) _mine.Append(", Straz - bez werbunku");
             }
@@ -296,24 +304,32 @@ namespace Armoury
         }
 
         /// <summary>24 godziny gotowosci jak HourlyTickMainParty: losowy stos dopuszczonego rodzaju z gotowymi ponizej zdrowych dostaje przyrost godziny.</summary>
+        private static int _wRate, _wHours;
+        private static long XpSum(TroopRoster pr, int kinds) { long t = 0; for (int i = 0; i < pr.Count; i++) { var ch = pr.GetCharacterAtIndex(i); if (Eligible(ch) && KindAllowed(kinds, ClassOf(ch))) t += pr.GetElementXp(i); } return t; }
+        /// <summary>Gotowosc doby: tyle godzin modelu gry co HourlyTickMainParty (24 x przyrost), ale - inaczej niz losowy stos co godzine - przekonywanie idzie po kolei:
+        /// godzina trafia do stosu najblizszego nastepnego chetnego (najwieksza reszta XP wzgledem potrzeby), przy remisie do najliczniejszego zdrowego. Suma doby taka sama jak w grze;
+        /// w lochu z kilkudziesiecioma rodzajami jencow losowe rozproszenie dawalo pierwszego chetnego po wielu tygodniach (test at-621: 99 zdrowych, 0 chetnych po 14 dobach).</summary>
         private static void Willing(Settlement st, MobileParty gar, TroopRoster pr, int kinds)
         {
             for (int h = 0; h < CampaignTime.HoursInDay; h++)
             {
-                int cnt = pr.Count;
-                if (cnt <= 0) return;
-                int start = MBRandom.RandomInt(0, cnt);
-                for (int k = 0; k < cnt; k++)
+                int best = -1; float bestProg = -1f; int bestHealthy = -1;
+                for (int i = 0; i < pr.Count; i++)
                 {
-                    int i = (start + k) % cnt;
                     var ch = pr.GetCharacterAtIndex(i);
                     if (!Eligible(ch) || !KindAllowed(kinds, ClassOf(ch))) continue;
                     int healthy = pr.GetElementNumber(i) - pr.GetElementWoundedNumber(i);
-                    if (healthy <= 0 || ReadyAt(pr, i, ch) >= healthy) continue;
-                    int xp = RatePerHour(st, gar, ch);
-                    if (xp > 0) pr.AddXpToTroopAtIndex(i, xp);
-                    break;
+                    if (healthy <= 0) continue;
+                    int ready = ReadyAt(pr, i, ch);
+                    if (ready >= healthy) continue;
+                    int need = Need(ch);
+                    float prog = (pr.GetElementXp(i) - (float)ready * need) / need;
+                    if (prog > bestProg + 1e-6f || (Math.Abs(prog - bestProg) <= 1e-6f && healthy > bestHealthy)) { best = i; bestProg = prog; bestHealthy = healthy; }
                 }
+                if (best < 0) return;
+                int xp = RatePerHour(st, gar, pr.GetCharacterAtIndex(best));
+                _wRate = xp; _wHours++;
+                if (xp > 0) pr.AddXpToTroopAtIndex(best, xp);
             }
         }
 
