@@ -99,7 +99,7 @@ namespace Armoury
         /// Z listy znacznika arm_vs_house617 (rod:wzor:bohater): rod, ktory dzis nie ma w rekach zadnej stali valyrianskiej (spis rejestru - ta sama
         /// regula co przy nadaniu), dostaje z polki targu sztuke SWOJEGO wzoru z powrotem - zaklada ja obecna glowa rodu (UniqueSpoils.HeirloomWear).
         /// Klinga w wozie kupcow czeka, az dojedzie na polke (woz jedzie najwyzej 30 dob, potem wraca na polke zrodla) - naprawa biegnie przy wczytaniu
-        /// i raz na dobe az do 31 dob od pierwszego biegu albo do chwili, gdy nic juz nie jedzie; potem znacznik "|r617d:done". Przeniesienie
+        /// i raz na dobe az do 31 dob od pierwszego biegu albo do chwili, gdy nic juz nie jedzie i zaden rod nie czeka na wolnego czlonka (recenzja 617d); potem znacznik "|r617d:done". Przeniesienie
         /// polka -> bohater: rejestr i bilans gramow bez zmian (spis = rejestr). Rod gracza pomijany (jego klinga szla do taboru gracza - jego
         /// decyzja). Klucz ValyrianHouseBladesKept617d wylaczony - nic (znacznik bez zmian, naprawa przy wlaczeniu).</summary>
         private static void FixHouse617(string when)
@@ -132,7 +132,7 @@ namespace Armoury
                 var clans = new Dictionary<string, Clan>(StringComparer.Ordinal);
                 foreach (var c in Clan.All) if (c != null && c.StringId != null && !clans.ContainsKey(c.StringId)) clans[c.StringId] = c;
 
-                int kept = 0, back = 0, road = 0, lost = 0, skipped = 0;
+                int kept = 0, back = 0, road = 0, lost = 0, skipped = 0, waiting = 0, kin = 0;
                 var lines = new List<string>();
                 var done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var e in body.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
@@ -144,8 +144,10 @@ namespace Armoury
                     string house = UniqueCanon.HouseKey(clan);
                     if (string.IsNullOrEmpty(house) || !done.Add(house)) { skipped++; continue; }
                     if (hasBlade.Contains(house)) { kept++; continue; }
-                    var lead = clan.Leader;
-                    if (!UniqueSpoils.Usable(lead) || lead.IsPrisoner) { skipped++; continue; }
+                    // recenzja 617d (2): glowa rodu w niewoli (albo niezdolna) - klinge bierze zywy, wolny, dorosly czlonek rodu (HeirloomWear: bojowy
+                    // albo cywilny; przy dziedziczeniu i tak przejdzie dalej w rodzie); nikogo takiego - rod czeka (naprawa nie konczy sie przed 31. doba)
+                    var lead = Keeper617(clan);
+                    if (lead == null) { waiting++; continue; }
                     string id = f[1];
                     List<Copy> l;
                     copies.TryGetValue(id, out l);
@@ -165,17 +167,29 @@ namespace Armoury
                     UniqueSpoils.HeirloomWear(lead, pick.El, "617d naprawa - klinga rodowa " + clan.Name + " z polki " + town.Name, "an heirloom of House " + house);
                     hasBlade.Add(house);
                     back++;
-                    lines.Add(id + " z polki " + town.Name + " -> " + lead.Name + " (" + clan.Name + ")");
+                    if (lead != clan.Leader) kin++;
+                    lines.Add(id + " z polki " + town.Name + " -> " + lead.Name + " (" + clan.Name + (lead != clan.Leader ? ", glowa rodu niedostepna" : "") + ")");
                 }
-                bool finish = road == 0 || today - start >= 31;
+                bool finish = (road == 0 && waiting == 0) || today - start >= 31;
                 if (finish) _house617 = _house617.Substring(0, at) + "|r617d:done";
                 if (back > 0 || finish || when == "wczytanie")
                     Log.Info("Stal valyrianska 617d (naprawa kling rodowych, " + when + ", doba " + (today - start) + "): wrocilo do glowy rodu " + back
-                             + ", rody z klinga w rekach " + kept + ", czeka w wozie kupcow " + road + ", brak wzoru na polkach i w wozach " + lost
-                             + ", pominiete (rod gracza, wygasly, dalsza galaz, glowa w niewoli) " + skipped
+                             + " (w tym do czlonka rodu, gdy glowa w niewoli " + kin + ")" + ", rody z klinga w rekach " + kept + ", czeka w wozie kupcow " + road + ", brak wzoru na polkach i w wozach " + lost
+                             + ", czeka na wolnego czlonka rodu " + waiting + ", pominiete (rod gracza, wygasly, dalsza galaz) " + skipped
                              + (finish ? "; naprawa zakonczona" : "") + (lines.Count > 0 ? " | " + string.Join("; ", lines.ToArray()) : "") + ".");
             }
             catch (Exception ex) { Log.Error("ValyrianBlades.FixHouse617", ex); }
+        }
+
+        /// <summary>Recenzja 617d (2): kto w rodzie przyjmie klinge z naprawy - glowa rodu, gdy zywa, wolna i dorosla; inaczej pierwszy taki czlonek rodu
+        /// (nie gracz). Null - nikt (rod czeka).</summary>
+        private static Hero Keeper617(Clan clan)
+        {
+            if (clan == null) return null;
+            Func<Hero, bool> ok = k => k != null && UniqueSpoils.Usable(k) && k.IsActive && !k.IsPrisoner && !k.IsChild && k != Hero.MainHero;
+            if (ok(clan.Leader)) return clan.Leader;
+            foreach (var k in clan.Heroes) if (ok(k)) return k;
+            return null;
         }
 
         /// <summary>Koniec OnSession (rejestr gotowy): nadanie raz na kampanie. Wolane przed spisem startowym, wiec linia spisu juz je widzi.</summary>

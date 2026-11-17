@@ -292,6 +292,9 @@ namespace Armoury
             catch { }
             var eq = h.BattleEquipment;
             int slot = SlotFor(eq, el.Item);
+            // recenzja 617d (1): wzor, ktory bohater ma juz w zestawie cywilnym bez blizniaka w bojowym, w bojowym zlalby sie z tamta sztuka
+            // (ValyrianBlades.Pieces) - nie wchodzi do bojowego; Park daje go krewnemu albo do zestawu cywilnego (druga sztuka obok)
+            if (slot >= 0 && !AddsPiece617(h, eq, el.Item)) slot = -1;
             if (slot < 0) { Park(h, el, avoid, why); return; }
             var old = eq[(EquipmentIndex)slot];
             eq[(EquipmentIndex)slot] = el;
@@ -354,10 +357,37 @@ namespace Armoury
 
         private static int _dCivil617;
 
+        /// <summary>Recenzja 617d (1): czy unikat (albo stal valyrianska) wlozony do zestawu eq bohatera bedzie NOWA sztuka spisu. U bohatera spoza
+        /// rodu gracza k-ta sztuka wzoru w bojowym, k-ta w cywilnym i k-ta w ukryciu to JEDNA sztuka (ValyrianBlades.Pieces - sztuk tyle, ile
+        /// najwiecej w jednym zestawie), a ClearTwin przy zdjeciu z bojowego kasuje blizniaka z cywilnego. Dopoki w cywilnym lezaly tylko blizniaki
+        /// z szablonu, zakladanie do bojowego bylo bezpieczne; 617d wklada do cywilnego osobna klinge (CivilKeep617) - druga klinga tego wzoru w bojowym
+        /// zlalaby sie z nia (spis -1 sztuka, przy pojmaniu ClearTwin kasowalby ja ze swiata). Regula: wolno dolozyc do zestawu, w ktorym tego wzoru
+        /// jest juz NAJWIECEJ (wtedy sztuk przybywa). Rod gracza (kazdy slot osobna sztuka), zwykle przedmioty i klucz ValyrianHouseBladesKept617d
+        /// wylaczony - zawsze true (jak dotad).</summary>
+        internal static bool AddsPiece617(Hero h, Equipment eq, ItemObject it)
+        {
+            try
+            {
+                if (h == null || eq == null || it == null || !KeptOn617d() || ValyrianBlades.Physical(h)) return true;
+                if (!Is(it) && !ValyrianBlades.Is(it)) return true;
+                string id = it.StringId;
+                int here = 0, max = 0;
+                foreach (var s in ValyrianBlades.Sets(h))
+                {
+                    int n = 0;
+                    for (int i = 0; i < (int)EquipmentIndex.NumEquipmentSetSlots; i++) { var x = s[(EquipmentIndex)i].Item; if (x != null && x.StringId == id) n++; }
+                    if (ReferenceEquals(s, eq)) here = n;
+                    if (n > max) max = n;
+                }
+                return here >= max;
+            }
+            catch { return true; }
+        }
+
         /// <summary>617d: stal valyrianska w zestawie cywilnym bohatera AI (spoza rodu gracza) - bron rodowa noszona przy boku, nie w boju, wiec
         /// bez sita umiejetnosci (ta sama regula co ekran gracza: ponad umiejetnosc nie wchodzi do zestawu bojowego). Warunki: zywy, wolny,
-        /// osobny zestaw cywilny (nie ten sam obiekt co bojowy), zaden jego zestaw nie niesie juz tego samego wzoru (u bohatera spoza rodu gracza
-        /// ta sama klinga w bojowym i cywilnym to JEDNA sztuka spisu - ValyrianBlades.Pieces), slot broni pusty albo bez unikatu i bez stali
+        /// osobny zestaw cywilny (nie ten sam obiekt co bojowy), sztuka w cywilnym bedzie NOWA sztuka spisu (AddsPiece617 - u bohatera spoza rodu
+        /// gracza k-ta klinga wzoru w bojowym i k-ta w cywilnym to JEDNA sztuka, ValyrianBlades.Pieces), slot broni pusty albo bez unikatu i bez stali
         /// valyrianskiej; zdjeta zwykla sztuka idzie przez Park (tabor albo polka - jak przy Wear). false - nie weszla.</summary>
         internal static bool CivilKeep617(Hero h, EquipmentElement el, string why)
         {
@@ -369,8 +399,7 @@ namespace Armoury
                 var cv = h.CivilianEquipment;
                 if (cv == null || ReferenceEquals(cv, h.BattleEquipment)) return false;
                 string id = el.Item.StringId;
-                foreach (var eq in ValyrianBlades.Sets(h))
-                    for (int i = 0; i <= (int)EquipmentIndex.ExtraWeaponSlot; i++) { var x = eq[(EquipmentIndex)i].Item; if (x != null && x.StringId == id) return false; }
+                if (!AddsPiece617(h, cv, el.Item)) return false;   // recenzja 617d (1): ta sama regula sztuk co przy zestawie bojowym
                 int slot = -1;
                 for (int i = 0; i < 4; i++) if (cv[(EquipmentIndex)i].IsEmpty) { slot = i; break; }
                 if (slot < 0)
@@ -404,7 +433,7 @@ namespace Armoury
                 if (can)
                 {
                     var eq = h.BattleEquipment;
-                    int slot = eq != null ? SlotFor(eq, el.Item) : -1;
+                    int slot = eq != null && AddsPiece617(h, eq, el.Item) ? SlotFor(eq, el.Item) : -1;   // recenzja 617d (1)
                     if (slot >= 0)
                     {
                         var old = eq[(EquipmentIndex)slot];
@@ -435,6 +464,7 @@ namespace Armoury
                     if (GiantGear.On && GiantGear.Is(el.Item) && !GiantGear.MayWear(k.CharacterObject)) continue;   // 424-p: takze bez HeroGearRequirements
                     var eq = k.BattleEquipment;
                     if (eq == null) continue;
+                    if (!AddsPiece617(k, eq, el.Item)) continue;   // recenzja 617d (1): zlalby sie z jego sztuka w zestawie cywilnym
                     int slot = SlotFor(eq, el.Item);
                     if (slot < 0) continue;
                     if (best == null || k == h.Clan.Leader) { best = k; bestSlot = slot; }
