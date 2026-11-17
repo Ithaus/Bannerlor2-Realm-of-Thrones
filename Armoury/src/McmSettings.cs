@@ -9221,6 +9221,14 @@ namespace Armoury
         [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
         public bool PlayerRaidSummary { get; set; } = true;
 
+        [SettingPropertyBool("Raid Step Card", HintText = "the step window after each settlement of your raid is a heraldic parchment card with your banner: people, loot, the village purse and the next settlement in parts that open with a click; Enter = End raid, Esc = Raid next settlement (as before), Show goods lists what came into your baggage. The game waits while the card is open. Off = the old popup", RequireRestart = false)]
+        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        public bool RaidStepCard619 { get; set; } = true;
+
+        [SettingPropertyBool("Raid Final Card", HintText = "when your raid ends, a heraldic parchment card with your banner shows settlements raided, coin, goods item by item, people of the village, prisoners and recruits, relation and crime changes and your losses; Show goods lists every kind of goods, Earlier raids your last 20 raids (kept in the save). Needs Player Raid Summary. Off = the old one-line message", RequireRestart = false)]
+        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        public bool RaidFinalCard619 { get; set; } = true;
+
         [SettingPropertyBool("Raid Tribute Enabled", HintText = "instead of burning an enemy village, a lord or army may demand tribute from it: the elders pay a share of the village purse (Raid Tribute Share Low when the raiders barely outnumber the militia, up to Raid Tribute Share High at five to one) and the village is not burned - its people and crops stay. The lords weigh it against the loot of a raid: they take tribute when it pays as well as the raid less the wages of the days it would take, and raid anyway when their men are hungry, their house cannot pay its men, the tribute is less than a day's wages, the villagers would fight, or they are Ironborn or Free Folk. You get Demand tribute in the hostile action menu of an enemy village. After paying, the village is spared by that realm (its lords and you) for Raid Tribute Spare Days and does not pay it again; its lord and elders think a little less of the raider, less than after a raid. Off = villages are raided as before", RequireRestart = false)]
         [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
         public bool RaidTributeEnabled { get; set; } = true;
@@ -16563,6 +16571,8 @@ namespace Armoury
             s.IronCoastTargets = IronCoastTargets;
             s.IronPortStuckSwap = IronPortStuckSwap;
             s.PlayerRaidSummary = PlayerRaidSummary;
+            s.RaidStepCard619 = RaidStepCard619;
+            s.RaidFinalCard619 = RaidFinalCard619;
             s.RaidTributeEnabled = RaidTributeEnabled;
             s.RaidTributeShareLow = RaidTributeShareLow;
             s.RaidTributeShareHigh = RaidTributeShareHigh;

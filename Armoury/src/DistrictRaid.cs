@@ -204,7 +204,8 @@ namespace Armoury
         internal static void Reset()
         {
             _sess.Clear(); _notMine.Clear(); _pendingR.Clear(); _pendingS.Clear(); _alert.Clear(); _mem.Clear(); _pairs.Clear(); _pendingDays = 0; _offLogged = false;
-            _ask = null; _askOpen = false;
+            _ask = null; _askOpen = false; _stepPending619 = null; _stepCardSess619 = null; _stepPaused619 = false;
+            try { RaidCard619.Reset(); } catch (Exception e) { Log.Error("RaidCard619.Reset", e); }   // 619c: historia rabunkow i karta konca od nowa (wczytanie - Import w SyncData)
             lock (_errSites) _errSites.Clear();
             NewDay();
         }
@@ -300,6 +301,7 @@ namespace Armoury
             try { Restore(ss); } catch (Exception e) { Stumble("Restore", e); }
             if (!ss.Restored) { try { NoteStart(ss, lid, lname); } catch (Exception e) { Stumble("NoteStart", e); } }
             SumBegin(ss);                                         // 588: kiesa wsi i zegar na poczatku sesji (po wczytaniu - od wczytania)
+            if (ss.Watch) SnapNote619(ss);                        // 619c: migawka taboru gracza (karta konca, Show goods)
             if (!ss.Restored) { try { ss.Store0 = Pieces(v.Settlement.ItemRoster); } catch { ss.Store0 = double.NaN; } }   // 609-lup: towar % magazynu (linia doby)
             if (ss.Player && ss.Ask && !ss.Done) _ask = ss;       // E7/R2: wczytanie w stanie decyzji - tick menu otworzy okienko znowu
             return ss;
@@ -423,6 +425,7 @@ namespace Armoury
                 if (!ss.Started && double.IsNaN(ss.StartH)) ss.StartH = CampaignTime.Now.ToHours;
                 var def = __instance.DefenderSide; var att = __instance.AttackerSide;
                 if (!ss.Player) ss.PlayerIn = PlayerInSide(__instance);                 // 588 recenzja: gracz dolaczyl do armii / odszedl w trakcie (koniec - EndPre, bez zerowania)
+                if (ss.PlayerIn) SnapNote619(ss);                                       // 619c: gracz dolaczyl - migawka (ta sama - nic)
                 if (def == null || att == null || def.TroopCount > 0) return true;       // walka (milicja, odsiecz) - gra i MapEvent
                 var v = ss.V; var st = v.Settlement;
                 me.WasEverInLootingPhase = true;                                          // jak G :164 (odsiecz -> bitwa polowa, rabunek z morza)
@@ -1212,7 +1215,7 @@ namespace Armoury
                 if (ss.Choice != 0 || !PopupOn) return;                                   // wybor czeka na tick kampanii; klucz zdjety - prefiks kroku konczy jak AI
                 if (_askOpen)
                 {
-                    if (InformationManager.IsAnyInquiryActive()) return;
+                    if (InformationManager.IsAnyInquiryActive() || StepBusy619(ss)) return;   // 619c: karta kroku czeka na klatke albo jest otwarta
                     _askOpen = false;                                                     // zamkniete bez wyboru - nieudana proba (bez petli otwierania co klatke)
                     if (++ss.AskFails >= MaxStumbles) { ss.Choice = ChoiceEnd; _dAskFail++; return; }
                 }
@@ -1236,7 +1239,10 @@ namespace Armoury
 
         /// <summary>Okienko pelnego kroku gracza: liczby kroku z sesji (po wczytaniu - z zapisu), wioska z ogniem i jej osady z ksiegi wiosek, plan nastepnego kroku.
         /// Tylko odczyt; przyciski ustawiaja wybor w sesji (wykonuje go prefiks kroku w ticku kampanii).</summary>
-        private static void ShowStep(Sess ss)
+        private static void ShowStep(Sess ss) { ShowStepCore(ss, false); }
+
+        /// <summary>619c: fromFrame - drugie wywolanie z klatki aplikacji (karta kroku, StepFrame619): bez licznikow pokazan; karta nie weszla - stare okienko.</summary>
+        private static void ShowStepCore(Sess ss, bool fromFrame)
         {
             var s = Settings.Current;
             var v = ss.V; var comp = ss.Comp;
@@ -1273,22 +1279,34 @@ namespace Armoury
             try { string pl = PurseLine(ss); if (pl != null) body += "\n\n" + pl; } catch (Exception e) { Stumble("PurseLine588", e); }   // 588: kiesa wsi i wziete dotad
             string end = VillageTexts.Make(VillageTexts.RaidEnd).ToString();
             string nxt = null;
+            var d619 = new StepData619 { Title = title, Village = vname, M = m, People = people, K = k, C = c, R = r, O = o, Standing = Math.Max(0, n - burned), N = n,
+                                         Gold = ss.SGold, Take = ss.STake, Burn = ss.SBurn, Items = items, Lost = lost, Ate = ate, Next = next,
+                                         NoMore = VillageTexts.Make(VillageTexts.RaidStepNoMore).ToString() };   // 619c: liczby karty kroku (te same co tekst okienka)
             if (next)
             {
                 int pm = Math.Max(1, (int)Math.Round(p.M));
                 // 578 (4): doby zegara - noce obozu bez postepu (nocny postoj 577), dokladnie godzina po godzinie od teraz (srednio x 24/18 przy nocy 21-3)
-                nxt = VillageTexts.Make(pm >= 2 ? VillageTexts.RaidNextMany : VillageTexts.RaidNext, "M", pm, "DAYS", DaysText(NightRest.RaidWallDays(p.Work / rate))).ToString();
+                string days619 = DaysText(NightRest.RaidWallDays(p.Work / rate));
+                d619.NextM = pm; d619.NextDays = days619;
+                nxt = VillageTexts.Make(pm >= 2 ? VillageTexts.RaidNextMany : VillageTexts.RaidNext, "M", pm, "DAYS", days619).ToString();
                 // n20-napisy: przycisk okna ma 164 px - dawny napis ("Raid the next settlement (about N days)") idzie do tekstu okna, na przycisku "Raid on"
                 if (ShortLabels.On) { body += "\n\n" + nxt + "."; nxt = VillageTexts.Make(VillageTexts.RaidNextShort).ToString(); }
             }
-            if (ss.Shown) _dShownAgain++; else { _dShown++; if (!next) _dNoNext++; }
-            ss.Shown = true;
+            if (!fromFrame)
+            {
+                if (ss.Shown) _dShownAgain++; else { _dShown++; if (!next) _dNoNext++; }
+                ss.Shown = true;
+            }
             _askOpen = true;
             // Enter = "End the raid" (przycisk twierdzacy), Escape = "Raid the next settlement" (RB 4 pkt 4: odwracalne - "End Raiding" jest zawsze w menu);
             // bez nastepnej osady sam przycisk "End the raid" (Escape nic nie robi)
             Action onEnd = delegate { _askOpen = false; if (ss.Ask && ss.Choice == 0) { ss.Choice = ChoiceEnd; _dEndPopup++; } };
             Action onNext = null;
             if (next) onNext = delegate { _askOpen = false; if (ss.Ask && ss.Choice == 0) { ss.Choice = ChoiceNext; _dNext++; } };
+            // 619c (RaidStepCard619): karta stylu 5 z tymi samymi wyborami - z ticku menu tylko zaznaczenie, karta w nastepnej klatce aplikacji; nie weszla - okienko
+            d619.OnEnd = onEnd; d619.OnNext = onNext;
+            if (!fromFrame && StepDefer619(ss)) return;
+            if (fromFrame && StepCard619(ss, d619, false)) return;
             InformationManager.ShowInquiry(new InquiryData(title, body, true, next, end, nxt, onEnd, onNext), true);
         }
 

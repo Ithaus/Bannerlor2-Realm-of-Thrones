@@ -2,6 +2,30 @@
 
 ## 619: widoki w stylu 5 ("karta herbowa" na pergaminie) - Armoury (Card5.cs, SpoilsWindow.Card619.cs, GUI/Prefabs/ArmCard5.xml, ArmSpoilsCard5.xml, Images/Card5/*.png)
 
+### 619c
+**Rabunek wsi na pergaminie - decyzja po kazdej osadzie.** Gdy Ty prowadzisz rabunek i Twoi ludzie spala osade, zamiast malego okienka "Raid the next settlement / End the raid" jest karta herbowa (pergamin, **herb Twojego rodu**, tytul "<wies> burns" i data). U gory jedno zdanie: ile osad spalono, ilu ludzi tam bylo, ile osad wsi jeszcze stoi. Pod spodem czesci rozwijane kliknieciem:
+- **People of the settlement** - zabici, wzieci w niewole, uciekli do zamku i sasiadow, poszli do lasu,
+- **Loot of this step** - denary z kiesy wsi, towar wziety, spalony z braku miejsca na wozach, ile dni jedzenia stracil spichlerz i ile zjedli Twoi ludzie,
+- **Village purse** - ile w kiesie wsi zostalo, ile bylo na starcie, ile wziales dotad (z procentem),
+- **Next** - ile dni zajmie nastepna osada albo ze nic wiecej nie ma w zasiegu.
+Przyciski: **Raid next settlement** (tez Esc), **End raid** (tez Enter) - dokladnie jak w starym okienku, jedna decyzja na osade; gdy nic wiecej nie ma w zasiegu, "Raid next settlement" jest szary z powodem, a Esc nic nie robi. **Show goods** pokazuje towar, ktory przybyl w Twoim taborze od poczatku rabunku (sztuka po sztuce, z wartoscia), i wraca do podsumowania. Gra stoi, dopoki karta jest otwarta (jak przy starym okienku). Pasek rabunku zostaje zwyklym menu gry.
+
+**Koniec rabunku na pergaminie.** Kiedy rabunek sie konczy (Ty skonczyles, wszystko spalone albo rabunek przerwany walka) - takze rabunek wioski pobocznej i rabunek w cudzej armii - zamiast jednej linijki komunikatu, chwile pozniej (gdy ekran sie uspokoi) otwiera sie karta "The raid on <wies> is over":
+- **Settlements raided** - spalone i stojace osady, dni rabunku, noce w obozie,
+- **Coin** - denary z kiesy wsi, ile w niej bylo i jaka czesc wziales, port,
+- **Goods taken** - ile sztuk i najcenniejsze pozycje po nazwie,
+- **People of the village** - zabici, w lesie, uchodzcy, jency,
+- **Prisoners and recruits** - o ilu jencow wiecej w druzynie, kto dolaczyl,
+- **Relations and crime** - jak zmienila sie relacja z panem wsi i notablami, wina u krolestwa wsi,
+- **Losses** - ilu ludzi ubylo, ilu rannych.
+Przyciski: **Done** (Enter i Esc), **Show goods** (caly towar sztuka po sztuce), **Earlier raids** (Twoje ostatnie 20 rabunkow, najnowszy u gory - zapisane w zapisie gry). Na mapie czas stoi, dopoki karta jest otwarta. Gdy karta nie moze wejsc w 20 sekund (inne okno, bitwa itp.), pokazuje sie dawny komunikat. Komunikat wiosek "Your men have plundered" dalej nie dubluje podsumowania.
+
+Rabunek zaczety przed wczytaniem gry: towar i zmiany ludzi licza sie od wczytania (karta to pisze).
+
+Klucze MCM (grupa "Roads, camps and villages (stage 7)", domyslnie wlaczone): **Raid Step Card** (RaidStepCard619) - wylaczony = stare okienko po kazdej osadzie; **Raid Final Card** (RaidFinalCard619) - wylaczony = dawny komunikat na koniec, bez historii (dziala tylko z wlaczonym Player Raid Summary). Gdy karta nie wejdzie (brak pliku, inne okno, blad) - zawsze stare okienko albo dawny komunikat. Nowy klucz zapisu: arm_raid_history619 (historia rabunkow).
+
+Autotest zdjec (plik armoury-raport618.flag): po kartach obozu zdjecie karty kroku rabunku (tylko gdy naprawde czeka na decyzje) i karty konca z ostatniego rabunku w historii zapisu - podsumowanie, Show goods, Earlier raids (raport618-karta5-rabunek-krok, -karta5-rabunek-koniec, -karta5-rabunek-towar, -karta5-rabunek-dawne); bez rabunku w historii - linia w logu i dalej.
+
 ### 619b
 **Oboz na pergaminie.** Menu obozu (po klawiszu O albo o zmierzchu) nie wysuwa sie juz z lewej - na srodku ekranu jest karta herbowa jak okno lupu: pergamin, **herb Twojego rodu**, tytul "The Camp" i data. U gory, w dwoch kolumnach, liczby obozu w chwili otwarcia (najechanie pokazuje wyjasnienie):
 - **Hour** - godzina i czy noc, czy dzien,

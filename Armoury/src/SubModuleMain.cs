@@ -674,6 +674,7 @@ namespace Armoury
         private static void Card5Tick()
         {
             Card5.AppTick();
+            RaidCard619.AppTick();   // 619c: karta kroku rabunku (odlozona z ticku menu), karta konca rabunku (gdy ekran spokojny); wlasny try w srodku
         }
 
         private static int _report618Fails;   // 618: blad ladowania typu prototypu raportu z pobytu (StewardReport618.AppTick)
@@ -738,6 +739,7 @@ namespace Armoury
             try { EventMusic.RestoreNow("wyjscie z kampanii"); } catch (Exception e) { Log.Error("OnGameEnd (muzyka m108)", e); }   // m108-muzyka: muzyka gry z powrotem   // m105-dziennik: linia kampanii i test od nowa
             try { Chronicle.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (Kronika Westeros)", e); }   // m105-kronika: stan kampanii Kroniki od zera
             try { SpoilsWindow.Close("wyjscie z kampanii"); } catch (Exception e) { Log.Error("OnGameEnd (okno lupu)", e); }
+            try { RaidCard619.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karty rabunku, 619c)", e); }
             try { Card5.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karta stylu 5, 619a)", e); }
             try { CampMenuCard619.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karta obozu, 619b)", e); }   // 619b: bezpiecznik - VM karty obozu i pergamin zwolnione   // 619a: karta zdjeta (po oknie lupu - jego karta juz rozliczona), pergamin zwolniony
             try { StewardReport618.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (raport z pobytu 618)", e); }   // 618: warstwa zdjeta, pergamin zwolniony, pobyt i autotest zdjec od zera   // noc 25.10 P5: warstwa zdjeta, obrazek zwolniony

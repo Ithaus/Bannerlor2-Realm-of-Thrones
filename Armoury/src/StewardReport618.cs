@@ -457,14 +457,59 @@ namespace Armoury
                     return;
                 default:
                     if (_shotStage >= 20 && _shotStage < 30) { CampShotStep(); return; }   // 619b
+                    if (_shotStage >= 30 && _shotStage < 40) { RaidShotStep(); return; }   // 619c
                     Log.Info(P + "autotest zdjec - koniec (CrashScribe\\zdjecia\\raport618: raport618-scroll, -heraldic, -karta5-lup, -karta5-lup-rozwinieta, -karta5-zmierzch,"
-                             + " -karta5-oboz-panel, -karta5-oboz-menu; BMP mimo rozszerzenia .png).");
+                             + " -karta5-oboz-panel, -karta5-oboz-menu, -karta5-rabunek-krok, -karta5-rabunek-koniec, -karta5-rabunek-towar, -karta5-rabunek-dawne; BMP mimo rozszerzenia .png).");
                     _shotDone = true;
                     return;
             }
         }
 
         private static int _campWait;
+
+        /// <summary>619c: zdjecia kart rabunku pod ta sama flaga - karta kroku (tylko gdy naprawde otwarta: gracz w rabunku czeka na decyzje) i karta konca z ostatniego
+        /// wpisu historii rabunkow zapisu (podsumowanie rozwiniete, Show goods, Earlier raids). Nie da sie (klucz NIE, brak rabunku w historii, inne okno) - linia logu, dalej.</summary>
+        private static void RaidShotStep()
+        {
+            string why;
+            switch (_shotStage)
+            {
+                case 30:
+                    why = DistrictRaid.PhotoStep619();
+                    if (why != null) Log.Info(P + "karta 5 kroku rabunku (619c) POMINIETA: " + why + ".");
+                    else Log.Info(P + "zdjecie karty 5 kroku rabunku: " + Shot("karta5-rabunek-krok") + ".");
+                    _shotStage = 31; _shotAt = _shotClock + 1.0f;
+                    return;
+                case 31:
+                    why = RaidCard619.PhotoFinal();
+                    if (why != null) { Log.Info(P + "karta 5 konca rabunku (619c) POMINIETA: " + why + "."); _shotStage = 40; return; }
+                    RaidCard619.PhotoExpand();
+                    _shotStage = 32; _shotAt = _shotClock + 2.5f;
+                    return;
+                case 32:
+                    if (!RaidCard619.PhotoOpen) { Log.Info(P + "karta 5 konca rabunku zamknieta przed zdjeciem."); _shotStage = 40; return; }
+                    Log.Info(P + "zdjecie karty 5 konca rabunku: " + Shot("karta5-rabunek-koniec") + ".");
+                    RaidCard619.PhotoMode(1);
+                    _shotStage = 33; _shotAt = _shotClock + 2.0f;
+                    return;
+                case 33:
+                    if (!RaidCard619.PhotoOpen) { Log.Info(P + "karta 5 konca rabunku zamknieta przed zdjeciem towaru."); _shotStage = 40; return; }
+                    Log.Info(P + "zdjecie karty 5 konca rabunku - Show goods: " + Shot("karta5-rabunek-towar") + ".");
+                    RaidCard619.PhotoMode(2);
+                    _shotStage = 34; _shotAt = _shotClock + 2.0f;
+                    return;
+                case 34:
+                    if (!RaidCard619.PhotoOpen) { Log.Info(P + "karta 5 konca rabunku zamknieta przed zdjeciem historii."); _shotStage = 40; return; }
+                    Log.Info(P + "zdjecie karty 5 konca rabunku - Earlier raids (" + RaidCard619.HistoryCount + "): " + Shot("karta5-rabunek-dawne") + ".");
+                    _shotStage = 35; _shotAt = _shotClock + 1.0f;
+                    return;
+                default:
+                    RaidCard619.PhotoClose();
+                    Log.Info(P + "karta 5 konca rabunku po zdjeciach zamknieta.");
+                    _shotStage = 40;
+                    return;
+            }
+        }
 
         /// <summary>619b: zdjecia kart obozu pod ta sama flaga - pytanie Night Falls i panel O (karty decyzji, wybory nic nie robia, zamkniecie = Later/Cancel)
         /// i menu obozu arm_camp_wait (otwarte samo, bez namiotu; po zdjeciu wyjscie z menu i czas jak przed). Prawdziwe dane biezacej gry. Nie da sie (klucz NIE,

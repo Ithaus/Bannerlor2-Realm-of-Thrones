@@ -141,8 +141,13 @@ namespace Armoury
                      + (ss.Restored ? (ss.SumsRestored ? " | sesja z zapisu - sumy z zapisu (s:)" : " | sesja z zapisu bez sum s: - zloto, towar, spichlerz, noce od wczytania; ludzie i osady cala sesja") : "") + (SummaryOn ? "" : " | komunikat wylaczony (Player Raid Summary)") + ".");
             if (!SummaryOn) return;
             // uchodzcy bez pojmanych (E4/9 bierze jencow z konta uchodzcow przy koncu wygranego rabunku - Devastation.Hit)
-            Log.Player(SummaryText(name, army, ss.Done ? 0 : ss.Lost ? 2 : 1, ss.TGold, p0, ss.TPort, ss.TTake, ss.TMine, burned, n, ss.Dead, ss.Fled, Math.Max(0.0, ss.Ref - captives), captives,
-                                   ss.Restored && !ss.SumsRestored));
+            int how = ss.Done ? 0 : ss.Lost ? 2 : 1;
+            string msg = SummaryText(name, army, how, ss.TGold, p0, ss.TPort, ss.TTake, ss.TMine, burned, n, ss.Dead, ss.Fled, Math.Max(0.0, ss.Ref - captives), captives,
+                                     ss.Restored && !ss.SumsRestored);
+            // 619c (RaidFinalCard619): karta konca rabunku zamiast komunikatu (karta otwiera sie, gdy ekran sie uspokoi; nie weszla - ten sam komunikat)
+            if (RaidCard619.Finish(comp, st, name, 0, how, army, burned, n, ss.TGold, ss.TPort, p0, ss.TTake, ss.TMine, ss.Dead, ss.Fled, Math.Max(0.0, ss.Ref - captives), captives,
+                                   ss.Nights, double.IsNaN(days) ? -1.0 : days, ss.Restored && !ss.SumsRestored, msg, false)) return;
+            Log.Player(msg);
         }
     }
 }

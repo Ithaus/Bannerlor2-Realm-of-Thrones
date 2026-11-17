@@ -54,6 +54,7 @@ namespace Armoury
             public int Men, Day, Misses;
             public bool Stop, SlaverSet;   // SlaverSet - niewola napastnika policzona (po wczytaniu - przy pierwszym ticku, recenzja 20.10)
             public int Nights; public bool NightPrev;   // 588: noce postoju (578) w tym rabunku - podsumowanie; bez zapisu (po wczytaniu od wczytania)
+            public string Tag619;                        // 619c: znacznik migawki taboru (karta konca rabunku); bez zapisu - po wczytaniu migawka od wczytania
             public Devastation.RaidState Rs;
         }
         // Share - udzial wioski w ludziach okregu w domu przy okupie (okup wsi gry tej frakcji jest o niego mniejszy), Dist - wies okregu (StringId; z zapisu bez pola - z ukladu)
@@ -352,6 +353,8 @@ namespace Armoury
             _raid = new Raid { Uid = _uid, Dist = st.StringId, Name = NameOf(r), Work = work, Hours = hours, Home0 = home0, Men = men, Day = Today(), SlaverSet = true, VShare = share,
                                Rs = new Devastation.RaidState { Slaver = slaver, MaxMen = men } };
             _dRaidStart++;
+            _raid.Tag619 = "side:" + _uid;
+            try { RaidCard619.EnsureSnap(_raid.Tag619, st, false); } catch (Exception e) { Stumble("Snap619", e); }   // 619c: migawka taboru na starcie
             Log.Info(P + "rabunek " + _raid.Name + " (" + _uid + ", okreg " + st.StringId + ") - start (" + how + "): ludzi do przeszukania " + work.ToString("0.0", Inv) + " (osady " + me.Nw.ToString("0.0", Inv)
                      + ", puste " + (me.Br + me.Bf).ToString("0.0", Inv) + "), napastnikow " + men + ", obroncow " + def + (DefOn ? " wlasnych" : " milicji") + " (udzial wioski " + (100 * share).ToString("0.0", Inv) + "%), "
                      + hours.ToString("0.0", Inv) + " h, ludzie okregu w domu " + home0.ToString("0", Inv) + ", kiesa wsi " + st.Village.Gold + ".");
@@ -402,6 +405,7 @@ namespace Armoury
                 if (rd == null) { GameMenu.ExitToLast(); return; }
                 if (rd.Name == null || rd.Name == "?") rd.Name = NameOf(Rec(rd.Uid));   // po wczytaniu (ksiega czytana pozniej niz zapis)   // stan rabunku zgubiony (stary zapis) - na mape (z ticku wolno)
                 rd.Misses = 0;
+                if (rd.Tag619 == null) { rd.Tag619 = "side:" + rd.Uid; try { RaidCard619.EnsureSnap(rd.Tag619, Settlement.Find(rd.Dist), true); } catch (Exception e) { Stumble("Snap619", e); } }   // 619c: po wczytaniu - od wczytania
                 if (!rd.SlaverSet && rd.Rs != null)
                 {
                     rd.SlaverSet = true;
@@ -514,7 +518,11 @@ namespace Armoury
                              + (p0 >= 1 ? (100.0 * gold / p0).ToString("0.0", Inv) : "-") + "%), po " + p1 + " | towar " + take + " szt., spalone " + burn + ", stado " + herd
                              + " | osady wioski spalone " + br + " z " + nw + " | zabici " + rd.Dead.ToString("0.0", Inv) + ", las " + rd.Fled.ToString("0.0", Inv) + ", uchodzcy " + refg.ToString("0.0", Inv)
                              + " | noce postoju " + rd.Nights + " (od startu albo wczytania)" + ", doby od startu " + Math.Max(0, Today() - rd.Day) + ", godziny pracy " + rd.HoursDone.ToString("0.0", Inv) + ".");
-                    Log.Player(DistrictRaid.SummaryText(rd.Name, false, how == 2 ? 2 : how == 1 ? 1 : 0, gold, p0, 0, take + herd, 0, br, nw, rd.Dead, rd.Fled, refg, 0, false), true);   // jak dawny komunikat rabunku wioski (bad = true)
+                    string msg = DistrictRaid.SummaryText(rd.Name, false, how == 2 ? 2 : how == 1 ? 1 : 0, gold, p0, 0, take + herd, 0, br, nw, rd.Dead, rd.Fled, refg, 0, false);
+                    // 619c (RaidFinalCard619): karta konca rabunku (otwiera sie po przejsciu do menu wioski, gdy ekran sie uspokoi); nie weszla - ten sam komunikat
+                    if (!RaidCard619.Finish(rd.Tag619 ?? ("side:" + rd.Uid), st, rd.Name, 1, how == 2 ? 2 : how == 1 ? 1 : 0, false, br, nw, gold, 0, p0, take + herd, 0, rd.Dead, rd.Fled, refg, 0,
+                                            rd.Nights, rd.HoursDone / 24.0, false, msg, true))
+                        Log.Player(msg, true);   // jak dawny komunikat rabunku wioski (bad = true)
                 }
                 else if (alive)
                     Log.Player(rd.Hit > 0.5

@@ -229,7 +229,7 @@ namespace Armoury
                 {
                     var c = vm.CancelButton;
                     if (c != null && c.Enabled) Press(c, "Esc");
-                    else Close("Esc");
+                    else if (!vm.EscKeepsOpen) Close("Esc");   // 619c: karta decyzji bez wyboru pod Esc (stare okienko: Esc nic nie robi)
                 }
                 else
                 {
@@ -368,7 +368,8 @@ namespace Armoury
     /// <summary>619a: przycisk karty - napis, akcja (po zamknieciu karty, gdy Closes), podpowiedz przy najechaniu, wylaczony z powodem (podpowiedz = powod).</summary>
     internal sealed class Card5ButtonVM : ViewModel
     {
-        private readonly string _text, _tip;
+        private string _text;
+        private readonly string _tip;
         private string _reason;
         private bool _enabled, _hover;
         internal readonly Action Act;
@@ -381,6 +382,8 @@ namespace Armoury
 
         internal bool Enabled { get { return _enabled; } }
         internal string Reason { get { return _reason; } }
+        /// <summary>619c: zmiana napisu przycisku (przelacznik widoku karty, np. Show goods / Show summary).</summary>
+        internal string TextValue { get { return _text; } set { _text = value ?? ""; OnPropertyChanged("Text"); } }
 
         // 619b: wiersz decyzji (Card5VM.AddChoice) - opis pod napisem i podpowiedz klawisza (Enter/Esc) po prawej
         private string _detail = "", _keyHint = "";
@@ -435,6 +438,8 @@ namespace Armoury
         internal Action<Card5VM, int> OnTab;
         internal Card5ButtonVM DefaultButton;   // Enter
         internal Card5ButtonVM CancelButton;    // Esc (null - Esc zamyka karte)
+        /// <summary>619c: Esc bez wlaczonego przycisku anulowania NIE zamyka karty (karta decyzji kroku rabunku bez nastepnej osady - jak stare okienko).</summary>
+        internal bool EscKeepsOpen;
 
         internal Card5VM(string title, string subtitle = null)
         {

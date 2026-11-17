@@ -1143,6 +1143,9 @@ namespace Armoury
             // E4/11 (193): ksiega wiosek pobocznych - n okregow, puste osady, stany wiosek (osobny klucz; Import tylko odklada napis do Resolve w OnSessionLaunched)
             try { string ds = dataStore.IsSaving ? VillageBook.Export() : null; SaveText.Sync(dataStore, "arm_district", ref ds); if (dataStore.IsLoading) VillageBook.Import(ds); }
             catch (Exception e) { Log.Error("SyncData.arm_district", e); }
+            // 619c: historia ostatnich 20 rabunkow gracza (karta konca rabunku, "Earlier raids"); pusty napis = brak; brak klucza = stary zapis (historia pusta)
+            try { string rh = dataStore.IsSaving ? RaidCard619.Export() : null; SaveText.Sync(dataStore, "arm_raid_history619", ref rh); if (dataStore.IsLoading) RaidCard619.Import(rh); }
+            catch (Exception e) { Log.Error("SyncData.arm_raid_history619", e); }
             // R3-06c / R3-06d (p5-stada): stada wsi po rabunkach i baza ziemi okregow; brak klucza (stary zapis) = pelne stada, baza od pierwszego rachunku
             try { string hd = dataStore.IsSaving ? VillageHerds.Export() : null; SaveText.Sync(dataStore, "arm_herds", ref hd); if (dataStore.IsLoading) VillageHerds.Import(hd); }
             catch (Exception e) { Log.Error("SyncData.arm_herds", e); }
