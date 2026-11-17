@@ -827,6 +827,9 @@ namespace Armoury
         private static bool P500bReset() { try { AiWounded500b.Reset(); } catch (Exception e) { Log.Error("P500bReset", e); } return true; }
         private readonly bool _p530Reset = P530Reset();
         private static bool P530Reset() { try { AttackOdds530.Reset(); } catch (Exception e) { Log.Error("P530Reset", e); } return true; }
+        // 615c: pamiec porazki i liczniki doby od zera przy nowej kampanii / przed wczytaniem (osobna linia, jak 530)
+        private readonly bool _p615cReset = P615cReset();
+        private static bool P615cReset() { try { TaskEdge615c.Reset(); } catch (Exception e) { Log.Error("P615cReset", e); } return true; }
         // 590: liczniki doby i lista wcielonych przez 223 od zera przy nowej kampanii / przed wczytaniem (osobna linia, jak 530)
         private readonly bool _p590Reset = P590Reset();
         private static bool P590Reset() { try { ArmyBlind590.Reset(); } catch (Exception e) { Log.Error("P590Reset", e); } return true; }
@@ -982,6 +985,14 @@ namespace Armoury
                 if (dataStore.IsLoading) HideoutVendetta.Import(v570);
             }
             catch (Exception e) { Log.Error("SyncData.arm_570_vendetta", e); }
+            // 615c: pamiec porazki "v1;id|imie|m0|godz|strata wlasna|strata wroga;..." - brak klucza = zapis sprzed 615c (pamiec pusta); null - klucz pomijany; osobny try
+            try
+            {
+                string r615c = dataStore.IsSaving ? TaskEdge615c.Export() : null;
+                if (!dataStore.IsSaving || r615c != null) SaveText.Sync(dataStore, "arm_615c_rout", ref r615c);
+                if (dataStore.IsLoading) TaskEdge615c.Import(r615c);
+            }
+            catch (Exception e) { Log.Error("SyncData.arm_615c_rout", e); }
             // R3-05e: rok urodzaju (doba losowania, siatka i wezly pola pogody) - brak klucza = stary zapis (x1 do nastepnego okna zniw); osobny try
             try
             {
@@ -1812,6 +1823,8 @@ namespace Armoury
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("Perk513.Hourly", delegate { Perk513.Hourly(); }));   // 513: linia doby "Perki leczenia (513)" (wyjatki liczy sam)
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("AiWounded500b.Hourly", delegate { try { AiWounded500b.Hourly(); } catch (Exception e) { Log.Error("AiWounded500b.Hourly", e); } }));   // 500-b: stan poturbowanych partii AI (postoj / twierdza), migawka ostroznosci, linia doby
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("AttackOdds530.Hourly", delegate { try { AttackOdds530.Hourly(); } catch (Exception e) { Log.Error("AttackOdds530.Hourly", e); } }));   // 530: nowa pamiec sil co godzine, linia doby "Przewaga lokalna (530)"
+            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("TaskEdge615c.Hourly", delegate { try { TaskEdge615c.Hourly(); } catch (Exception e) { Log.Error("TaskEdge615c.Hourly", e); } }));   // 615c: linia doby "Zadanie bez zaczepek (615c)", wygasle wpisy pamieci porazki
+            CampaignEvents.MapEventEnded.AddNonSerializedListener(this, DayProfile.MapEnd("TaskEdge615c.OnMapEventEnded", TaskEdge615c.OnMapEventEnded));   // 615c: pamiec porazki (wodz, ktory wygral ze strata wroga >= 3 x wlasnej; wyjatki liczy sam)
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("ArmyBlind590.Hourly", delegate { try { ArmyBlind590.Hourly(); } catch (Exception e) { Log.Error("ArmyBlind590.Hourly", e); } }));   // 590: linia doby "Martwe pole armii (590)"
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("SiegeCamp612b.Hourly", delegate { SiegeCamp612b.Hourly(); }));   // 612b: jednorazowy zwrot zmarlych na chorobe obozu (wyjatki liczy sam)
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("RoadSight591.Hourly", delegate { try { RoadSight591.Hourly(); } catch (Exception e) { Log.Error("RoadSight591.Hourly", e); } }));   // 591: migawka (zakres, wzrok, sojusznicy) co godzine, linia doby "Widzi i omija (591)"
@@ -2790,6 +2803,7 @@ namespace Armoury
             try { Perk513.EnsureHooks(); } catch (Exception e) { Log.Error("Perk513.EnsureHooks", e); }   // 513: perki leczenia - latki w kampanii (raz na proces), linia startu "Perki leczenia (513)"
             try { AiWounded500b.SessionStart(); } catch (Exception e) { Log.Error("AiWounded500b.SessionStart", e); }   // 500-b: latki (postoj High, ostroznosc 55, inicjatywa) raz na proces, linia startu "AI ranni (500-b)"
             try { AttackOdds530.SessionStart(); } catch (Exception e) { Log.Error("AttackOdds530.SessionStart", e); }   // 530: atak AI tylko z przewaga, sojusznicy celu z innych krolestw liczeni (inicjatywa VeryLow, mysl 52), linia startu "Przewaga lokalna (530)"
+            try { TaskEdge615c.SessionStart(); } catch (Exception e) { Log.Error("TaskEdge615c.SessionStart", e); }   // 615c: lord z zadaniem nie skreca na wroga przy przewadze < 2, pamiec porazki (inicjatywa 150 po 530, mysl 51 po 530 52), linia startu "Zadanie bez zaczepek (615c)"
             try { RoadSight591.SessionStart(); } catch (Exception e) { Log.Error("RoadSight591.SessionStart", e); }   // 591: lord z zadaniem widzi silniejszego wroga na drodze (postfiks VeryLow GetBestInitiativeBehavior, po 590 Low, przed 335 Last), linia startu "Widzi i omija (591)"
             try { ReliefWait592.SessionStart(); } catch (Exception e) { Log.Error("ReliefWait592.SessionStart", e); }   // 592: odsiecz czeka przy wyraznej przewadze oblegajacych (postfiks Low GetDefendSettlementBehavior, transpiler GetBehaviors :488, inicjatywa 50 po 591, przed 335), linia startu "Odsiecz czeka (592)"
             try { ArmyBlind590.SessionStart(); } catch (Exception e) { Log.Error("ArmyBlind590.SessionStart", e); }   // 590: niedoczepiony czlonek armii widzi wroga swoja sila (postfiks Low GetBestInitiativeBehavior czynnego modelu, przed 335 Last), linia startu "Martwe pole armii (590)"

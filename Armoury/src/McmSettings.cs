@@ -13073,6 +13073,10 @@ namespace Armoury
         [SettingPropertyGroup("AI readiness before battle (25.10)")]
         public bool LordsAvoidStrongerOnRoad { get; set; } = true;
 
+        [SettingPropertyBool("Tasked Lords Avoid Small Edge", HintText = "An AI lord with a task - defending or relieving a settlement, escorting a friend, riding to join his army, gathering his army or riding to a settlement - does not turn aside to attack an enemy on his way unless his side, friends close by counted, is at least twice as strong as the enemy's side (or AI Attack Edge Percent, if higher); an enemy at his goal, on his road or chasing him is judged as before. Also every AI lord remembers a defeat: a commander - you or any lord - who won a field battle in which the losers lost at least three times as many men as he did is attacked only with an edge multiplied by that ratio (at most x3, fading over 30 days; an enemy weaker than a quarter of the attacker's side may always be attacked). Off = as before", RequireRestart = false)]
+        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        public bool TaskedLordsAvoidSmallEdge { get; set; } = true;
+
         [SettingPropertyBool("Relief Waits When Outmatched", HintText = "An AI lord riding alone (or with his army) to relieve a besieged fortress or a raided village does not ride into a clearly stronger besieger (the besiegers and their friends close by are more than about a third stronger than the relief on the spot; the garrison counts only when it would sally out): he waits beyond the besieger's sight until enough friends have gathered there or the siege ends, may flee from the besieger like from any enemy, and does not attack enemies standing by the siege camp. Pacts of your clan still count. Off = the game's own rule: he rides up to the camp and waits beside it alone, and never flees from the besieger", RequireRestart = false)]
         [SettingPropertyGroup("AI readiness before battle (25.10)")]
         public bool ReliefWaitsWhenOutmatched { get; set; } = true;
@@ -17454,6 +17458,7 @@ namespace Armoury
             s.AiAttackEdgePercent = AiAttackEdgePercent;
             s.ArmyMemberSeesOwnStrength = ArmyMemberSeesOwnStrength;
             s.LordsAvoidStrongerOnRoad = LordsAvoidStrongerOnRoad;
+            s.TaskedLordsAvoidSmallEdge = TaskedLordsAvoidSmallEdge;
             s.ReliefWaitsWhenOutmatched = ReliefWaitsWhenOutmatched;
             s.NewLordPartyArmedMenOnly = NewLordPartyArmedMenOnly;
             s.NewLordPartyKitLoan = NewLordPartyKitLoan;

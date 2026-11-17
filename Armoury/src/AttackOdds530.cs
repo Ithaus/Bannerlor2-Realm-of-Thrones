@@ -46,7 +46,7 @@ namespace Armoury
         private const double CacheHours = 0.25;   // wynik pary wazny tyle godzin (jeden takt inicjatywy)
         private const int ExMax = 3;              // przykladow w linii doby
 
-        private struct Odds { internal double At; internal float Own, Foe, FoeSelf, FoeAllies, OwnBattle; internal MobileParty Ally; }
+        internal struct Odds { internal double At; internal float Own, Foe, FoeSelf, FoeAllies, OwnBattle; internal MobileParty Ally; }
 
         private sealed class Ex
         {
@@ -86,7 +86,7 @@ namespace Armoury
             try { if (n <= 3 || n % 100 == 0) Log.Error("AttackOdds530." + where + " (potkniecie " + n + ")", e); } catch { }
         }
 
-        private static float Edge(Settings s) { return Math.Max(100, Math.Min(300, s.AiAttackEdgePercent)) / 100f; }
+        internal static float Edge(Settings s) { return Math.Max(100, Math.Min(300, s.AiAttackEdgePercent)) / 100f; }
 
         private static float Str(MobileParty p)
         {
@@ -96,7 +96,7 @@ namespace Armoury
 
         // ------------------------------------------------------------ zakres reguly
         /// <summary>Napastnik i cel w zakresie reguly: partia lorda AI (nie gracz) przeciw partii w polu (bez oblezen, osad i bitew o osade).</summary>
-        private static bool InScope(MobileParty a, MobileParty t)
+        internal static bool InScope(MobileParty a, MobileParty t)
         {
             if (a == null || t == null || a.IsMainParty || !a.IsLordParty || a.MapEvent != null) return false;
             // recenzja 530: tylko wrog (opcje GoAroundParty z mysli moga miec cel nie-wrogi z cudzych zachowan - bez wojny liczenie stron nie ma sensu)
@@ -112,14 +112,14 @@ namespace Armoury
 
         /// <summary>Wyjatki (2), (3) i (7): obrona osady rodu, obronca / chroniony 335, poscig ratunkowy RescueHunt (sile lowcow liczy sam - 1.5 x cel w 22.5 jedn.,
         /// czyli dalej niz nasz promien; bez wyjatku 530 rozbijalby lowy). Wolane TYLKO, gdy atak bylby wstrzymany (licznik 335 nie rosnie bez potrzeby).</summary>
-        private static bool Exempt(MobileParty a, MobileParty t)
+        internal static bool Exempt(MobileParty a, MobileParty t)
         {
             return ArmsFirst.DefendsOwn(a, t) || LordEscort.GuardAllowsAttack(a, t) || RescueHunt.Chases(a, t);
         }
 
         // ------------------------------------------------------------ liczenie sil
         /// <summary>Sily obu stron wokol celu (opis klasy). Dowolny watek: tylko odczyty, jak gra w GetBestInitiativeBehavior. Wynik w pamieci 0.25 h.</summary>
-        private static Odds Count(MobileParty a, MobileParty t)
+        internal static Odds Count(MobileParty a, MobileParty t)
         {
             double now = CampaignTime.Now.ToHours;
             var cache = _cache;
