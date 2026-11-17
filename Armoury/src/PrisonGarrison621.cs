@@ -255,7 +255,7 @@ namespace Armoury
                 if (why == null)
                 {
                     _wRate = -1; _wHours = 0; _xpBefore = XpSum(pr, kinds);
-                    Willing(st, gar, pr, kinds);
+                    Willing(st, gar, pr, kinds, rec != null ? WantClass(rec, kinds, arch) : -1);
                     _xpAfter = XpSum(pr, kinds);
                     if (rec == null) rec = RecOf(st.StringId);
                     joined = Join(st, gar, pr, rec, cap, perDay, kinds, arch, today, out why);
@@ -309,8 +309,35 @@ namespace Armoury
         /// <summary>Gotowosc doby: tyle godzin modelu gry co HourlyTickMainParty (24 x przyrost), ale - inaczej niz losowy stos co godzine - przekonywanie idzie po kolei:
         /// godzina trafia do stosu najblizszego nastepnego chetnego (najwieksza reszta XP wzgledem potrzeby), przy remisie do najliczniejszego zdrowego. Suma doby taka sama jak w grze;
         /// w lochu z kilkudziesiecioma rodzajami jencow losowe rozproszenie dawalo pierwszego chetnego po wielu tygodniach (test at-621: 99 zdrowych, 0 chetnych po 14 dobach).</summary>
-        private static void Willing(Settlement st, MobileParty gar, TroopRoster pr, int kinds)
+        /// <summary>621c: rodzaj, ktorego kolej wedlug proporcji (jak w Join): 1 lucznik, 0 piechota, -1 dowolny. Przekonywanie idzie najpierw do tego rodzaju,
+        /// zeby Join nie czekal bez konca na chetnych lucznikow (test at-621b: "waiting for willing archers" przy chetnym piechurze).</summary>
+        private static int WantClass(Rec rec, int kinds, int arch)
         {
+            if (kinds != 1) return -1;
+            int servArch = 0, servInf = 0;
+            foreach (var kv in rec.T)
+            {
+                var c = CharacterObject.Find(kv.Key);
+                if (c == null) continue;
+                int cl = ClassOf(c);
+                if (cl == 1) servArch += kv.Value; else if (cl == 0) servInf += kv.Value;
+            }
+            int tot = servArch + servInf + 1;
+            return servArch * 100 < arch * tot ? 1 : 0;
+        }
+
+        private static void Willing(Settlement st, MobileParty gar, TroopRoster pr, int kinds, int want)
+        {
+            if (want >= 0)
+            {
+                bool has = false;
+                for (int i = 0; i < pr.Count && !has; i++)
+                {
+                    var ch = pr.GetCharacterAtIndex(i);
+                    if (Eligible(ch) && ClassOf(ch) == want && pr.GetElementNumber(i) - pr.GetElementWoundedNumber(i) > ReadyAt(pr, i, ch)) has = true;
+                }
+                if (!has) want = -1;
+            }
             for (int h = 0; h < CampaignTime.HoursInDay; h++)
             {
                 int best = -1; float bestProg = -1f; int bestHealthy = -1;
@@ -318,6 +345,7 @@ namespace Armoury
                 {
                     var ch = pr.GetCharacterAtIndex(i);
                     if (!Eligible(ch) || !KindAllowed(kinds, ClassOf(ch))) continue;
+                    if (want >= 0 && ClassOf(ch) != want) continue;
                     int healthy = pr.GetElementNumber(i) - pr.GetElementWoundedNumber(i);
                     if (healthy <= 0) continue;
                     int ready = ReadyAt(pr, i, ch);
@@ -385,7 +413,7 @@ namespace Armoury
                     bool archTurn = servArch * 100 < arch * tot;
                     want = archTurn ? 1 : 0;
                     int other = 1 - want;
-                    if (!Any(cands, want) && !present[want]) want = other;   // pierwszego rodzaju w lochu nie ma wcale - drugi
+                    if (!Any(cands, want)) want = other;   // 621c: brak chetnych tego rodzaju dzis - bierzemy drugi (proporcja to cel, nie blokada)
                 }
                 Cand pick = null;
                 foreach (var c in cands)
