@@ -1,5 +1,25 @@
 # DZIENNIK ZMIAN
 
+## 614: przetop klingi valyrianskiej na sztaby - kazdy kowal; kucie ze stali valyrianskiej dalej od Legendary Smith (275) - Armoury (ValyrianBlades.Ingots.cs, ValyrianBlades.cs, SmeltTab.cs, PerkTexts.cs, SteelTooltip.cs, Settings.cs, McmSettings.cs)
+
+**Problem:** Jeff 17.11 przetopil Lightbringer Stannisa (nie jest valyrianski - w kanonie i w ValyrianBlades.Named go nie ma; przetop dal zwykly metal i 4 czesci wzoru) i pyta o prog: "zeby ta stal valyrianska byla i schemat, tylko dopiero bede mogl wykuc jak bede mial 275". Dzis klucz ValyrianNeedsLegendarySmith blokuje i przetop, i kucie (SmeltAllowed -> CanForge), a przetop klingi VS nie odblokowuje zadnych czesci (SmeltTab.DoSmeltingPostfix pomijal VS).
+
+**Zmiana:**
+- ValyrianBlades.Ingots.cs:486-500 - `SmeltAllowed`: przetop na sztaby kazdy kowal (gracz i towarzysze; cech Qohoru jak dotad); nowy `LegendaryAt()` (prog perku z danych gry, domyslnie 275). Lista Smelt (SmeltListPostfix -> AnySmelterInParty) pokazuje klingi VS kazdemu.
+- ValyrianBlades.Ingots.cs:520-527 - komunikat przetopu, gdy kowal nie ma perku: "You melt X into N Valyrian steel ingots[, and ... kg of offcuts kept at your forge]. Only a Legendary Smith (275) can forge them." Z perkiem - stary komunikat. Linia logu "Kronika unikatow" i bilans gramow 563c (S == T == U) bez zmian.
+- SmeltTab.cs:250-276 - przetop klingi VS (tylko przy ValyrianIngots) odblokowuje wszystkie czesci wzoru jak przy innych legendach; czesci zwykle (jelec, rekojesc, glowica) odkryte jak dotad, sama klinga VS (IsVsPiece) otwarta w zapisie gry, ale ukryta w projektancie. Dopisek "(its Valyrian blade only by a Legendary Smith)".
+- ValyrianBlades.Ingots.cs:721-733 - `CraftingVmPrefix`: klingi VS otwarte przetopem odkrywane tylko na czas kuzni, gdy ktos w partii ma perk (jak czesci Qohoru); wyjscie z kuzni ukrywa je z powrotem.
+- ValyrianBlades.Ingots.cs:568 - bramka kucia bez zmian logiki (CanForge wybranego kowala), napis "Only a Legendary Smith (275 Smithing) can forge Valyrian steel."
+- ValyrianBlades.Ingots.cs:844-845 - komunikat odblokowania przy 275: "you can forge Valyrian steel"; linia startu 563 (:821-823) "przetop: kazdy kowal (614), kucie: ...".
+- ValyrianBlades.cs:1099-1103 - odmowa przetopu tylko bez kowala.
+- PerkTexts.cs:148-150 - opis Legendary Smith: "Forging Valyrian steel needs Legendary Smith; any smith can melt a Valyrian blade into ingots: ...". SteelTooltip.cs:28-30 - "Any smith can melt it into ingots.". Settings.cs:1369-1372, McmSettings.cs:3495/3499/3503 - podpowiedzi (klucz ValyrianNeedsLegendarySmith dotyczy juz tylko kucia; bez nowych kluczy).
+
+**Obejscia (sprawdzone w kodzie):** kucie z wybranym kowalem bez perku - bramka GateReason (przycisk szary, HaveMaterialsNeeded false); towarzysz z perkiem moze kuc jak dotad (zasada 563d); zlecenia - "not worked for hire"; bez perku w partii klinga VS niewidoczna w projektancie (otwarta, ale ukryta). Przy ValyrianIngots NIE - stara droga 177 bez zmian (bez odblokowania czesci).
+
+**Zapis:** nic nowego (czesci otwarte w slowniku gry), zgodne wstecz.
+
+**Status:** zbudowane (Armoury kod 0), nie wgrane, nie testowane w grze.
+
 ## 613c: skarbiec krolestwa szybciej doplaca biednym rodom przy duzej przewadze wroga w polu - Armoury (KingdomTreasury.CrownSurplus.cs, KingdomTreasury.NeedAid.cs, KingdomTreasury.MidAid.cs, LocalFront334e.cs, Settings.cs, McmSettings.cs)
 
 **Problem z dowodem:** Jeff 17.11 (raport o Stannisie, punkt c): `Armoury-2026-11-16_23-26-01.log:16941` (linia W5, dzien 109441) Dragonstone - "potrzeba 25862 u 19 rodow ... ze skarbca ponad zapas 3563 z puli 16254 (nadwyzka 487643, zapas wojny 500000), niepokryte 6447"; `:16965` "Skarbce: ... Dragonstone (WOJNA): skarbiec 985244 ... z zapasu 3563 (W5b 3563 ...)"; `:17231` "Sila lokalna (334e): krolestwo ... dragonstone ... pole: 59 jednostek, 3647 ludzi, 4718 sily ... wrog w polu 24398". 17 z 22 rodow ponizej rezerwy (budzet-rodow.csv, doba 109438). Skarbiec trzyma prawie pol miliona ponad zapas wojny, a przy ponad pieciokrotnej przewadze wroga oddaje rodom na zold tym samym tempem co w rownej wojnie.

@@ -40,6 +40,12 @@ namespace Armoury
     ///  - SPIS: Stan S = klingi x G + sztaby x 500 + skrzynka gracza + cech + dodatki zlecen Qohoru (HeldExtraG); Baza T = rejestr x G + R_I x 500 + te same
     ///    skrzynki; Start U = T przy pierwszym spisie 563c. S == T == U; NoteLoss w gramach obniza U.
     ///  - PROG: przetop i kucie od perku Legendary Smith (275, bez przenoszenia na 300); klucz ValyrianNeedsLegendarySmith (NIE = kazdy kowal).
+    /// 614 (Jeff 17.11: "zeby ta stal valyrianska byla i schemat, tylko dopiero bede mogl wykuc jak bede mial 275"):
+    ///  - PRZETOP na sztaby: kazdy kowal w partii gracza (bez progu; SmeltAllowed), czesci wzoru odblokowane jak przy innych legendach
+    ///    (SmeltTab.DoSmeltingPostfix) - klinga VS otwarta w zapisie gry, ale ukryta w projektancie; odkrywa ja tylko wejscie do kuzni, gdy ktos
+    ///    w partii moze kuc (CraftingVmPrefix).
+    ///  - KUCIE ze stali valyrianskiej: dalej perk Legendary Smith (CanForge, bramka GateReason wedlug wybranego kowala); klucz ValyrianNeedsLegendarySmith
+    ///    dotyczy juz tylko kucia. Bilans gramow 563c bez zmian.
     /// </summary>
     internal static partial class ValyrianBlades
     {
@@ -303,13 +309,13 @@ namespace Armoury
             try { return h != null ? h.GetSkillValue(DefaultSkills.Crafting) : 0; } catch { return 0; }
         }
 
-        /// <summary>563d: kowal ma perk Legendary Smith (275) - jedyny prog i dla przetopu, i dla kucia stali valyrianskiej.</summary>
+        /// <summary>563d/614: kowal ma perk Legendary Smith (275) - prog kucia stali valyrianskiej (przetop od 614 bez progu).</summary>
         private static bool HasLegendarySmith(Hero h)
         {
             try { return h != null && h.GetPerkValue(DefaultPerks.Crafting.LegendarySmith); } catch { return false; }
         }
 
-        /// <summary>563d: kowal moze przetapiac i kuc stal valyrianska: perk Legendary Smith (klucz ValyrianNeedsLegendarySmith NIE - kazdy kowal).</summary>
+        /// <summary>614: kowal moze KUC stal valyrianska: perk Legendary Smith (klucz ValyrianNeedsLegendarySmith NIE - kazdy kowal). Przetop - SmeltAllowed.</summary>
         internal static bool CanForge(Hero h)
         {
             var s = Settings.Current;
@@ -477,11 +483,17 @@ namespace Armoury
         }
 
         // ------------------------------------------------------------ przetop (latki z ApplyAll)
-        /// <summary>Przetop dozwolony: 563d - kowal z perkiem Legendary Smith (CanForge; albo ValyrianNoSmelt NIE)?</summary>
+        /// <summary>Przetop na sztaby dozwolony (wolane tylko przy ValyrianIngots): 614 - kazdy kowal (prog perku zostaje tylko przy kuciu, CanForge).</summary>
         private static bool SmeltAllowed(Hero h)
         {
-            var s = Settings.Current;
-            return s != null && (!s.ValyrianNoSmelt || CanForge(h));
+            return h != null && Settings.Current != null;
+        }
+
+        /// <summary>614: prog perku Legendary Smith do napisow (275; z danych gry, gdy dostepne).</summary>
+        internal static string LegendaryAt()
+        {
+            try { var p = DefaultPerks.Crafting.LegendarySmith; if (p != null && p.RequiredSkillValue > 0) return p.RequiredSkillValue.ToString("0", CultureInfo.InvariantCulture); } catch { }
+            return "275";
         }
 
         /// <summary>Lista Smelt: ktos w partii moze przetopic (faktycznego kowala sprawdza prefiks DoSmelting).</summary>
@@ -505,8 +517,14 @@ namespace Armoury
             _smeltedG += g;
             _dSmeltPieces += gone; _dSmeltIngots += n;
             string hero = _smeltHero != null ? _smeltHero.Name.ToString() : "kowal";
-            Log.Player((_smeltHero != null ? _smeltHero.Name.ToString() : "Your smith") + " melts down " + item.Name + " (" + KgText(g) + " kg of Valyrian steel): "
-                       + n + (n == 1 ? " ingot" : " ingots") + (_boxG > 0 ? ", and " + KgText(_boxG) + " kg of offcuts kept at your forge" : "") + ".");
+            string offcuts = _boxG > 0 ? ", and " + KgText(_boxG) + " kg of offcuts kept at your forge" : "";
+            var st = Settings.Current;
+            if (st != null && st.ValyrianNeedsLegendarySmith && !CanForge(_smeltHero))
+                // 614: przetop ponizej progu - stal jest, kucie dopiero z perkiem
+                Log.Player("You melt " + item.Name + " into " + n + " Valyrian steel " + (n == 1 ? "ingot" : "ingots") + offcuts + ". Only a Legendary Smith (" + LegendaryAt() + ") can forge them.");
+            else
+                Log.Player((_smeltHero != null ? _smeltHero.Name.ToString() : "Your smith") + " melts down " + item.Name + " (" + KgText(g) + " kg of Valyrian steel): "
+                           + n + (n == 1 ? " ingot" : " ingots") + offcuts + ".");
             Log.Info("Kronika unikatow: " + id + " przetopiona przez " + hero + " (Smithing " + Smithing(_smeltHero) + ") - " + g + " g stali -> " + n + " sztab, skrzynka VS "
                      + wasBox + " -> " + _boxG + " g; rejestr klingi " + wasReg + " -> " + Registered(id) + ", sztab " + wasI + " -> " + _regIngots + ".");
         }
@@ -547,7 +565,7 @@ namespace Armoury
             if (s == null) return null;
             if (!s.ValyrianIngots) return "Only the masters of Qohor can work Valyrian steel.";
             if (order) return "Valyrian steel is not worked for hire.";
-            if (!CanForge(hero)) return "Only a smith with the Legendary Smith perk can forge Valyrian steel.";
+            if (!CanForge(hero)) return "Only a Legendary Smith (" + LegendaryAt() + " Smithing) can forge Valyrian steel.";
             // 563c: stal wedlug masy klingi projektu (skrzynka resztek + sztaby z taboru)
             int need = BladeG(d);
             if (need <= 0) return "This blade cannot be weighed - the masters of Qohor alone could work it.";
@@ -700,6 +718,19 @@ namespace Armoury
                     _fHide.SetValue(p, false);
                     _unhid.Add(p);
                 }
+                // 614: klingi VS odblokowane przetopem (SmeltTab.DoSmeltingPostfix - otwarte w zapisie, ukryte) - widoczne tylko na czas tej kuzni
+                var beh = Campaign.Current.GetCampaignBehavior<CraftingCampaignBehavior>();
+                if (beh != null && _vsPieces != null)
+                    foreach (var p in _vsPieces)
+                    {
+                        if (p == null || !p.IsHiddenOnDesigner || _revealPieces.Contains(p)) continue;
+                        bool opened = false;
+                        foreach (var t in CraftingTemplate.All)
+                            if (t != null && t.Pieces != null && t.Pieces.Contains(p) && beh.IsOpened(p, t)) { opened = true; break; }
+                        if (!opened) continue;
+                        _fHide.SetValue(p, false);
+                        _unhid.Add(p);
+                    }
                 _designerOpen = true;
             }
             catch (Exception e) { Stumble563("CraftingVmPrefix", e); }
@@ -773,7 +804,7 @@ namespace Armoury
             }
             catch (Exception e) { Stumble563("SessionStart563(latki)", e); }
 
-            // 563d (Jeff 15.11): perk Legendary Smith zostaje na 275 (bez przenoszenia na 300) - odblokowuje przetop i kucie stali valyrianskiej (PerkTexts)
+            // 563d (Jeff 15.11): perk Legendary Smith zostaje na 275 (bez przenoszenia na 300) - 614: odblokowuje kucie stali valyrianskiej (PerkTexts), przetop bez progu
             string perk = "?";
             try { var p = DefaultPerks.Crafting.LegendarySmith; perk = p != null ? p.RequiredSkillValue.ToString("0", CultureInfo.InvariantCulture) : "BRAK"; }
             catch (Exception e) { perk = "BLAD"; Stumble563("SessionStart563(perk)", e); }
@@ -787,9 +818,9 @@ namespace Armoury
                     Log.Error("ValyrianBlades.SessionStart563", new InvalidOperationException("Stal valyrianska 563c: sztaba " + IngotId + " wazy " + ing.Weight.ToString("0.###", CultureInfo.InvariantCulture)
                                                                                              + " kg, a bilans liczy " + IngotG + " g (XML arm_items_rare.xml)"));
                 var hooks = string.Join(", ", _hooks563.Select(kv => kv.Key + " " + kv.Value).ToArray());
-                Log.Info("Stal valyrianska 563: sztaby " + (s != null && s.ValyrianIngots ? "TAK" : "NIE") + ", przetop i kucie: "
+                Log.Info("Stal valyrianska 563: sztaby " + (s != null && s.ValyrianIngots ? "TAK" : "NIE") + ", przetop: kazdy kowal (614), kucie: "
                          + (s != null && s.ValyrianNeedsLegendarySmith ? "perk Legendary Smith (prog perku " + perk + ")" : "kazdy kowal (Valyrian Needs Legendary Smith NIE)")
-                         + (s != null && !s.ValyrianNoSmelt ? " (Valyrian No Smelt NIE - przetop bez progu)" : "") + ", sztaba " + IngotId + " "
+                         + ", sztaba " + IngotId + " "
                          + (ing != null ? "wartosc " + ing.Value + ", kategoria " + (ing.ItemCategory != null ? ing.ItemCategory.StringId : "BRAK") : "BRAK PRZEDMIOTU")
                          + "; czesci VS w projektancie " + (_revealPieces != null ? _revealPieces.Count : 0) + " (wszystkich klng VS " + (_vsPieces != null ? _vsPieces.Count : 0)
                          + "); rejestr sztab " + _regIngots + ", start " + _startG + " g, przetopione " + _smeltedG + " g, wykute miecze " + _forgedSwords
@@ -810,8 +841,8 @@ namespace Armoury
                 var s = Settings.Current;
                 if (_unlockShown || !IngotsOn || s == null || !s.ValyrianNeedsLegendarySmith || Hero.MainHero == null || !CanForge(Hero.MainHero)) return;
                 _unlockShown = true;
-                Log.Player("You have mastered a lost art: you can melt down and forge Valyrian steel.");
-                Log.Info("Stal valyrianska 563: " + Hero.MainHero.Name + " moze przetapiac i kuc stal valyrianska (Legendary Smith, Smithing " + Smithing(Hero.MainHero) + ") - komunikat odblokowania.");
+                Log.Player("You have mastered a lost art: you can forge Valyrian steel.");
+                Log.Info("Stal valyrianska 563: " + Hero.MainHero.Name + " moze kuc stal valyrianska (Legendary Smith, Smithing " + Smithing(Hero.MainHero) + ") - komunikat odblokowania (614: przetop bez progu).");
             }
             catch (Exception e) { Stumble563("CheckUnlock", e); }
         }

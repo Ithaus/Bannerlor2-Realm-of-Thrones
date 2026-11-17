@@ -1096,12 +1096,11 @@ namespace Armoury
                     Log.Info("ValyrianBlades: przetop " + item.StringId + " zablokowany (zwykla kuznia).");
                     return false;
                 }
-                if (!SmeltAllowed(currentCraftingHero))
+                if (!SmeltAllowed(currentCraftingHero))   // 614: kazdy kowal - odmowa tylko bez kowala
                 {
                     _smeltBlocked++;
-                    Log.Player("Only the masters of Qohor - or a smith with the Legendary Smith perk - can work Valyrian steel.", true);
-                    Log.Info("ValyrianBlades: przetop " + item.StringId + " zablokowany - kowal " + (currentCraftingHero != null ? currentCraftingHero.Name.ToString() : "?")
-                             + " (Smithing " + Smithing(currentCraftingHero) + ") bez perku Legendary Smith (563d).");
+                    Log.Player("There is no smith to melt this Valyrian blade.", true);
+                    Log.Info("ValyrianBlades: przetop " + item.StringId + " zablokowany - brak kowala (614: przetop bez progu perku).");
                     return false;
                 }
                 if (r == null || _reg == null) return false;   // bez rejestru nie ma bilansu - nie przetapiamy

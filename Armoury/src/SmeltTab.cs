@@ -247,9 +247,13 @@ namespace Armoury
                 if (item == null || item.WeaponDesign == null) return;
                 // 177-2 (krytyka pkt 5): Harmony wola postfiks takze, gdy prefiks zablokowal przetop (ValyrianBlades.SmeltPrefix) - bez przetopu nic
                 // nie odkrywamy; stali valyrianskiej nigdy (jej czesci ukryte zawsze - jedyna droga to przekucie w Qohorze)
-                if (!__runOriginal || ValyrianBlades.Is(item)) return;
-                SmeltTruth.OnWeaponSmelted(item);   // n20-kuznia: linia "Przetop broni (n20-kuznia)" - czesci -> wynik (raz na wzor w sesji)
-                if (!LegendaryLaw.IsLegend(item)) return;
+                if (!__runOriginal) return;
+                // 614 (Jeff 17.11): klinga valyrianska przetopiona na sztaby (ValyrianIngots) oddaje wzory czesci jak inne legendy; sama klinga VS (IsVsPiece)
+                // otwarta, ale zostaje ukryta w projektancie - odkrywa ja tylko kuznia z kowalem z perkiem (ValyrianBlades.CraftingVmPrefix), kucie za bramka
+                bool vs = ValyrianBlades.Is(item);
+                if (vs && !ValyrianBlades.IngotsOn) return;
+                if (!vs) SmeltTruth.OnWeaponSmelted(item);   // n20-kuznia: linia "Przetop broni (n20-kuznia)" - czesci -> wynik (raz na wzor w sesji)
+                if (!vs && !LegendaryLaw.IsLegend(item)) return;
                 var design = item.WeaponDesign;
                 var template = AccessTools.Field(typeof(WeaponDesign), "Template").GetValue(design) as CraftingTemplate;
                 var fHide = AccessTools.Field(typeof(CraftingPiece), "<IsHiddenOnDesigner>k__BackingField");
@@ -259,7 +263,7 @@ namespace Armoury
                 {
                     var piece = el != null ? el.CraftingPiece : null;
                     if (piece == null) continue;
-                    if (fHide != null && piece.IsHiddenOnDesigner) fHide.SetValue(piece, false);
+                    if (fHide != null && piece.IsHiddenOnDesigner && !(vs && ValyrianBlades.IsVsPiece(piece))) fHide.SetValue(piece, false);
                     if (mOpen != null && template != null)
                         try { mOpen.Invoke(__instance, new object[] { piece, template, true }); } catch { }
                     opened++;
@@ -267,7 +271,8 @@ namespace Armoury
                 if (opened > 0)
                 {
                     Log.Player("The " + item.Name + " is broken down to its bones - all " + opened
-                               + " parts are yours, and yours alone, to reforge.", true);
+                               + " parts are yours, and yours alone, to reforge" + (vs && Settings.Current != null && Settings.Current.ValyrianNeedsLegendarySmith
+                                   ? " (its Valyrian blade only by a Legendary Smith)" : "") + ".", true);
                     Log.Info("SmeltTab: legenda " + item.StringId + " rozebrana - " + opened + " czesci odkrytych i odblokowanych.");
                 }
             }

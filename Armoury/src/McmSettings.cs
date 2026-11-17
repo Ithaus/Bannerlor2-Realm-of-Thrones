@@ -3492,15 +3492,15 @@ namespace Armoury
         [SettingPropertyGroup("Valyrian steel")]
         public bool ValyrianGuard { get; set; } = true;
 
-        [SettingPropertyBool("Valyrian No Smelt", HintText = "no forge but the masters of Qohor can work Valyrian steel: Valyrian blades are not on the smelting list and cannot be melted down (other legendary pieces as before); off = a Valyrian blade melts like any other and its steel is lost to the world for good. With Valyrian Ingots on, a smith with the Legendary Smith perk may melt it into ingots; off = anyone may", RequireRestart = false)]
+        [SettingPropertyBool("Valyrian No Smelt", HintText = "no forge but the masters of Qohor can work Valyrian steel: Valyrian blades are not on the smelting list and cannot be melted down (other legendary pieces as before); off = a Valyrian blade melts like any other and its steel is lost to the world for good. With Valyrian Ingots on, any smith may melt it into ingots (forging them needs Legendary Smith)", RequireRestart = false)]
         [SettingPropertyGroup("Valyrian steel")]
         public bool ValyrianNoSmelt { get; set; } = true;
 
-        [SettingPropertyBool("Valyrian Ingots", HintText = "Valyrian steel can be melted into ingots and forged anew, by weight: an ingot is 0.5 kg of Valyrian steel. A smith with the Legendary Smith perk melts a blade into as much steel as its blade weighs (Ice 0.93 kg: one ingot, the rest kept at your forge as offcuts) and forges a Valyrian blade from as much steel as the new blade weighs (a Valyrian Steel Sword 0.8 kg). Nothing is added and nothing is lost - the world's Valyrian steel is counted in kilograms. Off = only the masters of Qohor work it, as before", RequireRestart = false)]
+        [SettingPropertyBool("Valyrian Ingots", HintText = "Valyrian steel can be melted into ingots and forged anew, by weight: an ingot is 0.5 kg of Valyrian steel. Any smith melts a blade into as much steel as its blade weighs (Ice 0.93 kg: one ingot, the rest kept at your forge as offcuts) and a Legendary Smith forges a Valyrian blade from as much steel as the new blade weighs (a Valyrian Steel Sword 0.8 kg). Nothing is added and nothing is lost - the world's Valyrian steel is counted in kilograms. Off = only the masters of Qohor work it, as before", RequireRestart = false)]
         [SettingPropertyGroup("Valyrian steel")]
         public bool ValyrianIngots { get; set; } = true;
 
-        [SettingPropertyBool("Valyrian Needs Legendary Smith", HintText = "Melting a Valyrian blade into ingots and forging Valyrian steel both need the Legendary Smith perk (275 Smithing); the perk's description says so. Off = any smith may do both", RequireRestart = false)]
+        [SettingPropertyBool("Valyrian Needs Legendary Smith", HintText = "Forging Valyrian steel needs Legendary Smith (275 Smithing); any smith can melt a Valyrian blade into ingots and learns its parts. The perk's description says so. Off = any smith may forge it too", RequireRestart = false)]
         [SettingPropertyGroup("Valyrian steel")]
         public bool ValyrianNeedsLegendarySmith { get; set; } = true;
 

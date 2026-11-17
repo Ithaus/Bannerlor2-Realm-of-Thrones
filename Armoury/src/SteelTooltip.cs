@@ -25,7 +25,9 @@ namespace Armoury
                 if (ValyrianBlades.Is(item))
                     return new[] { "Valyrian steel", ValyrianBlades.KgText(ValyrianBlades.SteelG(item.StringId))
                                    + " kg of Valyrian steel in its blade. No smith alive can make more; only the masters of Qohor"
-                                   + (Settings.Current != null && Settings.Current.ValyrianIngots ? (Settings.Current.ValyrianNeedsLegendarySmith ? " and a Legendary Smith" : " and a smith at your forge") : "") + " can rework it." };
+                                   + (Settings.Current != null && Settings.Current.ValyrianIngots ? (Settings.Current.ValyrianNeedsLegendarySmith ? " and a Legendary Smith" : " and a smith at your forge") : "") + " can rework it."
+                                   // 614: przetop na sztaby - kazdy kowal
+                                   + (Settings.Current != null && Settings.Current.ValyrianIngots ? " Any smith can melt it into ingots." : "") };
             }
             catch { }
             return null;
