@@ -733,7 +733,7 @@ namespace Armoury
 
         /// <summary>Magazyn wojenny: jedna sztuka id -> zamiennik (ta sama pozycja "z lupu" albo nie; listy rownolegle jak WarStockpile.AddItem
         /// i sprzedaz automatyczna Spoils - pusta pozycja znika ze wszystkich trzech list).</summary>
-        private static void StockSwap(object sp, string id, ItemObject repl)
+        internal static void StockSwap(object sp, string id, ItemObject repl)   // 616c: tez UniqueCensus.Fix
         {
             try
             {

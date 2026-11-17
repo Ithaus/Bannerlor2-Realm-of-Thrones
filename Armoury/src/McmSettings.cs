@@ -3492,6 +3492,10 @@ namespace Armoury
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueForgeOnlyIfNone { get; set; } = true;
 
+        [SettingPropertyBool("Unique Copy Guard", HintText = "A named unique exists only once: after loading and each day any copy beyond the first - kept by its owner, then your house, then other heroes, parties, armouries and markets - becomes ordinary gear of the same kind, without gold. Off = only counted. Needs Unique Census on", RequireRestart = false)]
+        [SettingPropertyGroup("Army purchases")]
+        public bool UniqueCopyGuard { get; set; } = true;
+
         [SettingPropertyBool("Unique Names Gold", HintText = "Renowned pieces - every Valyrian blade and the named arms and armour of the realm - show their name in gold in the inventory, trade and loot lists and carry a gold Unique line in the item panel and tooltip; everything else stays white. Off = all names white, as before", RequireRestart = false)]
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueNamesGold { get; set; } = true;
@@ -15065,6 +15069,7 @@ namespace Armoury
             s.UniqueNamesGold = UniqueNamesGold;
             s.UniqueCensus = UniqueCensus;
             s.UniqueForgeOnlyIfNone = UniqueForgeOnlyIfNone;
+            s.UniqueCopyGuard = UniqueCopyGuard;
             s.ValyrianGuard = ValyrianGuard;
             s.ValyrianNoSmelt = ValyrianNoSmelt;
             s.ValyrianIngots = ValyrianIngots;

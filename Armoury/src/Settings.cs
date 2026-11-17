@@ -1364,6 +1364,7 @@ namespace Armoury
         public bool UniqueSpoilsOnRelease = true;          // A lord you let go after the battle (You are free to go) leaves his renowned arms with you - he rides off with an ordinary weapon. Off = he keeps them, as before
         public bool UniqueCensus = true;                   // 616a: Count every named unique in the world after loading and once a day, and write who holds each copy to the log.
         public bool UniqueForgeOnlyIfNone = true;          // 616b: A mastered pattern of a named unique can be forged only when no piece of it exists in the world - there can be only one. Off = a mastered pattern forges as many as you like (the rule of 30.08)
+        public bool UniqueCopyGuard = true;                // 616c: A named unique exists only once: after loading and each day any copy beyond the first - kept by its owner, then your house, then other heroes, parties, armouries and markets - becomes ordinary gear of the same kind, without gold. Off = only counted (Unique Census must be on).
         public bool UniqueNamesGold = true;                // Renowned pieces - every Valyrian blade and the named arms and armour of the realm - show their name in gold in the inventory, trade and loot lists and carry a gold Unique line in the item panel and tooltip; everything else stays white. Off = all names white, as before
 
         // --- Valyrian steel ---

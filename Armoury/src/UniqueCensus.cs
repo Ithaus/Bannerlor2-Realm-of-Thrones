@@ -13,7 +13,7 @@ namespace Armoury
 {
     /// <summary>
     /// 616a SPIS UNIKATOW SWIATA - tylko pomiar (docs/PROJEKT-616-UNIKATY.md 3/616a). Kto ma kazdy unikat z UniqueCanon (limit 1, bez stali
-    /// valyrianskiej - te liczy ValyrianBlades), gdzie i ile sztuk. Nic w swiecie nie zmienia (usuwanie nadmiaru - 616c).
+    /// valyrianskiej - te liczy ValyrianBlades), gdzie i ile sztuk. Sam spis nic nie zmienia (usuwanie nadmiaru - 616c, Fix ponizej).
     /// Miejsca: zywi bohaterowie (zestaw bojowy, cywilny i ukrycia; wiezniowie i nieaktywni tez - regula sztuk ValyrianBlades.Pieces: rod gracza
     /// kazdy slot, reszta najwiecej w jednym zestawie), tabory partii (MobileParty.All), targi i schowki osad, magazyn DTE gracza, magazyny DTE
     /// partii AI i zbrojownie zalog 171 (AiGear.Armories - ten sam slownik DTE), magazyn wojenny Spoils, wozy kupcow (TradeCarts) i kuznia gracza
@@ -22,6 +22,9 @@ namespace Armoury
     /// gdy wozy TradeCarts sa juz odtworzone. Klucz MCM UniqueCensus.
     /// Log: glowny - jedna linia "Unikaty (spis, dzien N): ..."; Logs/(sesja)/unikaty.log - linia "Unikaty (spis) - id xN (pan: ...)" dla kazdego
     /// wzoru z nadmiarem (po wczytaniu wszystkie, na dobe - tylko zmienione).
+    /// 616c NAPRAWA (Fix, po spisie): nadmiar ponad Limit(id) zamienia sie W MIEJSCU na zwykly odpowiednik (UniqueLaw.StandInFor) - zostaje 1 sztuka
+    /// wedlug pierwszenstwa 2.3 (wlasciciel z kanonu przy sobie, rod gracza, glowa rodu, inny bohater, tabor AI, magazyn DTE AI / zbrojownia zalogi,
+    /// targ). Woz kupca i kuznia w toku - tylko liczone. Bez zlota (kopie powstaly z niczego). Klucz MCM UniqueCopyGuard (wylaczony = tylko spis).
     /// </summary>
     internal static class UniqueCensus
     {
@@ -35,6 +38,7 @@ namespace Armoury
             public string Id; public Kind Kind; public int Pri; public string Where; public bool Fixed;
             public Hero Hero; public ItemRoster Roster; public object Ref;
             public string En; public bool Mine;   // 616b: kto ma (EN, dla kuzni) i czy to rzecz rodu gracza
+            public BasicCultureObject Cul;        // 616c: kultura posiadacza - dla zamiennika (UniqueLaw.StandInFor)
         }
 
         // 616b (kuznia, Forge.LegendAllowed): ostatni spis - ile sztuk kazdego wzoru jest POZA rodem gracza i u kogo pierwsza (wedlug pierwszenstwa)
@@ -62,7 +66,7 @@ namespace Armoury
 
         internal static void Reset()
         {
-            _pendingLoad = false; _offLogged = false; _stumbles = 0; _lastDetail.Clear(); _lastOther.Clear(); _lastValid = false;
+            _pendingLoad = false; _offLogged = false; _guardOffLogged = false; _stumbles = 0; _lastDetail.Clear(); _lastOther.Clear(); _lastValid = false;
         }
 
         /// <summary>Koniec LegendaryLaw.OnSession (po ValyrianBlades.OnSession): lista, zgodnosc list, spis czeka na pierwsza godzine gry.</summary>
@@ -113,9 +117,12 @@ namespace Armoury
                 int newOwners = 0, lords = 0, none = 0;
                 try { newOwners = UniqueCanon.EnsureOwners(out lords, out none); } catch (Exception e) { Stumble("UniqueCanon.EnsureOwners", e); }
                 var map = Gather();
-                Remember(map);
                 double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                 Report(map, load, ms, newOwners, lords, none);
+                // 616c: naprawa po spisie (linia spisu pokazuje stan PRZED naprawa); zamienione sztuki schodza z list mapy, wiec kuznia (Remember)
+                // widzi stan PO naprawie
+                try { Fix(map); } catch (Exception e) { Stumble("UniqueCensus.Fix", e); }
+                Remember(map);
             }
             catch (Exception e) { Stumble("UniqueCensus.Run", e); }
         }
@@ -204,7 +211,7 @@ namespace Armoury
             try
             {
                 var dte = QuartermasterLaw.DteArmory();
-                if (dte != null && AnyIn(dte)) RosterCopies(dte, Kind.PlayerDte, PriPlayer, () => "magazyn DTE gracza", () => "your quartermaster's stores", true, null, add);
+                if (dte != null && AnyIn(dte)) RosterCopies(dte, Kind.PlayerDte, PriPlayer, () => "magazyn DTE gracza", () => "your quartermaster's stores", true, null, PlayerCul(), add);
             }
             catch (Exception e) { Stumble("UniqueCensus.PlayerDte", e); }
 
@@ -212,12 +219,13 @@ namespace Armoury
 
             try
             {
+                var pc = PlayerCul();
                 ValyrianBlades.ForEachStockpile((key, sp, ids, counts) =>
                 {
                     for (int i = 0; i < ids.Count && i < counts.Count; i++)
                         if (UniqueCanon.IsCensusId(ids[i]))
                             for (int k = 0; k < counts[i]; k++)
-                                add(new Copy { Id = ids[i], Kind = Kind.Stock, Pri = PriPlayer, Where = "magazyn wojenny Spoils " + key, Ref = sp, En = "your war stores", Mine = true });
+                                add(new Copy { Id = ids[i], Kind = Kind.Stock, Pri = PriPlayer, Where = "magazyn wojenny Spoils " + key, Ref = sp, En = "your war stores", Mine = true, Cul = pc });
                 });
             }
             catch (Exception e) { Stumble("UniqueCensus.Stockpile", e); }
@@ -259,7 +267,7 @@ namespace Armoury
                 int pri = owner == h ? PriOwner : player ? PriPlayer : leader ? PriLeader : PriHero;
                 string state = h.IsDisabled ? "nieaktywny " : h.IsPrisoner ? "w niewoli " : "nosi ";
                 add(new Copy { Id = p.Id, Kind = Kind.Hero, Pri = pri, Hero = h, Ref = p, Where = state + h.Name + (p.Battle ? "" : " (cywilny/ukrycie)"),
-                               En = h.Name != null ? h.Name.ToString() : "a lord", Mine = player });
+                               En = h.Name != null ? h.Name.ToString() : "a lord", Mine = player, Cul = h.Culture });
             }
         }
 
@@ -277,12 +285,14 @@ namespace Armoury
         {
             bool pl = mp == MobileParty.MainParty || (Clan.PlayerClan != null && mp.ActualClan == Clan.PlayerClan);
             RosterCopies(mp.ItemRoster, Kind.Bag, pl ? PriPlayer : PriBag, () => (pl ? "tabor gracza " : mp.IsCaravan ? "karawana " : mp.IsGarrison ? "tabor zalogi " : "tabor ") + mp.Name,
-                         () => pl ? "your baggage" : "the baggage of " + mp.Name, pl, mp.LeaderHero, add);
+                         () => pl ? "your baggage" : "the baggage of " + mp.Name, pl, mp.LeaderHero, PartyCul(mp), add);
         }
 
         private static void SettlementCopies(ItemRoster r, Kind kind, int pri, string label, string en, bool mine, Settlement st, Action<Copy> add)
         {
-            RosterCopies(r, kind, pri, () => label + st.Name, () => en + st.Name, mine, null, add);
+            BasicCultureObject cul = null;
+            try { cul = mine ? PlayerCul() : st.Culture; } catch { }
+            RosterCopies(r, kind, pri, () => label + st.Name, () => en + st.Name, mine, null, cul, add);
         }
 
         private static bool AnyIn(ItemRoster r)
@@ -297,7 +307,7 @@ namespace Armoury
         }
 
         /// <summary>Sztuki unikatow w rosterze; napis miejsca liczony tylko przy trafieniu. Tabor partii wlasciciela kanonu - pierwszenstwo wlasciciela.</summary>
-        private static void RosterCopies(ItemRoster r, Kind kind, int pri, Func<string> where, Func<string> en, bool mine, Hero lead, Action<Copy> add)
+        private static void RosterCopies(ItemRoster r, Kind kind, int pri, Func<string> where, Func<string> en, bool mine, Hero lead, BasicCultureObject cul, Action<Copy> add)
         {
             string w = null, e = null;
             for (int i = 0; i < r.Count; i++)
@@ -309,7 +319,7 @@ namespace Armoury
                 bool own = lead != null && UniqueCanon.OwnerOf(it.StringId) == lead;
                 for (int n = 0; n < el.Amount; n++)
                     add(new Copy { Id = it.StringId, Kind = kind, Pri = own ? PriOwner : pri, Roster = r, Ref = el.EquipmentElement, Where = own ? w + " (tabor wlasciciela)" : w,
-                                   En = own ? lead.Name.ToString() : e, Mine = mine });
+                                   En = own ? lead.Name.ToString() : e, Mine = mine, Cul = cul });
             }
         }
 
@@ -322,7 +332,7 @@ namespace Armoury
             {
                 var inner = kv.Value;
                 if (inner == null) continue;
-                string w = null, en = null; bool garrison = false, pl = false;
+                string w = null, en = null; bool garrison = false, pl = false; BasicCultureObject cul = null;
                 foreach (var e in inner)
                 {
                     var it = e.Key;
@@ -332,6 +342,7 @@ namespace Armoury
                         var mp = UniqueLaw.FindParty(kv.Key);
                         garrison = mp != null && mp.IsGarrison;
                         pl = mp != null && Clan.PlayerClan != null && mp.ActualClan == Clan.PlayerClan;
+                        cul = PartyCul(mp);
                         w = mp == null ? "magazyn DTE partii (nieznanej)"
                             : garrison ? "zbrojownia zalogi " + (mp.CurrentSettlement != null ? mp.CurrentSettlement.Name.ToString() : mp.Name.ToString())
                             : "magazyn DTE " + mp.Name;
@@ -340,8 +351,179 @@ namespace Armoury
                             : "the armoury of " + mp.Name;
                     }
                     for (int k = 0; k < e.Value; k++)
-                        add(new Copy { Id = it.StringId, Kind = garrison ? Kind.Garrison : Kind.Armory, Pri = pl ? PriPlayer : PriArmory, Ref = inner, Where = w, En = en, Mine = pl });
+                        add(new Copy { Id = it.StringId, Kind = garrison ? Kind.Garrison : Kind.Armory, Pri = pl ? PriPlayer : PriArmory, Ref = inner, Where = w, En = en, Mine = pl, Cul = cul });
                 }
+            }
+        }
+
+        private static BasicCultureObject PlayerCul()
+        {
+            try { return Hero.MainHero != null ? Hero.MainHero.Culture : null; } catch { return null; }
+        }
+
+        private static BasicCultureObject PartyCul(MobileParty mp)
+        {
+            try
+            {
+                if (mp == null) return null;
+                if (mp.ActualClan != null && mp.ActualClan.Culture != null) return mp.ActualClan.Culture;
+                return mp.Party != null ? mp.Party.Culture : null;
+            }
+            catch { return null; }
+        }
+
+        // ------------------------------------------------------------ 616c naprawa
+        internal static bool GuardOn { get { var s = Settings.Current; return s != null && s.UniqueCopyGuard; } }
+
+        private static bool _guardOffLogged;
+        private const int MaxChronicle = 400;   // wpisow "Kronika unikatow: kopia ..." na jedna naprawe (pierwsza na zapisie Jeffa ok. 100)
+        private const int MaxIdsInLine = 60;    // wzorow w linii glownego logu
+
+        private static string KindPl(Kind k)
+        {
+            switch (k)
+            {
+                case Kind.Hero: return "bohaterowie";
+                case Kind.Bag: return "tabory";
+                case Kind.Market: return "targi";
+                case Kind.Stash: return "schowki gracza";
+                case Kind.PlayerDte: return "magazyn DTE gracza";
+                case Kind.Armory: return "magazyny DTE AI";
+                case Kind.Garrison: return "zbrojownie zalog";
+                case Kind.Stock: return "magazyn wojenny";
+                case Kind.Cart: return "wozy";
+                default: return "kuznia";
+            }
+        }
+
+        /// <summary>616c (PROJEKT-616 par. 2.3, 2.4, 3/616c): dla kazdego wzoru z nadmiarem zostaje Limit(id) sztuk wedlug pierwszenstwa (Pri rosnaco;
+        /// przy remisie kolejnosc spisu - OrderBy jest stabilny, wiec deterministycznie), reszta zamienia sie w miejscu na zwykly odpowiednik.
+        /// Wlasciciel z kanonu przy sobie (Pri 0) bije rod gracza (10): gdy on ma swoja sztuke, u gracza jest kopia. Gdy jej nie ma (zdobyta
+        /// uczciwie) - sztuka gracza zostaje. AI tak samo. Stal valyrianska poza tym (IsCensusId jej nie zawiera - pilnuje ValyrianBlades).
+        /// Woz kupca i kuznia w toku (Fixed) - tylko liczone. Zamienione sztuki schodza z list mapy (Remember widzi stan po naprawie).</summary>
+        private static void Fix(Dictionary<string, List<Copy>> map)
+        {
+            if (!GuardOn)
+            {
+                if (!_guardOffLogged) { _guardOffLogged = true; Log.Info("Unikaty (naprawa): wylaczona w ustawieniach (Unique Copy Guard) - tylko spis."); }
+                return;
+            }
+            _guardOffLogged = false;
+            int swapped = 0, gone = 0, mine = 0, fixedLeft = 0, failed = 0, chron = 0;
+            var notes = new List<string>();
+            var player = new List<string>();
+            foreach (var id in map.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList())
+            {
+                if (UniqueCanon.IsVs(id)) continue;
+                var l = map[id];
+                int lim = UniqueCanon.Limit(id);
+                if (l == null || l.Count <= lim) continue;
+                ItemObject it = null;
+                try { it = TaleWorlds.ObjectSystem.MBObjectManager.Instance.GetObject<ItemObject>(id); } catch { }
+                if (it == null) continue;
+                var order = l.OrderBy(c => c.Pri).ToList();
+                var kept = order[0];
+                int before = l.Count, fixedHere = 0;
+                var perKind = new Dictionary<Kind, int>();
+                for (int i = lim; i < order.Count; i++)
+                {
+                    var c = order[i];
+                    if (c.Fixed) { fixedHere++; continue; }   // zamieni nastepny spis, gdy sztuka dojedzie na polke / wyjdzie z kuzni
+                    ItemObject sub = null;
+                    bool ok = false;
+                    try { ok = Swap(c, it, out sub); }
+                    catch (Exception e) { Stumble("UniqueCensus.Fix(" + id + ")", e); ok = false; }
+                    if (!ok) { failed++; continue; }
+                    l.Remove(c);
+                    if (sub != null) swapped++; else gone++;
+                    int pk; perKind.TryGetValue(c.Kind, out pk); perKind[c.Kind] = pk + 1;
+                    if (c.Mine)
+                    {
+                        mine++;
+                        player.Add(it.Name + " (" + (c.En ?? "yours") + "): the true piece stays with " + (kept.En ?? "its owner") + " - "
+                                   + (sub != null ? sub.Name + " took its place." : "nothing took its place."));
+                    }
+                    if (chron++ < MaxChronicle)
+                        Log.Info("Kronika unikatow: kopia " + id + " u " + c.Where + " -> " + (sub != null ? sub.StringId : "nic (brak zamiennika)")
+                                 + " (zostaje: " + kept.Where + ").");
+                }
+                fixedLeft += fixedHere;
+                if (perKind.Count > 0 || fixedHere > 0)
+                    notes.Add(id + " " + before + " -> " + l.Count + " (" + (before - l.Count) + ": "
+                              + string.Join(", ", perKind.OrderBy(x => (int)x.Key).Select(x => KindPl(x.Key) + " " + x.Value).ToArray())
+                              + (fixedHere > 0 ? (perKind.Count > 0 ? "; " : "") + "nie do zmiany " + fixedHere : "") + ")");
+            }
+            if (chron > MaxChronicle) Log.Info("Kronika unikatow: ... i " + (chron - MaxChronicle) + " kopii wiecej (liczby w glownym logu, linia Unikaty (naprawa).");
+            if (notes.Count == 0 && failed == 0) return;
+            Log.Info("Unikaty (naprawa, dzien " + (int)CampaignTime.Now.ToDays + "): zamienionych " + swapped + ", bez zamiennika " + gone + ", u gracza " + mine
+                     + (fixedLeft > 0 ? ", nie do zmiany (woz/kuznia) " + fixedLeft : "") + (failed > 0 ? ", nieudanych " + failed : "")
+                     + (notes.Count > 0 ? "; " + string.Join("; ", notes.Take(MaxIdsInLine).ToArray())
+                        + (notes.Count > MaxIdsInLine ? "; ... i " + (notes.Count - MaxIdsInLine) + " wzorow wiecej" : "") : "") + ".");
+            if (player.Count > 0)
+            {
+                Log.Player(player.Count + (player.Count == 1 ? " copy" : " copies") + " of named gear " + (player.Count == 1 ? "was" : "were")
+                           + " found in your hands and stores - the true pieces belong to their owners; ordinary gear of the same kind took their place.", true);
+                foreach (var s in player.Take(5)) Log.Player(s);
+                if (player.Count > 5) Log.Player("...and " + (player.Count - 5) + " more.");
+            }
+        }
+
+        /// <summary>616c: jedna sztuka c -> zamiennik w tym samym miejscu (2.4). false = sztuki juz tam nie ma (nic nie zmienione).
+        /// Bohater: wszystkie sloty tej sztuki (u bohatera spoza rodu gracza bojowy+cywilny to jedna sztuka); roster: -1 / +1; slownik DTE
+        /// i zalog: [it]--, [sub]++ (klucz usuwany przy 0); Spoils: StockSwap. Brak zamiennika = sztuka znika.</summary>
+        private static bool Swap(Copy c, ItemObject it, out ItemObject sub)
+        {
+            sub = null;
+            switch (c.Kind)
+            {
+                case Kind.Hero:
+                    {
+                        var p = c.Ref as ValyrianBlades.Piece;
+                        if (p == null || c.Hero == null || p.Slots.Count == 0) return false;
+                        foreach (var sl in p.Slots)
+                        {
+                            var cur = sl.Key[(EquipmentIndex)sl.Value];
+                            if (cur.IsEmpty || cur.Item != it) return false;
+                        }
+                        sub = UniqueLaw.StandInFor(it, c.Cul ?? c.Hero.Culture, c.Hero);
+                        var el = sub != null ? new EquipmentElement(sub) : EquipmentElement.Invalid;
+                        foreach (var sl in p.Slots) sl.Key[(EquipmentIndex)sl.Value] = el;
+                        return true;
+                    }
+                case Kind.Bag:
+                case Kind.Market:
+                case Kind.Stash:
+                case Kind.PlayerDte:
+                    {
+                        if (c.Roster == null || !(c.Ref is EquipmentElement)) return false;
+                        var el = (EquipmentElement)c.Ref;
+                        int idx = c.Roster.FindIndexOfElement(el);
+                        if (idx < 0 || c.Roster.GetElementNumber(idx) <= 0) return false;
+                        sub = UniqueLaw.StandInFor(it, c.Cul, null);
+                        c.Roster.AddToCounts(el, -1);
+                        if (sub != null) c.Roster.AddToCounts(new EquipmentElement(sub), 1);
+                        return true;
+                    }
+                case Kind.Armory:
+                case Kind.Garrison:
+                    {
+                        var d = c.Ref as Dictionary<ItemObject, int>;
+                        int n;
+                        if (d == null || !d.TryGetValue(it, out n) || n <= 0) return false;
+                        sub = UniqueLaw.StandInFor(it, c.Cul, null);
+                        if (n <= 1) d.Remove(it); else d[it] = n - 1;
+                        if (sub != null) { int r; d.TryGetValue(sub, out r); d[sub] = r + 1; }
+                        return true;
+                    }
+                case Kind.Stock:
+                    {
+                        if (c.Ref == null) return false;
+                        sub = UniqueLaw.StandInFor(it, c.Cul, null);
+                        ValyrianBlades.StockSwap(c.Ref, c.Id, sub);
+                        return true;
+                    }
+                default:
+                    return false;   // woz, kuznia - nie do zmiany
             }
         }
 

@@ -1,5 +1,23 @@
 # DZIENNIK ZMIAN
 
+## 616c: usuwanie nadmiaru unikatow - zostaje 1 sztuka wedlug pierwszenstwa, reszta w miejscu na zwykly odpowiednik (naprawa zapisu przy wczytaniu i raz na dobe) - Armoury (UniqueCensus.cs, ValyrianBlades.cs, Settings.cs, McmSettings.cs)
+
+**Problem:** spis 616a pokazal kopie unikatow w kampanii Jeffa (melisandre_dress x57, mace_* x3, lyanna_* x3-4, blackfish_* x5-6, brienne_armor na polkach...). 616b zamknal zrodla nowych kopii, ale kopie juz zapisane zostaly. Zapisu Ironman nie ruszamy recznie - naprawa w modzie.
+
+**Zmiana:**
+- UniqueCensus.cs:118-125 - `Run`: Gather -> Report (linia spisu = stan PRZED naprawa) -> `Fix(map)` -> `Remember` (kuznia 616b widzi stan PO naprawie). Spis po wczytaniu (pierwsza godzina) i raz na dobe - nic przy ticku.
+- UniqueCensus.cs:404-469 - `Fix`: dla kazdego id z nadmiarem ponad `UniqueCanon.Limit(id)` (stal valyrianska pominieta - `IsVs`, pilnuje ValyrianBlades) kopie sortowane stabilnie po `Pri` (2.3: wlasciciel z kanonu przy sobie 0, rod gracza 10, glowa rodu 20, inny bohater 21, tabor AI / karawana 30, magazyn DTE AI / zbrojownia zalogi 40, targ 50; remis = kolejnosc spisu). Zostaje pierwsza, reszta zamieniana. Woz kupca i kuznia w toku (`Fixed`) - tylko liczone ("nie do zmiany"), zamieni je spis po dojechaniu na polke / wykonczeniu. Wlasciciel zywy z wlasna sztuka bije gracza (u gracza jest kopia); gdy wlasciciel jej nie ma - sztuka gracza zostaje. AI tak samo.
+- UniqueCensus.cs:474-530 - `Swap` (2.4): bohater - wszystkie sloty sztuki (bojowy+cywilny bohatera spoza rodu gracza to jedna sztuka) = `UniqueLaw.StandInFor(item, kultura, noszacy)`; roster (tabor, targ, schowek, magazyn DTE gracza) `AddToCounts(el,-1)` + `AddToCounts(sub,+1)`; slownik DTE AI i zalog 171 `[it]--` (klucz usuwany przy 0), `[sub]++`; magazyn wojenny Spoils `ValyrianBlades.StockSwap`. Brak zamiennika (korony) = sztuka znika. Przed zmiana sprawdza, ze sztuka dalej tam jest (inaczej "nieudanych"). Bez zlota i bez rekompensaty - kopie powstaly z niczego; liczba kompletow wedlug typu sie zgadza (zolnierze nie zostaja bez pancerza).
+- UniqueCensus.cs:41, :359-373 - `Copy.Cul` (kultura posiadacza: bohater, partia - klan albo PartyBase, osada; rzeczy gracza - kultura gracza) dla zamiennika.
+- ValyrianBlades.cs:736 - `StockSwap` internal (wspolne z 616c).
+- Log: glowny `Unikaty (naprawa, dzien N): zamienionych X, bez zamiennika Y, u gracza Z[, nie do zmiany (woz/kuznia) F][, nieudanych E]; melisandre_dress 57 -> 1 (56: bohaterowie 56); ...` (max 60 wzorow w linii); unikaty.log - `Kronika unikatow: kopia <id> u <miejsce> -> <zamiennik> (zostaje: <miejsce>)` (max 400 na naprawe, potem "... i K kopii wiecej").
+- Gracz (EN): jeden czerwony komunikat "N copies of named gear were found in your hands and stores - the true pieces belong to their owners; ordinary gear of the same kind took their place." + max 5 linii "<przedmiot> (<gdzie>): the true piece stays with <kto> - <zamiennik> took its place.", reszta "...and K more".
+- Klucz MCM `UniqueCopyGuard` (Unique Copy Guard, domyslnie TAK; Settings.cs:1367, McmSettings.cs:3495-3497, :15072): wylaczony = tylko spis (jak Valyrian Guard). Dziala tylko przy wlaczonym `UniqueCensus`.
+
+**Zapis:** nic nowego (zmiany w ekwipunku, rosterach i slownikach DTE zapisuja sie zwykla droga gry i DTE). Zgodne wstecz. Wyjatki licza potkniecia (`Stumble`, max 2 ERROR na dobe).
+
+**Test:** do zrobienia na kopii zapisu (autotest-przekierowany-*, 2 doby) - gry NIE uruchamialem. Oczekiwane: melisandre_dress 57 -> 1, mace_* 3 -> 1, lyanna_* 3 -> 1, brienne_armor najwyzej 1; druga doba nadmiar 0; VS 17/17 OK; 0 ERROR.
+
 ## Recenzja 616b: kopia szablonow co gre, oryginaly wlascicieli przy pierwszym wczytaniu, wedrowcy tylko z wlasnymi unikatami, lup nie niszczy jedynej broni z imieniem, kuznia widzi caly rod gracza - Armoury (UniqueCanon.cs, UniqueLaw.cs, UniqueTemplates616.cs, LegendaryLaw.cs, BattlefieldLaw.cs, UniqueCensus.cs)
 
 ### Recenzja 616b
