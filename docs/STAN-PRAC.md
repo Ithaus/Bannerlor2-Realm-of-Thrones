@@ -1,5 +1,10 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 18.11 - WGRANIE 282 = 619 KARTY STYLU 5; TEST 621 W TOKU
+
+- W grze: Armoury 240799b0 = n619 c83082d6 (281 + karty 619a-e) + 5 prefabow + Images/Card5, Images/Raport618 (md5 danych sprawdzone). Cofniecie: Armoury.dll.bak-2026-11-18-przed-wgranie282 (= cffec12d = 281) i usunac nowe prefaby/obrazy (stare okna wracaja tez kluczami MCM 619). Kopie: wgrane/2026-11-18-wgranie282.
+- Test at-621 (15 dob, flaga armoury-jency621.flag, zapis Jeffa ab79eac6 - kopia D:/Backup-Bannerlord/zapisy-jeffa-2026-11-18-przed-621) w toku. Po tescie: usunac flage, archiwum zapisu, HS on.
+
 ## STAN 18.11 - 621 ZBUDOWANE, CZEKA NA TEST (Jeff gra)
 
 - n621 noc/621-jency-zaloga 8dbe920f (od c83082d6 = 619): 2554a441 budowa, 63ca0ccf recenzja (bez OnTroopRecruited - DTE dawal sprzet z niczego; piechota nie czeka na rannych lucznikow), 8dbe920f flaga testu armoury-jency621.flag (wlacza werbunek w twierdzach gracza bez wpisu). DLL 214b16f7. Menu: opcja "Prisoners for the garrison: Yes/No" w lochu zamku/miasta i w zamku pod "Go to the barracks". MCM: PrisonGarrisonRecruit621 (TAK), PrisonGarrisonAi621 (NIE), PrisonGarrisonDesert621 0.2. Bandyci nie (gra zabrania), Nocna Straz nie, bez zalogi nikt. Tempo z modelu gry: tier 2 ok. 0.86 czlowieka/dobe na zamek.
