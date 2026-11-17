@@ -51,49 +51,23 @@ namespace Armoury
         private static int _dInherit, _dDestroyed, _dRestored, _dParked, _dKin, _dShelved, _dStandRoster, _dStandNothing, _dStandNone, _dStandDead, _stumbles;
         private static readonly List<EquipmentElement> _heirStealth = new List<EquipmentElement>();   // smierc gracza: VS z zestawu ukrycia do nastepcy
 
-        internal static void Reset() { _initDone = false; _last = new Dictionary<string, string>(); _common = null; ClearDay(); _stumbles = 0; _heirStealth.Clear(); ClaimReset(); }
+        internal static void Reset() { _initDone = false; _last = new Dictionary<string, string>(); ClearDay(); _stumbles = 0; _heirStealth.Clear(); ClaimReset(); }
         internal static string Export() { return _initDone ? "init" : ""; }
         internal static void Import(string s) { _initDone = s == "init"; }
 
         private static void ClearDay() { _dInherit = _dDestroyed = _dRestored = _dParked = _dKin = _dShelved = _dStandRoster = _dStandNothing = _dStandNone = _dStandDead = 0; }
 
-        // wpis 66 (test 16:53): "noble_default" (domyslne nakrycie glowy szlachty, poza handlem w ROT) nosza setki postaci -
-        // zasmiecal kronike (218 KB) i byl "zdobywany" przy kazdym pojmaniu. Co nosi wiecej niz UniqueMaxWearers postaci,
-        // to stroj, nie unikat - poza kronika i zdobycza (liczone raz na sesje, przy pierwszym spisie).
+        // wpis 66 (test 16:53): "noble_default" (domyslne nakrycie glowy szlachty, poza handlem w ROT) nosza setki postaci - dlatego dotad
+        // prog UniqueMaxWearers: co nosi wiecej niz N postaci, to stroj, nie unikat.
+        // 616b (audyt 17.11): prog dzialal odwrotnie - im wiecej kopii, tym mniej pilnowania (suknia Melisandre x57 przestala byc unikatem).
+        // Teraz lista = UniqueCanon (RotUniques + AddIds + korony minus typy: mundury, rasa, Inni, luki z surowca - noble_default i stroje nie sa
+        // na liscie), bez progu; pole UniqueMaxWearers zostaje w ustawieniach dla zgodnosci (nieuzywane).
         // 177-2: stal valyrianska jest unikatem ZAWSZE (skonczony zasob - Vigilance nosza na starcie trzej Hightowerowie).
-        private static HashSet<string> _common;
         internal static bool Is(ItemObject it)
         {
             if (it == null || it.StringId == null) return false;
             if (ValyrianBlades.Is(it)) return true;
-            if (!RotUniques.Ids.Contains(it.StringId)) return false;
-            if (_common == null) BuildCommon();
-            return !_common.Contains(it.StringId);
-        }
-
-        private static void BuildCommon()
-        {
-            _common = new HashSet<string>();
-            try
-            {
-                var n = new Dictionary<string, int>();
-                foreach (var h in Hero.AllAliveHeroes)
-                {
-                    var eq = h != null ? h.BattleEquipment : null;
-                    if (eq == null) continue;
-                    var seen = new HashSet<string>();
-                    for (int i = 0; i < (int)EquipmentIndex.NumEquipmentSetSlots; i++)
-                    {
-                        var el = eq[(EquipmentIndex)i];
-                        if (el.IsEmpty || el.Item.StringId == null || !RotUniques.Ids.Contains(el.Item.StringId) || !seen.Add(el.Item.StringId)) continue;
-                        int c; n.TryGetValue(el.Item.StringId, out c); n[el.Item.StringId] = c + 1;
-                    }
-                }
-                int max = Math.Max(1, Settings.Current.UniqueMaxWearers);
-                foreach (var kv in n) if (kv.Value > max && !ValyrianBlades.IsId(kv.Key)) _common.Add(kv.Key);
-                if (_common.Count > 0) Log.Info("UniqueSpoils: nie unikaty (nosi je wiecej niz " + max + " postaci) - " + string.Join(", ", n.Where(kv => kv.Value > max && !ValyrianBlades.IsId(kv.Key)).Select(kv => kv.Key + " x" + kv.Value).ToArray()) + ".");
-            }
-            catch (Exception e) { Log.Error("UniqueSpoils.BuildCommon", e); }
+            return UniqueCanon.IsCensusId(it.StringId);
         }
 
         internal static void OnSessionLaunched()

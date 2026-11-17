@@ -50,7 +50,13 @@ namespace Armoury
     ///     relikwie z NamesakeGear leza tam CELOWO po jednej sztuce. Od Z16-1c CS
     ///     czystka pomija unikaty sledzone przez UniqueSpoils (Jeff 04.10: sprzedany
     ///     unikat lezy na polce, a lord moze go kupic).
-    /// Lista unikatow: UniqueGear (= Mends.UniquePrefixes + zestaw Gory).
+    /// Lista unikatow: UniqueGear = UniqueCanon (616b: cala lista z limitem 1, bez stali valyrianskiej; Mends ta sama).
+    /// 616b - prawo do noszenia (MayWear): wlasciciel z kanonu (UniqueCanon.OwnerOf), nie "kazdy, kto ma przedmiot w szablonie" - dzieci i kopie
+    /// z CreateFrom/CreateSpecialHero (BK, ROT) dziedziczyly szablon rodzica i byly "wlascicielami" (Rhaelle w sukni Daenerys, Hobert w zbroi Mace'a,
+    /// 57 sukien Melisandre). Przedmiot bez pana - kazdy. Wlasciciel nie zyje albo sam go nie ma (zdobyty uczciwie: lup, okup, spadek) - kto ma, ten nosi
+    /// (nadmiar ponad 1 liczy i naprawia spis 616c). Wlasciciel ma swoja sztuke - u innego to kopia, schodzi. Mapa wlascicieli jeszcze nieznana
+    /// (pierwsze wczytanie z 616, postac z tabeli imion jeszcze nie istnieje) - stara regula (szablon albo nazwisko).
+    /// 616b - turniej TXP: wybor nagrody (TournamentsXPandedBehavior.OnSelectPrize) - unikat z listy wyboru zamienia sie na zamiennik (z niczego nie powstaje).
     /// </summary>
     internal sealed class UniqueLaw : CampaignBehaviorBase
     {
@@ -265,8 +271,25 @@ namespace Armoury
             return best;
         }
 
-        // ---------------------------------------------------------------- kultury
+        /// <summary>616b: sztuka z wzorca (szablon jednostki, dorobek zbrojowni, rzeczy rekruta) - unikat z UniqueCanon (bez stali valyrianskiej) daje
+        /// zamiennik w kulturze (StandInFor); null = brak zamiennika (korona - nic). Inne sztuki bez zmian. Klucz UniqueGearLawEnabled.</summary>
+        internal static ItemObject KitItem(ItemObject it, BasicCultureObject cul)
+        {
+            try
+            {
+                if (it == null || Settings.Current == null || !Settings.Current.UniqueGearLawEnabled || !UniqueGear.Is(it)) return it;
+                return StandInFor(it, cul);
+            }
+            catch { return it; }
+        }
 
+        internal static ItemObject KitItem(ItemObject it, MobileParty mp)
+        {
+            if (it == null || !UniqueGear.Is(it)) return it;   // szybko - bez szukania kultury dla zwyklej sztuki
+            return KitItem(it, PartyCulture(mp));
+        }
+
+        // ---------------------------------------------------------------- kultury
         private static BasicCultureObject PlayerCulture()
         {
             try { return Hero.MainHero != null ? Hero.MainHero.Culture : null; } catch { return null; }
@@ -474,9 +497,43 @@ namespace Armoury
             return false;
         }
 
-        /// <summary>Czy ten bohater ma prawo do tego unikatu: item we wlasnym
-        /// szablonie XML (wedrowcy ROT, lordowie z XML) albo nazwisko z Owners.</summary>
+        /// <summary>616b: prawo do unikatu z kanonu (UniqueCanon.OwnerOf). Bez pana - kazdy; wlasciciel - tak; wlasciciel nie zyje albo nie ma swojej
+        /// sztuki - kto ma, ten nosi (nadmiar - spis 616c); wlasciciel ma swoja - u innego kopia. Mapa wlascicieli nieznana - stara regula (OldMayWear).</summary>
         private static bool MayWear(Hero h, ItemObject it)
+        {
+            try
+            {
+                string id = it.StringId;
+                if (!UniqueCanon.OwnerKnown(id)) return OldMayWear(h, it);
+                var owner = UniqueCanon.OwnerOf(id);
+                if (owner == null || owner == h) return true;
+                if (!owner.IsAlive) return true;
+                return !OwnerHolds(owner, it);
+            }
+            catch { return true; }
+        }
+
+        /// <summary>616b: wlasciciel ma swoja sztuke - w zestawie (bojowy, cywilny, ukrycia; sloty 0-9) albo w taborze partii, ktora prowadzi.</summary>
+        private static bool OwnerHolds(Hero owner, ItemObject it)
+        {
+            try
+            {
+                foreach (var eq in ValyrianBlades.Sets(owner))
+                {
+                    if (eq == null) continue;
+                    for (int s = 0; s <= 9; s++)
+                        if (eq[(EquipmentIndex)s].Item == it) return true;
+                }
+                var mp = owner.PartyBelongedTo;
+                if (mp != null && mp.LeaderHero == owner && mp.ItemRoster != null && mp.ItemRoster.GetItemNumber(it) > 0) return true;
+            }
+            catch { }
+            return false;
+        }
+
+        /// <summary>Stara regula (do 615): item we wlasnym szablonie XML (wedrowcy ROT, lordowie z XML) albo nazwisko z Owners.
+        /// 616b: tylko gdy mapa wlascicieli kanonu nie zna tego wzoru.</summary>
+        private static bool OldMayWear(Hero h, ItemObject it)
         {
             try
             {
@@ -596,6 +653,52 @@ namespace Armoury
                          + " - unikaty imienne zamieniaja sie w drzwiach na zamienniki wlasnej kultury.");
             }
             catch (Exception e) { Log.Error("UniqueLaw.ApplyAll", e); }
+            // 616b: wybor nagrody turnieju TXP (gracz wybiera z listy - SetTournamentSelectedPrize omija FightTournamentGame.GetTournamentPrize i PrizePostfix)
+            try
+            {
+                var tB = AccessTools.TypeByName("TournamentsXPanded.Behaviors.TournamentsXPandedBehavior");
+                var mS = tB != null ? AccessTools.Method(tB, "OnSelectPrize", new[] { typeof(List<InquiryElement>) }) : null;
+                if (mS != null)
+                {
+                    h.Patch(mS, prefix: new HarmonyMethod(typeof(UniqueLaw), nameof(TxpSelectPrefix)));
+                    Log.Info("UniqueLaw: wybor nagrody TXP (OnSelectPrize) - unikat z listy wyboru zamienia sie na zamiennik (616b).");
+                }
+                else Log.Info("UniqueLaw: wybor nagrody TXP - " + (tB == null ? "brak TournamentsXPandedBehavior" : "brak metody OnSelectPrize(List<InquiryElement>)")
+                              + " - latka 616b niewpieta (nagrode z niczego lapie dalej PrizePostfix, jesli przejdzie przez GetTournamentPrize).");
+            }
+            catch (Exception e) { Log.Error("UniqueLaw.ApplyAll(TXP)", e); }
+        }
+
+        private static int _txpStumbles;
+
+        /// <summary>616b: prefiks TXP OnSelectPrize(List&lt;InquiryElement&gt;) - wybrana pozycja z unikatem (UniqueCanon.IsLimited, takze stal valyrianska)
+        /// zamienia sie na zamiennik kultury miasta (UniqueLaw.StandInFor; bron - LegendaryLaw.ReplacementFor, gdy StandInFor nic nie da). Brak zamiennika
+        /// (korona) - wybor pusty, TXP nic nie zapisuje. Klucz UniqueGearLawEnabled.</summary>
+        public static void TxpSelectPrefix(List<InquiryElement> __0)
+        {
+            try
+            {
+                if (__0 == null || __0.Count == 0 || Settings.Current == null || !Settings.Current.UniqueGearLawEnabled) return;
+                string sid = __0[0] != null && __0[0].Identifier != null ? __0[0].Identifier.ToString() : null;
+                if (string.IsNullOrEmpty(sid) || !UniqueCanon.IsLimited(sid)) return;
+                var it = MBObjectManager.Instance.GetObject<ItemObject>(sid);
+                if (it == null) return;
+                BasicCultureObject cul = null;
+                try { var st = TaleWorlds.CampaignSystem.Settlements.Settlement.CurrentSettlement; cul = st != null ? st.Culture : null; } catch { }
+                var sub = StandInFor(it, cul);
+                if (sub == null && it.HasWeaponComponent) { try { sub = LegendaryLaw.ReplacementFor(it); } catch { } }
+                if (sub == null)
+                {
+                    __0.Clear();
+                    Log.Player(it.Name + " is a named piece - only one exists, and no arena can offer it as a prize.", true);
+                    Log.Info("UniqueLaw: nagroda TXP " + sid + " - wybor odrzucony (brak zamiennika).");
+                    return;
+                }
+                __0[0] = new InquiryElement(sub.StringId, sub.Name != null ? sub.Name.ToString() : sub.StringId, null, true, null);
+                Log.Player(it.Name + " is a named piece - only one exists. The arena will give " + sub.Name + " instead.");
+                Log.Info("UniqueLaw: nagroda TXP " + sid + " -> " + sub.StringId + " (616b).");
+            }
+            catch (Exception e) { if (_txpStumbles++ < 2) Log.Error("UniqueLaw.TxpSelectPrefix", e); }
         }
     }
 }

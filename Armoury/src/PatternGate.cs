@@ -330,6 +330,8 @@ namespace Armoury
                 if (!RangedLore.KnownOf(item)) return null;   // nieznany - zostaje "PATTERN NOT LEARNED"
                 string rm = RareMaterials.TileText(item);   // m97-surowce: znany wzor luku z rzadkiego surowca, surowca brak w sakwach
                 if (rm != null) return rm;
+                string uq;
+                if (Forge.UniqueExists(item, out uq)) return uq;   // 616b: unikat z imieniem juz istnieje - ten sam powod co kowadlo (Forge.LegendAllowed)
                 bool ranged = FletchForge.RangedType(item);
                 bool gated = ranged
                     || (item.HasArmorComponent && ArmourQuality.CraftOn)

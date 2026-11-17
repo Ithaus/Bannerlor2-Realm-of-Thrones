@@ -102,7 +102,7 @@ namespace Armoury
                         if (eq == null || num <= 0) continue;
                         for (int sl = 0; sl < last; sl++)
                         {
-                            var it = eq[(EquipmentIndex)sl].Item;
+                            var it = UniqueLaw.KitItem(eq[(EquipmentIndex)sl].Item, mp);   // 616b: unikat z wzorca -> zamiennik (szablony czysci UniqueTemplates616; tu zapas)
                             if (it == null || !SupplyDemand.Equipmentish(it)) continue;
                             if (sl == 11 && eq[EquipmentIndex.Horse].Item == null) continue;
                             int k = AiGear.Bucket(it); int n; need.TryGetValue(k, out n); need[k] = n + num;
@@ -130,7 +130,7 @@ namespace Armoury
                         if (eq == null || num <= 0) continue;
                         for (int sl = 0; sl < last; sl++)
                         {
-                            var it = eq[(EquipmentIndex)sl].Item;
+                            var it = UniqueLaw.KitItem(eq[(EquipmentIndex)sl].Item, mp);   // 616b: jak wyzej
                             if (it == null || !SupplyDemand.Equipmentish(it)) continue;
                             if (sl == 11 && eq[EquipmentIndex.Horse].Item == null) continue;
                             int k = AiGear.Bucket(it); int d;

@@ -34,7 +34,25 @@ namespace Armoury
         {
             public string Id; public Kind Kind; public int Pri; public string Where; public bool Fixed;
             public Hero Hero; public ItemRoster Roster; public object Ref;
+            public string En; public bool Mine;   // 616b: kto ma (EN, dla kuzni) i czy to rzecz rodu gracza
         }
+
+        // 616b (kuznia, Forge.LegendAllowed): ostatni spis - ile sztuk kazdego wzoru jest POZA rodem gracza i u kogo pierwsza (wedlug pierwszenstwa)
+        private static readonly Dictionary<string, KeyValuePair<int, string>> _lastOther = new Dictionary<string, KeyValuePair<int, string>>();
+        private static bool _lastValid;
+
+        /// <summary>616b: czy ostatni spis widzial sztuke tego wzoru poza rodem gracza (rod gracza kuznia sprawdza na zywo). false bez spisu (wylaczony,
+        /// pierwsza godzina po wczytaniu) - wtedy tylko zywe sprawdzenie.</summary>
+        internal static bool HeldElsewhere(string id, out int count, out string who)
+        {
+            count = 0; who = null;
+            KeyValuePair<int, string> kv;
+            if (!_lastValid || id == null || !_lastOther.TryGetValue(id, out kv)) return false;
+            count = kv.Key; who = kv.Value;
+            return count > 0;
+        }
+
+        internal static bool HasCensus { get { return _lastValid; } }
 
         private static bool _pendingLoad, _offLogged;
         private static int _stumbles;
@@ -44,7 +62,7 @@ namespace Armoury
 
         internal static void Reset()
         {
-            _pendingLoad = false; _offLogged = false; _stumbles = 0; _lastDetail.Clear();
+            _pendingLoad = false; _offLogged = false; _stumbles = 0; _lastDetail.Clear(); _lastOther.Clear(); _lastValid = false;
         }
 
         /// <summary>Koniec LegendaryLaw.OnSession (po ValyrianBlades.OnSession): lista, zgodnosc list, spis czeka na pierwsza godzine gry.</summary>
@@ -52,6 +70,7 @@ namespace Armoury
         {
             _stumbles = 0;
             _lastDetail.Clear();
+            _lastOther.Clear(); _lastValid = false;
             try { UniqueCanon.Build(); Log.Info(UniqueCanon.BuildLine()); } catch (Exception e) { Stumble("UniqueCanon.Build", e); }
             try { UniqueCanon.CheckConsistency(); } catch (Exception e) { Stumble("UniqueCanon.CheckConsistency", e); }
             _pendingLoad = true;
@@ -94,10 +113,29 @@ namespace Armoury
                 int newOwners = 0, lords = 0, none = 0;
                 try { newOwners = UniqueCanon.EnsureOwners(out lords, out none); } catch (Exception e) { Stumble("UniqueCanon.EnsureOwners", e); }
                 var map = Gather();
+                Remember(map);
                 double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                 Report(map, load, ms, newOwners, lords, none);
             }
             catch (Exception e) { Stumble("UniqueCensus.Run", e); }
+        }
+
+        /// <summary>616b: zapamietaj sztuki poza rodem gracza (kuznia). Pierwsza wedlug pierwszenstwa 2.3 - jej posiadacz idzie do napisu.</summary>
+        private static void Remember(Dictionary<string, List<Copy>> map)
+        {
+            _lastOther.Clear();
+            foreach (var kv in map)
+            {
+                int n = 0; Copy best = null;
+                foreach (var c in kv.Value)
+                {
+                    if (c.Mine) continue;
+                    n++;
+                    if (best == null || c.Pri < best.Pri) best = c;
+                }
+                if (n > 0) _lastOther[kv.Key] = new KeyValuePair<int, string>(n, best.En ?? "someone");
+            }
+            _lastValid = true;
         }
 
         internal static Dictionary<string, List<Copy>> Gather()
@@ -129,8 +167,8 @@ namespace Armoury
                 foreach (var st in Settlement.All)
                 {
                     if (st == null) continue;
-                    if (st.ItemRoster != null && AnyIn(st.ItemRoster)) SettlementCopies(st.ItemRoster, Kind.Market, PriMarket, "targ ", st, add);
-                    if (st.Stash != null && AnyIn(st.Stash)) SettlementCopies(st.Stash, Kind.Stash, PriPlayer, "schowek gracza ", st, add);
+                    if (st.ItemRoster != null && AnyIn(st.ItemRoster)) SettlementCopies(st.ItemRoster, Kind.Market, PriMarket, "targ ", "the market of ", false, st, add);
+                    if (st.Stash != null && AnyIn(st.Stash)) SettlementCopies(st.Stash, Kind.Stash, PriPlayer, "schowek gracza ", "your stash in ", true, st, add);
                 }
             }
             catch (Exception e) { Stumble("UniqueCensus.Settlements", e); }
@@ -138,7 +176,7 @@ namespace Armoury
             try
             {
                 var dte = QuartermasterLaw.DteArmory();
-                if (dte != null && AnyIn(dte)) RosterCopies(dte, Kind.PlayerDte, PriPlayer, () => "magazyn DTE gracza", null, add);
+                if (dte != null && AnyIn(dte)) RosterCopies(dte, Kind.PlayerDte, PriPlayer, () => "magazyn DTE gracza", () => "your quartermaster's stores", true, null, add);
             }
             catch (Exception e) { Stumble("UniqueCensus.PlayerDte", e); }
 
@@ -151,7 +189,7 @@ namespace Armoury
                     for (int i = 0; i < ids.Count && i < counts.Count; i++)
                         if (UniqueCanon.IsCensusId(ids[i]))
                             for (int k = 0; k < counts[i]; k++)
-                                add(new Copy { Id = ids[i], Kind = Kind.Stock, Pri = PriPlayer, Where = "magazyn wojenny Spoils " + key, Ref = sp });
+                                add(new Copy { Id = ids[i], Kind = Kind.Stock, Pri = PriPlayer, Where = "magazyn wojenny Spoils " + key, Ref = sp, En = "your war stores", Mine = true });
                 });
             }
             catch (Exception e) { Stumble("UniqueCensus.Stockpile", e); }
@@ -162,7 +200,7 @@ namespace Armoury
                 {
                     if (!match(el.Item)) return;
                     string w = "woz " + TradeCarts.RoadLabel(src, dst);
-                    for (int k = 0; k < n; k++) add(new Copy { Id = el.Item.StringId, Kind = Kind.Cart, Pri = PriMarket, Fixed = true, Where = w });
+                    for (int k = 0; k < n; k++) add(new Copy { Id = el.Item.StringId, Kind = Kind.Cart, Pri = PriMarket, Fixed = true, Where = w, En = "a merchant's cart" });
                 });
             }
             catch (Exception e) { Stumble("UniqueCensus.Carts", e); }
@@ -171,7 +209,7 @@ namespace Armoury
             {
                 ValyrianBlades.ForEachForgeWork(match, (it, town, n) =>
                 {
-                    for (int k = 0; k < n; k++) add(new Copy { Id = it.StringId, Kind = Kind.Forge, Pri = PriPlayer, Fixed = true, Where = "kuznia gracza " + town + " (wykonczenie)" });
+                    for (int k = 0; k < n; k++) add(new Copy { Id = it.StringId, Kind = Kind.Forge, Pri = PriPlayer, Fixed = true, Where = "kuznia gracza " + town + " (wykonczenie)", En = "your forge", Mine = true });
                 });
             }
             catch (Exception e) { Stumble("UniqueCensus.Forge", e); }
@@ -192,7 +230,8 @@ namespace Armoury
                 var owner = UniqueCanon.OwnerOf(p.Id);
                 int pri = owner == h ? PriOwner : player ? PriPlayer : leader ? PriLeader : PriHero;
                 string state = h.IsDisabled ? "nieaktywny " : h.IsPrisoner ? "w niewoli " : "nosi ";
-                add(new Copy { Id = p.Id, Kind = Kind.Hero, Pri = pri, Hero = h, Ref = p, Where = state + h.Name + (p.Battle ? "" : " (cywilny/ukrycie)") });
+                add(new Copy { Id = p.Id, Kind = Kind.Hero, Pri = pri, Hero = h, Ref = p, Where = state + h.Name + (p.Battle ? "" : " (cywilny/ukrycie)"),
+                               En = h.Name != null ? h.Name.ToString() : "a lord", Mine = player });
             }
         }
 
@@ -210,12 +249,12 @@ namespace Armoury
         {
             bool pl = mp == MobileParty.MainParty || (Clan.PlayerClan != null && mp.ActualClan == Clan.PlayerClan);
             RosterCopies(mp.ItemRoster, Kind.Bag, pl ? PriPlayer : PriBag, () => (pl ? "tabor gracza " : mp.IsCaravan ? "karawana " : mp.IsGarrison ? "tabor zalogi " : "tabor ") + mp.Name,
-                         mp.LeaderHero, add);
+                         () => pl ? "your baggage" : "the baggage of " + mp.Name, pl, mp.LeaderHero, add);
         }
 
-        private static void SettlementCopies(ItemRoster r, Kind kind, int pri, string label, Settlement st, Action<Copy> add)
+        private static void SettlementCopies(ItemRoster r, Kind kind, int pri, string label, string en, bool mine, Settlement st, Action<Copy> add)
         {
-            RosterCopies(r, kind, pri, () => label + st.Name, null, add);
+            RosterCopies(r, kind, pri, () => label + st.Name, () => en + st.Name, mine, null, add);
         }
 
         private static bool AnyIn(ItemRoster r)
@@ -230,18 +269,19 @@ namespace Armoury
         }
 
         /// <summary>Sztuki unikatow w rosterze; napis miejsca liczony tylko przy trafieniu. Tabor partii wlasciciela kanonu - pierwszenstwo wlasciciela.</summary>
-        private static void RosterCopies(ItemRoster r, Kind kind, int pri, Func<string> where, Hero lead, Action<Copy> add)
+        private static void RosterCopies(ItemRoster r, Kind kind, int pri, Func<string> where, Func<string> en, bool mine, Hero lead, Action<Copy> add)
         {
-            string w = null;
+            string w = null, e = null;
             for (int i = 0; i < r.Count; i++)
             {
                 var el = r.GetElementCopyAtIndex(i);
                 var it = el.EquipmentElement.Item;
                 if (el.Amount <= 0 || it == null || !UniqueCanon.IsCensusId(it.StringId)) continue;
-                if (w == null) w = where();
+                if (w == null) { w = where(); e = en(); }
                 bool own = lead != null && UniqueCanon.OwnerOf(it.StringId) == lead;
                 for (int n = 0; n < el.Amount; n++)
-                    add(new Copy { Id = it.StringId, Kind = kind, Pri = own ? PriOwner : pri, Roster = r, Ref = el.EquipmentElement, Where = own ? w + " (tabor wlasciciela)" : w });
+                    add(new Copy { Id = it.StringId, Kind = kind, Pri = own ? PriOwner : pri, Roster = r, Ref = el.EquipmentElement, Where = own ? w + " (tabor wlasciciela)" : w,
+                                   En = own ? lead.Name.ToString() : e, Mine = mine });
             }
         }
 
@@ -254,7 +294,7 @@ namespace Armoury
             {
                 var inner = kv.Value;
                 if (inner == null) continue;
-                string w = null; bool garrison = false, pl = false;
+                string w = null, en = null; bool garrison = false, pl = false;
                 foreach (var e in inner)
                 {
                     var it = e.Key;
@@ -267,9 +307,12 @@ namespace Armoury
                         w = mp == null ? "magazyn DTE partii (nieznanej)"
                             : garrison ? "zbrojownia zalogi " + (mp.CurrentSettlement != null ? mp.CurrentSettlement.Name.ToString() : mp.Name.ToString())
                             : "magazyn DTE " + mp.Name;
+                        en = mp == null ? "a lord's armoury"
+                            : garrison ? "the armoury of " + (mp.CurrentSettlement != null ? mp.CurrentSettlement.Name.ToString() : mp.Name.ToString())
+                            : "the armoury of " + mp.Name;
                     }
                     for (int k = 0; k < e.Value; k++)
-                        add(new Copy { Id = it.StringId, Kind = garrison ? Kind.Garrison : Kind.Armory, Pri = pl ? PriPlayer : PriArmory, Ref = inner, Where = w });
+                        add(new Copy { Id = it.StringId, Kind = garrison ? Kind.Garrison : Kind.Armory, Pri = pl ? PriPlayer : PriArmory, Ref = inner, Where = w, En = en, Mine = pl });
                 }
             }
         }

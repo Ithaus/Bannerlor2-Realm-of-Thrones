@@ -579,6 +579,7 @@ namespace Armoury
             {
                 if (PatternGate.RareStuff(item)) { why = PatternGate.RareWhyFor(item); return false; }   // m96-wzory po recenzjach: rzadki material (RareBowsNotForged) - obie drogi kucia i menu kowala
                 if (!RareMaterials.Ready(item, out why)) return false;   // m97-surowce: luk z czardrzewa / smoczej kosci - surowiec w sakwach
+                if (UniqueExists(item, out why)) return false;   // 616b: unikat z imieniem istnieje w swiecie - opanowany wzor nie wykuje drugiej sztuki
                 if (!Recipes.IsLegendary(item)) return true;
                 // OPANOWANY WZOR UNIKATU (Jeff 30.08: "moge kuc wiecej niz
                 // jeden, jak juz opanuje") - legendarny KOSZT zostaje
@@ -603,6 +604,60 @@ namespace Armoury
                 return true;
             }
             catch { return true; }
+        }
+
+        /// <summary>616b (audyt unikatow 17.11, klucz UniqueForgeOnlyIfNone): unikat z imieniem (UniqueCanon, limit 1, bez stali valyrianskiej - te ma
+        /// ValyrianBlades) - opanowany wzor (UniqueLore, Jeff 30.08 "moge kuc wiecej niz jeden") NIE wykuje drugiej sztuki, dopoki pierwsza istnieje.
+        /// Sprawdzenie: na zywo rod gracza (tabor, zestawy bohaterow rodu, magazyn DTE gracza, kuznia w toku) + ostatni spis UniqueCensus (sztuki poza rodem
+        /// gracza; spis raz na dobe i po wczytaniu). Zadnej sztuki - wolno wykuc te jedna. Przetop legendy (SmeltTab: czesci, nowe id) bez zmian - wyrob
+        /// z czesci ma NOWE id, nie jest kopia. Wylaczony klucz = regula 30.08 (opanowany wzor kuje bez limitu). true = istnieje (why - powod EN).</summary>
+        internal static bool UniqueExists(ItemObject item, out string why)
+        {
+            why = null;
+            try
+            {
+                var s = Settings.Current;
+                if (item == null || s == null || !s.UniqueForgeOnlyIfNone || !UniqueCanon.IsCensusId(item.StringId)) return false;
+                string who = HeldByPlayerSide(item);
+                if (who == null)
+                {
+                    int n; string w;
+                    if (UniqueCensus.HeldElsewhere(item.StringId, out n, out w)) who = w;
+                }
+                if (who == null) return false;
+                why = item.Name + " already exists (held by " + who + ") - there can be only one.";
+                return true;
+            }
+            catch { return false; }
+        }
+
+        /// <summary>616b: sztuka u rodu gracza teraz (bez czekania na spis): tabor gracza, zestawy bohaterow rodu, magazyn DTE gracza, kuznia w toku.</summary>
+        private static string HeldByPlayerSide(ItemObject item)
+        {
+            var mp = MobileParty.MainParty;
+            if (mp != null && mp.ItemRoster != null && mp.ItemRoster.GetItemNumber(item) > 0) return "you";
+            if (Clan.PlayerClan != null)
+                foreach (var h in Clan.PlayerClan.Heroes)
+                {
+                    if (h == null || !h.IsAlive) continue;
+                    foreach (var eq in ValyrianBlades.Sets(h))
+                    {
+                        if (eq == null) continue;
+                        for (int sl = 0; sl < 12; sl++)
+                            if (eq[(EquipmentIndex)sl].Item == item) return h == Hero.MainHero ? "you" : h.Name.ToString();
+                    }
+                    var hp = h.PartyBelongedTo;
+                    if (hp != null && hp != mp && hp.LeaderHero == h && hp.ItemRoster != null && hp.ItemRoster.GetItemNumber(item) > 0) return h.Name.ToString();
+                }
+            try
+            {
+                var dte = QuartermasterLaw.DteArmory();
+                if (dte != null && dte.GetItemNumber(item) > 0) return "your quartermaster's stores";
+            }
+            catch { }
+            bool atForge = false;
+            try { ValyrianBlades.ForEachForgeWork(x => x == item, (x, town, n) => atForge = true); } catch { }
+            return atForge ? "your forge" : null;
         }
 
         /// <summary>m109-kuznia: zdjecie materialow udanego kucia (Smith) i startu roboty (Begin) - przepis i surowiec luku; ForgeBillTest bierze ta sama droge.</summary>

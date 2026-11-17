@@ -426,6 +426,9 @@ namespace Armoury
             try
             {
                 if (!Look() || mp == null || it == null || n <= 0) return false;
+                // 616b: unikat z UniqueCanon -> zamiennik kultury partii jeszcze przed DTE (prefiks UniqueLaw.IntakeAi robi to samo w drzwiach; tu jawnie)
+                it = UniqueLaw.KitItem(it, mp);
+                if (it == null) return false;
                 var all = _armories.GetValue(null) as Dictionary<MBGUID, Dictionary<ItemObject, int>>;
                 long before = ArmTotal(all, mp.Id);
                 var add = _addFast;

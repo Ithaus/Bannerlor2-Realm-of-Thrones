@@ -36,7 +36,15 @@ namespace Armoury
         {
             "baratheon_hammer",   // Robert Baratheon's Hammer - jest JEDEN na swiecie
             "needle",             // Needle - igla Aryi
-            "gendry_hammer"       // Gendry's Hammer
+            "gendry_hammer",      // Gendry's Hammer
+            // 616b (audyt unikatow 17.11): bronie z imieniem z UniqueCanon spoza stali valyrianskiej i spoza progu 100k - nie byly na zadnej liscie
+            // (szablony zolnierzy, targi, bagaze AI, magazyny DTE)
+            "lion_sword",         // Kingslayer's Sword
+            "durrandons_grief",   // Durrandon's Grief
+            "barristan_sword",    // miecz Barristana
+            "viper_spear",        // wlocznia Oberyna
+            "ice_spear",          // Ice Spear
+            "dragonglass_axe"     // topor ze smoczego szkla
         };
 
         // SERYJNE KLINGI VALYRIANSKIE (Jeff 14.09: "czemu valyrianska stal jest
@@ -93,9 +101,13 @@ namespace Armoury
             try { BuildLegendSet(); } catch (Exception e) { Log.Error("LegendaryLaw.BuildLegendSet", e); }
             // 177-2: stan startowy stali valyrianskiej z szablonow postaci - PRZED SweepTemplates (ta podmienia klingi w szablonach w pamieci sesji)
             try { ValyrianBlades.CaptureTemplates(); } catch (Exception e) { Log.Error("ValyrianBlades.CaptureTemplates", e); }
+            // 616b: unikaty w szablonach sprzed czystek (posiadacz z XML dla mapy wlascicieli UniqueCanon) - raz na proces, PRZED SweepTemplates
+            try { UniqueCanon.CaptureTemplates(); } catch (Exception e) { Log.Error("UniqueCanon.CaptureTemplates", e); }
             try { SweepTemplates(); } catch (Exception e) { Log.Error("LegendaryLaw.SweepTemplates", e); }
             // 561: jednorozec / kon umarlych u zywych schodzi z szablonow jednostek - tez przed TroopFit.Run (wymogi jazdy z koncowego szablonu)
             try { DeadMounts561.SweepTemplates(); } catch (Exception e) { Log.Error("DeadMounts561.SweepTemplates", e); }
+            // 616b: unikaty z imieniem (UniqueCanon) schodza z szablonow jednostek i bohaterow - tez przed TroopFit.Run
+            try { UniqueTemplates616.Sweep(); } catch (Exception e) { Log.Error("UniqueTemplates616.Sweep", e); }
             try { if (!_playerCulledAll) { CullPlayerAll(); _playerCulledAll = true; } }
             catch (Exception e) { Log.Error("LegendaryLaw.Cull", e); }
             try { SweepAiArmories("wczytanie"); } catch (Exception e) { Log.Error("LegendaryLaw.SweepAiArmories", e); }
@@ -181,6 +193,9 @@ namespace Armoury
                         var el = roster.GetElementCopyAtIndex(i);
                         if (!IsLegend(el.EquipmentElement.Item) || el.Amount <= 0) continue;
                         if (ValyrianBlades.Is(el.EquipmentElement.Item)) continue;   // 177-2: stal valyrianska - spis (kopia -> zwykla stal), prawdziwa klinga zostaje na polce
+                        // 616b: bron z imieniem z UniqueCanon (Needle, mlot Roberta, Kingslayer's Sword...) - sprzedana lezy na polce (Jeff 04.10, jak czystka
+                        // Mends Z16-1c); kopie ponad 1 liczy i zamienia spis 616c, nie kasujemy tu jedynej sztuki
+                        if (UniqueGear.Is(el.EquipmentElement.Item)) continue;
                         roster.AddToCounts(el.EquipmentElement, -el.Amount);
                         offShelves += el.Amount;
                     }
@@ -206,6 +221,7 @@ namespace Armoury
                             && (it2.StringId == "elephant" || it2.StringId.StartsWith("rot_elephant"));
                         if (!elephant && !IsLegend(it2)) continue;
                         if (ValyrianBlades.Is(it2)) continue;   // 177-2: jak wyzej - stal valyrianska w taborze AI jest prawdziwa (odlozona), kopie lapie spis
+                        if (UniqueGear.Is(it2)) continue;   // 616b: jak wyzej - bron z imieniem odlozona do taboru (UniqueSpoils.Park) zostaje; nadmiar - spis 616c
                         roster.AddToCounts(el.EquipmentElement, -el.Amount);
                         offBags += el.Amount;
                     }

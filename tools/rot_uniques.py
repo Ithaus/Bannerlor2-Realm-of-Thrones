@@ -62,8 +62,7 @@ for k in range(0, len(ids), 6): cs.append("            " + ", ".join('"%s"' % x 
 # 616a: sekcje UNIFORM (typy - bez limitu) i ADD (unikaty spoza sita nazw) - UniqueCanon = Ids + AddIds + korony - Uniform
 UNIFORM_PREFIXES = ["gold_cloak_", "giant_", "whitewalker_", "kg_", "kingsguard_", "dayne_"]
 UNIFORM_IDS = ["rot_horse_armor19", "nightking_blade", "nightking_boots", "nightking_bracers", "ice_sword2", "white_walker_saddle",
-               "weirwood_bow", "dragonbone_bow", "goldenheart_longbow", "jaime_leather", "jaime_leather2", "lyanna_armor",
-               "lyanna_shoulders", "renly_gloves"]
+               "weirwood_bow", "dragonbone_bow", "goldenheart_longbow"]
 ADD_IDS = ["lion_sword", "durrandons_grief", "aemon_armor", "aemon_helmet", "aemon_pauldrons", "aemon_gauntlets",
            "aemon_boots", "houndskull", "barristan_sword", "viper_spear", "ice_spear", "dragonglass_axe"]
 def block(lst, per=6):
@@ -71,8 +70,8 @@ def block(lst, per=6):
 cs += ["        };", "",
        "        // UNIFORM (616a, generator: tools/rot_uniques.py) - mundury i sprzet typu: zwykly sprzet bez limitu sztuk, choc nazwa jak unikat",
        "        // (mundur Clegane'ow i Gwardii, rasa olbrzymow, Inni, luki z surowca - Jeff 20.10). Prefiksy i pelne id.",
-       "        // Recenzja 616a: jaime_leather/2, lyanna_armor/_shoulders, renly_gloves nosza szablony zolnierzy (ROT-Troops: najemnicy, Mormont Man at Arms)",
-       "        // i szablon edukacji dzieci lordow - mundur, nie unikat (Mends juz wyjmuje jaime_leather).",
+       "        // 616b: jaime_leather/2, lyanna_armor/_shoulders, renly_gloves wracaja do unikatow (limit 1, nazwa z imieniem - decyzja przekazana Jeffowi):",
+       "        // szablony zolnierzy i edukacji dzieci, ktore je nosily (recenzja 616a), czysci UniqueTemplates616 (zamiennik StandInFor) przy kazdym wczytaniu.",
        "        internal static readonly string[] UniformPrefixes =", "        {"] + block(UNIFORM_PREFIXES) + ["        };",
        "        internal static readonly HashSet<string> UniformIds = new HashSet<string>", "        {"] + block(UNIFORM_IDS) + ["        };", "",
        "        // ADD (616a, generator: tools/rot_uniques.py) - bronie i zbroje z imieniem, ktorych sito nazw nie zlapalo (Kingslayer's Sword, Durrandon's Grief,",

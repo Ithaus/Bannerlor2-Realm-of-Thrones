@@ -107,7 +107,9 @@ namespace Armoury
             var l = new List<EquipmentElement>();
             Equipment eq = null; try { eq = c != null ? c.FirstBattleEquipment : null; } catch { }
             if (eq == null) return l;
-            for (int i = 0; i < (int)EquipmentIndex.NumEquipmentSetSlots; i++) { var it = eq[i].Item; if (it != null && SupplyDemand.Equipmentish(it)) l.Add(new EquipmentElement(it)); }
+            BasicCultureObject cul = null; try { cul = c.Culture; } catch { }
+            // 616b: unikat z wzorca (zbroja Lyanny u Mormontow, Jaime'a u najemnikow) -> zamiennik kultury; szablony czysci UniqueTemplates616, tu zapas
+            for (int i = 0; i < (int)EquipmentIndex.NumEquipmentSetSlots; i++) { var it = UniqueLaw.KitItem(eq[i].Item, cul); if (it != null && SupplyDemand.Equipmentish(it)) l.Add(new EquipmentElement(it)); }
             return l;
         }
 

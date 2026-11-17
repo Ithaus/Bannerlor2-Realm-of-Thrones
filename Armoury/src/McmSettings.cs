@@ -1700,7 +1700,7 @@ namespace Armoury
         [SettingPropertyGroup("Desertion")]
         public bool OverflowGoesHome { get; set; } = true;
 
-        [SettingPropertyBool("Unique Gear Law Enabled", HintText = "named heroes' gear (Ramsay, the Hound, the Mountain, Brienne, Renly...) belongs to its owner alone: copies in armouries, packs and on other heroes become same-tier gear of the wearer's own culture, and DTE swaps them on the way into any armoury. A renowned piece taken by the custom of war stays itself in a baggage train (yours or a lord's); worn by anyone but its owner it is still swapped on load", RequireRestart = false)]
+        [SettingPropertyBool("Unique Gear Law Enabled", HintText = "named heroes' gear (Ramsay, the Hound, the Mountain, Brienne, Renly...) belongs to its owner alone: copies in armouries, packs and on other heroes become same-tier gear of the wearer's own culture, and DTE swaps them on the way into any armoury. A renowned piece taken by the custom of war stays itself in a baggage train (yours or a lord's); worn by anyone but its owner it is still swapped on load. Since 616 this covers every named unique, not only the old list (Loras, Mace, Lyanna, the Blackfish, Bronn, Podrick, Jaime, Ned, Renly, Ygritte, Margaery, Melisandre...): the owner is the one character of the story, not a child or kinsman born in his clothes; whoever won a piece fairly from its owner keeps it; soldiers' and new lords' patterns, recruits, armouries and tournament prizes give ordinary gear of the same kind instead", RequireRestart = false)]
         [SettingPropertyGroup("The law of the battlefield")]
         public bool UniqueGearLawEnabled { get; set; } = true;
 
@@ -3488,6 +3488,10 @@ namespace Armoury
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueCensus { get; set; } = true;
 
+        [SettingPropertyBool("Unique Forge Only If None", HintText = "A mastered pattern of a named unique can be forged only when no piece of it exists in the world - there can be only one. Off = a mastered pattern forges as many as you like", RequireRestart = false)]
+        [SettingPropertyGroup("Army purchases")]
+        public bool UniqueForgeOnlyIfNone { get; set; } = true;
+
         [SettingPropertyBool("Unique Names Gold", HintText = "Renowned pieces - every Valyrian blade and the named arms and armour of the realm - show their name in gold in the inventory, trade and loot lists and carry a gold Unique line in the item panel and tooltip; everything else stays white. Off = all names white, as before", RequireRestart = false)]
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueNamesGold { get; set; } = true;
@@ -3564,7 +3568,7 @@ namespace Armoury
         [SettingPropertyGroup("Army purchases")]
         public int BattleRealMinSide { get; set; } = 50;
 
-        [SettingPropertyInteger("Unique Max Wearers", 0, 12, "0", HintText = "an item worn by more than this many characters is ordinary attire, not a unique (kept out of the chronicle and the spoils of capture)", RequireRestart = false)]
+        [SettingPropertyInteger("Unique Max Wearers", 0, 12, "0", HintText = "no longer used (616): every named unique on the list is one of a kind, however many wear a copy - kept only so old settings files load", RequireRestart = false)]
         [SettingPropertyGroup("Army purchases")]
         public int UniqueMaxWearers { get; set; } = 3;
 
@@ -15060,6 +15064,7 @@ namespace Armoury
             s.UniqueSpoilsOnRelease = UniqueSpoilsOnRelease;
             s.UniqueNamesGold = UniqueNamesGold;
             s.UniqueCensus = UniqueCensus;
+            s.UniqueForgeOnlyIfNone = UniqueForgeOnlyIfNone;
             s.ValyrianGuard = ValyrianGuard;
             s.ValyrianNoSmelt = ValyrianNoSmelt;
             s.ValyrianIngots = ValyrianIngots;

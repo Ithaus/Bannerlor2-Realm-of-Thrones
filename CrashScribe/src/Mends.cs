@@ -1151,23 +1151,38 @@ namespace CrashScribe
         // Brienny; maja je tylko te postacie i nikt inny") =====
         // Sprzet imiennych bohaterow lore, wyznaczony analiza danych ROT
         // (docs: itemy noszone wylacznie przez lordow, nigdy przez jednostki).
-        // Prefiksy id - "jaime_leather" i mundury domow (Baratheon/Valyrian...)
-        // CELOWO poza lista: nosza je cale oddzialy, to uniformy, nie unikaty.
-        private static readonly string[] UniquePrefixes = {
-            "aemon_", "baelish_", "blackfyre_", "brienne_", "cersei_", "dany_",
-            "euron_crown", "hound_", "houndskull", "joffrey_crown", "robb_crown",
-            "baratheon_crown", "renly_crown", "renly_armor", "renly_shoulders",
-            "melisandre_", "nightking_", "ramsay_", "rhaegar_", "stannis_",
-            "tyrion_", "varys_", "bull_helmet"
+        // 616b (Jeff 17.11: "czy nie mamy unikatow x10 - Brienne armor wiecej niz 1 - usuwac"): dotad 23 prefiksy + zestaw Gory - Loras, Mace,
+        // Lyanna, Blackfish, Bronn, Podrick, Jaime, Ned, Renly, Ygritte, Margaery przechodzily bez kontroli. Teraz TA SAMA lista co Armoury
+        // UniqueCanon (limit 1): pelne id (prefiks lapalby typy: nightking_blade/_boots/_bracers to sprzet Innych, dany_sash zwykla szarfa,
+        // mountain_hunting_bow zwykly luk) + korony (id "_crown", pancerz glowy - jak UniqueCanon z danych gry). Bez stali valyrianskiej
+        // (BladePrefixes / Armoury ValyrianBlades) i bez typow (gold_cloak_*, giant_*, whitewalker_*, kg_*/kingsguard_*/dayne_*, luki z surowca).
+        // jaime_leather/2, lyanna_armor/_shoulders, renly_gloves sa unikatami od 616b - szablony zolnierzy czysci Armoury (UniqueTemplates616).
+        // AKTUALIZUJ OBIE RAZEM: Armoury/src/RotUniques.cs (+ tools/rot_uniques.py) - Armoury porownuje przy starcie sesji (linia "UniqueCanon: Mends ...").
+        // UniquePrefixes zostaje (pusta) - pole czytane refleksja.
+        private static readonly string[] UniquePrefixes = { };
+
+        private static readonly string[] UniqueIds = {
+            "aemon_armor", "aemon_boots", "aemon_gauntlets", "aemon_helmet", "aemon_pauldrons", "baelish_boots",
+            "baelish_clothes", "baratheon_hammer", "barristan_sword", "blackfish_armor", "blackfish_shoulders", "blackfyre_boots",
+            "blackfyre_gauntlets", "blackfyre_helmet", "blackfyre_pauldrons", "blackfyre_plate", "bolton_sword", "brienne_armor",
+            "brienne_boots", "brienne_gloves", "brienne_helmet", "brienne_pauldrons", "brienne_plate", "bronn_armor1",
+            "bronn_armor2", "bull_helmet", "cersei_armor", "cersei_dress", "cersei_red_dress", "dany_boots",
+            "dany_dress", "dany_hair", "dawn", "dragonglass_axe", "durrandons_grief", "euron_axe",
+            "fm_noble_dress1", "gendry_hammer", "hound_armor", "hound_boots", "hound_gloves", "hound_helmet",
+            "hound_shoulders", "houndskull", "ice_spear", "jaime_leather", "jaime_leather2", "lightbringer",
+            "lion_sword", "loras_armor", "loras_boots", "loras_gloves", "loras_helmet", "loras_helmet2",
+            "loras_pauldrons", "lyanna_armor", "lyanna_shoulders", "mace_armor", "mace_bracers", "mace_helmet",
+            "margaery_dress", "melisandre_dress", "mountain_armor", "mountain_boots", "mountain_gauntlets", "mountain_gloves",
+            "mountain_helmet", "mountain_pauldrons", "mountain_sword", "ned_clothes", "needle", "nightking_armor",
+            "nightking_armor2", "nightking_spikes", "podrick_armor", "ramsay_armor", "ramsay_boots", "ramsay_gloves",
+            "ramsay_helmet", "ramsay_shoulders", "ramsay_shoulders2", "renly_armor", "renly_boots", "renly_clothes",
+            "renly_gloves", "renly_shoulders_cloak", "renly_sword", "rhaegar_boots", "rhaegar_gauntlets", "rhaegar_helmet",
+            "rhaegar_pauldrons", "rhaegar_plate", "rhaegar_plate2", "skull_sword", "stannis_armor", "stannis_cape",
+            "tyrell_sword", "tyrion_boots", "tyrion_clothes", "varys_clothes", "varys_shoes", "viper_spear",
+            "widows_wail", "wildling_medium_armor", "ygritte_armor",
         };
 
-        // ZESTAW GORY (Jeff 16.09: "polowa wojska w pancerzu Clegana lub Mountain").
-        // NIE prefiks "mountain_" - mountain_hunting_bow to zwykly luk 20 kultur.
-        // Dlatego pelne id. Ta sama lista w Armoury.UniqueGear.Ids - AKTUALIZUJ OBIE RAZEM.
-        private static readonly string[] UniqueIds = {
-            "mountain_armor", "mountain_helmet", "mountain_pauldrons",
-            "mountain_boots", "mountain_gloves", "mountain_gauntlets"
-        };
+        private static readonly System.Collections.Generic.HashSet<string> UniqueIdSet = new System.Collections.Generic.HashSet<string>(UniqueIds);
 
         internal static bool IsUniqueGear(ItemObject it)
         {
@@ -1175,7 +1190,8 @@ namespace CrashScribe
             var id = it.StringId ?? "";
             for (int i = 0; i < UniquePrefixes.Length; i++)
                 if (id.StartsWith(UniquePrefixes[i], StringComparison.Ordinal)) return true;
-            return Array.IndexOf(UniqueIds, id) >= 0;
+            if (UniqueIdSet.Contains(id)) return true;
+            return id.EndsWith("_crown", StringComparison.Ordinal) && it.ItemType == ItemObject.ItemTypeEnum.HeadArmor;   // 616b: korony jak UniqueCanon
         }
 
         /// <summary>

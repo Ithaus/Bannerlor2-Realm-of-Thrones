@@ -21,7 +21,9 @@ namespace Armoury
     ///    stworzony z szablonu wedrowca (occupation Wanderer: Brienne = ROTwanderer9, Sandor = ROTwanderer3); dziecko i kopia z CreateFrom maja
     ///    OriginalCharacter = postac-bohater i NIE sa kandydatami (Rhaelle w sukni Daenerys, Hobert w zbroi Mace'a). Gdy kandydatow jest kilku -
     ///    tabela imion OwnerNames. Bez kandydata = "bez pana". Mapa liczona przy pierwszym spisie kampanii i zapisana (arm_uniq_owner).
-    /// W 616a tylko lista i pomiar (UniqueCensus); UniqueGear/UniqueLaw/UniqueSpoils przechodza na Canon w 616b.
+    /// W 616a tylko lista i pomiar (UniqueCensus). 616b: UniqueGear.Is = IsCensusId (Mends ta sama lista), UniqueLaw.MayWear z OwnerOf,
+    /// UniqueSpoils.Is = Canon (bez progu UniqueMaxWearers), szablony w pamieci czysci UniqueTemplates616 - dlatego CaptureTemplates zapamietuje
+    /// unikaty szablonow XML PRZED czystkami (raz na proces), a EnsureOwners szuka posiadacza w tej kopii.
     /// </summary>
     internal static class UniqueCanon
     {
@@ -60,6 +62,7 @@ namespace Armoury
             new[] { "renly_", "Renly Baratheon" },
             new[] { "melisandre_", "Melisandre" },
             new[] { "mace_", "Mace Tyrell" },
+            new[] { "lyanna_", "Lyanna Mormont" },   // 616b: lyanna_armor/_shoulders znowu unikatem (Maege i Baelor Blacktyde nosza kopie)
             new[] { "dany_", "Daenerys Targaryen|Daenerys" },
             new[] { "margaery_", "Margaery Tyrell" },
             new[] { "jaime_", "Jaime Lannister" },
@@ -78,6 +81,45 @@ namespace Armoury
             new[] { "baelish_", "Petyr Baelish" },
             new[] { "rhaegar_", "Rhaegar Targaryen|Rhaegar" },
         };
+
+        // 616b: unikaty w szablonach (MBEquipmentRoster) sprzed czystek LegendaryLaw.SweepTemplates i UniqueTemplates616 - raz na proces (szablony zyja
+        // w pamieci procesu: drugie wczytanie widzi juz wyczyszczone, kopia z pierwszego zostaje prawdziwa). NIE czyszczona w Reset.
+        private static Dictionary<MBEquipmentRoster, string[]> _tplSnap;
+
+        /// <summary>616b: zapamietaj unikaty (limit 1) w kazdym szablonie, zanim czystki je podmienia. Wolane w LegendaryLaw.OnSession przed SweepTemplates;
+        /// gdy juz jest (drugie wczytanie w tym procesie) - nic.</summary>
+        internal static void CaptureTemplates()
+        {
+            if (_tplSnap != null) return;
+            var snap = new Dictionary<MBEquipmentRoster, string[]>();
+            int ids = 0;
+            try
+            {
+                foreach (var ro in MBObjectManager.Instance.GetObjectTypeList<MBEquipmentRoster>())
+                {
+                    if (ro == null || ro.AllEquipments == null) continue;
+                    HashSet<string> got = null;
+                    foreach (var eq in ro.AllEquipments)
+                    {
+                        if (eq == null) continue;
+                        for (int s = 0; s <= 9; s++)
+                        {
+                            ItemObject it;
+                            try { it = eq[(EquipmentIndex)s].Item; } catch { continue; }
+                            if (it == null || !IsCensusId(it.StringId)) continue;
+                            if (got == null) got = new HashSet<string>();
+                            got.Add(it.StringId);
+                        }
+                    }
+                    if (got == null) continue;
+                    snap[ro] = got.ToArray();
+                    ids += got.Count;
+                }
+            }
+            catch (Exception e) { Log.Error("UniqueCanon.CaptureTemplates", e); }
+            _tplSnap = snap;
+            Log.Info("UniqueCanon: szablony przed czystkami - " + snap.Count + " szablonow z unikatem (" + ids + " wpisow); posiadacz z XML liczony z tej kopii.");
+        }
 
         internal static void Reset()
         {
@@ -228,6 +270,18 @@ namespace Armoury
                 if (h == null || !CanonBody(h)) return;
                 bodies.Add(h);
                 var seen = new HashSet<string>();
+                Action<MBEquipmentRoster> snapScan = r =>
+                {
+                    string[] got;
+                    if (r == null || _tplSnap == null || !_tplSnap.TryGetValue(r, out got)) return;
+                    foreach (var sid in got)
+                    {
+                        if (!need.Contains(sid) || !seen.Add(sid)) continue;
+                        List<Hero> l;
+                        if (!holders.TryGetValue(sid, out l)) holders[sid] = l = new List<Hero>();
+                        l.Add(h);
+                    }
+                };
                 Action<Equipment> xmlScan = eq =>
                 {
                     if (eq == null) return;
@@ -245,10 +299,16 @@ namespace Armoury
                 {
                     var co = h.CharacterObject;
                     var ro = FRoster != null ? FRoster.GetValue(co) as MBEquipmentRoster : null;
-                    if (ro != null && ro.AllEquipments != null) foreach (var eq in ro.AllEquipments) xmlScan(eq);
+                    // 616b: kopia sprzed czystek szablonow (CaptureTemplates); bez kopii - zywy szablon jak w 616a
+                    if (_tplSnap != null) snapScan(ro);
+                    else if (ro != null && ro.AllEquipments != null) foreach (var eq in ro.AllEquipments) xmlScan(eq);
                     var tpl = co.OriginalCharacter;   // wedrowiec: szablon (gdyby CreateFrom nie przepisal rosteru)
                     var rt = tpl != null && FRoster != null ? FRoster.GetValue(tpl) as MBEquipmentRoster : null;
-                    if (rt != null && !ReferenceEquals(rt, ro) && rt.AllEquipments != null) foreach (var eq in rt.AllEquipments) xmlScan(eq);
+                    if (rt != null && !ReferenceEquals(rt, ro))
+                    {
+                        if (_tplSnap != null) snapScan(rt);
+                        else if (rt.AllEquipments != null) foreach (var eq in rt.AllEquipments) xmlScan(eq);
+                    }
                 }
                 catch { }
                 foreach (var eq in ValyrianBlades.Sets(h))
@@ -359,7 +419,7 @@ namespace Armoury
         // ------------------------------------------------------------ zgodnosc list
         /// <summary>(1) stal valyrianska: kazdy wzor rejestru ValyrianBlades jest na liscie unikatow (RotUniques/AddIds) i nie jest typem; zaden unikat
         /// z limitem 1 o nazwie "Valyrian" (bron) nie jest poza rejestrem - rozjazd = ERROR "UniqueCanon: VS niezgodne". (2) Mends (CrashScribe, osobna
-        /// DLL) - prefiksy i id czytane refleksja; roznica tylko w logu (616b wyrowna liste Mends).</summary>
+        /// DLL) - Mends.IsUniqueGear czytane refleksja (616b: ta sama lista - pelne id + korony); roznica tylko w logu.</summary>
         internal static void CheckConsistency()
         {
             var bad = new List<string>();
@@ -390,19 +450,25 @@ namespace Armoury
             {
                 var t = AccessTools.TypeByName("CrashScribe.Mends");
                 if (t == null) { Log.Info("UniqueCanon: Mends (CrashScribe) nie znaleziony - bez porownania list."); return; }
-                var pre = AccessTools.Field(t, "UniquePrefixes");
-                var ids = AccessTools.Field(t, "UniqueIds");
-                var p = pre != null ? pre.GetValue(null) as string[] : null;
-                var i = ids != null ? ids.GetValue(null) as string[] : null;
-                if (p == null || i == null) { Log.Info("UniqueCanon: Mends bez pol UniquePrefixes/UniqueIds - bez porownania list."); return; }
-                Func<string, bool> mends = id => id != null && (Array.IndexOf(i, id) >= 0 || p.Any(x => id.StartsWith(x, StringComparison.Ordinal)));
-                var notInMends = Limited.Where(id => !mends(id)).OrderBy(x => x, StringComparer.Ordinal).ToList();
+                // 616b: metoda Mends.IsUniqueGear (pelne id + korony z typu przedmiotu), nie same tablice
+                var mi = AccessTools.Method(t, "IsUniqueGear", new[] { typeof(ItemObject) });
+                if (mi == null || mi.ReturnType != typeof(bool)) { Log.Info("UniqueCanon: Mends bez metody IsUniqueGear(ItemObject) - bez porownania list."); return; }
+                var fn = (Func<ItemObject, bool>)Delegate.CreateDelegate(typeof(Func<ItemObject, bool>), mi);
+                var notInMends = new List<string>();
                 var extra = new List<string>();
+                int known = 0;
                 foreach (var it in MBObjectManager.Instance.GetObjectTypeList<ItemObject>())
-                    if (it != null && mends(it.StringId) && !IsLimited(it.StringId)) extra.Add(it.StringId);
+                {
+                    if (it == null || it.StringId == null) continue;
+                    bool m = fn(it), c = IsCensusId(it.StringId);
+                    if (c) known++;
+                    if (c && !m) notInMends.Add(it.StringId);
+                    else if (m && !c) extra.Add(it.StringId);
+                }
+                notInMends.Sort(StringComparer.Ordinal);
                 extra.Sort(StringComparer.Ordinal);
-                if (notInMends.Count == 0 && extra.Count == 0) { Log.Info("UniqueCanon: Mends zgodny (" + p.Length + " prefiksow, " + i.Length + " id)."); return; }
-                Log.Info("UniqueCanon: Mends rozni sie o " + (notInMends.Count + extra.Count) + " (Mends " + p.Length + " prefiksow + " + i.Length + " id; wyrowna 616b): unikaty poza Mends "
+                if (notInMends.Count == 0 && extra.Count == 0) { Log.Info("UniqueCanon: Mends zgodny (" + known + " wzorow z limitem 1 w danych gry - ta sama lista)."); return; }
+                Log.Info("UniqueCanon: Mends rozni sie o " + (notInMends.Count + extra.Count) + " (AKTUALIZUJ OBIE RAZEM: Armoury RotUniques + CrashScribe Mends.UniqueIds): unikaty poza Mends "
                          + notInMends.Count + Sample(notInMends) + "; Mends lapie poza lista unikatow " + extra.Count + Sample(extra) + ".");
             }
             catch (Exception e) { Log.Error("UniqueCanon.MendsDiff", e); }

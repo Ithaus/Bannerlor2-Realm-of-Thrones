@@ -42,8 +42,8 @@ namespace Armoury
 
         // UNIFORM (616a, generator: tools/rot_uniques.py) - mundury i sprzet typu: zwykly sprzet bez limitu sztuk, choc nazwa jak unikat
         // (mundur Clegane'ow i Gwardii, rasa olbrzymow, Inni, luki z surowca - Jeff 20.10). Prefiksy i pelne id.
-        // Recenzja 616a: jaime_leather/2, lyanna_armor/_shoulders, renly_gloves nosza szablony zolnierzy (ROT-Troops: najemnicy, Mormont Man at Arms)
-        // i szablon edukacji dzieci lordow - mundur, nie unikat (Mends juz wyjmuje jaime_leather).
+        // 616b: jaime_leather/2, lyanna_armor/_shoulders, renly_gloves wracaja do unikatow (limit 1, nazwa z imieniem - decyzja przekazana Jeffowi):
+        // szablony zolnierzy i edukacji dzieci, ktore je nosily (recenzja 616a), czysci UniqueTemplates616 (zamiennik StandInFor) przy kazdym wczytaniu.
         internal static readonly string[] UniformPrefixes =
         {
             "gold_cloak_", "giant_", "whitewalker_", "kg_", "kingsguard_", "dayne_",
@@ -51,8 +51,7 @@ namespace Armoury
         internal static readonly HashSet<string> UniformIds = new HashSet<string>
         {
             "rot_horse_armor19", "nightking_blade", "nightking_boots", "nightking_bracers", "ice_sword2", "white_walker_saddle",
-            "weirwood_bow", "dragonbone_bow", "goldenheart_longbow", "jaime_leather", "jaime_leather2", "lyanna_armor",
-            "lyanna_shoulders", "renly_gloves",
+            "weirwood_bow", "dragonbone_bow", "goldenheart_longbow",
         };
 
         // ADD (616a, generator: tools/rot_uniques.py) - bronie i zbroje z imieniem, ktorych sito nazw nie zlapalo (Kingslayer's Sword, Durrandon's Grief,
