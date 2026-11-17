@@ -250,16 +250,24 @@ namespace Armoury
                 bool essos = MountLaw.IsEssosCulture(cid);
                 bool female = (uniq.ItemFlags & ItemFlags.NotUsableByMale) != 0;
                 var wc = uniq.PrimaryWeapon != null ? uniq.PrimaryWeapon.WeaponClass : WeaponClass.Undefined;
+                // recenzja 617 (kanon 7, klucz UniqueStandInFit617): uprzaz tylko tej samej rodziny wierzchowca (kon - nie slon/wielblad); brak zamiennika -
+                // druga proba luzniej (kobieca sztuka - tez wspolna; cywilna/bojowa - obojetnie), trzecia - najnizszy tier POWYZEJ (zamiast pustego slotu)
+                var stFit = Settings.Current;
+                bool fit = stFit == null || stFit.UniqueStandInFit617;
+                int fam = uniq.ArmorComponent != null ? uniq.ArmorComponent.FamilyType : -1;
+                for (int pass = 0; pass < (fit ? 3 : 1) && best == null; pass++)
                 foreach (var it in MBObjectManager.Instance.GetObjectTypeList<ItemObject>())
                 {
                     if (it == null || it == uniq || it.StringId == null) continue;
                     if (it.ItemType != uniq.ItemType) continue;
                     if (UniqueGear.Is(it) || LegendaryLaw.IsLegend(it) || IsDead(it) || it.NotMerchandise) continue;
                     if (it.StringId.EndsWith("_crown", StringComparison.Ordinal)) continue;
-                    if (it.Tier > uniq.Tier) continue;
-                    if (it.IsCivilian != uniq.IsCivilian) continue;
+                    if (pass < 2 ? it.Tier > uniq.Tier : it.Tier <= uniq.Tier) continue;
+                    if (pass == 0 && it.IsCivilian != uniq.IsCivilian) continue;
                     if (wearCo != null && !ItemReq.MeetsHero(wearCo, it)) continue;   // Z16: noszacy musi go udzwignac
-                    if (((it.ItemFlags & ItemFlags.NotUsableByMale) != 0) != female) continue;
+                    bool itFemale = (it.ItemFlags & ItemFlags.NotUsableByMale) != 0;
+                    if (pass == 0 ? itFemale != female : (itFemale && !female)) continue;
+                    if (fit && uniq.ItemType == ItemObject.ItemTypeEnum.HorseHarness && (it.ArmorComponent == null || it.ArmorComponent.FamilyType != fam)) continue;
                     if (uniq.HasWeaponComponent)
                     {
                         if (it.PrimaryWeapon == null || it.PrimaryWeapon.WeaponClass != wc) continue;
@@ -275,7 +283,8 @@ namespace Armoury
                     var ac = it.ArmorComponent;
                     // 423: kolejnosc zamiennikow z wartosci sprzed mapowania; 419-p: ladry plytowe z sufitem - z pol sprzed sufitu (ksiegi rozlaczne: korpusy / rzedy)
                     if (ac != null) armour = HorseBarding419.BookSum(it, ArmourLadder423.BookSum(it, ac.HeadArmor + ac.BodyArmor + ac.LegArmor + ac.ArmArmor));
-                    long score = cs * 100000000000L + (long)(int)it.Tier * 1000000000L + (long)armour * 100000L + Math.Min(it.Value, 99999);
+                    int tierScore = pass < 2 ? (int)it.Tier : 20 - (int)it.Tier;   // przebieg 3: najnizszy tier powyzej
+                    long score = cs * 100000000000L + (long)tierScore * 1000000000L + (long)armour * 100000L + Math.Min(it.Value, 99999);
                     if (score > bestScore) { bestScore = score; best = it; }
                 }
             }
@@ -585,6 +594,8 @@ namespace Armoury
                 // 617a/617b: limit wiekszy niz 1 (zakon o stalej liczbie czlonkow; sztuki wykute przez gracza) - nosi, kto ma; nadmiar ponad limit
                 // zalatwia spis 616c wedlug pierwszenstwa (wlasciciel, swoi, rod gracza...). Inaczej wykuta przez gracza kopia schodzilaby z towarzysza.
                 if (UniqueCanon.Limit(id) > 1) return true;
+                // recenzja 617 (kanon 5): rzecz rodu - kazdy bohater rodu nosi swoja, poza rodem jedna sztuka; o nadmiarze decyduje spis 616c
+                if (UniqueCanon.HouseOf(id) != null) return true;
                 if (!UniqueCanon.OwnerKnown(id)) return !InOldOwners(id) || OldMayWear(h, it);
                 var owner = UniqueCanon.OwnerOf(id);
                 if (owner == null || owner == h) return true;

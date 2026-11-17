@@ -270,6 +270,7 @@ namespace Armoury
         /// </summary>
         internal static void OnSmelted(ItemObject item)
         {
+            UniqueForged617.Unmade(item);   // recenzja 617 (kanon 8): pancerz (zakladka Smelt, tygiel) - ksiega wykutych unikatow o 1 w dol
             try
             {
                 if (item == null) return;

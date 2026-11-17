@@ -248,6 +248,7 @@ namespace Armoury
                 // 177-2 (krytyka pkt 5): Harmony wola postfiks takze, gdy prefiks zablokowal przetop (ValyrianBlades.SmeltPrefix) - bez przetopu nic
                 // nie odkrywamy; stali valyrianskiej nigdy (jej czesci ukryte zawsze - jedyna droga to przekucie w Qohorze)
                 if (!__runOriginal) return;
+                UniqueForged617.Unmade(item);   // recenzja 617 (kanon 8): bron przetopiona (vanilla DoSmelting) - ksiega wykutych unikatow o 1 w dol
                 // 614 (Jeff 17.11): klinga valyrianska przetopiona na sztaby (ValyrianIngots) oddaje wzory czesci jak inne legendy; sama klinga VS (IsVsPiece)
                 // otwarta, ale zostaje ukryta w projektancie - odkrywa ja tylko kuznia z kowalem z perkiem (ValyrianBlades.CraftingVmPrefix), kucie za bramka
                 bool vs = ValyrianBlades.Is(item);

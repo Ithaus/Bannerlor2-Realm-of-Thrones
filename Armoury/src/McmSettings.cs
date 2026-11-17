@@ -3496,9 +3496,13 @@ namespace Armoury
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueProperNames617 { get; set; } = true;
 
-        [SettingPropertyBool("Unique House Gear", HintText = "Gear bearing the name of a noble house (Stark Helmet, Lannister Shield, Clegane Armor...) exists once: the house's own lords keep it first, soldiers and everyone else get ordinary gear of the same kind. Off = house gear is ordinary gear again. Takes effect on the next load", RequireRestart = false)]
+        [SettingPropertyBool("Unique House Gear", HintText = "Gear bearing the name of a noble house (Stark Helmet, Lannister Shield, Clegane Armor...) belongs to that house: every lord and lady of the house may keep one piece of it, and outside the house only one piece of each exists. Soldiers, recruits and everyone else get ordinary gear of the same kind. Off = house gear is ordinary gear again. Takes effect on the next load", RequireRestart = false)]
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueHouseGear617 { get; set; } = true;
+
+        [SettingPropertyBool("Unique Stand-In Fit", HintText = "When named gear is replaced with ordinary gear: horse barding only for the same kind of mount (no elephant barding on a horse), and if nothing of the same kind and tier exists, the closest match is taken (a lady's piece may become a common one, civilian and battle gear may stand in for each other, and at worst the lowest tier above) instead of leaving the slot empty. Off = the old search (empty slot when nothing fits)", RequireRestart = false)]
+        [SettingPropertyGroup("Army purchases")]
+        public bool UniqueStandInFit617 { get; set; } = true;
 
         [SettingPropertyBool("Unique Forge Only If None", HintText = "no longer used (617): replaced by Unique Forge One Of A Kind - kept only so old settings files load", RequireRestart = false)]
         [SettingPropertyGroup("Army purchases")]
@@ -3516,7 +3520,7 @@ namespace Armoury
         [SettingPropertyGroup("Valyrian steel")]
         public bool ValyrianGuard { get; set; } = true;
 
-        [SettingPropertyBool("Valyrian House Blades", HintText = "The great houses of Westeros (clan tier 4 and up) and the old blood of the Free Cities (tier 3 and up) hold one ancestral Valyrian blade without a name each, if they have none yet - a new campaign at its start, an older save once on loading. The blades join the count of Valyrian steel (guarded, inherited, priced like the rest). The same rule for your house and the AI", RequireRestart = false)]
+        [SettingPropertyBool("Valyrian House Blades", HintText = "The great houses of Westeros (clan tier 4 and up) and the old blood of the Free Cities (tier 3 and up) hold one ancestral Valyrian blade without a name each, if they have none yet - one per house (its branches count as one house; a blade anywhere in the house's hands, baggage or stores counts), and never for the houses the books leave without Valyrian steel (Lannister, Baratheon, Tully, Frey, Tyrell, Greyjoy, Martell, Bolton, Arryn, Velaryon, Selmy, Strickland). A new campaign at its start, an older save once on loading. The blades join the count of Valyrian steel (guarded, inherited, priced like the rest). The same rule for your house and the AI", RequireRestart = false)]
         [SettingPropertyGroup("Valyrian steel")]
         public bool ValyrianHouseBlades617 { get; set; } = true;
 
@@ -15104,6 +15108,7 @@ namespace Armoury
             s.UniqueForgeOneOfAKind617 = UniqueForgeOneOfAKind617;
             s.UniqueProperNames617 = UniqueProperNames617;
             s.UniqueHouseGear617 = UniqueHouseGear617;
+            s.UniqueStandInFit617 = UniqueStandInFit617;
             s.ValyrianHouseBlades617 = ValyrianHouseBlades617;
             s.UniqueCopyGuard = UniqueCopyGuard;
             s.ValyrianGuard = ValyrianGuard;

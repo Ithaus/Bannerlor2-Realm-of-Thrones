@@ -138,14 +138,18 @@ cs += block(['{ "%s", "%s" },' % (k, v) for k, v in sorted(house.items())], 4)
 cs += ["        };", "    }", "}", ""]
 open(os.path.join(REPO, "Armoury", "src", "RotUniques617.cs"), "w", encoding="utf-8", newline="").write("\r\n".join(cs))
 
-# --- CrashScribe Mends (osobna DLL, "AKTUALIZUJ OBIE RAZEM"): ta sama lista 617b - wszystkie id (Mends nie zna kluczy MCM Armoury)
-allids = sorted(set(person) | set(order) | set(house))
-ms = ["namespace CrashScribe", "{", "    // 617b (generowany: tools/rot_uniques617.py) - nazwy wlasne = unikat: osoby, zakony o stalej liczbie czlonkow, rody. Ta sama lista co",
-      "    // Armoury RotUniques617 (Mends nie zna kluczy MCM Armoury - wylaczony klucz w Armoury = linia roznicy \"UniqueCanon: Mends rozni sie\").",
-      "    internal static partial class Mends", "    {",
-      "        private static readonly System.Collections.Generic.HashSet<string> UniqueIds617 = new System.Collections.Generic.HashSet<string>", "        {"]
-for k in range(0, len(allids), 6): ms.append("            " + ", ".join('"%s"' % x for x in allids[k:k + 6]) + ",")
-ms += ["        };", "    }", "}", ""]
+# --- CrashScribe Mends (osobna DLL, "AKTUALIZUJ OBIE RAZEM"): ta sama lista 617b w dwoch zbiorach - recenzja 617 (kanon 1): Mends.IsUniqueGear
+# pyta klucze MCM Armoury (UniqueProperNames617 - osoby i zakony, UniqueHouseGear617 - rody) przez ArmouryFloat, jak Armoury UniqueCanon
+names = sorted(set(person) | set(order))
+hids = sorted(set(house))
+ms = ["namespace CrashScribe", "{", "    // 617b (generowany: tools/rot_uniques617.py) - nazwy wlasne = unikat. Ta sama lista co Armoury RotUniques617, w dwoch zbiorach pod",
+      "    // kluczami MCM Armoury: UniqueNames617 (osoby, zakony - UniqueProperNames617), UniqueHouse617 (rody - UniqueHouseGear617); Mends.IsUniqueGear617.",
+      "    internal static partial class Mends", "    {"]
+for nm, ids in (("UniqueNames617", names), ("UniqueHouse617", hids)):
+    ms += ["        private static readonly System.Collections.Generic.HashSet<string> %s = new System.Collections.Generic.HashSet<string>" % nm, "        {"]
+    for k in range(0, len(ids), 6): ms.append("            " + ", ".join('"%s"' % x for x in ids[k:k + 6]) + ",")
+    ms += ["        };", ""]
+ms += ["    }", "}", ""]
 open(os.path.join(REPO, "CrashScribe", "src", "Mends617.cs"), "w", encoding="utf-8", newline="").write("\r\n".join(ms))
 
 # --- spis do docs

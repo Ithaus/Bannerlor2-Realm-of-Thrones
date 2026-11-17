@@ -10,7 +10,7 @@ namespace Armoury
     /// <summary>
     /// 617a KUZNIA GRACZA (Jeff 17.11: "Ja moge wykuc wiecej rzeczy - jak rozbiore oryginal, przetopie go lub naucze sie wzoru, moge kuc wiecej").
     /// Ksiega sztuk unikatow (UniqueCanon, bez stali valyrianskiej - te ma rejestr ValyrianBlades) wykutych przez gracza: id -> ile sztuk WYKUTO
-    /// (tylko rosnie - sprzedaz, dar, zgubienie nic nie odejmuja; ksiega Perk511 maleje przy sprzedazy, wiec tu osobna). Dopisuje Perk511.Made
+    /// (sprzedaz, dar, zgubienie nic nie odejmuja - recenzja 617: odejmuje tylko przetop/rozbiorka, Unmade; ksiega Perk511 maleje przy sprzedazy, wiec tu osobna). Dopisuje Perk511.Made
     /// (wszystkie drogi wydania wyrobu: Forge.Deliver, Forge.Finish, Forge.Smith bez zegara, awaryjne wydanie ForgeClock).
     /// Skutek: UniqueCanon.Limit(id) = limit z kanonu + wykute - spis 616 (UniqueCensus.Fix, PlayerShare/PlayerKeep, drzwi DTE) nie zabiera sztuk
     /// wykutych przez gracza, takze sprzedanych albo danych komus (liczy sie liczba sztuk w swiecie, nie kto je ma). Zapis: arm_uniq_forged617
@@ -42,6 +42,24 @@ namespace Armoury
                          + ", dozwolonych w swiecie " + UniqueCanon.Limit(it.StringId) + ".");
             }
             catch (Exception e) { Log.Error("UniqueForged617.Note", e); }
+        }
+
+        /// <summary>Recenzja 617 (kanon 8): sztuka unikatu przetopiona / rozebrana przez gracza (SmeltTab - bron i pancerz, Forge.Smelt) - swiat ma o
+        /// jedna sztuke mniej, wiec dopuszczalna liczba tez maleje o 1, dopoki ksiega ma wykute sztuki tego wzoru (przetop oryginalu przy wykutych
+        /// kopiach daje ten sam wynik: zostaje tyle miejsc, ile sztuk). Bez tego przetop i ponowne kucie podnosily limit bez nowych sztuk w swiecie
+        /// i spis zostawial dodatkowe kopie u AI. Ksiega pusta - nic (oryginal z kanonu nie zmienia limitu kanonu).</summary>
+        internal static void Unmade(ItemObject it)
+        {
+            try
+            {
+                if (it == null || it.StringId == null) return;
+                int n;
+                if (!_forged.TryGetValue(it.StringId, out n) || n <= 0) return;
+                if (n == 1) _forged.Remove(it.StringId); else _forged[it.StringId] = n - 1;
+                Log.Info("Unikaty (617a): przetop/rozbiorka " + it.StringId + " (" + it.Name + ") - wykutych w ksiedze " + (n - 1) + ", dozwolonych w swiecie "
+                         + UniqueCanon.Limit(it.StringId) + ".");
+            }
+            catch (Exception e) { Log.Error("UniqueForged617.Unmade", e); }
         }
 
         /// <summary>"v1|id:n;..." - pusto, gdy nic nie wykuto.</summary>

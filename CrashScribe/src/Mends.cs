@@ -22,7 +22,7 @@ namespace CrashScribe
     /// przechwytujemy zdanie dialogowe o id "lord_spy_reaction_fail" i odgrywamy
     /// jego skutki sami, juz z poprawna sygnatura.
     /// </summary>
-    internal static partial class Mends   // 617b: partial - lista UniqueIds617 w Mends617.cs (generator tools/rot_uniques617.py)
+    internal static partial class Mends   // 617b: partial - listy UniqueNames617/UniqueHouse617 w Mends617.cs (generator tools/rot_uniques617.py)
     {
         // ---- E8/M (247): odczyt ustawien innego moda - jedna linia przy pierwszym odczycie (raz na proces) ----
         // Klucz = literal (nazwa odczytu albo pola), bez skladania napisow przed sprawdzeniem - ArmouryFloat
@@ -1190,8 +1190,28 @@ namespace CrashScribe
             var id = it.StringId ?? "";
             for (int i = 0; i < UniquePrefixes.Length; i++)
                 if (id.StartsWith(UniquePrefixes[i], StringComparison.Ordinal)) return true;
-            if (UniqueIdSet.Contains(id) || UniqueIds617.Contains(id)) return true;   // 617b: osoby, zakony, rody (nazwy wlasne)
+            if (UniqueIdSet.Contains(id) || IsUniqueGear617(id)) return true;   // 617b: osoby, zakony, rody (nazwy wlasne) - pod kluczami MCM Armoury
             return id.EndsWith("_crown", StringComparison.Ordinal) && it.ItemType == ItemObject.ItemTypeEnum.HeadArmor;   // 616b: korony jak UniqueCanon
+        }
+
+        // recenzja 617 (kanon 1): klucze MCM Armoury dla list 617b - wylaczony klucz w Armoury = tu tez zwykly sprzet (inaczej "nie na handel" i pusty
+        // slot zolnierza w bitwie, choc Armoury juz nie uwaza rzeczy za unikat). Odczyt raz na gre (Game.Current) - IsUniqueGear wolane w bitwie czesto;
+        // klucze dzialaja od wczytania jak w Armoury (UniqueCanon buduje liste raz na sesje). Bez Armoury - wlaczone (domyslne).
+        private static object _game617;
+        private static bool _names617 = true, _house617 = true;
+
+        private static bool IsUniqueGear617(string id)
+        {
+            bool inNames = UniqueNames617.Contains(id), inHouse = !inNames && UniqueHouse617.Contains(id);
+            if (!inNames && !inHouse) return false;
+            var g = TaleWorlds.Core.Game.Current;
+            if (!ReferenceEquals(g, _game617))
+            {
+                _game617 = g;
+                _names617 = ArmouryFloat("UniqueProperNames617", 1f) > 0.5f;
+                _house617 = ArmouryFloat("UniqueHouseGear617", 1f) > 0.5f;
+            }
+            return inNames ? _names617 : _house617;
         }
 
         /// <summary>

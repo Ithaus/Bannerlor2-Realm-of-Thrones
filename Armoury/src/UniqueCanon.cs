@@ -315,7 +315,8 @@ namespace Armoury
                     return false;
                 }
                 var house = HouseOf(id);
-                return house != null && ClanIs(h.Clan, house);
+                // recenzja 617: tez nazwisko w imieniu (Jaime Lannister w klanie Gwardii, Jeor Mormont w Nocnej Strazy)
+                return house != null && (ClanIs(h.Clan, house) || (h.Name != null && WordsIn(h.Name.ToString(), house)));
             }
             catch { return false; }
         }
@@ -323,11 +324,43 @@ namespace Armoury
         /// <summary>617b: nazwa rodu w grze (pierwsze slowo przed ',' albo '-') rowna rodowi z nazwy wzoru.</summary>
         internal static bool ClanIs(Clan c, string house)
         {
-            if (c == null || c.Name == null || house == null) return false;
+            if (house == null) return false;
+            return string.Equals(HouseKey(c), house, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Recenzja 617 (kanon 3, 9): rod bez galezi - pierwszy czlon nazwy klanu przed ',' albo '-' ("Baratheon, Joffrey" -> Baratheon,
+        /// "Tully,Blackfish" -> Tully); null bez nazwy.</summary>
+        internal static string HouseKey(Clan c)
+        {
+            if (c == null || c.Name == null) return null;
             string n = c.Name.ToString();
             int k = n.IndexOfAny(new[] { ',', '-' });
             if (k >= 0) n = n.Substring(0, k);
-            return string.Equals(n.Trim(), house, StringComparison.OrdinalIgnoreCase);
+            n = n.Trim();
+            return n.Length > 0 ? n : null;
+        }
+
+        /// <summary>Recenzja 617 (kod 3): "swoj" wedlug samego imienia - szablon wedrowca nie ma jeszcze bohatera ani klanu. Zakon: imie czlonka z kanonu
+        /// (RotUniques617.OrderMembers); rod: nazwa rodu z wzoru jako cale slowo w imieniu ("Ser Beric Karstark" - karstark_armor, "Jaime Lannister" -
+        /// lannister_noble_armor, "Theon Greyjoy" - greyjoy_armor).</summary>
+        internal static bool KinByName(string id, string name)
+        {
+            if (id == null || string.IsNullOrEmpty(name)) return false;
+            try
+            {
+                name = name.Trim();
+                var o = OrderOf(id);
+                if (o != null)
+                {
+                    string[] m;
+                    if (!RotUniques617.OrderMembers.TryGetValue(o, out m)) return false;
+                    foreach (var x in m) if (WordsIn(name, x)) return true;
+                    return false;
+                }
+                var house = HouseOf(id);
+                return house != null && WordsIn(name, house);
+            }
+            catch { return false; }
         }
 
         internal static string BuildLine()
