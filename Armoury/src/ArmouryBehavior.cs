@@ -1874,8 +1874,8 @@ namespace Armoury
             CampaignEvents.DailyTickSettlementEvent.AddNonSerializedListener(this, DayProfile.TownDay("DungeonFate.OnSettlementDay", DungeonFate.OnSettlementDay));   // wies / loch AI: wyjscie od razu albo jedno porownanie
             CampaignEvents.HeroPrisonerReleased.AddNonSerializedListener(this, DungeonFate.OnReleased);   // pomiar ucieczek i okupow z lochow rodu gracza; wpis choroby znika
             CampaignEvents.HeroKilledEvent.AddNonSerializedListener(this, DungeonFate.OnKilled);   // wpis zmarlego znika
-            CampaignEvents.OnAfterSessionLaunchedEvent.AddNonSerializedListener(this, DungeonFate.AddMenus);
-            CampaignEvents.OnAfterSessionLaunchedEvent.AddNonSerializedListener(this, PrisonGarrison621.AddMenus);   // 621: "Prisoners for the garrison" w lochu i w menu zamku (CastleMenus -> koszary)   // linia stanu (nieczynna) w menu lochu + linia startu
+            CampaignEvents.OnAfterSessionLaunchedEvent.AddNonSerializedListener(this, DungeonFate.AddMenus);   // linia stanu (nieczynna) w menu lochu + linia startu
+            CampaignEvents.OnAfterSessionLaunchedEvent.AddNonSerializedListener(this, PrisonGarrison621.AddMenus);   // 621: "Prisoners for the garrison" w lochu i w menu zamku (CastleMenus -> koszary)
             // 405: pogrzeby (FuneralRites) - wykrycie smierci glowy rodu, wiesc, opcje gracza w siedzibie; zero latek, bez wplywu na AI
             CampaignEvents.BeforeHeroKilledEvent.AddNonSerializedListener(this, FuneralRites.OnBeforeKilled);   // stan sprzed wyboru dziedzica (glowa, rod panujacy, linia dziedziczenia BK)
             CampaignEvents.OnClanLeaderChangedEvent.AddNonSerializedListener(this, FuneralRites.OnLeaderChanged);   // droga ROT: glowa zmieniona przed zabojstwem
@@ -3324,8 +3324,8 @@ namespace Armoury
             try { TownFolk.OrderDayOpenEarly(); } catch (Exception e) { Log.Error("TownFolk.OrderDayOpenEarly", e); }   // 478-S2: sztuki doby wytworcow 363 przed budowami pana (pan -> lud -> wies)
             try { BuildFunding.Daily(); } catch (Exception e) { Log.Error("BuildFunding.Daily", e); }
             finally { GoodsLedger.End(gfBuild); } DayProfile.Lap("BuildFunding.Daily");
-            try { PrisonLabor509.Daily(); } catch (Exception e) { Log.Error("PrisonLabor509.Daily", e); } DayProfile.Lap("PrisonLabor509.Daily");
-            try { PrisonGarrison621.Daily(); } catch (Exception e) { Log.Error("PrisonGarrison621.Daily", e); } DayProfile.Lap("PrisonGarrison621.Daily");   // 621: jency do zalogi (po pracy jencow), linia "Jency do zalogi (621)"   // 509: wypadki przy pracy jencow lochu, linia "Praca jencow (509)" (z licznikami perkow budowy i Architectural Commissions)
+            try { PrisonLabor509.Daily(); } catch (Exception e) { Log.Error("PrisonLabor509.Daily", e); } DayProfile.Lap("PrisonLabor509.Daily");   // 509: wypadki przy pracy jencow lochu, linia "Praca jencow (509)" (z licznikami perkow budowy i Architectural Commissions)
+            try { PrisonGarrison621.Daily(); } catch (Exception e) { Log.Error("PrisonGarrison621.Daily", e); } DayProfile.Lap("PrisonGarrison621.Daily");   // 621: jency do zalogi (po pracy jencow), linia "Jency do zalogi (621)"
             try { MoneyLedger.Probe169("BuildFunding.Daily"); } catch { }   // f19-e1: bisekcja RB (tylko log)
             // ds-akumulator (DsWorksRealMaterial): zlecenia robot gminy wsi i budowy septow - prawdziwy material z polek PO budowach pana i ludu tej doby (wlasne ramki FBuild
             // z osada targu), przed migawka MBuild (kiesy wsi i ludu -> kasy targow i lud targow); klucz wylaczony - kolejka pusta, nic

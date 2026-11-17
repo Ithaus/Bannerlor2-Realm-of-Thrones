@@ -18,6 +18,11 @@ Zwykli jency z lochu twojego zamku albo miasta moga teraz przysiac sluzbe i wejs
 - Ludzie przechodza z lochu do zalogi w ksiedze ludzi jako "wcieleni jency", wiec nikt nie bierze sie z niczego.
 - **MCM** (grupa "The slow mending"): Prisoners Join Garrisons (wlaczone; wylaczone = nikt nie wchodzi i opcji w menu nie ma), AI Prisoners Join Garrisons (wylaczone; wlaczone = zamki lordow AI werbuja na tych samych zasadach z ustawieniami domyslnymi), Former Prisoner Desertion Percent (0.2).
 
+### Recenzja 621
+- **Naprawione (wazne):** wejscie jenca do zalogi oglaszalo werbunek gry w imieniu glowy rodu. Inne mody (Dynamic Troop Equipment przez nasza latke) dawaly wtedy pelny komplet broni i zbroi z niczego do druzyny glowy rodu - przy twoim zamku do TWOJEJ druzyny, przy zamku AI do partii lorda. Teraz jeniec przechodzi do zalogi bez tego ogloszenia i przychodzi z niczym (sprzet zabral zwyciezca), tak jak zwykly autowerbunek zalogi.
+- **Naprawione:** przy "piechota i lucznicy" werbunek czekal na lucznikow, nawet gdy w lochu byli tylko RANNI lucznicy (ranni nie nabieraja checi), wiec piechota nigdy nie wchodzila. Teraz czeka tylko na zdrowych.
+- Sprawdzone bez zmian: ksiega ludzi (zdjecie z lochu i dopisanie do zalogi, kolejnosc bez znaczenia), licznik bylych jencow przy smierci, wyjeciu i awansie (awans przenosi licznik na wyzszy typ), zapis, wylacznik MCM (wylaczony = nic sie nie dzieje), AI na tych samych zasadach i kosztach, praca raz na dobe.
+
 ## 619: widoki w stylu 5 ("karta herbowa" na pergaminie) - Armoury (Card5.cs, SpoilsWindow.Card619.cs, GUI/Prefabs/ArmCard5.xml, ArmSpoilsCard5.xml, Images/Card5/*.png)
 
 ### Recenzja 619

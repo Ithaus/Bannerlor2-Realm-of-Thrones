@@ -41,8 +41,8 @@ namespace Armoury
     ///  - PROPORCJE: przy "piechota i lucznicy" kazde wejscie idzie do rodzaju ponizej swojego udzialu wsrod bylych jencow w sluzbie; drugi rodzaj tylko gdy w lochu
     ///    nie ma juz NIKOGO pierwszego rodzaju (inaczej czeka na gotowych). Konni ("wszyscy") tylko przy wolnym koniu w zbrojowni zalogi (Stables.Balance minus
     ///    konie juz rozdane tej doby); bez konia - pominieci.
-    ///  - PRZENIESIENIE: loch -> MemberRoster zalogi, ksiega ludzi PeopleBook (Take + Give, przyczyna FPrisRecruit "wcieleni jency"), zdarzenie gry OnTroopRecruited
-    ///    (jak RecruitPrisonersAi, bez osady). Zold zalogi zwykly (gra i nasze klasy zoldu). XP i awanse: zwykli czlonkowie zalogi - codzienne XP zalogi
+    ///  - PRZENIESIENIE: loch -> MemberRoster zalogi, ksiega ludzi PeopleBook (Take + Give, przyczyna FPrisRecruit "wcieleni jency"), BEZ zdarzenia OnTroopRecruited
+    ///    (recenzja 621: sluchacze DTE dawali komplet z niczego partii glowy rodu). Zold zalogi zwykly (gra i nasze klasy zoldu). XP i awanse: zwykli czlonkowie zalogi - codzienne XP zalogi
     ///    (budynki x ArmsDrill) i awanse gry (PartyUpgraderCampaignBehavior) - nic nowego; linia doby pokazuje XP zalogi i awanse wsrod bylych jencow.
     ///  - LICZNIK bylych jencow (per twierdza, w zapisie): wedlug typu oddzialu; co dobe uzgadniany z zaloga - typ, ktorego ubylo, przechodzi na cele awansu
     ///    (UpgradeTargets, jesli tych przybylo), reszta odchodzi z licznika (polegli, odeszli, przeniesieni).
@@ -335,7 +335,7 @@ namespace Armoury
                 if (!Eligible(ch)) continue;
                 int cls = ClassOf(ch);
                 if (!KindAllowed(kinds, cls)) continue;
-                if (pr.GetElementNumber(i) > 0) present[cls] = true;
+                if (pr.GetElementNumber(i) - pr.GetElementWoundedNumber(i) > 0) present[cls] = true;   // recenzja 621: tylko zdrowi - ranni nie nabieraja gotowosci, czekanie na nich blokowaloby drugi rodzaj
                 int r = ReadyAt(pr, i, ch);
                 if (r <= 0) continue;
                 int wage = 1;
@@ -399,7 +399,8 @@ namespace Armoury
                     moved += n;
                     int t; rec.T.TryGetValue(ch.StringId, out t); rec.T[ch.StringId] = t + n;
                     try { if (!PeopleBook.IsWight(ch)) PeopleBook.Give(gar.MemberRoster, PeopleBook.Take(pr, n, PeopleBook.FPrisRecruit), PeopleBook.FPrisRecruit); } catch (Exception e) { Stumble("PeopleBook", e); }
-                    try { CampaignEventDispatcher.Instance.OnTroopRecruited(st.OwnerClan != null ? st.OwnerClan.Leader : null, null, null, ch, n); } catch (Exception e) { Stumble("OnTroopRecruited", e); }
+                    // Recenzja 621: BEZ OnTroopRecruited - sluchacze wkladaja komplet do partii WERBUJACEGO (DTE przez AiGear.RecruitKitPrefix): przy glowie rodu gracza
+                    // pelny wzorzec z niczego do druzyny gracza, przy lordzie AI "dobytek" do jego partii; jeniec przychodzi z niczym (jak autowerbunek zalogi A5, bez zdarzenia).
                 }
                 catch (Exception e) { Stumble("Move", e); }
             }
