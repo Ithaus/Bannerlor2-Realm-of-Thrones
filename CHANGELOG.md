@@ -11,7 +11,19 @@
 - Poprawka przy okazji (regresja recenzji 615a, 600f9a79): w `CaptiveKing598.OpenKing615` przypisania `loser` / `winner` / `x2` wpadly do komentarza - `WarTruce.OnPeace615` (pokoj z zewnatrz, H6b) dostawal `loser` = null (NullReferenceException w linii rozejmu po MarkDone -> potkniecie) i okup zawsze x1 zamiast x2 przy wojnie ROT. Przywrocone.
 - Linie: start sesji "Wojna do kapitulacji (330): start sesji | latki: ... ucieczka krola czekajacego na warunki (615b) TAK"; linia doby "598 jeniec: ... doba: ... | 615b ucieczek wstrzymanych N (Stannis Baratheon x1), sesja M, klucz TAK, latki TAK".
 
-**Ryzyko:** krol czekajacy na warunki, ktorego krolestwo nie placi i nie kupuje rozejmu (np. jeniec gracza z pary 330 / 264, o ktorym gracz nie decyduje), siedzi bez szansy ucieczki do decyzji gracza, odmowy okupu albo konca wojny; odbicie sila dalej mozliwe.
+**Ryzyko:** krol czekajacy na warunki siedzi bez szansy ucieczki najwyzej 7 d (sprawy bez automatycznych warunkow) albo do HoldDays + WarTruceDays (615a u zwyciezcy) - recenzja 615b; odbicie sila dalej mozliwe.
+
+**Status:** zbudowane (Armoury kod 0), nie wgrane, nie testowane w grze.
+
+### Recenzja 615b
+
+Dwie recenzje (tylko czytanie kodu). Przyjete i poprawione:
+- **Blokada bez konca (R1, PRAWDOPODOBNE; R2-1):** `KeepFromEscape` nie sprawdzal, czy warunki w ogole przyjda - krol u trzeciego krolestwa (Terms615 tylko pisze "warunki czekaja"), klucz `CaptiveKingTruceAll` NIE w trakcie gry, rozejm odrzucany co dobe przez inny mod (Unpay - sprawa otwarta), para 264 / 330 odlozona bramka, stara droga 598 (pokoj Diplomacy, ROT wznawia wojne) - przy wojnie wymuszanej przez ROT krol siedzialby bez ucieczki do konca gry. Teraz czysta `SettleRule` (autotest TruthE): pierwsze 7 d (HoldDays, tyle samo czeka okup AI) - blokada; dalej tylko sprawa 615a, ktora Terms615 naprawde rozstrzyga (klucz 615a TAK, krol w rekach krolestwa zwyciezcy, gracz nie rzadzi strona); nigdy dluzej niz HoldDays + WarTruceDays (49 d przy 42) od pojmania. Po tym - zwykla szansa ucieczki gry.
+- **`RefusedNow` bez `InScope` (R2-2):** dopisane jak w `Refused` - po wylaczeniu `RansomHouseAllCaptors` stara odmowa porywacza-AI nie liczy sie.
+
+Odrzucone:
+- **R2-3 "do konca rozejmu":** blokada konczy sie przy `Done` (start rozejmu); w 24-72 h PeaceHold krol i tak wychodzi na wolnosc przez pokoj, ucieczka w tym czasie daje ten sam skutek (wolny w rozejmie) - bez zmiany kodu.
+- **R2-1 licznik nieudanych prob:** pokryty ogolnym limitem HoldDays + WarTruceDays (bez nowego stanu w `Rec`).
 
 **Status:** zbudowane (Armoury kod 0), nie wgrane, nie testowane w grze.
 
