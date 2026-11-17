@@ -343,19 +343,29 @@ namespace Armoury
         {
             try
             {
-                var b = ArmouryBehavior.Instance;
-                if (b == null) return;
-                foreach (var line in b.ProjectLines.ToList())
+                ForEachForgeWork(Is, (it, town, n) =>
                 {
-                    var p = Project.Parse(line);
-                    if (p.Item == null || !Is(p.Item)) continue;
-                    string town = p.SettlementId;
-                    try { var st = TaleWorlds.CampaignSystem.Settlements.Settlement.Find(p.SettlementId ?? ""); if (st != null) town = st.Name.ToString(); } catch { }
-                    for (int k = 0; k < Math.Max(1, p.Count); k++)
-                        add(new Copy { Id = p.Item.StringId, Kind = K.Fixed, Pri = 4, Where = "w kuzni gracza " + town + " (wykonczenie)" });
-                }
+                    for (int k = 0; k < n; k++)
+                        add(new Copy { Id = it.StringId, Kind = K.Fixed, Pri = 4, Where = "w kuzni gracza " + town + " (wykonczenie)" });
+                });
             }
             catch (Exception e) { Stumble563("ForgeCensus", e); }
+        }
+
+        /// <summary>616a: wspolne wyjscie do projektow kuzni gracza (wyrob na wykonczeniu) - przedmiot spelniajacy sito, nazwa miasta, liczba sztuk
+        /// (co najmniej 1). Wyjatek wychodzi do wolajacego.</summary>
+        internal static void ForEachForgeWork(Func<ItemObject, bool> match, Action<ItemObject, string, int> f)
+        {
+            var b = ArmouryBehavior.Instance;
+            if (b == null) return;
+            foreach (var line in b.ProjectLines.ToList())
+            {
+                var p = Project.Parse(line);
+                if (p.Item == null || !match(p.Item)) continue;
+                string town = p.SettlementId;
+                try { var st = TaleWorlds.CampaignSystem.Settlements.Settlement.Find(p.SettlementId ?? ""); if (st != null) town = st.Name.ToString(); } catch { }
+                f(p.Item, town, Math.Max(1, p.Count));
+            }
         }
 
         /// <summary>Daily: sztaby ponad rejestr -> Castle-forged Steel w tym samym miejscu; ponizej rejestru - ERROR (raz na wartosc). Zwraca liczbe zamian.</summary>

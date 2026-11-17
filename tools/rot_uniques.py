@@ -59,6 +59,23 @@ cs = ["using System.Collections.Generic;", "", "namespace Armoury", "{", "    //
       "    /// </summary>", "    internal static class RotUniques", "    {",
       "        internal static readonly HashSet<string> Ids = new HashSet<string>", "        {"]
 for k in range(0, len(ids), 6): cs.append("            " + ", ".join('"%s"' % x for x in ids[k:k + 6]) + ",")
-cs += ["        };", "    }", "}", ""]
+# 616a: sekcje UNIFORM (typy - bez limitu) i ADD (unikaty spoza sita nazw) - UniqueCanon = Ids + AddIds + korony - Uniform
+UNIFORM_PREFIXES = ["gold_cloak_", "giant_", "whitewalker_", "kg_", "kingsguard_", "dayne_"]
+UNIFORM_IDS = ["rot_horse_armor19", "nightking_blade", "nightking_boots", "nightking_bracers", "ice_sword2", "white_walker_saddle",
+               "weirwood_bow", "dragonbone_bow", "goldenheart_longbow"]
+ADD_IDS = ["lion_sword", "durrandons_grief", "aemon_armor", "aemon_helmet", "aemon_pauldrons", "aemon_gauntlets",
+           "aemon_boots", "houndskull", "barristan_sword", "viper_spear", "ice_spear", "dragonglass_axe",
+           "jaime_leather", "jaime_leather2", "lyanna_armor", "lyanna_shoulders"]
+def block(lst, per=6):
+    return ["            " + ", ".join('"%s"' % x for x in lst[k:k + per]) + "," for k in range(0, len(lst), per)]
+cs += ["        };", "",
+       "        // UNIFORM (616a, generator: tools/rot_uniques.py) - mundury i sprzet typu: zwykly sprzet bez limitu sztuk, choc nazwa jak unikat",
+       "        // (mundur Clegane'ow i Gwardii, rasa olbrzymow, Inni, luki z surowca - Jeff 20.10). Prefiksy i pelne id.",
+       "        internal static readonly string[] UniformPrefixes =", "        {"] + block(UNIFORM_PREFIXES) + ["        };",
+       "        internal static readonly HashSet<string> UniformIds = new HashSet<string>", "        {"] + block(UNIFORM_IDS) + ["        };", "",
+       "        // ADD (616a, generator: tools/rot_uniques.py) - bronie i zbroje z imieniem, ktorych sito nazw nie zlapalo (Kingslayer's Sword, Durrandon's Grief,",
+       "        // Aemon, Houndskull...) - limit 1 w UniqueCanon. Korony (id \"_crown\", pancerz glowy) dopisuje UniqueCanon z danych gry, jak Uniques.cs.",
+       "        internal static readonly HashSet<string> AddIds = new HashSet<string>", "        {"] + block(ADD_IDS) + ["        };"]
+cs += ["    }", "}", ""]
 open(r"C:\Users\GAME\Bannerlor2-Realm-of-Thrones\Armoury\src\RotUniques.cs", "w", encoding="utf-8", newline="").write("\r\n".join(cs))
 print(len(rows), {k: len(v) for k, v in grp.items()})

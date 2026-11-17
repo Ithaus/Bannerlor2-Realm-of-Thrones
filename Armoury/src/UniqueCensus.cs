@@ -1,0 +1,340 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Roster;
+using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.Core;
+
+namespace Armoury
+{
+    /// <summary>
+    /// 616a SPIS UNIKATOW SWIATA - tylko pomiar (docs/PROJEKT-616-UNIKATY.md 3/616a). Kto ma kazdy unikat z UniqueCanon (limit 1, bez stali
+    /// valyrianskiej - te liczy ValyrianBlades), gdzie i ile sztuk. Nic w swiecie nie zmienia (usuwanie nadmiaru - 616c).
+    /// Miejsca: zywi bohaterowie (zestaw bojowy, cywilny i ukrycia; wiezniowie i nieaktywni tez - regula sztuk ValyrianBlades.Pieces: rod gracza
+    /// kazdy slot, reszta najwiecej w jednym zestawie), tabory partii (MobileParty.All), targi i schowki osad, magazyn DTE gracza, magazyny DTE
+    /// partii AI i zbrojownie zalog 171 (AiGear.Armories - ten sam slownik DTE), magazyn wojenny Spoils, wozy kupcow (TradeCarts) i kuznia gracza
+    /// w toku (dwa ostatnie - tylko licznik, nie do zmiany).
+    /// Kiedy: raz na dobe (doba LegendaryLaw, zaraz po ValyrianBlades.Daily) i raz po wczytaniu - przy pierwszej godzinie gry po starcie sesji,
+    /// gdy wozy TradeCarts sa juz odtworzone. Klucz MCM UniqueCensus.
+    /// Log: glowny - jedna linia "Unikaty (spis, dzien N): ..."; Logs/(sesja)/unikaty.log - linia "Unikaty (spis) - id xN (pan: ...)" dla kazdego
+    /// wzoru z nadmiarem (po wczytaniu wszystkie, na dobe - tylko zmienione).
+    /// </summary>
+    internal static class UniqueCensus
+    {
+        // pierwszenstwo (2.3; uzyje 616c): wlasciciel 0, rod gracza 10, glowa rodu 20, inny bohater 21, tabor AI 30, magazyn DTE AI / zaloga 40, targ i woz 50
+        private const int PriOwner = 0, PriPlayer = 10, PriLeader = 20, PriHero = 21, PriBag = 30, PriArmory = 40, PriMarket = 50;
+
+        internal enum Kind { Hero, Bag, Market, Stash, PlayerDte, Armory, Garrison, Stock, Cart, Forge }
+
+        internal sealed class Copy
+        {
+            public string Id; public Kind Kind; public int Pri; public string Where; public bool Fixed;
+            public Hero Hero; public ItemRoster Roster; public object Ref;
+        }
+
+        private static bool _pendingLoad, _offLogged;
+        private static int _stumbles;
+        private static readonly Dictionary<string, string> _lastDetail = new Dictionary<string, string>();
+
+        internal static bool On { get { var s = Settings.Current; return s != null && s.UniqueCensus; } }
+
+        internal static void Reset()
+        {
+            _pendingLoad = false; _offLogged = false; _stumbles = 0; _lastDetail.Clear();
+        }
+
+        /// <summary>Koniec LegendaryLaw.OnSession (po ValyrianBlades.OnSession): lista, zgodnosc list, spis czeka na pierwsza godzine gry.</summary>
+        internal static void OnSession()
+        {
+            _stumbles = 0;
+            _lastDetail.Clear();
+            try { UniqueCanon.Build(); Log.Info(UniqueCanon.BuildLine()); } catch (Exception e) { Stumble("UniqueCanon.Build", e); }
+            try { UniqueCanon.CheckConsistency(); } catch (Exception e) { Stumble("UniqueCanon.CheckConsistency", e); }
+            _pendingLoad = true;
+        }
+
+        /// <summary>Godzina gry: tylko pierwsza po starcie sesji robi spis (jedno porownanie flagi w kazdej innej).</summary>
+        internal static void Hourly()
+        {
+            if (!_pendingLoad) return;
+            _pendingLoad = false;
+            Run(true);
+        }
+
+        /// <summary>Doba LegendaryLaw, po ValyrianBlades.Daily.</summary>
+        internal static void Daily()
+        {
+            _stumbles = 0;
+            bool load = _pendingLoad;   // doba przed pierwsza godzina po wczytaniu - ten spis jest spisem po wczytaniu
+            _pendingLoad = false;
+            Run(load);
+        }
+
+        private static void Stumble(string where, Exception e)
+        {
+            if (_stumbles++ < 2) Log.Error(where, e);
+        }
+
+        // ------------------------------------------------------------ spis
+        private static void Run(bool load)
+        {
+            if (!On)
+            {
+                if (!_offLogged) { _offLogged = true; Log.Info("Unikaty (spis): wylaczony w ustawieniach (Unique Census)."); }
+                return;
+            }
+            _offLogged = false;
+            try
+            {
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                int newOwners = 0, lords = 0, none = 0;
+                try { newOwners = UniqueCanon.EnsureOwners(out lords, out none); } catch (Exception e) { Stumble("UniqueCanon.EnsureOwners", e); }
+                var map = Gather();
+                double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                Report(map, load, ms, newOwners, lords, none);
+            }
+            catch (Exception e) { Stumble("UniqueCensus.Run", e); }
+        }
+
+        internal static Dictionary<string, List<Copy>> Gather()
+        {
+            var map = new Dictionary<string, List<Copy>>();
+            Action<Copy> add = c => { List<Copy> l; if (!map.TryGetValue(c.Id, out l)) map[c.Id] = l = new List<Copy>(); l.Add(c); };
+            Func<ItemObject, bool> match = it => it != null && UniqueCanon.IsCensusId(it.StringId);
+
+            try
+            {
+                var seen = new HashSet<Hero>();
+                foreach (var h in Hero.AllAliveHeroes) HeroCopies(h, match, add, seen);
+                foreach (var h in Hero.DeadOrDisabledHeroes) if (h != null && h.IsDisabled) HeroCopies(h, match, add, seen);
+            }
+            catch (Exception e) { Stumble("UniqueCensus.Heroes", e); }
+
+            try
+            {
+                foreach (var mp in MobileParty.All)
+                {
+                    if (mp == null || mp.ItemRoster == null || !AnyIn(mp.ItemRoster)) continue;   // szybkie odrzucenie po HashSet id
+                    bool pl = mp == MobileParty.MainParty || (Clan.PlayerClan != null && mp.ActualClan == Clan.PlayerClan);
+                    var lead = mp.LeaderHero;
+                    RosterCopies(mp.ItemRoster, Kind.Bag, pl ? PriPlayer : PriBag, () => (pl ? "tabor gracza " : mp.IsCaravan ? "karawana " : mp.IsGarrison ? "tabor zalogi " : "tabor ") + mp.Name,
+                                 lead, add);
+                }
+            }
+            catch (Exception e) { Stumble("UniqueCensus.Parties", e); }
+
+            try
+            {
+                foreach (var st in Settlement.All)
+                {
+                    if (st == null) continue;
+                    var s0 = st;
+                    if (st.ItemRoster != null && AnyIn(st.ItemRoster)) RosterCopies(st.ItemRoster, Kind.Market, PriMarket, () => "targ " + s0.Name, null, add);
+                    if (st.Stash != null && AnyIn(st.Stash)) RosterCopies(st.Stash, Kind.Stash, PriPlayer, () => "schowek gracza " + s0.Name, null, add);
+                }
+            }
+            catch (Exception e) { Stumble("UniqueCensus.Settlements", e); }
+
+            try
+            {
+                var dte = QuartermasterLaw.DteArmory();
+                if (dte != null && AnyIn(dte)) RosterCopies(dte, Kind.PlayerDte, PriPlayer, () => "magazyn DTE gracza", null, add);
+            }
+            catch (Exception e) { Stumble("UniqueCensus.PlayerDte", e); }
+
+            try { ArmoryCopies(add); } catch (Exception e) { Stumble("UniqueCensus.Armories", e); }
+
+            try
+            {
+                ValyrianBlades.ForEachStockpile((key, sp, ids, counts) =>
+                {
+                    for (int i = 0; i < ids.Count && i < counts.Count; i++)
+                        if (UniqueCanon.IsCensusId(ids[i]))
+                            for (int k = 0; k < counts[i]; k++)
+                                add(new Copy { Id = ids[i], Kind = Kind.Stock, Pri = PriPlayer, Where = "magazyn wojenny Spoils " + key, Ref = sp });
+                });
+            }
+            catch (Exception e) { Stumble("UniqueCensus.Stockpile", e); }
+
+            try
+            {
+                TradeCarts.ForEachCartLine((src, dst, el, n) =>
+                {
+                    if (!match(el.Item)) return;
+                    string w = "woz " + TradeCarts.RoadLabel(src, dst);
+                    for (int k = 0; k < n; k++) add(new Copy { Id = el.Item.StringId, Kind = Kind.Cart, Pri = PriMarket, Fixed = true, Where = w });
+                });
+            }
+            catch (Exception e) { Stumble("UniqueCensus.Carts", e); }
+
+            try
+            {
+                ValyrianBlades.ForEachForgeWork(match, (it, town, n) =>
+                {
+                    for (int k = 0; k < n; k++) add(new Copy { Id = it.StringId, Kind = Kind.Forge, Pri = PriPlayer, Fixed = true, Where = "kuznia gracza " + town + " (wykonczenie)" });
+                });
+            }
+            catch (Exception e) { Stumble("UniqueCensus.Forge", e); }
+            return map;
+        }
+
+        private static void HeroCopies(Hero h, Func<ItemObject, bool> match, Action<Copy> add, HashSet<Hero> seen)
+        {
+            if (h == null || !seen.Add(h)) return;
+            var sets = ValyrianBlades.Sets(h);
+            bool any = false;
+            foreach (var eq in sets)
+            {
+                for (int s = 0; s <= 9 && !any; s++)
+                {
+                    try { var el = eq[(EquipmentIndex)s]; if (!el.IsEmpty && match(el.Item)) any = true; } catch { }
+                }
+                if (any) break;
+            }
+            if (!any) return;   // szybkie odrzucenie: zaden slot 0-9 w zadnym zestawie nie niesie unikatu
+            bool player = ValyrianBlades.Physical(h);
+            bool leader = h.Clan != null && h.Clan.Leader == h;
+            foreach (var p in ValyrianBlades.Pieces(h, null, match, 9))
+            {
+                var owner = UniqueCanon.OwnerOf(p.Id);
+                int pri = owner == h ? PriOwner : player ? PriPlayer : leader ? PriLeader : PriHero;
+                string state = h.IsDisabled ? "nieaktywny " : h.IsPrisoner ? "w niewoli " : "nosi ";
+                add(new Copy { Id = p.Id, Kind = Kind.Hero, Pri = pri, Hero = h, Ref = p, Where = state + h.Name + (p.Battle ? "" : " (cywilny/ukrycie)") });
+            }
+        }
+
+        private static bool AnyIn(ItemRoster r)
+        {
+            for (int i = 0; i < r.Count; i++)
+            {
+                var el = r.GetElementCopyAtIndex(i);
+                var it = el.EquipmentElement.Item;
+                if (el.Amount > 0 && it != null && UniqueCanon.IsCensusId(it.StringId)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Sztuki unikatow w rosterze; napis miejsca liczony tylko przy trafieniu. Tabor partii wlasciciela kanonu - pierwszenstwo wlasciciela.</summary>
+        private static void RosterCopies(ItemRoster r, Kind kind, int pri, Func<string> where, Hero lead, Action<Copy> add)
+        {
+            string w = null;
+            for (int i = 0; i < r.Count; i++)
+            {
+                var el = r.GetElementCopyAtIndex(i);
+                var it = el.EquipmentElement.Item;
+                if (el.Amount <= 0 || it == null || !UniqueCanon.IsCensusId(it.StringId)) continue;
+                if (w == null) w = where();
+                bool own = lead != null && UniqueCanon.OwnerOf(it.StringId) == lead;
+                for (int n = 0; n < el.Amount; n++)
+                    add(new Copy { Id = it.StringId, Kind = kind, Pri = own ? PriOwner : pri, Roster = r, Ref = el.EquipmentElement, Where = own ? w + " (tabor wlasciciela)" : w });
+            }
+        }
+
+        /// <summary>Magazyny DTE partii AI i zbrojownie zalog 171 - jeden slownik DTE (AiGear.Armories). Partia rodu gracza - pierwszenstwo rodu gracza.</summary>
+        private static void ArmoryCopies(Action<Copy> add)
+        {
+            var dict = AiGear.Armories();
+            if (dict == null) return;
+            foreach (var kv in dict)
+            {
+                var inner = kv.Value;
+                if (inner == null) continue;
+                string w = null; bool garrison = false, pl = false;
+                foreach (var e in inner)
+                {
+                    var it = e.Key;
+                    if (it == null || e.Value <= 0 || !UniqueCanon.IsCensusId(it.StringId)) continue;
+                    if (w == null)
+                    {
+                        var mp = UniqueLaw.FindParty(kv.Key);
+                        garrison = mp != null && mp.IsGarrison;
+                        pl = mp != null && Clan.PlayerClan != null && mp.ActualClan == Clan.PlayerClan;
+                        w = mp == null ? "magazyn DTE partii (nieznanej)"
+                            : garrison ? "zbrojownia zalogi " + (mp.CurrentSettlement != null ? mp.CurrentSettlement.Name.ToString() : mp.Name.ToString())
+                            : "magazyn DTE " + mp.Name;
+                    }
+                    for (int k = 0; k < e.Value; k++)
+                        add(new Copy { Id = it.StringId, Kind = garrison ? Kind.Garrison : Kind.Armory, Pri = pl ? PriPlayer : PriArmory, Ref = inner, Where = w });
+                }
+            }
+        }
+
+        // ------------------------------------------------------------ log
+        private static void Report(Dictionary<string, List<Copy>> map, bool load, double ms, int newOwners, int lords, int none)
+        {
+            var inv = CultureInfo.InvariantCulture;
+            int pieces = 0, surplus = 0, surplusIds = 0, owners = 0, ownersHave = 0;
+            int heroes = 0, bags = 0, markets = 0, stashes = 0, dte = 0, armories = 0, garrisons = 0, stock = 0, carts = 0, forge = 0;
+            var over = new List<KeyValuePair<string, int>>();
+            foreach (var kv in map)
+            {
+                int n = kv.Value.Count;
+                pieces += n;
+                foreach (var c in kv.Value)
+                {
+                    switch (c.Kind)
+                    {
+                        case Kind.Hero: heroes++; break;
+                        case Kind.Bag: bags++; break;
+                        case Kind.Market: markets++; break;
+                        case Kind.Stash: stashes++; break;
+                        case Kind.PlayerDte: dte++; break;
+                        case Kind.Armory: armories++; break;
+                        case Kind.Garrison: garrisons++; break;
+                        case Kind.Stock: stock++; break;
+                        case Kind.Cart: carts++; break;
+                        case Kind.Forge: forge++; break;
+                    }
+                }
+                if (UniqueCanon.OwnerOf(kv.Key) != null) { owners++; if (kv.Value.Any(c => c.Pri == PriOwner)) ownersHave++; }
+                int lim = UniqueCanon.Limit(kv.Key);
+                if (n > lim) { surplus += n - lim; surplusIds++; over.Add(new KeyValuePair<string, int>(kv.Key, n)); }
+            }
+            over.Sort((a, b) => b.Value != a.Value ? b.Value.CompareTo(a.Value) : string.CompareOrdinal(a.Key, b.Key));
+            string vs = !ValyrianBlades.HasRegistry ? "brak rejestru"
+                : ValyrianBlades.LastCensusTotal + "/" + ValyrianBlades.RegistryTotal + (ValyrianBlades.LastCensusTotal == ValyrianBlades.RegistryTotal ? " OK" : " ROZJAZD");
+            var sb = new StringBuilder("Unikaty (spis, dzien ").Append((int)CampaignTime.Now.ToDays).Append(load ? ", po wczytaniu" : "").Append("): ")
+                .Append(map.Count).Append(" wzorow w swiecie (z ").Append(UniqueCanon.Ids.Count()).Append(" na liscie), ").Append(pieces).Append(" sztuk, nadmiar ")
+                .Append(surplus).Append(" w ").Append(surplusIds).Append(" wzorach");
+            if (over.Count > 0) sb.Append("; najwiecej: ").Append(string.Join(", ", over.Take(10).Select(x => x.Key + " x" + x.Value).ToArray()));
+            sb.Append("; miejsca: bohaterowie ").Append(heroes).Append(", tabory ").Append(bags).Append(", targi ").Append(markets).Append(", schowki gracza ").Append(stashes)
+              .Append(", magazyn DTE gracza ").Append(dte).Append(", magazyny DTE AI ").Append(armories).Append(", zbrojownie zalog ").Append(garrisons)
+              .Append(", magazyn wojenny ").Append(stock).Append(", wozy ").Append(carts).Append(", kuznia ").Append(forge)
+              .Append("; wlasciciele: ").Append(ownersHave).Append(" z ").Append(owners).Append(" ma swoja sztuke");
+            if (newOwners > 0) sb.Append(" (mapa wlascicieli: dopisano ").Append(newOwners).Append(" wzorow - z panem ").Append(lords).Append(", bez pana ").Append(none).Append(')');
+            sb.Append("; VS: ").Append(vs).Append("; czas ").Append(ms.ToString("0.0", inv)).Append(" ms.");
+            Log.Info(sb.ToString());
+
+            // szczegoly do unikaty.log: po wczytaniu kazdy wzor z nadmiarem, na dobe - tylko zmieniony
+            var now = new HashSet<string>();
+            foreach (var o in over)
+            {
+                now.Add(o.Key);
+                string d = Detail(o.Key, map[o.Key]);
+                string was;
+                if (!load && _lastDetail.TryGetValue(o.Key, out was) && was == d) continue;
+                _lastDetail[o.Key] = d;
+                Log.Info(d);
+            }
+            foreach (var k in _lastDetail.Keys.Where(k => !now.Contains(k)).ToList())
+            {
+                _lastDetail.Remove(k);
+                Log.Info("Unikaty (spis) - " + k + ": nadmiaru juz nie ma (jest " + (map.ContainsKey(k) ? map[k].Count : 0) + ").");
+            }
+        }
+
+        private static string Detail(string id, List<Copy> l)
+        {
+            var owner = UniqueCanon.OwnerOf(id);
+            string pan = owner == null ? "bez pana" : "pan: " + owner.Name + (!owner.IsAlive ? ", nie zyje" : l.Any(c => c.Pri == PriOwner) ? ", ma" : ", nie ma");
+            var groups = l.OrderBy(c => c.Pri).GroupBy(c => c.Where).Select(g => g.Key + (g.Count() > 1 ? " x" + g.Count() : "") + (g.First().Fixed ? " (nie do zmiany)" : "")).ToList();
+            const int max = 40;
+            return "Unikaty (spis) - " + id + " x" + l.Count + " (" + pan + "): " + string.Join("; ", groups.Take(max).ToArray())
+                   + (groups.Count > max ? "; ... i " + (groups.Count - max) + " miejsc wiecej" : "") + ".";
+        }
+    }
+}

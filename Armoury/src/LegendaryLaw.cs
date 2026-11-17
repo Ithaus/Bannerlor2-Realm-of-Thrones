@@ -73,8 +73,12 @@ namespace Armoury
                     // 177-2: spis stali valyrianskiej (straznik wedlug stanu startowego) - zaraz po czystce magazynow AI, jedno przejscie na dobe
                     try { ValyrianBlades.Daily(); } catch (Exception e) { Log.Error("ValyrianBlades.Daily", e); }
                     try { ValyrianBlades.DailyPatches(); } catch { }
+                    // 616a: spis unikatow swiata (tylko pomiar) - zaraz po spisie stali valyrianskiej, to samo przejscie doby
+                    try { UniqueCensus.Daily(); } catch (Exception e) { Log.Error("UniqueCensus.Daily", e); }
                     try { DayLineNw(t0, t1, t2); } catch { }
                 }));
+            // 616a: spis unikatow po wczytaniu - pierwsza godzina gry po starcie sesji (wozy TradeCarts juz odtworzone); pozostale godziny - jedna flaga
+            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, () => { try { UniqueCensus.Hourly(); } catch (Exception e) { Log.Error("UniqueCensus.Hourly", e); } });
         }
 
         public override void SyncData(IDataStore dataStore)
@@ -100,6 +104,8 @@ namespace Armoury
             try { LegendTwins.Hide(); } catch (Exception e) { Log.Error("LegendTwins.Hide", e); }   // m96-wzory: blizniacze klingi legend ("Dual", ta sama siatka, zaden przedmiot) - jak czesci legendy (LegendTwinPiecesHidden)
             // 177-2: rejestr i spis stali valyrianskiej - na koncu, po wszystkich czystkach (krytyka 177 pkt 6: kolejnosc nie zalezy od sluchaczy)
             try { ValyrianBlades.OnSession(); } catch (Exception e) { Log.Error("ValyrianBlades.OnSession", e); }
+            // 616a: jedna lista unikatow (UniqueCanon) i kontrola zgodnosci z ValyrianBlades i Mends; spis czeka na pierwsza godzine gry
+            try { UniqueCensus.OnSession(); } catch (Exception e) { Log.Error("UniqueCensus.OnSession", e); }
             // wyrownanie skilli jednostek MUSI isc PO sweepie legend - inaczej
             // policzyloby wymogi z klingi, ktora za chwile znika z szablonu
             try { TroopFit.Run(); } catch (Exception e) { Log.Error("TroopFit.Run", e); }

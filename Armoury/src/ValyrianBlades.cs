@@ -253,6 +253,13 @@ namespace Armoury
             return null;
         }
 
+        /// <summary>616a (UniqueCensus): klingi wedlug ostatniego spisu i suma rejestru (linia "Unikaty (spis)": VS a/b).</summary>
+        internal static int LastCensusTotal { get { return _lastCount.Values.Sum(); } }
+        internal static int RegistryTotal { get { return _reg != null ? _reg.Values.Sum() : 0; } }
+        internal static bool HasRegistry { get { return _reg != null; } }
+        /// <summary>616a: wzory rejestru bez wlasnych projektow gracza (kontrola zgodnosci z UniqueCanon).</summary>
+        internal static IEnumerable<string> BaseIds { get { return Named.Concat(Serial); } }
+
         internal static int Registered(string id) { int n; return _reg != null && id != null && _reg.TryGetValue(id, out n) ? n : 0; }
 
         /// <summary>Przekucie w Qohorze (177-3): z rejestru schodzi wejscie, dochodzi wynik - stal ani nie przybywa, ani nie ubywa (miary).</summary>
@@ -395,7 +402,11 @@ namespace Armoury
             public readonly List<KeyValuePair<Equipment, int>> Slots = new List<KeyValuePair<Equipment, int>>();
         }
 
-        internal static List<Piece> Pieces(Hero h, string onlyId)
+        internal static List<Piece> Pieces(Hero h, string onlyId) { return Pieces(h, onlyId, Is, (int)EquipmentIndex.ExtraWeaponSlot); }
+
+        /// <summary>616a: ta sama regula sztuk dla dowolnego sita (UniqueCensus - unikaty z UniqueCanon, sloty 0..lastSlot). Dla stali valyrianskiej
+        /// wolane z Is i ExtraWeaponSlot - wynik jak dotad.</summary>
+        internal static List<Piece> Pieces(Hero h, string onlyId, Func<ItemObject, bool> match, int lastSlot)
         {
             var res = new List<Piece>();
             if (h == null) return res;
@@ -406,10 +417,10 @@ namespace Armoury
             for (int k = 0; k < sets.Count; k++)
             {
                 var eq = sets[k];
-                for (int s = 0; s <= (int)EquipmentIndex.ExtraWeaponSlot; s++)
+                for (int s = 0; s <= lastSlot; s++)
                 {
                     var el = eq[(EquipmentIndex)s];
-                    if (el.IsEmpty || !Is(el.Item) || (onlyId != null && el.Item.StringId != onlyId)) continue;
+                    if (el.IsEmpty || !match(el.Item) || (onlyId != null && el.Item.StringId != onlyId)) continue;
                     if (phys)
                     {
                         var p = new Piece { Id = el.Item.StringId, El = el, Battle = ReferenceEquals(eq, h.BattleEquipment) };
@@ -684,30 +695,40 @@ namespace Armoury
         {
             try
             {
-                if (_tQm == null) _tQm = AccessTools.TypeByName("RealisticLoot.Behaviors.QuartermasterBehavior");
-                if (_tQm == null || Campaign.Current == null) return;
-                var get = typeof(Campaign).GetMethod("GetCampaignBehavior");
-                var qm = get != null ? get.MakeGenericMethod(_tQm).Invoke(Campaign.Current, null) : null;
-                var mgr = qm != null ? AccessTools.Field(_tQm, "_stockpileManager").GetValue(qm) : null;
-                var dict = mgr != null ? AccessTools.Field(mgr.GetType(), "_stockpiles").GetValue(mgr) as IDictionary : null;
-                if (dict == null) return;
-                foreach (DictionaryEntry e in dict)
+                ForEachStockpile((key, sp, ids, counts) =>
                 {
-                    var sp = e.Value;
-                    if (sp == null) continue;
-                    var ids = AccessTools.Property(sp.GetType(), "ItemIds").GetValue(sp, null) as List<string>;
-                    var counts = AccessTools.Property(sp.GetType(), "ItemCounts").GetValue(sp, null) as List<int>;
-                    if (ids == null || counts == null) continue;
                     string town = null;
-                    try { var st = MBObjectManager.Instance.GetObject<Settlement>(e.Key as string); if (st != null) town = st.Name.ToString(); } catch { }
+                    try { var st = MBObjectManager.Instance.GetObject<Settlement>(key as string); if (st != null) town = st.Name.ToString(); } catch { }
                     for (int i = 0; i < ids.Count && i < counts.Count; i++)
                         if (IsId(ids[i]) || ids[i] == IngotId)   // 563: sztaby tez (gdy Spoils przyjmuje towary)
                             for (int k = 0; k < counts[i]; k++)
-                                add(new Copy { Id = ids[i], Kind = K.Stock, Pri = 3, Player = true, Stock = sp, Where = "magazyn wojenny Spoils " + e.Key,
+                                add(new Copy { Id = ids[i], Kind = K.Stock, Pri = 3, Player = true, Stock = sp, Where = "magazyn wojenny Spoils " + key,
                                                PlayerWhere = "in your war stockpile" + (town != null ? " at " + town : "") });
-                }
+                });
             }
             catch (Exception ex) { if (_stumbles++ < 2) Log.Error("ValyrianBlades.Stockpile", ex); }
+        }
+
+        /// <summary>616a: wspolne wyjscie do magazynow wojennych Spoils of War (gracz) - klucz osady, obiekt WarStockpile i jego rownolegle listy
+        /// ItemIds / ItemCounts. Brak Spoils = nic. Wyjatek wychodzi do wolajacego (kazdy liczy wlasne potkniecia).</summary>
+        internal static void ForEachStockpile(Action<object, object, List<string>, List<int>> f)
+        {
+            if (_tQm == null) _tQm = AccessTools.TypeByName("RealisticLoot.Behaviors.QuartermasterBehavior");
+            if (_tQm == null || Campaign.Current == null) return;
+            var get = typeof(Campaign).GetMethod("GetCampaignBehavior");
+            var qm = get != null ? get.MakeGenericMethod(_tQm).Invoke(Campaign.Current, null) : null;
+            var mgr = qm != null ? AccessTools.Field(_tQm, "_stockpileManager").GetValue(qm) : null;
+            var dict = mgr != null ? AccessTools.Field(mgr.GetType(), "_stockpiles").GetValue(mgr) as IDictionary : null;
+            if (dict == null) return;
+            foreach (DictionaryEntry e in dict)
+            {
+                var sp = e.Value;
+                if (sp == null) continue;
+                var ids = AccessTools.Property(sp.GetType(), "ItemIds").GetValue(sp, null) as List<string>;
+                var counts = AccessTools.Property(sp.GetType(), "ItemCounts").GetValue(sp, null) as List<int>;
+                if (ids == null || counts == null) continue;
+                f(e.Key, sp, ids, counts);
+            }
         }
 
         /// <summary>Magazyn wojenny: jedna sztuka id -> zamiennik (ta sama pozycja "z lupu" albo nie; listy rownolegle jak WarStockpile.AddItem

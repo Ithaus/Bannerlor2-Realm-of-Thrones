@@ -566,7 +566,7 @@ namespace Armoury
         private static string TopicOf(string m, CultureInfo ci)
         {
             if (m == null) return null;
-            if (m.StartsWith("Kronika unikatow", false, ci) || m.StartsWith("UniqueSpoils", false, ci)) return "unikaty";
+            if (m.StartsWith("Kronika unikatow", false, ci) || m.StartsWith("UniqueSpoils", false, ci) || m.StartsWith("Unikaty (spis) -", false, ci)) return "unikaty";   // 616a: szczegoly spisu unikatow
             if (m.StartsWith("Bitwa:", false, ci)) return "bitwy";
             // 437-p: os czasu, plan, ostrzal i pierwszy cios pomiarow AI bitwy - do ai-bitwy.log; linie "start:" i ": koniec" zostaja w glownym
             if (m.StartsWith("Pomiary AI bitwy (437) ", false, ci) && !m.StartsWith("Pomiary AI bitwy (437) start:", false, ci)) return "ai-bitwy";

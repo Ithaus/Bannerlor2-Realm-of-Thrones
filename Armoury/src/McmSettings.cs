@@ -3484,6 +3484,10 @@ namespace Armoury
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueSpoilsOnRelease { get; set; } = true;
 
+        [SettingPropertyBool("Unique Census", HintText = "Count every named unique in the world after loading and once a day, and write who holds each copy to the log. Only counted - nothing is changed", RequireRestart = false)]
+        [SettingPropertyGroup("Army purchases")]
+        public bool UniqueCensus { get; set; } = true;
+
         [SettingPropertyBool("Unique Names Gold", HintText = "Renowned pieces - every Valyrian blade and the named arms and armour of the realm - show their name in gold in the inventory, trade and loot lists and carry a gold Unique line in the item panel and tooltip; everything else stays white. Off = all names white, as before", RequireRestart = false)]
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueNamesGold { get; set; } = true;
@@ -15055,6 +15059,7 @@ namespace Armoury
             s.UniqueSpoilsClaim = UniqueSpoilsClaim;
             s.UniqueSpoilsOnRelease = UniqueSpoilsOnRelease;
             s.UniqueNamesGold = UniqueNamesGold;
+            s.UniqueCensus = UniqueCensus;
             s.ValyrianGuard = ValyrianGuard;
             s.ValyrianNoSmelt = ValyrianNoSmelt;
             s.ValyrianIngots = ValyrianIngots;

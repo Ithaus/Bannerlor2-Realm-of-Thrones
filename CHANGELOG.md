@@ -1,5 +1,23 @@
 # DZIENNIK ZMIAN
 
+## 616a: jedna lista unikatow (UniqueCanon) i spis unikatow swiata - tylko pomiar - Armoury (UniqueCanon.cs, UniqueCensus.cs, RotUniques.cs, ValyrianBlades.cs, ValyrianBlades.Ingots.cs, LegendaryLaw.cs, ArmouryBehavior.cs, Log.cs, Settings.cs, McmSettings.cs; tools/rot_uniques.py)
+
+**Problem:** Jeff 17.11: "wielki audyt przedmiotow - kopie zbroi z imieniem, czy nie mamy unikatow x10, Brienne armor wiecej niz 1 - usuwac". Audyt (docs/PROJEKT-616-UNIKATY.md): trzy rozne listy unikatow, kopiom zapobiegala tylko najkrotsza (23 prefiksy); suknia Melisandre x57, zbroja Mace'a x3, Lyanny x3-4, Blackfish x5-6; magazyny DTE AI i zbrojownie zalog (511 tys. szt.) w ogole nie liczone. 616a = lista + pomiar (naprawa - 616b/616c).
+
+**Zmiana:**
+- UniqueCanon.cs (nowy) - jedna lista: RotUniques.Ids + RotUniques.AddIds (lion_sword, durrandons_grief, aemon_*, houndskull, barristan_sword, viper_spear, ice_spear, dragonglass_axe, jaime_leather/2, lyanna_armor/_shoulders) + korony z danych (id "_crown", pancerz glowy - jak Uniques.cs) minus typy (gold_cloak_*, giant_*, whitewalker_*, kg_*/kingsguard_*/dayne_*, rot_horse_armor19, nightking_blade/_boots/_bracers, ice_sword2, white_walker_saddle, weirwood/dragonbone/goldenheart luki). API: IsLimited(item/id), Limit(id) (unikat 1, VS = rejestr), IsVs(id) (= ValyrianBlades.IsId), IsUniform(id), OwnerOf(id).
+- Wlasciciel: kandydat = bohater z XML (OriginalCharacter == null) albo wedrowiec z szablonu-nie-bohatera (Brienne, Sandor); dziecko/kopia z CreateFrom bohatera - nie. Tabela imion OwnerNames (Eddard, Robb, Renly, Melisandre bez Kinvary, Lyanna Mormont, Mace, Roose, Daenerys, Margaery, Ygritte, Tormund, Jaime, Brienne, Loras, Brynden...) rozstrzyga sama (nikogo o tym imieniu = bez pana); durrandons_grief - glowa rodu Dondarrion; reszta - posiadacz z XML (glowa rodu, zywy, najnizszy StringId). Mapa liczona przy pierwszym spisie, zapis `arm_uniq_owner` (SaveText; brak klucza = policz od nowa, zgodne wstecz).
+- UniqueCensus.cs (nowy) - spis: bohaterowie (bojowy, cywilny, ukrycia; wiezniowie i nieaktywni), tabory partii, targi i schowki, magazyn DTE gracza, AiGear.Armories (magazyny DTE AI + zbrojownie zalog 171), magazyn wojenny Spoils, wozy TradeCarts i kuznia w toku (tylko licznik). Szybkie odrzucanie po HashSet id; swiata nie zmienia. Raz na dobe (LegendaryLaw, po ValyrianBlades.Daily) i raz po wczytaniu (pierwsza godzina gry po starcie sesji).
+- Log: glowny `Unikaty (spis, dzien N[, po wczytaniu]): W wzorow w swiecie, S sztuk, nadmiar X w Y wzorach; najwiecej: ...; miejsca: ...; wlasciciele: ...; VS: a/b OK; czas`. unikaty.log: `Unikaty (spis) - id xN (pan: X, ma / nie ma / nie zyje | bez pana): miejsca z liczbami` (po wczytaniu kazdy wzor z nadmiarem, na dobe - tylko zmienione).
+- Zgodnosc list przy starcie sesji: kazdy wzor rejestru ValyrianBlades na liscie i nie typem, zadna bron "Valyrian" z limitem 1 poza rejestrem - rozjazd = ERROR `UniqueCanon: VS niezgodne`; Mends (CrashScribe) UniquePrefixes/UniqueIds refleksja - roznica linia `UniqueCanon: Mends rozni sie o ...` (Info, wyrowna 616b).
+- ValyrianBlades: wspolne helpery zamiast kopii - Pieces(h, id, sito, ostatni slot), ForEachStockpile (Spoils), ForEachForgeWork (kuznia), LastCensusTotal/RegistryTotal/BaseIds; dla stali valyrianskiej wynik jak dotad.
+- RotUniques.cs + tools/rot_uniques.py - sekcje UNIFORM (UniformPrefixes/UniformIds) i ADD (AddIds); RotUniques.Ids bez zmian.
+- Klucz MCM `UniqueCensus` (Unique Census, domyslnie TAK): "Count every named unique in the world after loading and once a day, and write who holds each copy to the log. Only counted - nothing is changed". Wyjatki spisu - najwyzej 2 ERROR na dobe.
+
+**Zapis:** nowy klucz `arm_uniq_owner` (napis); stary zapis bez klucza - mapa liczona przy pierwszym spisie. Zgodne wstecz.
+
+**Status:** zbudowane (Armoury kod 0), nie wgrane, nie testowane w grze.
+
 ## 614: przetop klingi valyrianskiej na sztaby - kazdy kowal; kucie ze stali valyrianskiej dalej od Legendary Smith (275) - Armoury (ValyrianBlades.Ingots.cs, ValyrianBlades.cs, SmeltTab.cs, PerkTexts.cs, SteelTooltip.cs, Settings.cs, McmSettings.cs)
 
 **Problem:** Jeff 17.11 przetopil Lightbringer Stannisa (nie jest valyrianski - w kanonie i w ValyrianBlades.Named go nie ma; przetop dal zwykly metal i 4 czesci wzoru) i pyta o prog: "zeby ta stal valyrianska byla i schemat, tylko dopiero bede mogl wykuc jak bede mial 275". Dzis klucz ValyrianNeedsLegendarySmith blokuje i przetop, i kucie (SmeltAllowed -> CanForge), a przetop klingi VS nie odblokowuje zadnych czesci (SmeltTab.DoSmeltingPostfix pomijal VS).
