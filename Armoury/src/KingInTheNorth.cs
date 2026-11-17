@@ -1288,6 +1288,7 @@ namespace Armoury
         {
             var river = K(RiverId); var crown = K(CrownId);
             if (!Alive(river) || !Alive(crown) || PlayerRules(river) || PlayerRules(crown) || river.IsAtWarWith(crown)) return;
+            if (WarTruce.BlocksWar(river, crown)) return;   // recenzja 615a: rozejm 615a pary (pojmany krol) - wojna wraca dopiero po rozejmie
             bool now = Prologue.RotDeclareWar272(river, crown);
             Log.Info(P + "Dorzecze po Krwawych Godach - wojna z korona wznowiona " + (now ? "TAK" : "NIE") + " (jak wpis ROT Westerlands-Riverlands bez konca) | dzien opowiesci " + F1(StoryDay()) + ".");
         }

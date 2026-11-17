@@ -106,15 +106,15 @@ namespace Armoury
 
         /// <summary>598/615a: warunki pojmanego krola dowolnej pary (poza 330 i 264). loser - krolestwo krola, winner - porywacz. x2 - okup podwojny (ROT wymusza wojne).
         /// true - rozejm wszedl. Watek glowny. Nie rzuca.</summary>
-        internal static bool KingTruce615(Kingdom loser, Kingdom winner, Hero king, bool x2, string src)
+        internal static bool KingTruce615(Kingdom loser, Kingdom winner, Hero king, bool x2, string src, bool paid = false)
         {
             string key = null;
             try
             {
                 if (loser == null || winner == null || king == null || !loser.IsAtWarWith(winner) || IsPair(loser, winner)) return false;
-                string how;
+                string how = "okup juz zaplacony przy uwolnieniu";   // recenzja 615a (1): wykup przed warunkami (366 / okup gry) - bez drugiego okupu
                 CaptiveKing598.BeginPay(king);
-                long price = Ransom178.KingRansom598(king, out how, x2 ? 2.0 : 1.0);
+                long price = paid ? 0 : Ransom178.KingRansom598(king, out how, x2 ? 2.0 : 1.0);
                 bool freed = false;
                 if (price > 0)
                 {
@@ -150,15 +150,16 @@ namespace Armoury
                     return false;
                 }
                 CaptiveKing598.MarkDone(king, "615a rozejm " + days + " d (" + how + (x2 ? ", x2 ROT" : "") + ")");
+                freed = !king.IsPrisoner;   // recenzja 615a (4): bez okupu pokoj gry i tak zwalnia jencow (ApplyByPeace)
                 string ret = Return615(loser, winner, d);
                 Info615("ROZEJM para " + loser.StringId + "-" + winner.StringId + " (" + Name(loser) + " - " + Name(winner) + "): krol " + KName(king) + " w niewoli " + Name(winner)
-                        + " | rozejm d." + p.From + "-d." + p.To + " (" + days + " d) | " + how + (x2 ? " (x2 - ROT wymusza te wojne)" : "") + ", krol " + (freed ? "wolny" : "NADAL w niewoli (bez okupu)")
+                        + " | rozejm d." + p.From + "-d." + p.To + " (" + days + " d) | " + how + (x2 ? " (x2 - ROT wymusza te wojne)" : "") + ", krol " + (freed ? "wolny" + (price > 0 ? "" : paid ? " (wykupiony wczesniej)" : " (pokoj, bez okupu)") : "NADAL w niewoli")
                         + " | danina " + TributeText(daily > 0 ? loser : null, winner, daily, days) + " | " + ret
                         + " | w czasie rozejmu ROT nie wymusza tej wojny, AI nie wypowiada; po rozejmie ROT moze wznowic | droga " + src + ".");
                 try
                 {
                     Log.Player("With " + KName(king) + " in chains, " + Name(loser) + " buys a truce of " + days + " days from " + Name(winner)
-                               + (price > 0 ? ", pays a king's ransom" : "") + (daily > 0 ? " and tribute" : "") + ".", false);
+                               + (price > 0 || paid ? ", pays a king's ransom" : "") + (daily > 0 ? " and tribute" : "") + ".", false);
                 }
                 catch { }
                 return true;
@@ -384,6 +385,51 @@ namespace Armoury
 
         /// <summary>Autotest / linia: liczba rozejmow 615a.</summary>
         internal static int Pairs615Count { get { return _pt.Count; } }
+
+        // ---------------------------------------------------------------- recenzja 615a: H6b i odczyt dla CrashScribe T9
+
+        internal static string _wH6b = "nie wpieta";
+
+        /// <summary>Recenzja 615a (2): prefiks PrisonerReleaseCampaignBehavior.OnMakePeaceEvent (zwolnienie jencow gry przy pokoju) - rozejm 615a z okupem krola
+        /// PRZED zwolnieniem (inaczej krol wychodzi ApplyByPeace bez okupu, a nasz WarTruce.OnPeace widzi juz wolnego). Wpinane raz (EnsureHooks).</summary>
+        internal static void EnsureHooks615(HarmonyLib.Harmony h)
+        {
+            try
+            {
+                var t = HarmonyLib.AccessTools.TypeByName("TaleWorlds.CampaignSystem.CampaignBehaviors.PrisonerReleaseCampaignBehavior");
+                var m = t != null ? HarmonyLib.AccessTools.DeclaredMethod(t, "OnMakePeaceEvent") : null;
+                if (m == null || m.GetParameters().Length < 2) _wH6b = "BRAK";
+                else { h.Patch(m, prefix: new HarmonyLib.HarmonyMethod(typeof(WarTruce), nameof(ReleasePeacePrefix)) { priority = HarmonyLib.Priority.First }); _wH6b = "TAK"; }
+            }
+            catch (Exception e) { _wH6b = "BLAD (" + e.GetType().Name + ")"; Stumble("EnsureHooks.H6b", e); }
+        }
+
+        /// <summary>H6b: pokoj pary spoza 330 z krolem 615a w niewoli - OnPeace615 teraz (okup, MarkDone); pozniejsze WarTruce.OnPeace nie znajdzie juz sprawy. Nie rzuca, zawsze przepuszcza.</summary>
+        public static void ReleasePeacePrefix(object __0, object __1)
+        {
+            try
+            {
+                var a = __0 as IFaction; var b = __1 as IFaction;
+                if (a == null || b == null || IsPair(a, b)) return;
+                OnPeace615(a, b);
+            }
+            catch (Exception e) { Stumble("ReleasePeacePrefix", e); }
+        }
+
+        /// <summary>CrashScribe T9 (odbicie): czy Armoury trzyma albo zaraz zawrze rozejm 615a tej pary (rozejm trwa albo otwarta sprawa krola przed warunkami,
+        /// klucz TAK, gracz nie rzadzi strona). Tylko wtedy T9 nie zeruje reparacji. Watek glowny. Nie rzuca.</summary>
+        internal static bool CaseForT9(Kingdom a, Kingdom b)
+        {
+            try
+            {
+                if (a == null || b == null || !AllOn || IsPair(a, b) || Prologue.RulesRealm(a) || Prologue.RulesRealm(b)) return false;
+                int to;
+                if (PairHolds615(a, b, out to)) return true;
+                Hero king; Kingdom loser, winner; bool x2;
+                return CaptiveKing598.OpenKing615(a, b, out king, out loser, out winner, out x2);
+            }
+            catch { return false; }
+        }
     }
 
     /// <summary>615a: strony wpisu wojny ROT (pola prywatne Prologue.Wars).</summary>

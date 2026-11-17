@@ -640,6 +640,7 @@ namespace Armoury
                 else { h.Patch(m, prefix: new HarmonyMethod(typeof(WarTruce), nameof(CallToWarPrefix)) { priority = Priority.First }); _wH5b = "TAK"; }
             }
             catch (Exception e) { _wH5b = "BLAD (" + e.GetType().Name + ")"; Stumble("EnsureHooks.H5b", e); }
+            EnsureHooks615(h);   // recenzja 615a (2): H6b - rozejm 615a przed zwolnieniem jencow przy pokoju
         }
 
         /// <summary>H5b: prefiks AllianceCampaignBehavior.StartCallToWarAgreement(wzywajacy, wezwany, przeciw, ...) - wezwanie do wojny w parze w rozejmie / zatrzasku / KONCU 330:
@@ -939,7 +940,7 @@ namespace Armoury
             try
             {
                 var sb = new StringBuilder(400);
-                sb.Append(Tag).Append("start sesji | latki: ROT Enforced (H4) ").Append(_wH4).Append(", AddDecision wojna (H5) ").Append(_wH5).Append(", call-to-war (H5b) ").Append(_wH5b)
+                sb.Append(Tag).Append("start sesji | latki: ROT Enforced (H4) ").Append(_wH4).Append(", AddDecision wojna (H5) ").Append(_wH5).Append(", call-to-war (H5b) ").Append(_wH5b).Append(", pokoj przed zwolnieniem jencow (H6b, 615a) ").Append(_wH6b)
                   .Append(", ocena BK (CanonThroneWars) ").Append(CanonThroneWars.WireText)
                   .Append(" | klucz Canon War Until Surrender ").Append(KeyOn ? "tak" : "nie").Append(_final ? " (KONIEC 330 - para poza regula)" : "")
                   .Append(" | zakres: ").Append(Prologue.CanonHere ? "kampania kanonu" : "kampania klasyczna - nie dotyczy")

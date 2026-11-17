@@ -204,7 +204,7 @@ namespace Armoury
                     Info(who + ": zmeczenie bez zmian, skutek=" + (r.Dbl ? "okup krola x2" : "tylko log") + " (pokoj pary wymuszony przez ROT / 264).");
                     return;
                 }
-                if (!pair && role == RoleKing && WarTruce.AllOn)
+                if (!pair && !WarTruce.IsPair(k, capK) && role == RoleKing && WarTruce.AllOn)   // recenzja 615a: para 330 bez PairLive - stara droga 598 (KingTruce615 jej nie bierze)
                 {
                     // 615a: krol dowolnego krolestwa (poza 330 i 264) - rozejm z okupem krola, danina i zwrotem twierdz zwyciezcy (WarTruce.KingTruce615 w dobie),
                     // bez skoku zmeczenia i bez pustego pokoju Diplomacy; ROT nie wymusza tej wojny przez czas rozejmu
@@ -214,9 +214,22 @@ namespace Armoury
                     _open[h.StringId] = r;
                     var hold = Ransom178.HolderOf(h);
                     Info(who + ": zmeczenie bez zmian, skutek=615a rozejm " + WarTruce.TruceDays + " d + okup krola" + (x2 ? " x2 (ROT wymusza te wojne)" : "") + " + danina + zwrot twierdz "
-                         + Name(capK) + (hold == Clan.PlayerClan ? " - NIE: jeniec gracza, okup i warunki w rekach gracza (366)" : " - w nastepnej dobie, okup czeka do " + HoldDays + " d") + ".");
-                    try { Log.Player(Name(h) + " has been taken captive by " + Name(captor != null && captor.LeaderHero != null ? (object)captor.LeaderHero : capK) + ". " + Name(k) + " must buy a truce and pay a king's ransom.", true); } catch { }
+                         + Name(capK) + (hold == Clan.PlayerClan ? " - jeniec gracza: " + HoldDays + " d na warunki gracza (366 / okup gry = rozejm bez drugiego okupu), potem rozejm z okupem do gracza" : " - w nastepnej dobie, okup czeka do " + HoldDays + " d") + ".");
+                    string by = Name(captor != null && captor.LeaderHero != null ? (object)captor.LeaderHero : capK);
+                    try
+                    {
+                        if (hold == Clan.PlayerClan) Log.Player(Name(h) + " is your prisoner. Set your terms within " + HoldDays + " days; after that " + Name(k) + " pays you a king's ransom and buys a truce from " + Name(capK) + ".", true);
+                        else Log.Player(Name(h) + " has been taken captive by " + by + ". " + Name(k) + " must buy a truce and pay a king's ransom.", true);
+                    }
+                    catch { }
                     return;
+                }
+                if (!pair && role != RoleKing && !WarTruce.IsPair(k, capK) && WarTruce.AllOn)
+                {
+                    // recenzja 615a (6): nastepca / glowa rodu w wojnie, ktora ROT wymusza - skok zmeczenia dalby pusty pokoj Diplomacy, ktory ROT zrywa w tej samej sekundzie
+                    bool forced = false;
+                    try { forced = Prologue.RotWarForced(k, capK); } catch { }
+                    if (forced) { Info(who + ": zmeczenie bez zmian, skutek=tylko log (ROT wymusza te wojne - pokoj z wyczerpania zostalby zerwany od razu; warunki daje tylko pojmany krol, 615a)."); return; }
                 }
                 if (pair)
                 {
@@ -259,8 +272,17 @@ namespace Armoury
                 Rec r;
                 if (h == null || h.StringId == null || !_open.TryGetValue(h.StringId, out r)) return;
                 if (r.Paying) return;   // okup rozejmu korony w toku - wynik ustala KingRansomTruce (MarkDone / Unpay)
+                if (r.T615 && !r.Done && r.Role == RoleKing && d == EndCaptivityDetail.ReleasedAfterPeace)
+                {
+                    // recenzja 615a (2): pokoj z zewnatrz - gra zwalnia jencow (PrisonerReleaseCampaignBehavior) przed naszym WarTruce.OnPeace; sprawa zostaje dla OnPeace615
+                    // (zwykle juz obsluzone prefiksem H6b przed zwolnieniem - wtedy Done); Daily zamknie, gdy nic nie przyjdzie
+                    Info(Name(h) + " (krol): wolny po pokoju przed warunkami 615a - sprawa czeka na rozejm pokoju (OnPeace615).");
+                    return;
+                }
+                if (r.T615 && !r.Done && r.Role == RoleKing && d == EndCaptivityDetail.Ransom) { Paid615(h, r, party); return; }
                 _open.Remove(h.StringId);
                 if (r.Done || d == EndCaptivityDetail.Death) return;
+                if (r.T615 && r.Role == RoleKing && d == EndCaptivityDetail.ReleasedAfterEscape) { try { Log.Player(Name(h) + " has escaped captivity - " + Name(Prologue.KingdomById(r.K)) + " fights on.", false); } catch { } }
                 if (r.Dbl || r.Applied <= 0) { Info(Name(h) + " (" + RoleName(r.Role) + ") wolny (" + d + ") - sprawa zamknieta, skoku nie bylo" + (r.Dbl ? " (para 264, okup x2)" : "") + "."); return; }
                 var k = Prologue.KingdomById(r.K); var cap = Prologue.KingdomById(r.Cap);
                 if (d == EndCaptivityDetail.ReleasedAfterPeace || k == null || cap == null || !k.IsAtWarWith(cap)) { _dDone++; Info(Name(h) + " (" + RoleName(r.Role) + ") wolny po pokoju - warunki wedlug pokoju, zmeczenie zostaje."); return; }
@@ -327,9 +349,8 @@ namespace Armoury
                     bool ab = r.K == a.StringId && r.Cap == b.StringId, ba = r.K == b.StringId && r.Cap == a.StringId;
                     if (!ab && !ba) continue;
                     var h = Hero.Find(r.Hero);
-                    if (h == null || !h.IsAlive) continue;
-                    if (Ransom178.HolderOf(h) == Clan.PlayerClan) continue;
-                    king = h; loser = ab ? a : b; winner = ab ? b : a; x2 = r.X2;
+                    if (h == null || !h.IsAlive || h.Clan == Clan.PlayerClan) continue;
+                    king = h;   // recenzja 615a (1): takze jeniec gracza-wasala - pokoj gry i tak go zwalnia, okup idzie do gracza (KingRansom598 -> Execute) loser = ab ? a : b; winner = ab ? b : a; x2 = r.X2;
                     return true;
                 }
             }
@@ -344,10 +365,35 @@ namespace Armoury
             if (k == null || cap == null || k.IsEliminated || cap.IsEliminated || !k.IsAtWarWith(cap)) return;   // dalej: "wojna skonczona" nizej
             var p = h.PartyBelongedToAsPrisoner;
             if (p == null || p.MapFaction != cap) { Info(Name(h) + " (krol): 615a - jeniec juz nie u " + Name(cap) + " (" + (p != null ? Name(p.MapFaction) : "-") + "), warunki czekaja."); return; }
-            if (Ransom178.HolderOf(h) == Clan.PlayerClan || h.Clan == Clan.PlayerClan) return;   // 366: gracz decyduje
+            if (h.Clan == Clan.PlayerClan) return;
             if (Prologue.RulesRealm(k) || Prologue.RulesRealm(cap)) return;
             if (!WarTruce.AllOn) return;
-            WarTruce.KingTruce615(k, cap, h, r.X2, "doba 598");
+            bool player = Ransom178.HolderOf(h) == Clan.PlayerClan;
+            if (player)
+            {
+                // recenzja 615a (1, Stannis u Jeffa): jeniec gracza-wasala - HoldDays na warunki gracza (366 / okup gry -> Paid615), potem ta sama droga co AI, okup do gracza
+                if (Today - r.Day < HoldDays || CaptiveTerms.Pending(h)) return;
+                Info(Name(h) + " (krol): jeniec gracza " + (Today - r.Day) + " d bez warunkow gracza - " + Name(k) + " kupuje rozejm, okup do gracza.");
+            }
+            WarTruce.KingTruce615(k, cap, h, r.X2, player ? "doba 598 (jeniec gracza po " + HoldDays + " d)" : "doba 598");
+        }
+
+        /// <summary>Recenzja 615a (1): krol 615a wykupiony przed warunkami (366 gracza, okup gry, okup AI po HoldDays) - okup juz zaplacony: rozejm z danina i zwrotem
+        /// twierdz bez drugiego okupu. Wojna skonczona / gracz rzadzi strona / klucz NIE - sprawa zamknieta. Wolajacy (OnReleased) lapie wyjatki.</summary>
+        private static void Paid615(Hero h, Rec r, PartyBase from)
+        {
+            var k = Prologue.KingdomById(r.K); var cap = Prologue.KingdomById(r.Cap);
+            string by = from != null && from.LeaderHero != null ? Name(from.LeaderHero) : from != null ? Name(from.MapFaction) : "-";
+            if (k == null || cap == null || k.IsEliminated || cap.IsEliminated || !k.IsAtWarWith(cap) || !WarTruce.AllOn || h.Clan == Clan.PlayerClan
+                || Prologue.RulesRealm(k) || Prologue.RulesRealm(cap))
+            {
+                _open.Remove(h.StringId);
+                Info(Name(h) + " (krol): wykupiony (" + by + ") przed warunkami 615a - bez rozejmu (wojna skonczona / gracz rzadzi strona / klucz NIE), sprawa zamknieta.");
+                return;
+            }
+            bool ok = WarTruce.KingTruce615(k, cap, h, r.X2, "okup zaplacony (" + by + ")", true);
+            _open.Remove(h.StringId);
+            if (!ok) { try { Log.Player(Name(h) + " has been ransomed - " + Name(k) + " fights on.", false); } catch { } }
         }
 
         /// <summary>Ransom178.ConsiderPrefix: okup krola czeka (najwyzej 7 dob od pojmania), az warunki 598 wejda. Nie u gracza, nie para 264 (tam okup x2 od razu).</summary>

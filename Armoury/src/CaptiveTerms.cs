@@ -69,6 +69,19 @@ namespace Armoury
         private static List<object> _titles = new List<object>();
         private static string _titleNames = "-";
 
+        /// <summary>615a: umowa gracza z tym jencem czeka w kolejce albo rozmowa trwa (CaptiveKing598 nie narzuca wtedy rozejmu). Watek glowny.</summary>
+        internal static bool Pending(Hero h)
+        {
+            try
+            {
+                if (h == null || h.StringId == null) return false;
+                if (_talk == h) return true;
+                foreach (var d in _queue) if (d != null && d.Hero == h.StringId) return true;
+            }
+            catch { }
+            return false;
+        }
+
         internal static void Reset()
         {
             _cool.Clear(); _queue.Clear(); _armed = false; _stumbles = 0; _err.Clear(); ClearTalk();

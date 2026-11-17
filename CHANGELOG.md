@@ -16,6 +16,21 @@
 
 **Status:** zbudowane (Armoury i CrashScribe kod 0), nie wgrane, nie testowane w grze.
 
+### Recenzja 615a
+
+Dwie recenzje (tylko czytanie kodu). Przyjete i poprawione:
+- **Jeniec gracza (R2-1, R1-1; scenariusz Stannisa u Jeffa):** krol 615a w rekach gracza-wasala nie dawal zadnego skutku (ani zmeczenia, ani rozejmu). Teraz: gracz ma 7 d (HoldDays) na swoje warunki - okup 366 albo okup gry konczy sie rozejmem 615a z danina i zwrotem twierdz bez drugiego okupu (`CaptiveKing598.Paid615`, `KingTruce615(..., paid: true)`); po 7 d bez umowy (i bez rozmowy / umowy w kolejce 366 - `CaptiveTerms.Pending`) krolestwo krola placi okup graczowi tym samym przeplywem co AI (`KingRansom598` -> Execute do gracza / skarbca korony) i kupuje rozejm. Ucieczka = wojna trwa (komunikat). Ta sama zasada dla okupu AI po 7 d. Komunikat przy pojmaniu dla jenca gracza mowi o 7 dobach.
+- **Pokoj z zewnatrz zwalnia krola przed rozejmem (R2-2, potwierdzone w PrisonerReleaseCampaignBehavior.cs:95-117):** nowy prefiks H6b na `PrisonerReleaseCampaignBehavior.OnMakePeaceEvent` (Priority.First) wola `OnPeace615` PRZED zwolnieniem jencow - okup krola i rozejm wchodza; zapas: `OnReleased` z `ReleasedAfterPeace` nie kasuje sprawy T615 (OnPeace615 bierze wolnego krola bez okupu). `OpenKing615` bierze tez jenca gracza-wasala (pokoj gry i tak go zwalnia - okup do gracza). Status w linii startu sesji 330 ("H6b").
+- **T9 nie zerowal na slepo (R1-1):** CrashScribe nie zeruje reparacji tylko, gdy Armoury naprawde trzyma albo zawrze rozejm 615a tej pary (`Armoury.WarTruce.CaseForT9` odbiciem: klucz TAK, gracz nie rzadzi strona, rozejm trwa albo otwarta sprawa krola T615) i placi krolestwo pojmanego krola. Inaczej (gracz wladca, klucz NIE, para 264, brak Armoury) - zeruje jak przed 615a.
+- **Dzienna wojna Dorzecze-korona lamala rozejm (R1-2):** `KingInTheNorth.SplitWar` nie wypowiada wojny, gdy `WarTruce.BlocksWar(river, crown)`.
+- **Para Polnoc-korona bez 330 (R1-3, R2-3):** warunek galezi 615a `!WarTruce.IsPair(k, capK)` - przy wylaczonym 330 / 264 / kampanii klasycznej para idzie stara droga 598 (skok zmeczenia).
+- **Nastepca / glowa rodu w wojnie wymuszanej przez ROT (R2-6):** bez skoku zmeczenia (tylko linia) - pusty pokoj z wyczerpania i tak bylby zerwany w tej samej sekundzie; warunki daje tylko pojmany krol.
+- **Linie i opisy (R2-4, R2-5):** "krol wolny" liczone po pokoju (pokoj gry zwalnia krola bez okupu - "wolny (pokoj, bez okupu)"); opis klucza 598 w Settings.cs / McmSettings.cs mowi o "Captive King Buys a Truce"; opis nowego klucza mowi o 7 dobach dla jenca gracza.
+
+Odrzucone: brak - wszystkie zgloszenia potwierdzone w kodzie. Uwaga R1 (podwojna oplata przy pokoju Diplomacy: okup + reparacje) - zgodne ze specyfikacja ("srogie warunki"), opisane tutaj; reparacje zostaja tylko, gdy placi krolestwo pojmanego krola.
+
+Build: Armoury kod 0, CrashScribe kod 0. Nie wgrane, gra nie uruchamiana.
+
 ## 613c: skarbiec krolestwa szybciej doplaca biednym rodom przy duzej przewadze wroga w polu - Armoury (KingdomTreasury.CrownSurplus.cs, KingdomTreasury.NeedAid.cs, KingdomTreasury.MidAid.cs, LocalFront334e.cs, Settings.cs, McmSettings.cs)
 
 **Problem z dowodem:** Jeff 17.11 (raport o Stannisie, punkt c): `Armoury-2026-11-16_23-26-01.log:16941` (linia W5, dzien 109441) Dragonstone - "potrzeba 25862 u 19 rodow ... ze skarbca ponad zapas 3563 z puli 16254 (nadwyzka 487643, zapas wojny 500000), niepokryte 6447"; `:16965` "Skarbce: ... Dragonstone (WOJNA): skarbiec 985244 ... z zapasu 3563 (W5b 3563 ...)"; `:17231` "Sila lokalna (334e): krolestwo ... dragonstone ... pole: 59 jednostek, 3647 ludzi, 4718 sily ... wrog w polu 24398". 17 z 22 rodow ponizej rezerwy (budzet-rodow.csv, doba 109438). Skarbiec trzyma prawie pol miliona ponad zapas wojny, a przy ponad pieciokrotnej przewadze wroga oddaje rodom na zold tym samym tempem co w rownej wojnie.
