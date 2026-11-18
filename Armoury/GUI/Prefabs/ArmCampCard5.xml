@@ -168,34 +168,12 @@
                               </ItemTemplate>
                             </NavigatableListPanel>
 
-                            <!-- 622e: lup z rabunku wsi (siatka gry, Menu.PlunderItems) (623a: na srodku 10 kolumn, po lewej 6) -->
-                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsCentre">
+                            <!-- 622e: lup z rabunku wsi (siatka gry, Menu.PlunderItems) (623a/623d: jedna siatka - kolumny ustawia kod: na srodku 10, po lewej 6) -->
+                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren">
                               <Children>
                                 <Widget DataSource="{Menu}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren">
                                   <Children>
-                                    <GridWidget DataSource="{PlunderItems}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" DefaultCellWidth="55" DefaultCellHeight="35" ColumnCount="10" MarginLeft="20" MarginRight="20" MarginBottom="10" LayoutImp="GridLayout">
-                                      <ItemTemplate>
-                                        <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                          <Children>
-                                            <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="50" SuggestedHeight="30" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="FaceGen.Card.Only.Default" ClipContents="true" Command.HoverBegin="ExecuteBeginTooltip" Command.HoverEnd="ExecuteEndTooltip">
-                                              <Children>
-                                                <ImageIdentifierWidget DataSource="{Visual}" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="50" SuggestedHeight="22" VerticalAlignment="Center" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" IsBig="true" />
-                                              </Children>
-                                            </ButtonWidget>
-                                            <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="2" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="14" IntText="@Amount" />
-                                          </Children>
-                                        </Widget>
-                                      </ItemTemplate>
-                                    </GridWidget>
-                                  </Children>
-                                </Widget>
-                              </Children>
-                            </Widget>
-                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsLeft">
-                              <Children>
-                                <Widget DataSource="{Menu}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren">
-                                  <Children>
-                                    <GridWidget DataSource="{PlunderItems}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" DefaultCellWidth="55" DefaultCellHeight="35" ColumnCount="6" MarginLeft="20" MarginRight="20" MarginBottom="10" LayoutImp="GridLayout">
+                                    <GridWidget Id="ArmPlunderGrid623" DataSource="{PlunderItems}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" DefaultCellWidth="55" DefaultCellHeight="35" ColumnCount="10" MarginLeft="20" MarginRight="20" MarginBottom="10" LayoutImp="GridLayout">
                                       <ItemTemplate>
                                         <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center">
                                           <Children>

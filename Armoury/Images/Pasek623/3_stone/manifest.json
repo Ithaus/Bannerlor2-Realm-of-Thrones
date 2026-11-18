@@ -9,9 +9,10 @@
   "icon_hover": "#ffffff",
   "icon_selected": "#ffb39c",
   "launch_text": "#22211e",
+  "launch_text_disabled": "#e4e0d6c8",
   "sun": "#f2d27a",
   "text": "#e4e0d6",
-  "warning": "#e07b6a"
+  "warning": "#ffa08a"
  },
  "images": {
   "army_bg": {

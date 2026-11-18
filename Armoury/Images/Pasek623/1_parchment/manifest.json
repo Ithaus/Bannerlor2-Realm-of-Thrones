@@ -9,6 +9,7 @@
   "icon_hover": "#7a1e14",
   "icon_selected": "#f3e7c6",
   "launch_text": "#4a2e18",
+  "launch_text_disabled": "#4a2e1880",
   "sun": "#8a4a12",
   "text": "#4a2e18",
   "warning": "#8a2a1e"

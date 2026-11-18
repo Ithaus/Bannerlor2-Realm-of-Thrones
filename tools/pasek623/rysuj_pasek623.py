@@ -387,19 +387,19 @@ def render_icon(name, w, h, glyph, st, col=None):
 STYLES = [
     dict(n=1, dir='1_parchment', name='Heraldic parchment', rad=14, brad=3,
          ink='#4a2e18', ink_hover='#7a1e14', ink_on='#f3e7c6', text='#4a2e18', warn='#8a2a1e',
-         sun='#8a4a12', ishadow=None, launch_text='#4a2e18', speed_on_fill='#7a1e14'),
+         sun='#8a4a12', ishadow=None, launch_text='#4a2e18', launch_off='#4a2e1880', speed_on_fill='#7a1e14'),
     dict(n=2, dir='2_oak', name='Oak and iron', rad=4, brad=2,
          ink='#d8b46a', ink_hover='#f6dc9a', ink_on='#ff9d7a', text='#ead9b4', warn='#e0735c',
-         sun='#f0c25a', ishadow=('#000000aa', 0, 2), launch_text='#2a1a0e', speed_on_fill=None),
+         sun='#f0c25a', ishadow=('#000000aa', 0, 2), launch_text='#2a1a0e', launch_off='#ead9b4c8', speed_on_fill=None),
     dict(n=3, dir='3_stone', name='Castle stone', rad=0, brad=2,
          ink='#ece8dc', ink_hover='#ffffff', ink_on='#ffb39c', text='#e4e0d6', warn='#e07b6a',
-         sun='#f2d27a', ishadow=('#1b1a18', 0, 2), launch_text='#22211e', speed_on_fill=None),
+         warn_text='#ffa08a', sun='#f2d27a', ishadow=('#1b1a18', 0, 2), launch_text='#22211e', launch_off='#e4e0d6c8', speed_on_fill=None),
     dict(n=4, dir='4_leather', name='Leather and brass', rad=10, brad=4,
          ink='#e1bb64', ink_hover='#f6dc9a', ink_on='#3e110e', text='#f1dfb8', warn='#ff9a7a',
-         sun='#5b1c17', ishadow=('#00000099', 0, 2), launch_text='#3e110e', speed_on_fill='#e1bb64'),
+         sun='#5b1c17', ishadow=('#00000099', 0, 2), launch_text='#3e110e', launch_off='#f1dfb8c8', speed_on_fill='#e1bb64'),
     dict(n=5, dir='5_iron', name='Black iron and gold', rad=2, brad=2,
          ink='#d9b25c', ink_hover='#f2d68e', ink_on='#f2d68e', text='#e8dcc0', warn='#e35d4b',
-         sun='#f2d68e', ishadow=('#000000aa', 0, 2), launch_text='#f2d68e', speed_on_fill='#5a1018'),
+         sun='#f2d68e', ishadow=('#000000aa', 0, 2), launch_text='#f2d68e', launch_off='#f2d68e80', speed_on_fill='#5a1018'),
 ]
 
 
@@ -888,7 +888,8 @@ def make_style(st, root):
         'note': 'Sizes in PNG pixels; game size = game_w x game_h (Gauntlet units at 1080p). nine_slice margins are in PNG '
                 'pixels - halve them for SpriteData/NinePatch values in game units. atlas.png holds every image except panel_*.',
         'colours': {'icon': st['ink'], 'icon_hover': st['ink_hover'], 'icon_selected': st['ink_on'], 'text': st['text'],
-                    'warning': st['warn'], 'sun': st['sun'], 'launch_text': st['launch_text']},
+                    'warning': st.get('warn_text', st['warn']), 'sun': st['sun'], 'launch_text': st['launch_text'],
+                    'launch_text_disabled': st['launch_off']},
         'atlas': {'file': 'atlas.png', 'w': asize[0], 'h': asize[1]},
         'images': rec,
     }

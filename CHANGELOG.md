@@ -2,6 +2,17 @@
 
 ## 623: menu jako karta po lewej i dla wszystkich menu, pasek mapy w 5 stylach - Armoury (MapBarSkin623.cs, MapBarSkin623.Assets.cs, StewardReport618.Bar623.cs, Images/Pasek623, CampMenuCard619.cs, MenuCard622.cs, MenuCard622.All623.cs, GUI/Prefabs/ArmCampCard5.xml, Images/Card5/card5_heraldic_tall*.png, MapChatLog.cs, MapBarLaunch619.cs, StewardReport618.cs, StewardReport618.Menu622.cs, Settings.cs, McmSettings.cs, tools/raport618/rysuj_raport618.py)
 
+### Recenzja 623
+- **Przyciski Army, Fleet, Ledger i Camp w stylach paska (MapBarStyle623 = 1-5):** wewnetrzny brzeg kazdego przycisku (strona tarczy dnia i nocy) nie reagowal na klikniecie ani najechanie - lezal pod panelem zegara gry, ktory przechwytywal mysz. Kolumny przyciskow stoja teraz kawalek dalej od srodka (cale poza panelem zegara), a tlo srodka jest odpowiednio szersze. Przy Off (0) przyciski stoja jak dotad nad paskiem.
+- **Napis wylaczonego przycisku (np. Army, gdy nie ma armii) czytelny w stylach 2, 3 i 4:** byl ciemny i polprzezroczysty na ciemnym tle. Kazdy styl ma teraz wlasny kolor wylaczonego napisu (w stylach 2-4 jasny, w 1 i 5 jak dotad).
+- **Czerwone liczby ostrzezen (np. malo jedzenia) w stylu 3 (kamien):** jasniejszy kolor, dobrze widoczny na szarym kamieniu. Ikona chorych zostaje bez zmian.
+- **Zmiana stylu paska poza mapa (np. w opcjach MCM, w ekwipunku, w bitwie) nie grozi juz awaria:** obrazki starego stylu sa zwalniane dopiero 3 s po tym, jak pasek po powrocie na mape dostanie nowy styl (wczesniej zwalnialy sie po 3 s nawet wtedy, gdy pasek jeszcze ich uzywal - mogl rysowac smieci albo wywrocic gre).
+- **Strzalka rozwijania prawego paska po przejsciu na Off:** wskazuje kierunek zgodny ze stanem paska (wczesniej po rozwinieciu/zwinieciu w stylu i przejsciu na Off pokazywala odwrotnie do nastepnego klikniecia).
+- **Mniej pracy co klatke i w pamieci:** szerokosc tla prawego paska liczona bez tworzenia smieci co klatke; zapisy widzetow, ktore gra juz usunela (przelaczanie lad/morze, wpisy BannerKings), sa czyszczone na biezaco, wiec nie rosna przez cala sesje i Off nie pisze w nieistniejace widzety.
+- **Karta menu (MenuCardPlacement623):** gdy pergamin dla drugiego ukladu nie da sie wczytac (np. plik wyzerowany na dysku), karta nie probuje juz co klatke czytac pliku z dysku (przycinanie gry przy otwartym menu) - nastepna proba dopiero po zmianie klucza albo przy nastepnej karcie.
+- **Lup z rabunku wsi na karcie:** jedna siatka zamiast dwoch (druga, ukryta, tez wczytywala miniatury przedmiotow). Na srodku dalej 10 kolumn, po lewej 6 - liczbe kolumn ustawia kod przy ukladaniu karty.
+- **Sprawdzone bez zmian:** wyjatki karty (oblezenie, rozmowy, menu fabularne), wejscie do keep na karcie, uklady Off = jak dotad.
+
 ### 623a
 - **Karta menu po lewej:** pergaminowa karta menu stoi teraz domyslnie tam, gdzie zawsze bylo menu gry - po lewej stronie, na cala wysokosc menu (przy spotkaniu troche nizej, jak w grze). To nowy, waski i wysoki pergamin w tym samym stylu (rozety w rogach, proporce, twoj herb). Mapa zostaje odslonieta i nie jest przyciemniona, a dziennik wiadomosci wraca na swoje miejsce obok menu. Na waskiej karcie tytul i opcje maja mniejsze pismo, liczby sa w jednej kolumnie, a lup z rabunku w 6 kolumnach. Wszystko inne (obrazek miejsca, tekst menu, pasek postepu, opcje z powodem wyszarzenia, znaczniki zadan, przewijanie) jak na duzej karcie.
 - **Dotyczy karty obozu i kazdego menu na karcie.** Duza karta na srodku ekranu (jak w 622) nadal jest - przelacznik w MCM; zmiana dziala od razu, bez restartu.

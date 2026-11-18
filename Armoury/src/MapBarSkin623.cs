@@ -201,10 +201,13 @@ namespace Armoury
             }
             if (root == null) return;
             bool first = _applied != want;
-            if (_root != null) ApplyTree(cur);
+            if (_root != null) { ApplyTree(cur); Prune(); }
             _applied = want;
             if (first)
             {
+                // 623d: stare obrazki zwalniane dopiero 3 s PO przestylowaniu drzewa (wczesniej pedzle widzetow i tla wskazywaly na nie - np. zmiana stylu
+                // w opcjach MCM nad mapa trwala dluzej niz 3 s, a po powrocie pasek rysowal zwolniona teksture)
+                for (int i = 0; i < _old.Count; i++) _old[i] = new KeyValuePair<BarSkinAssets623, int>(_old[i].Key, Environment.TickCount);
                 _lastNote = Summary();
                 Log.Info(P + "styl " + want + " nalozony - " + _lastNote + ".");
             }
@@ -263,6 +266,24 @@ namespace Armoury
             _bgLeft = _bgCentre = _bgRight = null;
             _launchBtns.Clear();
             _snaps.Clear(); _swapped.Clear(); _iconSeen.Clear(); _valueCols.Clear();
+        }
+
+        /// <summary>623d: zapisy widzetow, ktorych gra juz nie ma w drzewie (pozycje list przebudowane: lad/morze Naval, BannerKings, MarchHud) - usuwane
+        /// co 0,5 s, zeby nie rosly przez cala sesje i zeby Off nie pisal w martwe widzety.</summary>
+        private static void Prune()
+        {
+            PruneMap(_iconSeen); PruneMap(_valueCols); PruneMap(_snaps); PruneMap(_swapped);
+        }
+
+        private static readonly List<Widget> _gone = new List<Widget>();
+
+        private static void PruneMap<TK, TV>(Dictionary<TK, TV> d) where TK : Widget
+        {
+            if (d.Count == 0) return;
+            _gone.Clear();
+            foreach (var k in d.Keys) if (!Alive(k)) _gone.Add(k);
+            for (int i = 0; i < _gone.Count; i++) d.Remove((TK)_gone[i]);
+            _gone.Clear();
         }
 
         // ------------------------------------------------------------ zapisy
@@ -512,8 +533,10 @@ namespace Armoury
 
         // ------------------------------------------------------------ nakladanie stylu na drzewo
 
-        // srodek (jednostki gry, wzgledem srodka tarczy): [Army/Fleet 64] 4 [data 150] 8 (tarcza 78) 18 [bieg 130] 14 [Ledger/Camp 64] - tlo 554 x 86
-        private const float CW = 554f, CH = 86f, StripW = 530f, StripH = 60f, DateX = -122f, DateW = 150f, DateH = 44f, RowY = -8f;
+        // srodek (jednostki gry, wzgledem srodka tarczy): [Army/Fleet 64] [data 150] (tarcza 78) [bieg 130] [Ledger/Camp 64] - tlo 588 x 86
+        // 623d: kolumny przyciskow (pas 564: x od 218 do 282 od srodka) CALE poza panelem zegara gry (430 szerokosci = do x 215) - CenterPanel lezy w drzewie
+        // po pasie 619 i przechwytywal mysz nad wewnetrzna krawedzia przyciskow (klik i najechanie nie dzialaly na ok. 1/5 szerokosci)
+        private const float CW = 588f, CH = 86f, StripW = 564f, StripH = 60f, DateX = -122f, DateW = 150f, DateH = 44f, RowY = -8f;
         private static readonly string[] SpeedIds = { "PauseButton", "PlayButton", "FastForwardButton", "FastFastForwardButton" };
         private static readonly string[] SpeedArt = { "speed_pause", "speed_play", "speed_fast", "speed_faster" };
         private static readonly float[] SpeedX = { 66f, 95f, 128f, 170f };
@@ -804,7 +827,7 @@ namespace Armoury
                             if (tw != null)
                             {
                                 var b = Own(tw);
-                                if (b != null) b.FontColor = box == 1 ? a.Launch : new Color(a.Launch.Red, a.Launch.Green, a.Launch.Blue, 0.5f);
+                                if (b != null) b.FontColor = box == 1 ? a.Launch : a.LaunchOff;   // 623d: kolor wylaczonego z manifestu (styl 2-4 jasny)
                             }
                             else { Save(x, MVis); x.IsVisible = false; }   // ramki atramentem z 619 - obrazek stylu ma wlasna
                         }
@@ -859,10 +882,26 @@ namespace Armoury
 
         private static PropertyInfo _pSize;
         private static FieldInfo _fSizeX;
+        private static Func<Widget, float> _sizeX;
+        private static bool _sizeXTried;
 
-        /// <summary>Widget.Size.X (piksele ekranu) przez refleksje - Vector2 z System.Numerics.Vectors, zestawu bez referencji w projekcie.</summary>
+        /// <summary>Widget.Size.X (piksele ekranu) - Vector2 z System.Numerics.Vectors, zestawu bez referencji w projekcie. 623d: raz skompilowane wyrazenie
+        /// (bez pakowania Vector2 i refleksji co klatke); gdy kompilacja nie wyjdzie - refleksja jak dotad.</summary>
         private static float SizeX(Widget w)
         {
+            if (!_sizeXTried)
+            {
+                _sizeXTried = true;
+                try
+                {
+                    var p = System.Linq.Expressions.Expression.Parameter(typeof(Widget), "w");
+                    var size = System.Linq.Expressions.Expression.Property(p, "Size");
+                    var x = System.Linq.Expressions.Expression.PropertyOrField(size, "X");
+                    _sizeX = System.Linq.Expressions.Expression.Lambda<Func<Widget, float>>(x, p).Compile();
+                }
+                catch (Exception e) { _sizeX = null; Log.Info(P + "Size.X bez wyrazenia (" + e.GetType().Name + ") - refleksja."); }
+            }
+            if (_sizeX != null) return _sizeX(w);
             if (_pSize == null) _pSize = typeof(Widget).GetProperty("Size");
             object v = _pSize != null ? _pSize.GetValue(w, null) : null;
             if (v == null) return 0f;
@@ -881,7 +920,7 @@ namespace Armoury
             {
                 foreach (var kv in _swapped)
                 {
-                    try { _fCloned.SetValue(kv.Key, kv.Value); kv.Key.OnBrushChanged(); } catch { }
+                    try { CopyFlips(kv.Key.Brush, kv.Value); _fCloned.SetValue(kv.Key, kv.Value); kv.Key.OnBrushChanged(); } catch { }
                 }
                 var li = BF("MapBar.Left.Icons"); var bgb = BF("MapBar.Left.Button.Backgrounds"); var ri = BF("MapBar.Right.Icons");
                 foreach (var w in All(_root))
@@ -913,8 +952,29 @@ namespace Armoury
             _gen++;
         }
 
+        /// <summary>623d: odwrocenia warstw ustawione przez gre na naszym klonie (strzalka rozwijania - MapInfoBarWidget.RefreshVerticalVisual) przepisane
+        /// na przywracany pedzel - po Off strzalka wskazuje tak jak stan paska.</summary>
+        private static void CopyFlips(Brush from, Brush to)
+        {
+            if (from == null || to == null || ReferenceEquals(from, to)) return;
+            foreach (var st in from.Styles)
+            {
+                var ts = st != null ? to.GetStyle(st.Name) : null;
+                if (ts == null) continue;
+                foreach (var l in st.GetLayers())
+                {
+                    var tl = l != null ? ts.GetLayer(l.Name) : null;
+                    if (tl == null) continue;
+                    if (tl.VerticalFlip != l.VerticalFlip) tl.VerticalFlip = l.VerticalFlip;
+                    if (tl.HorizontalFlip != l.HorizontalFlip) tl.HorizontalFlip = l.HorizontalFlip;
+                }
+            }
+        }
+
         private static void ReleaseOld(bool all)
         {
+            // 623d: drzewo paska jeszcze w starym stylu (warstwa paska poza ekranem przy zmianie stylu) - nic nie zwalniamy, licznik 3 s rusza w Sweep po ApplyTree
+            if (!all && _old.Count > 0 && _applied != 0 && (_cur == null || _applied != _cur.Style)) return;
             for (int i = _old.Count - 1; i >= 0; i--)
             {
                 if (!all && unchecked(Environment.TickCount - _old[i].Value) < 3000) continue;

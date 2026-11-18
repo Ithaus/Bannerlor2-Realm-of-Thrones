@@ -49,7 +49,7 @@ namespace Armoury
         internal readonly HashSet<Sprite> Mine = new HashSet<Sprite>();
         private readonly List<EngineTex> _engine = new List<EngineTex>();
         private readonly List<UiTex> _ui = new List<UiTex>();
-        internal Color Text = Color.White, Warning = Color.White, Launch = Color.White, Icon = Color.White;
+        internal Color Text = Color.White, Warning = Color.White, Launch = Color.White, LaunchOff = Color.White, Icon = Color.White;
         internal Sprite[] Left, Centre, Right;            // trzy wycinki: lewy rog, srodek, prawy rog
         internal float LeftL, LeftR, CentreL, CentreR, RightL, RightR;   // szerokosc rogow w jednostkach gry
         internal string Note = "";
@@ -94,6 +94,7 @@ namespace Armoury
                 a.Text = Col(cols, "text", Color.White);
                 a.Warning = Col(cols, "warning", Color.White);
                 a.Launch = Col(cols, "launch_text", a.Text);
+                a.LaunchOff = Col(cols, "launch_text_disabled", new Color(a.Launch.Red, a.Launch.Green, a.Launch.Blue, 0.5f));   // 623d: jasny napis wylaczonego przycisku (styl 2-4)
                 a.Icon = Col(cols, "icon", a.Text);
 
                 int aw, ah;

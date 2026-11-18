@@ -74,6 +74,7 @@ namespace Armoury
         private static bool _placed;           // polozenie widgetu GameMenuParent ustawione dla biezacego filmu
         private static int _placeTries, _placeSwitches;
         private static bool _tallMissingLogged, _placeFailLogged;
+        private static int _placeFailWant = -1;   // 623d: uklad (1 lewo, 0 srodek), ktory nie wszedl dla tej karty - bez ponownych prob co klatke (odczyt pliku)
 
         /// <summary>623a: karta ma stac po lewej (klucz MenuCardPlacement623 = 0, chyba ze zdjecie autotestu chwilowo wymusza uklad).</summary>
         internal static bool WantLeft
@@ -260,6 +261,10 @@ namespace Armoury
                 bool left = vm.IsLeft;
                 w.HorizontalAlignment = left ? TaleWorlds.GauntletUI.HorizontalAlignment.Left : TaleWorlds.GauntletUI.HorizontalAlignment.Center;
                 w.MarginLeft = left ? MenuCard622.LeftX : 0f;
+                // 623d: jedna siatka lupu zamiast dwoch (ukryta tez budowala miniatury) - kolumny z kodu; ColumnCount nie da sie wiazac z VM karty, bo siatka ma
+                // DataSource={PlunderItems} (atrybuty wiaza sie z lista, pulapka 622k)
+                var grid = root.FindChild("ArmPlunderGrid623", true) as TaleWorlds.GauntletUI.BaseTypes.GridWidget;
+                if (grid != null && grid.ColumnCount != (left ? 6 : 10)) grid.ColumnCount = left ? 6 : 10;
                 _placed = true;
             }
             catch (Exception e) { Stumble("Place", e); }
@@ -272,10 +277,11 @@ namespace Armoury
             var vm = _vm;
             if (vm == null) return;
             bool want = WantLeft;
-            if (want != vm.IsLeft)
+            if (want == vm.IsLeft) _placeFailWant = -1;   // 623d: klucz wrocil - nastepna zmiana probuje od nowa
+            else if (_placeFailWant != (want ? 1 : 0))
             {
                 bool left = want;
-                if (left && StoryPictures.FindFile(Card5.Dir, Stem(false, true)) == null) left = false;
+                if (left && StoryPictures.FindFile(Card5.Dir, Stem(false, true)) == null) { left = false; _placeFailWant = 1; }
                 if (left != vm.IsLeft)
                 {
                     string stem = Stem(vm.HasBanner, left);
@@ -285,6 +291,8 @@ namespace Armoury
                     if (sprite == null)
                     {
                         if (!_placeFailLogged) { _placeFailLogged = true; Log.Info(P + "623a: pergamin " + stem + " nie wszedl (" + how + ") - uklad karty bez zmian."); }
+                        _placeFailWant = want ? 1 : 0;
+                        if (!_placed && _placeTries < 10) { _placeTries++; Place(view); }
                         return;
                     }
                     _sprite = sprite;
@@ -341,7 +349,7 @@ namespace Armoury
                 try { ScreenManager.TrySetFocus(layer); } catch { }
                 Gain(view);
                 _owner = view; _vm = vm; _sprite = sprite; _dirty = false; _ownerMenu = menu; _factsAt = Environment.TickCount;
-                _placed = false; _placeTries = 0;
+                _placed = false; _placeTries = 0; _placeFailWant = -1;
                 Place(view);
                 _loads++;
                 if (_loads <= 40 || _loads % 100 == 0)
@@ -427,7 +435,7 @@ namespace Armoury
         {
             var vm = _vm; string sprite = _sprite;
             string was = _ownerMenu;
-            _vm = null; _owner = null; _sprite = null; _dirty = false; _ownerMenu = null; _placed = false;
+            _vm = null; _owner = null; _sprite = null; _dirty = false; _ownerMenu = null; _placed = false; _placeFailWant = -1;
             if (_placeOverride != 0)
             {
                 _placeOverride = 0;   // 623a: zdjecie w drugim ukladzie przerwane - nastepna karta wedlug klucza MCM
