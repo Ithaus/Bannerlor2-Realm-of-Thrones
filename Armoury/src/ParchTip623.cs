@@ -37,8 +37,9 @@ namespace Armoury
     /// wlasny typ dymka w rejestrze gry: RegisterTooltip&lt;ParchHint623, ParchHintVM&gt;(.., "ArmParchHint623") raz na proces, prefab GUI/Prefabs/ArmParchHint623.xml
     /// (TooltipWidget gry: polozenie przy myszce jak dymek gry, lustrzane przy brzegu - nigdy poza ekranem, wejscie z zanikaniem; pergamin, ramka atramentem,
     /// pismo kart Kingdom.Voter.TupleName.Text, szerokosc do 420). Gaszenie bez zmian: MBInformationManager.HideInformations (HideTooltip gasi kazdy dymek) -
-    /// koniec najechania, zamkniecie karty (Card5.Close), zmiana ekranu (GauntletInformationView).
-    /// Klucz MCM ParchmentTooltip623 (od razu, bez restartu); NIE albo brak prefabu / nieudana rejestracja = czarny dymek gry dokladnie jak dotad.
+    /// koniec najechania (zjechanie myszy), zamkniecie karty (Card5.Close) albo nowy dymek - jak czarny dymek gry (zmiana ekranu sama go nie gasi).
+    /// Klucz MCM ParchmentTooltip623 (od razu, bez restartu); NIE albo brak prefabu / prefab nieznany fabryce widzetow / nieudana rejestracja = czarny dymek
+    /// gry dokladnie jak dotad. Bledny XML znanego prefabu nie ma zapasu (ShowTooltip gry nie rzuca).
     /// Bez zmian (dymek gry): bogate dymki przedmiotow (lup z rabunku wsi na karcie menu - ExecuteBeginTooltip przedmiotu gry).
     /// </summary>
     internal static class ParchTip623
@@ -80,9 +81,31 @@ namespace Armoury
             _registered = false;
         }
 
+        /// <summary>Recenzja 623e: ShowTooltip gry nie rzuca (GauntletInformationView sam lapie blad LoadMovie), wiec catch w Show nie jest zapasem.
+        /// Przed pierwszym pergaminem (raz, juz po zaladowaniu GUI) sprawdzamy, czy fabryka widzetow zna prefab; nie zna = czarny dymek gry na cala sesje.
+        /// Bledny XML znanego prefabu dalej nie ma zapasu (gra zglasza asercje, dymka brak).</summary>
+        private static int _known; // 0 nie sprawdzano, 1 znany, -1 nieznany
+
+        private static bool PrefabKnown()
+        {
+            if (_known != 0) return _known > 0;
+            bool ok = false;
+            try
+            {
+                var p = typeof(TaleWorlds.Engine.GauntletUI.UIResourceManager).GetProperty("WidgetFactory", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                var wf = p != null ? p.GetValue(null, null) : null;
+                var m = wf != null ? wf.GetType().GetMethod("IsCustomType", new[] { typeof(string) }) : null;
+                ok = m != null && (bool)m.Invoke(wf, new object[] { Movie });
+            }
+            catch { ok = false; }
+            _known = ok ? 1 : -1;
+            if (!ok) { _status = "prefab " + Movie + " nieznany fabryce widzetow - zapas (czarny dymek gry)"; Log.Info("Dymek pergaminowy (623e): " + _status + "."); }
+            return ok;
+        }
+
         internal static bool On
         {
-            get { try { var s = Settings.Current; return _registered && s != null && s.ParchmentTooltip623; } catch { return false; } }
+            get { try { var s = Settings.Current; return _registered && s != null && s.ParchmentTooltip623 && PrefabKnown(); } catch { return false; } }
         }
 
         /// <summary>Podpowiedz przy najechaniu: pergamin (klucz TAK i zarejestrowany) albo czarny dymek gry. Pusty tekst - nic.</summary>
