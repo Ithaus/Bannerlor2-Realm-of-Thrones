@@ -38,6 +38,7 @@ namespace Armoury
             if (no == null && room <= 0) no = "The Iron Bank will not lend you more.";
             L.BorrowMax = room; L.BorrowNo = no;
             L.BorrowRate = RateFor(c, d);
+            L.BorrowFee = Math.Max(0f, Settings.Current.IronBankLoanFeePercent) / 100.0;   // jak Lend: d.Principal += amount + fee
             long owe = d != null && d.Principal >= 1 ? (long)Math.Ceiling(d.Principal) : 0;
             long gold = ShopCards622.PlayerGold();
             L.Owe = owe; L.OweRate = d != null ? d.Rate : 0;
@@ -47,6 +48,7 @@ namespace Armoury
             L.Add("Lending limit", ShopCards622.Gold(lim), Card5RowVM.Plain, "What the keyholders will lend your house in all.");
             L.Add("Still to borrow", ShopCards622.Gold(room), room > 0 ? Card5RowVM.Gain : Card5RowVM.Plain);
             L.Add("Rate for a new loan", ShopCards622.Pct(L.BorrowRate) + " a year");
+            if (L.BorrowFee > 0) L.Add("Fee on a new loan", ShopCards622.Pct(L.BorrowFee), Card5RowVM.Loss, "Added to what you owe when you borrow.");
             if (owe > 0)
             {
                 L.Add("You owe", ShopCards622.Gold(owe), Card5RowVM.Loss);

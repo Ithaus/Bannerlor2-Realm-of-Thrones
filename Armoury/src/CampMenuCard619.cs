@@ -644,12 +644,21 @@ namespace Armoury
             List<Card5RowVM> rows = null;
             try { rows = _entry != null && _entry.Facts != null ? _entry.Facts(_menuId) : CampMenuCard619.BuildFacts(); }
             catch (Exception e) { Log.Error("CampCard5VM.RefreshFacts " + (_menuId ?? "-"), e); }
-            if (rows != null) foreach (var f in rows) { f.SetScale(_s); _facts.Add(f); }
+            int vmax = Math.Max(8, (int)(190f * _s / 9f));   // recenzja 622: wartosc w jednej linii pola ValueW (pismo 19 - ok. 9 px na znak)
+            if (rows != null) foreach (var f in rows) { f.SetScale(_s); f.ClipValue(vmax); _facts.Add(f); }
             try { _subtitle = _entry != null && _entry.Subtitle != null ? (_entry.Subtitle(_menuId, _menu) ?? "") : CampMenuCard619.DateText(); } catch { _subtitle = ""; }
             try { _title = _entry != null && _entry.Title != null ? (_entry.Title(_menuId, _menu) ?? "") : (PartyWords.NoTroops ? "Your Camp" : "The Camp"); } catch { _title = ""; }
+            _title = Fit(_title, (int)(700f * _s / 19f));       // recenzja 622: tytul (pismo 40) i podtytul (21) w jednej linii - stala wysokosc pola
+            _subtitle = Fit(_subtitle, (int)(700f * _s / 10f));
             try { _bg = _menu != null ? (_menu.Background ?? "") : ""; } catch { _bg = ""; }
             _bgReady = _entry != null && _entry.Picture && SpriteReady(_bg);
             OnPropertyChanged("Subtitle"); OnPropertyChanged("Title"); OnPropertyChanged("MenuBackground"); OnPropertyChanged("ShowPicture");
+        }
+
+        private static string Fit(string s, int max)
+        {
+            s = (s ?? "").Replace('\n', ' ');
+            return max < 8 || s.Length <= max ? s : s.Substring(0, max - 3).TrimEnd() + "...";
         }
 
         [DataSourceProperty] public string ParchmentSprite { get { return _sprite; } }
@@ -717,6 +726,7 @@ namespace Armoury
         internal CampOptionRowVM(GameMenuItemVM it)
         {
             _it = it;
+            try { _lastQuests = it != null ? it.Quests : null; _lastKey = it != null ? it.ShortcutKey : null; } catch { }
             if (_it != null)
             {
                 _it.PropertyChanged += OnSrc;
@@ -734,7 +744,33 @@ namespace Armoury
         {
             OnPropertyChanged("Text"); OnPropertyChanged("IsEnabled"); OnPropertyChanged("IsDisabled");
             OnPropertyChanged("ShowPlain"); OnPropertyChanged("ShowLeave"); OnPropertyChanged("IsHover");
-            OnPropertyChanged("Quests"); OnPropertyChanged("ShortcutKey");
+            // recenzja 622: listy znacznikow zadan / klawisza pada tylko przy zmianie listy (inaczej Gauntlet buduje je od nowa przy kazdej zmianie opcji)
+            object q = Quests, k = ShortcutKey;
+            if (!ReferenceEquals(q, _lastQuests)) { _lastQuests = q; OnPropertyChanged("Quests"); }
+            if (!ReferenceEquals(k, _lastKey)) { _lastKey = k; OnPropertyChanged("ShortcutKey"); }
+        }
+
+        private object _lastQuests, _lastKey;
+
+        /// <summary>Recenzja 622: nazwy zadan opcji (podpowiedz znacznika zadania w menu gry) - dopisane do podpowiedzi wiersza.</summary>
+        private string QuestTip()
+        {
+            try
+            {
+                var qs = _it != null ? _it.Quests : null;
+                if (qs == null || qs.Count == 0) return null;
+                var sb = new System.Text.StringBuilder();
+                foreach (var q in qs)
+                {
+                    var h = q != null ? q.QuestHint : null;
+                    string s = h != null && h.HintText != null ? h.HintText.ToString() : null;
+                    if (string.IsNullOrEmpty(s)) continue;
+                    if (sb.Length > 0) sb.Append('\n');
+                    sb.Append(s);
+                }
+                return sb.Length > 0 ? sb.ToString() : null;
+            }
+            catch { return null; }
         }
 
         private bool En { get { try { return _it != null && _it.IsEnabled; } catch { return false; } } }
@@ -784,7 +820,8 @@ namespace Armoury
         public void ExecuteHoverBegin()
         {
             _hover = true; OnPropertyChanged("IsHover");
-            string t = Tip();
+            string t = Tip(), qt = QuestTip();
+            if (qt != null) t = t != null ? t + "\n\n" + qt : qt;
             if (t != null) { try { MBInformationManager.ShowHint(t); } catch { } }
         }
 

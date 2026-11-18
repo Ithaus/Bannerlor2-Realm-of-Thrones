@@ -99,6 +99,16 @@ namespace Armoury
                 if (s.Fallback != null) { try { s.Fallback(); } catch (Exception e) { Stumble("Fallback " + s.Key, e); } }
                 return;
             }
+            if (_want != null && !ReferenceEquals(_want, s))   // recenzja 622: wczesniejsze zadanie nie ginie bez sladu
+            {
+                var old = _want;
+                if (string.Equals(old.Key, s.Key, StringComparison.Ordinal)) Log.Info(P + "zadanie karty " + s.Key + " powtorzone przed otwarciem - jedna karta.");
+                else
+                {
+                    Log.Info(P + "zadanie karty " + old.Key + " wyparte przez " + s.Key + " przed otwarciem - dla " + old.Key + " dawne okienko.");
+                    if (old.Fallback != null) { try { old.Fallback(); } catch (Exception e) { Stumble("Fallback " + old.Key, e); } }
+                }
+            }
             _want = s; _wantAt = Environment.TickCount;
         }
 

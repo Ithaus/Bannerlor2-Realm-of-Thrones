@@ -227,8 +227,16 @@ namespace Armoury
                     if (me == null || me.AttackerSide == null) return null;
                     int all, fit = SideMen(me.AttackerSide, out all);
                     string n = WithFaction(me.AttackerSide.LeaderParty) ?? "unknown";
-                    return new Card5RowVM("Attacking", n + " - " + (all > fit ? Card5.N(fit) + " of " + Card5.N(all) : Card5.N(fit)) + " men", Card5RowVM.Plain,
-                        "The side that attacked and its men able to fight (of all, wounded included).");
+                    return new Card5RowVM("Attacking", n, Card5RowVM.Plain, "The side that attacked: its leader and the realm or band it belongs to.");
+                });
+                Add(list, "AttackerMen", delegate
+                {
+                    var ep = pe != null ? PlayerEncounter.EncounteredParty : null;
+                    var me = ep != null ? ep.MapEvent : null;
+                    if (me == null || me.AttackerSide == null) return null;
+                    int all, fit = SideMen(me.AttackerSide, out all);
+                    return new Card5RowVM("Their men", (all > fit ? Card5.N(fit) + " of " + Card5.N(all) : Card5.N(fit)), Card5RowVM.Plain,
+                        "The side that attacked: men able to fight (of all, wounded included).");
                 });
                 Add(list, "Defenders", delegate
                 {
@@ -237,8 +245,16 @@ namespace Armoury
                     if (me == null || me.DefenderSide == null) return null;
                     int all, fit = SideMen(me.DefenderSide, out all);
                     string n = WithFaction(me.DefenderSide.LeaderParty) ?? "unknown";
-                    return new Card5RowVM("Defending", n + " - " + (all > fit ? Card5.N(fit) + " of " + Card5.N(all) : Card5.N(fit)) + " men", Card5RowVM.Plain,
-                        "The side that was attacked and its men able to fight (of all, wounded included).");
+                    return new Card5RowVM("Defending", n, Card5RowVM.Plain, "The side that was attacked: its leader and the realm or band it belongs to.");
+                });
+                Add(list, "DefenderMen", delegate
+                {
+                    var ep = pe != null ? PlayerEncounter.EncounteredParty : null;
+                    var me = ep != null ? ep.MapEvent : null;
+                    if (me == null || me.DefenderSide == null) return null;
+                    int all, fit = SideMen(me.DefenderSide, out all);
+                    return new Card5RowVM("Their men", (all > fit ? Card5.N(fit) + " of " + Card5.N(all) : Card5.N(fit)), Card5RowVM.Plain,
+                        "The side that was attacked: men able to fight (of all, wounded included).");
                 });
             }
             else if (id == "army_encounter")
@@ -321,8 +337,10 @@ namespace Armoury
                 var mp = MobileParty.MainParty;
                 if (bm == null || mp == null) return null;
                 int sneak = bm.GetMaximumTroopCountForHideoutMission(mp, false), storm = bm.GetMaximumTroopCountForHideoutMission(mp, true);
-                return new Card5RowVM("Men you may lead in", Card5.N(sneak) + " by stealth, " + Card5.N(storm) + " storming", Card5RowVM.Plain,
-                    "How many of your men can go in with you: more when you creep in by night, fewer when you storm the place.");
+                list.Add(new Card5RowVM("Sneak in with", Card5.N(sneak) + " men", Card5RowVM.Plain,
+                    "How many of your men can go in with you when you creep in by night."));
+                return new Card5RowVM("Storm with", Card5.N(storm) + " men", Card5RowVM.Plain,
+                    "How many of your men can go in with you when you storm the place.");
             });
             PartyRows(list, true);
         }

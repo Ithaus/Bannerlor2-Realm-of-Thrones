@@ -227,8 +227,12 @@ namespace Armoury
                 if (slowest < double.MaxValue) s.Add("Slowest ship", ClanLedger622.Cut(slowName, 26) + ": " + F2(slowest), Card5RowVM.Plain, "A fleet sails no faster than its slowest ship.");
                 int fn = ShipSpeed605.FleetCount622(mp);
                 float pen = speedOn ? ShipSpeed605.NewFleet(fn) : ShipSpeed605.OldFleet(fn);
+                float pm = ShipSpeed605.PerkMul622(mp);   // recenzja 622: gra mnozy kare przez perki (Shore, Fleet Commander)
+                bool perked = pen > 0.0001f && Math.Abs(pm - 1f) > 0.001f;
+                pen = Math.Max(0f, pen * pm);
                 s.Add("Fleet size penalty", pen > 0.0001f ? "-" + Pct(pen) + " (" + fn + " ships)" : "none (" + fn + (fn == 1 ? " ship)" : " ships)"), pen > 0.0001f ? Card5RowVM.Loss : Card5RowVM.Plain,
-                      speedOn ? "Up to five ships sail without penalty; each more costs 1.5%, at most 12%." : "The game's penalty for a large fleet.");
+                      (speedOn ? "Up to five ships sail without penalty; each more costs 1.5%, at most 12%, before perks." : "The game's penalty for a large fleet.")
+                      + (perked ? " Shown with your perks." : ""));
                 if (upk > 0) s.Add("Upkeep a day", F2(upk) + " denars", Card5RowVM.Loss, "Paid to the nearest port each day the ship is not on the open sea.");
                 if (rep >= 1) s.Add("Repairs needed", ClanLedger622.Gold(rep), Card5RowVM.Loss);
                 foreach (var r in rows) s.Add(r);

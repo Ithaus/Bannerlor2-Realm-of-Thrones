@@ -289,7 +289,7 @@ namespace Armoury
         {
             Close("wyjscie z kampanii");
             _stayId = null; _stayGold = -1; _staySeen = false; _left = false; _stayGoldOut = -1; _style = -1;
-            _shotDone = false; _shotStage = 0; _shotReady = 0f; _want = -1; _shotRun = false; _askShots622 = false; _decShots622 = false; _decIdx622 = 0; _shopShots622 = false; _shopIdx622 = 0; _menuShots622 = false; _menuShot622.Clear(); _menuSeen622 = null; _ledgerShots622 = false;
+            _shotDone = false; _shotStage = 0; _shotReady = 0f; _want = -1; _shotRun = false; _askShots622 = false; _decShots622 = false; _decIdx622 = 0; _shopShots622 = false; _shopIdx622 = 0; _menuShots622 = false; _menuShot622.Clear(); _menuSeen622 = null; _ledgerShots622 = false; _battleShots622 = false;
         }
 
         /// <summary>SubModuleMain.OnApplicationTick (co klatke): klawisze, zmiana ekranu, autotest zdjec.</summary>

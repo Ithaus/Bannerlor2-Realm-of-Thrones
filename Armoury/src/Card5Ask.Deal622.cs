@@ -115,6 +115,7 @@ namespace Armoury
                     var o = gm.GetVirtualGameMenuOption(mc, i);
                     if (o == null || o.IdString != optionId) continue;
                     if (!gm.GetVirtualMenuOptionConditionsHold(mc, i)) { Log.Info(PD + "opcja " + optionId + " niewykonana - warunek opcji nie spelniony (menu zostaje)."); return false; }
+                    if (!gm.GetVirtualMenuOptionIsEnabled(mc, i)) { Log.Info(PD + "opcja " + optionId + " niewykonana - opcja wyszarzona w menu (menu zostaje)."); return false; }   // recenzja 622: jak klik w szara opcje gry
                     Log.Info(PD + "opcja menu " + menuId + "/" + optionId + " z karty (jak klik w menu).");
                     mc.InvokeConsequence(i);
                     return true;

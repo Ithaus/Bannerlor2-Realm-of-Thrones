@@ -19,6 +19,7 @@ namespace Armoury
             public long BorrowMax, RepayMax, Owe;
             public string BorrowNo, RepayNo;
             public double BorrowRate, OweRate;   // ulamek roczny (0.10 = 10%)
+            public double BorrowFee;             // recenzja 622: oplata doliczana do dlugu przy pozyczce (ulamek kwoty; Bank 0.02, rada miasta 0)
             public Func<long, string> Borrow, Repay;   // wykonanie (dawna funkcja); zwraca zdanie do karty
             public string LeaveText = "Leave";
             public Action Leave;                       // po zamknieciu (null - tylko zamkniecie)
@@ -80,9 +81,11 @@ namespace Armoury
                 Fact(vm, "Amount", Gold(amt));
                 if (borrow)
                 {
-                    Fact(vm, "Interest on it a year", "about " + Gold((long)Math.Round(amt * Math.Max(0.0, L.BorrowRate))), Card5RowVM.Loss,
-                         "At " + Pct(L.BorrowRate) + " a year.");
-                    Fact(vm, "You will owe", Gold(L.Owe + amt), Card5RowVM.Loss);
+                    long fee = (long)Math.Round(amt * Math.Max(0.0, L.BorrowFee));
+                    if (fee > 0) Fact(vm, "Fee", Gold(fee), Card5RowVM.Loss, Pct(L.BorrowFee) + " of the loan, added to what you owe.");
+                    Fact(vm, "Interest on it a year", "about " + Gold((long)Math.Round((amt + fee) * Math.Max(0.0, L.BorrowRate))), Card5RowVM.Loss,
+                         "At " + Pct(L.BorrowRate) + " a year" + (fee > 0 ? ", on the loan and its fee." : "."));
+                    Fact(vm, "You will owe", Gold(L.Owe + amt + fee), Card5RowVM.Loss);
                     Fact(vm, "Your purse after", Gold(gold + amt), Card5RowVM.Gain);
                     Fact(vm, "Most you can borrow now", Gold(max));
                 }

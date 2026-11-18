@@ -39,5 +39,7 @@ namespace Armoury
         /// <summary>622h: premia kadluba 605 z tabeli (0 - brak w tabeli albo klucz NIE).</summary>
         internal static float HullBonus622(Ship sh) { return On(Settings.Current) ? HullBonus(sh) : 0f; }
         internal static int FleetCount622(MobileParty mp) { try { return mp != null ? FleetCount(mp) : 0; } catch { return 0; } }
+        /// <summary>Recenzja 622: mnoznik kary za wielkosc floty z perkow (Shore, Fleet Commander) - ten sam co FleetPostfix.</summary>
+        internal static float PerkMul622(MobileParty mp) { try { return mp != null ? PerkMul(mp) : 1f; } catch { return 1f; } }
     }
 }

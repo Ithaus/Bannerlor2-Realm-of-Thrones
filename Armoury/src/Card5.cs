@@ -254,9 +254,19 @@ namespace Armoury
     {
         internal const int Plain = 0, Gain = 1, Loss = 2;
         private readonly MBBindingList<Card5RowVM> _children = new MBBindingList<Card5RowVM>();
-        private readonly string _label, _value, _hint;
+        private readonly string _label;
+        private string _value, _hint;
         private readonly int _tone;
         private bool _open;
+
+        /// <summary>Recenzja 622: wartosc dluzsza niz max znakow - ucieta z "...", pelna na poczatku podpowiedzi (siatka liczb karty menu: wiersz ma stala wysokosc).</summary>
+        internal void ClipValue(int max)
+        {
+            if (_head || _note || max < 4 || _value == null || _value.Length <= max) return;
+            string full = _value;
+            _value = full.Substring(0, max - 3).TrimEnd() + "...";
+            _hint = string.IsNullOrEmpty(_hint) ? full : full + "\n\n" + _hint;
+        }
 
         internal Card5RowVM(string label, string value, int tone = Plain, string hint = null)
         {
