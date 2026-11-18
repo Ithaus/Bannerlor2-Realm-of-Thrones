@@ -152,7 +152,7 @@ namespace Armoury
             string title = new TextObject("{=ROT4861O2g7}Which troops would you like to recruit?").ToString();
             string desc = Txt(troop.Name) + " of " + h.Name + ", " + cost + " denars each. They are sons of the villages of " + Txt(seat.Name) + " - about "
                           + room.ToString("N0", Inv) + " more could still be spared from their homesteads. The money goes to their families, and every man you take leaves those fields.";
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(title, desc, els, true, 1, 1, GameTexts.FindText("str_done").ToString(),
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(title, desc, els, true, 1, 1, GameTexts.FindText("str_done").ToString(),
                 GameTexts.FindText("str_cancel").ToString(), delegate (List<InquiryElement> sel)
                 {
                     try

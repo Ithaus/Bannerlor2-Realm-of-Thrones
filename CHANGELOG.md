@@ -1,5 +1,16 @@
 # DZIENNIK ZMIAN
 
+## 622: widoki w stylu 5, partia 2 - Armoury (Card5Ask.cs, Card5.cs, GUI/Prefabs/ArmCard5.xml, ArmyReview.Ask622.cs, StewardReport618.Ask622.cs, SubModuleMain.cs, Settings.cs, McmSettings.cs i 60 plikow z okienkami)
+
+### 622a
+Wszystkie okienka tego moda - pytania, "tak / nie", strony tekstu i okna z lista do wyboru (kowal, przeglad armii, bank, pozyczki, karczmy i plotki, wioski, jency, okup przy oblezeniu, kapitulacja Polnocy, Krol Polnocy, Reach, pozyczka korony, Kronika i inne) - otwieraja sie teraz na tej samej karcie herbowej co karty partii 619: pergamin z twoim herbem, data, tekst po lewej, ktory sie przewija.
+- **Listy:** kazdy wiersz ma znaczek w ramce. Kwadrat oznacza, ze mozna wybrac kilka; mniejszy kwadrat, ze tylko jeden (klik na inny zmienia wybor). Portrety i obrazki przedmiotow sa jak dotad. Krotka podpowiedz stoi pod napisem, cala pojawia sie po najechaniu. Wiersz niedostepny jest jasniejszy i nie da sie go zaznaczyc. Na dole jest liczba wybranych, a przycisk potwierdzenia jest wylaczony, dopoki wybor sie nie zgadza (podpowiedz mowi dlaczego).
+- **Przyciski i klawisze jak w starym okienku:** Enter = pierwszy przycisk, Esc = drugi; gdy drugiego nie ma, Esc nic nie robi. Gra staje tylko tam, gdzie stawala przy starym okienku. Okienka wyskakujace podczas czekania (oblezenie, sen, musztra) zachowuja sie jak dotad.
+- **Nic nie ginie:** gdy karta zamknie sie bez wyboru (inny ekran, bitwa, zmiana menu), to samo pytanie wraca jako stare okienko gry.
+- **Zostaje stare okienko:** w rozmowie, poza mapa kampanii, gdy na ekranie stoi okienko gry albo inna karta (dawne czeka w kolejce), przy wpisywaniu nazwy (okno z polem tekstu), przy wyniku kucia (zostaje okno gry), przy wyborze startu kampanii w menu glownym, w zapasach kart 619 (Night Falls, panel obozu, krok rabunku - maja wlasne karty) i w autotescie (autotest sam odpowiada na okienka gry). Okienek gry i innych modow karta nie rusza.
+- **MCM:** "Popups As Parchment Card" (Card5Popups622, domyslnie TAK, grupa "The steward's account (prototype)"). NIE = wszystkie stare okienka jak dotad.
+- **Zdjecia autotestu (plik armoury-raport618.flag):** po kartach 619 trzy zdjecia z prawdziwymi danymi gry, przyciski bez skutku: raport618-karta5-okienko-lista (lista "Review the army"), -okienko-strona (strona "Your men"), -okienko-wiele (typy wojska twojej druzyny z portretami, dwa zaznaczone). Gdy nie da sie ich otworzyc (gracz w osadzie, w bitwie, na morzu) - linia "POMINIETA" w logu.
+
 ## 621: jency do zalogi - Armoury (PrisonGarrison621.cs)
 
 ### 621b-d

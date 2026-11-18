@@ -475,7 +475,7 @@ namespace Armoury
             };
             bool photo = WindowPhotos.Active;   // paczka 132: okno proby zdjec - przyciski bez skutku
             Action back = delegate { OpenPay(v, pPay, pWho, pWhere); };
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Pay", "What your men cost a day, who gets it and where it goes. Pick what to look at.",
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Pay", "What your men cost a day, who gets it and where it goes. Pick what to look at.",
                 rows, true, 1, 1, "Look", "Back",
                 delegate (List<InquiryElement> picked)
                 {

@@ -319,7 +319,7 @@ namespace Armoury
             var ms = ScreenManager.TopScreen as MapScreen;
             if (ms == null || !ms.IsInMenu) return "nie menu osady";
             if (ms.IsEscapeMenuOpened || ms.IsInTownManagement || ms.IsInRecruitment || ms.IsInArmyManagement || ms.IsMapIncidentActive) return "okno";
-            if (InformationManager.IsAnyInquiryActive()) return "okno";
+            if (Card5Ask.AnyActive()) return "okno";
             var cm = Campaign.Current.ConversationManager;
             if (cm != null && cm.IsConversationInProgress) return "rozmowa";
             if (!(Game.Current != null && Game.Current.GameStateManager != null && Game.Current.GameStateManager.ActiveState is MapState)) return "stan gry";

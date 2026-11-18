@@ -54,7 +54,7 @@ namespace Armoury
             if (Campaign.Current == null || Hero.MainHero == null || !Hero.MainHero.IsAlive || Hero.MainHero.IsPrisoner) return "gracz";
             if (Mission.Current != null) return "misja";
             if (!(Game.Current != null && Game.Current.GameStateManager != null && Game.Current.GameStateManager.ActiveState is MapState)) return "stan gry";
-            if (InformationManager.IsAnyInquiryActive()) return "okno";
+            if (Card5Ask.AnyActive()) return "okno";
             var cm = Campaign.Current.ConversationManager;
             if (cm != null && cm.IsConversationInProgress) return "rozmowa";
             return null;

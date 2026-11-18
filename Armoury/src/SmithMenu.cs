@@ -264,7 +264,7 @@ namespace Armoury
                         h.Name + " (Smithing " + sk + ")" + (cur == h.StringId ? "  [current]" : "")
                         + (h.IsWounded ? "  [wounded]" : ""), null));
                 }
-                MBInformationManager.ShowMultiSelectionInquiry(new TaleWorlds.Core.MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new TaleWorlds.Core.MultiSelectionInquiryData(
                     "The helper at the bellows",
                     "Who works the forge with you? An apprentice learns the craft from every job; a skilled smith spares your arms and shortens the work.",
                     list, true, 1, 1, "Choose", "Back",
@@ -1000,7 +1000,7 @@ namespace Armoury
                     elements.AddRange(final);
                 }
 
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     "The Mending Bench", "Every piece has its price - in coin at the smith's rate, or in your own metal and sweat.",
                     elements, true, 1, 1, "Choose", "Leave it",
                     delegate (List<InquiryElement> sel)
@@ -1093,7 +1093,7 @@ namespace Armoury
                         (haveSkill ? "" : "\nBeyond your hand."))
                 };
 
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     ee.GetModifiedItemName().ToString(), "How will it be made whole?",
                     opts, true, 1, 1, "So be it", "Step back",
                     delegate (List<InquiryElement> sel)
@@ -1617,7 +1617,7 @@ namespace Armoury
                         sb.Append("\nEvery piece on the racks is sound.");
                 }
 
-                InformationManager.ShowInquiry(new InquiryData("The Quartermaster's Muster",
+                Card5Ask.ShowInquiry(new InquiryData("The Quartermaster's Muster",
                     sb.ToString(), true, false, "Good", "", null, null), true);
             }
             catch (Exception e) { Log.Error("KitReportConsequence", e); }
@@ -1720,7 +1720,7 @@ namespace Armoury
                 }
                 if (elements.Count == 0) { Log.Player("The men need nothing - there is no one to outfit.", true); return; }
 
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     // n20-napisy (recenzja): opis zgodny z nowym zapisem wierszy "X: 12 of 100"
                     "The Order Ledger", ShortLabels.Pick("What shall the smith procure for the men? \"12 of 100\" is what the armoury holds of what the men need.",
                                                          "What shall the smith procure for the men? Racks / need counts what the armoury holds against what they carry."),
@@ -1812,7 +1812,7 @@ namespace Armoury
                 }
                 if (elements.Count == 0) { Log.Player("No such kit is traded at any market the smith knows.", true); return; }
 
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     "The Order Ledger", "Which grade of " + KitName(type).ToLowerInvariant() + "?" + (shortage > 0 ? " The men are short " + shortage + "." : ""),
                     elements, true, 1, 1, "Choose", "Back",
                     delegate (List<InquiryElement> sel)
@@ -1847,7 +1847,7 @@ namespace Armoury
                         ShortLabels.Hint(n == shortage ? "Fills the shortage." : null, gold >= total ? "Straight onto the men's racks." : "Your purse comes up short.")));
                 }
 
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     item.Name.ToString(), per + " gold apiece. The smith sends boys round the markets and the pieces land on the armoury racks.",
                     elements, true, 1, 1, "Order", "Back",
                     delegate (List<InquiryElement> sel)
@@ -2110,7 +2110,7 @@ namespace Armoury
                 }
                 if (elements.Count == 0) { Log.Player("No such kit is traded at any market the smith knows.", true); return; }
 
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     "The Order Ledger", "Which grade of " + KitName(type).ToLowerInvariant() + "? The smith buys off the stalls of " + town + " at the stall's own price and asks " + fee
                     + " gold a piece for his legwork." + (shortage > 0 ? " The men are short " + shortage + "." : ""),
                     elements, true, 1, 1, "Choose", "Back",
@@ -2156,7 +2156,7 @@ namespace Armoury
                     elements.Add(new InquiryElement(n, label, null, gold >= total, hint));
                 }
 
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     what + " off the stalls of " + st.Name, "Each piece at the stall's own price - the stall dearer by every piece it loses - and " + FeeText(st)
                     + " gold a piece for the smith's legwork, all into the town's coffers. The pieces land on the armoury racks.",
                     elements, true, 1, 1, "Order", "Back",
@@ -2317,7 +2317,7 @@ namespace Armoury
                         "Half again as long. Half the risk, and twice the chance of a fine piece.")
                 };
 
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     "How will you work?",
                     item.Name + (Settings.Current.ForgeHireHistorical ? ". Forge hire " + Forge.ForgeFee(r) + " gold for every day of work. " : ". Forge fee " + Forge.ForgeFee(r) + " gold. ") +
                     (ForgeClock.LikeTown ? "It takes you as long as it takes a town smith: " + Project.TimeLabel(baseDays) + " of work at a steady pace. " : "") + "Materials and stamina are spent now; " +
@@ -2375,7 +2375,7 @@ namespace Armoury
                 }
                 if (elements.Count == 0) { Log.Player("Only metalwork goes into the crucible - cloth and leather are no business of the furnace."); return; }
 
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     "The Crucible", "What goes into the fire? Better Smithing recovers more of the metal.",
                     elements, true, 1, 1, "Break it down", "Leave it",
                     delegate (List<InquiryElement> sel)
@@ -2450,7 +2450,7 @@ namespace Armoury
                     return;
                 }
 
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     "Copy a Pattern", "Cut it apart, measure it, draw it. You will not get the piece back.",
                     elements, true, 1, 1, "Take it apart", "Leave it",
                     delegate (List<InquiryElement> sel)
@@ -2552,7 +2552,7 @@ namespace Armoury
             try
             {
                 var b = ArmouryBehavior.Instance;
-                InformationManager.ShowInquiry(new InquiryData("At the Forge",
+                Card5Ask.ShowInquiry(new InquiryData("At the Forge",
                     b.ProjectSummary() + (ForgeJob.AnvilOnly ? "\n\nWork goes on only while you wait at the anvil." : "\n\nWork advances only on days you spend in this settlement."),   // m96-czaskuzni
                     true, false, "Good", "", null, null), true);
             }
@@ -2733,7 +2733,7 @@ namespace Armoury
                     new InquiryElement(ItemObject.ItemTypeEnum.Bolts,      "Bolts", null, Settings.Current.AllowRangedCrafting, "Quarrels")
                 };
 
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     "The Forge", "What will you make? Your Smithing decides what you can attempt - and your metal pays for it.",
                     slots, true, 1, 1, "Choose", "Leave",
                     delegate (List<InquiryElement> sel)
@@ -2788,7 +2788,7 @@ namespace Armoury
                 slots.Add(new InquiryElement(ItemObject.ItemTypeEnum.Arrows,   "Arrows", null, true, "Fletched in batches - one job yields several sheaves"));
                 slots.Add(new InquiryElement(ItemObject.ItemTypeEnum.Bolts,    "Bolts", null, true, "Quarrels in batches - one job yields several cases"));
 
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     "The Bowyer's Bench", "Wood, horn and sinew. Your Smithing decides what you can attempt - and your stores pay for it.",
                     slots, true, 1, 1, "Choose", "Leave",
                     delegate (List<InquiryElement> sel)
@@ -2846,7 +2846,7 @@ namespace Armoury
                 }
                 if (elements.Count == 0) { Log.Player("Nothing of that sort is made at any bench.", true); return; }
 
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     "The Bowyer's Bench", "Which grade of work? You start knowing tier 1 patterns - the craft itself teaches you the rest.",
                     elements, true, 1, 1, "Choose", "Leave",
                     delegate (List<InquiryElement> sel)
@@ -2951,7 +2951,7 @@ namespace Armoury
                         !locked && hasMats && hasStamina && !legendLocked && !unknown, hint));
                 }
 
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     "At the Anvil", "Smithing " + skill + ", stamina " + Forge.Stamina() + ". You forge it yourself, from your own metal.",
                     elements, true, 1, 1, "Forge it", "Not today",
                     delegate (List<InquiryElement> sel)

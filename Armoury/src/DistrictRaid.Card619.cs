@@ -105,7 +105,7 @@ namespace Armoury
             Card5VM vm = null;
             try
             {
-                if (InformationManager.IsAnyInquiryActive()) { Log.Info(Card5.P + "karta kroku rabunku (619c) nie otwarta (okno wyboru gry) - stare okienko."); return false; }
+                if (Card5Ask.AnyActive()) { Log.Info(Card5.P + "karta kroku rabunku (619c) nie otwarta (okno wyboru gry) - stare okienko."); return false; }
                 if (Card5.IsOpen) { Log.Info(Card5.P + "karta kroku rabunku (619c) nie otwarta (inna karta " + Card5.Key + ") - stare okienko."); return false; }
                 vm = new Card5VM(d.Title, CampMenuCard619.DateText());
                 FillStep619(vm, ss, d);

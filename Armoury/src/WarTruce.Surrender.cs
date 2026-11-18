@@ -365,7 +365,7 @@ namespace Armoury
             if (clans.Count == 0) { Info("rody do korony: brak rodow spoza Polnocy."); return; }
             var names = new List<string>();
             foreach (var cl in clans) names.Add(cl.Name.ToString());
-            InformationManager.ShowInquiry(new InquiryData("The North has surrendered",
+            Card5Ask.ShowInquiry(new InquiryData("The North has surrendered",
                 "Should the lords of the North from outside the northern lands (" + string.Join(", ", names.ToArray()) + ") swear fealty to the crown?", true, true, "Yes", "No",
                 delegate
                 {

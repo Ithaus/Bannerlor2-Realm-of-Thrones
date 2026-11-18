@@ -81,7 +81,7 @@ namespace Armoury
             var top = ScreenManager.TopScreen;
             if (top == null || top.GetType().Name != "MapScreen") return "na wierzchu nie mapa";
             if (PlayerEncounter.Current != null || mp.MapEvent != null) return "spotkanie albo bitwa";
-            if (InformationManager.IsAnyInquiryActive()) return "okno wyboru gry na ekranie";
+            if (Card5Ask.AnyActive()) return "okno wyboru gry na ekranie";
             if (Card5.IsOpen) return "inna karta otwarta (" + Card5.Key + ")";
             if (SpoilsWindow.Busy) return "okno lupu";                 // 619e: jak karta konca rabunku (RaidCard619.ScreenNotReady)
             if (StewardReport618.IsOpen) return "okno raportu 618";
@@ -221,7 +221,7 @@ namespace Armoury
             try
             {
                 if (_card619 || !_askOpen) return;
-                if (InformationManager.IsAnyInquiryActive()) InformationManager.HideInquiry();
+                if (Card5Ask.AnyActive()) Card5Ask.Hide();
                 _askOpen = false;
             }
             catch (Exception e) { Log.Error("NightRest.PhotoPanelCleanup619", e); }

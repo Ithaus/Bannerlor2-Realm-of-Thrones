@@ -225,7 +225,7 @@ namespace Armoury
                           + "instalments out of your steady income, spread over about " + Math.Max(28, Math.Min(1456, s.RoyalWarWageLoanRepayDays))
                           + " days; three missed instalments and your creditors seize the income of your villages.\n\n"
                           + "Your answer stands until the end of the year.";
-            InformationManager.ShowInquiry(new InquiryData("A loan from the crown", text, true, true, "Accept the loan", "Refuse",
+            Card5Ask.ShowInquiry(new InquiryData("A loan from the crown", text, true, true, "Accept the loan", "Refuse",
                 delegate { Answer(kid, year, 1); }, delegate { Answer(kid, year, 2); }), true);
         }
 

@@ -198,7 +198,7 @@ namespace Armoury
                 // E4/11: sekcja okregu (wies) albo okregi regionu (miasto, zamek) z ksiegi wiosek - liczby na zywo, bez stanu menu
                 try { string dist = VillageBook.MenuSection(st); if (!string.IsNullOrEmpty(dist)) body += "\n\n" + dist; }
                 catch (Exception e) { Log.Error("PeopleMenu.Consequence(E4/11)", e); }
-                InformationManager.ShowInquiry(new InquiryData(title, body, true, false, "Close", null, delegate { }, null), true);
+                Card5Ask.ShowInquiry(new InquiryData(title, body, true, false, "Close", null, delegate { }, null), true);
             }
             catch (Exception e) { Log.Error("PeopleMenu.Consequence", e); }
         }

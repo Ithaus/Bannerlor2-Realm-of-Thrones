@@ -573,7 +573,7 @@ namespace Armoury
                 int amt = (int)(room * share);
                 if (amt > 0) opts.Add(new InquiryElement(amt, amt + " gold", null));
             }
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                 "The Iron Bank", "How much will you borrow? The Bank will have its due.", opts, true, 1, 1, "Borrow", "Leave",
                 delegate (List<InquiryElement> sel)
                 {
@@ -607,7 +607,7 @@ namespace Armoury
                 int amt = (int)(can * share);
                 if (amt > 0) opts.Add(new InquiryElement(amt, amt + " gold" + (amt >= owe ? " (all)" : ""), null));
             }
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                 "The Iron Bank", "You owe " + owe + " gold. How much will you repay?", opts, true, 1, 1, "Repay", "Leave",
                 delegate (List<InquiryElement> sel)
                 {

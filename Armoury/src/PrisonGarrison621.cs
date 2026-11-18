@@ -685,7 +685,7 @@ namespace Armoury
                 new InquiryElement("kind", "Who may join: " + KindNames[MBMath.ClampInt(r.Kinds, 0, 3)], null, true, "Mounted men join only if a spare horse waits in the garrison's stores."),
                 new InquiryElement("arch", "Archers among them: " + r.Arch + "%", null, r.Kinds == 1, "With infantry and archers: the share of archers among the former prisoners serving here."),
             };
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Prisoners for the garrison of " + Nm(st), Status(st, r), rows, true, 1, 1, "Change", "Close",
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Prisoners for the garrison of " + Nm(st), Status(st, r), rows, true, 1, 1, "Change", "Close",
                 delegate (List<InquiryElement> picked)
                 {
                     try
@@ -711,7 +711,7 @@ namespace Armoury
                 string t = unit == null ? KindNames[v] : v.ToString(Inv) + unit;
                 rows.Add(new InquiryElement(v, (v == cur ? "> " : "") + t, null, true, ""));
             }
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(title, "Choose for " + Nm(st) + ".", rows, true, 1, 1, "Choose", "Back",
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(title, "Choose for " + Nm(st) + ".", rows, true, 1, 1, "Choose", "Back",
                 delegate (List<InquiryElement> picked)
                 {
                     try

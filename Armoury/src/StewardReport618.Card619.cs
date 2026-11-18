@@ -163,7 +163,7 @@ namespace Armoury
                     else
                     {
                         Log.Info(P + "klik Army otworzyl karte przegladu armii: NIE (szczegoly wyzej w logu).");
-                        try { if (InformationManager.IsAnyInquiryActive()) InformationManager.HideInquiry(); } catch { }   // dawne okienko zapasu - zamkniete bez wyboru
+                        try { if (Card5Ask.AnyActive()) Card5Ask.Hide(); } catch { }   // dawne okienko zapasu - zamkniete bez wyboru
                     }
                     _shotStage = 53; _shotAt = _shotClock + 1.5f;
                     return;

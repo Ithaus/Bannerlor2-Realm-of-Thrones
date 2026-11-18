@@ -97,9 +97,9 @@ namespace Armoury
             {
                 if (Campaign.Current == null) { _pending619 = false; _pendingLog619 = false; return; }
                 // dawne okienko jeszcze sie zamyka albo inne okno na ekranie - czekamy chwile, potem dawne okienko
-                if (InformationManager.IsAnyInquiryActive() && unchecked(Environment.TickCount - _pendingAt619) < 1500) return;
+                if (Card5Ask.AnyActive() && unchecked(Environment.TickCount - _pendingAt619) < 1500) return;
                 _pending619 = false; _pendingLog619 = false;
-                string err = (InformationManager.IsAnyInquiryActive() ? "inne okienko na ekranie" : null) ?? (Card5.IsOpen && !CardOpen619 ? "inna karta otwarta (" + Card5.Key + ")" : null)
+                string err = (Card5Ask.AnyActive() ? "inne okienko na ekranie" : null) ?? (Card5.IsOpen && !CardOpen619 ? "inna karta otwarta (" + Card5.Key + ")" : null)
                              ?? OpenCard619(log, false);
                 if (err != null)
                 {
@@ -741,7 +741,7 @@ namespace Armoury
             var s = Settings.Current;
             if (s == null || !s.ArmyReviewCard619) return "klucz Army Review As Parchment Card NIE";
             if (Card5.IsOpen) return "inna karta otwarta (" + Card5.Key + ")";
-            if (InformationManager.IsAnyInquiryActive()) return "okienko na ekranie";
+            if (Card5Ask.AnyActive()) return "okienko na ekranie";
             _tab619 = Math.Max(0, Math.Min(Tabs619.Length - 1, tab));
             string err = OpenCard619(false, true);
             if (err != null) return err;

@@ -293,7 +293,7 @@ namespace Armoury
                         "Halt " + i + (i == 1 ? " hour" : " hours") + " before nightfall, drill, then bed down."));
                 el.Add(new InquiryElement(-1, "Follow the MCM setting (" + TbsLabel(TbsMcm) + ")" + (_tbsSet < 0 ? " (current)" : ""), null, true,
                     "Use Camp Train Before Sleep Hours from the mod settings."));
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     "Train before sleep", "How many hours before nightfall should the column halt to drill in camp?",
                     el, true, 1, 1, "Choose", GameTexts.FindText("str_cancel").ToString(),
                     delegate (System.Collections.Generic.List<InquiryElement> sel)

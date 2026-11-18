@@ -873,7 +873,7 @@ namespace Armoury
                               + " for its harvest, and he does not come back if he falls. " + Cap1(YouthWords(q)) + ".";
                 if (q.H != null) desc += "\n\n" + HouseWords(q);   // 474-P5
                 if (RoomNow() < q.Ready) desc += " Your party has room for " + RoomNow() + ".";   // 534: limit per rodzaj w wierszach (miejsce, zloto, najwyzej LvOfferMax)
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Men of " + vn, desc, list, true, 1, 1, "Recruit", GameTexts.FindText("str_cancel").ToString(),
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Men of " + vn, desc, list, true, 1, 1, "Recruit", GameTexts.FindText("str_cancel").ToString(),
                     delegate (List<InquiryElement> sel)
                     {
                         try

@@ -745,7 +745,7 @@ namespace Armoury
                 if (q.Why != null) { Log.Player(q.Why, true); return; }
                 var v = st.Village;
                 string text = new TextObject("{=!}" + QuoteText(q)).ToString();
-                InformationManager.ShowInquiry(new InquiryData("Fund gear for this village's hands", text, true, true, "Pay", "Back", delegate { PlayerFund(v); }, null), true);
+                Card5Ask.ShowInquiry(new InquiryData("Fund gear for this village's hands", text, true, true, "Pay", "Back", delegate { PlayerFund(v); }, null), true);
             }
             catch (Exception e) { Stumble7("FundConsequence", e); }
         }

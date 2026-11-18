@@ -324,7 +324,7 @@ namespace Armoury
             var cm = c.ConversationManager;
             if (cm != null && (cm.IsConversationFlowActive || cm.IsConversationInProgress)) return "rozmowa";
             if (gsm.ActiveStateDisabledByUser) return "menu nad mapa";
-            if (InformationManager.IsAnyInquiryActive()) return "okno (zapytanie)";
+            if (Card5Ask.AnyActive()) return "okno (zapytanie)";
             if (mp == null || mp.MapEvent != null || mp.SiegeEvent != null || PlayerEncounter.Current != null) return "bitwa / spotkanie";
             if (mp.IsCurrentlyAtSea || mp.IsTransitionInProgress) return "na morzu";
             if (Mission.Current != null || CampWalk.Active) return "inna scena";

@@ -623,7 +623,7 @@ namespace Armoury
                               + (st.IsTown ? "the townsfolk and the merchants' coffer" : "the castle folk") + ", never from their bread money. You pay it back out of your steady income: "
                               + "all your creditors together take at most " + (100 * Math.Max(0f, s.AllInstalmentsMaxShare)).ToString("0", Inv) + "% of it a day. Miss three instalments "
                               + "and your creditors take the income of your villages until all is paid.";
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(who, text, opts, true, 1, 1, "Borrow", "Leave",
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(who, text, opts, true, 1, 1, "Borrow", "Leave",
                     delegate (List<InquiryElement> sel)
                     {
                         if (sel == null || sel.Count == 0) return;
@@ -676,7 +676,7 @@ namespace Armoury
                     long amt = (long)(can * share);
                     if (amt > 0) opts.Add(new InquiryElement(amt, amt.ToString("N0", Inv) + " denars" + (amt >= owe ? " (all)" : ""), null));
                 }
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(who, "You owe " + TlWhom(st) + " " + owe.ToString("N0", Inv) + " denars. How much will you repay?",
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(who, "You owe " + TlWhom(st) + " " + owe.ToString("N0", Inv) + " denars. How much will you repay?",
                     opts, true, 1, 1, "Repay", "Leave",
                     delegate (List<InquiryElement> sel)
                     {

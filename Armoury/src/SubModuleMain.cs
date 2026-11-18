@@ -681,6 +681,7 @@ namespace Armoury
         private static void Card5Tick(float dt)
         {
             Card5.AppTick();
+            Card5Ask.AppTick();   // 622a: wspolne okienko na karcie (otwarcie odlozone z wywolania, kolejka, powrot do okienka gry); wlasny try w srodku
             MapBarLaunch619.AppTick(dt);   // 619e: przyciski Army/Camp paska mapy (odlozony klik, stan co 0,25 s; wlasny try w srodku)
             try { ArmyReview.AppTick619(); } catch (Exception e) { Card5.Stumble("ArmyReview.AppTick619", e); }   // 619d: karta przegladu armii (odlozone otwarcie, bezpiecznik pauzy)
             RaidCard619.AppTick();   // 619c: karta kroku rabunku (odlozona z ticku menu), karta konca rabunku (gdy ekran spokojny); wlasny try w srodku
@@ -751,6 +752,7 @@ namespace Armoury
             try { ArmyReview.CardGameEnd619(); } catch (Exception e) { Log.Error("OnGameEnd (karta przegladu armii, 619d)", e); }
             try { RaidCard619.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karty rabunku, 619c)", e); }
             try { MapBarLaunch619.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (przyciski paska, 619e)", e); }
+            try { Card5Ask.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (okienko na karcie, 622a)", e); }   // 622a: przed Card5.GameEnd - karta okienka bez powrotu do okienka gry
             try { Card5.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karta stylu 5, 619a)", e); }
             try { CampMenuCard619.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karta obozu, 619b)", e); }   // 619b: bezpiecznik - VM karty obozu i pergamin zwolnione   // 619a: karta zdjeta (po oknie lupu - jego karta juz rozliczona), pergamin zwolniony
             try { StewardReport618.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (raport z pobytu 618)", e); }   // 618: warstwa zdjeta, pergamin zwolniony, pobyt i autotest zdjec od zera   // noc 25.10 P5: warstwa zdjeta, obrazek zwolniony

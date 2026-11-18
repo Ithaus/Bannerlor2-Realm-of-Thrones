@@ -439,7 +439,8 @@ namespace Armoury
         private readonly MBBindingList<Card5TabVM> _tabs = new MBBindingList<Card5TabVM>();
         private readonly MBBindingList<Card5ButtonVM> _buttons = new MBBindingList<Card5ButtonVM>();
         private readonly MBBindingList<Card5ButtonVM> _choices = new MBBindingList<Card5ButtonVM>();   // 619b: wiersze decyzji (pionowo, pod wstepem)
-        private string _title = "", _subtitle = "", _intro = "", _footer = "", _sprite = "";
+        private readonly MBBindingList<Card5ItemVM> _items = new MBBindingList<Card5ItemVM>();         // 622a: wiersze wyboru listy (okienko Card5Ask - znaczek, obrazek)
+        private string _title = "", _subtitle = "", _intro = "", _footer = "", _sprite = "", _body = "";
         private BannerImageIdentifierVM _banner;
         private int _tab = -1;
 
@@ -469,6 +470,13 @@ namespace Armoury
         internal string SubtitleText { get { return _subtitle; } set { _subtitle = value ?? ""; OnPropertyChanged("Subtitle"); } }
         internal string IntroText { get { return _intro; } set { _intro = value ?? ""; OnPropertyChanged("Intro"); OnPropertyChanged("HasIntro"); } }
         internal string FooterText { get { return _footer; } set { _footer = value ?? ""; OnPropertyChanged("Footer"); OnPropertyChanged("HasFooter"); OnPropertyChanged("BodyHeight"); } }
+        /// <summary>622a: tekst okienka do lewej (akapity, przewijany razem z lista) - Intro zostaje wysrodkowanym wstepem kart 619.</summary>
+        internal string BodyTextValue { get { return _body; } set { _body = value ?? ""; OnPropertyChanged("Body"); OnPropertyChanged("HasBody"); } }
+
+        /// <summary>622a: wiersz wyboru listy (Card5Ask): zaznaczanie robi okienko (Card5ItemVM.OnClick).</summary>
+        internal Card5ItemVM AddItem(Card5ItemVM i) { if (i != null) { _items.Add(i); OnPropertyChanged("HasItems"); } return i; }
+        internal int ItemCount { get { return _items.Count; } }
+        internal Card5ItemVM ItemAt(int i) { return i >= 0 && i < _items.Count ? _items[i] : null; }
 
         internal Card5SectionVM AddSection(Card5SectionVM s) { if (s != null) _sections.Add(s); return s; }
 
@@ -555,6 +563,10 @@ namespace Armoury
         [DataSourceProperty] public MBBindingList<Card5ButtonVM> Buttons { get { return _buttons; } }
         [DataSourceProperty] public MBBindingList<Card5ButtonVM> Choices { get { return _choices; } }
         [DataSourceProperty] public bool HasChoices { get { return _choices.Count > 0; } }
+        [DataSourceProperty] public string Body { get { return _body; } }
+        [DataSourceProperty] public bool HasBody { get { return _body.Length > 0; } }
+        [DataSourceProperty] public MBBindingList<Card5ItemVM> Items { get { return _items; } }
+        [DataSourceProperty] public bool HasItems { get { return _items.Count > 0; } }
 
         public override void OnFinalize()
         {
@@ -562,6 +574,7 @@ namespace Armoury
             foreach (var s in _sections) { try { s.OnFinalize(); } catch { } }
             foreach (var b in _buttons) { try { b.OnFinalize(); } catch { } }
             foreach (var b in _choices) { try { b.OnFinalize(); } catch { } }
+            foreach (var it in _items) { try { it.OnFinalize(); } catch { } }
             foreach (var t in _tabs) { try { t.OnFinalize(); } catch { } }
             try { if (_banner != null) _banner.OnFinalize(); } catch { }
             _banner = null;

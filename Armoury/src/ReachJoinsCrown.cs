@@ -416,7 +416,7 @@ namespace Armoury
         {
             string extra = r.Role == "wasal" ? PopupVassal : r.Role == "najemnik" ? PopupMerc : null;
             string text = PopupBody + (extra != null ? "\n\n" + extra : "");
-            InformationManager.ShowInquiry(new InquiryData(PopupTitle, text, true, false, "Continue", null, null, null), true);
+            Card5Ask.ShowInquiry(new InquiryData(PopupTitle, text, true, false, "Continue", null, null, null), true);
             Log.Player("After the Blackwater, House Tyrell and the lords of the Reach swear fealty to the Iron Throne." + (extra != null ? " " + extra : ""));
             return true;
         }

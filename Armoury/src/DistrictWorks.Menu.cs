@@ -202,7 +202,7 @@ namespace Armoury
                 list.Add(new InquiryElement(new Pick { Kind = 2 }, ShortLabels.Pick("Automatic rebuilding: " + (auto ? "ON" : "OFF"), "Automatic rebuilding: " + (auto ? "ON - click to switch off" : "OFF - click to switch on")), null, true,
                                             ShortLabels.Hint(auto ? "Choose it to switch it off." : "Choose it to switch it on.",
                                                              "When people return to homesteads where your works burned, pay for them at once, as long as 30 days of your party's wages stay in your purse.")));
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Works in the " + dname + " district", sb.ToString(), list, true, 1, 1, "Choose", GameTexts.FindText("str_cancel").ToString(),
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Works in the " + dname + " district", sb.ToString(), list, true, 1, 1, "Choose", GameTexts.FindText("str_cancel").ToString(),
                     delegate (List<InquiryElement> sel)
                     {
                         try
@@ -370,7 +370,7 @@ namespace Armoury
                 }
                 // m115-okno: dawny pelny opis w jednym wierszu na koncu listy (podpowiedz; wybor + "Pay" pokazuje go w okienku i wraca tutaj)
                 list.Add(new InquiryElement(-1, "About these works", null, true, about));
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(q.Name + " - " + KindName[q.WKind], top.ToString(), list, true, 1, 1, "Pay", GameTexts.FindText("str_cancel").ToString(),
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(q.Name + " - " + KindName[q.WKind], top.ToString(), list, true, 1, 1, "Pay", GameTexts.FindText("str_cancel").ToString(),
                     delegate (List<InquiryElement> sel)
                     {
                         try
@@ -379,7 +379,7 @@ namespace Armoury
                             int k = (int)sel[0].Identifier;
                             if (k < 1)
                             {
-                                InformationManager.ShowInquiry(new InquiryData(q.Name + " - " + KindName[q.WKind], about, true, false, "Back", null, delegate { OpenPart(st, uid); }, null), true);
+                                Card5Ask.ShowInquiry(new InquiryData(q.Name + " - " + KindName[q.WKind], about, true, false, "Back", null, delegate { OpenPart(st, uid); }, null), true);
                                 return;
                             }
                             var res = Buy(Hero.MainHero, Clan.PlayerClan, st.Village, uid, k, 0, false);

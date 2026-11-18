@@ -764,7 +764,7 @@ namespace Armoury
                 }
                 if (rows.Count == 0) return;
                 int shown = rows.Count;
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Lords to offer",
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Lords to offer",
                     "Tick the lords you would give up to " + Name(talk) + " (dearest first). The lords you tick are added to those you have already named; Back changes nothing.",
                     rows, false, 0, shown, "Offer these", "Back",
                     delegate (List<InquiryElement> picked) { PickDone(picked, talk, shown); },

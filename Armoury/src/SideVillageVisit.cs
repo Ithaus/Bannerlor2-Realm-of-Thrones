@@ -277,7 +277,7 @@ namespace Armoury
         private static bool PopupBlocked()
         {
             if (LogGate.Mode == 1 || LogGate.Mode == 2) return true;   // autotest CrashScribe - nikt nie kliknie (jak zajazdy i wioska gracza)
-            if (InformationManager.IsAnyInquiryActive()) return true;
+            if (Card5Ask.AnyActive()) return true;
             var cm = Campaign.Current != null ? Campaign.Current.ConversationManager : null;
             if (cm != null && (cm.IsConversationInProgress || cm.IsConversationFlowActive)) return true;
             var ms = Game.Current != null && Game.Current.GameStateManager != null ? Game.Current.GameStateManager.ActiveState as MapState : null;

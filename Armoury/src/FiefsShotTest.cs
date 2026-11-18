@@ -64,7 +64,7 @@ namespace Armoury
             var gsm = Game.Current != null ? Game.Current.GameStateManager : null;
             if (_stage == 0)
             {
-                if (Campaign.Current == null || gsm == null || Mission.Current != null || !(gsm.ActiveState is MapState) || InformationManager.IsAnyInquiryActive()) { return; }
+                if (Campaign.Current == null || gsm == null || Mission.Current != null || !(gsm.ActiveState is MapState) || Card5Ask.AnyActive()) { return; }
                 _ready += step;
                 if (_ready < 60f) return;
                 gsm.PushState(gsm.CreateState<ClanState>());

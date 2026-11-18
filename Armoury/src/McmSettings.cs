@@ -3541,6 +3541,10 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool StewardCard619 { get; set; } = true;
 
+        [SettingPropertyBool("Popups As Parchment Card", HintText = "All popups of this mod (questions, yes/no and pick-from-a-list windows) open as the heraldic parchment card with your banner: the text on the left, list rows with a mark you tick (a square box when several may be picked, a small one when only one), pictures as before, the same buttons; Enter = the first button, Esc = the second, as in the old popup; the game pauses exactly as before. A card that is closed without a choice (another screen, a battle) comes back as the old popup, so no question is lost. Off = the old popups. Popups of the game and of other mods stay as they are.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool Card5Popups622 { get; set; } = true;
+
         [SettingPropertyBool("Unique Forge Only If None", HintText = "no longer used (617): replaced by Unique Forge One Of A Kind - kept only so old settings files load", RequireRestart = false)]
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueForgeOnlyIfNone { get; set; } = true;
@@ -15211,6 +15215,7 @@ namespace Armoury
             s.ReportPrototype618 = ReportPrototype618;
             s.ReportPrototypeStyle618 = ReportPrototypeStyle618 == 5 ? 5 : 4;
             s.StewardCard619 = StewardCard619;
+            s.Card5Popups622 = Card5Popups622;
             s.ValyrianHouseBlades617 = ValyrianHouseBlades617;
             s.ValyrianHouseBladesKept617d = ValyrianHouseBladesKept617d;
             s.UniqueCopyGuard = UniqueCopyGuard;

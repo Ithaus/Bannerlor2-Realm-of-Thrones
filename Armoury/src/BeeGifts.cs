@@ -205,7 +205,7 @@ namespace Armoury
                 opts.Add(new InquiryElement(amt, ShortLabels.Pick("Pay " + amt + " gold", "Pay " + amt + " gold" + (ok ? "" : " - " + why)), null, ok, ok ? tip : why));   // n20-napisy: powod tylko w podpowiedzi
             }
             string body = "Pay into the purse of " + Name(st) + ".\n\n" + tip + "\n\nYour gold: " + me.Gold + "\n" + (castle ? "Castle" : "Town") + " purse: " + st.SettlementComponent.Gold;
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                 (castle ? "Castle purse - " : "Town purse - ") + Name(st), body, opts, true, 1, 1, "Pay", GameTexts.FindText("str_cancel").ToString(),
                 delegate (List<InquiryElement> sel)
                 {
@@ -351,7 +351,7 @@ namespace Armoury
                     opts.Add(new InquiryElement(amt, "Give " + amt + " gold" + (ok ? "" : " - not enough gold"), null, ok,
                                                 ok ? "Shared by power among " + list.Count + (list.Count == 1 ? " notable." : " notables.") : "You have " + me.Gold + " gold."));
                 }
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     "Gifts to the notables - " + Name(st), sb.ToString(), opts, true, 1, 1, "Give", GameTexts.FindText("str_cancel").ToString(),
                     delegate (List<InquiryElement> sel)
                     {

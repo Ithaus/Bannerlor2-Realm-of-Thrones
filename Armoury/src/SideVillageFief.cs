@@ -654,7 +654,7 @@ namespace Armoury
                               + "Click it on the map to ride in: rest there, invest in its works or look it over.";
                 Log.Player(o.Name + " is yours now - a side village of " + Txt(bestSt.Name) + ".");
                 // okno jak zawiadomienie BK o nadaniu (BK pokazuje je w tym samym miejscu bez sprawdzania innych okien)
-                try { InformationManager.ShowInquiry(new InquiryData("Your village", body, true, false, "Done", null, null, null), true); } catch (Exception e) { Stumble("Grant.Okno", e); }
+                try { Card5Ask.ShowInquiry(new InquiryData("Your village", body, true, false, "Done", null, null, null), true); } catch (Exception e) { Stumble("Grant.Okno", e); }
             }
             return true;
         }
@@ -1248,7 +1248,7 @@ namespace Armoury
                 _dAsk++;
                 VillageEntryDiag.Popup("wioska gracza: " + near.Name);   // 316e
                 var pick = near;
-                InformationManager.ShowInquiry(new InquiryData(near.Name, "You draw rein by " + near.Name + ", your village. Ride in?", true, true, "Ride in", "Ride on",
+                Card5Ask.ShowInquiry(new InquiryData(near.Name, "You draw rein by " + near.Name + ", your village. Ride in?", true, true, "Ride in", "Ride on",
                     delegate { try { if (!ConversationOn()) { _cur = pick; Open("pytanie przy postoju"); } } catch (Exception e) { Stumble("Ask.Yes", e); } }, null), true);
             }
             catch (Exception e) { Stumble("Tick", e); }
@@ -1281,7 +1281,7 @@ namespace Armoury
         private static bool PopupBlocked()
         {
             if (LogGate.Mode == 1 || LogGate.Mode == 2) return true;   // autotest CrashScribe - nikt nie kliknie okna (jak zajazdy)
-            if (InformationManager.IsAnyInquiryActive()) return true;
+            if (Card5Ask.AnyActive()) return true;
             if (ConversationOn()) return true;
             var ms = Game.Current != null && Game.Current.GameStateManager != null ? Game.Current.GameStateManager.ActiveState as TaleWorlds.CampaignSystem.GameState.MapState : null;
             return ms == null;
@@ -1467,7 +1467,7 @@ namespace Armoury
                 var opts = new List<InquiryElement>();
                 foreach (var o in l) opts.Add(new InquiryElement(o.Uid, o.Name, null, true, o.Name + (ReferenceEquals(o, _p) ? " - your first village, with your house" : "")));
                 _dPick++;
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Your villages", "Which of your villages in these lands do you ride to?", opts, true, 1, 1, "Ride", "Stay",
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Your villages", "Which of your villages in these lands do you ride to?", opts, true, 1, 1, "Ride", "Stay",
                     delegate (List<InquiryElement> sel)
                     {
                         try
@@ -1605,7 +1605,7 @@ namespace Armoury
             string title = (name ?? "Your village") + (pages.Count > 1 ? " (" + (i + 1).ToString(Inv) + "/" + pages.Count.ToString(Inv) + ")" : "");
             Action next = null;
             if (more) { int k = i + 1; next = () => { try { LookPage(pages, k, name); } catch (Exception e) { Stumble("LookPage", e); } }; }
-            InformationManager.ShowInquiry(new InquiryData(title, pages[i], true, more, more ? "More" : "Done", more ? "Done" : null, next, null), false);
+            Card5Ask.ShowInquiry(new InquiryData(title, pages[i], true, more, more ? "More" : "Done", more ? "Done" : null, next, null), false);
         }
 
         // ============================================================ godzina, doba, test

@@ -450,7 +450,7 @@ namespace Armoury
             Rec r;
             if (!ViewReady || !_byS.TryGetValue(st, out r) || r == null)
             {
-                InformationManager.ShowInquiry(new InquiryData(title, NotYet, true, false, "Close", null, delegate { }, null), true);
+                Card5Ask.ShowInquiry(new InquiryData(title, NotYet, true, false, "Close", null, delegate { }, null), true);
                 return;
             }
             var list = new List<InquiryElement>(16);
@@ -491,7 +491,7 @@ namespace Armoury
             if (r.Kind != KCastle) { string tt = TableText(r); if (tt != null) list.Add(Row("Daily table here today", tt)); }
             list.Add(Row("What the numbers mean", Legend + "\n" + ScaleText()));
             desc.Append("\nHover over a row for more.");
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(title, desc.ToString(), list, false, 0, 1, "Close", null, delegate { }, null), false);
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(title, desc.ToString(), list, false, 0, 1, "Close", null, delegate { }, null), false);
         }
 
         private static string ScaleText()
@@ -633,8 +633,8 @@ namespace Armoury
                 string title, desc;
                 var list = new List<InquiryElement>(64);
                 RealmText(st, out title, out desc, list);
-                if (list.Count == 0) { InformationManager.ShowInquiry(new InquiryData(title, desc, true, false, "Close", null, delegate { }, null), true); return; }
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(title, desc, list, false, 0, 1, "Close", null, delegate { }, null), false);
+                if (list.Count == 0) { Card5Ask.ShowInquiry(new InquiryData(title, desc, true, false, "Close", null, delegate { }, null), true); return; }
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(title, desc, list, false, 0, 1, "Close", null, delegate { }, null), false);
             }
             catch (Exception e) { ViewStumble("RealmConsequence", e); }
         }

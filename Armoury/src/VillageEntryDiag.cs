@@ -191,7 +191,7 @@ namespace Armoury
             return (m / 60).ToString("00", Inv) + ":" + (m % 60).ToString("00", Inv);
         }
 
-        private static bool SafeInquiry() { try { return InformationManager.IsAnyInquiryActive(); } catch { return false; } }
+        private static bool SafeInquiry() { try { return Card5Ask.AnyActive(); } catch { return false; } }
 
         private static bool ConversationOn()
         {

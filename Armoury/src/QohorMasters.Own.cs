@@ -130,7 +130,7 @@ namespace Armoury
                         Kg(ValyrianBlades.SteelG(el.Item.StringId)) + " kg of Valyrian steel."));
                 }
                 if (els.Count == 0) return;
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     "The Masters of Qohor", "Which blade goes into the fire?", els, true, 1, 1, "This one", "Not now",
                     delegate (List<InquiryElement> sel)
                     {
@@ -160,7 +160,7 @@ namespace Armoury
                     els.Add(new InquiryElement(d, kv.Key, null, ok, hint));
                 }
                 if (els.Count == 0) return;
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     "The Masters of Qohor", "Which of your designs shall the new blade follow?", els, true, 1, 1, "This design", "Back",
                     delegate (List<InquiryElement> sel)
                     {
@@ -209,7 +209,7 @@ namespace Armoury
             int fb, k;
             int fee = Fee(inG + PlanExtra(inG, outG, out fb, out k));
             int days = Math.Max(1, Settings.Current.QohorDays);
-            InformationManager.ShowInquiry(new InquiryData("The Masters of Qohor",
+            Card5Ask.ShowInquiry(new InquiryData("The Masters of Qohor",
                 blade.Item.Name + " (" + Kg(inG) + " kg of Valyrian steel) goes into the fire. In " + days + " days of work the masters will hand you " + name + ", a blade of Valyrian steel forged to your own design ("
                 + Kg(outG) + " kg)." + SteelText(inG, outG) + " Their fee of " + fee + " gold is paid now and is not returned.", true, true, "Pay " + fee, "Not now",
                 delegate { Place(blade, new List<ItemObject>(), fee, days, Spec(d, name), outG); },

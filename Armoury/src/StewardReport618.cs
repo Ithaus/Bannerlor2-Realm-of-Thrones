@@ -289,7 +289,7 @@ namespace Armoury
         {
             Close("wyjscie z kampanii");
             _stayId = null; _stayGold = -1; _staySeen = false; _left = false; _stayGoldOut = -1; _style = -1;
-            _shotDone = false; _shotStage = 0; _shotReady = 0f; _want = -1; _shotRun = false;
+            _shotDone = false; _shotStage = 0; _shotReady = 0f; _want = -1; _shotRun = false; _askShots622 = false;
         }
 
         /// <summary>SubModuleMain.OnApplicationTick (co klatke): klawisze, zmiana ekranu, autotest zdjec.</summary>
@@ -371,7 +371,7 @@ namespace Armoury
             var gsm = Game.Current != null ? Game.Current.GameStateManager : null;
             if (_shotStage == 0)
             {
-                if (Campaign.Current == null || gsm == null || Mission.Current != null || !(gsm.ActiveState is MapState) || InformationManager.IsAnyInquiryActive()
+                if (Campaign.Current == null || gsm == null || Mission.Current != null || !(gsm.ActiveState is MapState) || Card5Ask.AnyActive()
                     || SpoilsWindow.Busy || Card5.IsOpen) { _shotReady = 0f; return; }
                 _shotReady += step;
                 if (_shotReady < 30f) return;
@@ -464,10 +464,12 @@ namespace Armoury
                     if (_shotStage >= 40 && _shotStage < 50) { ArmyShotStep(); return; }   // 619d
                     if (_shotStage >= 50 && _shotStage < 60) { BarShotStep(); return; }    // 619e: przyciski paska mapy
                     if (_shotStage >= 60 && _shotStage < 70) { StewardShotStep(); return; }   // 619e: karta rachunku (przed etapem 5)
+                    if (_shotStage >= 70 && _shotStage < 80) { AskShotStep622(); return; }    // 622a: wspolne okienko na karcie
+                    if (!_askShots622) { _askShots622 = true; _shotStage = 70; _shotAt = _shotClock + 1.0f; return; }   // 622a: po kartach 619, przed koncem
                     Log.Info(P + "autotest zdjec - koniec (CrashScribe\\zdjecia\\raport618: raport618-scroll, -heraldic, -karta5-lup, -karta5-lup-rozwinieta, -karta5-zmierzch,"
                              + " -karta5-oboz-panel, -karta5-oboz-menu, -karta5-rabunek-krok, -karta5-rabunek-koniec, -karta5-rabunek-towar, -karta5-rabunek-dawne,"
                              + " -karta5-armia-ludzie/-choragwie/-konie/-zapasy/-marsz/-zold/-sprzet/-wiesci/-bitwa, -karta5-rachunek, -karta5-rachunek-rozwiniety (619e, zamiast -scroll/-heraldic),"
-                             + " -karta5-pasek, -karta5-pasek-armia, -karta5-pasek-oboz; BMP mimo rozszerzenia .png).");
+                             + " -karta5-pasek, -karta5-pasek-armia, -karta5-pasek-oboz, -karta5-okienko-lista/-strona/-wiele (622a); BMP mimo rozszerzenia .png).");
                     _shotDone = true;
                     return;
             }

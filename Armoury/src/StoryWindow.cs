@@ -173,7 +173,7 @@ namespace Armoury
         {
             bool two = !string.IsNullOrEmpty(s.CancelText);
             var sp = s;
-            InformationManager.ShowInquiry(new InquiryData(s.Title, s.Upper + "\n\n" + s.Lower, true, two, s.DoneText, two ? s.CancelText : null,
+            Card5Ask.ShowInquiry(new InquiryData(s.Title, s.Upper + "\n\n" + s.Lower, true, two, s.DoneText, two ? s.CancelText : null,
                 () => OnClosed(sp, "przycisk"), two ? (Action)(() => OnClosed(sp, "anuluj")) : null), true, false);
         }
 
@@ -200,7 +200,7 @@ namespace Armoury
                 {
                     if (!OnStack(_state)) OnClosed(s, "bez przycisku - okna nie ma na stosie stanow");
                 }
-                else if (sec > 3.0 && !InformationManager.IsAnyInquiryActive()) OnClosed(s, "bez przycisku - okno zapasu zniknelo");
+                else if (sec > 3.0 && !Card5Ask.AnyActive()) OnClosed(s, "bez przycisku - okno zapasu zniknelo");
             }
             catch (Exception e) { Stumble("Watch", e); }
         }

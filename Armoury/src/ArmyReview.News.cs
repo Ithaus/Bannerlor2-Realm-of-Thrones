@@ -37,7 +37,7 @@ namespace Armoury
             var rows = new List<InquiryElement>(list.Count);
             foreach (var it in list) rows.Add(new InquiryElement(it.Id, PlayerNews.Title(it), null, true, PlayerNews.Hint(it)));
             bool photo = WindowPhotos.Active;   // paczka 132: okno proby zdjec - przyciski bez skutku
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Recent messages",
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Recent messages",
                 "About your men only - kit, horses, pay, drill, camp, the march and the quartermaster - newest first. Point at a line for its day and the whole"
                 + " message; Look shows it on a page.", rows, true, 1, 1, "Look", "Back",
                 delegate (List<InquiryElement> picked)

@@ -463,7 +463,7 @@ namespace Armoury
         private static bool PopupBlocked()
         {
             if (AutotestActive()) return true;
-            if (InformationManager.IsAnyInquiryActive()) return true;
+            if (Card5Ask.AnyActive()) return true;
             if (ConversationOn()) return true;
             var ms = Game.Current != null && Game.Current.GameStateManager != null ? Game.Current.GameStateManager.ActiveState as TaleWorlds.CampaignSystem.GameState.MapState : null;
             return ms == null;
@@ -502,7 +502,7 @@ namespace Armoury
             _dAsk++;
             VillageEntryDiag.Popup("zajazd: " + inn.Name);   // 316e
             string body = "You draw rein by " + inn.Name + ", " + KindText(inn) + " on the lands of " + inn.Village.Name + ". " + BedsText(inn) + " Go in?";
-            InformationManager.ShowInquiry(new InquiryData(inn.Name, body, true, true, "Go in", "Ride on",
+            Card5Ask.ShowInquiry(new InquiryData(inn.Name, body, true, true, "Go in", "Ride on",
                 delegate
                 {
                     try

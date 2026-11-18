@@ -1093,7 +1093,7 @@ namespace Armoury
             var mine = Persuasion.Measure(me, null);
             string head = "Your persuasion: " + mine.Total + " (" + Persuasion.Words(mine) + Persuasion.LeaderNote(me) + "). Outlaws of each kind (and each chief) once a day"
                           + " to talk, once to put to the question.";
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Question the prisoners", head, list, true, 1, 1, "Choose", "Leave",
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Question the prisoners", head, list, true, 1, 1, "Choose", "Leave",
                 delegate (List<InquiryElement> picked)
                 {
                     try { if (picked != null && picked.Count > 0) Pick(picked[0].Identifier as Group); }
@@ -1109,7 +1109,7 @@ namespace Armoury
             var me = Hero.MainHero;
             string src, w, wl; Band mem;
             var lair = Target(g, out src, out mem, out w, out wl);
-            if (lair == null) { InformationManager.ShowInquiry(new InquiryData(g.Name, w, true, false, "Back", null, delegate { OpenSafe(); }, null), true); return; }
+            if (lair == null) { Card5Ask.ShowInquiry(new InquiryData(g.Name, w, true, false, "Back", null, delegate { OpenSafe(); }, null), true); return; }
             var p = Persuasion.Measure(me, g.PersonCulture);
             var ot = Chance(g, p, false);
             var oo = Chance(g, p, true);
@@ -1130,7 +1130,7 @@ namespace Armoury
                 new InquiryElement("talk", (tu ? "Talk him round (done today)" : "Talk him round (" + Pct(ot.Chance) + ")"), null, !tu, talkHint),
                 new InquiryElement("torture", (ru ? "Put him to the question (done today)" : "Put him to the question (" + Pct(oo.Chance) + ", may die " + Pct(dc) + ")"), null, !ru, tortHint)
             };
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Question the prisoners: " + g.Name, LairHint(src, mem, g.Deserter), rows, true, 1, 1, "Proceed", "Back",
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Question the prisoners: " + g.Name, LairHint(src, mem, g.Deserter), rows, true, 1, 1, "Proceed", "Back",
                 delegate (List<InquiryElement> picked)
                 {
                     try
@@ -1151,7 +1151,7 @@ namespace Armoury
                                        : r.RefuseWhy == "brak grupy" ? "He is no longer in your keeping." : r.RefuseWhy) : r.Text;
             bool more = false;
             try { string why; more = Can(out why) && Groups().Count > 0; } catch { more = false; }
-            InformationManager.ShowInquiry(new InquiryData("Question the prisoners", text ?? "", true, more, "Done", "Question others", null, delegate { OpenSafe(); }), true);
+            Card5Ask.ShowInquiry(new InquiryData("Question the prisoners", text ?? "", true, more, "Done", "Question others", null, delegate { OpenSafe(); }), true);
         }
 
         // ------------------------------------------------------------ doba, start sesji

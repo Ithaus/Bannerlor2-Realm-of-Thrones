@@ -676,7 +676,7 @@ namespace Armoury
             if (noRead != null) foreach (var x in noRead) if (!string.IsNullOrEmpty(x)) read = read.Replace("\n\n" + x, "").Replace(x, "");   // 474-P10: rama barmana bez lektora
             Lektor.GossipPage(place, read, i);
             Action stop = Lektor.GossipStopAction;   // jeden delegat na proces - InquiryData.HasSameContentWith (porownuje akcje) jak dotad dla tej samej ostatniej strony
-            InformationManager.ShowInquiry(new InquiryData(title, pages[i], true, more, more ? "Hear more" : "Enough talk", more ? "Enough talk" : null, more ? next : stop, more ? stop : null), true);
+            Card5Ask.ShowInquiry(new InquiryData(title, pages[i], true, more, more ? "Hear more" : "Enough talk", more ? "Enough talk" : null, more ? next : stop, more ? stop : null), true);
         }
 
         private static string JoinInts(List<int> v)

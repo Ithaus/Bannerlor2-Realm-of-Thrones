@@ -152,7 +152,7 @@ namespace Armoury
                 string title = TextOf(row.Title, vars);
                 string desc = TextOf(row.Question, vars) + " (" + pd.Id + ")";
                 var me = pd;
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(title, desc, elems, false, 1, 1, new TextObject(ConfirmText).ToString(), "",
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(title, desc, elems, false, 1, 1, new TextObject(ConfirmText).ToString(), "",
                     sel => OnAffirm(me, sel), null), true);
                 _listFor = pd; _listAt = t;
                 _dLists++;
@@ -172,7 +172,7 @@ namespace Armoury
             internal static void Watch(long t)
             {
                 if (_listFor == null) return;
-                if (InformationManager.IsAnyInquiryActive()) return;
+                if (Card5Ask.AnyActive()) return;
                 if ((t - _listAt) / (double)Stopwatch.Frequency < 1.0) return;
                 _lost++;
                 var pd = _listFor;

@@ -662,7 +662,7 @@ namespace Armoury
             };
             bool photo = WindowPhotos.Active;   // paczka 132: okno proby zdjec - przyciski bez skutku
             Action back = delegate { OpenMarch(v, col, pSpeed, pHerd, pCol); };
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("On the march", "Why your party moves at the speed it does on the map. Pick what to look at.",
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("On the march", "Why your party moves at the speed it does on the map. Pick what to look at.",
                 rows, true, 1, 1, "Look", "Back",
                 delegate (List<InquiryElement> picked)
                 {

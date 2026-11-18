@@ -325,7 +325,7 @@ namespace Armoury
                                + (lift ? ", or the lifting of the siege of " + Name(siegeSt) : "") + (Ruler(Hero.MainHero) ? ", or a truce between your realms" : "") + ". What is agreed is carried out when the envoy is back (the same ride).")));
                 }
                 if (rows.Count == 0) { Log.Player("No hostile ruler can be reached by an envoy now."); return; }
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Send an envoy",
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Send an envoy",
                     "Choose the ruler your envoy rides to. One envoy at a time; it costs nothing but time. When he arrives you will be told, and you have two days to hear him from any town, castle or village menu (or from 'Request a parley' while besieged). Free passage out of a besieged keep cannot be bargained through an envoy.",
                     rows, true, 1, 1, "Send", "Back",
                     delegate (List<InquiryElement> picked)

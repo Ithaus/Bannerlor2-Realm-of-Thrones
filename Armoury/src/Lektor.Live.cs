@@ -423,7 +423,7 @@ namespace Armoury
                 try { HandleResult(r); } catch (Exception e) { Stumble("HandleResult", e); }
             }
             if (!_pageActive || _segs == null) return;
-            if (!InformationManager.IsAnyInquiryActive())
+            if (!Card5Ask.AnyActive())
             {
                 double now = Now;
                 if (_noInqSince < 0) _noInqSince = now;

@@ -418,7 +418,7 @@ namespace Armoury
                     new InquiryElement("none", "Stay out of it", null, true, "You take no side.")
                 };
                 string clanId = cl.StringId;
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("A house divided",
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("A house divided",
                     "The house of " + cn + " is divided over the succession. " + rn + " will not bow to " + hn + ".", rows, false, 1, 1, "Decide", null,
                     delegate (List<InquiryElement> picked)
                     {

@@ -223,7 +223,7 @@ namespace Armoury
             bool photo = WindowPhotos.Active;   // paczka 132: okno proby zdjec - przyciski bez skutku
             if (rows.Count == 0)
             {
-                InformationManager.ShowInquiry(new InquiryData("Move troop types into banners", "You have no troops in your party to place - only companions, who lead banners or stand in their ranks.",
+                Card5Ask.ShowInquiry(new InquiryData("Move troop types into banners", "You have no troops in your party to place - only companions, who lead banners or stand in their ranks.",
                     true, false, "Back", null, delegate { if (Inert(photo)) return; try { OpenBanners(false); } catch (Exception e) { Stumble("Pins.Empty", e); } }, null), true);
                 return;
             }
@@ -233,7 +233,7 @@ namespace Armoury
                        + " opens, and their reinforcements join it; the banners' shares count only the men you have not placed. Types left by kind follow the shares."
                        + " Companions keep their places as commanders and in the ranks. " + placed + (placed == 1 ? " type is" : " types are") + " placed now."
                        + (_dirty ? " Save the banners to keep the changes." : "");
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Move troop types into banners", d, rows, true, 1, rows.Count, "Choose the banner", "Back",
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Move troop types into banners", d, rows, true, 1, rows.Count, "Choose the banner", "Back",
                 delegate (List<InquiryElement> picked)
                 {
                     if (Inert(photo)) return;
@@ -294,7 +294,7 @@ namespace Armoury
             }
             rows.Add(new InquiryElement(-1, "By kind - no banner of their own", null, true, "The types go back to the banners of their kind and their shares."));
             string q = ids.Count == 1 ? "Where does " + TypeName(ids[0]) + " stand?" : "Where do these " + ids.Count + " troop types stand?";
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Move troop types into banners", q, rows, true, 1, 1, "Place them", "Back",
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Move troop types into banners", q, rows, true, 1, 1, "Place them", "Back",
                 delegate (List<InquiryElement> picked)
                 {
                     try

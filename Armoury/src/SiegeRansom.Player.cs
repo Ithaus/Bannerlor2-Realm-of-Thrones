@@ -73,12 +73,12 @@ namespace Armoury
         {
             if (_askOpen)
             {
-                if (InformationManager.IsAnyInquiryActive()) return;               // okno stoi (czasu i tak nie ma - pauza)
+                if (Card5Ask.AnyActive()) return;               // okno stoi (czasu i tak nie ma - pauza)
                 _askOpen = false;                                                   // zamkniete bez wyboru (cudzy HideInquiry)
                 var a = _askDeal; _askDeal = null;
                 if (a != null && a.Choice == 0 && ++a.AskFails >= MaxAskFails) { _dAskFail++; Late(a, "okno zamkniete bez wyboru " + MaxAskFails + " razy"); return; }
             }
-            if (d.Choice != 0 || InformationManager.IsAnyInquiryActive() || !CanShow(fromMenu)) return;
+            if (d.Choice != 0 || Card5Ask.AnyActive() || !CanShow(fromMenu)) return;
             ShowDefender(d);
         }
 
@@ -130,7 +130,7 @@ namespace Armoury
                 ChoiceLine(d, "odmowa");
                 Log.Player("You refused the ransom. The besiegers of " + town + " will storm the walls.", true);
             };
-            InformationManager.ShowInquiry(new InquiryData(title, body, true, true, "Pay", "Refuse", pay, refuse), true);
+            Card5Ask.ShowInquiry(new InquiryData(title, body, true, true, "Pay", "Refuse", pay, refuse), true);
         }
 
         private static void ChoiceLine(Deal d, string choice)

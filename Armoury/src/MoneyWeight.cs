@@ -540,7 +540,7 @@ namespace Armoury
             }
             var s = Settings.Current;
             double kgPer = s != null ? KgPerGold(s, PlayerEssos()) : 0;
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                 "Treasury", "You carry " + have + " gold, about " + Kg(have * kgPer) + " kg of silver and gold. How much will you leave in " + where + "?"
                 + " Coin left here is safe from the road but can only be taken back here. Your creditors can still claim it.", opts, true, 1, 1, "Leave it", "Cancel",
                 delegate (List<InquiryElement> sel)
@@ -583,7 +583,7 @@ namespace Armoury
                 int amt = (int)(cap * share);
                 if (amt > 0 && seen.Add(amt)) opts.Add(new InquiryElement(amt, amt + " gold" + (share >= 1f ? " (all)" : ""), null));
             }
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                 "Treasury", v + " gold is kept in " + where + ". How much will you take with you?", opts, true, 1, 1, "Take it", "Cancel",
                 delegate (List<InquiryElement> sel)
                 {

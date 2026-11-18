@@ -198,7 +198,7 @@ namespace Armoury
                     return;
                 }
 
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     "The Order Book",
                     "Take an offer, or hand over a finished piece. The lords pay above the market - and remember a broken promise.",
                     elements, true, 1, 1, "Proceed", "Step back",

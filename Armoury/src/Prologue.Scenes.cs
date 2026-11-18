@@ -171,7 +171,7 @@ namespace Armoury
             var cm = c.ConversationManager;
             if (cm != null && (cm.IsConversationFlowActive || cm.IsConversationInProgress)) return "rozmowa";
             if (gsm.ActiveStateDisabledByUser) return "menu nad mapa (Esc, encyklopedia)";
-            if (InformationManager.IsAnyInquiryActive()) return "inne okno (zapytanie)";
+            if (Card5Ask.AnyActive()) return "inne okno (zapytanie)";
             if (MBInformationManager.GetIsAnySceneNotificationActive() == true) return "scena powiadomienia";
             if (MBCommon.IsPaused) return "gra wstrzymana (pauza silnika)";
             if (c.TimeControlModeLock) return "czas zablokowany (zdarzenie mapy, zarzadzanie armia)";

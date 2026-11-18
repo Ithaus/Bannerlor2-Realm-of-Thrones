@@ -263,7 +263,7 @@ namespace Armoury
             var cm = c.ConversationManager;
             if (cm != null && (cm.IsConversationFlowActive || cm.IsConversationInProgress)) return "rozmowa";
             if (gsm.ActiveStateDisabledByUser) return "menu nad mapa";
-            if (InformationManager.IsAnyInquiryActive()) return "okno (zapytanie)";
+            if (Card5Ask.AnyActive()) return "okno (zapytanie)";
             if (!On) return "klucz Camp Walk Enabled NIE";
             string why;
             if (!CanWalk(out why)) return "CanWalk: " + why;

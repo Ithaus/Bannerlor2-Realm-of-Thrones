@@ -111,7 +111,7 @@ namespace Armoury
         private static string Busy()
         {
             if (Card5.IsOpen) return "Close the open card first.";
-            if (InformationManager.IsAnyInquiryActive()) return "Close the open window first.";
+            if (Card5Ask.AnyActive()) return "Close the open window first.";
             if (SpoilsWindow.Busy) return "Close the spoils window first.";
             if (StewardReport618.IsOpen) return "Close the steward's account first.";
             return null;

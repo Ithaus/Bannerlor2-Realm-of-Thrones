@@ -863,7 +863,7 @@ namespace Armoury
                 }
                 if (b != null && b.LevyDay != int.MinValue)
                     sb.Append("\nLast extraordinary tax: ").Append(b.LastLevy).Append(" denars, ").Append(Math.Max(0, Today - b.LevyDay)).Append(" days ago.");
-                InformationManager.ShowInquiry(new InquiryData("The council's debts", sb.ToString(), true, false, "Close", null, delegate { }, null), true);
+                Card5Ask.ShowInquiry(new InquiryData("The council's debts", sb.ToString(), true, false, "Close", null, delegate { }, null), true);
             }
             catch (Exception e) { Log.Error("TownDebt.DebtCons", e); }
         }

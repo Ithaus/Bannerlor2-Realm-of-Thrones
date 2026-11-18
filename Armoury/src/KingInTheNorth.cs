@@ -1011,7 +1011,7 @@ namespace Armoury
         {
             string text = catchUp ? PopupCatchUp : PopupBody;
             if (ps != null && ps.Ok) text += "\n\n" + (ps.Merc ? PopupMerc : PopupVassal);
-            InformationManager.ShowInquiry(new InquiryData(PopupTitle, text, true, false, "Continue", null, null, null), true);
+            Card5Ask.ShowInquiry(new InquiryData(PopupTitle, text, true, false, "Continue", null, null, null), true);
             Log.Player("The river lords bend the knee: the Riverlands are now part of the realm of the King in the North." + (ps != null && ps.Ok ? " " + (ps.Merc ? PopupMerc : PopupVassal) : ""));
             return true;
         }

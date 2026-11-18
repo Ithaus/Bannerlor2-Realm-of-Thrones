@@ -339,7 +339,7 @@ namespace Armoury
             if (gsm == null || !(gsm.ActiveState is MapState)) { _tClear = 0; return; }
             string wait = null;
             if (SpoilsWindow.GtBusyNow()) wait = "GrandTourney (wykup konia i zbroi)";
-            else if (InformationManager.IsAnyInquiryActive()) wait = "zapytanie";
+            else if (Card5Ask.AnyActive()) wait = "zapytanie";
             if (wait != null)
             {
                 _tClear = 0;

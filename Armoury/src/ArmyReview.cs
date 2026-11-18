@@ -438,7 +438,7 @@ namespace Armoury
                                         : (!Writes ? "Army Review Writes Order Of Battle is off, but the banners saved before still set your next battle. " : "")
                                           + "Forget the banners: the next battle sorts your men by kind into the game's own formations, as if no order had ever been set."));
             bool photo = WindowPhotos.Active;   // paczka 132: okno proby zdjec - przyciski bez skutku
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Review the army", desc, rows, true, 1, 1, "Look", "Close",
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Review the army", desc, rows, true, 1, 1, "Look", "Close",
                 delegate (List<InquiryElement> picked)
                 {
                     if (Inert(photo)) return;
@@ -484,7 +484,7 @@ namespace Armoury
             int k = i + 1;
             string t = pages.Count > 1 ? title + " (" + (i + 1) + "/" + pages.Count + ")" : title;
             bool photo = WindowPhotos.Active;   // 133g: strony w probie zdjec - przyciski bez skutku (autotest zamyka zapytanie odmowa - bez powrotu do przegladu)
-            InformationManager.ShowInquiry(new InquiryData(t, pages[i], true, true, more ? "More" : "Back", more ? "Back" : "Close",
+            Card5Ask.ShowInquiry(new InquiryData(t, pages[i], true, true, more ? "More" : "Back", more ? "Back" : "Close",
                 delegate { if (Inert(photo)) return; try { if (more) ShowPages(title, pages, k, back); else ret(); } catch (Exception e) { Stumble("Pages.Next", e); } },
                 delegate { if (Inert(photo)) return; try { if (more) ret(); } catch (Exception e) { Stumble("Pages.Back", e); } }), true);
         }
@@ -1108,7 +1108,7 @@ namespace Armoury
                                : _dirty ? "You have changes not yet saved." : "This is the order of your next battle.");
             if (missing.Count > 0) d.Append(" Your ").Append(string.Join(", ", missing.ToArray())).Append(missing.Count == 1 ? " has" : " have").Append(" no banner yet - one will be raised on saving.");
             bool photo = WindowPhotos.Active;   // paczka 132: okno proby zdjec - przyciski bez skutku (takze "Save" i "Back")
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Banners for the next battle", d.ToString(), rows, true, 1, 1, "Choose", "Back",
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Banners for the next battle", d.ToString(), rows, true, 1, 1, "Choose", "Back",
                 delegate (List<InquiryElement> picked)
                 {
                     if (Inert(photo)) return;
@@ -1223,7 +1223,7 @@ namespace Armoury
         {
             if (_dirty && Writes)
             {
-                InformationManager.ShowInquiry(new InquiryData("Banners for the next battle", "Your changes to the banners are not saved yet.", true, true, "Save them", "Discard",
+                Card5Ask.ShowInquiry(new InquiryData("Banners for the next battle", "Your changes to the banners are not saved yet.", true, true, "Save them", "Discard",
                     delegate { try { SaveWork(); } catch (Exception e) { Stumble("Leave.Save", e); } },
                     delegate { try { _work = null; _workPins = null; _dirty = false; OpenMain(false); } catch (Exception e) { Stumble("Leave.Discard", e); } }), true);
                 return;
@@ -1272,7 +1272,7 @@ namespace Armoury
             bool photo = WindowPhotos.Active;   // paczka 132: okno proby zdjec - przyciski bez skutku
             if (!Writes)
             {
-                InformationManager.ShowInquiry(new InquiryData(Label(i), BannerHint(i, fit, w1, w2), true, false, "Back", null,
+                Card5Ask.ShowInquiry(new InquiryData(Label(i), BannerHint(i, fit, w1, w2), true, false, "Back", null,
                     delegate { if (Inert(photo)) return; try { OpenBanners(false); } catch (Exception e) { Stumble("Banner.ReadOnly", e); } }, null), true);
                 return;
             }
@@ -1294,7 +1294,7 @@ namespace Armoury
                 new InquiryElement("strike", "Strike the banner", null, true, "Its men go to the other banners of their kind (or to one raised for them on saving)"
                                    + (PinOn && PinNames(_workPins, i).Count > 0 ? "; the troop types placed in it go back to sorting by kind." : ".")),
             };
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(Label(i), BannerHint(i, fit, w1, w2), rows, true, 1, 1, "Choose", "Back",
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(Label(i), BannerHint(i, fit, w1, w2), rows, true, 1, 1, "Choose", "Back",
                 delegate (List<InquiryElement> picked)
                 {
                     if (Inert(photo)) return;
@@ -1323,7 +1323,7 @@ namespace Armoury
             for (int k = 1; k <= 4; k++)
                 rows.Add(new InquiryElement(k, KindName(k) + " (" + fit[k - 1] + " fit)" + (s.Cls == k ? " - now" : ""), null, true,
                                             fit[k - 1] > 0 ? "" : "You have no fit " + KindLower(k) + " now - the banner would stand empty until you do."));
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(Label(i), "Which kind of troops does this banner take?", rows, true, 1, 1, "Choose", "Back",
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(Label(i), "Which kind of troops does this banner take?", rows, true, 1, 1, "Choose", "Back",
                 delegate (List<InquiryElement> picked)
                 {
                     try
@@ -1369,7 +1369,7 @@ namespace Armoury
             if (other < 0) q += " It is your only banner of " + KindLower(s.Cls) + ", so it takes them all until you raise another.";
             else if (TakesRest(_work, i) && !RestElsewhere(_work, i, s.Cls))
                 q += " It takes whatever the other banners leave; pick a number and banner " + Roman[other] + " takes the rest instead.";
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(Label(i), q,
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(Label(i), q,
                 rows, true, 1, 1, "Choose", "Back",
                 delegate (List<InquiryElement> picked)
                 {
@@ -1404,7 +1404,7 @@ namespace Armoury
                 rows.Add(new InquiryElement(f, char.ToUpperInvariant(n[0]) + n.Substring(1) + ": " + (s.Filt[f] ? "yes" : "no"), null, true, "Pick to switch it " + (s.Filt[f] ? "off." : "on.")));
             }
             rows.Add(new InquiryElement(0, "Done", null, true, ""));
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(Label(i), "Which men of its kind should fill this banner first?", rows, true, 1, 1, "Choose", "Back",
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(Label(i), "Which men of its kind should fill this banner first?", rows, true, 1, 1, "Choose", "Back",
                 delegate (List<InquiryElement> picked)
                 {
                     try
@@ -1490,7 +1490,7 @@ namespace Armoury
                 string t = (h == Hero.MainHero ? "You (" + h.Name + ")" : h.Name.ToString()) + (h.IsWounded ? " (wounded)" : "") + (w != null ? " - " + w : "") + (s.Captain == h ? " - now" : "");
                 rows.Add(new InquiryElement(h, t, Portrait(h), true, CaptainHint(h) + (w != null ? "\nChoosing here moves this hero from banner " + w.Substring(w.LastIndexOf(' ') + 1) + "." : "")));
             }
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(Label(i), "Who leads this banner?", rows, true, 1, 1, "Choose", "Back",
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(Label(i), "Who leads this banner?", rows, true, 1, 1, "Choose", "Back",
                 delegate (List<InquiryElement> picked)
                 {
                     try
@@ -1519,7 +1519,7 @@ namespace Armoury
                                             here ? "Pick to take this hero out of these ranks." : "Pick to put this hero in these ranks" + (w != null ? " (leaving the other banner)." : ".")));
             }
             rows.Add(new InquiryElement("done", "Done", null, true, ""));
-            MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(Label(i), rows.Count > 1 ? "Which companions fight in this banner's ranks?" : "You have no companions to place.",
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(Label(i), rows.Count > 1 ? "Which companions fight in this banner's ranks?" : "You have no companions to place.",
                 rows, true, 1, 1, "Choose", "Back",
                 delegate (List<InquiryElement> picked)
                 {
@@ -1609,7 +1609,7 @@ namespace Armoury
 
         private static void AskReset()
         {
-            InformationManager.ShowInquiry(new InquiryData("Return to the game's own order",
+            Card5Ask.ShowInquiry(new InquiryData("Return to the game's own order",
                 "Forget your banners? The next battle will sort your men by kind into the game's own formations, and the names of your banners and the troop types placed in them are lost.",
                 true, true, "Forget them", "Back",
                 delegate

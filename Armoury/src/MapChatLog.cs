@@ -260,7 +260,7 @@ namespace Armoury
             if (ms.FindLayer<ScreenLayer>("MapTournamentLeaderboard") != null) return false;
             var cm = Campaign.Current != null ? Campaign.Current.ConversationManager : null;
             if (cm != null && cm.IsConversationInProgress) return false;
-            return !InformationManager.IsAnyInquiryActive();
+            return !Card5Ask.AnyActive();
         }
 
         /// <summary>Klucze dziennika: z MCM wprost (zmiana w MCM dziala od razu, takze w zatrzymanym menu), bez MCM albo po 3 bledach odczytu - Settings.Current.</summary>

@@ -127,7 +127,7 @@ namespace Armoury
             long tq = Stopwatch.GetTimestamp();
             if (tq - _talkCheck < Stopwatch.Frequency / 4) return;
             _talkCheck = tq;
-            if (_winOffers != null && !ConversationOn() && !InformationManager.IsAnyInquiryActive())
+            if (_winOffers != null && !ConversationOn() && !Card5Ask.AnyActive())
             {
                 var l = _winOffers; _winOffers = null;
                 ShowList(_winTitle, l);
@@ -178,13 +178,13 @@ namespace Armoury
                     string hint = o.Ok ? "Income about " + o.NetDay.ToString("N0", Inv) + " a day; price " + o.Price.ToString("N0", Inv) + "; pays itself back in about " + Payback(o).ToString("0.0", Inv) + " years. " + RelEn(o) + "." : o.Why;
                     opts.Add(new InquiryElement(o, lab, null, o.Ok, hint));
                 }
-                if (opts.Count == 0) { InformationManager.ShowInquiry(new InquiryData(title, "There is no land to sell.", true, false, "Done", null, null, null), true); return; }
+                if (opts.Count == 0) { Card5Ask.ShowInquiry(new InquiryData(title, "There is no land to sell.", true, false, "Done", null, null, null), true); return; }
                 var s0 = Settings.Current;
                 double yb = Math.Max(1, s0.LandYearsOfPurchase), yw = Math.Max(yb, s0.LandYearsWorst);
                 string body = "What the house would sell, at its true worth: what each holding earns its lord a year, net of its costs, times the years of purchase - "
                               + yw.ToString("0.#", Inv) + " years from a lord who only just thinks well enough of you to sell, down to " + yb.ToString("0.#", Inv) + " for a close friend. Your gold: "
                               + (Hero.MainHero != null ? Hero.MainHero.Gold.ToString("N0", Inv) : "0") + ".";
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(title, body, opts, true, 1, 1, "Look closer", "Not now",
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(title, body, opts, true, 1, 1, "Look closer", "Not now",
                     delegate (List<InquiryElement> sel)
                     {
                         try { if (sel != null && sel.Count > 0) ShowDeal(sel[0].Identifier as Offer); }
@@ -252,7 +252,7 @@ namespace Armoury
                 sb.Append(o.SellBack ? "" : "Your gold: " + (me != null ? me.Gold.ToString("N0", Inv) : "0") + (can ? "." : " - not enough."));
                 string title = o.Name + " - " + o.Price.ToString("N0", Inv);
                 var off = o;
-                InformationManager.ShowInquiry(new InquiryData(title, sb.ToString(), can, true, o.SellBack ? "Sell" : "Buy", "Not now",
+                Card5Ask.ShowInquiry(new InquiryData(title, sb.ToString(), can, true, o.SellBack ? "Sell" : "Buy", "Not now",
                     delegate { try { Queue(off); } catch (Exception e) { Stumble("ShowDeal.Buy", e); } }, null), true);
             }
             catch (Exception e) { Stumble("ShowDeal", e); }

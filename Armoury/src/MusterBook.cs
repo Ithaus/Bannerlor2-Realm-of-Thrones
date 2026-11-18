@@ -145,7 +145,7 @@ namespace Armoury
                         true, XpLine(el)));
                 }
                 if (rows.Count == 0) return;
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     "The muster book", "Pick a company to inspect.", rows, true, 1, 1,
                     "Inspect", "Close",
                     delegate (List<InquiryElement> picked)
@@ -201,7 +201,7 @@ namespace Armoury
                     rows.Add(new InquiryElement(s, label, SmithMenu.ItemPic(cur), true,
                         pin != null ? "Assigned by you - the quartermaster issues this piece." : "From the company pattern."));
                 }
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     ch.Name.ToString(), "Pick a slot to assign gear from the company stores (whole company of this troop).",
                     rows, true, 1, 1, "Assign", "Back",
                     delegate (List<InquiryElement> picked)
@@ -366,7 +366,7 @@ namespace Armoury
                     return string.CompareOrdinal(ia.StringId, ib.StringId);
                 });
 
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                     ch.Name + " - " + SlotName(slot),
                     "The quartermaster will issue the assigned piece to every man of this troop (as stores allow).",
                     rows, true, 1, 1, "Assign", "Back",

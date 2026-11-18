@@ -157,14 +157,14 @@ namespace Armoury
             if (!_besAsk) return;
             if (_besOpen)
             {
-                if (InformationManager.IsAnyInquiryActive()) return;
+                if (Card5Ask.AnyActive()) return;
                 _besOpen = false;                                                   // zamkniete bez wyboru
                 if (++_besFails >= MaxAskFails) { _besAsk = false; _dBesFail++; return; }
             }
             var main = MobileParty.MainParty;
             var camp = main != null ? main.BesiegerCamp : null;
             if (!PlayerBesOn || camp == null || camp.SiegeEvent != _besEv || DealOf(_besEv) != null) { _besAsk = false; return; }   // oblezenie inne albo skonczone
-            if (InformationManager.IsAnyInquiryActive() || !CanShow(true)) return;
+            if (Card5Ask.AnyActive() || !CanShow(true)) return;
             _cValid = false;                                                        // regula swieza przy oknie
             var j = BesJudge(camp);
             string no = BesWhyNot(_besEv, j, Nm(_besEv.BesiegedSettlement));
@@ -212,7 +212,7 @@ namespace Armoury
                 var tmp = new Deal { Ev = ev, St = st, J = j, Kind = KBes, Day0 = Now };
                 ChoiceLine(tmp, "odmowa");
             };
-            InformationManager.ShowInquiry(new InquiryData("Ransom of " + town, body, true, true, "Accept", "Refuse", accept, refuse), true);
+            Card5Ask.ShowInquiry(new InquiryData("Ransom of " + town, body, true, true, "Accept", "Refuse", accept, refuse), true);
         }
 
         /// <summary>Messages (O1): okup wziety przez gracza-oblegajacego - wiadomosc z czescia jego druzyny (napis jak L2).</summary>

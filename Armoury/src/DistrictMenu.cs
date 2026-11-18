@@ -109,10 +109,10 @@ namespace Armoury
                 foreach (var r in rows) list.Add(Element(st, r, lord, holder));
                 if (list.Count == 0)
                 {
-                    InformationManager.ShowInquiry(new InquiryData(title, head ?? "", true, false, leave, null, delegate { }, null), true);
+                    Card5Ask.ShowInquiry(new InquiryData(title, head ?? "", true, false, leave, null, delegate { }, null), true);
                     return;
                 }
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(title, (head ?? "") + "\n" + VillageTexts.Make(VillageTexts.DistPick).ToString(),
+                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(title, (head ?? "") + "\n" + VillageTexts.Make(VillageTexts.DistPick).ToString(),
                     list, true, 1, 1, VillageTexts.Make(VillageTexts.DistHearMore).ToString(), leave,
                     delegate (List<InquiryElement> picked)
                     {
@@ -213,7 +213,7 @@ namespace Armoury
                 if (mem != null) more.Add(mem);
                 more.AddRange(DistrictWorks.PartLines(st, it.R.Main ? null : it.R.Uid, false));   // inwest (ui_text 4): zajecie i prace w "Hear more"
                 if (more.Count > 0) sb.Append("\n\n").Append(string.Join("\n", more.ToArray()));
-                InformationManager.ShowInquiry(new InquiryData(it.R.Name ?? "?", sb.ToString(), true, true, VillageTexts.Make(ShortLabels.Pick(VillageTexts.DistBackShort, VillageTexts.DistBack)).ToString(),   // n20-napisy
+                Card5Ask.ShowInquiry(new InquiryData(it.R.Name ?? "?", sb.ToString(), true, true, VillageTexts.Make(ShortLabels.Pick(VillageTexts.DistBackShort, VillageTexts.DistBack)).ToString(),   // n20-napisy
                     VillageTexts.Make(VillageTexts.DistClose).ToString(), delegate { Open(st); }, null), true);
             }
             catch (Exception e) { Stumble("HearMore " + (it != null && it.R != null ? (it.R.Uid ?? it.R.Name) : "?"), e); }

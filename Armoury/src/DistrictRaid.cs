@@ -1215,7 +1215,7 @@ namespace Armoury
                 if (ss.Choice != 0 || !PopupOn) return;                                   // wybor czeka na tick kampanii; klucz zdjety - prefiks kroku konczy jak AI
                 if (_askOpen)
                 {
-                    if (InformationManager.IsAnyInquiryActive() || StepBusy619(ss)) return;   // 619c: karta kroku czeka na klatke albo jest otwarta
+                    if (Card5Ask.AnyActive() || StepBusy619(ss)) return;   // 619c: karta kroku czeka na klatke albo jest otwarta
                     _askOpen = false;                                                     // zamkniete bez wyboru - nieudana proba (bez petli otwierania co klatke)
                     if (++ss.AskFails >= MaxStumbles) { ss.Choice = ChoiceEnd; _dAskFail++; return; }
                 }
