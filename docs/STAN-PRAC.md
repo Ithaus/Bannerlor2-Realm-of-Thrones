@@ -3,7 +3,7 @@
 ## STAN 18.11 23:30 - 623 TEST at-623: KARTA PO LEWEJ OK, PASEK NIE NALOZONY -> POPRAWKI 623g W TOKU
 
 - n623 do ef2f81fe (623a-e) + poprawki recenzji 623e; at-623 (DLL ef2f81fe, 12 dob): OK kod 0, CS 27, zapisy Jeffa nietkniete (kopia przed testem D:/Backup-Bannerlord/zapisy-jeffa-2026-11-18-przed-623). Skrypt testu kopiuje teraz tez .json z Images (bak: test/bieg-bitwa-335.ps1.bak-623) - manifest.json stylow paska.
-- Wynik: karta menu po lewej dziala (zdjecia <gra>/karty623-podglad), ale dziennik wiadomosci zaslania dol opcji; pasek 623c: KeyNotFound w IconBrushWidget.UpdateIcon x8 -> styl wycofany, zdjecia paska = zwykly pasek; zdjecie podpowiedzi 623e nie powstalo. Workflow wf_484665f6-5b7 (623g) naprawia te 3 rzeczy, potem drugi test. Jeff widzial okno testu - herb gladki czerwony = Heraldry Studio wylaczone na czas testu (hs-przelacz), nie blad.
+- Wynik: karta menu po lewej dziala (zdjecia <gra>/karty623-podglad), ale dziennik wiadomosci zaslania dol opcji; pasek 623c: KeyNotFound w IconBrushWidget.UpdateIcon x8 -> styl wycofany, zdjecia paska = zwykly pasek; zdjecie podpowiedzi 623e nie powstalo. Workflow wf_484665f6-5b7 (623g) naprawia te 3 rzeczy, potem 623i (Jeff 23:35): DZIENNIK WIADOMOSCI na pergaminie PO PRAWEJ nad ikonami liczb paska, rozwijany, przewijany, calkiem zamykany (po zakonczeniu 623g, to samo drzewo), potem drugi test. Jeff widzial okno testu - herb gladki czerwony = Heraldry Studio wylaczone na czas testu (hs-przelacz), nie blad.
 
 ## STAN 18.11 22:00 - 623 W TOKU: KARTA MENU PO LEWEJ + WSZYSTKIE MENU, PASEK MAPY 5 STYLOW
 
