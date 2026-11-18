@@ -2,6 +2,13 @@
 
 ## 623: menu jako karta po lewej i dla wszystkich menu, pasek mapy w 5 stylach - Armoury (MapBarSkin623.cs, MapBarSkin623.Assets.cs, StewardReport618.Bar623.cs, Images/Pasek623, CampMenuCard619.cs, MenuCard622.cs, MenuCard622.All623.cs, GUI/Prefabs/ArmCampCard5.xml, Images/Card5/card5_heraldic_tall*.png, MapChatLog.cs, MapBarLaunch619.cs, StewardReport618.cs, StewardReport618.Menu622.cs, Settings.cs, McmSettings.cs, tools/raport618/rysuj_raport618.py, ParchTip623.cs, GUI/Prefabs/ArmParchHint623.xml, Images/Card5/card5_tip_paper.png, tools/dymek623/rysuj_papier.py)
 
+### Recenzja 623k
+- **Ramki gry zdejmowane tylko jako ramki:** przeglad drzewa paska zdejmuje juz tylko obrazki MapBar\mapbar_* konczace sie na _frame albo _canvas. Wczesniej lapal tez ikony (mapbar_icon1..7) - ikona wstawiona przez inny mod znikala do wylaczenia stylu.
+- **Licznik "ramki gry zdjete dodatkowo" liczy od nowa po kazdym przeladowaniu** (nowa misja, film) - wczesniej rosl przez cala sesje i "0 czy nie 0" przestawalo cokolwiek mowic.
+- **Ciemny prostokat (punkt 3) dalej NIE jest pewnie naprawiony:** w modach sa tylko cztery ramki paska, juz obslugiwane, wiec prostokat bierze sie z czegos innego. Teraz log wypisuje kazda dodatkowo zdjeta ramke (do 6: nazwa widzetu, rodzic, obrazek). Gdy prostokat zostanie, potrzebne zdjecie z zaznaczonym miejscem.
+- **Ekrany wezsze niz 16:9 (np. 1920x1200):** gdy lewa nawigacja nie pozwala przesunac srodka dosc daleko w lewo, srodek dalej zachodzi na prawy pasek liczb (Ledger/Camp schowane). Na razie tylko wpis w logu "konflikt przesuniecia srodka" (raz); przy 16:9 to nie wystepuje.
+- **Bez zmian:** papier dymku dalej rozciagany na cale tlo (bez kafelkowania) - dymki sa zwykle szersze niz wyzsze (do 420), ziarno rozciaga sie najwyzej troche; kafelkowanie wymaga wlasnego rysowania sprite'a, za duzo jak na wyglad.
+
 ### 623k
 - **Ledger i Camp znowu widac (wszystkie style):** na zdjeciach 3840x2160 prawy pasek liczb (2 rzedy, z pozycjami BannerKings) zaczynal sie ok. 240 jednostek od srodka ekranu, a tlo srodka mialo 588 szerokosci (do +294) - prawa kolumna z Ledger i Camp lezala pod paskiem liczb. Srodek jest teraz wezszy i dalej symetryczny wokol tarczy dnia i nocy. Polozenia (jednostki gry, te same przy 1920x1080, 2560x1440 i 3840x2160 - gra skaluje je 1 / 1,333 / 2; x od srodka tarczy):
   - tlo srodka 472 szerokosci: -236 do +236 (bylo 588: -294 do +294);

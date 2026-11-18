@@ -89,7 +89,8 @@ namespace Armoury
 
         private static Widget _root, _mapBar, _leftFrame, _center, _info, _launch, _army, _infoContent, _mock;
         private static float _shiftU;     // 623k: przesuniecie srodka w poziomie (jednostki gry, ujemne = w lewo), gdy prawe liczby szersze niz zwykle (BannerKings)
-        private static int _framesHidden; // 623k: ramki gry z arkusza MapBar zdjete przegladem drzewa (poza czterema znanymi)
+        private static int _framesHidden; // 623k: ramki gry z arkusza MapBar zdjete przegladem drzewa (poza czterema znanymi); 623l: zerowany w Forget
+        private static bool _shiftConflictLogged; // 623l: konflikt przesuniecia srodka (lewa nawigacja i prawe liczby naraz) - log raz na drzewo
         private static Widget _bgLeft, _bgCentre, _bgRight;
         private static readonly List<LaunchBtn> _launchBtns = new List<LaunchBtn>();
 
@@ -269,6 +270,7 @@ namespace Armoury
         {
             _root = _mapBar = _leftFrame = _center = _info = _launch = _army = _infoContent = _mock = null;
             _shiftU = 0f;
+            _framesHidden = 0; _shiftConflictLogged = false;
             _bgLeft = _bgCentre = _bgRight = null;
             _launchBtns.Clear();
             _snaps.Clear(); _swapped.Clear(); _iconSeen.Clear(); _valueCols.Clear();
@@ -750,11 +752,18 @@ namespace Armoury
                     vals++;
                 }
                 else if (!(w is BrushWidget) && w.Sprite != null && !(w.Sprite is ArmAtlasSprite623) && w.Sprite.Name != null
-                         && w.Sprite.Name.StartsWith(FramePrefix, StringComparison.Ordinal))
+                         && w.Sprite.Name.StartsWith(FramePrefix, StringComparison.Ordinal)
+                         && (w.Sprite.Name.EndsWith("_frame", StringComparison.Ordinal) || w.Sprite.Name.EndsWith("_canvas", StringComparison.Ordinal)))
                 {
                     // 623k: kazda pozostala ramka gry z arkusza MapBar (mody wstawiaja wlasne kopie ramek srodka/lewej - ciemny prostokat pod stylem)
                     Snap fs;
-                    if (!_snaps.TryGetValue(w, out fs) || (fs.Mask & MSpr) == 0) _framesHidden++;
+                    if (!_snaps.TryGetValue(w, out fs) || (fs.Mask & MSpr) == 0)
+                    {
+                        _framesHidden++;
+                        // 623l: ktora ramka (id widzetu, rodzic, sprite) - do namierzenia ciemnego prostokata
+                        if (_framesHidden <= 6)
+                            Log.Info(P + "ramka gry zdjeta dodatkowo: " + (w.Id ?? w.GetType().Name) + " w " + (w.ParentWidget != null ? (w.ParentWidget.Id ?? w.ParentWidget.GetType().Name) : "-") + ", " + w.Sprite.Name + ".");
+                    }
                     HideSprite(w);
                 }
               }
@@ -994,7 +1003,16 @@ namespace Armoury
             if (_bgLeft != null && _bgLeft.IsVisible)
             {
                 float minShift = PosX(_bgLeft) + SizeX(_bgLeft) + gap - (mid - half);
-                if (shift < minShift) shift = Math.Min(0f, minShift);
+                if (shift < minShift)
+                {
+                    // 623l: lewa nawigacja nie pozwala przesunac dosc daleko (ekrany wezsze niz 16:9, np. 1920x1200) - srodek dalej zachodzi na prawe liczby
+                    if (shift < 0f && !_shiftConflictLogged)
+                    {
+                        _shiftConflictLogged = true;
+                        Log.Info(P + "konflikt przesuniecia srodka: potrzeba " + (shift / k).ToString("0") + ", lewa nawigacja pozwala na " + Math.Min(0f, minShift / k).ToString("0") + " jednostek - srodek zachodzi na prawy pasek liczb.");
+                    }
+                    shift = Math.Min(0f, minShift);
+                }
             }
             float u = (float)Math.Round(shift / k);
             if (Math.Abs(u - _shiftU) >= 1f) _shiftU = u;   // prog 1 jednostki - liczby zmieniajace dlugosc nie trzesa srodkiem
