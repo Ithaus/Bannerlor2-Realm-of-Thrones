@@ -250,7 +250,7 @@ namespace Armoury
             var gsm = Game.Current != null ? Game.Current.GameStateManager : null;
             if (gsm == null || !(gsm.ActiveState is MapState)) return "nie stan mapy";
             var top = ScreenManager.TopScreen;
-            if (top == null || top.GetType().Name != "MapScreen") return "na wierzchu nie mapa";
+            if (top == null || !(top is SandBox.View.Map.MapScreen)) return "na wierzchu nie mapa";
             if (Card5Ask.AnyActive()) return "okno wyboru gry";
             if (Card5.IsOpen) return "inna karta (" + Card5.Key + ")";
             if (SpoilsWindow.Busy) return "okno lupu";

@@ -217,7 +217,7 @@ namespace Armoury
             if (gsm == null || !(gsm.ActiveState is MapState)) return "nie stan mapy";
             if (Mission.Current != null) return "misja";
             var top = ScreenManager.TopScreen;
-            if (top == null || top.GetType().Name != "MapScreen") return "na wierzchu nie mapa (" + (top != null ? top.GetType().Name : "-") + ")";
+            if (top == null || !(top is SandBox.View.Map.MapScreen)) return "na wierzchu nie mapa (" + (top != null ? top.GetType().Name : "-") + ")";
             var cm = c.ConversationManager;
             if (cm != null && (cm.IsConversationInProgress || cm.IsConversationFlowActive)) return "rozmowa";
             if (Card5.IsOpen) return "inna karta otwarta (" + Card5.Key + ")";

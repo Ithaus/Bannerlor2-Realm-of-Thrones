@@ -372,7 +372,8 @@ namespace Armoury
             if (_shotStage == 0)
             {
                 if (Campaign.Current == null || gsm == null || Mission.Current != null || !(gsm.ActiveState is MapState) || Card5Ask.AnyActive()
-                    || SpoilsWindow.Busy || Card5.IsOpen) { _shotReady = 0f; return; }
+                    || SpoilsWindow.Busy || Card5.IsOpen
+                    || TaleWorlds.CampaignSystem.Encounters.PlayerEncounter.Current != null || (MobileParty.MainParty != null && (MobileParty.MainParty.MapEvent != null || MobileParty.MainParty.SiegeEvent != null || MobileParty.MainParty.CurrentSettlement != null))) { _shotReady = 0f; return; }   // 622: zdjecia dopiero na czystej mapie (bez osady, spotkania, bitwy, oblezenia)
                 _shotReady += step;
                 if (_shotReady < 30f) return;
                 // 619e: przy kluczu StewardCard619 karta stylu 5 zamiast dawnego okna (etapy 60-62), potem karty 619a-d od etapu 5

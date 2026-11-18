@@ -79,7 +79,7 @@ namespace Armoury
             if (st == null || st.AtMenu) return "nie czysta mapa";
             if (Mission.Current != null) return "misja";
             var top = ScreenManager.TopScreen;
-            if (top == null || top.GetType().Name != "MapScreen") return "na wierzchu nie mapa";
+            if (top == null || !(top is SandBox.View.Map.MapScreen)) return "na wierzchu nie mapa";
             if (PlayerEncounter.Current != null || mp.MapEvent != null) return "spotkanie albo bitwa";
             if (Card5Ask.AnyActive()) return "okno wyboru gry na ekranie";
             if (Card5.IsOpen) return "inna karta otwarta (" + Card5.Key + ")";
