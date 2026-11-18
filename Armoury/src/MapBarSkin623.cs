@@ -87,7 +87,9 @@ namespace Armoury
         private static bool _dead;
         private static string _lastNote = "-";
 
-        private static Widget _root, _mapBar, _leftFrame, _center, _info, _launch, _army, _infoContent;
+        private static Widget _root, _mapBar, _leftFrame, _center, _info, _launch, _army, _infoContent, _mock;
+        private static float _shiftU;     // 623k: przesuniecie srodka w poziomie (jednostki gry, ujemne = w lewo), gdy prawe liczby szersze niz zwykle (BannerKings)
+        private static int _framesHidden; // 623k: ramki gry z arkusza MapBar zdjete przegladem drzewa (poza czterema znanymi)
         private static Widget _bgLeft, _bgCentre, _bgRight;
         private static readonly List<LaunchBtn> _launchBtns = new List<LaunchBtn>();
 
@@ -99,10 +101,11 @@ namespace Armoury
             public float PX, PY, SW, SH, ML, MR, MT, MB;
             public SizePolicy WP, HP; public bool Vis; public Sprite Spr; public Color Col;
             public bool HasLM; public LayoutMethod LM;
+            public bool NAE;   // 623k: DoNotAcceptEvents
             public int Mask;   // co przywracac: tylko to, co zmienilismy (IsVisible / PositionYOffset bywaja wiazane albo animowane przez gre)
         }
 
-        private const int MLayout = 1, MVis = 2, MSpr = 4, MCol = 8;
+        private const int MLayout = 1, MVis = 2, MSpr = 4, MCol = 8, MEvt = 16, MPosX = 32;
 
         private static readonly Dictionary<Widget, Snap> _snaps = new Dictionary<Widget, Snap>();
         private static readonly Dictionary<BrushWidget, Brush> _swapped = new Dictionary<BrushWidget, Brush>();
@@ -264,7 +267,8 @@ namespace Armoury
         /// <summary>Drzewo zniknelo (nowy film) - zapisy dawnych widzetow bez znaczenia; zapisy pedzli fabryki zostaja.</summary>
         private static void Forget()
         {
-            _root = _mapBar = _leftFrame = _center = _info = _launch = _army = _infoContent = null;
+            _root = _mapBar = _leftFrame = _center = _info = _launch = _army = _infoContent = _mock = null;
+            _shiftU = 0f;
             _bgLeft = _bgCentre = _bgRight = null;
             _launchBtns.Clear();
             _snaps.Clear(); _swapped.Clear(); _iconSeen.Clear(); _valueCols.Clear();
@@ -299,6 +303,7 @@ namespace Armoury
                 HA = w.HorizontalAlignment, VA = w.VerticalAlignment, PX = w.PositionXOffset, PY = w.PositionYOffset,
                 SW = w.SuggestedWidth, SH = w.SuggestedHeight, ML = w.MarginLeft, MR = w.MarginRight, MT = w.MarginTop, MB = w.MarginBottom,
                 WP = w.WidthSizePolicy, HP = w.HeightSizePolicy, Vis = w.IsVisible, Spr = w is BrushWidget ? null : w.Sprite, Col = w.Color,
+                NAE = w.DoNotAcceptEvents,
             };
             var lp = w as ListPanel;
             if (lp != null && lp.StackLayout != null) { s.HasLM = true; s.LM = lp.StackLayout.LayoutMethod; }
@@ -317,6 +322,8 @@ namespace Armoury
                 var lp = w as ListPanel;
                 if (s.HasLM && lp != null && lp.StackLayout != null) lp.StackLayout.LayoutMethod = s.LM;
             }
+            else if ((s.Mask & MPosX) != 0) w.PositionXOffset = s.PX;   // 623k: tylko przesuniecie w poziomie (PositionYOffset panelu zegara animuje gra)
+            if ((s.Mask & MEvt) != 0) w.DoNotAcceptEvents = s.NAE;
             if ((s.Mask & MVis) != 0) w.IsVisible = s.Vis;
             if ((s.Mask & MCol) != 0) w.Color = s.Col;
             if ((s.Mask & MSpr) != 0 && !(w is BrushWidget)) w.Sprite = s.Spr;
@@ -580,13 +587,18 @@ namespace Armoury
 
         // ------------------------------------------------------------ nakladanie stylu na drzewo
 
-        // srodek (jednostki gry, wzgledem srodka tarczy): [Army/Fleet 64] [data 150] (tarcza 78) [bieg 130] [Ledger/Camp 64] - tlo 588 x 86
-        // 623d: kolumny przyciskow (pas 564: x od 218 do 282 od srodka) CALE poza panelem zegara gry (430 szerokosci = do x 215) - CenterPanel lezy w drzewie
-        // po pasie 619 i przechwytywal mysz nad wewnetrzna krawedzia przyciskow (klik i najechanie nie dzialaly na ok. 1/5 szerokosci)
-        private const float CW = 588f, CH = 86f, StripW = 564f, StripH = 60f, DateX = -122f, DateW = 150f, DateH = 44f, RowY = -8f;
+        // srodek (jednostki gry 1920x1080 - przy 2560x1440 i 3840x2160 te same jednostki, skala 1,333 / 2; x wzgledem srodka tarczy):
+        // 623k (zdjecia 3840x2160 z 18.11): prawe liczby (2 rzedy, 9 + 8 pozycji z BannerKings) zaczynaly sie ok. 240 od srodka ekranu, a tlo srodka 588
+        // (do +294) wchodzilo pod nie - Ledger/Camp schowane. Teraz tlo 472 (-236..+236): Army/Fleet -226..-162 | data 118 (-159..-41) | tarcza 78 (-39..+39) |
+        // bieg: pauza 44..62, gra 67..87, szybko 91,5..118,5, bardzo szybko 123,5..158,5 | Ledger/Camp 162..226. Symetrycznie wokol tarczy.
+        // Gdy prawe liczby i tak siegaja dalej (wiecej pozycji modow, dluzsze liczby) - Frame przesuwa caly srodek (tarcza z nim) w lewo, nie dalej niz do
+        // lewej nawigacji (odstep Gap). Mysz: panel zegara Better Time ma 500 szerokosci (-250..+250) i lezy w drzewie po pasie 619 - przy stylu nie przyjmuje
+        // zdarzen (DoNotAcceptEvents; dzieci - data, bieg, tarcza - dalej tak); klik w puste tlo srodka bierze nasze tlo (nie mapa pod paskiem).
+        private const float CW = 472f, CH = 86f, StripW = 452f, StripH = 60f, DateX = -100f, DateW = 118f, DateH = 44f, RowY = -8f, DateFont = 15f;
+        private const float Gap = 6f, LeftPad = 10f;
         private static readonly string[] SpeedIds = { "PauseButton", "PlayButton", "FastForwardButton", "FastFastForwardButton" };
         private static readonly string[] SpeedArt = { "speed_pause", "speed_play", "speed_fast", "speed_faster" };
-        private static readonly float[] SpeedX = { 66f, 95f, 128f, 170f };
+        private static readonly float[] SpeedX = { 53f, 77f, 105f, 141f };
 
         private static int _navStyled, _iconsUpdated, _valuesStyled, _widgetFails;
         private static bool _fff;
@@ -601,6 +613,16 @@ namespace Armoury
                 HideSprite(_mapBar);
                 if (_leftFrame == null) _leftFrame = FindLeftFrame(_mapBar.ParentWidget);
                 HideSprite(_leftFrame);
+                // 623k: lewy margines nawigacji - pierwszy przycisk (menu gry) nie przy samym brzegu ekranu, lewy rog tla stylu widoczny w calosci;
+                // lista kropek powiadomien (MockNavigationButton gry) przesunieta tak samo, zeby kropki zostaly nad swoimi przyciskami
+                Save(_mapBar, MLayout);
+                if (_mapBar.MarginLeft != LeftPad) _mapBar.MarginLeft = LeftPad;
+                if (_mock == null || !Alive(_mock)) _mock = MockList(_mapBar.ParentWidget);
+                if (_mock != null)
+                {
+                    Save(_mock, MLayout);
+                    if (_mock.MarginLeft != LeftPad) _mock.MarginLeft = LeftPad;
+                }
             }
             // ---- srodek
             if (_center == null) _center = root.FindChild("CenterPanel", true);
@@ -616,6 +638,7 @@ namespace Armoury
                     _bgCentre.WidthSizePolicy = SizePolicy.Fixed; _bgCentre.HeightSizePolicy = SizePolicy.Fixed;
                     _bgCentre.SuggestedWidth = CW; _bgCentre.SuggestedHeight = CH;
                     _bgCentre.HorizontalAlignment = HorizontalAlignment.Center; _bgCentre.VerticalAlignment = VerticalAlignment.Bottom;
+                    _bgCentre.DoNotAcceptEvents = false;   // 623k: zastepuje panel zegara jako cel myszy (klik w tlo nie idzie na mape)
                     int at = _launch != null && ReferenceEquals(_launch.ParentWidget, parent) ? parent.GetChildIndex(_launch) : parent.GetChildIndex(_mapBar);
                     parent.AddChildAtIndex(_bgCentre, Math.Max(0, at));
                 }
@@ -631,6 +654,7 @@ namespace Armoury
                     _bgLeft.WidthSizePolicy = SizePolicy.Fixed; _bgLeft.HeightSizePolicy = SizePolicy.Fixed;
                     _bgLeft.SuggestedHeight = 62f;
                     _bgLeft.HorizontalAlignment = HorizontalAlignment.Left; _bgLeft.VerticalAlignment = VerticalAlignment.Bottom;
+                    _bgLeft.DoNotAcceptEvents = false;   // 623k: margines nawigacji tez zaslania mape
                     parent.AddChildAtIndex(_bgLeft, parent.GetChildIndex(_mapBar));   // przed nawigacja - rysowane pod przyciskami
                 }
                 else SetSlices(_bgLeft, a.Left, a.LeftL, a.LeftR);
@@ -725,6 +749,14 @@ namespace Armoury
                     if (!wc.Equals(a.Warning)) _pWarning.SetValue(w, a.Warning, null);
                     vals++;
                 }
+                else if (!(w is BrushWidget) && w.Sprite != null && !(w.Sprite is ArmAtlasSprite623) && w.Sprite.Name != null
+                         && w.Sprite.Name.StartsWith(FramePrefix, StringComparison.Ordinal))
+                {
+                    // 623k: kazda pozostala ramka gry z arkusza MapBar (mody wstawiaja wlasne kopie ramek srodka/lewej - ciemny prostokat pod stylem)
+                    Snap fs;
+                    if (!_snaps.TryGetValue(w, out fs) || (fs.Mask & MSpr) == 0) _framesHidden++;
+                    HideSprite(w);
+                }
               }
               catch (Exception e)
               {
@@ -738,6 +770,8 @@ namespace Armoury
             if (icons > 0) { _navStyled = nav; _iconsUpdated = icons; }
             _valuesStyled = vals;
         }
+
+        private static readonly string FramePrefix = "MapBar" + '\\' + "mapbar_";
 
         private static Widget FindLeftFrame(Widget parent)
         {
@@ -790,6 +824,8 @@ namespace Armoury
         {
             var c = _center;
             _fff = false;
+            Save(c, MEvt | MPosX);
+            if (!c.DoNotAcceptEvents) c.DoNotAcceptEvents = true;
             // data: pierwszy TextWidget panelu (gra i Better Time)
             var date = FirstText(c);
             if (date != null)
@@ -802,7 +838,7 @@ namespace Armoury
                 if (b != null)
                 {
                     b.FontColor = a.Text;
-                    b.FontSize = 17;
+                    b.FontSize = (int)DateFont;
                     b.TextHorizontalAlignment = TextHorizontalAlignment.Center;
                     b.TextVerticalAlignment = TextVerticalAlignment.Center;
                 }
@@ -913,7 +949,7 @@ namespace Armoury
                     for (int k = 0; k < it.ChildCount; k++) { var c = it.GetChild(k); if (c != null && c.Id == "NavigationButton") { bw = c.SuggestedWidth; break; } }
                     w += bw + it.MarginLeft + it.MarginRight;
                 }
-                _bgLeft.SuggestedWidth = w + 16f;
+                _bgLeft.SuggestedWidth = LeftPad + w + 16f;
                 _bgLeft.IsVisible = _mapBar.IsVisible;
             }
             if (_bgRight != null && _infoContent != null)
@@ -926,6 +962,7 @@ namespace Armoury
                 float y = _center.PositionYOffset - 6f;
                 if (_bgCentre != null) { _bgCentre.PositionYOffset = y; _bgCentre.IsVisible = _center.IsVisible; }
                 if (_launch != null) _launch.PositionYOffset = y;
+                Shift();
             }
             for (int i = 0; i < _launchBtns.Count; i++)
             {
@@ -935,6 +972,73 @@ namespace Armoury
                 var s = a.Get(k);
                 if (s != null && !ReferenceEquals(l.Parch.Sprite, s)) l.Parch.Sprite = s;
             }
+        }
+
+        /// <summary>623k: srodek (tlo, pas 619, panel zegara z tarcza) przesuniety w lewo, gdy prawe liczby zachodza na niego (odstep Gap). Piksele ekranu z ukladu
+        /// poprzedniej klatki (GlobalPosition, Size); skala = szerokosc tla srodka / CW. Nie dalej niz do prawej krawedzi lewej nawigacji + Gap. Zmiana od 1 jednostki.</summary>
+        private static void Shift()
+        {
+            if (_bgCentre == null || !_bgCentre.IsVisible) return;
+            var par = _bgCentre.ParentWidget;
+            float wpx = SizeX(_bgCentre), ppx = par != null ? SizeX(par) : 0f;
+            if (wpx < 1f || ppx < 1f) return;
+            float k = wpx / CW;
+            float mid = PosX(par) + ppx * 0.5f, half = CW * 0.5f * k, gap = Gap * k;
+            float shift = 0f;
+            if (_info != null && _info.IsVisible && _bgRight != null)
+            {
+                float rx = SizeX(_bgRight) > 1f ? PosX(_bgRight) : PosX(_info);
+                float over = mid + half + gap - rx;
+                if (over > 0f) shift = -over;
+            }
+            if (_bgLeft != null && _bgLeft.IsVisible)
+            {
+                float minShift = PosX(_bgLeft) + SizeX(_bgLeft) + gap - (mid - half);
+                if (shift < minShift) shift = Math.Min(0f, minShift);
+            }
+            float u = (float)Math.Round(shift / k);
+            if (Math.Abs(u - _shiftU) >= 1f) _shiftU = u;   // prog 1 jednostki - liczby zmieniajace dlugosc nie trzesa srodkiem
+            if (_center.PositionXOffset != _shiftU) _center.PositionXOffset = _shiftU;
+            if (_bgCentre.PositionXOffset != _shiftU) _bgCentre.PositionXOffset = _shiftU;   // nowe tlo (nowy rodzic) dostaje biezace przesuniecie
+            if (_launch != null && _launch.PositionXOffset != _shiftU) _launch.PositionXOffset = _shiftU;
+        }
+
+        private static Func<Widget, float> _posX;
+        private static bool _posXTried;
+
+        /// <summary>623k: Widget.GlobalPosition.X (piksele ekranu) - jak SizeX (raz skompilowane wyrazenie; bez niego refleksja).</summary>
+        private static float PosX(Widget w)
+        {
+            if (!_posXTried)
+            {
+                _posXTried = true;
+                try
+                {
+                    var p = System.Linq.Expressions.Expression.Parameter(typeof(Widget), "w");
+                    var gp = System.Linq.Expressions.Expression.Property(p, "GlobalPosition");
+                    var x = System.Linq.Expressions.Expression.PropertyOrField(gp, "X");
+                    _posX = System.Linq.Expressions.Expression.Lambda<Func<Widget, float>>(x, p).Compile();
+                }
+                catch (Exception e) { _posX = null; Log.Info(P + "GlobalPosition.X bez wyrazenia (" + e.GetType().Name + ") - refleksja."); }
+            }
+            if (_posX != null) return _posX(w);
+            var pi = typeof(Widget).GetProperty("GlobalPosition");
+            object v = pi != null ? pi.GetValue(w, null) : null;
+            var f = v != null ? v.GetType().GetField("X") : null;
+            return f != null ? (float)f.GetValue(v) : 0f;
+        }
+
+        /// <summary>623k: lista kropek powiadomien nawigacji (DimensionSyncWidget z MockNavigationButton) - dziecko kontenera paska; null gdy brak.</summary>
+        private static Widget MockList(Widget parent)
+        {
+            if (parent == null) return null;
+            Widget p = parent.FindChild("MockNavigationButton", true);
+            for (int i = 0; i < 12 && p != null; i++)
+            {
+                if (ReferenceEquals(p.ParentWidget, parent)) return ReferenceEquals(p, _mapBar) ? null : p;
+                p = p.ParentWidget;
+            }
+            return null;
         }
 
         private static PropertyInfo _pSize;
@@ -1076,7 +1180,9 @@ namespace Armoury
                    + ", zbiorka armii " + (_army != null ? "TAK" : "BRAK") + ", warstwy ikon w pedzlach " + _layersStyled + ", ikony odswiezone " + _iconsUpdated
                    + " (przyciski nawigacji " + _navStyled + "), liczby " + _valuesStyled + ", pedzle widzetow " + _swapped.Count
                    + " | 623g: ikony pominiete " + _iconSkips + ", bledy ikon " + _iconFails + ", widzety pominiete " + _widgetFails
-                   + ", pedzle odbudowane ze wzoru " + _ownRebased + ", pedzle bez stylu " + _ownSkipped;
+                   + ", pedzle odbudowane ze wzoru " + _ownRebased + ", pedzle bez stylu " + _ownSkipped
+                   + " | 623k: srodek " + CW.ToString("0") + " (przesuniecie " + _shiftU.ToString("0") + "), lewy margines " + LeftPad.ToString("0") + ", kropki powiadomien "
+                   + (_mock != null ? "TAK" : "BRAK") + ", ramki gry zdjete dodatkowo " + _framesHidden;
         }
 
         internal static string PhotoNote()

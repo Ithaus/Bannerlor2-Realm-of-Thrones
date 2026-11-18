@@ -1,6 +1,10 @@
 using System;
+using System.IO;
 using TaleWorlds.Core;
+using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.Library;
+using EngineTex = TaleWorlds.Engine.Texture;
+using UiTex = TaleWorlds.TwoDimension.Texture;
 
 namespace Armoury
 {
@@ -14,10 +18,15 @@ namespace Armoury
     public sealed class ParchHintVM : TooltipBaseVM
     {
         private string _text = "";
+        private string _paper = "";
 
         public ParchHintVM(Type invokedType, object[] invokedArgs) : base(invokedType, invokedArgs)
         {
             try { Text = invokedArgs != null && invokedArgs.Length > 0 ? (invokedArgs[0] as string ?? "") : ""; } catch { }
+            string paper = "";
+            try { paper = ParchTip623.Paper(); } catch { }
+            PaperSprite = paper.Length > 0 ? paper : "BlankWhiteSquare_9";
+            PaperTint = paper.Length > 0 ? new Color(1f, 1f, 1f, 1f) : Color.FromUint(0xFFEFE3C2u);
             IsActive = true;
         }
 
@@ -26,6 +35,23 @@ namespace Armoury
         {
             get { return _text; }
             set { if (value != _text) { _text = value ?? ""; OnPropertyChangedWithValue(_text, "Text"); } }
+        }
+
+        /// <summary>623k: sprite papieru (Images/Card5/card5_tip_paper.png, kolor bialy) albo BlankWhiteSquare_9 w kolorze #EFE3C2 (gladki pergamin jak 623e).</summary>
+        [DataSourceProperty]
+        public string PaperSprite
+        {
+            get { return _paper; }
+            set { if (value != _paper) { _paper = value ?? ""; OnPropertyChangedWithValue(_paper, "PaperSprite"); } }
+        }
+
+        private Color _tint = new Color(1f, 1f, 1f, 1f);
+
+        [DataSourceProperty]
+        public Color PaperTint
+        {
+            get { return _tint; }
+            set { if (!value.Equals(_tint)) { _tint = value; OnPropertyChangedWithValue(_tint, "PaperTint"); } }
         }
 
         protected override void OnFinalizeInternal() { IsActive = false; }
@@ -122,6 +148,58 @@ namespace Armoury
                 }
             }
             try { MBInformationManager.ShowHint(text); } catch { }
+        }
+
+        // ------------------------------------------------------------ 623k: papier dymka (ziarno pergaminu)
+        // Wlasny magazyn, NIE StoryPictures.Acquire (tam w pamieci zostaje jeden obrazek - dymek nad otwarta karta zwolnilby jej pergamin). Plik wczytany raz na
+        // proces (512x256, ok. 0,5 MB w pamieci karty), tekstura do konca procesu; wpis w SpriteData przy kazdym dymku (SpriteData.Reload wymienia slownik).
+        // Brak / zly plik = "" (gladki kolor pod tekstem, jak 623e), linia logu raz.
+        internal const string PaperStem = "card5_tip_paper";
+        private const string PaperName = "arm_tip623_paper";
+        private static EngineTex _paperEngine;
+        private static UiTex _paperUi;
+        private static ArmFileSprite _paperSprite;
+        private static bool _paperTried;
+
+        internal static string Paper()
+        {
+            var data = UIResourceManager.SpriteData;
+            if (data == null) return "";
+            if (_paperSprite == null)
+            {
+                if (_paperTried) return "";
+                _paperTried = true;
+                string why = null;
+                try
+                {
+                    string file = StoryPictures.FindFile("Card5", PaperStem);
+                    if (file == null) why = "brak pliku Images/Card5/" + PaperStem + ".png";
+                    else
+                    {
+                        byte[] b = File.ReadAllBytes(file);
+                        int w, h;
+                        why = StoryPictures.Validate(b, out w, out h);
+                        if (why == null)
+                        {
+                            var tex = EngineTex.CreateFromMemory(b);
+                            if ((object)tex == null || !tex.IsValid) why = "silnik nie odczytal obrazka";
+                            else
+                            {
+                                try { tex.Name = PaperName; } catch { }
+                                _paperEngine = tex;
+                                _paperUi = new UiTex(new EngineTexture(tex));
+                                _paperSprite = new ArmFileSprite(PaperName, _paperUi, w, h);
+                                Log.Info("Dymek pergaminowy (623k): papier " + Path.GetFileName(file) + " " + w + "x" + h + " wczytany.");
+                            }
+                        }
+                    }
+                }
+                catch (Exception e) { why = "blad " + e.GetType().Name; }
+                if (_paperSprite == null) { Log.Info("Dymek pergaminowy (623k): papier NIE wczytany - " + why + "; dymek na gladkim kolorze."); return ""; }
+            }
+            TaleWorlds.TwoDimension.Sprite cur;
+            if (!data.Sprites.TryGetValue(PaperName, out cur) || !ReferenceEquals(cur, _paperSprite)) data.Sprites[PaperName] = _paperSprite;
+            return PaperName;
         }
 
         /// <summary>Koniec najechania - gasi kazdy dymek (jak dotad).</summary>
