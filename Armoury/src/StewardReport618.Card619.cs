@@ -115,9 +115,10 @@ namespace Armoury
                 case 61:
                     if (!CardOpen619) { Log.Info(P + "karta 5 rachunku zamknieta przed drugim zdjeciem."); _shotStage = 5; return; }
                     Log.Info(P + "zdjecie karty 5 rachunku (wszystko rozwiniete): " + Shot("karta5-rachunek-rozwiniety") + ".");
-                    _shotStage = 62; _shotAt = _shotClock + 1.0f;
+                    _shotStage = 62; _shotAt = _shotClock + (TipShotBegin623() ? 1.5f : 1.0f);   // 623e: dymek na pergaminie (raz)
                     return;
                 default:
+                    TipShotTake623();
                     if (CardOpen619) Card5.Close("autotest zdjec");
                     _shotRun = false;
                     Log.Info(P + "autotest zdjec - karta 5 rachunku gotowa (raport618-karta5-rachunek, -rozwiniety); dalej karty 619a-d.");

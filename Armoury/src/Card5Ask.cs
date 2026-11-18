@@ -589,7 +589,7 @@ namespace Armoury
         public void ExecuteHoverBegin()
         {
             _hover = true; OnPropertyChanged("IsHover");
-            if (!string.IsNullOrEmpty(_hint)) { try { MBInformationManager.ShowHint(_hint); } catch { } }
+            if (!string.IsNullOrEmpty(_hint)) { try { ParchTip623.Show(_hint); } catch { } }
         }
 
         public void ExecuteHoverEnd()

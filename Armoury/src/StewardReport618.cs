@@ -450,9 +450,10 @@ namespace Armoury
                 case 7:
                     if (!SpoilsWindow.PhotoOpen) { Log.Info(P + "karta 5 lupu zamknieta przed drugim zdjeciem."); _shotStage = 9; return; }
                     Log.Info(P + "zdjecie karty 5 lupu (wszystko rozwiniete): " + Shot("karta5-lup-rozwinieta") + ".");
-                    _shotStage = 8; _shotAt = _shotClock + 1.0f;
+                    _shotStage = 8; _shotAt = _shotClock + (TipShotBegin623() ? 1.5f : 1.0f);   // 623e: dymek na pergaminie (raz - gdy nie bylo karty rachunku)
                     return;
                 case 8:
+                    TipShotTake623();
                     SpoilsWindow.ClosePhoto();
                     _shotStage = 9;
                     return;

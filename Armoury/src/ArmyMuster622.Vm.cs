@@ -67,7 +67,7 @@ namespace Armoury
         {
             _hover = true; OnPropertyChanged(nameof(DetailsHover));
             string t = _on ? "Army muster: every party of the army - men, wounded, food, horses and harness, and the army's cohesion." : (_why ?? "Not now.");
-            try { MBInformationManager.ShowHint(t); } catch { }
+            try { ParchTip623.Show(t); } catch { }
         }
 
         public void ExecuteDetailsHoverEnd()

@@ -1013,7 +1013,7 @@ namespace Armoury
             _hover = true; OnPropertyChanged("IsHover");
             string t = Tip(), qt = QuestTip();
             if (qt != null) t = t != null ? t + "\n\n" + qt : qt;
-            if (t != null) { try { MBInformationManager.ShowHint(t); } catch { } }
+            if (t != null) { try { ParchTip623.Show(t); } catch { } }
         }
 
         public void ExecuteHoverEnd()

@@ -318,7 +318,9 @@ namespace Armoury
         }
 
         public void ExecuteToggle() { if (_children.Count > 0) SetOpen(!_open); }
-        public void ExecuteHoverBegin() { if (!string.IsNullOrEmpty(_hint)) { try { MBInformationManager.ShowHint(_hint); } catch { } } }
+        /// <summary>623e: podpowiedz przy najechaniu (zdjecie dymka autotestu).</summary>
+        internal string HintText { get { return _hint; } }
+        public void ExecuteHoverBegin() { if (!string.IsNullOrEmpty(_hint)) { try { ParchTip623.Show(_hint); } catch { } } }
         public void ExecuteHoverEnd() { if (!string.IsNullOrEmpty(_hint)) { try { MBInformationManager.HideInformations(); } catch { } } }
 
         public override void OnFinalize()
@@ -370,7 +372,9 @@ namespace Armoury
         }
 
         public void ExecuteToggle() { if (_rows.Count > 0) SetOpen(!_open); }
-        public void ExecuteHoverBegin() { if (!string.IsNullOrEmpty(_hint)) { try { MBInformationManager.ShowHint(_hint); } catch { } } }
+        /// <summary>623e: podpowiedz przy najechaniu (zdjecie dymka autotestu).</summary>
+        internal string HintText { get { return _hint; } }
+        public void ExecuteHoverBegin() { if (!string.IsNullOrEmpty(_hint)) { try { ParchTip623.Show(_hint); } catch { } } }
         public void ExecuteHoverEnd() { if (!string.IsNullOrEmpty(_hint)) { try { MBInformationManager.HideInformations(); } catch { } } }
 
         public override void OnFinalize()
@@ -416,6 +420,7 @@ namespace Armoury
 
         internal bool Enabled { get { return _enabled; } }
         internal string Reason { get { return _reason; } }
+        internal string Tip { get { return _tip; } }   // 623e: zdjecie dymka autotestu
         /// <summary>619c: zmiana napisu przycisku (przelacznik widoku karty, np. Show goods / Show summary).</summary>
         internal string TextValue { get { return _text; } set { _text = value ?? ""; OnPropertyChanged("Text"); } }
 
@@ -446,7 +451,7 @@ namespace Armoury
         {
             _hover = true; OnPropertyChanged("IsHover");
             string t = _enabled ? _tip : (string.IsNullOrEmpty(_reason) ? _tip : _reason);
-            if (!string.IsNullOrEmpty(t)) { try { MBInformationManager.ShowHint(t); } catch { } }
+            if (!string.IsNullOrEmpty(t)) { try { ParchTip623.Show(t); } catch { } }
         }
 
         public void ExecuteHoverEnd()

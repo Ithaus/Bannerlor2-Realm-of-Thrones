@@ -309,7 +309,7 @@ namespace Armoury
 
         public void ExecuteCampHoverEnd() { _campHover = false; OnPropertyChangedWithValue(false, "CampHover"); Unhint(); }
 
-        private static void Hint(string t) { try { if (!string.IsNullOrEmpty(t)) MBInformationManager.ShowHint(t); } catch { } }
+        private static void Hint(string t) { try { if (!string.IsNullOrEmpty(t)) ParchTip623.Show(t); } catch { } }
         private static void Unhint() { try { MBInformationManager.HideInformations(); } catch { } }
     }
 }

@@ -3577,6 +3577,10 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public MCM.Common.Dropdown<string> MapBarStyle623 { get; set; } = new MCM.Common.Dropdown<string>(new string[] { "Off (the game's look)", "1 Heraldic parchment", "2 Oak and iron", "3 Castle stone", "4 Leather and brass", "5 Black iron and gold" }, 1);
 
+        [SettingPropertyBool("Parchment Tooltips", HintText = "The hints you see when you hover over a row, a section, a button or a choice of the parchment cards, an option or a fact of the menu card, and over our Army, Fleet, Ledger, Camp and Details buttons on the map are a small parchment note with an ink border, written in the hand of the cards, at most a short line wide and wrapped. It stands by the mouse like the game's tooltip and never leaves the screen. Item tooltips (e.g. the loot of a raided village) stay the game's. Off = the game's black tooltip. Changes at once.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool ParchmentTooltip623 { get; set; } = true;
+
         [SettingPropertyBool("Encounter And Hideout Menus As Parchment Card", HintText = "Meeting a party, an army or a battle on the road, and the hideout menus (before the hideout, waiting for nightfall, sending your men in, after the fight) are the heraldic parchment card with your banner: at the top whom you face, their men, how their leader regards you, your men fit to fight, food and morale (at a hideout the hour, the bandits inside and how many men you may lead in); below every choice of the menu - attack, send troops, talk, leave - also those other mods add. The game's strip of both sides and the balance of strength stay visible above the card; choosing your men stays the game's window. Never at a siege. Off = the old menu on the left.", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool MenuCardEncounter622 { get; set; } = true;
@@ -15293,6 +15297,7 @@ namespace Armoury
             s.MenuCardAllMenus623 = MenuCardAllMenus623;
             s.MenuCardPlacement623 = MenuCardPlacement623 != null && MenuCardPlacement623.SelectedIndex == 1 ? 1 : 0;
             s.MapBarStyle623 = MapBarStyle623 != null && MapBarStyle623.SelectedIndex >= 0 && MapBarStyle623.SelectedIndex <= 5 ? MapBarStyle623.SelectedIndex : 1;
+            s.ParchmentTooltip623 = ParchmentTooltip623;
             s.MenuCardEncounter622 = MenuCardEncounter622;
             s.MenuCardCaptivity622 = MenuCardCaptivity622;
             s.MenuCardOtherMods622 = MenuCardOtherMods622;

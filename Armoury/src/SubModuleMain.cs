@@ -80,6 +80,7 @@ namespace Armoury
             // E7/W2 (233): typ dymka wioski z herbem (wlasny prefab Armoury\GUI\Prefabs) - raz na proces, we wlasnym try i metodzie NoInlining (blad ladowania typow VM
             // zostaje tutaj); niezalezny od latek ponizej - ich wywrotka nie zabiera dymka
             try { TipRegister(); } catch (Exception e) { Log.Error("MapVillageTooltip.Register (ladowanie)", e); }
+            try { ParchTipRegister(); } catch (Exception e) { Log.Error("ParchTip623.Register (ladowanie)", e); }   // 623e: dymek na pergaminie kart stylu 5 - wlasny try
             try
             {
                 if (_modelsPatched) return;
@@ -486,10 +487,17 @@ namespace Armoury
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         private static void TipUnregister() { MapVillageTooltip.Unregister(); }
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void ParchTipRegister() { ParchTip623.Register(); }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void ParchTipUnregister() { ParchTip623.Unregister(); }
+
         /// <summary>E7/W2 (233): wyrejestrowanie typu dymka wioski przy wyladowaniu modulu.</summary>
         protected override void OnSubModuleUnloaded()
         {
             try { TipUnregister(); } catch { }
+            try { ParchTipUnregister(); } catch { }
             Log.Close();   // E8/O6 (270): pisarze logu zamykani przy wyjsciu z gry (kazda linia jest juz w pliku - flush po linii; wlasny try w srodku)
             base.OnSubModuleUnloaded();
         }
