@@ -1,5 +1,9 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 18.11 - 622 KARTY STYLU 5 PARTIE 2-5 W TOKU
+
+- Jeff: "tak rob wszyskie karty" (partie 2-5 z docs/WIDOKI-STYL5-KATALOG.md; partia 6 = ekrany gry/innych modow - nie ruszamy). Workflow wf_af183798-1df, worktree scratchpad(bfd708ab.../264cfac3...)/n622 galaz noc/622-karty od n621 e437ca22 (= 283). Kroki 622a okienka moda (wrapper), 622b karty decyzji, 622c/d sklepy i ksiegi, 622e/f menu jako karta (bez oblezen), 622g raport bitwy + przeglad armii, 622h ksiega rodu/floty + wybor Kroniki; 3 recenzje + poprawki. Potem autotest ze zdjeciami (flaga armoury-raport618.flag), pokazac Jeffowi, wgranie.
+
 ## STAN 18.11 01:15 - WGRANIE 283 = 621 (jency do zalogi) + 621d (straz patrolu morskiego)
 
 - W grze: Armoury d8bca5d3 = n621 noc/621-jency-zaloga e437ca22 (282 + 621/621b/621c/621d). Cofniecie: Armoury.dll.bak-2026-11-18-przed-wgranie283 (= 240799b0 = 282). Kopie wgrane/2026-11-18-wgranie283. Dane bez zmian (tylko DLL).
