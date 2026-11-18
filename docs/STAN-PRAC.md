@@ -1,5 +1,9 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 18.11 - WGRANIE 285 = 622m (przyciski paska symetrycznie)
+
+- Jeff: Army i Fleet na lewo od slonca, Ledger i Camp na prawo. W grze Armoury 8c214af4 = n622 a3052b5a. Cofniecie: Armoury.dll.bak-2026-11-18-przed-wgranie285 (= 5fd43b85 = 284). Kopie wgrane/2026-11-18-wgranie285. Mala zmiana - bez testu.
+
 ## STAN 18.11 21:30 - WGRANIE 284 = 622 KARTY STYLU 5 PARTIE 2-5 (622a-l)
 
 - W grze: Armoury 5fd43b85 = n622 noc/622-karty 79643e9a (283 + 622a-l) + prefaby ArmCampCard5.xml, ArmCard5.xml (zmienione), ArmMapVillageTooltip5.xml (nowy). Cofniecie: Armoury.dll.bak-2026-11-18-przed-wgranie284 (= d8bca5d3 = 283), ArmCampCard5.xml/ArmCard5.xml .bak-2026-11-18-przed-wgranie284, usunac ArmMapVillageTooltip5.xml (albo wylaczyc klucze MCM 622). Kopie wgrane/2026-11-18-wgranie284 (C: i D:). Testy at-622..at-622d OK.
