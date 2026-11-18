@@ -40,7 +40,7 @@ namespace Armoury
     /// Autotest: DLL autotestu CrashScribe (LogGate.Mode 1/2) + plik CrashScribe\armoury-dziennik.flag - 3 linie testowe, pomiar prostokatow i zdjecie silnika
     /// (raz na mapie bez menu, do 2 razy w menu); progi sprawdz_logi --grupa m105dziennik.
     /// </summary>
-    internal static class MapChatLog
+    internal static partial class MapChatLog
     {
         internal const string P = "Dziennik (m105): ";
         internal const string AutoFlagName = "armoury-dziennik.flag";
@@ -105,7 +105,7 @@ namespace Armoury
             get
             {
                 var w = _w;
-                if (w == null || _pos == PosMenu || _hiddenStory || !w.IsVisible) return -1f;
+                if (w == null || _pos == PosMenu || _hiddenStory || _hiddenOurs || _pShown || !w.IsVisible) return -1f;   // 623i: dziennik na pergaminie po prawej - po lewej nic
                 return _logTopPx;
             }
         }
@@ -239,28 +239,36 @@ namespace Armoury
             MapScreen ms = Campaign.Current != null ? ScreenManager.TopScreen as MapScreen : null;
             bool onMap = ms != null;
             if (onMap && !_campLine) CampaignLine();
+            // 623i: dziennik na pergaminie po prawej (klucz ParchmentLog623) - mapa bez okien i bez okna wydarzenia; zasilany z MessageHistory gry, niezalezny od widzetu gry
+            bool storyOn = onMap && StoryPictures.EventWindowOnStack();
+            bool clean = onMap && NoWindows(ms);
+            bool ours = ParchStep(ms, clean && !storyOn);
             if (!Alive())
             {
                 if (_w != null && _pos != PosGame) { try { _w.MarginLeft = _origLeft; _w.MarginBottom = _origBottom; } catch { } }   // odpadly widzet - marginesy prefabu
-                _w = null; _pos = PosGame; _hiddenStory = false;
+                if (_w != null && (_hiddenStory || _hiddenOurs)) { try { _w.IsVisible = true; } catch { } }
+                _w = null; _pos = PosGame; _hiddenStory = false; _hiddenOurs = false;
                 if (!onMap) return;
                 if (_findWait > 0) { _findWait--; return; }
                 if (!Find()) { _findWait = 20; return; }
             }
             // noc 21/22.10 (zrzut 103c): okno wydarzenia ROT albo Kroniki na stosie stanow - dziennik schowany pod tym samym kluczem co przesuniecie (w rogu
             // nachodzil na tekst okna); po zamknieciu okna wraca. Dziennik nie ma powiazania IsVisible w prefabie - zmieniamy tylko my.
-            bool story = (_kClear || _kFrame) && StoryPictures.EventWindowOnStack();
-            if (story != _hiddenStory)
+            bool story = (_kClear || _kFrame) && storyOn;
+            // 623i: dziennik gry schowany, gdy stoi nasz pergamin - chyba ze gracz przeglada albo pisze w dzienniku gry (wtedy jak zawsze)
+            bool oursHide = ours && !Reading();
+            if (story != _hiddenStory || oursHide != _hiddenOurs)
             {
                 try
                 {
-                    _w.IsVisible = !story;
+                    _w.IsVisible = !(story || oursHide);
+                    if (story && !_hiddenStory && ++_storyHides <= 3) Log.Info(P + "okno wydarzenia na wierzchu - dziennik schowany do jego zamkniecia (" + _storyHides + ". raz w sesji).");
+                    if (oursHide != _hiddenOurs && ++_oursLogs <= 4) Log.Info(P + (oursHide ? "dziennik gry schowany - stoi dziennik na pergaminie po prawej (623i)." : "dziennik gry z powrotem (pergamin 623i niepokazany albo gracz przeglada dziennik)."));
                     _hiddenStory = story;
-                    if (story && ++_storyHides <= 3) Log.Info(P + "okno wydarzenia na wierzchu - dziennik schowany do jego zamkniecia (" + _storyHides + ". raz w sesji).");
+                    _hiddenOurs = oursHide;
                 }
                 catch (Exception e) { Stumble("StoryHide", e); }
             }
-            bool clean = onMap && NoWindows(ms);
             // 622e: menu na karcie stylu 5 (CampMenuCard619/MenuCard622) stoi na srodku ekranu - dziennik nie idzie "na prawo od menu" (lezalby na karcie), tylko jak na mapie
             // 623a: karta po lewej stoi w miejscu menu gry (500 szeroka, 27 + 500 < MovedLeft) - dziennik obok niej jak obok menu gry
             int want = _kClear && clean ? (ms.IsInMenu && (!CampMenuCard619.Loaded || CampMenuCard619.LeftDocked) ? PosMenu : PosMap) : PosGame;
@@ -292,25 +300,25 @@ namespace Armoury
         private static void ReadKeys()
         {
             var s = Settings.Current;
-            bool c = s == null || s.MapChatLogClearOfMenu, f = s == null || s.MapChatLogFrame, h = s == null || s.MapHideTradeNotices;
+            bool c = s == null || s.MapChatLogClearOfMenu, f = s == null || s.MapChatLogFrame, h = s == null || s.MapHideTradeNotices, pl = s == null || s.ParchmentLog623;
             int fs = s != null ? s.MapChatLogFontSize : 16, hp = s != null ? s.MapChatLogHeightPct : 75;
             if (_mcmFails < 3)
             {
-                try { McmKeys(ref c, ref f, ref h, ref fs, ref hp); }
+                try { McmKeys(ref c, ref f, ref h, ref fs, ref hp, ref pl); }
                 catch (Exception e) { _mcmFails++; Stumble("ReadKeys (MCM, proba " + _mcmFails + "/3)", e); }
             }
-            _kClear = c; _kFrame = f; _kHide = h;
+            _kClear = c; _kFrame = f; _kHide = h; _kParch = pl;
             _kFont = fs < 8 ? 8 : fs > 30 ? 30 : fs;
             _kHeight = hp < 20 ? 20 : hp > 100 ? 100 : hp;
         }
 
         /// <summary>Osobna metoda bez wstawiania: brak biblioteki MCM = blad ladowania typu przy wywolaniu (lapany w ReadKeys), nie przy JIT taktu.</summary>
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        private static void McmKeys(ref bool c, ref bool f, ref bool h, ref int fs, ref int hp)
+        private static void McmKeys(ref bool c, ref bool f, ref bool h, ref int fs, ref int hp, ref bool pl)
         {
             var i = McmSettings.Instance;
             if (i == null) return;
-            c = i.MapChatLogClearOfMenu; f = i.MapChatLogFrame; h = i.MapHideTradeNotices;
+            c = i.MapChatLogClearOfMenu; f = i.MapChatLogFrame; h = i.MapHideTradeNotices; pl = i.ParchmentLog623;
             fs = i.MapChatLogFontSize; hp = i.MapChatLogHeightPct;
         }
 
@@ -577,6 +585,15 @@ namespace Armoury
             return n;
         }
 
+        /// <summary>623i: gracz przeglada albo pisze w dzienniku gry.</summary>
+        private static bool Reading()
+        {
+            if (!_vmOk) return false;
+            object view = _pCurrent.GetValue(null, null);
+            object vm = view != null ? _fData.GetValue(view) : null;
+            return vm != null && ((bool)_pInsp.GetValue(vm, null) || (bool)_pTyp.GetValue(vm, null));
+        }
+
         private static int VisibleLines(out IList hist, out bool busy)
         {
             hist = null;
@@ -616,6 +633,7 @@ namespace Armoury
         /// silnika, po 3 s sprawdzenie pliku i linia "test - ...".</summary>
         private static void TestStep(MapScreen ms)
         {
+            if (_hiddenOurs && _probeStage == 0) return;   // 623i: dziennik gry schowany pod pergaminem - pomiar m105 (ramka, polozenie) bez sensu
             if (_probeStage == 1)
             {
                 if (_clock < _probeAt) return;
@@ -780,9 +798,10 @@ namespace Armoury
             if (_w != null && _pos != PosGame) { try { _w.MarginLeft = _origLeft; _w.MarginBottom = _origBottom; } catch { } }
             _pos = PosGame;
             if (_frame != null) { try { _frame.IsVisible = false; } catch { } }
-            if (_hiddenStory && _w != null) { try { _w.IsVisible = true; } catch { } }
+            if ((_hiddenStory || _hiddenOurs) && _w != null) { try { _w.IsVisible = true; } catch { } }
             if (_text != null) { try { _text.MarginTop = _origTextTop; } catch { } }
-            _hiddenStory = false; _storyHides = 0;
+            _hiddenStory = false; _storyHides = 0; _hiddenOurs = false;
+            try { ParchReset(); } catch (Exception e) { Log.Error("MapChatLog.Reset (dziennik na pergaminie 623i)", e); }
             _frameWasVis = false;
             _movesLogged = 0; _backsLogged = 0; _mapLogged = 0;
             MapChatLogStats.DayReset();

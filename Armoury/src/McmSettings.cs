@@ -3577,6 +3577,10 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public MCM.Common.Dropdown<string> MapBarStyle623 { get; set; } = new MCM.Common.Dropdown<string>(new string[] { "Off (the game's look)", "1 Heraldic parchment", "2 Oak and iron", "3 Castle stone", "4 Leather and brass", "5 Black iron and gold" }, 1);
 
+        [SettingPropertyBool("Message Log On Parchment (Right)", HintText = "The campaign message log (ravens, captures, news) stands on the right side on a small parchment directly above the bar of numbers (gold, men, food), so it never covers the menu on the left. Two buttons on its top: unfold - the whole log, scroll with the mouse wheel or the bar - or fold back to the last 5 messages; and close - only a small Log button stays above the bar, counting the new messages; click it to open the log again. Your choice stays between sessions. Messages keep their colours (light ones darkened to read on parchment). The frame follows the map bar style. Only on the campaign map without windows; in battles, conversations and other screens the game's log stays as before. Off = the game's log exactly as before. Changes at once.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool ParchmentLog623 { get; set; } = true;
+
         [SettingPropertyBool("Parchment Tooltips", HintText = "The hints you see when you hover over a row, a section, a button or a choice of the parchment cards, an option or a fact of the menu card, and over our Army, Fleet, Ledger, Camp and Details buttons on the map are a small parchment note with an ink border, written in the hand of the cards, at most a short line wide and wrapped. It stands by the mouse like the game's tooltip and never leaves the screen. Item tooltips (e.g. the loot of a raided village) stay the game's. Off = the game's black tooltip. Changes at once.", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool ParchmentTooltip623 { get; set; } = true;
@@ -15298,6 +15302,7 @@ namespace Armoury
             s.MenuCardPlacement623 = MenuCardPlacement623 != null && MenuCardPlacement623.SelectedIndex == 1 ? 1 : 0;
             s.MapBarStyle623 = MapBarStyle623 != null && MapBarStyle623.SelectedIndex >= 0 && MapBarStyle623.SelectedIndex <= 5 ? MapBarStyle623.SelectedIndex : 1;
             s.ParchmentTooltip623 = ParchmentTooltip623;
+            s.ParchmentLog623 = ParchmentLog623;
             s.MenuCardEncounter622 = MenuCardEncounter622;
             s.MenuCardCaptivity622 = MenuCardCaptivity622;
             s.MenuCardOtherMods622 = MenuCardOtherMods622;

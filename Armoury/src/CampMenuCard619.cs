@@ -274,7 +274,8 @@ namespace Armoury
 
         /// <summary>623g (zdjecie at-623 karta5-menu-lewo-town: dziennik gry w lewym dolnym rogu zaslanial dolne opcje karty po lewej): co 0,25 s - karta po lewej,
         /// dziennik w rogu (MapChatLog.LeftLogTopPx) - przewijana tresc karty konczy sie 12 jednostek nad polem wiadomosci (wszystkie opcje widoczne albo do
-        /// przewiniecia nad dziennikiem). Pergamin i reszta karty bez zmian; dziennik obok menu albo karta na srodku - tresc pelnej wysokosci.</summary>
+        /// przewiniecia nad dziennikiem). Pergamin i reszta karty bez zmian; dziennik obok menu albo karta na srodku - tresc pelnej wysokosci.
+        /// 623i: dziennik na pergaminie po prawej (MapChatLog.ParchShown623, klucz ParchmentLog623) - dziennik gry schowany, karta po lewej pelnej wysokosci.</summary>
         private static void FitLog623(object view)
         {
             var vm = _vm;
@@ -283,7 +284,7 @@ namespace Armoury
             float maxBottom = -1f;
             try
             {
-                float logTop = vm.IsLeft ? MapChatLog.LeftLogTopPx : -1f;
+                float logTop = vm.IsLeft && !MapChatLog.ParchShown623 ? MapChatLog.LeftLogTopPx : -1f;
                 if (logTop > 0f)
                 {
                     var layer = _fLayer.GetValue(view) as GauntletLayer;
