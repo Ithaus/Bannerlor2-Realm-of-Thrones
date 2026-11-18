@@ -362,10 +362,48 @@ namespace Armoury
                 var st = _offer != null ? Settlement.Find(_offer.St) : MobileParty.MainParty.CurrentSettlement;
                 var lord = _offer != null ? Hero.Find(_offer.Lord) : null;
                 MBTextManager.SetTextVariable("ARM374_MENU", "The gates of " + Name(st) + " open. " + (lord != null ? Name(lord) : "The besiegers' commander") + " waits beyond them with his terms.");
+                if (_offer != null && !ReferenceEquals(_card622, _offer)) { _card622 = _offer; MenuCard622(st, lord); }   // 622b: karta nad menu (raz na umowe)
                 string mesh = st != null && st.SettlementComponent != null ? st.SettlementComponent.WaitMeshName : null;
                 args.MenuContext.SetBackgroundMeshName(string.IsNullOrEmpty(mesh) ? "wait_fallback" : mesh);
             }
             catch (Exception e) { Stumble("MenuInit", e); }
+        }
+
+        private static object _card622;
+
+        /// <summary>622b: karta decyzji nad menu arm374_yield - warunki (twierdza, wodz, ludzie gracza, godziny bez ataku); wybor = opcja menu arm374_ride (jak klik w menu).
+        /// Ryzyko zdrady nie jest pokazane (gracz go nie zna). Klucz DecisionCards622 NIE albo karta nie da sie - samo menu jak dotad.</summary>
+        internal static void MenuCard622(Settlement st, Hero lord, bool photo = false)
+        {
+            try
+            {
+                var deal = new Card5Deal("wyjscie pod warunkami (374)");
+                if (lord != null) deal.Side(lord.MapFaction);
+                int camp = 0;
+                try
+                {
+                    var ev = st != null ? st.SiegeEvent : null;
+                    if (ev != null && ev.BesiegerCamp != null)
+                        foreach (var pb in ev.BesiegerCamp.GetInvolvedPartiesForEventType())
+                            if (pb != null && pb.MobileParty != null && pb.MobileParty.MemberRoster != null) camp += pb.MobileParty.MemberRoster.TotalHealthyCount;
+                }
+                catch { camp = 0; }
+                deal.Head("The terms");
+                deal.Add("The keep", Name(st) + " - yielded", Card5Deal.Loss);
+                if (lord != null) deal.Add("His word", Name(lord) + " - " + Card5Deal.Rel(lord), Card5Deal.RelTone(lord));
+                deal.Add("Your men", Card5Deal.N(Card5Deal.PlayerMen()) + " march out armed", Card5Deal.Gain);
+                deal.Add("His camp holds off", NoAttackHours + " hours", Card5Deal.Gain, "No party of his camp attacks yours for this long after you ride out.");
+                if (camp > 0) deal.Add("Besiegers", Card5Deal.N(camp) + " men");
+                deal.Add("Garrison left behind", Card5Deal.N(Card5Deal.Garrison(st)) + " men");
+                deal.Yes("You march out on his word with arms and banners; the keep is his.",
+                         "Ride out under the terms: the same as the menu option - you leave " + Name(st) + " with your men, their arms and banners, and the keep goes to the besiegers.");
+                deal.No("Not yet - the gate menu stays open.", "Close the card; the menu with the same option stays.");
+                if (photo) Card5Ask.PhotoNext("decyzja-twierdza-374");
+                Card5Ask.MenuCard(MenuId, "arm374_ride", "Terms of surrender", "The gates of " + Name(st) + " open. " + (lord != null ? Name(lord) : "The besiegers' commander") + " waits beyond them with his terms.",
+                                  "Ride out under the terms.", "Not yet", deal);
+                if (photo) Card5Ask.PhotoNextClear();
+            }
+            catch (Exception e) { Stumble("MenuCard622", e); }
         }
 
         private static bool RideCond(MenuCallbackArgs args)

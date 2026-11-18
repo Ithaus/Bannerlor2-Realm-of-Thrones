@@ -270,6 +270,14 @@ namespace Armoury
         [DataSourceProperty] public bool IsNote { get { return _note; } }
         [DataSourceProperty] public bool IsLine { get { return !_note; } }
 
+        /// <summary>622b: naglowek grupy faktow karty decyzji (Card5VM.Facts) - napis wiekszym pismem z kreska, bez wartosci.</summary>
+        internal static Card5RowVM Head(string text) { var r = new Card5RowVM(text, ""); r._head = true; return r; }
+        private bool _head;
+        [DataSourceProperty] public bool IsHead { get { return _head; } }
+        [DataSourceProperty] public bool NotHead { get { return !_head; } }
+        /// <summary>622b: wysokosc wiersza faktow (naglowek 36, wiersz 29).</summary>
+        [DataSourceProperty] public float FactHeight { get { return _head ? 36f : 29f; } }
+
         internal Card5RowVM Add(Card5RowVM c) { if (c != null) _children.Add(c); return this; }
         internal Card5RowVM Add(string label, string value, int tone = Plain) { _children.Add(new Card5RowVM(label, value, tone)); return this; }
 
@@ -440,6 +448,9 @@ namespace Armoury
         private readonly MBBindingList<Card5ButtonVM> _buttons = new MBBindingList<Card5ButtonVM>();
         private readonly MBBindingList<Card5ButtonVM> _choices = new MBBindingList<Card5ButtonVM>();   // 619b: wiersze decyzji (pionowo, pod wstepem)
         private readonly MBBindingList<Card5ItemVM> _items = new MBBindingList<Card5ItemVM>();         // 622a: wiersze wyboru listy (okienko Card5Ask - znaczek, obrazek)
+        private readonly MBBindingList<Card5RowVM> _facts = new MBBindingList<Card5RowVM>();           // 622b: fakty karty decyzji (pod tekstem, przed wyborem)
+        private BannerImageIdentifierVM _other;                                                        // 622b: herb drugiej strony (prawy gorny rog)
+        private string _otherName = "";
         private string _title = "", _subtitle = "", _intro = "", _footer = "", _sprite = "", _body = "";
         private BannerImageIdentifierVM _banner;
         private int _tab = -1;
@@ -479,6 +490,17 @@ namespace Armoury
         internal Card5ItemVM ItemAt(int i) { return i >= 0 && i < _items.Count ? _items[i] : null; }
 
         internal Card5SectionVM AddSection(Card5SectionVM s) { if (s != null) _sections.Add(s); return s; }
+
+        /// <summary>622b: wiersz faktow karty decyzji (etykieta i wartosc albo Card5RowVM.Head).</summary>
+        internal Card5RowVM AddFact(Card5RowVM r) { if (r != null) { _facts.Add(r); OnPropertyChanged("HasFacts"); } return r; }
+
+        /// <summary>622b: herb drugiej strony decyzji (null - bez) i podpis pod nim.</summary>
+        internal void SetOther(BannerImageIdentifierVM banner, string name)
+        {
+            if (_other != null && !ReferenceEquals(_other, banner)) { try { _other.OnFinalize(); } catch { } }
+            _other = banner; _otherName = name ?? "";
+            OnPropertyChanged("ShowOther"); OnPropertyChanged("OtherBanner"); OnPropertyChanged("OtherName");
+        }
 
         internal void SetSections(IList<Card5SectionVM> list)
         {
@@ -567,6 +589,11 @@ namespace Armoury
         [DataSourceProperty] public bool HasBody { get { return _body.Length > 0; } }
         [DataSourceProperty] public MBBindingList<Card5ItemVM> Items { get { return _items; } }
         [DataSourceProperty] public bool HasItems { get { return _items.Count > 0; } }
+        [DataSourceProperty] public MBBindingList<Card5RowVM> Facts { get { return _facts; } }
+        [DataSourceProperty] public bool HasFacts { get { return _facts.Count > 0; } }
+        [DataSourceProperty] public bool ShowOther { get { return _other != null; } }
+        [DataSourceProperty] public BannerImageIdentifierVM OtherBanner { get { return _other; } }
+        [DataSourceProperty] public string OtherName { get { return _otherName; } }
 
         public override void OnFinalize()
         {
@@ -575,6 +602,9 @@ namespace Armoury
             foreach (var b in _buttons) { try { b.OnFinalize(); } catch { } }
             foreach (var b in _choices) { try { b.OnFinalize(); } catch { } }
             foreach (var it in _items) { try { it.OnFinalize(); } catch { } }
+            foreach (var f in _facts) { try { f.OnFinalize(); } catch { } }
+            try { if (_other != null) _other.OnFinalize(); } catch { }
+            _other = null;
             foreach (var t in _tabs) { try { t.OnFinalize(); } catch { } }
             try { if (_banner != null) _banner.OnFinalize(); } catch { }
             _banner = null;

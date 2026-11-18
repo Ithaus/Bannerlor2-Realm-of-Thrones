@@ -212,7 +212,31 @@ namespace Armoury
                 var tmp = new Deal { Ev = ev, St = st, J = j, Kind = KBes, Day0 = Now };
                 ChoiceLine(tmp, "odmowa");
             };
-            Card5Ask.ShowInquiry(new InquiryData("Ransom of " + town, body, true, true, "Accept", "Refuse", accept, refuse), true);
+            Card5Ask.Decide(new InquiryData("Ransom of " + town, body, true, true, "Accept", "Refuse", accept, refuse), Card5Deal.Safe(() => BesiegerDeal622(j, mine, menPart, leadPart, crown)), true);
+        }
+
+        /// <summary>622b: karta decyzji okupu (gracz-oblegajacy) - te same liczby co tekst okienka, tylko odczyt.</summary>
+        internal static Card5Deal BesiegerDeal622(Judge j, long mine, long menPart, long leadPart, long crown)
+        {
+            var st = j.St;
+            string town = Nm(st);
+            var deal = new Card5Deal("okup oblezenia - oblegajacy").Side(st.OwnerClan);
+            deal.Head("The offer");
+            deal.Add("Ransom offered", Card5Deal.Gold(j.Ransom), Card5Deal.Gain, st.IsTown ? "From the merchants and townsfolk." : "From the castle's treasury and its folk.");
+            if (j.Parties > 1) deal.Add("Your party's part", Card5Deal.Gold(mine), Card5Deal.Gain, "The ransom is shared among the parties of your camp by their men.");
+            if (menPart > 0) deal.Add("For your men", Card5Deal.Gold(menPart), Card5Deal.Gain);
+            deal.Add("For you", Card5Deal.Gold(leadPart), Card5Deal.Gain);
+            if (crown > 0) deal.Add("The crown claims", Card5Deal.Gold(crown), Card5Deal.Loss);
+            deal.Head("The siege");
+            deal.Add("Your camp", Card5Deal.N(j.Men) + " men" + (j.Parties > 1 ? " in " + j.Parties + " parties" : ""));
+            deal.Add("Garrison of " + town, Card5Deal.N(Card5Deal.Garrison(st)) + " men");
+            deal.Add("Siege engines", j.Engines.ToString());
+            deal.Add("Under siege for", Card5Deal.Days(Math.Max(0, (int)Math.Floor(j.Days))));
+            deal.Yes("Let time run on; your army lifts the siege once it is paid. No siege of " + town + " for " + Card5Deal.Days(TruceDays) + ".",
+                     "Accept: the people of " + town + " bring out the coin. While they pay, storming the walls is closed to you. Once paid, your army lifts the siege and you will not besiege "
+                     + town + " again for " + Card5Deal.Days(TruceDays) + ".");
+            deal.No("The siege goes on.", "Refuse: nothing is paid and the siege goes on - you may still storm the walls.");
+            return deal;
         }
 
         /// <summary>Messages (O1): okup wziety przez gracza-oblegajacego - wiadomosc z czescia jego druzyny (napis jak L2).</summary>

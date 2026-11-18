@@ -387,7 +387,7 @@ namespace Armoury
             try { foreach (var c in Clan.All) if (c != null && c.StringId == TyrellClanId) { tyrell = c; break; } } catch { }
             string tyTxt = tyrell == null ? "brak rodu " + TyrellClanId : (tyrell.IsEliminated ? "wyeliminowany" : "w " + (tyrell.Kingdom != null ? tyrell.Kingdom.StringId : "-") + ", glowa " + KingInTheNorth.Name(tyrell.Leader) + ", lenna " + tyrell.Fiefs.Count);
             bool popup = false;
-            try { popup = Tell(r); } catch (Exception e) { Stumble("Tell", e); }
+            try { popup = Tell(r, crown); } catch (Exception e) { Stumble("Tell", e); }
             Log.Info(P + "ZROBIONE | Reach zniszczone " + (r.SrcGone ? "TAK" : "NIE") + " | rodow w koronie " + r.Moved + "/" + r.Clans + ", zniszczonych " + r.Destroyed + " | lenna " + r.Fiefs1 + "/" + r.Fiefs0
                      + " | Tyrell " + tyTxt + " | pokoj z wrogami tylko Reach " + r.Peace + (r.PeaceWith.Count > 0 ? " [" + string.Join(", ", r.PeaceWith.ToArray()) + "]" : "") + " | pakty Diplomacy: " + _pactText
                      + " | wojna Reach-korona " + (reach.IsAtWarWith(crown) ? "TAK" : "NIE") + " | siedziba (plotka) " + (_seat.Length > 0 ? _seat : "-") + " | komunikat gracza " + (popup ? "TAK" : "NIE")
@@ -412,13 +412,34 @@ namespace Armoury
         private const string PopupVassal = "Your house goes with them and is now a vassal of the crown.";
         private const string PopupMerc = "Your company keeps its contract, now with the crown, on the same terms.";
 
-        private static bool Tell(KingInTheNorth.FoldResult r)
+        private static bool Tell(KingInTheNorth.FoldResult r, Kingdom crown)
         {
             string extra = r.Role == "wasal" ? PopupVassal : r.Role == "najemnik" ? PopupMerc : null;
             string text = PopupBody + (extra != null ? "\n\n" + extra : "");
-            Card5Ask.ShowInquiry(new InquiryData(PopupTitle, text, true, false, "Continue", null, null, null), true);
+            Card5Deal deal = null;
+            try { deal = FoldDeal622(r, crown, extra != null ? (r.Role == "wasal" ? "a vassal of the crown" : "serves the crown") : null); }
+            catch (Exception e) { Stumble("Tell.Deal622", e); deal = null; }
+            Card5Ask.Decide(new InquiryData(PopupTitle, text, true, false, "Continue", null, null, null), deal, true);
             Log.Player("After the Blackwater, House Tyrell and the lords of the Reach swear fealty to the Iron Throne." + (extra != null ? " " + extra : ""));
             return true;
+        }
+
+        /// <summary>622b: karta "Reach do korony" - liczby wyniku DoFold (tylko odczyt), herb korony.</summary>
+        internal static Card5Deal FoldDeal622(KingInTheNorth.FoldResult r, Kingdom crown, string you)
+        {
+            var deal = new Card5Deal("Reach do korony").Side(crown);
+            deal.Head("The Reach joins the crown");
+            deal.Add("Houses of the Reach now sworn to the crown", r.Moved + " of " + r.Clans, Card5Deal.Gain);
+            if (r.Destroyed > 0) deal.Add("Houses that did not last", r.Destroyed.ToString(), Card5Deal.Loss);
+            deal.Add("Their castles and towns", r.Fiefs1.ToString());
+            deal.Add("Their hosts", r.Parties1 + (r.Parties1 == 1 ? " party, " : " parties, ") + Card5Deal.N(r.Men1) + " men");
+            if (r.Peace > 0) deal.Add("Wars of the Reach ended", r.Peace.ToString(), Card5Deal.Plain, r.PeaceWith.Count > 0 ? "Realms at war with the Reach alone: they are at peace with its lords now." : null);
+            deal.Head("The crown now");
+            deal.Add("Castles and towns", Card5Deal.Fiefs(crown).ToString());
+            deal.Add("Men in the field", Card5Deal.N(Card5Deal.FieldMen(crown)));
+            if (crown != null && crown.Leader != null) deal.Add("King", Card5Deal.Nm(crown.Leader) + " - " + Card5Deal.Rel(crown.Leader), Card5Deal.RelTone(crown.Leader));
+            if (you != null) deal.Add("Your house", you);
+            return deal;
         }
 
         // ---------------------------------------------------------------- proba autotestu (tylko DLL autotestu - LogGate 1/2 - i flaga armoury-reach332.flag)

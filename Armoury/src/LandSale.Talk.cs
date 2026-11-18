@@ -184,15 +184,61 @@ namespace Armoury
                 string body = "What the house would sell, at its true worth: what each holding earns its lord a year, net of its costs, times the years of purchase - "
                               + yw.ToString("0.#", Inv) + " years from a lord who only just thinks well enough of you to sell, down to " + yb.ToString("0.#", Inv) + " for a close friend. Your gold: "
                               + (Hero.MainHero != null ? Hero.MainHero.Gold.ToString("N0", Inv) : "0") + ".";
-                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(title, body, opts, true, 1, 1, "Look closer", "Not now",
+                Card5Deal deal = null;
+                try { deal = ListDeal622(l); } catch (Exception e) { Stumble("ListDeal622", e); deal = null; }
+                Card5Ask.Decide(new MultiSelectionInquiryData(title, body, opts, true, 1, 1, "Look closer", "Not now",
                     delegate (List<InquiryElement> sel)
                     {
                         try { if (sel != null && sel.Count > 0) ShowDeal(sel[0].Identifier as Offer); }
                         catch (Exception e) { Stumble("ShowList.Wybor", e); }
                     },
-                    delegate (List<InquiryElement> _) { }), true);
+                    delegate (List<InquiryElement> _) { }), deal, true);
             }
             catch (Exception e) { Stumble("ShowList", e); }
+        }
+
+        /// <summary>622b: karta listy ofert ziemi - zloto gracza, liczba ofert, skutek kazdej (dochod, cena, zwrot). Tylko odczyt.</summary>
+        internal static Card5Deal ListDeal622(List<Offer> l)
+        {
+            var deal = new Card5Deal("ziemia - lista ofert");
+            Clan seller = null; bool one = true;
+            foreach (var o in l) { if (seller == null) seller = o.Seller; else if (o.Seller != seller) one = false; }
+            if (one && seller != null) deal.Side(seller);
+            int ok = 0;
+            foreach (var o in l) if (o.Ok) ok++;
+            deal.Head("What is offered");
+            deal.Add("Holdings", ok + " for sale" + (l.Count > ok ? ", " + (l.Count - ok) + " not" : ""));
+            deal.Add("Your gold", Card5Deal.Gold(Card5Deal.PlayerGold()));
+            if (one && seller != null && seller.Leader != null) deal.Add("Relation with " + Card5Deal.Nm(seller.Leader), Card5Deal.Rel(seller.Leader), Card5Deal.RelTone(seller.Leader));
+            foreach (var o in l)
+                deal.Choice(o, o.Ok ? "About " + o.NetDay.ToString("N0", Inv) + " a day; price " + o.Price.ToString("N0", Inv) + "; pays back in " + Payback(o).ToString("0.0", Inv) + " years." : o.Why, null);
+            deal.No("Nothing is bought or sold.");
+            deal.Footer = "Choose a holding to look closer at its reckoning.";
+            return deal;
+        }
+
+        /// <summary>622b: karta rachunku jednej oferty - dochod, lata, upust, cena, zwrot, zloto gracza przed i po. Tylko odczyt (te same pola co tekst).</summary>
+        internal static Card5Deal DealCard622(Offer o, bool can)
+        {
+            var deal = new Card5Deal(o.SellBack ? "ziemia - odkup" : "ziemia - kupno").Side(o.Seller);
+            long gold = Card5Deal.PlayerGold();
+            deal.Head(o.Name + " - " + KindEn(o));
+            deal.Add(o.SellBack ? "Income you give up" : "Income", "about " + o.NetDay.ToString("N0", Inv) + " a day", o.SellBack ? Card5Deal.Loss : Card5Deal.Gain);
+            deal.Add("Years of purchase", o.Years.ToString("0.##", Inv) + (o.WarF < 1 ? " (war)" : ""), Card5Deal.Plain, RelEn(o) + ".");
+            if (o.Disc > 0) deal.Add("Discount", (100 * o.Disc).ToString("0.#", Inv) + "%", Card5Deal.Gain, o.DiscWhy);
+            deal.Add("Price", Card5Deal.Gold(o.Price), o.SellBack ? Card5Deal.Gain : Card5Deal.Loss);
+            if (!o.SellBack) deal.Add("Pays itself back in", Payback(o).ToString("0.0", Inv) + " years");
+            if (o.Kind == KCastle && !o.SellBack) deal.Add("Garrison you will pay", o.Garrison + " men", Card5Deal.Loss);
+            deal.Head("You");
+            if (o.Head != null) deal.Add("Relation with " + NameOf(o.Head), Card5Deal.Rel(o.Head), Card5Deal.RelTone(o.Head));
+            deal.Add("Your gold", Card5Deal.Gold(gold) + (o.SellBack ? "" : " -> " + Card5Deal.N(gold - o.Price)), !o.SellBack && gold < o.Price ? Card5Deal.Loss : Card5Deal.Plain);
+            if (o.SellBack) deal.Yes("You get " + Card5Deal.Gold(o.Price) + " and give up about " + o.NetDay.ToString("N0", Inv) + " a day.",
+                                     "Sell: " + o.Name + " goes back to " + NameOf(o.Head) + " of " + HouseOf(o.Seller) + "; the price is paid to you (your creditors first, if they take land proceeds).");
+            else deal.Yes("You pay " + Card5Deal.Gold(o.Price) + "; it earns about " + o.NetDay.ToString("N0", Inv) + " a day.",
+                          "Buy: you pay " + Card5Deal.Gold(o.Price) + " to " + NameOf(o.Head) + " of " + HouseOf(o.Seller) + " and " + o.Name + " is yours.");
+            if (!can) deal.YesBlocked = "Not enough gold: you have " + Card5Deal.N(gold) + ", the price is " + Card5Deal.N(o.Price) + ".";
+            deal.No("Nothing changes.");
+            return deal;
         }
 
         /// <summary>Okno rachunku oferty: dochod, doby pomiaru, lata, wojna, upust i dlaczego, cena, zwrot, dokad ida pieniadze; "Buy" / "Not now".</summary>
@@ -252,8 +298,10 @@ namespace Armoury
                 sb.Append(o.SellBack ? "" : "Your gold: " + (me != null ? me.Gold.ToString("N0", Inv) : "0") + (can ? "." : " - not enough."));
                 string title = o.Name + " - " + o.Price.ToString("N0", Inv);
                 var off = o;
-                Card5Ask.ShowInquiry(new InquiryData(title, sb.ToString(), can, true, o.SellBack ? "Sell" : "Buy", "Not now",
-                    delegate { try { Queue(off); } catch (Exception e) { Stumble("ShowDeal.Buy", e); } }, null), true);
+                Card5Deal deal = null;
+                try { deal = DealCard622(o, can); } catch (Exception e) { Stumble("DealCard622", e); deal = null; }
+                Card5Ask.Decide(new InquiryData(title, sb.ToString(), can, true, o.SellBack ? "Sell" : "Buy", "Not now",
+                    delegate { try { Queue(off); } catch (Exception e) { Stumble("ShowDeal.Buy", e); } }, null), deal, true);
             }
             catch (Exception e) { Stumble("ShowDeal", e); }
         }

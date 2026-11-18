@@ -418,15 +418,36 @@ namespace Armoury
                     new InquiryElement("none", "Stay out of it", null, true, "You take no side.")
                 };
                 string clanId = cl.StringId;
-                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("A house divided",
+                Card5Ask.Decide(new MultiSelectionInquiryData("A house divided",
                     "The house of " + cn + " is divided over the succession. " + rn + " will not bow to " + hn + ".", rows, false, 1, 1, "Decide", null,
                     delegate (List<InquiryElement> picked)
                     {
                         try { SuccAnswer(clanId, d, picked != null && picked.Count > 0 ? picked[0].Identifier as string : null); }
                         catch (Exception e) { Stumble("SuccAnswer", e); }
-                    }, null), true);
+                    }, null), Card5Deal.Safe(() => SuccDeal622(cl, heir, rival, d.Name, d.Rule)), true);
             }
             catch (Exception e) { Stumble("SuccAsk", e); }
+        }
+
+        /// <summary>622b: karta decyzji sporu o sukcesje - dziedzic i rywal (wiek, stosunek do gracza), rod, skutek kazdej strony (te same liczby co SuccAnswer).</summary>
+        internal static Card5Deal SuccDeal622(Clan cl, Hero heir, Hero rival, string dead, string rule)
+        {
+            string hn = Nm(heir), rn = Nm(rival);
+            var deal = new Card5Deal("spor o sukcesje").Side(cl);
+            deal.Head("The house of " + Nm(cl));
+            if (!string.IsNullOrEmpty(dead)) deal.Add("Mourned", dead);
+            deal.Add("Castles and towns", Card5Deal.Fiefs(cl).ToString());
+            deal.Add("Men in the field", Card5Deal.N(Card5Deal.ClanMen(cl)));
+            deal.Head("The claimants");
+            deal.Add("Heir: " + hn, (int)heir.Age + " years, " + Card5Deal.Rel(heir), Card5Deal.RelTone(heir), hn + " holds the house now.");
+            deal.Add("Rival: " + rn, (int)rival.Age + " years, " + Card5Deal.Rel(rival), Card5Deal.RelTone(rival), rn + " will not bow to " + hn + ".");
+            deal.Add("Chance the house makes its peace", ReconcileBase + "%", Card5Deal.Plain, "Your word moves it by " + SideShift + " points either way.");
+            deal.Choice("heir", hn + " +" + PlayerSide + ", " + rn + " -" + PlayerSide + "; peace " + (ReconcileBase + SideShift) + "%.",
+                        "Stand with " + hn + ": your relation with " + hn + " rises by about " + PlayerSide + " and with " + rn + " falls by about " + PlayerSide + ". The chance the house makes its peace rises to " + (ReconcileBase + SideShift) + "%.");
+            deal.Choice("rival", rn + " +" + PlayerSide + ", " + hn + " -" + PlayerSide + "; peace " + (ReconcileBase - SideShift) + "%.",
+                        "Speak for " + rn + ": your relation with " + rn + " rises by about " + PlayerSide + " and with " + hn + " falls by about " + PlayerSide + ". The chance the house makes its peace falls to " + (ReconcileBase - SideShift) + "%.");
+            deal.Choice("none", "No change in relations; peace " + ReconcileBase + "%.", "Stay out of it: nobody thinks better or worse of you. The house settles it alone (" + ReconcileBase + "% chance of peace).");
+            return deal;
         }
 
         private static void SuccAnswer(string clanId, Dispute asked, string pick)

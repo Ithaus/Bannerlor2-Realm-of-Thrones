@@ -325,7 +325,9 @@ namespace Armoury
                                + (lift ? ", or the lifting of the siege of " + Name(siegeSt) : "") + (Ruler(Hero.MainHero) ? ", or a truce between your realms" : "") + ". What is agreed is carried out when the envoy is back (the same ride).")));
                 }
                 if (rows.Count == 0) { Log.Player("No hostile ruler can be reached by an envoy now."); return; }
-                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Send an envoy",
+                Card5Deal deal = null;
+                try { deal = EnvoyDeal622(rows, st, siegeSt, siegeF); } catch (Exception e) { Stumble("EnvoyDeal622", e); deal = null; }
+                Card5Ask.Decide(new MultiSelectionInquiryData("Send an envoy",
                     "Choose the ruler your envoy rides to. One envoy at a time; it costs nothing but time. When he arrives you will be told, and you have two days to hear him from any town, castle or village menu (or from 'Request a parley' while besieged). Free passage out of a besieged keep cannot be bargained through an envoy.",
                     rows, true, 1, 1, "Send", "Back",
                     delegate (List<InquiryElement> picked)
@@ -345,9 +347,32 @@ namespace Armoury
                             Log.Player("Your envoy rides for " + Name(r) + " (" + RideText(h) + ").");
                         }
                         catch (Exception e) { Stumble("EnvoySend.Pick", e); }
-                    }, null), true);
+                    }, null), deal, true);
             }
             catch (Exception e) { Stumble("EnvoySendCons", e); }
+        }
+
+        /// <summary>622b: karta decyzji poslanca - gdzie jestes, kto oblega, wladcy w zasiegu (herb krolestwa przy wierszu, jazda, stosunek). Tylko odczyt.</summary>
+        internal static Card5Deal EnvoyDeal622(List<InquiryElement> rows, Settlement st, Settlement siegeSt, IFaction siegeF)
+        {
+            var deal = new Card5Deal("poslaniec");
+            if (siegeF != null) deal.Side(siegeF);
+            deal.Head("Your envoy");
+            deal.Add("Rides from", st != null ? Name(st) : "-");
+            if (siegeSt != null) deal.Add("Besieged by", Realm(siegeF), Card5Deal.Loss, "Their ruler is listed first; through him you may also ask for the siege to be lifted.");
+            int open = 0;
+            foreach (var el in rows) if (el != null && el.IsEnabled) open++;
+            deal.Add("Rulers he can reach", open + " of " + rows.Count);
+            deal.Add("Cost", "nothing but time", Card5Deal.Gain);
+            foreach (var el in rows)
+            {
+                var r = el != null ? Hero.Find(el.Identifier as string) : null;
+                if (r == null) continue;
+                try { if (r.MapFaction != null && r.MapFaction.Banner != null) deal.Image(el.Identifier, new TaleWorlds.Core.ImageIdentifiers.BannerImageIdentifier(r.MapFaction.Banner, false)); } catch { }
+                double h = EnvoyHours(r);
+                deal.Choice(el.Identifier, (h >= 0 ? RideText(h) + "; " : "") + Card5Deal.Rel(r) + ".", null);
+            }
+            return deal;
         }
 
         private static bool EnvoyHearCond(MenuCallbackArgs args)

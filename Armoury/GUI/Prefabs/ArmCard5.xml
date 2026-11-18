@@ -27,6 +27,14 @@
               </Children>
             </Widget>
 
+            <!-- 622b: herb drugiej strony decyzji (Card5Ask karta decyzji) - prawy gorny rog pod wezlem, podpis pod herbem -->
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="76" SuggestedHeight="92" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="66" MarginTop="126" IsVisible="@ShowOther">
+              <Children>
+                <MaskedTextureWidget DataSource="{OtherBanner}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Clan.TornBanner" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" IsDisabled="true" />
+              </Children>
+            </Widget>
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="150" HeightSizePolicy="Fixed" SuggestedHeight="22" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="29" MarginTop="220" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="15" Brush.TextHorizontalAlignment="Center" Text="@OtherName" IsVisible="@ShowOther" />
+
             <!-- naglowek -->
             <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="700" HeightSizePolicy="Fixed" SuggestedHeight="50" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="215" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="40" Brush.TextHorizontalAlignment="Center" Text="@Title" />
             <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="700" HeightSizePolicy="Fixed" SuggestedHeight="34" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="265" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="21" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" />
@@ -63,6 +71,27 @@
                             <!-- 622a: tekst okienka (Card5Ask) - akapity do lewej -->
                             <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="12" MarginLeft="6" MarginRight="6" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Left" Text="@Body" IsVisible="@HasBody" />
 
+                            <!-- 622b: fakty karty decyzji (Card5VM.Facts) - naglowek grupy z kreska albo etykieta / wartosc (zwykla, zysk, strata); podpowiedz przy najechaniu -->
+                            <ListPanel DataSource="{Facts}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="12" StackLayout.LayoutMethod="VerticalTopToBottom" IsVisible="@HasFacts">
+                              <ItemTemplate>
+                                <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@FactHeight" DoNotPassEventsToChildren="true" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd">
+                                  <Children>
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="2" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="23" Brush.TextHorizontalAlignment="Left" Text="@Label" IsVisible="@IsHead" />
+                                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E1888" IsVisible="@IsHead" />
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="14" MarginRight="320" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Left" Text="@Label" IsVisible="@NotHead" />
+                                    <Widget WidthSizePolicy="Fixed" SuggestedWidth="320" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" IsVisible="@NotHead">
+                                      <Children>
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="6" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsPlain" />
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="6" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#3E6B2EFF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsGain" />
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="6" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#8A2A1EFF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsLoss" />
+                                      </Children>
+                                    </Widget>
+                                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" MarginLeft="14" Sprite="BlankWhiteSquare_9" Color="#4A2E1840" IsVisible="@NotHead" />
+                                  </Children>
+                                </ButtonWidget>
+                              </ItemTemplate>
+                            </ListPanel>
+
                             <!-- 622a: wiersze wyboru listy (Card5Ask, Card5ItemVM) - znaczek w ramce (kwadrat = kilka do wyboru, mniejszy = jeden), obrazek gry (portret, przedmiot,
                                  herb) gdy jest, napis i krotka podpowiedz; zaznaczony: ciemniejsze tlo i kreska z lewej; wylaczony jasniejszym atramentem (podpowiedz = powod) -->
                             <ListPanel DataSource="{Items}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="8" StackLayout.LayoutMethod="VerticalTopToBottom" IsVisible="@HasItems">
@@ -90,7 +119,7 @@
                                         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="4" MarginRight="4" MarginTop="4" MarginBottom="4" Sprite="BlankWhiteSquare_9" Color="#4A2E1860" IsVisible="@IsSelected" />
                                       </Children>
                                     </Widget>
-                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="86" SuggestedHeight="63" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="40" Sprite="StdAssets\Popup	uple_portrait_slot" IsVisible="@HasImage">
+                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="86" SuggestedHeight="63" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="40" Sprite="StdAssets\Popup\tuple_portrait_slot" IsVisible="@HasImage">
                                       <Children>
                                         <ImageIdentifierWidget DataSource="{Image}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" HorizontalAlignment="Center" VerticalAlignment="Center" MarginLeft="4" MarginRight="4" MarginTop="4" MarginBottom="4" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" />
                                       </Children>

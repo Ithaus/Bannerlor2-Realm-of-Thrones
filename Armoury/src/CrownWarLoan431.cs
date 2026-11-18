@@ -225,8 +225,31 @@ namespace Armoury
                           + "instalments out of your steady income, spread over about " + Math.Max(28, Math.Min(1456, s.RoyalWarWageLoanRepayDays))
                           + " days; three missed instalments and your creditors seize the income of your villages.\n\n"
                           + "Your answer stands until the end of the year.";
-            Card5Ask.ShowInquiry(new InquiryData("A loan from the crown", text, true, true, "Accept the loan", "Refuse",
-                delegate { Answer(kid, year, 1); }, delegate { Answer(kid, year, 2); }), true);
+            Card5Deal deal = null;
+            try { deal = LoanDeal622(s, k, want, limit); } catch (Exception e) { Stumble("LoanDeal622", e); deal = null; }
+            Card5Ask.Decide(new InquiryData("A loan from the crown", text, true, true, "Accept the loan", "Refuse",
+                delegate { Answer(kid, year, 1); }, delegate { Answer(kid, year, 2); }), deal, true);
+        }
+
+        /// <summary>622b: karta pozyczki korony na zold - te same liczby co tekst okienka i dlug wobec korony teraz (tylko odczyt).</summary>
+        internal static Card5Deal LoanDeal622(Settings s, Kingdom k, long want, long limit)
+        {
+            var deal = new Card5Deal("pozyczka korony na zold").Side(k);
+            long owed = 0;
+            try { owed = DebtLadder.CrownLoanOf(Clan.PlayerClan); } catch { }
+            int repay = Math.Max(28, Math.Min(1456, s.RoyalWarWageLoanRepayDays));
+            deal.Head("The crown's offer");
+            deal.Add("Toward your men's wages today", "about " + Card5Deal.Gold(want), Card5Deal.Gain, "Less as your house grows richer; nothing once it holds twice its war reserve.");
+            deal.Add("Interest", (Rate(s) * 100).ToString("0.#", Inv) + "% a year", Card5Deal.Loss, "Paid day by day out of your steady income while the war lasts.");
+            deal.Add("The crown lends at most", Card5Deal.Gold(limit), Card5Deal.Plain, LimitDays(s) + " days of your steady income.");
+            deal.Add("Paid back after the war", "over about " + Card5Deal.Days(repay), Card5Deal.Plain, "Or at once, should you leave this crown. Three missed instalments and your creditors seize the income of your villages.");
+            deal.Head("Your house");
+            deal.Add("You owe the crown now", Card5Deal.Gold(owed), owed > 0 ? Card5Deal.Loss : Card5Deal.Plain);
+            deal.Add("Your gold", Card5Deal.Gold(Card5Deal.PlayerGold()));
+            deal.Yes("The crown pays toward your war wages; you owe it the sum and its interest.",
+                     "Accept the loan: at each daily settlement while your men serve in the king's army the crown lends toward their wages. You pay only the interest during the war and the loan itself after it. The answer stands until the end of the year.");
+            deal.No("Your house pays its own war wages this year.", "Refuse: no debt to the crown; your house pays the wages of its men in the king's army itself. The answer stands until the end of the year.");
+            return deal;
         }
 
         private static void Answer(string kid, int year, int ans)

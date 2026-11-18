@@ -289,7 +289,7 @@ namespace Armoury
         {
             Close("wyjscie z kampanii");
             _stayId = null; _stayGold = -1; _staySeen = false; _left = false; _stayGoldOut = -1; _style = -1;
-            _shotDone = false; _shotStage = 0; _shotReady = 0f; _want = -1; _shotRun = false; _askShots622 = false;
+            _shotDone = false; _shotStage = 0; _shotReady = 0f; _want = -1; _shotRun = false; _askShots622 = false; _decShots622 = false; _decIdx622 = 0;
         }
 
         /// <summary>SubModuleMain.OnApplicationTick (co klatke): klawisze, zmiana ekranu, autotest zdjec.</summary>
@@ -465,11 +465,13 @@ namespace Armoury
                     if (_shotStage >= 50 && _shotStage < 60) { BarShotStep(); return; }    // 619e: przyciski paska mapy
                     if (_shotStage >= 60 && _shotStage < 70) { StewardShotStep(); return; }   // 619e: karta rachunku (przed etapem 5)
                     if (_shotStage >= 70 && _shotStage < 80) { AskShotStep622(); return; }    // 622a: wspolne okienko na karcie
+                    if (_shotStage >= 80 && _shotStage < 90) { DecisionShotStep622(); return; }   // 622b: karty decyzji
                     if (!_askShots622) { _askShots622 = true; _shotStage = 70; _shotAt = _shotClock + 1.0f; return; }   // 622a: po kartach 619, przed koncem
+                    if (!_decShots622) { _decShots622 = true; _decIdx622 = 0; _shotStage = 80; _shotAt = _shotClock + 1.0f; return; }   // 622b: po 622a, przed koncem
                     Log.Info(P + "autotest zdjec - koniec (CrashScribe\\zdjecia\\raport618: raport618-scroll, -heraldic, -karta5-lup, -karta5-lup-rozwinieta, -karta5-zmierzch,"
                              + " -karta5-oboz-panel, -karta5-oboz-menu, -karta5-rabunek-krok, -karta5-rabunek-koniec, -karta5-rabunek-towar, -karta5-rabunek-dawne,"
                              + " -karta5-armia-ludzie/-choragwie/-konie/-zapasy/-marsz/-zold/-sprzet/-wiesci/-bitwa, -karta5-rachunek, -karta5-rachunek-rozwiniety (619e, zamiast -scroll/-heraldic),"
-                             + " -karta5-pasek, -karta5-pasek-armia, -karta5-pasek-oboz, -karta5-okienko-lista/-strona/-wiele (622a); BMP mimo rozszerzenia .png).");
+                             + " -karta5-pasek, -karta5-pasek-armia, -karta5-pasek-oboz, -karta5-okienko-lista/-strona/-wiele (622a), -karta5-decyzja-* (622b: okup-obronca, okup-oblegajacy, rody-do-korony, unia-polnocy, reach-do-korony, sukcesja, poslaniec, ziemia-lista, ziemia-oferta, pozyczka-korony, twierdza-374, przejscie-384); BMP mimo rozszerzenia .png).");
                     _shotDone = true;
                     return;
             }

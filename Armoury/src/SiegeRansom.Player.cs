@@ -130,7 +130,31 @@ namespace Armoury
                 ChoiceLine(d, "odmowa");
                 Log.Player("You refused the ransom. The besiegers of " + town + " will storm the walls.", true);
             };
-            Card5Ask.ShowInquiry(new InquiryData(title, body, true, true, "Pay", "Refuse", pay, refuse), true);
+            Card5Ask.Decide(new InquiryData(title, body, true, true, "Pay", "Refuse", pay, refuse), Card5Deal.Safe(() => DefenderDeal622(j, folk)), true);
+        }
+
+        /// <summary>622b: karta decyzji okupu (gracz-obronca) - te same liczby co tekst okienka, tylko odczyt.</summary>
+        internal static Card5Deal DefenderDeal622(Judge j, long folk)
+        {
+            var st = j.St;
+            string town = Nm(st);
+            bool castle = !st.IsTown;
+            var deal = new Card5Deal("okup oblezenia - obronca").Side(j.Faction);
+            deal.Head("The ransom");
+            deal.Add("Demanded", Card5Deal.Gold(j.Ransom), Card5Deal.Loss, "Paid by " + (castle ? "the castle's treasury and its folk" : "the merchants and townsfolk of " + town) + ", not from your purse.");
+            deal.Add(castle ? "Castle treasury" : "The merchants' coin", Card5Deal.Gold(j.K.Kasa));
+            deal.Add(castle ? "Savings of the castle folk" : "Savings of the townsfolk", Card5Deal.Gold(folk));
+            deal.Head("Before the walls");
+            deal.Add("Besiegers", Card5Deal.N(j.Men) + " men" + (j.Parties > 1 ? " in " + j.Parties + " parties" : ""), Card5Deal.Loss);
+            if (j.UndeadMen > 0) deal.Add("The dead among them", Card5Deal.N(j.UndeadMen), Card5Deal.Loss);
+            deal.Add("Garrison of " + town, Card5Deal.N(Card5Deal.Garrison(st)) + " men");
+            deal.Add("Siege engines", j.Engines.ToString(), j.Engines > 0 ? Card5Deal.Loss : Card5Deal.Plain);
+            deal.Add("Under siege for", Card5Deal.Days(Math.Max(0, (int)Math.Floor(j.Days))));
+            deal.Yes("They take " + Card5Deal.Gold(j.Ransom) + " and leave; no new siege of " + town + " for " + Card5Deal.Days(TruceDays) + ".",
+                     "Pay: the ransom is taken from " + (castle ? "the castle's treasury and its folk" : "the merchants and townsfolk") + ", not from your purse. The besiegers lift the siege once it is paid and will not besiege "
+                     + town + " again for " + Card5Deal.Days(TruceDays) + ".");
+            deal.No("They will storm the walls.", "Refuse: the coin stays in " + town + ". The besiegers will storm the walls; you defend with the garrison and your men.");
+            return deal;
         }
 
         private static void ChoiceLine(Deal d, string choice)

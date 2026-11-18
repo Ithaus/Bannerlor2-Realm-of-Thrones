@@ -1196,10 +1196,49 @@ namespace Armoury
                 var st = _offer != null ? Settlement.Find(_offer.St) : MobileParty.MainParty.CurrentSettlement;
                 var lord = _offer != null ? Hero.Find(_offer.Lord) : null;
                 MBTextManager.SetTextVariable("ARM384_MENU", "A postern of " + Name(st) + " opens. " + (lord != null ? Name(lord) : "The besiegers' commander") + " waits beyond it for the lords you promised him.");
+                if (_offer != null && !ReferenceEquals(_card622, _offer)) { _card622 = _offer; MenuCard622(st, lord, _offer); }   // 622b: karta nad menu (raz na umowe)
                 string mesh = st != null && st.SettlementComponent != null ? st.SettlementComponent.WaitMeshName : null;
                 args.MenuContext.SetBackgroundMeshName(string.IsNullOrEmpty(mesh) ? "wait_fallback" : mesh);
             }
             catch (Exception e) { Stumble("MenuInit", e); }
+        }
+
+        private static object _card622;
+
+        /// <summary>622b: karta decyzji nad menu arm384_pass - wymiana (jency, zloto, zakladnik, moi ludzie), wodz, godziny bez ataku; wybor = opcja menu arm384_ride
+        /// (jak klik w menu). Ryzyko zdrady nie jest pokazane. Klucz DecisionCards622 NIE albo karta nie da sie - samo menu jak dotad.</summary>
+        private static void MenuCard622(Settlement st, Hero lord, Deal o, bool photo = false)
+        {
+            try
+            {
+                var deal = new Card5Deal("przejscie za jencow (384)");
+                if (lord != null) deal.Side(lord.MapFaction);
+                deal.Head("The exchange");
+                deal.Add("The keep", Name(st) + " - you ride out of it");
+                if (lord != null) deal.Add("His word", Name(lord) + " - " + Card5Deal.Rel(lord), Card5Deal.RelTone(lord));
+                var names = new List<string>();
+                if (o != null) foreach (var id in o.Pris) { var h = Hero.Find(id); names.Add(h != null ? Name(h) : id); }
+                if (names.Count > 0)
+                {
+                    deal.Add("Lords you give up", names.Count.ToString(), Card5Deal.Loss, string.Join(", ", names.ToArray()) + ".");
+                    var sec = deal.Section("Lords you give up", names.Count.ToString(), false, Card5Deal.Loss);
+                    foreach (var n in names) sec.Add(n, "");
+                }
+                if (o != null && o.Gold > 0) deal.Add("Gold you pay", Card5Deal.Gold(o.Gold), Card5Deal.Loss);
+                if (o != null && !string.IsNullOrEmpty(o.Host)) { var hh = Hero.Find(o.Host); deal.Add("Hostage", hh != null ? Name(hh) : o.Host, Card5Deal.Loss); }
+                if (o != null && (o.Men.Count > 0 || o.SolN > 0))
+                    deal.Add("Your people he frees", (o.Men.Count > 0 ? o.Men.Count + " of your house" : "") + (o.Men.Count > 0 && o.SolN > 0 ? ", " : "") + (o.SolN > 0 ? o.SolN + " soldiers" : ""), Card5Deal.Gain);
+                deal.Add("Your men", Card5Deal.N(Card5Deal.PlayerMen()) + " ride out", Card5Deal.Gain);
+                deal.Add("His camp holds off", NoAttackHours + " hours", Card5Deal.Gain, "No party of his camp attacks yours for this long after you ride out.");
+                deal.Yes("You ride out on his word; the lords you named go to him.",
+                         "Ride out under his word: the same as the menu option - you leave " + Name(st) + " with your men and the exchange is carried out on the map.");
+                deal.No("Not yet - the postern menu stays open.", "Close the card; the menu with the same option stays.");
+                if (photo) Card5Ask.PhotoNext("decyzja-przejscie-384");
+                Card5Ask.MenuCard(MenuId, "arm384_ride", "Free passage", "A postern of " + Name(st) + " opens. " + (lord != null ? Name(lord) : "The besiegers' commander") + " waits beyond it for the lords you promised him.",
+                                  "Ride out under his word.", "Not yet", deal);
+                if (photo) Card5Ask.PhotoNextClear();
+            }
+            catch (Exception e) { Stumble("MenuCard622", e); }
         }
 
         private static bool RideCond(MenuCallbackArgs args)

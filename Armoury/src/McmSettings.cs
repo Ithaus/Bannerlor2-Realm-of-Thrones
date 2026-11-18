@@ -3545,6 +3545,10 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool Card5Popups622 { get; set; } = true;
 
+        [SettingPropertyBool("Decision Cards", HintText = "The big decisions open as a full decision card on the heraldic parchment: the banner of the other side in the corner, the facts you need (strength, gold, relations, prisoners, what you gain and lose) and one row per choice with what it leads to (more when you point at it). Each choice does exactly what the old button did. Siege ransoms, the North's surrender, the river lords and the Reach joining a crown, a house divided at a funeral, sending an envoy, buying or selling land, the crown's war loan, and riding out of a besieged keep under terms. A card closed without a choice comes back as the old popup. Off = the old popups.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool DecisionCards622 { get; set; } = true;
+
         [SettingPropertyBool("Unique Forge Only If None", HintText = "no longer used (617): replaced by Unique Forge One Of A Kind - kept only so old settings files load", RequireRestart = false)]
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueForgeOnlyIfNone { get; set; } = true;
@@ -15216,6 +15220,7 @@ namespace Armoury
             s.ReportPrototypeStyle618 = ReportPrototypeStyle618 == 5 ? 5 : 4;
             s.StewardCard619 = StewardCard619;
             s.Card5Popups622 = Card5Popups622;
+            s.DecisionCards622 = DecisionCards622;
             s.ValyrianHouseBlades617 = ValyrianHouseBlades617;
             s.ValyrianHouseBladesKept617d = ValyrianHouseBladesKept617d;
             s.UniqueCopyGuard = UniqueCopyGuard;

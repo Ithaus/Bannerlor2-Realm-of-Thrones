@@ -365,7 +365,7 @@ namespace Armoury
             if (clans.Count == 0) { Info("rody do korony: brak rodow spoza Polnocy."); return; }
             var names = new List<string>();
             foreach (var cl in clans) names.Add(cl.Name.ToString());
-            Card5Ask.ShowInquiry(new InquiryData("The North has surrendered",
+            Card5Ask.Decide(new InquiryData("The North has surrendered",
                 "Should the lords of the North from outside the northern lands (" + string.Join(", ", names.ToArray()) + ") swear fealty to the crown?", true, true, "Yes", "No",
                 delegate
                 {
@@ -378,7 +378,29 @@ namespace Armoury
                     }
                     catch (Exception e) { Stumble("AskClans.Yes", e); }
                 },
-                delegate { Info("rody do korony (wybor gracza NIE): zostaja w Polnocy."); }), true);
+                delegate { Info("rody do korony (wybor gracza NIE): zostaja w Polnocy."); }), Card5Deal.Safe(() => ClansDeal622(n, c, clans)), true);
+        }
+
+        /// <summary>622b: karta decyzji "rody Polnocy do korony" - rody z lennami i ludzmi, sila obu krolestw (tylko odczyt).</summary>
+        internal static Card5Deal ClansDeal622(Kingdom n, Kingdom c, List<Clan> clans)
+        {
+            var deal = new Card5Deal("kapitulacja Polnocy - rody do korony").Side(c);
+            deal.Head("Lords who would swear to " + Card5Deal.Nm(c));
+            int f = 0, m = 0;
+            foreach (var cl in clans)
+            {
+                int cf = Card5Deal.Fiefs(cl), cm = Card5Deal.ClanMen(cl);
+                f += cf; m += cm;
+                deal.Add(cl.Name != null ? cl.Name.ToString() : "-", cf + (cf == 1 ? " fief, " : " fiefs, ") + Card5Deal.N(cm) + " men", Card5Deal.Plain,
+                         cl.Leader != null ? "Led by " + Card5Deal.Nm(cl.Leader) + " - " + Card5Deal.Rel(cl.Leader) + " to you." : null);
+            }
+            deal.Head("The realms now");
+            deal.Add(Card5Deal.Nm(n), Card5Deal.Fiefs(n) + " fiefs, " + Card5Deal.N(Card5Deal.FieldMen(n)) + " men in the field");
+            deal.Add(Card5Deal.Nm(c), Card5Deal.Fiefs(c) + " fiefs, " + Card5Deal.N(Card5Deal.FieldMen(c)) + " men in the field");
+            deal.Yes(clans.Count + (clans.Count == 1 ? " house leaves" : " houses leave") + " the North for the crown with " + f + " fiefs and " + Card5Deal.N(m) + " men.",
+                     "Yes: these lords swear fealty to " + Card5Deal.Nm(c) + " and take their lands and hosts with them. The North keeps only its own lords.");
+            deal.No("They stay sworn to the North.", "No: these lords stay in " + Card5Deal.Nm(n) + " with their lands and men.");
+            return deal;
         }
     }
 }

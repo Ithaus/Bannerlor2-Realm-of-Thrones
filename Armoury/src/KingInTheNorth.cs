@@ -686,7 +686,7 @@ namespace Armoury
             _tCrownWar = Alive(crown) && north.IsAtWarWith(crown) && snaps.All(s => s.C.IsEliminated || s.C.MapFaction == null || s.C.MapFaction.IsAtWarWith(crown));
             var ps = snaps.FirstOrDefault(s => s.Player);
             _tPlayerOk = ps == null || (pc.Kingdom == north && pc.IsUnderMercenaryService == ps.Merc && (!ps.Merc || pc.MercenaryAwardMultiplier == ps.Mult));
-            try { popup = ShowPopup(catchUp, ps); } catch (Exception e) { Stumble("Merge.Popup", e); }
+            try { popup = ShowPopup(catchUp, ps, river, north, moved, snaps.Count, destroyed, f1, p1, m1); } catch (Exception e) { Stumble("Merge.Popup", e); }
             Log.Info(P + "UNIA ZAKONCZONA | Dorzecze zniszczone " + (river.IsEliminated ? "TAK" : "NIE") + " | rodow przeniesionych " + moved + "/" + snaps.Count + ", zniszczonych " + destroyed
                      + " | lenna " + f1 + "/" + totF + ", partie " + p1 + "/" + totP + ", ludzie " + m1 + "/" + totM + " | Polnoc po: rodow " + north.Clans.Count + ", twierdz " + north.Fiefs.Count
                      + ", armii " + north.Armies.Count + " | jency gracza przed " + prisTot0 + " (" + (pris0.Count > 0 ? string.Join(",", pris0.ToArray()) : "-") + ") / po " + prisTot1 + " ("
@@ -1007,13 +1007,34 @@ namespace Armoury
         private const string PopupMerc = "Your company's contract passes from House Tully to King Robb on the same terms.";
         private const string PopupVassal = "You now hold your lands of King Robb Stark.";
 
-        private static bool ShowPopup(bool catchUp, ClanSnap ps)
+        private static bool ShowPopup(bool catchUp, ClanSnap ps, Kingdom river, Kingdom north, int moved, int clans, int destroyed, int fiefs, int parties, int men)
         {
             string text = catchUp ? PopupCatchUp : PopupBody;
             if (ps != null && ps.Ok) text += "\n\n" + (ps.Merc ? PopupMerc : PopupVassal);
-            Card5Ask.ShowInquiry(new InquiryData(PopupTitle, text, true, false, "Continue", null, null, null), true);
+            Card5Deal deal = null;
+            try { deal = UnionDeal622(river, north, moved, clans, destroyed, fiefs, parties, men, ps != null && ps.Ok ? (ps.Merc ? "your company serves King Robb" : "you hold your lands of King Robb") : null); }
+            catch (Exception e) { Stumble("ShowPopup.Deal622", e); deal = null; }
+            Card5Ask.Decide(new InquiryData(PopupTitle, text, true, false, "Continue", null, null, null), deal, true);
             Log.Player("The river lords bend the knee: the Riverlands are now part of the realm of the King in the North." + (ps != null && ps.Ok ? " " + (ps.Merc ? PopupMerc : PopupVassal) : ""));
             return true;
+        }
+
+        /// <summary>622b: karta unii Polnocy i Tridentu - liczby kontroli Merge (tylko odczyt), herb Polnocy.</summary>
+        internal static Card5Deal UnionDeal622(Kingdom river, Kingdom north, int moved, int clans, int destroyed, int fiefs, int parties, int men, string you)
+        {
+            var deal = new Card5Deal("unia Polnocy i Tridentu").Side(north);
+            deal.Head("The Trident joins the North");
+            deal.Add("River houses now sworn to the North", moved + " of " + clans, Card5Deal.Gain);
+            if (destroyed > 0) deal.Add("Houses that did not last", destroyed.ToString(), Card5Deal.Loss);
+            deal.Add("Their castles and towns", fiefs.ToString());
+            deal.Add("Their hosts", parties + (parties == 1 ? " party, " : " parties, ") + Card5Deal.N(men) + " men");
+            deal.Add("The Riverlands as a realm", river == null || river.IsEliminated ? "no more" : "still stands", river == null || river.IsEliminated ? Card5Deal.Loss : Card5Deal.Plain);
+            deal.Head("The realm of the King in the North");
+            deal.Add("Castles and towns", Card5Deal.Fiefs(north).ToString());
+            deal.Add("Men in the field", Card5Deal.N(Card5Deal.FieldMen(north)));
+            if (north != null && north.Leader != null) deal.Add("King", Card5Deal.Nm(north.Leader) + " - " + Card5Deal.Rel(north.Leader), Card5Deal.RelTone(north.Leader));
+            if (you != null) deal.Add("Your house", you);
+            return deal;
         }
 
         // ---------------------------------------------------------------- Krwawe Gody (ROT RedWeddingQuest.ExecuteRobb)

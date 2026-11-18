@@ -34,7 +34,7 @@ namespace Armoury
     /// - NightRest, krok rabunku - DistrictRaid: maja wlasna karte i klucz).
     /// Linie "Karta 5 okienka (622a): ..." - pierwsze 20 otwarc, zapasow i powrotow do okienka, potem co 50.
     /// </summary>
-    internal static class Card5Ask
+    internal static partial class Card5Ask
     {
         internal const string P = "Karta 5 okienka (622a): ";
         internal const string Key = "okienko";
@@ -46,6 +46,9 @@ namespace Armoury
             public bool Pause, Prio, Photo, Back;
             public bool Paused, EngineOff;
             public string PhotoName;
+            public Card5Deal Deal;          // 622b: karta decyzji (fakty, herb drugiej strony, wiersze wyboru) - null = zwykla karta 622a
+            public bool Optional;           // 622b: karta nad menu bez dawnego okienka - nie da sie / zamknieta bez wyboru = nic (menu zostaje jak dotad)
+            public string NeedMenu;         // 622b: karta tylko przy tym menu gry (inne menu - porzucona)
             public int Since;
             public readonly object Token = new object();
             public string Title { get { return One != null ? One.TitleText : Many != null ? Many.TitleText : "-"; } }
@@ -117,7 +120,7 @@ namespace Armoury
         {
             if (r.One == null && r.Many == null) return "brak danych";
             if (r.Photo) return null;
-            if (!On) return "klucz Card5Popups622 NIE";
+            if (!On && r.Deal == null) return "klucz Card5Popups622 NIE";
             int m = LogGate.Mode;
             if (m == 1 || m == 2) return "autotest (okienka gry odpowiada autotest)";
             if (r.One != null && r.One.ExpireTime > 0f) return "okienko z czasem wygasania";
@@ -161,6 +164,7 @@ namespace Armoury
         {
             PauseOff(r);
             if (r.Photo) { Log.Info(P + "zdjecie \"" + r.Title + "\" pominiete (" + why + ")."); return; }
+            if (r.Optional) { Log.Info(PD + "karta nad menu \"" + r.Title + "\" pominieta (" + why + ") - menu gry jak dotad."); return; }
             if (log || (On && why != "klucz Card5Popups622 NIE"))
             {
                 _vanilla++;
@@ -227,7 +231,9 @@ namespace Armoury
                 }
                 if (InformationManager.IsAnyInquiryActive()) return;   // okienko gry na ekranie - nasze czeka (jak kolejka okienek gry)
                 if (MenuPending() && unchecked(Environment.TickCount - r.Since) < 1500) return;   // menu zaraz sie zmieni (SetNextMenu) - karta po zmianie, nie przed
+                if (r.Optional && ScreenNotReady() != null && unchecked(Environment.TickCount - r.Since) < 3000) return;   // 622b: karta nad menu czeka chwile (koniec rozmowy)
                 _queue.RemoveAt(0);
+                if (r.NeedMenu != null && r.NeedMenu != CurrentMenuId()) { Vanilla(r, "menu juz inne niz " + r.NeedMenu, true); continue; }
                 string why = ScreenNotReady();
                 if (why != null) { Vanilla(r, why, true); return; }
                 why = Open(r);
@@ -274,8 +280,9 @@ namespace Armoury
                 vm = new Card5VM(r.One != null ? r.One.TitleText : r.Many.TitleText, date);
                 vm.EscKeepsOpen = true;   // Esc tylko przyciskiem "nie" (bez niego nic - jak okienko gry)
                 bool photo = r.Photo;
-                if (r.One != null) BuildOne(vm, r.One, photo);
-                else BuildMany(vm, r.Many, photo);
+                if (r.Deal != null) BuildDeal(vm, r);   // 622b
+                else if (r.One != null) BuildOne(vm, r.One, photo);
+                else BuildMany(vm, r.Many, photo, null);
                 _open = r; _vm = vm;
                 string err = Card5.Open(vm, null, Key, Closed);
                 if (err != null)
@@ -332,7 +339,7 @@ namespace Armoury
             vm.FooterText = keys;
         }
 
-        private static void BuildMany(Card5VM vm, MultiSelectionInquiryData d, bool photo)
+        private static void BuildMany(Card5VM vm, MultiSelectionInquiryData d, bool photo, Card5Deal deal)
         {
             vm.BodyTextValue = d.DescriptionText ?? "";
             bool one = d.MaxSelectableOptionCount == 1;
@@ -340,7 +347,7 @@ namespace Armoury
                 foreach (var el in d.InquiryElements)
                 {
                     if (el == null) continue;
-                    var row = new Card5ItemVM(el, !one, OnRow);
+                    var row = new Card5ItemVM(el, !one, OnRow, deal != null ? deal.ImageOf(el) : null);
                     _rows.Add(row);
                     vm.AddItem(row);
                 }
@@ -428,6 +435,7 @@ namespace Armoury
             _open = null; _vm = null; _rows.Clear(); _ok = null;
             if (r == null) return;
             if (r.Photo || _hiding) { PauseOff(r); return; }
+            if (r.Optional) { PauseOff(r); Log.Info(PD + "karta nad menu \"" + r.Title + "\" zamknieta bez wyboru (" + why + ") - menu gry zostaje."); return; }
             if (Campaign.Current == null) { PauseOff(r); return; }
             PauseOff(r);
             _back++;
@@ -520,14 +528,15 @@ namespace Armoury
 
         private const float CharsTitle = 58f, CharsDetail = 82f, LineTitle = 28f, LineDetail = 22f;
 
-        internal Card5ItemVM(InquiryElement el, bool multi, Action<Card5ItemVM> click)
+        internal Card5ItemVM(InquiryElement el, bool multi, Action<Card5ItemVM> click, ImageIdentifier image = null)
         {
             Element = el; _multi = multi; _click = click;
             _text = el.Title ?? "";
             _hint = el.Hint;
             string h = el.Hint ?? "";
             _detail = h.Length > 0 && h.Length <= 120 && h.IndexOf('\n') < 0 ? h : "";
-            if (el.ImageIdentifier != null) { try { _img = new GenericImageIdentifierVM(el.ImageIdentifier); } catch { _img = null; } }
+            var src = el.ImageIdentifier ?? image;   // 622b: obrazek tylko na karcie decyzji (herb krolestwa wladcy) - dane okienka bez zmian
+            if (src != null) { try { _img = new GenericImageIdentifierVM(src); } catch { _img = null; } }
             float cut = _img != null ? 0.78f : 1f;
             _titleH = Lines(_text, CharsTitle * cut) * LineTitle + 4f;
             _detailH = _detail.Length > 0 ? Lines(_detail, CharsDetail * cut) * LineDetail + 2f : 0f;

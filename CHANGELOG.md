@@ -1,6 +1,23 @@
 # DZIENNIK ZMIAN
 
-## 622: widoki w stylu 5, partia 2 - Armoury (Card5Ask.cs, Card5.cs, GUI/Prefabs/ArmCard5.xml, ArmyReview.Ask622.cs, StewardReport618.Ask622.cs, SubModuleMain.cs, Settings.cs, McmSettings.cs i 60 plikow z okienkami)
+## 622: widoki w stylu 5, partia 2 - Armoury (Card5Ask.cs, Card5.cs, GUI/Prefabs/ArmCard5.xml, ArmyReview.Ask622.cs, StewardReport618.Ask622.cs, Card5Ask.Deal622.cs, DecisionCards622.Photo.cs, StewardReport618.Deal622.cs, SubModuleMain.cs, Settings.cs, McmSettings.cs i 60 plikow z okienkami)
+
+### 622b
+Wazne decyzje dostaja pelna karte decyzji na pergaminie: w prawym gornym rogu herb drugiej strony (oblegajacych, krolestwa, rodu, sprzedawcy), pod tekstem tabelka z faktami, ktore sa potrzebne do wyboru (sila, zloto, stosunek do ciebie, jency, co zyskujesz, a co tracisz - zysk na zielono, strata na czerwono, wiecej po najechaniu), a pod nia po jednym wierszu na kazdy wybor z krotkim skutkiem pod napisem i pelnym opisem po najechaniu. Kazdy wybor robi dokladnie to samo co dawny przycisk - zmienia sie tylko wyglad.
+- **Okup przy oblezeniu (bronisz miasta):** zadana kwota, kasa kupcow albo zamku i oszczednosci mieszczan (placa oni, nie ty), oblegajacy i ich machiny, twoja zaloga, ile dni trwa oblezenie; "Pay" i "Refuse" ze skutkiem.
+- **Okup przy oblezeniu (to ty oblegasz):** oferowana kwota, czesc twojej druzyny, czesc dla twoich ludzi i dla ciebie, ile wezmie korona, twoj oboz i zaloga miasta.
+- **Kapitulacja Polnocy - rody do korony:** kazdy rod z liczba twierdz i ludzi (po najechaniu glowa rodu i jej stosunek do ciebie), sila obu krolestw teraz.
+- **Unia Polnocy i Tridentu, Reach do korony** (tylko informacja, przycisk "Continue"): ile rodow przeszlo, ich twierdze, partie i ludzie, sila krolestwa po zmianie, krol i jego stosunek do ciebie, twoja rola.
+- **Spor o sukcesje na pogrzebie:** rod, zmarly, dziedzic i rywal (wiek, stosunek do ciebie), szansa pojednania; trzy wiersze wyboru z tym, o ile zmieni sie stosunek i szansa pojednania.
+- **Poslaniec do wladcy:** skad jedzie, kto cie oblega, ilu wladcow w zasiegu; przy kazdym wladcy herb jego krolestwa (dluga lista), czas jazdy i stosunek do ciebie.
+- **Ziemia na sprzedaz i odkup:** lista ofert z dochodem, cena i zwrotem przy kazdej; rachunek oferty z dochodem, latami zakupu, upustem, cena, zwrotem, zaloga zamku do oplacenia, stosunkiem do sprzedawcy i twoim zlotem przed i po. Gdy brakuje zlota, przycisk "Buy" jest widoczny, ale wylaczony z powodem (dawniej go nie bylo).
+- **Pozyczka korony na zold:** kwota na dzis, odsetki, najwyzsza pozyczka, splata po wojnie, ile juz winien jestes koronie, twoje zloto.
+- **Wyjscie z oblezonej twierdzy pod warunkami (po rozmowie z wodzem oblegajacych):** nad menu bramy (poddanie twierdzy) i menu furty (przejscie za jencow) pokazuje sie karta z warunkami: twierdza, wodz i jego stosunek do ciebie, twoi ludzie, ile godzin oboz nie atakuje, a przy wymianie - wydawani lordowie, zloto, zakladnik, uwalniani twoi ludzie. "Ride out..." dziala dokladnie jak opcja menu; "Not yet" albo Esc zamyka karte, a menu zostaje jak dotad. Szansy zlamania slowa karta nie pokazuje (nie znasz jej).
+- **Nic nie ginie:** karta zamknieta bez wyboru wraca jako stare okienko (jak w 622a); karta nad menu bramy po prostu znika, a menu zostaje.
+- **Zostaje bez karty decyzji:** wybor lordow do wydania w rozmowie o jencach (okno otwiera sie w trakcie rozmowy - tam karta sie nie pokazuje, zostaje stare okienko) i wyrok na jencu w lochu (decyzja zapada w rozmowie, okienka nie ma - nowe okno zmienialoby przebieg).
+- **Poprawka 622a:** ramka portretu przy wierszu listy na karcie miala zepsuta nazwe obrazka (znak tabulacji zamiast ukosnika) - teraz ramka sie rysuje.
+- **MCM:** "Decision Cards" (DecisionCards622, domyslnie TAK, grupa "The steward's account (prototype)"). NIE = zwykle okienka jak dotad (karta 622a albo okienko gry). Dziala tez przy wylaczonym "Popups As Parchment Card".
+- **Zdjecia autotestu (plik armoury-raport618.flag):** po zdjeciach 622a po jednym zdjeciu kazdej karty decyzji z prawdziwymi obiektami gry, przyciski bez skutku: raport618-karta5-decyzja-okup-obronca, -okup-oblegajacy (tylko gdy na mapie trwa jakies oblezenie), -rody-do-korony, -unia-polnocy, -reach-do-korony, -sukcesja, -poslaniec, -ziemia-lista, -ziemia-oferta, -pozyczka-korony, -twierdza-374, -przejscie-384. Czego nie da sie otworzyc - linia "POMINIETA" z powodem.
 
 ### 622a
 Wszystkie okienka tego moda - pytania, "tak / nie", strony tekstu i okna z lista do wyboru (kowal, przeglad armii, bank, pozyczki, karczmy i plotki, wioski, jency, okup przy oblezeniu, kapitulacja Polnocy, Krol Polnocy, Reach, pozyczka korony, Kronika i inne) - otwieraja sie teraz na tej samej karcie herbowej co karty partii 619: pergamin z twoim herbem, data, tekst po lewej, ktory sie przewija.
