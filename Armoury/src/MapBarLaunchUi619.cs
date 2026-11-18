@@ -132,18 +132,18 @@ namespace Armoury
         public MapBarLaunchExtension619()
         {
             var xml =
-                // 622h: pas szerszy o 140 px z kazdej strony (wysrodkowany jak dotad) - Army/Camp w tym samym miejscu (MarginLeft 36 + 140), Ledger/Fleet tuz na lewo od nich
+                // 622m (Jeff): symetrycznie wokol kola pory dnia (srodek pasa 355, kolo ok. 316..394) - Army i Fleet na lewo od slonca (do x 312), Ledger i Camp na prawo (od x 402)
                 "<Widget Id=\"ArmLaunch619\" DataSource=\"{ArmLaunch619}\" DoNotAcceptEvents=\"true\" WidthSizePolicy=\"Fixed\" HeightSizePolicy=\"Fixed\" "
               + "SuggestedWidth=\"710\" SuggestedHeight=\"28\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Bottom\" MarginBottom=\"59\"><Children>"
               + "<ListPanel DoNotAcceptEvents=\"true\" WidthSizePolicy=\"CoverChildren\" HeightSizePolicy=\"Fixed\" SuggestedHeight=\"26\" "
-              + "HorizontalAlignment=\"Right\" VerticalAlignment=\"Bottom\" MarginRight=\"534\" StackLayout.LayoutMethod=\"HorizontalLeftToRight\"><Children>"
-              + "<Widget IsVisible=\"@LedgerShown\" DoNotAcceptEvents=\"true\" WidthSizePolicy=\"CoverChildren\" HeightSizePolicy=\"CoverChildren\"><Children>" + Button("Ledger") + "</Children></Widget>"
+              + "HorizontalAlignment=\"Right\" VerticalAlignment=\"Bottom\" MarginRight=\"398\" StackLayout.LayoutMethod=\"HorizontalLeftToRight\"><Children>"
+              + "<Widget IsVisible=\"@IsShown\" DoNotAcceptEvents=\"true\" WidthSizePolicy=\"CoverChildren\" HeightSizePolicy=\"CoverChildren\"><Children>" + Button("Army") + "</Children></Widget>"
               + "<Widget IsVisible=\"@FleetShown\" DoNotAcceptEvents=\"true\" WidthSizePolicy=\"CoverChildren\" HeightSizePolicy=\"CoverChildren\"><Children>" + Button("Fleet") + "</Children></Widget>"
               + "</Children></ListPanel>"
-              + "<ListPanel IsVisible=\"@IsShown\" DoNotAcceptEvents=\"true\" WidthSizePolicy=\"CoverChildren\" HeightSizePolicy=\"Fixed\" SuggestedHeight=\"26\" "
-              + "HorizontalAlignment=\"Left\" VerticalAlignment=\"Bottom\" MarginLeft=\"176\" StackLayout.LayoutMethod=\"HorizontalLeftToRight\"><Children>"
-              + Button("Army")
-              + Button("Camp")
+              + "<ListPanel DoNotAcceptEvents=\"true\" WidthSizePolicy=\"CoverChildren\" HeightSizePolicy=\"Fixed\" SuggestedHeight=\"26\" "
+              + "HorizontalAlignment=\"Left\" VerticalAlignment=\"Bottom\" MarginLeft=\"402\" StackLayout.LayoutMethod=\"HorizontalLeftToRight\"><Children>"
+              + "<Widget IsVisible=\"@LedgerShown\" DoNotAcceptEvents=\"true\" WidthSizePolicy=\"CoverChildren\" HeightSizePolicy=\"CoverChildren\"><Children>" + Button("Ledger") + "</Children></Widget>"
+              + "<Widget IsVisible=\"@IsShown\" DoNotAcceptEvents=\"true\" WidthSizePolicy=\"CoverChildren\" HeightSizePolicy=\"CoverChildren\"><Children>" + Button("Camp") + "</Children></Widget>"
               + "</Children></ListPanel>"
               + "</Children></Widget>";
             var doc = new XmlDocument();
