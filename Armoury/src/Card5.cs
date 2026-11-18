@@ -541,6 +541,23 @@ namespace Armoury
 
         internal int ChoiceCount { get { return _choices.Count; } }
 
+        /// <summary>622c: tresc karty od nowa (karta sklepu / ksiegi po przycisku - ta sama karta, nowe liczby): sekcje, wiersze decyzji, wiersze listy, fakty,
+        /// przyciski, tekst, stopka, herb drugiej strony. Tytul, zakladki i pergamin zostaja. Karty 619/622a/b tego nie wolaja - bez zmian.</summary>
+        internal void ClearContent()
+        {
+            SetSections(null);
+            ClearButtons();
+            foreach (var b in _choices) { try { b.OnFinalize(); } catch { } }
+            _choices.Clear();
+            foreach (var it in _items) { try { it.OnFinalize(); } catch { } }
+            _items.Clear();
+            foreach (var f in _facts) { try { f.OnFinalize(); } catch { } }
+            _facts.Clear();
+            SetOther(null, "");
+            BodyTextValue = ""; FooterText = ""; IntroText = "";
+            OnPropertyChanged("HasChoices"); OnPropertyChanged("HasItems"); OnPropertyChanged("HasFacts");
+        }
+
         internal void SetTabs(IList<string> names, int selected)
         {
             _tabs.Clear();

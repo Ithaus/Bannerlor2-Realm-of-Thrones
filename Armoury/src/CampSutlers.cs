@@ -54,7 +54,7 @@ namespace Armoury
     /// SutlerLaundryDays dob narastanie potrzeby odziezy druzyny gracza (ArmyClothing.OnDailyTickParty) jest mniejsze o SutlerLaundryCutPercent; oplata = praczki
     /// (1 na SutlerLaundryMenPerWasher ludzi, w gore) x doby x dniowka praczki (2/3 Workshop Wage Per Day) obiegiem uslug. Termin praczek - pole 8 zapisu arm_sutlerrow, ludzie objeci oplaconymi praczkami - pole 9 (ulga tylko na czesc objeta).
     /// </summary>
-    internal static class CampSutlers
+    internal static partial class CampSutlers
     {
         internal const string P = "Markietani obozu (m99): ";
         private const string Menu = "arm_camp_sutlers";

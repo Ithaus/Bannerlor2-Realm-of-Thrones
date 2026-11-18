@@ -517,10 +517,10 @@ namespace Armoury
                 starter.AddGameMenu(Menu, "{=!}{IRON_BANK_TEXT}", delegate (MenuCallbackArgs a) { MBTextManager.SetTextVariable("IRON_BANK_TEXT", BankText()); });
                 starter.AddGameMenuOption(Menu, "arm_iron_bank_borrow", "{=!}Ask for a loan",
                     delegate (MenuCallbackArgs a) { a.optionLeaveType = GameMenuOption.LeaveType.Trade; return true; },
-                    delegate { BorrowDialog(); }, false, 0);
+                    delegate { BorrowEntry622(0); }, false, 0);
                 starter.AddGameMenuOption(Menu, "arm_iron_bank_repay", "{=!}Repay what you owe",
                     delegate (MenuCallbackArgs a) { a.optionLeaveType = GameMenuOption.LeaveType.Trade; var d = Of(Clan.PlayerClan, false); return d != null && d.Principal >= 1; },
-                    delegate { RepayDialog(); }, false, 1);
+                    delegate { BorrowEntry622(1); }, false, 1);
                 starter.AddGameMenuOption(Menu, "arm_iron_bank_leave", "{=!}Leave",
                     delegate (MenuCallbackArgs a) { a.optionLeaveType = GameMenuOption.LeaveType.Leave; return true; },
                     delegate { GameMenu.SwitchToMenu("town"); }, true, 2);
@@ -578,19 +578,41 @@ namespace Armoury
                 delegate (List<InquiryElement> sel)
                 {
                     if (sel == null || sel.Count == 0) return;
-                    int got;
-                    if (DebtLadder.PlayerOnLadder)
-                    {
-                        // 168: w wojnie pozyczka gracza jest kredytem wojennym (splata z lupow po pokoju i ratami z D - ta sama ksiega co AI)
-                        int want = Math.Min((int)sel[0].Identifier, Math.Max(0, Limit(c) - (int)(d != null ? d.Principal : 0)));
-                        got = Lend(c, want, "gracz");
-                        if (got > 0) DebtLadder.NotePlayerLoan(c, got);
-                    }
-                    else got = Lend(c, (int)sel[0].Identifier, "gracz");
-                    if (got > 0) InformationManager.DisplayMessage(new InformationMessage("The Iron Bank lends you " + got + " gold.", Colors.Green));
+                    BorrowNow(c, d, (int)sel[0].Identifier);   // 622c: wspolne z karta ksiegi
                     GameMenu.SwitchToMenu(Menu);
                 },
                 delegate (List<InquiryElement> _) { }), true);
+        }
+
+        /// <summary>622c: wyplata pozyczki gracza (dawne okienko i karta ksiegi - ten sam kod). d - dlug przy otwarciu okna.</summary>
+        private static int BorrowNow(Clan c, Debt d, int amount)
+        {
+            int got;
+            if (DebtLadder.PlayerOnLadder)
+            {
+                // 168: w wojnie pozyczka gracza jest kredytem wojennym (splata z lupow po pokoju i ratami z D - ta sama ksiega co AI)
+                int want = Math.Min(amount, Math.Max(0, Limit(c) - (int)(d != null ? d.Principal : 0)));
+                got = Lend(c, want, "gracz");
+                if (got > 0) DebtLadder.NotePlayerLoan(c, got);
+            }
+            else got = Lend(c, amount, "gracz");
+            if (got > 0) InformationManager.DisplayMessage(new InformationMessage("The Iron Bank lends you " + got + " gold.", Colors.Green));
+            return got;
+        }
+
+        /// <summary>622c: splata gracza (dawne okienko i karta ksiegi - ten sam kod).</summary>
+        private static int RepayNow(Clan c, Debt d, int amount)
+        {
+            if (d == null) return 0;
+            int pay = Math.Min(amount, Hero.MainHero.Gold);
+            EnsureCapital();
+            Hero.MainHero.ChangeHeroGold(-pay);
+            d.Principal -= pay; _capital += pay;
+            DebtLadder.OnBankRepaid(c, pay);   // 168: splata reczna najpierw gasi kredyt wojenny
+            if (d.Principal < 1) { d.Principal = 0; d.Missed = 0; d.Defaulted = false; d.Trust = Math.Min(1f, d.Trust + 0.25f); }
+            InformationManager.DisplayMessage(new InformationMessage("You repay " + pay + " gold to the Iron Bank.", Colors.Green));
+            Log.Info("IronBank: gracz splaca " + pay + ", dlug " + (int)d.Principal + ".");
+            return pay;
         }
 
         private static void RepayDialog()
@@ -612,14 +634,7 @@ namespace Armoury
                 delegate (List<InquiryElement> sel)
                 {
                     if (sel == null || sel.Count == 0) return;
-                    int pay = Math.Min((int)sel[0].Identifier, Hero.MainHero.Gold);
-                    EnsureCapital();
-                    Hero.MainHero.ChangeHeroGold(-pay);
-                    d.Principal -= pay; _capital += pay;
-                    DebtLadder.OnBankRepaid(c, pay);   // 168: splata reczna najpierw gasi kredyt wojenny
-                    if (d.Principal < 1) { d.Principal = 0; d.Missed = 0; d.Defaulted = false; d.Trust = Math.Min(1f, d.Trust + 0.25f); }
-                    InformationManager.DisplayMessage(new InformationMessage("You repay " + pay + " gold to the Iron Bank.", Colors.Green));
-                    Log.Info("IronBank: gracz splaca " + pay + ", dlug " + (int)d.Principal + ".");
+                    RepayNow(c, d, (int)sel[0].Identifier);   // 622c: wspolne z karta ksiegi
                     GameMenu.SwitchToMenu(Menu);
                 },
                 delegate (List<InquiryElement> _) { }), true);

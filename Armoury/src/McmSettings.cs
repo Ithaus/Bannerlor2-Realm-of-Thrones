@@ -3545,6 +3545,10 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool Card5Popups622 { get; set; } = true;
 
+        [SettingPropertyBool("Shop And Ledger Cards", HintText = "Shops and ledgers open on the heraldic parchment card with your banner. The cartwright and saddler, the sutlers' row, the forge and the mending bench: what matters at the top (your carts, harness in use, what your party carries, wounded, stalls, purse) and every choice of the menu below, greyed with the reason when not possible; Esc = leave. The Iron Bank and the loans of your town council or castle folk: Borrow and Repay with the amount (Less / More, a quarter, half, all), the interest, what you owe and when it is due. The council's debts, questioning prisoners and the muster book each on one card instead of a chain of popups. Every button does exactly what the old option or popup did. A card you close stays closed until you leave that menu (the old menu is still there). Off = the old menus and popups.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool ShopCards622 { get; set; } = true;
+
         [SettingPropertyBool("Decision Cards", HintText = "The big decisions open as a full decision card on the heraldic parchment: the banner of the other side in the corner, the facts you need (strength, gold, relations, prisoners, what you gain and lose) and one row per choice with what it leads to (more when you point at it). Each choice does exactly what the old button did. Siege ransoms, the North's surrender, the river lords and the Reach joining a crown, a house divided at a funeral, sending an envoy, buying or selling land, the crown's war loan, and riding out of a besieged keep under terms. A card closed without a choice comes back as the old popup. Off = the old popups.", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool DecisionCards622 { get; set; } = true;
@@ -15221,6 +15225,7 @@ namespace Armoury
             s.StewardCard619 = StewardCard619;
             s.Card5Popups622 = Card5Popups622;
             s.DecisionCards622 = DecisionCards622;
+            s.ShopCards622 = ShopCards622;
             s.ValyrianHouseBlades617 = ValyrianHouseBlades617;
             s.ValyrianHouseBladesKept617d = ValyrianHouseBladesKept617d;
             s.UniqueCopyGuard = UniqueCopyGuard;

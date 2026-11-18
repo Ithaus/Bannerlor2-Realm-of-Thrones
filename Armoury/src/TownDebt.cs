@@ -50,7 +50,7 @@ namespace Armoury
     /// z WGRANIA 94/95) = brak dlugow, start od pierwszej zaleglosci. Reset przy nowej kampanii / przed wczytaniem (ArmouryBehavior, osobna linia _m96DlugiReset).
     /// Linia "Dlugi miast (m96-dlugi): dzien N" co dobe. Watek glowny (tick dobowy); wyjatek per miasto - licznik potkniec, bez globalnego wylacznika (CLAUDE.md 7).
     /// </summary>
-    internal static class TownDebt
+    internal static partial class TownDebt
     {
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private const string Ver = "td1";
@@ -837,6 +837,12 @@ namespace Armoury
         }
 
         private static void DebtCons(MenuCallbackArgs args)
+        {
+            if (ShopCards622.On) { DebtEntry622(Settlement.CurrentSettlement); return; }   // 622c: karta ksiegi rady (zapas - DebtPopup)
+            DebtPopup();
+        }
+
+        private static void DebtPopup()
         {
             try
             {

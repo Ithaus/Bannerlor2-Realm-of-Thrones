@@ -234,6 +234,7 @@ namespace Armoury
                 if (r.Optional && ScreenNotReady() != null && unchecked(Environment.TickCount - r.Since) < 3000) return;   // 622b: karta nad menu czeka chwile (koniec rozmowy)
                 _queue.RemoveAt(0);
                 if (r.NeedMenu != null && r.NeedMenu != CurrentMenuId()) { Vanilla(r, "menu juz inne niz " + r.NeedMenu, true); continue; }
+                ShopCards622.Yield("okienko \"" + r.Title + "\"");   // 622c: karta sklepu/ksiegi ustepuje okienku (wraca po nim) - zamiast okienka gry pod karta
                 string why = ScreenNotReady();
                 if (why != null) { Vanilla(r, why, true); return; }
                 why = Open(r);

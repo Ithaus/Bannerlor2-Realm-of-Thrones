@@ -1057,8 +1057,19 @@ namespace Armoury
             return "He may know a lair of his people.";
         }
 
-        /// <summary>Okno 1: grupy jencow-bandytow (wiersz szary - brak kryjowki do wskazania albo oba sposoby dzis zuzyte).</summary>
+        /// <summary>Okno 1: grupy jencow-bandytow (wiersz szary - brak kryjowki do wskazania albo oba sposoby dzis zuzyte).
+        /// 622c: przy kluczu ShopCards622 - karta przesluchania (Card622; zapas - OpenWindowOld).</summary>
         private static void OpenWindow()
+        {
+            string why;
+            if (!Can(out why)) { Log.Player(why, true); return; }
+            var gs = Groups();
+            if (gs.Count == 0) { Log.Player("You hold no outlaws to question.", true); return; }
+            if (ShopCards622.On) { var spec = CardSpec622(null); spec.Fallback = OpenWindowOld; ShopCards622.Request(spec); return; }
+            OpenWindowOld();
+        }
+
+        private static void OpenWindowOld()
         {
             string why;
             if (!Can(out why)) { Log.Player(why, true); return; }

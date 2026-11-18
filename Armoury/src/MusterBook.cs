@@ -19,7 +19,7 @@ namespace Armoury
     /// (SkillsDecide wstrzykuje pin do referencji zolnierza przed rozdaniem).
     /// Pin dziala dla CALEGO stacka danego typu - to jest "grupa".
     /// </summary>
-    internal sealed class MusterBook : CampaignBehaviorBase
+    internal sealed partial class MusterBook : CampaignBehaviorBase
     {
         // "troopId|slot" -> itemId
         private Dictionary<string, string> _pins = new Dictionary<string, string>();
@@ -128,7 +128,14 @@ namespace Armoury
             }
         }
 
+        /// <summary>622c: przy kluczu ShopCards622 karta ksiegi musztry (Card622; zapas - dawne okienko OpenBookOld).</summary>
         private static void OpenBook()
+        {
+            if (ShopCards622.On) { var spec = CardSpec622(null); spec.Fallback = OpenBookOld; ShopCards622.Request(spec); return; }
+            OpenBookOld();
+        }
+
+        private static void OpenBookOld()
         {
             try
             {
@@ -185,7 +192,14 @@ namespace Armoury
             }
         }
 
+        /// <summary>622c: przy kluczu ShopCards622 karta ksiegi musztry z ta kompania (zapas - dawne okienko OpenTroopOld).</summary>
         private static void OpenTroop(CharacterObject ch)
+        {
+            if (ch != null && ShopCards622.On) { var spec = CardSpec622(ch); var c2 = ch; spec.Fallback = delegate { OpenTroopOld(c2); }; ShopCards622.Request(spec); return; }
+            OpenTroopOld(ch);
+        }
+
+        private static void OpenTroopOld(CharacterObject ch)
         {
             try
             {

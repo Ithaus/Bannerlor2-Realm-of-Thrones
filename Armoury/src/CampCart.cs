@@ -45,7 +45,7 @@ namespace Armoury
     /// transportowe nie jest siodlem bojowym: SaddleLaw.ItemKind daje mu "nie pasuje" (nie zrobi jezdzca) - IsPackSaddle.
     /// Linie logu: start sesji "Woz obozowy (m97): start sesji", zakup i rozbicie, doba "Woz obozowy (m97): dzien N".
     /// </summary>
-    internal static class CampCart
+    internal static partial class CampCart
     {
         private const string P = "Woz obozowy (m97): ";
         private const string SaveKey = "arm_campcart";

@@ -533,10 +533,10 @@ namespace Armoury
         {
             try
             {
-                starter.AddGameMenuOption("town", "arm_townloan_borrow_town", "{=!}Borrow from the town council", TlBorrowCond, TlBorrowCons, false, 7);
-                starter.AddGameMenuOption("town", "arm_townloan_repay_town", "{=!}Repay the town council", TlRepayCond, TlRepayCons, false, 8);
-                starter.AddGameMenuOption("castle", "arm_townloan_borrow_castle", "{=!}Borrow from the castle folk", TlBorrowCond, TlBorrowCons, false, 7);
-                starter.AddGameMenuOption("castle", "arm_townloan_repay_castle", "{=!}Repay the castle folk", TlRepayCond, TlRepayCons, false, 8);
+                starter.AddGameMenuOption("town", "arm_townloan_borrow_town", "{=!}Borrow from the town council", TlBorrowCond, TlBorrowEntry622, false, 7);   // 622c: karta ksiegi albo dawne okienko
+                starter.AddGameMenuOption("town", "arm_townloan_repay_town", "{=!}Repay the town council", TlRepayCond, TlRepayEntry622, false, 8);
+                starter.AddGameMenuOption("castle", "arm_townloan_borrow_castle", "{=!}Borrow from the castle folk", TlBorrowCond, TlBorrowEntry622, false, 7);
+                starter.AddGameMenuOption("castle", "arm_townloan_repay_castle", "{=!}Repay the castle folk", TlRepayCond, TlRepayEntry622, false, 8);
                 Log.Info("Pozyczki miejskie (f8): pozycje \"Borrow from the town council\" / \"Borrow from the castle folk\" i \"Repay ...\" w menu miasta i zamku wpiete (klucz Town Loan).");
             }
             catch (Exception e) { Log.Error("TownFolk.TownLoanMenus", e); }
@@ -605,13 +605,9 @@ namespace Armoury
                 if (st == null || c == null || s == null) return;
                 string who = TlWho(st), place = st.IsTown ? "town" : "castle";
                 string why;
-                if (!DebtLadder.CanBorrowTown(c, out why)) { TlSay(why.Trim(), false); return; }
-                if (st.IsUnderSiege) { TlSay(who + " cannot lend while the enemy is at the gates.", false); return; }
-                var p = TlPlaceFor(c, st, s);
-                if (p == null) { TlSay(who + " keeps no common purse that could lend.", false); return; }
-                if (p.Room < 1) { TlSay(who + " will not lend you more: you owe them " + N0(p.Debt) + " denars, as much as " + N0(TlRentDays(s)) + " days of the rent the " + place + " pays you.", false); return; }
-                long room = (long)Math.Floor(Math.Min(p.Room, p.Avail));
-                if (room < 1) { TlSay(who + " has nothing to spare today above what the people keep for hard days.", false); return; }
+                TlPlace p;
+                long room;
+                if (!TlBorrowCheck(st, c, s, out p, out room, out why)) { TlSay(why, false); return; }   // 622c: te same sprawdzenia co karta ksiegi
                 var opts = new List<InquiryElement>();
                 foreach (var share in new[] { 0.25, 0.5, 1.0 })
                 {
@@ -632,6 +628,22 @@ namespace Armoury
                     delegate (List<InquiryElement> _) { }), true);
             }
             catch (Exception e) { TlStumble("BorrowMenu", e); }
+        }
+
+        /// <summary>622c: sprawdzenia pozyczki gracza (dawne okienko i karta ksiegi - ten sam kod, te same zdania). false - why do gracza.</summary>
+        private static bool TlBorrowCheck(Settlement st, Clan c, Settings s, out TlPlace p, out long room, out string why)
+        {
+            p = null; room = 0;
+            string who = TlWho(st), place = st.IsTown ? "town" : "castle";
+            if (!DebtLadder.CanBorrowTown(c, out why)) { why = (why ?? "").Trim(); return false; }
+            if (st.IsUnderSiege) { why = who + " cannot lend while the enemy is at the gates."; return false; }
+            p = TlPlaceFor(c, st, s);
+            if (p == null) { why = who + " keeps no common purse that could lend."; return false; }
+            if (p.Room < 1) { why = who + " will not lend you more: you owe them " + N0(p.Debt) + " denars, as much as " + N0(TlRentDays(s)) + " days of the rent the " + place + " pays you."; return false; }
+            room = (long)Math.Floor(Math.Min(p.Room, p.Avail));
+            if (room < 1) { why = who + " has nothing to spare today above what the people keep for hard days."; return false; }
+            why = null;
+            return true;
         }
 
         private static void TlPlayerBorrow(Settlement st, long want)
