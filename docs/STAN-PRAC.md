@@ -1,5 +1,11 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 19.11 00:30 - 623: PASEK DZIALA W GRZE (at-623b), JEFF WYBRAL STYL 1 ALE "POWAZNIE"; DZIENNIK 623i/j GOTOWY
+
+- at-623b (n623t = da79300e, 12 dob): limit czasu (wczytywanie 8 min) - nie crash; wszystkie zdjecia zrobione: 5 stylow nalozonych (TAK wszystkie czesci), karta po lewej, podpowiedz pergaminowa. Zdjecia <gra>/karty623-podglad (dol-pasek623-N = wyciete dolne paski). Sprzatniete (zapis -> archiwum, flaga, HS on). Kopia zapisu Jeffa D:/Backup-Bannerlord/zapisy-jeffa-2026-11-19-przed-623b. Nastepny test -Days 16 (wczytywanie dlugie).
+- Jeff: wybiera styl 1, ale ikony "dzieciece" (woz jak samochod), ma byc powaznie: grawerowane ikony heraldyczne, ozdobniki (proporce na koncach, sznur, rozety), ew. arras jako blade tlo. Workflow wf_ee9f92de-e44 rysuje to w scratchpad sesji 5d18.../pasek623v2 (poza git, ten sam kontrakt manifest.json), 3 warianty podgladu A/B/C na zrzucie gry -> pokazac Jeffowi, potem podmienic Images/Pasek623/1_parchment + domyslny styl 1. Zapytany o pobranie arrasu z Bayeux (Wikimedia, domena publiczna) - czeka na odpowiedz.
+- n623 7954759e = 623i dziennik na pergaminie po prawej (zwiniety/rozwiniety/zamkniety, MCM ParchmentLog623) + 623j poprawki (przewijanie na dol, powiadomienia gry nie pod panelem). Workflow wf_3c51f63c-8b0 (623k): Ledger/Camp pod prawym panelem, przycieta 1. ikona, ciemny prostokat, faktura papieru w dymku.
+
 ## STAN 18.11 23:30 - 623 TEST at-623: KARTA PO LEWEJ OK, PASEK NIE NALOZONY -> POPRAWKI 623g W TOKU
 
 - n623 do ef2f81fe (623a-e) + poprawki recenzji 623e; at-623 (DLL ef2f81fe, 12 dob): OK kod 0, CS 27, zapisy Jeffa nietkniete (kopia przed testem D:/Backup-Bannerlord/zapisy-jeffa-2026-11-18-przed-623). Skrypt testu kopiuje teraz tez .json z Images (bak: test/bieg-bitwa-335.ps1.bak-623) - manifest.json stylow paska.
