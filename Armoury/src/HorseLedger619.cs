@@ -101,8 +101,13 @@ namespace Armoury
         internal static string ImportNote { get { return _import; } }
 
         // ------------------------------------------------------------ zapis zdarzen
+        /// <summary>622g: licznik sesji koni zabitych w bitwach (raport bitwy BattleReport622 - roznica od poprzedniego raportu); liczy takze przy kluczu NIE.</summary>
+        internal static int KilledRun { get { return _killedRun; } }
+        private static int _killedRun;
+
         internal static void Note(int kind, int n)
         {
+            if (kind == Killed && n > 0) _killedRun += n;   // 622g
             if (n <= 0 || kind < 0 || kind >= Kinds || !On || Campaign.Current == null) return;
             try
             {

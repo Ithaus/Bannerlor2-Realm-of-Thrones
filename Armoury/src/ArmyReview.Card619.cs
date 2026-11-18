@@ -255,6 +255,7 @@ namespace Armoury
                 string fsWhy = !d.InCamp ? notCamp : FootStable.Blocked619();
                 vm.AddButton(new Card5ButtonVM("Footmen's mounts", delegate { FootStable.Open619(); }, true,
                                                "The horses and harness your footmen ride on the march, kept apart from your baggage.", fsWhy == null, fsWhy));
+                if (tab == TMen) MusterButton622(vm);   // 622g: karta zbiorki armii (tylko przy kluczu ArmyMuster622)
             }
             else if (tab == TBanners)
             {

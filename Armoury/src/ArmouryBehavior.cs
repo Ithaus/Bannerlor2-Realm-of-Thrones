@@ -882,7 +882,8 @@ namespace Armoury
         {
             try { ArmyReview.Reset(); } catch (Exception e) { Log.Error("NocReset (ArmyReview)", e); }
             try { SpoilsReport.Reset(); } catch (Exception e) { Log.Error("NocReset (SpoilsReport)", e); }
-            try { HorseLedger619.Reset(); } catch (Exception e) { Log.Error("NocReset (HorseLedger619)", e); }   // 619d: ksiega koni gracza (potem Import z arm_horse_ledger619)
+            try { HorseLedger619.Reset(); } catch (Exception e) { Log.Error("NocReset (HorseLedger619)", e); }
+            try { BattleReport622.Reset(); } catch (Exception e) { Log.Error("NocReset (BattleReport622)", e); }   // 622g: raport bitwy (migawka, liczniki ciosow)   // 619d: ksiega koni gracza (potem Import z arm_horse_ledger619)
             return true;
         }
 
@@ -1853,6 +1854,7 @@ namespace Armoury
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("SiegeForage471.Hourly", delegate { SiegeForage471.Hourly(); }));   // 611: powrot furazerow gracza (rany oddzialu zdjete po dobie albo po koncu oblezenia; wyjatki liczy sam)
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("ReliefWait592.Hourly", delegate { try { ReliefWait592.Hourly(); } catch (Exception e) { Log.Error("ReliefWait592.Hourly", e); } }));   // 592: migawka odsieczy (oboz, sily, zaloga, pierscien) co godzine, linia doby "Odsiecz czeka (592)"
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("RaidHunger608.Hourly", delegate { try { RaidHunger608.Hourly(); } catch (Exception e) { Log.Error("RaidHunger608.Hourly", e); } }));   // 608: migawka wsi i druzyn dla mysli glodu i wybrzeza (watek glowny)
+            CampaignEvents.OnHeroCombatHitEvent.AddNonSerializedListener(this, BattleReport622.OnHeroHit);   // 622g: ciosy powalajace gracza i towarzyszy (raport bitwy; tylko druzyna gracza, wlasny try)
             CampaignEvents.OnPlayerBattleEndEvent.AddNonSerializedListener(this, Litter501.OnPlayerBattleEnd);   // 501: HP gracza po bitwie - nosze od razu, nie po godzinie (tylko bitwy gracza)
             CampaignEvents.PlayerInventoryExchangeEvent.AddNonSerializedListener(this, TownInns.OnPlayerExchange);   // KA: handel gracza w miescie noclegu przy premii cen (tylko licznik linii doby)
             // sw-zajazdy: dojazd do zajazdu przy szlaku (4 razy na sekunde, jedna partia - klucz RoadsideInns) i ksiega plotek (zdarzenia swiata - klucz InnGossip)

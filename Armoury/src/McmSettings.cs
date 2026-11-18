@@ -3581,6 +3581,14 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool DecisionCards622 { get; set; } = true;
 
+        [SettingPropertyBool("Battle Report Card", HintText = "After a battle - once the game's scoreboard and the spoils screens are closed - a battle report on the heraldic parchment card: both sides (men, killed, wounded, fled) with the enemy's banner, your losses by kind of troop (open a line to see each troop), horses killed under your men (horse ledger), prisoners taken, renown, influence and morale, notable deeds (foes you and your companions struck down, a win against the odds, your share of the fighting, who was wounded) and your allies. Loot opens the account of the spoils at once; Close lets it follow as before. The game's scoreboard (also the ship grid at sea) stays as it is. Off = no report, the spoils window exactly as before.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool BattleReport622 { get; set; } = true;
+
+        [SettingPropertyBool("Army Muster Card", HintText = "When you march with an army: a small Details button above the army panel on the map and an Army muster button in the army review open the army muster on the heraldic parchment card - every party of the army with its men and wounded, food in days, morale, horses and harness, where it is (leading, in the column, on the way), and the army's cohesion with what changes it each day. The game's army management screen stays as it is. Off = no button and no card (the button above the army panel comes and goes after a restart of the game).", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool ArmyMuster622 { get; set; } = true;
+
         [SettingPropertyBool("Unique Forge Only If None", HintText = "no longer used (617): replaced by Unique Forge One Of A Kind - kept only so old settings files load", RequireRestart = false)]
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueForgeOnlyIfNone { get; set; } = true;
@@ -15261,6 +15269,8 @@ namespace Armoury
             s.MenuCardEncounter622 = MenuCardEncounter622;
             s.MenuCardCaptivity622 = MenuCardCaptivity622;
             s.MenuCardOtherMods622 = MenuCardOtherMods622;
+            s.BattleReport622 = BattleReport622;
+            s.ArmyMuster622 = ArmyMuster622;
             s.ValyrianHouseBlades617 = ValyrianHouseBlades617;
             s.ValyrianHouseBladesKept617d = ValyrianHouseBladesKept617d;
             s.UniqueCopyGuard = UniqueCopyGuard;

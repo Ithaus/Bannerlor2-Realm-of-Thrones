@@ -76,6 +76,7 @@ namespace Armoury
             {
                 if (_selfGate) return false;
                 if (_layer != null || _cardOpen || _spec != null) return true;
+                if (BattleReport622.Busy) return true;   // 622g: raport bitwy czeka albo karta otwarta
                 try { return SpoilsReport.AnyReady; } catch { return false; }
             }
         }
@@ -90,6 +91,7 @@ namespace Armoury
                 catch (Exception e) { Stumble("FrameTick", e); Close("blad ticku warstwy"); }
             }
             if (_cardOpen) CardTick();   // 619a: karta stylu 5 (klawisze i zmiana ekranu - Card5.AppTick; tu bezpiecznik autotestu)
+            BattleReport622.FrameTick();   // 622g: karta raportu bitwy (bezpiecznik autotestu; bez karty - jedno porownanie)
             long t = Stopwatch.GetTimestamp();
             if (t - _lastCheck < CheckTicks) return;
             _lastCheck = t;
@@ -128,6 +130,8 @@ namespace Armoury
             SpoilsReport.TestStep();        // noc P11: proba autotestu okna turnieju (LogGate.Mode 1/2 + plik flagi) - bez nich od razu wyjscie; wlasny try
             if (_spec != null) { WatchFallback(); return; }
             if (_layer != null || _cardOpen) return;
+            if (BattleReport622.CardOpen) return;   // 622g: raport bitwy otwarty - lup po nim
+            if (Step622(c, t)) return;              // 622g: raport bitwy pierwszy (ta sama bramka i 1 s spokoju)
             var r = SpoilsReport.NextReady();
             if (r == null) { _okSince = 0; return; }
             if (!ReferenceEquals(r, _rep)) { _rep = r; _blocks.Clear(); TakeWhy(r); }

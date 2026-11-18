@@ -541,6 +541,7 @@ namespace Armoury
         /// <summary>Prefiks First PlayerEncounter.DoApplyMapEventResults - otwarcie ramki A (tylko odczyt).</summary>
         public static void ApplyResultsPrefix(PlayerEncounter __instance)
         {
+            try { BattleReport622.Before(MapEventOf(__instance)); } catch (Exception e) { Stumble("ApplyResultsPrefix.622g", e); }   // 622g: raport bitwy (wlasny klucz)
             try
             {
                 if (!AnyOn) return;
@@ -607,6 +608,7 @@ namespace Armoury
         /// <summary>Postfiks DoApplyMapEventResults - wynik bitwy (wygrana strony gracza).</summary>
         public static void ApplyResultsPostfix(PlayerEncounter __instance)
         {
+            try { BattleReport622.After(MapEventOf(__instance)); } catch (Exception e) { Stumble("ApplyResultsPostfix.622g", e); }   // 622g: migawka bitwy (wlasny klucz)
             try
             {
                 var f = _frame;
@@ -634,6 +636,7 @@ namespace Armoury
         /// <summary>Finalizer Last PlayerEncounter.DoEnd - zamkniecie ramki A po Finish -> FinalizeBattle -> FinalizeEvent. Wyjatek gry przechodzi bez zmian.</summary>
         public static Exception DoEndFinalizer(Exception __exception)
         {
+            try { BattleReport622.Done(__exception != null ? "DoEnd z wyjatkiem" : "DoEnd"); } catch (Exception e) { Stumble("DoEndFinalizer.622g", e); }   // 622g
             try
             {
                 var f = _frame;

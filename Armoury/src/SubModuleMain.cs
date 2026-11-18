@@ -51,7 +51,12 @@ namespace Armoury
             try { MarchHudUiRegister(); } catch (Exception e) { Log.Error("MarchHudUi.Register (UIExtenderEx)", e); }
             // 619e: przyciski Army i Camp na pasku mapy (UIExtenderEx: wstawka MapBar + mixin MapBarVM; tylko gdy klucz MapBarButtons619 TAK przy starcie) - osobny UIExtender, wlasny try
             try { LaunchUiRegister(); } catch (Exception e) { Log.Error("MapBarLaunchUi619.Register (UIExtenderEx)", e); }
+            // 622g: przycisk "Details" nad nakladka armii (UIExtenderEx: wstawka ArmyOverlay + mixin ArmyMenuOverlayVM; tylko gdy klucz ArmyMuster622 TAK przy starcie) - wlasny try
+            try { MusterUiRegister(); } catch (Exception e) { Log.Error("ArmyMusterUi622.Register (UIExtenderEx)", e); }
         }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void MusterUiRegister() { ArmyMusterUi622.Register(); }
 
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         private static void MarchHudUiRegister() { MarchHudUi.Register(); }
@@ -686,7 +691,8 @@ namespace Armoury
             ShopCards622.AppTick();   // 622c: karty sklepow i ksiag (wlasny try w srodku) - przed Card5Ask, zeby okienko w kolejce widzialo stan karty z tej klatki
             Card5Ask.AppTick();   // 622a: wspolne okienko na karcie (otwarcie odlozone z wywolania, kolejka, powrot do okienka gry); wlasny try w srodku
             MapBarLaunch619.AppTick(dt);   // 619e: przyciski Army/Camp paska mapy (odlozony klik, stan co 0,25 s; wlasny try w srodku)
-            try { ArmyReview.AppTick619(); } catch (Exception e) { Card5.Stumble("ArmyReview.AppTick619", e); }   // 619d: karta przegladu armii (odlozone otwarcie, bezpiecznik pauzy)
+            try { ArmyReview.AppTick619(); } catch (Exception e) { Card5.Stumble("ArmyReview.AppTick619", e); }
+            ArmyMuster622.AppTick(dt);   // 622g: karta zbiorki armii (odlozone otwarcie, pauza, stan przycisku nakladki; wlasny try w srodku)   // 619d: karta przegladu armii (odlozone otwarcie, bezpiecznik pauzy)
             RaidCard619.AppTick();   // 619c: karta kroku rabunku (odlozona z ticku menu), karta konca rabunku (gdy ekran spokojny); wlasny try w srodku
         }
 
@@ -753,6 +759,8 @@ namespace Armoury
             try { Chronicle.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (Kronika Westeros)", e); }   // m105-kronika: stan kampanii Kroniki od zera
             try { SpoilsWindow.Close("wyjscie z kampanii"); } catch (Exception e) { Log.Error("OnGameEnd (okno lupu)", e); }
             try { ArmyReview.CardGameEnd619(); } catch (Exception e) { Log.Error("OnGameEnd (karta przegladu armii, 619d)", e); }
+            try { ArmyMuster622.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karta zbiorki armii, 622g)", e); }
+            try { BattleReport622.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (raport bitwy, 622g)", e); }
             try { RaidCard619.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karty rabunku, 619c)", e); }
             try { MapBarLaunch619.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (przyciski paska, 619e)", e); }
             try { ShopCards622.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karty sklepow, 622c)", e); }

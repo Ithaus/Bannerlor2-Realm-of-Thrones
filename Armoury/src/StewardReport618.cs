@@ -468,14 +468,16 @@ namespace Armoury
                     if (_shotStage >= 80 && _shotStage < 90) { DecisionShotStep622(); return; }   // 622b: karty decyzji
                     if (_shotStage >= 110 && _shotStage < 120) { ShopShotStep622(); return; }   // 622c: karty sklepow i ksiag
                     if (_shotStage >= 120 && _shotStage < 130) { MenuShotStep622(); return; }   // 622e: karty menu (wies, miasto, podmenu)
+                    if (_shotStage >= 130 && _shotStage < 140) { BattleShotStep622(); return; }   // 622g: raport bitwy, zbiorka armii
                     if (!_askShots622) { _askShots622 = true; _shotStage = 70; _shotAt = _shotClock + 1.0f; return; }   // 622a: po kartach 619, przed koncem
                     if (!_decShots622) { _decShots622 = true; _decIdx622 = 0; _shotStage = 80; _shotAt = _shotClock + 1.0f; return; }   // 622b: po 622a, przed koncem
                     if (!_shopShots622) { _shopShots622 = true; _shopIdx622 = 0; _shotStage = 110; _shotAt = _shotClock + 1.0f; return; }   // 622c: po 622b, przed koncem
                     if (!_menuShots622) { _menuShots622 = true; _shotStage = 120; _shotAt = _shotClock + 1.0f; return; }   // 622e: po 622c/d, przed koncem
+                    if (!_battleShots622) { _battleShots622 = true; _shotStage = 130; _shotAt = _shotClock + 1.0f; return; }   // 622g: po 622e/f, przed koncem
                     Log.Info(P + "autotest zdjec - koniec (CrashScribe\\zdjecia\\raport618: raport618-scroll, -heraldic, -karta5-lup, -karta5-lup-rozwinieta, -karta5-zmierzch,"
                              + " -karta5-oboz-panel, -karta5-oboz-menu, -karta5-rabunek-krok, -karta5-rabunek-koniec, -karta5-rabunek-towar, -karta5-rabunek-dawne,"
                              + " -karta5-armia-ludzie/-choragwie/-konie/-zapasy/-marsz/-zold/-sprzet/-wiesci/-bitwa, -karta5-rachunek, -karta5-rachunek-rozwiniety (619e, zamiast -scroll/-heraldic),"
-                             + " -karta5-pasek, -karta5-pasek-armia, -karta5-pasek-oboz, -karta5-okienko-lista/-strona/-wiele (622a), -karta5-sklep-* (622c: wozownia, markietani, kuznia, naprawy, bank, pozyczka-miasta, dlugi-rady, jency, musztra; 622d: karczma, zajazd, tablica, plotki, wioska-poboczna, wioska-wrogo, wioska-wlasna, wioska-przeglad, dom-wioska, ksiega-wsi, qohor, kryjowka, dom-rodzinny), -karta5-menu-[id menu] (622e/622f: przy wejsciu w menu z rejestru), -karta5-decyzja-* (622b: okup-obronca, okup-oblegajacy, rody-do-korony, unia-polnocy, reach-do-korony, sukcesja, poslaniec, ziemia-lista, ziemia-oferta, pozyczka-korony, twierdza-374, przejscie-384); BMP mimo rozszerzenia .png).");
+                             + " -karta5-pasek, -karta5-pasek-armia, -karta5-pasek-oboz, -karta5-okienko-lista/-strona/-wiele (622a), -karta5-sklep-* (622c: wozownia, markietani, kuznia, naprawy, bank, pozyczka-miasta, dlugi-rady, jency, musztra; 622d: karczma, zajazd, tablica, plotki, wioska-poboczna, wioska-wrogo, wioska-wlasna, wioska-przeglad, dom-wioska, ksiega-wsi, qohor, kryjowka, dom-rodzinny), -karta5-menu-[id menu] (622e/622f: przy wejsciu w menu z rejestru), -karta5-raport-bitwy, -karta5-zbiorka-armii (622g), -karta5-decyzja-* (622b: okup-obronca, okup-oblegajacy, rody-do-korony, unia-polnocy, reach-do-korony, sukcesja, poslaniec, ziemia-lista, ziemia-oferta, pozyczka-korony, twierdza-374, przejscie-384); BMP mimo rozszerzenia .png).");
                     _shotDone = true;
                     return;
             }
