@@ -1,5 +1,25 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## PRZEKAZANIE 19.11 01:15 - DLA DRUGIEGO KONTA (start tutaj)
+
+**W grze Jeffa: WGRANIE 285** (Armoury 8c214af4 = n622 a3052b5a: karty stylu 5 partie 1-5 + przyciski paska Army/Fleet | slonce | Ledger/Camp). 623 NIE jest wgrane. Kopie zapisu Jeffa: D:/Backup-Bannerlord/zapisy-jeffa-2026-11-19-przed-623b.
+
+**W toku: paczka 623** - drzewo `C:/Users/GAME/AppData/Local/Temp/claude/bfd708ab6e1d6456/264cfac3-8338-4c40-91b8-6c1304da3584/scratchpad/n623`, galaz `noc/623-pasek`, HEAD **1d73fe1d** (czyste, zbudowane). Zawiera:
+- 623a: karta menu PO LEWEJ (MCM MenuCardPlacement623, domyslnie Left) + prawie wszystkie menu jako karta (MenuCardAllMenus623; bez: oblezenia, menu przejsciowe do rozmowy, fabularne, bee_*). Dziala w tescie (zdjecia <gra>/karty623-podglad).
+- 623c/g/k/l: dolny pasek mapy w 5 stylach (MCM MapBarStyle623, domyslnie 1 pergamin; Off = gra). at-623b: wszystkie 5 stylow nalozone OK. 623k zwezil srodek (472 j., Ledger/Camp juz nie pod paskiem liczb), lewy margines 10 - NIESPRAWDZONE W GRZE.
+- 623e/f/k: podpowiedz na pergaminie (ParchmentTooltip623) - dziala w tescie; 623k dodal fakture papieru (niesprawdzone).
+- 623i/j: dziennik wiadomosci na pergaminie PO PRAWEJ nad liczbami (ParchmentLog623): zwiniety/rozwiniety/zamkniety, stan w Documents/.../Configs/Armoury-dziennik623.txt - NIESPRAWDZONE W GRZE.
+
+**Nastepny krok (przerwany przez koniec tokenow):** Jeff wybral styl 1, ale chce go "powaznie":
+- Ikony: nowe rytowane (drzeworyt/pieczec) sa narysowane w D:/Backup-Bannerlord/przekazanie-623/pasek623v2 (ikony.py, panele.py, podglad.py, 1_parchment/ z manifest.json bez zmian kontraktu, ikony-podglad.png). Jeff: ikony MUSZA BYC WYSRODKOWANE na przyciskach (teraz nie leza prosto). Woz byl jak samochod - nowy to woz taborowy. Sprawdzic znaczenie ikon info_* (zloto=moneta, renoma NIE krzyz).
+- Arras: Jeff: "pas arrasu bez sensu - poloz go jako TLO" paneli. Prawdziwy arras z Bayeux (domena publiczna, zgoda Jeffa na pobieranie) w D:/Backup-Bannerlord/przekazanie-623/arras (s50, s57, s47, s55 + ZRODLA.txt). Klejnot nad zegarem i pas - wyrzucone.
+- Ozdobniki MCM MapBarOrnaments623: None / Cord only / Tapestry background and cord (DOMYSLNIE) / Tapestry background, cord and pennants (proporce przypiete do koncow paneli, nie w powietrzu).
+- Gotowy skrypt workflow z tymi wymaganiami: docs/przekazanie-623/workflow-styl1-arras.js (sciezki V2/ARR w nim wskazuja na scratchpad sesji 5d18... - jesli go nie ma, zmienic na D:/Backup-Bannerlord/przekazanie-623/pasek623v2 i .../arras). Kroki: grafika -> wpiecie do n623 (Images/Pasek623/1_parchment + ozdobniki w MapBarSkin623 + zdjecia raport618-pasek623-1-orn0..3) -> recenzja -> poprawki.
+- Potem AUTOTEST (gdy Jeff nie gra): `python hs-przelacz.py "<Docs>/Configs/LauncherData.xml" off`, kopia zapisu IronmanvjLD7j1TD6g1 -> autotest-przekierowany-..., flaga CrashScribe/armoury-raport618.flag, DLL do bannerlord-autotest/test/m623 (+ForgeView/RealisticCaptivity z m622), `testieg-bitwa-335.ps1 -DllDir test\m623 -CsAt cs\CrashScribe-at-n617e.dll -Tree <n623> -Days 16 ...` (wczytywanie ~8 min - Days 12 dalo limit czasu). Skrypt testu kopiuje teraz tez .json z Images (manifesty stylow). Po tescie: zapis -> D:/Backup-Bannerlord/zapisy-testowe-archiwum, usunac flage, hs on. Zdjecia BMP z nazwa .png -> konwersja Pillow do <gra>/karty623-podglad.
+- Pokazac Jeffowi zrzuty (pasek styl 1 z ozdobnikami, dziennik 3 stany, karta po lewej, podpowiedz), po akceptacji WGRANIE 286: Armoury.dll + prefaby (ArmCampCard5, ArmCard5, ArmParchHint623, ArmParchLog623, ArmMapVillageTooltip5 jest juz) + Images/Card5 (tall, tip_paper) + Images/Pasek623/** (z manifest.json!) - kopia .bak-..-przed-wgranie286, kopie wgrane/, md5.
+
+**Inne ustalenia z tej sesji:** makieta 5 stylow https://claude.ai/artifact/Gz6nMpBp4CacCG85s6cPGk (kopia D:/Backup-Bannerlord/przekazanie-623/pasek-dolny.html). Jeff pytal o lojalnosc Sharp Point (zaloga 0 -> bezpieczenstwo 5; kara kultury BK -2.99 od kultury WLASCICIELA; problemy wsi = zadania notabli Eastpoint/Massey) - odpowiedziane, nic do zrobienia w kodzie. Jeff widzial okno testu z gladkim herbem = Heraldry Studio wylaczone na czas testu (normalne).
+
 ## STAN 19.11 00:30 - 623: PASEK DZIALA W GRZE (at-623b), JEFF WYBRAL STYL 1 ALE "POWAZNIE"; DZIENNIK 623i/j GOTOWY
 
 - at-623b (n623t = da79300e, 12 dob): limit czasu (wczytywanie 8 min) - nie crash; wszystkie zdjecia zrobione: 5 stylow nalozonych (TAK wszystkie czesci), karta po lewej, podpowiedz pergaminowa. Zdjecia <gra>/karty623-podglad (dol-pasek623-N = wyciete dolne paski). Sprzatniete (zapis -> archiwum, flaga, HS on). Kopia zapisu Jeffa D:/Backup-Bannerlord/zapisy-jeffa-2026-11-19-przed-623b. Nastepny test -Days 16 (wczytywanie dlugie).
