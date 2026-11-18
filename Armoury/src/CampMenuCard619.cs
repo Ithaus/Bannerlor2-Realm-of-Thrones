@@ -116,7 +116,9 @@ namespace Armoury
                 var cs = Settings.Current;
                 Log.Info(P + "wpieta (GauntletMenuBaseView: OnInitialize, OnFrameTick, OnFinalize + " + marks + " znaczniki odswiezenia) | klucz Camp Menu As Parchment Card "
                          + (KeyOn ? "TAK" : "NIE") + " | menu " + MenuId + " (menu obozu BannerKings bez zmian) | 622e: wies " + (cs != null && cs.MenuCardVillage622 ? "TAK" : "NIE")
-                         + ", miasto/zamek " + (cs != null && cs.MenuCardTown622 ? "TAK" : "NIE") + ", nasze menu " + (cs != null && cs.MenuCardOurMenus622 ? "TAK" : "NIE") + " (oblezenie - zawsze menu gry).");
+                         + ", miasto/zamek " + (cs != null && cs.MenuCardTown622 ? "TAK" : "NIE") + ", nasze menu " + (cs != null && cs.MenuCardOurMenus622 ? "TAK" : "NIE")
+                         + " | 622f: spotkanie/kryjowka " + (cs != null && cs.MenuCardEncounter622 ? "TAK" : "NIE") + ", niewola/praca RC " + (cs != null && cs.MenuCardCaptivity622 ? "TAK" : "NIE")
+                         + ", BannerKings/Spoils of War " + (cs != null && cs.MenuCardOtherMods622 ? "TAK" : "NIE") + " (oblezenie - zawsze menu gry).");
             }
             catch (Exception e) { _hooked = false; Log.Error("CampMenuCard619.ApplyAll", e); }
         }
@@ -207,7 +209,7 @@ namespace Armoury
                 if (entry == null) why = "menu " + (menu ?? "-");
                 else if (_broken) why = "karta wylaczona po bledach";
                 else if (!entry.On()) why = "klucz MCM NIE (" + entry.Name + ")";
-                else why = "menu " + menu + ": " + (MenuCard622.SiegeNow() ?? "warunek");
+                else why = "menu " + menu + ": " + (MenuCard622.BlockReason(entry) ?? "warunek");
                 Restore(view, why);
             }
             if (!want && _skipView != null) { _skipView = null; _skipMenu = null; }

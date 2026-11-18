@@ -54,12 +54,12 @@ namespace Armoury
                     var st = Settlement.CurrentSettlement;
                     var c = Campaign.Current;
                     string cur = c != null && c.CurrentMenuContext != null && c.CurrentMenuContext.GameMenu != null ? c.CurrentMenuContext.GameMenu.StringId : null;
-                    if (cur != null) where = "menu " + cur + (MenuCard622.Find(cur) == null ? " (spoza rejestru)" : " (karta nie stoi: " + (MenuCard622.SiegeNow() ?? "klucz MCM NIE albo menu gry") + ")");
+                    if (cur != null) where = "menu " + cur + (MenuCard622.Find(cur) == null ? " (spoza rejestru)" : " (karta nie stoi: " + (MenuCard622.BlockReason(MenuCard622.Find(cur)) ?? "klucz MCM NIE albo menu gry") + ")");
                     else if (st != null) where = "gracz w " + st.StringId + " bez menu";
                 }
                 catch { }
-                Log.Info(P + "karty menu (622e: wies, miasto/zamek, podmenu, menu oczekiwania) POMINIETE: " + where
-                         + " - otwarcie wymagaloby wjazdu do osady (spotkanie, czas, skutki); zdjecia robia sie same przy wejsciu w te menu (raport618-karta5-menu-[id])"
+                Log.Info(P + "karty menu (622e: wies, miasto/zamek, podmenu, menu oczekiwania; 622f: spotkanie, kryjowka, niewola, praca RC, oboz BK, lup Spoils of War) POMINIETE: " + where
+                         + " - otwarcie wymagaloby wjazdu do osady, spotkania, bitwy albo niewoli (czas, skutki); zdjecia robia sie same przy wejsciu w te menu (raport618-karta5-menu-[id])"
                          + (_menuShot622.Count > 0 ? ", juz zrobione: " + string.Join(", ", new List<string>(_menuShot622).ToArray()) : "") + ".");
             }
             _shotStage = 99; _shotAt = _shotClock + 1.0f;

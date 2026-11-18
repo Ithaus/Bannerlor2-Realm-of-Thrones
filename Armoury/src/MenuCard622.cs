@@ -17,6 +17,7 @@ namespace Armoury
         public string Name;                                       // do logu
         public Func<string, bool> Match;                          // id menu gry -> nasze?
         public Func<bool> On;                                     // klucz MCM grupy
+        public Func<string> Block;                                // 622f: dodatkowe wylaczenie (powod; null = karta wolno), np. spotkanie przy oblezeniu
         public bool Camp;                                         // 619b: menu obozu (bez wylaczenia w oblezeniu, bez obrazka, pelny rozmiar)
         public bool Picture = true;                               // obrazek menu gry (Background) w pasku pod tytulem
         public Func<string, GameMenuVM, string> Title;
@@ -42,7 +43,7 @@ namespace Armoury
     /// Liczby karty licza sie przy wejsciu w menu, przy zmianie menu i po opcji (znaczniki widoku gry), najczesciej raz na sekunde - nigdy co klatke.
     /// Zadnych SwitchToMenu/ExitToLast: karta tylko rysuje menu gry.
     /// </summary>
-    internal static class MenuCard622
+    internal static partial class MenuCard622
     {
         internal const string P = "Karta menu (622e): ";
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -102,6 +103,7 @@ namespace Armoury
                 Subtitle = OurSubtitle,
                 Facts = OurFacts,
             });
+            Ensure622f();   // 622f: spotkanie i kryjowka, niewola i praca RC, inne mody (BannerKings, Spoils of War)
         }
 
         private static bool Hub(string id)
@@ -131,9 +133,22 @@ namespace Armoury
             {
                 if (!e.On()) return false;
                 if (e.Camp) return true;
-                return SiegeNow() == null;
+                if (SiegeNow() != null) return false;
+                return e.Block == null || e.Block() == null;
             }
             catch (Exception ex) { Stumble("Wanted", ex); return false; }
+        }
+
+        /// <summary>622f: powod, dla ktorego karta wpisu nie stoi (do logu); null - brak powodu poza kluczem MCM.</summary>
+        internal static string BlockReason(MenuCardEntry622 e)
+        {
+            try
+            {
+                string s = SiegeNow();
+                if (s != null || e == null || e.Camp || e.Block == null) return s;
+                return e.Block();
+            }
+            catch { return null; }
         }
 
         /// <summary>Oblezenie gracza albo oblegana osada - menu oblezenia i nakladka MapSiegeOverlay; null = brak.</summary>

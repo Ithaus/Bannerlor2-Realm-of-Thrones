@@ -3565,6 +3565,18 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool MenuCardOurMenus622 { get; set; } = true;
 
+        [SettingPropertyBool("Encounter And Hideout Menus As Parchment Card", HintText = "Meeting a party, an army or a battle on the road, and the hideout menus (before the hideout, waiting for nightfall, sending your men in, after the fight) are the heraldic parchment card with your banner: at the top whom you face, their men, how their leader regards you, your men fit to fight, food and morale (at a hideout the hour, the bandits inside and how many men you may lead in); below every choice of the menu - attack, send troops, talk, leave - also those other mods add. The game's strip of both sides and the balance of strength stay visible above the card; choosing your men stays the game's window. Never at a siege. Off = the old menu on the left.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool MenuCardEncounter622 { get; set; } = true;
+
+        [SettingPropertyBool("Captivity Menus As Parchment Card", HintText = "The captivity menus - taken prisoner, the days in a cell or dragged along, ransom offers, escape and release - and the day labour and night watch of Realistic Captivity are the heraldic parchment card: at the top who holds you, for how long, how your captor regards you, your health and your gold; below every choice of the menu. Off = the old menu on the left.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool MenuCardCaptivity622 { get; set; } = true;
+
+        [SettingPropertyBool("Banner Kings And Spoils Menus As Parchment Card", HintText = "The Banner Kings camp and the Spoils of War menus after a battle (gathering the spoils, the enemy baggage, the fence, the quartermaster, mending, the beaten remnant, your vassals' share) are the heraldic parchment card: at the top your men, food, prisoners, baggage and gold; below every choice of the menu. What each choice does stays exactly that mod's. Off = the old menu on the left.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool MenuCardOtherMods622 { get; set; } = true;
+
         [SettingPropertyBool("Decision Cards", HintText = "The big decisions open as a full decision card on the heraldic parchment: the banner of the other side in the corner, the facts you need (strength, gold, relations, prisoners, what you gain and lose) and one row per choice with what it leads to (more when you point at it). Each choice does exactly what the old button did. Siege ransoms, the North's surrender, the river lords and the Reach joining a crown, a house divided at a funeral, sending an envoy, buying or selling land, the crown's war loan, and riding out of a besieged keep under terms. A card closed without a choice comes back as the old popup. Off = the old popups.", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool DecisionCards622 { get; set; } = true;
@@ -15246,6 +15258,9 @@ namespace Armoury
             s.MenuCardVillage622 = MenuCardVillage622;
             s.MenuCardTown622 = MenuCardTown622;
             s.MenuCardOurMenus622 = MenuCardOurMenus622;
+            s.MenuCardEncounter622 = MenuCardEncounter622;
+            s.MenuCardCaptivity622 = MenuCardCaptivity622;
+            s.MenuCardOtherMods622 = MenuCardOtherMods622;
             s.ValyrianHouseBlades617 = ValyrianHouseBlades617;
             s.ValyrianHouseBladesKept617d = ValyrianHouseBladesKept617d;
             s.UniqueCopyGuard = UniqueCopyGuard;
