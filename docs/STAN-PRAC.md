@@ -1,5 +1,11 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 18.11 01:05 - 621 TESTY: 621b/c/d, CRASH W TESCIE NAPRAWIONY STRAZA
+
+- at-621 (15 dob): 0 chetnych - XP gotowosci rozproszone losowo na dziesiatki stosow -> 621b (po kolei). at-621b: "waiting for willing archers" -> 621c (przekonywanie wg proporcji, drugi rodzaj gdy brak). at-621c: CRASH (NRE MobilePartyAi.GetNavalPatrolBehavior: lord na ladzie, PatrolAroundPoint na punkt morski bez TargetSettlement - kod gry; zrodlo rozkazu prawdopodobnie NightRest.ApplyOrder E7/O1 albo inny mod) -> 621d NavalPatrolGuard621d (prefiks, rozkaz zdjety w nastepnej klatce). To samo moze wystapic w grze Jeffa (282) - wgrac 621d szybko.
+- W testach AI zdobywa Stonedance ok. 4-5 dob po wczytaniu (zaloga 39) - powiedziane Jeffowi.
+- n621 e437ca22, DLL d8bca5d3; test at-621e (15 dob) w toku.
+
 ## STAN 18.11 - WGRANIE 282 = 619 KARTY STYLU 5; TEST 621 W TOKU
 
 - W grze: Armoury 240799b0 = n619 c83082d6 (281 + karty 619a-e) + 5 prefabow + Images/Card5, Images/Raport618 (md5 danych sprawdzone). Cofniecie: Armoury.dll.bak-2026-11-18-przed-wgranie282 (= cffec12d = 281) i usunac nowe prefaby/obrazy (stare okna wracaja tez kluczami MCM 619). Kopie: wgrane/2026-11-18-wgranie282.
