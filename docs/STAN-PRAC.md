@@ -1,5 +1,9 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 18.11 22:00 - 623 W TOKU: KARTA MENU PO LEWEJ + WSZYSTKIE MENU, PASEK MAPY 5 STYLOW
+
+- Jeff (zrzut town_keep - stary widok): karta menu tez po lewej (jak menu gry), wszystkie menu jako karta (keep, arena...); dolny pasek mapy w 5 stylach z makiety https://claude.ai/artifact/Gz6nMpBp4CacCG85s6cPGk (pergamin, dab i zelazo, kamien, skora i mosiadz, czarne zelazo i zloto) - "zrob wszystkie 5 i pokaz mi w grze zrzuty, najpierw zbuduj". Workflow wf_422b3324-933, worktree scratchpad(bfd708ab.../264cfac3...)/n623 galaz noc/623-pasek od a3052b5a (= 285). Klucze: MenuCardPlacement623 (domyslnie Left), MenuCardAllMenus623, MapBarStyle623. Potem autotest ze zdjeciami (flaga armoury-raport618.flag: 5 stylow + Off, karta lewo/srodek), pokazac Jeffowi, wgranie po akceptacji.
+
 ## STAN 18.11 - WGRANIE 285 = 622m (przyciski paska symetrycznie)
 
 - Jeff: Army i Fleet na lewo od slonca, Ledger i Camp na prawo. W grze Armoury 8c214af4 = n622 a3052b5a. Cofniecie: Armoury.dll.bak-2026-11-18-przed-wgranie285 (= 5fd43b85 = 284). Kopie wgrane/2026-11-18-wgranie285. Mala zmiana - bez testu.
