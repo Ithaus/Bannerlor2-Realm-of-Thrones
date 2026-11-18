@@ -12,11 +12,13 @@
          622e: rozmiary z VM (CardW, CardH, ... - przy skali 1 dokladnie liczby 619b: 900x1040 na srodku; przy menu z paskiem portretow osady/spotkania karta
          mniejsza i nizej - pasek gry zostaje widoczny), obrazek menu gry (Background) w pasku pod tytulem, pasek postepu menu oczekiwania (Menu.ProgressItemList)
          pod tekstem i siatka lupu (Menu.PlunderItems) pod opcjami - jak w GameMenu.xml gry. Wiersz opcji rosnie z tekstem (dlugie napisy w dwoch liniach).
-         Pergamin: Images/Card5/card5_heraldic(_wolf).png (jak ArmCard5.xml, 900x1040). Id="GameMenuParent" - MapChatLog szuka po nim okna menu. -->
+         Pergamin: Images/Card5/card5_heraldic(_wolf).png (jak ArmCard5.xml, 900x1040). Id="GameMenuParent" - MapChatLog szuka po nim okna menu.
+         623a: uklad po lewej (IsLeft) - waski pergamin card5_heraldic_tall(_wolf).png 500 x 891 w miejscu menu gry (polozenie w poziomie ustawia
+         CampMenuCard619.Place na widgecie GameMenuParent), tytul pismem 30, opcje pismem 20, liczby w jednej kolumnie, lup w 6 kolumnach, bez przyciemnienia mapy. -->
     <Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
       <Children>
 
-        <Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#00000070" />
+        <Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#00000070" IsVisible="@ShowDim" />
 
         <Widget Id="GameMenuParent" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@CardW" SuggestedHeight="@CardH" HorizontalAlignment="Center" VerticalAlignment="Center" PositionYOffset="@CardY" Sprite="@ParchmentSprite">
           <Children>
@@ -29,8 +31,10 @@
             </Widget>
 
             <!-- naglowek -->
-            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="50" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@TitleTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="40" Brush.TextHorizontalAlignment="Center" Text="@Title" />
-            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="34" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@SubTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="21" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="50" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@TitleTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="40" Brush.TextHorizontalAlignment="Center" Text="@Title" IsVisible="@IsCentre" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@TitleTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="30" Brush.TextHorizontalAlignment="Center" Text="@Title" IsVisible="@IsLeft" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="34" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@SubTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="21" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" IsVisible="@IsCentre" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="26" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@SubTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" IsVisible="@IsLeft" />
 
             <!-- tresc przewijana: obrazek menu, liczby, tekst menu, pasek postepu, opcje, lup -->
             <Widget WidthSizePolicy="Fixed" SuggestedWidth="@BodyW" HeightSizePolicy="Fixed" SuggestedHeight="@BodyH" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@BodyTop" PositionXOffset="@BodyX">
@@ -96,7 +100,7 @@
                             </Widget>
 
                             <!-- kreska atramentem -->
-                            <Widget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" MarginTop="12" MarginBottom="4" Sprite="BlankWhiteSquare_9" Color="#4A2E18A0" />
+                            <Widget WidthSizePolicy="Fixed" SuggestedWidth="@InkW" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" MarginTop="12" MarginBottom="4" Sprite="BlankWhiteSquare_9" Color="#4A2E18A0" />
 
                             <!-- tekst menu gry i pasek postepu menu oczekiwania - ten sam GameMenuVM -->
                             <Widget DataSource="{Menu}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren">
@@ -141,9 +145,13 @@
                                     <Widget WidthSizePolicy="Fixed" SuggestedWidth="3" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" IsVisible="@IsHover" />
                                     <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="8" SuggestedHeight="8" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="16" Sprite="BlankWhiteSquare_9" Color="#4A2E18C0" IsVisible="@IsEnabled" />
                                     <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="8" SuggestedHeight="8" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="16" Sprite="BlankWhiteSquare_9" Color="#9C846680" IsVisible="@IsDisabled" />
-                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="38" MarginRight="80" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="23" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@ShowPlain" />
-                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="38" MarginRight="80" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#7A2E1EFF" Brush.FontSize="23" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@ShowLeave" />
-                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="38" MarginRight="80" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#A8927AFF" Brush.FontSize="23" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@IsDisabled" />
+                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="38" MarginRight="80" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="23" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@TxtPlain" />
+                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="38" MarginRight="80" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#7A2E1EFF" Brush.FontSize="23" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@TxtLeave" />
+                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="38" MarginRight="80" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#A8927AFF" Brush.FontSize="23" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@TxtOff" />
+                                    <!-- 623a: waska karta po lewej - pismo 20 -->
+                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="32" MarginRight="58" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@TxtPlainL" />
+                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="32" MarginRight="58" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#7A2E1EFF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@TxtLeaveL" />
+                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="32" MarginRight="58" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#A8927AFF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@TxtOffL" />
                                     <ListPanel DataSource="{Quests}" DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="44" StackLayout.LayoutMethod="HorizontalLeftToRight">
                                           <ItemTemplate>
                                             <QuestMarkerBrushWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="30" SuggestedHeight="30" QuestMarkerType="@QuestMarkerType" VerticalAlignment="Center" Brush="GameMenu.QuestMarker" />
@@ -160,23 +168,49 @@
                               </ItemTemplate>
                             </NavigatableListPanel>
 
-                            <!-- 622e: lup z rabunku wsi (siatka gry, Menu.PlunderItems) -->
-                            <Widget DataSource="{Menu}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren">
+                            <!-- 622e: lup z rabunku wsi (siatka gry, Menu.PlunderItems) (623a: na srodku 10 kolumn, po lewej 6) -->
+                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsCentre">
                               <Children>
-                                <GridWidget DataSource="{PlunderItems}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" DefaultCellWidth="55" DefaultCellHeight="35" ColumnCount="10" MarginLeft="20" MarginRight="20" MarginBottom="10" LayoutImp="GridLayout">
-                                  <ItemTemplate>
-                                    <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                      <Children>
-                                        <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="50" SuggestedHeight="30" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="FaceGen.Card.Only.Default" ClipContents="true" Command.HoverBegin="ExecuteBeginTooltip" Command.HoverEnd="ExecuteEndTooltip">
+                                <Widget DataSource="{Menu}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren">
+                                  <Children>
+                                    <GridWidget DataSource="{PlunderItems}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" DefaultCellWidth="55" DefaultCellHeight="35" ColumnCount="10" MarginLeft="20" MarginRight="20" MarginBottom="10" LayoutImp="GridLayout">
+                                      <ItemTemplate>
+                                        <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center">
                                           <Children>
-                                            <ImageIdentifierWidget DataSource="{Visual}" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="50" SuggestedHeight="22" VerticalAlignment="Center" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" IsBig="true" />
+                                            <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="50" SuggestedHeight="30" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="FaceGen.Card.Only.Default" ClipContents="true" Command.HoverBegin="ExecuteBeginTooltip" Command.HoverEnd="ExecuteEndTooltip">
+                                              <Children>
+                                                <ImageIdentifierWidget DataSource="{Visual}" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="50" SuggestedHeight="22" VerticalAlignment="Center" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" IsBig="true" />
+                                              </Children>
+                                            </ButtonWidget>
+                                            <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="2" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="14" IntText="@Amount" />
                                           </Children>
-                                        </ButtonWidget>
-                                        <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="2" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="14" IntText="@Amount" />
-                                      </Children>
-                                    </Widget>
-                                  </ItemTemplate>
-                                </GridWidget>
+                                        </Widget>
+                                      </ItemTemplate>
+                                    </GridWidget>
+                                  </Children>
+                                </Widget>
+                              </Children>
+                            </Widget>
+                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsLeft">
+                              <Children>
+                                <Widget DataSource="{Menu}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren">
+                                  <Children>
+                                    <GridWidget DataSource="{PlunderItems}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" DefaultCellWidth="55" DefaultCellHeight="35" ColumnCount="6" MarginLeft="20" MarginRight="20" MarginBottom="10" LayoutImp="GridLayout">
+                                      <ItemTemplate>
+                                        <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                          <Children>
+                                            <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="50" SuggestedHeight="30" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="FaceGen.Card.Only.Default" ClipContents="true" Command.HoverBegin="ExecuteBeginTooltip" Command.HoverEnd="ExecuteEndTooltip">
+                                              <Children>
+                                                <ImageIdentifierWidget DataSource="{Visual}" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="50" SuggestedHeight="22" VerticalAlignment="Center" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" IsBig="true" />
+                                              </Children>
+                                            </ButtonWidget>
+                                            <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="2" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="14" IntText="@Amount" />
+                                          </Children>
+                                        </Widget>
+                                      </ItemTemplate>
+                                    </GridWidget>
+                                  </Children>
+                                </Widget>
                               </Children>
                             </Widget>
 

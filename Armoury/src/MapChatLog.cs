@@ -239,7 +239,8 @@ namespace Armoury
             }
             bool clean = onMap && NoWindows(ms);
             // 622e: menu na karcie stylu 5 (CampMenuCard619/MenuCard622) stoi na srodku ekranu - dziennik nie idzie "na prawo od menu" (lezalby na karcie), tylko jak na mapie
-            int want = _kClear && clean ? (ms.IsInMenu && !CampMenuCard619.Loaded ? PosMenu : PosMap) : PosGame;
+            // 623a: karta po lewej stoi w miejscu menu gry (500 szeroka, 27 + 500 < MovedLeft) - dziennik obok niej jak obok menu gry
+            int want = _kClear && clean ? (ms.IsInMenu && (!CampMenuCard619.Loaded || CampMenuCard619.LeftDocked) ? PosMenu : PosMap) : PosGame;
             if (want != _pos) Move(want);
             // ramka: mapa i menu osady bez okien, w miejscu, gdzie dziennik stoi (Jeff 22.10: "ramka z wiadomosciami moze byc w tym samym miejscu co wczesniej,
             // tylko w ramce" - domyslnie dziennik zostaje w miejscu gry, MapChatLogClearOfMenu NIE; przesuniecie obok menu tylko z kluczem)

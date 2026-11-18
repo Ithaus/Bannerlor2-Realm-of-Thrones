@@ -68,6 +68,34 @@ namespace Armoury
         internal static bool Loaded { get { return _vm != null; } }
         internal static bool Hooked { get { return _hooked; } }
 
+        // ------------------------------------------------------------ 623a: karta po lewej (w miejscu menu gry) albo na srodku
+        internal const string StemLeft = "card5_heraldic_tall";
+        private static int _placeOverride;     // 0 - klucz MCM; 1 - po lewej, 2 - na srodku (tylko zdjecia autotestu, na chwile)
+        private static bool _placed;           // polozenie widgetu GameMenuParent ustawione dla biezacego filmu
+        private static int _placeTries, _placeSwitches;
+        private static bool _tallMissingLogged, _placeFailLogged;
+
+        /// <summary>623a: karta ma stac po lewej (klucz MenuCardPlacement623 = 0, chyba ze zdjecie autotestu chwilowo wymusza uklad).</summary>
+        internal static bool WantLeft
+        {
+            get
+            {
+                if (_placeOverride != 0) return _placeOverride == 1;
+                return MenuCard622.PlacementLeft;
+            }
+        }
+
+        /// <summary>623a: karta stoi teraz po lewej (dziennik MapChatLog idzie obok niej jak obok menu gry; przyciski paska mapy 622l nie musza sie chowac).</summary>
+        internal static bool LeftDocked { get { var vm = _vm; return vm != null && vm.IsLeft; } }
+
+        /// <summary>623a: zdjecia autotestu - 0 = klucz MCM, 1 = wymus lewo, 2 = wymus srodek (przelaczenie w nastepnej klatce widoku menu).</summary>
+        internal static void PhotoPlacement623(int mode) { _placeOverride = mode == 1 || mode == 2 ? mode : 0; }
+
+        /// <summary>623a: uklad, w ktorym karta stoi teraz i jest juz polozona (zdjecie dopiero wtedy).</summary>
+        internal static bool PlacedLeft(out bool ready) { var vm = _vm; ready = vm != null && _placed; return vm != null && vm.IsLeft; }
+
+        private static string Stem(bool banner, bool left) { return (left ? StemLeft : "card5_heraldic") + (banner ? "" : "_wolf"); }
+
         private static void Stumble(string where, Exception e)
         {
             _stumbles++;
@@ -118,7 +146,8 @@ namespace Armoury
                          + (KeyOn ? "TAK" : "NIE") + " | menu " + MenuId + " (menu obozu BannerKings bez zmian) | 622e: wies " + (cs != null && cs.MenuCardVillage622 ? "TAK" : "NIE")
                          + ", miasto/zamek " + (cs != null && cs.MenuCardTown622 ? "TAK" : "NIE") + ", nasze menu " + (cs != null && cs.MenuCardOurMenus622 ? "TAK" : "NIE")
                          + " | 622f: spotkanie/kryjowka " + (cs != null && cs.MenuCardEncounter622 ? "TAK" : "NIE") + ", niewola/praca RC " + (cs != null && cs.MenuCardCaptivity622 ? "TAK" : "NIE")
-                         + ", BannerKings/Spoils of War " + (cs != null && cs.MenuCardOtherMods622 ? "TAK" : "NIE") + " (oblezenie - zawsze menu gry).");
+                         + ", BannerKings/Spoils of War " + (cs != null && cs.MenuCardOtherMods622 ? "TAK" : "NIE") + " (oblezenie - zawsze menu gry)"
+                         + " | 623a: wszystkie pozostale menu " + (cs != null && cs.MenuCardAllMenus623 ? "TAK" : "NIE") + ", uklad " + (WantLeft ? "po lewej" : "na srodku") + ".");
             }
             catch (Exception e) { _hooked = false; Log.Error("CampMenuCard619.ApplyAll", e); }
         }
@@ -134,6 +163,7 @@ namespace Armoury
             {
                 Sync(__instance);
                 bool mine = _vm != null && ReferenceEquals(_owner, __instance);
+                if (mine) PlacementTick(__instance);
                 // 622e: liczby po opcji/odswiezeniu najczesciej raz na sekunde (menu oczekiwania odswieza sie czesto) - nigdy co klatke
                 if (_dirty && mine && unchecked(Environment.TickCount - _factsAt) >= 1000)
                 {
@@ -215,6 +245,59 @@ namespace Armoury
             if (!want && _skipView != null) { _skipView = null; _skipMenu = null; }
         }
 
+        /// <summary>623a: polozenie karty w poziomie - po lewej w miejscu menu gry (GameMenuParent: HorizontalAlignment Left, MarginLeft 27) albo na srodku
+        /// (jak 622). Rozmiary i przesuniecie w pionie daje VM (wiazania); wyrownania w poziomie nie wiazemy, wiec ustawiamy je na widgecie filmu.</summary>
+        private static void Place(object view)
+        {
+            var vm = _vm;
+            if (vm == null || view == null) return;
+            try
+            {
+                var layer = _fLayer.GetValue(view) as GauntletLayer;
+                var root = layer != null && layer.UIContext != null ? layer.UIContext.Root : null;
+                var w = root != null ? root.FindChild("GameMenuParent", true) : null;
+                if (w == null) return;
+                bool left = vm.IsLeft;
+                w.HorizontalAlignment = left ? TaleWorlds.GauntletUI.HorizontalAlignment.Left : TaleWorlds.GauntletUI.HorizontalAlignment.Center;
+                w.MarginLeft = left ? MenuCard622.LeftX : 0f;
+                _placed = true;
+            }
+            catch (Exception e) { Stumble("Place", e); }
+        }
+
+        /// <summary>623a: z ticku widoku z karta - klucz MCM (albo zdjecie autotestu) zmienil uklad: nowy pergamin (waski/duzy), uklad VM i polozenie widgetu.
+        /// Polozenie, ktore nie weszlo przy ladowaniu - jeszcze kilka prob.</summary>
+        private static void PlacementTick(object view)
+        {
+            var vm = _vm;
+            if (vm == null) return;
+            bool want = WantLeft;
+            if (want != vm.IsLeft)
+            {
+                bool left = want;
+                if (left && StoryPictures.FindFile(Card5.Dir, Stem(false, true)) == null) left = false;
+                if (left != vm.IsLeft)
+                {
+                    string stem = Stem(vm.HasBanner, left);
+                    if (StoryPictures.FindFile(Card5.Dir, stem) == null) stem = Stem(false, left);
+                    string how;
+                    string sprite = StoryPictures.Acquire(Card5.Dir, stem, out how);
+                    if (sprite == null)
+                    {
+                        if (!_placeFailLogged) { _placeFailLogged = true; Log.Info(P + "623a: pergamin " + stem + " nie wszedl (" + how + ") - uklad karty bez zmian."); }
+                        return;
+                    }
+                    _sprite = sprite;
+                    vm.SetPlacement(left, sprite);
+                    _placed = false; _placeTries = 0;
+                    _placeSwitches++;
+                    if (_placeSwitches <= 20 || _placeSwitches % 100 == 0)
+                        Log.Info(P + "623a: karta menu " + (_ownerMenu ?? "-") + " - uklad " + (left ? "po lewej" : "na srodku") + " (pergamin " + how + ", zmian " + _placeSwitches + ").");
+                }
+            }
+            if (!_placed && _placeTries < 10) { _placeTries++; Place(view); }
+        }
+
         private static void Gain(object view)
         {
             try { if (_mGain != null) _mGain.Invoke(view, new object[] { 0.25f }); } catch (Exception e) { Stumble("Gain", e); }
@@ -232,8 +315,14 @@ namespace Armoury
             string why = Card5.Unavailable(Movie);
             if (why != null) return why;
             BannerImageIdentifierVM bvm = Card5.MakeBanner();
-            string stem = bvm != null ? "card5_heraldic" : "card5_heraldic_wolf";
-            if (StoryPictures.FindFile(Card5.Dir, stem) == null) { try { if (bvm != null) bvm.OnFinalize(); } catch { } bvm = null; stem = "card5_heraldic_wolf"; }
+            bool left = WantLeft;
+            if (left && StoryPictures.FindFile(Card5.Dir, Stem(false, true)) == null)
+            {
+                left = false;   // 623a: brak waskiego pergaminu - karta na srodku (duzego pergaminu nie rozciagamy)
+                if (!_tallMissingLogged) { _tallMissingLogged = true; Log.Info(P + "623a: brak pliku " + Stem(false, true) + ".png w Images/Card5 - karta menu na srodku zamiast po lewej."); }
+            }
+            string stem = Stem(bvm != null, left);
+            if (StoryPictures.FindFile(Card5.Dir, stem) == null) { try { if (bvm != null) bvm.OnFinalize(); } catch { } bvm = null; stem = Stem(false, left); }
             string how;
             string sprite = StoryPictures.Acquire(Card5.Dir, stem, out how);
             if (sprite == null) { try { if (bvm != null) bvm.OnFinalize(); } catch { } return "pergamin " + stem + " - " + how; }
@@ -241,7 +330,7 @@ namespace Armoury
             bool released = false, assigned = false;
             try
             {
-                vm = new CampCard5VM(gvm, sprite, bvm, entry, menu);
+                vm = new CampCard5VM(gvm, sprite, bvm, entry, menu, left);
                 bvm = null;
                 try { MBInformationManager.HideInformations(); } catch { }
                 if (old != null) { layer.ReleaseMovie(old); released = true; }
@@ -252,10 +341,13 @@ namespace Armoury
                 try { ScreenManager.TrySetFocus(layer); } catch { }
                 Gain(view);
                 _owner = view; _vm = vm; _sprite = sprite; _dirty = false; _ownerMenu = menu; _factsAt = Environment.TickCount;
+                _placed = false; _placeTries = 0;
+                Place(view);
                 _loads++;
                 if (_loads <= 40 || _loads % 100 == 0)
                     Log.Info(Pfx(entry) + "karta zaladowana dla menu " + menu + " (" + (vm.HasBanner ? "herb gracza" : "wilk - brak herbu") + ", pergamin " + how + ") | opcji " + vm.Options.Count
-                             + ", liczb " + vm.Facts.Count + ", skala " + vm.CardScale.ToString("0.00", Inv) + " | zaladowan w sesji " + _loads + ".");
+                             + ", liczb " + vm.Facts.Count + ", skala " + vm.CardScale.ToString("0.00", Inv) + ", uklad " + (vm.IsLeft ? "po lewej" : "na srodku")
+                             + (_placed ? "" : " (polozenie w nastepnej klatce)") + " | zaladowan w sesji " + _loads + ".");
                 return null;
             }
             catch (Exception e)
@@ -335,7 +427,12 @@ namespace Armoury
         {
             var vm = _vm; string sprite = _sprite;
             string was = _ownerMenu;
-            _vm = null; _owner = null; _sprite = null; _dirty = false; _ownerMenu = null;
+            _vm = null; _owner = null; _sprite = null; _dirty = false; _ownerMenu = null; _placed = false;
+            if (_placeOverride != 0)
+            {
+                _placeOverride = 0;   // 623a: zdjecie w drugim ukladzie przerwane - nastepna karta wedlug klucza MCM
+                try { StewardReport618.MenuCardGone623(); } catch { }
+            }
             try { if (vm != null) vm.OnFinalize(); } catch (Exception e) { Stumble("Drop.OnFinalize", e); }
             if (sprite != null) { try { StoryPictures.Drop(sprite); } catch { } }
             if (vm != null && (_restores <= 40 || _restores % 100 == 0)) Log.Info(P + "karta zdjeta (menu " + (was ?? "-") + ") (" + why + ") | zaladowan " + _loads + ", powrotow do menu gry " + _restores + ", bledow " + _fails + ".");
@@ -345,7 +442,7 @@ namespace Armoury
         {
             // widok menu konczy sie razem z ekranem mapy (FinalizePostfix); tu tylko bezpiecznik pamieci
             if (_vm != null) Drop("wyjscie z kampanii");
-            _skipView = null; _skipMenu = null; _photoTime = false; _vanillaRetry = null;
+            _skipView = null; _skipMenu = null; _photoTime = false; _vanillaRetry = null; _placeOverride = 0;
         }
 
         // ------------------------------------------------------------ liczby obozu (przy zaladowaniu i po kliku/odswiezeniu menu - nie co klatke)
@@ -565,7 +662,7 @@ namespace Armoury
         private readonly MBBindingList<CampOptionRowVM> _options = new MBBindingList<CampOptionRowVM>();
         private readonly MBBindingList<Card5RowVM> _facts = new MBBindingList<Card5RowVM>();
         private readonly MBBindingList<CampFactPairVM> _factPairs = new MBBindingList<CampFactPairVM>();   // 622k: liczby parami (dwie kolumny bez GridWidget - atrybuty widgetu z DataSource wiaza sie do listy, nie do karty)
-        private readonly string _sprite;
+        private string _sprite;
         private BannerImageIdentifierVM _banner;
         private string _subtitle = "", _title = "", _bg = "";
         private bool _hooked;
@@ -573,10 +670,13 @@ namespace Armoury
         private string _menuId;
         private float _s = 1f, _y;
         private bool _bgReady;
+        // 623a: uklad po lewej (waski pergamin w miejscu menu gry) - wlasne rozmiary; na srodku liczone ze skali _s jak w 622
+        private bool _left;
+        private float _cardW, _cardH, _bannerTop, _bannerW, _bannerH, _titleTop, _titleW, _subTop, _bodyTop, _bodyW, _bodyH, _bodyX, _gridW, _cellW, _picW, _picH, _rowS = 1f;
 
-        internal CampCard5VM(GameMenuVM menu, string sprite, BannerImageIdentifierVM banner, MenuCardEntry622 entry, string menuId)
+        internal CampCard5VM(GameMenuVM menu, string sprite, BannerImageIdentifierVM banner, MenuCardEntry622 entry, string menuId, bool left)
         {
-            _menu = menu; _sprite = sprite ?? ""; _banner = banner; _entry = entry; _menuId = menuId;
+            _menu = menu; _sprite = sprite ?? ""; _banner = banner; _entry = entry; _menuId = menuId; _left = left;
             Rebuild();
             if (_menu != null && _menu.ItemList != null) { _menu.ItemList.ListChanged += OnItems; _hooked = true; }
             Relayout();
@@ -601,13 +701,46 @@ namespace Armoury
             }
             catch { }
             float s, y;
-            MenuCard622.Layout(_entry, ov, out s, out y);
-            _s = s; _y = y;
+            if (_left)
+            {
+                // 623a: po lewej - wysokosc i pion jak menu gry; polozenia z pergaminu card5_heraldic_tall (500x880 jednostek projektu, f - rozciagniecie w pionie)
+                float h;
+                MenuCard622.LayoutLeft(ov, out h, out y);
+                float f = h / MenuCard622.LeftDesignH;
+                _s = 1f; _y = y;
+                _cardW = MenuCard622.LeftW; _cardH = h;
+                _bannerTop = 50f * f; _bannerW = 66f; _bannerH = 80f;
+                _titleTop = 142f * f; _titleW = 420f; _subTop = 182f * f;
+                _bodyTop = 228f * f; _bodyW = 416f; _bodyH = 572f * f; _bodyX = 4f;
+                _gridW = 388f; _cellW = 388f; _picW = 388f; _picH = 76f;
+                _rowS = _gridW / 338f;
+            }
+            else
+            {
+                MenuCard622.Layout(_entry, ov, out s, out y);
+                _s = s; _y = y;
+                _cardW = 900f * s; _cardH = 1040f * s;
+                _bannerTop = 68f * s; _bannerW = 96f * s; _bannerH = 116f * s;
+                _titleTop = 215f * s; _titleW = 700f * s; _subTop = 265f * s;
+                _bodyTop = 322f * s; _bodyW = 730f * s; _bodyH = 622f * s; _bodyX = 8f * s;   // 622l: tresc konczy sie nad dolnymi rozetami pergaminu
+                _gridW = 700f * s; _cellW = 350f * s; _picW = 680f * s; _picH = 120f * s;
+                _rowS = s;
+            }
             foreach (var n in LayoutProps) OnPropertyChanged(n);
         }
 
         private static readonly string[] LayoutProps = { "CardW", "CardH", "CardY", "BannerTop", "BannerW", "BannerH", "TitleTop", "TitleW", "SubTop", "BodyTop", "BodyW",
-                                                         "BodyH", "BodyX", "GridW", "CellW", "PicW", "PicH", "PicInnerH" };
+                                                         "BodyH", "BodyX", "GridW", "CellW", "PicW", "PicH", "PicInnerH", "IsLeft", "IsCentre", "ShowDim", "InkW" };
+
+        /// <summary>623a: nowy uklad (po lewej / na srodku) z nowym pergaminem - rozmiary, liczby (jedna kolumna po lewej) i wiersze opcji (mniejsze pismo po lewej).</summary>
+        internal void SetPlacement(bool left, string sprite)
+        {
+            _left = left;
+            if (!string.IsNullOrEmpty(sprite)) { _sprite = sprite; OnPropertyChanged("ParchmentSprite"); }
+            Relayout();
+            foreach (var r in _options) { try { r.SetLeft(left); } catch { } }
+            RefreshFacts();
+        }
 
         internal float CardScale { get { return _s; } }
 
@@ -623,7 +756,7 @@ namespace Armoury
                 switch (e.ListChangedType)
                 {
                     case ListChangedType.ItemAdded:
-                        if (e.NewIndex >= 0 && e.NewIndex <= _options.Count && e.NewIndex < src.Count) _options.Insert(e.NewIndex, new CampOptionRowVM(src[e.NewIndex]));
+                        if (e.NewIndex >= 0 && e.NewIndex <= _options.Count && e.NewIndex < src.Count) _options.Insert(e.NewIndex, new CampOptionRowVM(src[e.NewIndex], _left));
                         else { Rebuild(); return; }
                         break;
                     case ListChangedType.ItemBeforeDeleted:
@@ -646,7 +779,7 @@ namespace Armoury
             _options.Clear();
             var src = _menu != null ? _menu.ItemList : null;
             if (src == null) return;
-            for (int i = 0; i < src.Count; i++) _options.Add(new CampOptionRowVM(src[i]));
+            for (int i = 0; i < src.Count; i++) _options.Add(new CampOptionRowVM(src[i], _left));
         }
 
         internal void RefreshFacts()
@@ -657,13 +790,22 @@ namespace Armoury
             List<Card5RowVM> rows = null;
             try { rows = _entry != null && _entry.Facts != null ? _entry.Facts(_menuId) : CampMenuCard619.BuildFacts(); }
             catch (Exception e) { Log.Error("CampCard5VM.RefreshFacts " + (_menuId ?? "-"), e); }
-            int vmax = Math.Max(8, (int)(190f * _s / 9f));   // recenzja 622: wartosc w jednej linii pola ValueW (pismo 19 - ok. 9 px na znak)
-            if (rows != null) foreach (var f in rows) { f.SetScale(_s); f.ClipValue(vmax); _facts.Add(f); }
-            for (int i = 0; i < _facts.Count; i += 2) _factPairs.Add(new CampFactPairVM(_facts[i], i + 1 < _facts.Count ? _facts[i + 1] : null, _s));
+            int vmax = Math.Max(8, (int)(190f * _rowS / 9f));   // recenzja 622: wartosc w jednej linii pola ValueW (pismo 19 - ok. 9 px na znak)
+            if (rows != null) foreach (var f in rows) { f.SetScale(_rowS); f.ClipValue(vmax); _facts.Add(f); }
+            if (_left) { foreach (var f in _facts) _factPairs.Add(new CampFactPairVM(f, null, _rowS)); }   // 623a: waska karta - jedna kolumna
+            else for (int i = 0; i < _facts.Count; i += 2) _factPairs.Add(new CampFactPairVM(_facts[i], i + 1 < _facts.Count ? _facts[i + 1] : null, _s));
             try { _subtitle = _entry != null && _entry.Subtitle != null ? (_entry.Subtitle(_menuId, _menu) ?? "") : CampMenuCard619.DateText(); } catch { _subtitle = ""; }
             try { _title = _entry != null && _entry.Title != null ? (_entry.Title(_menuId, _menu) ?? "") : (PartyWords.NoTroops ? "Your Camp" : "The Camp"); } catch { _title = ""; }
-            _title = Fit(_title, (int)(700f * _s / 19f));       // recenzja 622: tytul (pismo 40) i podtytul (21) w jednej linii - stala wysokosc pola
-            _subtitle = Fit(_subtitle, (int)(700f * _s / 10f));
+            if (_left)
+            {
+                _title = Fit(_title, (int)(_titleW / 15f));        // 623a: po lewej pismo 30 i 18
+                _subtitle = Fit(_subtitle, (int)(_titleW / 9f));
+            }
+            else
+            {
+                _title = Fit(_title, (int)(700f * _s / 19f));       // recenzja 622: tytul (pismo 40) i podtytul (21) w jednej linii - stala wysokosc pola
+                _subtitle = Fit(_subtitle, (int)(700f * _s / 10f));
+            }
             try { _bg = _menu != null ? (_menu.Background ?? "") : ""; } catch { _bg = ""; }
             _bgReady = _entry != null && _entry.Picture && SpriteReady(_bg);
             OnPropertyChanged("Subtitle"); OnPropertyChanged("Title"); OnPropertyChanged("MenuBackground"); OnPropertyChanged("ShowPicture");
@@ -695,25 +837,30 @@ namespace Armoury
             catch { return false; }
         }
 
-        // 622e: uklad karty (skala 1 = liczby 619b: 900x1040 na srodku)
-        [DataSourceProperty] public float CardW { get { return 900f * _s; } }
-        [DataSourceProperty] public float CardH { get { return 1040f * _s; } }
+        // 622e: uklad karty (skala 1 = liczby 619b: 900x1040 na srodku); 623a: po lewej wlasne liczby (Relayout)
+        [DataSourceProperty] public float CardW { get { return _cardW; } }
+        [DataSourceProperty] public float CardH { get { return _cardH; } }
         [DataSourceProperty] public float CardY { get { return _y; } }
-        [DataSourceProperty] public float BannerTop { get { return 68f * _s; } }
-        [DataSourceProperty] public float BannerW { get { return 96f * _s; } }
-        [DataSourceProperty] public float BannerH { get { return 116f * _s; } }
-        [DataSourceProperty] public float TitleTop { get { return 215f * _s; } }
-        [DataSourceProperty] public float TitleW { get { return 700f * _s; } }
-        [DataSourceProperty] public float SubTop { get { return 265f * _s; } }
-        [DataSourceProperty] public float BodyTop { get { return 322f * _s; } }
-        [DataSourceProperty] public float BodyW { get { return 730f * _s; } }
-        [DataSourceProperty] public float BodyH { get { return 622f * _s; } }   // 622l: tresc konczy sie nad dolnymi rozetami pergaminu (bylo 662 - ostatnia opcja pod ramka)
-        [DataSourceProperty] public float BodyX { get { return 8f * _s; } }
-        [DataSourceProperty] public float GridW { get { return 700f * _s; } }
-        [DataSourceProperty] public float CellW { get { return 350f * _s; } }
-        [DataSourceProperty] public float PicW { get { return 680f * _s; } }
-        [DataSourceProperty] public float PicH { get { return 120f * _s; } }
-        [DataSourceProperty] public float PicInnerH { get { return 680f * _s * 891f / 493f; } }
+        [DataSourceProperty] public float BannerTop { get { return _bannerTop; } }
+        [DataSourceProperty] public float BannerW { get { return _bannerW; } }
+        [DataSourceProperty] public float BannerH { get { return _bannerH; } }
+        [DataSourceProperty] public float TitleTop { get { return _titleTop; } }
+        [DataSourceProperty] public float TitleW { get { return _titleW; } }
+        [DataSourceProperty] public float SubTop { get { return _subTop; } }
+        [DataSourceProperty] public float BodyTop { get { return _bodyTop; } }
+        [DataSourceProperty] public float BodyW { get { return _bodyW; } }
+        [DataSourceProperty] public float BodyH { get { return _bodyH; } }
+        [DataSourceProperty] public float BodyX { get { return _bodyX; } }
+        [DataSourceProperty] public float GridW { get { return _gridW; } }
+        [DataSourceProperty] public float CellW { get { return _cellW; } }
+        [DataSourceProperty] public float PicW { get { return _picW; } }
+        [DataSourceProperty] public float PicH { get { return _picH; } }
+        [DataSourceProperty] public float PicInnerH { get { return _picW * 891f / 493f; } }
+        /// <summary>623a: uklad po lewej (mniejsze pismo tytulu i opcji, siatka lupu 6 kolumn, bez przyciemnienia mapy) albo na srodku (622).</summary>
+        [DataSourceProperty] public bool IsLeft { get { return _left; } }
+        [DataSourceProperty] public bool IsCentre { get { return !_left; } }
+        [DataSourceProperty] public bool ShowDim { get { return !_left; } }
+        [DataSourceProperty] public float InkW { get { return _left ? 300f : 420f; } }
         [DataSourceProperty] public string Subtitle { get { return _subtitle; } }
         [DataSourceProperty] public GameMenuVM Menu { get { return _menu; } }
         [DataSourceProperty] public MBBindingList<CampOptionRowVM> Options { get { return _options; } }
@@ -736,11 +883,11 @@ namespace Armoury
     internal sealed class CampOptionRowVM : ViewModel
     {
         private readonly GameMenuItemVM _it;
-        private bool _hover, _hooked;
+        private bool _hover, _hooked, _left;
 
-        internal CampOptionRowVM(GameMenuItemVM it)
+        internal CampOptionRowVM(GameMenuItemVM it, bool left)
         {
-            _it = it;
+            _it = it; _left = left;
             try { _lastQuests = it != null ? it.Quests : null; _lastKey = it != null ? it.ShortcutKey : null; } catch { }
             if (_it != null)
             {
@@ -759,6 +906,7 @@ namespace Armoury
         {
             OnPropertyChanged("Text"); OnPropertyChanged("IsEnabled"); OnPropertyChanged("IsDisabled");
             OnPropertyChanged("ShowPlain"); OnPropertyChanged("ShowLeave"); OnPropertyChanged("IsHover");
+            TextChanged();
             // recenzja 622: listy znacznikow zadan / klawisza pada tylko przy zmianie listy (inaczej Gauntlet buduje je od nowa przy kazdej zmianie opcji)
             object q = Quests, k = ShortcutKey;
             if (!ReferenceEquals(q, _lastQuests)) { _lastQuests = q; OnPropertyChanged("Quests"); }
@@ -815,6 +963,26 @@ namespace Armoury
         [DataSourceProperty] public bool ShowPlain { get { return En && !Leave; } }
         [DataSourceProperty] public bool ShowLeave { get { return En && Leave; } }
         [DataSourceProperty] public bool IsHover { get { return _hover && En; } }
+        /// <summary>623a: napis opcji w dwoch rozmiarach - na srodku pismo 23 (jak 622), po lewej 20 (waska karta).</summary>
+        [DataSourceProperty] public bool TxtPlain { get { return !_left && ShowPlain; } }
+        [DataSourceProperty] public bool TxtLeave { get { return !_left && ShowLeave; } }
+        [DataSourceProperty] public bool TxtOff { get { return !_left && !En; } }
+        [DataSourceProperty] public bool TxtPlainL { get { return _left && ShowPlain; } }
+        [DataSourceProperty] public bool TxtLeaveL { get { return _left && ShowLeave; } }
+        [DataSourceProperty] public bool TxtOffL { get { return _left && !En; } }
+
+        internal void SetLeft(bool left)
+        {
+            if (_left == left) return;
+            _left = left;
+            TextChanged();
+        }
+
+        private void TextChanged()
+        {
+            OnPropertyChanged("TxtPlain"); OnPropertyChanged("TxtLeave"); OnPropertyChanged("TxtOff");
+            OnPropertyChanged("TxtPlainL"); OnPropertyChanged("TxtLeaveL"); OnPropertyChanged("TxtOffL");
+        }
         /// <summary>622e: znaczniki zadan opcji (jak w menu gry) i klawisz pada (tylko kontroler - na klawiaturze niewidoczny, jak w menu gry).</summary>
         [DataSourceProperty] public MBBindingList<QuestMarkerVM> Quests { get { try { return _it != null ? _it.Quests : null; } catch { return null; } } }
         [DataSourceProperty] public ViewModel ShortcutKey { get { try { return _it != null ? _it.ShortcutKey : null; } catch { return null; } } }

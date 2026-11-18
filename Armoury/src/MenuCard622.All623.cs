@@ -1,0 +1,136 @@
+using System;
+using System.Collections.Generic;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.GameMenus;
+using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu;
+
+namespace Armoury
+{
+    /// <summary>
+    /// 623a - MENU-CARD DLA WSZYSTKICH MENU + KARTA PO LEWEJ.
+    /// 1. Regula ogolna (ostatni wpis rejestru MenuCard622, klucz MCM MenuCardAllMenus623, domyslnie TAK): kazde menu gry/modu, ktorego nie zlapal wczesniejszy wpis
+    ///    (grupy 619b/622e/622f maja dalej wlasne klucze - menu z grupy z kluczem NIE zostaje menu gry, regula ogolna go nie przejmuje), z wyjatkiem listy ponizej.
+    ///    Przyklady: town_keep (dwor pana - "wejscie do keep wrzuca na stary widok"), town_keep_dungeon, castle_dungeon, town_arena, town_backstreet,
+    ///    town_wait_menus / village_wait_menus / settlement_wait (menu oczekiwania w osadzie), town_outside / castle_outside / castle_guard (wjazd), port_menu,
+    ///    army_wait, menu BannerKings (bannerkings*), DTE (army_armory_submenu), ROT (enlistment_*), nasze (arm_*, armoury_*).
+    ///    WYJATKI (zawsze menu gry): oblezenie (menu_siege_*, assault_town*, siege_*, break_in_*, break_out_*, menu_settlement_taken*, join_siege_event,
+    ///    join_sally_out, continue_siege_after_attack, player_blockade_got_attacked, besiegers_lift_the_blockade, encounter_interrupted_siege_preparations,
+    ///    request_meeting_with_besiegers) - nakladka oblezenia i opcje szturmu; menu przekazania do rozmowy (encounter_meeting, request_meeting*,
+    ///    game_menu_army_talk_to_other_members, *_conversation_menu) - stoja jedna klatke przed rozmowa (karta tylko by mignela); menu fabularne ze skryptem
+    ///    (naval_storyline_*, narrative_*, red_wedding_*, nk_* - pojedynek ROT) - ich wlasne sterowanie widokiem; Better Exchange (bee_*) - Armoury je zamyka.
+    ///    Do tego jak w 622f: bitwa/spotkanie zwiazane z oblezeniem (EncounterSiege) i oblezenie gracza/osady (SiegeNow w Wanted).
+    /// 2. Uklad karty (klucz MenuCardPlacement623): 0 = po lewej, w miejscu menu gry (waski wysoki pergamin card5_heraldic_tall*.png, 500 x 891, przy pasku
+    ///    spotkania 500 x 825 nizej - jak menu gry), 1 = na srodku (karta 622 bez zmian). Przelaczenie dziala od razu (CampMenuCard619 sprawdza w ticku widoku).
+    /// </summary>
+    internal static partial class MenuCard622
+    {
+        internal static bool AllOn { get { Live623(); return _liveAll; } }
+
+        /// <summary>623a: uklad karty z klucza MenuCardPlacement623 (0 = po lewej).</summary>
+        internal static bool PlacementLeft { get { Live623(); return _liveLeft; } }
+
+        // 623a: klucze 623 czytane z MCM na zywo (najwyzej 2 razy na sekunde) - Settings.Current dostaje je dopiero przy McmSettings.Apply (co godzine gry,
+        // a w menu czas zwykle stoi); bez MCM - Settings.Current
+        private static bool _liveAll = true, _liveLeft = true;
+        private static int _liveAt = Environment.TickCount - 100000;
+        private static bool _mcmBroken;
+
+        private static void Live623()
+        {
+            if (unchecked(Environment.TickCount - _liveAt) < 500) return;
+            _liveAt = Environment.TickCount;
+            var s = Settings.Current;
+            bool all = s != null && s.MenuCardAllMenus623, left = s != null && s.MenuCardPlacement623 == 0;
+            if (!_mcmBroken)
+            {
+                try { McmKeys623(ref all, ref left); }
+                catch (Exception e) { _mcmBroken = true; Stumble("Live623 (MCM)", e); }
+            }
+            _liveAll = all; _liveLeft = left;
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void McmKeys623(ref bool all, ref bool left)
+        {
+            var i = McmSettings.Instance;
+            if (i == null) return;
+            all = i.MenuCardAllMenus623;
+            var d = i.MenuCardPlacement623;
+            if (d != null) left = d.SelectedIndex != 1;
+        }
+
+        internal const float LeftX = 27f;           // menu gry: GameMenuParent MarginLeft 27
+        internal const float LeftW = 500f;          // szerokosc karty po lewej (27 + 500 <= 560 - dziennik MapChatLog obok menu)
+        internal const float LeftDesignH = 880f;    // wysokosc pergaminu w jednostkach projektu (tools/raport618 style_heraldic_tall)
+
+        private static readonly string[] SkipPrefixes623 =
+        {
+            "menu_siege_", "assault_town", "siege_", "break_in_", "break_out_", "menu_settlement_taken",
+            "naval_storyline_", "narrative_", "red_wedding_", "nk_", "bee_", "request_meeting",
+        };
+
+        private static readonly HashSet<string> SkipIds623 = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "join_siege_event", "join_sally_out", "continue_siege_after_attack", "player_blockade_got_attacked", "besiegers_lift_the_blockade",
+            "encounter_interrupted_siege_preparations", "encounter_meeting", "game_menu_army_talk_to_other_members",
+        };
+
+        /// <summary>Menu wylaczone z reguly ogolnej (powod do logu) - null: regula moze je wziac.</summary>
+        internal static string Skip623(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return "brak id";
+            if (SkipIds623.Contains(id)) return "lista wyjatkow";
+            foreach (var p in SkipPrefixes623) if (id.StartsWith(p, StringComparison.Ordinal)) return "wyjatek " + p + "*";
+            if (id.EndsWith("_conversation_menu", StringComparison.Ordinal)) return "menu rozmowy";
+            return null;
+        }
+
+        private static void Ensure623()
+        {
+            _all.Add(new MenuCardEntry622
+            {
+                Name = "ogolne",
+                Match = delegate (string id) { return id != null && Skip623(id) == null; },
+                On = delegate { return AllOn; },
+                Block = EncounterSiege,
+                Title = AllTitle,
+                Subtitle = AllSubtitle,
+                Facts = AllFacts,
+            });
+        }
+
+        private static string AllTitle(string id, GameMenuVM g)
+        {
+            return Name(Settlement.CurrentSettlement) ?? MenuTitle(g) ?? "";
+        }
+
+        private static string AllSubtitle(string id, GameMenuVM g)
+        {
+            if (Settlement.CurrentSettlement != null) return MenuSubtitle(id, g);
+            return CampMenuCard619.DateText();
+        }
+
+        private static List<Card5RowVM> AllFacts(string id)
+        {
+            var s = Settlement.CurrentSettlement;
+            if (s != null) return SettlementFacts(s);
+            var list = new List<Card5RowVM>();
+            if (Campaign.Current == null) return list;
+            HourRow(list);
+            PartyRows(list, true);
+            GoldRow(list);
+            return list;
+        }
+
+        /// <summary>623a: karta po lewej - wysokosc i przesuniecie w pionie jak menu gry (GameMenu.xml: nakladka na srodku +20, panel 891 wysoki; przy pasku
+        /// spotkania 825 i 66 nizej). y - PositionYOffset przy VerticalAlignment Center (ekran 1080).</summary>
+        internal static void LayoutLeft(GameMenu.MenuOverlayType ov, out float h, out float y)
+        {
+            float top;
+            if (ov == GameMenu.MenuOverlayType.Encounter) { h = 825f; top = 180.5f; }
+            else { h = 891f; top = 114.5f; }
+            y = top - (1080f - h) / 2f;
+        }
+    }
+}

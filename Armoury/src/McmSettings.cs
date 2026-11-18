@@ -3565,6 +3565,14 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool MenuCardOurMenus622 { get; set; } = true;
 
+        [SettingPropertyBool("All Other Menus As Parchment Card", HintText = "Every other menu you can see is the heraldic parchment card too: the lord's hall and keep, the dungeon, the arena, the backstreets, the waits in a town, a village or with an army, the port, entering a town or castle, the menus of Banner Kings, ROT and other mods. Every choice of the menu works as before - entering the keep keeps the card. The groups above keep their own switches. Never for siege menus, talks with the besiegers, scripted story menus (the Red Wedding, duels, the naval story) or the Better Exchange menus. Off = only the groups above, the rest the old menu on the left.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool MenuCardAllMenus623 { get; set; } = true;
+
+        [SettingPropertyDropdown("Menu Card Placement", HintText = "Where the parchment card of the menus stands. Left (where the game menu is): a narrow, tall parchment in the place of the game's own menu, the map and the chat log stay free. Centre: the large card in the middle of the screen. Changes at once.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public MCM.Common.Dropdown<string> MenuCardPlacement623 { get; set; } = new MCM.Common.Dropdown<string>(new string[] { "Left (where the game menu is)", "Centre" }, 0);
+
         [SettingPropertyBool("Encounter And Hideout Menus As Parchment Card", HintText = "Meeting a party, an army or a battle on the road, and the hideout menus (before the hideout, waiting for nightfall, sending your men in, after the fight) are the heraldic parchment card with your banner: at the top whom you face, their men, how their leader regards you, your men fit to fight, food and morale (at a hideout the hour, the bandits inside and how many men you may lead in); below every choice of the menu - attack, send troops, talk, leave - also those other mods add. The game's strip of both sides and the balance of strength stay visible above the card; choosing your men stays the game's window. Never at a siege. Off = the old menu on the left.", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool MenuCardEncounter622 { get; set; } = true;
@@ -15278,6 +15286,8 @@ namespace Armoury
             s.MenuCardVillage622 = MenuCardVillage622;
             s.MenuCardTown622 = MenuCardTown622;
             s.MenuCardOurMenus622 = MenuCardOurMenus622;
+            s.MenuCardAllMenus623 = MenuCardAllMenus623;
+            s.MenuCardPlacement623 = MenuCardPlacement623 != null && MenuCardPlacement623.SelectedIndex == 1 ? 1 : 0;
             s.MenuCardEncounter622 = MenuCardEncounter622;
             s.MenuCardCaptivity622 = MenuCardCaptivity622;
             s.MenuCardOtherMods622 = MenuCardOtherMods622;

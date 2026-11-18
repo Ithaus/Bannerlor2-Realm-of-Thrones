@@ -781,10 +781,8 @@ def pennant(rgb, ink, pole_a, pole_b, length, rng, color, flip):
         ink.line([upper[i], ((upper[i][0] + lower[i][0]) / 2 + sx * u(4), (upper[i][1] + lower[i][1]) / 2)], w=1.2, passes=1)
 
 
-def frame_and_knots(rgb, ink, rng, grain, card):
-    o, i_ = 36, 47
-    kn = 74   # srodek wezla od rogu karty
-    ks = 86   # rozmiar wezla
+def frame_and_knots(rgb, ink, rng, grain, card, o=36, i_=47, kn=74, ks=86):
+    # kn - srodek wezla od rogu karty, ks - rozmiar wezla (623a: karta waska ma mniejsze)
     x0, y0, x1, y1 = o, o, UW - o, UH - o
     a0, b0, a1, b1 = i_, i_, UW - i_, UH - i_
     gap = ks * 0.42
@@ -796,10 +794,10 @@ def frame_and_knots(rgb, ink, rng, grain, card):
         ink.line([(u(xa), u(ya)), (u(xb), u(yb))], w=w, amp=1.4)
     # kropki miedzy liniami ramki
     pts = []
-    for t in np.linspace(0, 1, 46):
+    for t in np.linspace(0, 1, max(12, int(46 * UW / 900))):
         xx = (x0 + gap + kn - o) + t * ((x1 - gap - kn + o) - (x0 + gap + kn - o))
         pts += [(u(xx), u((y0 + b0) / 2)), (u(xx), u((y1 + b1) / 2))]
-    for t in np.linspace(0, 1, 54):
+    for t in np.linspace(0, 1, max(12, int(54 * UH / 1040))):
         yy = (y0 + gap + kn - o) + t * ((y1 - gap - kn + o) - (y0 + gap + kn - o))
         pts += [(u((x0 + a0) / 2), u(yy)), (u((x1 + a1) / 2), u(yy))]
     ink.dots(pts, r=1.5)
@@ -893,6 +891,76 @@ def style_heraldic(out_dir, wolf, card5=False):
     return p
 
 
+def set_size(uw, uh):
+    """623a: rozmiar karty w jednostkach okna (wszystkie funkcje czytaja UW/UH/W/H w chwili wywolania)."""
+    global UW, UH, W, H
+    UW, UH = uw, uh
+    W, H = UW * S, UH * S
+
+
+def style_heraldic_tall(out_dir, wolf):
+    """623a: waska wysoka karta herbowa - menu jako karta po lewej (w miejscu menu gry). 500x880 jednostek (gra: 500 x 891, z paskiem spotkania 825).
+    Polozenia, ktore musza sie zgadzac z CampCard5VM (tryb Left): drazek y 46, herb x 217..283, y 50..130, tytul y 140..176, podtytul 180..204,
+    ozdobnik y 214, tresc y 226..800, x 42..458. Pliki card5_heraldic_tall(_wolf).png."""
+    set_size(500, 880)
+    try:
+        rng = np.random.default_rng(6235 if wolf else 6236)
+        ink = Ink(rng)
+        card = ragged_rect(u(10), u(12), u(490), u(868), u(1.4), u(1.4), rng, scale=12)
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+        card *= np.clip((u(490 + 868 - 24) - (xx + yy)) / 2.0, 0, 1)
+        rgb, grain = parchment(np.random.default_rng(6235), card, light=(240, 226, 190), dark=(206, 172, 118), edge_r=40, edge_k=0.8)
+        alpha = card.copy()
+        ink.line([(u(490 - 24) + 2, u(868)), (u(490), u(868 - 24))], w=2.0, passes=1)
+        knots = frame_and_knots(rgb, ink, rng, grain, card, o=24, i_=33, kn=50, ks=60)
+        cx = u(250)
+        pennant(rgb, ink, (236, 140), (154, 70), 56, rng, (176, 52, 40), -1)
+        pennant(rgb, ink, (264, 140), (346, 70), 56, rng, (56, 84, 120), 1)
+        if wolf:
+            sh = shield_outline(cx, u(46), u(80), u(92))
+            m = poly_mask(sh)
+            rgb = rgb * (1 - m[..., None]) + np.array([236, 226, 200], np.float32) * m[..., None] * (0.97 + 0.03 * grain[..., None])
+            rgb = wash(rgb, m, (205, 205, 200), 0.35)
+            ink.line(sh, w=2.6, closed=True)
+            ink.line(shield_outline(cx, u(50), u(72), u(84)), w=1.2, closed=True, passes=1)
+            ink.line([(cx - u(34) + u(62) * 0.66, u(56) + u(62) * 0.19), (cx - u(34) + u(62) * 0.75, u(56) + u(62) * 0.02),
+                      (cx - u(34) + u(62) * 0.78, u(56) + u(62) * 0.24)], w=2.0)
+            wm = draw_wolf(ink, cx - u(34), u(56), u(62), flip=False, rng=rng)
+            rgb = wash(rgb, wm, (150, 150, 150), 0.55)
+            ink.hatch(m * np.clip(lin_grad_x(cx + u(14), cx + u(40)), 0, 1) * 0.8, 80, 4.0, w=1.0, val=150)
+        else:
+            y = u(46)
+            x0, x1 = u(210), u(290)
+            rod = [(x0, y - u(3)), (x1, y - u(3)), (x1, y + u(3)), (x0, y + u(3))]
+            rgb = wash(rgb, poly_mask(rod), (150, 100, 60), 0.8)
+            ink.line(rod[:2], w=1.8)
+            ink.line(rod[2:], w=1.8)
+            for sx in (x0, x1):
+                k = ellipse_pts(sx, y, u(5), u(5), 30)
+                rgb = wash(rgb, poly_mask(k), (150, 100, 60), 0.8)
+                ink.line(k, w=1.8)
+            top = (cx, u(36))
+            ink.line([(x0 + u(6), y), (cx - u(3), u(38)), top], w=1.4, passes=2)
+            ink.line([(x1 - u(6), y), (cx + u(3), u(38)), top], w=1.4, passes=2)
+            ink.line(ellipse_pts(cx, u(33), u(3), u(3), 20), w=1.6)
+            for sx in (x0 - u(2), x1 + u(2)):
+                ink.line([(sx, y + u(5)), (sx, y + u(32))], w=1.3, passes=1)
+                for j in range(5):
+                    ink.line([(sx, y + u(29)), (sx - u(4) + j * u(2), y + u(44))], w=0.9, passes=1)
+                ink.line(ellipse_pts(sx, y + u(30), u(3), u(2.6), 16), w=1.4, passes=1)
+        flourish(ink, 214, half=110)
+        rgb = paste_rgba(rgb, knots, grain)
+        ia = ink.alpha(grain)
+        rgb = apply_ink(rgb, ia)
+        shadow = drop_shadow(alpha, off=(u(5), u(7)), r=u(7), k=0.6)
+        img = compose(rgb, alpha, shadow)
+        p = os.path.join(out_dir, 'card5_heraldic_tall' + ('_wolf.png' if wolf else '.png'))
+        save_png(img, p)
+        return p
+    finally:
+        set_size(900, 1040)
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.normpath(os.path.join(here, '..', '..', 'Armoury', 'Images', 'Raport618'))
@@ -909,6 +977,10 @@ def main():
         # 619a: python -I tools/raport618/rysuj_raport618.py Armoury/Images/Card5 card5
         done.append(style_heraldic(out, wolf=False, card5=True))
         done.append(style_heraldic(out, wolf=True, card5=True))
+    if only == 'card5tall':
+        # 623a: python -I tools/raport618/rysuj_raport618.py Armoury/Images/Card5 card5tall
+        done.append(style_heraldic_tall(out, wolf=False))
+        done.append(style_heraldic_tall(out, wolf=True))
     for p in done:
         print(p, os.path.getsize(p))
 

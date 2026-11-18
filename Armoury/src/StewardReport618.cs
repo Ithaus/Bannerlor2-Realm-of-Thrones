@@ -478,7 +478,7 @@ namespace Armoury
                     if (!_battleShots622) { _battleShots622 = true; _shotStage = 130; _shotAt = _shotClock + 1.0f; return; }   // 622g: po 622e/f, przed koncem
                     if (!_ledgerShots622) { _ledgerShots622 = true; _shotStage = 140; _shotAt = _shotClock + 1.0f; return; }   // 622h: po 622g, przed koncem
                     Log.Info(P + "autotest zdjec - koniec (CrashScribe\\zdjecia\\raport618: raport618-scroll, -heraldic, -karta5-lup, -karta5-lup-rozwinieta, -karta5-zmierzch,"
-                             + " -karta5-oboz-panel, -karta5-oboz-menu, -karta5-rabunek-krok, -karta5-rabunek-koniec, -karta5-rabunek-towar, -karta5-rabunek-dawne,"
+                             + " -karta5-oboz-panel, -karta5-menu-lewo-arm_camp_wait, -karta5-menu-srodek-arm_camp_wait, -karta5-rabunek-krok, -karta5-rabunek-koniec, -karta5-rabunek-towar, -karta5-rabunek-dawne,"
                              + " -karta5-armia-ludzie/-choragwie/-konie/-zapasy/-marsz/-zold/-sprzet/-wiesci/-bitwa, -karta5-rachunek, -karta5-rachunek-rozwiniety (619e, zamiast -scroll/-heraldic),"
                              + " -karta5-pasek, -karta5-pasek-armia, -karta5-pasek-oboz, -karta5-okienko-lista/-strona/-wiele (622a), -karta5-sklep-* (622c: wozownia, markietani, kuznia, naprawy, bank, pozyczka-miasta, dlugi-rady, jency, musztra; 622d: karczma, zajazd, tablica, plotki, wioska-poboczna, wioska-wrogo, wioska-wlasna, wioska-przeglad, dom-wioska, ksiega-wsi, qohor, kryjowka, dom-rodzinny), -karta5-menu-[id menu] (622e/622f: przy wejsciu w menu z rejestru), -karta5-raport-bitwy, -karta5-zbiorka-armii (622g), -karta5-ksiega-rodu, -karta5-ksiega-floty, -karta5-decyzja-kronika-wybor (622h), -karta5-decyzja-* (622b: okup-obronca, okup-oblegajacy, rody-do-korony, unia-polnocy, reach-do-korony, sukcesja, poslaniec, ziemia-lista, ziemia-oferta, pozyczka-korony, twierdza-374, przejscie-384); BMP mimo rozszerzenia .png).");
                     _shotDone = true;
@@ -487,6 +487,7 @@ namespace Armoury
         }
 
         private static int _campWait;
+        private static bool _campFirstLeft623;
 
         /// <summary>619c: zdjecia kart rabunku pod ta sama flaga - karta kroku (tylko gdy naprawde otwarta: gracz w rabunku czeka na decyzje) i karta konca z ostatniego
         /// wpisu historii rabunkow zapisu (podsumowanie rozwiniete, Show goods, Earlier raids). Nie da sie (klucz NIE, brak rabunku w historii, inne okno) - linia logu, dalej.</summary>
@@ -611,8 +612,33 @@ namespace Armoury
                         Log.Info(P + "karta 5 menu obozu nie zaladowana po 8 s (menu gry albo inne menu) - bez zdjecia.");
                         _shotStage = 26; return;
                     }
-                    Log.Info(P + "zdjecie karty 5 menu obozu (" + CampMenuCard619.PhotoNote() + "): " + Shot("karta5-oboz-menu") + ".");
-                    _shotStage = 26; _shotAt = _shotClock + 1.0f;
+                    {
+                        // 623a: zdjecie w ukladzie z klucza MCM, potem chwilowo w drugim (etap 27) i powrot do klucza
+                        bool ready;
+                        bool left = CampMenuCard619.PlacedLeft(out ready);
+                        if (!ready && ++_campWait < 12) { _shotAt = _shotClock + 0.5f; return; }
+                        Log.Info(P + "zdjecie karty 5 menu obozu (" + CampMenuCard619.PhotoNote() + ", uklad " + Placement623(left) + "): "
+                                 + Shot("karta5-menu-" + Placement623(left) + "-" + CampMenuCard619.MenuId) + ".");
+                        _campFirstLeft623 = left;
+                        _campWait = 0;
+                        CampMenuCard619.PhotoPlacement623(left ? 2 : 1);
+                        _shotStage = 27; _shotAt = _shotClock + 1.5f;
+                    }
+                    return;
+                case 27:
+                    {
+                        bool ready;
+                        bool left = CampMenuCard619.PlacedLeft(out ready);
+                        if (!CampMenuCard619.PhotoReady) { Log.Info(P + "menu obozu zamkniete przed drugim zdjeciem (623a)."); }
+                        else if (!ready || left == _campFirstLeft623)
+                        {
+                            if (++_campWait < 10) { _shotAt = _shotClock + 0.5f; return; }
+                            Log.Info(P + "karta 5 menu obozu - drugi uklad nie stanal w 5 s (623a), bez drugiego zdjecia.");
+                        }
+                        else Log.Info(P + "zdjecie karty 5 menu obozu (uklad " + Placement623(left) + "): " + Shot("karta5-menu-" + Placement623(left) + "-" + CampMenuCard619.MenuId) + ".");
+                        CampMenuCard619.PhotoPlacement623(0);
+                        _shotStage = 26; _shotAt = _shotClock + 1.0f;
+                    }
                     return;
                 default:
                     CampMenuCard619.PhotoClose();

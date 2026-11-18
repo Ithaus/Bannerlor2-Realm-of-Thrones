@@ -9,10 +9,12 @@ namespace Armoury
     /// 622e - zdjecia kart menu (MenuCard622) pod ta sama flaga co 618/619/622a-d (CrashScribe\armoury-raport618.flag, autotest LogGate 1/2).
     /// Karty menu wsi, miasta, zamku, podmenu i naszych menu oczekiwania stoja tylko w osadzie albo w trakcie czynnosci - z czystej mapy nie da sie ich otworzyc
     /// bez wjazdu do osady (spotkanie, czas, skutki), wiec:
-    ///  1. ZDJECIE PRZY OKAZJI: gdy flaga jest, a karta menu z rejestru stoi (gracz/autotest wszedl do miasta, wsi, podmenu...), raz na id menu w sesji, 1,5 s po
-    ///     zaladowaniu - plik raport618-karta5-menu-[id menu].png. Nic nie klika i nie zmienia.
-    ///  2. ETAP 120 (po zdjeciach 622c/d): gdy karta menu stoi teraz - zdjecie (jak wyzej); inaczej linia "POMINIETA" z powodem (gracz na mapie, nie w menu z rejestru).
-    /// Menu obozu (619b) ma wlasne zdjecie (raport618-karta5-oboz-menu, etap 24-26) - tu pomijane.
+    ///  1. ZDJECIE PRZY OKAZJI: gdy flaga jest, a karta menu z rejestru stoi (gracz/autotest wszedl do miasta, wsi, podmenu... - takze menu otwarte juz przy
+    ///     starcie testu), raz na id menu w sesji, 1,5 s po zaladowaniu. 623a: DWA zdjecia - w ukladzie, w ktorym karta stoi, potem (chwilowo, bez zmiany klucza
+    ///     MCM) w drugim ukladzie i powrot do klucza: raport618-karta5-menu-lewo-[id menu].png i raport618-karta5-menu-srodek-[id menu].png. Nic nie klika,
+    ///     zadnej opcji menu (skutku) nie wola; menu zmienione w trakcie - drugie zdjecie przepada, uklad wraca do klucza.
+    ///  2. ETAP 120 (po zdjeciach 622c/d): gdy karta menu stoi teraz i nie ma jeszcze zdjec - zdjecia jak wyzej (do 6 s); inaczej linia "POMINIETA" z powodem.
+    /// Menu obozu (619b) ma wlasne zdjecia (etap 24-27, te same nazwy z arm_camp_wait) - tu pomijane.
     /// </summary>
     internal static partial class StewardReport618
     {
@@ -20,6 +22,12 @@ namespace Armoury
         private static readonly HashSet<string> _menuShot622 = new HashSet<string>(StringComparer.Ordinal);
         private static string _menuSeen622;
         private static int _menuSeenAt622;
+        // 623a: drugie zdjecie w drugim ukladzie
+        private static string _pairMenu623;
+        private static bool _pairFirstLeft623;
+        private static int _pairAt623, _pairWait623;
+
+        internal static string Placement623(bool left) { return left ? "lewo" : "srodek"; }
 
         /// <summary>Z ticku widoku menu gry (CampMenuCard619.TickPrefix), gdy nasza karta stoi. Bez flagi - nic (jedno porownanie po pierwszym sprawdzeniu).</summary>
         internal static void MenuCardPhotoTick622(string menu)
@@ -28,23 +36,81 @@ namespace Armoury
             {
                 if (string.IsNullOrEmpty(menu) || menu == CampMenuCard619.MenuId) return;
                 if (!ShotWanted()) return;
+                if (_pairMenu623 != null) { PairStep623(menu); return; }
                 if (_menuShot622.Contains(menu)) return;
                 if (!string.Equals(_menuSeen622, menu, StringComparison.Ordinal)) { _menuSeen622 = menu; _menuSeenAt622 = Environment.TickCount; return; }
                 if (unchecked(Environment.TickCount - _menuSeenAt622) < 1500) return;
                 if (Card5.IsOpen || Card5Ask.AnyActive()) return;   // inna karta nad menu - zdjecie pozniej
+                bool ready;
+                bool left = CampMenuCard619.PlacedLeft(out ready);
+                if (!ready) return;
                 _menuShot622.Add(menu);
-                Log.Info(P + "zdjecie karty menu (622e) - " + menu + ": " + Shot("karta5-menu-" + menu) + ".");
+                Log.Info(P + "zdjecie karty menu (623a, uklad " + Placement623(left) + ") - " + menu + ": " + Shot("karta5-menu-" + Placement623(left) + "-" + menu) + ".");
+                _pairMenu623 = menu; _pairFirstLeft623 = left; _pairAt623 = Environment.TickCount;
+                CampMenuCard619.PhotoPlacement623(left ? 2 : 1);   // chwilowo drugi uklad (klucz MCM bez zmian)
             }
-            catch (Exception e) { Stumble("MenuCardPhotoTick622", e); }
+            catch (Exception e) { Stumble("MenuCardPhotoTick622", e); CampMenuCard619.PhotoPlacement623(0); _pairMenu623 = null; }
+        }
+
+        /// <summary>623a: drugie zdjecie - gdy karta stoi w drugim ukladzie od 1,2 s; po 6 s bez tego albo przy zmianie menu - bez zdjecia, uklad z klucza.</summary>
+        private static void PairStep623(string menu)
+        {
+            int el = unchecked(Environment.TickCount - _pairAt623);
+            if (!string.Equals(menu, _pairMenu623, StringComparison.Ordinal))
+            {
+                Log.Info(P + "karta menu (623a) - " + _pairMenu623 + ": zdjecie w drugim ukladzie przepadlo (menu zmienione na " + menu + ").");
+                EndPair623();
+                return;
+            }
+            bool ready;
+            bool left = CampMenuCard619.PlacedLeft(out ready);
+            if (!ready || left == _pairFirstLeft623)
+            {
+                if (el > 6000) { Log.Info(P + "karta menu (623a) - " + menu + ": drugi uklad nie stanal w 6 s - bez drugiego zdjecia."); EndPair623(); }
+                return;
+            }
+            if (el < 1200) return;
+            if (Card5.IsOpen || Card5Ask.AnyActive()) { if (el > 6000) EndPair623(); return; }
+            Log.Info(P + "zdjecie karty menu (623a, uklad " + Placement623(left) + ") - " + menu + ": " + Shot("karta5-menu-" + Placement623(left) + "-" + menu) + ".");
+            EndPair623();
+        }
+
+        private static void EndPair623()
+        {
+            _pairMenu623 = null;
+            CampMenuCard619.PhotoPlacement623(0);
+        }
+
+        /// <summary>623a: karta zdjeta w trakcie pary zdjec (CampMenuCard619.Drop) - uklad juz wrocil do klucza, para przepada.</summary>
+        internal static void MenuCardGone623()
+        {
+            if (_pairMenu623 == null) return;
+            Log.Info(P + "karta menu (623a) - " + _pairMenu623 + ": karta zdjeta przed drugim zdjeciem.");
+            _pairMenu623 = null;
         }
 
         private static void MenuShotStep622()
         {
             string menu = CampMenuCard619.LoadedMenu;
+            if (_shotStage == 121)
+            {
+                // 623a: czekamy na pare zdjec z ticku widoku menu (najwyzej 6 s)
+                if ((_pairMenu623 != null || (menu != null && !_menuShot622.Contains(menu))) && ++_pairWait623 < 12) { _shotAt = _shotClock + 0.5f; return; }
+                if (_pairMenu623 != null) { Log.Info(P + "karta menu (623a) - para zdjec nie skonczona w 6 s."); EndPair623(); }
+                _shotStage = 99; _shotAt = _shotClock + 1.0f;
+                return;
+            }
             if (menu != null && menu != CampMenuCard619.MenuId)
             {
-                if (_menuShot622.Add(menu)) Log.Info(P + "zdjecie karty menu (622e) - " + menu + ": " + Shot("karta5-menu-" + menu) + ".");
-                else Log.Info(P + "karta menu (622e) - " + menu + " juz sfotografowana w tej sesji.");
+                if (!_menuShot622.Contains(menu))
+                {
+                    // zdjecia robi tick widoku menu (oba uklady) - bez czekania 1,5 s
+                    _menuSeen622 = menu; _menuSeenAt622 = unchecked(Environment.TickCount - 1600);
+                    _pairWait623 = 0;
+                    _shotStage = 121; _shotAt = _shotClock + 0.5f;
+                    return;
+                }
+                Log.Info(P + "karta menu (622e/623a) - " + menu + " juz sfotografowana w tej sesji.");
             }
             else
             {
@@ -54,12 +120,13 @@ namespace Armoury
                     var st = Settlement.CurrentSettlement;
                     var c = Campaign.Current;
                     string cur = c != null && c.CurrentMenuContext != null && c.CurrentMenuContext.GameMenu != null ? c.CurrentMenuContext.GameMenu.StringId : null;
-                    if (cur != null) where = "menu " + cur + (MenuCard622.Find(cur) == null ? " (spoza rejestru)" : " (karta nie stoi: " + (MenuCard622.BlockReason(MenuCard622.Find(cur)) ?? "klucz MCM NIE albo menu gry") + ")");
+                    if (cur != null) where = "menu " + cur + (MenuCard622.Find(cur) == null ? " (spoza rejestru: " + (MenuCard622.Skip623(cur) ?? "-") + ")" : " (karta nie stoi: " + (MenuCard622.BlockReason(MenuCard622.Find(cur)) ?? "klucz MCM NIE albo menu gry") + ")");
                     else if (st != null) where = "gracz w " + st.StringId + " bez menu";
                 }
                 catch { }
-                Log.Info(P + "karty menu (622e: wies, miasto/zamek, podmenu, menu oczekiwania; 622f: spotkanie, kryjowka, niewola, praca RC, oboz BK, lup Spoils of War) POMINIETE: " + where
-                         + " - otwarcie wymagaloby wjazdu do osady, spotkania, bitwy albo niewoli (czas, skutki); zdjecia robia sie same przy wejsciu w te menu (raport618-karta5-menu-[id])"
+                Log.Info(P + "karty menu (622e/622f/623a: wszystkie menu z rejestru) POMINIETE: " + where
+                         + " - otwarcie wymagaloby wjazdu do osady, spotkania, bitwy albo niewoli (czas, skutki); zdjecia robia sie same przy wejsciu w te menu"
+                         + " (raport618-karta5-menu-lewo-[id] i -srodek-[id])"
                          + (_menuShot622.Count > 0 ? ", juz zrobione: " + string.Join(", ", new List<string>(_menuShot622).ToArray()) : "") + ".");
             }
             _shotStage = 99; _shotAt = _shotClock + 1.0f;

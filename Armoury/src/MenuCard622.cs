@@ -104,6 +104,7 @@ namespace Armoury
                 Facts = OurFacts,
             });
             Ensure622f();   // 622f: spotkanie i kryjowka, niewola i praca RC, inne mody (BannerKings, Spoils of War)
+            Ensure623();    // 623a: regula ogolna - wszystkie pozostale menu poza lista wyjatkow (zawsze ostatnia)
         }
 
         private static bool Hub(string id)

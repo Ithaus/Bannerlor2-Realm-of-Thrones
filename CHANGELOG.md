@@ -1,5 +1,15 @@
 # DZIENNIK ZMIAN
 
+## 623: menu jako karta po lewej i dla wszystkich menu - Armoury (CampMenuCard619.cs, MenuCard622.cs, MenuCard622.All623.cs, GUI/Prefabs/ArmCampCard5.xml, Images/Card5/card5_heraldic_tall*.png, MapChatLog.cs, MapBarLaunch619.cs, StewardReport618.cs, StewardReport618.Menu622.cs, Settings.cs, McmSettings.cs, tools/raport618/rysuj_raport618.py)
+
+### 623a
+- **Karta menu po lewej:** pergaminowa karta menu stoi teraz domyslnie tam, gdzie zawsze bylo menu gry - po lewej stronie, na cala wysokosc menu (przy spotkaniu troche nizej, jak w grze). To nowy, waski i wysoki pergamin w tym samym stylu (rozety w rogach, proporce, twoj herb). Mapa zostaje odslonieta i nie jest przyciemniona, a dziennik wiadomosci wraca na swoje miejsce obok menu. Na waskiej karcie tytul i opcje maja mniejsze pismo, liczby sa w jednej kolumnie, a lup z rabunku w 6 kolumnach. Wszystko inne (obrazek miejsca, tekst menu, pasek postepu, opcje z powodem wyszarzenia, znaczniki zadan, przewijanie) jak na duzej karcie.
+- **Dotyczy karty obozu i kazdego menu na karcie.** Duza karta na srodku ekranu (jak w 622) nadal jest - przelacznik w MCM; zmiana dziala od razu, bez restartu.
+- **Wszystkie menu na karcie:** karta obejmuje teraz takze pozostale menu: dwor pana (keep - wejscie do keep nie wraca juz do starego widoku), loch, arene, zaulki, czekanie w miescie/wsi/z armia, wjazd do miasta i zamku, port, menu Banner Kings, ROT, DTE i nasze. Kazda opcja dziala jak dotad (to dalej menu gry, karta tylko je rysuje). **Bez karty zostaja:** menu oblezenia (szturm, wypad, blokada, zajecie miasta, rozmowa z oblegajacymi), menu, ktore tylko na chwile przekazuja do rozmowy, menu fabularne ze skryptem (Krwawe Gody, pojedynki ROT, fabula morska) i menu Better Exchange.
+- **MCM** (grupa "The steward's account (prototype)"): "All Other Menus As Parchment Card" (MenuCardAllMenus623, domyslnie TAK) - NIE = karta tylko dla grup z 622, reszta stare menu po lewej; "Menu Card Placement" (MenuCardPlacement623, lista: "Left (where the game menu is)" - domyslnie, albo "Centre" = duza karta jak w 622). Klucze grup 622 dzialaja jak dotad (grupa z NIE zostaje starym menu).
+- **Zdjecia autotestu (plik armoury-raport618.flag):** kazda karta menu, ktora stoi sama (takze menu otwarte juz przy starcie testu), dostaje dwa zdjecia - w obu ukladach: raport618-karta5-menu-lewo-[id menu] i raport618-karta5-menu-srodek-[id menu] (drugi uklad wlaczany na chwile, potem wraca ustawienie z MCM; zadna opcja menu nie jest wybierana). Menu obozu tak samo (raport618-karta5-menu-lewo-arm_camp_wait / -srodek-arm_camp_wait).
+- **Ograniczenia:** karta po lewej nie ma przycisku zwijania menu gry (strzalka chowajaca menu w bok) ani nocnego przyciemnienia menu gry. Przy ekranie 4:3 dolny rog karty moze dotykac paska przyciskow nad zegarem.
+
 ## 622: widoki w stylu 5, partia 2 - Armoury (Card5Ask.cs, Card5.cs, GUI/Prefabs/ArmCard5.xml, ArmyReview.Ask622.cs, StewardReport618.Ask622.cs, Card5Ask.Deal622.cs, DecisionCards622.Photo.cs, StewardReport618.Deal622.cs, SubModuleMain.cs, Settings.cs, McmSettings.cs i 60 plikow z okienkami)
 
 ### Recenzja 622
