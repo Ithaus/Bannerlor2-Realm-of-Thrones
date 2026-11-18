@@ -1,5 +1,10 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 18.11 21:30 - WGRANIE 284 = 622 KARTY STYLU 5 PARTIE 2-5 (622a-l)
+
+- W grze: Armoury 5fd43b85 = n622 noc/622-karty 79643e9a (283 + 622a-l) + prefaby ArmCampCard5.xml, ArmCard5.xml (zmienione), ArmMapVillageTooltip5.xml (nowy). Cofniecie: Armoury.dll.bak-2026-11-18-przed-wgranie284 (= d8bca5d3 = 283), ArmCampCard5.xml/ArmCard5.xml .bak-2026-11-18-przed-wgranie284, usunac ArmMapVillageTooltip5.xml (albo wylaczyc klucze MCM 622). Kopie wgrane/2026-11-18-wgranie284 (C: i D:). Testy at-622..at-622d OK.
+- Do obejrzenia w grze (brak w testach): karta miasta po 622l, raport bitwy, zbiorka armii, krok/koniec rabunku, okup turnieju, menu spotkania/niewoli.
+
 ## STAN 18.11 19:40 - 622l (JEFF: "popraw"), TEST OK, CZEKA NA "OK WGRAJ"
 
 - n622 79643e9a = 622l: przyciski paska mapy (Ledger/Fleet/Army/Camp) schowane, gdy karta zaslania dol (menu-karta, Card5, rachunek 618, lup); tresc karty menu BodyH 662->622 (konczy sie nad dolnymi rozetami). at-622d OK kod 0, CS 23; zdjecia oboz/bank/pasek dobre; zdjecia menu miasta trafily na ekran wczytywania (karta miasta nieobejrzana po 622l - zmiana tylko BodyH jak w obozie). Sprzatniete (zapis -> archiwum, flaga, HS on). DLL test/m622 = 79643e9a.
