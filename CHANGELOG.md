@@ -9,6 +9,12 @@
 - **Karta menu po lewej nie chowa opcji pod dziennikiem:** dziennik wiadomosci gry w lewym dolnym rogu zaslanial dolne opcje karty. Teraz, gdy karta stoi po lewej, a dziennik w rogu, przewijana czesc karty (opcje i liczby) konczy sie tuz nad polem wiadomosci - wszystkie opcje widac albo da sie je przewinac nad dziennikiem. Gdy dziennik stoi obok menu (klucz MapChatLogClearOfMenu) albo karta jest na srodku - karta pelnej wysokosci jak dotad.
 - **Zdjecie podpowiedzi na pergaminie (623e) w autotescie:** w at-623 cala dalsza sekwencja zdjec (karta rachunku z podpowiedzia, karty 619 i 622) nie ruszyla - po zdjeciach paska mod czekal znowu 30 s czystej mapy, a w tym czasie autotest wjechal do miasta. Teraz po zdjeciach paska wystarczaja 2 s czystej mapy, wiec karta rachunku i zdjecie raport618-karta5-podpowiedz robia sie od razu.
 
+### Recenzja 623g
+- **Zdjecia po pasku naprawde po 2 s czystej mapy:** licznik czystej mapy nie byl zerowany po zdjeciach paska, wiec karta rachunku mogla otworzyc sie w tej samej chwili co przywrocenie paska gry. Teraz liczy od zera.
+- **Karta menu po lewej bez skoku wysokosci:** gdy karta zmienia polozenie albo wysokosc (inne menu), stary limit nad dziennikiem jest kasowany i tresc ma pelna wysokosc az do nowego pomiaru (do 0,25 s), zamiast przez chwile byc za wysoka albo za niska.
+- **Najmniejsza wysokosc tresci (160) nigdy nie przekracza pelnej wysokosci karty** (przypadek prawie nieosiagalny, poprawiona kolejnosc).
+- Bez zmian: sprawdzenie `_dead` w ApplyTree zostaje jako zabezpieczenie (dzis nie moze zadzialac, ale nie szkodzi).
+
 ### Recenzja 623e
 - **Zapas na czarna podpowiedz naprawde dziala:** wczesniej, gdy gra nie znala pliku wygladu pergaminowej podpowiedzi, po najechaniu nie bylo zadnej podpowiedzi (a gra liczyla ja jako widoczna). Teraz przy pierwszym najechaniu mod sprawdza, czy gra zna ten wyglad; jesli nie, do konca sesji pokazuje czarna podpowiedz gry i zapisuje to w logu. Gdy plik jest, ale zepsuty (blad w srodku), zapasu nadal nie ma - podpowiedzi wtedy brak.
 - **Opis znikania poprawiony:** pergaminowa podpowiedz znika, gdy mysz zjedzie z elementu albo gdy karta sie zamknie - tak samo jak czarna podpowiedz gry. Sama zmiana ekranu jej nie gasi (wczesniejszy opis obiecywal za duzo; zachowanie bez zmian).

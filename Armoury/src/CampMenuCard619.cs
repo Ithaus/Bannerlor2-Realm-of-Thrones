@@ -754,6 +754,7 @@ namespace Armoury
                 float h;
                 MenuCard622.LayoutLeft(ov, out h, out y);
                 float f = h / MenuCard622.LeftDesignH;
+                if (Math.Abs(h - _cardH) >= 1f || Math.Abs(y - _y) >= 1f) _bodyMaxBottom = -1f;   // 623h: stary limit liczony od poprzedniej gory/wysokosci karty - pelna tresc do nowego pomiaru FitLog623 (do 0,25 s)
                 _s = 1f; _y = y;
                 _cardW = MenuCard622.LeftW; _cardH = h;
                 _bannerTop = 50f * f; _bannerW = 66f; _bannerH = 80f;
@@ -781,7 +782,7 @@ namespace Armoury
         private float BodyCap623(float full)
         {
             if (!_left || _bodyMaxBottom <= 0f) return full;
-            return Math.Max(160f, Math.Min(full, _bodyMaxBottom - _bodyTop));
+            return Math.Min(full, Math.Max(160f, _bodyMaxBottom - _bodyTop));   // 623h: minimum 160 nigdy ponad pelna wysokosc
         }
 
         /// <summary>623g: nowy limit dolu tresci (CampMenuCard619.FitLog623); true - wysokosc tresci zmieniona.</summary>
