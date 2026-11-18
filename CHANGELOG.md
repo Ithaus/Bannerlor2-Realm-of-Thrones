@@ -10,6 +10,12 @@
 - **Zdjecia autotestu (plik armoury-raport618.flag):** kazda karta menu, ktora stoi sama (takze menu otwarte juz przy starcie testu), dostaje dwa zdjecia - w obu ukladach: raport618-karta5-menu-lewo-[id menu] i raport618-karta5-menu-srodek-[id menu] (drugi uklad wlaczany na chwile, potem wraca ustawienie z MCM; zadna opcja menu nie jest wybierana). Menu obozu tak samo (raport618-karta5-menu-lewo-arm_camp_wait / -srodek-arm_camp_wait).
 - **Ograniczenia:** karta po lewej nie ma przycisku zwijania menu gry (strzalka chowajaca menu w bok) ani nocnego przyciemnienia menu gry. Przy ekranie 4:3 dolny rog karty moze dotykac paska przyciskow nad zegarem.
 
+### 623b
+- **Wyglad paska mapy w 5 stylach - same obrazki (jeszcze nie w grze):** narysowane tla i ikony dolnego paska mapy w pieciu stylach z makiety: 1 pergamin heraldyczny, 2 dab i zelazo (deski, zelazna listwa z nitami), 3 kamien zamkowy (bloki ze spoinami, blanki na srodku), 4 skora i mosiadz (szew, mosiezne cwieki), 5 czarne zelazo i zloto (sciete rogi, zlota nitka). Dla kazdego stylu: tlo lewego panelu z przyciskami, srodka z zegarem i prawego panelu z liczbami, obramowanie tarczy slonca (z otworem, przez ktory widac dzien i noc z gry), tla przyciskow (zwykly / najechany / wcisniety), przyciski biegu czasu, przyciski Army/Fleet/Ledger/Camp, przycisk zbiorki armii i strzalka rozwijania liczb.
+- **Ikony:** pelny zestaw w kolorze atramentu albo metalu stylu, rysowany wektorowo w podwojnym rozmiarze, wiec na ekranie sa gladkie, bez pikseli. Obejmuja wszystko, co pokazuje prawdziwy pasek, takze to, czego nie bylo w makiecie: ksiega pamieci (AI Influence), poboznosc (gwiazda Siedmiu, Banner Kings), choroba (pekniete serce w kolorze ostrzezenia), predkosc na morzu, zasieg wzroku, zold, kadlub statku, nasze konie, wozy i bron.
+- **Na razie nic sie w grze nie zmienia** - obrazki wlaczy dopiero nastepny krok (przelacznik stylu w MCM). Brak nowych kluczy MCM w tym kroku.
+- Pliki: Armoury/Images/Pasek623/<styl>/ (osobne PNG, atlas.png i manifest.json z rozmiarami i marginesami), narzedzie tools/pasek623/rysuj_pasek623.py.
+
 ## 622: widoki w stylu 5, partia 2 - Armoury (Card5Ask.cs, Card5.cs, GUI/Prefabs/ArmCard5.xml, ArmyReview.Ask622.cs, StewardReport618.Ask622.cs, Card5Ask.Deal622.cs, DecisionCards622.Photo.cs, StewardReport618.Deal622.cs, SubModuleMain.cs, Settings.cs, McmSettings.cs i 60 plikow z okienkami)
 
 ### Recenzja 622
