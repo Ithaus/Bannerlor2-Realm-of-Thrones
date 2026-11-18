@@ -3573,6 +3573,10 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public MCM.Common.Dropdown<string> MenuCardPlacement623 { get; set; } = new MCM.Common.Dropdown<string>(new string[] { "Left (where the game menu is)", "Centre" }, 0);
 
+        [SettingPropertyDropdown("Map Bar Style", HintText = "The look of the bottom bar of the map: the buttons on the left, the clock with the sun dial in the centre and the numbers of your party on the right. 1 Heraldic parchment (like the parchment cards), 2 Oak and iron, 3 Castle stone, 4 Leather and brass, 5 Black iron and gold. With a style on, our Army and Fleet buttons stand left of the sun dial and Ledger and Camp right of it, inside the centre panel; the date is left of the dial and the time speed right of it. Every button keeps its action, tooltip and red notice dot, also those other mods add (their icons stay theirs). Off = the game's own bar, our buttons above the clock as before. Changes at once.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public MCM.Common.Dropdown<string> MapBarStyle623 { get; set; } = new MCM.Common.Dropdown<string>(new string[] { "Off (the game's look)", "1 Heraldic parchment", "2 Oak and iron", "3 Castle stone", "4 Leather and brass", "5 Black iron and gold" }, 1);
+
         [SettingPropertyBool("Encounter And Hideout Menus As Parchment Card", HintText = "Meeting a party, an army or a battle on the road, and the hideout menus (before the hideout, waiting for nightfall, sending your men in, after the fight) are the heraldic parchment card with your banner: at the top whom you face, their men, how their leader regards you, your men fit to fight, food and morale (at a hideout the hour, the bandits inside and how many men you may lead in); below every choice of the menu - attack, send troops, talk, leave - also those other mods add. The game's strip of both sides and the balance of strength stay visible above the card; choosing your men stays the game's window. Never at a siege. Off = the old menu on the left.", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool MenuCardEncounter622 { get; set; } = true;
@@ -15288,6 +15292,7 @@ namespace Armoury
             s.MenuCardOurMenus622 = MenuCardOurMenus622;
             s.MenuCardAllMenus623 = MenuCardAllMenus623;
             s.MenuCardPlacement623 = MenuCardPlacement623 != null && MenuCardPlacement623.SelectedIndex == 1 ? 1 : 0;
+            s.MapBarStyle623 = MapBarStyle623 != null && MapBarStyle623.SelectedIndex >= 0 && MapBarStyle623.SelectedIndex <= 5 ? MapBarStyle623.SelectedIndex : 1;
             s.MenuCardEncounter622 = MenuCardEncounter622;
             s.MenuCardCaptivity622 = MenuCardCaptivity622;
             s.MenuCardOtherMods622 = MenuCardOtherMods622;

@@ -289,7 +289,7 @@ namespace Armoury
         {
             Close("wyjscie z kampanii");
             _stayId = null; _stayGold = -1; _staySeen = false; _left = false; _stayGoldOut = -1; _style = -1;
-            _shotDone = false; _shotStage = 0; _shotReady = 0f; _want = -1; _shotRun = false; _askShots622 = false; _decShots622 = false; _decIdx622 = 0; _shopShots622 = false; _shopIdx622 = 0; _menuShots622 = false; _menuShot622.Clear(); _menuSeen622 = null; _ledgerShots622 = false; _battleShots622 = false;
+            _shotDone = false; _shotStage = 0; _shotReady = 0f; _want = -1; _shotRun = false; _askShots622 = false; _decShots622 = false; _decIdx622 = 0; _shopShots622 = false; _shopIdx622 = 0; _menuShots622 = false; _menuShot622.Clear(); _menuSeen622 = null; _ledgerShots622 = false; _battleShots622 = false; _barShots623 = false;
         }
 
         /// <summary>SubModuleMain.OnApplicationTick (co klatke): klawisze, zmiana ekranu, autotest zdjec.</summary>
@@ -376,6 +376,7 @@ namespace Armoury
                     || TaleWorlds.CampaignSystem.Encounters.PlayerEncounter.Current != null || (MobileParty.MainParty != null && (MobileParty.MainParty.MapEvent != null || MobileParty.MainParty.SiegeEvent != null || MobileParty.MainParty.CurrentSettlement != null))) { _shotReady = 0f; return; }   // 622: zdjecia dopiero na czystej mapie (bez osady, spotkania, bitwy, oblezenia)
                 _shotReady += step;
                 if (_shotReady < 30f) return;
+                if (!_barShots623) { _barShots623 = true; _shotStage = 150; _shotAt = _shotClock + 0.5f; _shotRun = true; return; }   // 623c: style paska mapy najpierw - czysta mapa pewna
                 // 619e: przy kluczu StewardCard619 karta stylu 5 zamiast dawnego okna (etapy 60-62), potem karty 619a-d od etapu 5
                 if (CardShotOpen619()) { _shotStage = 60; _shotAt = _shotClock + 2.5f; _shotRun = true; return; }
                 if (!Open(4, false, "autotest zdjec"))
@@ -460,6 +461,7 @@ namespace Armoury
                     _shotStage = 20; _shotAt = _shotClock + 1.0f;
                     return;
                 default:
+                    if (_shotStage >= 150 && _shotStage < 160) { BarShotStep623(); return; }   // 623c: pasek mapy w 5 stylach i Off
                     if (_shotStage >= 20 && _shotStage < 30) { CampShotStep(); return; }   // 619b
                     if (_shotStage >= 30 && _shotStage < 40) { RaidShotStep(); return; }   // 619c
                     if (_shotStage >= 40 && _shotStage < 50) { ArmyShotStep(); return; }   // 619d

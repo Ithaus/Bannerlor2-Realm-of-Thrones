@@ -1,0 +1,944 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.Engine.GauntletUI;
+using TaleWorlds.GauntletUI;
+using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.GauntletUI.Layout;
+using TaleWorlds.Library;
+using TaleWorlds.ScreenSystem;
+using TaleWorlds.TwoDimension;
+
+namespace Armoury
+{
+    /// <summary>
+    /// 623c - DOLNY PASEK MAPY W 5 STYLACH (klucz MCM MapBarStyle623: 0 = Off - wyglad gry, 1 pergamin heraldyczny - domyslnie, 2 dab i zelazo, 3 kamien
+    /// zamkowy, 4 skora i mosiadz, 5 czarne zelazo i zloto). Obrazki: Images/Pasek623 (krok 623b, BarSkinAssets623).
+    /// DROGA - SAM KOD, BEZ WSTAWEK PREFABU I BEZ MIXINOW (jak ramka dziennika MapChatLog): co 0,5 s szukamy warstwy paska (ScreenManager._globalLayers, typ
+    /// GauntletMapBarGlobalLayer albo pochodny - Naval), a w jej drzewie widzetow po Id: MapBar (lewa nawigacja), CenterPanel (zegar - takze TimePanel Better
+    /// Time, ten sam Id), InfoBarWidget (prawe liczby), ArmLaunch619 (nasze przyciski, wstawka 619e), MapGatherArmyButton. Zmiany:
+    ///  - tla: nowe widzety-tla z trzech wycinkow (rog, srodek rozciagany, rog) wstawione PRZED lewa nawigacja i pasem 619 (rysowane pod nimi) oraz jako pierwsze
+    ///    dziecko InfoBarWidget (jedzie z jego animacja rozwijania); stare sprite'y tla (mapbar_left_canvas, mapbar_left_frame, mapbar_center_frame,
+    ///    mapbar_right_frame) zdjete z widzetow i zapamietane;
+    ///  - ikony: warstwy pedzli fabryki MapBar.Left.Icons / MapBar.Left.Button.Backgrounds / MapBar.Right.Icons dostaja sprite'y stylu (tla przyciskow z rozmiarem
+    ///    ORYGINALU - IconOffsetButtonWidget co klatke bierze z nich rozmiar przycisku, wiec przyciski nie zmieniaja wielkosci), potem prywatne UpdateIcon kazdego
+    ///    IconBrushWidget (kopiuje sprite do wlasnego pedzla). Warstwy, ktorych styl nie zna (przyciski i liczby innych modow), zostaja z wlasna ikona; tlo
+    ///    przycisku nawigacji dostaje kazdy przycisk (takze AI Influence i flota Naval). Komendy, podpowiedzi, kropki powiadomien - nietkniete (te same widzety);
+    ///  - pedzle sklonowane w widzetach (przyciski biegu, obwodka tarczy, data, strzalka, zbiorka armii, przyciski nawigacji - stany najechany/wcisniety): wlasny
+    ///    klon WSTAWIONY w miejsce klonu widzetu (pole BrushWidget._clonedBrush); Off = dawny klon z powrotem (atrybuty prefabu jak Brush.FontSize zostaja);
+    ///  - liczby prawego paska: NormalColor / WarningColor widzetu (pergamin - ciemny atrament);
+    ///  - uklad srodka: data po lewej od tarczy, bieg czasu po prawej, a nasze przyciski Army/Fleet i Ledger/Camp jako dwie kolumny po bokach - symetrycznie wokol
+    ///    tarczy (pas 619 przesuniety i ulozony pionowo). Tarcza (dzien i noc gry) zostaje na srodku, na niej obwodka stylu.
+    /// Kazda zmieniona wartosc ma zapis; Off (albo koniec gry) przywraca dokladnie stan gry i usuwa nasze widzety. Przy Off kod nic nie szuka i nic nie zmienia.
+    /// Przeladowanie filmu (AI Influence, nowy MapScreen) - zapamietane widzety odpinaja sie od korzenia: zapomniane, styl nakladany na nowe drzewo.
+    /// Bledy: licznik potkniec, po 8 styl sie wycofuje (Off do konca sesji).
+    /// </summary>
+    internal static class MapBarSkin623
+    {
+        internal const string P = "Pasek mapy (623c): ";
+
+        // ------------------------------------------------------------ klucz (z MCM na zywo, jak 623a)
+        private static int _live = 1;
+        private static int _liveAt = Environment.TickCount - 100000;
+        private static bool _mcmBroken;
+        private static int _photo = -1;            // autotest zdjec: wymuszony styl (-1 = ustawienie gracza)
+
+        internal static int Wanted
+        {
+            get
+            {
+                if (_photo >= 0) return _photo;
+                if (unchecked(Environment.TickCount - _liveAt) >= 500)
+                {
+                    _liveAt = Environment.TickCount;
+                    var s = Settings.Current;
+                    int v = s != null ? s.MapBarStyle623 : 1;
+                    if (!_mcmBroken)
+                    {
+                        try { McmKey(ref v); }
+                        catch (Exception e) { _mcmBroken = true; Stumble("Wanted (MCM)", e); }
+                    }
+                    _live = v < 0 || v > 5 ? 0 : v;
+                }
+                return _live;
+            }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void McmKey(ref int v)
+        {
+            var i = McmSettings.Instance;
+            if (i == null) return;
+            var d = i.MapBarStyle623;
+            if (d != null) v = d.SelectedIndex;
+        }
+
+        /// <summary>Autotest zdjec: styl wymuszony na chwile (0..5), -1 = z powrotem ustawienie gracza.</summary>
+        internal static void PhotoStyle(int style) { _photo = style; _acc = 1f; }
+
+        // ------------------------------------------------------------ stan
+        private static int _applied;               // styl nalozony (0 = nic nie zmienione)
+        private static BarSkinAssets623 _cur;
+        private static readonly List<KeyValuePair<BarSkinAssets623, int>> _old = new List<KeyValuePair<BarSkinAssets623, int>>();
+        private static float _acc = 1f;
+        private static int _stumbles, _loadFailStyle = -1, _gen = 1, _lastWant = -1;
+        private static bool _dead;
+        private static string _lastNote = "-";
+
+        private static Widget _root, _mapBar, _leftFrame, _center, _info, _launch, _army, _infoContent;
+        private static Widget _bgLeft, _bgCentre, _bgRight;
+        private static readonly List<LaunchBtn> _launchBtns = new List<LaunchBtn>();
+
+        private sealed class LaunchBtn { public Widget B, Parch, OnBox; }
+
+        private sealed class Snap
+        {
+            public HorizontalAlignment HA; public VerticalAlignment VA;
+            public float PX, PY, SW, SH, ML, MR, MT, MB;
+            public SizePolicy WP, HP; public bool Vis; public Sprite Spr; public Color Col;
+            public bool HasLM; public LayoutMethod LM;
+            public int Mask;   // co przywracac: tylko to, co zmienilismy (IsVisible / PositionYOffset bywaja wiazane albo animowane przez gre)
+        }
+
+        private const int MLayout = 1, MVis = 2, MSpr = 4, MCol = 8;
+
+        private static readonly Dictionary<Widget, Snap> _snaps = new Dictionary<Widget, Snap>();
+        private static readonly Dictionary<BrushWidget, Brush> _swapped = new Dictionary<BrushWidget, Brush>();
+        private static readonly Dictionary<Widget, int> _iconSeen = new Dictionary<Widget, int>();
+        private static readonly Dictionary<Widget, Color[]> _valueCols = new Dictionary<Widget, Color[]>();
+
+        private sealed class LayerOrig { public Sprite Spr; public float X, Y, L, R, T, B; }
+        private static readonly Dictionary<BrushLayer, LayerOrig> _layerOrig = new Dictionary<BrushLayer, LayerOrig>();
+
+        internal static int Applied { get { return _applied; } }
+        internal static string Note { get { return _lastNote; } }
+
+        internal static void Stumble(string where, Exception e)
+        {
+            _stumbles++;
+            if (_stumbles <= 8) Log.Error("MapBarSkin623." + where + " (potkniecie " + _stumbles + ")", e);
+            if (_stumbles >= 8 && !_dead)
+            {
+                _dead = true;
+                Log.Info(P + "8 potkniec - styl paska wycofany do konca sesji (pasek jak w grze).");
+                try { RestoreAll("potkniecia"); } catch { }
+            }
+        }
+
+        // ------------------------------------------------------------ klatka (SubModuleMain.Card5Tick)
+
+        internal static void AppTick(float dt)
+        {
+            if (_dead) return;
+            try
+            {
+                int want = Campaign.Current != null ? Wanted : 0;
+                _acc += dt;
+                if (want == 0 && _applied == 0 && _cur == null) { ReleaseOld(false); return; }   // Off: nic nie szukamy, nic nie zmieniamy
+                if (_acc >= 0.5f || want != _lastWant)
+                {
+                    _acc = 0f;
+                    _lastWant = want;
+                    Sweep(want);
+                }
+                if (_applied != 0) Frame();
+                ReleaseOld(false);
+            }
+            catch (Exception e) { Stumble("AppTick", e); }
+        }
+
+        internal static void GameEnd()
+        {
+            try { RestoreAll("koniec gry"); } catch (Exception e) { Stumble("GameEnd", e); }
+            _photo = -1;
+            ReleaseOld(true);
+        }
+
+        private static void Sweep(int want)
+        {
+            if (want != 0 && (_cur == null || _cur.Style != want))
+            {
+                if (_loadFailStyle == want) want = 0;
+                else
+                {
+                    string why;
+                    long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                    var a = BarSkinAssets623.Load(want, out why);
+                    double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                    if (a == null)
+                    {
+                        _loadFailStyle = want;
+                        Log.Info(P + "styl " + want + " (" + BarSkinAssets623.Names[want] + ") NIE wczytany - " + why + "; pasek jak w grze.");
+                        want = 0;
+                    }
+                    else
+                    {
+                        if (_cur != null) _old.Add(new KeyValuePair<BarSkinAssets623, int>(_cur, Environment.TickCount));
+                        _cur = a;
+                        _gen++;
+                        Log.Info(P + "styl " + want + " (" + BarSkinAssets623.Names[want] + ") wczytany - " + a.Note + ", " + ms.ToString("0") + " ms.");
+                    }
+                }
+            }
+            if (want == 0)
+            {
+                // drzewo paska chwilowo poza ekranem (misja) - przywrocenie, gdy wroci (inaczej zmieniony pasek zostalby po powrocie)
+                if (_root != null && (_snaps.Count > 0 || _swapped.Count > 0) && FindRoot() == null) return;
+                if (_applied != 0 || _snaps.Count > 0 || _swapped.Count > 0 || _layerOrig.Count > 0) RestoreAll("klucz Off");
+                if (_cur != null) { _old.Add(new KeyValuePair<BarSkinAssets623, int>(_cur, Environment.TickCount)); _cur = null; }
+                return;
+            }
+            var cur = _cur;
+            if (ApplyBrushes(cur)) _gen++;
+            var root = FindRoot();
+            // warstwa chwilowo niewidoczna (misja, inny ekran) - zapisy zostaja (to samo drzewo moze wrocic); nowy korzen albo odpiete widzety = nowy film
+            if (root != null && (!ReferenceEquals(root, _root) || (_mapBar != null && !Alive(_mapBar)) || (_center != null && !Alive(_center))))
+            {
+                Forget();
+                _root = root;
+            }
+            if (root == null) return;
+            bool first = _applied != want;
+            if (_root != null) ApplyTree(cur);
+            _applied = want;
+            if (first)
+            {
+                _lastNote = Summary();
+                Log.Info(P + "styl " + want + " nalozony - " + _lastNote + ".");
+            }
+        }
+
+        // ------------------------------------------------------------ warstwa paska i drzewo
+
+        private static FieldInfo _fGlobal;
+        private static bool _globalTried;
+
+        private static Widget FindRoot()
+        {
+            if (!_globalTried)
+            {
+                _globalTried = true;
+                _fGlobal = typeof(ScreenManager).GetField("_globalLayers", BindingFlags.Static | BindingFlags.NonPublic);
+                if (_fGlobal == null) Log.Info(P + "pole ScreenManager._globalLayers nie istnieje (inna wersja gry) - styl paska bez skutku.");
+            }
+            if (_fGlobal == null) return null;
+            var list = _fGlobal.GetValue(null) as IEnumerable;
+            if (list == null) return null;
+            foreach (var o in list)
+            {
+                var gl = o as GlobalLayer;
+                if (gl == null || !IsMapBarLayer(gl.GetType())) continue;
+                var layer = gl.Layer as GauntletLayer;
+                var ctx = layer != null ? layer.UIContext : null;
+                return ctx != null ? ctx.Root : null;
+            }
+            return null;
+        }
+
+        private static bool IsMapBarLayer(Type t)
+        {
+            for (int i = 0; i < 8 && t != null; i++, t = t.BaseType)
+                if (t.Name == "GauntletMapBarGlobalLayer") return true;
+            return false;
+        }
+
+        private static bool Alive(Widget w)
+        {
+            if (w == null || _root == null) return false;
+            Widget p = w;
+            for (int i = 0; i < 48 && p != null; i++)
+            {
+                if (ReferenceEquals(p, _root)) return true;
+                p = p.ParentWidget;
+            }
+            return false;
+        }
+
+        /// <summary>Drzewo zniknelo (nowy film) - zapisy dawnych widzetow bez znaczenia; zapisy pedzli fabryki zostaja.</summary>
+        private static void Forget()
+        {
+            _root = _mapBar = _leftFrame = _center = _info = _launch = _army = _infoContent = null;
+            _bgLeft = _bgCentre = _bgRight = null;
+            _launchBtns.Clear();
+            _snaps.Clear(); _swapped.Clear(); _iconSeen.Clear(); _valueCols.Clear();
+        }
+
+        // ------------------------------------------------------------ zapisy
+
+        private static Snap Save(Widget w, int mask)
+        {
+            Snap s;
+            if (_snaps.TryGetValue(w, out s)) { s.Mask |= mask; return s; }
+            s = new Snap
+            {
+                HA = w.HorizontalAlignment, VA = w.VerticalAlignment, PX = w.PositionXOffset, PY = w.PositionYOffset,
+                SW = w.SuggestedWidth, SH = w.SuggestedHeight, ML = w.MarginLeft, MR = w.MarginRight, MT = w.MarginTop, MB = w.MarginBottom,
+                WP = w.WidthSizePolicy, HP = w.HeightSizePolicy, Vis = w.IsVisible, Spr = w is BrushWidget ? null : w.Sprite, Col = w.Color,
+            };
+            var lp = w as ListPanel;
+            if (lp != null && lp.StackLayout != null) { s.HasLM = true; s.LM = lp.StackLayout.LayoutMethod; }
+            s.Mask = mask;
+            _snaps[w] = s;
+            return s;
+        }
+
+        private static void Put(Widget w, Snap s)
+        {
+            if ((s.Mask & MLayout) != 0)
+            {
+                w.HorizontalAlignment = s.HA; w.VerticalAlignment = s.VA; w.PositionXOffset = s.PX; w.PositionYOffset = s.PY;
+                w.SuggestedWidth = s.SW; w.SuggestedHeight = s.SH; w.MarginLeft = s.ML; w.MarginRight = s.MR; w.MarginTop = s.MT; w.MarginBottom = s.MB;
+                w.WidthSizePolicy = s.WP; w.HeightSizePolicy = s.HP;
+                var lp = w as ListPanel;
+                if (s.HasLM && lp != null && lp.StackLayout != null) lp.StackLayout.LayoutMethod = s.LM;
+            }
+            if ((s.Mask & MVis) != 0) w.IsVisible = s.Vis;
+            if ((s.Mask & MCol) != 0) w.Color = s.Col;
+            if ((s.Mask & MSpr) != 0 && !(w is BrushWidget)) w.Sprite = s.Spr;
+        }
+
+        private static void HideSprite(Widget w)
+        {
+            if (w == null || w is BrushWidget) return;
+            Save(w, MSpr);
+            if (w.Sprite != null) w.Sprite = null;
+        }
+
+        private static FieldInfo _fCloned;
+        private static bool _clonedTried;
+
+        /// <summary>Wlasny klon pedzla w miejscu klonu widzetu (zapis dawnego do przywrocenia). null - pole niedostepne (styl tego widzetu pominiety).</summary>
+        private static Brush Own(BrushWidget w)
+        {
+            if (w == null) return null;
+            if (!_clonedTried)
+            {
+                _clonedTried = true;
+                _fCloned = typeof(BrushWidget).GetField("_clonedBrush", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (_fCloned == null || _fCloned.FieldType != typeof(Brush)) { _fCloned = null; Log.Info(P + "pole BrushWidget._clonedBrush nie istnieje - przyciski biegu, tarcza i data bez stylu."); }
+            }
+            if (_fCloned == null) return null;
+            if (_swapped.ContainsKey(w)) return w.Brush;
+            var cur = w.Brush;
+            if (cur == null) return null;
+            var mine = cur.Clone();
+            _fCloned.SetValue(w, mine);
+            _swapped[w] = cur;
+            try { w.OnBrushChanged(); } catch { }
+            return mine;
+        }
+
+        private static void LayerSprite(Brush b, string layer, Sprite s)
+        {
+            var l = b != null && s != null ? b.GetLayer(layer) : null;
+            if (l != null && !ReferenceEquals(l.Sprite, s)) l.Sprite = s;
+        }
+
+        private static void StyleSprite(Brush b, string style, string layer, Sprite s, bool neutral)
+        {
+            var st = b != null ? b.GetStyle(style) : null;
+            var l = st != null ? st.GetLayer(layer) : null;
+            if (l == null) return;
+            if (s != null && !ReferenceEquals(l.Sprite, s)) l.Sprite = s;
+            if (neutral)
+            {
+                l.Color = new Color(1f, 1f, 1f, 1f);
+                l.ColorFactor = 1f;
+            }
+        }
+
+        // ------------------------------------------------------------ pedzle fabryki (ikony i tla przyciskow)
+
+        private static Brush BF(string name)
+        {
+            var bf = UIResourceManager.BrushFactory;
+            return bf != null ? bf.GetBrush(name) : null;
+        }
+
+        private static bool SetLayer(BrushLayer l, Sprite s, bool zero)
+        {
+            if (l == null || s == null) return false;
+            LayerOrig o;
+            if (!_layerOrig.TryGetValue(l, out o))
+            {
+                if (l.Sprite is ArmAtlasSprite623) return false;   // nie nasz zapis (inny klucz) - nie zapisujemy naszego jako oryginalu
+                o = new LayerOrig { Spr = l.Sprite, X = l.XOffset, Y = l.YOffset, L = l.ExtendLeft, R = l.ExtendRight, T = l.ExtendTop, B = l.ExtendBottom };
+                _layerOrig[l] = o;
+            }
+            bool ch = false;
+            if (!ReferenceEquals(l.Sprite, s)) { l.Sprite = s; ch = true; }
+            if (zero && (l.XOffset != 0f || l.YOffset != 0f || l.ExtendLeft != 0f || l.ExtendRight != 0f || l.ExtendTop != 0f || l.ExtendBottom != 0f))
+            {
+                l.XOffset = 0f; l.YOffset = 0f; l.ExtendLeft = 0f; l.ExtendRight = 0f; l.ExtendTop = 0f; l.ExtendBottom = 0f;
+                ch = true;
+            }
+            return ch;
+        }
+
+        private static Sprite OrigOf(BrushLayer l)
+        {
+            LayerOrig o;
+            return l != null && _layerOrig.TryGetValue(l, out o) ? o.Spr : l != null ? l.Sprite : null;
+        }
+
+        private static string SlotKey(Sprite orig)
+        {
+            int w = orig != null ? orig.Width : 76;
+            return w <= 50 ? "navslot_34" : w >= 84 ? "navslot_90" : "navslot_76";
+        }
+
+        private static int _layersStyled;
+
+        /// <summary>true - cos sie zmienilo (ikony do odswiezenia).</summary>
+        private static bool ApplyBrushes(BarSkinAssets623 a)
+        {
+            bool ch = false;
+            int n = 0;
+            var li = BF("MapBar.Left.Icons");
+            if (li != null)
+                foreach (var l in li.Layers)
+                {
+                    var s = l != null ? a.Get("nav_" + l.Name) : null;
+                    if (s == null) continue;
+                    ch |= SetLayer(l, s, true); n++;
+                }
+            var bg = BF("MapBar.Left.Button.Backgrounds");
+            if (bg != null)
+                foreach (var l in bg.Layers)
+                {
+                    var orig = OrigOf(l);
+                    if (l == null || orig == null) continue;
+                    var s = a.Sized(SlotKey(orig) + "_normal", orig.Width, orig.Height);
+                    ch |= SetLayer(l, s, false); n++;
+                }
+            var ri = BF("MapBar.Right.Icons");
+            if (ri != null)
+                foreach (var l in ri.Layers)
+                {
+                    var s = l != null ? a.Get("info_" + l.Name) : null;
+                    if (s == null) continue;
+                    ch |= SetLayer(l, s, true); n++;
+                }
+            _layersStyled = n;
+            return ch;
+        }
+
+        private static void RestoreBrushes()
+        {
+            foreach (var kv in _layerOrig)
+            {
+                var l = kv.Key; var o = kv.Value;
+                if (l.Sprite is ArmAtlasSprite623 || l.Sprite == null) l.Sprite = o.Spr;
+                l.XOffset = o.X; l.YOffset = o.Y; l.ExtendLeft = o.L; l.ExtendRight = o.R; l.ExtendTop = o.T; l.ExtendBottom = o.B;
+            }
+            _layerOrig.Clear();
+        }
+
+        // ------------------------------------------------------------ typy widzetow gry (refleksja - zestaw Widgets nie jest referencja)
+
+        private static Type _tIcon, _tValue;
+        private static PropertyInfo _pIconBrush, _pIconId, _pNormal, _pWarning;
+        private static MethodInfo _mUpdateIcon;
+
+        private static readonly Dictionary<string, Dictionary<Type, Type>> _isCache = new Dictionary<string, Dictionary<Type, Type>>();
+
+        private static bool Is(Type t, string name, out Type found)
+        {
+            Dictionary<Type, Type> c;
+            if (!_isCache.TryGetValue(name, out c)) { c = new Dictionary<Type, Type>(); _isCache[name] = c; }
+            if (c.TryGetValue(t, out found)) return found != null;
+            found = Walk(t, name);
+            c[t] = found;
+            return found != null;
+        }
+
+        private static Type Walk(Type t, string name)
+        {
+            for (int i = 0; i < 10 && t != null; i++, t = t.BaseType)
+                if (t.Name == name) return t;
+            return null;
+        }
+
+        private static bool IsIcon(Widget w)
+        {
+            Type t;
+            if (!Is(w.GetType(), "IconBrushWidget", out t)) return false;
+            if (_tIcon == null)
+            {
+                _tIcon = t;
+                _pIconBrush = t.GetProperty("IconBrush");
+                _pIconId = t.GetProperty("IconID");
+                _mUpdateIcon = t.GetMethod("UpdateIcon", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (_mUpdateIcon == null) Log.Info(P + "IconBrushWidget.UpdateIcon nie istnieje - ikony odswiezane dopiero przy zmianie pozycji.");
+            }
+            return _pIconBrush != null && _pIconId != null;
+        }
+
+        private static bool IsValue(Widget w)
+        {
+            Type t;
+            if (!Is(w.GetType(), "MapBarCustomValueTextWidget", out t)) return false;
+            if (_tValue == null)
+            {
+                _tValue = t;
+                _pNormal = t.GetProperty("NormalColor");
+                _pWarning = t.GetProperty("WarningColor");
+            }
+            return _pNormal != null && _pWarning != null && _pNormal.PropertyType == typeof(Color);
+        }
+
+        private static void UpdateIcon(Widget w)
+        {
+            if (_mUpdateIcon == null) return;
+            try { _mUpdateIcon.Invoke(w, null); } catch (Exception e) { Stumble("UpdateIcon", e); }
+        }
+
+        private static readonly List<Widget> _walk = new List<Widget>();
+
+        private static List<Widget> All(Widget root)
+        {
+            _walk.Clear();
+            if (root == null) return _walk;
+            _walk.Add(root);
+            for (int i = 0; i < _walk.Count && _walk.Count < 4000; i++)
+            {
+                var w = _walk[i];
+                for (int k = 0; k < w.ChildCount; k++) { var c = w.GetChild(k); if (c != null) _walk.Add(c); }
+            }
+            return _walk;
+        }
+
+        // ------------------------------------------------------------ nakladanie stylu na drzewo
+
+        // srodek (jednostki gry, wzgledem srodka tarczy): [Army/Fleet 64] 4 [data 150] 8 (tarcza 78) 18 [bieg 130] 14 [Ledger/Camp 64] - tlo 554 x 86
+        private const float CW = 554f, CH = 86f, StripW = 530f, StripH = 60f, DateX = -122f, DateW = 150f, DateH = 44f, RowY = -8f;
+        private static readonly string[] SpeedIds = { "PauseButton", "PlayButton", "FastForwardButton", "FastFastForwardButton" };
+        private static readonly string[] SpeedArt = { "speed_pause", "speed_play", "speed_fast", "speed_faster" };
+        private static readonly float[] SpeedX = { 66f, 95f, 128f, 170f };
+
+        private static int _navStyled, _iconsUpdated, _valuesStyled;
+        private static bool _fff;
+
+        private static void ApplyTree(BarSkinAssets623 a)
+        {
+            var root = _root;
+            // ---- lewa nawigacja
+            if (_mapBar == null) _mapBar = root.FindChild("MapBar", true);
+            if (_mapBar != null)
+            {
+                HideSprite(_mapBar);
+                if (_leftFrame == null) _leftFrame = FindLeftFrame(_mapBar.ParentWidget);
+                HideSprite(_leftFrame);
+            }
+            // ---- srodek
+            if (_center == null) _center = root.FindChild("CenterPanel", true);
+            if (_launch == null) _launch = root.FindChild("ArmLaunch619", true);
+            var parent = _mapBar != null ? _mapBar.ParentWidget : null;
+            if (_center != null)
+            {
+                HideSprite(_center);
+                if (parent != null && (_bgCentre == null || !ReferenceEquals(_bgCentre.ParentWidget, parent)))
+                {
+                    _bgCentre = Slices(root.Context, a.Centre, a.CentreL, a.CentreR);
+                    _bgCentre.Id = "ArmBar623Centre";
+                    _bgCentre.WidthSizePolicy = SizePolicy.Fixed; _bgCentre.HeightSizePolicy = SizePolicy.Fixed;
+                    _bgCentre.SuggestedWidth = CW; _bgCentre.SuggestedHeight = CH;
+                    _bgCentre.HorizontalAlignment = HorizontalAlignment.Center; _bgCentre.VerticalAlignment = VerticalAlignment.Bottom;
+                    int at = _launch != null && ReferenceEquals(_launch.ParentWidget, parent) ? parent.GetChildIndex(_launch) : parent.GetChildIndex(_mapBar);
+                    parent.AddChildAtIndex(_bgCentre, Math.Max(0, at));
+                }
+                else if (_bgCentre != null) SetSlices(_bgCentre, a.Centre, a.CentreL, a.CentreR);
+                StyleCentre(a);
+            }
+            if (_mapBar != null && parent != null)
+            {
+                if (_bgLeft == null || !ReferenceEquals(_bgLeft.ParentWidget, parent))
+                {
+                    _bgLeft = Slices(root.Context, a.Left, a.LeftL, a.LeftR);
+                    _bgLeft.Id = "ArmBar623Left";
+                    _bgLeft.WidthSizePolicy = SizePolicy.Fixed; _bgLeft.HeightSizePolicy = SizePolicy.Fixed;
+                    _bgLeft.SuggestedHeight = 62f;
+                    _bgLeft.HorizontalAlignment = HorizontalAlignment.Left; _bgLeft.VerticalAlignment = VerticalAlignment.Bottom;
+                    parent.AddChildAtIndex(_bgLeft, parent.GetChildIndex(_mapBar));   // przed nawigacja - rysowane pod przyciskami
+                }
+                else SetSlices(_bgLeft, a.Left, a.LeftL, a.LeftR);
+            }
+            if (_launch != null) StyleLaunch(a);
+            // ---- prawe liczby
+            if (_info == null) _info = root.FindChild("InfoBarWidget", true);
+            if (_info != null)
+            {
+                HideSprite(_info);
+                if (_bgRight == null || !ReferenceEquals(_bgRight.ParentWidget, _info))
+                {
+                    _bgRight = Slices(root.Context, a.Right, a.RightL, a.RightR);
+                    _bgRight.Id = "ArmBar623Right";
+                    // szerokosc NIE StretchToParent: InfoBarWidget ma CoverChildren - rozciagniete dziecko zrobiloby pasek na cala szerokosc ekranu;
+                    // Frame przepisuje szerokosc z listy liczb (tresc paska), wysokosc - z paska (Fixed 99)
+                    _bgRight.WidthSizePolicy = SizePolicy.Fixed; _bgRight.SuggestedWidth = 540f; _bgRight.HeightSizePolicy = SizePolicy.StretchToParent;
+                    _bgRight.HorizontalAlignment = HorizontalAlignment.Right;
+                    _info.AddChildAtIndex(_bgRight, 0);   // pierwsze dziecko - pod liczbami, jedzie z animacja rozwijania
+                }
+                else SetSlices(_bgRight, a.Right, a.RightL, a.RightR);
+                if (_infoContent == null || !ReferenceEquals(_infoContent.ParentWidget, _info))
+                {
+                    _infoContent = null;
+                    for (int i = 0; i < _info.ChildCount; i++) { var c = _info.GetChild(i) as ListPanel; if (c != null) { _infoContent = c; break; } }
+                }
+                var ext = _info.FindChild("ExtendButtonWidget", true) as BrushWidget;
+                LayerSprite(Own(ext), "Default", a.Get("extend_arrow"));
+            }
+            // ---- zbiorka armii
+            if (_army == null) _army = root.FindChild("MapGatherArmyButton", true);
+            var armyBg = _army as BrushWidget;
+            if (armyBg != null)
+            {
+                LayerSprite(Own(armyBg), "Default", a.Get("army_bg"));
+                for (int k = 0; k < armyBg.ChildCount; k++)
+                {
+                    var bw = armyBg.GetChild(k) as ButtonWidget;
+                    if (bw == null) continue;
+                    var b = Own(bw);
+                    LayerSprite(b, "Default", a.Get("army_front_normal"));
+                    StyleSprite(b, "Hovered", "Default", a.Get("army_front_hover"), true);
+                    StyleSprite(b, "Pressed", "Default", a.Get("army_front_pressed"), true);
+                    break;
+                }
+                LayerSprite(Own(armyBg.FindChild("ArmyIcon", true) as BrushWidget), "Default", a.Get("army_icon"));
+            }
+            // ---- ikony, tla przyciskow nawigacji, kolory liczb (cale drzewo - nowe pozycje list BK / MarchHud / morze-lad)
+            var li = BF("MapBar.Left.Icons"); var bgb = BF("MapBar.Left.Button.Backgrounds"); var ri = BF("MapBar.Right.Icons");
+            int nav = 0, icons = 0, vals = 0;
+            foreach (var w in All(root))
+            {
+                if (IsIcon(w))
+                {
+                    var ib = _pIconBrush.GetValue(w, null) as Brush;
+                    if (ib == null || !(ReferenceEquals(ib, li) || ReferenceEquals(ib, bgb) || ReferenceEquals(ib, ri))) continue;
+                    int seen;
+                    if (_iconSeen.TryGetValue(w, out seen) && seen == _gen) continue;
+                    string id = _pIconId.GetValue(w, null) as string;
+                    if (ReferenceEquals(ib, bgb) && w.Id == "NavigationButton" && w is BrushWidget)
+                    {
+                        var orig = OrigOf(bgb.GetLayer(id ?? ""));
+                        if (orig != null)
+                        {
+                            string key = SlotKey(orig);
+                            var b = Own((BrushWidget)w);
+                            StyleSprite(b, "Hovered", "Default", a.Sized(key + "_hover", orig.Width, orig.Height), true);
+                            StyleSprite(b, "Pressed", "Default", a.Sized(key + "_pressed", orig.Width, orig.Height), true);
+                            StyleSprite(b, "Selected", "Default", a.Sized(key + "_pressed", orig.Width, orig.Height), true);
+                            nav++;
+                        }
+                    }
+                    else if (ReferenceEquals(ib, li) && w is BrushWidget && id != null && a.Get("nav_" + id) != null)
+                    {
+                        var b = Own((BrushWidget)w);
+                        var hv = a.Get("nav_" + id + "_hover") ?? a.Get("nav_" + id);
+                        StyleSprite(b, "Hovered", "Default", hv, true);
+                        StyleSprite(b, "Pressed", "Default", hv, true);
+                        StyleSprite(b, "Selected", "Default", hv, true);
+                    }
+                    UpdateIcon(w);
+                    _iconSeen[w] = _gen;
+                    icons++;
+                }
+                else if (IsValue(w))
+                {
+                    if (!_valueCols.ContainsKey(w)) _valueCols[w] = new[] { (Color)_pNormal.GetValue(w, null), (Color)_pWarning.GetValue(w, null) };
+                    var nc = (Color)_pNormal.GetValue(w, null);
+                    if (!nc.Equals(a.Text)) _pNormal.SetValue(w, a.Text, null);
+                    var wc = (Color)_pWarning.GetValue(w, null);
+                    if (!wc.Equals(a.Warning)) _pWarning.SetValue(w, a.Warning, null);
+                    vals++;
+                }
+            }
+            if (icons > 0) { _navStyled = nav; _iconsUpdated = icons; }
+            _valuesStyled = vals;
+        }
+
+        private static Widget FindLeftFrame(Widget parent)
+        {
+            if (parent == null) return null;
+            for (int i = 0; i < parent.ChildCount; i++)
+            {
+                var c = parent.GetChild(i);
+                if (c == null) continue;
+                for (int k = 0; k < c.ChildCount; k++)
+                {
+                    var g = c.GetChild(k);
+                    if (g != null && !(g is BrushWidget) && g.Sprite != null && g.Sprite.Name == "MapBar\\mapbar_left_frame") return g;
+                }
+            }
+            return null;
+        }
+
+        private static Widget Slices(UIContext ctx, Sprite[] s, float l, float r)
+        {
+            var box = new Widget(ctx) { DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
+            box.AddChild(new Widget(ctx)
+            {
+                WidthSizePolicy = SizePolicy.Fixed, SuggestedWidth = l, HeightSizePolicy = SizePolicy.StretchToParent,
+                HorizontalAlignment = HorizontalAlignment.Left, Sprite = s[0], DoNotAcceptEvents = true
+            });
+            box.AddChild(new Widget(ctx)
+            {
+                WidthSizePolicy = SizePolicy.StretchToParent, HeightSizePolicy = SizePolicy.StretchToParent, MarginLeft = l, MarginRight = r,
+                Sprite = s[1], DoNotAcceptEvents = true
+            });
+            box.AddChild(new Widget(ctx)
+            {
+                WidthSizePolicy = SizePolicy.Fixed, SuggestedWidth = r, HeightSizePolicy = SizePolicy.StretchToParent,
+                HorizontalAlignment = HorizontalAlignment.Right, Sprite = s[2], DoNotAcceptEvents = true
+            });
+            return box;
+        }
+
+        private static void SetSlices(Widget box, Sprite[] s, float l, float r)
+        {
+            if (box.ChildCount < 3) return;
+            var a = box.GetChild(0); var m = box.GetChild(1); var b = box.GetChild(2);
+            if (!ReferenceEquals(a.Sprite, s[0])) a.Sprite = s[0];
+            if (!ReferenceEquals(m.Sprite, s[1])) m.Sprite = s[1];
+            if (!ReferenceEquals(b.Sprite, s[2])) b.Sprite = s[2];
+            a.SuggestedWidth = l; m.MarginLeft = l; m.MarginRight = r; b.SuggestedWidth = r;
+        }
+
+        private static void StyleCentre(BarSkinAssets623 a)
+        {
+            var c = _center;
+            _fff = false;
+            // data: pierwszy TextWidget panelu (gra i Better Time)
+            var date = FirstText(c);
+            if (date != null)
+            {
+                Save(date, MLayout);
+                date.HorizontalAlignment = HorizontalAlignment.Center; date.VerticalAlignment = VerticalAlignment.Center;
+                date.PositionXOffset = DateX; date.PositionYOffset = RowY; date.SuggestedWidth = DateW; date.SuggestedHeight = DateH;
+                date.WidthSizePolicy = SizePolicy.Fixed; date.HeightSizePolicy = SizePolicy.Fixed;
+                var b = Own(date);
+                if (b != null)
+                {
+                    b.FontColor = a.Text;
+                    b.FontSize = 17;
+                    b.TextHorizontalAlignment = TextHorizontalAlignment.Center;
+                    b.TextVerticalAlignment = TextVerticalAlignment.Center;
+                }
+            }
+            // tarcza: obwodka stylu na dniu i nocy gry
+            for (int i = 0; i < c.ChildCount; i++)
+            {
+                var btn = c.GetChild(i) as ButtonWidget;
+                if (btn == null || Array.IndexOf(SpeedIds, btn.Id) >= 0) continue;
+                for (int k = 0; k < btn.ChildCount; k++)
+                {
+                    var ring = btn.GetChild(k) as BrushWidget;
+                    var rb = ring != null ? ring.ReadOnlyBrush : null;
+                    string n = rb != null ? rb.Name : null;   // klon: "MapBar.Center.Button(Clone)", nasz: "...(Clone)(Clone)"
+                    if (n == null || !n.StartsWith("MapBar.Center.Button", StringComparison.Ordinal)) continue;
+                    LayerSprite(Own(ring), "Default", a.Get("dial_ring"));
+                }
+            }
+            // bieg czasu: po prawej od tarczy, w jednym rzedzie z data
+            for (int i = 0; i < SpeedIds.Length; i++)
+            {
+                var w = c.FindChild(SpeedIds[i], false) as BrushWidget ?? c.FindChild(SpeedIds[i], true) as BrushWidget;
+                if (w == null) continue;
+                if (i == 3) _fff = true;
+                Save(w, MLayout);
+                w.HorizontalAlignment = HorizontalAlignment.Center; w.VerticalAlignment = VerticalAlignment.Center;
+                w.PositionXOffset = SpeedX[i]; w.PositionYOffset = RowY;
+                var b = Own(w);
+                LayerSprite(b, "Default", a.Get(SpeedArt[i]));
+                LayerSprite(b, "Selected", a.Get(SpeedArt[i] + "_selected"));
+                StyleSprite(b, "Hovered", "Default", a.Get(SpeedArt[i] + "_hover"), true);
+                StyleSprite(b, "Pressed", "Default", a.Get(SpeedArt[i] + "_hover"), true);
+            }
+        }
+
+        private static TextWidget FirstText(Widget c)
+        {
+            for (int i = 0; i < c.ChildCount; i++) { var t = c.GetChild(i) as TextWidget; if (t != null) return t; }
+            return null;
+        }
+
+        /// <summary>Pas 619 (Army/Fleet | Ledger/Camp): przesuniety w srodkowy panel - dwie kolumny po bokach tarczy; przyciski na obrazkach stylu.</summary>
+        private static void StyleLaunch(BarSkinAssets623 a)
+        {
+            var s = _launch;
+            Save(s, MLayout);
+            s.SuggestedWidth = StripW; s.SuggestedHeight = StripH; s.MarginBottom = 2f;
+            bool rebuild = _launchBtns.Count == 0;
+            for (int g = 0; g < s.ChildCount && g < 2; g++)
+            {
+                var lp = s.GetChild(g) as ListPanel;
+                if (lp == null) continue;
+                Save(lp, MLayout);
+                if (lp.StackLayout != null) lp.StackLayout.LayoutMethod = LayoutMethod.VerticalTopToBottom;
+                lp.HeightSizePolicy = SizePolicy.CoverChildren;
+                lp.VerticalAlignment = VerticalAlignment.Center;
+                lp.HorizontalAlignment = g == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+                lp.MarginLeft = 0f; lp.MarginRight = 0f;
+                for (int k = 0; k < lp.ChildCount; k++)
+                {
+                    var wrap = lp.GetChild(k);
+                    if (wrap == null) continue;
+                    Save(wrap, MLayout);
+                    wrap.MarginTop = 2f; wrap.MarginBottom = 2f;
+                    var btn = wrap.ChildCount > 0 ? wrap.GetChild(0) as ButtonWidget : null;
+                    if (btn == null || btn.ChildCount < 4) continue;
+                    Save(btn, MLayout);
+                    btn.MarginRight = 0f;
+                    var parch = btn.GetChild(0);
+                    Save(parch, MSpr | MCol);
+                    parch.Color = new Color(1f, 1f, 1f, 1f);
+                    for (int box = 1; box <= 2; box++)
+                    {
+                        var cont = btn.GetChild(box);
+                        for (int q = 0; q < cont.ChildCount; q++)
+                        {
+                            var x = cont.GetChild(q);
+                            var tw = x as TextWidget;
+                            if (tw != null)
+                            {
+                                var b = Own(tw);
+                                if (b != null) b.FontColor = box == 1 ? a.Launch : new Color(a.Launch.Red, a.Launch.Green, a.Launch.Blue, 0.5f);
+                            }
+                            else { Save(x, MVis); x.IsVisible = false; }   // ramki atramentem z 619 - obrazek stylu ma wlasna
+                        }
+                    }
+                    var under = btn.GetChild(3);
+                    Save(under, MCol);
+                    under.Color = a.Launch;
+                    if (rebuild) _launchBtns.Add(new LaunchBtn { B = btn, Parch = parch, OnBox = btn.GetChild(1) });
+                }
+            }
+        }
+
+        /// <summary>Co klatke: szerokosc tla nawigacji (liczba przyciskow zmienna), tlo srodka i pas 619 jada z animacja panelu zegara, przyciski 619 wedlug stanu.</summary>
+        private static void Frame()
+        {
+            var a = _cur;
+            if (a == null) return;
+            if (_bgLeft != null && _mapBar != null)
+            {
+                float w = 0f;   // szerokosc nawigacji w jednostkach gry: przyciski (rozmiar z warstwy tla, co klatke) + odstepy
+                for (int i = 0; i < _mapBar.ChildCount; i++)
+                {
+                    var it = _mapBar.GetChild(i);
+                    if (it == null || !it.IsVisible) continue;
+                    float bw = 0f;
+                    for (int k = 0; k < it.ChildCount; k++) { var c = it.GetChild(k); if (c != null && c.Id == "NavigationButton") { bw = c.SuggestedWidth; break; } }
+                    w += bw + it.MarginLeft + it.MarginRight;
+                }
+                _bgLeft.SuggestedWidth = w + 16f;
+                _bgLeft.IsVisible = _mapBar.IsVisible;
+            }
+            if (_bgRight != null && _infoContent != null)
+            {
+                float sx = SizeX(_infoContent);
+                if (sx > 0f) _bgRight.ScaledSuggestedWidth = sx;
+            }
+            if (_center != null)
+            {
+                float y = _center.PositionYOffset - 6f;
+                if (_bgCentre != null) { _bgCentre.PositionYOffset = y; _bgCentre.IsVisible = _center.IsVisible; }
+                if (_launch != null) _launch.PositionYOffset = y;
+            }
+            for (int i = 0; i < _launchBtns.Count; i++)
+            {
+                var l = _launchBtns[i];
+                bool on = l.OnBox.IsVisible;
+                string k = !on ? "btn_launch_disabled" : l.B.IsPressed ? "btn_launch_pressed" : l.B.IsHovered ? "btn_launch_hover" : "btn_launch_normal";
+                var s = a.Get(k);
+                if (s != null && !ReferenceEquals(l.Parch.Sprite, s)) l.Parch.Sprite = s;
+            }
+        }
+
+        private static PropertyInfo _pSize;
+        private static FieldInfo _fSizeX;
+
+        /// <summary>Widget.Size.X (piksele ekranu) przez refleksje - Vector2 z System.Numerics.Vectors, zestawu bez referencji w projekcie.</summary>
+        private static float SizeX(Widget w)
+        {
+            if (_pSize == null) _pSize = typeof(Widget).GetProperty("Size");
+            object v = _pSize != null ? _pSize.GetValue(w, null) : null;
+            if (v == null) return 0f;
+            if (_fSizeX == null) _fSizeX = v.GetType().GetField("X");
+            return _fSizeX != null ? (float)_fSizeX.GetValue(v) : 0f;
+        }
+
+        // ------------------------------------------------------------ przywracanie
+
+        private static void RestoreAll(string why)
+        {
+            int widgets = _snaps.Count, brushes = _swapped.Count, layers = _layerOrig.Count;
+            bool alive = _root != null && (_mapBar == null || Alive(_mapBar));
+            RestoreBrushes();
+            if (alive)
+            {
+                foreach (var kv in _swapped)
+                {
+                    try { _fCloned.SetValue(kv.Key, kv.Value); kv.Key.OnBrushChanged(); } catch { }
+                }
+                var li = BF("MapBar.Left.Icons"); var bgb = BF("MapBar.Left.Button.Backgrounds"); var ri = BF("MapBar.Right.Icons");
+                foreach (var w in All(_root))
+                {
+                    if (IsIcon(w))
+                    {
+                        var ib = _pIconBrush.GetValue(w, null) as Brush;
+                        if (ib != null && (ReferenceEquals(ib, li) || ReferenceEquals(ib, bgb) || ReferenceEquals(ib, ri))) UpdateIcon(w);
+                    }
+                }
+                foreach (var kv in _valueCols)
+                {
+                    try { _pNormal.SetValue(kv.Key, kv.Value[0], null); _pWarning.SetValue(kv.Key, kv.Value[1], null); } catch { }
+                }
+                foreach (var kv in _snaps)
+                {
+                    try { Put(kv.Key, kv.Value); } catch { }
+                }
+                foreach (var bgw in new[] { _bgLeft, _bgCentre, _bgRight })
+                {
+                    try { if (bgw != null && bgw.ParentWidget != null) bgw.ParentWidget.RemoveChild(bgw); } catch { }
+                }
+            }
+            Forget();
+            if (_applied != 0 || widgets + brushes + layers > 0)
+                Log.Info(P + "pasek jak w grze (" + why + ") - przywrocone: widzety " + widgets + ", pedzle widzetow " + brushes + ", warstwy ikon " + layers
+                         + (alive ? "" : " (drzewo paska juz nieaktualne - tylko pedzle fabryki)") + ".");
+            _applied = 0;
+            _gen++;
+        }
+
+        private static void ReleaseOld(bool all)
+        {
+            for (int i = _old.Count - 1; i >= 0; i--)
+            {
+                if (!all && unchecked(Environment.TickCount - _old[i].Value) < 3000) continue;
+                try { _old[i].Key.Release(); } catch (Exception e) { Stumble("ReleaseOld", e); }
+                _old.RemoveAt(i);
+            }
+            if (all && _cur != null) { try { _cur.Release(); } catch { } _cur = null; }
+            if (all) _loadFailStyle = -1;
+        }
+
+        // ------------------------------------------------------------ autotest i log
+
+        private static string Summary()
+        {
+            return "warstwa paska " + (_root != null ? "TAK" : "BRAK") + ", nawigacja " + (_mapBar != null ? "TAK" : "BRAK") + " (ramka " + (_leftFrame != null ? "TAK" : "BRAK")
+                   + "), zegar " + (_center != null ? (_center.GetType().Name + (_fff ? " z 4. biegiem Better Time" : "")) : "BRAK")
+                   + ", liczby " + (_info != null ? "TAK" : "BRAK") + ", pas 619 " + (_launch != null ? "TAK (" + _launchBtns.Count + " przyciski)" : "BRAK")
+                   + ", zbiorka armii " + (_army != null ? "TAK" : "BRAK") + ", warstwy ikon w pedzlach " + _layersStyled + ", ikony odswiezone " + _iconsUpdated
+                   + " (przyciski nawigacji " + _navStyled + "), liczby " + _valuesStyled + ", pedzle widzetow " + _swapped.Count;
+        }
+
+        internal static string PhotoNote()
+        {
+            return "styl " + _applied + (_applied > 0 && _applied < BarSkinAssets623.Names.Length ? " " + BarSkinAssets623.Names[_applied] : " (gra)") + "; " + Summary();
+        }
+    }
+}
