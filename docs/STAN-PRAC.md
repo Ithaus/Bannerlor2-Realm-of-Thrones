@@ -1,5 +1,9 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 18.11 19:40 - 622l (JEFF: "popraw"), TEST OK, CZEKA NA "OK WGRAJ"
+
+- n622 79643e9a = 622l: przyciski paska mapy (Ledger/Fleet/Army/Camp) schowane, gdy karta zaslania dol (menu-karta, Card5, rachunek 618, lup); tresc karty menu BodyH 662->622 (konczy sie nad dolnymi rozetami). at-622d OK kod 0, CS 23; zdjecia oboz/bank/pasek dobre; zdjecia menu miasta trafily na ekran wczytywania (karta miasta nieobejrzana po 622l - zmiana tylko BodyH jak w obozie). Sprzatniete (zapis -> archiwum, flaga, HS on). DLL test/m622 = 79643e9a.
+
 ## STAN 18.11 19:00 - 622 KARTY PARTIE 2-5 ZBUDOWANE I PRZETESTOWANE, CZEKA NA AKCEPTACJE JEFFA (NIE WGRANE)
 
 - n622 noc/622-karty 6b3c2cc5 (od e437ca22 = 283): 622a-h + Recenzja 622 (afe5cddf) + 622j (karty tez na mapie morskiej: NavalMapScreen dziedziczy MapScreen - porownanie nazwy typu blokowalo karty; ten sam blad w 619 NightRest.Card619/RaidCard619 = w grze 283 Night falls i krok rabunku pokazuja stare okienka) + 622k (karta menu: liczby parami - atrybuty GridWidget z DataSource wiazaly sie do listy, kolumny nachodzily; wiersz opcji stala wysokosc 46 jak 619b). DLL test/m622 = Armoury 6b3c2cc5 (RC/ForgeView bez zmian).
