@@ -12,6 +12,7 @@ using TaleWorlds.CampaignSystem.GameState;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Siege;
 using TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu;
+using TaleWorlds.CampaignSystem.ViewModelCollection.Quests;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Engine.GauntletUI;
@@ -35,6 +36,9 @@ namespace Armoury
     /// Klucz MCM CampMenuCard619 (NIE = stare menu gry dokladnie jak dotad; przelaczenie w trakcie dziala w nastepnej klatce).
     /// Menu obozu BannerKings (bk_camping_wait_menu) - NIE: to menu oczekiwania z paskiem, a obecna wersja BK nie rejestruje zachowania obozu (NightRest:
     /// TryBkCamp daje false) - zostaje menu gry.
+    /// 622e: jedna technika dla wielu menu - rejestr MenuCard622 (id menu -> klucz MCM grupy, tytul, liczby). Menu obozu to pierwszy wpis (klucz CampMenuCard619
+    /// jak dotad); dalej wies, miasto/zamek i nasze podmenu oraz menu oczekiwania (622e). Przejscie miedzy dwoma menu z rejestru w tym samym widoku - ten sam
+    /// film, nowy tytul i liczby (bez przeladowania); menu spoza rejestru - z powrotem "GameMenu". Rozmowa na mapie - podmiana czeka.
     /// </summary>
     internal static class CampMenuCard619
     {
@@ -51,6 +55,8 @@ namespace Armoury
         private static bool _hooked;
 
         private static object _owner;          // widok gry z nasza karta
+        private static string _ownerMenu;      // 622e: menu, dla ktorego karta stoi (zmiana w rejestrze - nowy tytul i liczby)
+        private static int _factsAt = Environment.TickCount - 100000, _menuSwaps;
         private static CampCard5VM _vm;
         private static string _sprite;
         private static object _vanillaRetry;   // Recenzja 619: widok, ktoremu nie wrocil film menu gry (jedna ponowna proba)
@@ -99,7 +105,7 @@ namespace Armoury
                 h.Patch(mTick, prefix: new HarmonyMethod(self.GetMethod("TickPrefix", BindingFlags.NonPublic | BindingFlags.Static)));
                 h.Patch(mFin, postfix: new HarmonyMethod(self.GetMethod("FinalizePostfix", BindingFlags.NonPublic | BindingFlags.Static)));
                 int marks = 0;
-                foreach (var n in new[] { "OnActivate", "OnResume", "OnMenuContextRefreshed" })
+                foreach (var n in new[] { "OnActivate", "OnResume", "OnMenuContextRefreshed", "OnBackgroundMeshNameSet" })
                 {
                     var m = AccessTools.Method(_viewType, n);
                     if (m == null) continue;
@@ -107,8 +113,10 @@ namespace Armoury
                     marks++;
                 }
                 _hooked = true;
+                var cs = Settings.Current;
                 Log.Info(P + "wpieta (GauntletMenuBaseView: OnInitialize, OnFrameTick, OnFinalize + " + marks + " znaczniki odswiezenia) | klucz Camp Menu As Parchment Card "
-                         + (KeyOn ? "TAK" : "NIE") + " | menu " + MenuId + " (menu obozu BannerKings bez zmian).");
+                         + (KeyOn ? "TAK" : "NIE") + " | menu " + MenuId + " (menu obozu BannerKings bez zmian) | 622e: wies " + (cs != null && cs.MenuCardVillage622 ? "TAK" : "NIE")
+                         + ", miasto/zamek " + (cs != null && cs.MenuCardTown622 ? "TAK" : "NIE") + ", nasze menu " + (cs != null && cs.MenuCardOurMenus622 ? "TAK" : "NIE") + " (oblezenie - zawsze menu gry).");
             }
             catch (Exception e) { _hooked = false; Log.Error("CampMenuCard619.ApplyAll", e); }
         }
@@ -123,11 +131,15 @@ namespace Armoury
             try
             {
                 Sync(__instance);
-                if (_dirty && _vm != null && ReferenceEquals(_owner, __instance))
+                bool mine = _vm != null && ReferenceEquals(_owner, __instance);
+                // 622e: liczby po opcji/odswiezeniu najczesciej raz na sekunde (menu oczekiwania odswieza sie czesto) - nigdy co klatke
+                if (_dirty && mine && unchecked(Environment.TickCount - _factsAt) >= 1000)
                 {
                     _dirty = false;
+                    _factsAt = Environment.TickCount;
                     _vm.RefreshFacts();
                 }
+                if (mine) StewardReport618.MenuCardPhotoTick622(_ownerMenu);
             }
             catch (Exception e) { Stumble("TickPrefix", e); }
         }
@@ -165,22 +177,38 @@ namespace Armoury
             if (view == null || !_hooked) return;
             if (_vanillaRetry != null && ReferenceEquals(_vanillaRetry, view)) { RetryVanilla(view); return; }
             string menu = MenuOf(view);
+            if (MenuCard622.Talking()) return;   // 622e: rozmowa na mapie - warstwa menu wstrzymana, podmiana po rozmowie
+            var entry = MenuCard622.Find(menu);
             bool mine = _vm != null && ReferenceEquals(_owner, view);
-            bool want = !_broken && KeyOn && menu == MenuId;
+            bool want = !_broken && entry != null && MenuCard622.Wanted(entry);
             if (want && !mine)
             {
                 if (ReferenceEquals(_skipView, view) && _skipMenu == menu) return;
                 if (_vm != null) { Log.Info(P + "karta przy innym widoku menu - zwalniam."); Drop("inny widok"); }
-                string why = Load(view);
+                string why = Load(view, entry, menu);
                 if (why != null)
                 {
                     _skipView = view; _skipMenu = menu;
-                    Log.Info(P + "karta nie weszla (" + why + ") - menu gry jak dotad.");
+                    Log.Info(Pfx(entry) + "karta nie weszla dla menu " + menu + " (" + why + ") - menu gry jak dotad.");
                 }
+            }
+            else if (want && mine && !string.Equals(menu, _ownerMenu, StringComparison.Ordinal))
+            {
+                // 622e: drugie menu z rejestru w tym samym widoku (np. miasto -> podmenu) - ten sam film, nowy tytul, uklad i liczby
+                _menuSwaps++;
+                if (_menuSwaps <= 30 || _menuSwaps % 100 == 0) Log.Info(Pfx(entry) + "karta: menu " + (_ownerMenu ?? "-") + " -> " + menu + " (" + entry.Name + ", zmian " + _menuSwaps + ").");
+                _ownerMenu = menu;
+                _vm.SetEntry(entry, menu);
+                _factsAt = Environment.TickCount; _dirty = false;
             }
             else if (!want && mine)
             {
-                Restore(view, menu != MenuId ? "menu " + (menu ?? "-") : (_broken ? "karta wylaczona po bledach" : "klucz MCM NIE"));
+                string why;
+                if (entry == null) why = "menu " + (menu ?? "-");
+                else if (_broken) why = "karta wylaczona po bledach";
+                else if (!entry.On()) why = "klucz MCM NIE (" + entry.Name + ")";
+                else why = "menu " + menu + ": " + (MenuCard622.SiegeNow() ?? "warunek");
+                Restore(view, why);
             }
             if (!want && _skipView != null) { _skipView = null; _skipMenu = null; }
         }
@@ -190,8 +218,10 @@ namespace Armoury
             try { if (_mGain != null) _mGain.Invoke(view, new object[] { 0.25f }); } catch (Exception e) { Stumble("Gain", e); }
         }
 
+        private static string Pfx(MenuCardEntry622 e) { return e == null || e.Camp ? P : MenuCard622.P; }
+
         /// <summary>null - karta zaladowana; inaczej powod (menu gry zostaje albo wraca).</summary>
-        private static string Load(object view)
+        private static string Load(object view, MenuCardEntry622 entry, string menu)
         {
             var layer = _fLayer.GetValue(view) as GauntletLayer;
             var gvm = _pVm.GetValue(view, null) as GameMenuVM;
@@ -209,7 +239,7 @@ namespace Armoury
             bool released = false, assigned = false;
             try
             {
-                vm = new CampCard5VM(gvm, sprite, bvm);
+                vm = new CampCard5VM(gvm, sprite, bvm, entry, menu);
                 bvm = null;
                 try { MBInformationManager.HideInformations(); } catch { }
                 if (old != null) { layer.ReleaseMovie(old); released = true; }
@@ -219,10 +249,11 @@ namespace Armoury
                 assigned = true;
                 try { ScreenManager.TrySetFocus(layer); } catch { }
                 Gain(view);
-                _owner = view; _vm = vm; _sprite = sprite; _dirty = false;
+                _owner = view; _vm = vm; _sprite = sprite; _dirty = false; _ownerMenu = menu; _factsAt = Environment.TickCount;
                 _loads++;
-                Log.Info(P + "karta zaladowana (" + (vm.HasBanner ? "herb gracza" : "wilk - brak herbu") + ", pergamin " + how + ") | opcji " + vm.Options.Count
-                         + ", liczb " + vm.Facts.Count + " | zaladowan w sesji " + _loads + ".");
+                if (_loads <= 40 || _loads % 100 == 0)
+                    Log.Info(Pfx(entry) + "karta zaladowana dla menu " + menu + " (" + (vm.HasBanner ? "herb gracza" : "wilk - brak herbu") + ", pergamin " + how + ") | opcji " + vm.Options.Count
+                             + ", liczb " + vm.Facts.Count + ", skala " + vm.CardScale.ToString("0.00", Inv) + " | zaladowan w sesji " + _loads + ".");
                 return null;
             }
             catch (Exception e)
@@ -301,10 +332,11 @@ namespace Armoury
         private static void Drop(string why)
         {
             var vm = _vm; string sprite = _sprite;
-            _vm = null; _owner = null; _sprite = null; _dirty = false;
+            string was = _ownerMenu;
+            _vm = null; _owner = null; _sprite = null; _dirty = false; _ownerMenu = null;
             try { if (vm != null) vm.OnFinalize(); } catch (Exception e) { Stumble("Drop.OnFinalize", e); }
             if (sprite != null) { try { StoryPictures.Drop(sprite); } catch { } }
-            if (vm != null) Log.Info(P + "karta zdjeta (" + why + ") | zaladowan " + _loads + ", powrotow do menu gry " + _restores + ", bledow " + _fails + ".");
+            if (vm != null && (_restores <= 40 || _restores % 100 == 0)) Log.Info(P + "karta zdjeta (menu " + (was ?? "-") + ") (" + why + ") | zaladowan " + _loads + ", powrotow do menu gry " + _restores + ", bledow " + _fails + ".");
         }
 
         internal static void GameEnd()
@@ -484,6 +516,9 @@ namespace Armoury
             return null;
         }
 
+        /// <summary>622e: id menu, dla ktorego karta stoi teraz (null - menu gry).</summary>
+        internal static string LoadedMenu { get { return _vm != null ? _ownerMenu : null; } }
+
         /// <summary>Menu obozu z autotestu stoi, a karta zaladowana.</summary>
         internal static bool PhotoReady { get { return _vm != null && Campaign.Current != null && Campaign.Current.CurrentMenuContext != null
                                                        && Campaign.Current.CurrentMenuContext.GameMenu != null && Campaign.Current.CurrentMenuContext.GameMenu.StringId == MenuId; } }
@@ -509,7 +544,8 @@ namespace Armoury
         }
     }
 
-    /// <summary>619b: korzen filmu ArmCampCard5 - pergamin, herb, naglowek z liczbami obozu, GameMenuVM gry (Menu) i lustro opcji (Options).</summary>
+    /// <summary>619b: korzen filmu ArmCampCard5 - pergamin, herb, naglowek z liczbami obozu, GameMenuVM gry (Menu) i lustro opcji (Options).
+    /// 622e: wpis rejestru MenuCard622 (tytul, podtytul, liczby), uklad z nakladki menu (skala i przesuniecie - przy skali 1 dokladnie liczby 619b), obrazek menu gry.</summary>
     internal sealed class CampCard5VM : ViewModel
     {
         private readonly GameMenuVM _menu;
@@ -517,16 +553,49 @@ namespace Armoury
         private readonly MBBindingList<Card5RowVM> _facts = new MBBindingList<Card5RowVM>();
         private readonly string _sprite;
         private BannerImageIdentifierVM _banner;
-        private string _subtitle = "";
+        private string _subtitle = "", _title = "", _bg = "";
         private bool _hooked;
+        private MenuCardEntry622 _entry;
+        private string _menuId;
+        private float _s = 1f, _y;
+        private bool _bgReady;
 
-        internal CampCard5VM(GameMenuVM menu, string sprite, BannerImageIdentifierVM banner)
+        internal CampCard5VM(GameMenuVM menu, string sprite, BannerImageIdentifierVM banner, MenuCardEntry622 entry, string menuId)
         {
-            _menu = menu; _sprite = sprite ?? ""; _banner = banner;
+            _menu = menu; _sprite = sprite ?? ""; _banner = banner; _entry = entry; _menuId = menuId;
             Rebuild();
             if (_menu != null && _menu.ItemList != null) { _menu.ItemList.ListChanged += OnItems; _hooked = true; }
+            Relayout();
             RefreshFacts();
         }
+
+        /// <summary>622e: inne menu z rejestru w tym samym widoku - nowy wpis, uklad i liczby (opcje odswieza gra przez ItemList).</summary>
+        internal void SetEntry(MenuCardEntry622 entry, string menuId)
+        {
+            _entry = entry; _menuId = menuId;
+            Relayout();
+            RefreshFacts();
+        }
+
+        private void Relayout()
+        {
+            var ov = GameMenu.MenuOverlayType.None;
+            try
+            {
+                var mc = _menu != null ? _menu.MenuContext : null;
+                if (mc != null && mc.GameMenu != null) ov = mc.GameMenu.OverlayType;
+            }
+            catch { }
+            float s, y;
+            MenuCard622.Layout(_entry, ov, out s, out y);
+            _s = s; _y = y;
+            foreach (var n in LayoutProps) OnPropertyChanged(n);
+        }
+
+        private static readonly string[] LayoutProps = { "CardW", "CardH", "CardY", "BannerTop", "BannerW", "BannerH", "TitleTop", "TitleW", "SubTop", "BodyTop", "BodyW",
+                                                         "BodyH", "BodyX", "GridW", "CellW", "PicW", "PicH", "PicInnerH" };
+
+        internal float CardScale { get { return _s; } }
 
         internal bool HasBanner { get { return _banner != null; } }
 
@@ -570,15 +639,56 @@ namespace Armoury
         {
             foreach (var f in _facts) { try { f.OnFinalize(); } catch { } }
             _facts.Clear();
-            foreach (var f in CampMenuCard619.BuildFacts()) _facts.Add(f);
-            _subtitle = CampMenuCard619.DateText();
-            OnPropertyChanged("Subtitle");
+            List<Card5RowVM> rows = null;
+            try { rows = _entry != null && _entry.Facts != null ? _entry.Facts(_menuId) : CampMenuCard619.BuildFacts(); }
+            catch (Exception e) { Log.Error("CampCard5VM.RefreshFacts " + (_menuId ?? "-"), e); }
+            if (rows != null) foreach (var f in rows) { f.SetScale(_s); _facts.Add(f); }
+            try { _subtitle = _entry != null && _entry.Subtitle != null ? (_entry.Subtitle(_menuId, _menu) ?? "") : CampMenuCard619.DateText(); } catch { _subtitle = ""; }
+            try { _title = _entry != null && _entry.Title != null ? (_entry.Title(_menuId, _menu) ?? "") : (PartyWords.NoTroops ? "Your Camp" : "The Camp"); } catch { _title = ""; }
+            try { _bg = _menu != null ? (_menu.Background ?? "") : ""; } catch { _bg = ""; }
+            _bgReady = _entry != null && _entry.Picture && SpriteReady(_bg);
+            OnPropertyChanged("Subtitle"); OnPropertyChanged("Title"); OnPropertyChanged("MenuBackground"); OnPropertyChanged("ShowPicture");
         }
 
         [DataSourceProperty] public string ParchmentSprite { get { return _sprite; } }
         [DataSourceProperty] public bool ShowBanner { get { return _banner != null; } }
         [DataSourceProperty] public BannerImageIdentifierVM Banner { get { return _banner; } }
-        [DataSourceProperty] public string Title { get { return PartyWords.NoTroops ? "Your Camp" : "The Camp"; } }
+        [DataSourceProperty] public string Title { get { return _title; } }
+        [DataSourceProperty] public string MenuBackground { get { return _bg; } }
+        [DataSourceProperty] public bool ShowPicture { get { return _bgReady; } }
+
+        /// <summary>622e: obrazek menu gry tylko, gdy sprite jest w SpriteData (inaczej pusta ramka) - sprawdzane przy liczeniu, nie co klatke.</summary>
+        private static bool SpriteReady(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            try
+            {
+                var data = UIResourceManager.SpriteData;
+                var sp = data != null ? data.GetSprite(name) : null;
+                return sp != null;
+            }
+            catch { return false; }
+        }
+
+        // 622e: uklad karty (skala 1 = liczby 619b: 900x1040 na srodku)
+        [DataSourceProperty] public float CardW { get { return 900f * _s; } }
+        [DataSourceProperty] public float CardH { get { return 1040f * _s; } }
+        [DataSourceProperty] public float CardY { get { return _y; } }
+        [DataSourceProperty] public float BannerTop { get { return 68f * _s; } }
+        [DataSourceProperty] public float BannerW { get { return 96f * _s; } }
+        [DataSourceProperty] public float BannerH { get { return 116f * _s; } }
+        [DataSourceProperty] public float TitleTop { get { return 215f * _s; } }
+        [DataSourceProperty] public float TitleW { get { return 700f * _s; } }
+        [DataSourceProperty] public float SubTop { get { return 265f * _s; } }
+        [DataSourceProperty] public float BodyTop { get { return 322f * _s; } }
+        [DataSourceProperty] public float BodyW { get { return 730f * _s; } }
+        [DataSourceProperty] public float BodyH { get { return 662f * _s; } }
+        [DataSourceProperty] public float BodyX { get { return 8f * _s; } }
+        [DataSourceProperty] public float GridW { get { return 700f * _s; } }
+        [DataSourceProperty] public float CellW { get { return 350f * _s; } }
+        [DataSourceProperty] public float PicW { get { return 680f * _s; } }
+        [DataSourceProperty] public float PicH { get { return 120f * _s; } }
+        [DataSourceProperty] public float PicInnerH { get { return 680f * _s * 891f / 493f; } }
         [DataSourceProperty] public string Subtitle { get { return _subtitle; } }
         [DataSourceProperty] public GameMenuVM Menu { get { return _menu; } }
         [DataSourceProperty] public MBBindingList<CampOptionRowVM> Options { get { return _options; } }
@@ -622,6 +732,7 @@ namespace Armoury
         {
             OnPropertyChanged("Text"); OnPropertyChanged("IsEnabled"); OnPropertyChanged("IsDisabled");
             OnPropertyChanged("ShowPlain"); OnPropertyChanged("ShowLeave"); OnPropertyChanged("IsHover");
+            OnPropertyChanged("Quests"); OnPropertyChanged("ShortcutKey");
         }
 
         private bool En { get { try { return _it != null && _it.IsEnabled; } catch { return false; } } }
@@ -651,6 +762,9 @@ namespace Armoury
         [DataSourceProperty] public bool ShowPlain { get { return En && !Leave; } }
         [DataSourceProperty] public bool ShowLeave { get { return En && Leave; } }
         [DataSourceProperty] public bool IsHover { get { return _hover && En; } }
+        /// <summary>622e: znaczniki zadan opcji (jak w menu gry) i klawisz pada (tylko kontroler - na klawiaturze niewidoczny, jak w menu gry).</summary>
+        [DataSourceProperty] public MBBindingList<QuestMarkerVM> Quests { get { try { return _it != null ? _it.Quests : null; } catch { return null; } } }
+        [DataSourceProperty] public ViewModel ShortcutKey { get { try { return _it != null ? _it.ShortcutKey : null; } catch { return null; } } }
 
         public void ExecuteClick()
         {

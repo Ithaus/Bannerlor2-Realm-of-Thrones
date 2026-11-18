@@ -3553,6 +3553,18 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool LedgerCards622 { get; set; } = true;
 
+        [SettingPropertyBool("Village Menus As Parchment Card", HintText = "The village menus are the heraldic parchment card with your banner: the village, a looted village, choosing a hostile act and the raid itself (with its progress bar and the loot taken). At the top the village picture, who holds it, how its lord regards you, hearths, militia and whether it is at peace, raided or looted; below every choice of the menu, also those other mods add, greyed with the reason when not possible. The game's strip of portraits stays visible above the card; Esc leaves as before. Off = the old menu on the left.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool MenuCardVillage622 { get; set; } = true;
+
+        [SettingPropertyBool("Town And Castle Menus As Parchment Card", HintText = "The town and castle menus are the heraldic parchment card with your banner: at the top the town picture, who holds it, how its lord regards you, prosperity, loyalty, security, food in store, garrison, militia and your gold; below every choice of the menu, also those other mods add, greyed with the reason when not possible. The game's strip of portraits and parties stays visible above the card; Esc leaves as before. Never during a siege - the siege menus stay as they are. Off = the old menu on the left.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool MenuCardTown622 { get; set; } = true;
+
+        [SettingPropertyBool("Our Submenus And Waits As Parchment Card", HintText = "The smithy, paid work, affairs and barracks submenus of towns, villages and castles, and the waits at the workbench, at the anvil, with the masters of Qohor and while searching a hideout, are the heraldic parchment card with your banner, with the progress bar of the wait and every choice below. Off = the old menus on the left.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool MenuCardOurMenus622 { get; set; } = true;
+
         [SettingPropertyBool("Decision Cards", HintText = "The big decisions open as a full decision card on the heraldic parchment: the banner of the other side in the corner, the facts you need (strength, gold, relations, prisoners, what you gain and lose) and one row per choice with what it leads to (more when you point at it). Each choice does exactly what the old button did. Siege ransoms, the North's surrender, the river lords and the Reach joining a crown, a house divided at a funeral, sending an envoy, buying or selling land, the crown's war loan, and riding out of a besieged keep under terms. A card closed without a choice comes back as the old popup. Off = the old popups.", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool DecisionCards622 { get; set; } = true;
@@ -15231,6 +15243,9 @@ namespace Armoury
             s.DecisionCards622 = DecisionCards622;
             s.ShopCards622 = ShopCards622;
             s.LedgerCards622 = LedgerCards622;
+            s.MenuCardVillage622 = MenuCardVillage622;
+            s.MenuCardTown622 = MenuCardTown622;
+            s.MenuCardOurMenus622 = MenuCardOurMenus622;
             s.ValyrianHouseBlades617 = ValyrianHouseBlades617;
             s.ValyrianHouseBladesKept617d = ValyrianHouseBladesKept617d;
             s.UniqueCopyGuard = UniqueCopyGuard;

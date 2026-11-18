@@ -278,6 +278,13 @@ namespace Armoury
         /// <summary>622b: wysokosc wiersza faktow (naglowek 36, wiersz 29).</summary>
         [DataSourceProperty] public float FactHeight { get { return _head ? 36f : 29f; } }
 
+        /// <summary>622e: skala wiersza liczb karty menu (ArmCampCard5.xml - mniejsza karta pod paskiem osady); 1 = szerokosci 619b. Inne prefaby jej nie wiaza.</summary>
+        private float _scale = 1f;
+        internal void SetScale(float s) { _scale = s > 0f ? s : 1f; }
+        [DataSourceProperty] public float RowW { get { return 338f * _scale; } }
+        [DataSourceProperty] public float ValueW { get { return 190f * _scale; } }
+        [DataSourceProperty] public float LabelRight { get { return 150f * _scale; } }
+
         internal Card5RowVM Add(Card5RowVM c) { if (c != null) _children.Add(c); return this; }
         internal Card5RowVM Add(string label, string value, int tone = Plain) { _children.Add(new Card5RowVM(label, value, tone)); return this; }
 

@@ -238,7 +238,8 @@ namespace Armoury
                 catch (Exception e) { Stumble("StoryHide", e); }
             }
             bool clean = onMap && NoWindows(ms);
-            int want = _kClear && clean ? (ms.IsInMenu ? PosMenu : PosMap) : PosGame;
+            // 622e: menu na karcie stylu 5 (CampMenuCard619/MenuCard622) stoi na srodku ekranu - dziennik nie idzie "na prawo od menu" (lezalby na karcie), tylko jak na mapie
+            int want = _kClear && clean ? (ms.IsInMenu && !CampMenuCard619.Loaded ? PosMenu : PosMap) : PosGame;
             if (want != _pos) Move(want);
             // ramka: mapa i menu osady bez okien, w miejscu, gdzie dziennik stoi (Jeff 22.10: "ramka z wiadomosciami moze byc w tym samym miejscu co wczesniej,
             // tylko w ramce" - domyslnie dziennik zostaje w miejscu gry, MapChatLogClearOfMenu NIE; przesuniecie obok menu tylko z kluczem)
