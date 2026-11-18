@@ -95,6 +95,29 @@ namespace Armoury
         private static string _probeKind, _probeLine, _probePath;
         private static List<string> _probeFails = new List<string>();
 
+        // ---- 623g: gorna krawedz pola wiadomosci w pikselach ekranu (bez przegladania/pisania) - karta menu po lewej konczy tresc nad nia
+        private static float _logTopPx = -1f;
+
+        /// <summary>623g: gorna krawedz pola wiadomosci dziennika (piksele ekranu, suma Top po rodzicach) - gdy dziennik stoi w lewym dolnym rogu (miejsce gry
+        /// albo obok sylwetki armii, widoczny). -1: dziennik obok menu (klucz MapChatLogClearOfMenu), schowany albo nieznaleziony.</summary>
+        internal static float LeftLogTopPx
+        {
+            get
+            {
+                var w = _w;
+                if (w == null || _pos == PosMenu || _hiddenStory || !w.IsVisible) return -1f;
+                return _logTopPx;
+            }
+        }
+
+        private static float TopPx(Widget w)
+        {
+            float y = 0f;
+            int n = 0;
+            for (Widget p = w; p != null && n < 64; p = p.ParentWidget, n++) y += p.Top;
+            return y;
+        }
+
         private static void Stumble(string where, Exception e)
         {
             int n = ++MapChatLogStats.St;
@@ -529,6 +552,8 @@ namespace Armoury
                 }
                 float field = _w.SuggestedHeight - 45f - _origTextTop - 65f;   // pole tekstu gry: pasek 45, MarginTop 5, MarginBottom 65
                 float want = _origTextTop + (reading || _kHeight >= 100 || field <= 0f ? 0f : field * (100 - _kHeight) / 100f);
+                // 623g: polozenie z poprzedniego ukladu (zmiana MarginTop wchodzi w nastepnej klatce - takt co 0,25 s doprowadza); przy przegladaniu bez zmian
+                if (!reading && Math.Abs(_text.MarginTop - want) <= 0.5f) _logTopPx = TopPx(_text);
                 if (Math.Abs(_text.MarginTop - want) > 0.5f)
                 {
                     _text.MarginTop = want;

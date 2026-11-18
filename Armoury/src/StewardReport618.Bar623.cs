@@ -38,6 +38,7 @@ namespace Armoury
                     MapBarSkin623.PhotoStyle(-1);
                     Log.Info(P + "zdjecia paska mapy 623c gotowe (raport618-pasek623-1..5, -off); styl wedlug MCM; dalej okno 618.");
                     _shotStage = 0; _shotRun = false; _shotAt = _shotClock + 2.0f;
+                    _shotNeed = 2f;   // 623g: dalej po 2 s czystej mapy (nie 30 s od nowa) - karta rachunku i dymek 623e zanim autotest wjedzie do osady
                     return;
             }
         }

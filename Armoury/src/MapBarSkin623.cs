@@ -202,9 +202,11 @@ namespace Armoury
             if (root == null) return;
             bool first = _applied != want;
             if (_root != null) { ApplyTree(cur); Prune(); }
+            if (_dead) return;   // 623g: wycofanie w trakcie ApplyTree (RestoreAll + Forget) - nie piszemy "nalozony" z pustymi polami
             _applied = want;
             if (first)
             {
+                if (_root != null && (_mapBar == null || _center == null || _info == null)) DumpTree();
                 // 623d: stare obrazki zwalniane dopiero 3 s PO przestylowaniu drzewa (wczesniej pedzle widzetow i tla wskazywaly na nie - np. zmiana stylu
                 // w opcjach MCM nad mapa trwala dluzej niz 3 s, a po powrocie pasek rysowal zwolniona teksture)
                 for (int i = 0; i < _old.Count; i++) _old[i] = new KeyValuePair<BarSkinAssets623, int>(_old[i].Key, Environment.TickCount);
@@ -345,10 +347,39 @@ namespace Armoury
             var cur = w.Brush;
             if (cur == null) return null;
             var mine = cur.Clone();
+            // 623g: autotest at-623 - IconBrushWidget z UseStylesFromSourceIcon przy kazdym UpdateIcon robi BrushLayer.FillFrom(warstwa ikony), co zmienia NAZWE
+            // warstwy "Default" klonu widzetu na IconID (klucz slownika zostaje "Default"). Brush.Clone() takiego klonu buduje slownik po nowych nazwach - nasz klon
+            // nie mial warstwy "Default", a Brush.Sprite (DefaultStyle.DefaultLayer) w UpdateIcon rzucal KeyNotFoundException (8 potkniec, styl wycofany).
+            // Klon bez "Default" - nowy klon z pedzla wzoru (ClonedFrom: pedzel prefabu, nietkniety); UpdateIcon zaraz potem wpisuje ikone jak gra.
+            if (!HasDefault(mine))
+            {
+                var src = cur.ClonedFrom;
+                mine = src != null && HasDefault(src) ? src.Clone() : null;
+                if (mine == null) { _ownSkipped++; return null; }
+                _ownRebased++;
+            }
             _fCloned.SetValue(w, mine);
             _swapped[w] = cur;
             try { w.OnBrushChanged(); } catch { }
             return mine;
+        }
+
+        private static int _ownRebased, _ownSkipped;
+
+        private static bool HasDefault(Brush b)
+        {
+            var st = b != null ? b.DefaultStyle : null;
+            return st != null && st.GetLayer("Default") != null;
+        }
+
+        /// <summary>623g: widzet, ktorego ikona nie weszla - z powrotem dawny klon gry (bez stylu, ale caly i dzialajacy).</summary>
+        private static void Unown(Widget w)
+        {
+            var bw = w as BrushWidget;
+            Brush old;
+            if (bw == null || _fCloned == null || !_swapped.TryGetValue(bw, out old)) return;
+            try { _fCloned.SetValue(bw, old); bw.OnBrushChanged(); } catch { }
+            _swapped.Remove(bw);
         }
 
         private static void LayerSprite(Brush b, string layer, Sprite s)
@@ -510,10 +541,26 @@ namespace Armoury
             return _pNormal != null && _pWarning != null && _pNormal.PropertyType == typeof(Color);
         }
 
-        private static void UpdateIcon(Widget w)
+        private static int _iconFails, _iconSkips;
+
+        /// <summary>623g: odswiezenie ikony bez potkniec - IconID spoza pedzla ikon albo pedzel widzetu bez warstwy "Default" = widzet pominiety (UpdateIcon gry
+        /// wpisalby pusta ikone albo rzucil wyjatek); wyjatek = widzet pominiety i liczony osobno (pierwsze 3 do logu), styl reszty paska zostaje.</summary>
+        private static bool UpdateIcon(Widget w)
         {
-            if (_mUpdateIcon == null) return;
-            try { _mUpdateIcon.Invoke(w, null); } catch (Exception e) { Stumble("UpdateIcon", e); }
+            if (_mUpdateIcon == null) return false;
+            var ib = _pIconBrush.GetValue(w, null) as Brush;
+            string id = _pIconId.GetValue(w, null) as string;
+            var bw = w as BrushWidget;
+            if (ib == null || string.IsNullOrEmpty(id) || ib.GetLayer(id) == null || bw == null || !HasDefault(bw.Brush)) { _iconSkips++; return false; }
+            try { _mUpdateIcon.Invoke(w, null); return true; }
+            catch (Exception e)
+            {
+                _iconFails++;
+                Exception x = e is TargetInvocationException && e.InnerException != null ? e.InnerException : e;
+                if (_iconFails <= 3) Log.Info(P + "ikona pominieta (" + _iconFails + ") - widzet " + (w.Id ?? "-") + ", IconID " + id + ", pedzel " + (bw.Brush != null ? bw.Brush.Name : "-") + ": " + x.GetType().Name + " " + x.Message);
+                Unown(w);
+                return false;
+            }
         }
 
         private static readonly List<Widget> _walk = new List<Widget>();
@@ -541,7 +588,7 @@ namespace Armoury
         private static readonly string[] SpeedArt = { "speed_pause", "speed_play", "speed_fast", "speed_faster" };
         private static readonly float[] SpeedX = { 66f, 95f, 128f, 170f };
 
-        private static int _navStyled, _iconsUpdated, _valuesStyled;
+        private static int _navStyled, _iconsUpdated, _valuesStyled, _widgetFails;
         private static bool _fff;
 
         private static void ApplyTree(BarSkinAssets623 a)
@@ -636,6 +683,8 @@ namespace Armoury
             int nav = 0, icons = 0, vals = 0;
             foreach (var w in All(root))
             {
+              try
+              {
                 if (IsIcon(w))
                 {
                     var ib = _pIconBrush.GetValue(w, null) as Brush;
@@ -664,9 +713,8 @@ namespace Armoury
                         StyleSprite(b, "Pressed", "Default", hv, true);
                         StyleSprite(b, "Selected", "Default", hv, true);
                     }
-                    UpdateIcon(w);
+                    if (UpdateIcon(w)) icons++;
                     _iconSeen[w] = _gen;
-                    icons++;
                 }
                 else if (IsValue(w))
                 {
@@ -677,6 +725,15 @@ namespace Armoury
                     if (!wc.Equals(a.Warning)) _pWarning.SetValue(w, a.Warning, null);
                     vals++;
                 }
+              }
+              catch (Exception e)
+              {
+                  // 623g: jeden zly widzet nie wycofuje stylu calego paska - pominiety (licznik osobno), reszta dalej
+                  _widgetFails++;
+                  if (_widgetFails <= 3) Log.Info(P + "widzet pominiety (" + _widgetFails + ") - " + (w.Id ?? w.GetType().Name) + ": " + e.GetType().Name + " " + e.Message);
+                  _iconSeen[w] = _gen;
+                  Unown(w);
+              }
             }
             if (icons > 0) { _navStyled = nav; _iconsUpdated = icons; }
             _valuesStyled = vals;
@@ -987,13 +1044,39 @@ namespace Armoury
 
         // ------------------------------------------------------------ autotest i log
 
+        private static bool _dumped;
+
+        /// <summary>623g: raz w sesji, gdy warstwa paska jest, a ktoras czesc (MapBar, CenterPanel, InfoBarWidget) nie - drzewo widzetow do logu (Id i typ, 4 poziomy).</summary>
+        private static void DumpTree()
+        {
+            if (_dumped) return;
+            _dumped = true;
+            try
+            {
+                var sb = new System.Text.StringBuilder();
+                Dump(_root, 0, sb);
+                Log.Info(P + "drzewo warstwy paska (czesci BRAK - nazwy do poprawki): " + sb.ToString());
+            }
+            catch (Exception e) { Log.Info(P + "drzewo warstwy paska - blad zrzutu " + e.GetType().Name + "."); }
+        }
+
+        private static void Dump(Widget w, int depth, System.Text.StringBuilder sb)
+        {
+            if (w == null || sb.Length > 6000) return;
+            sb.Append(" [").Append(depth).Append(' ').Append(w.Id ?? "-").Append(':').Append(w.GetType().Name).Append(']');
+            if (depth >= 4) return;
+            for (int i = 0; i < w.ChildCount && i < 24; i++) Dump(w.GetChild(i), depth + 1, sb);
+        }
+
         private static string Summary()
         {
             return "warstwa paska " + (_root != null ? "TAK" : "BRAK") + ", nawigacja " + (_mapBar != null ? "TAK" : "BRAK") + " (ramka " + (_leftFrame != null ? "TAK" : "BRAK")
                    + "), zegar " + (_center != null ? (_center.GetType().Name + (_fff ? " z 4. biegiem Better Time" : "")) : "BRAK")
                    + ", liczby " + (_info != null ? "TAK" : "BRAK") + ", pas 619 " + (_launch != null ? "TAK (" + _launchBtns.Count + " przyciski)" : "BRAK")
                    + ", zbiorka armii " + (_army != null ? "TAK" : "BRAK") + ", warstwy ikon w pedzlach " + _layersStyled + ", ikony odswiezone " + _iconsUpdated
-                   + " (przyciski nawigacji " + _navStyled + "), liczby " + _valuesStyled + ", pedzle widzetow " + _swapped.Count;
+                   + " (przyciski nawigacji " + _navStyled + "), liczby " + _valuesStyled + ", pedzle widzetow " + _swapped.Count
+                   + " | 623g: ikony pominiete " + _iconSkips + ", bledy ikon " + _iconFails + ", widzety pominiete " + _widgetFails
+                   + ", pedzle odbudowane ze wzoru " + _ownRebased + ", pedzle bez stylu " + _ownSkipped;
         }
 
         internal static string PhotoNote()

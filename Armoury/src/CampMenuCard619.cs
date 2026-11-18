@@ -164,7 +164,7 @@ namespace Armoury
             {
                 Sync(__instance);
                 bool mine = _vm != null && ReferenceEquals(_owner, __instance);
-                if (mine) PlacementTick(__instance);
+                if (mine) { PlacementTick(__instance); FitLog623(__instance); }
                 // 622e: liczby po opcji/odswiezeniu najczesciej raz na sekunde (menu oczekiwania odswieza sie czesto) - nigdy co klatke
                 if (_dirty && mine && unchecked(Environment.TickCount - _factsAt) >= 1000)
                 {
@@ -268,6 +268,45 @@ namespace Armoury
                 _placed = true;
             }
             catch (Exception e) { Stumble("Place", e); }
+        }
+
+        private static int _fitAt, _fitLogs;
+
+        /// <summary>623g (zdjecie at-623 karta5-menu-lewo-town: dziennik gry w lewym dolnym rogu zaslanial dolne opcje karty po lewej): co 0,25 s - karta po lewej,
+        /// dziennik w rogu (MapChatLog.LeftLogTopPx) - przewijana tresc karty konczy sie 12 jednostek nad polem wiadomosci (wszystkie opcje widoczne albo do
+        /// przewiniecia nad dziennikiem). Pergamin i reszta karty bez zmian; dziennik obok menu albo karta na srodku - tresc pelnej wysokosci.</summary>
+        private static void FitLog623(object view)
+        {
+            var vm = _vm;
+            if (vm == null || unchecked(Environment.TickCount - _fitAt) < 250) return;
+            _fitAt = Environment.TickCount;
+            float maxBottom = -1f;
+            try
+            {
+                float logTop = vm.IsLeft ? MapChatLog.LeftLogTopPx : -1f;
+                if (logTop > 0f)
+                {
+                    var layer = _fLayer.GetValue(view) as GauntletLayer;
+                    var root = layer != null && layer.UIContext != null ? layer.UIContext.Root : null;
+                    var w = root != null ? root.FindChild("GameMenuParent", true) : null;
+                    if (w != null && w.SuggestedHeight > 1f && w.ScaledSuggestedHeight > 1f)
+                    {
+                        float k = w.ScaledSuggestedHeight / w.SuggestedHeight;   // piksele na jednostke karty
+                        float top = 0f;
+                        int n = 0;
+                        for (var p = w; p != null && n < 64; p = p.ParentWidget, n++) top += p.Top;
+                        maxBottom = (logTop - top) / k - 12f;
+                    }
+                }
+                float before = vm.BodyH;
+                if (vm.FitBody623(maxBottom) && _fitLogs < 4)
+                {
+                    _fitLogs++;
+                    Log.Info(P + "623g: karta menu " + (_ownerMenu ?? "-") + " po lewej - tresc " + (maxBottom > 0f ? "nad dziennikiem" : "pelnej wysokosci") + " (BodyH "
+                             + before.ToString("0", Inv) + " -> " + vm.BodyH.ToString("0", Inv) + ").");
+                }
+            }
+            catch (Exception e) { Stumble("FitLog623", e); }
         }
 
         /// <summary>623a: z ticku widoku z karta - klucz MCM (albo zdjecie autotestu) zmienil uklad: nowy pergamin (waski/duzy), uklad VM i polozenie widgetu.
@@ -719,7 +758,7 @@ namespace Armoury
                 _cardW = MenuCard622.LeftW; _cardH = h;
                 _bannerTop = 50f * f; _bannerW = 66f; _bannerH = 80f;
                 _titleTop = 142f * f; _titleW = 420f; _subTop = 182f * f;
-                _bodyTop = 228f * f; _bodyW = 416f; _bodyH = 572f * f; _bodyX = 4f;
+                _bodyTop = 228f * f; _bodyW = 416f; _bodyH = BodyCap623(572f * f); _bodyX = 4f;
                 _gridW = 388f; _cellW = 388f; _picW = 388f; _picH = 76f;
                 _rowS = _gridW / 338f;
             }
@@ -735,6 +774,28 @@ namespace Armoury
                 _rowS = s;
             }
             foreach (var n in LayoutProps) OnPropertyChanged(n);
+        }
+
+        private float _bodyMaxBottom = -1f;   // 623g: dol tresci karty po lewej (jednostki karty od jej gory) - nad dziennikiem; -1 bez limitu
+
+        private float BodyCap623(float full)
+        {
+            if (!_left || _bodyMaxBottom <= 0f) return full;
+            return Math.Max(160f, Math.Min(full, _bodyMaxBottom - _bodyTop));
+        }
+
+        /// <summary>623g: nowy limit dolu tresci (CampMenuCard619.FitLog623); true - wysokosc tresci zmieniona.</summary>
+        internal bool FitBody623(float maxBottom)
+        {
+            if (Math.Abs(maxBottom - _bodyMaxBottom) < 1f) return false;
+            _bodyMaxBottom = maxBottom;
+            if (!_left) return false;
+            float f = _cardH / MenuCard622.LeftDesignH;
+            float h = BodyCap623(572f * f);
+            if (Math.Abs(h - _bodyH) < 1f) return false;
+            _bodyH = h;
+            OnPropertyChanged("BodyH");
+            return true;
         }
 
         private static readonly string[] LayoutProps = { "CardW", "CardH", "CardY", "BannerTop", "BannerW", "BannerH", "TitleTop", "TitleW", "SubTop", "BodyTop", "BodyW",
