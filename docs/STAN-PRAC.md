@@ -1,5 +1,10 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 18.11 23:30 - 623 TEST at-623: KARTA PO LEWEJ OK, PASEK NIE NALOZONY -> POPRAWKI 623g W TOKU
+
+- n623 do ef2f81fe (623a-e) + poprawki recenzji 623e; at-623 (DLL ef2f81fe, 12 dob): OK kod 0, CS 27, zapisy Jeffa nietkniete (kopia przed testem D:/Backup-Bannerlord/zapisy-jeffa-2026-11-18-przed-623). Skrypt testu kopiuje teraz tez .json z Images (bak: test/bieg-bitwa-335.ps1.bak-623) - manifest.json stylow paska.
+- Wynik: karta menu po lewej dziala (zdjecia <gra>/karty623-podglad), ale dziennik wiadomosci zaslania dol opcji; pasek 623c: KeyNotFound w IconBrushWidget.UpdateIcon x8 -> styl wycofany, zdjecia paska = zwykly pasek; zdjecie podpowiedzi 623e nie powstalo. Workflow wf_484665f6-5b7 (623g) naprawia te 3 rzeczy, potem drugi test. Jeff widzial okno testu - herb gladki czerwony = Heraldry Studio wylaczone na czas testu (hs-przelacz), nie blad.
+
 ## STAN 18.11 22:00 - 623 W TOKU: KARTA MENU PO LEWEJ + WSZYSTKIE MENU, PASEK MAPY 5 STYLOW
 
 - Jeff (zrzut town_keep - stary widok): karta menu tez po lewej (jak menu gry), wszystkie menu jako karta (keep, arena...); dolny pasek mapy w 5 stylach z makiety https://claude.ai/artifact/Gz6nMpBp4CacCG85s6cPGk (pergamin, dab i zelazo, kamien, skora i mosiadz, czarne zelazo i zloto) - "zrob wszystkie 5 i pokaz mi w grze zrzuty, najpierw zbuduj". Workflow wf_422b3324-933, worktree scratchpad(bfd708ab.../264cfac3...)/n623 galaz noc/623-pasek od a3052b5a (= 285). Klucze: MenuCardPlacement623 (domyslnie Left), MenuCardAllMenus623, MapBarStyle623. DOPISANE (Jeff, zrzut podpowiedzi "Horses the hand-out did not give to a fit rider."): wlasna podpowiedz w stylu pergaminu zamiast czarnego dymka gry na kartach/pasku - zrobic jako 623e na tym samym drzewie PO zakonczeniu workflow (nie pisac do dzialajacych agentow). Potem autotest ze zdjeciami (flaga armoury-raport618.flag: 5 stylow + Off, karta lewo/srodek), pokazac Jeffowi, wgranie po akceptacji.
