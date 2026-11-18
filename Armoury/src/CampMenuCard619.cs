@@ -707,7 +707,7 @@ namespace Armoury
         [DataSourceProperty] public float SubTop { get { return 265f * _s; } }
         [DataSourceProperty] public float BodyTop { get { return 322f * _s; } }
         [DataSourceProperty] public float BodyW { get { return 730f * _s; } }
-        [DataSourceProperty] public float BodyH { get { return 662f * _s; } }
+        [DataSourceProperty] public float BodyH { get { return 622f * _s; } }   // 622l: tresc konczy sie nad dolnymi rozetami pergaminu (bylo 662 - ostatnia opcja pod ramka)
         [DataSourceProperty] public float BodyX { get { return 8f * _s; } }
         [DataSourceProperty] public float GridW { get { return 700f * _s; } }
         [DataSourceProperty] public float CellW { get { return 350f * _s; } }

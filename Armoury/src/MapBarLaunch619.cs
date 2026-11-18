@@ -149,6 +149,11 @@ namespace Armoury
             return null;
         }
 
+        private static bool CardCovers()
+        {
+            try { return CampMenuCard619.Loaded || Card5.IsOpen || StewardReport618.IsOpen || SpoilsWindow.Busy; } catch { return false; }
+        }
+
         private static bool PanelOn()
         {
             try
@@ -166,7 +171,8 @@ namespace Armoury
         {
             var vm = _vm;
             if (vm == null) return;
-            bool panel = Campaign.Current != null && Mission.Current == null && PanelOn();
+            bool panel = Campaign.Current != null && Mission.Current == null && PanelOn()
+                && !CardCovers();   // 622l: karta (menu jako karta, Card5, rachunek, lup) zaslania dol ekranu - przyciski schowane, zeby nie nachodzily na karte
             bool show = On && panel;
             bool ledger = LedgerOn && panel;
             bool fleet = FleetOn && panel && FleetLedger622.HasShips();   // 622h: Fleet tylko, gdy rod gracza ma statki
