@@ -58,9 +58,14 @@
                             </Widget>
 
                             <!-- liczby (dwie kolumny; podpowiedz przy najechaniu) -->
-                            <GridWidget DataSource="{Facts}" WidthSizePolicy="Fixed" SuggestedWidth="@GridW" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" DefaultCellWidth="@CellW" DefaultCellHeight="31" ColumnCount="2" LayoutImp="GridLayout">
-                              <ItemTemplate>
-                                <ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="@RowW" HeightSizePolicy="Fixed" SuggestedHeight="31" HorizontalAlignment="Left" DoNotPassEventsToChildren="true" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd">
+                            <!-- 622k: dwie kolumny parami (GridWidget z DataSource wiazal szerokosci do listy - kolumny nachodzily) -->
+                            <Widget WidthSizePolicy="Fixed" SuggestedWidth="@GridW" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center">
+                              <Children>
+                                <ListPanel DataSource="{FactPairs}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                  <ItemTemplate>
+                                    <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                                      <Children>
+                                        <ButtonWidget DataSource="{Left}" WidthSizePolicy="Fixed" SuggestedWidth="@RowW" HeightSizePolicy="Fixed" SuggestedHeight="31" HorizontalAlignment="Left" DoNotPassEventsToChildren="true" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd">
                                   <Children>
                                     <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="@LabelRight" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Left" Text="@Label" />
                                     <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@ValueW" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsPlain" />
@@ -69,8 +74,26 @@
                                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E1840" />
                                   </Children>
                                 </ButtonWidget>
-                              </ItemTemplate>
-                            </GridWidget>
+                                        <Widget WidthSizePolicy="Fixed" SuggestedWidth="@GapW" HeightSizePolicy="Fixed" SuggestedHeight="31" DoNotAcceptEvents="true" />
+                                        <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" IsVisible="@HasRight">
+                                          <Children>
+                                            <ButtonWidget DataSource="{Right}" WidthSizePolicy="Fixed" SuggestedWidth="@RowW" HeightSizePolicy="Fixed" SuggestedHeight="31" HorizontalAlignment="Left" DoNotPassEventsToChildren="true" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd">
+                                  <Children>
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="@LabelRight" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Left" Text="@Label" />
+                                    <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@ValueW" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsPlain" />
+                                    <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@ValueW" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#3E6B2EFF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsGain" />
+                                    <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@ValueW" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#8A2A1EFF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsLoss" />
+                                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E1840" />
+                                  </Children>
+                                </ButtonWidget>
+                                          </Children>
+                                        </Widget>
+                                      </Children>
+                                    </ListPanel>
+                                  </ItemTemplate>
+                                </ListPanel>
+                              </Children>
+                            </Widget>
 
                             <!-- kreska atramentem -->
                             <Widget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" MarginTop="12" MarginBottom="4" Sprite="BlankWhiteSquare_9" Color="#4A2E18A0" />
@@ -112,35 +135,25 @@
                             <NavigationScopeTargeter ScopeID="ArmCampCard5Scope" ScopeParent="..\OptionItemsList" ScopeMovements="Vertical" IsDefaultNavigationScope="true" />
                             <NavigatableListPanel Id="OptionItemsList" DataSource="{Options}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="10" StackLayout.LayoutMethod="VerticalTopToBottom">
                               <ItemTemplate>
-                                <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="2" DoNotPassEventsToChildren="true" Command.Click="ExecuteClick" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd">
+                                <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="46" MarginBottom="2" DoNotPassEventsToChildren="true" Command.Click="ExecuteClick" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd">
                                   <Children>
                                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#4A2E181C" IsVisible="@IsHover" />
                                     <Widget WidthSizePolicy="Fixed" SuggestedWidth="3" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" IsVisible="@IsHover" />
                                     <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="8" SuggestedHeight="8" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="16" Sprite="BlankWhiteSquare_9" Color="#4A2E18C0" IsVisible="@IsEnabled" />
                                     <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="8" SuggestedHeight="8" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="16" Sprite="BlankWhiteSquare_9" Color="#9C846680" IsVisible="@IsDisabled" />
-                                    <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="38" MarginRight="12" MarginTop="11" MarginBottom="11" VerticalAlignment="Center" StackLayout.LayoutMethod="HorizontalLeftToRight">
-                                      <Children>
-                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" VerticalAlignment="Center">
-                                          <Children>
-                                            <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" VerticalAlignment="Center" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="23" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@ShowPlain" />
-                                            <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" VerticalAlignment="Center" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#7A2E1EFF" Brush.FontSize="23" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@ShowLeave" />
-                                            <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" VerticalAlignment="Center" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#A8927AFF" Brush.FontSize="23" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@IsDisabled" />
-                                          </Children>
-                                        </Widget>
-                                        <!-- 622e: znaczniki zadan opcji jak w menu gry -->
-                                        <ListPanel DataSource="{Quests}" DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Center" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="38" MarginRight="80" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="23" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@ShowPlain" />
+                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="38" MarginRight="80" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#7A2E1EFF" Brush.FontSize="23" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@ShowLeave" />
+                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="38" MarginRight="80" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#A8927AFF" Brush.FontSize="23" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@IsDisabled" />
+                                    <ListPanel DataSource="{Quests}" DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="44" StackLayout.LayoutMethod="HorizontalLeftToRight">
                                           <ItemTemplate>
                                             <QuestMarkerBrushWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="30" SuggestedHeight="30" QuestMarkerType="@QuestMarkerType" VerticalAlignment="Center" Brush="GameMenu.QuestMarker" />
                                           </ItemTemplate>
                                         </ListPanel>
-                                        <!-- 622e: klawisz pada (tylko kontroler, jak w menu gry) -->
-                                        <Widget DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Center" IsVisible="@IsEnabled">
+                                    <Widget DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="8" IsVisible="@IsEnabled">
                                           <Children>
                                             <InputKeyVisualWidget DataSource="{ShortcutKey}" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="36" SuggestedHeight="36" VerticalAlignment="Center" KeyID="@KeyID" IsVisible="@IsVisible" />
                                           </Children>
                                         </Widget>
-                                      </Children>
-                                    </ListPanel>
                                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" MarginLeft="10" MarginRight="10" Sprite="BlankWhiteSquare_9" Color="#4A2E1840" />
                                   </Children>
                                 </ButtonWidget>

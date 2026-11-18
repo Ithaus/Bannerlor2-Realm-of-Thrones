@@ -548,11 +548,23 @@ namespace Armoury
 
     /// <summary>619b: korzen filmu ArmCampCard5 - pergamin, herb, naglowek z liczbami obozu, GameMenuVM gry (Menu) i lustro opcji (Options).
     /// 622e: wpis rejestru MenuCard622 (tytul, podtytul, liczby), uklad z nakladki menu (skala i przesuniecie - przy skali 1 dokladnie liczby 619b), obrazek menu gry.</summary>
+    /// <summary>622k: para liczb w jednym wierszu karty menu (lewa i prawa kolumna); prawa moze byc pusta.</summary>
+    internal sealed class CampFactPairVM : ViewModel
+    {
+        private readonly Card5RowVM _l, _r; private readonly float _s;
+        internal CampFactPairVM(Card5RowVM l, Card5RowVM r, float s) { _l = l; _r = r ?? new Card5RowVM("", ""); _s = s > 0f ? s : 1f; if (r == null) _r.SetScale(_s); }
+        [DataSourceProperty] public Card5RowVM Left { get { return _l; } }
+        [DataSourceProperty] public Card5RowVM Right { get { return _r; } }
+        [DataSourceProperty] public bool HasRight { get { return !string.IsNullOrEmpty(_r.Label); } }
+        [DataSourceProperty] public float GapW { get { return 12f * _s; } }
+    }
+
     internal sealed class CampCard5VM : ViewModel
     {
         private readonly GameMenuVM _menu;
         private readonly MBBindingList<CampOptionRowVM> _options = new MBBindingList<CampOptionRowVM>();
         private readonly MBBindingList<Card5RowVM> _facts = new MBBindingList<Card5RowVM>();
+        private readonly MBBindingList<CampFactPairVM> _factPairs = new MBBindingList<CampFactPairVM>();   // 622k: liczby parami (dwie kolumny bez GridWidget - atrybuty widgetu z DataSource wiaza sie do listy, nie do karty)
         private readonly string _sprite;
         private BannerImageIdentifierVM _banner;
         private string _subtitle = "", _title = "", _bg = "";
@@ -641,11 +653,13 @@ namespace Armoury
         {
             foreach (var f in _facts) { try { f.OnFinalize(); } catch { } }
             _facts.Clear();
+            _factPairs.Clear();
             List<Card5RowVM> rows = null;
             try { rows = _entry != null && _entry.Facts != null ? _entry.Facts(_menuId) : CampMenuCard619.BuildFacts(); }
             catch (Exception e) { Log.Error("CampCard5VM.RefreshFacts " + (_menuId ?? "-"), e); }
             int vmax = Math.Max(8, (int)(190f * _s / 9f));   // recenzja 622: wartosc w jednej linii pola ValueW (pismo 19 - ok. 9 px na znak)
             if (rows != null) foreach (var f in rows) { f.SetScale(_s); f.ClipValue(vmax); _facts.Add(f); }
+            for (int i = 0; i < _facts.Count; i += 2) _factPairs.Add(new CampFactPairVM(_facts[i], i + 1 < _facts.Count ? _facts[i + 1] : null, _s));
             try { _subtitle = _entry != null && _entry.Subtitle != null ? (_entry.Subtitle(_menuId, _menu) ?? "") : CampMenuCard619.DateText(); } catch { _subtitle = ""; }
             try { _title = _entry != null && _entry.Title != null ? (_entry.Title(_menuId, _menu) ?? "") : (PartyWords.NoTroops ? "Your Camp" : "The Camp"); } catch { _title = ""; }
             _title = Fit(_title, (int)(700f * _s / 19f));       // recenzja 622: tytul (pismo 40) i podtytul (21) w jednej linii - stala wysokosc pola
@@ -704,6 +718,7 @@ namespace Armoury
         [DataSourceProperty] public GameMenuVM Menu { get { return _menu; } }
         [DataSourceProperty] public MBBindingList<CampOptionRowVM> Options { get { return _options; } }
         [DataSourceProperty] public MBBindingList<Card5RowVM> Facts { get { return _facts; } }
+        [DataSourceProperty] public MBBindingList<CampFactPairVM> FactPairs { get { return _factPairs; } }
 
         public override void OnFinalize()
         {
