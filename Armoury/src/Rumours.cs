@@ -676,7 +676,14 @@ namespace Armoury
             if (noRead != null) foreach (var x in noRead) if (!string.IsNullOrEmpty(x)) read = read.Replace("\n\n" + x, "").Replace(x, "");   // 474-P10: rama barmana bez lektora
             Lektor.GossipPage(place, read, i);
             Action stop = Lektor.GossipStopAction;   // jeden delegat na proces - InquiryData.HasSameContentWith (porownuje akcje) jak dotad dla tej samej ostatniej strony
-            Card5Ask.ShowInquiry(new InquiryData(title, pages[i], true, more, more ? "Hear more" : "Enough talk", more ? "Enough talk" : null, more ? next : stop, more ? stop : null), true);
+            var data = new InquiryData(title, pages[i], true, more, more ? "Hear more" : "Enough talk", more ? "Enough talk" : null, more ? next : stop, more ? stop : null);
+            // 622d (LedgerCards622): strona plotek na karcie stylu 5 - Previous / Hear more / Enough talk; kazda strona dalej przez ShowPage (lektor, kryjowki);
+            // klucz NIE albo karta nie wejdzie - to samo okienko jak dotad
+            int cur = i;
+            if (ShopCards622.PageCard622("plotki", title, pages, i,
+                    delegate (int k) { try { if (k > cur) _dPagesTurned++; ShowPage(place, pages, k, heard, noRead); } catch (Exception e) { Stumble("Page622", e); } },
+                    stop, delegate { Card5Ask.ShowInquiry(data, true); }, true, "Hear more", "Enough talk")) return;
+            Card5Ask.ShowInquiry(data, true);
         }
 
         private static string JoinInts(List<int> v)

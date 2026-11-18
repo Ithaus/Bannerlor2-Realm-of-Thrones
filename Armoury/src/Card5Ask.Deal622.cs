@@ -44,6 +44,13 @@ namespace Armoury
             Route(new Req { Many = data, Pause = pauseGameActiveState, Prio = prioritize, Deal = DealIf(deal) });
         }
 
+        /// <summary>622d: jak Decide, ale pod kluczem wolajacego (np. LedgerCards622 - okup turnieju), nie DecisionCards622. deal null - zwykle okienko 622a / gry.</summary>
+        internal static void DecideAs(InquiryData data, Card5Deal deal, bool pauseGameActiveState = false, bool prioritize = false)
+        {
+            if (deal != null) _deals++;
+            Route(new Req { One = data, Pause = pauseGameActiveState, Prio = prioritize, Deal = deal });
+        }
+
         private static Card5Deal DealIf(Card5Deal deal)
         {
             if (deal == null) return null;

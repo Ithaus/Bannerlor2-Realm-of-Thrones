@@ -473,7 +473,7 @@ namespace Armoury
                     Log.Info(P + "autotest zdjec - koniec (CrashScribe\\zdjecia\\raport618: raport618-scroll, -heraldic, -karta5-lup, -karta5-lup-rozwinieta, -karta5-zmierzch,"
                              + " -karta5-oboz-panel, -karta5-oboz-menu, -karta5-rabunek-krok, -karta5-rabunek-koniec, -karta5-rabunek-towar, -karta5-rabunek-dawne,"
                              + " -karta5-armia-ludzie/-choragwie/-konie/-zapasy/-marsz/-zold/-sprzet/-wiesci/-bitwa, -karta5-rachunek, -karta5-rachunek-rozwiniety (619e, zamiast -scroll/-heraldic),"
-                             + " -karta5-pasek, -karta5-pasek-armia, -karta5-pasek-oboz, -karta5-okienko-lista/-strona/-wiele (622a), -karta5-sklep-* (622c: wozownia, markietani, kuznia, naprawy, bank, pozyczka-miasta, dlugi-rady, jency, musztra), -karta5-decyzja-* (622b: okup-obronca, okup-oblegajacy, rody-do-korony, unia-polnocy, reach-do-korony, sukcesja, poslaniec, ziemia-lista, ziemia-oferta, pozyczka-korony, twierdza-374, przejscie-384); BMP mimo rozszerzenia .png).");
+                             + " -karta5-pasek, -karta5-pasek-armia, -karta5-pasek-oboz, -karta5-okienko-lista/-strona/-wiele (622a), -karta5-sklep-* (622c: wozownia, markietani, kuznia, naprawy, bank, pozyczka-miasta, dlugi-rady, jency, musztra; 622d: karczma, zajazd, tablica, plotki, wioska-poboczna, wioska-wrogo, wioska-wlasna, wioska-przeglad, dom-wioska, ksiega-wsi, qohor, kryjowka, dom-rodzinny), -karta5-decyzja-* (622b: okup-obronca, okup-oblegajacy, rody-do-korony, unia-polnocy, reach-do-korony, sukcesja, poslaniec, ziemia-lista, ziemia-oferta, pozyczka-korony, twierdza-374, przejscie-384); BMP mimo rozszerzenia .png).");
                     _shotDone = true;
                     return;
             }

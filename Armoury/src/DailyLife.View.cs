@@ -445,15 +445,24 @@ namespace Armoury
         /// wojna, dobrobyt, stol doby, objasnienie liczb. Lista przewijana (MultiSelectionQueryPopup), wiec dlugosc nie wychodzi poza okno.</summary>
         private static void EstatesWindow(Settlement st)
         {
-            string name = st.Name != null ? st.Name.ToString() : "this place";
-            string title = "Estates and livelihood - " + name;
-            Rec r;
-            if (!ViewReady || !_byS.TryGetValue(st, out r) || r == null)
+            string title, text;
+            var list = new List<InquiryElement>(16);
+            if (!EstatesBuild(st, out title, out text, list))
             {
                 Card5Ask.ShowInquiry(new InquiryData(title, NotYet, true, false, "Close", null, delegate { }, null), true);
                 return;
             }
-            var list = new List<InquiryElement>(16);
+            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(title, text, list, false, 0, 1, "Close", null, delegate { }, null), false);
+        }
+
+        /// <summary>622d: tresc okna "Estates and livelihood" (tytul, opis, wiersze) - to samo dla okna i karty ksiegi wsi. false - ksiega jeszcze nie policzona.</summary>
+        internal static bool EstatesBuild(Settlement st, out string title, out string text, List<InquiryElement> list)
+        {
+            string name = st.Name != null ? st.Name.ToString() : "this place";
+            title = "Estates and livelihood - " + name;
+            text = NotYet;
+            Rec r;
+            if (!ViewReady || !_byS.TryGetValue(st, out r) || r == null) return false;
             var desc = new StringBuilder(400);
             if (r.Kind == KCastle)
             {
@@ -491,7 +500,8 @@ namespace Armoury
             if (r.Kind != KCastle) { string tt = TableText(r); if (tt != null) list.Add(Row("Daily table here today", tt)); }
             list.Add(Row("What the numbers mean", Legend + "\n" + ScaleText()));
             desc.Append("\nHover over a row for more.");
-            Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(title, desc.ToString(), list, false, 0, 1, "Close", null, delegate { }, null), false);
+            text = desc.ToString();
+            return true;
         }
 
         private static string ScaleText()
@@ -618,6 +628,7 @@ namespace Armoury
                 var st = Settlement.CurrentSettlement;
                 if (st == null) return;
                 _vEst++;
+                if (ShopCards622.VillageLedger622(st, 0, delegate { EstatesWindow(st); })) return;   // 622d: wies spladrowana - karta ksiegi wsi (zakladka Estates)
                 EstatesWindow(st);
             }
             catch (Exception e) { ViewStumble("EstatesConsequence", e); }

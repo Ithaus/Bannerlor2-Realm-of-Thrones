@@ -95,6 +95,7 @@ namespace Armoury
     internal static class MapVillageTooltip
     {
         internal const string Movie = "ArmMapVillageTooltip";
+        internal const string Movie5 = "ArmMapVillageTooltip5";   // 622d: ten sam dymek na pergaminie (klucz LedgerCards622 przy starcie gry)
         private static bool _registered, _tried;
         private static string _status = "nie rejestrowany";
         private static int _stBuild, _stRefresh;                       // potkniecia (sesja)
@@ -138,7 +139,16 @@ namespace Armoury
             _tried = true;
             try
             {
-                string prefab = ModulePath("GUI", "Prefabs", Movie + ".xml");
+                // 622d (LedgerCards622, przy starcie gry): dymek na pergaminie - prefab ArmMapVillageTooltip5 (brak pliku - dawny prefab)
+                string movie = Movie;
+                try
+                {
+                    var s0 = Settings.Current;
+                    string p5 = ModulePath("GUI", "Prefabs", Movie5 + ".xml");
+                    if (s0 != null && s0.LedgerCards622 && p5 != null && System.IO.File.Exists(p5)) movie = Movie5;
+                }
+                catch { movie = Movie; }
+                string prefab = ModulePath("GUI", "Prefabs", movie + ".xml");
                 if (prefab == null || !System.IO.File.Exists(prefab))
                 {
                     _status = "BRAK prefabu GUI\\Prefabs\\" + Movie + ".xml w module Armoury - zapas (dymek gry bez herbu)";
@@ -146,10 +156,10 @@ namespace Armoury
                     return;
                 }
                 Action<PropertyBasedTooltipVM, object[]> cb = Refresh;   // PULAPKA delegata (opis klasy) - nie Action<MapVillageTooltipVM, object[]>
-                InformationManager.RegisterTooltip<MapVillageTip, MapVillageTooltipVM>(cb, Movie);
+                InformationManager.RegisterTooltip<MapVillageTip, MapVillageTooltipVM>(cb, movie);
                 _registered = true;
                 _status = "zarejestrowany";
-                Log.Info("Dymek wioski (E7/W2): dymek " + Movie + " zarejestrowany (prefab " + prefab + ").");
+                Log.Info("Dymek wioski (E7/W2): dymek " + movie + " zarejestrowany (prefab " + prefab + ")" + (movie == Movie5 ? " - pergamin 622d" : "") + ".");
             }
             catch (Exception e) { _registered = false; _status = "rejestracja nieudana (" + e.GetType().Name + ") - zapas"; Log.Error("MapVillageTooltip.Register", e); }
         }

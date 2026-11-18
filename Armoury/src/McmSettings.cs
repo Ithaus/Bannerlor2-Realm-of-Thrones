@@ -3549,6 +3549,10 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool ShopCards622 { get; set; } = true;
 
+        [SettingPropertyBool("Inn, Village And Ledger Cards", HintText = "More places open on the heraldic parchment card with your banner: the inn and the roadside inn, the notice board and its notes, side villages and their hostile choices, your own village and your house, the Qohor masters, the hideout after the fight, your family house (Realistic Captivity) - what matters at the top and every choice of the menu below, greyed with the reason; Esc = leave. Gossip and the look over your village read as pages with Previous / Next (the narrator reads each page as before). The ledger of a looted village has three tabs: Estates, People and After the raid, so the text no longer runs out of the window. The ransom of arms after a tourney bout (Grand Tourney) is a decision card. The village tooltip on the map is drawn on parchment (needs a restart). Every button does exactly what the old option or popup did. Off = the old menus and popups.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool LedgerCards622 { get; set; } = true;
+
         [SettingPropertyBool("Decision Cards", HintText = "The big decisions open as a full decision card on the heraldic parchment: the banner of the other side in the corner, the facts you need (strength, gold, relations, prisoners, what you gain and lose) and one row per choice with what it leads to (more when you point at it). Each choice does exactly what the old button did. Siege ransoms, the North's surrender, the river lords and the Reach joining a crown, a house divided at a funeral, sending an envoy, buying or selling land, the crown's war loan, and riding out of a besieged keep under terms. A card closed without a choice comes back as the old popup. Off = the old popups.", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool DecisionCards622 { get; set; } = true;
@@ -15226,6 +15230,7 @@ namespace Armoury
             s.Card5Popups622 = Card5Popups622;
             s.DecisionCards622 = DecisionCards622;
             s.ShopCards622 = ShopCards622;
+            s.LedgerCards622 = LedgerCards622;
             s.ValyrianHouseBlades617 = ValyrianHouseBlades617;
             s.ValyrianHouseBladesKept617d = ValyrianHouseBladesKept617d;
             s.UniqueCopyGuard = UniqueCopyGuard;

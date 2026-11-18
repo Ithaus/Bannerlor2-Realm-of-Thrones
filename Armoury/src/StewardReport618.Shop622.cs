@@ -4,6 +4,8 @@ namespace Armoury
     /// 622c - zdjecia kart sklepow i ksiag (ShopCards622.PhotoOpenAt) pod ta sama flaga co 618/619/622a/b, etapy 110-111 po zdjeciach 622b: po kolei kazda karta
     /// z ShopCards622.PhotoNames (raport618-karta5-sklep-wozownia, -markietani, -kuznia, -naprawy, -bank, -pozyczka-miasta, -dlugi-rady, -jency, -musztra).
     /// Prawdziwe dane biezacej gry, przyciski kart bez akcji. Nie da sie - linia "POMINIETA" z powodem i nastepna karta, gra bez zmian.
+    /// 622d: dalej karty karczm, wiosek i ksiegi wsi (LedgerCards622) - ta sama lista PhotoNames, pliki raport618-karta5-sklep-karczma, -zajazd, -tablica, -plotki,
+    /// -wioska-poboczna, -wioska-wrogo, -wioska-wlasna, -wioska-przeglad, -dom-wioska, -ksiega-wsi, -qohor, -kryjowka, -dom-rodzinny (okup-turnieju - zawsze POMINIETA).
     /// </summary>
     internal static partial class StewardReport618
     {

@@ -62,9 +62,31 @@ namespace Armoury
             {
                 var st = Settlement.CurrentSettlement;
                 if (st == null) return;
+                // 622d: wies spladrowana - karta ksiegi wsi (zakladka People); klucz NIE / karta nie wejdzie - okno jak dotad
+                if (ShopCards622.VillageLedger622(st, 1, delegate { Window(st); })) return;
+                Window(st);
+            }
+            catch (Exception e) { Log.Error("PeopleMenu.Consequence", e); }
+        }
+
+        private static void Window(Settlement st)
+        {
+            try
+            {
+                string title;
+                string body = Body(st, out title);
+                Card5Ask.ShowInquiry(new InquiryData(title, body, true, false, "Close", null, delegate { }, null), true);
+            }
+            catch (Exception e) { Log.Error("PeopleMenu.Window", e); }
+        }
+
+        /// <summary>622d: tekst okna "People of this land" (tytul, tresc) - to samo dla okna i karty ksiegi wsi.</summary>
+        internal static string Body(Settlement st, out string title)
+        {
+            {
                 var region = OutlawLaw.RegionFor(st);
                 string name = region != null && region.Name != null ? region.Name.ToString() : (st.Name != null ? st.Name.ToString() : "this land");
-                string title = "The people of " + name + (st.IsVillage ? " and its villages" : "");
+                string title0 = "The people of " + name + (st.IsVillage ? " and its villages" : "");
                 var v = PeopleBook.ViewOf(region);
                 var sb = new StringBuilder(800);
                 // ZC2 (projekt ZC rozdz. 12 pkt 2; recenzja 16.10): na GORZE okna 2 linie - sklad stanow osady (zamek - regionu) i Dostatek; cala ksiega stanow w osobnym
@@ -198,9 +220,9 @@ namespace Armoury
                 // E4/11: sekcja okregu (wies) albo okregi regionu (miasto, zamek) z ksiegi wiosek - liczby na zywo, bez stanu menu
                 try { string dist = VillageBook.MenuSection(st); if (!string.IsNullOrEmpty(dist)) body += "\n\n" + dist; }
                 catch (Exception e) { Log.Error("PeopleMenu.Consequence(E4/11)", e); }
-                Card5Ask.ShowInquiry(new InquiryData(title, body, true, false, "Close", null, delegate { }, null), true);
+                title = title0;
+                return body;
             }
-            catch (Exception e) { Log.Error("PeopleMenu.Consequence", e); }
         }
     }
 }

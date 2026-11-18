@@ -11,7 +11,11 @@ namespace Armoury
     /// </summary>
     internal static partial class ShopCards622
     {
-        internal static readonly string[] PhotoNames = { "wozownia", "markietani", "kuznia", "naprawy", "bank", "pozyczka-miasta", "dlugi-rady", "jency", "musztra" };
+        internal static readonly string[] PhotoNames = { "wozownia", "markietani", "kuznia", "naprawy", "bank", "pozyczka-miasta", "dlugi-rady", "jency", "musztra",
+            // 622d (LedgerCards622): karczmy, wioski, ksiega wsi, plotki, Qohor, kryjowka, dom RC, okup turnieju
+            "karczma", "zajazd", "tablica", "plotki", "wioska-poboczna", "wioska-wrogo", "wioska-wlasna", "wioska-przeglad", "dom-wioska", "ksiega-wsi", "qohor", "kryjowka", "dom-rodzinny", "okup-turnieju" };
+
+        private const int ShopPhotoCount = 9;   // 622c - pierwsze 9 nazw
 
         internal static bool PhotoOpen { get { return IsMine && _open.Photo; } }
 
@@ -21,6 +25,7 @@ namespace Armoury
             try
             {
                 if (i < 0 || i >= PhotoNames.Length) return "brak karty";
+                if (i >= ShopPhotoCount) return LedgerPhotoAt(PhotoNames[i]);   // 622d
                 if (!On) return "klucz ShopCards622 NIE";
                 Spec s = null;
                 string why = null;

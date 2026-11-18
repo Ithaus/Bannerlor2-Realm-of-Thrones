@@ -1565,6 +1565,9 @@ namespace Armoury
             return sb.ToString();
         }
 
+        /// <summary>622d: zdjecie autotestu - ta sama tresc co "Look over your village" (karta w trybie zdjecia, ShopCards622.PagePhoto).</summary>
+        internal static void LookPhoto622() { ShowLook(); }
+
         private static void ShowLook()
         {
             var o = CurOwn;
@@ -1596,6 +1599,10 @@ namespace Armoury
                 cur.Append(para); n += need;
             }
             if (cur.Length > 0 || pages.Count == 0) pages.Add(cur.ToString());
+            // 622d (LedgerCards622): karta stylu 5 przewija tekst - calosc na jednej stronie; klucz NIE / karta nie wejdzie - strony okienka jak dotad
+            string nm = o.Name;
+            if (ShopCards622.PageCard622("wioska-przeglad", nm ?? "Your village", new List<string> { body.Trim('\n') }, 0, null, null,
+                    delegate { LookPage(pages, 0, nm); }, false, "More", "Done")) return;
             LookPage(pages, 0, o.Name);
         }
 

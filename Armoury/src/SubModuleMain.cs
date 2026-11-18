@@ -82,6 +82,8 @@ namespace Armoury
                 if (_harmony == null) _harmony = new Harmony(HarmonyId);
                 // m101-prolog: okno wyboru startu nowej kampanii (Prologue 298 / Classic 299) - prefiks MBGameManager.StartNewGame, raz na proces; wlasny try
                 try { Prologue.ApplyAll(_harmony); } catch (Exception e) { Log.Error("Prologue.ApplyAll", e); }
+                // 622d: okup broni po pojedynku GrandTourney na karcie decyzji (transpiler jednego wywolania okienka w TourneyRansom.ShowNext; bez GT - nic); wlasny try
+                try { GtRansom622.Apply(_harmony); } catch (Exception e) { Log.Error("GtRansom622.Apply", e); }
                 // m103-sceny: obrazki Jeffa w oknach wydarzen ROT (prefiks / postfiks EventScreen OnActivate / OnDeactivate, odbicie - bez typow ROT); wlasny try
                 try { RotWindowPictures.ApplyAll(_harmony); } catch (Exception e) { Log.Error("RotWindowPictures.ApplyAll", e); }
                 // m103-lektor: nagrania okien ROT (ModuleData/Lektor/EN) i latka ROT.Screens.EventScreen odbiciem (OnActivate po, OnDeactivate przed) - raz na proces; wlasny try

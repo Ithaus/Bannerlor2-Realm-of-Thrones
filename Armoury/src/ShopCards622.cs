@@ -50,7 +50,11 @@ namespace Armoury
             public long[] Amount = { -1, -1 };   // ksiega: kwota zakladki (-1 = domyslna)
             public string Note;              // ksiega/przesluchanie: wynik ostatniego przycisku (tekst nad faktami)
             public object Sel;               // wybrany wiersz (jeniec, kompania)
+            public bool Ledger;              // 622d: karta pod kluczem LedgerCards622 (inaczej ShopCards622)
+            public Action OnGone;            // 622d: karta zamknieta nie przyciskiem (zmiana menu, ekranu, ustapienie) - np. lektor plotek milknie
         }
+
+        internal static bool KeyOn(Spec s) { return s != null && (s.Ledger ? LedgerOn : On); }
 
         private static readonly Dictionary<string, Func<Spec>> _menus = new Dictionary<string, Func<Spec>>();
         private static Spec _want, _open;
@@ -82,6 +86,7 @@ namespace Armoury
             _menus["armoury_forge"] = ForgeSpec;
             _menus["armoury_mend"] = MendSpec;
             _menus["arm_iron_bank"] = delegate { return IronBank.LedgerSpec622(0); };
+            EnsureLedgerMenus();   // 622d
         }
 
         /// <summary>Karta na zadanie (z konsekwencji opcji menu albo z dawnego okna): otwarcie w nastepnej klatce aplikacji; klucz NIE / takt kart nie biegnie -
@@ -89,7 +94,7 @@ namespace Armoury
         internal static void Request(Spec s)
         {
             if (s == null) return;
-            if (!On || unchecked(Environment.TickCount - _frameSeen) > 2000 || LogGateBusy())
+            if (!KeyOn(s) || unchecked(Environment.TickCount - _frameSeen) > 2000 || LogGateBusy())
             {
                 if (s.Fallback != null) { try { s.Fallback(); } catch (Exception e) { Stumble("Fallback " + s.Key, e); } }
                 return;
@@ -159,10 +164,11 @@ namespace Armoury
                 return;
             }
             // karta nad menu sklepu
-            if (!On || menu == null || LogGateBusy()) return;
+            if (menu == null || LogGateBusy()) return;
             EnsureMenus();
             Func<Spec> make;
             if (!_menus.TryGetValue(menu, out make) || string.Equals(_dismissed, menu, StringComparison.Ordinal)) return;
+            if (!(_ledgerMenus.Contains(menu) ? LedgerOn : On)) return;   // 622d: menu kart karczmy/wiosek pod kluczem LedgerCards622
             if (unchecked(Environment.TickCount - _menuSince) < 250 || unchecked(Environment.TickCount - _quietUntil) < 0) return;
             if (NotReady(true) != null) return;
             Spec spec = null;
@@ -285,6 +291,7 @@ namespace Armoury
             if (s == null) return;
             bool byPlayer = why != null && (why.StartsWith("Esc", StringComparison.Ordinal) || why.StartsWith("przycisk", StringComparison.Ordinal) || why.StartsWith("Enter", StringComparison.Ordinal));
             if (s.Menu != null && byPlayer && !_yielding) _dismissed = s.Menu;
+            if (s.OnGone != null && !s.Photo && (!byPlayer || _yielding)) { try { s.OnGone(); } catch (Exception e) { Stumble("OnGone " + s.Key, e); } }   // 622d
         }
 
         /// <summary>Karta ustepuje okienku (nasze 622a w Card5Ask.Tick albo okienko gry): zamknieta bez akcji, wroci po okienku (karta nad menu) - karta na
