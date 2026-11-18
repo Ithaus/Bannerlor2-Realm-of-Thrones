@@ -1,5 +1,11 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 18.11 01:15 - WGRANIE 283 = 621 (jency do zalogi) + 621d (straz patrolu morskiego)
+
+- W grze: Armoury d8bca5d3 = n621 noc/621-jency-zaloga e437ca22 (282 + 621/621b/621c/621d). Cofniecie: Armoury.dll.bak-2026-11-18-przed-wgranie283 (= 240799b0 = 282). Kopie wgrane/2026-11-18-wgranie283. Dane bez zmian (tylko DLL).
+- at-621e (15 dob): OK kod 0, CS 23; latka 621d TAK (w tym biegu nie zadzialala - zdarzenie losowe); Stonedance: 1 jeniec wstapil w 2. dobie, potem AI zdobywa zamek (4-5 dob, zaloga 39) - dluzszej obserwacji werbunku brak. Flaga usunieta, zapisy testowe w archiwum D:, HS on.
+- Do obserwacji w grze Jeffa: werbunek w menu zamku ("Prisoners for the garrison"), linia "Jency do zalogi (621)", "Straz patrolu morskiego (621d)".
+
 ## STAN 18.11 01:05 - 621 TESTY: 621b/c/d, CRASH W TESCIE NAPRAWIONY STRAZA
 
 - at-621 (15 dob): 0 chetnych - XP gotowosci rozproszone losowo na dziesiatki stosow -> 621b (po kolei). at-621b: "waiting for willing archers" -> 621c (przekonywanie wg proporcji, drugi rodzaj gdy brak). at-621c: CRASH (NRE MobilePartyAi.GetNavalPatrolBehavior: lord na ladzie, PatrolAroundPoint na punkt morski bez TargetSettlement - kod gry; zrodlo rozkazu prawdopodobnie NightRest.ApplyOrder E7/O1 albo inny mod) -> 621d NavalPatrolGuard621d (prefiks, rozkaz zdjety w nastepnej klatce). To samo moze wystapic w grze Jeffa (282) - wgrac 621d szybko.
