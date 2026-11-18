@@ -633,7 +633,16 @@ namespace Armoury
         /// silnika, po 3 s sprawdzenie pliku i linia "test - ...".</summary>
         private static void TestStep(MapScreen ms)
         {
-            if (_hiddenOurs && _probeStage == 0) return;   // 623i: dziennik gry schowany pod pergaminem - pomiar m105 (ramka, polozenie) bez sensu
+            if (_hiddenOurs && _probeStage == 0)   // 623i: dziennik gry schowany pod pergaminem - pomiar m105 (ramka, polozenie) bez sensu
+            {
+                // 623j: proba na mapie oznaczona jako pominieta (sprawdz_logi m105dziennik: "bez proby" = INFO), raz - proba w menu bez zmian (tam dziennik gry widoczny)
+                if (!_mapTestDone && !ms.IsInMenu && _clock - _campAt >= 10f)
+                {
+                    _mapTestDone = true;
+                    Log.Info(P + "test - bez proby (mapa: dziennik gry schowany pod dziennikiem na pergaminie 623i, klucz ParchmentLog623 TAK - pomiar m105 na mapie pominiety).");
+                }
+                return;
+            }
             if (_probeStage == 1)
             {
                 if (_clock < _probeAt) return;

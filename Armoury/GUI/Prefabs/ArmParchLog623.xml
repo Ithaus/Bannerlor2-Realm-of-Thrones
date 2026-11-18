@@ -7,15 +7,16 @@
     <!-- Armoury 623i (MapChatLog.Parch623.cs, VM ParchLog623VM, klucz MCM ParchmentLog623): dziennik wiadomosci kampanii na pergaminie po PRAWEJ, nad prawym paskiem
          liczb. Polozenie z kodu: MarginRight / MarginBottom / szerokosc wedlug InfoBarWidget paska mapy (RightMargin, BottomMargin, PanelWidth). Trzy stany:
          zwiniety (IsCollapsed - lista Recent, ostatnie 5), rozwiniety (IsExpanded - lista All, cala historia gry, przewijana kolkiem i paskiem; lista przy dole jak
-         w dzienniku gry - nowe linie zostaja na dole), zamkniety (IsClosed - sam przycisk "Log" z liczba nowych). Ramka w kolorze stylu paska mapy (FrameColor,
+         w dzienniku gry; 623j: kod ustawia ArmLog623Bar.ValueFloat = MaxValue po rozwinieciu i po nowej linii, gdy gracz byl na dole - ValueFloat 0 to najstarsze linie), zamkniety (IsClosed - sam przycisk "Log" z liczba nowych). Ramka w kolorze stylu paska mapy (FrameColor,
          LineColor), pergamin #EFE3C2 jak dymek 623e, pismo kart Kingdom.Voter.TupleName.Text, kolor linii z gry przyciemniony (Color).
          Pulapka Gauntlet: atrybuty widzetu z DataSource="{X}" wiaza sie do X - listy Recent/All bez @-atrybutow, widocznosc na rodzicu.
+         623j: Id ArmLog623Panel - pomiar gory panelu (kolumna powiadomien gry przesuwana, gdy panel by ja zaslonil).
          Korzen bez zdarzen myszy (mapa dostaje klikniecia obok panelu); panel i przycisk lapia mysz (klik nie idzie na mape). -->
     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="@IsShown">
       <Children>
 
         <!-- ===== panel: zwiniety albo rozwiniety ===== -->
-        <Widget WidthSizePolicy="Fixed" SuggestedWidth="@PanelWidth" HeightSizePolicy="CoverChildren" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="@RightMargin" MarginBottom="@BottomMargin" IsVisible="@IsPanelOpen">
+        <Widget Id="ArmLog623Panel" WidthSizePolicy="Fixed" SuggestedWidth="@PanelWidth" HeightSizePolicy="CoverChildren" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="@RightMargin" MarginBottom="@BottomMargin" IsVisible="@IsPanelOpen">
           <Children>
             <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" Sprite="BlankWhiteSquare_9" Color="@FrameColor">
               <Children>

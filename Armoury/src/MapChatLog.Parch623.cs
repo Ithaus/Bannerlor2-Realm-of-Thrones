@@ -57,9 +57,23 @@ namespace Armoury
         // pasek mapy (inna warstwa - tylko odczyt polozenia)
         private static FieldInfo _pGlobal;
         private static bool _pGlobalTried;
-        private static Widget _barRoot, _barInfo, _pHead;
+        private static Widget _barRoot, _barInfo, _barGather, _pHead;
         private static int _barFindAt = Environment.TickCount - 100000;
         private static string _placeNote = "-";
+        private static float _plB = -1f, _plR = -1f, _plW = -1f;
+        private static int _plKind = -1;
+
+        // 623j: przewijanie rozwinietego dziennika - nowe linie na dole widoku (jak ChatLogWidget gry: ValueFloat = MaxValue)
+        private static ScrollbarWidget _pBar;
+        private static bool _pFollow = true;
+        private static int _pToBottom;
+
+        // 623j: powiadomienia gry (warstwa MapNotification, rzad 100 - pod nasza 203) - przesuwane, gdy panel by je zaslonil
+        private static Widget _nW, _nRoot, _pPanel;
+        private static float _nOrigR, _nOrigB;
+        private static bool _nMoved;
+        private static int _nFindAt = Environment.TickCount - 100000, _nLogs;
+        private static string _nNote = "-", _nHow;
 
         /// <summary>Panel pergaminu (albo przycisk Log) stoi teraz na mapie - dziennik gry schowany; karta menu po lewej ma pelna wysokosc (CampMenuCard619.FitLog623).</summary>
         internal static bool ParchShown623 { get { return _pShown; } }
@@ -98,8 +112,9 @@ namespace Armoury
                 }
                 if (!want) { ParchHide(); return false; }
                 if (_pLayer == null && !ParchBuild(ms)) return false;
+                ParchScroll();
                 ParchSync(hist);
-                ParchPlace();
+                ParchPlace(ms);
                 if (!_pVm.IsShown)
                 {
                     _pVm.IsShown = true;
@@ -117,6 +132,7 @@ namespace Armoury
             var vm = _pVm;
             if (vm != null && vm.IsShown) vm.IsShown = false;
             if (_pHover) { _pHover = false; ParchTip623.Hide(); }
+            NotifRestore();
         }
 
         private static string StateName(int s) { return s == 1 ? "rozwiniety" : s == 2 ? "zamkniety" : "zwiniety"; }
@@ -158,7 +174,8 @@ namespace Armoury
             }
             _pLayer = layer; _pMovie = movie; _pScreen = ms; _pVm = vm;
             _pLastSrc = null; _pLastN = -1; _pUnread = 0; _pDirty = true;
-            _barRoot = null; _barInfo = null; _barFindAt = Environment.TickCount - 100000;
+            _barRoot = null; _barInfo = null; _barGather = null; _barFindAt = Environment.TickCount - 100000;
+            _pBar = null; _pPanel = null; _pFollow = true; _pToBottom = 2; _plKind = -1;
             vm.SetState(ParchState);
             ParchStyle();
             _pBuilds++;
@@ -171,8 +188,10 @@ namespace Armoury
         {
             var layer = _pLayer; var movie = _pMovie; var vm = _pVm; var scr = _pScreen;
             _pLayer = null; _pMovie = null; _pVm = null; _pScreen = null; _pShown = false;
-            _barRoot = null; _barInfo = null; _pHead = null;
+            _barRoot = null; _barInfo = null; _barGather = null; _pHead = null; _pBar = null; _pPanel = null;
             if (_pHover) { _pHover = false; ParchTip623.Hide(); }
+            try { NotifRestore(); } catch (Exception e) { Log.Error("MapChatLog.Parch623.Drop (powiadomienia)", e); }
+            _nW = null; _nRoot = null; _nFindAt = Environment.TickCount - 100000;
             try
             {
                 if (layer != null && screenAlive && scr != null && ReferenceEquals(MapScreen.Instance, scr) && !layer.IsFinalized)
@@ -193,14 +212,19 @@ namespace Armoury
             int n = hist.Count;
             object last = n > 0 ? hist[n - 1] : null;
             int st = ParchState;
-            if (vm.State != st) { vm.SetState(st); _pDirty = true; }
+            if (vm.State != st)
+            {
+                vm.SetState(st); _pDirty = true;
+                if (st == 1) { _pFollow = true; _pToBottom = 2; }   // 623j: rozwiniecie - widok na najnowszych liniach (dwa takty: po ukladzie MaxValue juz nowy)
+            }
             if (!_pDirty && n == _pLastN && ReferenceEquals(last, _pLastSrc)) return;
             // nowe linie od ostatniego taktu (do licznika przycisku Log)
             if (_pLastSrc != null && !ReferenceEquals(last, _pLastSrc))
             {
                 int j = -1;
                 for (int i = n - 1; i >= 0; i--) if (ReferenceEquals(hist[i], _pLastSrc)) { j = i; break; }
-                int added = j >= 0 ? n - 1 - j : n;
+                // 623j: ostatniej znanej linii nie ma (gra wyczyscila i napelnila historie - SetMessageHistoryCapacity, ChatHistoryFilterToggled) - liczymy tylko przyrost
+                int added = j >= 0 ? n - 1 - j : (_pLastN >= 0 && n > _pLastN ? n - _pLastN : 0);
                 if (st == 2) _pUnread += added;
             }
             if (st != 2) _pUnread = 0;
@@ -221,6 +245,8 @@ namespace Armoury
             // rozwiniety: cala historia gry tylko w tym stanie (inaczej lista pusta - bez 250 ukrytych napisow)
             var all = vm.All;
             if (st != 1) { if (all.Count > 0) all.Clear(); return; }
+            int c0 = all.Count;
+            object l0 = c0 > 0 ? all[c0 - 1].Src : null;
             int p = -1;
             if (all.Count > 0 && n > 0)
                 for (int i = 0; i < all.Count; i++) if (ReferenceEquals(all[i].Src, hist[0])) { p = i; break; }
@@ -231,6 +257,33 @@ namespace Armoury
                     if (i >= n || !ReferenceEquals(all[i].Src, hist[i])) { ok = false; break; }
             if (!ok) all.Clear();
             for (int i = all.Count; i < n; i++) all.Add(MakeLine(hist[i]));
+            // 623j: nowa linia na koncu, a gracz byl na dole listy - po ukladzie (nastepny takt) widok znow na dole
+            object l1 = all.Count > 0 ? all[all.Count - 1].Src : null;
+            if (_pFollow && !ReferenceEquals(l0, l1) && _pToBottom < 1) _pToBottom = 1;
+        }
+
+        /// <summary>623j: przewijanie rozwinietego dziennika. ScrollablePanel z InnerPanel VerticalAlignment=Bottom: przesuniecie = MaxValue - ValueFloat, wiec
+        /// ValueFloat 0 = najstarsze linie, a nowa linia podnosi MaxValue i zostaje pod widokiem. Jak ChatLogWidget gry: ValueFloat = MaxValue - w takcie PO
+        /// ukladzie (MaxValue liczy ScrollablePanel w OnLateUpdate; ustawienie w tym samym wywolaniu dotyczyloby starego MaxValue). Gracz przewinal w gore - zostaje.</summary>
+        private static void ParchScroll()
+        {
+            var vm = _pVm;
+            if (vm == null || vm.State != 1 || ParchState != 1) return;
+            var ctx = _pLayer != null ? _pLayer.UIContext : null;
+            Widget root = ctx != null ? ctx.Root : null;
+            if (root == null) return;
+            var bar = _pBar;
+            if (bar == null || !IsUnder(bar, root)) { bar = root.FindChild("ArmLog623Bar", true) as ScrollbarWidget; _pBar = bar; }
+            if (bar == null) return;
+            if (_pToBottom > 0)
+            {
+                _pToBottom--;
+                if (bar.IsVisible && bar.MaxValue > 0f) bar.ValueFloat = bar.MaxValue;
+                _pFollow = true;
+                return;
+            }
+            // pasek schowany (AutoHideScrollBars) = cala historia miesci sie w widoku - nowa linia, ktora go wlaczy, ma byc widoczna
+            _pFollow = !bar.IsVisible || bar.ValueFloat >= bar.MaxValue - 2f;
         }
 
         private static ParchLog623LineVM MakeLine(object src)
@@ -271,7 +324,7 @@ namespace Armoury
 
         // ------------------------------------------------------------ polozenie (nad paskiem liczb)
 
-        private static void ParchPlace()
+        private static void ParchPlace(MapScreen ms)
         {
             var vm = _pVm;
             var ctx = _pLayer != null ? _pLayer.UIContext : null;
@@ -282,17 +335,18 @@ namespace Armoury
             float k = UnitPx(root, ctx);
             if (_barRoot == null || !BarAlive())
             {
-                _barRoot = null; _barInfo = null;
+                _barRoot = null; _barInfo = null; _barGather = null;
                 if (unchecked(Environment.TickCount - _barFindAt) >= 2000)
                 {
                     _barFindAt = Environment.TickCount;
                     _barRoot = FindBarRoot();
                     _barInfo = _barRoot != null ? _barRoot.FindChild("InfoBarWidget", true) : null;
+                    _barGather = _barRoot != null ? _barRoot.FindChild("MapGatherArmyButton", true) : null;   // jedzie razem z paskiem liczb (VisualDefinition GatherArmyButton)
                 }
             }
             float width = 500f, right = 4f, bottom = 150f;
             float infoOff = 0f;
-            string note;
+            int kind = 0;
             if (_barRoot != null)
             {
                 float barX = 0f, barY = 0f;
@@ -309,23 +363,107 @@ namespace Armoury
                 float spanL = W - (right + width) * k;
                 float top = H;
                 int seen = 0;
-                Scan(_barRoot, barX, barY, spanL, W, H, 0, ref top, ref seen);
+                Widget topW = null;
+                Scan(_barRoot, barX, barY, spanL, W, H, 0, ref top, ref seen, ref topW);
                 if (top < H)
                 {
-                    float reserveTop = top - infoOff * k;
+                    // 623j: zapas na rozwiniecie tylko, gdy najwyzszy jest pasek liczb albo przycisk zbiorki (jada razem); inny widzet (wstawka, skora 623c) stoi
+                    bool rides = topW != null && ((_barInfo != null && IsUnder(topW, _barInfo)) || (_barGather != null && IsUnder(topW, _barGather)));
+                    float reserveTop = top - (rides ? infoOff : 0f) * k;
                     bottom = (H - reserveTop) / k + 8f;
-                    note = "nad paskiem mapy (dol " + F0(bottom) + ", prawy brzeg " + F0(right) + ", szerokosc " + F0(width) + ")";
+                    kind = rides ? 1 : 2;
                 }
-                else note = "pasek mapy bez widzetow w pasie panelu - dol " + F0(bottom);
+                else kind = 3;
             }
-            else note = "bez paska mapy - dol " + F0(bottom);
-            _placeNote = note;
+            if (kind != _plKind || Math.Abs(bottom - _plB) >= 1f || Math.Abs(right - _plR) >= 1f || Math.Abs(width - _plW) >= 1f)
+            {
+                _plKind = kind; _plB = bottom; _plR = right; _plW = width;
+                _placeNote = kind == 1 || kind == 2
+                    ? "nad paskiem mapy (dol " + F0(bottom) + (kind == 1 ? " z zapasem na rozwiniecie" : " nad widzetem stalym") + ", prawy brzeg " + F0(right) + ", szerokosc " + F0(width) + ")"
+                    : kind == 3 ? "pasek mapy bez widzetow w pasie panelu - dol " + F0(bottom) : "bez paska mapy - dol " + F0(bottom);
+            }
             float avail = H / k - bottom - 130f;
             vm.PanelWidth = width;
             vm.RightMargin = right;
             vm.BottomMargin = bottom;
             vm.BodyHeight = Clamp(avail - 44f, 160f, 560f);
             ParchStyle();
+            ParchNotif(ms, root, k, H, right, width);
+        }
+
+        // ------------------------------------------------------------ powiadomienia gry (prawy brzeg, nad paskiem) - 623j
+
+        /// <summary>Kolumna powiadomien gry (SandBox MapNotificationUI: ListPanel MapNotificationWidget, prawa krawedz, MarginBottom 310, szerokosc 300) w warstwie
+        /// "MapNotification" (rzad 100) lezy POD naszym panelem (203) - bez tego panel by ja zaslanial i lapal klikniecia. Zwiniety panel siegajacy ponad dol
+        /// kolumny - kolumna podniesiona nad panel; rozwiniety - kolumna w lewo od panelu (na tej samej wysokosci co w grze); zamkniety, schowany, NIE - jak w grze.</summary>
+        private static void ParchNotif(MapScreen ms, Widget root, float k, float H, float right, float width)
+        {
+            Widget nw = NotifWidget(ms);
+            if (nw == null) { _nNote = "powiadomienia gry: bez widzetu (nic nie ruszane)"; return; }
+            int st = ParchState;
+            float wantR = _nOrigR, wantB = _nOrigB;
+            string how = "na swoim miejscu";
+            if (st != 2)
+            {
+                var pan = _pPanel;
+                if (pan == null || !IsUnder(pan, root)) { pan = root.FindChild("ArmLog623Panel", true); _pPanel = pan; }
+                if (pan != null && pan.IsVisible && pan.Bottom - pan.Top > 2f)
+                {
+                    float y = 0f; int n = 0;
+                    for (Widget p = pan; p != null && n < 64; p = p.ParentWidget, n++) y += p.Top;
+                    float topU = (H - y) / k;                               // gora panelu, jednostki od dolu ekranu
+                    float colW = Math.Max(300f, (nw.Right - nw.Left) / k);
+                    bool overX = right + width > _nOrigR && right < _nOrigR + colW;
+                    if (overX && topU > _nOrigB + 1f)
+                    {
+                        if (st == 1) { wantR = right + width + 8f; how = "w lewo od rozwinietego dziennika"; }
+                        else { wantB = topU + 8f; how = "nad zwinietym dziennikiem"; }
+                    }
+                }
+            }
+            if (Math.Abs(nw.MarginRight - wantR) > 0.5f) nw.MarginRight = wantR;
+            if (Math.Abs(nw.MarginBottom - wantB) > 0.5f) nw.MarginBottom = wantB;
+            _nMoved = Math.Abs(wantR - _nOrigR) > 0.5f || Math.Abs(wantB - _nOrigB) > 0.5f;
+            if (how != _nHow)
+            {
+                _nHow = how;
+                _nNote = "powiadomienia gry " + how + " (prawy " + F0(wantR) + ", dol " + F0(wantB) + "; w grze " + F0(_nOrigR) + "/" + F0(_nOrigB) + ")";
+                if (++_nLogs <= 6) Log.Info(PP + _nNote + ".");
+            }
+        }
+
+        private static Widget NotifWidget(MapScreen ms)
+        {
+            var w = _nW;
+            if (w != null)
+            {
+                var layer = ms.FindLayer<GauntletLayer>("MapNotification");
+                var r = layer != null && layer.UIContext != null ? layer.UIContext.Root : null;
+                if (r != null && ReferenceEquals(r, _nRoot) && IsUnder(w, r)) return w;
+                NotifRestore();
+                _nW = null; _nRoot = null; _nHow = null;
+            }
+            if (unchecked(Environment.TickCount - _nFindAt) < 2000) return null;
+            _nFindAt = Environment.TickCount;
+            var gl = ms.FindLayer<GauntletLayer>("MapNotification");
+            var root = gl != null && gl.UIContext != null ? gl.UIContext.Root : null;
+            w = root != null ? root.FindChild("MapNotificationWidget", true) : null;
+            if (w == null) return null;
+            _nW = w; _nRoot = root; _nOrigR = w.MarginRight; _nOrigB = w.MarginBottom; _nMoved = false; _nHow = null;
+            return w;
+        }
+
+        /// <summary>Powiadomienia gry z powrotem na miejsce z prefabu gry (panel schowany, zamkniety, klucz NIE, koniec kampanii).</summary>
+        private static void NotifRestore()
+        {
+            var w = _nW;
+            if (w == null || !_nMoved) return;
+            _nMoved = false;
+            w.MarginRight = _nOrigR;
+            w.MarginBottom = _nOrigB;
+            if (_nHow != null && _nHow != "na swoim miejscu" && ++_nLogs <= 6) Log.Info(PP + "powiadomienia gry z powrotem na miejscu z gry (" + F0(_nOrigR) + "/" + F0(_nOrigB) + ").");
+            _nHow = "na swoim miejscu";
+            _nNote = "powiadomienia gry na swoim miejscu";
         }
 
         private static float Clamp(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -342,16 +480,16 @@ namespace Armoury
 
         /// <summary>Najwyzsza gorna krawedz widocznego widzetu paska mapy w pasie panelu [spanL, W] i w dolnej czesci ekranu (gora ponizej 45% wysokosci,
         /// wysokosc ponizej polowy ekranu). Kontenery na caly ekran tylko przechodzimy.</summary>
-        private static void Scan(Widget w, float px, float py, float spanL, float W, float H, int depth, ref float top, ref int seen)
+        private static void Scan(Widget w, float px, float py, float spanL, float W, float H, int depth, ref float top, ref int seen, ref Widget topW)
         {
             if (w == null || !w.IsVisible || seen > 3000) return;
             seen++;
             float gx = px + w.Left, gy = py + w.Top;
             float ww = w.Right - w.Left, hh = w.Bottom - w.Top;
-            if (ww > 2f && hh > 2f && hh < 0.5f * H && gy > 0.45f * H && gy < H && gx + ww > spanL && gx < W && gy < top) top = gy;
+            if (ww > 2f && hh > 2f && hh < 0.5f * H && gy > 0.45f * H && gy < H && gx + ww > spanL && gx < W && gy < top) { top = gy; topW = w; }
             if (depth >= 10) return;
             int cc = w.ChildCount;
-            for (int i = 0; i < cc; i++) Scan(w.GetChild(i), gx, gy, spanL, W, H, depth + 1, ref top, ref seen);
+            for (int i = 0; i < cc; i++) Scan(w.GetChild(i), gx, gy, spanL, W, H, depth + 1, ref top, ref seen, ref topW);
         }
 
         private static bool BarAlive()
@@ -410,23 +548,27 @@ namespace Armoury
         }
 
         /// <summary>Kolor ramki wedlug stylu paska mapy 623c (zdjecie stylu autotestu tez).</summary>
+        // 623j: kolory ramek liczone raz (indeks = styl 623c; 0 i 1 - Off i pergamin heraldyczny, 2 dab i zelazo, 3 kamien zamkowy, 4 skora i mosiadz, 5 czarne zelazo i zloto)
+        private static readonly Color[] FrameColors623 =
+        {
+            Color.ConvertStringToColor("#4A2E18FF"), Color.ConvertStringToColor("#4A2E18FF"), Color.ConvertStringToColor("#5B3A1EFF"),
+            Color.ConvertStringToColor("#4A4844FF"), Color.ConvertStringToColor("#6A4322FF"), Color.ConvertStringToColor("#1C1A18FF")
+        };
+        private static readonly Color[] LineColors623 =
+        {
+            Color.ConvertStringToColor("#4A2E1848"), Color.ConvertStringToColor("#4A2E1848"), Color.ConvertStringToColor("#3A241070"),
+            Color.ConvertStringToColor("#4A484470"), Color.ConvertStringToColor("#A07A30B0"), Color.ConvertStringToColor("#B08A3AC0")
+        };
+
         private static void ParchStyle()
         {
             var vm = _pVm;
             if (vm == null) return;
             int s;
             try { s = MapBarSkin623.Wanted; } catch { s = 1; }
-            Color frame, line;
-            switch (s)
-            {
-                case 2: frame = Color.ConvertStringToColor("#5B3A1EFF"); line = Color.ConvertStringToColor("#3A241070"); break;          // dab i zelazo
-                case 3: frame = Color.ConvertStringToColor("#4A4844FF"); line = Color.ConvertStringToColor("#4A484470"); break;          // kamien zamkowy
-                case 4: frame = Color.ConvertStringToColor("#6A4322FF"); line = Color.ConvertStringToColor("#A07A30B0"); break;          // skora i mosiadz
-                case 5: frame = Color.ConvertStringToColor("#1C1A18FF"); line = Color.ConvertStringToColor("#B08A3AC0"); break;          // czarne zelazo i zloto
-                default: frame = Color.ConvertStringToColor("#4A2E18FF"); line = Color.ConvertStringToColor("#4A2E1848"); break;         // Off i pergamin heraldyczny
-            }
-            vm.FrameColor = frame;
-            vm.LineColor = line;
+            if (s < 0 || s >= FrameColors623.Length) s = 0;
+            vm.FrameColor = FrameColors623[s];
+            vm.LineColor = LineColors623[s];
         }
 
         // ------------------------------------------------------------ przyciski (z VM, w ticku UI gry)
@@ -514,7 +656,7 @@ namespace Armoury
             var vm = _pVm;
             return "klucz ParchmentLog623 " + (_kParch ? "TAK" : "NIE") + ", " + (_pDead ? "WYLACZONY (potkniecia/brak prefabu)" : _pShown ? "pokazany" : "niepokazany")
                    + ", stan " + StateName(ParchState) + ", linii zwinietych " + (vm != null ? vm.Recent.Count : 0) + ", rozwinietych " + (vm != null ? vm.All.Count : 0)
-                   + ", " + _placeNote + ", dziennik gry " + (_hiddenOurs ? "schowany" : "widoczny");
+                   + ", " + _placeNote + ", dziennik gry " + (_hiddenOurs ? "schowany" : "widoczny") + ", " + _nNote;
         }
 
         internal static bool ParchOn623 { get { return _kParch && !_pDead; } }

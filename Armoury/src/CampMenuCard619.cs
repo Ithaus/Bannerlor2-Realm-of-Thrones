@@ -272,6 +272,9 @@ namespace Armoury
 
         private static int _fitAt, _fitLogs;
 
+        /// <summary>623j: nowy uklad karty - pomiar dziennika (FitLog623) w najblizszym takcie, bez czekania 0,25 s na stary limit.</summary>
+        internal static void RefitSoon623() { _fitAt = unchecked(Environment.TickCount - 1000); }
+
         /// <summary>623g (zdjecie at-623 karta5-menu-lewo-town: dziennik gry w lewym dolnym rogu zaslanial dolne opcje karty po lewej): co 0,25 s - karta po lewej,
         /// dziennik w rogu (MapChatLog.LeftLogTopPx) - przewijana tresc karty konczy sie 12 jednostek nad polem wiadomosci (wszystkie opcje widoczne albo do
         /// przewiniecia nad dziennikiem). Pergamin i reszta karty bez zmian; dziennik obok menu albo karta na srodku - tresc pelnej wysokosci.
@@ -756,6 +759,7 @@ namespace Armoury
                 MenuCard622.LayoutLeft(ov, out h, out y);
                 float f = h / MenuCard622.LeftDesignH;
                 if (Math.Abs(h - _cardH) >= 1f || Math.Abs(y - _y) >= 1f) _bodyMaxBottom = -1f;   // 623h: stary limit liczony od poprzedniej gory/wysokosci karty - pelna tresc do nowego pomiaru FitLog623 (do 0,25 s)
+                CampMenuCard619.RefitSoon623();   // 623j: po kazdym ukladzie po lewej limit mierzony od nowa w najblizszym takcie
                 _s = 1f; _y = y;
                 _cardW = MenuCard622.LeftW; _cardH = h;
                 _bannerTop = 50f * f; _bannerW = 66f; _bannerH = 80f;
@@ -806,6 +810,7 @@ namespace Armoury
         /// <summary>623a: nowy uklad (po lewej / na srodku) z nowym pergaminem - rozmiary, liczby (jedna kolumna po lewej) i wiersze opcji (mniejsze pismo po lewej).</summary>
         internal void SetPlacement(bool left, string sprite)
         {
+            if (left != _left) _bodyMaxBottom = -1f;   // 623j: limit z poprzedniego pobytu po lewej (inna gora dziennika) - nie uzywac, pomiar od nowa
             _left = left;
             if (!string.IsNullOrEmpty(sprite)) { _sprite = sprite; OnPropertyChanged("ParchmentSprite"); }
             Relayout();
