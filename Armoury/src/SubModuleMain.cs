@@ -468,6 +468,7 @@ namespace Armoury
                 // paczka 146: ksiega towarow (tylko log) - NA KONCU: ramki (prefiks + finalizer) na metodach, ktore wolaja metody juz
                 // zalatane wyzej i przez BK, i podsluch ItemRoster.AddToCounts dopiero gdy wszystkie ramki sa wpiete
                 try { GoodsLedger.ApplyAll(_harmony); } catch (Exception e) { Log.Error("GoodsLedger.ApplyAll", e); }
+                try { NavalPatrolGuard621d.ApplyAll(_harmony); } catch (Exception e) { Log.Error("NavalPatrolGuard621d.ApplyAll", e); }   // 621d: crash GetNavalPatrolBehavior (lord na ladzie, patrol morski bez osady)
             }
             catch (Exception e) { Log.Error("OnBeforeInitialModuleScreenSetAsRoot", e); }
         }
@@ -617,6 +618,7 @@ namespace Armoury
             }
             // 619a: wspolna karta stylu 5 (Card5.AppTick - Esc/Enter, zamkniecie przy zmianie ekranu, menu i starcie misji; wlasny try w srodku) - tu tylko blad
             // ladowania typu, liczony (po 3 karta zamyka sie tylko przyciskiem). PRZED oknem lupu (karta lupu) i PRZED returnem wiosek.
+            try { if (TaleWorlds.CampaignSystem.Campaign.Current != null) NavalPatrolGuard621d.Tick(); } catch (Exception e) { Log.Error("NavalPatrolGuard621d.Tick", e); }   // 621d
             if (_card5Fails < 3)
             {
                 try { Card5Tick(dt); }

@@ -2,6 +2,9 @@
 
 ## 621: jency do zalogi - Armoury (PrisonGarrison621.cs)
 
+### 621b-d
+621b: jency przekonywani po kolei (stos najblizszy nastepnego chetnego), suma doby z modelu gry - losowe rozproszenie na kilkadziesiat rodzajow dawalo 0 chetnych przez tygodnie (at-621). 621c: przekonywanie najpierw rodzaju z kolei proporcji, a gdy dzis brak chetnych tego rodzaju - wstepuje drugi (proporcja to cel, nie blokada). 621d: crash w autotescie (MobilePartyAi.GetNavalPatrolBehavior, NullReference) - lord na ladzie z rozkazem patrolu wokol punktu morskiego bez osady; straz (klucz "Naval Patrol Crash Guard", NavalPatrolGuard621d) zdejmuje taki rozkaz, AI wybiera nowe zadanie.
+
 ### 621
 Zwykli jency z lochu twojego zamku albo miasta moga teraz przysiac sluzbe i wejsc do zalogi. O wszystkim decydujesz osobno dla kazdej twierdzy w jej menu, nie w MCM.
 - **Gdzie ustawiasz:** w lochu zamku albo miasta oraz w zamku w "Go to the barracks" jest opcja "Prisoners for the garrison". Otwiera okno, w ktorym wybierasz:

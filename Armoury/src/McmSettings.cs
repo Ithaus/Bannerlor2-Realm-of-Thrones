@@ -1044,6 +1044,10 @@ namespace Armoury
         [SettingPropertyGroup("The slow mending")]
         public bool PrisonerCareXp { get; set; } = true;
 
+        [SettingPropertyBool("Naval Patrol Crash Guard", HintText = "A lord ordered to patrol around a sea point with no settlement while standing on land made the game crash; the order is dropped and the lord picks a new task. Off = as before", RequireRestart = true)]
+        [SettingPropertyGroup("The slow mending")]
+        public bool NavalPatrolGuard621d { get; set; } = true;
+
         [SettingPropertyBool("Dungeon Prisoners Heal", HintText = "Wounded common prisoners in the dungeon of a castle or town recover as fast as the wounded men of its garrison (the same daily rate the game uses for the garrison: Medicine of the governor, perks, the castle bonus; no healing while the castle starves). Applies to every castle and town, yours and the AI's. Off = the game's pace (1 wounded prisoner per dungeon per day)", RequireRestart = false)]
         [SettingPropertyGroup("The slow mending")]
         public bool DungeonPrisonersHeal620 { get; set; } = true;
@@ -14585,6 +14589,7 @@ namespace Armoury
             s.PrisonerCareXp = PrisonerCareXp;
             s.PrisonersHealLikeYourMen = PrisonersHealLikeYourMen;
             s.DungeonPrisonersHeal620 = DungeonPrisonersHeal620;
+            s.NavalPatrolGuard621d = NavalPatrolGuard621d;
             s.PrisonGarrisonRecruit621 = PrisonGarrisonRecruit621;   // 621
             s.PrisonGarrisonAi621 = PrisonGarrisonAi621;
             s.PrisonGarrisonDesert621 = PrisonGarrisonDesert621;
