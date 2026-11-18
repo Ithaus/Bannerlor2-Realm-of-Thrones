@@ -1,5 +1,11 @@
 # Stan prac - przekazanie dla drugiego konta (2026-10-07 02:47: W GRZE 101-107 + GRUPA TOWARY 2 = 115-120, NIEPRZETESTOWANE - czeka na test Jeffa: nowa kampania 20 dob, potem --grupa 2b)
 
+## STAN 18.11 19:00 - 622 KARTY PARTIE 2-5 ZBUDOWANE I PRZETESTOWANE, CZEKA NA AKCEPTACJE JEFFA (NIE WGRANE)
+
+- n622 noc/622-karty 6b3c2cc5 (od e437ca22 = 283): 622a-h + Recenzja 622 (afe5cddf) + 622j (karty tez na mapie morskiej: NavalMapScreen dziedziczy MapScreen - porownanie nazwy typu blokowalo karty; ten sam blad w 619 NightRest.Card619/RaidCard619 = w grze 283 Night falls i krok rabunku pokazuja stare okienka) + 622k (karta menu: liczby parami - atrybuty GridWidget z DataSource wiazaly sie do listy, kolumny nachodzily; wiersz opcji stala wysokosc 46 jak 619b). DLL test/m622 = Armoury 6b3c2cc5 (RC/ForgeView bez zmian).
+- Testy: at-622 (OK, zdjecia malo - NavalMapScreen), at-622b (OK, 51 zdjec, rozjechana karta menu), at-622c (OK kod 0, CS 23, 50 zdjec, karta obozu/miasta poprawna). Zdjecia: <gra>/karty622-podglad/*.jpg. Bez zdjec (brak sytuacji): krok/koniec rabunku, raport bitwy, zbiorka armii, okup turnieju, menu spotkania/niewoli. Sprzatniete: zapisy testowe -> archiwum D:, flaga usunieta, HS on.
+- Nastepnie: Jeff oglada zdjecia; po "ok" wgranie 284 (Armoury + prefaby ArmCard5/ArmCampCard5/ArmMapVillageTooltip5 itd. + obrazy z drzewa n622) z kopia .bak.
+
 ## STAN 18.11 - 622 KARTY STYLU 5 PARTIE 2-5 W TOKU
 
 - Jeff: "tak rob wszyskie karty" (partie 2-5 z docs/WIDOKI-STYL5-KATALOG.md; partia 6 = ekrany gry/innych modow - nie ruszamy). Workflow wf_af183798-1df, worktree scratchpad(bfd708ab.../264cfac3...)/n622 galaz noc/622-karty od n621 e437ca22 (= 283). Kroki 622a okienka moda (wrapper), 622b karty decyzji, 622c/d sklepy i ksiegi, 622e/f menu jako karta (bez oblezen), 622g raport bitwy + przeglad armii, 622h ksiega rodu/floty + wybor Kroniki; 3 recenzje + poprawki. Potem autotest ze zdjeciami (flaga armoury-raport618.flag), pokazac Jeffowi, wgranie.
