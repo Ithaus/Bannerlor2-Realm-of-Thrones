@@ -3589,6 +3589,18 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool ArmyMuster622 { get; set; } = true;
 
+        [SettingPropertyBool("Clan Ledger Card", HintText = "A Ledger button above the clock of the map bar (next to Army and Camp) opens the clan ledger on the heraldic parchment card: your gold and what the clan gains and spends each day - the same numbers as the gold tooltip - with every fief opened into its taxes, villages and garrison, the other income and expenses, workshops, caravans, side villages, and your debts (Iron Bank, town loans, the crown's war loan, ransoms). It only shows; nothing is paid or changed. The game's clan screen stays as it is. Off = no button and no card (the button comes and goes after a restart of the game when no other map bar button is on).", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool ClanLedger622 { get; set; } = true;
+
+        [SettingPropertyBool("Fleet Ledger Card", HintText = "A Fleet button above the clock of the map bar (only when your clan has ships) opens the fleet ledger on the heraldic parchment card: every ship of your parties with its hull, what a repair would cost, its upkeep a day and its speed, the fleet-size penalty and the slowest ship. It only shows; repair and sell ships on the game's port screen in a town with a harbour. Off = no button and no card.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool FleetLedger622 { get; set; } = true;
+
+        [SettingPropertyBool("Chronicle Choice Card", HintText = "After a Chronicle window (the story stays in its own window, with the narrator) your choice opens as a decision card on the heraldic parchment: the question, one row per choice with what it means, and the way of the books marked. As before there is no way out - you must choose - and the same choice runs. Off = the old list.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool ChronicleCard622 { get; set; } = true;
+
         [SettingPropertyBool("Unique Forge Only If None", HintText = "no longer used (617): replaced by Unique Forge One Of A Kind - kept only so old settings files load", RequireRestart = false)]
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueForgeOnlyIfNone { get; set; } = true;
@@ -15271,6 +15283,9 @@ namespace Armoury
             s.MenuCardOtherMods622 = MenuCardOtherMods622;
             s.BattleReport622 = BattleReport622;
             s.ArmyMuster622 = ArmyMuster622;
+            s.ClanLedger622 = ClanLedger622;
+            s.FleetLedger622 = FleetLedger622;
+            s.ChronicleCard622 = ChronicleCard622;
             s.ValyrianHouseBlades617 = ValyrianHouseBlades617;
             s.ValyrianHouseBladesKept617d = ValyrianHouseBladesKept617d;
             s.UniqueCopyGuard = UniqueCopyGuard;

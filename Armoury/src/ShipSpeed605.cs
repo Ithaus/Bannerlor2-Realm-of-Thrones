@@ -40,7 +40,7 @@ namespace Armoury
     ///      przed snem 311e). Sen na pokladzie liczy sie jak dotad (SleepAtSeaFree). Dlug z ladu zostaje i splaca sie snem na wachty.
     /// Linia doby: "Statki (605): dzien N ...".
     /// </summary>
-    internal static class ShipSpeed605
+    internal static partial class ShipSpeed605
     {
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private const string P = "Statki (605): ";

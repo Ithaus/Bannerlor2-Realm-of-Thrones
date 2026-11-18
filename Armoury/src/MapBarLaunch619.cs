@@ -30,6 +30,10 @@ namespace Armoury
         internal static string UiState = "nierejestrowane";
 
         internal static bool On { get { var s = Settings.Current; return s != null && s.MapBarButtons619; } }
+        /// <summary>622h: przyciski Ledger (ksiega rodu) i Fleet (ksiega floty) w tym samym pasie - wlasne klucze ClanLedger622 / FleetLedger622.</summary>
+        internal static bool LedgerOn { get { return ClanLedger622.On; } }
+        internal static bool FleetOn { get { return FleetLedger622.On; } }
+        internal static bool AnyOn { get { return On || LedgerOn || FleetOn; } }
         internal static bool Attached { get { return _vm != null; } }
         internal static bool Shown { get { return _vm != null && _vm.IsShown; } }
 
@@ -58,8 +62,8 @@ namespace Armoury
         internal static void Click(string what)
         {
             var vm = _vm;
-            if (vm == null || !vm.IsShown) return;
-            string why = what == "army" ? vm.ArmyWhy : vm.CampWhy;
+            if (vm == null || !Visible(vm, what)) return;
+            string why = WhyOf(vm, what);
             if (why != null)
             {
                 try { InformationManager.DisplayMessage(new InformationMessage(why)); } catch { }
@@ -89,11 +93,39 @@ namespace Armoury
             catch (Exception e) { Stumble("AppTick", e); _pending = null; }
         }
 
+        private static bool Visible(ArmLaunch619VM vm, string what)
+        {
+            return what == "ledger" ? vm.LedgerShown : what == "fleet" ? vm.FleetShown : vm.IsShown;
+        }
+
+        private static string WhyOf(ArmLaunch619VM vm, string what)
+        {
+            return what == "army" ? vm.ArmyWhy : what == "camp" ? vm.CampWhy : what == "ledger" ? vm.LedgerWhy : vm.FleetWhy;
+        }
+
+        private static string BlockedOf(string what)
+        {
+            if (what == "army") return ArmyReview.BarBlocked619();
+            if (what == "camp") return NightRest.CampBlocked619();
+            if (what == "ledger") return ClanLedger622.Blocked();
+            return FleetLedger622.Blocked();
+        }
+
         private static void Run(string what)
         {
-            string why = Busy() ?? (what == "army" ? ArmyReview.BarBlocked619() : NightRest.CampBlocked619());
+            string why = Busy() ?? BlockedOf(what);
             if (why != null) { try { InformationManager.DisplayMessage(new InformationMessage(why)); } catch { } Log.Info(P + what + " - nie teraz (" + why + ")."); return; }
-            if (what == "army")
+            if (what == "ledger")
+            {
+                Log.Info(P + "Ledger -> ksiega rodu (622h).");
+                ClanLedger622.Request("pasek mapy");
+            }
+            else if (what == "fleet")
+            {
+                Log.Info(P + "Fleet -> ksiega floty (622h).");
+                FleetLedger622.Request("pasek mapy");
+            }
+            else if (what == "army")
             {
                 _army++;
                 Log.Info(P + "Army -> przeglad armii (klik " + _army + " w sesji).");
@@ -134,12 +166,22 @@ namespace Armoury
         {
             var vm = _vm;
             if (vm == null) return;
-            bool show = On && Campaign.Current != null && Mission.Current == null && PanelOn();
+            bool panel = Campaign.Current != null && Mission.Current == null && PanelOn();
+            bool show = On && panel;
+            bool ledger = LedgerOn && panel;
+            bool fleet = FleetOn && panel && FleetLedger622.HasShips();   // 622h: Fleet tylko, gdy rod gracza ma statki
             vm.IsShown = show;
-            if (!show) return;
+            vm.LedgerShown = ledger;
+            vm.FleetShown = fleet;
+            if (!show && !ledger && !fleet) return;
             string busy = Busy();
-            vm.SetArmy(busy ?? ArmyReview.BarBlocked619());
-            vm.SetCamp(busy ?? NightRest.CampBlocked619());
+            if (show)
+            {
+                vm.SetArmy(busy ?? ArmyReview.BarBlocked619());
+                vm.SetCamp(busy ?? NightRest.CampBlocked619());
+            }
+            if (ledger) vm.SetLedger(busy ?? ClanLedger622.Blocked());
+            if (fleet) vm.SetFleet(busy ?? FleetLedger622.Blocked());
         }
 
         // ------------------------------------------------------------ autotest zdjec (StewardReport618)
@@ -147,24 +189,27 @@ namespace Armoury
         /// <summary>null - przyciski widoczne na pasku (do zdjecia); inaczej powod.</summary>
         internal static string PhotoReady()
         {
-            if (!On) return "klucz Map Bar Buttons NIE";
+            if (!AnyOn) return "klucze Map Bar Buttons / Clan Ledger / Fleet Ledger NIE";
             if (_vm == null) return "wstawka niepodpieta (" + UiState + ", nalozona " + Applied + " raz(y))";
             Refresh();
-            return _vm.IsShown ? null : "przyciski schowane (panel zegara nieczynny albo menu)";
+            return _vm.IsShown || _vm.LedgerShown || _vm.FleetShown ? null : "przyciski schowane (panel zegara nieczynny albo menu)";
         }
 
         internal static string PhotoNote()
         {
             var vm = _vm;
-            return vm == null ? "-" : "Army " + (vm.ArmyWhy == null ? "czynny" : "wylaczony: " + vm.ArmyWhy) + ", Camp " + (vm.CampWhy == null ? "czynny" : "wylaczony: " + vm.CampWhy);
+            return vm == null ? "-" : "Army " + (!vm.IsShown ? "schowany" : vm.ArmyWhy == null ? "czynny" : "wylaczony: " + vm.ArmyWhy)
+                                    + ", Camp " + (!vm.IsShown ? "schowany" : vm.CampWhy == null ? "czynny" : "wylaczony: " + vm.CampWhy)
+                                    + ", Ledger " + (!vm.LedgerShown ? "schowany" : vm.LedgerWhy == null ? "czynny" : "wylaczony: " + vm.LedgerWhy)
+                                    + ", Fleet " + (!vm.FleetShown ? "schowany" : vm.FleetWhy == null ? "czynny" : "wylaczony: " + vm.FleetWhy);
         }
 
         /// <summary>Autotest: ta sama droga co klik gracza (zaznaczenie i otwarcie w nastepnej klatce). false - przycisk wylaczony.</summary>
         internal static bool PhotoClick(string what)
         {
             var vm = _vm;
-            if (vm == null || !vm.IsShown) return false;
-            if ((what == "army" ? vm.ArmyWhy : vm.CampWhy) != null) return false;
+            if (vm == null || !Visible(vm, what)) return false;
+            if (WhyOf(vm, what) != null) return false;
             _pending = what;
             return true;
         }
@@ -175,6 +220,43 @@ namespace Armoury
     {
         private bool _shown, _armyOn = true, _campOn = true, _armyHover, _campHover;
         private string _armyWhy, _campWhy;
+
+        // 622h: Ledger (ksiega rodu) i Fleet (ksiega floty) - widoczne wedlug wlasnych kluczy (LedgerShown / FleetShown)
+        private bool _ledgerShown, _fleetShown, _ledgerOn = true, _fleetOn = true, _ledgerHover, _fleetHover;
+        private string _ledgerWhy, _fleetWhy;
+        internal string LedgerWhy { get { return _ledgerWhy; } }
+        internal string FleetWhy { get { return _fleetWhy; } }
+        internal void SetLedger(string why) { _ledgerWhy = why; LedgerOn = why == null; }
+        internal void SetFleet(string why) { _fleetWhy = why; FleetOn = why == null; }
+        [DataSourceProperty] public bool LedgerShown { get { return _ledgerShown; } set { if (value != _ledgerShown) { _ledgerShown = value; OnPropertyChangedWithValue(value, "LedgerShown"); } } }
+        [DataSourceProperty] public bool FleetShown { get { return _fleetShown; } set { if (value != _fleetShown) { _fleetShown = value; OnPropertyChangedWithValue(value, "FleetShown"); } } }
+        [DataSourceProperty] public string LedgerText { get { return "Ledger"; } }
+        [DataSourceProperty] public string FleetText { get { return "Fleet"; } }
+        [DataSourceProperty] public bool LedgerOn { get { return _ledgerOn; } set { if (value != _ledgerOn) { _ledgerOn = value; OnPropertyChangedWithValue(value, "LedgerOn"); OnPropertyChangedWithValue(!value, "LedgerOff"); OnPropertyChangedWithValue(LedgerHover, "LedgerHover"); } } }
+        [DataSourceProperty] public bool LedgerOff { get { return !_ledgerOn; } }
+        [DataSourceProperty] public bool FleetOn { get { return _fleetOn; } set { if (value != _fleetOn) { _fleetOn = value; OnPropertyChangedWithValue(value, "FleetOn"); OnPropertyChangedWithValue(!value, "FleetOff"); OnPropertyChangedWithValue(FleetHover, "FleetHover"); } } }
+        [DataSourceProperty] public bool FleetOff { get { return !_fleetOn; } }
+        [DataSourceProperty] public bool LedgerHover { get { return _ledgerHover && _ledgerOn; } }
+        [DataSourceProperty] public bool FleetHover { get { return _fleetHover && _fleetOn; } }
+
+        public void ExecuteLedger() { MapBarLaunch619.Click("ledger"); }
+        public void ExecuteFleet() { MapBarLaunch619.Click("fleet"); }
+
+        public void ExecuteLedgerHoverBegin()
+        {
+            _ledgerHover = true; OnPropertyChangedWithValue(LedgerHover, "LedgerHover");
+            Hint(_ledgerWhy ?? "Clan ledger: what your clan gains and spends each day, fief by fief, with workshops, caravans, side villages and debts.");
+        }
+
+        public void ExecuteLedgerHoverEnd() { _ledgerHover = false; OnPropertyChangedWithValue(false, "LedgerHover"); Unhint(); }
+
+        public void ExecuteFleetHoverBegin()
+        {
+            _fleetHover = true; OnPropertyChangedWithValue(FleetHover, "FleetHover");
+            Hint(_fleetWhy ?? "Fleet ledger: your ships with their hulls, repairs, upkeep and speed.");
+        }
+
+        public void ExecuteFleetHoverEnd() { _fleetHover = false; OnPropertyChangedWithValue(false, "FleetHover"); Unhint(); }
 
         internal string ArmyWhy { get { return _armyWhy; } }
         internal string CampWhy { get { return _campWhy; } }

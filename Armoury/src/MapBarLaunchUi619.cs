@@ -46,7 +46,8 @@ namespace Armoury
         /// <summary>Klucz przy starcie gry: plik MCM (wpis "MapBarButtons619"), bez wpisu albo pliku - Settings.Current (domyslnie TAK). Tylko odczyt. Nie rzuca.</summary>
         private static bool ButtonsAtStart(out string src)
         {
-            bool on = Settings.Current == null || Settings.Current.MapBarButtons619;
+            // 622h: pas rejestrowany takze, gdy wlaczona tylko ksiega rodu albo floty (Army/Camp dalej pod MapBarButtons619 - IsShown)
+            bool on = Settings.Current == null || Settings.Current.MapBarButtons619 || Settings.Current.ClanLedger622 || Settings.Current.FleetLedger622;
             src = "ustawienia modulu / domyslne: " + (on ? "TAK" : "NIE");
             try
             {
@@ -54,10 +55,18 @@ namespace Armoury
                 if (string.IsNullOrEmpty(doc)) return on;
                 string f = System.IO.Path.Combine(doc, "Mount and Blade II Bannerlord", "Configs", "ModSettings", "Global", "Armoury", "Armoury.json");
                 if (!System.IO.File.Exists(f)) return on;
-                var m = System.Text.RegularExpressions.Regex.Match(System.IO.File.ReadAllText(f), "\"MapBarButtons619\"\\s*:\\s*(true|false)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                if (!m.Success) { src = "plik MCM bez wpisu, " + src; return on; }
-                on = string.Equals(m.Groups[1].Value, "true", StringComparison.OrdinalIgnoreCase);
-                src = "plik MCM: " + (on ? "TAK" : "NIE");
+                string txt = System.IO.File.ReadAllText(f);
+                bool any = false, all = true, onAny = false;
+                foreach (var key in new[] { "MapBarButtons619", "ClanLedger622", "FleetLedger622" })
+                {
+                    var m = System.Text.RegularExpressions.Regex.Match(txt, "\"" + key + "\"\\s*:\\s*(true|false)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                    if (!m.Success) { all = false; continue; }
+                    any = true;
+                    if (string.Equals(m.Groups[1].Value, "true", StringComparison.OrdinalIgnoreCase)) onAny = true;
+                }
+                if (!any) { src = "plik MCM bez wpisu, " + src; return on; }
+                if (all || onAny) on = onAny;   // 622h: stary plik bez wpisu nowych kluczy (domyslnie TAK) i 619 NIE - pas zostaje dla Ledger/Fleet
+                src = "plik MCM: " + (on ? "TAK" : "NIE") + " (Map Bar Buttons / Clan Ledger / Fleet Ledger)";
             }
             catch (Exception e) { src = "plik MCM nieczytelny (" + e.GetType().Name + "), " + src; }
             return on;
@@ -123,10 +132,16 @@ namespace Armoury
         public MapBarLaunchExtension619()
         {
             var xml =
+                // 622h: pas szerszy o 140 px z kazdej strony (wysrodkowany jak dotad) - Army/Camp w tym samym miejscu (MarginLeft 36 + 140), Ledger/Fleet tuz na lewo od nich
                 "<Widget Id=\"ArmLaunch619\" DataSource=\"{ArmLaunch619}\" DoNotAcceptEvents=\"true\" WidthSizePolicy=\"Fixed\" HeightSizePolicy=\"Fixed\" "
-              + "SuggestedWidth=\"430\" SuggestedHeight=\"28\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Bottom\" MarginBottom=\"59\"><Children>"
+              + "SuggestedWidth=\"710\" SuggestedHeight=\"28\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Bottom\" MarginBottom=\"59\"><Children>"
+              + "<ListPanel DoNotAcceptEvents=\"true\" WidthSizePolicy=\"CoverChildren\" HeightSizePolicy=\"Fixed\" SuggestedHeight=\"26\" "
+              + "HorizontalAlignment=\"Right\" VerticalAlignment=\"Bottom\" MarginRight=\"534\" StackLayout.LayoutMethod=\"HorizontalLeftToRight\"><Children>"
+              + "<Widget IsVisible=\"@LedgerShown\" DoNotAcceptEvents=\"true\" WidthSizePolicy=\"CoverChildren\" HeightSizePolicy=\"CoverChildren\"><Children>" + Button("Ledger") + "</Children></Widget>"
+              + "<Widget IsVisible=\"@FleetShown\" DoNotAcceptEvents=\"true\" WidthSizePolicy=\"CoverChildren\" HeightSizePolicy=\"CoverChildren\"><Children>" + Button("Fleet") + "</Children></Widget>"
+              + "</Children></ListPanel>"
               + "<ListPanel IsVisible=\"@IsShown\" DoNotAcceptEvents=\"true\" WidthSizePolicy=\"CoverChildren\" HeightSizePolicy=\"Fixed\" SuggestedHeight=\"26\" "
-              + "HorizontalAlignment=\"Left\" VerticalAlignment=\"Bottom\" MarginLeft=\"36\" StackLayout.LayoutMethod=\"HorizontalLeftToRight\"><Children>"
+              + "HorizontalAlignment=\"Left\" VerticalAlignment=\"Bottom\" MarginLeft=\"176\" StackLayout.LayoutMethod=\"HorizontalLeftToRight\"><Children>"
               + Button("Army")
               + Button("Camp")
               + "</Children></ListPanel>"

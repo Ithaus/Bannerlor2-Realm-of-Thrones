@@ -50,7 +50,7 @@ namespace Armoury
     ///      tylko ponad polowe liczby idealnej (pierwszenstwo Zelaznych - bramka w 181 TradePrefix, ta sama dla gracza i AI).
     /// Linia doby "Rynek statkow (606): dzien N". Wyjatki per obiekt liczone (potkniecia), mechanizmu nie gasimy. Bez zapisu (stan tylko doby).
     /// </summary>
-    internal static class ShipMarket606
+    internal static partial class ShipMarket606
     {
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private const string P = "Rynek statkow (606): ";

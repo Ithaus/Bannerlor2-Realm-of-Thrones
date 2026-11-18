@@ -152,8 +152,11 @@ namespace Armoury
                 string title = TextOf(row.Title, vars);
                 string desc = TextOf(row.Question, vars) + " (" + pd.Id + ")";
                 var me = pd;
-                Card5Ask.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(title, desc, elems, false, 1, 1, new TextObject(ConfirmText).ToString(), "",
-                    sel => OnAffirm(me, sel), null), true);
+                var data = new MultiSelectionInquiryData(title, desc, elems, false, 1, 1, new TextObject(ConfirmText).ToString(), "",
+                    sel => OnAffirm(me, sel), null);
+                var deal = KeyCard622 ? ChoiceDeal622(row, pd.Id, pd.Day, vars, avail) : null;   // 622h: karta wyboru (te same dane listy); NIE / blad - dawna lista
+                if (deal != null) Card5Ask.DecideAs(data, deal, true);
+                else Card5Ask.ShowMultiSelectionInquiry(data, true);
                 _listFor = pd; _listAt = t;
                 _dLists++;
                 Log.Info(Tag + "lista wyboru " + pd.Id + " pokazana (opcji " + row.Options.Count + ", dostepne " + avail + ", czekala od dnia " + pd.Day + ").");

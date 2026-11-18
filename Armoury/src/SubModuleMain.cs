@@ -692,6 +692,8 @@ namespace Armoury
             Card5Ask.AppTick();   // 622a: wspolne okienko na karcie (otwarcie odlozone z wywolania, kolejka, powrot do okienka gry); wlasny try w srodku
             MapBarLaunch619.AppTick(dt);   // 619e: przyciski Army/Camp paska mapy (odlozony klik, stan co 0,25 s; wlasny try w srodku)
             try { ArmyReview.AppTick619(); } catch (Exception e) { Card5.Stumble("ArmyReview.AppTick619", e); }
+            ClanLedger622.AppTick();   // 622h: ksiega rodu (odlozone otwarcie z przycisku Ledger, bezpiecznik pauzy; wlasny try w srodku)
+            FleetLedger622.AppTick();   // 622h: ksiega floty (przycisk Fleet; wlasny try w srodku)
             ArmyMuster622.AppTick(dt);   // 622g: karta zbiorki armii (odlozone otwarcie, pauza, stan przycisku nakladki; wlasny try w srodku)   // 619d: karta przegladu armii (odlozone otwarcie, bezpiecznik pauzy)
             RaidCard619.AppTick();   // 619c: karta kroku rabunku (odlozona z ticku menu), karta konca rabunku (gdy ekran spokojny); wlasny try w srodku
         }
@@ -759,6 +761,7 @@ namespace Armoury
             try { Chronicle.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (Kronika Westeros)", e); }   // m105-kronika: stan kampanii Kroniki od zera
             try { SpoilsWindow.Close("wyjscie z kampanii"); } catch (Exception e) { Log.Error("OnGameEnd (okno lupu)", e); }
             try { ArmyReview.CardGameEnd619(); } catch (Exception e) { Log.Error("OnGameEnd (karta przegladu armii, 619d)", e); }
+            try { ClanLedger622.GameEnd(); FleetLedger622.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (ksiegi rodu i floty, 622h)", e); }
             try { ArmyMuster622.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karta zbiorki armii, 622g)", e); }
             try { BattleReport622.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (raport bitwy, 622g)", e); }
             try { RaidCard619.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karty rabunku, 619c)", e); }

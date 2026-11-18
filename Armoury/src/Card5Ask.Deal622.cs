@@ -51,6 +51,13 @@ namespace Armoury
             Route(new Req { One = data, Pause = pauseGameActiveState, Prio = prioritize, Deal = deal });
         }
 
+        /// <summary>622h: jak DecideAs, dla listy (karta wyboru Kroniki pod kluczem ChronicleCard622). deal null - zwykle okienko 622a / gry.</summary>
+        internal static void DecideAs(MultiSelectionInquiryData data, Card5Deal deal, bool pauseGameActiveState = false, bool prioritize = false)
+        {
+            if (deal != null) _deals++;
+            Route(new Req { Many = data, Pause = pauseGameActiveState, Prio = prioritize, Deal = deal });
+        }
+
         private static Card5Deal DealIf(Card5Deal deal)
         {
             if (deal == null) return null;
