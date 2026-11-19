@@ -96,6 +96,9 @@ namespace Armoury
 
         private static bool InQohor() { var st = Settlement.CurrentSettlement; return st != null && st == Qohor(); }
 
+        /// <summary>625a: miasto mistrzow (QohorLore); null - brak na mapie.</summary>
+        internal static Settlement QohorTown { get { return Qohor(); } }
+
         // ------------------------------------------------------------ wzory wyniku, oplata
         /// <summary>Wzory wyniku: seryjne klingi ROT (istniejace w grze); 563c - stal kazdego wedlug masy jego klingi (ValyrianBlades.SteelG).</summary>
         private static List<ItemObject> ResultPatterns()
@@ -164,7 +167,7 @@ namespace Armoury
                     {
                         a.optionLeaveType = GameMenuOption.LeaveType.Craft;
                         if (!InQohor()) return false;
-                        if (!Settings.Current.QohorReworkEnabled && !PlayerOrders().Any()) return false;
+                        if (!Settings.Current.QohorReworkEnabled && !PlayerOrders().Any() && !QohorLore.On) return false;   // 625a: nauka sekretu - menu takze bez przekuwania
                         int run = PlayerOrders().Count(o => !o.Ready), ready = PlayerOrders().Count(o => o.Ready);
                         if (run + ready > 0) a.Tooltip = new TextObject("{=!}" + (run > 0 ? run + " order(s) at the forge" : "") + (run > 0 && ready > 0 ? ", " : "") + (ready > 0 ? ready + " ready to collect" : "") + ".");
                         return true;
@@ -184,6 +187,10 @@ namespace Armoury
                 starter.AddGameMenuOption(Menu, "arm_qohor_collect", "{=!}Collect your reforged steel",
                     delegate (MenuCallbackArgs a) { a.optionLeaveType = GameMenuOption.LeaveType.Trade; return PlayerOrders().Any(o => o.Ready); },
                     delegate { Collect(); GameMenu.SwitchToMenu(Menu); }, false, 3);
+                // 625a: nauka sekretu Qohoru (karta Card5; QohorLore)
+                starter.AddGameMenuOption(Menu, "arm_qohor_learn", "{=!}Ask the masters to teach you their art",
+                    delegate (MenuCallbackArgs a) { try { return QohorLore.MenuCondition(a); } catch (Exception e) { Log.Error("QohorLore.MenuCondition", e); return false; } },
+                    delegate { QohorLore.MenuConsequence(); }, false, 5);
                 starter.AddGameMenuOption(Menu, "arm_qohor_back", "{=!}Take back your blade",
                     delegate (MenuCallbackArgs a)
                     {
@@ -225,6 +232,8 @@ namespace Armoury
                       + Kg(ValyrianBlades.MeasureG) + " kg; Ice holds " + Kg(ValyrianBlades.SteelG("ice_sword")) + " kg. What is left over comes back to you as ingots of Valyrian steel and offcuts; "
                       + "if the new blades need more than the old one holds, the masters take it from your ingots and offcuts. ");
             if (OwnOn) sb.Append("A blade can also be forged to a design of your own from the forge - your guard, grip and pommel - and bear the name you give it. ");
+            // 625a: nauka sekretu - jedno zdanie (cena i proba na karcie)
+            if (QohorLore.On) sb.Append("For a great price and a trial they also teach their art to a Legendary Smith, so that he may forge Valyrian steel at his own forge. ");
             sb.Append("The work takes " + Math.Max(1, Settings.Current.QohorDays) + " days of their hands (longer when the smiths of Qohor are busy). Their fee for " + Kg(ValyrianBlades.MeasureG)
                       + " kg of steel: " + FeeText(ValyrianBlades.MeasureG) + "; more steel, a higher toll.");
             if (ValyrianBlades.BoxG > 0 || ValyrianBlades.IngotsInBaggage() > 0)
@@ -676,6 +685,7 @@ namespace Armoury
             {
                 if (mp != MobileParty.MainParty || st == null || st != Qohor()) return;
                 if (PlayerOrders().Any(o => o.Ready)) Log.Player("Your Valyrian steel is ready at the masters' forge.");
+                QohorLore.OnEntered(mp, st);   // 625a: zadanie "The Secret of Qohor" - etap 2 (w Qohorze)
             }
             catch { }
         }

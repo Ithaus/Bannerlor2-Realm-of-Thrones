@@ -315,13 +315,26 @@ namespace Armoury
             try { return h != null && h.GetPerkValue(DefaultPerks.Crafting.LegendarySmith); } catch { return false; }
         }
 
-        /// <summary>614: kowal moze KUC stal valyrianska: perk Legendary Smith (klucz ValyrianNeedsLegendarySmith NIE - kazdy kowal). Przetop - SmeltAllowed.</summary>
+        /// <summary>614: kowal moze KUC stal valyrianska: perk Legendary Smith (klucz ValyrianNeedsLegendarySmith NIE - kazdy kowal). Przetop - SmeltAllowed.
+        /// 625a: do tego sekret mistrzow Qohoru (QohorLore.Knows; klucz QohorLoreQuest NIE albo brak Qohoru - jak dotad, sam perk).</summary>
         internal static bool CanForge(Hero h)
+        {
+            return PerkOk(h) && QohorLore.Knows(h);
+        }
+
+        /// <summary>625a: sam prog perku kucia (Legendary Smith; klucz ValyrianNeedsLegendarySmith NIE - kazdy kowal) - bez sekretu Qohoru.</summary>
+        internal static bool PerkOk(Hero h)
         {
             var s = Settings.Current;
             if (h == null || s == null) return false;
             return !s.ValyrianNeedsLegendarySmith || HasLegendarySmith(h);
         }
+
+        /// <summary>625a: ile mieczy VS wykula kuznia gracza (zapis arm_vs_ingots) - QohorLoreLegacy.</summary>
+        internal static int ForgedSwords { get { return _forgedSwords; } }
+
+        /// <summary>625a: proba w Qohorze zdana - komunikat odblokowania 563 juz zbedny (QohorLore mowi swoje).</summary>
+        internal static void NoteUnlockShown() { _unlockShown = true; }
 
         private static List<Hero> PartyHeroes()
         {
@@ -499,6 +512,25 @@ namespace Armoury
             return h != null && Settings.Current != null;
         }
 
+        /// <summary>625a: kto moze kuc - do napisow ("Only a Legendary Smith (275) taught by the masters of Qohor"; bez sekretu albo bez progu - krocej).</summary>
+        internal static string WhoForges()
+        {
+            var s = Settings.Current;
+            bool perk = s == null || s.ValyrianNeedsLegendarySmith;
+            bool lore = s != null && s.QohorLoreQuest && QohorMasters.QohorTown != null;
+            if (perk && lore) return "Only a Legendary Smith (" + LegendaryAt() + ") taught by the masters of Qohor";
+            if (perk) return "Only a Legendary Smith (" + LegendaryAt() + ")";
+            if (lore) return "Only a smith taught by the masters of Qohor";
+            return "Any smith";
+        }
+
+        /// <summary>625a: WhoForges w srodku zdania ("a Legendary Smith (275) taught by the masters of Qohor", "any smith").</summary>
+        internal static string WhoForgesInline()
+        {
+            string w = WhoForges();
+            return w.StartsWith("Only ") ? w.Substring(5) : "any smith";
+        }
+
         /// <summary>614: prog perku Legendary Smith do napisow (275; z danych gry, gdy dostepne).</summary>
         internal static string LegendaryAt()
         {
@@ -529,12 +561,12 @@ namespace Armoury
             string hero = _smeltHero != null ? _smeltHero.Name.ToString() : "kowal";
             string offcuts = _boxG > 0 ? ", and " + KgText(_boxG) + " kg of offcuts kept at your forge" : "";
             var st = Settings.Current;
-            if (st != null && st.ValyrianNeedsLegendarySmith && !CanForge(_smeltHero))
-                // 614: przetop ponizej progu - stal jest, kucie dopiero z perkiem
+            if (st != null && !CanForge(_smeltHero))
+                // 614: przetop ponizej progu - stal jest, kucie dopiero z perkiem; 625a: i z sekretem Qohoru (WhoForges)
                 // 614 recenzja pkt 1: klinga lzejsza niz sztaba (n == 0) - sama skrzynka resztek, bez "0 ingots"
                 Log.Player(n > 0
-                    ? "You melt " + item.Name + " into " + n + " Valyrian steel " + (n == 1 ? "ingot" : "ingots") + offcuts + ". Only a Legendary Smith (" + LegendaryAt() + ") can forge them."
-                    : "You melt " + item.Name + " into " + KgText(g) + " kg of Valyrian steel offcuts, kept at your forge. Only a Legendary Smith (" + LegendaryAt() + ") can forge them.");
+                    ? "You melt " + item.Name + " into " + n + " Valyrian steel " + (n == 1 ? "ingot" : "ingots") + offcuts + ". " + WhoForges() + " can forge them."
+                    : "You melt " + item.Name + " into " + KgText(g) + " kg of Valyrian steel offcuts, kept at your forge. " + WhoForges() + " can forge them.");
             else
                 Log.Player((_smeltHero != null ? _smeltHero.Name.ToString() : "Your smith") + " melts down " + item.Name + " (" + KgText(g) + " kg of Valyrian steel): "
                            + n + (n == 1 ? " ingot" : " ingots") + offcuts + ".");
@@ -578,7 +610,9 @@ namespace Armoury
             if (s == null) return null;
             if (!s.ValyrianIngots) return "Only the masters of Qohor can work Valyrian steel.";
             if (order) return "Valyrian steel is not worked for hire.";
-            if (!CanForge(hero)) return "Only a Legendary Smith (" + LegendaryAt() + " Smithing) can forge Valyrian steel.";
+            if (!PerkOk(hero)) return WhoForges() + " can forge Valyrian steel.";
+            // 625a: perk jest, sekretu Qohoru brak
+            if (!QohorLore.Knows(hero)) return "Only a smith taught by the masters of Qohor can forge Valyrian steel - ride to Qohor and ask them (quest " + QohorLore.Title + ").";
             // 563c: stal wedlug masy klingi projektu (skrzynka resztek + sztaby z taboru)
             int need = BladeG(d);
             if (need <= 0) return "This blade cannot be weighed - the masters of Qohor alone could work it.";
@@ -860,6 +894,7 @@ namespace Armoury
             try
             {
                 var s = Settings.Current;
+                QohorLore.RumorCheck();   // 625a: perk bez sekretu Qohoru - wiesc i zadanie (raz; przed sesja QohorLore - nic)
                 if (_unlockShown || !IngotsOn || s == null || !s.ValyrianNeedsLegendarySmith || Hero.MainHero == null || !CanForge(Hero.MainHero)) return;
                 _unlockShown = true;
                 Log.Player("You have mastered a lost art: you can forge Valyrian steel.");

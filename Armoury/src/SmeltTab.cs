@@ -272,9 +272,9 @@ namespace Armoury
                 if (opened > 0)
                 {
                     Log.Player("The " + item.Name + " is broken down to its bones - all " + opened
-                               + " parts are yours, and yours alone, to reforge" + (vs && Settings.Current != null && Settings.Current.ValyrianNeedsLegendarySmith
-                                   && !ValyrianBlades.CanForge(currentCraftingHero)   // 614 recenzja pkt 3: kowal z perkiem - bez dopisku
-                                   ? " (its Valyrian blade only by a Legendary Smith)" : "") + ".", true);
+                               + " parts are yours, and yours alone, to reforge" + (vs && Settings.Current != null
+                                   && !ValyrianBlades.CanForge(currentCraftingHero)   // 614 recenzja pkt 3: kowal z perkiem - bez dopisku; 625a: i z sekretem Qohoru
+                                   ? " (its Valyrian blade only by " + ValyrianBlades.WhoForgesInline() + ")" : "") + ".", true);
                     Log.Info("SmeltTab: legenda " + item.StringId + " rozebrana - " + opened + " czesci odkrytych i odblokowanych.");
                 }
             }

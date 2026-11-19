@@ -289,7 +289,7 @@ namespace Armoury
         {
             Close("wyjscie z kampanii");
             _stayId = null; _stayGold = -1; _staySeen = false; _left = false; _stayGoldOut = -1; _style = -1;
-            _shotDone = false; _shotStage = 0; _shotReady = 0f; _want = -1; _shotRun = false; _askShots622 = false; _decShots622 = false; _decIdx622 = 0; _shopShots622 = false; _shopIdx622 = 0; _menuShots622 = false; _menuShot622.Clear(); _menuSeen622 = null; _ledgerShots622 = false; _battleShots622 = false; _barShots623 = false; _shotNeed = 30f;
+            _shotDone = false; _shotStage = 0; _shotReady = 0f; _want = -1; _shotRun = false; _askShots622 = false; _decShots622 = false; _decIdx622 = 0; _shopShots622 = false; _shopIdx622 = 0; _menuShots622 = false; _menuShot622.Clear(); _menuSeen622 = null; _ledgerShots622 = false; _battleShots622 = false; _barShots623 = false; _qohorShots625 = false; _shotNeed = 30f;
         }
 
         /// <summary>SubModuleMain.OnApplicationTick (co klatke): klawisze, zmiana ekranu, autotest zdjec.</summary>
@@ -470,6 +470,7 @@ namespace Armoury
                     if (_shotStage >= 180 && _shotStage < 190) { GoraShotStep623(); return; }   // 623p: gorna nakladka menu (osada, spotkanie, armia) - czekanie na zdjecia przy okazji
                     if (_shotStage >= 195 && _shotStage < 200) { EscShotStep623x(); return; }   // 623x: menu Esc mapy na pergaminie i w wygladzie gry, potem okno 618
                     if (_shotStage >= 200 && _shotStage < 210) { SettleShotStep624(); return; }   // 624m-g: porzadek menu osad (wjazd autotestu do miasta, zamku i wsi)
+                    if (_shotStage >= 230 && _shotStage < 240) { QohorShotStep625(); return; }   // 625a: dymek Legendary Smith i karty sekretu Qohoru
                     if (_shotStage >= 20 && _shotStage < 30) { CampShotStep(); return; }   // 619b
                     if (_shotStage >= 30 && _shotStage < 40) { RaidShotStep(); return; }   // 619c
                     if (_shotStage >= 40 && _shotStage < 50) { ArmyShotStep(); return; }   // 619d
@@ -489,10 +490,11 @@ namespace Armoury
                     if (!_ledgerShots622) { _ledgerShots622 = true; _shotStage = 140; _shotAt = _shotClock + 1.0f; return; }   // 622h: po 622g, przed koncem
                     if (!_goraShots623) { _goraShots623 = true; _shotStage = 180; _shotAt = _shotClock + 1.0f; return; }   // 623p: po 622h, przed koncem
                     if (SettleShotsPending624()) { _shotStage = 200; _shotAt = _shotClock + 1.0f; return; }   // 624m-g: po 623p, przed koncem (raz na kampanie)
+                    if (!_qohorShots625) { _qohorShots625 = true; _shotStage = 230; _shotAt = _shotClock + 1.0f; return; }   // 625a: po 623p, przed koncem
                     Log.Info(P + "autotest zdjec - koniec (CrashScribe\\zdjecia\\raport618: raport618-scroll, -heraldic, -karta5-lup, -karta5-lup-rozwinieta, -karta5-zmierzch,"
                              + " -karta5-oboz-panel, -karta5-menu-lewo-arm_camp_wait, -karta5-menu-srodek-arm_camp_wait, -karta5-rabunek-krok, -karta5-rabunek-koniec, -karta5-rabunek-towar, -karta5-rabunek-dawne,"
                              + " -karta5-armia-ludzie/-choragwie/-konie/-zapasy/-marsz/-zold/-sprzet/-wiesci/-bitwa, -karta5-rachunek, -karta5-rachunek-rozwiniety (619e, zamiast -scroll/-heraldic),"
-                             + " -karta5-pasek, -karta5-pasek-armia, -karta5-pasek-oboz, -karta5-okienko-lista/-strona/-wiele (622a), -karta5-sklep-* (622c: wozownia, markietani, kuznia, naprawy, bank, pozyczka-miasta, dlugi-rady, jency, musztra; 622d: karczma, zajazd, tablica, plotki, wioska-poboczna, wioska-wrogo, wioska-wlasna, wioska-przeglad, dom-wioska, ksiega-wsi, qohor, kryjowka, dom-rodzinny), -karta5-menu-[id menu] (622e/622f: przy wejsciu w menu z rejestru), -karta5-raport-bitwy, -karta5-zbiorka-armii (622g), -karta5-ksiega-rodu, -karta5-ksiega-floty, -karta5-decyzja-kronika-wybor (622h), -karta5-decyzja-* (622b: okup-obronca, okup-oblegajacy, rody-do-korony, unia-polnocy, reach-do-korony, sukcesja, poslaniec, ziemia-lista, ziemia-oferta, pozyczka-korony, twierdza-374, przejscie-384); BMP mimo rozszerzenia .png).");
+                             + " -karta5-pasek, -karta5-pasek-armia, -karta5-pasek-oboz, -karta5-okienko-lista/-strona/-wiele (622a), -karta5-sklep-* (622c: wozownia, markietani, kuznia, naprawy, bank, pozyczka-miasta, dlugi-rady, jency, musztra; 622d: karczma, zajazd, tablica, plotki, wioska-poboczna, wioska-wrogo, wioska-wlasna, wioska-przeglad, dom-wioska, ksiega-wsi, qohor, kryjowka, dom-rodzinny), -karta5-menu-[id menu] (622e/622f: przy wejsciu w menu z rejestru), -karta5-raport-bitwy, -karta5-zbiorka-armii (622g), -karta5-ksiega-rodu, -karta5-ksiega-floty, -karta5-decyzja-kronika-wybor (622h), -dymek625-legendary-smith, -karta5-qohor625-wiesc/-nauka/-nauka-bez-perku/-nauka-zdana (625a), -karta5-decyzja-* (622b: okup-obronca, okup-oblegajacy, rody-do-korony, unia-polnocy, reach-do-korony, sukcesja, poslaniec, ziemia-lista, ziemia-oferta, pozyczka-korony, twierdza-374, przejscie-384); BMP mimo rozszerzenia .png).");
                     _shotDone = true;
                     return;
             }
