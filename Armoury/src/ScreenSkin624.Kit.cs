@@ -109,6 +109,25 @@ namespace Armoury
             if (_missing.Add(what)) Log.Info(ScreenSkin624.P + Name + ": brak " + what + " - ten element zostaje jak w grze.");
         }
 
+        /// <summary>Recenzja 624-baza: warstwa drzewa nadal na ekranie wlasciciela i z tym samym korzeniem (znacznik bywa zywy w drzewie juz zdjetej
+        /// warstwy - lancuch rodzicow do starego Root zostaje). Petla po kilku warstwach ekranu, bez alokacji.</summary>
+        internal bool LayerLive()
+        {
+            if (Owner == null || Layer == null || Root == null) return false;
+            if (!ReferenceEquals(Layer.UIContext != null ? Layer.UIContext.Root : null, Root)) return false;
+            var ls = Owner.Layers;
+            if (ls == null) return false;
+            for (int i = 0; i < ls.Count; i++) if (ReferenceEquals(ls[i], Layer)) return true;
+            return false;
+        }
+
+        /// <summary>Drzewo porzucane (nowy znacznik, znacznik zniknal, ekran zamkniety): zapisy z powrotem, gdy warstwa jeszcze zyje, potem Forget.</summary>
+        internal void Drop(string why)
+        {
+            if (HasRecords) RestoreAll(why);
+            Forget();
+        }
+
         internal bool Alive(Widget w)
         {
             if (w == null || Root == null) return false;
@@ -980,7 +999,8 @@ namespace Armoury
         internal void RestoreAll(string why)
         {
             int n = Records;
-            bool alive = Mark != null && Alive(Mark);
+            // recenzja 624-baza: warstwa zywa wystarcza (znacznik mogl wypasc z drzewa przy przebudowie czesci ekranu, a zmienione widzety zostaly)
+            bool alive = LayerLive();
             if (alive)
             {
                 foreach (var kv in _snaps) { try { PutBack(kv.Key, kv.Value); } catch { } }

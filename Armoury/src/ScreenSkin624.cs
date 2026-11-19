@@ -257,7 +257,8 @@ namespace Armoury
                     for (int i = 1; i < Count; i++)
                     {
                         var o = _ctx[i];
-                        if (o == null || o.Screen == s) continue;
+                        if (o == null) continue;
+                        if (o.Screen == s && (o.Owner == null || ReferenceEquals(o.Owner, top))) continue;   // recenzja 624-baza: ten sam typ na nowym ekranie - stare drzewo z powrotem
                         if (o.Owner != null && ReferenceEquals(o.Owner, top) && s == Scr624.Encyclopedia) continue;   // encyklopedia nad ekranem rodu/krolestwa - ekran pod spodem zostaje
                         if (o.HasTree) { o.RestoreAll("ekran zamkniety albo przykryty"); o.Forget(); }
                     }
@@ -290,7 +291,7 @@ namespace Armoury
                 if (!now)
                 {
                     if (c.Mark == null) now = ++_searchFrames <= 30;              // film jeszcze sie laduje - szukanie co klatke przez 30 klatek
-                    else if (!c.Alive(c.Mark)) now = true;                          // nowe drzewo
+                    else if (!c.Alive(c.Mark) || !c.LayerLive()) now = true;        // nowe drzewo (albo warstwa zdjeta - recenzja 624-baza)
                 }
                 if (now)
                 {
@@ -426,18 +427,18 @@ namespace Armoury
         {
             try
             {
-                if (c.Mark == null || !c.Alive(c.Mark))
+                if (c.Mark == null || !c.Alive(c.Mark) || !c.LayerLive())
                 {
                     GauntletLayer layer;
                     var mark = FindMark(c.Screen, top, out layer);
                     if (mark == null)
                     {
-                        if (c.HasTree) c.Forget();
+                        if (c.HasTree) c.Drop("znacznik drzewa zniknal");   // recenzja 624-baza: zapisy z powrotem, nie tylko Forget
                         return;
                     }
-                    if (!ReferenceEquals(mark, c.Mark))
+                    if (!ReferenceEquals(mark, c.Mark) || !ReferenceEquals(layer, c.Layer))
                     {
-                        if (c.HasTree) c.Forget();
+                        if (c.HasTree) c.Drop("nowe drzewo");
                         c.SetTree(top, layer, mark);
                     }
                 }
