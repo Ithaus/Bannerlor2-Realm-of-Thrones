@@ -12,15 +12,16 @@ namespace Armoury
     /// Statek 3D na srodku zostaje odkryty (bez lnu na calym ekranie - scena statku to SceneLayer POD warstwa ekranu); pergamin tylko w kolumnach.
     /// MIEJSCE NAD PASKIEM (RoomPort624 - takze bez wygladu, przy kluczu ScreenRoom624; LeftPanel + 16 i Done robi baza):
     ///   MainActionButtons (Buy/Sell) MarginBottom = max(200, linia + 24); TotalCost z waskiego pasa nad Done do prawej kolumny, nad Buy/Sell
-    ///   (wysrodkowany wzgledem MainActionButtons); lista klawiszy kamery (VisualDefinition "CameraControls") nad linia + 12 i na lewo od prawej kolumny
-    ///   (MarginRight 400). Stan Extended klawiszy kamery (rozwiniety pasek) animuje MarginBottom - po zmianie stanu przeglad co 0,5 s ustawia od nowa
-    ///   (Put: najwyzej 3 cofniecia, potem wartosc gry i log raz).
+    ///   (wysrodkowany wzgledem MainActionButtons); lista klawiszy kamery (VisualDefinition "CameraControls") nad linia + 12 W MIEJSCU GRY (prawy dol,
+    ///   MarginRight gry). Recenzja: MarginRight 400 kladl klawisze (ok. 345 j. szerokosci) na przycisk Done (ramka 713 j. na srodku dolu) - teraz prawa
+    ///   kolumna pergaminu konczy sie NAD klawiszami kamery. Stany Default/Extended (rozwiniety pasek, 60/96) animuja MarginBottom - podnosimy WARTOSCI
+    ///   STANOW VisualDefinition (zapis w _portCamMB, przywracanie w ForgetPort624), wiec animacja gry sama jedzie do naszych wartosci (bez walki z Put).
     /// WYGLAD (ApplyPort624 - klucz ScreenSkin624 + ScreenSkin624Port, pasek w stylu 1):
     ///   gradienty main_menu_gradient_left_9 alfa 0,65 -&gt; 0,35; pas arrasu 150 j. za TopPanel (naglowki flot na kartuszu, napisy atramentem,
     ///   miniatury statkow nietkniete - nazwy w ramce miniatury na ciemnym gradiencie gry zostaja jasne); kolumna lewa (sloty i ulepszenia) =
     ///   tlo-rodzenstwo LeftPanel (ListPanel - InsertBgSibling, uklad i alfa kopiowane co klatke, wiec przyciemnienie przy sterowaniu kamera
     ///   i rozwiniecie panelu ulepszen ida razem); kolumna prawa 340 j. = nasze tlo w korzeniu tuz przed RightPanel, od gory RightPanel do linii
-    ///   (obejmuje statystyki, Repair, Buy/Sell i TotalCost), alfa z RightPanel co klatke (TickPort624). Nazwa statku Galahad 30 atramentem,
+    ///   (obejmuje statystyki, Repair, Buy/Sell i TotalCost; dol nad klawiszami kamery), alfa z RightPanel co klatke (TickPort624). Nazwa statku Galahad 30 atramentem,
     ///   statystyki: nazwa #4A3520, wartosc #2B1D12, premia zielen / kara czerwien, co drugi wiersz row_alt; Repair/RepairAll/SendToClan -
     ///   tabliczka ze sznurem (port/btn_side), Buy - zielony wosk, Sell - czerwony wosk (napisy jasne, jak w grze); sloty: ramka mosiadzu,
     ///   suwak atramentem/zlotem; kolory poziomow czesci (braz/srebro/zloto/diament) BEZ ZMIAN; dymek czesci (InspectionPanel) na papierze
@@ -35,7 +36,7 @@ namespace Armoury
         private const float PortColMR = 24f;        // prawy margines RightPanel (gra 20)
         private const float PortPadR = 16f;         // o ile tlo prawej kolumny wystaje poza RightPanel
         private const float PortPadL = 14f;         // o ile tlo lewej kolumny wystaje poza LeftPanel
-        private const float PortCamMR = 400f;       // klawisze kamery na lewo od prawej kolumny (24 - 16 + 340 + 32 = 380 + odstep)
+        private const float PortCamGap = 8f;        // odstep dolu prawej kolumny nad klawiszami kamery
         private static readonly Color PortBrass = Color.ConvertStringToColor("#8A6A2EFF");
         private static readonly Color PortClear = Color.ConvertStringToColor("#FFFFFF00");
         private static readonly Color PortWash = Color.ConvertStringToColor("#5B351726");
@@ -46,6 +47,8 @@ namespace Armoury
         private static readonly List<Widget> _portList = new List<Widget>();
         private static readonly List<Widget> _portSub = new List<Widget>();
         private static Widget _portColR, _portRight, _portArras, _portTop;   // nasze tla w korzeniu i panele, z ktorych biora alfe (TickPort624)
+        private static Widget _portCam;                                        // klawisze kamery (przywracanie MarginBottom w ForgetPort624)
+        private static readonly Dictionary<VisualState, float> _portCamMB = new Dictionary<VisualState, float>();   // stan VisualDefinition -> MarginBottom gry
         private static TaleWorlds.TwoDimension.Font _portFont;
         private static bool _portFontTried;
 
@@ -73,14 +76,47 @@ namespace Armoury
                 c.WatchClear("TotalCost", cost);
             }
 
-            // klawisze kamery (VisualDefinition CameraControls, prawy dol): nad linia i na lewo od prawej kolumny
+            // klawisze kamery (VisualDefinition CameraControls, prawy dol): nad linia + 12 w miejscu gry; wartosci stanow Default/Extended podniesione
+            // (animacja gry jedzie do nich sama - Put walczylby z kazda zmiana stanu paska i po 3 cofnieciach oddal wartosc gry)
             var cam = PortCamera(scr);
             if (cam != null)
             {
-                c.RoomAbove("CameraControls", cam, 12f);
-                c.Put(cam, F624.MR, Math.Max(c.Orig(cam, F624.MR), PortCamMR));
+                if (c.Line > 0f)
+                {
+                    float floor = c.Line + 12f;
+                    var vd = cam.VisualDefinition;
+                    float want = Math.Max(cam.MarginBottom, floor);
+                    if (vd != null && vd.VisualStates != null)
+                    {
+                        foreach (var vs in vd.VisualStates.Values)
+                        {
+                            if (vs == null || !vs.GotMarginBottom) continue;
+                            float o;
+                            if (!_portCamMB.TryGetValue(vs, out o)) { o = vs.MarginBottom; _portCamMB[vs] = o; }
+                            float v = Math.Max(o, floor);
+                            if (vs.MarginBottom != v) vs.MarginBottom = v;
+                        }
+                        VisualState cur;
+                        if (cam.CurrentState != null && vd.VisualStates.TryGetValue(cam.CurrentState, out cur) && cur != null && cur.GotMarginBottom) want = cur.MarginBottom;
+                    }
+                    _portCam = cam;
+                    if (cam.MarginBottom < want) cam.MarginBottom = want;   // stan juz dograny - od razu; w trakcie animacji gra i tak dojedzie do want
+                    c.WatchClear("CameraControls", cam);
+                }
             }
             else c.Miss("lista klawiszy kamery (VisualDefinition CameraControls)");
+        }
+
+        /// <summary>Gorna krawedz klawiszy kamery od dolu ekranu (j.) w najwyzszym stanie (Extended) - 0, gdy brak/ukryte.</summary>
+        private static float PortCamTop(Scr624Ctx c, Widget cam)
+        {
+            if (cam == null || !cam.IsVisible) return 0f;
+            float mb = cam.MarginBottom;
+            var vd = cam.VisualDefinition;
+            if (vd != null && vd.VisualStates != null)
+                foreach (var vs in vd.VisualStates.Values) if (vs != null && vs.GotMarginBottom && vs.MarginBottom > mb) mb = vs.MarginBottom;
+            float k = c.Ctx != null && c.Ctx.CustomInverseScale > 0f ? c.Ctx.CustomInverseScale : 1f;
+            return mb + Math.Max(Geom624.SizeY(cam) * k, 50f);
         }
 
         private static Widget PortCamera(Widget scr)
@@ -144,7 +180,10 @@ namespace Armoury
                 c.Put(right, F624.SW, PortColW);
                 c.Put(right, F624.MR, PortColMR);
                 if (mab != null) c.Put(mab, F624.MR, PortColMR + Math.Max(0f, (PortColW - mab.SuggestedWidth) / 2f));
-                var bg = c.InsertBg(scr, "port_right", "sheet", 0f, Math.Max(0f, right.MarginTop - 28f), PortColMR - PortPadR, c.Line + 4f,
+                // dol kolumny: linia + 4, ale nad klawiszami kamery (prawy dol, oba stany paska); Buy/Sell (200) zostaje na pergaminie
+                float colB = Math.Max(c.Line + 4f, PortCamTop(c, PortCamera(scr)) + PortCamGap);
+                if (mab != null) colB = Math.Min(colB, Math.Max(c.Line + 4f, mab.MarginBottom - 12f));
+                var bg = c.InsertBg(scr, "port_right", "sheet", 0f, Math.Max(0f, right.MarginTop - 28f), PortColMR - PortPadR, colB,
                                     right.AlphaFactor, scr.GetChildIndex(right));
                 if (bg != null)
                 {
@@ -344,7 +383,8 @@ namespace Armoury
         {
             if (insp == null) { c.Miss("InspectionPanel (dymek czesci)"); return; }
             var fds = c.FindById(insp, "FrameDimensionSyncWidget");
-            if (fds != null && !(fds is ListPanel)) c.InsertBg(fds, "port_tip", "tip_paper", 0f, 6f, 0f, 0f, 1f, 1);
+            // alfa = biezaca alfa dymku (PortPieceInspectionWidget co klatke SetGlobalAlphaRecursively; 1 przy ukrytym dymku = papier mignalby sam)
+            if (fds != null && !(fds is ListPanel)) c.InsertBg(fds, "port_tip", "tip_paper", 0f, 6f, 0f, 0f, insp.AlphaFactor, 1);
             else c.Miss("FrameDimensionSyncWidget dymku czesci");
             _portList.Clear();
             c.FindAllByBrush(insp, "Port.ShipPiece.Stat.Header.Text", _portList);
@@ -440,6 +480,23 @@ namespace Armoury
 
         static partial void ForgetPort624(Scr624Ctx c)
         {
+            // wartosci stanow VisualDefinition klawiszy kamery z powrotem (i biezacy MarginBottom wedlug stanu, gdy widzet zyje)
+            if (_portCamMB.Count > 0)
+            {
+                float back = -1f;
+                foreach (var kv in _portCamMB)
+                {
+                    try
+                    {
+                        if (kv.Key.MarginBottom != kv.Value) kv.Key.MarginBottom = kv.Value;
+                        if (_portCam != null && kv.Key.State == _portCam.CurrentState) back = kv.Value;
+                    }
+                    catch { }
+                }
+                try { if (_portCam != null && back >= 0f && _portCam.MarginBottom != back) _portCam.MarginBottom = back; } catch { }
+                _portCamMB.Clear();
+            }
+            _portCam = null;
             _portColR = null; _portRight = null; _portArras = null; _portTop = null;
             _portList.Clear(); _portSub.Clear();
         }

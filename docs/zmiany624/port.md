@@ -8,8 +8,11 @@ Plan 624 pkt 3.8. Pliki: `Armoury/src/ScreenSkin624.Port.cs`, `Armoury/src/Stewa
 - MainActionButtons (Buy/Sell): MarginBottom = max(200, linia + 24).
 - TotalCost: z waskiego pasa nad Done do prawej kolumny, nad Buy/Sell (HorizontalAlignment Right, wysrodkowany wzgledem MainActionButtons,
   MarginBottom = MainActionButtons + jego wysokosc + 8). W CheckClear.
-- Klawisze kamery (VisualDefinition "CameraControls"): MarginBottom = linia + 12, MarginRight 400 (na lewo od prawej kolumny 24 + 340 + tlo).
-  Stan Extended (rozwiniety pasek) animuje MarginBottom - przeglad co 0,5 s ustawia od nowa, Put najwyzej 3 cofniecia, potem log raz.
+- Klawisze kamery (VisualDefinition "CameraControls"): MarginBottom = linia + 12 W MIEJSCU GRY (prawy dol, MarginRight gry 10).
+  Recenzja: MarginRight 400 kladl klawisze (ok. 345 j.) na przycisk Done (ramka 713 j. na srodku dolu); zamiast tego prawa kolumna pergaminu
+  konczy sie nad klawiszami kamery (oba stany paska), Buy/Sell (200) dalej na pergaminie. Stany Default/Extended (60/96) maja podniesione
+  wartosci w VisualDefinition (zapis, przywracanie w ForgetPort624) - animacja gry sama jedzie do linii, bez walki Put (dawniej po 3 zmianach
+  stanu paska gra wygrywala i klawisze zjezdzaly pod pasek).
 
 ## Wyglad (ApplyPort624 - ScreenSkin624 + ScreenSkin624Port, pasek w stylu 1)
 - Statek 3D odkryty: BEZ lnu na calym ekranie (scena statku jest pod warstwa ekranu); gradienty main_menu_gradient_left_9 alfa 0,65 -> 0,35.
@@ -33,8 +36,11 @@ Plan 624 pkt 3.8. Pliki: `Armoury/src/ScreenSkin624.Port.cs`, `Armoury/src/Stewa
 - Otwarcie: `PortStateHelper.OpenAsManageFleet(pusta lista)` (jak ikona statku w pasku), tylko gdy NavalDLC wczytany (typ GauntletPortScreen
   w domenie), gracz ma statki i nie trwa bitwa; inaczej `POMINIETE` z powodem. Uwaga: gra zezwala na flote z paska tylko na morzu - autotest
   otwiera tez na ladzie (handler ManageFleet nie sprawdza miejsca, to tylko zasada przycisku paska).
-- `raport618-ekran624-port`, `-port-off` (baza), `-port-czesc`: pierwszy slot statku zaznaczony (VM ExecuteSelect - panel ulepszen rozwiniety)
-  i pierwsza dostepna czesc "najechana" (ExecuteInspectBegin - dymek czesci). Potem odznaczenie, koniec najechania, zamkniecie bazy (PopState).
+- `raport618-ekran624-port`, `-port-off` (baza), `-port-czesc`: pierwszy slot statku zaznaczony (VM ExecuteSelect - panel ulepszen rozwiniety),
+  `-port-dymek`: pierwsza dostepna czesc "najechana" (ExecuteInspectBegin + widzet dymku wskazany na pierwsza widoczna czesc - recenzja: sam VM
+  nie pokazuje dymku, PortPieceInspectionWidget ma alfe > 0 tylko z _targetPiece ustawianym z myszy). Potem odznaczenie, koniec najechania,
+  zamkniecie bazy (PopState).
+- Recenzja: papier dymku dostaje biezaca alfe dymku (dymek co klatke SetGlobalAlphaRecursively; alfa 1 z przegladu = papier migal przy ukrytym dymku).
 
 ## DO BAZY / do scalenia
 - Skrypt autotestu kopiuje z Images tylko .png/.jpg: przed autotestem skopiowac do gry takze
