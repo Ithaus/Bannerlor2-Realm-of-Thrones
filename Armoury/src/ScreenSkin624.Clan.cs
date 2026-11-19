@@ -658,6 +658,7 @@ namespace Armoury
                 _clanLower = lower;
                 if (c.ParentAtBottom(lower)) c.RoomAbove("dolna polowa", lower, 0f);
             }
+            ClanFiefsFit(c);
 
             // 624y-rod: Done ekranu rodu stoi w grze na srodku dolu (x ok. 815-1105 przy 1920) - miedzy lewa nawigacja a prawym panelem liczb, wiec
             // nie koliduje z paskiem. Podniesiony przez baze (linia + 6) lezal na tresci panelu lenna (623z4 rod-lenna: obrazek wsi Massey pod Done).
@@ -674,6 +675,79 @@ namespace Armoury
                     Log.Info(P + "rod: przyciski zamkniecia w miejscu gry (x " + l.ToString("0") + "-" + r.ToString("0") + " j. miedzy paskami) - bez podnoszenia nad linie (624y-rod).");
                 }
             }
+        }
+
+        // 624x-rod: odstepy pionowe tresci lenna (prefab ClanFiefs gry): ktory widzet, pole, wartosc najmniejsza - w kolejnosci zabierania
+        private const int ClanFitN = 7;
+        private static readonly Widget[] _clanFitW = new Widget[ClanFitN];
+        private static readonly F624[] ClanFitF = { F624.MB, F624.MB, F624.MT, F624.MB, F624.MT, F624.MB, F624.MT };
+        private static readonly float[] ClanFitMin = { 0f, 4f, 6f, 4f, 6f, 6f, 2f };
+        private static bool _clanFitLogged;
+
+        /// <summary>624x-rod: zakladka Fiefs - tresc srodkowego panelu w panelu. Przyczyna (at-623z5 rod-lenna): RoomClan624 (624y-rod) podnosi dolna
+        /// polowe nad linie (MarginBottom 75 gry -> linia, ok. 35 j. nizej), a tresc lenna to ListPanel CoverChildren od gory (ClanFiefs.xml: nazwa,
+        /// obraz 212x400 z lista statystyk, Notables/Members 30+110, kreska, "Villages", wsie, kreska) o stalej wysokosci - w grze dol (kreska pod wsiami)
+        /// juz wystawal za panel; po podniesieniu podpisy wsi (Massey, Hook, Eastpoint) wypadly pod karte na ciemne tlo i pod pasek. Tu: o ile tresc
+        /// (wysokosc z odstepami gry) wystaje za dol panelu - 10 j. (ramka karty), o tyle mniejsze odstepy pionowe (kreska pod wsiami MB 15, lista wsi MB 20, rzad
+        /// Notables MT 30, nazwa MB 15, kreska nad Villages MT 15, "Villages" MB 15 i MT 10 - do najmniejszych), obrazy i liczby bez zmian. Pomiar co
+        /// przeglad (uklad z poprzedniego przegladu = obecne odstepy, wiec wysokosc gry = zmierzona + juz zabrane). Takze bez wygladu (dolna polowa
+        /// podnoszona i wtedy); zapisy z powrotem z RestoreAll.</summary>
+        private static void ClanFiefsFit(Scr624Ctx c)
+        {
+            if (c.Mark == null || !Geom624.Ok) return;
+            var vil = c.FindById(c.Mark, "VillagesOwnedList");
+            var cl = vil != null ? vil.ParentWidget as ListPanel : null;
+            var host = cl != null ? cl.ParentWidget : null;
+            if (host == null) return;
+            for (var w = (Widget)cl; w != null && !ReferenceEquals(w, c.Mark); w = w.ParentWidget) if (!w.IsVisible) return;   // inna zakladka albo brak lenna
+
+            // widzety odstepow po ukladzie prefabu (wartosci gry z zapisu), nie po indeksie
+            for (int i = 0; i < ClanFitN; i++) _clanFitW[i] = null;
+            Widget lastDiv = null, firstDiv = null, nameText = null, villText = null, notables = null;
+            int vilIdx = -1;
+            for (int i = 0; i < cl.ChildCount; i++)
+            {
+                var ch = cl.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                if (ReferenceEquals(ch, vil)) { vilIdx = i; continue; }
+                float mt = c.Orig(ch, F624.MT), mb = c.Orig(ch, F624.MB);
+                bool div = ch.HeightSizePolicy == SizePolicy.Fixed && Math.Abs(c.Orig(ch, F624.SH) - 4f) < 0.5f;
+                if (nameText == null && ch is TextWidget && Math.Abs(mb - 15f) < 0.5f && Math.Abs(mt) < 0.5f) nameText = ch;
+                else if (notables == null && ch is ListPanel && Math.Abs(mt - 30f) < 0.5f) notables = ch;
+                else if (div && vilIdx < 0 && Math.Abs(mt - 15f) < 0.5f) firstDiv = ch;
+                else if (ch is TextWidget && vilIdx < 0 && Math.Abs(mt - 10f) < 0.5f && Math.Abs(mb - 15f) < 0.5f) villText = ch;
+                else if (div && vilIdx >= 0 && Math.Abs(mb - 15f) < 0.5f) lastDiv = ch;
+            }
+            _clanFitW[0] = lastDiv; _clanFitW[1] = vil; _clanFitW[2] = notables; _clanFitW[3] = nameText;
+            _clanFitW[4] = firstDiv; _clanFitW[5] = villText; _clanFitW[6] = villText;
+
+            float k = c.K;
+            float hostH = Geom624.SizeY(host), curH = Geom624.SizeY(cl);
+            if (hostH < 1f || curH < 1f) return;
+            float saved = 0f;
+            for (int i = 0; i < ClanFitN; i++) { var w = _clanFitW[i]; if (w != null) saved += c.Orig(w, ClanFitF[i]) - (ClanFitF[i] == F624.MT ? w.MarginTop : w.MarginBottom); }
+            float avail = (Geom624.PosY(host) + hostH - Geom624.PosY(cl)) * k - 10f;
+            float excess = (float)Math.Ceiling(curH * k + saved - avail);   // wysokosc z odstepami gry ponad miejsce w panelu
+
+            float take = Math.Max(0f, excess);
+            for (int i = 0; i < ClanFitN; i++)
+            {
+                var w = _clanFitW[i];
+                if (w == null) continue;
+                float o = c.Orig(w, ClanFitF[i]);
+                float cut = Math.Min(take, Math.Max(0f, o - ClanFitMin[i]));
+                take -= cut;
+                float want = o - cut;
+                float now = ClanFitF[i] == F624.MT ? w.MarginTop : w.MarginBottom;
+                if (Math.Abs(now - want) > 0.5f) c.Put(w, ClanFitF[i], want);
+            }
+            if (!_clanFitLogged && excess > 0f)
+            {
+                _clanFitLogged = true;
+                Log.Info(P + "rod: lenna - tresc o " + excess.ToString("0") + " j. wyzsza niz panel nad linia; odstepy pionowe mniejsze o " + (Math.Max(0f, excess) - take).ToString("0") + " j."
+                    + (take > 0.5f ? " (brakuje " + take.ToString("0") + " j. - odstepy juz najmniejsze)" : "") + " (624x-rod).");
+            }
+            for (int i = 0; i < ClanFitN; i++) _clanFitW[i] = null;
         }
 
         /// <summary>624y-rod: przyciski zamkniecia (caly ListPanel, CoverChildren) leza poziomo miedzy prawa krawedzia lewej nawigacji a lewa krawedzia
@@ -767,6 +841,7 @@ namespace Armoury
             for (int i = 0; i < _clanNameTextsN; i++) { ClanBrushRefresh(_clanNameTexts[i]); _clanNameTexts[i] = null; }
             _clanNameTextsN = 0;
             _clanCloseLogged = false;
+            _clanFitLogged = false;
             _clanW.Clear(); _clanTuples.Clear(); _clanFrames.Clear(); _clanSorts.Clear(); _clanToggles.Clear(); _clanIndicators.Clear();
             _clanHeaders.Clear(); _clanDividers.Clear(); _clanDetails.Clear(); _clanRowLists.Clear(); _clanCreate.Clear();
         }
