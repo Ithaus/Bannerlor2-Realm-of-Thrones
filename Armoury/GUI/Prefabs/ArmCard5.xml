@@ -40,13 +40,20 @@
             <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@TitleTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="30" Brush.TextHorizontalAlignment="Center" Text="@Title" IsVisible="@TitleL" />
             <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@TitleTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="24" Brush.TextHorizontalAlignment="Center" Text="@Title" IsVisible="@TitleM" />
             <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@TitleTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Center" Text="@Title" IsVisible="@TitleS" />
-            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="Fixed" SuggestedHeight="26" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@SubTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" />
+            <!-- 623s3: podtytul pismem 18 / 16 / 14 (pierwsze, w ktorym miesci sie w jednej linii - Card5VM.FitHead) -->
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="Fixed" SuggestedHeight="26" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@SubTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" IsVisible="@SubL" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="Fixed" SuggestedHeight="26" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@SubTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="16" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" IsVisible="@SubM" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="Fixed" SuggestedHeight="26" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@SubTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="14" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" IsVisible="@SubS" />
 
-            <!-- zakladki: rzedy po 3 (TabRows), 140 + 2x2 = rzad 432 (x 34..466) -->
+            <!-- zakladki: rzedy po 3 (TabRows), 140 + 2x2 = rzad 432 (x 34..466). 623s3: korzen szablonu rzedu to zwykly Widget, a lista zakladek (DataSource
+                 {Tabs}) jest w nim - ListPanel z wlasnym DataSource jako korzen ItemTemplate nie dostawal wiersza (rzedy nie rysowaly sie, zostawal pusty pas
+                 3 x 34 pod podtytulem przegladu armii - zdjecia at-623r karta5-armia-*, karta5-pasek-armia) -->
             <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@TabsTop" IsVisible="@HasTabs">
               <Children>
                 <ListPanel DataSource="{TabRows}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" StackLayout.LayoutMethod="VerticalTopToBottom">
                   <ItemTemplate>
+                    <Widget WidthSizePolicy="Fixed" SuggestedWidth="432" HeightSizePolicy="Fixed" SuggestedHeight="34" HorizontalAlignment="Center">
+                      <Children>
                     <ListPanel DataSource="{Tabs}" WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="34" HorizontalAlignment="Center" StackLayout.LayoutMethod="HorizontalLeftToRight">
                       <ItemTemplate>
                         <ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="140" HeightSizePolicy="Fixed" SuggestedHeight="32" MarginLeft="2" MarginRight="2" DoNotPassEventsToChildren="true" Command.Click="ExecuteSelect">
@@ -58,6 +65,8 @@
                         </ButtonWidget>
                       </ItemTemplate>
                     </ListPanel>
+                      </Children>
+                    </Widget>
                   </ItemTemplate>
                 </ListPanel>
               </Children>
@@ -142,7 +151,7 @@
                                           </Children>
                                         </Widget>
                                         <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@TitleHeight" VerticalAlignment="Top" MarginTop="@TitleTop" MarginLeft="@TextLeft" MarginRight="12" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Text" IsVisible="@IsEnabled" />
-                                        <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@TitleHeight" VerticalAlignment="Top" MarginTop="@TitleTop" MarginLeft="@TextLeft" MarginRight="12" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#9C8466FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Text" IsVisible="@IsDisabled" />
+                                        <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@TitleHeight" VerticalAlignment="Top" MarginTop="@TitleTop" MarginLeft="@TextLeft" MarginRight="12" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#76624CFF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Text" IsVisible="@IsDisabled" />
                                         <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@DetailHeight" VerticalAlignment="Top" MarginTop="@DetailTop" MarginLeft="@TextLeft" MarginRight="12" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#6A4A30FF" Brush.FontSize="17" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Text="@Detail" IsVisible="@HasDetail" />
                                         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E1850" />
                                       </Children>

@@ -404,8 +404,13 @@ namespace Armoury
                 {
                     if (o == null) continue;
                     string t = "";
+                    // 623s3 (zdjecia at-623r karta5-sklep-karczma/-zajazd/-tablica/-wioska-poboczna/-wozownia: "arm_inn_q0", "about  denars"): napis tych opcji to
+                    // sama zmienna ({=!}{ARM_INN_Q0} itd.), ktora ustawia warunek opcji - w grze menu wola go przed napisem (GetVirtualMenuOptionConditionsHold,
+                    // potem GetVirtualMenuOptionText - napisy sa dobre); zdjecie czyta definicje menu bez warunku. Teraz warunek na swiezym MenuCallbackArgs
+                    // bez kontekstu menu (jak testy CampInterrogation) - zmienne napisu ustawione, stan menu gry nieruszany; wyjatek w warunku - napis jak dotad
+                    try { if (o.OnCondition != null) o.OnCondition(new MenuCallbackArgs((MenuContext)null, o.Text)); } catch { }
                     try { t = Clean(o.Text != null ? o.Text.ToString() : ""); } catch { t = ""; }
-                    t = Braces.Replace(t, "").Replace("()", "").Trim();   // zmienne napisu ustawia dopiero warunek opcji w menu
+                    t = Braces.Replace(t, "").Replace("()", "").Trim();   // zmienne napisu, ktorych warunek nie ustawil
                     if (t.Length == 0) t = o.IdString;
                     if (o.IsLeave) { CloseButton(vm, s, "Leave", null); continue; }
                     Choice(vm, s, t, null, false, "Shown for the photo - in the game this choice works as the menu option.");

@@ -181,7 +181,7 @@ namespace Armoury
             if (_closing) return;
             _closing = true;
             var l = _layer; var scr = _screen; var cb = _closed; var vm = _vm; string key = _key;
-            _layer = null; _screen = null; _closed = null; _pendingKey = null;
+            _layer = null; _screen = null; _closed = null; _pendingKey = null; _reveal = null;
             try
             {
                 try { MBInformationManager.HideInformations(); } catch { }
@@ -208,6 +208,58 @@ namespace Armoury
         }
 
         internal static void GameEnd() { Close("wyjscie z kampanii"); }
+
+        // ------------------------------------------------------------ 623s3: gora karty pod nakladka menu, rozwiniety wiersz widoczny
+
+        private static int _boxAt = Environment.TickCount - 100000;
+
+        /// <summary>623s3: co 0,5 s - nakladka menu (pasek osady, notable, pasek wojska) zmienila wysokosc: karta od nowa pod jej dolem (MenuCard622.CentreBox623).</summary>
+        private static void BoxTick623()
+        {
+            if (unchecked(Environment.TickCount - _boxAt) < 500) return;
+            _boxAt = Environment.TickCount;
+            var vm = _vm;
+            if (vm == null) return;
+            float h, y;
+            MenuCard622.CardBox623(out h, out y);
+            if (Math.Abs(h - vm.CardH) >= 1f || Math.Abs(y - vm.CardY) >= 1f) vm.SetBox(h, y);
+        }
+
+        private static TaleWorlds.GauntletUI.BaseTypes.Widget _reveal;
+        private static int _revealFrames;
+
+        /// <summary>623s3 (zdjecie at-623r karta5-lup-rozwinieta: rozwiniety wiersz pod dolem przewijanej tresci): po kliku [+] wiersz albo sekcja
+        /// (ListPanel z naglowkiem i dziecmi - rodzic klikanego przycisku) przewija sie w pole widzenia - 2. i 4. klatka po kliku (dzieci juz ulozone).</summary>
+        internal static void RevealSoon623()
+        {
+            try
+            {
+                var l = _layer;
+                var em = l != null && l.UIContext != null ? l.UIContext.EventManager : null;
+                var w = em != null ? em.LatestMouseUpWidget : null;
+                _reveal = w != null ? w.ParentWidget : null;
+                _revealFrames = 0;
+            }
+            catch (Exception e) { _reveal = null; Stumble("RevealSoon623", e); }
+        }
+
+        private static void RevealTick623()
+        {
+            _revealFrames++;
+            if (_revealFrames != 2 && _revealFrames != 4) { if (_revealFrames > 4) _reveal = null; return; }
+            try
+            {
+                var t = _reveal;
+                TaleWorlds.GauntletUI.BaseTypes.ScrollablePanel sp = null;
+                for (var p = t != null ? t.ParentWidget : null; p != null && sp == null; p = p.ParentWidget) sp = p as TaleWorlds.GauntletUI.BaseTypes.ScrollablePanel;
+                if (sp == null || sp.ClipRect == null) { _reveal = null; return; }
+                float th = t.Bottom - t.Top, ch = sp.ClipRect.Bottom - sp.ClipRect.Top;
+                // wiersz z dziecmi wyzszy niz pole tresci - naglowek u gory pola; nizszy - caly, dolem przy dole pola (gra przewija tylko, gdy cos wystaje)
+                var par = new TaleWorlds.GauntletUI.BaseTypes.ScrollablePanel.AutoScrollParameters(6f, 6f, 0f, 0f, -1f, th + 12f > ch ? 0f : -1f, 0.2f);
+                sp.ScrollToChild(t, par);
+            }
+            catch (Exception e) { _reveal = null; Stumble("RevealTick623", e); }
+        }
 
         /// <summary>Przycisk karty: zamkniecie (gdy przycisk tak mowi) i akcja okna PO zdjeciu warstwy.</summary>
         internal static void Press(Card5ButtonVM b, string how)
@@ -244,6 +296,8 @@ namespace Armoury
             if (!keep && !_missionAtOpen && Mission.Current != null) { Close("start misji"); return; }
             string menu = keep ? _menuAtOpen : MenuId();
             if (!string.Equals(menu, _menuAtOpen, StringComparison.Ordinal)) { Close("zmiana menu (" + (_menuAtOpen ?? "-") + " -> " + (menu ?? "-") + ")"); return; }
+            BoxTick623();
+            if (_reveal != null) RevealTick623();
             if (_pendingKey != null)
             {
                 string k = _pendingKey; _pendingKey = null;
@@ -352,7 +406,7 @@ namespace Armoury
             OnPropertyChanged("IsExpanded"); OnPropertyChanged("ShowPlusBar");
         }
 
-        public void ExecuteToggle() { if (_children.Count > 0) SetOpen(!_open); }
+        public void ExecuteToggle() { if (_children.Count > 0) { SetOpen(!_open); if (_open) Card5.RevealSoon623(); } }   // 623s3: rozwiniety wiersz widoczny
         /// <summary>623e: podpowiedz przy najechaniu (zdjecie dymka autotestu).</summary>
         internal string HintText { get { return _hint; } }
         public void ExecuteHoverBegin() { if (!string.IsNullOrEmpty(_hint)) { try { ParchTip623.Show(_hint); } catch { } } }
@@ -408,7 +462,7 @@ namespace Armoury
             OnPropertyChanged("IsExpanded"); OnPropertyChanged("ShowPlusBar");
         }
 
-        public void ExecuteToggle() { if (_rows.Count > 0) SetOpen(!_open); }
+        public void ExecuteToggle() { if (_rows.Count > 0) { SetOpen(!_open); if (_open) Card5.RevealSoon623(); } }   // 623s3: rozwinieta sekcja widoczna
         /// <summary>623e: podpowiedz przy najechaniu (zdjecie dymka autotestu).</summary>
         internal string HintText { get { return _hint; } }
         public void ExecuteHoverBegin() { if (!string.IsNullOrEmpty(_hint)) { try { ParchTip623.Show(_hint); } catch { } } }
@@ -552,8 +606,9 @@ namespace Armoury
         private float _h, _y;
         private float _bodyTop, _bodyH, _footerTop, _footerH, _choicesTop, _row1Top, _row2Top, _btnH = 40f;
         private bool _footerFixed, _choicesFixed;
+        private Card5ButtonVM _pinnedCancel;   // 623s3: wybor Esc przeniesiony z wierszy decyzji w tresci na dol karty (przycisk)
         private string _titleShown = "", _subShown = "", _headExtra = "";
-        private int _titleSize = 30;
+        private int _titleSize = 30, _subSize = 18;
 
         /// <summary>Wybor zakladki: okno buduje sekcje od nowa (SetSections). Indeks od 0.</summary>
         internal Action<Card5VM, int> OnTab;
@@ -637,6 +692,7 @@ namespace Armoury
         /// <summary>619d: przyciski od nowa (karta z zakladkami - kazda zakladka ma swoje przyciski). Enter/Esc zdjete - okno ustawia je znowu przez AddButton.</summary>
         internal void ClearButtons()
         {
+            if (_pinnedCancel != null) { _choices.Add(_pinnedCancel); _pinnedCancel = null; }   // 623s3: wybor Esc wraca do wierszy decyzji
             _row1.Clear(); _row2.Clear();
             foreach (var b in _buttons) { try { b.Changed = null; b.OnFinalize(); } catch { } }
             _buttons.Clear();
@@ -657,14 +713,14 @@ namespace Armoury
             return b;
         }
 
-        internal int ChoiceCount { get { return _choices.Count; } }
+        internal int ChoiceCount { get { return _choices.Count + (_pinnedCancel != null ? 1 : 0); } }
 
         /// <summary>622c: tresc karty od nowa (karta sklepu / ksiegi po przycisku - ta sama karta, nowe liczby): sekcje, wiersze decyzji, wiersze listy, fakty,
         /// przyciski, tekst, stopka, herb drugiej strony. Tytul, zakladki i pergamin zostaja. Karty 619/622a/b tego nie wolaja - bez zmian.</summary>
         internal void ClearContent()
         {
             SetSections(null);
-            ClearButtons();
+            ClearButtons();   // 623s3: tu wybor Esc z dolu karty wraca do _choices i jest zwalniany z nimi
             foreach (var b in _choices) { try { b.Changed = null; b.OnFinalize(); } catch { } }
             _choices.Clear();
             foreach (var it in _items) { try { it.OnFinalize(); } catch { } }
@@ -731,11 +787,20 @@ namespace Armoury
                 _titleShown = t.Length <= max ? t : t.Substring(0, max - 3).TrimEnd() + "...";
                 if (_titleShown != t) extra = t;
             }
-            int smax = (int)(TitleW / 9f * 0.92f);
-            _subShown = s.Length <= smax ? s : s.Substring(0, smax - 3).TrimEnd() + "...";
-            if (_subShown != s) extra = extra.Length > 0 ? extra + "\n" + s : s;
+            // 623s3 (zdjecia at-623r karta5-armia-*: podtytul uciety "234 fit to..." i powtorzony w tresci): podtytul pismem 18, 16 albo 14 - pierwsze,
+            // w ktorym miesci sie w jednej linii; dopiero dluzszy niz linia pismem 14 - skrocony w naglowku, pelny w tresci
+            if (Card5.Lines(s, TitleW, 18f) == 1) { _subSize = 18; _subShown = s; }
+            else if (Card5.Lines(s, TitleW, 16f) == 1) { _subSize = 16; _subShown = s; }
+            else
+            {
+                _subSize = 14;
+                int smax = (int)(TitleW / 7f * 0.92f);
+                _subShown = s.Length <= smax ? s : s.Substring(0, smax - 3).TrimEnd() + "...";
+                if (_subShown != s) extra = extra.Length > 0 ? extra + "\n" + s : s;
+            }
             _headExtra = extra;
             OnPropertyChanged("Title"); OnPropertyChanged("Subtitle"); OnPropertyChanged("TitleL"); OnPropertyChanged("TitleM"); OnPropertyChanged("TitleS");
+            OnPropertyChanged("SubL"); OnPropertyChanged("SubM"); OnPropertyChanged("SubS");
             OnPropertyChanged("HeadExtra"); OnPropertyChanged("HasHeadExtra");
         }
 
@@ -760,7 +825,23 @@ namespace Armoury
             float avail = low - _bodyTop;
             float ch = 0f;
             foreach (var c in _choices) ch += c.RowHeight + 4f;
-            _choicesFixed = _choices.Count > 0 && ch <= avail * 0.45f;
+            if (_pinnedCancel != null) ch += _pinnedCancel.RowHeight + 4f;
+            _choicesFixed = (_choices.Count > 0 || _pinnedCancel != null) && ch <= avail * 0.45f;
+            // 623s3 (zdjecie at-623r karta5-decyzja-ziemia-lista: wiersze decyzji w tresci, "Not now" pod dolem przewijania - karta bez widocznego wyjscia):
+            // karta bez przyciskow, wiersze decyzji w tresci - wybor Esc (anuluj) staje jako przycisk na dole karty; reszta wierszy zostaje w tresci
+            var cancel = CancelButton;
+            bool pin = !_choicesFixed && nb == 0 && cancel != null && (ReferenceEquals(cancel, _pinnedCancel) || _choices.Contains(cancel)) && _choices.Count + (_pinnedCancel != null ? 1 : 0) > 1;
+            if (pin && _pinnedCancel == null) { _choices.Remove(cancel); _pinnedCancel = cancel; _row1.Add(cancel); OnPropertyChanged("HasChoices"); }
+            else if (!pin && _pinnedCancel != null) { _row1.Remove(_pinnedCancel); _choices.Add(_pinnedCancel); _pinnedCancel = null; OnPropertyChanged("HasChoices"); }
+            if (_pinnedCancel != null)
+            {
+                _btnH = Card5.Lines(_pinnedCancel.Text, 176f, 20f) > 1 ? 52f : 40f;
+                _pinnedCancel.SetBarHeight(_btnH);
+                bt = bottom - _btnH;
+                _row1Top = bt; _row2Top = bt + _btnH + 6f;
+                low = bt - 10f;
+                avail = low - _bodyTop;
+            }
             if (_choicesFixed) { _choicesTop = low - ch; low = _choicesTop - 8f; }
             int fl = _footer.Length > 0 ? Card5.Lines(_footer, FooterW, 18f) : 0;
             float fh = fl * 22f + 6f;
@@ -779,6 +860,10 @@ namespace Armoury
         [DataSourceProperty] public bool TitleM { get { return _titleSize == 24; } }
         [DataSourceProperty] public bool TitleS { get { return _titleSize == 20; } }
         [DataSourceProperty] public string Subtitle { get { return _subShown; } }
+        /// <summary>623s3: pismo podtytulu 18 / 16 / 14 (FitHead).</summary>
+        [DataSourceProperty] public bool SubL { get { return _subSize == 18; } }
+        [DataSourceProperty] public bool SubM { get { return _subSize == 16; } }
+        [DataSourceProperty] public bool SubS { get { return _subSize == 14; } }
         /// <summary>623o: pelny tytul / podtytul, gdy w naglowku skrocony (pierwsza linia przewijanej tresci).</summary>
         [DataSourceProperty] public string HeadExtra { get { return _headExtra; } }
         [DataSourceProperty] public bool HasHeadExtra { get { return _headExtra.Length > 0; } }

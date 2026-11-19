@@ -147,7 +147,7 @@ namespace Armoury
                 if (mc != null && mc.GameMenu != null) ov = mc.GameMenu.OverlayType;
             }
             catch { }
-            LayoutLeft(ov, out h, out y);
+            CentreBox623(ov, out h, out y);   // 623s3: przy nakladce menu - od jej prawdziwego dolu (MenuCard622.Centre623s3.cs)
         }
     }
 }

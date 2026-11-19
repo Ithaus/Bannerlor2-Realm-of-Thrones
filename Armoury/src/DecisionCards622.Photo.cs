@@ -118,10 +118,20 @@ namespace Armoury
             }
         }
 
+        /// <summary>623s3 (zdjecia at-623r karta5-decyzja-reach-do-korony: podtytul "The North" i wilk Starkow; -rody-do-korony: "The Reach" i roza
+        /// Tyrellow): krolestwa zdjecia jak w prawdziwej karcie - po id z kodu wydarzenia (WarTruce/KingInTheNorth/ReachJoinsCrown); TwoRealms
+        /// (najwiekszy i jego wrog) tylko, gdy ktoregos z nich w grze nie ma.</summary>
+        private static void Realms(string idA, string idB, out Kingdom a, out Kingdom b)
+        {
+            a = Prologue.KingdomById(idA); b = Prologue.KingdomById(idB);
+            if (a != null && !a.IsEliminated && b != null && !b.IsEliminated && a != b) return;
+            TwoRealms(out a, out b);
+        }
+
         private static string Clans()
         {
             Kingdom n, c;
-            TwoRealms(out n, out c);
+            Realms(WarTruce.NorthId, WarTruce.CrownId, out n, out c);
             if (n == null || c == null) return "brak dwoch krolestw";
             var clans = new List<Clan>();
             foreach (var cl in n.Clans)
@@ -155,7 +165,7 @@ namespace Armoury
         private static string Union()
         {
             Kingdom river, north;
-            TwoRealms(out north, out river);
+            Realms(KingInTheNorth.NorthId, KingInTheNorth.RiverId, out north, out river);
             if (north == null || river == null) return "brak dwoch krolestw";
             int clans, fiefs, parties, men;
             Count(river, out clans, out fiefs, out parties, out men);
@@ -168,7 +178,7 @@ namespace Armoury
         private static string Reach()
         {
             Kingdom crown, reach;
-            TwoRealms(out crown, out reach);
+            Realms(ReachJoinsCrown.CrownId, ReachJoinsCrown.ReachId, out crown, out reach);
             if (crown == null || reach == null) return "brak dwoch krolestw";
             int clans, fiefs, parties, men;
             Count(reach, out clans, out fiefs, out parties, out men);
@@ -237,6 +247,9 @@ namespace Armoury
             }
             if (rows.Count == 0) return "brak wladcow";
             var st = Settlement.CurrentSettlement;
+            // 623s3 (zdjecie at-623r karta5-decyzja-poslaniec: "Rides from -"): w grze poslaniec wyjezdza z osady, w ktorej jestes (opcja menu osady);
+            // zdjecie robione na mapie - osada, w ktorej druzyna byla ostatnio
+            if (st == null) try { var mp = TaleWorlds.CampaignSystem.Party.MobileParty.MainParty; st = mp != null ? mp.LastVisitedSettlement : null; } catch { st = null; }
             Card5Ask.Decide(new MultiSelectionInquiryData("Send an envoy",
                 "Choose the ruler your envoy rides to. One envoy at a time; it costs nothing but time.", rows, true, 1, 1, "Send", "Back", delegate (List<InquiryElement> _) { }, null),
                 EnvoyDeal622(rows, st, null, null), true);
@@ -252,18 +265,23 @@ namespace Armoury
         /// <summary>622b zdjecie: oferty ziemi pierwszego rodu, ktory cos ma (lista albo rachunek pierwszej oferty) - prawdziwe okna, akcje nie biegna (karta zdjecia).</summary>
         internal static string PhotoLand622(bool deal)
         {
-            foreach (var c in Clan.All)
-            {
-                if (c == null || c.IsEliminated || c == Clan.PlayerClan || c.Leader == null || !c.Leader.IsAlive || c.IsMinorFaction) continue;
-                if (c.Fiefs.Count == 0) continue;
-                var l = OffersOf(c.Leader);
-                if (l.Count == 0) continue;
-                if (!deal) { ShowList("Land of " + HouseOf(c), l); return null; }
-                Offer o = null;
-                foreach (var x in l) if (x.Ok) { o = x; break; }
-                ShowDeal(o ?? l[0]);
-                return null;
-            }
+            // 623s3 (zdjecie at-623r karta5-decyzja-ziemia-oferta: same zera i "Buy" przy ziemi, ktorej rod nie sprzedaje): rachunek tylko oferty na sprzedaz
+            // (w grze rachunek otwiera sie tylko z niej - wiersze "does not sell" sa wylaczone); lista - najpierw rod, ktory cos sprzedaje
+            for (int pass = 0; pass < 2; pass++)
+                foreach (var c in Clan.All)
+                {
+                    if (c == null || c.IsEliminated || c == Clan.PlayerClan || c.Leader == null || !c.Leader.IsAlive || c.IsMinorFaction) continue;
+                    if (c.Fiefs.Count == 0) continue;
+                    var l = OffersOf(c.Leader);
+                    if (l.Count == 0) continue;
+                    Offer o = null;
+                    foreach (var x in l) if (x.Ok) { o = x; break; }
+                    if (o == null && pass == 0) continue;
+                    if (!deal) { ShowList("Land of " + HouseOf(c), l); return null; }
+                    if (o == null) return "zaden rod nie sprzedaje dzis ziemi (rachunek tylko z oferty na sprzedaz)";
+                    ShowDeal(o);
+                    return null;
+                }
             return "brak rodu z ziemia do pokazania";
         }
     }

@@ -165,6 +165,7 @@ namespace Armoury
                 Sync(__instance);
                 bool mine = _vm != null && ReferenceEquals(_owner, __instance);
                 if (mine) { PlacementTick(__instance); FitLog623(__instance); }
+                if (mine && _vm != null) MenuCard622.PausedText623(!_vm.IsLeft);   // 623s3: napis PAUSED gry nie na dolnych opcjach karty na srodku
                 // 622e: liczby po opcji/odswiezeniu najczesciej raz na sekunde (menu oczekiwania odswieza sie czesto) - nigdy co klatke
                 if (_dirty && mine && unchecked(Environment.TickCount - _factsAt) >= 1000)
                 {
@@ -287,6 +288,7 @@ namespace Armoury
             if (vm == null || unchecked(Environment.TickCount - _fitAt) < 250) return;
             _fitAt = Environment.TickCount;
             float maxBottom = -1f;
+            try { vm.Rebox623(); } catch (Exception e) { Stumble("Rebox623", e); }   // 623s3: gora karty na srodku pod nakladka menu
             try
             {
                 float logTop = vm.IsLeft && !MapChatLog.ParchShown623 ? MapChatLog.LeftLogTopPx : -1f;
@@ -492,6 +494,7 @@ namespace Armoury
             var vm = _vm; string sprite = _sprite;
             string was = _ownerMenu;
             _vm = null; _owner = null; _sprite = null; _dirty = false; _ownerMenu = null; _placed = false; _placeFailWant = -1;
+            MenuCard622.PausedText623(false);   // 623s3: napis PAUSED z powrotem jak w grze
             if (_placeOverride != 0)
             {
                 _placeOverride = 0;   // 623a: zdjecie w drugim ukladzie przerwane - nastepna karta wedlug klucza MCM
@@ -771,12 +774,10 @@ namespace Armoury
                 // 623o: na srodku ta sama karta co po lewej (rozmiar, pion, uklad) - polozenie w poziomie ustawia Place
                 // 623a: po lewej - wysokosc i pion jak menu gry; polozenia z pergaminu card5_heraldic_tall (500x880 jednostek projektu, f - rozciagniecie w pionie)
                 float h;
-                // Recenzja 623o: na srodku przy nakladce osady (portrety notabli u gory po prawej siegaja ok. 146 px) - geometria jak przy pasku spotkania
-                // (825 od 180,5), zeby gora pergaminu nie wchodzila pod portrety; po lewej menu gry stoi obok nakladki - bez zmian
-                var lov = ov;
-                if (!_left && (ov == GameMenu.MenuOverlayType.SettlementWithBoth || ov == GameMenu.MenuOverlayType.SettlementWithCharacters
-                    || ov == GameMenu.MenuOverlayType.SettlementWithParties)) lov = GameMenu.MenuOverlayType.Encounter;
-                MenuCard622.LayoutLeft(lov, out h, out y);
+                // Recenzja 623o: na srodku przy nakladce osady karta nie moze wchodzic pod portrety notabli; po lewej menu gry stoi obok nakladki - bez zmian.
+                // 623s3: na srodku od zmierzonego dolu nakladki (MenuCard622.CentreBox623 - jak kazda karta Card5), nie na sztywno od 180,5
+                if (_left) MenuCard622.LayoutLeft(ov, out h, out y);
+                else MenuCard622.CentreBox623(ov, out h, out y);
                 float f = h / MenuCard622.LeftDesignH;
                 if (Math.Abs(h - _cardH) >= 1f || Math.Abs(y - _y) >= 1f) _bodyMaxBottom = -1f;   // 623h: stary limit liczony od poprzedniej gory/wysokosci karty - pelna tresc do nowego pomiaru FitLog623 (do 0,25 s)
                 CampMenuCard619.RefitSoon623();   // 623j: po kazdym ukladzie po lewej limit mierzony od nowa w najblizszym takcie
@@ -800,6 +801,24 @@ namespace Armoury
                 _rowS = s;
             }
             foreach (var n in LayoutProps) OnPropertyChanged(n);
+        }
+
+        /// <summary>623s3: karta na srodku - nakladka menu urosla/zmalala (pomiar MenuCard622.OverlayBottom623) - nowy uklad; true - zmieniony.</summary>
+        internal bool Rebox623()
+        {
+            if (_left || !_tall) return false;
+            var ov = GameMenu.MenuOverlayType.None;
+            try
+            {
+                var mc = _menu != null ? _menu.MenuContext : null;
+                if (mc != null && mc.GameMenu != null) ov = mc.GameMenu.OverlayType;
+            }
+            catch { }
+            float h, y;
+            MenuCard622.CentreBox623(ov, out h, out y);
+            if (Math.Abs(h - _cardH) < 1f && Math.Abs(y - _y) < 1f) return false;
+            Relayout();
+            return true;
         }
 
         private float _bodyMaxBottom = -1f;   // 623g: dol tresci karty po lewej (jednostki karty od jej gory) - nad dziennikiem; -1 bez limitu

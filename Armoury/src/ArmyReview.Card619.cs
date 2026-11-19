@@ -196,7 +196,7 @@ namespace Armoury
             var d = Compute619(logIt);
             int allFit = d.Fit[0] + d.Fit[1] + d.Fit[2] + d.Fit[3] + d.Fit[4];
             int allWnd = d.Wnd[0] + d.Wnd[1] + d.Wnd[2] + d.Wnd[3] + d.Wnd[4];
-            var vm = new Card5VM("Review the army", (allFit + allWnd) + ((allFit + allWnd) == 1 ? " man" : " men") + " under your banner - " + allFit + " fit to fight, " + allWnd + " wounded");
+            var vm = new Card5VM("Review the army", (allFit + allWnd) + ((allFit + allWnd) == 1 ? " man" : " men") + " under your banner: " + allFit + " fit, " + allWnd + " wounded");   // 623s3: krotszy - miesci sie w naglowku
             vm.OnTab = delegate (Card5VM v, int i) { _tab619 = i; Fill619(v, i, d); };
             vm.SetTabs(new List<string>(Tabs619), Math.Max(0, Math.Min(Tabs619.Length - 1, _tab619)));
             Fill619(vm, vm.TabIndex, d);
