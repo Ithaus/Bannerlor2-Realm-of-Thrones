@@ -1,17 +1,595 @@
+using System;
+using System.Collections.Generic;
+using TaleWorlds.GauntletUI;
+using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.Library;
+using TaleWorlds.TwoDimension;
+
 namespace Armoury
 {
     /// <summary>
-    /// 624 - ekran: druzyna (Scr624.Party). PLIK ZADANIA EKRANU (noc/624-druzyna) - baza zostawia tu tylko pusta klase; zadanie ekranu dopisuje implementacje
-    /// metod czesciowych zadeklarowanych w ScreenSkin624.cs (kazda opcjonalna, niezaimplementowana znika przy kompilacji):
-    ///   static partial void ApplyParty624(Scr624Ctx c)  - wyglad (klucz ScreenSkin624 + ScreenSkin624Party, pasek w stylu 1); c.A - grafika, c.Line - linia;
-    ///   static partial void RoomParty624(Scr624Ctx c)   - miejsce nad paskiem wlasne ekranu (po ogolnym ApplyRoom bazy; uklad tylko gdy c.IntroDone);
-    ///   static partial void TickParty624(Scr624Ctx c)   - co klatke, tanio (zmiana zakladki/trybu -&gt; c.Resweep = true);
-    ///   static partial void ForgetParty624(Scr624Ctx c) - nowe drzewo albo przywrocenie: wyczyscic wlasne pola statyczne ekranu.
-    /// Zdjecia autotestu (etapy 210-216) w StewardReport618.Scr624Party.cs: ScrOpenParty624(ref string why), ScrExtraParty624(int step, ref string shot,
-    /// ref float wait), ScrCloseParty624(ref bool done) - patrz StewardReport618.Scr624.cs. Pomocniki zmian z zapisem: Scr624Ctx (ScreenSkin624.Kit.cs).
-    /// Potrzeba zmiany w bazie - notatka "DO BAZY" w docs/zmiany624/druzyna.md, nie edycja plikow bazy.
+    /// 624 - EKRAN DRUZYNY (GauntletPartyScreen, korzen PartyScreenWidget Id "PartyScreen"; plan 624 pkt 3.2). Tylko zmiany w czasie dzialania z zapisem
+    /// (Scr624Ctx): zadnych pedzli/prefabow o nazwach gry, Id i rodzice nietkniete, nic nie usuwamy. Latki VM (ROT egzekucja, PartyScreenKit, CaptiveRags,
+    /// Headsman) nietkniete - ekran nie dotyka VM (poza zdjeciami autotestu w StewardReport618.Scr624Party.cs).
+    /// MIEJSCE (RoomParty624, takze bez wygladu przy ScreenRoom624): boczne panele i Cancel/Reset/Done robi baza (RoomTable / ApplyRoomBase);
+    /// tu etykiety zmian (morale/zloto/konie/wplywy - ListPanel nad przyciskami) przesuwane w gore o tyle, o ile baza podniosla przyciski, oraz popupy
+    /// Upgrade/Recruit (ramka i Done popupu nad linia, gdy popup otwarty). Lista formacji jest w prefabie gry zakomentowana - nic do pilnowania.
+    /// WYGLAD (ApplyParty624, klucz ScreenSkin624 + ScreenSkin624Party, pasek w stylu 1): len + arras u gory (Backdrop), tytul "PARTY" na wstedze
+    /// (band_title) atramentem, boczne panele Frame1.Broken.* ukryte z pergaminem (sheet) jako pierwszym dzieckiem (jedzie z animacja wysuwania),
+    /// naglowek panelu: waski pas arrasu (58 j.) z nazwa druzyny na kartuszu, sklad (ikony typow) i "Custom" na pergaminie (czytelnosc: atrament na
+    /// arrasie bylby nieczytelny - odstepstwo od "pas arrasu 100 j." planu), Upgrade/Recruit/Custom jako tabliczki pergaminu, naglowki sekcji Troops/
+    /// Prisoners na pasie sort_bar ze sznurem (przekroczony limit: czerwien zamiast migania jasnym), strzalki atramentem, wiersze (Id Main) przez
+    /// RowWatcher: jasny/co drugi ciemniejszy wash, najechany cieply, wybrany czerwony; nazwa atramentem 22, liczba 24; XP i konformizm w ochrze,
+    /// egzekucja w czerwieni. Rozwiniecie wiersza (suwak, przyciski rozmowy/werbunku) zostaje ciemne jak w grze - na nim jasne napisy i ciemne
+    /// przyciski gry. Srodek: imie i poziom na kartuszu, etykiety zmian na papierze (tip_paper). Popupy Upgrade/Recruit (prefab ROT): pergamin pod
+    /// ramka i atrament na napisach ramki; ciemne wnetrze (Dent) z wierszami ulepszen zostaje (pelny styl popupu pozniej).
+    /// Tryby (Dismiss, lup AIInfluence, garnizon, BK PartyScreenHelper, jency po bitwie): te same Id, lewy panel bywa pusty - wszystko opcjonalne.
+    /// Szukanie tylko po bezposrednich dzieciach znanych widzetow (Widget.FindChild(id, true) alokuje liste calego drzewa - z setkami jencow drogo).
     /// </summary>
     internal static partial class ScreenSkin624
     {
+        // ------------------------------------------------------------ stan ekranu (czyszczony w ForgetParty624)
+        private static Widget _ptScr;
+        private static readonly Scr624Ctx.RowWatcher[] _ptRows = new Scr624Ctx.RowWatcher[4];
+        private static readonly Widget[] _ptPopup = new Widget[2];
+        private static readonly bool[] _ptPopVis = new bool[2];
+        private static readonly List<Widget> _ptWalk = new List<Widget>();
+        private static readonly List<Widget> _ptKids = new List<Widget>();
+        private static readonly Action<Scr624Ctx, Widget, int> _ptStyleRow = PtStyleRow;
+        private static readonly Func<Widget, bool> _ptExceptPanel = PtExceptPanel;
+        private static readonly Func<Widget, bool> _ptExceptRow = PtExceptRow;
+        private static readonly Func<Widget, bool> _ptExceptPopup = PtExceptPopup;
+
+        private static readonly string[] PtPanelIds = { "OtherPartyPanel", "MainPartyPanel" };
+        private static readonly string[] PtScrollIds = { "OtherPartyScrollablePanel", "MainPartyScrollablePanel" };
+        private static readonly string[] PtInnerIds = { "OtherPartyInnerPanel", "MainPartyInnerPanel" };
+        private static readonly string[][] PtToggleIds =
+        {
+            new[] { "OtherPartyTroopsToggleWidget", "OtherPartyPrisonersToggleWidget" },
+            new[] { "MainPartyTroopsToggleWidget", "MainPartyPrisonersToggleWidget" },
+        };
+        private static readonly string[][] PtListIds =
+        {
+            new[] { "OtherPartyTroopsList", "OtherPartyPrisonersList" },
+            new[] { "MainPartyTroopsList", "MainPartyPrisonersList" },
+        };
+        private static readonly string[] PtRowKeys = { "party_rows_ot", "party_rows_op", "party_rows_mt", "party_rows_mp" };
+        private static readonly string[] PtLabelIds = { "MoraleLabelContainer", "TradeLabelContainer", "HorseLabelContainer", "InfluenceLabelContainer" };
+        private static readonly string[] PtPopupIds = { "UpgradePopup", "RecruitPopup" };
+        private static readonly string[] PtPopupFrameNames = { "popup UpgradePopup", "popup RecruitPopup" };
+        private static readonly string[] PtPopupDoneNames = { "popup UpgradePopup Done", "popup RecruitPopup Done" };
+
+        private static readonly Color PtHover = Color.ConvertStringToColor("#F3DDB0FF");      // naglowek sekcji najechany - cieplejszy pergamin
+        private static readonly Color PtPressed = Color.ConvertStringToColor("#D9C49AFF");
+        private static readonly Color PtBarBack = Color.ConvertStringToColor("#2B1D1266");    // tlo paska XP/konformizmu: atrament 40%
+        private static readonly Color PtExecute = Color.ConvertStringToColor("#C8473AFF");    // czaszka egzekucji na ciemnym gniezdzie - czerwien czytelna na ciemnym
+
+        private const float PtArrasH = 58f;   // pas arrasu w naglowku panelu (jednostki)
+
+        /// <summary>Bezposrednie dziecko o tym Id (bez rekurencji - FindChild(id, true) alokuje liste calego poddrzewa).</summary>
+        private static Widget Kid(Widget w, string id) { return w != null ? w.FindChild(id, false) : null; }
+
+        private static string SprName(Scr624Ctx c, Widget w)
+        {
+            if (w == null || w is BrushWidget) return null;
+            var s = c.OrigSprite(w);
+            return s != null ? s.Name : null;
+        }
+
+        private static bool EndsWith(string s, string tail) { return s != null && s.EndsWith(tail, StringComparison.OrdinalIgnoreCase); }
+
+        // ------------------------------------------------------------ punkty wpiecia bazy
+
+        static partial void ForgetParty624(Scr624Ctx c)
+        {
+            _ptScr = null;
+            for (int i = 0; i < _ptRows.Length; i++) _ptRows[i] = null;
+            for (int i = 0; i < 2; i++) { _ptPopup[i] = null; _ptPopVis[i] = false; }
+            _ptWalk.Clear(); _ptKids.Clear();
+        }
+
+        /// <summary>Co klatke, tanio: popup Upgrade/Recruit otwarty albo zamkniety - przeglad od razu (ramka i Done popupu nad linia bez czekania 0,5 s).</summary>
+        static partial void TickParty624(Scr624Ctx c)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                var p = _ptPopup[i];
+                bool v = p != null && p.IsVisible;
+                if (v != _ptPopVis[i]) { _ptPopVis[i] = v; c.Resweep = true; }
+            }
+        }
+
+        /// <summary>Miejsce nad paskiem wlasne ekranu (po ApplyRoomBase: boczne panele i Cancel/Reset/Done juz nad linia).</summary>
+        static partial void RoomParty624(Scr624Ctx c)
+        {
+            var scr = c.Mark;
+            if (scr == null) return;
+            PtFindPopups(scr);
+            // etykiety zmian (ListPanel MarginBottom 125 nad przyciskami): w gore o tyle, o ile baza podniosla przyciski zamkniecia
+            var list = PtLabelList(scr);
+            if (list != null)
+            {
+                var close = FindCloseButtons(c, c.Root);
+                float shift = close != null ? Math.Max(0f, close.MarginBottom - c.Orig(close, F624.MB)) : 0f;
+                c.Put(list, F624.MB, c.Orig(list, F624.MB) + shift);
+                c.WatchClear("etykiety zmian", list);
+            }
+            // popupy Upgrade/Recruit: ramka (MarginBottom 110) i Done popupu (PositionYOffset -62) nad linia - tylko otwarte (rodzic z ukladem)
+            for (int i = 0; i < 2; i++)
+            {
+                var p = _ptPopup[i];
+                if (p == null || !p.IsVisible) continue;
+                var frame = PtPopupFrame(p);
+                if (frame != null && c.ParentAtBottom(frame)) c.RoomAbove(PtPopupFrameNames[i], frame, 0f);
+                var done = PtPopupDone(p);
+                if (done != null && c.ParentAtBottom(done)) c.RoomAbove(PtPopupDoneNames[i], done, 6f + done.PositionYOffset);
+            }
+        }
+
+        /// <summary>Wyglad w stylu (co przeglad - zmiany z zapisem sa idempotentne; wiersze tylko przy rejestracji listy i przy zmianie liczby wierszy).</summary>
+        static partial void ApplyParty624(Scr624Ctx c)
+        {
+            var scr = c.Mark;
+            if (scr == null || c.A == null) return;
+            if (!ReferenceEquals(_ptScr, scr)) { ForgetParty624(c); _ptScr = scr; }
+            PtFindPopups(scr);
+
+            c.Backdrop(scr, 0);   // len pod trescia (nad InventoryBackground gry), arras 150 j. u gory; model 3D (CharacterTableauWidget) nad tlem
+            PtTitle(c, scr);
+            for (int side = 0; side < 2; side++)
+            {
+                var panel = Kid(scr, PtPanelIds[side]);
+                if (panel == null) continue;   // tryb bez drugiej strony - bez logu
+                PtPanel(c, panel, side);
+                var clip = Kid(Kid(panel, PtScrollIds[side]), "MyClipRect");
+                if (clip == null) { c.Miss("MyClipRect w " + PtPanelIds[side]); continue; }
+                for (int k = 0; k < 2; k++)
+                {
+                    var t = Kid(clip, PtToggleIds[side][k]);
+                    if (t != null) PtToggle(c, t);
+                    var holder = Kid(Kid(clip, PtInnerIds[side]), PtListIds[side][k]);
+                    var list = Kid(holder, "List");
+                    if (list == null) continue;
+                    PtListShadow(c, holder);
+                    int ri = side * 2 + k;
+                    if (_ptRows[ri] == null || !ReferenceEquals(_ptRows[ri].List, list)) _ptRows[ri] = c.Rows(PtRowKeys[ri], list, _ptStyleRow);
+                    else PtRowsCheck(c, list, ri);
+                }
+            }
+            PtCenter(c, scr);
+            for (int i = 0; i < 2; i++) if (_ptPopup[i] != null) PtPopup(c, _ptPopup[i], i);
+        }
+
+        // ------------------------------------------------------------ czesci ekranu
+
+        private static void PtFindPopups(Widget scr)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                var p = _ptPopup[i];
+                if (p == null || !ReferenceEquals(p.ParentWidget, scr)) _ptPopup[i] = Kid(scr, PtPopupIds[i]);
+            }
+        }
+
+        /// <summary>Plakieta tytulu (Widget bez Id ze sprite'em StdAssets\tabbar_standart, PositionYOffset animuje TopMenu - nietkniety): sprite schowany,
+        /// wstega band_title jako pierwsze dziecko, napis atramentem.</summary>
+        private static void PtTitle(Scr624Ctx c, Widget scr)
+        {
+            Widget title = null;
+            for (int i = 0; i < scr.ChildCount; i++)
+            {
+                var w = scr.GetChild(i);
+                if (w != null && !Scr624Ctx.IsOurs(w) && EndsWith(SprName(c, w), "tabbar_standart")) { title = w; break; }
+            }
+            if (title == null) { c.Miss("plakieta tytulu (tabbar_standart)"); return; }
+            c.PutSpr(title, null);
+            float h = title.SuggestedHeight > 0f ? title.SuggestedHeight : 182f;
+            c.InsertBg(title, "party_title", "band_title", 150f, 8f, 150f, Math.Max(0f, h - 8f - 66f));
+            for (int i = 0; i < title.ChildCount; i++)
+            {
+                var tw = title.GetChild(i) as TextWidget;
+                if (tw == null) continue;
+                var b = c.Own(tw);
+                if (b != null) Scr624Ctx.Ink(b, Ink624.Text);
+            }
+        }
+
+        /// <summary>Boczny panel: Frame1.Broken.* ukryty, pergamin pod spodem, naglowek, sklad, przyciski, napisy (lista wierszy osobno - RowWatcher).</summary>
+        private static void PtPanel(Scr624Ctx c, Widget panel, int side)
+        {
+            var pb = panel as BrushWidget;
+            if (pb != null) { var b = c.Own(pb); if (b != null) Scr624Ctx.HideLayers(b); }
+            c.InsertBg(panel, side == 0 ? "party_sheet_l" : "party_sheet_r", "sheet");
+
+            _ptKids.Clear();
+            for (int i = 0; i < panel.ChildCount; i++)
+            {
+                var ch = panel.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch) || ch is ScrollablePanel) continue;
+                if (ch.Id != null && ch.Id.EndsWith("Scrollbar", StringComparison.Ordinal)) continue;
+                _ptKids.Add(ch);
+            }
+            for (int i = 0; i < _ptKids.Count; i++)
+            {
+                var ch = _ptKids[i];
+                PtCollect(ch);
+                for (int k = 0; k < _ptWalk.Count; k++) PtStatic(c, _ptWalk[k], side);
+                _ptWalk.Clear();
+                c.InkPass(ch, _ptExceptPanel);   // pozostale jasne napisy (sklad, liczby Upgrade/Recruit, "Custom")
+            }
+            _ptKids.Clear();
+        }
+
+        /// <summary>Poddrzewo do _ptWalk (bez rozwijanej listy sortowania - ciemne okienko gry), najwyzej 400 widzetow.</summary>
+        private static void PtCollect(Widget root)
+        {
+            _ptWalk.Clear();
+            _ptWalk.Add(root);
+            for (int i = 0; i < _ptWalk.Count && _ptWalk.Count < 400; i++)
+            {
+                var w = _ptWalk[i];
+                if (PtExceptPanel(w)) continue;
+                for (int k = 0; k < w.ChildCount; k++)
+                {
+                    var ch = w.GetChild(k);
+                    if (ch != null && !Scr624Ctx.IsOurs(ch)) _ptWalk.Add(ch);
+                }
+            }
+        }
+
+        private static void PtStatic(Scr624Ctx c, Widget w, int side)
+        {
+            var bw = w as BrushWidget;
+            if (bw == null)
+            {
+                string s = SprName(c, w);
+                if (s == null) return;
+                if (EndsWith(s, "header_left") || EndsWith(s, "header_right"))
+                {
+                    // naglowek panelu: ciemny sprite schowany, waski pas arrasu u gory (nazwa druzyny na kartuszu nad nim)
+                    c.PutSpr(w, null);
+                    var a = c.InsertBg(w, side == 0 ? "party_arras_l" : "party_arras_r", "top_arras");
+                    if (a != null)
+                    {
+                        if (a.HeightSizePolicy != SizePolicy.Fixed) a.HeightSizePolicy = SizePolicy.Fixed;
+                        if (a.SuggestedHeight != PtArrasH) a.SuggestedHeight = PtArrasH;
+                        if (a.VerticalAlignment != VerticalAlignment.Top) a.VerticalAlignment = VerticalAlignment.Top;
+                    }
+                }
+                else if (s.IndexOf("icon_troop_type", StringComparison.OrdinalIgnoreCase) >= 0) c.PutCol(w, Ink624.Text);   // sklad: ikony atramentem
+                else if (EndsWith(s, "frame_right_dropshadow_frombelow")) c.PutVis(w, false);                                // cien od dolu - na pergaminie brudzi
+                return;
+            }
+            string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+            if (bn == null) return;
+            switch (bn)
+            {
+                case "Party.Text.Name":
+                    {
+                        var b = c.Own(bw);
+                        if (b != null) { Scr624Ctx.Ink(b, Ink624.Text); if (b.TextHorizontalAlignment != TextHorizontalAlignment.Center) b.TextHorizontalAlignment = TextHorizontalAlignment.Center; }
+                        c.InsertBgSibling(w, side == 0 ? "party_cart_l" : "party_cart_r", "cartouche", 4f);
+                        break;
+                    }
+                case "Inventory.Tuple.Extension.StockButton":   // Upgrade / Recruit (TYLKO te przyciski panelu - wiersze nie sa w tym przegladzie)
+                    PtParch(c, bw);
+                    break;
+                case "Quest.Sorting.Dropdown.Center.Small":     // "Custom" (sortowanie)
+                    {
+                        var b = c.Own(bw);
+                        if (b == null) break;
+                        Scr624Ctx.LayerSprite(b, "Default", c.A.Get("btn_parch_normal"), true);
+                        Scr624Ctx.LayerSprite(b, "Hovered", c.A.Get("btn_parch_hover"), true);
+                        Scr624Ctx.ZeroOffsets(b);
+                        break;
+                    }
+                case "Party.Sort.Order.Button.Ascending":       // recenzja 624-party: jasna strzalka kierunku sortowania na pergaminie
+                case "Party.Sort.Order.Button.Descending":      // (sprite gry przyciemniony - kierunek i VerticalFlip pedzla zostaja)
+                    PtTint(c, bw, Ink624.Text);
+                    break;
+            }
+        }
+
+        /// <summary>Tabliczka pergaminu ze sznurem we wszystkich stanach (klon w widzecie).</summary>
+        private static void PtParch(Scr624Ctx c, BrushWidget bw)
+        {
+            var b = c.Own(bw);
+            if (b == null) return;
+            Scr624Ctx.StyleStates(b, "Default", c.A.Get("btn_parch_normal"), c.A.Get("btn_parch_hover"), c.A.Get("btn_parch_pressed"), null, c.A.Get("btn_parch_disabled"));
+            Scr624Ctx.ZeroOffsets(b);
+        }
+
+        /// <summary>Naglowek sekcji (PartyHeaderToggleWidget, Party.Toggle.Left/Right): pas sort_bar ze sznurem u dolu (nieprzezroczysty - naglowek przypiety
+        /// rysuje sie nad wierszami), napisy atramentem (limit przekroczony: czerwien), wskaznik zwiniecia i "przenies wszystko" atramentem.</summary>
+        private static void PtToggle(Scr624Ctx c, Widget t)
+        {
+            var tb = t as BrushWidget;
+            if (tb != null)
+            {
+                var b = c.Own(tb);
+                var bar = c.A.Get("sort_bar");
+                if (b != null && bar != null)
+                {
+                    Scr624Ctx.LayerSprite(b, "Default", bar, true);
+                    Scr624Ctx.LayerSprite(b, "HoverLayer", bar, true);
+                    Scr624Ctx.LayerSprite(b, "PressedLayer", bar, true);
+                    Scr624Ctx.LayerColor(b, "HoverLayer", PtHover);
+                    Scr624Ctx.LayerColor(b, "PressedLayer", PtPressed);
+                    Scr624Ctx.ZeroOffsets(b);
+                }
+            }
+            for (int i = 0; i < t.ChildCount; i++)
+            {
+                var ch = t.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                if (ch is ButtonWidget) { PtTint(c, ch as BrushWidget, Ink624.Text); continue; }   // przenies wszystko (strzalki)
+                if (ch.Id != "Description") continue;
+                for (int k = 0; k < ch.ChildCount; k++)
+                {
+                    var d = ch.GetChild(k) as BrushWidget;
+                    if (d == null) continue;
+                    if (d.Id == "CollapseIndicator") { PtTint(c, d, Ink624.Text); continue; }
+                    if (!(d is TextWidget) && !(d is RichTextWidget)) continue;
+                    var b = c.Own(d);
+                    if (b != null) PtInkToggle(b);
+                }
+            }
+        }
+
+        /// <summary>Kolor wszystkich warstw pedzla (obrazki jasne - po pomnozeniu atrament) we wlasnym klonie.</summary>
+        private static void PtTint(Scr624Ctx c, BrushWidget bw, Color col)
+        {
+            if (bw == null) return;
+            var b = c.Own(bw);
+            if (b == null) return;
+            foreach (var l in b.Layers) if (l != null) Scr624Ctx.LayerColor(b, l.Name, col);
+        }
+
+        /// <summary>Party.Text.Toggle: atrament, najechany i limit przekroczony czerwienia, wylaczony wyblakly; animacja ostrzezenia (jasny &lt;-&gt; czerwony)
+        /// we wlasnym klonie miga atrament &lt;-&gt; czerwien (jasna klatka na pergaminie bylaby niewidoczna).</summary>
+        private static void PtInkToggle(Brush b)
+        {
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                Color want;
+                switch (st.Name)
+                {
+                    case "Hovered": case "OverLimit": want = Ink624.Rubric; break;
+                    case "Disabled": want = Ink624.Faded; break;
+                    default: want = Ink624.Text; break;
+                }
+                if (st.FontColor != want) st.FontColor = want;
+            }
+            foreach (var an in b.GetAnimations())
+            {
+                var sa = an != null ? an.StyleAnimation : null;
+                if (sa == null) continue;
+                foreach (var p in sa.Collections)
+                {
+                    if (p == null || p.PropertyType != BrushAnimationProperty.BrushAnimationPropertyType.FontColor) continue;
+                    foreach (var kf in p.KeyFrames)
+                    {
+                        var col = kf.GetValueAsColor();
+                        var to = Ink624.Lum(col) > 0.6f ? Ink624.Text : Ink624.Rubric;
+                        if (col != to) kf.InitializeAsColor(kf.Time, to);
+                    }
+                }
+            }
+        }
+
+        /// <summary>Cien pod przypietym naglowkiem (button_collapser_shadow, ciemny gradient) - na pergaminie slabszy.</summary>
+        private static void PtListShadow(Scr624Ctx c, Widget holder)
+        {
+            for (int i = 0; i < holder.ChildCount; i++)
+            {
+                var w = holder.GetChild(i);
+                if (w == null || w.Id == "List" || Scr624Ctx.IsOurs(w)) continue;
+                for (int k = 0; k < w.ChildCount; k++)
+                {
+                    var s = w.GetChild(k);
+                    if (EndsWith(SprName(c, s), "button_collapser_shadow")) c.Put(s, F624.Alpha, 0.35f);
+                }
+            }
+        }
+
+        /// <summary>Recenzja 624-party: co przeglad, tanio - wiersz bez naszego pedzla tla (gra podmienila wiersz przy tej samej liczbie dzieci, np.
+        /// ulepszenie calego oddzialu: usuniety + dodany w jednej klatce) albo z tlem nie do swojej pozycji (sortowanie przestawia dzieci bez zmiany
+        /// liczby - RowWatcher tego nie widzi) - styl wiersza od nowa. Bez alokacji.</summary>
+        private static void PtRowsCheck(Scr624Ctx c, Widget list, int ri)
+        {
+            var light = c.A.Get("row_light");
+            var alt = c.A.Get("row_alt");
+            if (light == null || alt == null) return;   // brak grafiki - wiersze jak w grze (inaczej styl co przeglad bez skutku)
+            int n = list.ChildCount;
+            for (int i = 0; i < n; i++)
+            {
+                var row = list.GetChild(i);
+                if (row == null || Scr624Ctx.IsOurs(row)) continue;
+                var main = Kid(row, "Main") as BrushWidget;
+                if (main == null) continue;
+                var b = main.ReadOnlyBrush;
+                var l = b != null ? b.GetLayer("Default") : null;
+                if (l != null && c.Ours(b) && ReferenceEquals(l.Sprite, (i & 1) == 0 ? light : alt)) continue;
+                try { PtStyleRow(c, row, i); }
+                catch (Exception e) { c.Stumble("wiersz " + PtRowKeys[ri], e); return; }
+            }
+        }
+
+        /// <summary>Wiersz (PartyTroopTuple/PartyTroopTupleLeft): tlo Id Main jako klon w widzecie (wszystkie stany), napisy atramentem, strzalka transferu
+        /// atramentem, ramka paska zdrowia atramentem (wypelnienie gry - PartyHealthFillBarWidget trzyma warstwe pedzla gry), w rozwinieciu XP/konformizm
+        /// w ochrze i czaszka egzekucji w czerwieni. Bez alokacji (InkPass ma wlasna liste).</summary>
+        private static void PtStyleRow(Scr624Ctx c, Widget row, int index)
+        {
+            if (c.A == null || !c.Skin) return;
+            var main = Kid(row, "Main") as BrushWidget;
+            if (main != null)
+            {
+                var b = c.Own(main);
+                if (b != null)
+                {
+                    var bg = c.A.Get((index & 1) == 0 ? "row_light" : "row_alt");
+                    var sel = c.A.Get("row_sel");
+                    Scr624Ctx.LayerSprite(b, "Default", bg, true);
+                    Scr624Ctx.LayerSprite(b, "HoverLayer", c.A.Get("row_hover"), true);
+                    Scr624Ctx.LayerSprite(b, "PressedLayer", sel, true);
+                    Scr624Ctx.LayerSprite(b, "SelectedLayer", sel, true);
+                    Scr624Ctx.ZeroOffsets(b);
+                }
+                c.InkPass(main, _ptExceptRow);   // nazwa, liczba, liczby ulepszen/werbunku (procent zdrowia na zielonym pasku zostaje jasny)
+                for (int i = 0; i < main.ChildCount; i++)
+                {
+                    var ch = main.GetChild(i);
+                    if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                    var tw = ch as TextWidget;
+                    if (tw != null)
+                    {
+                        var tb = c.Own(tw);
+                        if (tb != null) Scr624Ctx.Ink(tb, Ink624.Text, tw.HorizontalAlignment == HorizontalAlignment.Left ? 22 : 24);   // nazwa 22, liczba 24
+                        continue;
+                    }
+                    if (ch is ButtonWidget)
+                    {
+                        if (ch.Id == "LockButton") continue;
+                        PtTint(c, ch as BrushWidget, Ink624.Text);   // strzalka transferu jednego oddzialu
+                        continue;
+                    }
+                    for (int k = 0; k < ch.ChildCount; k++)
+                    {
+                        var g = ch.GetChild(k);
+                        if (g != null && EndsWith(SprName(c, g), "health_bar_frame")) c.PutCol(g, Ink624.Text);
+                    }
+                }
+            }
+            // rozwiniecie (Extension) zostaje ciemne; tylko paski i egzekucja
+            var ext = Kid(row, "Extension");
+            if (ext == null) return;
+            PtCollect(ext);
+            for (int i = 0; i < _ptWalk.Count; i++)
+            {
+                var w = _ptWalk[i];
+                switch (w.Id)
+                {
+                    case "TroopXPBarWidget":
+                    case "PrisonerConformityBarWidget":
+                        c.PutCol(w, PtBarBack);
+                        var fill = Kid(w, "FillWidget");
+                        if (fill != null) c.PutCol(fill, Ink624.Ochre);
+                        break;
+                    case "ExecutePrisonerButton":
+                        for (int k = 0; k < w.ChildCount; k++)
+                        {
+                            var g = w.GetChild(k);
+                            if (g != null && !(g is BrushWidget) && EndsWith(SprName(c, g), "kill_feed_skull")) c.PutCol(g, PtExecute);
+                        }
+                        break;
+                }
+            }
+            _ptWalk.Clear();
+        }
+
+        /// <summary>Srodek: imie/poziom/zold (CharacterInfo, ListPanel - kartusz jako rodzenstwo z ta sama pozycja i animacja TopMenu), etykiety zmian
+        /// na papierze (tip_paper zamiast #00000066).</summary>
+        private static void PtCenter(Scr624Ctx c, Widget scr)
+        {
+            var info = Kid(scr, "CharacterInfo");
+            if (info != null)
+            {
+                c.InsertBgSibling(info, "party_char_cart", "cartouche", 10f);
+                c.InkPass(info);
+            }
+            var list = PtLabelList(scr);
+            if (list == null) return;
+            var paper = c.A.Get("tip_paper");
+            for (int i = 0; i < PtLabelIds.Length; i++)
+            {
+                var w = Kid(list, PtLabelIds[i]);
+                if (w == null || paper == null) continue;
+                c.PutSpr(w, paper);
+                c.PutCol(w, Color.White);
+                c.InkPass(w);
+            }
+        }
+
+        /// <summary>ListPanel etykiet zmian (bezposrednie dziecko korzenia z MoraleLabelContainer) - popupy ROT maja te same Id glebiej.</summary>
+        private static Widget PtLabelList(Widget scr)
+        {
+            for (int i = 0; i < scr.ChildCount; i++)
+            {
+                var w = scr.GetChild(i) as ListPanel;
+                if (w != null && Kid(w, "MoraleLabelContainer") != null) return w;
+            }
+            return null;
+        }
+
+        private static Widget PtPopupFrame(Widget popup)
+        {
+            for (int i = 0; i < popup.ChildCount; i++)
+            {
+                var bw = popup.GetChild(i) as BrushWidget;
+                if (bw != null && Scr624Ctx.BaseName(bw.ReadOnlyBrush) == "Party.UpgradePopup.Frame") return bw;
+            }
+            return null;
+        }
+
+        /// <summary>Korzen Standard.PopupCloseButton (Widget z ButtonWidget o pedzlu Standard.PopupCloseButton) - bezposrednie dziecko popupu.</summary>
+        private static Widget PtPopupDone(Widget popup)
+        {
+            for (int i = 0; i < popup.ChildCount; i++)
+            {
+                var w = popup.GetChild(i);
+                if (w == null || w is BrushWidget || w.ChildCount == 0) continue;
+                var bw = w.GetChild(0) as ButtonWidget;
+                if (bw != null && Scr624Ctx.BaseName(bw.ReadOnlyBrush) == "Standard.PopupCloseButton") return w;
+            }
+            return null;
+        }
+
+        /// <summary>Popup Upgrade/Recruit (prefab ROT): ramka Party.UpgradePopup.Frame ukryta z pergaminem pod spodem, napisy ramki atramentem;
+        /// ciemne wnetrze (Dent), plakieta tytulu i przyciski zostaja jak w grze.</summary>
+        private static void PtPopup(Scr624Ctx c, Widget popup, int i)
+        {
+            var frame = PtPopupFrame(popup) as BrushWidget;
+            if (frame == null) { c.Miss("ramka popupu " + PtPopupIds[i] + " (Party.UpgradePopup.Frame)"); return; }
+            var b = c.Own(frame);
+            if (b != null) Scr624Ctx.HideLayers(b);
+            c.InsertBg(frame, i == 0 ? "party_pop_up" : "party_pop_rec", "sheet");
+            c.InkPass(frame, _ptExceptPopup);
+            // recenzja 624-party: etykiety zmian werbunku sa dziecmi RecruitAllButton (wylaczonego z InkPass), ale leza obok niego (MarginLeft 275) na pergaminie
+            var all = Kid(frame, "RecruitAllButton");
+            if (all != null)
+                for (int k = 0; k < all.ChildCount; k++)
+                {
+                    var lp = all.GetChild(k) as ListPanel;
+                    if (lp != null) c.InkPass(lp);
+                }
+        }
+
+        private static bool PtExceptPanel(Widget w) { return w.Id == "DropdownClipWidget"; }
+
+        private static bool PtExceptRow(Widget w) { return w.Id == "HealthText" || w.Id == "Extension"; }
+
+        private static bool PtExceptPopup(Widget w)
+        {
+            if (w is ButtonWidget) return true;
+            var bw = w as BrushWidget;
+            if (bw != null) return Scr624Ctx.BaseName(bw.ReadOnlyBrush) == "Party.UpgradePopup.Dent";
+            var s = w.Sprite;
+            return s != null && s.Name != null && s.Name.IndexOf("tabbar_popup", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        // ------------------------------------------------------------ autotest (StewardReport618.Scr624Party.cs)
+
+        /// <summary>Zdjecie -przewinieta: lista druzyny gracza przewinieta na koniec (widac naglowek Prisoners i ostatnie wiersze). false - brak listy.</summary>
+        internal static bool PartyScrollEnd624()
+        {
+            var c = Ctx(Scr624.Party);
+            var scr = c != null ? c.Mark : null;
+            var sp = Kid(Kid(scr, "MainPartyPanel"), "MainPartyScrollablePanel") as ScrollablePanel;
+            var sb = sp != null ? sp.VerticalScrollbar : null;
+            if (sb == null) return false;
+            sb.ValueFloat = sb.MaxValue;
+            return true;
+        }
     }
 }
