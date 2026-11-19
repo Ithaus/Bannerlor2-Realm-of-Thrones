@@ -45,13 +45,13 @@
                                   <Children>
                                     <Widget Id="DefinitionLabelContainer" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Top" >
                                       <Children>
-                                        <RichTextWidget Id="DefinitionLabel" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Right" Brush="ArmTip623.Text" VerticalAlignment="Center"/>
+                                        <RichTextWidget Id="DefinitionLabel" WidthSizePolicy="CoverChildren" MaxWidth="360" HeightSizePolicy="CoverChildren" HorizontalAlignment="Right" Brush="ArmTip623.Text" VerticalAlignment="Center"/>
                                       </Children>
                                     </Widget>
 
                                     <Widget Id="ValueLabelContainer" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Top">
                                       <Children>
-                                        <RichTextWidget Id="ValueLabel" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" Brush="ArmTip623.Text" VerticalAlignment="Center" />
+                                        <RichTextWidget Id="ValueLabel" WidthSizePolicy="CoverChildren" MaxWidth="600" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" Brush="ArmTip623.Text" VerticalAlignment="Center" />
                                       </Children>
                                     </Widget>
                                   </Children>

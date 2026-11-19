@@ -47,7 +47,7 @@
                                         <Widget Id="DefinitionLabelContainer" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" >
                                           <!--  Sprite="BlankWhiteSquare_9" Color="#FFFF00CC" Yellow-->
                                           <Children>
-                                            <RichTextWidget Id="DefinitionLabel" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Right" Brush="Tooltip.Text" VerticalAlignment="Center" />
+                                            <RichTextWidget Id="DefinitionLabel" WidthSizePolicy="CoverChildren" MaxWidth="360" HeightSizePolicy="CoverChildren" HorizontalAlignment="Right" Brush="Tooltip.Text" VerticalAlignment="Center" />
                                             <!--Sprite="BlankWhiteSquare_9" Color="#00FF00CC"  Green-->
                                           </Children>
                                         </Widget>
@@ -55,7 +55,7 @@
                                         <Widget Id="ValueLabelContainer" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlginment="Center" >
                                           <!--  Sprite="BlankWhiteSquare_9" Color="#FF00FFCC" Purple-->
                                           <Children>
-                                            <RichTextWidget Id="ValueLabel" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" Brush="Tooltip.Text" PositionYOffset="-2" VerticalAlignment="Center" />
+                                            <RichTextWidget Id="ValueLabel" WidthSizePolicy="CoverChildren" MaxWidth="600" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" Brush="Tooltip.Text" PositionYOffset="-2" VerticalAlignment="Center" />
                                             <!-- Sprite="BlankWhiteSquare_9" Color="#FF0000CC" Red-->
                                           </Children>
                                         </Widget>

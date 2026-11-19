@@ -147,7 +147,10 @@ namespace Armoury
                     V(p, false) + "% greater chance of creating Legendary weapons, armour, bows, crossbows and ammunition, chance increases by 1% for every 5 skill points above 275."
                     // 563d (Jeff 15.11): perk zostaje na 275; 614 (Jeff 17.11): odblokowuje tylko kucie stali valyrianskiej, przetop na sztaby - kazdy kowal; 563c: wedlug masy
                     + (!s.ValyrianIngots || !s.ValyrianNeedsLegendarySmith ? ""
-                       : " Forging Valyrian steel needs Legendary Smith; any smith can melt a Valyrian blade into ingots: a blade melts into as much steel as its blade weighs, and a new blade takes as much as it weighs (an ingot is "
+                       // 623y (Jeff 19.11, zrzut legendary-smith-dymek): stal valyrianska osobnym akapitem pod efektem perku, przetop osobno pod spodem (nie jednym ciagiem);
+                       // kucie i przekuwanie: perk + sekret kowali Qohoru (zadanie, 625)
+                       : "\n\nForging Valyrian steel (a new blade or reforging one): needs Legendary Smith and the secret of the Qohor smiths (quest)."
+                         + "\n\nMelting: any smith can melt a Valyrian blade into ingots. A blade melts into as much steel as its blade weighs, and a new blade takes as much as it weighs (an ingot is "
                          + ValyrianBlades.KgText(ValyrianBlades.IngotG) + " kg; a Valyrian Steel Sword blade weighs " + ValyrianBlades.KgText(ValyrianBlades.MeasureG) + " kg).") },
 
                 // 512-E
