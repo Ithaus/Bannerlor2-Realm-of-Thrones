@@ -14,7 +14,8 @@ namespace GrandTourney
         // ------------------------------------------------------------ 624m-d: wybor nagrody na karcie Armoury
         // "Proclaim a Tourney" idzie na wspolna karte okienek Armoury (Armoury.Card5Ask.ShowMultiSelectionInquiry - ten sam podpis co
         // MBInformationManager.ShowMultiSelectionInquiry, public static w klasie internal, przez refleksje - bez twardej zaleznosci). Armoury sam decyduje
-        // (klucz Card5Popups622, zapas = to samo okno gry). Bez Armoury, bez metody albo przy bledzie odbicia - okno gry jak dotad.
+        // (klucz Card5Popups622, zapas = to samo okno gry). Recenzja 624m-d: przez InquiryDivert624.ShowMultiSelectionInquiry624 - klucz
+        // ForeignInquiryCard624 NIE = okno gry (uklad 623). Bez Armoury, bez metody albo przy bledzie odbicia - okno gry jak dotad.
         private static bool _askTried;
         private static System.Reflection.MethodInfo _ask;
 
@@ -28,14 +29,14 @@ namespace GrandTourney
                     foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
                     {
                         if (a.GetName().Name != "Armoury") continue;
-                        var t = a.GetType("Armoury.Card5Ask", false);
-                        if (t != null) _ask = t.GetMethod("ShowMultiSelectionInquiry", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static, null,
+                        var t = a.GetType("Armoury.InquiryDivert624", false);
+                        if (t != null) _ask = t.GetMethod("ShowMultiSelectionInquiry624", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static, null,
                                                            new[] { typeof(MultiSelectionInquiryData), typeof(bool), typeof(bool) }, null);
                         break;
                     }
                 }
                 catch (Exception e) { Log.Error("HostMenu.AskMany (624m-d)", e); _ask = null; }
-                Log.Info("Oglaszanie turnieju (624m-d): " + (_ask != null ? "wybor nagrody na karcie Armoury (Card5Ask.ShowMultiSelectionInquiry)." : "brak Armoury.Card5Ask - okno gry jak dotad."));
+                Log.Info("Oglaszanie turnieju (624m-d): " + (_ask != null ? "wybor nagrody na karcie Armoury (InquiryDivert624.ShowMultiSelectionInquiry624 - klucze ForeignInquiryCard624 i Card5Popups622)." : "brak Armoury.InquiryDivert624 - okno gry jak dotad."));
             }
             if (_ask != null)
             {

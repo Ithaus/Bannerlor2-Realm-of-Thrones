@@ -24,6 +24,7 @@ namespace RealisticCaptivity
         // ------------------------------------------------------------ 624m-d: okna domu na karcie Armoury
         // "Buy a house" i "Selling the House" ida na wspolna karte okienek Armoury (Armoury.Card5Ask.ShowInquiry - ten sam podpis co InformationManager.ShowInquiry,
         // public static w klasie internal, przez refleksje - bez twardej zaleznosci). Armoury sam decyduje (klucz Card5Popups622, zapas = to samo okno gry).
+        // Recenzja 624m-d: przez InquiryDivert624.ShowInquiry624 - klucz ForeignInquiryCard624 NIE = okno gry (uklad 623).
         // Bez Armoury, bez metody albo przy bledzie odbicia - okno gry jak dotad. Okno kwoty skarbca (ShowTextInquiry) zostaje oknem gry.
         private static bool _askTried;
         private static System.Reflection.MethodInfo _ask;
@@ -38,14 +39,14 @@ namespace RealisticCaptivity
                     foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
                     {
                         if (a.GetName().Name != "Armoury") continue;
-                        var t = a.GetType("Armoury.Card5Ask", false);
-                        if (t != null) _ask = t.GetMethod("ShowInquiry", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static, null,
+                        var t = a.GetType("Armoury.InquiryDivert624", false);
+                        if (t != null) _ask = t.GetMethod("ShowInquiry624", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static, null,
                                                            new[] { typeof(InquiryData), typeof(bool), typeof(bool) }, null);
                         break;
                     }
                 }
                 catch (Exception e) { Log.Error("Homes.Ask (624m-d)", e); _ask = null; }
-                Log.Info("Okna domu (624m-d): " + (_ask != null ? "na karcie Armoury (Card5Ask.ShowInquiry)." : "brak Armoury.Card5Ask.ShowInquiry - okna gry jak dotad."));
+                Log.Info("Okna domu (624m-d): " + (_ask != null ? "na karcie Armoury (InquiryDivert624.ShowInquiry624 - klucze ForeignInquiryCard624 i Card5Popups622)." : "brak Armoury.InquiryDivert624.ShowInquiry624 - okna gry jak dotad."));
             }
             if (_ask != null)
             {

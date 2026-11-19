@@ -41,6 +41,32 @@ namespace Armoury
             return delegate (MenuCallbackArgs args) { using (Scope(where)) inner(args); };
         }
 
+        // ------------------------------------------------------------ wejscie dla RC i GT (nasze zrodla, refleksja - Homes.cs, HostMenu.cs)
+
+        /// <summary>Recenzja 624m-d: RC (dom) i GT (turniej) woluja to zamiast Card5Ask wprost, zeby klucz ForeignInquiryCard624 NIE dawal uklad 623
+        /// (okno gry). Klucz jak przy wczytaniu zapisu (Tick); przed pierwszym taktem - biezaca wartosc ustawien. TAK - karta Card5Ask (dalej klucz 622).</summary>
+        public static void ShowInquiry624(InquiryData data, bool pauseGameActiveState, bool prioritize)
+        {
+            if (CardOn) Card5Ask.ShowInquiry(data, pauseGameActiveState, prioritize);
+            else InformationManager.ShowInquiry(data, pauseGameActiveState, prioritize);
+        }
+
+        /// <summary>Jak ShowInquiry624, dla listy wyboru (GT "Proclaim a Tourney").</summary>
+        public static void ShowMultiSelectionInquiry624(MultiSelectionInquiryData data, bool pauseGameActiveState, bool prioritize)
+        {
+            if (CardOn) Card5Ask.ShowMultiSelectionInquiry(data, pauseGameActiveState, prioritize);
+            else MBInformationManager.ShowMultiSelectionInquiry(data, pauseGameActiveState, prioritize);
+        }
+
+        private static bool CardOn
+        {
+            get
+            {
+                var c = Campaign.Current;
+                return c != null && ReferenceEquals(c, _session) ? _sessionOn : Settle624.ForeignInquiryCard;
+            }
+        }
+
         // ------------------------------------------------------------ takt (Card5Ask.AppTick, co klatke)
 
         /// <summary>Klucz czytany raz na wczytany zapis (nowy Campaign.Current); przy pierwszym TAK - wpiecie latek (raz na proces).</summary>
