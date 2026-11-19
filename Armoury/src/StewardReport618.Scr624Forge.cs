@@ -128,7 +128,10 @@ namespace Armoury
                         if (pop.IsVisible || (wd5 != null && wd5.IsInFinalCraftingStage)) return "okno wyniku juz otwarte (kucie w toku)";
                         // 624z: okno z DANYMI biezacego projektu (bez kucia, bez wyplaty, bez przedmiotu w sakwach) - wczesniej sam widzet bez VM:
                         // puste okno (DataSource {CraftingResultPopup} = null), zdjecie niczego nie dowodzilo
-                        string why5 = FgFillResult624(wd5);
+                        // recenzja 624z: wyjatek VM gry (konstruktor okna, podglad) - powrot do stanu sprzed i zdjecie samego ukladu, nie POMINIETE
+                        string why5;
+                        try { why5 = FgFillResult624(wd5); }
+                        catch (Exception e5) { FgResUndo624(); why5 = "wyjatek " + e5.GetType().Name; Stumble("FgFillResult624", e5); }
                         if (why5 == null) return null;
                         Log.Info(P + "kuznia (624): okno wyniku bez danych (" + why5 + ") - zdjecie samego ukladu.");
                         pop.IsVisible = true;   // sam widzet: VM bez zmian - zdjecie ukladu okna
