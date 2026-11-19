@@ -1,0 +1,28 @@
+<Prefab>
+	<Parameters>
+		<Parameter Name="ElementDataSource" DefaultValue="ElementDataSource" />
+		<Parameter Name="IsBig" DefaultValue="false" />
+	</Parameters>
+	<Window>
+            <!-- Armoury 624m-e: kopia prefabu Banner Kings Items/InformationElement.xml (sha256 0778792a48bbafb3) na pergaminie - NIE EDYTOWAC RECZNIE,
+     tworzy tools/bk624/gen_bk_parch.py (atrament zamiast jasnych napisow, papier zamiast ciemnego tla, ramka atramentem;
+     wiazania i VM bez zmian). Wczytuje BkParch624 zamiast InformationElement, gdy suma oryginalu sie zgadza. -->
+		<Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Center"
+		        UpdateChildrenStates="true" MarginTop="12" MarginBottom="5" MarginLeft="20" MarginRight="20">
+			<Children>
+				<ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren"
+				           StackLayout.LayoutMethod="HorizontalLeftToRight" MaxHeight="645">
+					<Children>
+						<TextWidget HorizontalAlignment="Left" WidthSizePolicy="CoverChildren" Text="@Description" MarginTop="10"
+						            Brush="Arm624Bk.Encyclopedia.SubPage.Info.Text" Brush.FontSize="20" />
+						<TextWidget HorizontalAlignment="Center" WidthSizePolicy="CoverChildren" Text="@Value" MarginTop="10"
+						            MarginLeft="5" Brush="Arm624Bk.TownManagement.Project.Name.Text" />
+					</Children>
+				</ListPanel>
+				<HintWidget DataSource="{Hint}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedHeight="15"
+				            SuggestedWidth="100" VerticalAlignment="Center" HorizontalAlignment="Center"
+				            Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+			</Children>
+		</Widget>
+	</Window>
+</Prefab>

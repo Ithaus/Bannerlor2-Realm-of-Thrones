@@ -1,0 +1,67 @@
+<Prefab>
+	<Constants>
+		<Constant Name="Encyclopedia.SubPage.Element.Width" BrushName="Encyclopedia.SubPage.Element" BrushLayer="Default"
+		          BrushValueType="Width" />
+		<Constant Name="Encyclopedia.SubPage.Element.Height" BrushName="Encyclopedia.SubPage.Element" BrushLayer="Default"
+		          BrushValueType="Height" />
+		<Constant Name="Encyclopedia.CharacterTree.Line.Height" BrushName="Encyclopedia.CharacterTree.Line"
+		          BrushLayer="Default" BrushValueType="Height" />
+		<Constant Name="IconAlpha" Value="0.7" />
+	</Constants>
+	<Window>
+            <!-- Armoury 624m-e: kopia prefabu Banner Kings Innovation/InnovationElement.xml (sha256 15c992e1292bc8bd) na pergaminie - NIE EDYTOWAC RECZNIE,
+     tworzy tools/bk624/gen_bk_parch.py (atrament zamiast jasnych napisow, papier zamiast ciemnego tla, ramka atramentem;
+     wiazania i VM bez zmian). Wczytuje BkParch624 zamiast InnovationElement, gdy suma oryginalu sie zgadza. -->
+		<EncyclopediaUnitTreeNodeItemBrushWidget HeightSizePolicy="CoverChildren" WidthSizePolicy="CoverChildren" MarginLeft="10"
+		                                    MarginRight="10" IsAlternativeUpgrade="@IsAlternativeUpgrade" ButtonContainer="ButtonContainer"
+		                                    ChildContainer="ChildContainer" LineContainer="LineContainer"
+		                                    LineBrush="Arm624Bk.Line" AlternateLineBrush="Encyclopedia.CharacterTree.Line.Alternatsive">
+			<Children>
+
+
+				<ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="400" SuggestedHeight="100" Brush="Arm624Bk.Button"
+							  HorizontalAlignment="Center" >
+					<Children>
+					
+						<HintWidget DataSource="{Hint}" DoNotAcceptEvents="true" HeightSizePolicy="CoverChildren"
+											WidthSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint"
+											Command.HoverEnd="ExecuteEndHint" />
+						
+						<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" SuggestedHeight="100" DoNotAcceptEvents="true"
+						   StackLayout.LayoutMethod="VerticalBottomToTop" HorizontalAlignment="Center" MarginLeft="20" MarginRight="20" MarginBottom="10" MarginTop="10" >
+							<Children>
+
+								<TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" DoNotAcceptEvents="true" HorizontalAlignment="Center" 
+											Brush="Arm624Bk.Clan.Leader.Text" Brush.FontSize="30" Text="@NameText"  />
+											
+								<TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" DoNotAcceptEvents="true" HorizontalAlignment="Center" 
+											Brush="Arm624Bk.Encyclopedia.SubPage.Info.Text" Brush.FontSize="20" Text="@ProgressText" />
+											
+								<TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" DoNotAcceptEvents="true" HorizontalAlignment="Center" 
+											Brush="Arm624Bk.Encyclopedia.SubPage.Info.Text" Brush.FontSize="20" Text="@EffectsText" MarginLeft="20" MarginRight="20" />
+
+							</Children>
+						</ListPanel>
+
+					</Children>
+				</ButtonWidget>
+
+				<Widget Id="LineContainer" DoNotAcceptEvents="true" DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" SuggestedWidth="0" HeightSizePolicy="Fixed" 
+						SuggestedHeight="!Encyclopedia.CharacterTree.Line.Height" HorizontalAlignment="Center" MarginTop="120" Sprite="BlankWhiteSquare_9" AlphaFactor="0.5" Color="#4A2E18FF">
+				  <Children>
+
+				  </Children>
+				</Widget>
+
+				<ListPanel Id="ChildContainer" DataSource="{Branch}" HeightSizePolicy="CoverChildren"
+				           WidthSizePolicy="CoverChildren" SuggestedWidth="800" MarginTop="169" DoNotAcceptEvents="true"
+				           StackLayout.LayoutMethod="HorizontalLeftToRight">
+					<ItemTemplate>
+						<Arm624BkInnovationElement />
+					</ItemTemplate>
+				</ListPanel>
+
+			</Children>
+		</EncyclopediaUnitTreeNodeItemBrushWidget>
+	</Window>
+</Prefab>

@@ -1,0 +1,243 @@
+<Prefab>
+	<Constants>
+
+		<Constant Name="CharacterDeveloper.SkillButtonBackground.Width" BrushLayer="Default"
+		          BrushName="CharacterDeveloper.SkillButtonBackground" BrushValueType="Width" />
+		<Constant Name="CharacterDeveloper.SkillButtonBackground.Height" BrushLayer="Default"
+		          BrushName="CharacterDeveloper.SkillButtonBackground" BrushValueType="Height" />
+
+	</Constants>
+	<Window>
+            <!-- Armoury 624m-e: kopia prefabu Banner Kings Settlements/EstatesWindow.xml (sha256 86756ce30807bb3a) na pergaminie - NIE EDYTOWAC RECZNIE,
+     tworzy tools/bk624/gen_bk_parch.py (atrament zamiast jasnych napisow, papier zamiast ciemnego tla, ramka atramentem;
+     wiazania i VM bez zmian). Wczytuje BkParch624 zamiast EstatesWindow, gdy suma oryginalu sie zgadza. -->
+		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#00000088">
+			<Children>
+				<CharacterDeveloperAttributeInspectionPopupWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed"
+				                                                  SuggestedWidth="850" SuggestedHeight="980"
+				                                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+				                                                  Sprite="BlankWhiteSquare_9" Color="#EFE3C2FF">
+					<Children><Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="arm_tip623_paper" DoNotAcceptEvents="true" IsEnabled="false" />
+
+						<ScrollablePanel Id="ScrollablePanel" WidthSizePolicy="CoverChildren"
+						                 HeightSizePolicy="StretchToParent" MarginTop="10" AutoHideScrollBars="true"
+						                 ClipRect="ClipRect" InnerPanel="ClipRect\InnerPanel"
+						                 VerticalScrollbar="..\VerticalScrollbar">
+							<Children>
+
+								<Widget Id="ClipRect" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
+								        ClipContents="true">
+									<Children>
+
+										<ListPanel Id="InnerPanel" WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="820"
+										           StackLayout.LayoutMethod="VerticalBottomToTop" DoNotAcceptEvents="true" MarginTop="20"
+										           MarginBottom="60">
+											<Children>
+
+												<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
+												            HorizontalAlignment="Center" Brush="Arm624Bk.Encyclopedia.SubPage.Header.Text"
+												            Text="@EstatesText" MarginBottom="8" />
+
+												<GridWidget DataSource="{EstatesList}" WidthSizePolicy="StretchToParent"
+												            HeightSizePolicy="CoverChildren" MarginRight="20" MarginLeft="20" HorizontalAlignment="Center"
+												            DefaultCellWidth="780" DefaultCellHeight="780" ColumnCount="1" MarginTop="10">
+													<ItemTemplate>
+														<Widget HorizontalAlignment="Center" HeightSizePolicy="CoverChildren"
+														        WidthSizePolicy="StretchToParent" VerticalAlignment="Center">
+															<Children>
+
+																<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2"
+																        MarginLeft="120" MarginRight="120" VerticalAlignment="Top" PositionYOffset="7"
+																        Sprite="BlankWhiteSquare_9"  Color="#4A2E1890"/>
+
+																<ListPanel HorizontalAlignment="Center" HeightSizePolicy="CoverChildren" WidthSizePolicy="StretchToParent"
+																           MarginTop="40" MarginBottom="40" StackLayout.LayoutMethod="VerticalBottomToTop">
+																	<Children>
+
+																		<RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
+																		                HorizontalAlignment="Center" Brush="Arm624Bk.Clan.Leader.Text" Brush.FontSize="25" Text="@NameText" />
+
+																		<!-- Top section: portrait + main info stats -->
+																		<ListPanel HorizontalAlignment="Center" HeightSizePolicy="CoverChildren" WidthSizePolicy="StretchToParent"
+																		           MarginTop="20" StackLayout.LayoutMethod="HorizontalLeftToRight">
+																			<Children>
+
+																				<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="200" SuggestedHeight="160" IsVisible="@IsEnabled">
+																					<Children>
+																						<ImageIdentifierWidget DataSource="{ImageIdentifier}" WidthSizePolicy="Fixed" HorizontalAlignment="Center"
+																						                       HeightSizePolicy="Fixed" SuggestedWidth="170" SuggestedHeight="130"
+																						                       MarginRight="18" MarginTop="17" MarginBottom="18" AdditionalArgs="@AdditionalArgs"
+																						                       ImageId="@Id" TextureProviderName="@TextureProviderName" />
+																					</Children>
+																				</Widget>
+
+																				<ListPanel DataSource="{MainInfo}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
+																				           VerticalAlignment="Top" StackLayout.LayoutMethod="VerticalBottomToTop">
+																					<ItemTemplate>
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren">
+																							<Children>
+																								<HintWidget DataSource="{Hint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
+																								            HorizontalAlignment="Left" MarginLeft="8"
+																								            Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" IsEnabled="false">
+																									<Children>
+																										<ListPanel DataSource="{..}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
+																										           StackLayout.LayoutMethod="HorizontalLeftToRight" MinHeight="38">
+																											<Children>
+																												<TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Center"
+																												            Brush="Arm624Bk.TownManagement.Description.Title.Text" Brush.FontSize="20" Text="@Title" />
+																												<TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Center"
+																												            MarginLeft="5" Brush="Arm624Bk.TownManagement.Description.Value.Text" Brush.FontSize="20" IntText="@Value" />
+																												<ChangeAmountTextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MaxWidth="80"
+																												                        HorizontalAlignment="Center" VerticalAlignment="Center"
+																												                        Brush="Arm624Bk.Settlement.Property.PositiveChange.Text" Amount="@ValueChange"
+																												                        NegativeBrushName="TownManagement.Property.NegativeChange.Text"
+																												                        PositiveBrushName="TownManagement.Property.PositiveChange.Text" UseParentheses="true" />
+																												<DescriptionItemVisualBrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="30" SuggestedHeight="30"
+																												                                  VerticalAlignment="Center" Brush="TownManamgement.Description.Type.Brush" Type="@Type" />
+																											</Children>
+																										</ListPanel>
+																									</Children>
+																								</HintWidget>
+																							</Children>
+																						</Widget>
+																					</ItemTemplate>
+																				</ListPanel>
+																			</Children>
+																		</ListPanel>
+
+																		<!-- Spec dropdown — replaces the old Task selector. -->
+																		<Standard.DropdownWithHorizontalControl Parameter.SelectorDataSource="{SpecSelector}"
+																		                                        MarginTop="14" HorizontalAlignment="Center" IsVisible="@IsEnabled" />
+
+																		<!-- Cap warning — only shown when Growth at saturation. -->
+																		<RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
+																		                HorizontalAlignment="Center" Brush="Arm624Bk.Negative" Brush.FontSize="18"
+																		                Text="@CapWarning" IsVisible="@CapWarningVisible" MarginTop="6" />
+
+																		<!-- Single vertical column for all stats sections.
+																		     InformationElement is CoverChildren width so multi-column
+																		     grids overflow into each other when text is long. Linear
+																		     stacking is reliable: each section contributes a vertical
+																		     run of rows; sections are visually separated by a thin
+																		     divider widget below. -->
+																		<ListPanel DataSource="{ExtraInfos}" WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren"
+																		           HorizontalAlignment="Center" SuggestedWidth="700"
+																		           StackLayout.LayoutMethod="VerticalBottomToTop" MarginTop="14"
+																		           IsVisible="@IsEnabled">
+																			<ItemTemplate>
+																				<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
+																				           HorizontalAlignment="Center"
+																				           StackLayout.LayoutMethod="VerticalBottomToTop" MarginTop="6" MarginBottom="10">
+																					<ItemTemplate>
+																						<Arm624BkInformationElement MarginBottom="2" />
+																					</ItemTemplate>
+																				</ListPanel>
+																			</ItemTemplate>
+																		</ListPanel>
+
+																		<!-- Action buttons in a single horizontal row.
+																		     Five at 150 wide × 12 margin = 750+96 < 820 card width. -->
+																		<ListPanel HorizontalAlignment="Center" HeightSizePolicy="CoverChildren" WidthSizePolicy="CoverChildren"
+																		           StackLayout.LayoutMethod="HorizontalLeftToRight" VerticalAlignment="Center"
+																		           MarginTop="16" MarginBottom="60">
+																			<Children>
+																				<ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedHeight="60"
+																				              SuggestedWidth="150" MarginRight="8" MarginLeft="8" Brush="Arm624Bk.Button"
+																				              Command.Click="ExecuteBuy" IsVisible="@BuyVisible">
+																					<Children>
+																						<RichTextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent"
+																						                HeightSizePolicy="StretchToParent" HorizontalAlignment="Center"
+																						                VerticalAlignment="Center" Brush="Arm624Bk.OverlayPopup.ButtonText"
+																						                Brush.FontSize="22" Text="@BuyText" />
+																					</Children>
+																				</ButtonWidget>
+																				<ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedHeight="60"
+																				              SuggestedWidth="150" MarginRight="8" MarginLeft="8" Brush="Arm624Bk.Button"
+																				              Command.Click="ExecuteRetinue" IsVisible="@GrantVisible">
+																					<Children>
+																						<RichTextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent"
+																						                HeightSizePolicy="StretchToParent" HorizontalAlignment="Center"
+																						                VerticalAlignment="Center" Brush="Arm624Bk.OverlayPopup.ButtonText"
+																						                Brush.FontSize="22" Text="@RetinueText" />
+																					</Children>
+																				</ButtonWidget>
+																				<ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedHeight="60"
+																				              SuggestedWidth="150" MarginRight="8" MarginLeft="8" Brush="Arm624Bk.Button"
+																				              Command.Click="ExecuteSlaves" IsVisible="@GrantVisible">
+																					<Children>
+																						<RichTextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent"
+																						                HeightSizePolicy="StretchToParent" HorizontalAlignment="Center"
+																						                VerticalAlignment="Center" Brush="Arm624Bk.OverlayPopup.ButtonText"
+																						                Brush.FontSize="22" Text="@SlavesText" />
+																					</Children>
+																				</ButtonWidget>
+																				<ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedHeight="60"
+																				              SuggestedWidth="150" MarginRight="8" MarginLeft="8" Brush="Arm624Bk.Button"
+																				              Command.Click="ExecuteGrant" IsVisible="@GrantVisible">
+																					<Children>
+																						<RichTextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent"
+																						                HeightSizePolicy="StretchToParent" HorizontalAlignment="Center"
+																						                VerticalAlignment="Center" Brush="Arm624Bk.OverlayPopup.ButtonText"
+																						                Brush.FontSize="22" Text="@GrantText" />
+																					</Children>
+																				</ButtonWidget>
+																				<ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedHeight="60"
+																				              SuggestedWidth="150" MarginRight="8" MarginLeft="8" Brush="Arm624Bk.Button"
+																				              Command.Click="ExecuteReclaim" IsVisible="@ReclaimVisible">
+																					<Children>
+																						<RichTextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent"
+																						                HeightSizePolicy="StretchToParent" HorizontalAlignment="Center"
+																						                VerticalAlignment="Center" Brush="Arm624Bk.OverlayPopup.ButtonText"
+																						                Brush.FontSize="22" Text="@ReclaimText" />
+																					</Children>
+																				</ButtonWidget>
+																			</Children>
+																		</ListPanel>
+																	</Children>
+																</ListPanel>
+															</Children>
+														</Widget>
+													</ItemTemplate>
+												</GridWidget>
+											</Children>
+										</ListPanel>
+									</Children>
+								</Widget>
+
+								<!--Scroll Gradient-->
+								<Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed"
+								        SuggestedHeight="57" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+								         />
+
+							</Children>
+						</ScrollablePanel>
+
+						<ScrollbarWidget HeightSizePolicy="StretchToParent" WidthSizePolicy="Fixed" Id="VerticalScrollbar"
+						                 SuggestedWidth="30" MinValue="0" MaxValue="100" MarginRight="10" MarginBottom="10"
+						                 MarginTop="10" AlignmentAxis="Vertical" HorizontalAlignment="Right" VerticalAlignment="Center"
+						                 Handle="ScrollbarHandle" UpdateChildrenStates="true">
+							<Children>
+								<Widget Id="ScrollbarBed" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="4"
+								        HorizontalAlignment="Center" Sprite="SPGeneral\SPRecruitment\slider_thin_bed_vertical" />
+								<ImageWidget Id="ScrollbarHandle" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" MinHeight="153"
+								             SuggestedWidth="30" SuggestedHeight="150" HorizontalAlignment="Center"
+								             Brush="Encyclopedia.Scroll.Handle.Vertical" />
+							</Children>
+						</ScrollbarWidget>
+
+
+						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsEnabled="false" DoNotAcceptEvents="true"><Children><Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="3" VerticalAlignment="Top" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" /><Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="3" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" /><Widget WidthSizePolicy="Fixed" SuggestedWidth="3" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" /><Widget WidthSizePolicy="Fixed" SuggestedWidth="3" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" /><Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Top" MarginLeft="8" MarginRight="8" MarginTop="8" Sprite="BlankWhiteSquare_9" Color="#4A2E1890" /><Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" MarginLeft="8" MarginRight="8" MarginBottom="8" Sprite="BlankWhiteSquare_9" Color="#4A2E1890" /><Widget WidthSizePolicy="Fixed" SuggestedWidth="1" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" MarginLeft="8" MarginTop="8" MarginBottom="8" Sprite="BlankWhiteSquare_9" Color="#4A2E1890" /><Widget WidthSizePolicy="Fixed" SuggestedWidth="1" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" MarginRight="8" MarginTop="8" MarginBottom="8" Sprite="BlankWhiteSquare_9" Color="#4A2E1890" /></Children></Widget>
+
+						<!--Close Inspection Popup Button-->
+						<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed"
+						              SuggestedWidth="84" SuggestedHeight="84" HorizontalAlignment="Center" VerticalAlignment="Center"
+						              MarginLeft="850" MarginBottom="980" Command.Click="ExecuteClose" Brush="Attribute.Close.Button" />
+
+					</Children>
+				</CharacterDeveloperAttributeInspectionPopupWidget>
+
+
+			</Children>
+		</Widget>
+	</Window>
+</Prefab>

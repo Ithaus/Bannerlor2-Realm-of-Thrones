@@ -1,0 +1,267 @@
+<Prefab>
+	<Constants>
+		<Constant Name="Clan.Header.Width" BrushLayer="Default" BrushName="Clan.Header" BrushValueType="Width" />
+		<Constant Name="Clan.Header.Height" BrushLayer="Default" BrushName="Clan.Header" BrushValueType="Height" />
+
+		<Constant Name="Clan.Management.Collapser.Width" BrushLayer="Default" BrushName="Clan.Management.Collapser"
+		          BrushValueType="Width" />
+		<Constant Name="Clan.Management.Collapser.Height" BrushLayer="Default" BrushName="Clan.Management.Collapser"
+		          BrushValueType="Height" />
+
+		<Constant Name="Clan.Management.LeftTuple.Width" BrushLayer="Default" BrushName="Clan.Management.LeftTuple"
+		          BrushValueType="Width" />
+		<Constant Name="Clan.Management.LeftTuple.Height" BrushLayer="Default" BrushName="Clan.Management.LeftTuple"
+		          BrushValueType="Height" />
+
+		<Constant Name="Clan.Management.LeftTupleLocked.Width" BrushLayer="Default"
+		          BrushName="Clan.Management.LeftTupleLocked" BrushValueType="Width" />
+		<Constant Name="Clan.Management.LeftTupleLocked.Height" BrushLayer="Default"
+		          BrushName="Clan.Management.LeftTupleLocked" BrushValueType="Height" />
+
+		<Constant Name="Scroll.Header.Width" BrushLayer="Default" BrushName="Scroll.Header" BrushValueType="Width" />
+		<Constant Name="Scroll.Header.Height" BrushLayer="Default" BrushName="Scroll.Header" BrushValueType="Height" />
+
+		<Constant Name="Popup.CloseButton.Width" BrushLayer="Default" BrushName="Popup.CloseButton" BrushValueType="Width" />
+		<Constant Name="Popup.CloseButton.Height" BrushLayer="Default" BrushName="Popup.CloseButton" BrushValueType="Height" />
+	</Constants>
+	<VisualDefinitions>
+		<VisualDefinition Name="LeftPanel" EaseIn="true" TransitionDuration="0.45">
+			<VisualState PositionXOffset="-27" State="Default" />
+		</VisualDefinition>
+		<VisualDefinition Name="RightPanel" EaseIn="true" TransitionDuration="0.45">
+			<VisualState PositionXOffset="0" State="Default" />
+		</VisualDefinition>
+	</VisualDefinitions>
+
+	<Window>
+            <!-- Armoury 624m-e: kopia prefabu Banner Kings Settlements/Management/OverviewPanel.xml (sha256 6e2015af725d6750) na pergaminie - NIE EDYTOWAC RECZNIE,
+     tworzy tools/bk624/gen_bk_parch.py (atrament zamiast jasnych napisow, papier zamiast ciemnego tla, ramka atramentem;
+     wiazania i VM bez zmian). Wczytuje BkParch624 zamiast OverviewPanel, gdy suma oryginalu sie zgadza. -->
+		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsSelected"
+		        DoNotAcceptEvents="true">
+			<Children>
+				<ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="StretchToParent">
+					<Children>
+						<NavigationScopeTargeter ScopeID="ManagementScope" ScopeParent="..\ManagementPanel"
+												 ScopeMovements="Vertical" IsDefaultNavigationScope="true" />
+						<ScrollablePanel Id="ManagementPanel" WidthSizePolicy="StretchToParent"
+										 HeightSizePolicy="StretchToParent" AutoHideScrollBars="true"
+										 ClipRect="ManagementRect" InnerPanel="ManagementRect\ManagementListPanel"
+										 MouseScrollAxis="Vertical" VerticalScrollbar="..\ClanElementsScrollbar\Scrollbar">
+							<Children>
+								<Widget Id="ManagementRect" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
+										ClipContents="true">
+									<Children>
+										<NavigatableListPanel Id="ManagementListPanel" WidthSizePolicy="StretchToParent"
+															  HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="HorizontalLeftToRight"
+															  MinIndex="0" StepSize="1000">
+											<Children>							
+												<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
+																   StackLayout.LayoutMethod="VerticalBottomToTop" DoNotAcceptEvents="true" MarginTop="35" MarginBottom="30">
+													<Children>
+
+														<!-- Column header for the population breakdown below. With
+														     VerticalBottomToTop, XML-first child renders at the visual
+														     BOTTOM, so a header placed here ends up directly under the
+														     rows it labels. Mirrors PopulationClassElement (100/80). -->
+														<ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="200"
+															  HorizontalAlignment="Center" MarginRight="80"
+															  StackLayout.LayoutMethod="HorizontalLeftToRight" MarginBottom="4">
+															<Children>
+																<TextWidget SuggestedWidth="100" HorizontalAlignment="Left" WidthSizePolicy="Fixed"
+																            Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.FontSize="16" Text="Class" />
+																<TextWidget SuggestedWidth="80" HorizontalAlignment="Right" WidthSizePolicy="Fixed" MarginLeft="10"
+																            Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.FontSize="16" Text="Count" />
+															</Children>
+														</ListPanel>
+
+														<GridWidget Id="ClassesList" DataSource="{PopList}" WidthSizePolicy="CoverChildren"
+																	HorizontalAlignment="Center" HeightSizePolicy="CoverChildren" DefaultCellWidth="100"
+																	DefaultCellHeight="25" MarginRight="80" ColumnCount="1" >
+															<ItemTemplate>
+																<Arm624BkPopulationClassElement />
+															</ItemTemplate>
+														</GridWidget>
+
+														<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed"
+																   StackLayout.LayoutMethod="HorizontalLeftToRight" MarginBottom="15" MarginTop="30" MarginLeft="25"
+																   MarginRight="25" DoNotAcceptEvents="true">
+															<Children>
+																<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginLeft="5"
+																		MarginRight="5" VerticalAlignment="Bottom" PositionYOffset="7"
+																		Sprite="BlankWhiteSquare_9"  Color="#4A2E1890"/>
+																<RichTextWidget DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren"
+																				HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Arm624Bk.OverlayPopup.ButtonText"
+																				Brush.FontSize="20" Text="Population" />
+																<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginLeft="5"
+																		MarginRight="5" VerticalAlignment="Bottom" PositionYOffset="7"
+																		Sprite="BlankWhiteSquare_9"  Color="#4A2E1890"/>
+															</Children>
+														</ListPanel>
+
+														<GridWidget DataSource="{StatsInfo}" WidthSizePolicy="CoverChildren" HorizontalAlignment="Left" MarginLeft="50"
+																	HeightSizePolicy="CoverChildren" DefaultCellWidth="150" DefaultCellHeight="30" ColumnCount="1"
+																	MarginTop="25">
+															<ItemTemplate>
+																<Arm624BkInformationElement />
+															</ItemTemplate>
+														</GridWidget>
+
+															<!-- v1.9.9.0 settlement UI rework: BetterEconomy player-action
+															     buttons. Each row is visibility-gated on settlement type
+															     (IsTownActionsVisible / IsVillageActionsVisible) so the
+															     panel auto-hides irrelevant buttons. Two header copies
+															     mirror each other since Gauntlet lacks a clean OR primitive. -->
+															<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed"
+																	   StackLayout.LayoutMethod="HorizontalLeftToRight" MarginBottom="15" MarginTop="30" MarginLeft="25"
+																	   MarginRight="25" DoNotAcceptEvents="true"
+																	   IsVisible="@IsTownActionsVisible">
+																<Children>
+																	<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginLeft="5"
+																			MarginRight="5" VerticalAlignment="Bottom" PositionYOffset="7"
+																			Sprite="BlankWhiteSquare_9"  Color="#4A2E1890"/>
+																	<RichTextWidget DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren"
+																					HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Arm624Bk.OverlayPopup.ButtonText"
+																					Brush.FontSize="20" Text="Actions" />
+																	<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginLeft="5"
+																			MarginRight="5" VerticalAlignment="Bottom" PositionYOffset="7"
+																			Sprite="BlankWhiteSquare_9"  Color="#4A2E1890"/>
+																</Children>
+															</ListPanel>
+
+															<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed"
+																	   StackLayout.LayoutMethod="HorizontalLeftToRight" MarginBottom="15" MarginTop="30" MarginLeft="25"
+																	   MarginRight="25" DoNotAcceptEvents="true"
+																	   IsVisible="@IsVillageActionsVisible">
+																<Children>
+																	<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginLeft="5"
+																			MarginRight="5" VerticalAlignment="Bottom" PositionYOffset="7"
+																			Sprite="BlankWhiteSquare_9"  Color="#4A2E1890"/>
+																	<RichTextWidget DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren"
+																					HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Arm624Bk.OverlayPopup.ButtonText"
+																					Brush.FontSize="20" Text="Actions" />
+																	<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginLeft="5"
+																			MarginRight="5" VerticalAlignment="Bottom" PositionYOffset="7"
+																			Sprite="BlankWhiteSquare_9"  Color="#4A2E1890"/>
+																</Children>
+															</ListPanel>
+
+															<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
+																	   StackLayout.LayoutMethod="VerticalTopToBottom" MarginLeft="50" MarginRight="50" MarginTop="5"
+																	   IsVisible="@IsTownActionsVisible">
+																<Children>
+																	<ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="35"
+																				  MarginBottom="6" Brush="Popup.OkButton"
+																				  Command.Click="ExecuteContributeTreasury">
+																		<Children>
+																			<TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren"
+																						HorizontalAlignment="Center" VerticalAlignment="Center"
+																						Brush="Popup.OkButton.Text" Brush.FontSize="18"
+																						Text="@ContributeTreasuryText" />
+																		</Children>
+																	</ButtonWidget>
+																	<ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="35"
+																				  MarginBottom="6" Brush="Popup.OkButton"
+																				  Command.Click="ExecuteUpgradeArmory">
+																		<Children>
+																			<TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren"
+																						HorizontalAlignment="Center" VerticalAlignment="Center"
+																						Brush="Popup.OkButton.Text" Brush.FontSize="18"
+																						Text="@UpgradeArmoryText" />
+																		</Children>
+																	</ButtonWidget>
+																</Children>
+															</ListPanel>
+
+															<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
+																	   StackLayout.LayoutMethod="VerticalTopToBottom" MarginLeft="50" MarginRight="50" MarginTop="5"
+																	   IsVisible="@IsVillageActionsVisible">
+																<Children>
+																	<ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="35"
+																				  MarginBottom="6" Brush="Popup.OkButton"
+																				  Command.Click="ExecuteInvestVillage">
+																		<Children>
+																			<TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren"
+																						HorizontalAlignment="Center" VerticalAlignment="Center"
+																						Brush="Popup.OkButton.Text" Brush.FontSize="18"
+																						Text="@InvestVillageText" />
+																		</Children>
+																	</ButtonWidget>
+																</Children>
+															</ListPanel>
+													</Children>
+												</ListPanel>
+
+												<!-- Right column: Culture stats. MarginLeft=48 puts a clear
+												     gutter between this and the Population column on the left
+												     so labels don't bleed visually into each other on narrower
+												     aspect ratios. -->
+												<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
+														   StackLayout.LayoutMethod="VerticalBottomToTop" MaxHeight="645" MarginLeft="48">
+													<Children>
+
+														<!-- Column header for the culture rows below. Mirrors CultureElement
+														     (100/80/80, MarginLeft 10). Same VerticalBottomToTop trick:
+														     header XML-first => visually directly under the rows. -->
+														<ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="260"
+															  HorizontalAlignment="Center" MarginRight="80"
+															  StackLayout.LayoutMethod="HorizontalLeftToRight" MarginBottom="4">
+															<Children>
+																<TextWidget SuggestedWidth="100" HorizontalAlignment="Left" WidthSizePolicy="Fixed"
+																            Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.FontSize="16" Text="Culture" />
+																<TextWidget SuggestedWidth="80" HorizontalAlignment="Right" WidthSizePolicy="Fixed" MarginLeft="10"
+																            Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.FontSize="16" Text="Acceptance" />
+																<TextWidget SuggestedWidth="80" HorizontalAlignment="Right" WidthSizePolicy="Fixed" MarginLeft="10"
+																            Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.FontSize="16" Text="Assimilation" />
+															</Children>
+														</ListPanel>
+
+														<GridWidget DataSource="{CultureList}" WidthSizePolicy="CoverChildren" HorizontalAlignment="Center"
+																	HeightSizePolicy="CoverChildren" DefaultCellWidth="100" DefaultCellHeight="25" MarginRight="80"
+																	ColumnCount="1" MarginTop="40">
+															<ItemTemplate>
+																<Arm624BkCultureElement />
+															</ItemTemplate>
+														</GridWidget>
+
+														<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed"
+																   StackLayout.LayoutMethod="HorizontalLeftToRight" MarginBottom="15" MarginTop="25" MarginLeft="25"
+																   MarginRight="25" DoNotAcceptEvents="true">
+															<Children>
+																<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginLeft="5"
+																		MarginRight="5" VerticalAlignment="Bottom" PositionYOffset="7"
+																		Sprite="BlankWhiteSquare_9"  Color="#4A2E1890"/>
+																<RichTextWidget DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren"
+																				HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Arm624Bk.OverlayPopup.ButtonText"
+																				Brush.FontSize="20" Text="Culture" />
+																<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginLeft="5"
+																		MarginRight="5" VerticalAlignment="Bottom" PositionYOffset="7"
+																		Sprite="BlankWhiteSquare_9"  Color="#4A2E1890"/>
+															</Children>
+														</ListPanel>
+
+														<GridWidget DataSource="{CultureInfo}" WidthSizePolicy="CoverChildren" HorizontalAlignment="Center"
+																	HeightSizePolicy="CoverChildren" DefaultCellWidth="150" DefaultCellHeight="30" MarginRight="85"
+																	ColumnCount="1" MarginTop="25">
+															<ItemTemplate>
+																<Arm624BkInformationElement />
+															</ItemTemplate>
+														</GridWidget>
+													</Children>
+												</ListPanel>
+											</Children>
+										</NavigatableListPanel>
+									</Children>
+								</Widget>
+							</Children>
+						</ScrollablePanel>
+
+						<Standard.VerticalScrollbar Id="ClanElementsScrollbar" HeightSizePolicy="StretchToParent" WidthSizePolicy="Fixed"
+													SuggestedWidth="10" HorizontalAlignment="Right" VerticalAlignment="Center" MarginLeft="2"
+													MarginRight="2" MarginBottom="3" />
+					</Children>
+				</ListPanel>
+			</Children>
+		</Widget>
+	</Window>
+</Prefab>
