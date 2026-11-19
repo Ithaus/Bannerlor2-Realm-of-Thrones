@@ -9,12 +9,15 @@ namespace Armoury
     /// - nakladke w stylu i karte menu na srodku (stan z 03:41:39-41, sprzed powrotu na lewo i zdjecia stylu), choc kod juz ustawil lewo i wyglad gry.
     /// Odstep liczony zegarem (1,2 s / 1,5 s) mijal w JEDNEJ dlugiej klatce. Teraz kazde zdjecie karty menu i gornej nakladki czeka, az od ostatniej zmiany
     /// stanu (uklad karty, styl nakladki, karta nad menu) minely co najmniej 3 klatki, a 3 ostatnie byly bez zaciecia (krotsze niz 0,2 s); zapas - 8 s od zmiany.
+    /// Recenzja 623u: 5 spokojnych klatek i co najmniej 250 ms od zmiany (watek renderu bywa kilka klatek z tylu); zapas 5 s - krotszy niz limity
+    /// czekania na zdjecie (9 s), wiec przy stale dlugich klatkach zdjecie powstaje z dopiskiem "(zapas 5 s)" w logu.
     /// </summary>
     internal static partial class StewardReport618
     {
-        private const int DrawnFrames623 = 3;
+        private const int DrawnFrames623 = 5;
+        private const int DrawnMinMs623 = 250;
         private const float CalmDt623 = 0.2f;
-        private const int DrawnSpareMs623 = 8000;
+        private const int DrawnSpareMs623 = 5000;
 
         private static int _frame623, _calm623;
 
@@ -34,6 +37,7 @@ namespace Armoury
             /// w wolaniu (widok bez ticku) - odliczanie od nowa.</summary>
             internal bool Drawn(string key)
             {
+                Spare = false;
                 bool gap = unchecked(_frame623 - _seen) > 2;
                 _seen = _frame623;
                 if (gap || !string.Equals(key, _key, StringComparison.Ordinal))
@@ -41,11 +45,18 @@ namespace Armoury
                     _key = key; _frame = _frame623; _tick = Environment.TickCount;
                     return false;
                 }
-                if (unchecked(Environment.TickCount - _tick) >= DrawnSpareMs623) return true;
-                return unchecked(_frame623 - _frame) >= DrawnFrames623 && _calm623 >= DrawnFrames623;
+                int ms = unchecked(Environment.TickCount - _tick);
+                if (unchecked(_frame623 - _frame) >= DrawnFrames623 && _calm623 >= DrawnFrames623 && ms >= DrawnMinMs623) return true;
+                if (ms >= DrawnSpareMs623) { Spare = true; return true; }
+                return false;
             }
 
-            internal void Reset() { _key = null; }
+            /// <summary>Recenzja 623u: ostatnie true z zapasu czasu (klatki ciagle dlugie) - do dopisku w logu.</summary>
+            internal bool Spare { get; private set; }
+
+            internal string Note { get { return Spare ? " (zapas 5 s - klatki ciagle dlugie)" : ""; } }
+
+            internal void Reset() { _key = null; Spare = false; }
         }
     }
 }

@@ -278,11 +278,17 @@ namespace Armoury
             if (i <= 0 || i >= n.Length - 1 || n.IndexOf(',', i + 1) >= 0) return n;
             string sur = n.Substring(0, i).Trim(), given = n.Substring(i + 1).Trim();
             if (sur.Length == 0 || given.Length == 0) return n;
+            // Recenzja 623u: zywa glowa rodu ma pierwszenstwo (po smierci Renly'ego nowy przywodca rodu "Baratheon,Renly" - nie imie zmarlego);
+            // imie jednym slowem bez nazwiska dostaje nazwisko rodu. "Imie Nazwisko" z nazwy rodu tylko bez zywej glowy.
             try
             {
                 var l = c.Leader;
-                string ln = l != null && l.Name != null ? l.Name.ToString() : null;
-                if (!string.IsNullOrEmpty(ln) && ln.IndexOf(',') < 0 && ln.IndexOf(sur, StringComparison.OrdinalIgnoreCase) >= 0) return ln;
+                string ln = l != null && l.IsAlive && l.Name != null ? (l.Name.ToString() ?? "").Trim() : null;
+                if (!string.IsNullOrEmpty(ln) && ln.IndexOf(',') < 0)
+                {
+                    if (ln.IndexOf(sur, StringComparison.OrdinalIgnoreCase) >= 0 || ln.IndexOf(' ') >= 0) return ln;
+                    return ln + " " + sur;
+                }
             }
             catch { }
             return given + " " + sur;

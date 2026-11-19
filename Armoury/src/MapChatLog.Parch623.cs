@@ -622,6 +622,15 @@ namespace Armoury
             top = 0f;
             var g = _barGather;
             if (g == null || !g.IsVisible) return false;
+            // Recenzja 623u: przycisk w ukladzie gry siedzi +2/+2 w tle 95x70 ze skosna podstawka (MapBar.xml) - puste tlo tylko w stylu paska.
+            // W wygladzie gry dol przycisku Log = gora tla zbiorki, nie przycisku (inaczej Log wchodzi ok. 26 jedn. w podstawke).
+            if (!MapBarSkin623.ArmyPlateHidden623)
+            {
+                if (g.Bottom - g.Top < 2f) return false;
+                int m = 0;
+                for (Widget p = g; p != null && m < 64; p = p.ParentWidget, m++) top += p.Top;
+                return true;
+            }
             for (int i = 0; i < g.ChildCount; i++)
             {
                 var b = g.GetChild(i) as ButtonWidget;

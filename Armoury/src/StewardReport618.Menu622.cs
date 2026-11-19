@@ -31,7 +31,8 @@ namespace Armoury
         /// <summary>623u: klucz stanu ekranu dla zdjecia karty menu - menu, uklad, polozenie, karta nad menu, nakladka chwilowo bez stylu (zdjecie 623p -off).</summary>
         private static string MenuShotKey623(string menu, bool left, bool ready)
         {
-            return menu + "|" + (left ? "L" : "C") + (ready ? "1" : "0") + ((Card5.IsOpen || Card5Ask.AnyActive()) ? "k" : "-") + (_goraOffKind623 != null ? "o" : "-");
+            // Recenzja 623u: z pionem karty (Rebox623 dosuwa karte na srodku pod nakladke do ok. 0,5 s po jej pomiarze)
+            return menu + "|" + (left ? "L" : "C") + (ready ? "1" : "0") + CampMenuCard619.BoxKey623() + ((Card5.IsOpen || Card5Ask.AnyActive()) ? "k" : "-") + (_goraOffKind623 != null ? "o" : "-");
         }
 
         internal static string Placement623(bool left) { return left ? "lewo" : "srodek"; }
@@ -55,14 +56,14 @@ namespace Armoury
                 if (_goraOffKind623 != null) return;   // 623u: nakladka chwilowo bez stylu (zdjecie 623p -off) - zdjecie karty po powrocie stylu
                 if (!ready || !drawn) return;
                 _menuShot622.Add(menu);
-                Log.Info(P + "zdjecie karty menu (623a, uklad " + Placement623(left) + ") - " + menu + ": " + Shot("karta5-menu-" + Placement623(left) + "-" + menu) + ".");
+                Log.Info(P + "zdjecie karty menu (623a, uklad " + Placement623(left) + ")" + _menuDrawn623.Note + " - " + menu + ": " + Shot("karta5-menu-" + Placement623(left) + "-" + menu) + ".");
                 _pairMenu623 = menu; _pairFirstLeft623 = left; _pairAt623 = Environment.TickCount;
                 CampMenuCard619.PhotoPlacement623(left ? 2 : 1);   // chwilowo drugi uklad (klucz MCM bez zmian)
             }
             catch (Exception e) { Stumble("MenuCardPhotoTick622", e); CampMenuCard619.PhotoPlacement623(0); _pairMenu623 = null; }
         }
 
-        /// <summary>623a: drugie zdjecie - gdy karta stoi w drugim ukladzie od 1,2 s; po 6 s bez tego albo przy zmianie menu - bez zdjecia, uklad z klucza.</summary>
+        /// <summary>623a: drugie zdjecie - gdy karta stoi w drugim ukladzie od 1,2 s; po 9 s (recenzja 623u, dawniej 6) bez tego albo przy zmianie menu - bez zdjecia, uklad z klucza.</summary>
         private static void PairStep623(string menu)
         {
             int el = unchecked(Environment.TickCount - _pairAt623);
@@ -77,16 +78,16 @@ namespace Armoury
             bool drawn = _menuDrawn623.Drawn(MenuShotKey623(menu, left, ready));   // 623u: drugi uklad na zdjeciu dopiero po wyrenderowaniu
             if (!ready || left == _pairFirstLeft623)
             {
-                if (el > 6000) { Log.Info(P + "karta menu (623a) - " + menu + ": drugi uklad nie stanal w 6 s - bez drugiego zdjecia."); EndPair623(); }
+                if (el > 9000) { Log.Info(P + "karta menu (623a) - " + menu + ": drugi uklad nie stanal w 9 s - bez drugiego zdjecia."); EndPair623(); }
                 return;
             }
             if (el < 1200) return;
             if (Card5.IsOpen || Card5Ask.AnyActive() || _goraOffKind623 != null || !drawn)
             {
-                if (el > 6000) { Log.Info(P + "karta menu (623a) - " + menu + ": drugi uklad nie narysowany w 6 s (karta nad menu, zdjecie nakladki albo dlugie klatki) - bez drugiego zdjecia."); EndPair623(); }
+                if (el > 9000) { Log.Info(P + "karta menu (623a) - " + menu + ": drugi uklad nie narysowany w 9 s (karta nad menu, zdjecie nakladki albo dlugie klatki) - bez drugiego zdjecia."); EndPair623(); }
                 return;
             }
-            Log.Info(P + "zdjecie karty menu (623a, uklad " + Placement623(left) + ") - " + menu + ": " + Shot("karta5-menu-" + Placement623(left) + "-" + menu) + ".");
+            Log.Info(P + "zdjecie karty menu (623a, uklad " + Placement623(left) + ")" + _menuDrawn623.Note + " - " + menu + ": " + Shot("karta5-menu-" + Placement623(left) + "-" + menu) + ".");
             EndPair623();
         }
 
@@ -109,9 +110,9 @@ namespace Armoury
             string menu = CampMenuCard619.LoadedMenu;
             if (_shotStage == 121)
             {
-                // 623a: czekamy na pare zdjec z ticku widoku menu (najwyzej 6 s)
-                if ((_pairMenu623 != null || (menu != null && !_menuShot622.Contains(menu))) && ++_pairWait623 < 12) { _shotAt = _shotClock + 0.5f; return; }
-                if (_pairMenu623 != null) { Log.Info(P + "karta menu (623a) - para zdjec nie skonczona w 6 s."); EndPair623(); }
+                // 623a: czekamy na pare zdjec z ticku widoku menu (recenzja 623u: najwyzej 20 s - zdjecie -off nakladki do 9 s, potem para do 2 x 9 s)
+                if ((_pairMenu623 != null || (menu != null && !_menuShot622.Contains(menu))) && ++_pairWait623 < 40) { _shotAt = _shotClock + 0.5f; return; }
+                if (_pairMenu623 != null) { Log.Info(P + "karta menu (623a) - para zdjec nie skonczona w 20 s."); EndPair623(); }
                 _shotStage = 99; _shotAt = _shotClock + 1.0f;
                 return;
             }

@@ -93,6 +93,9 @@ namespace Armoury
         internal static void PhotoPlacement623(int mode) { _placeOverride = mode == 1 || mode == 2 ? mode : 0; }
 
         /// <summary>623a: uklad, w ktorym karta stoi teraz i jest juz polozona (zdjecie dopiero wtedy).</summary>
+        /// <summary>Recenzja 623u: pion karty (CardY/CardH zaokraglone) do klucza zdjecia karty menu.</summary>
+        internal static string BoxKey623() { var vm = _vm; return vm == null ? "" : "|" + Math.Round(vm.CardY).ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + Math.Round(vm.CardH).ToString(System.Globalization.CultureInfo.InvariantCulture); }
+
         internal static bool PlacedLeft(out bool ready) { var vm = _vm; ready = vm != null && _placed; return vm != null && vm.IsLeft; }
 
         private static string Stem(bool banner, bool left) { return (left ? StemLeft : "card5_heraldic") + (banner ? "" : "_wolf"); }
