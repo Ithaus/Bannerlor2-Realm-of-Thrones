@@ -289,7 +289,7 @@ namespace Armoury
         {
             Close("wyjscie z kampanii");
             _stayId = null; _stayGold = -1; _staySeen = false; _left = false; _stayGoldOut = -1; _style = -1;
-            _shotDone = false; _shotStage = 0; _shotReady = 0f; _want = -1; _shotRun = false; _askShots622 = false; _decShots622 = false; _decIdx622 = 0; _shopShots622 = false; _shopIdx622 = 0; _menuShots622 = false; _menuShot622.Clear(); _menuSeen622 = null; _ledgerShots622 = false; _battleShots622 = false; _barShots623 = false; _qohorShots625 = false; _shotNeed = 30f;
+            _shotDone = false; _shotStage = 0; _shotReady = 0f; _want = -1; _shotRun = false; _askShots622 = false; _decShots622 = false; _decIdx622 = 0; _shopShots622 = false; _shopIdx622 = 0; _menuShots622 = false; _menuShot622.Clear(); _menuSeen622 = null; _ledgerShots622 = false; _battleShots622 = false; _barShots623 = false; _qohorShots625 = false; _shotNeed = 30f; _shotZeroAt = -1f; _shotZeroLog = 0f;
         }
 
         /// <summary>SubModuleMain.OnApplicationTick (co klatke): klawisze, zmiana ekranu, autotest zdjec.</summary>
@@ -321,6 +321,33 @@ namespace Armoury
         private static float _shotReady, _shotClock, _shotAt, _shotAcc;
         private static float _shotNeed = 30f;   // 623g: czysta mapa przed pierwszym etapem 30 s; po zdjeciach paska 623c tylko 2 s (at-623: 30 s od nowa - gracz wjechal do miasta, cala reszta przepadla)
         private static bool _shotDone, _shotRun;
+        private const float ShotCleanMax623z = 30f;      // 623z: dalszy ciag lancucha czeka na czysta mape najwyzej tyle s (czas rzeczywisty)
+        private static float _shotZeroAt = -1f, _shotZeroLog;
+
+        /// <summary>623z: powod, dla ktorego mapa nie jest czysta do zdjec (null - czysta). hard = misja albo stan inny niz mapa (tam nie wymuszamy).</summary>
+        private static string ShotBlock623z(GameStateManager gsm, out bool hard)
+        {
+            hard = true;
+            if (Campaign.Current == null) return "brak kampanii";
+            if (gsm == null) return "brak GameStateManager";
+            if (Mission.Current != null) return "misja";
+            if (!(gsm.ActiveState is MapState)) return "na wierzchu " + (gsm.ActiveState != null ? gsm.ActiveState.GetType().Name : "-");
+            hard = false;
+            if (Card5Ask.AnyActive()) return "okienko karty (Card5Ask)";
+            if (SpoilsWindow.Busy) return "okno lupu";
+            if (Card5.IsOpen) return "karta 5 " + Card5.Key;
+            var mp = MobileParty.MainParty;
+            if (mp != null && mp.MapEvent != null) return "bitwa na mapie";
+            if (mp != null && mp.SiegeEvent != null) return "oblezenie";
+            if (mp != null && mp.CurrentSettlement != null)
+            {
+                string menu = null;
+                try { menu = Campaign.Current.CurrentMenuContext != null && Campaign.Current.CurrentMenuContext.GameMenu != null ? Campaign.Current.CurrentMenuContext.GameMenu.StringId : null; } catch { }
+                return "gracz w osadzie " + mp.CurrentSettlement.Name + (menu != null ? ", menu " + menu : "");
+            }
+            if (TaleWorlds.CampaignSystem.Encounters.PlayerEncounter.Current != null) return "spotkanie (PlayerEncounter)";
+            return null;
+        }
 
         internal static string ShotDir()
         {
@@ -373,18 +400,48 @@ namespace Armoury
             var gsm = Game.Current != null ? Game.Current.GameStateManager : null;
             if (_shotStage == 0)
             {
-                if (Campaign.Current == null || gsm == null || Mission.Current != null || !(gsm.ActiveState is MapState) || Card5Ask.AnyActive()
-                    || SpoilsWindow.Busy || Card5.IsOpen
-                    || TaleWorlds.CampaignSystem.Encounters.PlayerEncounter.Current != null || (MobileParty.MainParty != null && (MobileParty.MainParty.MapEvent != null || MobileParty.MainParty.SiegeEvent != null || MobileParty.MainParty.CurrentSettlement != null))) { _shotReady = 0f; return; }   // 622: zdjecia dopiero na czystej mapie (bez osady, spotkania, bitwy, oblezenia)
-                _shotReady += step;
-                if (_shotReady < _shotNeed) return;
+                bool hard;
+                string block = ShotBlock623z(gsm, out hard);   // 622: zdjecia dopiero na czystej mapie (bez osady, spotkania, bitwy, oblezenia)
+                bool forced = false;
+                if (_barShots623)
+                {
+                    // 623z: dalszy ciag lancucha (po 623c/i/n/x) - czekanie na czysta mape najwyzej 30 s, potem dalej mimo to (at-623z: autotest CrashScribe
+                    // osadzil gracza w The Eyrie w menu town_wait_menus w trakcie zdjec 623x i lancuch stal 4 min do konca biegu)
+                    if (_shotZeroAt < 0f) _shotZeroAt = _shotClock;
+                    float waited = _shotClock - _shotZeroAt;
+                    if (block != null)
+                    {
+                        _shotReady = 0f;
+                        if (waited < ShotCleanMax623z) return;
+                        if (hard)
+                        {
+                            if (waited >= _shotZeroLog) { _shotZeroLog = waited + ShotCleanMax623z; Log.Info(P + "autotest zdjec - czekam na mape " + (int)waited + " s (" + block + ") - w misji / poza mapa nie wymuszam, czekam dalej."); }
+                            return;
+                        }
+                        Log.Info(P + "autotest zdjec - czysta mapa nie przyszla przez " + (int)waited + " s (" + block + ") - dalej mimo to (623z; okno 618 i reszta lancucha nad menu).");
+                        forced = true;
+                    }
+                    else
+                    {
+                        _shotReady += step;
+                        if (_shotReady < _shotNeed) return;
+                    }
+                }
+                else
+                {
+                    if (block != null) { _shotReady = 0f; return; }
+                    _shotReady += step;
+                    if (_shotReady < _shotNeed) return;
+                }
+                _shotZeroAt = -1f; _shotZeroLog = 0f;
                 if (!_barShots623) { _barShots623 = true; _shotStage = 150; _shotAt = _shotClock + 0.5f; _shotRun = true; return; }   // 623c: style paska mapy najpierw - czysta mapa pewna
                 // 619e: przy kluczu StewardCard619 karta stylu 5 zamiast dawnego okna (etapy 60-62), potem karty 619a-d od etapu 5
                 if (CardShotOpen619()) { _shotStage = 60; _shotAt = _shotClock + 2.5f; _shotRun = true; return; }
                 if (!Open(4, false, "autotest zdjec"))
                 {
-                    Log.Info(P + "autotest zdjec - okno sie nie otworzylo, koniec.");
-                    _shotDone = true;
+                    // 623z: dawniej koniec calego lancucha (tu juz zawsze po 623c - _barShots623); teraz dalej karty 619a
+                    Log.Info(P + "autotest zdjec - okno 618 sie nie otworzylo" + (forced ? " (mapa niewyczyszczona)" : "") + " - dalej karty stylu 5 (619).");
+                    _shotStage = 5; _shotAt = _shotClock + 1.0f; _shotRun = false;   // jak po zamknieciu okna 618 (etap 4)
                     return;
                 }
                 _shotStage = 1; _shotAt = _shotClock + 2.5f; _shotRun = true;
@@ -394,8 +451,10 @@ namespace Armoury
             if (_shotStage >= 5) { CardShotStep(); return; }   // 619a: karty stylu 5 po oknie 618
             if (!IsOpen)
             {
-                Log.Info(P + "autotest zdjec - okno zamkniete przed zdjeciem (etap " + _shotStage + "), koniec.");
-                _shotDone = true;
+                // 623z: dawniej koniec calego lancucha; teraz dalej karty 619a (reszta lancucha nie zalezy od okna 618)
+                Log.Info(P + "autotest zdjec - okno 618 zamkniete przed zdjeciem (etap " + _shotStage + ") - dalej karty stylu 5 (619).");
+                _shotRun = false;
+                _shotStage = 5; _shotAt = _shotClock + 1.0f;
                 return;
             }
             switch (_shotStage)

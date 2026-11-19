@@ -160,6 +160,7 @@ namespace Armoury
         public static EscapeMenuVM MakeVM(IEnumerable<EscapeMenuItemVM> items, TextObject title)
         {
             _ours = false;
+            _lastOurs = false;
             if (Enabled)
             {
                 BannerImageIdentifierVM banner = null;
@@ -182,6 +183,7 @@ namespace Armoury
                             try { paper = ParchTip623.Paper(); } catch { }
                             var vm = Track(new EscapeMenu623VM(items, title, sprite, banner, paper));
                             _ours = true;
+                            _lastOurs = true;
                             _shown++;
                             if (_shown == 1 || _shown % 50 == 0)
                                 Log.Info(P + "menu Esc na pergaminie (" + (banner != null ? "herb rodu gracza" : "wilk - brak herbu") + ", pozycji " + vm.MenuItems.Count + ") | pokazan w sesji " + _shown + ".");
@@ -433,7 +435,21 @@ namespace Armoury
             catch (Exception e) { Stumble("PhotoClose", e); }
         }
 
-        internal static bool LastWasOurs { get { return _live != null; } }
+        /// <summary>623z: ostatnie otwarcie menu Esc mapy dalo nasz VM (pergamin). Dawniej _live != null - FinPost zeruje _live przy zamknieciu, wiec menu
+        /// zamkniete przed zdjeciem (at-623z: autotest CrashScribe zamyka menu Esc po 1 s) dawalo etykiete "MENU GRY", choc pokazal sie pergamin.</summary>
+        internal static bool LastWasOurs { get { return _lastOurs; } }
+
+        private static bool _lastOurs;
+
+        /// <summary>623z: menu Esc mapy teraz otwarte (MapScreen.IsEscapeMenuOpened).</summary>
+        internal static bool PhotoIsOpen
+        {
+            get
+            {
+                try { var ms = SandBox.View.Map.MapScreen.Instance; return ms != null && ms.IsEscapeMenuOpened; }
+                catch { return false; }
+            }
+        }
 
         /// <summary>Wolane z MakeVM przez Track - slad naszego VM do zwolnienia herbu po zamknieciu menu.</summary>
         private static EscapeMenu623VM Track(EscapeMenu623VM vm)
