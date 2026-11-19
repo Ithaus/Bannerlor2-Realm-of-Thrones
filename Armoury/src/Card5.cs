@@ -181,7 +181,7 @@ namespace Armoury
             if (_closing) return;
             _closing = true;
             var l = _layer; var scr = _screen; var cb = _closed; var vm = _vm; string key = _key;
-            _layer = null; _screen = null; _closed = null; _pendingKey = null; _reveal = null;
+            _layer = null; _screen = null; _closed = null; _pendingKey = null; _reveal = null; _revealWant = false;
             try
             {
                 try { MBInformationManager.HideInformations(); } catch { }
@@ -226,26 +226,42 @@ namespace Armoury
         }
 
         private static TaleWorlds.GauntletUI.BaseTypes.Widget _reveal;
+        private static bool _revealWant;
         private static int _revealFrames;
 
         /// <summary>623s3 (zdjecie at-623r karta5-lup-rozwinieta: rozwiniety wiersz pod dolem przewijanej tresci): po kliku [+] wiersz albo sekcja
-        /// (ListPanel z naglowkiem i dziecmi - rodzic klikanego przycisku) przewija sie w pole widzenia - 2. i 4. klatka po kliku (dzieci juz ulozone).</summary>
+        /// (ListPanel z naglowkiem i dziecmi - rodzic klikanego przycisku) przewija sie w pole widzenia - 2. i 4. klatka po kliku (dzieci juz ulozone).
+        /// Recenzja 623s3: tu tylko znacznik - klik idzie z EventManager.MouseUp PRZED ustawieniem LatestMouseUpWidget, wiec widget czyta takt
+        /// (klatka 1, po MouseUp); wczesniej przewijalo do wiersza z POPRZEDNIEGO kliku (pierwszy klik - nic).</summary>
         internal static void RevealSoon623()
         {
-            try
-            {
-                var l = _layer;
-                var em = l != null && l.UIContext != null ? l.UIContext.EventManager : null;
-                var w = em != null ? em.LatestMouseUpWidget : null;
-                _reveal = w != null ? w.ParentWidget : null;
-                _revealFrames = 0;
-            }
-            catch (Exception e) { _reveal = null; Stumble("RevealSoon623", e); }
+            _reveal = null;
+            _revealWant = true;
+            _revealFrames = 0;
+        }
+
+        /// <summary>Recenzja 623s3: ostatnio puszczony widget, o ile nalezy do warstwy karty (rodzic klikanego przycisku).</summary>
+        private static TaleWorlds.GauntletUI.BaseTypes.Widget RevealTarget623()
+        {
+            var l = _layer;
+            var ctx = l != null ? l.UIContext : null;
+            var em = ctx != null ? ctx.EventManager : null;
+            var w = em != null ? em.LatestMouseUpWidget : null;
+            if (w == null || ctx.Root == null) return null;
+            var p = w;
+            for (int i = 0; i < 200 && p != null && !ReferenceEquals(p, ctx.Root); i++) p = p.ParentWidget;
+            return ReferenceEquals(p, ctx.Root) ? w.ParentWidget : null;   // poza drzewem karty (usuniety, inna warstwa) - bez przewijania
         }
 
         private static void RevealTick623()
         {
             _revealFrames++;
+            if (_revealWant)
+            {
+                _revealWant = false;
+                try { _reveal = RevealTarget623(); } catch (Exception e) { _reveal = null; Stumble("RevealTarget623", e); }
+                if (_reveal == null) return;
+            }
             if (_revealFrames != 2 && _revealFrames != 4) { if (_revealFrames > 4) _reveal = null; return; }
             try
             {
@@ -297,7 +313,7 @@ namespace Armoury
             string menu = keep ? _menuAtOpen : MenuId();
             if (!string.Equals(menu, _menuAtOpen, StringComparison.Ordinal)) { Close("zmiana menu (" + (_menuAtOpen ?? "-") + " -> " + (menu ?? "-") + ")"); return; }
             BoxTick623();
-            if (_reveal != null) RevealTick623();
+            if (_reveal != null || _revealWant) RevealTick623();
             if (_pendingKey != null)
             {
                 string k = _pendingKey; _pendingKey = null;
@@ -646,7 +662,25 @@ namespace Armoury
         internal string TitleText { get { return _title; } set { _title = value ?? ""; FitHead(); } }
         internal string SubtitleText { get { return _subtitle; } set { _subtitle = value ?? ""; FitHead(); } }
         internal string IntroText { get { return _intro; } set { _intro = value ?? ""; OnPropertyChanged("Intro"); OnPropertyChanged("HasIntro"); } }
-        internal string FooterText { get { return _footer; } set { _footer = value ?? ""; OnPropertyChanged("Footer"); OnPropertyChanged("HasFooter"); Relayout(); } }
+        internal string FooterText { get { return _footer; } set { _footer = FooterLines623(value ?? ""); OnPropertyChanged("Footer"); OnPropertyChanged("HasFooter"); Relayout(); } }
+
+        /// <summary>Recenzja 623s3: stopka "tekst      Esc - X" (czesci rozdzielone 6 spacjami), ktora nie miesci sie w 1 linii - kazda czesc w osobnej linii,
+        /// zeby zawijanie nie rozrywalo "Esc -" / "Close" (zdjecie okienko-wiele; tak samo ksiega musztry, przesluchanie, najazd, ksiega rachunkow, okienka gry).</summary>
+        private static string FooterLines623(string v)
+        {
+            const string Sep = "      ";
+            if (v.IndexOf(Sep, StringComparison.Ordinal) < 0) return v;
+            var lines = v.Split('\n');
+            for (int k = 0; k < lines.Length; k++)
+            {
+                if (lines[k].IndexOf(Sep, StringComparison.Ordinal) < 0 || Card5.Lines(lines[k], FooterW, 18f) <= 1) continue;   // miesci sie - jak bylo
+                var parts = lines[k].Split(new[] { Sep }, StringSplitOptions.RemoveEmptyEntries);
+                for (int i = 0; i < parts.Length; i++) parts[i] = parts[i].Trim();
+                lines[k] = string.Join("\n", parts);
+            }
+            return string.Join("\n", lines);
+        }
+
         /// <summary>622a: tekst okienka do lewej (akapity, przewijany razem z lista) - Intro zostaje wysrodkowanym wstepem kart 619.</summary>
         internal string BodyTextValue { get { return _body; } set { _body = value ?? ""; OnPropertyChanged("Body"); OnPropertyChanged("HasBody"); } }
 
@@ -923,6 +957,7 @@ namespace Armoury
             foreach (var s in _sections) { try { s.OnFinalize(); } catch { } }
             foreach (var b in _buttons) { try { b.Changed = null; b.OnFinalize(); } catch { } }
             foreach (var b in _choices) { try { b.Changed = null; b.OnFinalize(); } catch { } }
+            if (_pinnedCancel != null) { try { _pinnedCancel.Changed = null; _pinnedCancel.OnFinalize(); } catch { } _pinnedCancel = null; }   // Recenzja 623s3: przypiety wybor Esc
             foreach (var it in _items) { try { it.OnFinalize(); } catch { } }
             foreach (var f in _facts) { try { f.OnFinalize(); } catch { } }
             try { if (_other != null) _other.OnFinalize(); } catch { }

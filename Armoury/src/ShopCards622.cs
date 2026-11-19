@@ -408,11 +408,21 @@ namespace Armoury
                     // sama zmienna ({=!}{ARM_INN_Q0} itd.), ktora ustawia warunek opcji - w grze menu wola go przed napisem (GetVirtualMenuOptionConditionsHold,
                     // potem GetVirtualMenuOptionText - napisy sa dobre); zdjecie czyta definicje menu bez warunku. Teraz warunek na swiezym MenuCallbackArgs
                     // bez kontekstu menu (jak testy CampInterrogation) - zmienne napisu ustawione, stan menu gry nieruszany; wyjatek w warunku - napis jak dotad
-                    try { if (o.OnCondition != null) o.OnCondition(new MenuCallbackArgs((MenuContext)null, o.Text)); } catch { }
+                    // Recenzja 623s3: (a) wynik warunku sie liczy - opcja, ktora gra by schowala (false), nie idzie na zdjecie; (b) opcja powtarzalna
+                    // (arm_board_item - wpisy tablicy z MenuContext.GetCurrentRepeatableObject) bez kontekstu menu nie ma czego pokazac - pominieta;
+                    // (c) warunki wolane tylko na zdjeciu - w zywej grze przy innym biezacym menu nie odpalaja sie z pustym kontekstem;
+                    // napis pusty po zdjeciu zmiennych - wiersz pominiety (nie surowe id).
+                    if (o.IsLeave) { CloseButton(vm, s, "Leave", null); continue; }
+                    if (o.IsRepeatable) continue;
+                    if (s.Photo && o.OnCondition != null)
+                    {
+                        bool hold = true;
+                        try { hold = o.OnCondition(new MenuCallbackArgs((MenuContext)null, o.Text)); } catch { }   // wyjatek (brak kontekstu) - decyduje napis
+                        if (!hold) continue;
+                    }
                     try { t = Clean(o.Text != null ? o.Text.ToString() : ""); } catch { t = ""; }
                     t = Braces.Replace(t, "").Replace("()", "").Trim();   // zmienne napisu, ktorych warunek nie ustawil
-                    if (t.Length == 0) t = o.IdString;
-                    if (o.IsLeave) { CloseButton(vm, s, "Leave", null); continue; }
+                    if (t.Length == 0) continue;
                     Choice(vm, s, t, null, false, "Shown for the photo - in the game this choice works as the menu option.");
                 }
                 return;

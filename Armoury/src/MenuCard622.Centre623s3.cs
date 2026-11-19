@@ -33,6 +33,7 @@ namespace Armoury
         private static float _ovBottom = -1f;
         private static int _ovAt = Environment.TickCount - 100000, _ovLogs;
         private static float _ovLogged = -2f;
+        private static float _ovCand = -2f;   // Recenzja 623s3: nowy dol przyjmowany dopiero po 2 kolejnych zgodnych pomiarach (wjazd nakladki z -400, okienka)
 
         /// <summary>623s3: rozmiar i pion karty na srodku przy nakladce menu ov (y - PositionYOffset przy VerticalAlignment Center, ekran 1080).</summary>
         internal static void CentreBox623(GameMenu.MenuOverlayType ov, out float h, out float y)
@@ -68,10 +69,14 @@ namespace Armoury
                     float sc = ctx.CustomScale;
                     if (sc <= 0.01f) sc = 1f;
                     int n = 0;
-                    for (int i = 0; i < root.ChildCount; i++) Walk623(root.GetChild(i), root.Top, sc, ref best, ref n);
+                    // Recenzja 623s3: tylko pas karty (srodek ekranu +/- polowa szerokosci karty LeftW) - boczne panele nie zmniejszaja karty
+                    float mid = (root.Left + (root.Right - root.Left) / 2f) / sc, half = LeftW / 2f + 10f;
+                    for (int i = 0; i < root.ChildCount; i++) Walk623(root.GetChild(i), root.Top, root.Left, sc, mid - half, mid + half, ref best, ref n);
                 }
             }
             catch (Exception e) { Stumble("OverlayBottom623", e); best = -1f; }
+            if (Math.Abs(best - _ovBottom) < 1f) { _ovCand = best; return _ovBottom; }
+            if (Math.Abs(best - _ovCand) >= 1f) { _ovCand = best; return _ovBottom; }   // pierwszy pomiar nowej wartosci - czeka na drugi (animacja)
             _ovBottom = best;
             if (Math.Abs(best - _ovLogged) >= 2f && _ovLogs < 12)
             {
@@ -82,14 +87,17 @@ namespace Armoury
             return best;
         }
 
-        private static void Walk623(Widget w, float parentTop, float sc, ref float best, ref int n)
+        private static void Walk623(Widget w, float parentTop, float parentLeft, float sc, float bandL, float bandR, ref float best, ref int n)
         {
             if (w == null || !w.IsVisible || ++n > 5000) return;
-            float top = parentTop + w.Top;
+            // Recenzja 623s3: okienka nakladki (OverlayPopup "PopupParent" po kliku notabla, wybor karty klanu) - nie czesc paska
+            if (w.Id == "PopupParent" || w.GetType().Name.IndexOf("Popup", StringComparison.Ordinal) >= 0) return;
+            float top = parentTop + w.Top, left = parentLeft + w.Left;
             float tU = top / sc, hU = (w.Bottom - w.Top) / sc;
+            float lU = left / sc, rU = lU + (w.Right - w.Left) / sc;
             if (tU >= OverlayZone623) return;   // dzieci nizej - poza gornym pasem
-            if (hU > 1f && hU < OverlayZone623 && tU + hU <= OverlayZone623 && Draws623(w) && tU + hU > best) best = tU + hU;
-            for (int i = 0; i < w.ChildCount; i++) Walk623(w.GetChild(i), top, sc, ref best, ref n);
+            if (hU > 1f && hU < OverlayZone623 && tU + hU <= OverlayZone623 && rU > bandL && lU < bandR && Draws623(w) && tU + hU > best) best = tU + hU;
+            for (int i = 0; i < w.ChildCount; i++) Walk623(w.GetChild(i), top, left, sc, bandL, bandR, ref best, ref n);
         }
 
         private static bool Draws623(Widget w)
@@ -135,7 +143,8 @@ namespace Armoury
 
         private static TextWidget PausedWidget623()
         {
-            if (_paused != null && unchecked(Environment.TickCount - _pausedAt) < 1000) return _paused;
+            // Recenzja 623s3: wynik (takze "nie znaleziono") trzymany 1 s - bez refleksji i przejscia paska co klatke.
+            if (unchecked(Environment.TickCount - _pausedAt) < 1000) return _paused;
             _pausedAt = Environment.TickCount;
             var root = MapBarRoot623();
             if (root == null) { _paused = null; _pausedRoot = null; return null; }
@@ -150,13 +159,20 @@ namespace Armoury
         {
             if (w == null || ++n > 4000) return null;
             var t = w as TextWidget;
-            if (t != null && t.Brush != null && t.Brush.Name == "Map.Paused.Text") return t;
+            // Recenzja 623s3: getter Brush zwraca klon "(Clone)" i klonuje pedzel - nazwa z ReadOnlyBrush po lancuchu ClonedFrom (jak MenuOverlaySkin623.BaseName).
+            if (t != null && PausedBrushName623(t.ReadOnlyBrush) == "Map.Paused.Text") return t;
             for (int i = 0; i < w.ChildCount; i++)
             {
                 var r = FindPaused623(w.GetChild(i), ref n);
                 if (r != null) return r;
             }
             return null;
+        }
+
+        private static string PausedBrushName623(TaleWorlds.GauntletUI.Brush b)
+        {
+            for (int i = 0; i < 10 && b != null && b.ClonedFrom != null; i++) b = b.ClonedFrom;
+            return b != null ? b.Name : null;
         }
 
         /// <summary>Korzen warstwy paska mapy (GauntletMapBarGlobalLayer w ScreenManager._globalLayers - jak MapBarSkin623).</summary>
