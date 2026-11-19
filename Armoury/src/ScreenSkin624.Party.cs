@@ -19,10 +19,11 @@ namespace Armoury
     /// naglowek panelu: waski pas arrasu (58 j.) z nazwa druzyny na kartuszu, sklad (ikony typow) i "Custom" na pergaminie (czytelnosc: atrament na
     /// arrasie bylby nieczytelny - odstepstwo od "pas arrasu 100 j." planu), Upgrade/Recruit/Custom jako tabliczki pergaminu, naglowki sekcji Troops/
     /// Prisoners na pasie sort_bar ze sznurem (przekroczony limit: czerwien zamiast migania jasnym), strzalki atramentem, wiersze (Id Main) przez
-    /// RowWatcher: jasny/co drugi ciemniejszy wash, najechany cieply, wybrany czerwony; nazwa atramentem 22, liczba 24; XP i konformizm w ochrze,
+    /// RowWatcher: nieprzezroczysty pergamin (624z; co drugi ciemniejszy), najechany cieply, wybrany czerwony; nazwa atramentem 22, liczba 24; XP i konformizm w ochrze,
     /// egzekucja w czerwieni. Rozwiniecie wiersza (suwak, przyciski rozmowy/werbunku) zostaje ciemne jak w grze - na nim jasne napisy i ciemne
     /// przyciski gry. Srodek: imie i poziom na kartuszu, etykiety zmian na papierze (tip_paper). Popupy Upgrade/Recruit (prefab ROT): pergamin pod
-    /// ramka i atrament na napisach ramki; ciemne wnetrze (Dent) z wierszami ulepszen zostaje (pelny styl popupu pozniej).
+    /// ramka (nad Done popupu nie siega - 624z) i atrament na napisach ramki; wnetrze (Dent) jednolite ciemne okienko atramentu z wierszami ulepszen
+    /// gry, plakieta tytulu jako wstega (624z).
     /// Tryby (Dismiss, lup AIInfluence, garnizon, BK PartyScreenHelper, jency po bitwie): te same Id, lewy panel bywa pusty - wszystko opcjonalne.
     /// Szukanie tylko po bezposrednich dzieciach znanych widzetow (Widget.FindChild(id, true) alokuje liste calego drzewa - z setkami jencow drogo).
     /// </summary>
@@ -63,6 +64,10 @@ namespace Armoury
         private static readonly Color PtPressed = Color.ConvertStringToColor("#D9C49AFF");
         private static readonly Color PtBarBack = Color.ConvertStringToColor("#2B1D1266");    // tlo paska XP/konformizmu: atrament 40%
         private static readonly Color PtExecute = Color.ConvertStringToColor("#C8473AFF");    // czaszka egzekucji na ciemnym gniezdzie - czerwien czytelna na ciemnym
+        // 624z: wiersz co drugi - nieprzezroczysty pergamin (sheet_fill) przyciemniony o ok. 4,5% (jak dawny row_alt na karcie)
+        private static readonly Color PtRowAlt = new Color(0.955f, 0.955f, 0.95f, 1f);
+        // 624z: wnetrze popupu ulepszen (Party.UpgradePopup.Dent - czarny 47% + brudna ramka dent_leftlist) - jednolite ciemne okienko atramentu
+        private static readonly Color PtDent = Color.ConvertStringToColor("#2B1D12E6");
 
         private const float PtArrasH = 58f;   // pas arrasu w naglowku panelu (jednostki)
 
@@ -197,7 +202,7 @@ namespace Armoury
                 var tw = title.GetChild(i) as TextWidget;
                 if (tw == null) continue;
                 var b = c.Own(tw);
-                if (b != null) Scr624Ctx.Ink(b, Ink624.Text);
+                if (b != null) { Scr624Ctx.Ink(b, Ink624.Text); NoHalo624(b); }
             }
         }
 
@@ -274,7 +279,7 @@ namespace Armoury
                 case "Party.Text.Name":
                     {
                         var b = c.Own(bw);
-                        if (b != null) { Scr624Ctx.Ink(b, Ink624.Text); if (b.TextHorizontalAlignment != TextHorizontalAlignment.Center) b.TextHorizontalAlignment = TextHorizontalAlignment.Center; }
+                        if (b != null) { Scr624Ctx.Ink(b, Ink624.Text); NoHalo624(b); if (b.TextHorizontalAlignment != TextHorizontalAlignment.Center) b.TextHorizontalAlignment = TextHorizontalAlignment.Center; }
                         c.InsertBgSibling(w, side == 0 ? "party_cart_l" : "party_cart_r", "cartouche", 4f);
                         break;
                     }
@@ -338,7 +343,7 @@ namespace Armoury
                     if (d.Id == "CollapseIndicator") { PtTint(c, d, Ink624.Text); continue; }
                     if (!(d is TextWidget) && !(d is RichTextWidget)) continue;
                     var b = c.Own(d);
-                    if (b != null) PtInkToggle(b);
+                    if (b != null) { PtInkToggle(b); NoHalo624(b); }
                 }
             }
         }
@@ -405,9 +410,10 @@ namespace Armoury
         /// liczby - RowWatcher tego nie widzi) - styl wiersza od nowa. Bez alokacji.</summary>
         private static void PtRowsCheck(Scr624Ctx c, Widget list, int ri)
         {
+            var fill = c.A.Get("sheet_fill");
             var light = c.A.Get("row_light");
             var alt = c.A.Get("row_alt");
-            if (light == null || alt == null) return;   // brak grafiki - wiersze jak w grze (inaczej styl co przeglad bez skutku)
+            if (fill == null && (light == null || alt == null)) return;   // brak grafiki - wiersze jak w grze (inaczej styl co przeglad bez skutku)
             int n = list.ChildCount;
             for (int i = 0; i < n; i++)
             {
@@ -417,7 +423,9 @@ namespace Armoury
                 if (main == null) continue;
                 var b = main.ReadOnlyBrush;
                 var l = b != null ? b.GetLayer("Default") : null;
-                if (l != null && c.Ours(b) && ReferenceEquals(l.Sprite, (i & 1) == 0 ? light : alt)) continue;
+                if (l != null && c.Ours(b) && (fill != null
+                        ? ReferenceEquals(l.Sprite, fill) && l.Color == ((i & 1) == 0 ? Color.White : PtRowAlt)
+                        : ReferenceEquals(l.Sprite, (i & 1) == 0 ? light : alt))) continue;
                 try { PtStyleRow(c, row, i); }
                 catch (Exception e) { c.Stumble("wiersz " + PtRowKeys[ri], e); return; }
             }
@@ -435,9 +443,25 @@ namespace Armoury
                 var b = c.Own(main);
                 if (b != null)
                 {
-                    var bg = c.A.Get((index & 1) == 0 ? "row_light" : "row_alt");
+                    // 624z: tlo wiersza NIEPRZEZROCZYSTE (pergamin karty sheet_fill, co drugi przyciemniony). Pod Main lezy zwiniete rozwiniecie wiersza
+                    // (Extension: 58 j., MarginTop 5, ciemny tuple_extension z liczba 42 pt, ikonami ulepszen i dymkiem rozmowy) - w grze zaslania je
+                    // nieprzezroczysty button_right; polprzezroczyste row_light/row_alt (alfa 89/15) pokazywaly je jako ciemne paski pod nazwami.
+                    // Najechany/wcisniety/wybrany - nasze washe NAD tlem (osobne warstwy); w stylu Pressed gra chowa Default - tu zostaje widoczny.
+                    var fill = c.A.Get("sheet_fill");
                     var sel = c.A.Get("row_sel");
-                    Scr624Ctx.LayerSprite(b, "Default", bg, true);
+                    if (fill != null)
+                    {
+                        Scr624Ctx.LayerSprite(b, "Default", fill, true);
+                        if ((index & 1) == 1) Scr624Ctx.LayerColor(b, "Default", PtRowAlt);
+                        foreach (var st in b.Styles)
+                        {
+                            var sl = st != null ? st.GetLayer("Default") : null;
+                            if (sl == null) continue;
+                            if (sl.IsHidden) sl.IsHidden = false;
+                            if (sl.AlphaFactor != 1f) sl.AlphaFactor = 1f;
+                        }
+                    }
+                    else Scr624Ctx.LayerSprite(b, "Default", c.A.Get((index & 1) == 0 ? "row_light" : "row_alt"), true);
                     Scr624Ctx.LayerSprite(b, "HoverLayer", c.A.Get("row_hover"), true);
                     Scr624Ctx.LayerSprite(b, "PressedLayer", sel, true);
                     Scr624Ctx.LayerSprite(b, "SelectedLayer", sel, true);
@@ -502,8 +526,10 @@ namespace Armoury
             var info = Kid(scr, "CharacterInfo");
             if (info != null)
             {
-                c.InsertBgSibling(info, "party_char_cart", "cartouche", 10f);
+                // 624z: kartusz 16 j. poza ListPanel (bylo 10 - poziom "29" wchodzil na dolna krawedz owalu); napisy bez czarnej poswiaty gry
+                c.InsertBgSibling(info, "party_char_cart", "cartouche", 16f);
                 c.InkPass(info);
+                NoHaloOurs624(c, info);
             }
             var list = PtLabelList(scr);
             if (list == null) return;
@@ -560,8 +586,12 @@ namespace Armoury
             if (frame == null) { c.Miss("ramka popupu " + PtPopupIds[i] + " (Party.UpgradePopup.Frame)"); return; }
             var b = c.Own(frame);
             if (b != null) Scr624Ctx.HideLayers(b);
-            c.InsertBg(frame, i == 0 ? "party_pop_up" : "party_pop_rec", "sheet");
+            // 624z: Done popupu (Standard.PopupCloseButton) jest w drzewie PRZED ramka - ramka rysuje sie nad nim. Gdy gorna czesc Done wchodzi
+            // pod ramke, nasz pergamin konczy sie nad Done (inaczej zaslania polowe przycisku); polozenie Done i ramki - bez zmian (uklad: baza)
+            c.InsertBg(frame, i == 0 ? "party_pop_up" : "party_pop_rec", "sheet", 0f, 0f, 0f, PtPopupInset(c, popup, frame));
             c.InkPass(frame, _ptExceptPopup);
+            NoHaloOurs624(c, frame);
+            PtPopupInside(c, frame, i);
             // recenzja 624-party: etykiety zmian werbunku sa dziecmi RecruitAllButton (wylaczonego z InkPass), ale leza obok niego (MarginLeft 275) na pergaminie
             var all = Kid(frame, "RecruitAllButton");
             if (all != null)
@@ -570,6 +600,89 @@ namespace Armoury
                     var lp = all.GetChild(k) as ListPanel;
                     if (lp != null) c.InkPass(lp);
                 }
+        }
+
+        /// <summary>624z: o ile nasz pergamin popupu konczy sie nad dolem ramki - gorna czesc Done popupu (przed ramka w drzewie) lezaca pod ramka
+        /// zostaje widoczna. 0 - Done pod ramka, popup zamkniety albo bez ukladu. Najwyzej 70 j. (Dent ma MarginBottom 80).</summary>
+        private static float PtPopupInset(Scr624Ctx c, Widget popup, Widget frame)
+        {
+            if (!Geom624.Ok || c.Ctx == null || popup == null || !popup.IsVisible) return 0f;
+            var done = PtPopupDone(popup);
+            if (done == null || !done.IsVisible) return 0f;
+            float k = c.Ctx.CustomInverseScale > 0f ? c.Ctx.CustomInverseScale : 1f;
+            float fh = Geom624.SizeY(frame), dh = Geom624.SizeY(done);
+            if (fh < 1f || dh < 1f) return 0f;
+            float over = (Geom624.PosY(frame) + fh - Geom624.PosY(done)) * k;
+            if (over <= 0f) return 0f;
+            return Math.Min(70f, (float)Math.Ceiling(over) + 4f);
+        }
+
+        /// <summary>624z: wnetrze popupu Upgrade/Recruit - Dent (czarny 47% + brudna rozmyta ramka dent_leftlist) jako jednolite ciemne okienko atramentu
+        /// bez ramki (wiersze ulepszen i ich jasne napisy gry zostaja na ciemnym), plakieta tytulu (tabbar_popup) jako wstega band_title z tytulem
+        /// atramentem - jak tytul ekranu. Uklad bez zmian.</summary>
+        private static void PtPopupInside(Scr624Ctx c, Widget frame, int i)
+        {
+            for (int k = 0; k < frame.ChildCount; k++)
+            {
+                var w = frame.GetChild(k);
+                if (w == null || Scr624Ctx.IsOurs(w)) continue;
+                var bw = w as BrushWidget;
+                if (bw != null)
+                {
+                    if (Scr624Ctx.BaseName(c.GameBrush(bw)) != "Party.UpgradePopup.Dent") continue;
+                    var b = c.Own(bw);
+                    if (b == null) continue;
+                    Scr624Ctx.HideLayers(b, "Frame");
+                    Scr624Ctx.LayerColor(b, "Default", PtDent);
+                    continue;
+                }
+                if (!EndsWith(SprName(c, w), "tabbar_popup")) continue;
+                c.PutSpr(w, null);
+                float h = w.SuggestedHeight > 0f ? w.SuggestedHeight : 165f;
+                // napis tytulu: srodek plakiety - 23 j. (ok. 60 j. od gory przy 165 j.) - wstega 62 j. od 28 j.
+                c.InsertBg(w, i == 0 ? "party_pop_up_title" : "party_pop_rec_title", "band_title", 110f, 28f, 110f, Math.Max(0f, h - 28f - 62f));
+                for (int t = 0; t < w.ChildCount; t++)
+                {
+                    var tw = w.GetChild(t) as BrushWidget;
+                    if (tw == null || Scr624Ctx.IsOurs(tw) || !(tw is TextWidget || tw is RichTextWidget)) continue;
+                    var tb = c.Own(tw);
+                    if (tb != null) { Scr624Ctx.Ink(tb, Ink624.Text); NoHalo624(tb); }
+                }
+            }
+        }
+
+        /// <summary>624z: bez czarnego obrysu, poswiaty, rozmycia i cienia pisma we wszystkich stylach WLASNEGO klonu - pedzle gry/ROT (Party.Text.Name:
+        /// obrys 0,4 i poswiata; Kingdom.NameTitle.Text: obrys 0,5) robia z atramentu na pergaminie rozmazana plame.</summary>
+        internal static void NoHalo624(Brush b)
+        {
+            if (b == null) return;
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                if (st.TextOutlineAmount != 0f) st.TextOutlineAmount = 0f;
+                if (st.TextGlowRadius != 0f) st.TextGlowRadius = 0f;
+                if (st.TextBlur != 0f) st.TextBlur = 0f;
+                if (st.TextShadowOffset != 0f) st.TextShadowOffset = 0f;
+            }
+        }
+
+        private static readonly List<Widget> _nhWalk = new List<Widget>();
+
+        /// <summary>624z: NoHalo624 na napisach pod root, ktore maja juz NASZ klon (po InkPass) - napisy w kolorach gry nietkniete. Najwyzej 2000 widzetow.</summary>
+        internal static void NoHaloOurs624(Scr624Ctx c, Widget root)
+        {
+            if (root == null) return;
+            _nhWalk.Clear();
+            _nhWalk.Add(root);
+            for (int i = 0; i < _nhWalk.Count && _nhWalk.Count < 2000; i++)
+            {
+                var w = _nhWalk[i];
+                for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) _nhWalk.Add(ch); }
+                if (!(w is TextWidget) && !(w is RichTextWidget)) continue;
+                var b = ((BrushWidget)w).ReadOnlyBrush;
+                if (b != null && c.Ours(b)) NoHalo624(b);
+            }
+            _nhWalk.Clear();
         }
 
         private static bool PtExceptPanel(Widget w) { return w.Id == "DropdownClipWidget"; }

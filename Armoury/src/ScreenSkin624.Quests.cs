@@ -38,6 +38,7 @@ namespace Armoury
         private const float QColumn = 980f;       // szerokosc kolumny etapow
         private const float QInfoW = 340f;        // miejsce okienka dni/zleceniodawcy po prawej stronie tytulu zadania
 
+        private static Widget _qInfo;   // 624z: okienko dni/zleceniodawcy (tabliczka q_info tylko przy widocznej tresci)
         private static Widget _qLeft, _qRight, _qTitleText, _qActive, _qOld, _qStages, _qActive0, _qOld0, _qStages0;
         private static TextWidget _qDays;
         private static int _qLastDays = int.MinValue;
@@ -128,6 +129,7 @@ namespace Armoury
                 if (c.IntroDone) c.Put(left, F624.MT, Math.Max(c.Orig(left, F624.MT), QTop - mainMT));
                 StyleLeftCard(c, left);
                 c.InkPass(left, _qNoDropdown);
+                NoHaloOurs624(c, left);   // 624z: naglowki grup (Active/Old Quests) bez czarnej poswiaty gry na pergaminie
             }
             else c.Miss("lewa karta zadan (LeftListParent)");
 
@@ -187,6 +189,7 @@ namespace Armoury
             var daysW = c.FindByBrush(root, "Quest.InfoBox.RemainingTime");
             _qDays = daysW as TextWidget;
             var info = daysW != null && daysW.ParentWidget != null ? daysW.ParentWidget.ParentWidget : null;
+            _qInfo = info;
             if (info != null && ReferenceEquals(info.ParentWidget, mark))
             {
                 if (c.IntroDone)
@@ -194,7 +197,12 @@ namespace Armoury
                     c.Put(info, F624.MR, 70f);
                     c.Put(info, F624.MT, QTop - 2f);
                 }
+                // 624z: okienko ma WLASNA tabliczke pergaminu (sheet_plain pod trescia: dni x 55..190, zleceniodawca x 200..338, y 25..170) -
+                // prawa karta bywa schowana (zadnego zadania / stare zadanie bez etapow), a wtedy atrament "Quest Given By" lezal na ciemnym lnie;
+                // pismo 14 pt gry -> 18 (na pergaminie atramentem nieczytelne), bez czarnej poswiaty
+                c.InsertBg(info, "q_info", "sheet_plain", 40f, 14f, 10f, 24f);
                 c.InkPass(info);
+                InfoText624(c, info);
                 _qLastDays = int.MinValue;
             }
             else c.Miss("okienko dni i zleceniodawcy (Quest.InfoBox.RemainingTime)");
@@ -228,7 +236,7 @@ namespace Armoury
             if (_qFrameFor != null) { try { _qFrameFor.OnBrushChanged(); } catch { } }
             _qFrameFor = null; _qFrameMine = null;
             _qLeft = _qRight = _qTitleText = _qActive = _qOld = _qStages = _qActive0 = _qOld0 = _qStages0 = null;
-            _qDays = null; _qLastDays = int.MinValue; _qVm = null;
+            _qDays = null; _qLastDays = int.MinValue; _qVm = null; _qInfo = null;
             _qStyled.Clear(); _qKeys.Clear(); _qSub.Clear(); _qFound.Clear();
         }
 
@@ -433,6 +441,22 @@ namespace Armoury
             if (d.PositionYOffset != off) d.PositionYOffset = off;
         }
 
+        /// <summary>624z: napisy okienka dni/zleceniodawcy (juz z naszym klonem po InkPass): pismo min. 18, bez obrysu i poswiaty.</summary>
+        private static void InfoText624(Scr624Ctx c, Widget info)
+        {
+            Subtree(info);
+            for (int i = 1; i < _qSub.Count; i++)
+            {
+                var w = _qSub[i];
+                if (!(w is TextWidget) && !(w is RichTextWidget)) continue;
+                var b = ((BrushWidget)w).ReadOnlyBrush;
+                if (b == null || !c.Ours(b)) continue;
+                NoHalo624(b);
+                foreach (var st in b.Styles) if (st != null && st.FontSize < 18) st.FontSize = 18;
+            }
+            _qSub.Clear();
+        }
+
         private static readonly List<Widget> _qDeadKeys = new List<Widget>();
 
         /// <summary>Klucze kresek etapow, ktorych wpisy wypadly z drzewa (ich tla zdejmuje Prune bazy - rodzic poza drzewem).</summary>
@@ -454,6 +478,14 @@ namespace Armoury
             Pin(c, c.OurBg("q_left"), _qLeft, QPad, QPad, QPad, QPad, bottom, k);
             Pin(c, c.OurBg("q_right"), _qRight, 24f, QPad + QRightTitle, 10f, QPad, bottom, k);
             Pin(c, c.OurBg("q_title"), _qTitleText, 70f, 8f, 70f, 8f, 0f, k);
+            // 624z: tabliczka okienka dni/zleceniodawcy tylko, gdy cos w nim widac (dni albo zleceniodawca)
+            var qi = c.OurBg("q_info");
+            if (qi != null && _qInfo != null)
+            {
+                bool any = false;
+                for (int i = 0; i < _qInfo.ChildCount && !any; i++) { var ch = _qInfo.GetChild(i); any = ch != null && !Scr624Ctx.IsOurs(ch) && ch.IsVisible; }
+                if (qi.IsVisible != any) qi.IsVisible = any;
+            }
         }
 
         /// <summary>Nasze tlo (dziecko QuestsScreenWidget) na prostokat celu + zapasy; dol nie nizej niz maxBottom (jednostki od gory, 0 - bez limitu).</summary>
