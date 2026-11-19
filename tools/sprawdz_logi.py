@@ -66136,6 +66136,8 @@ M109KUZ_RX = {
     "b_sum": re.compile(r"^test - wynik: przedmiotow (\d+), zgodnych (\d+), dolozone na probe (\d+) szt\., stan przywrocony (TAK|NIE), potkniecia (\d+)\."),
     "b_sumskip": re.compile(r"^test - wynik: (pominiety|przerwany) (.*)$"),
     "b_scr": re.compile(r"^test ekranu - (bron|zbroja|luk|strzaly) \| .*\| zgodne (TAK|NIE) \| zdjecie (.*)\.$"),
+    # 627: krok "porownanie" testu ekranu (ForgeView ForgeCompare.TestStep) - Free Build, zmiana czesci, napisy +/- i cel paska; osobno od KUZ-8 (kafle rachunku)
+    "b_cmp": re.compile(r"^test ekranu - porownanie \| (.*)\| zgodne (TAK|NIE) \| zdjecie (.*)\.$"),
     "b_scrskip": re.compile(r"^test ekranu - pominiety \((.*)\)"),
     "b_scrend": re.compile(r"^test ekranu - koniec: probek (\d+), zgodnych (\d+)(?: \(wyjscie z ekranu: (.*?) \| po wyjsciu: (.*)\))?\.$"),
     "b_screxit": re.compile(r"wyjscie z ekranu: ([^)]*)"),
@@ -66177,6 +66179,8 @@ M109KUZ_TEST = {
     "b_scr": "test ekranu - luk | CRAFT composite_bow | ekran: hardwood|-1.2 kg|387 kg|jest; leather|-0.18 kg|20 kg|jest | rachunek: hardwood|-1.2 kg|387 kg|jest; "
              "leather|-0.18 kg|20 kg|jest | zgodne TAK | zdjecie zdjecia\\kuznia-m109-luk-20261023-120000.png.",
     "b_scrblad": "test ekranu - zbroja | BLAD: brak przedmiotu royce_armor | zgodne NIE | zdjecie zdjecia\\kuznia-m109-zbroja-20261023-120002.png.",
+    "b_cmp": "test ekranu - porownanie | Free Build OneHandedSword | Blade blade_a -> blade_b | tryb previous | zmienionych 2 | Swing Damage 52 (cel 49) +3 zielone; "
+             "Weight 1.21 (cel 1.15) +0.06 czerwone; Handling 80 | zgodne TAK | zdjecie zdjecia\\kuznia-m109-porownanie-20261119-120000.png.",
     "b_scrskip": "test ekranu - pominiety (ekran kucia nie otworzyl sie: null; wyjscie z ekranu: zamkniety (Armoury ExecuteCancel)), proba 1/3.",
     "b_scrend": "test ekranu - koniec: probek 4, zgodnych 4 (wyjscie z ekranu: zamkniety | po wyjsciu: ekran zamkniety).",
     "b_scrend0": "test ekranu - koniec: probek 0, zgodnych 0.",
@@ -66245,6 +66249,9 @@ def m109kuz_selftest():
     m = R["b_scr"].search(T["b_scrblad"])
     if not m or m.group(1) != "zbroja" or m.group(2) != "NIE":
         return f"b_scrblad: {m.groups() if m else 'brak dopasowania'}"
+    m = R["b_cmp"].search(T["b_cmp"])
+    if not m or m.group(2) != "TAK" or not m.group(3).startswith("zdjecia") or R["b_scr"].search(T["b_cmp"]) or R["b_cmp"].search(T["b_scr"]):
+        return f"b_cmp: {m.groups() if m else 'brak dopasowania'}"
     m = R["b_scrskip"].search(T["b_scrskip"])
     if not m or R["b_scr"].search(T["b_scrskip"]):
         return "b_scrskip"
@@ -66274,7 +66281,7 @@ def m109kuz_collect(logp):
     """m109kuz: przebieg logu (strumieniowo) -> linie A (Kowalstwo wolniej) i B (Kuznia wymagania) oraz ERROR nowego kodu."""
     R = M109KUZ_RX
     D = {"a_start": [], "a_xp": 0, "a_day": [], "a_test": [], "a_skip": [], "b_start": [], "b_screen": 0, "b_day": [], "b_item": [], "b_sum": [], "b_sumskip": [],
-         "b_scr": [], "b_scrskip": [], "b_scrend": [], "b_fv": [], "b_fverr": [], "err": 0, "err1": None}
+         "b_scr": [], "b_cmp": [], "b_scrskip": [], "b_scrend": [], "b_fv": [], "b_fverr": [], "err": 0, "err1": None}
     with open(logp, encoding="utf-8", errors="replace") as fh:
         for ln in fh:
             mt = TS.match(ln.rstrip("\n"))
@@ -66300,7 +66307,7 @@ def m109kuz_collect(logp):
                 if R["b_screen"].search(body):
                     D["b_screen"] += 1
                     continue
-                for k in ("b_start", "b_day", "b_item", "b_sum", "b_sumskip", "b_scr", "b_scrskip", "b_scrend", "b_fv", "b_fverr"):
+                for k in ("b_start", "b_day", "b_item", "b_sum", "b_sumskip", "b_scr", "b_cmp", "b_scrskip", "b_scrend", "b_fv", "b_fverr"):
                     m = R[k].search(body)
                     if m:
                         D[k].append(m.groups())
@@ -66447,6 +66454,14 @@ def m109kuz_rows(rep, D):
     else:
         why = D["b_scrskip"][-1][0] if D["b_scrskip"] else ("koniec bez probek" if D["b_scrend"] else "brak linii")
         rep.add("KUZ-8: test ekranu - kafle VM = rachunek", f"brak probek ({why})", "INFO z powodem (ekran otwiera sie tylko w menu miasta bez roboty w kuzni)", None)
+    # KUZ-10 (627) porownanie statystyk w Free Build: napisy +/- i cel paska wobec projektu sprzed zmiany czesci
+    if D["b_cmp"]:
+        bad = [c[0][:120] for c in D["b_cmp"] if c[1] != "TAK"]
+        rep.add("KUZ-10 (627): porownanie statystyk w Free Build (+/- i cel paska)", f"probek {len(D['b_cmp'])} (zgodnych {len(D['b_cmp']) - len(bad)})"
+                + (f" | niezgodne: {'; '.join(bad)}" if bad else "") + " | zdjecia: " + "; ".join(c[2] for c in D["b_cmp"]),
+                "kazda probka zgodne TAK (zdjecie - ocena reczna)", not bad)
+    else:
+        rep.add("KUZ-10 (627): porownanie statystyk w Free Build (+/- i cel paska)", "brak probek", "INFO (krok po testach rachunku, tylko z ForgeView 627)", None)
     if D["b_fv"]:
         rep.add("KUZ-8c: ForgeView podpiety do rachunku", ", ".join(x[0] for x in D["b_fv"]), "INFO (linia tylko po otwarciu ekranu kucia)", None)
     # KUZ-8d wyjscie z ekranu (recenzja K1): koniec testu i kazde przerwanie zamykaja ekran kucia

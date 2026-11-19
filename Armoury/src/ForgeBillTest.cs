@@ -249,7 +249,8 @@ namespace Armoury
         }
 
         // ============================================================ (c) test ekranu
-        private static readonly string[] Kinds = { "bron", "zbroja", "luk", "strzaly" };
+        // 627: krok "porownanie" (ForgeView ForgeCompare.TestStep) - Free Build, zmiana klingi, napisy +/- i cel paska wobec projektu sprzed zmiany
+        private static readonly string[] Kinds = { "bron", "zbroja", "luk", "strzaly", "porownanie" };
 
         private static string CrashScribeDir()
         {

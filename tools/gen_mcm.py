@@ -14,6 +14,7 @@ RANGES = {
     'SimulatedBattlesDeathFactor': (0.05, 1.0, "0.00"),
     # 426a: tryb roszczenia do unikatow pokonanych - zakres jak w recznym McmSettings.cs (UniqueSpoils.ClaimMode przycina do 0..2)
     'UniqueSpoilsClaim': (0, 2, "0"),
+    'ForgeCompareMode': (0, 2, "0"),   # 627: ForgeCompare627.ScreenMode przycina do 0..2
     # 425b: cena rydwanu - zakres jak w recznym McmSettings.cs (HistoricalPrices.ChariotFactor przycina do 0.25..1; regula ogolna dalaby 0..1.20)
     'ChariotPriceFactor': (0.25, 1.0, "0.00"),
     # 423-p: drabina pancerzy ROT i iglica w miekki pancerz - zakresy jak w recznym McmSettings.cs (ArmourLadder423.Apply przycina sile do 0..1,
