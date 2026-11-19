@@ -479,6 +479,10 @@ namespace Armoury
         [SettingPropertyGroup("Learning patterns")]
         public bool ForgeUniquesByStudy { get; set; } = true;
 
+        [SettingPropertyBool("Blade Lore Once", HintText = "a blade teaches your forge once: the first time you melt down a weapon with a given blade (the same kind of weapon and the same blade piece) it gives part research points, every later one gives none - and the same for forging. To find new parts you must melt and forge other blades; 50 identical swords from a market teach as much as one. Guard, grip and pommel do not count - a new hilt on the same blade teaches nothing. Smithing experience is as before. Off = every blade teaches every time, as in the game", RequireRestart = false)]
+        [SettingPropertyGroup("Learning patterns")]
+        public bool BladeLoreOnce { get; set; } = true;
+
         [SettingPropertyBool("Pattern Tile Shows Skill", HintText = "the CRAFT tab tells a known pattern you cannot forge yet apart from one you can: 'PATTERN KNOWN - NEEDS 165 SMITHING' (or 'LEGEND ALREADY FORGED', or 'RARE STUFF - CANNOT BE FORGED') in amber and a lighter shade on the tile, for the smith chosen at the anvil (read again whenever the list or the chosen pattern changes). Off: every known pattern reads PATTERN KNOWN", RequireRestart = false)]
         [SettingPropertyGroup("Learning patterns")]
         public bool PatternTileShowsSkill { get; set; } = true;
@@ -3664,6 +3668,14 @@ namespace Armoury
         [SettingPropertyBool("Valyrian Needs Legendary Smith", HintText = "Forging Valyrian steel needs Legendary Smith (275 Smithing); any smith can melt a Valyrian blade into ingots and learns its parts. The perk's description says so. Off = any smith may forge it too", RequireRestart = false)]
         [SettingPropertyGroup("Valyrian steel")]
         public bool ValyrianNeedsLegendarySmith { get; set; } = true;
+
+        [SettingPropertyBool("Qohor Lore Quest", HintText = "Forging Valyrian steel at your own forge needs, besides Legendary Smith, the secret of the masters of Qohor: ride to Qohor and ask the masters to teach you (the quest The Secret of Qohor). They take the worth of the steel of a greatsword (2 measures) and their days of work, and a trial: a sword forged at the forge of Qohor with a blade of castle-forged steel, at least as hard to forge as a Valyrian blade, and not botched (Fine or better). Each smith learns for himself. Melting Valyrian blades into ingots and the masters' own work need no secret. Off = Legendary Smith alone, as before", RequireRestart = false)]
+        [SettingPropertyGroup("Valyrian steel")]
+        public bool QohorLoreQuest { get; set; } = true;
+
+        [SettingPropertyBool("Qohor Lore Legacy", HintText = "on an older save in which your forge has already made a Valyrian blade, the smiths of your party with Legendary Smith know the secret of Qohor already (once, on loading). Off = they too must ride to Qohor", RequireRestart = false)]
+        [SettingPropertyGroup("Valyrian steel")]
+        public bool QohorLoreLegacy { get; set; } = true;
 
         [SettingPropertyBool("Unique Inheritance", HintText = "a Valyrian blade does not die with its bearer: the executioner takes it, otherwise the heir (clan leader, children, spouse, siblings, kin); with no heir it lies on the market of his clan's town; blades of your own clan come to your baggage", RequireRestart = false)]
         [SettingPropertyGroup("Valyrian steel")]
@@ -14533,6 +14545,7 @@ namespace Armoury
             s.PatternDrawOneTierUp = PatternDrawOneTierUp;
             s.ShieldCraftSkillGate = ShieldCraftSkillGate;
             s.ForgeUniquesByStudy = ForgeUniquesByStudy;
+            s.BladeLoreOnce = BladeLoreOnce;
             s.PatternTileShowsSkill = PatternTileShowsSkill;
             s.XbowPatternTierByPower = XbowPatternTierByPower;
             s.RareBowsNotForged = RareBowsNotForged;
@@ -15328,6 +15341,8 @@ namespace Armoury
             s.ValyrianNoSmelt = ValyrianNoSmelt;
             s.ValyrianIngots = ValyrianIngots;
             s.ValyrianNeedsLegendarySmith = ValyrianNeedsLegendarySmith;
+            s.QohorLoreQuest = QohorLoreQuest;
+            s.QohorLoreLegacy = QohorLoreLegacy;
             s.UniqueInheritance = UniqueInheritance;
             s.UniqueNeverLost = UniqueNeverLost;
             s.UniquesNotFolkGoods = UniquesNotFolkGoods;

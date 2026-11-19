@@ -85,7 +85,7 @@ namespace Armoury
         internal static bool QuestsOn { get { var s = Settings.Current; return s != null && s.WatchBountyQuests; } }
 
         /// <summary>Zadanie tego modulu (QuestPay8 i "Your tasks" je pomijaja).</summary>
-        internal static bool IsOurQuest(QuestBase q) { return q is BountyQuest; }
+        internal static bool IsOurQuest(QuestBase q) { return q is BountyQuest || q is QohorLoreQuest; }   // 625a: zadanie "The Secret of Qohor" (QohorLore) - bez zleceniodawcy i nagrody
 
         /// <summary>ArmouryBehavior.RegisterEvents: ile nasluchow zapisu wpietych (do linii "wpiete").</summary>
         internal static void NoteBountyWired(int n) { _bqWired = n; }

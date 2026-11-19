@@ -5,7 +5,9 @@ using System.Text;
 using HarmonyLib;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
+using TaleWorlds.CampaignSystem.ViewModelCollection;
 using TaleWorlds.Core;
+using TaleWorlds.Core.ViewModelCollection.Information;
 using TaleWorlds.Localization;
 using TaleWorlds.ObjectSystem;
 
@@ -20,6 +22,11 @@ namespace Armoury
     /// Polowki, ktore przepisuja CampDrill i Drill (druga polowka Walk It Off / A Good Days Rest / Saddlebags, Giving Hands, Paid in Promise) - NIE tu.
     /// Tekst null = klucz wylaczony, zostaje opis gry. Liczby z Settings.Current. Potkniecia liczone per perk (bez globalnego wylacznika).
     /// Klucz PerkTextsRewrite (domyslnie TAK) - NIE = nic nie podmieniamy.
+    /// 625a (zrzut Jeffa 19.11: dymek Legendary Smith jednym wierszem poza ekranem): gra sklada dymek perku w CampaignUIHelper.GetPerkEffectText z opisem jako jeden
+    /// wiersz bez flagi MultiLine (tekst sie nie zawija). Postfiks (TipPostfix): wiersze opisu podmienionych tu polowek dostaja MultiLine (jak SteelTooltip);
+    /// Legendary Smith ma w opisie tylko pierwsze zdanie gry, a pod nim osobny blok "Valyrian steel" (QohorLore.PerkBlock) - krotkie wiersze MultiLine, kazdy pod
+    /// spodem, z wierszem stanu partii liczonym przy otwarciu dymka (kto zna sekret Qohoru). Okno wyboru perku (opis calosci) - ten sam blok po pustej linii.
+    /// 625b: Curious Smelter / Curious Smith - dopisek o pamieci ostrzy (BladeLore, klucz BladeLoreOnce).
     /// </summary>
     internal static class PerkTexts
     {
@@ -31,6 +38,10 @@ namespace Armoury
         }
 
         private static int _stumbles;
+        private static readonly HashSet<PerkObject> _prim = new HashSet<PerkObject>();   // 625a: perki z podmieniona pierwsza polowka (dymek - MultiLine)
+        private static readonly HashSet<PerkObject> _sec = new HashSet<PerkObject>();
+        private static Harmony _hTip;
+        private static string _tipHook = "niewpieta";
 
         private static void Stumble(string where, Exception e)
         {
@@ -144,11 +155,15 @@ namespace Armoury
                 new Rule { Id = "Crafting.MasterSmith", Get = () => DefaultPerks.Crafting.MasterSmith, Secondary = false, Text = (s, p) =>
                     V(p, false) + "% greater chance of creating masterwork weapons, armour, bows, crossbows and ammunition." },
                 new Rule { Id = "Crafting.LegendarySmith", Get = () => DefaultPerks.Crafting.LegendarySmith, Secondary = false, Text = (s, p) =>
-                    V(p, false) + "% greater chance of creating Legendary weapons, armour, bows, crossbows and ammunition, chance increases by 1% for every 5 skill points above 275."
-                    // 563d (Jeff 15.11): perk zostaje na 275; 614 (Jeff 17.11): odblokowuje tylko kucie stali valyrianskiej, przetop na sztaby - kazdy kowal; 563c: wedlug masy
-                    + (!s.ValyrianIngots || !s.ValyrianNeedsLegendarySmith ? ""
-                       : " Forging Valyrian steel needs Legendary Smith; any smith can melt a Valyrian blade into ingots: a blade melts into as much steel as its blade weighs, and a new blade takes as much as it weighs (an ingot is "
-                         + ValyrianBlades.KgText(ValyrianBlades.IngotG) + " kg; a Valyrian Steel Sword blade weighs " + ValyrianBlades.KgText(ValyrianBlades.MeasureG) + " kg).") },
+                    V(p, false) + "% greater chance of creating Legendary weapons, armour, bows, crossbows and ammunition, chance increases by 1% for every 5 skill points above 275." },
+                    // 563d/614/563c: stal valyrianska - 625a: osobny blok pod opisem (QohorLore.PerkBlock; dymek - TipPostfix, okno wyboru - SessionStart)
+                // 625b: pamiec ostrzy (BladeLore)
+                new Rule { Id = "Crafting.CuriousSmelter", Get = () => DefaultPerks.Crafting.CuriousSmelter, Secondary = false, Text = (s, p) =>
+                    !s.BladeLoreOnce ? null
+                    : V(p, false) + "% part research points from melting down weapons. A blade teaches only the first time your forge melts one like it." },
+                new Rule { Id = "Crafting.CuriousSmith", Get = () => DefaultPerks.Crafting.CuriousSmith, Secondary = false, Text = (s, p) =>
+                    !s.BladeLoreOnce ? null
+                    : V(p, false) + "% part research points from forging weapons. A blade teaches only the first time your forge makes one like it." },
 
                 // 512-E
                 new Rule { Id = "Scouting.BeastWhisperer", Get = () => DefaultPerks.Scouting.BeastWhisperer, Secondary = false, Text = (s, p) =>
@@ -333,6 +348,7 @@ namespace Armoury
             if (s == null) return;
             if (!s.PerkTextsRewrite) { Log.Info(P + "klucz Perk Texts Rewrite NIE - opisy gry bez zmian."); return; }
             _stumbles = 0;
+            _prim.Clear(); _sec.Clear();
             try { _rbm = Perk506.RbmShieldNow(); } catch (Exception e) { _rbm = false; Stumble("Rbm", e); }
             var pPrim = AccessTools.Property(typeof(PerkObject), "PrimaryDescription");
             var pSec = AccessTools.Property(typeof(PerkObject), "SecondaryDescription");
@@ -354,14 +370,70 @@ namespace Armoury
                     if (prop == null || fDesc == null) { missing++; miss.Append(miss.Length > 0 ? ", " : "").Append(tag + " brak pola"); continue; }
                     prop.SetValue(perk, new TextObject("{=!}" + text), null);
                     fDesc.SetValue(perk, Whole(perk));
+                    (r.Secondary ? _sec : _prim).Add(perk);   // 625a: dymek - wiersz opisu z MultiLine
                     done++;
                     ok.Append(ok.Length > 0 ? ", " : "").Append(tag);
                 }
                 catch (Exception e) { Stumble(tag, e); }
             }
+            // 625a: okno wyboru perku - blok stali valyrianskiej pod opisem Legendary Smith (bez wiersza stanu - tekst stoi cala sesje)
+            try
+            {
+                var ls = DefaultPerks.Crafting.LegendarySmith;
+                var block = QohorLore.PerkBlock(false);
+                if (ls != null && fDesc != null && block.Count > 0 && _prim.Contains(ls))
+                    fDesc.SetValue(ls, new TextObject("{=!}" + Whole(ls).ToString() + "\n\n" + string.Join("\n", block.ToArray())));
+            }
+            catch (Exception e) { Stumble("LegendarySmith(blok)", e); }
+            HookTip();
             Log.Info(P + "podmienione " + done + " z " + rules.Length + ", pominiete (klucz wylaczony) " + off + ", potkniecia " + _stumbles
                      + (missing > 0 ? ", brak perku " + missing + " [" + miss + "]" : "") + " | RBM tarcze " + (_rbm ? "TAK" : "NIE")
-                     + " | podmienione: [" + ok + "]" + (off > 0 ? " | opis gry (klucz wylaczony): [" + skipped + "]" : "") + ".");
+                     + " | podmienione: [" + ok + "]" + (off > 0 ? " | opis gry (klucz wylaczony): [" + skipped + "]" : "") + " | dymek (625a): " + _tipHook + ".");
+        }
+
+        /// <summary>625a: postfiks CampaignUIHelper.GetPerkEffectText - raz na proces (wlasna Harmony).</summary>
+        private static void HookTip()
+        {
+            if (_hTip != null) return;
+            try
+            {
+                _hTip = new Harmony("com.jeff.armoury.perktip625");
+                var m = AccessTools.Method(typeof(CampaignUIHelper), "GetPerkEffectText", new[] { typeof(PerkObject), typeof(bool) });
+                if (m == null) { _tipHook = "BRAK CampaignUIHelper.GetPerkEffectText"; return; }
+                _hTip.Patch(m, postfix: new HarmonyMethod(typeof(PerkTexts), nameof(TipPostfix)));
+                _tipHook = "wpiety";
+            }
+            catch (Exception e) { _tipHook = "BLAD " + e.GetType().Name; Stumble("HookTip", e); }
+        }
+
+        /// <summary>625a: dymek perku - wiersze opisu podmienionych polowek zawijane (MultiLine); Legendary Smith - blok stali valyrianskiej pod opisem.</summary>
+        public static void TipPostfix(PerkObject perk, List<TooltipProperty> __result)
+        {
+            try
+            {
+                if (perk == null || __result == null) return;
+                var s = Settings.Current;
+                if (s == null || !s.PerkTextsRewrite) return;
+                bool p1 = _prim.Contains(perk), p2 = _sec.Contains(perk);
+                if (!p1 && !p2) return;
+                string d1 = perk.PrimaryDescription != null ? perk.PrimaryDescription.ToString() : null;
+                string d2 = perk.SecondaryDescription != null ? perk.SecondaryDescription.ToString() : null;
+                int at = -1;
+                for (int i = 0; i < __result.Count; i++)
+                {
+                    var t = __result[i];
+                    if (t == null || string.IsNullOrEmpty(t.ValueLabel)) continue;
+                    if (p1 && t.ValueLabel == d1) { t.PropertyModifier |= (int)TooltipProperty.TooltipPropertyFlags.MultiLine; if (at < 0) at = i; }
+                    else if (p2 && t.ValueLabel == d2) t.PropertyModifier |= (int)TooltipProperty.TooltipPropertyFlags.MultiLine;
+                }
+                if (at < 0 || perk != DefaultPerks.Crafting.LegendarySmith) return;
+                var block = QohorLore.PerkBlock(true);
+                if (block.Count == 0) return;
+                var ins = new List<TooltipProperty> { new TooltipProperty("", "", 0) };
+                foreach (var line in block) ins.Add(new TooltipProperty("", line, 0, false, TooltipProperty.TooltipPropertyFlags.MultiLine));
+                __result.InsertRange(at + 1, ins);
+            }
+            catch (Exception e) { Stumble("TipPostfix", e); }
         }
 
         /// <summary>Opis calosci jak PerkObject.Initialize: z druga polowka "STR1 + 2 nowe linie + STR2", bez niej kopia pierwszej.</summary>
