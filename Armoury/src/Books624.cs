@@ -37,6 +37,34 @@ namespace Armoury
         /// <summary>True na czas Probe: owijka chowajaca B ma wtedy zwrocic wynik oryginalnego warunku (stara opcja schowana w menu, ale zywa na karcie).</summary>
         internal static bool ProbeOriginal { get; private set; }
 
+        /// <summary>Recenzja 624m-c: stara opcja -> opcja karty, na ktorej stoi jej zakladka (Council's debts i Steward sa w ksiegach, nie w kasie rady).</summary>
+        private static readonly Dictionary<string, string> _tabHome = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            { "arm_people_town", BooksTown }, { "arm_estates_town", BooksTown }, { "arm_realm_ledger_town", BooksTown }, { "arm_towndebt_town", BooksTown }, { "arm_steward618", BooksTown },
+            { "arm_people_castle", BooksCastle }, { "arm_estates_castle", BooksCastle }, { "arm_realm_ledger_castle", BooksCastle },
+            { "arm_people_village", BooksVillage }, { "arm_estates_village", BooksVillage },
+            { "arm_townloan_borrow_town", PurseTown }, { "arm_townloan_repay_town", PurseTown }, { "bee_town_treasury_contribute", PurseTown }, { "bee_town_notable_gift", PurseTown },
+            { "arm_townloan_borrow_castle", PurseCastle }, { "arm_townloan_repay_castle", PurseCastle }, { "bee_castle_treasury_contribute", PurseCastle },
+            { "arm_district_village", DistrictVillage }, { "arm_works_village", DistrictVillage }, { "arm_gear_fund", DistrictVillage },
+        };
+
+        /// <summary>Recenzja 624m-c: opcja karty, na ktorej stara opcja ma zakladke (null - zadna; log "nic nie zginelo" w B).</summary>
+        internal static string CardOf(string oldId)
+        {
+            string c;
+            return oldId != null && _tabHome.TryGetValue(oldId, out c) ? c : null;
+        }
+
+        /// <summary>Recenzja 624m-c: B moze schowac stara opcje tylko przy true - jej karta ma wlaczony klucz i jej opcja naprawde jest wpieta w menu Affairs
+        /// w tej sesji (menu Affairs moglo nie istniec - wtedy stara opcja zostaje). Dostepnosc samego menu Affairs (wejscie z menu osady) sprawdza B.</summary>
+        internal static bool ReplacedOn(string oldId)
+        {
+            string card = CardOf(oldId);
+            if (card == null) return false;
+            bool on = card == BooksTown || card == BooksCastle || card == BooksVillage ? BooksCardOn : card == DistrictVillage ? DistrictCardOn : PurseCardOn;
+            return on && FindOption(card) != null;
+        }
+
         private static readonly Dictionary<string, GameMenuOption.OnConditionDelegate> _origCond = new Dictionary<string, GameMenuOption.OnConditionDelegate>(StringComparer.Ordinal);
         private static readonly Dictionary<string, GameMenuOption> _opt = new Dictionary<string, GameMenuOption>(StringComparer.Ordinal);
         private static WeakReference<GameMenuManager> _optFor;
