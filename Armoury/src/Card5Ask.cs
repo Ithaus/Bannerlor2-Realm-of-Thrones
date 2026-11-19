@@ -372,7 +372,7 @@ namespace Armoury
             string need = max == 1 ? (min >= 1 ? "Choose one" : "Choose one, or none") : max <= 0 ? (min > 0 ? "Choose at least " + min : "Choose any")
                         : min == max ? "Choose " + min : "Choose " + min + " to " + max;
             string keys = "Enter - " + (d.AffirmativeText ?? "OK") + (d.IsExitShown ? "      Esc - " + (d.NegativeText ?? "Cancel") : "");
-            _vm.FooterText = need + (max != 1 ? " (" + n + " chosen)" : "") + ".      " + keys;
+            _vm.FooterText = need + (max != 1 ? " (" + n + " chosen)" : "") + "." + (char)10 + keys;   // 623s3: klawisze w osobnej linii (zdjecie okienko-wiele: "Esc -" / "Back" rozdzielone)
         }
 
         private static void OnRow(Card5ItemVM row)
