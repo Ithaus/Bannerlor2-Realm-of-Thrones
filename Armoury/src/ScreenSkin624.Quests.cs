@@ -1,17 +1,595 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using TaleWorlds.CampaignSystem.ViewModelCollection.Quests;
+using TaleWorlds.GauntletUI;
+using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.Library;
+using TaleWorlds.ScreenSystem;
+using TaleWorlds.TwoDimension;
+
 namespace Armoury
 {
     /// <summary>
-    /// 624 - ekran: zadania (Scr624.Quests). PLIK ZADANIA EKRANU (noc/624-zadania) - baza zostawia tu tylko pusta klase; zadanie ekranu dopisuje implementacje
-    /// metod czesciowych zadeklarowanych w ScreenSkin624.cs (kazda opcjonalna, niezaimplementowana znika przy kompilacji):
-    ///   static partial void ApplyQuests624(Scr624Ctx c)  - wyglad (klucz ScreenSkin624 + ScreenSkin624Quests, pasek w stylu 1); c.A - grafika, c.Line - linia;
-    ///   static partial void RoomQuests624(Scr624Ctx c)   - miejsce nad paskiem wlasne ekranu (po ogolnym ApplyRoom bazy; uklad tylko gdy c.IntroDone);
-    ///   static partial void TickQuests624(Scr624Ctx c)   - co klatke, tanio (zmiana zakladki/trybu -&gt; c.Resweep = true);
-    ///   static partial void ForgetQuests624(Scr624Ctx c) - nowe drzewo albo przywrocenie: wyczyscic wlasne pola statyczne ekranu.
-    /// Zdjecia autotestu (etapy 210-216) w StewardReport618.Scr624Quests.cs: ScrOpenQuests624(ref string why), ScrExtraQuests624(int step, ref string shot,
-    /// ref float wait), ScrCloseQuests624(ref bool done) - patrz StewardReport618.Scr624.cs. Pomocniki zmian z zapisem: Scr624Ctx (ScreenSkin624.Kit.cs).
-    /// Potrzeba zmiany w bazie - notatka "DO BAZY" w docs/zmiany624/zadania.md, nie edycja plikow bazy.
+    /// 624 - ekran: ZADANIA (GauntletQuestsScreen, korzen QuestsScreenWidget; prefab ROT-Content, a bez ROT - SandBox; plan 624 pkt 3.6).
+    /// MIEJSCE NAD PASKIEM (RoomQuests624 - takze bez wygladu, przy kazdym stylu paska): glowny ListPanel podnosi baza (^LeftListParent); tu prawa kolumna
+    /// opisu (VisualDefinition RightPanel, bez Id - rodzic QuestLogScrollbar) konczy sie na linii + 8, a lista etapow i jej suwak koncza sie nad Done
+    /// (Standard.DialogCloseButtons stoi na srodku dolu, nad prawa kolumna - bez tego dlugie opisy wchodzily pod przycisk).
+    /// WYGLAD (ApplyQuests624 - klucz ScreenSkin624 + ScreenSkin624Quests, pasek w stylu 1): len + arras z Bayeux u gory (Backdrop bazy); tytul "QUESTS"
+    /// bez tabliczki tabbar_standart, na wstedze band_title, nizej o 40 j. (MarginTop - PositionYOffset animuje VisualDefinition TopPanel); lewa karta
+    /// "ksiega zadan" (LeftListParent: Frame1Brush schowany we wlasnym klonie, pergamin sheet pod spodem, gora 170 j.), naglowek sortowania bez
+    /// "Quest\header left" z kreska atramentu, dropdown jako tabliczka btn_parch, naglowki grup na sznurze section_rule, wiersze QuestItemButtonWidget
+    /// przejrzyste (najechany - cieply wash, wybrany - row_sel), ikony drzeworytem (zwoj - aktywne, ksiega - stare, korona - fabula, statek - Naval),
+    /// kulka IsUpdated jako rozeta; prawa karta "pismo" (sheet, MarginRight 40, gora 170 j.), okienko dni/zleceniodawcy w naglowku karty (dni &lt;= 3
+    /// czerwienia), tytul zadania obok niego, etapy w kolumnie do 980 j. atramentem min. 24 (linki i wyroznienia czerwienia), "dni temu" wyblakle,
+    /// miedzy wpisami divider_ink, paski etapow fill_ochre; Done na srodku dolu prawej karty. Jasne napisy innych modow (AIInfluence) - InkPass.
+    /// TLA KART: rodzic lewej karty i prawej kolumny to ListPanel (InsertBg/InsertBgSibling bazy odmawiaja) - nasze tla sa w QuestsScreenWidget
+    /// i co klatke dostaja prostokat celu z ukladu (Pin; jada z animacja wjazdu paneli). Dolna krawedz tla nigdy pod linia.
+    /// NIE RUSZANE: sledzenie zadania (ROT zostawil pusty przycisk bez obrazka), lista rozwijana sortowania (ciemna, z jasnym pismem gry),
+    /// suwak listy zadan, znaczniki wykonane/porazka, portret zleceniodawcy, wiadomosci gry w lewym dole (nie w 624).
+    /// Zdjecia autotestu: StewardReport618.Scr624Quests.cs. Off/koniec gry/8 potkniec - baza przywraca wszystko z zapisu (Forget tu: pola statyczne).
     /// </summary>
     internal static partial class ScreenSkin624
     {
+        private static readonly Color QOld = Color.ConvertStringToColor("#6B5640FF");   // teksty starych zadan (plan 3.6)
+        private const float QTop = 170f;          // gora obu kart (jednostki od gory ekranu)
+        private const float QPad = 14f;           // tlo karty wystaje poza panel
+        private const float QRightTitle = 65f;    // tytul zadania wystaje nad prawa kolumne (PositionYOffset -50 w prefabie)
+        private const float QColumn = 980f;       // szerokosc kolumny etapow
+        private const float QInfoW = 340f;        // miejsce okienka dni/zleceniodawcy po prawej stronie tytulu zadania
+
+        private static Widget _qLeft, _qRight, _qTitleText, _qActive, _qOld, _qStages, _qActive0, _qOld0, _qStages0;
+        private static TextWidget _qDays;
+        private static int _qLastDays = int.MinValue;
+        private static BrushListPanel _qFrameFor;
+        private static Brush _qFrameMine;
+        private static QuestsVM _qVm;
+        private static readonly HashSet<Brush> _qStyled = new HashSet<Brush>();
+        private static readonly Dictionary<Widget, string> _qKeys = new Dictionary<Widget, string>();
+        private static int _qKeyN;
+        private static readonly List<Widget> _qSub = new List<Widget>();
+        private static readonly List<Widget> _qFound = new List<Widget>();
+        private static readonly Action<Scr624Ctx, Widget, int> _qRowActive = (c, w, i) => QuestRow(c, w, i, false);
+        private static readonly Action<Scr624Ctx, Widget, int> _qRowOld = (c, w, i) => QuestRow(c, w, i, true);
+        private static readonly Action<Scr624Ctx, Widget, int> _qStage = QuestStage;
+        private static readonly Func<Widget, bool> _qNoDropdown = w => w.Id == "DropdownClipWidget";
+
+        // ------------------------------------------------------------ miejsce nad paskiem (takze bez wygladu)
+
+        static partial void RoomQuests624(Scr624Ctx c)
+        {
+            var root = c.Root;
+            var left = c.FindById(root, "LeftListParent");
+            var sb = c.FindById(root, "QuestLogScrollbar");
+            var right = sb != null ? sb.ParentWidget : null;
+            if (right == null) { c.Miss("prawa kolumna zadan (rodzic QuestLogScrollbar)"); return; }
+            var main = left != null ? left.ParentWidget : right.ParentWidget;
+            float listMB = main != null ? main.MarginBottom : 90f;
+            // prawa kolumna: dol na linii + 8 (margines liczy sie od dolu glownego ListPanelu)
+            c.Put(right, F624.MB, Math.Max(c.Orig(right, F624.MB), c.Line + 8f - listMB));
+            c.WatchClear("prawa kolumna", right);
+            // lista etapow i jej suwak nad Done (Done stoi na srodku dolu, nad prawa kolumna): gora Done = linia + 6 + wysokosc przyciskow
+            var close = FindCloseButtons(c, root);
+            float closeH = 0f;
+            if (close != null && Geom624.Ok && c.Ctx != null) closeH = Geom624.SizeY(close) * Inv(c);
+            if (closeH < 1f || closeH > 200f) closeH = 60f;
+            float need = (c.Line + 6f + closeH + 8f) - (listMB + right.MarginBottom);
+            var sp = ChildOfType(right, "ScrollablePanel");
+            if (sp != null) c.Put(sp, F624.MB, Math.Max(c.Orig(sp, F624.MB), need));
+            c.Put(sb, F624.MB, Math.Max(c.Orig(sb, F624.MB), need));
+            if (left != null) c.WatchClear("lewa karta", left);
+        }
+
+        // ------------------------------------------------------------ wyglad
+
+        static partial void ApplyQuests624(Scr624Ctx c)
+        {
+            var A = c.A;
+            var root = c.Root;
+            var mark = c.Mark;
+            if (A == null || root == null || mark == null) return;
+            c.Backdrop(mark, 1);   // len i arras zaraz po Standard.Background (z ilustracja background_quest)
+
+            var left = c.FindById(root, "LeftListParent");
+            var sb = c.FindById(root, "QuestLogScrollbar");
+            var right = sb != null ? sb.ParentWidget : null;
+            var main = left != null ? left.ParentWidget : (right != null ? right.ParentWidget : null);
+            float mainMT = main != null ? main.MarginTop : 35f;
+            _qLeft = left; _qRight = right;
+            _qVm = QuestsVm624(c.Owner);
+
+            // tytul ekranu: tabliczka tabbar_standart (bez Id - po sprite) -> wstega band_title pod napisem
+            var title = c.FindBySprite(root, "StdAssets\\tabbar_standart");
+            _qTitleText = null;
+            if (title != null)
+            {
+                c.PutSpr(title, null);
+                for (int i = 0; i < title.ChildCount; i++)
+                {
+                    var t = title.GetChild(i) as BrushWidget;
+                    if (t == null || Scr624Ctx.IsOurs(t)) continue;
+                    _qTitleText = t;
+                    var b = c.Own(t);
+                    if (b != null && _qStyled.Add(b)) Scr624Ctx.Ink(b, Ink624.Text);
+                    break;
+                }
+                if (c.IntroDone) c.Put(title, F624.MT, c.Orig(title, F624.MT) + 40f);
+                if (_qTitleText != null) c.InsertBg(mark, "q_title", "band_title", 0f, 0f, 0f, 0f, 1f, 3);
+            }
+            else c.Miss("tytul zadan (sprite tabbar_standart)");
+
+            // lewa karta
+            if (left != null)
+            {
+                c.InsertBg(mark, "q_left", "sheet", 0f, 0f, 0f, 0f, 1f, 3);
+                FrameOff(c, left);
+                if (c.IntroDone) c.Put(left, F624.MT, Math.Max(c.Orig(left, F624.MT), QTop - mainMT));
+                StyleLeftCard(c, left);
+                c.InkPass(left, _qNoDropdown);
+            }
+            else c.Miss("lewa karta zadan (LeftListParent)");
+
+            // listy wierszy
+            _qActive = c.FindById(root, "ActiveQuestsList");
+            _qOld = c.FindById(root, "OldQuestsList");
+            _qStages = c.FindById(root, "CurrentQuestStagesList");
+            if (_qActive != null) c.Rows("q_active", _qActive, _qRowActive);
+            if (_qOld != null) c.Rows("q_old", _qOld, _qRowOld);
+            if (_qStages != null) c.Rows("q_stages", _qStages, _qStage);
+            _qActive0 = First(_qActive); _qOld0 = First(_qOld); _qStages0 = First(_qStages);
+
+            // prawa karta "pismo"
+            if (right != null)
+            {
+                c.InsertBg(mark, "q_right", "sheet", 0f, 0f, 0f, 0f, 1f, 3);
+                var head = FindTitleBox(c, right);
+                var sp = ChildOfType(right, "ScrollablePanel");
+                if (c.IntroDone)
+                {
+                    c.Put(right, F624.MT, Math.Max(c.Orig(right, F624.MT), QTop + QRightTitle - mainMT));
+                    c.Put(right, F624.MR, 40f);
+                    if (head != null) { c.Put(head, F624.ML, 20f); c.Put(head, F624.MR, QInfoW); }
+                    c.Put(sb, F624.MT, c.Orig(sb, F624.MT) + 40f);
+                    if (sp != null)
+                    {
+                        c.Put(sp, F624.MT, c.Orig(sp, F624.MT) + 40f);
+                        float w = Geom624.Ok ? Geom624.SizeX(right) * Inv(c) : 0f;
+                        if (w > 100f)
+                        {
+                            float extra = Math.Max(0f, w - 50f - 30f - QColumn);
+                            c.Put(sp, F624.ML, Math.Max(c.Orig(sp, F624.ML), 50f + extra * 0.5f));
+                            c.Put(sp, F624.MR, Math.Max(c.Orig(sp, F624.MR), 30f + extra * 0.5f));
+                        }
+                    }
+                    // Done na srodku dolu prawej karty (wysrodkowany w [ML, szer. - MR]; wysokosc robi baza)
+                    var close = FindCloseButtons(c, root);
+                    var top = close;
+                    while (top != null && top.ParentWidget != null && !ReferenceEquals(top.ParentWidget, mark)) top = top.ParentWidget;
+                    if (top != null && ReferenceEquals(top.ParentWidget, mark) && Geom624.Ok)
+                    {
+                        float k = Inv(c), sw = Geom624.SizeX(mark) * k, x0 = (Geom624.PosX(right) - Geom624.PosX(mark)) * k, rw = Geom624.SizeX(right) * k;
+                        if (sw > 100f && rw > 100f)
+                        {
+                            c.Put(top, F624.ML, Math.Max(0f, x0));
+                            c.Put(top, F624.MR, Math.Max(0f, sw - x0 - rw));
+                        }
+                    }
+                }
+                c.InkPass(right);
+            }
+            else c.Miss("prawa kolumna zadan (rodzic QuestLogScrollbar)");
+
+            // okienko dni/zleceniodawcy (357x205 w prawym gornym rogu ekranu) -> w naglowek prawej karty
+            var daysW = c.FindByBrush(root, "Quest.InfoBox.RemainingTime");
+            _qDays = daysW as TextWidget;
+            var info = daysW != null && daysW.ParentWidget != null ? daysW.ParentWidget.ParentWidget : null;
+            if (info != null && ReferenceEquals(info.ParentWidget, mark))
+            {
+                if (c.IntroDone)
+                {
+                    c.Put(info, F624.MR, 70f);
+                    c.Put(info, F624.MT, QTop - 2f);
+                }
+                c.InkPass(info);
+                _qLastDays = int.MinValue;
+            }
+            else c.Miss("okienko dni i zleceniodawcy (Quest.InfoBox.RemainingTime)");
+
+            PinAll(c);
+        }
+
+        static partial void TickQuests624(Scr624Ctx c)
+        {
+            if (!c.Skin || !c.SkinApplied || c.A == null) return;
+            PinAll(c);
+            // ta sama liczba wierszy po sortowaniu albo po wyborze innego zadania (etapy od nowa) - RowWatcher nie widzi, przeglad od razu
+            if ((_qActive != null && !ReferenceEquals(First(_qActive), _qActive0)) || (_qOld != null && !ReferenceEquals(First(_qOld), _qOld0))
+                || (_qStages != null && !ReferenceEquals(First(_qStages), _qStages0)))
+                c.Resweep = true;
+            // dni do konca: 3 i mniej czerwienia
+            if (_qDays != null)
+            {
+                int d = _qDays.IntText;
+                if (d != _qLastDays)
+                {
+                    var b = c.Own(_qDays);
+                    if (b != null) { Scr624Ctx.Ink(b, d > 0 && d <= 3 ? Ink624.Rubric : Ink624.Text); _qLastDays = d; }
+                }
+            }
+        }
+
+        static partial void ForgetQuests624(Scr624Ctx c)
+        {
+            // po przywroceniu pola _clonedBrush lewej karty renderer musi wziac pedzel gry z powrotem
+            if (_qFrameFor != null) { try { _qFrameFor.OnBrushChanged(); } catch { } }
+            _qFrameFor = null; _qFrameMine = null;
+            _qLeft = _qRight = _qTitleText = _qActive = _qOld = _qStages = _qActive0 = _qOld0 = _qStages0 = null;
+            _qDays = null; _qLastDays = int.MinValue; _qVm = null;
+            _qStyled.Clear(); _qKeys.Clear(); _qSub.Clear(); _qFound.Clear();
+        }
+
+        // ------------------------------------------------------------ lewa karta
+
+        /// <summary>Frame1Brush lewej karty (BrushListPanel - nie BrushWidget, Own bazy go nie bierze): wlasny klon bez warstw w polu _clonedBrush
+        /// przez PutMember (zapis i przywrocenie bazy; renderer odswiezany w ForgetQuests624).</summary>
+        private static void FrameOff(Scr624Ctx c, Widget left)
+        {
+            var bl = left as BrushListPanel;
+            if (bl == null) { c.Miss("ramka lewej karty (LeftListParent nie jest BrushListPanel)"); return; }
+            if (_qFrameMine == null || !ReferenceEquals(_qFrameFor, bl))
+            {
+                var game = c.OrigMember(bl, "_clonedBrush") as Brush ?? bl.Brush;
+                if (game == null) return;
+                _qFrameMine = game.Clone();
+                Scr624Ctx.HideLayers(_qFrameMine);
+                _qFrameFor = bl;
+            }
+            bool was = ReferenceEquals(bl.ReadOnlyBrush, _qFrameMine);
+            if (c.PutMember(bl, "_clonedBrush", _qFrameMine) && !was) bl.OnBrushChanged();
+        }
+
+        private static void StyleLeftCard(Scr624Ctx c, Widget left)
+        {
+            var A = c.A;
+            _qFound.Clear();
+            var all = c.All(left);
+            for (int i = 0; i < all.Count; i++) _qFound.Add(all[i]);   // lista All wspolna - kopia przed zmianami
+            Widget header = null;
+            int toggles = 0;
+            for (int i = 0; i < _qFound.Count; i++)
+            {
+                var w = _qFound[i];
+                var bw = w as BrushWidget;
+                if (bw == null)
+                {
+                    var s = c.OrigSprite(w);
+                    if (header == null && s != null && s.Name != null && s.Name.EndsWith("header left", StringComparison.Ordinal)) header = w;
+                    continue;
+                }
+                string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+                if (bn == "Quest.LeftPanel.Toggle")
+                {
+                    // naglowek grupy (Active/Old Quests): bez kafla, sznur z wezlem u dolu
+                    var b = c.Own(bw);
+                    if (b != null && _qStyled.Add(b)) Scr624Ctx.HideLayers(b);
+                    var r = c.InsertBg(w, "q_rule" + toggles, "section_rule", 24f, 0f, 24f, 4f, 1f, 0);
+                    toggles++;
+                    if (r != null)
+                    {
+                        if (r.HeightSizePolicy != SizePolicy.Fixed) r.HeightSizePolicy = SizePolicy.Fixed;
+                        if (r.SuggestedHeight != 16f) r.SuggestedHeight = 16f;
+                        if (r.VerticalAlignment != VerticalAlignment.Bottom) r.VerticalAlignment = VerticalAlignment.Bottom;
+                    }
+                }
+                else if (bn == "Party.Toggle.ExpandIndicator")
+                {
+                    var b = c.Own(bw);
+                    if (b != null && _qStyled.Add(b)) TintAll(b, Ink624.Text);
+                }
+                else if (bn == "Quest.Sorting.Dropdown.Center.Small")
+                {
+                    var b = c.Own(bw);
+                    if (b != null && _qStyled.Add(b))
+                    {
+                        Scr624Ctx.LayerSprite(b, "Default", A.Get("btn_parch_normal"), true);
+                        Scr624Ctx.LayerSprite(b, "Hovered", A.Get("btn_parch_hover"), true);
+                        Scr624Ctx.ZeroOffsets(b);
+                    }
+                }
+            }
+            _qFound.Clear();
+            if (header != null)
+            {
+                c.PutSpr(header, null);
+                var line = c.InsertBg(header, "q_hdr", "divider_ink", 0f, 0f, 0f, 4f, 0.9f, 0);
+                if (line != null)
+                {
+                    if (line.WidthSizePolicy != SizePolicy.Fixed) line.WidthSizePolicy = SizePolicy.Fixed;
+                    if (line.HeightSizePolicy != SizePolicy.Fixed) line.HeightSizePolicy = SizePolicy.Fixed;
+                    if (line.SuggestedWidth != 420f) line.SuggestedWidth = 420f;
+                    if (line.SuggestedHeight != 12f) line.SuggestedHeight = 12f;
+                    if (line.HorizontalAlignment != HorizontalAlignment.Center) line.HorizontalAlignment = HorizontalAlignment.Center;
+                    if (line.VerticalAlignment != VerticalAlignment.Bottom) line.VerticalAlignment = VerticalAlignment.Bottom;
+                }
+            }
+            else c.Miss("naglowek listy zadan (sprite 'Quest\\header left')");
+        }
+
+        /// <summary>Wiersz zadania: pedzel przejrzysty, najechany/wcisniety - row_hover, wybrany - row_sel; nazwa atramentem (stare #6B5640), dni
+        /// wyblakle; ikony gry -> drzeworyt (fabula - korona, Naval - statek z VM wedlug indeksu wiersza); kulka IsUpdated -> rozeta.</summary>
+        private static void QuestRow(Scr624Ctx c, Widget row, int index, bool old)
+        {
+            var A = c.A;
+            if (A == null) return;
+            var bw = row as BrushWidget;
+            if (bw != null)
+            {
+                var b = c.Own(bw);
+                if (b != null && _qStyled.Add(b)) RowBrush(b, A.Get("row_hover"), A.Get("row_sel"));
+            }
+            bool naval = false;
+            if (_qVm != null)
+            {
+                try
+                {
+                    var list = old ? _qVm.OldQuestsList : _qVm.ActiveQuestsList;
+                    if (list != null && index >= 0 && index < list.Count && list[index] != null) naval = list[index].IsNavalQuest;
+                }
+                catch { }
+            }
+            Subtree(row);
+            for (int i = 1; i < _qSub.Count; i++)
+            {
+                var w = _qSub[i];
+                var tw = w as BrushWidget;
+                if (tw != null)
+                {
+                    if (w.Id == "QuestNameText")
+                    {
+                        var b = c.Own(tw);
+                        if (b != null && _qStyled.Add(b)) Scr624Ctx.Ink(b, old ? QOld : Ink624.Text);
+                    }
+                    else if (w.Id == "QuestDateText")
+                    {
+                        var b = c.Own(tw);
+                        if (b != null && _qStyled.Add(b)) Scr624Ctx.Ink(b, Ink624.Faded);
+                    }
+                    continue;
+                }
+                var s = c.OrigSprite(w);
+                string n = s != null ? s.Name : null;
+                if (n == null) continue;
+                string icon = null;
+                if (n.EndsWith("icon_issue_active_square", StringComparison.Ordinal)) icon = naval ? "icon_ship" : "icon_scroll";
+                else if (n.EndsWith("icon_issue_available_square", StringComparison.Ordinal)) icon = naval ? "icon_ship" : "icon_book";
+                else if (n.EndsWith("icon_story_quest_active_square", StringComparison.Ordinal) || n.EndsWith("icon_story_quest_available", StringComparison.Ordinal)) icon = "icon_crown";
+                else if (n.EndsWith("text_ball_ring", StringComparison.Ordinal))
+                {
+                    var r = A.Get("rosette");
+                    if (r != null) { c.PutSpr(w, r); c.PutCol(w, Color.White); }
+                    continue;
+                }
+                if (icon == null) continue;
+                var sp = A.Get(icon);
+                if (sp == null) { c.Miss("ikona '" + icon + "'"); continue; }
+                c.PutSpr(w, sp);
+                c.Put(w, F624.SW, 38f);
+                c.Put(w, F624.SH, 38f);
+            }
+            _qSub.Clear();
+        }
+
+        // ------------------------------------------------------------ prawa karta: etapy
+
+        /// <summary>Wpis etapu: tresc atramentem min. 24 (linki/wyroznienia czerwienia), "dni temu" wyblakle, pasek etapu fill_ochre, kreska z rombem pod wpisem.</summary>
+        private static void QuestStage(Scr624Ctx c, Widget item, int index)
+        {
+            var A = c.A;
+            if (A == null) return;
+            Subtree(item);
+            for (int i = 1; i < _qSub.Count; i++)
+            {
+                var w = _qSub[i];
+                var bw = w as BrushWidget;
+                if (bw != null)
+                {
+                    string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+                    if (bn == "QuestStageTextBrush")
+                    {
+                        var b = c.Own(bw);
+                        if (b != null && _qStyled.Add(b)) InkStage(b);
+                    }
+                    else if (bn == "QuestStage.DaysAgo.Text")
+                    {
+                        var b = c.Own(bw);
+                        if (b != null && _qStyled.Add(b)) Scr624Ctx.Ink(b, Ink624.Faded);
+                    }
+                    continue;
+                }
+                var s = c.OrigSprite(w);
+                if (s != null && s.Name != null && s.Name.EndsWith("slider_fill", StringComparison.Ordinal))
+                {
+                    var f = A.Get("fill_ochre");
+                    if (f != null) c.PutSpr(w, f);
+                }
+            }
+            _qSub.Clear();
+            if (item is ListPanel) return;
+            string key;
+            if (!_qKeys.TryGetValue(item, out key)) { key = "q_stage" + (++_qKeyN); _qKeys[item] = key; }
+            var d = c.InsertBg(item, key, "divider_ink", 0f, 0f, 0f, 0f, 0.8f, 0);
+            if (d == null) return;
+            if (d.WidthSizePolicy != SizePolicy.Fixed) d.WidthSizePolicy = SizePolicy.Fixed;
+            if (d.HeightSizePolicy != SizePolicy.Fixed) d.HeightSizePolicy = SizePolicy.Fixed;
+            if (d.SuggestedWidth != 240f) d.SuggestedWidth = 240f;
+            if (d.SuggestedHeight != 12f) d.SuggestedHeight = 12f;
+            if (d.HorizontalAlignment != HorizontalAlignment.Center) d.HorizontalAlignment = HorizontalAlignment.Center;
+            if (d.VerticalAlignment != VerticalAlignment.Bottom) d.VerticalAlignment = VerticalAlignment.Bottom;
+            float off = Math.Max(6f, item.MarginBottom * 0.5f + 6f);   // w odstepie miedzy wpisami (RightPanel.QuestStage.Margin.Bottom)
+            if (d.PositionYOffset != off) d.PositionYOffset = off;
+        }
+
+        // ------------------------------------------------------------ tla kart przypiete do prostokatow paneli
+
+        private static void PinAll(Scr624Ctx c)
+        {
+            if (!Geom624.Ok || c.Root == null || c.Mark == null) return;
+            float k = Inv(c);
+            float bottom = Geom624.SizeY(c.Root) * k - c.Line - 2f;
+            Pin(c, c.OurBg("q_left"), _qLeft, QPad, QPad, QPad, QPad, bottom, k);
+            Pin(c, c.OurBg("q_right"), _qRight, 24f, QPad + QRightTitle, 10f, QPad, bottom, k);
+            Pin(c, c.OurBg("q_title"), _qTitleText, 70f, 8f, 70f, 8f, 0f, k);
+        }
+
+        /// <summary>Nasze tlo (dziecko QuestsScreenWidget) na prostokat celu + zapasy; dol nie nizej niz maxBottom (jednostki od gory, 0 - bez limitu).</summary>
+        private static void Pin(Scr624Ctx c, Widget bg, Widget t, float pl, float pt, float pr, float pb, float maxBottom, float k)
+        {
+            if (bg == null) return;
+            bool vis = t != null && t.IsVisible && c.Alive(t);
+            float w = vis ? Geom624.SizeX(t) * k : 0f, h = vis ? Geom624.SizeY(t) * k : 0f;
+            if (w < 1f || h < 1f) { if (bg.IsVisible) bg.IsVisible = false; return; }
+            var p = bg.ParentWidget;
+            float px = p != null ? Geom624.PosX(p) * k : 0f, py = p != null ? Geom624.PosY(p) * k : 0f;
+            float x = Geom624.PosX(t) * k - px, y = Geom624.PosY(t) * k - py;
+            float l = x - pl, tp = y - pt, r = x + w + pr, b = y + h + pb;
+            if (maxBottom > 0f && b > maxBottom - py) b = Math.Max(y + h, maxBottom - py);
+            if (bg.WidthSizePolicy != SizePolicy.Fixed) bg.WidthSizePolicy = SizePolicy.Fixed;
+            if (bg.HeightSizePolicy != SizePolicy.Fixed) bg.HeightSizePolicy = SizePolicy.Fixed;
+            if (bg.HorizontalAlignment != HorizontalAlignment.Left) bg.HorizontalAlignment = HorizontalAlignment.Left;
+            if (bg.VerticalAlignment != VerticalAlignment.Top) bg.VerticalAlignment = VerticalAlignment.Top;
+            Near(bg, F624.ML, l); Near(bg, F624.MT, tp); Near(bg, F624.SW, r - l); Near(bg, F624.SH, b - tp);
+            if (bg.MarginRight != 0f) bg.MarginRight = 0f;
+            if (bg.MarginBottom != 0f) bg.MarginBottom = 0f;
+            if (!bg.IsVisible) bg.IsVisible = true;
+        }
+
+        /// <summary>Wartosc naszego widzetu tylko przy zmianie wiekszej niz 0,25 j. (bez przeliczania ukladu co klatke).</summary>
+        private static void Near(Widget w, F624 f, float v)
+        {
+            switch (f)
+            {
+                case F624.ML: if (Math.Abs(w.MarginLeft - v) > 0.25f) w.MarginLeft = v; break;
+                case F624.MT: if (Math.Abs(w.MarginTop - v) > 0.25f) w.MarginTop = v; break;
+                case F624.SW: if (Math.Abs(w.SuggestedWidth - v) > 0.25f) w.SuggestedWidth = v; break;
+                case F624.SH: if (Math.Abs(w.SuggestedHeight - v) > 0.25f) w.SuggestedHeight = v; break;
+            }
+        }
+
+        // ------------------------------------------------------------ pomocniki ekranu
+
+        private static float Inv(Scr624Ctx c)
+        {
+            return c.Ctx != null && c.Ctx.CustomInverseScale > 0f ? c.Ctx.CustomInverseScale : 1f;
+        }
+
+        private static Widget First(Widget list)
+        {
+            if (list == null) return null;
+            for (int i = 0; i < list.ChildCount; i++) { var w = list.GetChild(i); if (w != null && !Scr624Ctx.IsOurs(w)) return w; }
+            return null;
+        }
+
+        private static Widget ChildOfType(Widget p, string type)
+        {
+            if (p == null) return null;
+            for (int i = 0; i < p.ChildCount; i++) { var w = p.GetChild(i); if (w != null && Scr624Ctx.IsType(w.GetType(), type)) return w; }
+            return null;
+        }
+
+        /// <summary>Kontener tytulu zadania w prawej kolumnie (dziecko kolumny z napisem Quest.CenterPanel.Title.Text).</summary>
+        private static Widget FindTitleBox(Scr624Ctx c, Widget right)
+        {
+            for (int i = 0; i < right.ChildCount; i++)
+            {
+                var w = right.GetChild(i);
+                if (w == null || w is BrushWidget || Scr624Ctx.IsOurs(w)) continue;
+                for (int k = 0; k < w.ChildCount; k++)
+                {
+                    var t = w.GetChild(k) as BrushWidget;
+                    if (t != null && Scr624Ctx.BaseName(c.GameBrush(t)) == "Quest.CenterPanel.Title.Text") return w;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>Poddrzewo wiersza do _qSub (bez naszych widzetow, najwyzej 400) - nie zagniezdzac.</summary>
+        private static void Subtree(Widget root)
+        {
+            _qSub.Clear();
+            _qSub.Add(root);
+            for (int i = 0; i < _qSub.Count && _qSub.Count < 400; i++)
+            {
+                var w = _qSub[i];
+                for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) _qSub.Add(ch); }
+            }
+        }
+
+        /// <summary>Pedzel wiersza: we wszystkich stylach jeden obrazek bez mnoznikow gry; Default/Disabled przezroczyste, Hovered/Pressed - wash, Selected - row_sel.</summary>
+        private static void RowBrush(Brush b, Sprite hover, Sprite sel)
+        {
+            if (b == null || hover == null || sel == null) return;
+            foreach (var l in b.Layers) Layer(l, hover, 0f);
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                Sprite s = hover; float a = 0f;
+                if (st.Name == "Hovered" || st.Name == "Pressed") a = 1f;
+                else if (st.Name == "Selected") { s = sel; a = 1f; }
+                foreach (var l in st.GetLayers()) Layer(l, s, a);
+            }
+        }
+
+        private static void Layer(IBrushLayerData l, Sprite s, float a)
+        {
+            if (l == null) return;
+            if (!ReferenceEquals(l.Sprite, s)) l.Sprite = s;
+            if (l.Color != Color.White) l.Color = Color.White;
+            if (l.ColorFactor != 1f) l.ColorFactor = 1f;
+            if (l.AlphaFactor != a) l.AlphaFactor = a;
+            if (l.IsHidden) l.IsHidden = false;
+            if (l.ExtendLeft != 0f) l.ExtendLeft = 0f;
+            if (l.ExtendRight != 0f) l.ExtendRight = 0f;
+            if (l.ExtendTop != 0f) l.ExtendTop = 0f;
+            if (l.ExtendBottom != 0f) l.ExtendBottom = 0f;
+        }
+
+        /// <summary>Kolor wszystkich warstw we wszystkich stylach (strzalka zwijania - obrazek jasny, kolor mnozy).</summary>
+        private static void TintAll(Brush b, Color c)
+        {
+            foreach (var l in b.Layers) if (l != null && l.Color != c) l.Color = c;
+            foreach (var st in b.Styles) { if (st == null) continue; foreach (var l in st.GetLayers()) if (l != null && l.Color != c) l.Color = c; }
+        }
+
+        /// <summary>Tresc etapu: styl Default atramentem, inne jasne style (linki, wyroznienia) czerwienia; pismo min. 24.</summary>
+        private static void InkStage(Brush b)
+        {
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                if (st.Name == "Default") { if (st.FontColor != Ink624.Text) st.FontColor = Ink624.Text; }
+                else if (Ink624.Lum(st.FontColor) > 0.6f) st.FontColor = new Color(Ink624.Rubric.Red, Ink624.Rubric.Green, Ink624.Rubric.Blue, st.FontColor.Alpha);
+                if (st.FontSize < 24) st.FontSize = 24;
+            }
+        }
+
+        // ------------------------------------------------------------ VM ekranu (pole typu QuestsVM, bez nazwy prywatnego pola)
+
+        private static readonly Dictionary<Type, FieldInfo> _qVmField = new Dictionary<Type, FieldInfo>();
+
+        /// <summary>QuestsVM ekranu zadan (pole GauntletQuestsScreen typu QuestsVM - po typie, nie po nazwie); null - inny ekran albo brak pola.</summary>
+        internal static QuestsVM QuestsVm624(ScreenBase screen)
+        {
+            if (screen == null) return null;
+            var t = screen.GetType();
+            FieldInfo f;
+            if (!_qVmField.TryGetValue(t, out f))
+            {
+                for (Type x = t; x != null && f == null; x = x.BaseType)
+                    foreach (var fi in x.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                        if (typeof(QuestsVM).IsAssignableFrom(fi.FieldType)) { f = fi; break; }
+                _qVmField[t] = f;
+            }
+            try { return f != null ? f.GetValue(screen) as QuestsVM : null; } catch { return null; }
+        }
     }
 }
