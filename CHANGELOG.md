@@ -1,5 +1,18 @@
 # DZIENNIK ZMIAN
 
+## 624z-postac: ekran postaci i naglowki ekwipunku - kolory, pedzle, tla (Armoury: ScreenSkin624.Character.cs, ScreenSkin624.Inventory.cs)
+
+### 624z-postac
+- **Wady z przegladu zdjec autotestu 623z2 (grupa postac):** opis umiejetnosci nieczytelny, imiona w oknie Faith biale na pergaminie, okna Education i atrybutu nie na zdjeciu, zamazane naglowki z czarnym cieniem (postac i ekwipunek). Uklad i linia paska - osobne zadanie noc/624z-baza (tu nic z Room).
+- **Opis umiejetnosci (atrament na ciemnym):** srodkowy arkusz mial dolny margines = linia; linia 1186 j. przy ekranie 1080 j. (blad jednostek - baza) dawala arkusz o ujemnej wysokosci i atrament lezal na ciemnym lnie. ChSheetBottom: arkusz zawsze min. 420 j. ponizej 130.
+- **Tytul "One Handed" pod ramka XP:** kartka panelu postepu konczyla sie na 150 j. (pelna wysokosc widzetu gry 74-150), a obrazek gry konczy sie ok. 125 i tytul (od 138) jest rysowany pod panelem. Kartka konczy sie 24 j. wyzej.
+- **Czarny cien pisma:** pedzle gry/ROT maja czarna poswiate, rozmycie i cien (CharacterDeveloper.Title.Text: glow 0.1, blur 0.7, shadow 1; InventoryHeaderFontBrush: glow 0.2; Clan.TabControl.Text: obrys 0.1). Unshade624 zeruje je w NASZYCH klonach w stylach z ciemnym pismem; ChUnshade po kazdym InkPass ekranu postaci (lewa karta, srodek, imie, panel XP, okna BK), w wierszach (kafle, atrybuty, efekty) od razu; ekwipunek: naglowki stron i imie na wstedze.
+- **Okno Faith - biale imiona:** siatki FaithfulGrid/ClergyGrid (setki wierszy po 4 widzety) zjadaly limit 6000 przejscia InkPass wszerz, zanim doszlo do podpisow. Siatki wylaczone z InkPass, podpisy robi RowWatcher (ChPerson, tylko przy widocznym oknie). Ciemne wygaszenie dolu listy (scroll_hide) w oknach BK bez obrazka.
+- **Puste portrety w oknie Faith:** nie styl - ImageIdentifierWidget i pedzel Encyclopedia.SubPage.Element bez zmian; to portrety jeszcze nie wyrenderowane przez gre (setki naraz).
+- **Okna Education i atrybutu nie na zdjeciu:** CharacterDeveloperAttributeInspectionPopupWidget zamyka sie w OnLateUpdate, gdy EventManager.LatestMouseUpWidget rozni sie od LatestMouseDownWidget z chwili otwarcia; HandleClick autotestu ich nie ustawial. ChPress ustawia oba na klikniety przycisk (refleksja, tylko autotest zdjec).
+- **Przyciski BK (Decisions/Education/Faith) w wygladzie gry:** lista BK lezy w korzeniu prefabu, a warunek szukal jej w wezle filmu - ChBk nie dzialal nigdy. Warunek przyjmuje oba.
+- **Status:** DO SPRAWDZENIA (build Release kod 0; zdjecia autotestu po scaleniu z baza).
+
 ## 627: porownanie statystyk broni w kuzni - ForgeView (ForgeCompare.cs, SubModuleMain.cs, ForgeBillRow.cs), Armoury (ForgeCompare627.cs, Settings.cs, McmSettings.cs, ForgeBillTest.cs), tools (gen_mcm.py, sprawdz_logi.py)
 
 ### 627
