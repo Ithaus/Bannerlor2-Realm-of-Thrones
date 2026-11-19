@@ -273,6 +273,7 @@ namespace Armoury
             if (_sow != null) ApplySettlement(cur);
             ApplyTree(cur);
             if (_sow != null) StripVisibility();
+            SlotVisibility();   // 624z: puste ramki portretow niewidoczne jak w grze
             Prune();
             if (_dead) return;
             _applied = 1;
@@ -731,6 +732,44 @@ namespace Armoury
             else if (_snaps.TryGetValue(_toggle, out s) && (s.Mask & MVis) != 0 && _toggle.IsVisible != s.Vis) _toggle.IsVisible = s.Vis;
             _stripHidden = empty;
         }
+
+        /// <summary>624z (at-623z2 karta5-menu-lewo-castle/village/smithy: 4-6 pustych ciemnych ramek bez twarzy): gra rysuje 6 stalych tel slotow (army_bar_portrait_slot)
+        /// pod lista portretow (CharacterList / PartyList obok w tym samym rodzicu) - w grze puste tlo slotu prawie nie odcina sie od panelu, nasze portrait_slot
+        /// (ciemny atrament) tak. Slot o numerze >= liczby widocznych portretow listy obok: kolor przezroczysty (bez zmiany ukladu - ListPanel nie skacze);
+        /// znowu zajety - kolor z zapisu. Off/nowe menu - kolor z zapisu (Put). Lista obok nieznaleziona (inny prefab) - ramki jak dotad.</summary>
+        private static void SlotVisibility()
+        {
+            if (_snaps.Count == 0) return;
+            _slotTmp.Clear();
+            foreach (var kv in _snaps)
+                if ((kv.Value.Mask & MSpr) != 0 && kv.Value.Spr != null && kv.Value.Spr.Name == SprSlot) _slotTmp.Add(kv.Key);
+            for (int k = 0; k < _slotTmp.Count; k++)
+            {
+                var w = _slotTmp[k];
+                var row = w.ParentWidget;
+                var box = row != null ? row.ParentWidget : null;
+                if (box == null) continue;
+                Widget list = null;
+                for (int i = 0; i < box.ChildCount && list == null; i++)
+                {
+                    var c = box.GetChild(i);
+                    if (c != null && !ReferenceEquals(c, row) && c is ListPanel && (c.Id == "CharacterList" || c.Id == "PartyList")) list = c;
+                }
+                if (list == null) continue;
+                int n = 0;
+                for (int i = 0; i < list.ChildCount; i++) { var c = list.GetChild(i); if (c != null && c.IsVisible) n++; }
+                if (!list.IsVisible) n = 0;
+                int idx = row.GetChildIndex(w);
+                if (idx < 0) continue;
+                var s = Save(w, MCol);
+                var want = idx < n ? s.Col : new Color(s.Col.Red, s.Col.Green, s.Col.Blue, 0f);
+                if (w.Color != want) w.Color = want;
+            }
+            _slotTmp.Clear();
+        }
+
+        private const string SprSlot = "SPGeneral\\MapOverlay\\army_bar_portrait_slot";
+        private static readonly List<Widget> _slotTmp = new List<Widget>();
 
         private static void ApplyTree(TopSkinAssets623 a)
         {

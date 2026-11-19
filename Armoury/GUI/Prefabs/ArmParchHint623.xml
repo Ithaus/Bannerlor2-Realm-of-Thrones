@@ -14,7 +14,10 @@
     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsDisabled="true">
       <Children>
 
-        <TooltipWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" AnimTime="0.3">
+        <!-- 624z (at-623z2 karta5-decyzja-*, karta5-sklep-*: dymek zaslanial etykiete wiersza, nad ktorym stoi kursor): FixedMouseMirrored gry w prawej/dolnej
+             polowie ekranu stawia rog dymka DOKLADNIE na kursorze (bez odstepu) - dymek wchodzi na wskazany wiersz i naglowek nad nim. FixedMouse: zawsze 30 w prawo
+             i 30 w dol od kursora, przy brzegu dosuniety do ekranu (TooltipWidget.SetPosition) - wskazany wiersz zostaje odsloniety. -->
+        <TooltipWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" AnimTime="0.3" PositioningType="FixedMouse">
           <Children>
 
             <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF">
