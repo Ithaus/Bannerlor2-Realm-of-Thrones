@@ -465,6 +465,13 @@ namespace Armoury
         {
             string cur = Cur624();
             if (cur == menu) return 2.0f;
+            // 289 (at-623z2: "menu town nie stanelo w 12 s (teraz town_wait_menus)"): gracz czeka w osadzie (menu oczekiwania autotestu) - wyjscie
+            // z czekania tak jak opcja gry "Stop waiting" (SwitchToMenu na menu osady), raz po ok. 1 s
+            if (t == 2 && cur != null && cur != menu && cur.IndexOf("wait", StringComparison.Ordinal) >= 0)
+            {
+                try { GameMenu.SwitchToMenu(menu); Log.Info(P + P624 + "menu " + cur + " (czekanie) -> " + menu + " (jak Stop waiting)."); }
+                catch (Exception e) { Stumble("Shots624 WaitMenu", e); }
+            }
             if (t < 24) return float.NaN;
             Log.Info(P + P624 + "menu " + menu + " nie stanelo w 12 s (teraz " + (cur ?? "brak menu") + ") - etapy do " + skipTo + " POMINIETE.");
             Leave624();
