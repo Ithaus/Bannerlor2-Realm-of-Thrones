@@ -199,12 +199,6 @@ namespace Armoury
             if (l.ValueFactor != -25f) l.ValueFactor = -25f;
         }
 
-        private static bool Under(Widget w, Widget anc)
-        {
-            for (var p = w; p != null; p = p.ParentWidget) if (ReferenceEquals(p, anc)) return true;
-            return false;
-        }
-
         private static void KdTab(Scr624Ctx c, ScreenSkinAssets624 a, ButtonWidget t)
         {
             var b = c.Own(t);
