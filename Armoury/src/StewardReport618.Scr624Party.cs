@@ -26,6 +26,7 @@ namespace Armoury
                     wait = 1.2f;
                     return;
                 case 1:
+                    try   // recenzja 624-party: wyjatek VM (latki ROT/PartyScreenKit na popupach) nie przerywa serii zdjec - bez zdjecia popupu
                     {
                         var vm = ScrPartyVm624();
                         if (vm == null) { Log.Info(P + "ekran druzyna (624): brak PartyVM na ekranie - bez zdjecia popupu."); return; }
@@ -34,6 +35,7 @@ namespace Armoury
                         Log.Info(P + "ekran druzyna (624): ulepszenia i werbunek zablokowane - bez zdjecia popupu.");
                         return;
                     }
+                    catch (Exception e) { Log.Error("StewardReport618.ScrExtraParty624 popup", e); shot = null; ScrPartyPopupsClose624(); return; }
                 default:
                     ScrPartyPopupsClose624();
                     return;

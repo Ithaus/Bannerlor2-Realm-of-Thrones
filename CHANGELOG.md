@@ -12,6 +12,7 @@
   - Szukanie widzetow tylko po bezposrednich dzieciach znanych Id (Widget.FindChild(id, true) buduje liste calego drzewa - setki jencow); wiersze stylowane przy rejestracji listy i przy zmianie liczby wierszy, nie co przeglad.
 - **Zdjecia autotestu (`StewardReport618.Scr624Party.cs`):** otwarcie/zamkniecie bazy; dodatkowe -przewinieta (lista gracza na koniec), -upgrade (popup ulepszen; gdy zablokowane -werbunek), potem popup zamkniety.
 - **Ryzyko / co sprawdzic:** gra nie uruchamiana (Jeff gra) - build kod 0, ostrzezenia bez zmian (9). Na zdjeciach: brak KOLIZJA dla OtherPartyPanel/MainPartyPanel, przyciskow zamkniecia, etykiet zmian i popupu; na -przewinieta naglowek Prisoners i ostatni wiersz nad paskiem; czytelnosc nazw na jasnych wierszach i naglowkow sekcji; -off bez pergaminu i bez tla arrasu.
+- **Recenzja 624-party:** (1) wiersze sprawdzane co przeglad tanio (nasz pedzel tla i odcien do pozycji) - sortowanie przestawia wiersze bez zmiany liczby, a ulepszenie calego oddzialu podmienia wiersz w jednej klatce; RowWatcher tego nie widzial (wiersz w wygladzie gry albo zly odcien do nastepnej zmiany liczby); (2) etykiety zmian popupu werbunku (dzieci RecruitAllButton, leza obok niego na pergaminie) atramentem; (3) strzalka kierunku sortowania (Party.Sort.Order.Button.*) przyciemniona atramentem na pergaminie; (4) zdjecie popupu w autotescie w try/catch (wyjatek VM nie przerywa serii zdjec).
 - **Status:** DO SPRAWDZENIA.
 
 ### 624b

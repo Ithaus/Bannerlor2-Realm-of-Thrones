@@ -153,6 +153,7 @@ namespace Armoury
                     PtListShadow(c, holder);
                     int ri = side * 2 + k;
                     if (_ptRows[ri] == null || !ReferenceEquals(_ptRows[ri].List, list)) _ptRows[ri] = c.Rows(PtRowKeys[ri], list, _ptStyleRow);
+                    else PtRowsCheck(c, list, ri);
                 }
             }
             PtCenter(c, scr);
@@ -282,6 +283,10 @@ namespace Armoury
                         Scr624Ctx.ZeroOffsets(b);
                         break;
                     }
+                case "Party.Sort.Order.Button.Ascending":       // recenzja 624-party: jasna strzalka kierunku sortowania na pergaminie
+                case "Party.Sort.Order.Button.Descending":      // (sprite gry przyciemniony - kierunek i VerticalFlip pedzla zostaja)
+                    PtTint(c, bw, Ink624.Text);
+                    break;
             }
         }
 
@@ -385,6 +390,29 @@ namespace Armoury
                     var s = w.GetChild(k);
                     if (EndsWith(SprName(c, s), "button_collapser_shadow")) c.Put(s, F624.Alpha, 0.35f);
                 }
+            }
+        }
+
+        /// <summary>Recenzja 624-party: co przeglad, tanio - wiersz bez naszego pedzla tla (gra podmienila wiersz przy tej samej liczbie dzieci, np.
+        /// ulepszenie calego oddzialu: usuniety + dodany w jednej klatce) albo z tlem nie do swojej pozycji (sortowanie przestawia dzieci bez zmiany
+        /// liczby - RowWatcher tego nie widzi) - styl wiersza od nowa. Bez alokacji.</summary>
+        private static void PtRowsCheck(Scr624Ctx c, Widget list, int ri)
+        {
+            var light = c.A.Get("row_light");
+            var alt = c.A.Get("row_alt");
+            if (light == null || alt == null) return;   // brak grafiki - wiersze jak w grze (inaczej styl co przeglad bez skutku)
+            int n = list.ChildCount;
+            for (int i = 0; i < n; i++)
+            {
+                var row = list.GetChild(i);
+                if (row == null || Scr624Ctx.IsOurs(row)) continue;
+                var main = Kid(row, "Main") as BrushWidget;
+                if (main == null) continue;
+                var b = main.ReadOnlyBrush;
+                var l = b != null ? b.GetLayer("Default") : null;
+                if (l != null && c.Ours(b) && ReferenceEquals(l.Sprite, (i & 1) == 0 ? light : alt)) continue;
+                try { PtStyleRow(c, row, i); }
+                catch (Exception e) { c.Stumble("wiersz " + PtRowKeys[ri], e); return; }
             }
         }
 
@@ -527,6 +555,14 @@ namespace Armoury
             if (b != null) Scr624Ctx.HideLayers(b);
             c.InsertBg(frame, i == 0 ? "party_pop_up" : "party_pop_rec", "sheet");
             c.InkPass(frame, _ptExceptPopup);
+            // recenzja 624-party: etykiety zmian werbunku sa dziecmi RecruitAllButton (wylaczonego z InkPass), ale leza obok niego (MarginLeft 275) na pergaminie
+            var all = Kid(frame, "RecruitAllButton");
+            if (all != null)
+                for (int k = 0; k < all.ChildCount; k++)
+                {
+                    var lp = all.GetChild(k) as ListPanel;
+                    if (lp != null) c.InkPass(lp);
+                }
         }
 
         private static bool PtExceptPanel(Widget w) { return w.Id == "DropdownClipWidget"; }
