@@ -93,10 +93,46 @@ namespace Armoury
             else c.Miss("FinancePanelWidget");
 
             // 4. dolna polowa: listy, wiersze, szczegoly
-            var members = c.FindById(root, "ClanMembersWidget");
-            var lower = members != null ? members.ParentWidget : null;
+            var lower = ClanFindLower(c, root);
             if (lower != null) { _clanLower = lower; ClanLower(c, lower); }
             else c.Miss("Lower Half (rodzic ClanMembersWidget)");
+        }
+
+        private static readonly string[] ClanLowerIds = { "ClanMembersWidget", "ClanPartiesWidget", "ClanFiefsWidget", "ClanIncomeWidget" };
+        private static bool _clanLowerShapeLogged;
+
+        /// <summary>624z: "Lower Half" (zwykly widzet z ClanMembers/ClanParties/ClanFiefs/ClanIncome). Autotest 623z2: Id ClanMembersWidget w drzewie
+        /// NIE znalezione ("brak Lower Half") - cala dolna polowa zostala w kolorach gry (ciemne listy, zapisy 49). Najpierw rodzic ktoregokolwiek z
+        /// czterech Id zakladek, potem po ukladzie: dziecko korzenia (do 2 poziomow), zwykly Widget, MarginTop gry 188, rozciagniety, min. 3 dzieci.</summary>
+        private static Widget ClanFindLower(Scr624Ctx c, Widget root)
+        {
+            for (int i = 0; i < ClanLowerIds.Length; i++)
+            {
+                var w = c.FindById(root, ClanLowerIds[i]);
+                if (w != null && w.ParentWidget != null) return w.ParentWidget;
+            }
+            for (int i = 0; i < root.ChildCount; i++)
+            {
+                var ch = root.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                var hit = ClanLowerShape(c, ch);
+                for (int k = 0; hit == null && k < ch.ChildCount; k++) { var g = ch.GetChild(k); if (g != null && !Scr624Ctx.IsOurs(g)) hit = ClanLowerShape(c, g); }
+                if (hit == null) continue;
+                if (!_clanLowerShapeLogged)
+                {
+                    _clanLowerShapeLogged = true;
+                    Log.Info(P + "rod: Lower Half znaleziony po ukladzie (MarginTop 188, dzieci " + hit.ChildCount + ") - Id zakladek (ClanMembersWidget...) nie ma w drzewie; DO BAZY: RoomTable rodu (^ClanMembersWidget) tez go nie znajdzie.");
+                }
+                return hit;
+            }
+            return null;
+        }
+
+        private static Widget ClanLowerShape(Scr624Ctx c, Widget w)
+        {
+            if (w.GetType() != typeof(Widget) || w.ChildCount < 3) return null;
+            if (w.WidthSizePolicy != SizePolicy.StretchToParent || w.HeightSizePolicy != SizePolicy.StretchToParent) return null;
+            return Math.Abs(c.Orig(w, F624.MT) - 188f) < 0.5f ? w : null;
         }
 
         private static void ClanTop(Scr624Ctx c, Widget top)
@@ -113,6 +149,15 @@ namespace Armoury
                 c.PutSpr(name, null);
                 float side = Math.Max(0f, (name.SuggestedWidth - 540f) * 0.5f);
                 c.InsertBg(name, "cartouche", "cartouche", side, -2f, side, Math.Max(0f, name.SuggestedHeight - 68f), 1f, 0);
+                // 624z: przycisk zmiany nazwy (Kingdom.Name.Edit.Button, czarne pole tabbar_long_namebox 440x47) lezal na kartuszu jako czarna
+                // plyta pod nazwa atramentem - pole przezroczyste, najechany/wcisniety cieply wash (przycisk dziala jak w grze)
+                var nb = c.FindByBrush(name, "Kingdom.Name.Edit.Button") as BrushWidget;
+                var hov = a.Get("row_hover");
+                if (nb != null && hov != null)
+                {
+                    var b = c.Own(nb);
+                    if (b != null) RowBrush(b, hov, hov);
+                }
             }
             else c.Miss("tabbar_long (nazwa rodu)");
 
@@ -138,8 +183,9 @@ namespace Armoury
             var frame = c.FindById(top, "ContainerWidget");
             if (frame != null) c.PutSpr(frame, null);
 
-            // napisy na arrasie: atrament (nazwa, LEADER, renoma, zakladki)
+            // napisy na arrasie: atrament (nazwa, LEADER, renoma, zakladki); 624z: bez czarnego obrysu gry (nazwa rodu: obrys 0,5)
             c.InkPass(top);
+            NoHaloOurs624(c, top);
 
             // zakladki gry i BK: proporce, napis wybranej czerwienia
             var tn = a.Get("tab_normal"); var th = a.Get("tab_hover"); var ts = a.Get("tab_selected");
@@ -197,7 +243,7 @@ namespace Armoury
             if (c.IntroDone)
             {
                 c.PutVA(fin, VerticalAlignment.Top);
-                c.Put(fin, F624.MT, Math.Max(0f, ClanFinanceTop - fin.PositionYOffset));
+                c.Put(fin, F624.MT, Math.Max(0f, ClanFinanceGovernorTop(c, fin) - fin.PositionYOffset));
                 c.Put(fin, F624.MR, ClanFinanceRight);
                 c.Put(fin, F624.SW, ClanFinanceWidth);
             }
@@ -231,6 +277,26 @@ namespace Armoury
             }
             _clanW.Clear();
             c.WatchClear("Finance", fin);
+        }
+
+        /// <summary>624z: gora kolumny Finance (jednostki od gory rodzica). Zakladka Fiefs: w prawym gornym rogu dolnej polowy stoi blok namiestnika
+        /// (ListPanel 115 j., MarginRight 165: "Governor", portret AssignGovernorButton, imie) - w grze Finance (Center, +55) stal pod nim; nasza
+        /// kolumna od 210 j. lezala na nim (portret na "Finance"/"Total Income", imie na "Total Expenses"). Gdy blok widac - Finance 16 j. pod nim.</summary>
+        private static float ClanFinanceGovernorTop(Scr624Ctx c, Widget fin)
+        {
+            float top = ClanFinanceTop;
+            var root = c.Mark;
+            if (root == null || !Geom624.Ok || c.Ctx == null) return top;
+            var btn = c.FindById(root, "AssignGovernorButton");
+            var block = btn != null && btn.ParentWidget != null ? btn.ParentWidget.ParentWidget : null;
+            if (block == null || !(block is ListPanel)) return top;
+            for (var w = block; w != null && !ReferenceEquals(w, root); w = w.ParentWidget) if (!w.IsVisible) return top;   // inna zakladka albo brak lenna
+            float k = c.Ctx.CustomInverseScale > 0f ? c.Ctx.CustomInverseScale : 1f;
+            float h = Geom624.SizeY(block);
+            var p = fin.ParentWidget;
+            if (h < 1f || p == null) return top;
+            float bottom = (Geom624.PosY(block) + h - Geom624.PosY(p)) * k;   // dol bloku wzgledem rodzica Finance
+            return Math.Max(top, (float)Math.Ceiling(bottom) + 16f);
         }
 
         private static void ClanLower(Scr624Ctx c, Widget lower)
