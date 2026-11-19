@@ -125,7 +125,7 @@
         </Widget>
 
         <!-- ===== zamkniety: sam przycisk Log nad paskiem ===== -->
-        <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="96" SuggestedHeight="32" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="@RightMargin" MarginBottom="@BottomMargin" DoNotPassEventsToChildren="true" IsVisible="@IsClosed" Command.Click="ExecuteOpen" Command.HoverBegin="ExecuteHoverOpen" Command.HoverEnd="ExecuteHoverEnd">
+        <ButtonWidget Id="ArmLog623Open" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="96" SuggestedHeight="32" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="@RightMargin" MarginBottom="@BottomMargin" DoNotPassEventsToChildren="true" IsVisible="@IsClosed" Command.Click="ExecuteOpen" Command.HoverBegin="ExecuteHoverOpen" Command.HoverEnd="ExecuteHoverEnd">
           <Children>
             <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="@FrameColor" />
             <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="2" MarginRight="2" MarginTop="2" MarginBottom="2" Sprite="BlankWhiteSquare_9" Color="#EBDDB6FC" />

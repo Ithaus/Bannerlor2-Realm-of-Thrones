@@ -28,7 +28,9 @@ namespace Armoury
     /// W misjach, innych ekranach i oknach na mapie - dziennik gry dokladnie jak dotad (z zachowaniem m105, MapChatLog). NIE = dziennik gry jak przed 623i.
     /// POLOZENIE: prawa krawedz i szerokosc jak InfoBarWidget paska mapy (warstwa GauntletMapBarGlobalLayer); dol nad najwyzszym widocznym widzetem paska mapy
     /// w pasie panelu (pasek liczb, przycisk zbiorki armii, wstawki innych modow w tej warstwie) + 8; od gory odejmujemy biezace PositionYOffset paska liczb
-    /// (36 zwiniety -> 0 rozwiniety), wiec panel stoi tam, gdzie konczy sie ROZWINIETY pasek - nie skacze przy rozwijaniu. Bez paska - dol 150.
+    /// (36 zwiniety -> 0 rozwiniety), wiec panel stoi tam, gdzie konczy sie ROZWINIETY pasek - nie skacze przy rozwijaniu. Bez paska - dol 170.
+    /// 623q: ekran = strona UI w pikselach (Root.SuggestedWidth/Height), NIE rozmiar korzenia (ten jest wiekszy o skale - przy 3840x2160 2x); panel zawsze
+    /// przyciety do ekranu i sprawdzany po ukladzie (ParchVerify): poza ekranem - miejsce zapasowe, potem dziennik gry.
     /// Ramka w kolorze stylu paska 623c (MapBarStyle623: 0/1 atrament, 2 dab, 3 kamien, 4 mosiadz, 5 zloto na czarnym zelazie); pergamin zawsze ten sam.
     /// Kolory wiadomosci gry: jasne ciemniejsze (luminancja do 0,33), szare i biale - atrament.
     /// Bledy: licznik potkniec, po 6 dziennik na pergaminie wylaczony do konca sesji (warstwa zdjeta, dziennik gry wraca).
@@ -101,7 +103,8 @@ namespace Armoury
             try
             {
                 if (_pScreen != null && !ReferenceEquals(_pScreen, MapScreen.Instance)) ParchDrop(false);   // inny MapScreen (nowa kampania bez OnGameEnd) - stara warstwa zapomniana
-                bool want = _kParch && can && ms != null && _viewOk && _vmOk;
+                if (_plGaveUp) ParchGaveUpRetry();   // Recenzja 623q: poddanie tylko do zmiany rozmiaru strony (albo nowej warstwy)
+                bool want = _kParch && can && ms != null && _viewOk && _vmOk && !_plGaveUp;   // 623q: dziennik poza ekranem nawet w miejscu zapasowym - dziennik gry
                 IList hist = null;
                 if (want)
                 {
@@ -175,7 +178,8 @@ namespace Armoury
             _pLayer = layer; _pMovie = movie; _pScreen = ms; _pVm = vm;
             _pLastSrc = null; _pLastN = -1; _pUnread = 0; _pDirty = true;
             _barRoot = null; _barInfo = null; _barGather = null; _barFindAt = Environment.TickCount - 100000;
-            _pBar = null; _pPanel = null; _pFollow = true; _pToBottom = 2; _plKind = -1;
+            _pBar = null; _pPanel = null; _pOpen = null; _pFollow = true; _pToBottom = 2; _plKind = -1;
+            _plSafe = false; _plOff = 0; _plRectKey = null; _plGaveUp = false; _plKeyOk = false;   // 623q: nowa warstwa - znow miejsce z pomiaru paska (Recenzja 623q: i bez poddania)
             vm.SetState(ParchState);
             ParchStyle();
             _pBuilds++;
@@ -188,7 +192,7 @@ namespace Armoury
         {
             var layer = _pLayer; var movie = _pMovie; var vm = _pVm; var scr = _pScreen;
             _pLayer = null; _pMovie = null; _pVm = null; _pScreen = null; _pShown = false;
-            _barRoot = null; _barInfo = null; _barGather = null; _pHead = null; _pBar = null; _pPanel = null;
+            _barRoot = null; _barInfo = null; _barGather = null; _pHead = null; _pBar = null; _pPanel = null; _pOpen = null;
             if (_pHover) { _pHover = false; ParchTip623.Hide(); }
             try { NotifRestore(); } catch (Exception e) { Log.Error("MapChatLog.Parch623.Drop (powiadomienia)", e); }
             _nW = null; _nRoot = null; _nFindAt = Environment.TickCount - 100000;
@@ -324,15 +328,59 @@ namespace Armoury
 
         // ------------------------------------------------------------ polozenie (nad paskiem liczb)
 
+        // 623q: pilnowanie, ze dziennik jest NA EKRANIE (zdjecia 3840x2160 z 19.11: dol 1187 i prawy brzeg 1924 jednostek - panel nad gorna krawedzia ekranu)
+        private const float SafeRight = 4f, SafeBottom = 170f, PanelMinU = 260f;
+        private static int _plOff, _plRectLogs;
+        private static bool _plSafe, _plGaveUp;
+        private static string _plRect = "-", _plRectKey;
+        // Recenzja 623q: ostatni prostokat jako liczby (napisy tylko przy zmianie) i rozmiar strony przy poddaniu
+        private static bool _plKeyOk;
+        private static int _plKState, _plKL, _plKR, _plKB, _plKW, _plKH;
+        private static float _plGaveW, _plGaveH;
+
+        /// <summary>Recenzja 623q: po poddaniu (dziennik gry) - gdy strona UI zmienila rozmiar (rozdzielczosc, okno), probujemy znow od pomiaru paska.</summary>
+        private static void ParchGaveUpRetry()
+        {
+            var ctx = _pLayer != null ? _pLayer.UIContext : null;
+            Widget root = ctx != null ? ctx.Root : null;
+            float W, H; string src;
+            if (root == null || !PagePx(root, out W, out H, out src)) return;
+            if (Math.Abs(W - _plGaveW) < 1f && Math.Abs(H - _plGaveH) < 1f) return;
+            _plGaveUp = false; _plSafe = false; _plOff = 0; _plRectKey = null; _plKeyOk = false;
+            Log.Info(PP + "623q: strona UI ma nowy rozmiar (" + F0(W) + "x" + F0(H) + " px, przy poddaniu " + F0(_plGaveW) + "x" + F0(_plGaveH) + ") - dziennik na pergaminie znow probuje.");
+        }
+
+        /// <summary>623q: rozmiar strony UI w PIKSELACH - przestrzen, w ktorej leza nasze widzety i widzety paska mapy. PULAPKA (dekompilacja 1.4.8): korzen
+        /// UIContext (ctx.Root) ma SuggestedWidth/Height = TwoDimensionContext.Width/Height, czyli PIKSELE strony wpisane jako JEDNOSTKI, a rozmiar Fixed
+        /// liczy sie razy skala - korzen jest wiekszy od ekranu o skale (3840x2160, skala 2: 7680x4320; 2560x1440: 3413x1920; 1080p: bez roznicy). Filmy
+        /// (GauntletMovie._movieRootNode) maja ScaledSuggestedWidth = strona w pikselach i to jest ekran. Strona = Root.SuggestedWidth/Height; zapas -
+        /// rozdzielczosc ekranu razy UsableArea (TwoDimensionEnginePlatform tak liczy strone).</summary>
+        private static bool PagePx(Widget root, out float W, out float H, out string src)
+        {
+            W = root.SuggestedWidth; H = root.SuggestedHeight; src = "strona UI";
+            if (W >= 100f && H >= 100f) return true;
+            try
+            {
+                var ua = ScreenManager.UsableArea;
+                W = TaleWorlds.Engine.Screen.RealScreenResolutionWidth * ua.X;
+                H = TaleWorlds.Engine.Screen.RealScreenResolutionHeight * ua.Y;
+                src = "rozdzielczosc ekranu";
+            }
+            catch { W = 0f; H = 0f; }
+            return W >= 100f && H >= 100f;
+        }
+
         private static void ParchPlace(MapScreen ms)
         {
             var vm = _pVm;
             var ctx = _pLayer != null ? _pLayer.UIContext : null;
             Widget root = ctx != null ? ctx.Root : null;
             if (root == null) return;
-            float W = root.Right - root.Left, H = root.Bottom - root.Top;
-            if (W < 100f || H < 100f) return;
+            float W, H; string pageSrc;
+            if (!PagePx(root, out W, out H, out pageSrc)) return;
             float k = UnitPx(root, ctx);
+            if (k < 0.05f) k = 1f;
+            float Wu = W / k, Hu = H / k;   // ekran w jednostkach UI (1920x1080 przy 16:9 i UIScale 1, takze przy 2560x1440 i 3840x2160)
             if (_barRoot == null || !BarAlive())
             {
                 _barRoot = null; _barInfo = null; _barGather = null;
@@ -344,11 +392,13 @@ namespace Armoury
                     _barGather = _barRoot != null ? _barRoot.FindChild("MapGatherArmyButton", true) : null;   // jedzie razem z paskiem liczb (VisualDefinition GatherArmyButton)
                 }
             }
-            float width = 500f, right = 4f, bottom = 150f;
+            float width = 500f, right = SafeRight, bottom = SafeBottom;
             float infoOff = 0f;
             int kind = 0;
-            if (_barRoot != null)
+            if (_plSafe) kind = 4;
+            else if (_barRoot != null)
             {
+                // pasek mapy: ta sama strona w pikselach (warstwa globalna, ten sam ekran i skala) - polozenia z sumy Left/Top od widzetu do korzenia
                 float barX = 0f, barY = 0f;
                 for (Widget p = _barRoot.ParentWidget; p != null; p = p.ParentWidget) { barX += p.Left; barY += p.Top; }
                 if (_barInfo != null && _barInfo.IsVisible)
@@ -375,20 +425,97 @@ namespace Armoury
                 }
                 else kind = 3;
             }
+            // 623q: zawsze caly na ekranie - szerokosc najwyzej ekran - 8, prawy brzeg 0..(ekran - szerokosc), dol 0..(ekran - 260: zwiniety panel i najnizszy
+            // rozwiniety - naglowek 30 + lista 160 + ramka - mieszcza sie nad nim)
+            string clamp = "";
+            float maxW = Math.Max(200f, Wu - 8f);
+            if (width > maxW) { width = maxW; clamp += " szerokosc"; }
+            float rMax = Math.Max(0f, Wu - width);
+            if (right > rMax || right < 0f) { right = Clamp(right, 0f, rMax); clamp += " prawy brzeg"; }
+            float bMax = Math.Max(0f, Hu - PanelMinU);
+            if (bottom > bMax || bottom < 0f) { bottom = Clamp(bottom, 0f, bMax); clamp += " dol"; }
             if (kind != _plKind || Math.Abs(bottom - _plB) >= 1f || Math.Abs(right - _plR) >= 1f || Math.Abs(width - _plW) >= 1f)
             {
                 _plKind = kind; _plB = bottom; _plR = right; _plW = width;
-                _placeNote = kind == 1 || kind == 2
+                _placeNote = (kind == 1 || kind == 2
                     ? "nad paskiem mapy (dol " + F0(bottom) + (kind == 1 ? " z zapasem na rozwiniecie" : " nad widzetem stalym") + ", prawy brzeg " + F0(right) + ", szerokosc " + F0(width) + ")"
-                    : kind == 3 ? "pasek mapy bez widzetow w pasie panelu - dol " + F0(bottom) : "bez paska mapy - dol " + F0(bottom);
+                    : kind == 3 ? "pasek mapy bez widzetow w pasie panelu - dol " + F0(bottom)
+                    : kind == 4 ? "miejsce zapasowe (dol " + F0(bottom) + ", prawy brzeg " + F0(right) + ") - pomiar paska dal miejsce poza ekranem"
+                    : "bez paska mapy - dol " + F0(bottom))
+                    + "; ekran " + F0(Wu) + "x" + F0(Hu) + " jedn. = " + F0(W) + "x" + F0(H) + " px (" + pageSrc + ", skala " + k.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + ")"
+                    + (clamp.Length > 0 ? ", przyciete do ekranu:" + clamp : "");
             }
-            float avail = H / k - bottom - 130f;
+            float avail = Hu - bottom - 130f;
             vm.PanelWidth = width;
             vm.RightMargin = right;
             vm.BottomMargin = bottom;
             vm.BodyHeight = Clamp(avail - 44f, 160f, 560f);
             ParchStyle();
             ParchNotif(ms, root, k, H, right, width);
+            ParchVerify(root, k, W, H);
+        }
+
+        private static Widget _pOpen;
+
+        /// <summary>623q: rzeczywisty prostokat panelu (albo przycisku "Log" w stanie zamknietym) z ukladu poprzedniej klatki, w pikselach strony. Poza ekranem
+        /// przez 3 takty (0,75 s) - miejsce zapasowe (prawy brzeg 4, dol 170 jednostek); poza ekranem takze tam - dziennik na pergaminie schowany do konca
+        /// sesji i dziennik gry z powrotem (nigdy bez zadnego dziennika). Log prostokata w jednostkach i pikselach przy kazdej zmianie miejsca (do 8 razy).</summary>
+        private static void ParchVerify(Widget root, float k, float W, float H)
+        {
+            Widget w;
+            if (ParchState == 2)
+            {
+                w = _pOpen;
+                if (w == null || !IsUnder(w, root)) { w = root.FindChild("ArmLog623Open", true); _pOpen = w; }
+            }
+            else
+            {
+                w = _pPanel;
+                if (w == null || !IsUnder(w, root)) { w = root.FindChild("ArmLog623Panel", true); _pPanel = w; }
+            }
+            if (w == null || !w.IsVisible) return;
+            float ww = w.Right - w.Left, hh = w.Bottom - w.Top;
+            if (ww < 2f || hh < 2f) return;   // jeszcze bez ukladu
+            float x = 0f, y = 0f; int n = 0;
+            for (Widget p = w; p != null && n < 64; p = p.ParentWidget, n++) { x += p.Left; y += p.Top; }
+            bool on = x >= -2f && y >= -2f && x + ww <= W + 2f && y + hh <= H + 2f;
+            if (on)
+            {
+                _plOff = 0;
+                // klucz bez gory panelu (wysokosc zwinietego zmienia sie z dlugoscia wiadomosci); Recenzja 623q: porownanie liczb, napisy tylko przy zmianie
+                int kl = (int)Math.Round(x / k), kr = (int)Math.Round((x + ww) / k), kb = (int)Math.Round((y + hh) / k), kw = (int)Math.Round(W), kh = (int)Math.Round(H);
+                if (_plKeyOk && _plKState == ParchState && _plKL == kl && _plKR == kr && _plKB == kb && _plKW == kw && _plKH == kh) return;
+                _plKeyOk = true; _plKState = ParchState; _plKL = kl; _plKR = kr; _plKB = kb; _plKW = kw; _plKH = kh;
+                string rect = ParchRectText(x, y, ww, hh, k, W, H);
+                _plRect = rect;
+                string key = ParchState + "|" + kl + "|" + kr + "|" + kb + "|" + kw + "|" + kh;
+                if (key != _plRectKey)
+                {
+                    _plRectKey = key;
+                    if (++_plRectLogs <= 8) Log.Info(PP + "623q: na ekranie - " + rect + ", " + _placeNote + ".");
+                }
+                return;
+            }
+            _plKeyOk = false;
+            string rectOff = ParchRectText(x, y, ww, hh, k, W, H);
+            _plRect = rectOff;
+            if (++_plOff < 3) return;
+            _plOff = 0;
+            if (!_plSafe)
+            {
+                _plSafe = true;
+                Log.Info(PP + "623q: POZA EKRANEM (" + rectOff + "; " + _placeNote + ") - miejsce zapasowe: prawy brzeg " + F0(SafeRight) + ", dol " + F0(SafeBottom) + " jednostek.");
+                return;
+            }
+            _plGaveUp = true; _plGaveW = W; _plGaveH = H;
+            Log.Info(PP + "623q: POZA EKRANEM takze w miejscu zapasowym (" + rectOff + ") - dziennik na pergaminie schowany do zmiany rozmiaru strony albo nowej warstwy, dziennik gry z powrotem.");
+        }
+
+        private static string ParchRectText(float x, float y, float ww, float hh, float k, float W, float H)
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            return (ParchState == 2 ? "przycisk Log" : "panel") + " x " + F0(x / k) + ".." + F0((x + ww) / k) + " y " + F0(y / k) + ".." + F0((y + hh) / k)
+                   + " jedn. = x " + F0(x) + ".." + F0(x + ww) + " y " + F0(y) + ".." + F0(y + hh) + " px (ekran " + F0(W) + "x" + F0(H) + " px, skala " + k.ToString("0.###", inv) + ")";
         }
 
         // ------------------------------------------------------------ powiadomienia gry (prawy brzeg, nad paskiem) - 623j
@@ -489,10 +616,18 @@ namespace Armoury
             seen++;
             float gx = px + w.Left, gy = py + w.Top;
             float ww = w.Right - w.Left, hh = w.Bottom - w.Top;
-            if (ww > 2f && hh > 2f && hh < 0.5f * H && gy > 0.45f * H && gy < H && gx + ww > spanL && gx < W && gy < top) { top = gy; topW = w; }
+            // 623q: przy stylu paska tlo zbiorki armii (95x70) jest bez obrazka - liczy sie tabliczka-przycisk w nim, nie puste tlo
+            bool skipSelf = wid == "MapGatherArmyButton" && MapBarSkin623.ArmyPlateHidden623;
+            if (!skipSelf && ww > 2f && hh > 2f && hh < 0.5f * H && gy > 0.45f * H && gy < H && gx + ww > spanL && gx < W && gy < top) { top = gy; topW = w; }
             if (depth >= 10) return;
             int cc = w.ChildCount;
-            for (int i = 0; i < cc; i++) Scan(w.GetChild(i), gx, gy, spanL, W, H, depth + 1, ref top, ref seen, ref topW);
+            for (int i = 0; i < cc; i++)
+            {
+                var c = w.GetChild(i);
+                // Recenzja 623q: w pustym tle zbiorki tylko tabliczka-przycisk - HintWidget gry rozciagniety na cale tlo 95x70 dawal gore tla
+                if (skipSelf && !(c is ButtonWidget)) continue;
+                Scan(c, gx, gy, spanL, W, H, depth + 1, ref top, ref seen, ref topW);
+            }
         }
 
         private static bool BarAlive()
@@ -531,7 +666,7 @@ namespace Armoury
             {
                 _pGlobalTried = true;
                 _pGlobal = typeof(ScreenManager).GetField("_globalLayers", BindingFlags.Static | BindingFlags.NonPublic);
-                if (_pGlobal == null) Log.Info(PP + "pole ScreenManager._globalLayers nie istnieje - panel bez pomiaru paska (dol 150).");
+                if (_pGlobal == null) Log.Info(PP + "pole ScreenManager._globalLayers nie istnieje - panel bez pomiaru paska (dol 170).");
             }
             if (_pGlobal == null) return null;
             var list = _pGlobal.GetValue(null) as IEnumerable;
@@ -659,7 +794,8 @@ namespace Armoury
             var vm = _pVm;
             return "klucz ParchmentLog623 " + (_kParch ? "TAK" : "NIE") + ", " + (_pDead ? "WYLACZONY (potkniecia/brak prefabu)" : _pShown ? "pokazany" : "niepokazany")
                    + ", stan " + StateName(ParchState) + ", linii zwinietych " + (vm != null ? vm.Recent.Count : 0) + ", rozwinietych " + (vm != null ? vm.All.Count : 0)
-                   + ", " + _placeNote + ", dziennik gry " + (_hiddenOurs ? "schowany" : "widoczny") + ", " + _nNote;
+                   + ", " + _placeNote + ", 623q: " + _plRect + (_plGaveUp ? " - PODDANY (dziennik gry)" : _plSafe ? " - miejsce zapasowe" : "")
+                   + ", dziennik gry " + (_hiddenOurs ? "schowany" : "widoczny") + ", " + _nNote;
         }
 
         internal static bool ParchOn623 { get { return _kParch && !_pDead; } }
