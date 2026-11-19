@@ -145,7 +145,7 @@ namespace Armoury
             }
         }
 
-        private static Color Col(Dictionary<string, object> cols, string key, Color def)
+        internal static Color Col(Dictionary<string, object> cols, string key, Color def)
         {
             string v = cols != null ? MiniJson623.Str(cols, key) : null;
             if (string.IsNullOrEmpty(v) || v[0] != '#') return def;
@@ -233,7 +233,7 @@ namespace Armoury
             return true;
         }
 
-        private static UiTex LoadTex(BarSkinAssets623 a, string file, out int w, out int h, out string why)
+        internal static UiTex LoadTex(BarSkinAssets623 a, string file, out int w, out int h, out string why)
         {
             w = h = 0; why = null;
             if (!File.Exists(file)) { why = "brak pliku " + file; return null; }
