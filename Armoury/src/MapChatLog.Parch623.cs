@@ -180,6 +180,7 @@ namespace Armoury
             _pLastSrc = null; _pLastN = -1; _pUnread = 0; _pDirty = true;
             _barRoot = null; _barInfo = null; _barGather = null; _barFindAt = Environment.TickCount - 100000;
             _pBar = null; _pPanel = null; _pOpen = null; _pFollow = true; _pToBottom = 2; _plKind = -1;
+            _pLines = null; _pFitU = -1f;   // 623v
             _plSafe = false; _plOff = 0; _plRectKey = null; _plGaveUp = false; _plKeyOk = false;   // 623q: nowa warstwa - znow miejsce z pomiaru paska (Recenzja 623q: i bez poddania)
             vm.SetState(ParchState);
             ParchStyle();
@@ -193,7 +194,7 @@ namespace Armoury
         {
             var layer = _pLayer; var movie = _pMovie; var vm = _pVm; var scr = _pScreen;
             _pLayer = null; _pMovie = null; _pVm = null; _pScreen = null; _pShown = false;
-            _barRoot = null; _barInfo = null; _barGather = null; _pHead = null; _pBar = null; _pPanel = null; _pOpen = null;
+            _barRoot = null; _barInfo = null; _barGather = null; _pHead = null; _pBar = null; _pPanel = null; _pOpen = null; _pLines = null;
             _pRos.Clear(); _pRosRoot = null;
             if (_pHover) { _pHover = false; ParchTip623.Hide(); }
             try { NotifRestore(); } catch (Exception e) { Log.Error("MapChatLog.Parch623.Drop (powiadomienia)", e); }
@@ -230,12 +231,21 @@ namespace Armoury
                 int j = -1;
                 for (int i = n - 1; i >= 0; i--) if (ReferenceEquals(hist[i], _pLastSrc)) { j = i; break; }
                 // 623j: ostatniej znanej linii nie ma (gra wyczyscila i napelnila historie - SetMessageHistoryCapacity, ChatHistoryFilterToggled) - liczymy tylko przyrost
-                int added = j >= 0 ? n - 1 - j : (_pLastN >= 0 && n > _pLastN ? n - _pLastN : 0);
+                int added = 0;
+                if (j >= 0) { for (int i = j + 1; i < n; i++) if (!ParchHidden(hist[i])) added++; }   // 623v: linie debugowe BEE nie licza sie jako nowe
+                else if (_pLastN >= 0 && n > _pLastN) added = n - _pLastN;
                 if (st == 2) _pUnread += added;
             }
             if (st != 2) _pUnread = 0;
             _pLastSrc = last; _pLastN = n;
             _pDirty = false;
+            // 623v: nasz widok bez linii debugowych innego moda ("[BEE INFO] ..." z Bannerlord Expanded) - historia gry i dziennik gry bez zmian
+            var view = _pView;
+            view.Clear();
+            int hid = 0;
+            for (int i = 0; i < n; i++) { object o = hist[i]; if (ParchHidden(o)) hid++; else view.Add(o); }
+            _pHidBee = hid;
+            hist = view; n = view.Count;
             vm.OpenText = _pUnread > 0 ? "Log " + (_pUnread > 99 ? "99+" : _pUnread.ToString()) : "Log";   // 623s2: przycisk szerokosci tabliczki zbiorki (69)
             vm.IsEmpty = n == 0;
             // zwiniety: ostatnie 5 (male - przebudowa przy kazdej zmianie)
@@ -290,6 +300,23 @@ namespace Armoury
             }
             // pasek schowany (AutoHideScrollBars) = cala historia miesci sie w widoku - nowa linia, ktora go wlaczy, ma byc widoczna
             _pFollow = !bar.IsVisible || bar.ValueFloat >= bar.MaxValue - 2f;
+        }
+
+        // 623v: linie dziennika gry pomijane w dzienniku na pergaminie (tylko nasz widok)
+        private const string BeeTag623 = "[BEE INFO]";
+        private static readonly List<object> _pView = new List<object>();
+        private static int _pHidBee;
+
+        /// <summary>623v: linia debugowa BEE ("[BEE INFO] ...", Bannerlord Expanded) - nie pokazujemy jej na pergaminie.</summary>
+        private static bool ParchHidden(object src)
+        {
+            if (src == null || _pLine == null) return false;
+            string t;
+            try { t = _pLine.GetValue(src, null) as string; } catch { return false; }
+            if (t == null) return false;
+            int i = 0;
+            while (i < t.Length && char.IsWhiteSpace(t[i])) i++;
+            return t.Length - i >= BeeTag623.Length && string.CompareOrdinal(t, i, BeeTag623, 0, BeeTag623.Length) == 0;
         }
 
         private static ParchLog623LineVM MakeLine(object src)
@@ -465,13 +492,38 @@ namespace Armoury
             vm.PanelWidth = width;
             vm.RightMargin = right;
             vm.BottomMargin = bottom;
-            vm.BodyHeight = Clamp(avail - 44f, 160f, 560f);
+            float maxBody = Clamp(avail - 44f, 160f, 560f);
+            vm.BodyHeight = ParchState == 1 ? ParchFitBody(root, k, maxBody) : maxBody;
             ParchStyle();
             ParchNotif(ms, root, k, H, right, ParchState == 2 ? vm.OpenWidth : width);
             ParchVerify(root, k, W, H);
         }
 
         private static Widget _pOpen;
+
+        // 623v: rozwiniety dziennik wysoki jak jego tresc (od jednej linii do wysokosci z miejsca nad paskiem) - przy kilku wiadomosciach bez pustego pergaminu nad nimi
+        private const float BodyMinU = 40f, BodyPadU = 13f;   // ScrollablePanel MarginTop 5 + MarginBottom 6 + 2 zapasu (bez paska przewijania przy zaokragleniu)
+        private static Widget _pLines;
+        private static float _pFitU = -1f;
+
+        /// <summary>623v: wysokosc listy rozwinietego dziennika = wysokosc linii (ArmLog623Lines, CoverChildren - mierzona z ukladu poprzedniej klatki, nie zalezy
+        /// od wysokosci okna) + marginesy, najwyzej maxBody (dotychczasowa stala wysokosc). Dol panelu stoi (VerticalAlignment Bottom), rosnie gora. Bez pomiaru
+        /// (pierwsza klatka po rozwinieciu) - ostatni pomiar, a bez niego maxBody jak dotad.</summary>
+        private static float ParchFitBody(Widget root, float k, float maxBody)
+        {
+            var vm = _pVm;
+            if (vm == null) return maxBody;
+            if (vm.All.Count == 0) return BodyMinU;
+            var w = _pLines;
+            if (w == null || !IsUnder(w, root)) { w = root.FindChild("ArmLog623Lines", true); _pLines = w; }
+            if (w != null)
+            {
+                float h = w.Bottom - w.Top;
+                if (h > 2f) _pFitU = h / k;
+            }
+            if (_pFitU <= 0f) return maxBody;
+            return Clamp(_pFitU + BodyPadU, BodyMinU, maxBody);
+        }
 
         /// <summary>623q: rzeczywisty prostokat panelu (albo przycisku "Log" w stanie zamknietym) z ukladu poprzedniej klatki, w pikselach strony. Poza ekranem
         /// przez 3 takty (0,75 s) - miejsce zapasowe (prawy brzeg 4, dol 170 jednostek); poza ekranem takze tam - dziennik na pergaminie schowany do konca
@@ -935,6 +987,7 @@ namespace Armoury
             var vm = _pVm;
             return "klucz ParchmentLog623 " + (_kParch ? "TAK" : "NIE") + ", " + (_pDead ? "WYLACZONY (potkniecia/brak prefabu)" : _pShown ? "pokazany" : "niepokazany")
                    + ", stan " + StateName(ParchState) + ", linii zwinietych " + (vm != null ? vm.Recent.Count : 0) + ", rozwinietych " + (vm != null ? vm.All.Count : 0)
+                   + " (623v: wysokosc listy " + (vm != null ? F0(vm.BodyHeight) : "-") + ", tresc " + F0(_pFitU) + ", linii BEE pominietych teraz " + _pHidBee + ")"
                    + ", " + _placeNote + ", 623q: " + _plRect + (_plGaveUp ? " - PODDANY (dziennik gry)" : _plSafe ? " - miejsce zapasowe" : "")
                    + ", dziennik gry " + (_hiddenOurs ? "schowany" : "widoczny") + ", " + _nNote;
         }
