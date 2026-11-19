@@ -1,17 +1,549 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using TaleWorlds.GauntletUI;
+using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.Library;
+using TaleWorlds.TwoDimension;
+
 namespace Armoury
 {
     /// <summary>
-    /// 624 - ekran: ekwipunek (Scr624.Inventory). PLIK ZADANIA EKRANU (noc/624-ekwipunek) - baza zostawia tu tylko pusta klase; zadanie ekranu dopisuje implementacje
-    /// metod czesciowych zadeklarowanych w ScreenSkin624.cs (kazda opcjonalna, niezaimplementowana znika przy kompilacji):
-    ///   static partial void ApplyInventory624(Scr624Ctx c)  - wyglad (klucz ScreenSkin624 + ScreenSkin624Inventory, pasek w stylu 1); c.A - grafika, c.Line - linia;
-    ///   static partial void RoomInventory624(Scr624Ctx c)   - miejsce nad paskiem wlasne ekranu (po ogolnym ApplyRoom bazy; uklad tylko gdy c.IntroDone);
-    ///   static partial void TickInventory624(Scr624Ctx c)   - co klatke, tanio (zmiana zakladki/trybu -&gt; c.Resweep = true);
-    ///   static partial void ForgetInventory624(Scr624Ctx c) - nowe drzewo albo przywrocenie: wyczyscic wlasne pola statyczne ekranu.
-    /// Zdjecia autotestu (etapy 210-216) w StewardReport618.Scr624Inventory.cs: ScrOpenInventory624(ref string why), ScrExtraInventory624(int step, ref string shot,
-    /// ref float wait), ScrCloseInventory624(ref bool done) - patrz StewardReport618.Scr624.cs. Pomocniki zmian z zapisem: Scr624Ctx (ScreenSkin624.Kit.cs).
-    /// Potrzeba zmiany w bazie - notatka "DO BAZY" w docs/zmiany624/ekwipunek.md, nie edycja plikow bazy.
+    /// 624 - EKRAN EKWIPUNKU / HANDLU (GauntletInventoryScreen, film "Inventory", korzen InventoryScreenWidget; plan 624 pkt 3.1).
+    /// MIEJSCE NAD PASKIEM (RoomInventory624 - klucz ScreenRoom624 albo wyglad, kazdy styl paska): pole Search obu list przeniesione NAD liste
+    /// (SetSiblingIndex(0) w ListPanel ...ListWidgetParent - pod naglowkiem zlota i wagi, nad naglowkami sortowania; zadna wysokosc paska go nie zaslania),
+    /// lista i jej suwak MarginBottom 1 -&gt; 6 (ostatni wiersz nie wchodzi pod ramke), napis handlu/darowizny i ostrzezenia srodka nad przyciskami
+    /// Cancel/Reset/Done (te i panele boczne podnosi baza - ApplyRoomBase). Wszystko do CheckClear (zdjecia autotestu).
+    /// WYGLAD (ApplyInventory624 - klucz ScreenSkin624 + ScreenSkin624Inventory, pasek w stylu 1): len + arras u gory (Backdrop), panele boczne na
+    /// pergaminie (pedzel Frame1.Broken.* ukryty we wlasnym klonie, tlo "sheet"), naglowek na wstedze ("band_title") z nazwa strony atramentem 32,
+    /// ikony zlota/wagi/statkow drzeworytem, ostrzezenie wagi czerwienia, strzalki "kup/sprzedaj wszystko" atramentem, pole Search z wcieciem
+    /// i lupa, naglowki sortowania na pasie pergaminu (wybrany - czerwien), wiersze na pergaminie (jasny/co drugi ciemniejszy/najechany/wybrany,
+    /// CantUse z czerwonym nalotem 25%, skradzione ROT ze zlotym), miniatura na ciemnym okienku, nazwy atramentem (kolory jakosci na ciemne
+    /// odpowiedniki), ceny w kolorach zysku na pergaminie, rozwiniecie wiersza na ciemniejszym pergaminie; wstega z imieniem bohatera.
+    /// Wiersz (BrushListPanel Id=Main) NIE jest BrushWidget - wlasny klon w BrushListPanel._clonedBrush robi ten plik (InvOwnMain, zapis tutaj,
+    /// przywracanie w ForgetInventory624 wolanym z RestoreAll przy zywej warstwie). Klon z pedzla FABRYKI (ClonedFrom klonu gry): InventoryItemTupleWidget
+    /// sprawdza Brush.IsCloneRelated(DefaultBrush) - klon klonu gry nie bylby "pokrewny" i gra podmienialaby pedzel przy kazdej zmianie zestawu.
+    /// Bez zmian: dymek porownania (InventoryTooltip ROT), scena 3D, sloty, filtry i przyciski zestawu, Cancel/Reset/Done (tylko margines - baza),
+    /// latki ROT (RefreshInformationValues, patch2 - pedzel skradzionego przedmiotu) i nasz DiscardAskTranspiler (VM, nie widzety).
     /// </summary>
     internal static partial class ScreenSkin624
     {
+        private const string InvP = "ekwipunek";
+
+        // ------------------------------------------------------------ miejsce nad paskiem
+
+        static partial void RoomInventory624(Scr624Ctx c)
+        {
+            var root = c.Root;
+            if (root == null) return;
+            for (int side = 0; side < 2; side++)
+            {
+                var lp = c.FindById(root, side == 0 ? "OtherInventoryListWidgetParent" : "PlayerInventoryListWidgetParent");
+                if (lp == null) { c.Miss("lista " + (side == 0 ? "lewa" : "prawa") + " (ListWidgetParent)"); continue; }
+                var search = InvSearchOf(c, lp);
+                if (search != null)
+                {
+                    c.PutSibling(search, 0);   // plan 0.1: SetSiblingIndex tylko tutaj (Search ekwipunku)
+                    c.WatchClear(side == 0 ? "Search lewy" : "Search prawy", search);
+                }
+                else c.Miss("pole Search (SaveLoad.Search.Button) w " + lp.Id);
+                var lw = c.FindById(lp, side == 0 ? "OtherInventoryListWidget" : "PlayerInventoryListWidget");
+                if (lw == null) continue;
+                var sp = c.FindById(lw, "InventoryListScrollablePanel");
+                if (sp != null) { c.Put(sp, F624.MB, Math.Max(c.Orig(sp, F624.MB), 6f)); c.WatchClear(side == 0 ? "lista lewa" : "lista prawa", sp); }
+                var sb = c.FindById(lw, "Scrollbar");
+                if (sb != null) c.Put(sb, F624.MB, Math.Max(c.Orig(sb, F624.MB), 6f));
+            }
+            // srodek: napis handlu / darowizny i ostrzezenia nad przyciskami zamkniecia (baza stawia je na linii + 6)
+            var close = FindCloseButtons(c, root);
+            float k = c.Ctx != null && c.Ctx.CustomInverseScale > 0f ? c.Ctx.CustomInverseScale : 1f;
+            float closeH = close != null && Geom624.Ok ? Geom624.SizeY(close) * k : 0f;
+            if (closeH < 20f || closeH > 200f) closeH = 60f;
+            float above = c.Line + 6f + closeH + 8f;
+            InvAbove(c, c.FindById(root, "TradeLabelContainer"), "TradeLabelContainer", above);
+            InvAbove(c, c.FindById(root, "DonationLabelContainer"), "DonationLabelContainer", above);
+            InvAbove(c, c.FindById(root, "WarningsAndSwapPlacesPanel"), "WarningsAndSwapPlacesPanel", above + 56f);
+        }
+
+        private static void InvAbove(Scr624Ctx c, Widget w, string name, float want)
+        {
+            if (w == null || c.Line <= 0f || !c.ParentAtBottom(w)) return;
+            c.Put(w, F624.MB, Math.Max(c.Orig(w, F624.MB), want));
+            c.WatchClear(name, w);
+        }
+
+        /// <summary>Pole Search listy: dziecko ListPanel ...ListWidgetParent z pedzlem gry SaveLoad.Search.Button (bez Id w prefabie).</summary>
+        private static Widget InvSearchOf(Scr624Ctx c, Widget lp)
+        {
+            for (int i = 0; i < lp.ChildCount; i++)
+            {
+                var bw = lp.GetChild(i) as BrushWidget;
+                if (bw != null && Scr624Ctx.BaseName(c.GameBrush(bw)) == "SaveLoad.Search.Button") return bw;
+            }
+            return null;
+        }
+
+        // ------------------------------------------------------------ wyglad
+
+        private static readonly Func<Widget, bool> InvNoRows = w => w.Id == "InventoryListScrollablePanel";   // wiersze robi RowWatcher
+        private static readonly Action<Scr624Ctx, Widget, int> InvRowStyle = InvRow;
+
+        static partial void ApplyInventory624(Scr624Ctx c)
+        {
+            if (c.A == null || c.Mark == null) return;
+            InvPrune(c);
+            var scr = c.Mark.ParentWidget;   // MainLayout -> InventoryScreenWidget
+            if (scr != null && Scr624Ctx.IsType(scr.GetType(), "InventoryScreenWidget")) c.Backdrop(scr, 0);
+            else c.Miss("InventoryScreenWidget nad MainLayout (tlo ekranu)");
+            InvPanel(c, "LeftPanel", 0);
+            InvPanel(c, "RightPanel", 1);
+            InvCharacter(c);
+        }
+
+        private static void InvPanel(Scr624Ctx c, string id, int side)
+        {
+            var p = c.FindById(c.Root, id) as BrushWidget;
+            if (p == null) { c.Miss(id); return; }
+            var b = c.Own(p);
+            if (b != null) Scr624Ctx.HideLayers(b);
+            c.InsertBg(p, side == 0 ? "sheet_L" : "sheet_R", "sheet", 0f, 0f, 0f, 0f, 1f, 0);
+            Widget head = null, lp = null;
+            string lpId = side == 0 ? "OtherInventoryListWidgetParent" : "PlayerInventoryListWidgetParent";
+            for (int i = 0; i < p.ChildCount; i++)
+            {
+                var ch = p.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                var spr = c.OrigSprite(ch);
+                if (spr != null && spr.Name != null && spr.Name.StartsWith("Inventory\\header_", StringComparison.Ordinal)) c.PutVis(ch, false);   // ciemny naglowek gry
+                else if (ch.Id == lpId) lp = ch;
+                else if (ch is ListPanel && head == null) head = ch;
+            }
+            // wstega naglowka pod nazwa strony, zlotem i waga (wysokosc stala, od gory panelu)
+            var band = c.InsertBg(p, side == 0 ? "head_L" : "head_R", "band_title", 6f, 10f, 6f, 0f, 1f, 1);
+            Fix(band, 64f);
+            if (head != null) InvHeader(c, head);
+            else c.Miss("naglowek panelu " + id);
+            if (lp != null) InvList(c, lp, side);
+            else c.Miss(lpId);
+            c.InkPass(p, InvNoRows);
+        }
+
+        private static void Fix(Widget w, float h)
+        {
+            if (w == null) return;
+            if (w.HeightSizePolicy != SizePolicy.Fixed) w.HeightSizePolicy = SizePolicy.Fixed;
+            if (w.SuggestedHeight != h) w.SuggestedHeight = h;
+            if (w.VerticalAlignment != VerticalAlignment.Top) w.VerticalAlignment = VerticalAlignment.Top;
+        }
+
+        private static readonly List<Widget> _invTmp = new List<Widget>();
+
+        /// <summary>Naglowek panelu: nazwa strony atramentem 32, ikony drzeworytem, waga z ostrzezeniem czerwienia, strzalki "wszystko" atramentem.</summary>
+        private static void InvHeader(Scr624Ctx c, Widget head)
+        {
+            _invTmp.Clear();
+            _invTmp.AddRange(c.All(head));   // kopia - Own/PutSpr nie przechodza drzewa, ale lista All jest wspolna
+            for (int i = 0; i < _invTmp.Count; i++)
+            {
+                var w = _invTmp[i];
+                var bw = w as BrushWidget;
+                if (bw == null)
+                {
+                    var s = c.OrigSprite(w);
+                    string n = s != null ? s.Name : null;
+                    if (n == "Inventory\\icon_gold") InvIcon(c, w, "icon_coin");
+                    else if (n == "Inventory\\icon_inventory_weight") InvIcon(c, w, "icon_sack");
+                    else if (n == "Map\\ship") InvIcon(c, w, "icon_ship");
+                    continue;
+                }
+                string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+                if (bn == "InventoryHeaderFontBrush")
+                {
+                    var b = c.Own(bw);
+                    if (b != null) Scr624Ctx.Ink(b, Ink624.Text, 32);
+                }
+                else if (bn == "InventoryWeightFont" && Scr624Ctx.IsType(w.GetType(), "WarningTextWidget"))
+                {
+                    var b = c.Own(bw);
+                    if (b == null) continue;
+                    Scr624Ctx.InkLight(b, Ink624.Text);
+                    var st = b.GetStyle("Warned");
+                    if (st != null)
+                    {
+                        st.FontColor = Ink624.Rubric;
+                        if (st.AnimationMode != StyleAnimationMode.BasicTransition) st.AnimationMode = StyleAnimationMode.BasicTransition;   // bez migania na bialo
+                    }
+                }
+                else if (bn == "InventoryBuyAllButton" || bn == "InventorySellAllButton")
+                {
+                    var b = c.Own(bw);
+                    if (b != null) Scr624Ctx.LayerColor(b, "Default", Ink624.Text);
+                }
+            }
+            _invTmp.Clear();
+        }
+
+        private static void InvIcon(Scr624Ctx c, Widget w, string art)
+        {
+            var s = c.A.Get(art);
+            if (s == null) { c.Miss("obrazek '" + art + "'"); return; }
+            c.PutSpr(w, s);
+        }
+
+        /// <summary>Lista strony: Search z wcieciem i lupa, naglowki sortowania na pasie pergaminu, bez cieni gry, wiersze (RowWatcher).</summary>
+        private static void InvList(Scr624Ctx c, Widget lp, int side)
+        {
+            var search = InvSearchOf(c, lp) as BrushWidget;
+            if (search != null)
+            {
+                var b = c.Own(search);
+                if (b != null) Scr624Ctx.HideLayers(b);
+                c.InsertBg(search, side == 0 ? "srch_L" : "srch_R", "search_field", 0f, 4f, 0f, 4f, 1f, 0);
+                var lens = c.InsertBg(search, side == 0 ? "lens_L" : "lens_R", "icon_lens", 0f, 0f, 0f, 0f, 1f, 1);
+                if (lens != null)
+                {
+                    if (lens.WidthSizePolicy != SizePolicy.Fixed) lens.WidthSizePolicy = SizePolicy.Fixed;
+                    if (lens.HeightSizePolicy != SizePolicy.Fixed) lens.HeightSizePolicy = SizePolicy.Fixed;
+                    if (lens.SuggestedWidth != 30f) lens.SuggestedWidth = 30f;
+                    if (lens.SuggestedHeight != 30f) lens.SuggestedHeight = 30f;
+                    if (lens.HorizontalAlignment != HorizontalAlignment.Left) lens.HorizontalAlignment = HorizontalAlignment.Left;
+                    if (lens.VerticalAlignment != VerticalAlignment.Center) lens.VerticalAlignment = VerticalAlignment.Center;
+                    if (lens.MarginLeft != 16f) lens.MarginLeft = 16f;
+                }
+                for (int i = 0; i < search.ChildCount; i++)
+                {
+                    var ch = search.GetChild(i);
+                    if (ch is EditableTextWidget) { c.Put(ch, F624.ML, Math.Max(c.Orig(ch, F624.ML), 54f)); break; }
+                }
+            }
+            var lw = c.FindById(lp, side == 0 ? "OtherInventoryListWidget" : "PlayerInventoryListWidget");
+            if (lw == null) { c.Miss("lista " + (side == 0 ? "OtherInventoryListWidget" : "PlayerInventoryListWidget")); return; }
+            for (int i = 0; i < lw.ChildCount; i++)
+            {
+                var ch = lw.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                var s = c.OrigSprite(ch);
+                if (s != null && s.Name == "Inventory\\dropshadow_for_header") c.PutVis(ch, false);   // ciemne cienie na pergaminie
+            }
+            var heads = lw.FindChild("Headers");
+            if (heads != null) InvSort(c, heads);
+            else c.Miss("Headers listy");
+            var inner = c.FindById(lw, "InnerPanel");
+            if (inner != null) c.Rows(side == 0 ? "invL" : "invR", inner, InvRowStyle);
+            else c.Miss("InnerPanel listy");
+        }
+
+        private static void InvSort(Scr624Ctx c, Widget heads)
+        {
+            var bar = c.A.Get("sort_bar");
+            var hov = c.A.Get("row_hover");
+            var sel = c.A.Get("row_sel");
+            for (int i = 0; i < heads.ChildCount; i++)
+            {
+                var sb = heads.GetChild(i) as BrushWidget;
+                if (sb == null || !Scr624Ctx.IsType(sb.GetType(), "SortButtonWidget")) continue;
+                var b = c.Own(sb);
+                if (b != null && bar != null)
+                {
+                    InvPlain(b);
+                    Scr624Ctx.StyleStates(b, "Default", bar, hov, hov, sel, bar);
+                    Scr624Ctx.ZeroOffsets(b);
+                }
+                for (int k = 0; k < sb.ChildCount; k++)
+                {
+                    var ar = sb.GetChild(k) as BrushWidget;
+                    if (ar == null || Scr624Ctx.BaseName(c.GameBrush(ar)) != "Inventory.SortArrow") continue;
+                    var ab = c.Own(ar);
+                    if (ab == null) continue;
+                    foreach (var l in ab.Layers) if (l != null && l.Color != Ink624.Text) l.Color = Ink624.Text;
+                    foreach (var st in ab.Styles) { if (st == null) continue; foreach (var l in st.GetLayers()) if (l != null && l.Color != Ink624.Text) l.Color = Ink624.Text; }
+                }
+            }
+            c.InkPass(heads);
+        }
+
+        /// <summary>Wspolczynniki koloru warstw (Hue/Saturation/Value/ColorFactor) obojetne we WLASNYM klonie - obrazek pergaminu w swoich barwach.</summary>
+        private static void InvPlain(Brush b)
+        {
+            foreach (var l in b.Layers) Plain(l);
+            foreach (var st in b.Styles) { if (st == null) continue; foreach (var l in st.GetLayers()) Plain(l); }
+        }
+
+        private static void Plain(IBrushLayerData l)
+        {
+            if (l == null) return;
+            if (l.HueFactor != 0f) l.HueFactor = 0f;
+            if (l.SaturationFactor != 0f) l.SaturationFactor = 0f;
+            if (l.ValueFactor != 0f) l.ValueFactor = 0f;
+            if (l.ColorFactor != 1f) l.ColorFactor = 1f;
+        }
+
+        // ------------------------------------------------------------ wiersze (InventoryItemTuple)
+
+        private sealed class InvRec { public Brush Game, Mine; public int Alt = -1; }
+        private static readonly Dictionary<BrushListPanel, InvRec> _invMain = new Dictionary<BrushListPanel, InvRec>();
+        private static readonly List<BrushListPanel> _invMainList = new List<BrushListPanel>();
+        private static readonly HashSet<Widget> _invDone = new HashSet<Widget>();
+        private static readonly Dictionary<Widget, string> _invKeys = new Dictionary<Widget, string>();
+        private static readonly List<Widget> _invGone = new List<Widget>();
+        private static FieldInfo _fBlp;
+        private static bool _fBlpTried;
+        private static int _invScan;
+
+        private static readonly Color InvCantUse = Mix(Color.White, Ink624.Rubric, 0.25f);
+        private static readonly Color InvStolen = Mix(Color.White, Ink624.Gold, 0.35f);
+        private static readonly Color InvGoldDark = Color.ConvertStringToColor("#7A5A0EFF");
+        private static readonly Color InvLegend = Color.ConvertStringToColor("#5B2A6EFF");
+        private static readonly Color InvWorn = Color.ConvertStringToColor("#6B4A3AFF");
+        private static readonly Color InvBlue = Color.ConvertStringToColor("#2B3F6BFF");
+        private static readonly Color InvBad = Color.ConvertStringToColor("#8A4A1AFF");
+        private static readonly Color InvVeryGood = Color.ConvertStringToColor("#2E5A1EFF");
+
+        private static Color Mix(Color a, Color b, float t)
+        {
+            return new Color(a.Red + (b.Red - a.Red) * t, a.Green + (b.Green - a.Green) * t, a.Blue + (b.Blue - a.Blue) * t, 1f);
+        }
+
+        private static void InvRow(Scr624Ctx c, Widget row, int index)
+        {
+            if (c.A == null || row == null) return;
+            var main = row.FindChild("Main") as BrushListPanel;
+            if (main == null) return;
+            bool fresh;
+            var rec = InvOwnMain(c, main, out fresh);
+            int alt = index & 1;
+            if (rec != null && (fresh || rec.Alt != alt))
+            {
+                InvPaintRow(c, rec.Mine, alt, InvTint(Scr624Ctx.BaseName(rec.Mine)));
+                rec.Alt = alt;
+            }
+            if (!_invDone.Add(row)) return;
+            // raz na wiersz (pedzli tekstu i przyciskow gra nie podmienia; przywrocenie czysci zbior)
+            var name = main.FindChild("NameText", true) as BrushWidget;
+            var nb = c.Own(name);
+            if (nb != null)
+            {
+                foreach (var st in nb.Styles) { if (st == null) continue; st.FontColor = InvQuality(st.FontColor); if (st.FontSize < 22) st.FontSize = 22; }
+            }
+            var count = main.FindChild("CountText", true) as BrushWidget;
+            var cb = c.Own(count);
+            if (cb != null) foreach (var st in cb.Styles) { if (st == null) continue; st.FontColor = InvQuality(st.FontColor); if (st.FontSize < 20) st.FontSize = 20; }
+            var cost = main.FindChild("CostText", true) as BrushWidget;
+            var vb = c.Own(cost);
+            if (vb != null) InvCost(vb);
+            InvInkButton(c, main.FindChild("BuyButton", true) as BrushWidget);
+            InvInkButton(c, main.FindChild("SellButton", true) as BrushWidget);
+            InvInkButton(c, main.FindChild("LockButton", true) as BrushWidget);
+            // miniatura na ciemnym okienku (pod obrazkiem przedmiotu, w MainControls)
+            var img = main.FindChild("ImageIdentifier", true);
+            var mc = img != null ? img.ParentWidget : null;
+            if (mc != null && !(mc is ListPanel))
+            {
+                string key;
+                if (!_invKeys.TryGetValue(row, out key)) { key = "th" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(row); _invKeys[row] = key; }
+                var th = c.InsertBg(mc, key, "portrait_bg", 0f, 0f, 0f, 0f, 0.92f, 0);
+                if (th != null)
+                {
+                    if (th.WidthSizePolicy != SizePolicy.Fixed) th.WidthSizePolicy = SizePolicy.Fixed;
+                    if (th.HeightSizePolicy != SizePolicy.Fixed) th.HeightSizePolicy = SizePolicy.Fixed;
+                    th.SuggestedWidth = img.SuggestedWidth; th.SuggestedHeight = img.SuggestedHeight;
+                    th.HorizontalAlignment = img.HorizontalAlignment; th.VerticalAlignment = img.VerticalAlignment;
+                    th.MarginLeft = img.MarginLeft; th.MarginTop = img.MarginTop; th.MarginRight = img.MarginRight; th.MarginBottom = img.MarginBottom;
+                }
+            }
+            // rozwiniecie (suwak transferu, przyciski): ciemniejszy pergamin, napisy atramentem, bez cienia gry
+            var ext = row.FindChild("Extension");
+            var car = ext != null ? ext.FindChild("ExtensionCarrier") as BrushWidget : null;
+            if (car != null)
+            {
+                var eb = c.Own(car);
+                var rs = c.A.Get("row_ext");
+                if (eb != null && rs != null) { InvPlain(eb); Scr624Ctx.LayerSprite(eb, "Default", rs, true); }
+                for (int i = 0; i < car.ChildCount; i++)
+                {
+                    var ch = car.GetChild(i);
+                    if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                    var s = c.OrigSprite(ch);
+                    if (s != null && s.Name == "Inventory\\Extension\\drop_shadow_on_everything") c.PutVis(ch, false);
+                }
+                c.InkPass(car);
+            }
+        }
+
+        private static void InvInkButton(Scr624Ctx c, BrushWidget w)
+        {
+            if (w == null) return;
+            var b = c.Own(w);
+            if (b != null) Scr624Ctx.LayerColor(b, "Default", Ink624.Text);
+        }
+
+        /// <summary>Cena: kolory zysku gry (VeryBad..VeryGood) na ciemne odpowiedniki czytelne na pergaminie.</summary>
+        private static void InvCost(Brush b)
+        {
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                Color want;
+                switch (st.Name)
+                {
+                    case "VeryBad": want = Ink624.Rubric; break;
+                    case "Bad": want = InvBad; break;
+                    case "Good": want = Ink624.Green; break;
+                    case "VeryGood": want = InvVeryGood; break;
+                    default: want = InvQuality(st.FontColor); break;
+                }
+                st.FontColor = new Color(want.Red, want.Green, want.Blue, st.FontColor.Alpha);
+                if (st.FontSize > 0 && st.FontSize < 20) st.FontSize = 20;
+            }
+        }
+
+        /// <summary>Kolor pisma na pergamin: ciemny zostaje; jasny bez barwy - atrament; jasne barwy (jakosc przedmiotu, kolory modow) - ciemne odpowiedniki
+        /// (zloto/fine #7A5A0E, legenda/fiolet #5B2A6E, zniszczone/czerwien #6B4A3A, zielen arrasu, granat).</summary>
+        private static Color InvQuality(Color c)
+        {
+            if (Ink624.Lum(c) <= 0.55f) return c;
+            float r = c.Red, g = c.Green, b = c.Blue;
+            float mx = Math.Max(r, Math.Max(g, b)), mn = Math.Min(r, Math.Min(g, b)), d = mx - mn;
+            Color o;
+            if (d < 0.16f) o = Ink624.Text;
+            else
+            {
+                float h;
+                if (mx == r) h = 60f * (((g - b) / d) % 6f);
+                else if (mx == g) h = 60f * ((b - r) / d + 2f);
+                else h = 60f * ((r - g) / d + 4f);
+                if (h < 0f) h += 360f;
+                if (h < 22f || h >= 335f) o = InvWorn;
+                else if (h < 70f) o = InvGoldDark;
+                else if (h < 170f) o = Ink624.Green;
+                else if (h < 250f) o = InvBlue;
+                else o = InvLegend;
+            }
+            return new Color(o.Red, o.Green, o.Blue, c.Alpha);
+        }
+
+        private static Color InvTint(string baseName)
+        {
+            if (baseName == null) return Color.White;
+            if (baseName.IndexOf("CantUse", StringComparison.Ordinal) >= 0) return InvCantUse;
+            if (baseName.IndexOf("Stolen", StringComparison.Ordinal) >= 0) return InvStolen;
+            return Color.White;
+        }
+
+        private static void InvPaintRow(Scr624Ctx c, Brush b, int alt, Color tint)
+        {
+            var normal = c.A.Get(alt == 1 ? "row_alt" : "row_light");
+            var hov = c.A.Get("row_hover");
+            var sel = c.A.Get("row_sel");
+            if (normal == null) { c.Miss("obrazek 'row_light'"); return; }
+            InvPlain(b);
+            Scr624Ctx.StyleStates(b, "Default", normal, hov, hov, sel, normal);
+            Scr624Ctx.ZeroOffsets(b);
+            if (tint != Color.White) Scr624Ctx.LayerColor(b, "Default", tint);
+        }
+
+        /// <summary>Wlasny klon pedzla wiersza (BrushListPanel._clonedBrush) z zapisem klonu gry. Klon z pedzla fabryki (Default/CantUse/skradziony ROT),
+        /// zeby IsCloneRelated gry widzial pokrewienstwo. Gra podmienila pedzel (zmiana zestawu, CantUse, patch2 ROT) - nowy klon. null - pole niedostepne.</summary>
+        private static InvRec InvOwnMain(Scr624Ctx c, BrushListPanel w, out bool fresh)
+        {
+            fresh = false;
+            if (!_fBlpTried)
+            {
+                _fBlpTried = true;
+                _fBlp = typeof(BrushListPanel).GetField("_clonedBrush", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (_fBlp == null || _fBlp.FieldType != typeof(Brush)) { _fBlp = null; Log.Info(P + InvP + ": pole BrushListPanel._clonedBrush nie istnieje - wiersze jak w grze."); }
+            }
+            if (_fBlp == null) return null;
+            var cur = _fBlp.GetValue(w) as Brush;
+            InvRec r;
+            if (_invMain.TryGetValue(w, out r) && cur != null && ReferenceEquals(cur, r.Mine)) return r;
+            var view = w.ReadOnlyBrush;
+            if (view == null) return null;
+            var src = cur != null ? (cur.ClonedFrom ?? cur) : view;
+            var mine = src.Clone();
+            if (!Scr624Ctx.HasDefault(mine))
+            {
+                if (r != null) { _invMain.Remove(w); _invMainList.Remove(w); }   // pedzel bez warstwy Default - wiersz jak w grze (Tick nie wola przegladu w kolko)
+                return null;
+            }
+            if (r == null) { r = new InvRec(); _invMain[w] = r; _invMainList.Add(w); }
+            r.Game = cur; r.Mine = mine; r.Alt = -1;
+            _fBlp.SetValue(w, mine);
+            try { w.OnBrushChanged(); } catch { }
+            c.Changes++;
+            fresh = true;
+            return r;
+        }
+
+        /// <summary>Wiersze, ktore wypadly z drzewa (lista przebudowana) - bez zapisu.</summary>
+        private static void InvPrune(Scr624Ctx c)
+        {
+            _invGone.Clear();
+            foreach (var w in _invDone) if (!c.Alive(w)) _invGone.Add(w);
+            for (int i = 0; i < _invGone.Count; i++) { _invDone.Remove(_invGone[i]); _invKeys.Remove(_invGone[i]); }
+            _invGone.Clear();
+            for (int i = _invMainList.Count - 1; i >= 0; i--)
+            {
+                var w = _invMainList[i];
+                if (c.Alive(w)) continue;
+                _invMain.Remove(w);
+                _invMainList.RemoveAt(i);
+            }
+        }
+
+        /// <summary>Co klatke, tanio: kilka wierszy na klatke - gra podmienila pedzel wiersza (zmiana zestawu cywilny/bojowy, bohatera) - przeglad od razu.</summary>
+        static partial void TickInventory624(Scr624Ctx c)
+        {
+            if (!c.SkinApplied || _fBlp == null) return;
+            int n = _invMainList.Count;
+            if (n == 0) return;
+            for (int k = 0; k < 24 && k < n; k++)
+            {
+                if (_invScan >= n) _invScan = 0;
+                var w = _invMainList[_invScan++];
+                InvRec r;
+                if (_invMain.TryGetValue(w, out r) && !ReferenceEquals(_fBlp.GetValue(w), r.Mine) && c.Alive(w)) { c.Resweep = true; return; }
+            }
+        }
+
+        // ------------------------------------------------------------ srodek: wstega z imieniem bohatera
+
+        private static void InvCharacter(Scr624Ctx c)
+        {
+            var cs = c.FindById(c.Root, "CharacterSelection");
+            if (cs == null) { c.Miss("CharacterSelection"); return; }
+            if (cs is ListPanel) return;
+            c.PutSpr(cs, null);   // StdAssets\tabbar_long
+            var band = c.InsertBg(cs, "char_band", "band_title", 150f, 2f, 150f, 0f, 1f, 0);
+            Fix(band, 60f);
+            var dd = c.FindById(cs, "DropdownButton") as BrushWidget;
+            if (dd != null) { var b = c.Own(dd); if (b != null) Scr624Ctx.HideLayers(b); }
+            var tx = c.FindById(cs, "SelectedTextWidget") as BrushWidget;
+            if (tx != null) { var b = c.Own(tx); if (b != null) Scr624Ctx.InkLight(b, Ink624.Text); }
+            InvInkButton(c, c.FindById(cs, "PreviousCharacterButton") as BrushWidget);
+            InvInkButton(c, c.FindById(cs, "NextCharacterButton") as BrushWidget);
+        }
+
+        // ------------------------------------------------------------ przywracanie
+
+        /// <summary>Z RestoreAll (warstwa zywa - klony wierszy z powrotem) albo Forget (drzewo porzucone - tylko czyszczenie).</summary>
+        static partial void ForgetInventory624(Scr624Ctx c)
+        {
+            if (_fBlp != null && _invMain.Count > 0 && c.Layer != null && c.LayerLive())
+            {
+                foreach (var kv in _invMain)
+                {
+                    try
+                    {
+                        if (!ReferenceEquals(_fBlp.GetValue(kv.Key), kv.Value.Mine)) continue;   // gra juz podmienila pedzel - jej zostaje
+                        _fBlp.SetValue(kv.Key, kv.Value.Game);
+                        kv.Key.OnBrushChanged();
+                    }
+                    catch { }
+                }
+            }
+            _invMain.Clear(); _invMainList.Clear(); _invDone.Clear(); _invKeys.Clear(); _invGone.Clear(); _invTmp.Clear();
+            _invScan = 0;
+        }
     }
 }
