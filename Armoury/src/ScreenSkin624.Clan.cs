@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.Library;
@@ -48,6 +49,11 @@ namespace Armoury
         private static readonly List<Widget> _clanDividers = new List<Widget>();
         private static readonly List<Widget> _clanDetails = new List<Widget>();
         private static readonly List<Widget> _clanRowLists = new List<Widget>();
+        private static readonly List<Widget> _clanCreate = new List<Widget>();
+        private const int ClanMaxNameTexts = 4;
+        private static readonly BrushWidget[] _clanNameTexts = new BrushWidget[ClanMaxNameTexts];
+        private static int _clanNameTextsN;
+        private static bool _clanCloseLogged;
 
         private static readonly string[] ClanKeys = ClanMakeKeys("clan_", 32);
         private static readonly Func<Widget, bool> _clanInkExcept = ClanInkExcept;
@@ -124,7 +130,7 @@ namespace Armoury
                 if (!_clanLowerShapeLogged)
                 {
                     _clanLowerShapeLogged = true;
-                    Log.Info(P + "rod: Lower Half znaleziony po ukladzie (MarginTop 188, dzieci " + hit.ChildCount + ") - Id zakladek (ClanMembersWidget...) nie ma w drzewie; DO BAZY: RoomTable rodu (^ClanMembersWidget) tez go nie znajdzie.");
+                    Log.Info(P + "rod: Lower Half znaleziony po ukladzie (MarginTop 188, dzieci " + hit.ChildCount + ") - Id zakladek (ClanMembersWidget...) nie ma w drzewie; miejsce nad paskiem daje RoomClan624 (624y-rod).");
                 }
                 return hit;
             }
@@ -189,6 +195,11 @@ namespace Armoury
             // napisy na arrasie: atrament (nazwa, LEADER, renoma, zakladki); 624z: bez czarnego obrysu gry (nazwa rodu: obrys 0,5)
             c.InkPass(top);
             NoHaloOurs624(c, top);
+            // 624y-rod: nazwa rodu to ScrollingTextWidget - jego OnBrushChanged nie wola bazy (BrushWidget.RegisterUpdateBrushes), wiec renderer
+            // pisma zostaje przy starym pedzlu az do zmiany stanu; odswiezenie po naszym klonie (styl) i po przywroceniu (ForgetClan624)
+            _clanNameTextsN = 0;
+            if (name != null) ClanCollectScrolling(name, 0);
+            for (int i = 0; i < _clanNameTextsN; i++) ClanBrushRefresh(_clanNameTexts[i]);
 
             // zakladki gry i BK: proporce, napis wybranej czerwienia
             var tn = a.Get("tab_normal"); var th = a.Get("tab_hover"); var ts = a.Get("tab_selected");
@@ -246,16 +257,11 @@ namespace Armoury
             if (c.IntroDone)
             {
                 c.PutVA(fin, VerticalAlignment.Top);
-                // 624z-baza: na zakladce Fiefs prawy gorny rog zajmuje blok namiestnika (ClanFiefs) - tam Finance zostaje na wysokosci z gry
-                // (wysrodkowany + PositionYOffset 55, pod namiestnikiem); 623z2 rod-lenna: portret i imie namiestnika na Finance
-                var fiefs = c.FindById(c.Root, "ClanFiefsWidget");
-                var fp = fin.ParentWidget;
-                if (fiefs != null && fiefs.IsVisible && fp != null && Geom624.Ok && Geom624.SizeY(fp) > 1f)
-                {
-                    float mt0 = c.Orig(fin, F624.MT), mb0 = c.Orig(fin, F624.MB), ph = Geom624.SizeY(fp) * c.K, fh = c.Orig(fin, F624.SH);
-                    c.Put(fin, F624.MT, (float)Math.Round(Math.Max(0f, mt0 + (ph - mt0 - mb0 - fh) * 0.5f)));
-                }
-                else c.Put(fin, F624.MT, Math.Max(0f, ClanFinanceTop - fin.PositionYOffset));
+                // 624y-rod: na zakladce Fiefs prawy gorny rog zajmuje blok namiestnika (ClanFiefs) - Finance 16 j. pod nim (dol bloku zmierzony).
+                // 624z-baza szukal zakladki po Id ClanFiefsWidget, ktorego w drzewie NIE ma (log at-623z4: "Lower Half znaleziony po ukladzie") -
+                // Finance zostawal na 210 j. i portret namiestnika lezal na "Finance"/"Total Income" (623z4 rod-lenna). Blok szukany po Id przycisku
+                // AssignGovernorButton (Id wewnatrz prefabu ClanFiefs - te dzialaja), widocznosc sprawdzana do korzenia ekranu.
+                c.Put(fin, F624.MT, Math.Max(0f, ClanFinanceGovernorTop(c, fin) - fin.PositionYOffset));
                 c.Put(fin, F624.MR, ClanFinanceRight);
                 c.Put(fin, F624.SW, ClanFinanceWidth);
             }
@@ -315,7 +321,7 @@ namespace Armoury
         {
             var a = c.A;
             _clanTuples.Clear(); _clanFrames.Clear(); _clanSorts.Clear(); _clanToggles.Clear(); _clanIndicators.Clear();
-            _clanHeaders.Clear(); _clanDividers.Clear(); _clanDetails.Clear(); _clanRowLists.Clear();
+            _clanHeaders.Clear(); _clanDividers.Clear(); _clanDetails.Clear(); _clanRowLists.Clear(); _clanCreate.Clear();
 
             // jeden przeglad drzewa dolnej polowy - rozdzielenie na grupy (All - lista wspolna bazy: skopiowac przed innymi Find*)
             var all = c.All(lower);
@@ -327,6 +333,7 @@ namespace Armoury
                 {
                     string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
                     if (bn == "Clan.Item.Tuple" || bn == "Clan.Management.LeftTupleLocked" || bn == "Clan.Finance.LeftTuple") _clanTuples.Add(w);
+                    else if (bn == "Clan.Management.LeftTuple" && w is ButtonWidget && ClanIsCreateTuple(c, w)) _clanCreate.Add(w);
                     else if (bn == "Clan.Management.Collapser") _clanToggles.Add(w);
                     else if (bn == "Party.Toggle.ExpandIndicator") _clanIndicators.Add(w);
                     else if (Scr624Ctx.IsType(w.GetType(), "SortButtonWidget")) _clanSorts.Add(w);
@@ -381,7 +388,25 @@ namespace Armoury
                     if (px > -60f && px < 60f) c.Put(list, F624.ML, ClanListLeft - px);
                 }
                 c.InkPass(list, _clanInkExcept);
+                NoHaloOurs624(c, list);   // 624y-rod: naglowki Family/Companions/Parties... z czarna poswiata gry pod atramentem (623z4)
             }
+
+            // 624y-rod: "Create New Party" (zakladka Parties: BrushWidget Kingdom.Item.Tuple + ButtonWidget Clan.Management.LeftTuple, napis
+            // Clan.Tuple.Name.Text) - napis dostawal atrament (pedzel przycisku bez "Button" w nazwie), a tlo zostawalo czarne (623z4 rod-partie:
+            // ciemnoczerwony napis na czarnym pasie). Tlo jak wiersz listy: plyta row_light, ramka Kingdom.Item.Tuple schowana.
+            for (int i = 0; i < _clanCreate.Count; i++)
+            {
+                var t = _clanCreate[i];
+                ClanPlateRow(c, t, 0);
+                c.InkPass(t);
+                var holder = t.ParentWidget as BrushWidget;
+                if (holder != null)
+                {
+                    var hb = c.Own(holder);
+                    if (hb != null) Scr624Ctx.HideLayers(hb);
+                }
+            }
+            _clanCreate.Clear();
 
             // naglowki sortowania i paski nad suwakiem
             var sb = a.Get("sort_bar"); var rh = a.Get("row_hover");
@@ -443,6 +468,7 @@ namespace Armoury
                 // jest rysowana PO Finance - karta zachodzilaby na kolumne)
                 c.InsertBg(host, "card" + i, "sheet", -24f, -4f, ClanCardRight(c, host, d), 0f, 1f, 0);
                 c.InkPass(host, _clanInkExcept);
+                NoHaloOurs624(c, host);   // 624y-rod: liczby Skills (136 jak 186) i naglowki kart z czarna poswiata gry pod atramentem
             }
         }
 
@@ -500,6 +526,7 @@ namespace Armoury
             if (t == null) return;
             ClanPlateRow(c, t, index);
             c.InkPass(row, _clanInkExcept);
+            NoHaloOurs624(c, row);
         }
 
         private static Widget ClanFindTuple(Scr624Ctx c, Widget w, int depth)
@@ -620,6 +647,84 @@ namespace Armoury
             if (root == null) return;
             var fin = c.FindById(root, "FinancePanelWidget");
             if (fin != null && fin.IsVisible) c.WatchClear("Finance", fin);
+
+            // 624y-rod: dolna polowa ("Lower Half", MarginBottom 75 w grze) nad linia. RoomTable bazy szuka jej jako rodzica ^ClanMembersWidget,
+            // a tych Id w drzewie nie ma (at-623z4: "Lower Half znaleziony po ukladzie") - nic jej nie podnosilo: podpisy wsi (Hook, Eastpoint)
+            // i dolna ramka panelu lenna pod prawym paskiem. Tu po tym samym wyszukaniu co wyglad (Id zakladek albo uklad), takze bez stylu.
+            var lower = c.Mark != null ? ClanFindLower(c, c.Mark) : null;
+            if (lower != null)
+            {
+                _clanLower = lower;
+                if (c.ParentAtBottom(lower)) c.RoomAbove("dolna polowa", lower, 0f);
+            }
+
+            // 624y-rod: Done ekranu rodu stoi w grze na srodku dolu (x ok. 815-1105 przy 1920) - miedzy lewa nawigacja a prawym panelem liczb, wiec
+            // nie koliduje z paskiem. Podniesiony przez baze (linia + 6) lezal na tresci panelu lenna (623z4 rod-lenna: obrazek wsi Massey pod Done).
+            // Zasada 624: przycisk niekolidujacy z paskiem zostaje w miejscu gry; tresc nad nim konczy sie na linii (dolna polowa wyzej).
+            var close = FindCloseButtons(c, root);
+            float l, r;
+            if (close != null && ClanCloseBetweenBars(c, close, out l, out r))
+            {
+                c.Put(close, F624.MB, c.Orig(close, F624.MB));
+                c.Unwatch624(close);
+                if (!_clanCloseLogged)
+                {
+                    _clanCloseLogged = true;
+                    Log.Info(P + "rod: przyciski zamkniecia w miejscu gry (x " + l.ToString("0") + "-" + r.ToString("0") + " j. miedzy paskami) - bez podnoszenia nad linie (624y-rod).");
+                }
+            }
+        }
+
+        /// <summary>624y-rod: przyciski zamkniecia (caly ListPanel, CoverChildren) leza poziomo miedzy prawa krawedzia lewej nawigacji a lewa krawedzia
+        /// prawego panelu paska (+ Gap z obu stron)? Pomiar z tej klatki (MapBarSkin623.BarRects624, px); brak pomiaru albo ukladu - false (baza
+        /// podnosi jak dotad). l, r - krawedzie przyciskow w jednostkach UI.</summary>
+        private static bool ClanCloseBetweenBars(Scr624Ctx c, Widget close, out float l, out float r)
+        {
+            l = r = 0f;
+            if (!Geom624.Ok || c.Root == null || !close.IsVisible) return false;
+            float lt, rt, lr, rl, h;
+            if (!MapBarSkin623.BarRects624(out lt, out rt, out lr, out rl, out h)) return false;
+            float k = c.K;
+            float x = Geom624.PosX(close), w = Geom624.SizeX(close), sw = Geom624.PageW(c.Root);
+            if (w < 1f || sw < 1f) return false;
+            float gap = Gap / k;
+            float leftEdge = lt > 0f ? lr : 0f;
+            float rightEdge = rt > 0f && rl > 0f ? rl : sw;
+            l = x * k; r = (x + w) * k;
+            return x >= leftEdge + gap && x + w <= rightEdge - gap;
+        }
+
+        private static MethodInfo _clanRegBrush;
+        private static bool _clanRegTried;
+
+        /// <summary>624y-rod: BrushWidget.RegisterUpdateBrushes (chroniona) - renderer pedzla bierze ReadOnlyBrush w nastepnej klatce. Dla widzetow,
+        /// ktorych OnBrushChanged nie wola bazy (ScrollingTextWidget).</summary>
+        private static void ClanBrushRefresh(BrushWidget w)
+        {
+            if (w == null) return;
+            if (!_clanRegTried)
+            {
+                _clanRegTried = true;
+                _clanRegBrush = typeof(BrushWidget).GetMethod("RegisterUpdateBrushes", BindingFlags.Instance | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
+                if (_clanRegBrush == null) Log.Info(P + "rod: BrushWidget.RegisterUpdateBrushes nie istnieje - nazwa rodu odswiezy pedzel dopiero przy zmianie stanu.");
+            }
+            if (_clanRegBrush == null) return;
+            try { _clanRegBrush.Invoke(w, null); } catch { }
+        }
+
+        private static void ClanCollectScrolling(Widget w, int depth)
+        {
+            if (w == null || depth > 5 || _clanNameTextsN >= ClanMaxNameTexts) return;
+            if (depth > 0 && Scr624Ctx.IsType(w.GetType(), "ScrollingTextWidget") && w is BrushWidget) _clanNameTexts[_clanNameTextsN++] = (BrushWidget)w;
+            for (int i = 0; i < w.ChildCount; i++) { var ch = w.GetChild(i); if (ch != null && !Scr624Ctx.IsOurs(ch)) ClanCollectScrolling(ch, depth + 1); }
+        }
+
+        /// <summary>624y-rod: przycisk "Create New Party" - ButtonWidget Clan.Management.LeftTuple w BrushWidget Kingdom.Item.Tuple (prefab
+        /// ClanPartiesLeftPanel gry i NavalDLC).</summary>
+        private static bool ClanIsCreateTuple(Scr624Ctx c, Widget w)
+        {
+            var p = w.ParentWidget as BrushWidget;
+            return p != null && Scr624Ctx.BaseName(c.GameBrush(p)) == "Kingdom.Item.Tuple";
         }
 
         // ------------------------------------------------------------ co klatke
@@ -654,8 +759,22 @@ namespace Armoury
             _clanTabsN = 0; _clanTabMask = -1; _clanLowerMask = -1;
             _clanLower = null;
             _clanPlated.Clear();
+            // 624y-rod: zapisy juz z powrotem - renderer nazwy rodu (ScrollingTextWidget) bierze pedzel gry (623z4 rod-off: nazwa atramentem na czarnym)
+            for (int i = 0; i < _clanNameTextsN; i++) { ClanBrushRefresh(_clanNameTexts[i]); _clanNameTexts[i] = null; }
+            _clanNameTextsN = 0;
+            _clanCloseLogged = false;
             _clanW.Clear(); _clanTuples.Clear(); _clanFrames.Clear(); _clanSorts.Clear(); _clanToggles.Clear(); _clanIndicators.Clear();
-            _clanHeaders.Clear(); _clanDividers.Clear(); _clanDetails.Clear(); _clanRowLists.Clear();
+            _clanHeaders.Clear(); _clanDividers.Clear(); _clanDetails.Clear(); _clanRowLists.Clear(); _clanCreate.Clear();
+        }
+    }
+
+    internal sealed partial class Scr624Ctx
+    {
+        /// <summary>624y-rod: widzet zdjety z listy kontroli kolizji (np. przyciski zostawione w miejscu gry miedzy paskami - CheckClear patrzy tylko
+        /// na wysokosc, nie na poziome polozenie paska).</summary>
+        internal void Unwatch624(Widget w)
+        {
+            for (int i = _watches.Count - 1; i >= 0; i--) if (ReferenceEquals(_watches[i].W, w)) _watches.RemoveAt(i);
         }
     }
 }
