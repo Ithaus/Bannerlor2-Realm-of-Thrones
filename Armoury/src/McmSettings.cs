@@ -12862,6 +12862,22 @@ namespace Armoury
         [SettingPropertyGroup("Wars of the books")]
         public bool PartyPositionGuard334c { get; set; } = true;
 
+        [SettingPropertyBool("Renly's Host Goes To Stannis", HintText = "When Renly dies, his host is not lost with his house: his men join Stannis's own company up to its size, the rest go to the garrison of Storm's End, and Renly's purse passes to Stannis as his heir; House Florent leaves the Reach for Stannis with its lands and men, as in the books. If Stannis then loses at the Blackwater, the Florent lands go to Garlan Tyrell and the house stays with Stannis. Off = as before", RequireRestart = false)]
+        [SettingPropertyGroup("Wars of the books")]
+        public bool RenlyHostToStannis629 { get; set; } = true;
+
+        [SettingPropertyBool("Houses Keep War Budget When Changing Sides", HintText = "Houses that change sides at Renly's death and were at war before keep their war budget for the same few days a house may run over its budget before sending men home (Budget Hysteresis Days), so the day before the new war is declared does not send their men home. Off = as before", RequireRestart = false)]
+        [SettingPropertyGroup("Wars of the books")]
+        public bool ClanBudgetCarryWar629 { get; set; } = true;
+
+        [SettingPropertyBool("Crown In Crisis Musters", HintText = "A realm in crisis musters everything it has: while its capital is under siege, or while Stannis sails for King's Landing, the war reserve of its treasury may also go to the wages of its houses (only what the houses lack, at the usual pace), its houses spend their war chests faster when the enemy outnumbers them in the field, and when Stannis's fleet sails his castles and towns send the men above the peacetime share of their garrisons with the lords who sail. You and the AI alike. Off = as before", RequireRestart = false)]
+        [SettingPropertyGroup("Wars of the books")]
+        public bool BlackwaterMuster629 { get; set; } = true;
+
+        [SettingPropertyBool("Story Siege Leader Lands With His Host", HintText = "At the Battle of the Blackwater Stannis lands with his bannermen instead of being set alone at the gate of King's Landing; if fewer than half of his lords are free to sail, he waits for them up to a week; a host that has not moved on the city a week after landing is ordered to besiege it, as in the books. Off = as before", RequireRestart = false)]
+        [SettingPropertyGroup("Wars of the books")]
+        public bool StorySiegeLeaderWithHost629 { get; set; } = true;
+
         [SettingPropertyBool("Story Siege Guard", HintText = "The great sieges of the story (the Blackwater, the Wall, the Battle of the Bastards, Harrenhal) keep their army: the host the story raises for Stannis, Mance, Jon or Roose is not broken up at once by the strategic AI and does not lift the siege on its own; if the leader has no company of his own when the story calls him (dead, or his men already routed under the walls), the story event ends the way Realm of Thrones ends it instead of crashing the game, and a leader who is only waiting for his company gets up to a week. Off = as before", RequireRestart = false)]
         [SettingPropertyGroup("Wars of the books")]
         public bool RotStorySiegeGuard628 { get; set; } = true;
@@ -17786,6 +17802,10 @@ namespace Armoury
             s.BkVetoNextTarget334 = BkVetoNextTarget334;
             s.IronbornCanonReave334 = IronbornCanonReave334;
             s.PartyPositionGuard334c = PartyPositionGuard334c;
+            s.RenlyHostToStannis629 = RenlyHostToStannis629;
+            s.ClanBudgetCarryWar629 = ClanBudgetCarryWar629;
+            s.BlackwaterMuster629 = BlackwaterMuster629;
+            s.StorySiegeLeaderWithHost629 = StorySiegeLeaderWithHost629;
             s.RotStorySiegeGuard628 = RotStorySiegeGuard628;
             s.CanonWarStance334c = CanonWarStance334c;
             s.ScaCoalitionOwn334c = ScaCoalitionOwn334c;

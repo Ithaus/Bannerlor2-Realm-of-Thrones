@@ -251,6 +251,7 @@ namespace Armoury
         {
             var f = c.MapFaction;
             if (f == null) return false;
+            if (StannisHost629.CarryWar(c)) return true;   // 629 B: rod przeniesiony przez smierc Renly'ego - karencja wojny (BudgetHysteresisDays)
             if (WarFront334.ArmedTruce(f)) return true;   // 334 B6: rozejm 330 Polnoc-korona - budzet wojny obu stron (rozejm czasowy, wojna wraca sama)
             var list = f.FactionsAtWarWith;
             if (list != null) for (int i = 0; i < list.Count; i++) { var o = list[i]; if (o != null && o.IsKingdomFaction) return true; }
@@ -862,6 +863,8 @@ namespace Armoury
                         long Gc = LootFreeG(c, G);
                         b.Cap = Ceiling(b.D, Gc, b.War, b.Adults, out R, out f, out chest);
                         b.R = R; b.F = f;
+                        // 629 C: kryzys korony (stolica oblegana / wyprawa fabularna) przy przewadze wroga w polu (pomiar 613c) - skrzynia wojenna szybciej (WarChestDays / p, najkrocej 1 / krok werbunku W5)
+                        if (b.War && chest > 0 && !c.IsUnderMercenaryService) { double fx629 = StannisHost629.ChestFactor(c); if (fx629 > 1) { double add629 = chest * (fx629 - 1); b.Cap += add629; StannisHost629.NoteChest(add629); } }
                         b.RNeed = NeedReserve(c, R, b.D);   // recenzja calosci 18.10: R miary potrzeby f6/f7 (budzet ponizej - R jak dotad)
                         bool merc = c.IsUnderMercenaryService;
                         double mcap = 0;

@@ -1844,6 +1844,7 @@ namespace Armoury
             CampaignEvents.OnSettlementOwnerChangedEvent.AddNonSerializedListener(this, CartRisk.OnOwner);
             CampaignEvents.OnClanChangedKingdomEvent.AddNonSerializedListener(this, CartRisk.OnClanKingdom);
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("TroopSelfMend.Hourly", delegate { try { TroopSelfMend.Hourly(); } catch { } }));
+            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("StannisHost629.Hourly", delegate { StannisHost629.Hourly(); }));   // 629: armia Czarnego Nurtu, ktora nie rusza; linia sily Smoczej Skaly raz na dobe (wyjatki liczy sam)
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("FallenCrown.Hourly", delegate { FallenCrown.Hourly(); }));   // recenzja 613b: komunikat zwrotu w pierwszej godzinie (wyjatki liczy sam)
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("TourneyPay.Hourly", delegate { try { TourneyPay.Hourly(); } catch (Exception e) { Log.Error("TourneyPay.Hourly", e); } }));   // TP: splata dlugow osad w pierwszej godzinie po starcie sesji (potem nic)
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("TownInns.Hourly", delegate { try { TownInns.Hourly(); } catch (Exception e) { Log.Error("TownInns.Hourly", e); } }));   // KA: koniec premii karczmy o zmierzchu, godziny gojenia w dobrym domu

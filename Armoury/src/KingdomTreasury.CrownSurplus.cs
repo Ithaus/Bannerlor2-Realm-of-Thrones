@@ -276,7 +276,7 @@ namespace Armoury
             try
             {
                 if (!CrownSurplusOn || k == null || row == null) return 0;
-                long reserve = WarReserveOf(k, s);
+                long reserve = StannisHost629.ReserveFor(k, WarReserveOf(k, s));   // 629 C: kryzys korony (stolica oblegana / wyprawa fabularna) - zapas wojny nie hamuje doplaty do zoldu rodow
                 row.CrownRes = reserve;
                 long wallet = k.KingdomBudgetWallet;
                 long left = CrownIncome.LeftFor(k);                       // reszta wplywow dnia: pojdzie dzis w doplate z daniny i renty 180 - to nie zapas
