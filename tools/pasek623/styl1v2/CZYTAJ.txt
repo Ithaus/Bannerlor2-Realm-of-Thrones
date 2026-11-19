@@ -1,0 +1,18 @@
+623m - generatory stylu 1 "Heraldic parchment" w wersji v2 (arras z Bayeux, sznur, choragwie, nowe ikony).
+
+Wynik w grze: Armoury/Images/Pasek623/1_parchment (atlas.png, panel_*.png, manifest.json bez zmian)
+              Armoury/Images/Pasek623/1_parchment/orn (ozdobniki: orn.json, pennant_*.png, panel_*_plain.png, panel_*_bare.png)
+
+Kolejnosc:  python -I ikony.py
+            python -I panele.py
+            python -I podglad.py
+            python -I bez_sznura.py ../../../Armoury/Images/Pasek623/1_parchment/orn   (panele bez arrasu i bez sznura - opcja "None")
+
+Uwagi:
+- ikony.py / panele.py / podglad.py zapisuja do ./1_parchment obok skryptu; potem pliki kopiuje sie do Armoury/Images/Pasek623/1_parchment.
+- panele.py czyta zrodlo (manifest, stare pliki) z worktree n623t i stary generator tools/pasek623/rysuj_pasek623.py - sciezki N623/SRC/OLDGEN na gorze pliku.
+- arras_bayeux.py bierze sceny arrasu z ../arras (s47.png, s50.jpg, s55.png, s57.png - razem ok. 32 MB, NIE w repo).
+  Skad je wziac: ZRODLA-arras.txt (Wikimedia Commons, domena publiczna).
+- podglad.py potrzebuje zrzutow z gry (CrashScribe/zdjecia/raport618) - tylko do podgladu.
+- Ozdobniki w kodzie: klucz MCM MapBarOrnaments623 (MapBarSkin623 + BarSkinAssets623): 0 None = orn/panel_*_bare.png,
+  1 Cord only = orn/panel_*_plain.png, 2 Tapestry background and cord = panel_*.png (domyslnie), 3 = jak 2 + choragwie wedlug orn.json.

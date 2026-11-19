@@ -1,0 +1,83 @@
+{
+ "default": "panel_*.png = real Bayeux Tapestry (public domain) woven into the parchment as the panel background, gilt cord on top. Variants: A = default panels; B = A + pennants; C = orn/panel_*_plain.png (cord only).",
+ "layout": "MapBarSkin623 623k: centre background CW 472 units (PNG middle slice drawn pre-widened by 1/0.893), left background = LeftPad 10 + nav buttons + 16",
+ "pieces": {
+  "panel_centre_plain": {
+   "file": "panel_centre_plain.png",
+   "game_h": 86.0,
+   "game_w": 520.0,
+   "h": 172,
+   "note": "same size and 3-slice margins as panel_centre.png: parchment + gilt cord + double ink border + corner rosettes, WITHOUT the tapestry background; copy over panel_centre.png for the plain look",
+   "replaces": "panel_centre.png",
+   "variant": "C",
+   "w": 1040,
+   "zero_code": true
+  },
+  "panel_left_plain": {
+   "file": "panel_left_plain.png",
+   "game_h": 62.0,
+   "game_w": 500.0,
+   "h": 124,
+   "note": "same size and 3-slice margins as panel_left.png: parchment + gilt cord + double ink border + corner rosettes, WITHOUT the tapestry background; copy over panel_left.png for the plain look",
+   "replaces": "panel_left.png",
+   "variant": "C",
+   "w": 1000,
+   "zero_code": true
+  },
+  "panel_right_plain": {
+   "file": "panel_right_plain.png",
+   "game_h": 100.0,
+   "game_w": 540.0,
+   "h": 200,
+   "note": "same size and 3-slice margins as panel_right.png: parchment + gilt cord + double ink border + corner rosettes, WITHOUT the tapestry background; copy over panel_right.png for the plain look",
+   "replaces": "panel_right.png",
+   "variant": "C",
+   "w": 1080,
+   "zero_code": true
+  },
+  "pennant_left": {
+   "anchor": "top_left",
+   "attach": "ArmBar623Centre",
+   "file": "pennant_left.png",
+   "game_h": 62.5,
+   "game_w": 120.0,
+   "h": 125,
+   "note": "optional (variant B). Pole stands on the top left corner of the CENTRE panel (over the corner rosette, base sunk into the gilt cord), the pennant flies inwards above the centre panel. Never over game widgets: clear of the left nav, of the right number bar and of the parchment log above it (log starts at the right panel, x >= 1200 units at 1080p); z above the panel, no mouse (DoNotAcceptEvents). Moves with the centre (PositionXOffset shift, clock slide).",
+   "offset": [
+    8,
+    7
+   ],
+   "pivot": "bottom_left",
+   "variant": "B",
+   "w": 240,
+   "z": "above_panel"
+  },
+  "pennant_right": {
+   "anchor": "top_right",
+   "attach": "ArmBar623Centre",
+   "file": "pennant_right.png",
+   "game_h": 62.5,
+   "game_w": 120.0,
+   "h": 125,
+   "note": "optional (variant B). Pole stands on the top right corner of the CENTRE panel (over the corner rosette, base sunk into the gilt cord), the pennant flies inwards above the centre panel. Never over game widgets: clear of the left nav, of the right number bar and of the parchment log above it (log starts at the right panel, x >= 1200 units at 1080p); z above the panel, no mouse (DoNotAcceptEvents). Moves with the centre (PositionXOffset shift, clock slide).",
+   "offset": [
+    -8,
+    7
+   ],
+   "pivot": "bottom_right",
+   "variant": "B",
+   "w": 240,
+   "z": "above_panel"
+  }
+ },
+ "removed_in_v2": [
+  "arras_strip",
+  "arras_wash",
+  "crest_centre",
+  "panel_*_arras"
+ ],
+ "style": 1,
+ "targets": "ArmBar623Left / ArmBar623Centre / ArmBar623Right = the 3-slice background widgets made by MapBarSkin623.ApplyTree",
+ "units": "offset/game_w/game_h in Gauntlet units at 1080p (PNG = 2x). anchor = point on the target widget, pivot = point on the piece placed there, then offset (+x right, +y down).",
+ "version": 2
+}

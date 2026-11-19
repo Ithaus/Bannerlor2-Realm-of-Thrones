@@ -3577,6 +3577,10 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public MCM.Common.Dropdown<string> MapBarStyle623 { get; set; } = new MCM.Common.Dropdown<string>(new string[] { "Off (the game's look)", "1 Heraldic parchment", "2 Oak and iron", "3 Castle stone", "4 Leather and brass", "5 Black iron and gold" }, 1);
 
+        [SettingPropertyDropdown("Map Bar Ornaments", HintText = "Only for the map bar style 1 Heraldic parchment (the other styles ignore it). None: plain parchment with an ink border. Cord only: a gilt twisted cord along the top of the panels. Tapestry background and cord: scenes of the Bayeux Tapestry woven faintly into the parchment behind the numbers, the date and the buttons, with the gilt cord. Tapestry background, cord and pennants: the same and two small pennants on the top corners of the centre panel, flying above it (they never cover a button, the numbers or the message log and take no clicks). Changes at once.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public MCM.Common.Dropdown<string> MapBarOrnaments623 { get; set; } = new MCM.Common.Dropdown<string>(new string[] { "None", "Cord only", "Tapestry background and cord", "Tapestry background, cord and pennants" }, 2);
+
         [SettingPropertyBool("Message Log On Parchment (Right)", HintText = "The campaign message log (ravens, captures, news) stands on the right side on a small parchment directly above the bar of numbers (gold, men, food), so it never covers the menu on the left. Two buttons on its top: unfold - the whole log, scroll with the mouse wheel or the bar - or fold back to the last 5 messages; and close - only a small Log button stays above the bar, counting the new messages; click it to open the log again. Your choice stays between sessions. Messages keep their colours (light ones darkened to read on parchment). The frame follows the map bar style. Only on the campaign map without windows; in battles, conversations and other screens the game's log stays as before. Off = the game's log exactly as before. Changes at once.", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool ParchmentLog623 { get; set; } = true;
@@ -15301,6 +15305,7 @@ namespace Armoury
             s.MenuCardAllMenus623 = MenuCardAllMenus623;
             s.MenuCardPlacement623 = MenuCardPlacement623 != null && MenuCardPlacement623.SelectedIndex == 1 ? 1 : 0;
             s.MapBarStyle623 = MapBarStyle623 != null && MapBarStyle623.SelectedIndex >= 0 && MapBarStyle623.SelectedIndex <= 5 ? MapBarStyle623.SelectedIndex : 1;
+            s.MapBarOrnaments623 = MapBarOrnaments623 != null && MapBarOrnaments623.SelectedIndex >= 0 && MapBarOrnaments623.SelectedIndex <= 3 ? MapBarOrnaments623.SelectedIndex : 2;
             s.ParchmentTooltip623 = ParchmentTooltip623;
             s.ParchmentLog623 = ParchmentLog623;
             s.MenuCardEncounter622 = MenuCardEncounter622;

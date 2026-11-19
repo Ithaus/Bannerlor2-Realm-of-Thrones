@@ -44,42 +44,62 @@ namespace Armoury
         private static int _liveAt = Environment.TickCount - 100000;
         private static bool _mcmBroken;
         private static int _photo = -1;            // autotest zdjec: wymuszony styl (-1 = ustawienie gracza)
+        private static int _liveOrn = 2;           // 623m: ozdobniki stylu 1 (klucz MapBarOrnaments623): 0 brak, 1 sam sznur, 2 arras + sznur (domyslnie), 3 arras + sznur + choragwie
+        private static int _photoOrn = -1;         // 623m: autotest zdjec - wymuszone ozdobniki (-1 = ustawienie gracza)
 
         internal static int Wanted
         {
             get
             {
                 if (_photo >= 0) return _photo;
-                if (unchecked(Environment.TickCount - _liveAt) >= 500)
-                {
-                    _liveAt = Environment.TickCount;
-                    var s = Settings.Current;
-                    int v = s != null ? s.MapBarStyle623 : 1;
-                    if (!_mcmBroken)
-                    {
-                        try { McmKey(ref v); }
-                        catch (Exception e) { _mcmBroken = true; Stumble("Wanted (MCM)", e); }
-                    }
-                    _live = v < 0 || v > 5 ? 0 : v;
-                }
+                Refresh();
                 return _live;
             }
         }
 
+        /// <summary>623m: ozdobniki stylu 1 (0..3). Inne style ich nie maja - dla nich zawsze 0 (zmiana klucza przy stylu 2-5 niczego nie przeladowuje).</summary>
+        internal static int WantedOrn(int style)
+        {
+            if (style != 1) return 0;
+            if (_photoOrn >= 0) return _photoOrn;
+            Refresh();
+            return _liveOrn;
+        }
+
+        private static void Refresh()
+        {
+            if (unchecked(Environment.TickCount - _liveAt) < 500) return;
+            _liveAt = Environment.TickCount;
+            var s = Settings.Current;
+            int v = s != null ? s.MapBarStyle623 : 1;
+            int o = s != null ? s.MapBarOrnaments623 : 2;
+            if (!_mcmBroken)
+            {
+                try { McmKey(ref v, ref o); }
+                catch (Exception e) { _mcmBroken = true; Stumble("Wanted (MCM)", e); }
+            }
+            _live = v < 0 || v > 5 ? 0 : v;
+            _liveOrn = o < 0 || o > 3 ? 2 : o;
+        }
+
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        private static void McmKey(ref int v)
+        private static void McmKey(ref int v, ref int o)
         {
             var i = McmSettings.Instance;
             if (i == null) return;
             var d = i.MapBarStyle623;
             if (d != null) v = d.SelectedIndex;
+            var e = i.MapBarOrnaments623;
+            if (e != null) o = e.SelectedIndex;
         }
 
-        /// <summary>Autotest zdjec: styl wymuszony na chwile (0..5), -1 = z powrotem ustawienie gracza.</summary>
-        internal static void PhotoStyle(int style) { _photo = style; _acc = 1f; }
+        /// <summary>Autotest zdjec: styl wymuszony na chwile (0..5), -1 = z powrotem ustawienie gracza. 623m: orn - ozdobniki stylu 1 (0..3, -1 = gracza).</summary>
+        internal static void PhotoStyle(int style, int orn = -1) { _photo = style; _photoOrn = style < 0 ? -1 : orn; _acc = 1f; }
 
         // ------------------------------------------------------------ stan
         private static int _applied;               // styl nalozony (0 = nic nie zmienione)
+        private static int _appliedOrn;            // 623m: ozdobniki nalozone razem ze stylem (styl 2-5: 0)
+        private static Widget _penL, _penR;        // 623m: choragwie na gornych rogach tla srodka (styl 1, ozdobniki 3)
         private static BarSkinAssets623 _cur;
         private static readonly List<KeyValuePair<BarSkinAssets623, int>> _old = new List<KeyValuePair<BarSkinAssets623, int>>();
         private static float _acc = 1f;
@@ -106,7 +126,7 @@ namespace Armoury
             public int Mask;   // co przywracac: tylko to, co zmienilismy (IsVisible / PositionYOffset bywaja wiazane albo animowane przez gre)
         }
 
-        private const int MLayout = 1, MVis = 2, MSpr = 4, MCol = 8, MEvt = 16, MPosX = 32;
+        private const int MLayout = 1, MVis = 2, MSpr = 4, MCol = 8, MEvt = 16, MPosX = 32, MAlign = 64;   // 623m: MAlign - tylko wyrownanie i marginesy (ikona nawigacji: przesuniecie przy wcisnieciu robi gra)
 
         private static readonly Dictionary<Widget, Snap> _snaps = new Dictionary<Widget, Snap>();
         private static readonly Dictionary<BrushWidget, Brush> _swapped = new Dictionary<BrushWidget, Brush>();
@@ -139,13 +159,15 @@ namespace Armoury
             try
             {
                 int want = Campaign.Current != null ? Wanted : 0;
+                int orn = WantedOrn(want);
+                int key = want * 10 + orn;   // 623m: zmiana ozdobnikow = jak zmiana stylu (od razu)
                 _acc += dt;
                 if (want == 0 && _applied == 0 && _cur == null) { ReleaseOld(false); return; }   // Off: nic nie szukamy, nic nie zmieniamy
-                if (_acc >= 0.5f || want != _lastWant)
+                if (_acc >= 0.5f || key != _lastWant)
                 {
                     _acc = 0f;
-                    _lastWant = want;
-                    Sweep(want);
+                    _lastWant = key;
+                    Sweep(want, orn);
                 }
                 if (_applied != 0) Frame();
                 ReleaseOld(false);
@@ -156,25 +178,25 @@ namespace Armoury
         internal static void GameEnd()
         {
             try { RestoreAll("koniec gry"); } catch (Exception e) { Stumble("GameEnd", e); }
-            _photo = -1;
+            _photo = -1; _photoOrn = -1;
             ReleaseOld(true);
         }
 
-        private static void Sweep(int want)
+        private static void Sweep(int want, int orn)
         {
-            if (want != 0 && (_cur == null || _cur.Style != want))
+            if (want != 0 && (_cur == null || _cur.Style != want || _cur.Orn != orn))
             {
-                if (_loadFailStyle == want) want = 0;
+                if (_loadFailStyle == want * 10 + orn) want = 0;
                 else
                 {
                     string why;
                     long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-                    var a = BarSkinAssets623.Load(want, out why);
+                    var a = BarSkinAssets623.Load(want, orn, out why);
                     double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                     if (a == null)
                     {
-                        _loadFailStyle = want;
-                        Log.Info(P + "styl " + want + " (" + BarSkinAssets623.Names[want] + ") NIE wczytany - " + why + "; pasek jak w grze.");
+                        _loadFailStyle = want * 10 + orn;
+                        Log.Info(P + "styl " + want + " (" + BarSkinAssets623.Names[want] + ", ozdobniki " + orn + ") NIE wczytany - " + why + "; pasek jak w grze.");
                         want = 0;
                     }
                     else
@@ -204,10 +226,11 @@ namespace Armoury
                 _root = root;
             }
             if (root == null) return;
-            bool first = _applied != want;
+            bool first = _applied != want || _appliedOrn != cur.Orn;
             if (_root != null) { ApplyTree(cur); Prune(); }
             if (_dead) return;   // 623g: wycofanie w trakcie ApplyTree (RestoreAll + Forget) - nie piszemy "nalozony" z pustymi polami
             _applied = want;
+            _appliedOrn = cur.Orn;
             if (first)
             {
                 if (_root != null && (_mapBar == null || _center == null || _info == null)) DumpTree();
@@ -215,7 +238,7 @@ namespace Armoury
                 // w opcjach MCM nad mapa trwala dluzej niz 3 s, a po powrocie pasek rysowal zwolniona teksture)
                 for (int i = 0; i < _old.Count; i++) _old[i] = new KeyValuePair<BarSkinAssets623, int>(_old[i].Key, Environment.TickCount);
                 _lastNote = Summary();
-                Log.Info(P + "styl " + want + " nalozony - " + _lastNote + ".");
+                Log.Info(P + "styl " + want + (want == 1 ? " (ozdobniki: " + BarSkinAssets623.OrnNames[cur.Orn] + ")" : "") + " nalozony - " + _lastNote + ".");
             }
         }
 
@@ -270,8 +293,9 @@ namespace Armoury
         {
             _root = _mapBar = _leftFrame = _center = _info = _launch = _army = _infoContent = _mock = null;
             _shiftU = 0f;
-            _framesHidden = 0; _shiftConflictLogged = false;
+            _framesHidden = 0; _shiftConflictLogged = false; _iconsCentred = 0;
             _bgLeft = _bgCentre = _bgRight = null;
+            _penL = _penR = null;
             _launchBtns.Clear();
             _snaps.Clear(); _swapped.Clear(); _iconSeen.Clear(); _valueCols.Clear();
         }
@@ -324,7 +348,15 @@ namespace Armoury
                 var lp = w as ListPanel;
                 if (s.HasLM && lp != null && lp.StackLayout != null) lp.StackLayout.LayoutMethod = s.LM;
             }
-            else if ((s.Mask & MPosX) != 0) w.PositionXOffset = s.PX;   // 623k: tylko przesuniecie w poziomie (PositionYOffset panelu zegara animuje gra)
+            else
+            {
+                if ((s.Mask & MPosX) != 0) w.PositionXOffset = s.PX;   // 623k: tylko przesuniecie w poziomie (PositionYOffset panelu zegara animuje gra)
+                if ((s.Mask & MAlign) != 0)
+                {
+                    w.HorizontalAlignment = s.HA; w.VerticalAlignment = s.VA;
+                    w.MarginLeft = s.ML; w.MarginRight = s.MR; w.MarginTop = s.MT; w.MarginBottom = s.MB;
+                }
+            }
             if ((s.Mask & MEvt) != 0) w.DoNotAcceptEvents = s.NAE;
             if ((s.Mask & MVis) != 0) w.IsVisible = s.Vis;
             if ((s.Mask & MCol) != 0) w.Color = s.Col;
@@ -396,6 +428,59 @@ namespace Armoury
             var l = b != null && s != null ? b.GetLayer(layer) : null;
             if (l != null && !ReferenceEquals(l.Sprite, s)) l.Sprite = s;
         }
+
+        /// <summary>623m: ikona na srodku swojego slotu/przycisku - zerowane przesuniecia i poszerzenia warstw (XOffset/YOffset/Extend*) we WLASNYM klonie pedzla
+        /// widzetu (domyslne warstwy i warstwy stanow). Pedzle gry mialy je pod swoje obrazki (np. ExtendTop -3, YOffset 1); obrazki stylu sa juz wysrodkowane
+        /// optycznie w swoim polu. Off - dawny klon wraca w calosci, wiec nie ma czego zapisywac.</summary>
+        private static void ZeroOffsets(Brush b)
+        {
+            if (b == null) return;
+            foreach (var l in b.Layers)
+            {
+                if (l == null) continue;
+                if (l.XOffset != 0f) l.XOffset = 0f;
+                if (l.YOffset != 0f) l.YOffset = 0f;
+                if (l.ExtendLeft != 0f) l.ExtendLeft = 0f;
+                if (l.ExtendRight != 0f) l.ExtendRight = 0f;
+                if (l.ExtendTop != 0f) l.ExtendTop = 0f;
+                if (l.ExtendBottom != 0f) l.ExtendBottom = 0f;
+            }
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                foreach (var l in st.GetLayers())
+                {
+                    if (l == null) continue;
+                    if (l.XOffset != 0f) l.XOffset = 0f;
+                    if (l.YOffset != 0f) l.YOffset = 0f;
+                    if (l.ExtendLeft != 0f) l.ExtendLeft = 0f;
+                    if (l.ExtendRight != 0f) l.ExtendRight = 0f;
+                    if (l.ExtendTop != 0f) l.ExtendTop = 0f;
+                    if (l.ExtendBottom != 0f) l.ExtendBottom = 0f;
+                }
+            }
+        }
+
+        /// <summary>623m: widzet ikony wysrodkowany na rodzicu (slot/przycisk): wyrownanie Center/Center, marginesy 0; opcjonalnie rozmiar = obrazek stylu.
+        /// Zapis (maska) do przywrocenia przy Off.</summary>
+        private static void CentreIcon(Widget w, int mask, Sprite art)
+        {
+            if (w == null) return;
+            bool size = art != null && (w.SuggestedWidth != art.Width || w.SuggestedHeight != art.Height || w.WidthSizePolicy != SizePolicy.Fixed || w.HeightSizePolicy != SizePolicy.Fixed);
+            if (w.HorizontalAlignment == HorizontalAlignment.Center && w.VerticalAlignment == VerticalAlignment.Center && w.MarginLeft == 0f && w.MarginRight == 0f
+                && w.MarginTop == 0f && w.MarginBottom == 0f && !size) return;
+            Save(w, mask);
+            w.HorizontalAlignment = HorizontalAlignment.Center; w.VerticalAlignment = VerticalAlignment.Center;
+            w.MarginLeft = 0f; w.MarginRight = 0f; w.MarginTop = 0f; w.MarginBottom = 0f;
+            if (size && (mask & MLayout) != 0)
+            {
+                w.WidthSizePolicy = SizePolicy.Fixed; w.HeightSizePolicy = SizePolicy.Fixed;
+                w.SuggestedWidth = art.Width; w.SuggestedHeight = art.Height;
+            }
+            _iconsCentred++;
+        }
+
+        private static int _iconsCentred;
 
         private static void StyleSprite(Brush b, string style, string layer, Sprite s, bool neutral)
         {
@@ -647,6 +732,7 @@ namespace Armoury
                 else if (_bgCentre != null) SetSlices(_bgCentre, a.Centre, a.CentreL, a.CentreR);
                 StyleCentre(a);
             }
+            Pennants(a, parent, root.Context);   // 623m: choragwie (styl 1, ozdobniki 3) albo ich usuniecie
             if (_mapBar != null && parent != null)
             {
                 if (_bgLeft == null || !ReferenceEquals(_bgLeft.ParentWidget, parent))
@@ -684,7 +770,9 @@ namespace Armoury
                     for (int i = 0; i < _info.ChildCount; i++) { var c = _info.GetChild(i) as ListPanel; if (c != null) { _infoContent = c; break; } }
                 }
                 var ext = _info.FindChild("ExtendButtonWidget", true) as BrushWidget;
-                LayerSprite(Own(ext), "Default", a.Get("extend_arrow"));
+                var extb = Own(ext);
+                LayerSprite(extb, "Default", a.Get("extend_arrow"));
+                ZeroOffsets(extb);
             }
             // ---- zbiorka armii
             if (_army == null) _army = root.FindChild("MapGatherArmyButton", true);
@@ -702,7 +790,11 @@ namespace Armoury
                     StyleSprite(b, "Pressed", "Default", a.Get("army_front_pressed"), true);
                     break;
                 }
-                LayerSprite(Own(armyBg.FindChild("ArmyIcon", true) as BrushWidget), "Default", a.Get("army_icon"));
+                var armyIcon = armyBg.FindChild("ArmyIcon", true) as BrushWidget;
+                var aib = Own(armyIcon);
+                LayerSprite(aib, "Default", a.Get("army_icon"));
+                // 623m: prefab gry ma MarginLeft 15 / MarginTop 3 (pod skosny przycisk gry) - przy stylu miecze na srodku przycisku, rozmiar obrazka stylu
+                if (aib != null) { ZeroOffsets(aib); CentreIcon(armyIcon, MLayout, a.Get("army_icon")); }
             }
             // ---- ikony, tla przyciskow nawigacji, kolory liczb (cale drzewo - nowe pozycje list BK / MarchHud / morze-lad)
             var li = BF("MapBar.Left.Icons"); var bgb = BF("MapBar.Left.Button.Backgrounds"); var ri = BF("MapBar.Right.Icons");
@@ -738,8 +830,13 @@ namespace Armoury
                         StyleSprite(b, "Hovered", "Default", hv, true);
                         StyleSprite(b, "Pressed", "Default", hv, true);
                         StyleSprite(b, "Selected", "Default", hv, true);
+                        CentreIcon(w, MAlign, null);   // 623m: znak na srodku slotu (prefab gry: Center/Center bez marginesow; przyciski modow - tak samo)
                     }
-                    if (UpdateIcon(w)) icons++;
+                    bool upd = UpdateIcon(w);
+                    if (upd) icons++;
+                    // 623m: po UpdateIcon (kopiuje warstwe ikony do pedzla widzetu) - zadnych resztek przesuniec gry w naszym klonie
+                    var obw = w as BrushWidget;
+                    if (upd && obw != null && _swapped.ContainsKey(obw) && ReferenceEquals(ib, li)) ZeroOffsets(obw.Brush);
                     _iconSeen[w] = _gen;
                 }
                 else if (IsValue(w))
@@ -819,6 +916,47 @@ namespace Armoury
             return box;
         }
 
+        /// <summary>623m: choragwie na gornych rogach tla srodka (orn/orn.json: drzewce na rozecie rogu, plat nad panelem do srodka). Widzety bez myszy, w drzewie
+        /// zaraz PO tle srodka (nad tlem, pod wszystkimi widzetami gry i pasem 619). Polozenie co klatke w Frame (przesuniecie srodka, wysuwanie zegara).
+        /// Bez choragwi w stylu (inne ozdobniki, inny styl) - usuniete.</summary>
+        private static void Pennants(BarSkinAssets623 a, Widget parent, UIContext ctx)
+        {
+            bool want = a.PenL != null && a.PenR != null && parent != null && _bgCentre != null && ReferenceEquals(_bgCentre.ParentWidget, parent);
+            if (!want) { DropPennants(); return; }
+            _penL = Pennant(ctx, parent, _penL, a.PenL, "ArmBar623PennantL", a);
+            _penR = Pennant(ctx, parent, _penR, a.PenR, "ArmBar623PennantR", a);
+        }
+
+        private static Widget Pennant(UIContext ctx, Widget parent, Widget w, Sprite s, string id, BarSkinAssets623 a)
+        {
+            if (w == null || !ReferenceEquals(w.ParentWidget, parent))
+            {
+                try { if (w != null && w.ParentWidget != null) w.ParentWidget.RemoveChild(w); } catch { }
+                w = new Widget(ctx)
+                {
+                    Id = id, DoNotAcceptEvents = true, DoNotPassEventsToChildren = true,
+                    WidthSizePolicy = SizePolicy.Fixed, HeightSizePolicy = SizePolicy.Fixed,
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom,
+                };
+                parent.AddChildAtIndex(w, parent.GetChildIndex(_bgCentre) + 1);
+            }
+            if (!ReferenceEquals(w.Sprite, s)) w.Sprite = s;
+            if (w.SuggestedWidth != a.PenW) w.SuggestedWidth = a.PenW;
+            if (w.SuggestedHeight != a.PenH) w.SuggestedHeight = a.PenH;
+            float mb = CH - a.PenY;   // spod (drzewce) PenY ponizej gornej krawedzi tla srodka
+            if (w.MarginBottom != mb) w.MarginBottom = mb;
+            return w;
+        }
+
+        private static void DropPennants()
+        {
+            foreach (var w in new[] { _penL, _penR })
+            {
+                try { if (w != null && w.ParentWidget != null) w.ParentWidget.RemoveChild(w); } catch { }
+            }
+            _penL = _penR = null;
+        }
+
         private static void SetSlices(Widget box, Sprite[] s, float l, float r)
         {
             if (box.ChildCount < 3) return;
@@ -863,7 +1001,9 @@ namespace Armoury
                     var rb = ring != null ? ring.ReadOnlyBrush : null;
                     string n = rb != null ? rb.Name : null;   // klon: "MapBar.Center.Button(Clone)", nasz: "...(Clone)(Clone)"
                     if (n == null || !n.StartsWith("MapBar.Center.Button", StringComparison.Ordinal)) continue;
-                    LayerSprite(Own(ring), "Default", a.Get("dial_ring"));
+                    var rbo = Own(ring);
+                    LayerSprite(rbo, "Default", a.Get("dial_ring"));
+                    ZeroOffsets(rbo);
                 }
             }
             // bieg czasu: po prawej od tarczy, w jednym rzedzie z data
@@ -875,11 +1015,21 @@ namespace Armoury
                 Save(w, MLayout);
                 w.HorizontalAlignment = HorizontalAlignment.Center; w.VerticalAlignment = VerticalAlignment.Center;
                 w.PositionXOffset = SpeedX[i]; w.PositionYOffset = RowY;
+                // 623m: bez marginesow prefabu (Better Time) i rozmiar = obrazek stylu - znak na srodku miejsca SpeedX, bez rozciagania
+                w.MarginLeft = 0f; w.MarginRight = 0f; w.MarginTop = 0f; w.MarginBottom = 0f;
+                var art = a.Get(SpeedArt[i]);
+                if (art != null)
+                {
+                    w.WidthSizePolicy = SizePolicy.Fixed; w.HeightSizePolicy = SizePolicy.Fixed;
+                    if (w.SuggestedWidth != art.Width) w.SuggestedWidth = art.Width;
+                    if (w.SuggestedHeight != art.Height) w.SuggestedHeight = art.Height;
+                }
                 var b = Own(w);
-                LayerSprite(b, "Default", a.Get(SpeedArt[i]));
+                LayerSprite(b, "Default", art);
                 LayerSprite(b, "Selected", a.Get(SpeedArt[i] + "_selected"));
                 StyleSprite(b, "Hovered", "Default", a.Get(SpeedArt[i] + "_hover"), true);
                 StyleSprite(b, "Pressed", "Default", a.Get(SpeedArt[i] + "_hover"), true);
+                ZeroOffsets(b);
             }
         }
 
@@ -972,6 +1122,10 @@ namespace Armoury
                 if (_bgCentre != null) { _bgCentre.PositionYOffset = y; _bgCentre.IsVisible = _center.IsVisible; }
                 if (_launch != null) _launch.PositionYOffset = y;
                 Shift();
+                // 623m: choragwie jada z tlem srodka (przesuniecie w lewo, wysuwanie zegara); x = srodek choragwi wzgledem srodka ekranu
+                bool vis = _bgCentre != null && _bgCentre.IsVisible;
+                PlacePennant(_penL, y, _shiftU - CW * 0.5f + a.PenLX + a.PenW * 0.5f, vis);
+                PlacePennant(_penR, y, _shiftU + CW * 0.5f + a.PenRX - a.PenW * 0.5f, vis);
             }
             for (int i = 0; i < _launchBtns.Count; i++)
             {
@@ -981,6 +1135,14 @@ namespace Armoury
                 var s = a.Get(k);
                 if (s != null && !ReferenceEquals(l.Parch.Sprite, s)) l.Parch.Sprite = s;
             }
+        }
+
+        private static void PlacePennant(Widget w, float y, float x, bool vis)
+        {
+            if (w == null) return;
+            if (w.PositionYOffset != y) w.PositionYOffset = y;
+            if (w.PositionXOffset != x) w.PositionXOffset = x;
+            if (w.IsVisible != vis) w.IsVisible = vis;
         }
 
         /// <summary>623k: srodek (tlo, pas 619, panel zegara z tarcza) przesuniety w lewo, gdy prawe liczby zachodza na niego (odstep Gap). Piksele ekranu z ukladu
@@ -1118,7 +1280,7 @@ namespace Armoury
                 {
                     try { Put(kv.Key, kv.Value); } catch { }
                 }
-                foreach (var bgw in new[] { _bgLeft, _bgCentre, _bgRight })
+                foreach (var bgw in new[] { _bgLeft, _bgCentre, _bgRight, _penL, _penR })
                 {
                     try { if (bgw != null && bgw.ParentWidget != null) bgw.ParentWidget.RemoveChild(bgw); } catch { }
                 }
@@ -1128,6 +1290,7 @@ namespace Armoury
                 Log.Info(P + "pasek jak w grze (" + why + ") - przywrocone: widzety " + widgets + ", pedzle widzetow " + brushes + ", warstwy ikon " + layers
                          + (alive ? "" : " (drzewo paska juz nieaktualne - tylko pedzle fabryki)") + ".");
             _applied = 0;
+            _appliedOrn = 0;
             _gen++;
         }
 
@@ -1153,7 +1316,7 @@ namespace Armoury
         private static void ReleaseOld(bool all)
         {
             // 623d: drzewo paska jeszcze w starym stylu (warstwa paska poza ekranem przy zmianie stylu) - nic nie zwalniamy, licznik 3 s rusza w Sweep po ApplyTree
-            if (!all && _old.Count > 0 && _applied != 0 && (_cur == null || _applied != _cur.Style)) return;
+            if (!all && _old.Count > 0 && _applied != 0 && (_cur == null || _applied != _cur.Style || _appliedOrn != _cur.Orn)) return;
             for (int i = _old.Count - 1; i >= 0; i--)
             {
                 if (!all && unchecked(Environment.TickCount - _old[i].Value) < 3000) continue;
@@ -1200,7 +1363,9 @@ namespace Armoury
                    + " | 623g: ikony pominiete " + _iconSkips + ", bledy ikon " + _iconFails + ", widzety pominiete " + _widgetFails
                    + ", pedzle odbudowane ze wzoru " + _ownRebased + ", pedzle bez stylu " + _ownSkipped
                    + " | 623k: srodek " + CW.ToString("0") + " (przesuniecie " + _shiftU.ToString("0") + "), lewy margines " + LeftPad.ToString("0") + ", kropki powiadomien "
-                   + (_mock != null ? "TAK" : "BRAK") + ", ramki gry zdjete dodatkowo " + _framesHidden;
+                   + (_mock != null ? "TAK" : "BRAK") + ", ramki gry zdjete dodatkowo " + _framesHidden
+                   + " | 623m: ozdobniki " + (_cur != null && _cur.Style == 1 ? BarSkinAssets623.OrnNames[_cur.Orn] + (_cur.PanelNote.Length > 0 ? " (" + _cur.PanelNote + ")" : "") : "-")
+                   + ", choragwie " + (_penL != null && _penR != null ? "TAK" : "NIE") + ", ikony wysrodkowane (wyrownanie/marginesy) " + _iconsCentred;
         }
 
         internal static string PhotoNote()

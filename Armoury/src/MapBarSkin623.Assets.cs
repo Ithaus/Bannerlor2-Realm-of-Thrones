@@ -43,8 +43,16 @@ namespace Armoury
     {
         internal static readonly string[] Folders = { "", "1_parchment", "2_oak", "3_stone", "4_leather", "5_iron" };
         internal static readonly string[] Names = { "Off", "Heraldic parchment", "Oak and iron", "Castle stone", "Leather and brass", "Black iron and gold" };
+        /// <summary>623m: ozdobniki stylu 1 (klucz MapBarOrnaments623).</summary>
+        internal static readonly string[] OrnNames = { "brak", "sam sznur", "arras w tle i sznur", "arras w tle, sznur i choragwie" };
+        // 623m: pliki paneli stylu 1 wedlug ozdobnikow (orn/ obok atlasu): 0 bez arrasu i bez sznura, 1 bez arrasu ze sznurem, 2-3 panel_*.png (arras + sznur)
+        private static readonly string[] OrnPanelSuffix = { "_bare", "_plain", null, null };
 
         internal int Style;
+        internal int Orn;                                 // 623m: ozdobniki (styl 2-5: 0)
+        internal string PanelNote = "";                   // 623m: brak pliku paneli ozdobnikow - panel podstawowy (do logu)
+        internal Sprite PenL, PenR;                       // 623m: choragwie (styl 1, ozdobniki 3), null - bez choragwi
+        internal float PenW = 120f, PenH = 62.5f, PenLX = 8f, PenRX = -8f, PenY = 7f;   // 623m: rozmiar i polozenie z orn/orn.json (jednostki gry)
         internal readonly Dictionary<string, ArmAtlasSprite623> S = new Dictionary<string, ArmAtlasSprite623>(StringComparer.Ordinal);
         internal readonly HashSet<Sprite> Mine = new HashSet<Sprite>();
         private readonly List<EngineTex> _engine = new List<EngineTex>();
@@ -75,13 +83,15 @@ namespace Armoury
         }
 
         /// <summary>null + powod w why, gdy styl nieczytelny (brak katalogu, zly plik) - pasek zostaje jak w grze.</summary>
-        internal static BarSkinAssets623 Load(int style, out string why)
+        internal static BarSkinAssets623 Load(int style, int orn, out string why)
         {
             why = null;
             if (style < 1 || style >= Folders.Length) { why = "styl " + style + " poza 1..5"; return null; }
+            if (style != 1) orn = 0;
+            else if (orn < 0 || orn > 3) orn = 2;
             string dir = StoryPictures.Dir(Path.Combine("Pasek623", Folders[style]));
             if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) { why = "brak katalogu " + dir; return null; }
-            var a = new BarSkinAssets623 { Style = style };
+            var a = new BarSkinAssets623 { Style = style, Orn = orn };
             try
             {
                 string mf = Path.Combine(dir, "manifest.json");
@@ -114,13 +124,17 @@ namespace Armoury
                     var s = new ArmAtlasSprite623("arm623_" + kv.Key, atlas, gw, gh, min, max);
                     a.S[kv.Key] = s; a.Mine.Add(s); n++;
                 }
-                a.Left = Panel(a, dir, images, "panel_left", out a.LeftL, out a.LeftR, out why);
+                string suf = style == 1 ? OrnPanelSuffix[orn] : null;
+                a.Left = Panel(a, dir, images, "panel_left", suf, out a.LeftL, out a.LeftR, out why);
                 if (a.Left == null) { a.Release(); return null; }
-                a.Centre = Panel(a, dir, images, "panel_centre", out a.CentreL, out a.CentreR, out why);
+                a.Centre = Panel(a, dir, images, "panel_centre", suf, out a.CentreL, out a.CentreR, out why);
                 if (a.Centre == null) { a.Release(); return null; }
-                a.Right = Panel(a, dir, images, "panel_right", out a.RightL, out a.RightR, out why);
+                a.Right = Panel(a, dir, images, "panel_right", suf, out a.RightL, out a.RightR, out why);
                 if (a.Right == null) { a.Release(); return null; }
-                a.Note = Folders[style] + ": atlas " + aw + "x" + ah + ", " + n + " obrazkow + 3 panele";
+                if (style == 1 && orn == 3) Pennants(a, dir);
+                a.Note = Folders[style] + ": atlas " + aw + "x" + ah + ", " + n + " obrazkow + 3 panele"
+                         + (style == 1 ? " (ozdobniki: " + OrnNames[orn] + (a.PanelNote.Length > 0 ? ", " + a.PanelNote : "")
+                                         + (orn == 3 ? (a.PenL != null ? ", choragwie " + a.PenW.ToString("0.#", Inv) + "x" + a.PenH.ToString("0.#", Inv) : ", choragwie BRAK") : "") + ")" : "");
                 return a;
             }
             catch (Exception e)
@@ -138,14 +152,25 @@ namespace Armoury
             try { return Color.ConvertStringToColor(v.Length == 7 ? v + "FF" : v); } catch { return def; }
         }
 
-        /// <summary>Trzy wycinki panelu (lewy rog, srodek, prawy rog) - marginesy z manifestu (piksele PNG; w grze polowa).</summary>
-        private static Sprite[] Panel(BarSkinAssets623 a, string dir, Dictionary<string, object> images, string key, out float l, out float r, out string why)
+        /// <summary>Trzy wycinki panelu (lewy rog, srodek, prawy rog) - marginesy z manifestu (piksele PNG; w grze polowa). 623m: suf - wersja panelu z orn/
+        /// (orn/&lt;key&gt;&lt;suf&gt;.png, ten sam rozmiar i marginesy); brak albo zly plik - panel podstawowy i dopisek w PanelNote.</summary>
+        private static Sprite[] Panel(BarSkinAssets623 a, string dir, Dictionary<string, object> images, string key, string suf, out float l, out float r, out string why)
         {
             l = r = 0f;
             var img = MiniJson623.Obj(images, key);
             if (img == null) { why = "manifest bez " + key; return null; }
-            int w, h;
-            var tex = LoadTex(a, Path.Combine(dir, MiniJson623.Str(img, "file") ?? key + ".png"), out w, out h, out why);
+            int w = 0, h = 0;
+            UiTex tex = null;
+            why = null;
+            if (suf != null)
+            {
+                string of = Path.Combine(Path.Combine(dir, "orn"), key + suf + ".png");
+                tex = LoadTex(a, of, out w, out h, out why);
+                int ew = (int)MiniJson623.Num(img, "w", w), eh = (int)MiniJson623.Num(img, "h", h);
+                if (tex != null && (w != ew || h != eh)) { why = "rozmiar " + w + "x" + h + " zamiast " + ew + "x" + eh; tex = null; }
+                if (tex == null) a.PanelNote += (a.PanelNote.Length > 0 ? "; " : "") + "orn/" + key + suf + ".png nieuzyty (" + why + ") - panel podstawowy";
+            }
+            if (tex == null) tex = LoadTex(a, Path.Combine(dir, MiniJson623.Str(img, "file") ?? key + ".png"), out w, out h, out why);
             if (tex == null) return null;
             var ns = MiniJson623.Obj(img, "nine_slice");
             double pl = ns != null ? MiniJson623.Num(ns, "left", 24) : 24, pr = ns != null ? MiniJson623.Num(ns, "right", 24) : 24;
@@ -159,6 +184,53 @@ namespace Armoury
             res[2] = new ArmAtlasSprite623("arm623_" + key + "_r", tex, (int)Math.Round(r), (int)gh, new Vec2((float)((w - pr) / w), v0), new Vec2(1f - 0.5f / w, v1));
             foreach (var s in res) a.Mine.Add(s);
             return res;
+        }
+
+        /// <summary>623m: choragwie z orn/ (pennant_left.png, pennant_right.png); rozmiar w grze i przesuniecie od rogu tla srodka z orn/orn.json (pieces.pennant_*:
+        /// game_w, game_h, offset [x, y] - drzewce (spod choragwi) na rogu + przesuniecie, +y w dol). Bez orn.json - te same liczby wpisane na stale.
+        /// Brak albo zly plik - bez choragwi (reszta stylu zostaje).</summary>
+        private static void Pennants(BarSkinAssets623 a, string dir)
+        {
+            string od = Path.Combine(dir, "orn");
+            try
+            {
+                string jf = Path.Combine(od, "orn.json");
+                if (File.Exists(jf))
+                {
+                    var root = MiniJson623.Parse(File.ReadAllText(jf, Encoding.UTF8)) as Dictionary<string, object>;
+                    var pieces = MiniJson623.Obj(root, "pieces");
+                    var pl = MiniJson623.Obj(pieces, "pennant_left");
+                    var pr = MiniJson623.Obj(pieces, "pennant_right");
+                    float x, y;
+                    if (pl != null)
+                    {
+                        a.PenW = (float)MiniJson623.Num(pl, "game_w", a.PenW);
+                        a.PenH = (float)MiniJson623.Num(pl, "game_h", a.PenH);
+                        if (Offset(pl, out x, out y)) { a.PenLX = x; a.PenY = y; }
+                    }
+                    if (pr != null && Offset(pr, out x, out y)) a.PenRX = x;
+                }
+            }
+            catch (Exception e) { a.PanelNote += (a.PanelNote.Length > 0 ? "; " : "") + "orn.json nieczytelny (" + e.GetType().Name + ") - polozenie choragwi domyslne"; }
+            string why;
+            int w, h, w2 = 1, h2 = 1;
+            var tl = LoadTex(a, Path.Combine(od, "pennant_left.png"), out w, out h, out why);
+            var tr = tl != null ? LoadTex(a, Path.Combine(od, "pennant_right.png"), out w2, out h2, out why) : null;
+            if (tl == null || tr == null) { a.PanelNote += (a.PanelNote.Length > 0 ? "; " : "") + "choragwie pominiete (" + why + ")"; return; }
+            int gw = Math.Max(1, (int)Math.Round(a.PenW)), gh = Math.Max(1, (int)Math.Round(a.PenH));
+            a.PenL = new ArmAtlasSprite623("arm623_pennant_left", tl, gw, gh, new Vec2(0.5f / w, 0.5f / h), new Vec2(1f - 0.5f / w, 1f - 0.5f / h));
+            a.PenR = new ArmAtlasSprite623("arm623_pennant_right", tr, gw, gh, new Vec2(0.5f / w2, 0.5f / h2), new Vec2(1f - 0.5f / w2, 1f - 0.5f / h2));
+            a.Mine.Add(a.PenL); a.Mine.Add(a.PenR);
+        }
+
+        private static bool Offset(Dictionary<string, object> d, out float x, out float y)
+        {
+            x = y = 0f;
+            object v;
+            var l = d != null && d.TryGetValue("offset", out v) ? v as List<object> : null;
+            if (l == null || l.Count < 2 || !(l[0] is double) || !(l[1] is double)) return false;
+            x = (float)(double)l[0]; y = (float)(double)l[1];
+            return true;
         }
 
         private static UiTex LoadTex(BarSkinAssets623 a, string file, out int w, out int h, out string why)
