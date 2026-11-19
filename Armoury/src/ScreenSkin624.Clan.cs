@@ -399,6 +399,7 @@ namespace Armoury
                 var t = _clanCreate[i];
                 ClanPlateRow(c, t, 0);
                 c.InkPass(t);
+                NoHaloOurs624(c, t);   // Recenzja 624y-rod: Clan.Tuple.Name.Text z poswiata gry pod atramentem (jak wiersze listy)
                 var holder = t.ParentWidget as BrushWidget;
                 if (holder != null)
                 {
@@ -702,6 +703,9 @@ namespace Armoury
         private static void ClanBrushRefresh(BrushWidget w)
         {
             if (w == null) return;
+            // Recenzja 624y-rod: tylko gdy renderer ma inny pedzel niz widzet - EventManager.RegisterWidgetForEvent nie sprawdza powtorzen
+            // (WidgetContainer.Add), a ClanTop idzie co przeglad (0,5 s): bez warunku lista UpdateBrushes rosla o wpis na kazdy przeglad
+            try { var br = w.BrushRenderer; if (br != null && ReferenceEquals(br.Brush, w.ReadOnlyBrush)) return; } catch { return; }
             if (!_clanRegTried)
             {
                 _clanRegTried = true;
