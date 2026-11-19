@@ -1,17 +1,613 @@
+using System;
+using System.Collections.Generic;
+using TaleWorlds.GauntletUI;
+using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.Library;
+using TaleWorlds.TwoDimension;
+
 namespace Armoury
 {
     /// <summary>
-    /// 624 - ekran: kuznia (Scr624.Forge). PLIK ZADANIA EKRANU (noc/624-kuznia) - baza zostawia tu tylko pusta klase; zadanie ekranu dopisuje implementacje
-    /// metod czesciowych zadeklarowanych w ScreenSkin624.cs (kazda opcjonalna, niezaimplementowana znika przy kompilacji):
-    ///   static partial void ApplyForge624(Scr624Ctx c)  - wyglad (klucz ScreenSkin624 + ScreenSkin624Forge, pasek w stylu 1); c.A - grafika, c.Line - linia;
-    ///   static partial void RoomForge624(Scr624Ctx c)   - miejsce nad paskiem wlasne ekranu (po ogolnym ApplyRoom bazy; uklad tylko gdy c.IntroDone);
-    ///   static partial void TickForge624(Scr624Ctx c)   - co klatke, tanio (zmiana zakladki/trybu -&gt; c.Resweep = true);
-    ///   static partial void ForgetForge624(Scr624Ctx c) - nowe drzewo albo przywrocenie: wyczyscic wlasne pola statyczne ekranu.
-    /// Zdjecia autotestu (etapy 210-216) w StewardReport618.Scr624Forge.cs: ScrOpenForge624(ref string why), ScrExtraForge624(int step, ref string shot,
-    /// ref float wait), ScrCloseForge624(ref bool done) - patrz StewardReport618.Scr624.cs. Pomocniki zmian z zapisem: Scr624Ctx (ScreenSkin624.Kit.cs).
-    /// Potrzeba zmiany w bazie - notatka "DO BAZY" w docs/zmiany624/kuznia.md, nie edycja plikow bazy.
+    /// 624k - EKRAN KUZNI W STYLU 623 (GauntletCraftingScreen, znacznik CraftingScreenWidget; projekt scratchpad/ekrany624/projekt-kuznia.md).
+    /// Ten sam ekran buduja ROT (podmienione prefaby Crafting*), BannerKings (zakladka FORGE - zbroje, godziny, dodatkowe surowce) i ForgeView (rachunek,
+    /// wiersz surowcow, pasek poziomow, podglad zbroi) - dlatego tylko zmiany w czasie dzialania (plan 624 pkt 0.1), rozpoznanie po Id, typie, sprite'cie
+    /// i pedzlu gry, nigdy po sciezce. Scena 3D kuzni i model broni zostaja ciemne i odkryte (bez lnu na calym ekranie): pergamin tylko pod panelami.
+    ///  - u gory pas arrasu 150 j. (zakladki SMELT/FORGE(BK)/CRAFT/REFINE na nim jako tabliczki tab_*, wybrana z czerwona pieczecia);
+    ///  - prawy panel (RightPanel) i panel rodzajow czesci (left_panel_crafting) na pergaminie sheet_plain; ciemne gradienty list schowane (alfa 0);
+    ///  - przyciski: Orders/Free Build, typ broni, warianty uzycia, sortowanie - tabliczki btn_parch_*; glowny przycisk (Forge/Smelt/Refine) i Done okna
+    ///    wyniku - pieczec btn_wax_green; wiersze wytapiania, oczyszczania i zbroi BK - wiersze row_* (RowWatcher);
+    ///  - napisy: znane pedzle kuzni wedlug znaczenia (premia zielenia arrasu, kara rubryka, zakladka wybrana rubryka), reszta jasnych - atrament (InkPass);
+    ///    ciemne kafle (czesci, karty zlecen, ramki przedmiotow, pola scrollable_field_9) wylaczone - tam jasne pismo zostaje;
+    ///  - trudnosc (pasek i trzy napisy po lewej) na jednej tabliczce, pas surowcow u dolu (gra + BK + ForgeView) na jednej tabliczce - tabliczki to nasze
+    ///    widzety w CraftingScreenWidget, polozenie liczone co klatke z prostokatow celu (Geom624), bez zmiany ukladu gry;
+    ///  - okno wyniku "Weapon Crafted!": lewa kolumna na pergaminie (sheet), wymagania zlecenia (nawiasy) zielen/rubryka, podglad broni w ciemnym oknie
+    ///    w ramie sznura, glownia od szerokiej strony (InitialPanRotation, z zapisem); okna zlecen, kowala, historii i szablonu - pergamin sheet pod trescia.
+    /// Bez paska mapy na tym ekranie (osobny stan gry) - linia BottomLine624 nie dotyczy (RoomForge624 nie jest potrzebny).
+    /// Wylacznik: ScreenSkin624 + ScreenSkin624Forge (MCM), tylko przy pasku w stylu 1; Off - wszystko z zapisu (baza).
     /// </summary>
     internal static partial class ScreenSkin624
     {
+        // ------------------------------------------------------------ stan ekranu (ForgetForge624)
+
+        private sealed class FgPlate
+        {
+            public string Key;
+            public Widget W;
+            public readonly List<Widget> T = new List<Widget>();
+            public float L, Tp, R, B;
+        }
+
+        private static readonly List<FgPlate> _fgPlates = new List<FgPlate>();
+        private static readonly Dictionary<Brush, string> _fgStyled = new Dictionary<Brush, string>();   // nasz klon -> wariant (bez ponownego stylu co 0,5 s)
+        private static readonly Widget[] _fgPops = new Widget[5];
+        private static readonly List<Widget> _fgTmp = new List<Widget>();
+        private static readonly List<Widget> _fgTmp2 = new List<Widget>();
+        private static Widget _fgWell;                 // okno modelu w oknie wyniku (ciemne - bez atramentu)
+        private static int _fgSig = -1, _fgBurst, _fgFrames;
+
+        /// <summary>Kat obrotu podgladu broni w oknie wyniku: gra/ROT pokazuja glownie z boku (InitialTiltRotation -1.64, obrot wokol osi glowni 0) -
+        /// cwierc obrotu wokol osi glowni = szeroka strona (troche mniej niz pi/2 - widac grubosc). Do sprawdzenia na zdjeciu -wynik.</summary>
+        private const float FgPan = 1.45f;
+
+        private static readonly string[] FgPopIds = { "NewCraftedWeaponPopupWidget", "CraftingOrderPopupWidget", "WeaponClassSelectionPopup", "CraftingHistoryPopup", "CraftingHeroPopup" };
+
+        private static readonly Color FgWell = Color.ConvertStringToColor("#1C130BFF");
+        private static readonly Color FgOnWax = Color.ConvertStringToColor("#F6EBD3FF");
+        private static readonly Color FgOnWaxHi = Color.ConvertStringToColor("#FFE6B8FF");
+
+        // znaczenie znanych pedzli napisow kuzni (ROT/gra): 0 atrament, 1 zielen (premia, wynik dodatni), 2 rubryka (kara), 3 Default/Bonus/Penalty,
+        // 4 zakladka (wybrana rubryka), 5 tryb Orders/Free Build (wybrany rubryka), 6 napis na pieczeci (jasny)
+        private static readonly Dictionary<string, int> FgTextMap = new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            { "Crafting.Result.Neutral", 0 }, { "Crafting.Popup.Title.Text", 0 }, { "Crafting.Popup.Property.Value.Text", 0 },
+            { "Crafting.Result.Positive", 1 }, { "Crafting.Order.Popup.Result.Positive", 1 }, { "Crafting.Material.PositiveChange.Text", 1 },
+            { "Crafting.Result.Negative", 2 }, { "Crafting.Order.Popup.Result.Negative", 2 }, { "Crafting.Material.NegativeChange.Text", 2 },
+            { "Crafting.Property.Value.Text", 3 }, { "Crafting.Property.Name.Text", 3 }, { "Crafting.Popup.Property.Name.Text", 3 },
+            { "Crafting.Tabs.Text", 4 }, { "Crafting.Tabs.Text.Large", 4 },
+            { "Crafting.Mode.Selection.Text", 5 },
+            { "Crafting.MainAction.Text.ROT", 6 }, { "Crafting.MainAction.Text", 6 },
+        };
+
+        // ciemne elementy (bez atramentu w poddrzewie): kafle czesci, karty zlecen/kowali, ramki przedmiotow, ciemne pola list, pieczecie
+        private static readonly string[] FgDarkTypes = { "CraftingPieceItemButtonWidget", "CraftingPieceTypeSelectorButtonWidget", "CardSelectionPopupButtonWidget", "ImageIdentifierWidget" };
+        private static readonly string[] FgDarkSprites = { "Crafting\\crafting_popup_portrait", "scrollable_field_9", "SPGeneral\\SPRecruitment\\portrait_cart", "Crafting\\left_field_canvas" };
+
+        private static readonly Func<Widget, bool> FgExcept = FgIsDark;
+        private static readonly Action<Scr624Ctx, Widget, int> FgRowStyle = FgStyleRow;
+        private static readonly Action<Scr624Ctx, Widget, int> FgResRowStyle = FgStyleResultRow;
+
+        static partial void ForgetForge624(Scr624Ctx c)
+        {
+            _fgPlates.Clear();
+            _fgStyled.Clear();
+            for (int i = 0; i < _fgPops.Length; i++) _fgPops[i] = null;
+            _fgTmp.Clear(); _fgTmp2.Clear();
+            _fgWell = null;
+            _fgSig = -1; _fgBurst = 0; _fgFrames = 0;
+        }
+
+        // ------------------------------------------------------------ wyglad (przeglad co 0,5 s, nowe drzewo, zmiana okienka)
+
+        static partial void ApplyForge624(Scr624Ctx c)
+        {
+            var m = c.Mark;
+            if (m == null || c.A == null) return;
+
+            // 1. pas arrasu u gory (pod zakladkami; scena 3D nizej odkryta)
+            var top = c.InsertBg(m, "fg_top", "top_arras", 0f, 0f, 0f, 0f, 1f, 0);
+            if (top != null)
+            {
+                if (top.HeightSizePolicy != SizePolicy.Fixed) top.HeightSizePolicy = SizePolicy.Fixed;
+                if (top.SuggestedHeight != Scr624Ctx.TopBand) top.SuggestedHeight = Scr624Ctx.TopBand;
+                if (top.VerticalAlignment != VerticalAlignment.Top) top.VerticalAlignment = VerticalAlignment.Top;
+            }
+
+            // 2. zakladki SMELT / FORGE (BK) / CRAFT / REFINE - wszystkie przyciski CategoryParent (takze wstawka BK)
+            var cat = c.FindById(m, "CategoryParent");
+            if (cat != null)
+            {
+                for (int i = 0; i < cat.ChildCount; i++)
+                {
+                    var b = cat.GetChild(i) as ButtonWidget;
+                    if (b != null && !Scr624Ctx.IsOurs(b)) FgBtn(c, b, "tab_normal", "tab_hover", "tab_selected", "tab_selected", "tab_normal");
+                }
+                FgDecor(c, cat);
+                FgInk(c, cat);
+            }
+            else c.Miss("CategoryParent (zakladki kuzni)");
+
+            // 3. prawy panel: pergamin (lewy brzeg kamienia ROT 44 j. zostaje jako obramienie), przyciski, wiersze list, napisy
+            var rp = c.FindById(m, "RightPanel");
+            if (rp != null)
+            {
+                c.InsertBg(rp, "fg_right", "sheet_plain", 40f, 0f, 0f, 0f, 1f, 0);
+                FgHideDarkDecor(c, rp);
+                var rh = FgFindSprite(c, rp, "Crafting\\refine_panel_header");   // ciemny naglowek listy oczyszczania -> pas naglowka (sort_bar)
+                if (rh != null && !(rh is BrushWidget)) { var sb = c.A.Get("sort_bar"); if (sb != null) c.PutSpr(rh, sb); }
+                FgDecor(c, rp);
+                FgListRows(c, m);
+                FgInk(c, rp);
+                var bc = FgFindSprite(c, rp, "Crafting\\bottom_crafting");   // kamienna rama nad glownym przyciskiem (rysowana NA przycisku)
+                if (bc != null) c.Put(bc, F624.Alpha, 0f);
+            }
+            else c.Miss("RightPanel (prawy panel kuzni)");
+
+            var main = c.FindById(m, "MainActionButtonWidget") as BrushWidget;
+            if (main != null) { FgBtn(c, main, "btn_wax_green", "btn_wax_green", "btn_wax_green", "btn_wax_green", "btn_parch_disabled"); FgInkWax(c, main); }
+
+            // 4. panel rodzajow czesci (glownia/jelec/rekojesc/glowica) - pergamin pod ciemnymi kaflami
+            var lp = FgFindSprite(c, m, "Crafting\\left_panel_crafting");
+            if (lp != null) c.InsertBg(lp, "fg_pieces", "sheet_plain", 6f, 6f, 6f, 6f, 1f, 0);
+
+            // 5. trudnosc: pasek + "Difficulty", "Smithing: N", "Order Difficulty: N", "Difficulty: N" na jednej tabliczce
+            var sk = c.FindById(m, "SkillBarParent");
+            var diff = sk != null && sk.ParentWidget != null ? sk.ParentWidget.ParentWidget : null;
+            if (diff != null && !ReferenceEquals(diff, m))
+            {
+                _fgTmp.Clear(); _fgTmp.Add(diff);
+                FgPlateSet(c, "fg_diff", "sheet_plain", _fgTmp, 112f, 14f, 140f, 14f);
+                FgInk(c, diff);
+            }
+
+            // 6. pas surowcow u dolu: wszystkie wiersze Center/Bottom w CraftingScreenWidget (gra, BK CurrentExtraMaterials, ForgeView rachunek i wiersz)
+            _fgTmp.Clear();
+            for (int i = 0; i < m.ChildCount; i++)
+            {
+                var ch = m.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                if (ch.VerticalAlignment == VerticalAlignment.Bottom && ch.HorizontalAlignment == HorizontalAlignment.Center) _fgTmp.Add(ch);
+            }
+            if (_fgTmp.Count > 0)
+            {
+                FgPlateSet(c, "fg_bottom", "sheet_plain", _fgTmp, 16f, 34f, 16f, 6f);
+                for (int i = 0; i < _fgTmp.Count; i++) FgInk(c, _fgTmp[i]);   // FgInk uzywa _fgTmp2, nie _fgTmp
+            }
+
+            // 7. okienka (w tym samym filmie; ukryte tez - wyglad gotowy przed otwarciem)
+            for (int i = 0; i < FgPopIds.Length; i++)
+            {
+                var pw = c.FindById(m, FgPopIds[i]);
+                _fgPops[i] = pw;
+                if (pw == null) continue;
+                if (i == 0) FgResult(c, pw);
+                else FgPopup(c, "fg_pop" + i, pw);
+            }
+        }
+
+        // ------------------------------------------------------------ co klatke: tabliczki za celem, zmiana okienka -> przeglad
+
+        static partial void TickForge624(Scr624Ctx c)
+        {
+            for (int i = 0; i < _fgPlates.Count; i++)
+            {
+                var p = _fgPlates[i];
+                if (p.W == null || p.W.ParentWidget == null) continue;
+                float ml, mt, mr, mb;
+                bool ok = FgRect(c, p, out ml, out mt, out mr, out mb);
+                if (ok)
+                {
+                    if (p.W.MarginLeft != ml) p.W.MarginLeft = ml;
+                    if (p.W.MarginTop != mt) p.W.MarginTop = mt;
+                    if (p.W.MarginRight != mr) p.W.MarginRight = mr;
+                    if (p.W.MarginBottom != mb) p.W.MarginBottom = mb;
+                }
+                if (p.W.IsVisible != ok) p.W.IsVisible = ok;
+            }
+            int sig = 0;
+            for (int i = 0; i < _fgPops.Length; i++) { var w = _fgPops[i]; if (w != null && w.IsVisible) sig |= 1 << i; }
+            if (sig != _fgSig)
+            {
+                // okienko otwarte/zamkniete: wiersze wyniku dostaja pedzle gry w pierwszej klatce (CraftedWeaponDesignResultListPanel, BoolBrushChanger) -
+                // przeglad zaraz i jeszcze 2 razy w ciagu ok. 0,3 s (wartosci wchodza z alfy 0, wiec pedzla gry nie widac)
+                if (_fgSig != -1) { c.Resweep = true; _fgBurst = 2; }
+                _fgSig = sig;
+            }
+            else if (_fgBurst > 0 && (++_fgFrames % 8) == 0) { c.Resweep = true; _fgBurst--; }
+        }
+
+        // ------------------------------------------------------------ tabliczki (nasze widzety w CraftingScreenWidget, polozenie z prostokatow celu)
+
+        private static void FgPlateSet(Scr624Ctx c, string key, string art, List<Widget> targets, float l, float t, float r, float b)
+        {
+            var m = c.Mark;
+            FgPlate p = null;
+            for (int i = 0; i < _fgPlates.Count; i++) if (_fgPlates[i].Key == key) { p = _fgPlates[i]; break; }
+            if (p == null) { p = new FgPlate { Key = key }; _fgPlates.Add(p); }
+            p.T.Clear(); p.T.AddRange(targets);
+            p.L = l; p.Tp = t; p.R = r; p.B = b;
+            float ml, mt, mr, mb;
+            if (!FgRect(c, p, out ml, out mt, out mr, out mb))
+            {
+                if (p.W != null && p.W.ParentWidget != null && p.W.IsVisible) p.W.IsVisible = false;
+                return;   // cel ukryty albo jeszcze bez ukladu - tabliczka przy nastepnym przegladzie
+            }
+            // pod najwczesniejszym z celow (rysowana pod nimi, nad scena i nad pasem arrasu)
+            int idx = m.ChildCount;
+            for (int i = 0; i < p.T.Count; i++)
+            {
+                var a = p.T[i];
+                while (a != null && a.ParentWidget != null && !ReferenceEquals(a.ParentWidget, m)) a = a.ParentWidget;
+                if (a != null && ReferenceEquals(a.ParentWidget, m)) idx = Math.Min(idx, m.GetChildIndex(a));
+            }
+            p.W = c.InsertBg(m, key, art, ml, mt, mr, mb, 1f, idx);
+            if (p.W != null && !p.W.IsVisible) p.W.IsVisible = true;
+        }
+
+        private static bool FgRect(Scr624Ctx c, FgPlate p, out float ml, out float mt, out float mr, out float mb)
+        {
+            ml = mt = mr = mb = 0f;
+            var m = c.Mark;
+            if (m == null || c.Ctx == null || !Geom624.Ok) return false;
+            float k = c.Ctx.CustomInverseScale > 0f ? c.Ctx.CustomInverseScale : 1f;
+            float mx = Geom624.PosX(m), my = Geom624.PosY(m), mw = Geom624.SizeX(m), mh = Geom624.SizeY(m);
+            if (mw < 1f || mh < 1f) return false;
+            float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+            bool any = false;
+            for (int i = 0; i < p.T.Count; i++)
+            {
+                var t = p.T[i];
+                if (t == null || !FgShown(t, m)) continue;
+                float w = Geom624.SizeX(t), h = Geom624.SizeY(t);
+                if (w < 1f || h < 1f) continue;
+                float x = Geom624.PosX(t) - mx, y = Geom624.PosY(t) - my;
+                x0 = Math.Min(x0, x); y0 = Math.Min(y0, y); x1 = Math.Max(x1, x + w); y1 = Math.Max(y1, y + h);
+                any = true;
+            }
+            if (!any) return false;
+            ml = x0 * k - p.L; mt = y0 * k - p.Tp; mr = (mw - x1) * k - p.R; mb = (mh - y1) * k - p.B;
+            return true;
+        }
+
+        private static bool FgShown(Widget w, Widget stop)
+        {
+            for (int i = 0; i < 64 && w != null && !ReferenceEquals(w, stop); i++, w = w.ParentWidget) if (!w.IsVisible) return false;
+            return w != null;
+        }
+
+        // ------------------------------------------------------------ przyciski i wiersze: wlasny klon pedzla z obrazkami stylu 623
+
+        /// <summary>Kazda warstwa pedzla (i jej odpowiednik w kazdym stylu) dostaje obrazek wedlug stanu; kolor bialy, mnozniki koloru/nasycenia zerowane
+        /// (ROT odbarwia przyciski w stylach), nakladka tekstury (kamien ROT) wylaczona. Hover/Pressed bez wlasnego obrazka - jasniej/ciemniej.
+        /// Rozmiar widzetu bez zmian (obrazek rozciagany w polu przycisku - uklad BK/ForgeView nietkniety).</summary>
+        private static void FgBtn(Scr624Ctx c, BrushWidget w, string n, string h, string p, string s, string d)
+        {
+            if (w == null || c.A == null) return;
+            Sprite sn = c.A.Get(n), sh = c.A.Get(h) ?? sn, sp = c.A.Get(p) ?? sn, ss = c.A.Get(s) ?? sn, sd = c.A.Get(d) ?? sn;
+            if (sn == null) { c.Miss("obrazek '" + n + "'"); return; }
+            var b = c.Own(w);
+            if (b == null) return;
+            string v;
+            if (_fgStyled.TryGetValue(b, out v) && v == n) return;
+            _fgStyled[b] = n;
+            Scr624Ctx.ZeroOffsets(b);
+            foreach (var l in b.Layers)
+            {
+                if (l == null) continue;
+                if (!ReferenceEquals(l.Sprite, sn)) l.Sprite = sn;
+                l.Color = Color.White;
+                l.ColorFactor = 1f; l.SaturationFactor = 0f; l.ValueFactor = 0f; l.HueFactor = 0f;
+                if (l.OverlaySprite != null) l.OverlaySprite = null;
+            }
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                string sn2 = st.Name;
+                Sprite pick = sn2 == "Hovered" ? sh : sn2 == "Pressed" ? sp : sn2 == "Selected" ? ss : sn2 == "Disabled" ? sd : sn;
+                float cf = 1f;
+                if (sn2 == "Hovered" && ReferenceEquals(pick, sn)) cf = 1.12f;
+                else if (sn2 == "Pressed" && ReferenceEquals(pick, sn)) cf = 0.88f;
+                foreach (var sl in st.GetLayers())
+                {
+                    if (sl == null) continue;
+                    if (!ReferenceEquals(sl.Sprite, pick)) sl.Sprite = pick;
+                    sl.Color = Color.White;
+                    sl.ColorFactor = cf; sl.SaturationFactor = 0f; sl.ValueFactor = 0f; sl.HueFactor = 0f;
+                    if (sn2 == "Disabled") { if (sl.AlphaFactor < 0.55f) sl.AlphaFactor = 0.55f; }
+                    else if (sl.AlphaFactor < 1f && !sl.IsHidden) sl.AlphaFactor = 1f;
+                }
+            }
+        }
+
+        /// <summary>Przyciski i drobne ikony w poddrzewie (po pedzlu gry): tryby Orders/Free Build, typ broni, warianty uzycia, sortowanie - tabliczki;
+        /// ikony zakladek i strzalki sortowania, ikona typu broni - atrament (ikony gry sa jasne na ciemnym).</summary>
+        private static void FgDecor(Scr624Ctx c, Widget root)
+        {
+            var all = c.All(root);
+            _fgTmp2.Clear();
+            for (int i = 0; i < all.Count; i++) _fgTmp2.Add(all[i]);
+            for (int i = 0; i < _fgTmp2.Count; i++)
+            {
+                var w = _fgTmp2[i];
+                if (Scr624Ctx.IsType(w.GetType(), "CraftingWeaponTypeIconWidget"))
+                {
+                    if (!FgUnderDark(w, root)) c.PutCol(w, Ink624.Desc);
+                    continue;
+                }
+                var bw = w as BrushWidget;
+                if (bw == null || w is TextWidget || w is RichTextWidget) continue;
+                string n = Scr624Ctx.BaseName(c.GameBrush(bw));
+                if (n == null) continue;
+                switch (n)
+                {
+                    case "Crafting.Order.CraftingModeButton":
+                    case "Crafting.Weapon.Type.Selection.Button":
+                    case "Crafting.Tooltip.WeaponAlternativeUsageButton":
+                        FgBtn(c, bw, "btn_parch_normal", "btn_parch_hover", "btn_parch_pressed", "btn_parch_pressed", "btn_parch_disabled");
+                        break;
+                    case "Smelting.Sort.Type.Button":
+                    case "Smelting.Sort.Name.Button":
+                    case "Smelting.Sort.Cost.Button":
+                        FgBtn(c, bw, "sort_bar", "sort_bar", "sort_bar", "sort_bar", "sort_bar");
+                        break;
+                    case "Crafting.Smelt.Icon":
+                    case "Crafting.Craft.Icon":
+                    case "Crafting.Refine.Icon":
+                    case "ArmyManagement.Sort.ArrowBrush":
+                        FgTint(c, bw, Ink624.Desc);
+                        break;
+                }
+            }
+            _fgTmp2.Clear();
+        }
+
+        /// <summary>Kolor warstw pedzla (ikony jasne na ciemnym -&gt; atrament na pergaminie) we wlasnym klonie.</summary>
+        private static void FgTint(Scr624Ctx c, BrushWidget w, Color col)
+        {
+            var b = c.Own(w);
+            if (b == null) return;
+            string v;
+            if (_fgStyled.TryGetValue(b, out v) && v == "tint") return;
+            _fgStyled[b] = "tint";
+            foreach (var l in b.Layers) if (l != null) l.Color = col;
+            foreach (var st in b.Styles) { if (st == null) continue; foreach (var sl in st.GetLayers()) if (sl != null) sl.Color = col; }
+        }
+
+        /// <summary>Ciemne gradienty list (cien nad i pod lista, cien gornej krawedzi) - na pergaminie bylyby brudnymi pasami: alfa 0 (z zapisem).</summary>
+        private static void FgHideDarkDecor(Scr624Ctx c, Widget root)
+        {
+            var all = c.All(root);
+            _fgTmp2.Clear();
+            for (int i = 0; i < all.Count; i++)
+            {
+                var w = all[i];
+                if (w is BrushWidget) continue;
+                var s = c.OrigSprite(w);
+                string sn = s != null ? s.Name : null;
+                if (sn == "General\\CharacterCreation\\character_creation_scroll_gradient" || sn == "Crafting\\drop_shadow_top") _fgTmp2.Add(w);
+            }
+            for (int i = 0; i < _fgTmp2.Count; i++) c.Put(_fgTmp2[i], F624.Alpha, 0f);
+            _fgTmp2.Clear();
+        }
+
+        /// <summary>Listy wytapiania, oczyszczania i zbroi BK (ten sam pedzel Smelting.Tuple) - RowWatcher: nowe wiersze od razu.</summary>
+        private static void FgListRows(Scr624Ctx c, Widget m)
+        {
+            var sm = c.FindById(m, "SmeltingCategoryParent");
+            if (sm != null) c.Rows("fg_smelt", c.FindById(sm, "SmeltableItemList"), FgRowStyle);
+            var ar = c.FindById(m, "ArmorCraftingCategoryParent");
+            if (ar != null) c.Rows("fg_armor", c.FindById(ar, "SmeltableItemList"), FgRowStyle);
+            c.Rows("fg_refine", c.FindById(m, "RefinementActionsList"), FgRowStyle);
+        }
+
+        private static void FgStyleRow(Scr624Ctx c, Widget row, int i)
+        {
+            var bw = row as BrushWidget;
+            if (bw != null)
+            {
+                string n = Scr624Ctx.BaseName(c.GameBrush(bw));
+                if (n == "Smelting.Tuple" || n == "Refinement.Tuple")
+                    FgBtn(c, bw, (i & 1) == 1 ? "row_alt" : "row_light", "row_hover", "row_sel", "row_sel", "row_light");
+            }
+            FgInk(c, row);
+        }
+
+        // ------------------------------------------------------------ napisy
+
+        /// <summary>Znane pedzle napisow kuzni wedlug znaczenia (FgTextMap), potem reszta jasnych napisow na atrament (InkPass bazy), z pominieciem ciemnych
+        /// elementow (FgIsDark) i pieczeci (napis jasny).</summary>
+        private static void FgInk(Scr624Ctx c, Widget root)
+        {
+            if (root == null) return;
+            var all = c.All(root);
+            _fgTmp2.Clear();
+            for (int i = 0; i < all.Count; i++) { var w = all[i]; if (w is TextWidget || w is RichTextWidget || Scr624Ctx.IsType(w.GetType(), "CounterTextBrushWidget")) _fgTmp2.Add(w); }
+            for (int i = 0; i < _fgTmp2.Count; i++)
+            {
+                var w = _fgTmp2[i];
+                if (FgUnderDark(w, root)) continue;
+                FgText(c, (BrushWidget)w);
+            }
+            _fgTmp2.Clear();
+            c.InkPass(root, FgExcept);
+        }
+
+        /// <summary>Napis na pieczeci (glowny przycisk, Done): jasny w kazdym stanie, wylaczony - wyblakly atrament (tabliczka btn_parch_disabled).</summary>
+        private static void FgInkWax(Scr624Ctx c, Widget btn)
+        {
+            var all = c.All(btn);
+            _fgTmp2.Clear();
+            for (int i = 0; i < all.Count; i++) if (all[i] is TextWidget || all[i] is RichTextWidget) _fgTmp2.Add(all[i]);
+            for (int i = 0; i < _fgTmp2.Count; i++) FgTextKind(c, (BrushWidget)_fgTmp2[i], 6);
+            _fgTmp2.Clear();
+        }
+
+        private static bool FgText(Scr624Ctx c, BrushWidget w)
+        {
+            string n = Scr624Ctx.BaseName(c.GameBrush(w));
+            int kind;
+            if (n == null || !FgTextMap.TryGetValue(n, out kind)) return false;
+            FgTextKind(c, w, kind);
+            return true;
+        }
+
+        private static void FgTextKind(Scr624Ctx c, BrushWidget w, int kind)
+        {
+            var b = c.Own(w);
+            if (b == null) return;
+            string tag = "t" + kind, v;
+            if (_fgStyled.TryGetValue(b, out v) && v == tag) return;
+            _fgStyled[b] = tag;
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                string sn = st.Name;
+                Color col;
+                switch (kind)
+                {
+                    case 1: col = Ink624.Green; break;
+                    case 2: col = Ink624.Rubric; break;
+                    case 3: col = sn == "Bonus" ? Ink624.Green : sn == "Penalty" ? Ink624.Rubric : Ink624.Text; break;
+                    case 4: col = sn == "Selected" ? Ink624.Rubric : sn == "Disabled" ? Ink624.Faded : Ink624.Text; break;
+                    case 5: col = sn == "Selected" ? Ink624.Rubric : Ink624.Text; break;
+                    case 6: col = sn == "Disabled" ? Ink624.Faded : (sn == "Hovered" || sn == "Selected") ? FgOnWaxHi : FgOnWax; break;
+                    default: col = Ink624.Text; break;
+                }
+                if (st.FontColor != col) st.FontColor = col;
+                if (kind == 4) { float a = sn == "Default" ? 0.8f : sn == "Pressed" ? 0.7f : sn == "Disabled" ? 0.55f : 1f; if (st.TextAlphaFactor != a) st.TextAlphaFactor = a; }
+                else if (kind != 6 && st.TextAlphaFactor < 0.7f) st.TextAlphaFactor = 0.7f;
+            }
+        }
+
+        /// <summary>Ciemne elementy (kafle czesci, karty zlecen/kowali, ramki przedmiotow, ciemne pola list, okno modelu, pieczecie, pole nazwy):
+        /// napisy w nich zostaja jasne.</summary>
+        private static bool FgIsDark(Widget w)
+        {
+            if (w == null) return false;
+            if (ReferenceEquals(w, _fgWell)) return true;
+            string id = w.Id;
+            if (id == "MainActionButtonWidget" || id == "FinalActionButtonWidget") return true;
+            var t = w.GetType();
+            for (int i = 0; i < FgDarkTypes.Length; i++) if (Scr624Ctx.IsType(t, FgDarkTypes[i])) return true;
+            if (!(w is BrushWidget))
+            {
+                var s = w.Sprite;
+                if (s != null) { string sn = s.Name; for (int i = 0; i < FgDarkSprites.Length; i++) if (sn == FgDarkSprites[i]) return true; }
+            }
+            else
+            {
+                var bw = (BrushWidget)w;
+                var rb = bw.ReadOnlyBrush;
+                string bn = rb != null ? Scr624Ctx.BaseName(rb) : null;
+                if (bn == "SPOptions.Dropdown.Center") return true;
+            }
+            return false;
+        }
+
+        private static bool FgUnderDark(Widget w, Widget stop)
+        {
+            for (int i = 0; i < 40 && w != null; i++, w = w.ParentWidget)
+            {
+                if (FgIsDark(w)) return true;
+                if (ReferenceEquals(w, stop)) break;
+            }
+            return false;
+        }
+
+        /// <summary>Pierwszy widzet poddrzewa (takze ImageWidget) ze sprite'em gry o tej nazwie.</summary>
+        private static Widget FgFindSprite(Scr624Ctx c, Widget root, string sprite)
+        {
+            if (root == null) return null;
+            var all = c.All(root);
+            for (int i = 0; i < all.Count; i++)
+            {
+                var w = all[i];
+                var s = w is BrushWidget ? w.Sprite : c.OrigSprite(w);
+                if (s != null && s.Name == sprite) return w;
+            }
+            return null;
+        }
+
+        private static Widget FgChildByBrush(Scr624Ctx c, Widget parent, string brush)
+        {
+            if (parent == null) return null;
+            for (int i = 0; i < parent.ChildCount; i++)
+            {
+                var bw = parent.GetChild(i) as BrushWidget;
+                if (bw != null && Scr624Ctx.BaseName(c.GameBrush(bw)) == brush) return bw;
+            }
+            return null;
+        }
+
+        // ------------------------------------------------------------ okienka
+
+        /// <summary>Okno zlecen / kowala / szablonu / historii: pergamin "sheet" nad kamieniem ROT (standart_popup + canvas_gradient + rama Crafting.Frame.ROT),
+        /// pod trescia; karty i ciemne pola list zostaja ciemne (napisy w nich jasne), reszta napisow - atrament.</summary>
+        private static void FgPopup(Scr624Ctx c, string key, Widget pop)
+        {
+            var sp = FgFindSprite(c, pop, "StdAssets\\standart_popup");
+            if (sp != null && sp.ParentWidget != null && !(sp.ParentWidget is ListPanel))
+            {
+                var par = sp.ParentWidget;
+                int idx = par.GetChildIndex(sp);
+                // za kamieniem, gradientem i rama ROT (sasiedzi bez tresci)
+                while (idx + 1 < par.ChildCount)
+                {
+                    var nx = par.GetChild(idx + 1);
+                    if (nx == null || Scr624Ctx.IsOurs(nx)) { idx++; continue; }
+                    string sn = nx.Sprite != null ? nx.Sprite.Name : null;
+                    var nb = nx as BrushWidget;
+                    string bn = nb != null ? Scr624Ctx.BaseName(c.GameBrush(nb)) : null;
+                    if (sn == "StdAssets\\Popup\\canvas_gradient" || bn == "Crafting.Frame.ROT") idx++;
+                    else break;
+                }
+                c.InsertBg(par, key, "sheet", c.Orig(sp, F624.ML), c.Orig(sp, F624.MT), c.Orig(sp, F624.MR), c.Orig(sp, F624.MB), 1f, idx + 1);
+                // szara kamienna rama ROT (frame_9, odbarwiona) nad pergaminem - sznur pergaminu jest ramka
+                for (int i = 0; i < par.ChildCount; i++)
+                {
+                    var fb = par.GetChild(i) as BrushWidget;
+                    if (fb != null && Scr624Ctx.BaseName(c.GameBrush(fb)) == "Crafting.Frame.ROT") c.Put(fb, F624.Alpha, 0f);
+                }
+            }
+            else c.Miss("kamien okienka " + (pop.Id ?? "-") + " (StdAssets\\standart_popup)");
+            FgDecor(c, pop);
+            FgInk(c, pop);
+        }
+
+        /// <summary>Okno wyniku "Weapon Crafted!" (NewCraftedWeaponPopup ROT/gry; Done - FinalActionButtonWidget): lewa kolumna na pergaminie, wymagania
+        /// i wyniki w kolorach znaczenia, podglad w ciemnym oknie z rama sznura, glownia od szerokiej strony.</summary>
+        private static void FgResult(Scr624Ctx c, Widget pop)
+        {
+            var pp = c.FindById(pop, "PopupParent");
+            if (pp == null) { c.Miss("PopupParent okna wyniku"); return; }
+            if (!(pp is BrushWidget)) c.PutCol(pp, FgWell);   // czarne tlo okna -> ciemny braz (okno modelu)
+
+            var left = FgFindSprite(c, pp, "StdAssets\\standart_popup");
+            if (left != null && !(left is BrushWidget) && !(left is ListPanel))
+            {
+                c.InsertBg(left, "fg_res_left", "sheet", 10f, 14f, 4f, 10f, 1f, 0);
+                var grad = FgFindSprite(c, left, "StdAssets\\Popup\\canvas_gradient");
+                if (grad != null) c.Put(grad, F624.Alpha, 0f);
+            }
+            else c.Miss("lewa kolumna okna wyniku (StdAssets\\standart_popup)");
+            var div = FgFindSprite(c, pp, "StdAssets\\Popup\\divider_vertical");
+            if (div != null) c.Put(div, F624.Alpha, 0f);
+
+            var tab = c.FindByType(pop, "ItemTableauWidget");
+            var well = tab != null ? tab.ParentWidget : null;
+            _fgWell = well;
+            if (well != null && !(well is ListPanel))
+            {
+                var f1 = FgChildByBrush(c, well, "Frame1Brush");
+                if (f1 != null) c.Put(f1, F624.Alpha, 0f);
+                c.InsertBg(well, "fg_res_cord", "frame_cord", -12f, 6f, 6f, 6f, 1f, well.ChildCount);
+                c.PutMember(tab, "InitialPanRotation", FgPan);   // nastepny przedmiot w oknie - szeroka strona glowni (ItemTableau.RefreshItemTableau)
+            }
+            var fr = FgChildByBrush(c, pp, "Crafting.Frame.ROT");
+            if (fr != null) c.Put(fr, F624.Alpha, 0f);
+            if (!(pp is ListPanel)) c.InsertBg(pp, "fg_res_frame", "frame_cord", -10f, -10f, -10f, -10f, 1f, pp.ChildCount);
+
+            var done = c.FindById(pop, "FinalActionButtonWidget") as BrushWidget;
+            if (done != null) { FgBtn(c, done, "btn_wax_green", "btn_wax_green", "btn_wax_green", "btn_wax_green", "btn_parch_disabled"); FgInkWax(c, done); }
+
+            var list = c.FindById(pop, "PropertyList");
+            if (list != null) c.Rows("fg_res_rows", list, FgResRowStyle);
+            FgDecor(c, pop);
+            FgInk(c, pop);
+        }
+
+        private static void FgStyleResultRow(Scr624Ctx c, Widget row, int i)
+        {
+            FgInk(c, row);
+        }
     }
 }
