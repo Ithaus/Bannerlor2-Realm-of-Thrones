@@ -7442,6 +7442,14 @@ namespace Armoury
         [SettingPropertyGroup("The forge gate")]
         public bool CraftOrdersOpenedOnly { get; set; } = true;
 
+        [SettingPropertyBool("Craft Order Strict Stats", HintText = "a smithing order is fulfilled only when the weapon's reach and EVERY damage the client asked for (swing, thrust, missile) each reach at least Craft Order Stat Tolerance of what was ordered - a surplus of speed or of another damage no longer makes up for a short blade. Damage counts with the piece's quality, as the game counts it. When one falls short the client is displeased, as in the game: he pays about half the reward (less for a cheaper weapon) and you get half the smithing experience; the window, the coin and the experience always agree. The same for you and for a companion working your forge. Off = the game's rule (the sum of all differing stats)", RequireRestart = false)]
+        [SettingPropertyGroup("The forge gate")]
+        public bool CraftOrderStrictStats { get; set; } = true;
+
+        [SettingPropertyFloatingInteger("Craft Order Stat Tolerance", 0.50f, 1.00f, "0.00", HintText = "with Craft Order Strict Stats: the share of each ordered number (reach and each damage) the forged weapon must reach; 0.95 lets a blade fall short by about as much as a dull piece of the same weapon", RequireRestart = false)]
+        [SettingPropertyGroup("The forge gate")]
+        public float CraftOrderStatTolerance { get; set; } = 0.95f;
+
         [SettingPropertyBool("Quest Reward From Giver", HintText = "a quest reward is paid by the one who asked for the work: the notable, lord or gang leader pays from his own purse instead of the coin appearing out of thin air. A client short of coin pays what he has and you are told ('... could pay only N of the agreed M'). A counter-offer is paid by whoever makes it, and the hourly takings of the tax-farming quest come out of the village's own purse. Off = rewards appear from nowhere as before", RequireRestart = false)]
         [SettingPropertyGroup("Quest rewards")]
         public bool QuestRewardFromGiver { get; set; } = true;
@@ -16271,6 +16279,8 @@ namespace Armoury
             s.CraftOrdersGiverCanPay = CraftOrdersGiverCanPay;
             s.CraftOrderClanPurse = CraftOrderClanPurse;
             s.CraftOrdersOpenedOnly = CraftOrdersOpenedOnly;
+            s.CraftOrderStrictStats = CraftOrderStrictStats;
+            s.CraftOrderStatTolerance = CraftOrderStatTolerance;
             s.QuestRewardFromGiver = QuestRewardFromGiver;
             s.QuestRewardInWageDays = QuestRewardInWageDays;
             s.QuestPlayerPaysSomeone = QuestPlayerPaysSomeone;
