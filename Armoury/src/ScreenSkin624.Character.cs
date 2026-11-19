@@ -106,9 +106,7 @@ namespace Armoury
             if (m == null || m.ParentWidget == null) { c.Miss("korzen filmu CharacterDeveloper"); return; }
             _chMovie = m;
             _chPrefab = pre;
-            var all = c.All(m);
-            _chScan.Clear();
-            _chScan.AddRange(all);   // c.All to lista wspolna - kopia, bo nizej sa FindById/InkPass
+            ChWalk(_chScan, m);   // Recenzja 624z: bez wnetrza siatek postaci okna Faith (limit 6000 jak c.All - setki wierszy zjadaly reszte ekranu)
             for (int i = 0; i < _chScan.Count; i++)
             {
                 var w = _chScan[i];
@@ -243,6 +241,22 @@ namespace Armoury
         {
             string id = w.Id;
             return id != null && (id == "FaithfulGrid" || id == "ClergyGrid");
+        }
+
+        /// <summary>Recenzja 624z: drzewo od root jak c.All (bez naszych widzetow, najwyzej 6000), ale siatki postaci okna Faith bez wnetrza
+        /// (sama siatka jest na liscie). Przejscie wszerz - otwarte okno Faith z setkami wierszy wyczerpywalo limit, zanim doszlo do glebszych
+        /// widzetow ekranu (przeglad ChScan, przyciski X i kafle atrybutow w autotescie).</summary>
+        private static void ChWalk(List<Widget> into, Widget root)
+        {
+            into.Clear();
+            if (root == null) return;
+            into.Add(root);
+            for (int i = 0; i < into.Count && into.Count < 6000; i++)
+            {
+                var w = into[i];
+                if (i > 0 && ChPeopleGrid(w)) continue;
+                for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) into.Add(ch); }
+            }
         }
 
         private static float ChK(Scr624Ctx c) { return c.Ctx != null && c.Ctx.CustomInverseScale > 0f ? c.Ctx.CustomInverseScale : 1f; }
@@ -819,7 +833,8 @@ namespace Armoury
             why = null;
             var c = Ctx(Scr624.Character);
             if (c == null || !c.HasTree || c.Root == null) { why = "brak drzewa ekranu"; return null; }
-            var list = new List<Widget>(c.All(c.Root));
+            var list = new List<Widget>();
+            ChWalk(list, c.Root);
             switch (act)
             {
                 case 0:

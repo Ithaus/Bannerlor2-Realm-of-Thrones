@@ -12,6 +12,7 @@
 - **Okna Education i atrybutu nie na zdjeciu:** CharacterDeveloperAttributeInspectionPopupWidget zamyka sie w OnLateUpdate, gdy EventManager.LatestMouseUpWidget rozni sie od LatestMouseDownWidget z chwili otwarcia; HandleClick autotestu ich nie ustawial. ChPress ustawia oba na klikniety przycisk (refleksja, tylko autotest zdjec).
 - **Przyciski BK (Decisions/Education/Faith) w wygladzie gry:** lista BK lezy w korzeniu prefabu, a warunek szukal jej w wezle filmu - ChBk nie dzialal nigdy. Warunek przyjmuje oba.
 - **Status:** DO SPRAWDZENIA (build Release kod 0; zdjecia autotestu po scaleniu z baza).
+- **Recenzja 624z-postac:** przeglad ekranu (ChScan) i wyszukiwanie przyciskow autotestu (CharacterPhoto624) szly przez c.All z tym samym limitem 6000 wszerz - przy otwartym oknie Faith siatki postaci mogly zjesc limit, zanim doszlo do glebszych widzetow ekranu (kafle atrybutow, przyciski X okien). ChWalk: to samo przejscie bez wnetrza FaithfulGrid/ClergyGrid. ChPress sprawdzony w kodzie gry (CharacterDeveloperAttributeInspectionPopupWidget.Activate/OnLateUpdate, settery EventManager.LatestMouseDown/UpWidget istnieja).
 
 ## 627: porownanie statystyk broni w kuzni - ForgeView (ForgeCompare.cs, SubModuleMain.cs, ForgeBillRow.cs), Armoury (ForgeCompare627.cs, Settings.cs, McmSettings.cs, ForgeBillTest.cs), tools (gen_mcm.py, sprawdz_logi.py)
 
