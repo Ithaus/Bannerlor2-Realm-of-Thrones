@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.Library;
+using TaleWorlds.TwoDimension;
 
 namespace Armoury
 {
@@ -254,12 +256,11 @@ namespace Armoury
                 }
                 for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) _encWalk.Add(ch); }
                 if (bw == null || c.SeenNow(w)) continue;
+                if (EncStatIcon(c, bw)) continue;
                 var game = c.GameBrush(bw);
                 if (game == null) continue;
                 string gn = Scr624Ctx.BaseName(game);
                 if (gn == "Encyclopedia.Bookmark.Button") { EncBookmark(c, bw); continue; }
-                // 624y: biale ikony statystyk osady (mury, garnizon, milicja, jedzenie...: IconBrushWidget z pedzlem BaseBrush) - atrament opisow
-                if (gn == "Encyclopedia.Settlement.Description.Type.BaseBrush") { Scr624Ctx.LayerColor(c.Own(bw), "Default", Ink624.Desc); continue; }
                 if (w is TextWidget || w is RichTextWidget || w is EditableTextWidget)
                 {
                     // 624y: "Set 1/1" strony jednostki stoi na modelu postaci (gradient scroll_hide schowany w 624z) - zostaje jasny jak w grze
@@ -267,7 +268,14 @@ namespace Armoury
                     if (!PzNeeds(game, true)) continue;
                     if (EncOnSolidButton(c, w) && !EncPlate(c, (ButtonWidget)w.ParentWidget)) continue;
                     var b = c.Own(bw);
-                    if (b != null) PzInkBrush(b, game, true);
+                    if (b != null)
+                    {
+                        PzInkBrush(b, game, true);
+                        // 624x: ScrollingTextWidget (podpisy filtrow listy: Met Before, Female, kultury...) - jego OnBrushChanged nie wola bazy
+                        // (BrushWidget.RegisterUpdateBrushes), renderer pisma zostawal przy pedzlu gry (#E1E1E1), gdy nasz klon przyszedl po pierwszym
+                        // UpdateBrushes widzetu; odswiezenie tylko, gdy renderer ma inny pedzel niz widzet (jak nazwa rodu 624y-rod)
+                        if (Scr624Ctx.IsType(w.GetType(), "ScrollingTextWidget")) ClanBrushRefresh(bw);
+                    }
                 }
                 else if (Scr624Ctx.BaseName(game) == "Encyclopedia.Scroll.Shadow")
                 {
@@ -375,6 +383,91 @@ namespace Armoury
             }
             EncRowBrush(c, row, _encAvail);
             EncRowBrush(c, row, _encUnavail);
+            EncRowTexts(c, row);
+        }
+
+        private static PropertyInfo _encNameTw, _encValueTw, _encIsAvail;
+        private static Type _encTextsType;
+
+        /// <summary>624x: gra przypisuje pedzel nazwy napisom wiersza JEDEN raz (EncyclopediaListItemButtonWidget: AddLateUpdateAction w konstruktorze -
+        /// akcja jednorazowa w pierwszym LateUpdate po utworzeniu wiersza), wiec podmiana Info*ItemNameBrush po tej klatce nic nie zmieniala (lista biala
+        /// #E1E1E1 na pergaminie, at-623z5). Nasz klon wprost w napisie nazwy i porownania (setter Brush: ScrollingTextWidget odswieza renderer przez
+        /// getter pedzla), z zapisem - wylaczenie przywraca pedzel gry.</summary>
+        private static void EncRowTexts(Scr624Ctx c, Widget row)
+        {
+            var t = row.GetType();
+            if (!ReferenceEquals(t, _encTextsType))
+            {
+                _encTextsType = t;
+                const BindingFlags F = BindingFlags.Instance | BindingFlags.Public;
+                _encNameTw = t.GetProperty("ListItemNameTextWidget", F);
+                _encValueTw = t.GetProperty("ListComparedValueTextWidget", F);
+                _encIsAvail = t.GetProperty("IsInfoAvailable", F);
+                if (_encNameTw == null || _encIsAvail == null) c.Miss("EncyclopediaListItemButtonWidget.ListItemNameTextWidget/IsInfoAvailable");
+            }
+            if (_encNameTw == null || _encIsAvail == null) return;
+            object av = _encIsAvail.GetValue(row, null);
+            var pi = av is bool && (bool)av ? _encAvail : _encUnavail;
+            var want = pi != null ? pi.GetValue(row, null) as Brush : null;
+            if (want == null || !c.Ours(want)) return;
+            EncRowText(c, _encNameTw.GetValue(row, null) as BrushWidget, want);
+            if (_encValueTw != null) EncRowText(c, _encValueTw.GetValue(row, null) as BrushWidget, want);
+        }
+
+        private static void EncRowText(Scr624Ctx c, BrushWidget tw, Brush want)
+        {
+            if (tw == null) return;
+            var rb = tw.ReadOnlyBrush;
+            if (ReferenceEquals(rb, want) || (rb != null && ReferenceEquals(rb.ClonedFrom, want))) return;
+            c.PutMember(tw, "Brush", want);
+        }
+
+        /// <summary>624x: ikony statystyk osady (EncyclopediaSettlementPageStats: IconBrushWidget w LeftSideProperties/RightSideProperties, IconID = Wall,
+        /// Garrison, Militia, Food, Prosperity, Loyalty, Security, Shipyard). Pedzli Encyclopedia.Settlement.Description.Type.BaseBrush/.Brush w grze NIE MA:
+        /// ROT-Content/GUI/Brushes/Encyclopedia.xml (69 pedzli, bez nich) zastepuje plik SandBox o tej samej sciezce (ResourceDepot.CollectResources -
+        /// klucz to sciezka wzgledna, pozniejszy modul nadpisuje), wiec widzet ma pedzel domyslny, IconBrush.GetLayer(IconID) = null i UpdateIcon gry
+        /// zeruje obrazek - ikon nie ma takze w wygladzie gry (624y kolorowal pedzel po nazwie, ktora nigdy nie pasowala). Obrazki jak w SandBox
+        /// (ui_group1; Shipyard ui_naval_common) w naszym klonie, atrament opisow. Brak obrazka w SpriteData - widzet zostaje jak w grze.</summary>
+        private static readonly Dictionary<string, string> EncStatSprites = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            { "Wall", "SPGeneral\\MapOverlay\\Settlement\\icon_wall_big" },
+            { "Shipyard", "Map\\Shipyard" },
+            { "Garrison", "General\\Icons\\Garrison" },
+            { "Militia", "General\\Icons\\Militia" },
+            { "Food", "General\\Icons\\Food" },
+            { "Prosperity", "General\\Icons\\Prosperity" },
+            { "Loyalty", "SPGeneral\\MapOverlay\\Settlement\\icon_loyalty" },
+            { "Security", "SPGeneral\\MapOverlay\\Settlement\\icon_security" },
+        };
+
+        private static Type _encIconType;
+        private static PropertyInfo _encIconId;
+
+        /// <summary>true - widzet to ikona statystyki osady (obsluzona albo zostawiona jak w grze).</summary>
+        private static bool EncStatIcon(Scr624Ctx c, BrushWidget w)
+        {
+            var item = w.ParentWidget;
+            var list = item != null ? item.ParentWidget : null;
+            if (list == null || (list.Id != "LeftSideProperties" && list.Id != "RightSideProperties")) return false;
+            var t = w.GetType();
+            if (!Scr624Ctx.IsType(t, "IconBrushWidget")) return false;
+            if (!ReferenceEquals(t, _encIconType))
+            {
+                _encIconType = t;
+                _encIconId = t.GetProperty("IconID", BindingFlags.Instance | BindingFlags.Public);
+                if (_encIconId == null) c.Miss("IconBrushWidget.IconID");
+            }
+            string id = _encIconId != null ? _encIconId.GetValue(w, null) as string : null;
+            string sn;
+            if (id == null || !EncStatSprites.TryGetValue(id, out sn)) return true;
+            Sprite s = null;
+            try { s = UIResourceManager.SpriteData != null ? UIResourceManager.SpriteData.GetSprite(sn) : null; } catch { s = null; }
+            if (s == null) return true;
+            var b = c.Own(w);
+            if (b == null) return true;
+            Scr624Ctx.LayerSprite(b, "Default", s);
+            Scr624Ctx.LayerColor(b, "Default", Ink624.Desc);
+            return true;
         }
 
         private static void EncRowBrush(Scr624Ctx c, Widget row, PropertyInfo pi)
