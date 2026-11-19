@@ -500,9 +500,8 @@ def panel_sdf(kind, st, w, h, X, Y):
             d = np.maximum(d, sd_half(X, Y, -1, -1, -32))
     else:  # centre
         d = sd_box(X, Y, 0, 0, w, h, (r, r, 0, 0))
-        if st['n'] == 3:   # blanki: rogi wyciete 60 x 48 (30 x 24 w grze)
-            d = np.maximum(d, -sd_box(X, Y, -10, -10, 60, 48))
-            d = np.maximum(d, -sd_box(X, Y, w - 60, -10, w + 10, 48))
+        # 623v-styl3: bez wycietych rogow (blanki 60 x 48 = 30 x 24 w grze) - w grze wygladaly jak stopien w murze: gorny rzad ciosow
+        # na 24 jedn. wezszy od dolnych, polka rogu ponizej gory panelu liczb; teraz gora prosta jak w stylu 2
         if st['n'] == 5:   # sciete rogi 36 (18 w grze)
             d = np.maximum(d, sd_half(X, Y, -1, -1, -36))
             d = np.maximum(d, sd_half(X, Y, 1, -1, w - 36))
