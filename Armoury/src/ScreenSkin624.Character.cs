@@ -21,7 +21,7 @@ namespace Armoury
     ///  - przy wygladzie: przyciski zamkniecia wysrodkowane nad srodkowym arkuszem (ML = 2 x przesuniecie srodka, wyrownanie Center gry zostaje).
     /// WYGLAD (ApplyCharacter624 - klucz ScreenSkin624 + ScreenSkin624Character, pasek w stylu 1):
     ///  - tlo: len (alfa 0,85) i arras 150 j. u gory zaraz po Standard.Background; srodkowy arkusz "sheet" od lewej karty (640) do modelu (W - 270),
-    ///    od 130 do linii - jako dziecko korzenia filmu przed panelami (model, perki i teksty rysowane nad nim);
+    ///    od 130 do linii - jako dziecko korzenia prefabu (nie wezla filmu) przed panelami (model, perki i teksty rysowane nad nim);
     ///  - gora: tabbar_long bez obrazka, pod imieniem wstega band_title; przycisk listy postaci = tabliczka pergaminu (postac/name_btn*), imie atramentem,
     ///    poziom na woskowej pieczeci (seal_wax_number), panel postepu = sheet_plain, pasek XP: lozysko bar_empty + ochra; strzalki postaci = page_arrow
     ///    (Next ma HorizontalFlip w pedzlu gry - zostaje);
@@ -46,7 +46,7 @@ namespace Armoury
     {
         // ------------------------------------------------------------ widzety ekranu (przeglad co 0,5 s; zadnych referencji poza zywym drzewem - Forget)
         private static int _chScanAt = -1;
-        private static Widget _chMovie, _chLeft, _chLeftHead, _chInner, _chCenter, _chRightCol, _chRole, _chTopTabbar, _chProgPanel, _chDropdown, _chDropBtn,
+        private static Widget _chMovie, _chPrefab, _chLeft, _chLeftHead, _chInner, _chCenter, _chRightCol, _chRole, _chTopTabbar, _chProgPanel, _chDropdown, _chDropBtn,
                               _chName, _chPrev, _chNext, _chLevelBg, _chLevelIcon, _chXpFill, _chXpGlow, _chSkillBar, _chSkillFill, _chSkillGlow, _chSkillFrame,
                               _chPerkBox, _chPerkEmpty, _chPerkClip, _chPerkGreen, _chSeps, _chXpWidget, _chFocus, _chEffects, _chBk;
         private static readonly List<Widget> _chGrids = new List<Widget>(), _chAttrs = new List<Widget>(), _chDiv = new List<Widget>(), _chPopPanels = new List<Widget>(),
@@ -66,7 +66,7 @@ namespace Armoury
         static partial void ForgetCharacter624(Scr624Ctx c)
         {
             _chScanAt = -1;
-            _chMovie = _chLeft = _chLeftHead = _chInner = _chCenter = _chRightCol = _chRole = _chTopTabbar = _chProgPanel = _chDropdown = _chDropBtn = null;
+            _chMovie = _chPrefab = _chLeft = _chLeftHead = _chInner = _chCenter = _chRightCol = _chRole = _chTopTabbar = _chProgPanel = _chDropdown = _chDropBtn = null;
             _chName = _chPrev = _chNext = _chLevelBg = _chLevelIcon = _chXpFill = _chXpGlow = _chSkillBar = _chSkillFill = _chSkillGlow = _chSkillFrame = null;
             _chPerkBox = _chPerkEmpty = _chPerkClip = _chPerkGreen = _chSeps = _chXpWidget = _chFocus = _chEffects = _chBk = null;
             _chGrids.Clear(); _chAttrs.Clear(); _chDiv.Clear(); _chPopPanels.Clear(); _chPopFrames.Clear(); _chPopDiv.Clear(); _chPopBtns.Clear();
@@ -96,10 +96,14 @@ namespace Armoury
             _chScanAt = c.Sweeps;
             ForgetFields();
             // korzen filmu: przodek znacznika tuz pod korzeniem warstwy
-            Widget m = c.Mark;
-            for (int i = 0; i < 64 && m != null && m.ParentWidget != null && !ReferenceEquals(m.ParentWidget, c.Root); i++) m = m.ParentWidget;
+            // Recenzja 624-character: dziecko UIContext.Root to wezel filmu GauntletMovie (_movieRootNode, sam bez tla); korzen PREFABU (Widget ze
+            // Standard.Background, popupami i wstawka BK) to jego dziecko na drodze do znacznika - tla ekranu ida do korzenia prefabu, nie do wezla filmu
+            // (tam lezalyby PO prefabie, czyli nad calym ekranem).
+            Widget m = c.Mark, pre = null;
+            for (int i = 0; i < 64 && m != null && m.ParentWidget != null && !ReferenceEquals(m.ParentWidget, c.Root); i++) { pre = m; m = m.ParentWidget; }
             if (m == null || m.ParentWidget == null) { c.Miss("korzen filmu CharacterDeveloper"); return; }
             _chMovie = m;
+            _chPrefab = pre;
             var all = c.All(m);
             _chScan.Clear();
             _chScan.AddRange(all);   // c.All to lista wspolna - kopia, bo nizej sa FindById/InkPass
@@ -185,7 +189,7 @@ namespace Armoury
 
         private static void ForgetFields()
         {
-            _chMovie = _chLeft = _chLeftHead = _chInner = _chCenter = _chRightCol = _chRole = _chTopTabbar = _chProgPanel = _chDropdown = _chDropBtn = null;
+            _chMovie = _chPrefab = _chLeft = _chLeftHead = _chInner = _chCenter = _chRightCol = _chRole = _chTopTabbar = _chProgPanel = _chDropdown = _chDropBtn = null;
             _chName = _chPrev = _chNext = _chLevelBg = _chLevelIcon = _chXpFill = _chXpGlow = _chSkillBar = _chSkillFill = _chSkillGlow = _chSkillFrame = null;
             _chPerkBox = _chPerkEmpty = _chPerkClip = _chPerkGreen = _chSeps = _chXpWidget = _chFocus = _chEffects = _chBk = null;
             _chGrids.Clear(); _chAttrs.Clear(); _chDiv.Clear(); _chPopPanels.Clear(); _chPopFrames.Clear(); _chPopDiv.Clear(); _chPopBtns.Clear();
@@ -310,9 +314,13 @@ namespace Armoury
             if (_chMovie == null || c.A == null) return;
             var a = c.A;
 
-            // tlo ekranu i srodkowy arkusz (dzieci korzenia filmu zaraz po Standard.Background - pod panelami gry)
-            c.Backdrop(_chMovie, 1);
-            if (_chCenter != null) c.InsertBg(_chMovie, "center_sheet", "sheet", ChSheetLeft, ChSheetTop, ChSheetRight, Math.Max(c.Line, GameLine), 1f, 3);
+            // tlo ekranu i srodkowy arkusz (dzieci korzenia PREFABU zaraz po Standard.Background - pod panelami gry)
+            if (_chPrefab != null)
+            {
+                c.Backdrop(_chPrefab, 1);
+                if (_chCenter != null) c.InsertBg(_chPrefab, "center_sheet", "sheet", ChSheetLeft, ChSheetTop, ChSheetRight, Math.Max(c.Line, GameLine), 1f, 3);
+            }
+            else c.Miss("korzen prefabu CharacterDeveloper (tlo ekranu)");
 
             ChTop(c, a);
             ChLeftCard(c, a);
