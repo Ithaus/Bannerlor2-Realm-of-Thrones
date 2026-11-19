@@ -20,8 +20,13 @@ namespace Armoury
     ///    podniesione przyciski, a pasek XP umiejetnosci i pasek perkow razem z nim, gdy zabraknie 16 j. luzu (bez nachodzenia na przyciski);
     ///  - przy wygladzie: przyciski zamkniecia wysrodkowane nad srodkowym arkuszem (ML = 2 x przesuniecie srodka, wyrownanie Center gry zostaje).
     /// WYGLAD (ApplyCharacter624 - klucz ScreenSkin624 + ScreenSkin624Character, pasek w stylu 1):
-    ///  - tlo: len (alfa 0,85) i arras 150 j. u gory zaraz po Standard.Background; srodkowy arkusz "sheet" od lewej karty (640) do modelu (W - 270),
+    ///  - tlo: len (alfa 0,85) i arras 150 j. u gory zaraz po Standard.Background; srodkowy arkusz "sheet" od lewej karty (640) do W - 410,
     ///    od 130 do linii - jako dziecko korzenia prefabu (nie wezla filmu) przed panelami (model, perki i teksty rysowane nad nim);
+    ///  - 289 (zdjecie Jeffa: "latka" nachodzi na model): arkusz konczy sie PRZED modelem i jego cieniem na ziemi (model 550 j. srodkiem w W - 178,
+    ///    reka ok. W - 310, cien do ok. W - 395; dawniej arkusz do W - 270 i pasek perkow gry 1000 j. do ok. W - 278 - pod reka i cieniem). Wnetrze
+    ///    arkusza wedlug jego krawedzi (ChSheetFit): pasek perkow, opis umiejetnosci i kreski z odstepem 30 j. od obu brzegow (lewy brzeg = ramka
+    ///    ikony umiejetnosci; pozycje perkow gra liczy z Size paska - PerkSelectionBarWidget.GetXPositionOfLevelOnBar), pasek XP umiejetnosci i blok
+    ///    Focus na srodku arkusza (jak przyciski zamkniecia), model 15 j. w prawo (blizej srodka Traits / Party Role);
     ///  - gora: tabbar_long bez obrazka, pod imieniem wstega band_title; przycisk listy postaci = tabliczka pergaminu (postac/name_btn*), imie atramentem,
     ///    poziom na woskowej pieczeci (seal_wax_number), panel postepu = sheet_plain, pasek XP: lozysko bar_empty + ochra; strzalki postaci = page_arrow
     ///    (Next ma HorizontalFlip w pedzlu gry - zostaje);
@@ -48,7 +53,8 @@ namespace Armoury
         private static int _chScanAt = -1;
         private static Widget _chMovie, _chPrefab, _chLeft, _chLeftHead, _chInner, _chCenter, _chRightCol, _chRole, _chTopTabbar, _chProgPanel, _chDropdown, _chDropBtn,
                               _chName, _chPrev, _chNext, _chLevelBg, _chLevelIcon, _chXpFill, _chXpGlow, _chSkillBar, _chSkillFill, _chSkillGlow, _chSkillFrame,
-                              _chPerkBox, _chPerkEmpty, _chPerkClip, _chPerkGreen, _chSeps, _chXpWidget, _chFocus, _chEffects, _chBk, _chXpText;
+                              _chPerkBox, _chPerkEmpty, _chPerkClip, _chPerkGreen, _chSeps, _chXpWidget, _chFocus, _chEffects, _chBk, _chXpText,
+                              _chPerkBar, _chTopList, _chModel;
         private static readonly List<Widget> _chGrids = new List<Widget>(), _chAttrs = new List<Widget>(), _chDiv = new List<Widget>(), _chPopPanels = new List<Widget>(),
                                              _chPopFrames = new List<Widget>(), _chPopDiv = new List<Widget>(), _chPopBtns = new List<Widget>(), _chBigPts = new List<Widget>(),
                                              _chTexts = new List<Widget>(), _chAddIcons = new List<Widget>(), _chCloseX = new List<Widget>(), _chScan = new List<Widget>(),
@@ -64,14 +70,16 @@ namespace Armoury
         private static readonly Action<Scr624Ctx, Widget, int> _chPersonStyle = ChPerson;
         private static readonly Func<Widget, bool> _chInkExcept = ChInkExcept;
 
-        private const float ChSheetLeft = 640f, ChSheetRight = 270f, ChSheetTop = 130f, ChTabH = 52f;
+        private const float ChSheetLeft = 640f, ChSheetRight = 410f, ChSheetTop = 130f, ChTabH = 52f;
+        /// <summary>289: odstep wnetrza od brzegow arkusza (lewy = ramka ikony umiejetnosci: srodek gry od 650 + MarginLeft 20); przesuniecie modelu w prawo.</summary>
+        private const float ChSheetPad = 30f, ChModelShift = 15f;
 
         static partial void ForgetCharacter624(Scr624Ctx c)
         {
             _chScanAt = -1;
             _chMovie = _chPrefab = _chLeft = _chLeftHead = _chInner = _chCenter = _chRightCol = _chRole = _chTopTabbar = _chProgPanel = _chDropdown = _chDropBtn = null;
             _chName = _chPrev = _chNext = _chLevelBg = _chLevelIcon = _chXpFill = _chXpGlow = _chSkillBar = _chSkillFill = _chSkillGlow = _chSkillFrame = null;
-            _chPerkBox = _chPerkEmpty = _chPerkClip = _chPerkGreen = _chSeps = _chXpWidget = _chFocus = _chEffects = _chBk = _chXpText = null;
+            _chPerkBox = _chPerkEmpty = _chPerkClip = _chPerkGreen = _chSeps = _chXpWidget = _chFocus = _chEffects = _chBk = _chXpText = _chPerkBar = _chTopList = _chModel = null;
             _chGrids.Clear(); _chAttrs.Clear(); _chDiv.Clear(); _chPopPanels.Clear(); _chPopFrames.Clear(); _chPopDiv.Clear(); _chPopBtns.Clear();
             _chBigPts.Clear(); _chTexts.Clear(); _chAddIcons.Clear(); _chCloseX.Clear(); _chScan.Clear(); _chPeopleGrids.Clear(); _chShadeWalk.Clear(); _chLifeTexts.Clear();
             _chLastName = null; _chPopVis = -1; _chOverlapLogged = false; _chAttrLogged = false;
@@ -131,9 +139,12 @@ namespace Armoury
                         case "SkillProgressFillBarWidget": _chSkillBar = w; _chXpWidget = w.ParentWidget; break;
                         case "AddFocusPointContainer": _chFocus = w.ParentWidget != null ? w.ParentWidget.ParentWidget : null; break;
                         case "Traits": _chRightCol = w.ParentWidget; break;
-                        case "SkillDescriptionAndEffects": _chEffects = w.ChildCount > 0 ? w.GetChild(0) : null; break;
+                        case "SkillDescriptionAndEffects": _chEffects = w.ChildCount > 0 ? w.GetChild(0) : null; _chTopList = w.ParentWidget; break;
+                        case "PerkSelectionBarWidget": _chPerkBar = w; break;
                         case "FaithfulGrid": case "ClergyGrid": _chPeopleGrids.Add(w); break;   // okno Faith BK: siatki postaci (setki wierszy)
                     }
+                // 289: model postaci - tylko ten z prawej kolumny (rodzic ma dziecko "Traits"); inne tableau (okna BK) bez przesuniecia
+                if (_chModel == null && w.GetType().Name == "CharacterTableauWidget" && w.ParentWidget != null && w.ParentWidget.FindChild("Traits", false) != null) _chModel = w;
                 var bw = w as BrushWidget;
                 if (bw != null)
                 {
@@ -211,7 +222,7 @@ namespace Armoury
         {
             _chMovie = _chPrefab = _chLeft = _chLeftHead = _chInner = _chCenter = _chRightCol = _chRole = _chTopTabbar = _chProgPanel = _chDropdown = _chDropBtn = null;
             _chName = _chPrev = _chNext = _chLevelBg = _chLevelIcon = _chXpFill = _chXpGlow = _chSkillBar = _chSkillFill = _chSkillGlow = _chSkillFrame = null;
-            _chPerkBox = _chPerkEmpty = _chPerkClip = _chPerkGreen = _chSeps = _chXpWidget = _chFocus = _chEffects = _chBk = _chXpText = null;
+            _chPerkBox = _chPerkEmpty = _chPerkClip = _chPerkGreen = _chSeps = _chXpWidget = _chFocus = _chEffects = _chBk = _chXpText = _chPerkBar = _chTopList = _chModel = null;
             _chGrids.Clear(); _chAttrs.Clear(); _chDiv.Clear(); _chPopPanels.Clear(); _chPopFrames.Clear(); _chPopDiv.Clear(); _chPopBtns.Clear();
             _chBigPts.Clear(); _chTexts.Clear(); _chAddIcons.Clear(); _chCloseX.Clear(); _chPeopleGrids.Clear(); _chLifeTexts.Clear();
         }
@@ -548,8 +559,10 @@ namespace Armoury
                 c.PutSpr(_chSkillFrame, null);
                 c.InsertBg(_chSkillFrame, "skill_frame", "frame_cord", 0f, 0f, 0f, 0f, 1f, 99);   // nad ikona (srodek ramki przezroczysty)
             }
-            var div = a.Get("divider_ink");
-            for (int i = 0; i < _chDiv.Count; i++) c.PutSpr(_chDiv[i], div);
+            // 289: kreski (list_filters_divider / divider_mid gry, 4 j. wysokosci) - obrazek gry zabarwiony atramentem jak w Kingdom 624y; divider_ink
+            // (9-slice z brzegami wyzszymi niz widzet) rysowal tylko kreseczke na srodku (zdjecie 623z6: "---" nad paskiem perkow i pod "Learning Rate")
+            for (int i = 0; i < _chDiv.Count; i++) { c.PutCol(_chDiv[i], Ink624.Desc); c.Put(_chDiv[i], F624.Alpha, 0.8f); }
+            ChSheetFit(c);
             // pasek perkow
             if (_chPerkEmpty != null) c.PutSpr(_chPerkEmpty, a.Get("postac/perk_empty"));
             var fill = _chPerkClip != null && _chPerkClip.ChildCount > 0 ? _chPerkClip.GetChild(0) : null;
@@ -567,6 +580,40 @@ namespace Armoury
             if (_chEffects != null) c.Rows("effects", _chEffects, _chEffectStyle);
             c.InkPass(_chCenter, _chInkExcept);
             ChUnshade(c, _chCenter);
+        }
+
+        /// <summary>289: wnetrze srodka gry wedlug krawedzi arkusza (ChSheetLeft .. W - ChSheetRight), nic nie wystaje poza arkusz ani nie wchodzi na model:
+        ///  - pasek perkow (kontener 1000 j. HA Center MR 50, pasek 1000 j. z ML 10 - w grze od ok. 642 do W - 278, pod reka modelu i na ramkach
+        ///    arkusza) - od lewego brzegu + 30 do prawego - 30; pozycje perkow, separatorow i wskaznikow gra liczy z Size paska co klatke;
+        ///  - lista opisu umiejetnosci (ML 20 gry - ramka ikony 30 j. od lewego brzegu arkusza) - MR tak, by tekst i kreska konczyly sie 30 j. przed prawym;
+        ///  - pasek XP umiejetnosci i blok Learning Rate / Focus (HA Center, MR 400 gry - srodek ok. 958 j.) - na srodku arkusza, w jednej osi
+        ///    z przyciskami Cancel/Done (RoomCharacter624);
+        ///  - model o ChModelShift w prawo (cien modelu na ziemi siega w lewo).
+        /// Srodek gry (Center Panel) ma animacje wysuwania PositionXOffset - geometria z Size (bez pozycji): lewy brzeg = W - prawa kolumna - szerokosc.</summary>
+        private static void ChSheetFit(Scr624Ctx c)
+        {
+            if (_chModel != null) c.Put(_chModel, F624.PX, c.Orig(_chModel, F624.PX) + ChModelShift);
+            if (!Geom624.Ok || _chCenter == null) return;
+            float k = ChK(c), W = c.ScreenWU;
+            float wc = Geom624.SizeX(_chCenter) * k;
+            float wr = _chRightCol != null && Geom624.SizeX(_chRightCol) > 1f ? Geom624.SizeX(_chRightCol) * k : 255f;
+            if (W < 800f || wc < 400f) return;
+            float lc = W - wr - wc;                                        // lewy brzeg srodka gry (650 w prefabie)
+            float xl = ChSheetLeft + ChSheetPad, xr = W - ChSheetRight - ChSheetPad;
+            if (xr - xl < 400f) return;
+            float sc = (ChSheetLeft + W - ChSheetRight) * 0.5f;            // srodek arkusza
+            if (_chPerkBox != null && _chPerkBar != null)
+            {
+                float barMl = c.Orig(_chPerkBar, F624.ML);                // 10 w prefabie
+                c.Put(_chPerkBox, F624.ML, (float)Math.Round(xl - barMl - lc));
+                c.Put(_chPerkBox, F624.MR, (float)Math.Round(lc + wc - xr));
+                c.Put(_chPerkBox, F624.SW, (float)Math.Round(xr - xl + barMl));
+                c.Put(_chPerkBar, F624.SW, (float)Math.Round(xr - xl));
+            }
+            if (_chTopList != null) c.Put(_chTopList, F624.MR, (float)Math.Max(0.0, Math.Round(lc + wc - xr)));
+            // HA Center z marginesami: srodek = lc + (wc + ML - MR) / 2
+            if (_chXpWidget != null) c.Put(_chXpWidget, F624.MR, (float)Math.Round(wc + c.Orig(_chXpWidget, F624.ML) - 2f * (sc - lc)));
+            if (_chFocus != null) c.Put(_chFocus, F624.MR, (float)Math.Round(wc + c.Orig(_chFocus, F624.ML) - 2f * (sc - lc)));
         }
 
         private static void ChBk(Scr624Ctx c, ScreenSkinAssets624 a)
