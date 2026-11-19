@@ -104,10 +104,15 @@ namespace Armoury
             public Sprite Spr; public float EL, ER, ET, EB;
             public float SW, SH; public SizePolicy WP, HP;
             public Color Col;
+            public bool Vis;
             public int Mask;
         }
 
-        private const int MSpr = 1, MExt = 2, MSize = 4, MCol = 8;
+        private const int MSpr = 1, MExt = 2, MSize = 4, MCol = 8, MVis = 16;
+
+        // 623s4: pasek miniatur pod nakladka osady (ToggleButton gry) - pusty = ukryty (rama zwoju nie wisi pusta nad mapa)
+        private static Widget _toggle, _chParties, _chChars;
+        private static bool _stripHidden;
         private static readonly Dictionary<Widget, Snap> _snaps = new Dictionary<Widget, Snap>();
         private static readonly Dictionary<BrushWidget, Brush[]> _swapped = new Dictionary<BrushWidget, Brush[]>();   // [0] klon gry, [1] nasz
         private static readonly Dictionary<Widget, Brush[]> _amount = new Dictionary<Widget, Brush[]>();             // [0] _positiveBrush, [1] _negativeBrush gry
@@ -162,8 +167,11 @@ namespace Armoury
                     var r = FindRoot();
                     if (!ReferenceEquals(r, _root)) now = true;
                     else if (_applied != 0)
+                    {
                         for (int i = 0; i < _watchCount; i++)
                             if (_watch[i].ChildCount != _watchN[i]) { now = true; break; }
+                        if (!now && _toggle != null && StripEmpty() != _stripHidden) now = true;   // gra przelaczyla liste paska (klikniecie)
+                    }
                 }
                 if (now)
                 {
@@ -264,6 +272,7 @@ namespace Armoury
             if (first) _gen++;
             if (_sow != null) ApplySettlement(cur);
             ApplyTree(cur);
+            if (_sow != null) StripVisibility();
             Prune();
             if (_dead) return;
             _applied = 1;
@@ -309,6 +318,8 @@ namespace Armoury
             Detach(_bgLeft); Detach(_arras);
             for (int i = 1; i < _halves.Count; i += 2) Detach(_halves[i]);
             _root = _sow = _leftPanel = _rightPanel = _bgLeft = _arras = null;
+            _toggle = _chParties = _chChars = null;
+            _stripHidden = false;
             _wide = false;
             _measureTries = 0;
             _halves.Clear();
@@ -348,7 +359,7 @@ namespace Armoury
             s = new Snap
             {
                 Spr = w is BrushWidget ? null : w.Sprite, EL = w.ExtendLeft, ER = w.ExtendRight, ET = w.ExtendTop, EB = w.ExtendBottom,
-                SW = w.SuggestedWidth, SH = w.SuggestedHeight, WP = w.WidthSizePolicy, HP = w.HeightSizePolicy, Col = w.Color, Mask = mask,
+                SW = w.SuggestedWidth, SH = w.SuggestedHeight, WP = w.WidthSizePolicy, HP = w.HeightSizePolicy, Col = w.Color, Vis = w.IsVisible, Mask = mask,
             };
             _snaps[w] = s;
             return s;
@@ -360,6 +371,7 @@ namespace Armoury
             if ((s.Mask & MExt) != 0) { w.ExtendLeft = s.EL; w.ExtendRight = s.ER; w.ExtendTop = s.ET; w.ExtendBottom = s.EB; }
             if ((s.Mask & MSize) != 0) { w.SuggestedWidth = s.SW; w.SuggestedHeight = s.SH; w.WidthSizePolicy = s.WP; w.HeightSizePolicy = s.HP; }
             if ((s.Mask & MCol) != 0) w.Color = s.Col;
+            if ((s.Mask & MVis) != 0) w.IsVisible = s.Vis;
         }
 
         /// <summary>Sprite gry tego widzetu (z zapisu, gdy juz podmieniony).</summary>
@@ -676,7 +688,48 @@ namespace Armoury
                 _wide = wide;
             }
             if (_rightPanel == null || !Alive(_rightPanel)) _rightPanel = _sow.FindChild("RightPanel", true);
-            if (_rightPanel != null) SetSprite(_rightPanel, a.TopRight, false);   // Extend 11 gry zostaje - obrazek ma rozmiar rysowanego pola (978x179)
+            // 623s4: Extend 11 gry zostaje - gra rysuje sprite w prostokacie 967x168 (x 953, y -6 przy 1920x1080; widzet 956x157 + Extend), obrazek ma
+            // dokladnie ten rozmiar (wczesniej 978x179 - sciskany o 6 % w pionie: pas imion konczyl sie nad 2. linia imienia). Widoczny pergamin do y 149
+            // jak panel gry, nizej przezroczysto.
+            if (_rightPanel != null) SetSprite(_rightPanel, a.TopRight, false);
+            if (_toggle == null || !Alive(_toggle))
+            {
+                _toggle = _sow.FindChild("ToggleButton", true);
+                _chParties = _toggle != null ? _toggle.FindChild("ChildPartiesList", true) : null;
+                _chChars = _toggle != null ? _toggle.FindChild("ChildCharactersList", true) : null;
+                if (_chParties == null || _chChars == null) _toggle = null;   // inny prefab - pasek jak w grze
+            }
+        }
+
+        /// <summary>623s4: pasek miniatur (ToggleButton: przycisk gry + nasza rama zwoju) pokazuje liste "drugiej strony" (oddzialy, gdy panel ma postacie, i odwrotnie) -
+        /// gra wybiera Brush przycisku z widocznej listy (SettlementMenuPartyCharacterListsButtonWidget.OnLateUpdate). Pusta lista (brak oddzialow w osadzie,
+        /// lista jeszcze niewybrana) = pusty pasek z rama wiszacy nad mapa pod nakladka: wtedy caly ToggleButton ukryty (klikniecie przelaczyloby panel na
+        /// pusta liste - nic nie ginie); lista z miniaturami - widoczny jak w grze. Off/nowe menu - widocznosc z zapisu.</summary>
+        private static bool StripEmpty()
+        {
+            if (_toggle == null) return false;
+            Widget l = _chParties.IsVisible ? _chParties : _chChars.IsVisible ? _chChars : null;
+            if (l == null) return true;
+            for (int i = 0; i < l.ChildCount; i++)
+            {
+                var c = l.GetChild(i);
+                if (c != null && c.IsVisible) return false;
+            }
+            return true;
+        }
+
+        private static void StripVisibility()
+        {
+            if (_toggle == null) return;
+            bool empty = StripEmpty();
+            Snap s;
+            if (empty)
+            {
+                Save(_toggle, MVis);
+                if (_toggle.IsVisible) _toggle.IsVisible = false;
+            }
+            else if (_snaps.TryGetValue(_toggle, out s) && (s.Mask & MVis) != 0 && _toggle.IsVisible != s.Vis) _toggle.IsVisible = s.Vis;
+            _stripHidden = empty;
         }
 
         private static void ApplyTree(TopSkinAssets623 a)
@@ -840,7 +893,7 @@ namespace Armoury
         private static void Watch(Widget w)
         {
             string id = w.Id;
-            if (id != "CharacterList" && id != "PartyList" && id != "AttackerPartyList" && id != "DefenderArmyList") return;
+            if (id != "CharacterList" && id != "PartyList" && id != "AttackerPartyList" && id != "DefenderArmyList" && id != "ChildPartiesList" && id != "ChildCharactersList") return;
             for (int i = 0; i < _watchCount; i++) if (ReferenceEquals(_watch[i], w)) return;
             if (_watchCount >= _watch.Length) return;
             _watch[_watchCount] = w; _watchN[_watchCount] = w.ChildCount; _watchCount++;
@@ -1099,6 +1152,7 @@ namespace Armoury
         {
             return (_sow != null ? "osada: lewy pas " + (_leftPanel != null ? (_wide ? "TAK (szeroki ekran: pergamin + arras " + (_cur != null ? _cur.ArrasW.ToString("0") : "-") + ")" : "TAK") : "NIE")
                                    + ", prawy panel " + (_rightPanel != null ? "TAK" : "NIE")
+                                   + ", pasek miniatur " + (_toggle == null ? "jak w grze" : _stripHidden ? "pusty - ukryty" : "widoczny")
                                  : "spotkanie: polowy " + (_halves.Count / 2))
                    + ", ikony " + _nIcons + ", ramki portretow " + _nSlots + ", napisy " + _nTexts + ", zmiany dzienne " + _nAmount + ", przyciski " + _nButtons
                    + ", listy portretow " + _watchCount + (_widgetFails > 0 ? ", widzety pominiete " + _widgetFails : "");
