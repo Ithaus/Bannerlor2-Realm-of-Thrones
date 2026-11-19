@@ -247,6 +247,10 @@ namespace Armoury
                 {
                     var spr = c.OrigSprite(w);
                     if (spr != null && spr.Name == "General\\CharacterCreation\\character_creation_background_gradient") continue;   // kolumna bohatera z modelem
+                    // 624z: ciemny gradient dolu strony (strona jednostki: drzewo i zestaw "Set 1/1") - na pergaminie zbedny, atrament na nim nieczytelny
+                    if (spr != null && spr.Name == "StdAssets\\scroll_hide") c.PutSpr(w, null);
+                    // 624z: biale kropki listy wydarzen - atrament opisow
+                    else if (spr != null && spr.Name == "Encyclopedia\\subpage_ball") c.PutCol(w, Ink624.Desc);
                 }
                 for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) _encWalk.Add(ch); }
                 if (bw == null || c.SeenNow(w)) continue;
@@ -254,9 +258,10 @@ namespace Armoury
                 if (game == null) continue;
                 if (w is TextWidget || w is RichTextWidget || w is EditableTextWidget)
                 {
-                    if (!EncAnyLight(game) || EncOnSolidButton(c, w)) continue;
+                    if (!PzNeeds(game, true)) continue;
+                    if (EncOnSolidButton(c, w) && !EncPlate(c, (ButtonWidget)w.ParentWidget)) continue;
                     var b = c.Own(bw);
-                    if (b != null) EncInkBrush(b);
+                    if (b != null) PzInkBrush(b, game, true);
                 }
                 else if (Scr624Ctx.BaseName(game) == "Encyclopedia.Scroll.Shadow")
                 {
@@ -283,21 +288,39 @@ namespace Armoury
             return spr != null && spr.Name != null && spr.Name.StartsWith("General\\Button\\", StringComparison.Ordinal);
         }
 
+        /// <summary>624z: pelny przycisk gry na stronie (np. "Factions" pod herbem frakcji, przyciski Diplomacy) - tabliczka pergaminu (jak przyciski
+        /// krolestwa), napis w nim atramentem. false - brak grafiki, przycisk zostaje jak w grze z jasnym napisem.</summary>
+        private static bool EncPlate(Scr624Ctx c, ButtonWidget btn)
+        {
+            var a = c.A;
+            if (a == null || btn == null) return false;
+            var n = a.Get("btn_parch_normal");
+            if (n == null) return false;
+            var b = c.Own(btn);
+            if (b == null) return false;
+            KdPlate(b, n, a.Get("btn_parch_hover"), a.Get("btn_parch_pressed"), a.Get("btn_parch_hover"), a.Get("btn_parch_disabled"), null);
+            return true;
+        }
+
         private static bool EncAnyLight(Brush b)
         {
             foreach (var st in b.Styles) if (st != null && Ink624.Lum(st.FontColor) > 0.6f) return true;
             return false;
         }
 
-        /// <summary>We wlasnym klonie: style jasne -&gt; atrament, jasne style linkow -&gt; rubryka (link dalej widac). Alfa pisma bez zmian.</summary>
-        private static void EncInkBrush(Brush b)
+        /// <summary>624z: wpis listy bez wiedzy gracza (EncyclopediaList.Item.InfoUnavailable.Name.Text: #E1E1E1, alfa pisma 0,6) - atrament wyblakly
+        /// #76624C z pelna alfa (szary z alfa 0,6 na pergaminie byl ledwo widoczny), bez obrysu.</summary>
+        private static void EncFaded(Brush b)
         {
             foreach (var st in b.Styles)
             {
-                if (st == null || Ink624.Lum(st.FontColor) <= 0.6f) continue;
-                var to = st.Name != null && st.Name.StartsWith("Link", StringComparison.Ordinal) ? Ink624.Rubric : Ink624.Text;
-                st.FontColor = new Color(to.Red, to.Green, to.Blue, st.FontColor.Alpha);
+                if (st == null) continue;
+                var f = Ink624.Faded;
+                var nc = new Color(f.Red, f.Green, f.Blue, st.FontColor.Alpha);
+                if (st.FontColor != nc) st.FontColor = nc;
+                if (st.TextAlphaFactor < 1f) st.TextAlphaFactor = 1f;
             }
+            PzStrip(b);
         }
 
         private static PropertyInfo _encAvail, _encUnavail;
@@ -326,7 +349,8 @@ namespace Armoury
             var cur = pi.GetValue(row, null) as Brush;
             if (cur == null || c.Ours(cur) || !EncAnyLight(cur)) return;
             var mine = c.CloneOf(cur);
-            EncInkBrush(mine);
+            if (ReferenceEquals(pi, _encUnavail)) EncFaded(mine);   // 624z: wpis bez wiedzy (alfa pisma 0,6) - wyblakly brunat, pelna alfa
+            else PzInkBrush(mine, cur, true);
             c.PutMember(row, pi.Name, mine);
         }
 
@@ -342,9 +366,9 @@ namespace Armoury
                 var t = row.GetChild(k) as BrushWidget;
                 if (t == null || !(t is TextWidget || t is RichTextWidget)) continue;
                 var g = c.GameBrush(t);
-                if (g == null || !EncAnyLight(g)) continue;
+                if (g == null || !PzNeeds(g, true)) continue;
                 var tb = c.Own(t);
-                if (tb != null) EncInkBrush(tb);
+                if (tb != null) PzInkBrush(tb, g, true);
             }
             var hover = c.A != null ? c.A.Get("row_hover") : null;
             if (hover == null) return;
