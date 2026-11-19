@@ -486,6 +486,7 @@ namespace Armoury
         {
             _startSaid = false;
             try { NavGuard334.SessionStart(); } catch (Exception e) { Stumble("NavGuard334.SessionStart", e); }   // 334c: straznik pozycji - kazda kampania
+            try { RotStorySiege628.SessionStart(); } catch (Exception e) { Stumble("RotStorySiege628.SessionStart", e); }   // 628: oblezenia fabuly ROT - kazda kampania
             try { ScaNoBandits320.Wire(); } catch (Exception e) { Stumble("ScaWire", e); }   // 334c (B334-1): latki SCA przed linia startu (kolejnosc sluchaczy)
             try { EnsureHooks(); } catch (Exception e) { Stumble("EnsureHooks", e); }
             try { EnsureStanceHook(); } catch (Exception e) { Stumble("EnsureStanceHook", e); }

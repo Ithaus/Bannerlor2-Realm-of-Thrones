@@ -12862,6 +12862,10 @@ namespace Armoury
         [SettingPropertyGroup("Wars of the books")]
         public bool PartyPositionGuard334c { get; set; } = true;
 
+        [SettingPropertyBool("Story Siege Guard", HintText = "The great sieges of the story (the Blackwater, the Wall, the Battle of the Bastards, Harrenhal) keep their army: the host the story raises for Stannis, Mance, Jon or Roose is not broken up at once by the strategic AI and does not lift the siege on its own; if the leader has no company of his own when the story calls him (dead, or his men already routed under the walls), the story event ends the way Realm of Thrones ends it instead of crashing the game, and a leader who is only waiting for his company gets up to a week. Off = as before", RequireRestart = false)]
+        [SettingPropertyGroup("Wars of the books")]
+        public bool RotStorySiegeGuard628 { get; set; } = true;
+
         [SettingPropertyBool("Canon War Stance", HintText = "In the War of the Five Kings the Banner Kings war stance of the North, the crown and their allies weighs the strength of the whole alliance on each side, not of one realm against its strongest foe, and the Iron Islands at war with the North keep the usual stance of a raider instead of hiding at home: a defensive stance forbids all raids and sieges. Off = Banner Kings decides alone, as before", RequireRestart = false)]
         [SettingPropertyGroup("Wars of the books")]
         public bool CanonWarStance334c { get; set; } = true;
@@ -17782,6 +17786,7 @@ namespace Armoury
             s.BkVetoNextTarget334 = BkVetoNextTarget334;
             s.IronbornCanonReave334 = IronbornCanonReave334;
             s.PartyPositionGuard334c = PartyPositionGuard334c;
+            s.RotStorySiegeGuard628 = RotStorySiegeGuard628;
             s.CanonWarStance334c = CanonWarStance334c;
             s.ScaCoalitionOwn334c = ScaCoalitionOwn334c;
             s.LocalPower334e = LocalPower334e;

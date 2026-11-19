@@ -544,9 +544,9 @@ namespace Armoury
         }
 
         /// <summary>Prefiks ROT BlackwaterSiegeEvent.SetupSiegeAttackers: przejscia Stannisa i partii wojennych rodow Smoczej Skaly anulowane PRZED teleportem. Nie rzuca.</summary>
-        public static void BwSetupPrefix()
+        public static void BwSetupPrefix(bool __runOriginal)
         {
-            if (!On) return;
+            if (!On || !__runOriginal) return;   // 628: RotStorySiege628 wstrzymal ustawienie (wodz bez druzyny) - ROT nikogo nie przenosi
             try
             {
                 var names = new List<string>();
@@ -586,9 +586,9 @@ namespace Armoury
         }
 
         /// <summary>Postfiks SetupSiegeAttackers: czlonkowie SiegeArmy (i wodz) - przejscie anulowane, pozycja NaN naprawiona. Nie rzuca.</summary>
-        public static void BwSetupPostfix(object __instance)
+        public static void BwSetupPostfix(object __instance, bool __runOriginal)
         {
-            if (!On) return;
+            if (!On || !__runOriginal) return;   // 628: ustawienie wstrzymane - SiegeArmy moze byc stara (rozwiazana) armia
             try
             {
                 var army = _fSiegeArmy != null && __instance != null ? _fSiegeArmy.GetValue(__instance) as Army : null;
@@ -697,6 +697,7 @@ namespace Armoury
                       .Append(" (partie: ").Append(_dNames.Count > 0 ? string.Join(", ", _dNames.ToArray()) : "-").Append(')')
                       .Append(" | przed gra: przejscia bez konca anulowane ").Append(_dPreSkip).Append(", koniec wodza poprawiony ").Append(_dPreLead)
                       .Append(" | Blackwater: anulowane przed teleportem ").Append(_dBwPre).Append(", po ").Append(_dBwPost).Append(", obroncy ").Append(_dBwDefend).Append(", naprawione ").Append(_dBwFixed)
+                      .Append(" | ").Append(RotStorySiege628.Summary())
                       .Append(" | sesja: NaN ").Append(_sNan).Append(", pogoda ").Append(Volatile.Read(ref _sWeather)).Append(" | potkniecia ").Append(_dStumbles).Append(" (sesja ").Append(_stumbles).Append(").");
                     Log.Info(sb.ToString());
                 }
