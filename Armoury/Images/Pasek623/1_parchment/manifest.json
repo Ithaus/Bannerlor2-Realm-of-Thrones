@@ -1443,6 +1443,19 @@
    "note": "right info panel; mirror of left",
    "w": 1080
   },
+  "rosette": {
+   "atlas": {
+    "h": 20,
+    "w": 20,
+    "x": 2,
+    "y": 1060
+   },
+   "game_h": 10,
+   "game_w": 10,
+   "h": 20,
+   "note": "623s2: rozeta z rogu army_bg, poza kolem przezroczysta (rogi dziennika na pergaminie)",
+   "w": 20
+  },
   "speed_fast": {
    "atlas": {
     "h": 48,

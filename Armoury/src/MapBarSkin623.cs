@@ -786,7 +786,8 @@ namespace Armoury
                 // o +2/+2. Ze stylem tlo bylo pusta tabliczka z rozetami, a przycisk z mieczami mniejsza tabliczka wystajaca z jej rogu (2 w prawo i w dol)
                 // i wchodzaca 13 jednostek w sznur prawego panelu (gra trzyma dol tla 50/86 nad dolem ekranu, a gora paska liczb jest 63/99). Teraz tlo bez
                 // obrazka (wszystkie warstwy przezroczyste we wlasnym klonie pedzla - Off oddaje klon gry), przycisk przy prawym brzegu tla (= prawy brzeg
-                // panelu liczb, przesuniecie X 0), a jego dol co klatke nad sznurem (ArmyPlate we Frame). Miecze na srodku przycisku (623m).
+                // panelu liczb), a jego dol co klatke nad sznurem (ArmyPlate we Frame). Miecze na srodku przycisku (623m).
+                // 623s2: tabliczka zadokowana - dol 1 jednostke w sznurze, prawy brzeg = prawy brzeg panelu (ArmyPlate), obrazek = zakladka z tla zbiorki stylu.
                 var ob = Own(armyBg);
                 LayerSprite(ob, "Default", a.Get("army_bg"));
                 HideLayers(ob);
@@ -802,7 +803,6 @@ namespace Armoury
                     Save(bw, MLayout);
                     if (bw.HorizontalAlignment != HorizontalAlignment.Right) bw.HorizontalAlignment = HorizontalAlignment.Right;
                     if (bw.VerticalAlignment != VerticalAlignment.Bottom) bw.VerticalAlignment = VerticalAlignment.Bottom;
-                    if (bw.PositionXOffset != 0f) bw.PositionXOffset = 0f;
                     _armyBtn = bw;
                     break;
                 }
@@ -1179,29 +1179,56 @@ namespace Armoury
         }
 
         /// <summary>623q: tabliczka zbiorki (przycisk) stoi tlem tylko przy stylu - dziennik na pergaminie mierzy wtedy przycisk, nie puste tlo 95x70.</summary>
+        /// <summary>623s2: rozeta z rogu tla zbiorki stylu 1 (wpis 'rosette' w manifest.json) - rogi dziennika na pergaminie; null poza stylem 1.</summary>
+        internal static Sprite LogRosette623 { get { var a = _cur; return a != null && a.Style == 1 && _applied == 1 ? a.Get("rosette") : null; } }
+
         internal static bool ArmyPlateHidden623 { get { return _armyBtn != null && _applied != 0; } }
 
         private static int _armyLiftLogged;
 
-        /// <summary>623q: co klatke dol przycisku zbiorki 1 jednostke nad gora prawego panelu liczb (sznur stylu = gora InfoBarWidget, tlo stylu je wypelnia).
-        /// Tlo zbiorki i pasek liczb animuje gra (zwiniety/rozwiniety, 0,2 i 0,45 s) - liczone z ukladu poprzedniej klatki, w pikselach, przez skale z tla.</summary>
+        /// <summary>623s2: co klatke tabliczka zbiorki ZADOKOWANA na prawym panelu liczb: dol 1 jednostke W sznurze (gora InfoBarWidget = sznur stylu, tlo stylu
+        /// je wypelnia) - zadnej szczeliny mapy (623q: 1 jednostka NAD sznurem plus 1 przezroczystego marginesu obrazka = pas mapy 2-3 px), prawy brzeg = prawy
+        /// brzeg panelu (tlo stylu ArmBar623Right albo pasek liczb). Obrazek tabliczki to zakladka z tla zbiorki stylu (dol bez ramki, bez marginesu - generator
+        /// tools/pasek623/plytka_zbiorki623s2.py). Tlo zbiorki i pasek liczb animuje gra (zwiniety/rozwiniety, 0,2 i 0,45 s) - liczone z ukladu poprzedniej klatki,
+        /// w pikselach, przez skale z tla; przesuniecia z polozenia TLA (gra go nie przesuwa w poziomie, my w ogole), nie przycisku - bez sprzezenia z wlasnym
+        /// przesunieciem.</summary>
         private static void ArmyPlate()
         {
             var bg = _army; var b = _armyBtn; var info = _info;
             if (bg == null || b == null || !bg.IsVisible) return;
-            float lift = 0f;
+            float lift = 0f, dx = 0f;
             float hb = bg.Bottom - bg.Top;
             if (info != null && info.IsVisible && hb > 1f && bg.SuggestedHeight > 1f)
             {
                 float k = hb / bg.SuggestedHeight;   // piksele na jednostke (tlo ma rozmiar Fixed)
                 float by = GY(bg) + hb, iy = GY(info);
-                float over = (by - iy) / k;          // o ile dol tla wchodzi w panel liczb (jednostki)
-                lift = Math.Max(0f, (float)Math.Ceiling(over) + 1f);
-                if (lift > hb / k - b.SuggestedHeight) lift = Math.Max(0f, hb / k - b.SuggestedHeight);   // przycisk zostaje w obrysie tla
-                if (_armyLiftLogged < 2 && lift > 0f) { _armyLiftLogged++; Log.Info(P + "623q: tabliczka zbiorki armii nad sznurem - dol tla wchodzil w panel liczb o " + over.ToString("0.#") + " jednostek, przycisk podniesiony o " + lift.ToString("0") + " (skala " + k.ToString("0.###") + ")."); }
+                float over = (by - iy) / k;          // o ile dol tla wchodzi w panel liczb (jednostki; ujemne - tlo konczy sie nad panelem)
+                lift = over - DockIn;
+                float maxLift = Math.Max(0f, hb / k - b.SuggestedHeight);
+                if (lift > maxLift) lift = maxLift;  // przycisk zostaje w obrysie tla od gory
+                if (lift < -DockMax) lift = -DockMax;
+                lift = (float)Math.Round(lift * 2f) * 0.5f;   // pol jednostki - bez drgania przy animacji
+                // prawy brzeg: tlo stylu prawego panelu (dziecko InfoBarWidget, do prawej) albo sam pasek liczb
+                Widget edge = _bgRight != null && _bgRight.IsVisible && SizeX(_bgRight) > 1f ? _bgRight : info;
+                float ew = SizeX(edge), bw = SizeX(bg);
+                if (ew > 1f && bw > 1f)
+                {
+                    dx = (float)Math.Round(((PosX(edge) + ew) - (PosX(bg) + bw)) / k);   // przycisk do prawej w tle, marginesy zero
+                    if (dx > DockMax) dx = DockMax; else if (dx < -DockMax) dx = -DockMax;
+                }
+                if (_armyLiftLogged < 2 && (Math.Abs(lift - _armyLiftLast) >= 1f || Math.Abs(dx - _armyDxLast) >= 1f))
+                {
+                    _armyLiftLogged++; _armyLiftLast = lift; _armyDxLast = dx;
+                    Log.Info(P + "623s2: tabliczka zbiorki zadokowana na sznurze - dol tla wchodzil w panel liczb o " + over.ToString("0.#") + " jednostek, przycisk podniesiony o "
+                             + lift.ToString("0.#") + " (dol " + DockIn.ToString("0") + " jedn. w sznurze), przesuniety w poziomie o " + dx.ToString("0") + " do prawego brzegu panelu (skala " + k.ToString("0.###") + ").");
+                }
             }
             if (b.PositionYOffset != -lift) b.PositionYOffset = -lift;
+            if (b.PositionXOffset != dx) b.PositionXOffset = dx;
         }
+
+        private const float DockIn = 1f, DockMax = 24f;
+        private static float _armyLiftLast = -999f, _armyDxLast = -999f;
 
         private static float GY(Widget w)
         {
@@ -1439,7 +1466,7 @@ namespace Armoury
                    + (_mock != null ? "TAK" : "BRAK") + ", ramki gry zdjete dodatkowo " + _framesHidden
                    + " | 623m: ozdobniki " + (_cur != null && _cur.Style == 1 ? BarSkinAssets623.OrnNames[_cur.Orn] + (_cur.PanelNote.Length > 0 ? " (" + _cur.PanelNote + ")" : "") : "-")
                    + ", choragwie " + (_penL != null && _penR != null ? "TAK" : "NIE") + ", ikony wysrodkowane (wyrownanie/marginesy) " + _iconsCentred
-                   + " | 623q: zbiorka armii " + (_armyBtn != null ? "jedna tabliczka (tlo bez obrazka), podniesienie nad sznur " + (-_armyBtn.PositionYOffset).ToString("0") : "bez przycisku");
+                   + " | 623q: zbiorka armii " + (_armyBtn != null ? "jedna tabliczka (tlo bez obrazka), 623s2: zadokowana - podniesienie " + (-_armyBtn.PositionYOffset).ToString("0.#") + ", w poziomie " + _armyBtn.PositionXOffset.ToString("0") : "bez przycisku");
         }
 
         internal static string PhotoNote()
