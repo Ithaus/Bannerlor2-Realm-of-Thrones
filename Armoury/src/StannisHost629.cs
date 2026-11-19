@@ -50,7 +50,7 @@ namespace Armoury
         internal const string P = "Stannis (629): ";
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private const string DragonstoneId = "dragonstone", ReachId = "empire_w", CrownId = "vlandia", StormId = "stormlands";
-        private const string FlorentId = "ROTclan_127", GarlanId = "lord_1_75", StormsEndId = "town_EW3", RenlyClanId = "clan_empire_west_2";
+        private const string FlorentId = "ROTclan_127", GarlanId = "lord_1_75", StormsEndId = "town_EW3", RenlyClanId = "clan_empire_west_2", BucklerId = "clan_empire_west_4";
         private static readonly Vec2 Landing = new Vec2(510.0178f, 396.9625f);   // punkt ladowania chorazych w ROT BlackwaterSiegeEvent.SetupSiegeAttackers
 
         internal static bool HostOn { get { var s = Settings.Current; return s != null && s.RenlyHostToStannis629; } }
@@ -78,7 +78,8 @@ namespace Armoury
         private static long _dChestAdd; private static int _dChestN; private static readonly Dictionary<string, long> _dUnfrozen = new Dictionary<string, long>(StringComparer.Ordinal);
         // stan wydarzenia Czarnego Nurtu w sesji
         private static double _levyStartTime = -1;   // EventStartTime wydarzenia, dla ktorego pobor juz byl
-        private static double _setupAt = -1;          // godzina ustawienia armii (D, zegar oblezenia)
+        private static double _setupAt = -1;          // godzina pierwszego ustawienia armii w wydarzeniu (D, zegar oblezenia)
+        private static double _setupEv = -1;          // EventStartTime wydarzenia, dla ktorego liczy _setupAt
         private static bool _setupMoves;              // prefiks: ROT przenosi armie (warunek "flag" ROT)
         private static int _lineDay = -1, _waitDay = -1, _stallDay = -1;
         private static int _sRenly, _sFlorent, _sFiefs, _sLevy, _sLand, _sWait, _sStall;
@@ -107,7 +108,7 @@ namespace Armoury
         {
             _carry.Clear(); _pDay.Clear(); _pDayN = -1; _crisis.Clear(); _crisisHour = -1; _expHour = -1; _expedition = false;
             _dChestAdd = 0; _dChestN = 0; _dUnfrozen.Clear();
-            _levyStartTime = -1; _setupAt = -1; _setupMoves = false; _lineDay = -1; _waitDay = -1; _stallDay = -1;
+            _levyStartTime = -1; _setupAt = -1; _setupEv = -1; _setupMoves = false; _lineDay = -1; _waitDay = -1; _stallDay = -1;
             try { EnsureHooks(); } catch (Exception e) { _state = "wyjatek " + e.GetType().Name; Stumble("EnsureHooks", e); }
             try
             {
@@ -279,6 +280,17 @@ namespace Armoury
                 Settlement se = null;
                 try { se = Settlement.Find(StormsEndId); } catch { }
                 MobileParty gar = null;
+                // recenzja 629: Storm's End musi przejsc do Stannisa razem z rodami Krain Burzy (wlasciciel - rod Renly'ego, rod Krain Burzy poza Bucklerami
+                // i graczem, albo juz Smocza Skala); twierdza wroga (np. zdobyta przez korone) - ludzie Renly'ego nie ida do cudzej zalogi
+                bool seOurs = false;
+                try
+                {
+                    var oc = se != null ? se.OwnerClan : null;
+                    var dsk = KingdomById(DragonstoneId);
+                    seOurs = oc != null && oc != Clan.PlayerClan && (oc == renlyClan || (oc.Kingdom != null && ((oc.Kingdom.StringId == StormId && oc.StringId != BucklerId) || oc.Kingdom == dsk)));   // Bucklerowie - ROT przenosi ich do Westerlands
+                }
+                catch (Exception e) { Stumble("Renly(wlasciciel)", e); }
+                if (!seOurs) se = null;
                 try { if (se != null && se.Town != null) { gar = se.Town.GarrisonParty; if (gar == null && !se.IsUnderSiege) { se.AddGarrisonParty(); gar = se.Town.GarrisonParty; } } } catch (Exception e) { Stumble("Renly(zaloga)", e); }
                 int total = 0, toSt = 0, toGar = 0, skipped = 0, parties = 0;
                 foreach (var wp in renlyClan.WarPartyComponents.ToList())
@@ -300,7 +312,7 @@ namespace Armoury
                 catch (Exception e) { Stumble("Renly(kiesa)", e); gold = -1; }
                 Line("Renly - smierc Renly'ego | dzien " + day + " | druzyn rodu " + parties + ", szeregowych " + total + ": do druzyny Stannisa " + toSt
                      + (sp == null ? " (Stannis bez druzyny)" : " (" + Nm(sp) + ", teraz " + sp.MemberRoster.TotalManCount + "/" + sp.Party.PartySizeLimit + ")")
-                     + ", do zalogi Storm's End " + toGar + (gar == null ? " (brak zalogi)" : "") + ", w bitwie/oblezeniu (przepadaja jak w ROT) " + skipped
+                     + ", do zalogi Storm's End " + toGar + (!seOurs ? " (Storm's End nie przechodzi do Stannisa)" : gar == null ? " (brak zalogi)" : "") + ", w bitwie/oblezeniu (przepadaja jak w ROT) " + skipped
                      + ", zostaje bez miejsca " + Math.Max(0, total - toSt - toGar - skipped) + " | kiesa Renly'ego " + gold + " zl -> Stannis | karencja wojny 166 (B): rodow " + _carry.Count + ".");
             }
             catch (Exception e) { Stumble("RenlyPrefix", e); }
@@ -398,7 +410,8 @@ namespace Armoury
             var rc = k != null ? k.RulingClan : null;
             var hs = rc != null ? rc.HomeSettlement : null;
             if (hs != null && hs.IsVillage && hs.Village != null) hs = hs.Village.Bound;
-            return hs != null && (hs.IsTown || hs.IsCastle) ? hs : null;
+            // recenzja 629: siedziba w rekach wroga (HomeSettlement zostaje po utracie) to nie stolica w kryzysie - jej oblezenie przez swoich nie odmraza zapasu
+            return hs != null && (hs.IsTown || hs.IsCastle) && hs.MapFaction == k ? hs : null;
         }
 
         /// <summary>Kryzys korony krolestwa `k`: stolica (siedziba rodu panujacego) oblegana albo wyprawa fabularna (Smocza Skala, Czarny Nurt). Klucz BlackwaterMuster629. Nie rzuca.</summary>
@@ -536,7 +549,7 @@ namespace Armoury
                 // kolejnosc odbiorcow: druzyny pana twierdzy, Stannis, inne druzyny (najwiecej miejsca)
                 var order = new List<MobileParty>();
                 foreach (var mp in ours) if (mp.ActualClan == st.OwnerClan) order.Add(mp);
-                order.Add(sp);
+                if (sp.MapEvent == null) order.Add(sp);   // recenzja 629: ROT nie sprawdza bitwy wodza przy ustawieniu - rostera w bitwie nie ruszamy
                 foreach (var mp in ours.OrderByDescending(Room)) if (!order.Contains(mp)) order.Add(mp);
                 int got = 0;
                 foreach (var mp in order)
@@ -602,7 +615,10 @@ namespace Armoury
             if (!__runOriginal || !moved || __instance == null) return;
             try
             {
-                _setupAt = CampaignTime.Now.ToHours;
+                // recenzja 629: zegar rozkazu oblezenia od PIERWSZEGO ustawienia w tym wydarzeniu - armia rozwiazana z bezczynnosci (600) i ustawiona przez ROT
+                // ponownie nie zeruje tygodnia (inaczej petla: postoj, rozpad, ponowne ustawienie - bez szturmu)
+                double ev0 = StartHours(__instance);
+                if (_setupAt < 0 || _setupEv != ev0) { _setupAt = CampaignTime.Now.ToHours; _setupEv = ev0; }
                 var lp = _fLeader.GetValue(__instance) as MobileParty;
                 var army = _fArmy != null ? _fArmy.GetValue(__instance) as Army : null;
                 if (!LandOn || lp == null || !lp.IsActive || lp.MapEvent != null) return;
@@ -652,7 +668,8 @@ namespace Armoury
             var kl = KingsLanding();
             if (lp == null || !lp.IsActive || lp.Army == null || lp.MapEvent != null || lp.SiegeEvent != null || kl == null) return;
             if (lp.DefaultBehavior == AiBehavior.BesiegeSettlement) return;
-            double since = _setupAt >= 0 ? _setupAt : StartHours(ev);
+            double evStart = StartHours(ev);
+            double since = _setupAt >= 0 && _setupEv == evStart ? _setupAt : evStart;
             if (since < 0 || CampaignTime.Now.ToHours - since < CampaignTime.DaysInWeek * 24.0) return;
             SetPartyAiAction.GetActionForBesiegingSettlement(lp, kl, MobileParty.NavigationType.Default, false);
             _sStall++;
