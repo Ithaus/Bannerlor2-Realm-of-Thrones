@@ -880,6 +880,11 @@ LABELS = {
     'BkVetoNextTarget334': 'Army Objective Skips Vetoed Seats',
     'IronbornCanonReave334': 'Ironborn Reave The North',
     'PartyPositionGuard334c': 'Party Position Guard',   # paczka 334c
+    'RotStorySiegeGuard628': 'Story Siege Guard',   # paczka 628 (dotad wpisane recznie w McmSettings.cs)
+    'RenlyHostToStannis629': "Renly's Host Goes To Stannis",   # paczka 629 A/E
+    'ClanBudgetCarryWar629': 'Houses Keep War Budget When Changing Sides',   # paczka 629 B
+    'BlackwaterMuster629': 'Crown In Crisis Musters',   # paczka 629 C
+    'StorySiegeLeaderWithHost629': 'Story Siege Leader Lands With His Host',   # paczka 629 D
     'CanonWarStance334c': 'Canon War Stance',
     'ScaCoalitionOwn334c': 'Strategic AI Counts Allies',
     # p9: "AI" wielkimi literami (regula ogolna dalaby "Ai Strength Counts Gear")

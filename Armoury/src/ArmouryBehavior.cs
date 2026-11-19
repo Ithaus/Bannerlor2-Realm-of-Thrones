@@ -830,6 +830,9 @@ namespace Armoury
         // 615c: pamiec porazki i liczniki doby od zera przy nowej kampanii / przed wczytaniem (osobna linia, jak 530)
         private readonly bool _p615cReset = P615cReset();
         private static bool P615cReset() { try { TaskEdge615c.Reset(); } catch (Exception e) { Log.Error("P615cReset", e); } return true; }
+        // 629b: znacznik jednorazowego zwrotu ludzi Stannisowi od zera przy nowej kampanii / przed wczytaniem (jak 615c)
+        private readonly bool _p629bReset = P629bReset();
+        private static bool P629bReset() { try { StannisHost629.RefundReset(); } catch (Exception e) { Log.Error("P629bReset", e); } return true; }
         // 615d: migawka "krol bez towarzystwa", przerwy prob i liczniki doby od zera przy nowej kampanii / przed wczytaniem
         private readonly bool _p615dReset = P615dReset();
         private static bool P615dReset() { try { KingsReliefArmy615d.Reset(); } catch (Exception e) { Log.Error("P615dReset", e); } return true; }
@@ -998,6 +1001,14 @@ namespace Armoury
                 if (dataStore.IsLoading) TaskEdge615c.Import(r615c);
             }
             catch (Exception e) { Log.Error("SyncData.arm_615c_rout", e); }
+            // 629b: znacznik jednorazowego zwrotu ludzi Stannisowi "v1|doba|ludzi|zloto" - brak klucza = zwrotu nie bylo; null - klucz pomijany; starsza DLL klucz ignoruje; osobny try
+            try
+            {
+                string r629b = dataStore.IsSaving ? StannisHost629.RefundExport() : null;
+                if (!dataStore.IsSaving || r629b != null) SaveText.Sync(dataStore, "arm_629b_refund", ref r629b);
+                if (dataStore.IsLoading) StannisHost629.RefundImport(r629b);
+            }
+            catch (Exception e) { Log.Error("SyncData.arm_629b_refund", e); }
             // R3-05e: rok urodzaju (doba losowania, siatka i wezly pola pogody) - brak klucza = stary zapis (x1 do nastepnego okna zniw); osobny try
             try
             {
@@ -1844,6 +1855,7 @@ namespace Armoury
             CampaignEvents.OnSettlementOwnerChangedEvent.AddNonSerializedListener(this, CartRisk.OnOwner);
             CampaignEvents.OnClanChangedKingdomEvent.AddNonSerializedListener(this, CartRisk.OnClanKingdom);
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("TroopSelfMend.Hourly", delegate { try { TroopSelfMend.Hourly(); } catch { } }));
+            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("StannisHost629.Hourly", delegate { StannisHost629.Hourly(); }));   // 629: armia Czarnego Nurtu, ktora nie rusza; linia sily Smoczej Skaly raz na dobe (wyjatki liczy sam)
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("FallenCrown.Hourly", delegate { FallenCrown.Hourly(); }));   // recenzja 613b: komunikat zwrotu w pierwszej godzinie (wyjatki liczy sam)
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("TourneyPay.Hourly", delegate { try { TourneyPay.Hourly(); } catch (Exception e) { Log.Error("TourneyPay.Hourly", e); } }));   // TP: splata dlugow osad w pierwszej godzinie po starcie sesji (potem nic)
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, DayProfile.Hr("TownInns.Hourly", delegate { try { TownInns.Hourly(); } catch (Exception e) { Log.Error("TownInns.Hourly", e); } }));   // KA: koniec premii karczmy o zmierzchu, godziny gojenia w dobrym domu
