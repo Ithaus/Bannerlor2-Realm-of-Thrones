@@ -167,7 +167,7 @@ namespace Armoury
                 string of = Path.Combine(Path.Combine(dir, "orn"), key + suf + ".png");
                 tex = LoadTex(a, of, out w, out h, out why);
                 int ew = (int)MiniJson623.Num(img, "w", w), eh = (int)MiniJson623.Num(img, "h", h);
-                if (tex != null && (w != ew || h != eh)) { why = "rozmiar " + w + "x" + h + " zamiast " + ew + "x" + eh; tex = null; }
+                if (tex != null && (w != ew || h != eh)) { why = "rozmiar " + w + "x" + h + " zamiast " + ew + "x" + eh; a.Drop(tex); tex = null; }
                 if (tex == null) a.PanelNote += (a.PanelNote.Length > 0 ? "; " : "") + "orn/" + key + suf + ".png nieuzyty (" + why + ") - panel podstawowy";
             }
             if (tex == null) tex = LoadTex(a, Path.Combine(dir, MiniJson623.Str(img, "file") ?? key + ".png"), out w, out h, out why);
@@ -217,7 +217,7 @@ namespace Armoury
             var tl = LoadTex(a, Path.Combine(od, "pennant_left.png"), out w, out h, out why);
             var tr = tl != null ? LoadTex(a, Path.Combine(od, "pennant_right.png"), out w2, out h2, out why) : null;
             if (tl == null || tr == null) { a.PanelNote += (a.PanelNote.Length > 0 ? "; " : "") + "choragwie pominiete (" + why + ")"; return; }
-            int gw = Math.Max(1, (int)Math.Round(a.PenW)), gh = Math.Max(1, (int)Math.Round(a.PenH));
+            int gw = Math.Max(1, (int)Math.Round(a.PenW, MidpointRounding.AwayFromZero)), gh = Math.Max(1, (int)Math.Round(a.PenH, MidpointRounding.AwayFromZero));
             a.PenL = new ArmAtlasSprite623("arm623_pennant_left", tl, gw, gh, new Vec2(0.5f / w, 0.5f / h), new Vec2(1f - 0.5f / w, 1f - 0.5f / h));
             a.PenR = new ArmAtlasSprite623("arm623_pennant_right", tr, gw, gh, new Vec2(0.5f / w2, 0.5f / h2), new Vec2(1f - 0.5f / w2, 1f - 0.5f / h2));
             a.Mine.Add(a.PenL); a.Mine.Add(a.PenR);
@@ -248,6 +248,15 @@ namespace Armoury
             a._engine.Add(tex);   // silna referencja - bez niej finalizer zwolni teksture
             a._ui.Add(ui);
             return ui;
+        }
+
+        /// <summary>Recenzja 623m: tekstura odrzucona zaraz po wczytaniu (zly rozmiar pliku orn/) - zwolniona od razu, nie dopiero z calymi zasobami.</summary>
+        private void Drop(UiTex ui)
+        {
+            int i = _ui.IndexOf(ui);
+            if (i < 0) return;
+            try { if ((object)_engine[i] != null && !_engine[i].IsReleased) _ui[i].PlatformTexture.Release(); } catch { }
+            _ui.RemoveAt(i); _engine.RemoveAt(i);
         }
 
         internal void Release()

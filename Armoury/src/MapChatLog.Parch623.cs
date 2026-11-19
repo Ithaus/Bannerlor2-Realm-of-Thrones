@@ -483,6 +483,9 @@ namespace Armoury
         private static void Scan(Widget w, float px, float py, float spanL, float W, float H, int depth, ref float top, ref int seen, ref Widget topW)
         {
             if (w == null || !w.IsVisible || seen > 3000) return;
+            // Recenzja 623m: choragwie stylu 1 to ozdoba pod widzetami gry - nie podnosza dziennika (ekrany wezsze niz 16:9 przy konflikcie przesuniecia srodka)
+            string wid = w.Id;
+            if (wid != null && wid.StartsWith("ArmBar623Pennant", StringComparison.Ordinal)) return;
             seen++;
             float gx = px + w.Left, gy = py + w.Top;
             float ww = w.Right - w.Left, hh = w.Bottom - w.Top;

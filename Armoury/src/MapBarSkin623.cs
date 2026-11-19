@@ -294,6 +294,9 @@ namespace Armoury
             _root = _mapBar = _leftFrame = _center = _info = _launch = _army = _infoContent = _mock = null;
             _shiftU = 0f;
             _framesHidden = 0; _shiftConflictLogged = false; _iconsCentred = 0;
+            // Recenzja 623m: nasze tla i choragwie zdjete z rodzica, jesli jeszcze zyje (gra wymienila MapBar/CenterPanel przy tym samym korzeniu) -
+            // inaczej zostalyby w drzewie na ostatniej pozycji, nieprzesuwane, a nowe powstalyby obok
+            Detach(_bgLeft); Detach(_bgCentre); Detach(_bgRight); Detach(_penL); Detach(_penR);
             _bgLeft = _bgCentre = _bgRight = null;
             _penL = _penR = null;
             _launchBtns.Clear();
@@ -950,11 +953,14 @@ namespace Armoury
 
         private static void DropPennants()
         {
-            foreach (var w in new[] { _penL, _penR })
-            {
-                try { if (w != null && w.ParentWidget != null) w.ParentWidget.RemoveChild(w); } catch { }
-            }
+            if (_penL == null && _penR == null) return;
+            Detach(_penL); Detach(_penR);
             _penL = _penR = null;
+        }
+
+        private static void Detach(Widget w)
+        {
+            try { if (w != null && w.ParentWidget != null) w.ParentWidget.RemoveChild(w); } catch { }
         }
 
         private static void SetSlices(Widget box, Sprite[] s, float l, float r)
