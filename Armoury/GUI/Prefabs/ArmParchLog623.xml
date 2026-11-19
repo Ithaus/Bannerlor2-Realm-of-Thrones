@@ -13,7 +13,8 @@
          623j: Id ArmLog623Panel - pomiar gory panelu (kolumna powiadomien gry przesuwana, gdy panel by ja zaslonil).
          Korzen bez zdarzen myszy (mapa dostaje klikniecia obok panelu); panel i przycisk lapia mysz (klik nie idzie na mape).
          623s2: ramka jak panele paska stylu 1 - obrys FrameColor 1, sznur CordColor 2, pergamin 2, linia LineColor 1, pergamin; rozety w rogach (ArmLog623Ros*,
-         sprite z atlasu stylu 1 ustawia kod, ShowRosettes tylko przy stylu 1). Przycisk Log: szerokosc tabliczki zbiorki (OpenWidth), ten sam prawy brzeg. -->
+         sprite z atlasu stylu 1 ustawia kod, ShowRosettes tylko przy stylu 1). Przycisk Log: szerokosc tabliczki zbiorki (OpenWidth), ten sam prawy brzeg.
+         623v: wysokosc listy rozwinietej (BodyHeight) z kodu wedlug wysokosci ArmLog623Lines - przy kilku wiadomosciach panel niski, dol w tym samym miejscu. -->
     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="@IsShown">
       <Children>
 
@@ -92,11 +93,11 @@
                                 <!-- rozwiniety: cala historia, przewijana -->
                                 <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@BodyHeight" IsVisible="@IsExpanded">
                                   <Children>
-                                    <ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="12" MarginRight="20" MarginTop="5" MarginBottom="6" AutoHideScrollBars="true" ClipRect="ClipRect" InnerPanel="ClipRect\Lines" VerticalScrollbar="..\ArmLog623Bar">
+                                    <ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="12" MarginRight="20" MarginTop="5" MarginBottom="6" AutoHideScrollBars="true" ClipRect="ClipRect" InnerPanel="ClipRect\ArmLog623Lines" VerticalScrollbar="..\ArmLog623Bar">
                                       <Children>
                                         <Widget Id="ClipRect" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                                           <Children>
-                                            <ListPanel Id="Lines" DataSource="{All}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" VerticalAlignment="Bottom" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                            <ListPanel Id="ArmLog623Lines" DataSource="{All}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" VerticalAlignment="Bottom" StackLayout.LayoutMethod="VerticalTopToBottom">
                                               <ItemTemplate>
                                                 <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="3" DoNotAcceptEvents="true" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="@Color" Brush.FontSize="16" Brush.TextHorizontalAlignment="Left" Text="@Text" />
                                               </ItemTemplate>
