@@ -5,6 +5,7 @@ using System.Reflection;
 using HarmonyLib;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI;
+using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.Library;
 
 namespace Armoury
@@ -132,11 +133,16 @@ namespace Armoury
             catch (Exception e) { Stumble("Pre", e); return true; }
 
             string ours = Prefix + movieName;
+            // recenzja 624m-e: GauntletMovie.Load dokleja wezel filmu do UIContext.Root zanim zbuduje widzety - przy wyjatku w polowie zostalby
+            // (z czescia naszego okna) pod oknem BK; zapamietac liczbe dzieci i po bledzie odczepic wszystko, co doszlo
+            Widget root = null;
+            int before = -1;
+            try { root = layer.UIContext != null ? layer.UIContext.Root : null; before = root != null ? root.ChildCount : -1; } catch { root = null; }
             _inside = true;
             try
             {
                 var id = layer.LoadMovie(ours, dataSource);
-                if (id != null && id.Movie != null)
+                if (id != null && id.Movie != null && id.Movie.IsLoaded)
                 {
                     result = id;
                     _swapped++;
@@ -144,15 +150,32 @@ namespace Armoury
                     return false;
                 }
                 if (id != null) { try { layer.ReleaseMovie(id); } catch { } }
+                Detach(root, before);
                 Fallback(w, "LoadMovie " + ours + " bez filmu", true);
             }
             catch (Exception e)
             {
                 Log.Error("BkParch624.LoadMovie " + ours, e);
+                Detach(root, before);
                 Fallback(w, "wyjatek " + e.GetType().Name + " przy wczytaniu " + ours, true);
             }
             finally { _inside = false; }
             return true;
+        }
+
+        /// <summary>Po wyjatku w LoadMovie: odczepia od korzenia warstwy wezly dodane w trakcie nieudanego wczytania (okno BK wczyta sie na czysto).</summary>
+        private static void Detach(Widget root, int before)
+        {
+            if (root == null || before < 0) return;
+            try
+            {
+                for (int i = root.ChildCount - 1; i >= before; i--)
+                {
+                    var c = root.GetChild(i);
+                    if (c != null) c.ParentWidget = null;
+                }
+            }
+            catch (Exception e) { Stumble("Detach", e); }
         }
 
         private static void Fallback(Win w, string why, bool forSession)
