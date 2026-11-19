@@ -26,6 +26,13 @@ namespace Armoury
             PaperTint = paper.Length > 0 ? new Color(1f, 1f, 1f, 1f) : Color.FromUint(0xFFEFE3C2u);
         }
 
+        /// <summary>Recenzja 624z: zwykle dymki gry - polozenie gry (FixedMouseMirrored) w ArmParchHint623.xml, jak w HintTooltip gry.</summary>
+        [DataSourceProperty]
+        public bool BesideCursor { get { return false; } }
+
+        [DataSourceProperty]
+        public bool Mirrored { get { return true; } }
+
         [DataSourceProperty]
         public string PaperSprite
         {

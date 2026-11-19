@@ -14,7 +14,37 @@
     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsDisabled="true">
       <Children>
 
-        <TooltipWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" AnimTime="0.3">
+        <!-- 624z (at-623z2 karta5-decyzja-*, karta5-sklep-*: dymek zaslanial etykiete wiersza, nad ktorym stoi kursor): FixedMouseMirrored gry w prawej/dolnej
+             polowie ekranu stawia rog dymka DOKLADNIE na kursorze (bez odstepu) - dymek wchodzi na wskazany wiersz i naglowek nad nim. FixedMouse: zawsze 30 w prawo
+             i 30 w dol od kursora, przy brzegu dosuniety do ekranu (TooltipWidget.SetPosition) - wskazany wiersz zostaje odsloniety.
+             Recenzja 624z: FixedMouse tylko dla dymkow kart (@BesideCursor - ParchHintVM, kursor nad pasem mapy). Przy dolnym brzegu ekranu (przyciski paska mapy
+             Army/Fleet/Ledger/Camp, wartosci paska) FixedMouse dosuwa dymek z powrotem NA kursor i wskazany przycisk - tam i w zwyklych dymkach gry (ParchGameHintVM)
+             zostaje polozenie gry FixedMouseMirrored (@Mirrored, dymek nad przyciskiem). Dwa TooltipWidget o tej samej tresci, widoczny zawsze dokladnie jeden. -->
+        <TooltipWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" AnimTime="0.3" PositioningType="FixedMouse" IsVisible="@BesideCursor">
+          <Children>
+
+            <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF">
+              <Children>
+                <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="2" MarginRight="2" MarginTop="2" MarginBottom="2" Sprite="BlankWhiteSquare_9" Color="#EBDDB6FC">
+                  <Children>
+                    <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="3" MarginRight="3" MarginTop="3" MarginBottom="3" Sprite="BlankWhiteSquare_9" Color="#4A2E1848">
+                      <Children>
+                        <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="1" MarginRight="1" MarginTop="1" MarginBottom="1" Sprite="@PaperSprite" Color="@PaperTint">
+                          <Children>
+                            <RichTextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="11" MarginRight="11" MarginTop="6" MarginBottom="7" MaxWidth="420" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#3B2614FF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Left" Text="@Text" />
+                          </Children>
+                        </Widget>
+                      </Children>
+                    </Widget>
+                  </Children>
+                </Widget>
+              </Children>
+            </Widget>
+
+          </Children>
+        </TooltipWidget>
+
+        <TooltipWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" AnimTime="0.3" PositioningType="FixedMouseMirrored" IsVisible="@Mirrored">
           <Children>
 
             <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF">

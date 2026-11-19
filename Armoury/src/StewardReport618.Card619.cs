@@ -65,7 +65,7 @@ namespace Armoury
 
         private static Card5VM Build619(Data d)
         {
-            var vm = new Card5VM("The steward's account", "of the stay in " + d.Town + ", " + d.From + " to " + d.To);
+            var vm = new Card5VM("The steward's account", d.Town + ", " + d.From + " to " + d.To);   // 624z: bez "of the stay in" - miesci sie w linii naglowka (dawniej skrocony "..." i powtorzony w tresci)
             var stay = vm.AddSection(new Card5SectionVM("The stay", d.Days + (d.Days == 1 ? " day" : " days") + " within the walls", true));
             stay.Add("Days within the walls", d.Days.ToString(CultureInfo.InvariantCulture));
             stay.Add("Bread, ale and lodging", N(412));

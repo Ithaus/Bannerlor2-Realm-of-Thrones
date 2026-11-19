@@ -6,7 +6,7 @@
   <Window>
     <!-- Armoury 623x (EscapeMenu623.cs, klucz MCM EscapeMenuParchment623): menu Esc MAPY KAMPANII na pergaminie kart 623o zamiast kamiennej tablicy ROT.
          VM EscapeMenu623VM (pochodna EscapeMenuVM gry - pozycje {MenuItems}, wskazowki {Tips} te same co w prefabie gry/ROT EscapeMenu). Waski pergamin
-         card5_heraldic_tall(_wolf) 500 x 880 (jednostki projektu karty, f = 1): herb rodu y 50 (66 x 80, pod drazkiem miedzy choragwiami), nazwa rodu y 140,
+         card5_heraldic_tall(_wolf) 500 x 880 (jednostki projektu karty, f = 1; od 624z rysowany 455 x 800, polozenia x 0,909 - patrz nizej): herb rodu y 50 (66 x 80, pod drazkiem miedzy choragwiami), nazwa rodu y 140,
          data y 182, ozdobnik tekstury y 214, przyciski od y 246 (360 x 48, odstep 10; wiecej niz 9 pozycji - przewijanie kolkiem). Przycisk jak ArmCard5Button623:
          ramka atramentem 2 px i wewnetrzne kreski 1 px, napis Galahad 24; stany z pedzli ArmEsc623.* (ButtonWidget UpdateChildrenStates): najechany - tlo
          atramentem 12% i kreska pod napisem, wcisniety - 24%, wylaczony - przygaszony atrament, ramka 1/2, bez kresek wewnetrznych, podpowiedz powodu
@@ -15,22 +15,24 @@
       <Children>
 
         <NavigationScopeTargeter ScopeID="EscapeMenuItemsScope" ScopeParent="..\EscapeMenu" ScopeMovements="Vertical" HasCircularMovement="true" IsDefaultNavigationScope="true" />
-        <Widget Id="EscapeMenu" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="500" SuggestedHeight="880" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="@ParchmentSprite">
+        <!-- 624z (at-623z2 menu623x-esc: pergamin 880 od y 112 zaslanial imiona notabli nakladki osady 623p): pergamin 455 x 800 (te same proporcje tekstury,
+             f = 0,909), srodek 30 jednostek nizej - gora ok. y 170 pod imionami notabli, dol ok. y 970 nad ramka zegara. Polozenia ponizej = dawne x 0,909. -->
+        <Widget Id="EscapeMenu" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="455" SuggestedHeight="800" HorizontalAlignment="Center" VerticalAlignment="Center" MarginTop="60" Sprite="@ParchmentSprite">
           <Children>
 
             <!-- herb rodu gracza pod drazkiem tekstury -->
-            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="66" SuggestedHeight="80" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="50" IsVisible="@ShowBanner">
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="60" SuggestedHeight="73" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="45" IsVisible="@ShowBanner">
               <Children>
                 <MaskedTextureWidget DataSource="{Banner}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Clan.TornBanner" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" IsDisabled="true" />
               </Children>
             </Widget>
 
             <!-- nazwa rodu i data -->
-            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="140" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="28" Brush.TextHorizontalAlignment="Center" Text="@ClanName" />
-            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="Fixed" SuggestedHeight="26" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="182" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@DateLine" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="400" HeightSizePolicy="Fixed" SuggestedHeight="38" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="126" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="27" Brush.TextHorizontalAlignment="Center" Text="@ClanName" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="400" HeightSizePolicy="Fixed" SuggestedHeight="26" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="164" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@DateLine" />
 
             <!-- przyciski menu (pozycje gry i innych modow) -->
-            <Widget WidthSizePolicy="Fixed" SuggestedWidth="380" HeightSizePolicy="Fixed" SuggestedHeight="548" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="246">
+            <Widget WidthSizePolicy="Fixed" SuggestedWidth="380" HeightSizePolicy="Fixed" SuggestedHeight="498" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="224">
               <Children>
                 <ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AutoHideScrollBars="true" ClipRect="ClipRect" InnerPanel="ClipRect\ButtonsContainer" VerticalScrollbar="..\VerticalScrollbar">
                   <Children>
@@ -82,20 +84,21 @@
           </Children>
         </Widget>
 
-        <!-- wskazowki gry po lewej: papier dymka 623k w ramce atramentem -->
-        <Widget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="150" MarginBottom="250" Sprite="@TipPaper" Color="@TipPaperTint">
+        <!-- wskazowki gry po lewej: papier dymka 623k, kreski atramentem u gory i u dolu.
+             624z (at-623z2 menu623x-esc: pusty pergamin na cala wysokosc ekranu, bez tekstu): dawny kontener CoverChildren mial dzieci StretchToParent
+             w pionie (boczne kreski ramki) - Gauntlet mierzy je od rodzica rodzica (caly ekran), wiec papier urosl ponad ekran, a tresc (ListPanel u gory)
+             wypadla nad gorna krawedz. Teraz w kontenerach CoverChildren tylko dzieci o stalej albo wlasnej (CoverChildren) wysokosci, jak w prefabie gry/ROT. -->
+        <ListPanel WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="150" MarginBottom="250" Sprite="@TipPaper" Color="@TipPaperTint">
           <Children>
-            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Top" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" />
-            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" />
-            <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" />
-            <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" />
-            <ListPanel Id="TipsContainer" DataSource="{Tips}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom" MarginTop="12" MarginBottom="14">
+            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" />
+            <ListPanel Id="TipsContainer" DataSource="{Tips}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom" MarginTop="10" MarginBottom="12">
               <Children>
                 <NavigationScopeTargeter ScopeID="EscapeMenuTipsScope" ScopeParent="..\." ScopeMovements="Horizontal" HasCircularMovement="false" IsScopeEnabled="@NavigationButtonsEnabled" />
                 <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="34" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="26" Brush.TextHorizontalAlignment="Center" Text="@GameTipTitle" />
                 <Widget WidthSizePolicy="Fixed" SuggestedWidth="160" HeightSizePolicy="Fixed" SuggestedHeight="1" HorizontalAlignment="Center" MarginTop="2" MarginBottom="6" Sprite="BlankWhiteSquare_9" Color="#4A2E1890" />
-                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren">
+                <Widget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="CoverChildren">
                   <Children>
+                    <Widget WidthSizePolicy="Fixed" SuggestedWidth="10" HeightSizePolicy="Fixed" SuggestedHeight="56" IsEnabled="false" />
                     <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="48" MarginRight="48" MarginTop="4" MarginBottom="4" VerticalAlignment="Center" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Center" Text="@CurrentTip" />
                     <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="40" SuggestedHeight="48" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="4" DoNotPassEventsToChildren="true" UpdateChildrenStates="true" Command.Click="ExecutePreviousTip" Brush="ArmEsc623.Button" IsVisible="@NavigationButtonsEnabled" GamepadNavigationIndex="0">
                       <Children>
@@ -111,8 +114,9 @@
                 </Widget>
               </Children>
             </ListPanel>
+            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" />
           </Children>
-        </Widget>
+        </ListPanel>
 
       </Children>
     </Widget>

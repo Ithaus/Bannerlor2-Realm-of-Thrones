@@ -27,8 +27,29 @@ namespace Armoury
             try { paper = ParchTip623.Paper(); } catch { }
             PaperSprite = paper.Length > 0 ? paper : "BlankWhiteSquare_9";
             PaperTint = paper.Length > 0 ? new Color(1f, 1f, 1f, 1f) : Color.FromUint(0xFFEFE3C2u);
+            // Recenzja 624z: dymek obok kursora (FixedMouse, 30 w prawo i w dol) tylko nad pasem mapy - przy dolnym brzegu ekranu (przyciski Army/Fleet/Ledger/Camp,
+            // Details zbiorki) FixedMouse dosuwa dymek na kursor i wskazany przycisk; tam polozenie gry (FixedMouseMirrored - dymek nad przyciskiem).
+            bool beside = true;
+            try { beside = TaleWorlds.InputSystem.Input.MousePositionRanged.y < BarZone624; } catch { }
+            BesideCursor = beside;
             IsActive = true;
         }
+
+        /// <summary>Recenzja 624z: dolny pas ekranu (czesc wysokosci od gory), w ktorym dymek zostaje lustrzany jak w grze - pasek mapy od ok. 990/1080.</summary>
+        internal const float BarZone624 = 0.9f;
+
+        private bool _beside = true;
+
+        /// <summary>Recenzja 624z: widoczny TooltipWidget FixedMouse (true) albo FixedMouseMirrored (Mirrored) w ArmParchHint623.xml.</summary>
+        [DataSourceProperty]
+        public bool BesideCursor
+        {
+            get { return _beside; }
+            set { if (value != _beside) { _beside = value; OnPropertyChangedWithValue(value, "BesideCursor"); OnPropertyChangedWithValue(!value, "Mirrored"); } }
+        }
+
+        [DataSourceProperty]
+        public bool Mirrored { get { return !_beside; } }
 
         [DataSourceProperty]
         public string Text

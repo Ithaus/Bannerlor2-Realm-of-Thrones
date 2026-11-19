@@ -165,7 +165,8 @@ namespace Armoury
         private static bool CardCovers()
         {
             // 623a: karta menu po lewej (w miejscu menu gry) nie zaslania srodka dolu ekranu
-            try { return (CampMenuCard619.Loaded && !CampMenuCard619.LeftDocked) || (Card5.IsOpen && !Card5.IsLeft623) || StewardReport618.IsOpen || SpoilsWindow.Busy; } catch { return false; }
+            // 624z: waska karta menu na srodku konczy sie nad zegarem (623v) - tez nie zaslania; chowa tylko karta, ktorej dol schodzi na zegar
+            try { return (CampMenuCard619.Loaded && CampMenuCard619.CoversBar624) || (Card5.IsOpen && !Card5.IsLeft623) || StewardReport618.IsOpen || SpoilsWindow.Busy; } catch { return false; }
         }
 
         private static bool PanelOn()

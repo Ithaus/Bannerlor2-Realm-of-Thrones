@@ -89,6 +89,23 @@ namespace Armoury
         /// <summary>623a: karta stoi teraz po lewej (dziennik MapChatLog idzie obok niej jak obok menu gry; przyciski paska mapy 622l nie musza sie chowac).</summary>
         internal static bool LeftDocked { get { var vm = _vm; return vm != null && vm.IsLeft; } }
 
+        /// <summary>624z (at-623z2 karta5-menu-srodek-*, menu624-*: przyciski Army/Fleet/Ledger/Camp znikaly z zegara przy karcie menu na srodku): karta zaslania
+        /// pas przyciskow zegara (dolny pasek mapy, srodek) tylko wtedy, gdy jej dol schodzi ponizej gornej krawedzi ramki zegara (MenuCard622.ClockTop623).
+        /// Waska karta na srodku konczy sie 6 jednostek nad zegarem (623v CentreBox623) - nie zaslania; po lewej - nie zaslania; duza karta 900x1040 (nie waska) - zaslania.</summary>
+        internal static bool CoversBar624
+        {
+            get
+            {
+                var vm = _vm;
+                if (vm == null || vm.IsLeft) return false;
+                if (!vm.IsTall) return true;
+                float c = MenuCard622.ClockTop623();
+                if (c <= 0f) return false;   // zegara nie widac (inny ekran) - nie ma czego zaslaniac
+                float bottom = vm.CardY + (1080f + vm.CardH) / 2f;
+                return bottom > c + 1f;
+            }
+        }
+
         /// <summary>623v: gora karty menu na srodku (jednostki ekranu 1080, PositionYOffset przy VerticalAlignment Center); -1 - karta po lewej, brak karty albo ekran inny niz mapa.</summary>
         internal static float CentreTop623
         {
