@@ -246,7 +246,7 @@ namespace Armoury
                 if (bw == null)
                 {
                     var spr = c.OrigSprite(w);
-                    if (spr != null && spr.Name == "General\\CharacterCreation\\character_creation_background_gradient") continue;   // kolumna bohatera z modelem
+                    if (spr != null && spr.Name == "General\\CharacterCreation\\character_creation_background_gradient") { EncHeroTop(c, w); continue; }   // kolumna bohatera z modelem
                     // 624z: ciemny gradient dolu strony (strona jednostki: drzewo i zestaw "Set 1/1") - na pergaminie zbedny, atrament na nim nieczytelny
                     if (spr != null && spr.Name == "StdAssets\\scroll_hide") c.PutSpr(w, null);
                     // 624z: biale kropki listy wydarzen - atrament opisow
@@ -256,8 +256,14 @@ namespace Armoury
                 if (bw == null || c.SeenNow(w)) continue;
                 var game = c.GameBrush(bw);
                 if (game == null) continue;
+                string gn = Scr624Ctx.BaseName(game);
+                if (gn == "Encyclopedia.Bookmark.Button") { EncBookmark(c, bw); continue; }
+                // 624y: biale ikony statystyk osady (mury, garnizon, milicja, jedzenie...: IconBrushWidget z pedzlem BaseBrush) - atrament opisow
+                if (gn == "Encyclopedia.Settlement.Description.Type.BaseBrush") { Scr624Ctx.LayerColor(c.Own(bw), "Default", Ink624.Desc); continue; }
                 if (w is TextWidget || w is RichTextWidget || w is EditableTextWidget)
                 {
+                    // 624y: "Set 1/1" strony jednostki stoi na modelu postaci (gradient scroll_hide schowany w 624z) - zostaje jasny jak w grze
+                    if (gn == "Encyclopedia.EquipmentSet.Text") continue;
                     if (!PzNeeds(game, true)) continue;
                     if (EncOnSolidButton(c, w) && !EncPlate(c, (ButtonWidget)w.ParentWidget)) continue;
                     var b = c.Own(bw);
@@ -270,6 +276,31 @@ namespace Armoury
                 }
             }
             _encWalk.Clear();
+        }
+
+        /// <summary>624y: gora kolumny bohatera (gradient character_creation_background_gradient jest u gory przezroczysty - stoi tam pergamin arkusza):
+        /// imie (Encyclopedia.SubPage.Title.Text) i podtytul (Info.Text #E1BE8F) atramentem - byly jasnozlote/bladopomaranczowe na pergaminie; gwiazdka
+        /// ulubionych przyciemniona. Dol kolumny (Skills, wartosci na ciemnym gradiencie z modelem) zostaje jasny jak w grze.</summary>
+        private static void EncHeroTop(Scr624Ctx c, Widget col)
+        {
+            for (int i = 0; i < col.ChildCount; i++)
+            {
+                var ch = col.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch) || !(ch is ListPanel) || ch.VerticalAlignment == VerticalAlignment.Bottom) continue;
+                PzInk(c, ch, null, true);
+            }
+            EncBookmark(c, c.FindById(col, "BookmarkButton") as BrushWidget);
+        }
+
+        /// <summary>624y: gwiazdka ulubionych (Encyclopedia.Bookmark.Button: zarys i pelna gwiazda #FEC157) - zarys atramentem, pelna rubryka (na
+        /// pergaminie zolta gwiazdka ledwo widoczna).</summary>
+        private static void EncBookmark(Scr624Ctx c, BrushWidget w)
+        {
+            if (w == null) return;
+            var b = c.Own(w);
+            if (b == null) return;
+            Scr624Ctx.LayerColor(b, "Default", Ink624.Desc);
+            Scr624Ctx.LayerColor(b, "Selected", Ink624.Rubric);
         }
 
         /// <summary>Recenzja 624-encyclopedia: napis wprost w pelnym przycisku gry (pedzel ButtonBrush* albo obrazek General\Button\...) lezy na ciemnym
@@ -308,14 +339,17 @@ namespace Armoury
             return false;
         }
 
-        /// <summary>624z: wpis listy bez wiedzy gracza (EncyclopediaList.Item.InfoUnavailable.Name.Text: #E1E1E1, alfa pisma 0,6) - atrament wyblakly
-        /// #76624C z pelna alfa (szary z alfa 0,6 na pergaminie byl ledwo widoczny), bez obrysu.</summary>
+        /// <summary>624z: wpis listy bez wiedzy gracza (EncyclopediaList.Item.InfoUnavailable.Name.Text: #E1E1E1, alfa pisma 0,6) - brunat z pelna
+        /// alfa, bez obrysu. 624y: #5C4936 zamiast Ink624.Faded #76624C (zdjecie 623z4: litery ok. 95-99 jasnosci na tle 234 - slaby kontrast);
+        /// dalej jasniejszy niz atrament wpisow znanych (#2B1D12), wiec roznica znany/nieznany zostaje.</summary>
+        private static readonly Color EncFadedCol = Color.ConvertStringToColor("#5C4936FF");
+
         private static void EncFaded(Brush b)
         {
             foreach (var st in b.Styles)
             {
                 if (st == null) continue;
-                var f = Ink624.Faded;
+                var f = EncFadedCol;
                 var nc = new Color(f.Red, f.Green, f.Blue, st.FontColor.Alpha);
                 if (st.FontColor != nc) st.FontColor = nc;
                 if (st.TextAlphaFactor < 1f) st.TextAlphaFactor = 1f;

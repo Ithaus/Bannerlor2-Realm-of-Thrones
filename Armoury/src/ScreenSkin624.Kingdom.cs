@@ -74,15 +74,101 @@ namespace Armoury
             // baza podnosi panele i Done; tu kontrola przyciskow akcji widocznego panelu (zostaja na dole prawej czesci - patrz opis klasy)
             var root = c.Root;
             if (root == null) return;
+            KdDoneRoom(c, root);
             for (int i = 0; i < KdPanelIds.Length; i++)
             {
                 var p = c.FindById(root, KdPanelIds[i]);
                 if (p == null || !p.IsVisible) continue;
+                if (i == 1) KdFiefsFit(c, p);
                 var ab = c.FindById(p, "ActionButtonsContainer");
                 if (ab != null && ab.IsVisible) c.WatchClear(KdPanelIds[i] + "/ActionButtonsContainer", ab);
                 ab = c.FindById(p, "ActionButtons");
                 if (ab != null && ab.IsVisible) c.WatchClear(KdPanelIds[i] + "/ActionButtons", ab);
             }
+        }
+
+        private static bool _kdDoneLogged;
+        private const float KdGap = 8f;   // odstep Done od paska i podpisow wsi od przyciskow lenna (j.)
+
+        /// <summary>624y: Done (Standard.DialogCloseButtons, srodek dolu) w MIEJSCU GRY, gdy w poziomie miesci sie miedzy lewa nawigacja a prawym
+        /// panelem paska (jak u Jeffa w grze: Done pod panelami, miedzy paskami) - baza podnosila go na linie + 6, a panele zakladek tez stoja na linii,
+        /// wiec Done lezal NA tresci (dyplomacja: Make Peace i koszt, klany: Donate/Grant Fief, armie: dolny rzad siatki, BK: wiersze WAR FATIGUE...).
+        /// Gdy pasek siega pod Done (waski ekran) - Done zostaje nad linia (baza), a panele koncza sie nad Done (tresc krotsza, nie zaslonieta).</summary>
+        private static void KdDoneRoom(Scr624Ctx c, Widget root)
+        {
+            var close = FindCloseButtons(c, root);
+            if (close == null || !Geom624.Ok || !c.ParentAtBottom(close)) return;
+            var done = c.FindByBrush(root, "Standard.DialogCloseButtons.DoneButton") ?? close;
+            float x0 = Geom624.PosX(done), x1 = x0 + Geom624.SizeX(done);
+            if (x1 - x0 < 1f) return;   // jeszcze bez ukladu
+            float k = c.K, gap = KdGap / k;   // px
+            float lt, rt, lr, rl, h;
+            bool bars = MapBarSkin623.BarRects624(out lt, out rt, out lr, out rl, out h);
+            bool leftOk = !bars || lt <= 0f || x0 >= lr + gap;
+            bool rightOk = !bars || rt <= 0f || rl <= 0f || x1 <= rl - gap;
+            if (leftOk && rightOk)
+            {
+                c.Put(close, F624.MB, c.Orig(close, F624.MB));   // wartosc gry (baza dala linie + 6)
+                c.Unwatch(close);                                 // pod linia, ale obok paska - nie kolizja
+                if (!_kdDoneLogged)
+                {
+                    _kdDoneLogged = true;
+                    Log.Info(P + "krolestwo: Done w miejscu gry - miedzy paskami (Done x " + (x0 * k).ToString("0") + "-" + (x1 * k).ToString("0") + " j., lewy pasek do "
+                             + (bars && lt > 0f ? (lr * k).ToString("0") : "-") + ", prawy od " + (bars && rt > 0f && rl > 0f ? (rl * k).ToString("0") : "-") + "), panele na linii (624y).");
+                }
+                return;
+            }
+            float dh = Geom624.SizeY(close) * k;
+            if (dh < 1f) return;
+            for (int i = 0; i < KdPanelIds.Length; i++)
+            {
+                var p = c.FindById(root, KdPanelIds[i]);
+                if (p != null && p.IsVisible && c.ParentAtBottom(p)) c.RoomAbove(KdPanelIds[i], p, 6f + dh + 4f);   // Done na linii + 6, panel nad nim
+            }
+            if (!_kdDoneLogged) { _kdDoneLogged = true; Log.Info(P + "krolestwo: Done nad linia (pasek pod Done), panele nad Done o " + (dh + 10f).ToString("0") + " j. (624y)."); }
+        }
+
+        /// <summary>624y: Lenna - obraz osady (SettlementButton 212x400, najwyzszy element wiersza) nizszy w proporcji o tyle, ile podpisy wsi
+        /// (PositionYOffset 115 pod kaflem 120) wchodza na tekst i przycisk propozycji (ActionButtonsContainer) - panel stoi na linii (106 j.), w grze
+        /// na 75 j.: o 31 j. nizszy. Nie nizej niz lista statystyk obok. Wartosci gry z zapisu.</summary>
+        private static void KdFiefsFit(Scr624Ctx c, Widget p)
+        {
+            var img = c.FindById(p, "SettlementButton");
+            var grid = c.FindById(p, "VillagesGridWidget");
+            var ab = c.FindById(p, "ActionButtonsContainer");
+            if (img == null || grid == null || ab == null || !Geom624.Ok) return;
+            if (img.HeightSizePolicy != SizePolicy.Fixed || img.WidthSizePolicy != SizePolicy.Fixed) return;
+            float h0 = c.Orig(img, F624.SH), w0 = c.Orig(img, F624.SW);
+            if (h0 < 100f) return;
+            float want = h0;
+            if (ab.IsVisible && grid.IsVisible && Geom624.SizeY(ab) >= 1f && Geom624.SizeY(img) >= 1f)
+            {
+                float bottom = Geom624.PosY(grid) + Geom624.SizeY(grid);
+                for (int i = 0; i < grid.ChildCount; i++)
+                {
+                    var tile = grid.GetChild(i);
+                    if (tile == null || !tile.IsVisible) continue;
+                    for (int j = 0; j < tile.ChildCount; j++)
+                    {
+                        var t = tile.GetChild(j);
+                        if (t == null || !t.IsVisible || !(t is TextWidget || t is RichTextWidget)) continue;
+                        float b = Geom624.PosY(t) + Geom624.SizeY(t);
+                        if (b > bottom) bottom = b;
+                    }
+                }
+                float k = c.K;
+                float over = (bottom - Geom624.PosY(ab)) * k + KdGap;      // j.; dodatnie - podpisy na tekscie propozycji
+                float overGame = over + (h0 - img.SuggestedHeight);        // wzgledem obrazu gry (obraz juz nizszy o tyle)
+                if (overGame > 0f)
+                {
+                    var stats = c.FindById(p, "StatsList");
+                    float min = Math.Max(h0 * 0.5f, stats != null ? Geom624.SizeY(stats) * k : 0f);
+                    want = (float)Math.Floor(Math.Max(min, h0 - overGame));
+                }
+            }
+            if (Math.Abs(want - img.SuggestedHeight) <= 2f && want != h0) return;   // histereza - uklad nie skacze
+            c.Put(img, F624.SH, want);
+            c.Put(img, F624.SW, (float)Math.Floor(w0 * want / h0));
         }
 
         static partial void TickKingdom624(Scr624Ctx c)
@@ -99,6 +185,7 @@ namespace Armoury
             for (int i = 0; i < _kdPanels.Length; i++) _kdPanels[i] = null;
             _kdVisMask = -1;
             _kdCtx = null;
+            _kdDoneLogged = false;
             KdRestoreFrames();
         }
 
@@ -239,7 +326,7 @@ namespace Armoury
             if (!(p is ListPanel)) c.InsertBg(p, "kd_sheet_" + id, "sheet", 8f, 0f, 8f, 0f);
             else c.Miss("arkusz pod " + id + " (panel to ListPanel)");
 
-            Sprite sortBar = a.Get("sort_bar"), divider = a.Get("divider_ink");
+            Sprite sortBar = a.Get("sort_bar");
             var all = c.All(p);
             for (int i = 0; i < all.Count; i++)
             {
@@ -257,7 +344,9 @@ namespace Armoury
                     string sn = s != null ? s.Name : null;
                     if (sn == null) continue;
                     if (sn.IndexOf("background_illustration", StringComparison.OrdinalIgnoreCase) >= 0) c.PutSpr(w, null);
-                    else if (sn == "GradientDivider_9") { if (divider != null) { c.PutSpr(w, divider); c.Put(w, F624.Alpha, 1f); } }   // 624z: kreska pod Villages (alfa gry 0,4 - niewidoczna)
+                    // 624y: kreska pod Villages - obrazek gry (jasny gradient) zabarwiony atramentem, pelna alfa; divider_ink (624z) w widzecie 2 j. wysokim
+                    // nie rysowal sie (obrazek 9-slice z brzegami wyzszymi niz widzet - na zdjeciu tylko kreseczka na srodku)
+                    else if (sn == "GradientDivider_9") { c.PutCol(w, Ink624.Desc); c.Put(w, F624.Alpha, 0.8f); }
                     else if (sn.EndsWith("header_policies", StringComparison.OrdinalIgnoreCase) || sn.EndsWith("scroll_header", StringComparison.OrdinalIgnoreCase)) { if (sortBar != null) c.PutSpr(w, sortBar); }
                     else if (sn == "BlankWhiteSquare_9" && w.Id != "FillWidget" && !KdInDropdown(w, p)) KdWashDark(c, w);
                     continue;
@@ -266,7 +355,7 @@ namespace Armoury
                 if (bn == null) continue;
                 if (bn == "ButtonBrush2") { if (w is ButtonWidget) KdButton(c, a, (ButtonWidget)w); }
                 else if (bn == "Kingdom.CreateArmy.Tuple") { if (w is ButtonWidget) KdButton(c, a, (ButtonWidget)w); }   // 624z: Create Army - tabliczka, nie ciemny wiersz
-                else if (bn == "TownManagement.Governor") { if (KdTextFrame(w)) KdPlate(c.Own(bw), a.Get("btn_parch_normal"), a.Get("btn_parch_hover"), a.Get("btn_parch_pressed"), a.Get("btn_parch_hover"), a.Get("btn_parch_disabled"), null); }
+                else if (bn == "TownManagement.Governor") { if (KdTextFrame(w)) { KdPlate(c.Own(bw), a.Get("btn_parch_normal"), a.Get("btn_parch_hover"), a.Get("btn_parch_pressed"), a.Get("btn_parch_hover"), a.Get("btn_parch_disabled"), null); KdFitFrameText(c, w); } }
                 else if (bn == "Frame1Brush") Scr624Ctx.HideLayers(c.Own(bw));
                 else if (bn.StartsWith("Header.Tab.", StringComparison.Ordinal) && w is ButtonWidget) KdTab(c, a, (ButtonWidget)w);   // podzakladki BK
                 else if (bn.StartsWith("Kingdom.", StringComparison.Ordinal))
@@ -297,6 +386,32 @@ namespace Armoury
                 else if (!Scr624Ctx.IsType(ch.GetType(), "HintWidget")) return false;
             }
             return text;
+        }
+
+        /// <summary>624y: napis w ramce z napisem (BK Realm: "HEREDITARY MONARCHY" 455 px w ramce 335 px - "HER" i "CHY" na brzegach ramki) - mniejsze
+        /// pismo we wlasnym klonie, az szacowana szerokosc (wersaliki: 0,68 rozmiaru pisma na znak) miesci sie w ramce z marginesem 12 j. z kazdej strony.</summary>
+        private static void KdFitFrameText(Scr624Ctx c, Widget frame)
+        {
+            float fw = Geom624.SizeX(frame) * c.K - 24f;
+            if (fw < 40f) return;
+            for (int i = 0; i < frame.ChildCount; i++)
+            {
+                var t = frame.GetChild(i) as BrushWidget;
+                if (t == null || Scr624Ctx.IsOurs(t)) continue;
+                string s = t is TextWidget ? ((TextWidget)t).Text : t is RichTextWidget ? ((RichTextWidget)t).Text : null;
+                if (string.IsNullOrEmpty(s)) continue;
+                var game = c.GameBrush(t);
+                var gs = game != null ? game.DefaultStyle : null;
+                if (gs == null || gs.FontSize <= 0) continue;
+                int n = 0;
+                bool tag = false;
+                for (int j = 0; j < s.Length; j++) { char ch = s[j]; if (ch == '<') tag = true; else if (ch == '>') tag = false; else if (!tag) n++; }
+                float est = n * gs.FontSize * 0.68f;
+                int size = est > fw ? Math.Max(12, (int)Math.Floor(gs.FontSize * fw / est)) : gs.FontSize;
+                var b = c.Own(t);
+                if (b == null) continue;
+                foreach (var st in b.Styles) if (st != null && st.FontSize != size) st.FontSize = size;
+            }
         }
 
         private static bool KdIsRow(string bn)
@@ -452,6 +567,15 @@ namespace Armoury
                     catch { }
                 }
             _kdBlp.Clear();
+        }
+    }
+
+    internal sealed partial class Scr624Ctx
+    {
+        /// <summary>624y: widzet z listy kontroli linii (CheckClear) - np. Done krolestwa zostawiony w miejscu gry miedzy paskami (pod linia, bez kolizji).</summary>
+        internal void Unwatch(Widget w)
+        {
+            for (int i = _watches.Count - 1; i >= 0; i--) if (ReferenceEquals(_watches[i].W, w)) _watches.RemoveAt(i);
         }
     }
 }
