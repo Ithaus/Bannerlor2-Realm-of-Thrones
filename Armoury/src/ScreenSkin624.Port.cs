@@ -1,17 +1,504 @@
+using System;
+using System.Collections.Generic;
+using TaleWorlds.Engine.GauntletUI;
+using TaleWorlds.GauntletUI;
+using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.Library;
+
 namespace Armoury
 {
     /// <summary>
-    /// 624 - ekran: port (Scr624.Port). PLIK ZADANIA EKRANU (noc/624-port) - baza zostawia tu tylko pusta klase; zadanie ekranu dopisuje implementacje
-    /// metod czesciowych zadeklarowanych w ScreenSkin624.cs (kazda opcjonalna, niezaimplementowana znika przy kompilacji):
-    ///   static partial void ApplyPort624(Scr624Ctx c)  - wyglad (klucz ScreenSkin624 + ScreenSkin624Port, pasek w stylu 1); c.A - grafika, c.Line - linia;
-    ///   static partial void RoomPort624(Scr624Ctx c)   - miejsce nad paskiem wlasne ekranu (po ogolnym ApplyRoom bazy; uklad tylko gdy c.IntroDone);
-    ///   static partial void TickPort624(Scr624Ctx c)   - co klatke, tanio (zmiana zakladki/trybu -&gt; c.Resweep = true);
-    ///   static partial void ForgetPort624(Scr624Ctx c) - nowe drzewo albo przywrocenie: wyczyscic wlasne pola statyczne ekranu.
-    /// Zdjecia autotestu (etapy 210-216) w StewardReport618.Scr624Port.cs: ScrOpenPort624(ref string why), ScrExtraPort624(int step, ref string shot,
-    /// ref float wait), ScrClosePort624(ref bool done) - patrz StewardReport618.Scr624.cs. Pomocniki zmian z zapisem: Scr624Ctx (ScreenSkin624.Kit.cs).
-    /// Potrzeba zmiany w bazie - notatka "DO BAZY" w docs/zmiany624/port.md, nie edycja plikow bazy.
+    /// 624 - EKRAN PORTU / FLOTY NavalDLC (GauntletPortScreen, film "PortScreen", korzen PortScreenWidget) w stylu 623 (plan 624 pkt 3.8).
+    /// Statek 3D na srodku zostaje odkryty (bez lnu na calym ekranie - scena statku to SceneLayer POD warstwa ekranu); pergamin tylko w kolumnach.
+    /// MIEJSCE NAD PASKIEM (RoomPort624 - takze bez wygladu, przy kluczu ScreenRoom624; LeftPanel + 16 i Done robi baza):
+    ///   MainActionButtons (Buy/Sell) MarginBottom = max(200, linia + 24); TotalCost z waskiego pasa nad Done do prawej kolumny, nad Buy/Sell
+    ///   (wysrodkowany wzgledem MainActionButtons); lista klawiszy kamery (VisualDefinition "CameraControls") nad linia + 12 W MIEJSCU GRY (prawy dol,
+    ///   MarginRight gry). Recenzja: MarginRight 400 kladl klawisze (ok. 345 j. szerokosci) na przycisk Done (ramka 713 j. na srodku dolu) - teraz prawa
+    ///   kolumna pergaminu konczy sie NAD klawiszami kamery. Stany Default/Extended (rozwiniety pasek, 60/96) animuja MarginBottom - podnosimy WARTOSCI
+    ///   STANOW VisualDefinition (zapis w _portCamMB, przywracanie w ForgetPort624), wiec animacja gry sama jedzie do naszych wartosci (bez walki z Put).
+    /// WYGLAD (ApplyPort624 - klucz ScreenSkin624 + ScreenSkin624Port, pasek w stylu 1):
+    ///   gradienty main_menu_gradient_left_9 alfa 0,65 -&gt; 0,35; pas arrasu 150 j. za TopPanel (naglowki flot na kartuszu, napisy atramentem,
+    ///   miniatury statkow nietkniete - nazwy w ramce miniatury na ciemnym gradiencie gry zostaja jasne); kolumna lewa (sloty i ulepszenia) =
+    ///   tlo-rodzenstwo LeftPanel (ListPanel - InsertBgSibling, uklad i alfa kopiowane co klatke, wiec przyciemnienie przy sterowaniu kamera
+    ///   i rozwiniecie panelu ulepszen ida razem); kolumna prawa 340 j. = nasze tlo w korzeniu tuz przed RightPanel, od gory RightPanel do linii
+    ///   (obejmuje statystyki, Repair, Buy/Sell i TotalCost; dol nad klawiszami kamery), alfa z RightPanel co klatke (TickPort624). Nazwa statku Galahad 30 atramentem,
+    ///   statystyki: nazwa #4A3520, wartosc #2B1D12, premia zielen / kara czerwien, co drugi wiersz row_alt; Repair/RepairAll/SendToClan -
+    ///   tabliczka ze sznurem (port/btn_side), Buy - zielony wosk, Sell - czerwony wosk (napisy jasne, jak w grze); sloty: ramka mosiadzu,
+    ///   suwak atramentem/zlotem; kolory poziomow czesci (braz/srebro/zloto/diament) BEZ ZMIAN; dymek czesci (InspectionPanel) na papierze
+    ///   tip_paper, z wstega koloru poziomu 6 j. u gory (tlo gry pod spodem), naglowki i wartosci atramentem, definicje #4A3520.
+    /// Nie ruszamy: Id, rodzicow, sciezek PortScreenWidget (LeftPanel\SlotsPanel, LeftPanel\UpgradesPanel\...), wrapperow zadnych; nasze widzety
+    /// bez myszy (IsPointInsideMeasuredArea slotow/ulepszen - klik poza = odznaczenie - liczy sie tylko na widzetach gry). Bez referencji do DLL
+    /// NavalDLC - pedzle i typy po nazwach. Zaden inny mod nie rusza ekranu portu (rozpoznanie 624).
     /// </summary>
     internal static partial class ScreenSkin624
     {
+        private const float PortColW = 340f;        // szerokosc RightPanel (gra 300)
+        private const float PortColMR = 24f;        // prawy margines RightPanel (gra 20)
+        private const float PortPadR = 16f;         // o ile tlo prawej kolumny wystaje poza RightPanel
+        private const float PortPadL = 14f;         // o ile tlo lewej kolumny wystaje poza LeftPanel
+        private const float PortCamGap = 8f;        // odstep dolu prawej kolumny nad klawiszami kamery
+        private static readonly Color PortBrass = Color.ConvertStringToColor("#8A6A2EFF");
+        private static readonly Color PortClear = Color.ConvertStringToColor("#FFFFFF00");
+        private static readonly Color PortWash = Color.ConvertStringToColor("#5B351726");
+        private static readonly Color PortTrack = Color.ConvertStringToColor("#2B1D1280");
+        private static readonly Color PortOchre = Color.ConvertStringToColor("#A8742ACC");
+
+        private static Action<Scr624Ctx, Widget, int> _portStatRow, _portSlotRow, _portTipRow;
+        private static readonly List<Widget> _portList = new List<Widget>();
+        private static readonly List<Widget> _portSub = new List<Widget>();
+        private static Widget _portColR, _portRight, _portArras, _portTop;   // nasze tla w korzeniu i panele, z ktorych biora alfe (TickPort624)
+        private static Widget _portCam;                                        // klawisze kamery (przywracanie MarginBottom w ForgetPort624)
+        private static readonly Dictionary<VisualState, float> _portCamMB = new Dictionary<VisualState, float>();   // stan VisualDefinition -> MarginBottom gry
+        private static TaleWorlds.TwoDimension.Font _portFont;
+        private static bool _portFontTried;
+
+        // ------------------------------------------------------------ miejsce nad paskiem (takze bez wygladu)
+
+        static partial void RoomPort624(Scr624Ctx c)
+        {
+            var scr = c.Mark;
+            if (scr == null) return;
+            var bottom = c.FindById(scr, "BottomPanel");
+            var mab = bottom != null ? c.FindById(bottom, "MainActionButtons") : null;
+            if (mab != null && c.ParentAtBottom(mab)) c.RoomAbove("MainActionButtons", mab, 24f);   // max(200 z gry, linia + 24)
+            else if (mab == null) c.Miss("MainActionButtons (Buy/Sell)");
+
+            // TotalCost: z pasa nad Done do prawej kolumny, nad Buy/Sell (plan 3.8)
+            var cost = bottom != null ? c.FindById(bottom, "TotalCost") : null;
+            if (cost != null && mab != null && c.ParentAtBottom(cost))
+            {
+                float k = c.Ctx != null && c.Ctx.CustomInverseScale > 0f ? c.Ctx.CustomInverseScale : 1f;
+                float w = Geom624.SizeX(cost) * k, mw = mab.SuggestedWidth > 1f ? mab.SuggestedWidth : 300f;
+                float mh = Math.Max(Geom624.SizeY(mab) * k, 56f);
+                c.PutHA(cost, HorizontalAlignment.Right);
+                c.Put(cost, F624.MR, (float)Math.Round(mab.MarginRight + Math.Max(0f, (mw - w) / 2f)));
+                c.Put(cost, F624.MB, (float)Math.Round(mab.MarginBottom + mh + 8f));
+                c.WatchClear("TotalCost", cost);
+            }
+
+            // klawisze kamery (VisualDefinition CameraControls, prawy dol): nad linia + 12 w miejscu gry; wartosci stanow Default/Extended podniesione
+            // (animacja gry jedzie do nich sama - Put walczylby z kazda zmiana stanu paska i po 3 cofnieciach oddal wartosc gry)
+            var cam = PortCamera(scr);
+            if (cam != null)
+            {
+                if (c.Line > 0f)
+                {
+                    float floor = c.Line + 12f;
+                    var vd = cam.VisualDefinition;
+                    float want = Math.Max(cam.MarginBottom, floor);
+                    if (vd != null && vd.VisualStates != null)
+                    {
+                        foreach (var vs in vd.VisualStates.Values)
+                        {
+                            if (vs == null || !vs.GotMarginBottom) continue;
+                            float o;
+                            if (!_portCamMB.TryGetValue(vs, out o)) { o = vs.MarginBottom; _portCamMB[vs] = o; }
+                            float v = Math.Max(o, floor);
+                            if (vs.MarginBottom != v) vs.MarginBottom = v;
+                        }
+                        VisualState cur;
+                        if (cam.CurrentState != null && vd.VisualStates.TryGetValue(cam.CurrentState, out cur) && cur != null && cur.GotMarginBottom) want = cur.MarginBottom;
+                    }
+                    _portCam = cam;
+                    if (cam.MarginBottom < want) cam.MarginBottom = want;   // stan juz dograny - od razu; w trakcie animacji gra i tak dojedzie do want
+                    c.WatchClear("CameraControls", cam);
+                }
+            }
+            else c.Miss("lista klawiszy kamery (VisualDefinition CameraControls)");
+        }
+
+        /// <summary>Gorna krawedz klawiszy kamery od dolu ekranu (j.) w najwyzszym stanie (Extended) - 0, gdy brak/ukryte.</summary>
+        private static float PortCamTop(Scr624Ctx c, Widget cam)
+        {
+            if (cam == null || !cam.IsVisible) return 0f;
+            float mb = cam.MarginBottom;
+            var vd = cam.VisualDefinition;
+            if (vd != null && vd.VisualStates != null)
+                foreach (var vs in vd.VisualStates.Values) if (vs != null && vs.GotMarginBottom && vs.MarginBottom > mb) mb = vs.MarginBottom;
+            float k = c.Ctx != null && c.Ctx.CustomInverseScale > 0f ? c.Ctx.CustomInverseScale : 1f;
+            return mb + Math.Max(Geom624.SizeY(cam) * k, 50f);
+        }
+
+        private static Widget PortCamera(Widget scr)
+        {
+            for (int i = 0; i < scr.ChildCount; i++)
+            {
+                var w = scr.GetChild(i);
+                var vd = w != null ? w.VisualDefinition : null;
+                if (vd != null && vd.Name == "CameraControls") return w;
+            }
+            return null;
+        }
+
+        // ------------------------------------------------------------ wyglad
+
+        static partial void ApplyPort624(Scr624Ctx c)
+        {
+            var scr = c.Mark;
+            if (scr == null || c.A == null) return;
+            var top = c.FindById(scr, "TopPanel");
+            var left = c.FindById(scr, "LeftPanel");
+            var right = c.FindById(scr, "RightPanel");
+            var bottom = c.FindById(scr, "BottomPanel");
+            var mab = bottom != null ? c.FindById(bottom, "MainActionButtons") : null;
+
+            // gradienty po bokach statku: 0,65 -> 0,35 (statek 3D odkryty, kolumny maja wlasny pergamin)
+            for (int i = 0; i < scr.ChildCount; i++)
+            {
+                var w = scr.GetChild(i);
+                if (w == null || w is BrushWidget || Scr624Ctx.IsOurs(w)) continue;
+                var s = c.OrigSprite(w);
+                if (s != null && s.Name == "main_menu_gradient_left_9") c.Put(w, F624.Alpha, 0.35f);
+            }
+
+            // pas arrasu za naglowkami flot (TopPanel nie ma tla; wstawiony w korzen tuz przed TopPanel)
+            if (top != null)
+            {
+                var t = c.InsertBg(scr, "port_arras", "top_arras", 0f, 0f, 0f, 0f, top.AlphaFactor, scr.GetChildIndex(top));
+                if (t != null)
+                {
+                    if (t.HeightSizePolicy != SizePolicy.Fixed) t.HeightSizePolicy = SizePolicy.Fixed;
+                    if (t.SuggestedHeight != Scr624Ctx.TopBand) t.SuggestedHeight = Scr624Ctx.TopBand;
+                    if (t.VerticalAlignment != VerticalAlignment.Top) t.VerticalAlignment = VerticalAlignment.Top;
+                }
+                _portArras = t; _portTop = top;
+                PortRosters(c, top);
+            }
+            else c.Miss("TopPanel");
+
+            // lewa kolumna: sloty i panel ulepszen (LeftPanel to ListPanel - tlo jako rodzenstwo, uklad i alfa kopiowane co klatke)
+            if (left != null)
+            {
+                c.InsertBgSibling(left, "port_left", "sheet_plain", PortPadL);
+                PortLeft(c, left);
+            }
+            else c.Miss("LeftPanel");
+
+            // prawa kolumna: RightPanel 340 j., tlo od gory RightPanel do linii (obejmuje Buy/Sell i TotalCost z BottomPanel)
+            if (right != null)
+            {
+                c.Put(right, F624.SW, PortColW);
+                c.Put(right, F624.MR, PortColMR);
+                if (mab != null) c.Put(mab, F624.MR, PortColMR + Math.Max(0f, (PortColW - mab.SuggestedWidth) / 2f));
+                // dol kolumny: linia + 4, ale nad klawiszami kamery (prawy dol, oba stany paska); Buy/Sell (200) zostaje na pergaminie
+                float colB = Math.Max(c.Line + 4f, PortCamTop(c, PortCamera(scr)) + PortCamGap);
+                if (mab != null) colB = Math.Min(colB, Math.Max(c.Line + 4f, mab.MarginBottom - 12f));
+                var bg = c.InsertBg(scr, "port_right", "sheet", 0f, Math.Max(0f, right.MarginTop - 28f), PortColMR - PortPadR, colB,
+                                    right.AlphaFactor, scr.GetChildIndex(right));
+                if (bg != null)
+                {
+                    if (bg.WidthSizePolicy != SizePolicy.Fixed) bg.WidthSizePolicy = SizePolicy.Fixed;
+                    if (bg.SuggestedWidth != PortColW + 2f * PortPadR) bg.SuggestedWidth = PortColW + 2f * PortPadR;
+                    if (bg.HorizontalAlignment != HorizontalAlignment.Right) bg.HorizontalAlignment = HorizontalAlignment.Right;
+                }
+                _portColR = bg; _portRight = right;
+                PortRight(c, right);
+            }
+            else c.Miss("RightPanel");
+
+            // Buy / Sell: wosk zielony / czerwony (napis jasny jak w grze)
+            if (mab != null)
+            {
+                _portList.Clear();
+                c.FindAllByBrush(mab, "Port.Buy.Button", _portList);
+                for (int i = 0; i < _portList.Count; i++) PortButton(c, _portList[i] as BrushWidget, "port/btn_buy", false);
+                _portList.Clear();
+                c.FindAllByBrush(mab, "Port.Sell.Button", _portList);
+                for (int i = 0; i < _portList.Count; i++) PortButton(c, _portList[i] as BrushWidget, "port/btn_sell", false);
+                _portList.Clear();
+            }
+            // TotalCost na pergaminie prawej kolumny - atrament (RichText bez pedzla Port.* - po jasnosci)
+            var cost = bottom != null ? c.FindById(bottom, "TotalCost") : null;
+            if (cost != null) c.InkPass(cost);
+
+            PortTooltip(c, c.FindById(scr, "InspectionPanel"));
+        }
+
+        /// <summary>Naglowki flot (PortRosterButton): kartusz port/roster zamiast tla gry, rama gry ukryta, cien gradientu przezroczysty, napisy atramentem.</summary>
+        private static void PortRosters(Scr624Ctx c, Widget top)
+        {
+            var roster = c.A.Get("port/roster");
+            _portList.Clear();
+            c.FindAllByBrush(top, "Port.Roster.Button.Background", _portList);
+            for (int i = 0; i < _portList.Count; i++)
+            {
+                var btn = _portList[i] as BrushWidget;
+                var b = c.Own(btn);
+                if (b == null) continue;
+                if (roster != null)
+                {
+                    Scr624Ctx.LayerSprite(b, "Default", roster, true);
+                    // jasny kartusz: stany przez ColorFactor bez przepalenia do bieli (gra: 1 / 1,3 / 0,8 / 1,5 / 0,6)
+                    PortFactor(b, "Default", 0.9f); PortFactor(b, "Hovered", 1.0f); PortFactor(b, "Pressed", 0.82f); PortFactor(b, "Selected", 1.05f);
+                }
+                else c.Miss("obrazek 'port/roster'");
+                for (int k = 0; k < btn.ChildCount; k++)
+                {
+                    var ch = btn.GetChild(k);
+                    if (ch == null || ch is BrushWidget || Scr624Ctx.IsOurs(ch)) continue;
+                    var s = c.OrigSprite(ch);
+                    if (s != null && s.Name == "scrollable_field_gradient_9") c.PutCol(ch, PortClear);   // ciemny cien pod napisem gry
+                }
+                _portSub.Clear();
+                _portSub.AddRange(c.All(btn));
+                for (int k = 0; k < _portSub.Count; k++)
+                {
+                    var w = _portSub[k] as BrushWidget;
+                    if (w == null || ReferenceEquals(w, btn)) continue;
+                    string n = Scr624Ctx.BaseName(c.GameBrush(w));
+                    if (n == "Port.Roster.Button.Frame") { var fb = c.Own(w); if (fb != null) Scr624Ctx.HideLayers(fb); }
+                    else if (n == "Port.Roster.Button.Info.Warning.Text") PortText(c, w, Ink624.Rubric, 0);
+                    else if (n != null && n.StartsWith("Port.Roster.Button.", StringComparison.Ordinal) && n.EndsWith(".Text", StringComparison.Ordinal)) PortText(c, w, Ink624.Text, 0);
+                }
+                _portSub.Clear();
+            }
+            _portList.Clear();
+        }
+
+        /// <summary>Sloty (ramka mosiadzu, wiersze listy przez RowWatcher), suwak slotow, tlo panelu ulepszen (lagodny wash zamiast czerni).</summary>
+        private static void PortLeft(Scr624Ctx c, Widget left)
+        {
+            var slots = c.FindById(left, "SlotsInnerPanel");
+            if (slots != null) c.Rows("port_slots", slots, _portSlotRow ?? (_portSlotRow = PortSlotRow));
+            var sb = c.FindById(left, "SlotsScrollbar");
+            if (sb != null)
+            {
+                for (int i = 0; i < sb.ChildCount; i++)
+                {
+                    var ch = sb.GetChild(i);
+                    if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                    if (ch is BrushWidget) { var hb = c.Own((BrushWidget)ch); if (hb != null) Scr624Ctx.LayerColor(hb, "Default", Ink624.Gold); }
+                    else c.PutCol(ch, PortTrack);
+                }
+            }
+            var ubg = c.FindById(left, "UpgradesPanelBackgroundContainer");
+            if (ubg != null)
+            {
+                for (int i = 0; i < ubg.ChildCount; i++)
+                {
+                    var ch = ubg.GetChild(i);
+                    if (ch == null || ch is BrushWidget || Scr624Ctx.IsOurs(ch)) continue;
+                    var s = c.OrigSprite(ch);
+                    if (s != null && s.Name == "horizontal_gradient_divider_9") c.PutCol(ch, PortWash);
+                    else if (s != null && s.Name == "BlankWhiteSquare_9") c.PutCol(ch, PortOchre);           // pionowa kreska
+                    else if (ch.ChildCount > 0)                                                               // strzalka (romb)
+                    {
+                        var d = ch.GetChild(0);
+                        if (d != null && !(d is BrushWidget) && !Scr624Ctx.IsOurs(d)) c.PutCol(d, PortOchre);
+                    }
+                }
+            }
+        }
+
+        private static void PortSlotRow(Scr624Ctx c, Widget row, int index)
+        {
+            if (c.A == null) return;
+            _portSub.Clear();
+            _portSub.AddRange(c.All(row));
+            for (int i = 0; i < _portSub.Count; i++)
+            {
+                var w = _portSub[i] as BrushWidget;
+                if (w == null) continue;
+                if (Scr624Ctx.BaseName(c.GameBrush(w)) != "Port.Slot.Button.Frame") continue;
+                var b = c.Own(w);
+                if (b != null) Scr624Ctx.LayerColor(b, "Default", PortBrass);
+            }
+            _portSub.Clear();
+        }
+
+        /// <summary>Prawa kolumna: nazwa statku, podkreslenie, ikona edycji, statystyki (RowWatcher), Repair/RepairAll/SendToClan, reszta jasnych napisow.</summary>
+        private static void PortRight(Scr624Ctx c, Widget right)
+        {
+            var name = c.FindById(right, "NameTextWidget") as BrushWidget;
+            if (name != null)
+            {
+                var b = PortText(c, name, Ink624.Text, 30);
+                if (b != null)
+                {
+                    var f = PortFont();
+                    if (f != null) foreach (var st in b.Styles) if (st != null && !ReferenceEquals(st.Font, f)) st.Font = f;
+                }
+            }
+            else c.Miss("NameTextWidget (nazwa statku)");
+            var ul = c.FindByBrush(right, "Port.Ship.Name.Underline") as BrushWidget;
+            if (ul != null) { var b = c.Own(ul); if (b != null) Scr624Ctx.LayerColor(b, "Default", Ink624.Gold); }
+            var ed = c.FindByBrush(right, "Kingdom.Name.Edit.Icon") as BrushWidget;
+            if (ed != null) { var b = c.Own(ed); if (b != null) Scr624Ctx.LayerColor(b, "Default", Ink624.Desc); }
+
+            var stats = c.FindById(right, "ShipStats");
+            if (stats != null) c.Rows("port_stats", stats, _portStatRow ?? (_portStatRow = PortStatRow));
+            else c.Miss("ShipStats");
+
+            var ab = c.FindById(right, "ActionButtons");
+            if (ab != null)
+            {
+                foreach (var bn in PortSideBrushes)
+                {
+                    _portList.Clear();
+                    c.FindAllByBrush(ab, bn, _portList);
+                    for (int i = 0; i < _portList.Count; i++) PortButton(c, _portList[i] as BrushWidget, "port/btn_side", true);
+                }
+                _portList.Clear();
+            }
+            c.InkPass(right);   // reszta jasnych napisow na pergaminie (siatka bezpieczenstwa: nowe napisy NavalDLC)
+        }
+
+        private static readonly string[] PortSideBrushes = { "Port.Repair.Button", "Port.RepairAll.Button", "Port.SendToClan.Button" };
+
+        private static void PortStatRow(Scr624Ctx c, Widget row, int index)
+        {
+            if (c.A == null) return;
+            if (!(row is BrushWidget))
+            {
+                var alt = c.A.Get("row_alt");
+                if (alt != null) c.PutSpr(row, (index & 1) == 1 ? alt : c.OrigSprite(row));
+            }
+            for (int k = 0; k < row.ChildCount; k++)
+            {
+                var w = row.GetChild(k) as BrushWidget;
+                if (w == null || !(w is TextWidget)) continue;
+                string n = Scr624Ctx.BaseName(c.GameBrush(w));
+                if (n == "Port.Ship.Stat.Name.Text") { PortText(c, w, Ink624.Desc, 22); c.Put(w, F624.SW, 180f); }
+                else if (n == "Port.Ship.Stat.Value.Text") PortText(c, w, Ink624.Text, 22);
+                else if (n == "Port.Ship.Stat.BonusValue.Text")
+                {
+                    var b = c.Own(w);
+                    if (b == null) continue;
+                    foreach (var st in b.Styles)
+                    {
+                        if (st == null) continue;
+                        var col = st.Name == "Positive" ? Ink624.Green : st.Name == "Negative" ? Ink624.Rubric : Ink624.Text;
+                        if (st.FontColor != col) st.FontColor = col;
+                        if (st.FontSize != 22) st.FontSize = 22;
+                        if (st.TextOutlineAmount != 0f) st.TextOutlineAmount = 0f;
+                        if (st.TextGlowRadius != 0f) st.TextGlowRadius = 0f;
+                    }
+                }
+            }
+        }
+
+        /// <summary>Dymek czesci: papier tip_paper w DimensionSyncWidget ramy (miedzy tlem gry a rama, MarginTop 6 - wstega koloru poziomu z tla gry),
+        /// naglowki atramentem, wiersze wlasciwosci (RowWatcher - tworzone przy kazdym najechaniu) definicja #4A3520 / wartosc #2B1D12.</summary>
+        private static void PortTooltip(Scr624Ctx c, Widget insp)
+        {
+            if (insp == null) { c.Miss("InspectionPanel (dymek czesci)"); return; }
+            var fds = c.FindById(insp, "FrameDimensionSyncWidget");
+            // alfa = biezaca alfa dymku (PortPieceInspectionWidget co klatke SetGlobalAlphaRecursively; 1 przy ukrytym dymku = papier mignalby sam)
+            if (fds != null && !(fds is ListPanel)) c.InsertBg(fds, "port_tip", "tip_paper", 0f, 6f, 0f, 0f, insp.AlphaFactor, 1);
+            else c.Miss("FrameDimensionSyncWidget dymku czesci");
+            _portList.Clear();
+            c.FindAllByBrush(insp, "Port.ShipPiece.Stat.Header.Text", _portList);
+            for (int i = 0; i < _portList.Count; i++) PortText(c, _portList[i] as BrushWidget, Ink624.Text, 0);
+            _portList.Clear();
+            var props = c.FindByType(insp, "PortPieceTooltipPropertiesListPanel");
+            if (props != null) c.Rows("port_tip", props, _portTipRow ?? (_portTipRow = PortTipRow));
+        }
+
+        private static void PortTipRow(Scr624Ctx c, Widget row, int index)
+        {
+            if (c.A == null) return;
+            for (int k = 0; k < row.ChildCount; k++)
+            {
+                var w = row.GetChild(k) as BrushWidget;
+                if (w == null || !(w is TextWidget || w is RichTextWidget)) continue;
+                string n = Scr624Ctx.BaseName(c.GameBrush(w));
+                PortText(c, w, n == "Port.ShipPiece.Stat.Definition.Text" ? Ink624.Desc : Ink624.Text, 0);
+            }
+        }
+
+        /// <summary>Przycisk portu: warstwa Default = nasz obrazek (bialy kolor warstwy - kolor daje obrazek), rama gry ukryta; stany przez ColorFactor gry.
+        /// ink - napisy przycisku atramentem (tabliczka jasna); Buy/Sell - napis jasny jak w grze (wosk ciemny).</summary>
+        private static void PortButton(Scr624Ctx c, BrushWidget bw, string art, bool ink)
+        {
+            if (bw == null) return;
+            var s = c.A.Get(art);
+            if (s == null) { c.Miss("obrazek '" + art + "'"); return; }
+            var b = c.Own(bw);
+            if (b == null) return;
+            Scr624Ctx.LayerSprite(b, "Default", s, true);
+            Scr624Ctx.HideLayers(b, "Frame");
+            if (!ink) return;
+            _portSub.Clear();
+            _portSub.AddRange(c.All(bw));
+            for (int i = 0; i < _portSub.Count; i++)
+            {
+                var w = _portSub[i] as BrushWidget;
+                if (w == null || ReferenceEquals(w, bw) || !(w is TextWidget || w is RichTextWidget)) continue;
+                PortText(c, w, Ink624.Text, 0);
+            }
+            _portSub.Clear();
+        }
+
+        /// <summary>Napis: wlasny klon, kolor we wszystkich stylach (size &gt; 0 - rozmiar), bez obrysu i poswiaty (czarny obrys gry na pergaminie brudzi).</summary>
+        private static Brush PortText(Scr624Ctx c, BrushWidget w, Color col, int size)
+        {
+            if (w == null) return null;
+            var b = c.Own(w);
+            if (b == null) return null;
+            Scr624Ctx.Ink(b, col, size);
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                if (st.TextOutlineAmount != 0f) st.TextOutlineAmount = 0f;
+                if (st.TextGlowRadius != 0f) st.TextGlowRadius = 0f;
+            }
+            return b;
+        }
+
+        private static void PortFactor(Brush b, string style, float f)
+        {
+            var st = b.GetStyle(style);
+            var l = st != null ? st.GetLayer("Default") : null;
+            if (l != null && l.ColorFactor != f) l.ColorFactor = f;
+        }
+
+        private static TaleWorlds.TwoDimension.Font PortFont()
+        {
+            if (_portFontTried) return _portFont;
+            _portFontTried = true;
+            try { _portFont = UIResourceManager.FontFactory != null ? UIResourceManager.FontFactory.GetFont("Galahad") : null; }
+            catch { _portFont = null; }
+            if (_portFont == null) Log.Info(P + "port: czcionki Galahad brak - nazwa statku w czcionce gry.");
+            return _portFont;
+        }
+
+        // ------------------------------------------------------------ co klatke: alfa naszych tel w korzeniu (PortScreenWidget przyciemnia panele
+        // do 0,2 przy sterowaniu kamera - SetGlobalAlphaRecursively na TopPanel/LeftPanel/RightPanel/BottomPanel)
+
+        static partial void TickPort624(Scr624Ctx c)
+        {
+            PortAlpha(_portColR, _portRight);
+            PortAlpha(_portArras, _portTop);
+        }
+
+        private static void PortAlpha(Widget ours, Widget from)
+        {
+            if (ours == null || from == null || ours.ParentWidget == null) return;
+            float a = from.AlphaFactor;
+            if (ours.AlphaFactor != a) ours.AlphaFactor = a;
+        }
+
+        static partial void ForgetPort624(Scr624Ctx c)
+        {
+            // wartosci stanow VisualDefinition klawiszy kamery z powrotem (i biezacy MarginBottom wedlug stanu, gdy widzet zyje)
+            if (_portCamMB.Count > 0)
+            {
+                float back = -1f;
+                foreach (var kv in _portCamMB)
+                {
+                    try
+                    {
+                        if (kv.Key.MarginBottom != kv.Value) kv.Key.MarginBottom = kv.Value;
+                        if (_portCam != null && kv.Key.State == _portCam.CurrentState) back = kv.Value;
+                    }
+                    catch { }
+                }
+                try { if (_portCam != null && back >= 0f && _portCam.MarginBottom != back) _portCam.MarginBottom = back; } catch { }
+                _portCamMB.Clear();
+            }
+            _portCam = null;
+            _portColR = null; _portRight = null; _portArras = null; _portTop = null;
+            _portList.Clear(); _portSub.Clear();
+        }
     }
 }
