@@ -21,6 +21,40 @@ namespace RealisticCaptivity
     /// </summary>
     internal static class Homes
     {
+        // ------------------------------------------------------------ 624m-d: okna domu na karcie Armoury
+        // "Buy a house" i "Selling the House" ida na wspolna karte okienek Armoury (Armoury.Card5Ask.ShowInquiry - ten sam podpis co InformationManager.ShowInquiry,
+        // public static w klasie internal, przez refleksje - bez twardej zaleznosci). Armoury sam decyduje (klucz Card5Popups622, zapas = to samo okno gry).
+        // Bez Armoury, bez metody albo przy bledzie odbicia - okno gry jak dotad. Okno kwoty skarbca (ShowTextInquiry) zostaje oknem gry.
+        private static bool _askTried;
+        private static System.Reflection.MethodInfo _ask;
+
+        private static void Ask(InquiryData data, bool pause)
+        {
+            if (!_askTried)
+            {
+                _askTried = true;
+                try
+                {
+                    foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
+                    {
+                        if (a.GetName().Name != "Armoury") continue;
+                        var t = a.GetType("Armoury.Card5Ask", false);
+                        if (t != null) _ask = t.GetMethod("ShowInquiry", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static, null,
+                                                           new[] { typeof(InquiryData), typeof(bool), typeof(bool) }, null);
+                        break;
+                    }
+                }
+                catch (Exception e) { Log.Error("Homes.Ask (624m-d)", e); _ask = null; }
+                Log.Info("Okna domu (624m-d): " + (_ask != null ? "na karcie Armoury (Card5Ask.ShowInquiry)." : "brak Armoury.Card5Ask.ShowInquiry - okna gry jak dotad."));
+            }
+            if (_ask != null)
+            {
+                try { _ask.Invoke(null, new object[] { data, pause, false }); return; }
+                catch (Exception e) { Log.Error("Homes.Ask (624m-d) - okno gry", e); _ask = null; }
+            }
+            InformationManager.ShowInquiry(data, pause);
+        }
+
         // dane trzyma CaptivityBehavior (SyncData); tu tylko odwolania
         internal static Dictionary<string, ItemRoster> Stash;
         internal static Dictionary<string, int> Vault;
@@ -196,7 +230,7 @@ namespace RealisticCaptivity
                 int price = BuyPrice(Here);
                 if (Hero.MainHero.Gold < price) return;
                 string id = Here.StringId;
-                InformationManager.ShowInquiry(new InquiryData(
+                Ask(new InquiryData(
                     "A Roof of Your Own",
                     "Buy a house in " + Here.Name + " for " + price + " gold? A strongbox and a chest come with it - and what lies within is beyond any captor's reach.",
                     true, true, "Buy it", "Not now",
@@ -245,7 +279,7 @@ namespace RealisticCaptivity
             {
                 string id = Here.StringId;
                 int pay = SellPrice(Here);
-                InformationManager.ShowInquiry(new InquiryData(
+                Ask(new InquiryData(
                     "Selling the House",
                     "Sell your house in " + Here.Name + " for " + pay + " gold? The chest will be emptied onto your packhorses and the strongbox into your purse.",
                     true, true, "Sell it", "Keep it",
