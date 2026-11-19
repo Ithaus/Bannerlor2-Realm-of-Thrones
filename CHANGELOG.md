@@ -2,6 +2,9 @@
 
 ## 623: menu jako karta po lewej i dla wszystkich menu, pasek mapy w 5 stylach - Armoury (MapBarSkin623.cs, MapBarSkin623.Assets.cs, StewardReport618.Bar623.cs, Images/Pasek623, CampMenuCard619.cs, MenuCard622.cs, MenuCard622.All623.cs, GUI/Prefabs/ArmCampCard5.xml, Images/Card5/card5_heraldic_tall*.png, MapChatLog.cs, MapBarLaunch619.cs, StewardReport618.cs, StewardReport618.Menu622.cs, Settings.cs, McmSettings.cs, tools/raport618/rysuj_raport618.py, ParchTip623.cs, GUI/Prefabs/ArmParchHint623.xml, Images/Card5/card5_tip_paper.png, tools/dymek623/rysuj_papier.py, Images/Pasek623/1_parchment/orn, tools/pasek623/styl1v2, ParchGameTip623.cs, StewardReport618.TipGame623n.cs, GUI/Prefabs/ArmParchPropTooltip623.xml, GUI/Prefabs/ArmParchRundown623.xml)
 
+### Recenzja 623x-menu-esc
+- **Lista przyciskow menu Esc naprawde sie przewija:** prefab ArmEscapeMenu623 mial panel przewijania bez paska, a panel gry (ScrollablePanel) przewija kolkiem i przesuwa tresc tylko wtedy, gdy ma pasek. Przy wiecej niz 9 pozycjach (np. pozycje dodane przez inne mody) dolne przyciski, takze "Exit to Main Menu", bylyby uciete i nieosiagalne. Dodany waski pasek atramentem jak w ArmCard5 (10 px przy prawej krawedzi listy, chowa sie sam, gdy pozycje sie mieszcza). Reszta 623x sprawdzona w kodzie gry (CreateLayout, wiazania jak w prefabie gry/ROT, pedzle, etapy zdjec 195-199, MCM, CRLF) - bez zmian.
+
 ### 623x-menu-esc
 - **Problem:** Jeff: "menu nie w naszym stylu" - menu pauzy na mapie kampanii (Esc) to kamienna tablica ROT z przyciskami z metalowymi okuciami (ROT-Content/GUI/PreFabs/EscapeMenu.xml nadpisuje prefab gry EscapeMenu), obok kart 623 na pergaminie.
 - **Przyczyna:** menu Esc mapy buduje tylko SandBox.GauntletUI.Map.GauntletMapEscapeMenuView.CreateLayout (dekompilacja 1.4.x): new EscapeMenuVM(pozycje, null) i LoadMovie("EscapeMenu") na wlasnej warstwie "MapEscapeMenu"; zaden aktywny mod poza ROT (prefab) go nie rusza.
