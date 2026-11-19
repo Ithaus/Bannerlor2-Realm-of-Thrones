@@ -143,7 +143,8 @@ namespace Armoury
                         case "PerkSelectionBarWidget": _chPerkBar = w; break;
                         case "FaithfulGrid": case "ClergyGrid": _chPeopleGrids.Add(w); break;   // okno Faith BK: siatki postaci (setki wierszy)
                     }
-                if (_chModel == null && w.GetType().Name == "CharacterTableauWidget") _chModel = w;   // 289: model postaci (prawa kolumna)
+                // 289: model postaci - tylko ten z prawej kolumny (rodzic ma dziecko "Traits"); inne tableau (okna BK) bez przesuniecia
+                if (_chModel == null && w.GetType().Name == "CharacterTableauWidget" && w.ParentWidget != null && w.ParentWidget.FindChild("Traits", false) != null) _chModel = w;
                 var bw = w as BrushWidget;
                 if (bw != null)
                 {
