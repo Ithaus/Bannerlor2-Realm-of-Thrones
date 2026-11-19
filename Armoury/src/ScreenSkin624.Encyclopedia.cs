@@ -410,16 +410,18 @@ namespace Armoury
             var pi = av is bool && (bool)av ? _encAvail : _encUnavail;
             var want = pi != null ? pi.GetValue(row, null) as Brush : null;
             if (want == null || !c.Ours(want)) return;
-            EncRowText(c, _encNameTw.GetValue(row, null) as BrushWidget, want);
-            if (_encValueTw != null) EncRowText(c, _encValueTw.GetValue(row, null) as BrushWidget, want);
+            // recenzja 624x: zapis z pedzlem GRY wiersza (Info*ItemNameBrush sprzed podmiany), nie z tym, co napis ma teraz - przed jednorazowa akcja
+            // gry napis ma DefaultBrush, po niej (gdy nasz klon wiersza byl juz w polu) nasz klon; wylaczenie wygladu oddaje pedzel gry w obu
+            var game = c.OrigMember(row, pi.Name) as Brush;
+            if (game == null) return;
+            EncRowText(c, _encNameTw.GetValue(row, null) as BrushWidget, want, game);
+            if (_encValueTw != null) EncRowText(c, _encValueTw.GetValue(row, null) as BrushWidget, want, game);
         }
 
-        private static void EncRowText(Scr624Ctx c, BrushWidget tw, Brush want)
+        private static void EncRowText(Scr624Ctx c, BrushWidget tw, Brush want, Brush game)
         {
             if (tw == null) return;
-            var rb = tw.ReadOnlyBrush;
-            if (ReferenceEquals(rb, want) || (rb != null && ReferenceEquals(rb.ClonedFrom, want))) return;
-            c.PutMember(tw, "Brush", want);
+            c.PutMember(tw, "Brush", want, game);   // przypisany juz nasz - bez zmiany (Get Brush = _originalBrush)
         }
 
         /// <summary>624x: ikony statystyk osady (EncyclopediaSettlementPageStats: IconBrushWidget w LeftSideProperties/RightSideProperties, IconID = Wall,

@@ -519,7 +519,7 @@ namespace Armoury
         private static readonly Dictionary<string, MemberInfo> _memberCache = new Dictionary<string, MemberInfo>(StringComparer.Ordinal);
 
         /// <summary>Pole albo wlasnosc (takze prywatne) widzetu z zapisem pierwszej wartosci. Brak - Miss (log raz), false.</summary>
-        internal bool PutMember(Widget w, string member, object value)
+        internal bool PutMember(Widget w, string member, object value, object orig = null)
         {
             if (w == null) return false;
             var t = w.GetType();
@@ -543,7 +543,7 @@ namespace Armoury
             object cur = Get(mi, w);
             if (!_members.TryGetValue(key, out m) || !ReferenceEquals(m.Target, w))
             {
-                m = new Member { Target = w, M = mi, Orig = cur };
+                m = new Member { Target = w, M = mi, Orig = orig ?? cur };
                 _members[key] = m;
             }
             m.Want = value;
@@ -559,7 +559,27 @@ namespace Armoury
             return _members.TryGetValue(key, out m) && ReferenceEquals(m.Target, w) ? m.Orig : null;
         }
 
-        private static object Get(MemberInfo mi, object o) { var p = mi as PropertyInfo; return p != null ? p.GetValue(o, null) : ((FieldInfo)mi).GetValue(o); }
+        private static object Get(MemberInfo mi, object o)
+        {
+            var p = mi as PropertyInfo;
+            if (p == null) return ((FieldInfo)mi).GetValue(o);
+            // recenzja 624x: BrushWidget.Brush - getter oddaje KLON (_clonedBrush), nie przypisany pedzel: porownanie z Want nigdy nie pasowalo
+            // (RestoreAll pomijal zapis, PutMember ustawial co przeglad). Przypisany pedzel z pola _originalBrush.
+            if (p.Name == "Brush" && ReferenceEquals(p.DeclaringType, typeof(BrushWidget)))
+            {
+                if (!_origBrushTried)
+                {
+                    _origBrushTried = true;
+                    _fOrigBrush = typeof(BrushWidget).GetField("_originalBrush", BindingFlags.Instance | BindingFlags.NonPublic);
+                    if (_fOrigBrush != null && _fOrigBrush.FieldType != typeof(Brush)) _fOrigBrush = null;
+                }
+                if (_fOrigBrush != null) return _fOrigBrush.GetValue(o);
+            }
+            return p.GetValue(o, null);
+        }
+
+        private static FieldInfo _fOrigBrush;
+        private static bool _origBrushTried;
         private static void Set(MemberInfo mi, object o, object v) { var p = mi as PropertyInfo; if (p != null) p.SetValue(o, v, null); else ((FieldInfo)mi).SetValue(o, v); }
 
         // ------------------------------------------------------------ nasze widzety-tla
