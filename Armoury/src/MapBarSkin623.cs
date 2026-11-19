@@ -1178,10 +1178,10 @@ namespace Armoury
             }
         }
 
-        /// <summary>623q: tabliczka zbiorki (przycisk) stoi tlem tylko przy stylu - dziennik na pergaminie mierzy wtedy przycisk, nie puste tlo 95x70.</summary>
         /// <summary>623s2: rozeta z rogu tla zbiorki stylu 1 (wpis 'rosette' w manifest.json) - rogi dziennika na pergaminie; null poza stylem 1.</summary>
         internal static Sprite LogRosette623 { get { var a = _cur; return a != null && a.Style == 1 && _applied == 1 ? a.Get("rosette") : null; } }
 
+        /// <summary>623q: tabliczka zbiorki (przycisk) stoi tlem tylko przy stylu - dziennik na pergaminie mierzy wtedy przycisk, nie puste tlo 95x70.</summary>
         internal static bool ArmyPlateHidden623 { get { return _armyBtn != null && _applied != 0; } }
 
         private static int _armyLiftLogged;

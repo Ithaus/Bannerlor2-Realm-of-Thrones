@@ -11,6 +11,11 @@
 - **Dziennik nie znika pod karta decyzji:** gdy na srodku stala karta pytania (okup, poslaniec, sukcesja, wybor z Kroniki, ziemia i inne), dziennik na pergaminie znikal i wracal goly dziennik gry. W menu osady lezal wtedy zolto-czerwonym tekstem na lewej karcie menu, a na mapie nie bylo ani dziennika, ani przycisku Log. Teraz dziennik na pergaminie zostaje po prawej nad paskiem, obok karty.
 - **Styl 3 (kamien):** wyzszy rzad kamieni nad srodkowym panelem to zamierzone blanki z obrazka panelu, rowno wysrodkowane. Bez zmian.
 
+### Recenzja 623s2
+- **Ramka dziennika w stylach 2-5 jak dawniej:** po 623s2 obwodka w kolorze stylu wyszla o 1 jednostke grubsza (3 zamiast 2), a cienka linia wewnatrz przesunela sie na zewnatrz. Teraz w stylach 2-5 ramka znow ma 2 jednostki, a linia stoi tam, gdzie przedtem. Styl 1 bez zmian (obrys, zloty sznur, linia, rozety).
+- **Rozety dziennika bez zbednego szukania:** gdy gra nie miala jeszcze rozet dziennika na ekranie, mod szukal ich w calym oknie 4 razy na sekunde. Teraz szuka po zmianie ekranu, a gdy ich nie ma, ponawia najwyzej raz na 2 sekundy.
+- Porzadek w kodzie: opis wlasciwosci przy przycisku zbiorki wrocil na swoje miejsce (MapBarSkin623.cs).
+
 ### 623n
 - **Dymki gry tez na pergaminie (Jeff: "znowu popup nie nasz"):** najechanie na wartosc dolnego paska mapy (stan floty z lista statkow, ludzie, jedzenie, morale, zold, predkosc, poboznosc BannerKings i inne) pokazywalo czarny dymek gry - 623e obejmowal tylko nasze karty i przyciski Army/Fleet/Ledger/Camp. Teraz przy kluczu "Parchment Tooltips" (ParchmentTooltip623) kazdy zwykly dymek gry stoi na tym samym pergaminie: ramka atramentem, papier z ziarnem, pismo kart, ciemny atrament.
 - **Jakie dymki:** (1) bogaty dymek z wierszami - pasek mapy, osady, druzyny i armie na mapie, bohaterowie, rody, krolestwa, encyklopedia, statki; wszystkie rodzaje wierszy: tytul, nazwa i wartosc, opisy, dopiski, kreski oddzielajace, wiersze "przytrzymaj Alt", wiersze sil w bitwie (swoi zielono, wrogowie czerwono); (2) dymek rozliczenia - zloto na pasku mapy (skladniki dziennej zmiany i wynik); (3) zwykla podpowiedz gry (krotki tekst przy przyciskach); (4) nasz dymek wioski z herbem, gdy karty rachunku sa wylaczone (jego wersja na pergaminie z 622d).

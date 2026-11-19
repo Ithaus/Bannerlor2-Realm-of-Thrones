@@ -766,6 +766,9 @@ namespace Armoury
         private static readonly Color Ink1 = Color.ConvertStringToColor("#2E1C0EFF"), Cord1 = Color.ConvertStringToColor("#C9A453FF"), Line1 = Color.ConvertStringToColor("#705639C8");
         private static readonly List<Widget> _pRos = new List<Widget>();
         private static Widget _pRosRoot;
+        private static int _pRosFindAt = Environment.TickCount - 100000;
+        private static readonly Color Paper623 = Color.ConvertStringToColor("#EBDDB6FC");
+        private static readonly string[] RosIds623 = { "ArmLog623RosTL", "ArmLog623RosTR", "ArmLog623RosBL", "ArmLog623RosBR", "ArmLog623OpenRosTL", "ArmLog623OpenRosTR", "ArmLog623OpenRosBL", "ArmLog623OpenRosBR" };
 
         private static void ParchStyle()
         {
@@ -782,7 +785,8 @@ namespace Armoury
             }
             else
             {
-                vm.FrameColor = FrameColors623[s]; vm.CordColor = FrameColors623[s]; vm.LineColor = LineColors623[s];
+                // Recenzja 623s2: w stylach 2-5 warstwa sznura w kolorze papieru - ramka stylu 2 jedn. i linia na starym miejscu, jak przed 623s2.
+                vm.FrameColor = FrameColors623[s]; vm.CordColor = Paper623; vm.LineColor = LineColors623[s];
             }
             ParchRosettes(ros);
             vm.ShowRosettes = ros != null;
@@ -796,10 +800,11 @@ namespace Armoury
             var ctx = _pLayer != null ? _pLayer.UIContext : null;
             Widget root = ctx != null ? ctx.Root : null;
             if (root == null) return;
-            if (!ReferenceEquals(root, _pRosRoot) || _pRos.Count == 0)
+            // Recenzja 623s2: nowe szukanie tylko przy zmianie korzenia; pusta lista ponawiana najwyzej co 2 s (bez 8 rekurencyjnych FindChild co takt).
+            if (!ReferenceEquals(root, _pRosRoot) || (_pRos.Count == 0 && unchecked(Environment.TickCount - _pRosFindAt) >= 2000))
             {
-                _pRos.Clear(); _pRosRoot = root;
-                foreach (var id in new[] { "ArmLog623RosTL", "ArmLog623RosTR", "ArmLog623RosBL", "ArmLog623RosBR", "ArmLog623OpenRosTL", "ArmLog623OpenRosTR", "ArmLog623OpenRosBL", "ArmLog623OpenRosBR" })
+                _pRos.Clear(); _pRosRoot = root; _pRosFindAt = Environment.TickCount;
+                foreach (var id in RosIds623)
                 {
                     var w = root.FindChild(id, true);
                     if (w != null) _pRos.Add(w);
