@@ -271,7 +271,10 @@ namespace Armoury
                 if (sp == null || sp.ClipRect == null) { _reveal = null; return; }
                 float th = t.Bottom - t.Top, ch = sp.ClipRect.Bottom - sp.ClipRect.Top;
                 // wiersz z dziecmi wyzszy niz pole tresci - naglowek u gory pola; nizszy - caly, dolem przy dole pola (gra przewija tylko, gdy cos wystaje)
-                var par = new TaleWorlds.GauntletUI.BaseTypes.ScrollablePanel.AutoScrollParameters(6f, 6f, 0f, 0f, -1f, th + 12f > ch ? 0f : -1f, 0.2f);
+                // 623v: ScrollToChild gry, gdy wiersz wystaje dolem, dodaje BottomOffset takze przy celu 0 (gora wiersza do gory pola) - +6 chowalo 6 px
+                // naglowka wysokiego wiersza nad gora pola; -6 = 6 px odstepu nad naglowkiem (jak TopOffset, gdy wiersz wystaje gora)
+                bool tall = th + 12f > ch;
+                var par = new TaleWorlds.GauntletUI.BaseTypes.ScrollablePanel.AutoScrollParameters(6f, tall ? -6f : 6f, 0f, 0f, -1f, tall ? 0f : -1f, 0.2f);
                 sp.ScrollToChild(t, par);
             }
             catch (Exception e) { _reveal = null; Stumble("RevealTick623", e); }
