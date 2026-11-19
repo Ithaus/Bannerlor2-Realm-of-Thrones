@@ -323,6 +323,10 @@ namespace Armoury
             }
             if (bar == null) { c.Miss("ScrollbarWidget w suwaku listy"); return; }
             c.Put(bar, F624.SW, InvSb);
+            // recenzja 289: ScrollbarWidget gry ma MarginTop/Bottom = wysokosc stoperow (Stopper.Top/Bottom); stopery schowane - sznur i bieg galki
+            // od gornej do dolnej krawedzi listy (te same MarginTop/Bottom co InventoryListScrollablePanel), bez odstepu na koncach
+            c.Put(bar, F624.MT, 0f);
+            c.Put(bar, F624.MB, 0f);
             var bb = c.Own(bar);
             if (bb != null) Scr624Ctx.HideLayers(bb);   // Scrollbar.Vertical: scroller_bed, Extend 20
             c.InsertBg(bar, side == 0 ? "sbtr_L" : "sbtr_R", "scroll_track", 2f, 0f, 2f, 0f, 1f, 0);
