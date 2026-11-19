@@ -3593,6 +3593,10 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool ParchmentTooltip623 { get; set; } = true;
 
+        [SettingPropertyBool("Pause Menu In Our Style", HintText = "The pause menu of the campaign map (Esc: Return to the Game, Campaign Options, Options, Save, Save As, Load, Save and Exit, Exit to Main Menu) stands on the heraldic parchment card with Celtic corners and pennants, your banner under the rod, the name of your house and the date; its buttons are written in ink in an ink frame like the buttons of our cards (hover - a light ink wash and a line under the text, pressed - a darker wash, unavailable - faded ink with the reason on hover). The game tips stand on a small parchment on the left. The items and what they do are exactly the game's, also items added by other mods. Pause menus in battles and scenes stay as they are. Off = the game's stone pause menu. Changes the next time you open the menu.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool EscapeMenuParchment623 { get; set; } = true;
+
         [SettingPropertyBool("Encounter And Hideout Menus As Parchment Card", HintText = "Meeting a party, an army or a battle on the road, and the hideout menus (before the hideout, waiting for nightfall, sending your men in, after the fight) are the heraldic parchment card with your banner: at the top whom you face, their men, how their leader regards you, your men fit to fight, food and morale (at a hideout the hour, the bandits inside and how many men you may lead in); below every choice of the menu - attack, send troops, talk, leave - also those other mods add. The game's strip of both sides and the balance of strength stay visible above the card; choosing your men stays the game's window. Never at a siege. Off = the old menu on the left.", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool MenuCardEncounter622 { get; set; } = true;
@@ -15312,6 +15316,7 @@ namespace Armoury
             s.MapBarStyle623 = MapBarStyle623 != null && MapBarStyle623.SelectedIndex >= 0 && MapBarStyle623.SelectedIndex <= 5 ? MapBarStyle623.SelectedIndex : 1;
             s.MapBarOrnaments623 = MapBarOrnaments623 != null && MapBarOrnaments623.SelectedIndex >= 0 && MapBarOrnaments623.SelectedIndex <= 3 ? MapBarOrnaments623.SelectedIndex : 2;
             s.ParchmentTooltip623 = ParchmentTooltip623;
+            s.EscapeMenuParchment623 = EscapeMenuParchment623;
             s.ParchmentLog623 = ParchmentLog623;
             s.MenuCardEncounter622 = MenuCardEncounter622;
             s.MenuCardCaptivity622 = MenuCardCaptivity622;

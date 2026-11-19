@@ -1,0 +1,120 @@
+<Prefab>
+  <Constants>
+  </Constants>
+  <VisualDefinitions>
+  </VisualDefinitions>
+  <Window>
+    <!-- Armoury 623x (EscapeMenu623.cs, klucz MCM EscapeMenuParchment623): menu Esc MAPY KAMPANII na pergaminie kart 623o zamiast kamiennej tablicy ROT.
+         VM EscapeMenu623VM (pochodna EscapeMenuVM gry - pozycje {MenuItems}, wskazowki {Tips} te same co w prefabie gry/ROT EscapeMenu). Waski pergamin
+         card5_heraldic_tall(_wolf) 500 x 880 (jednostki projektu karty, f = 1): herb rodu y 50 (66 x 80, pod drazkiem miedzy choragwiami), nazwa rodu y 140,
+         data y 182, ozdobnik tekstury y 214, przyciski od y 246 (360 x 48, odstep 10; wiecej niz 9 pozycji - przewijanie kolkiem). Przycisk jak ArmCard5Button623:
+         ramka atramentem 2 px i wewnetrzne kreski 1 px, napis Galahad 24; stany z pedzli ArmEsc623.* (ButtonWidget UpdateChildrenStates): najechany - tlo
+         atramentem 12% i kreska pod napisem, wcisniety - 24%, wylaczony - przygaszony atrament, ramka 1/2, bez kresek wewnetrznych, podpowiedz powodu
+         (DisabledHint) jak w grze; pozycja "pozytywna" (IsPositiveBehaviored) ciemna zielenia. Wskazowki gry po lewej na papierze dymka 623k w ramce. -->
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#000000FF" AlphaFactor="0.55">
+      <Children>
+
+        <NavigationScopeTargeter ScopeID="EscapeMenuItemsScope" ScopeParent="..\EscapeMenu" ScopeMovements="Vertical" HasCircularMovement="true" IsDefaultNavigationScope="true" />
+        <Widget Id="EscapeMenu" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="500" SuggestedHeight="880" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="@ParchmentSprite">
+          <Children>
+
+            <!-- herb rodu gracza pod drazkiem tekstury -->
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="66" SuggestedHeight="80" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="50" IsVisible="@ShowBanner">
+              <Children>
+                <MaskedTextureWidget DataSource="{Banner}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Clan.TornBanner" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" IsDisabled="true" />
+              </Children>
+            </Widget>
+
+            <!-- nazwa rodu i data -->
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="140" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="28" Brush.TextHorizontalAlignment="Center" Text="@ClanName" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="Fixed" SuggestedHeight="26" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="182" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@DateLine" />
+
+            <!-- przyciski menu (pozycje gry i innych modow) -->
+            <Widget WidthSizePolicy="Fixed" SuggestedWidth="380" HeightSizePolicy="Fixed" SuggestedHeight="548" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="246">
+              <Children>
+                <ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AutoHideScrollBars="true" ClipRect="ClipRect" InnerPanel="ClipRect\ButtonsContainer" VerticalScrollbar="..\VerticalScrollbar">
+                  <Children>
+                    <Widget Id="ClipRect" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
+                      <Children>
+                        <NavigatableListPanel Id="ButtonsContainer" DataSource="{MenuItems}" StackLayout.LayoutMethod="VerticalTopToBottom" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MinIndex="0" MaxIndex="100">
+                          <ItemTemplate>
+                            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="360" SuggestedHeight="48" HorizontalAlignment="Center" MarginBottom="10" UseSiblingIndexForNavigation="true">
+                              <Children>
+
+                                <ButtonWidget DoNotPassEventsToChildren="true" UpdateChildrenStates="true" Command.Click="ExecuteAction" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="ArmEsc623.Button" IsDisabled="@IsDisabled">
+                                  <Children>
+                                    <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Top" Brush="ArmEsc623.Frame" />
+                                    <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Bottom" Brush="ArmEsc623.Frame" />
+                                    <BrushWidget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Brush="ArmEsc623.Frame" />
+                                    <BrushWidget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="ArmEsc623.Frame" />
+                                    <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Top" MarginLeft="5" MarginRight="5" MarginTop="5" Brush="ArmEsc623.FrameThin" />
+                                    <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" MarginLeft="5" MarginRight="5" MarginBottom="5" Brush="ArmEsc623.FrameThin" />
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="10" MarginRight="10" Brush="ArmEsc623.Text" Text="@ActionText" IsHidden="@IsPositiveBehaviored" />
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="10" MarginRight="10" Brush="ArmEsc623.Text.Positive" Text="@ActionText" IsVisible="@IsPositiveBehaviored" />
+                                    <BrushWidget WidthSizePolicy="Fixed" SuggestedWidth="150" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="9" Brush="ArmEsc623.Underline" />
+                                  </Children>
+                                </ButtonWidget>
+
+                                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsDisabled">
+                                  <Children>
+                                    <HintWidget DataSource="{DisabledHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                                  </Children>
+                                </Widget>
+
+                              </Children>
+                            </Widget>
+                          </ItemTemplate>
+                        </NavigatableListPanel>
+                      </Children>
+                    </Widget>
+                  </Children>
+                </ScrollablePanel>
+                <!-- Recenzja 623x: bez paska ScrollablePanel nie przewija (OnMouseScroll i przesuniecie tylko przy VerticalScrollbar) - pozycje ponad 9 bylyby uciete -->
+                <ScrollbarWidget Id="VerticalScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="10" HorizontalAlignment="Right" VerticalAlignment="Top" AlignmentAxis="Vertical" Handle="VerticalScrollbarHandle" MaxValue="100" MinValue="0">
+                  <Children>
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="2" HorizontalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#4A2E1860" />
+                    <Widget Id="VerticalScrollbarHandle" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="8" SuggestedHeight="24" HorizontalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#4A2E18C0" />
+                  </Children>
+                </ScrollbarWidget>
+              </Children>
+            </Widget>
+
+          </Children>
+        </Widget>
+
+        <!-- wskazowki gry po lewej: papier dymka 623k w ramce atramentem -->
+        <Widget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="150" MarginBottom="250" Sprite="@TipPaper" Color="@TipPaperTint">
+          <Children>
+            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Top" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" />
+            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" />
+            <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" />
+            <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" />
+            <ListPanel Id="TipsContainer" DataSource="{Tips}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom" MarginTop="12" MarginBottom="14">
+              <Children>
+                <NavigationScopeTargeter ScopeID="EscapeMenuTipsScope" ScopeParent="..\." ScopeMovements="Horizontal" HasCircularMovement="false" IsScopeEnabled="@NavigationButtonsEnabled" />
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="34" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="26" Brush.TextHorizontalAlignment="Center" Text="@GameTipTitle" />
+                <Widget WidthSizePolicy="Fixed" SuggestedWidth="160" HeightSizePolicy="Fixed" SuggestedHeight="1" HorizontalAlignment="Center" MarginTop="2" MarginBottom="6" Sprite="BlankWhiteSquare_9" Color="#4A2E1890" />
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren">
+                  <Children>
+                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="48" MarginRight="48" MarginTop="4" MarginBottom="4" VerticalAlignment="Center" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Center" Text="@CurrentTip" />
+                    <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="40" SuggestedHeight="48" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="4" DoNotPassEventsToChildren="true" UpdateChildrenStates="true" Command.Click="ExecutePreviousTip" Brush="ArmEsc623.Button" IsVisible="@NavigationButtonsEnabled" GamepadNavigationIndex="0">
+                      <Children>
+                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="ArmEsc623.Text" Text="&lt;" />
+                      </Children>
+                    </ButtonWidget>
+                    <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="40" SuggestedHeight="48" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="4" DoNotPassEventsToChildren="true" UpdateChildrenStates="true" Command.Click="ExecuteNextTip" Brush="ArmEsc623.Button" IsVisible="@NavigationButtonsEnabled" GamepadNavigationIndex="1">
+                      <Children>
+                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="ArmEsc623.Text" Text="&gt;" />
+                      </Children>
+                    </ButtonWidget>
+                  </Children>
+                </Widget>
+              </Children>
+            </ListPanel>
+          </Children>
+        </Widget>
+
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>
