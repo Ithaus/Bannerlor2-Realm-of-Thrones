@@ -549,7 +549,7 @@
    "game_h": 100,
    "game_w": 953,
    "h": 200,
-   "note": "arras jako ciemna warstwa alfa (bg*(1-a) + #3a2412*a ~ mnozenie)",
+   "note": "arras jako ciemna warstwa alfa (bg*(1-a) + #3a2412*a ~ mnozenie); brzegi wygaszone (lewy 48 px, prawy 150 px)",
    "target": "opcja 21:9: top_left_plain jako tlo + ta warstwa w widzecie ClipContents o stalej proporcji 953x100 (kafel)",
    "w": 1906
   },

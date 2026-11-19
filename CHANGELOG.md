@@ -2,6 +2,14 @@
 
 ## 623: menu jako karta po lewej i dla wszystkich menu, pasek mapy w 5 stylach - Armoury (MapBarSkin623.cs, MapBarSkin623.Assets.cs, StewardReport618.Bar623.cs, Images/Pasek623, CampMenuCard619.cs, MenuCard622.cs, MenuCard622.All623.cs, GUI/Prefabs/ArmCampCard5.xml, Images/Card5/card5_heraldic_tall*.png, MapChatLog.cs, MapBarLaunch619.cs, StewardReport618.cs, StewardReport618.Menu622.cs, Settings.cs, McmSettings.cs, tools/raport618/rysuj_raport618.py, ParchTip623.cs, GUI/Prefabs/ArmParchHint623.xml, Images/Card5/card5_tip_paper.png, tools/dymek623/rysuj_papier.py, Images/Pasek623/1_parchment/orn, tools/pasek623/styl1v2)
 
+### Recenzja 623p
+- **Strzalki stron wskazuja wlasciwa strone:** "nastepna strona" po prawej wskazuje w prawo, a strzalki spotkania na zewnatrz - jak w grze (wczesniej byly odwrocone).
+- **Tlo za portretami w kolorze pergaminu:** pod portretami postaci i oddzialow zamiast prawie czarnego prostokata jest przygaszony ciemny braz atramentu; po wylaczeniu opcji wraca tlo gry.
+- **Arras na szerokim ekranie konczy sie miekko:** na ekranach szerszych niz 16:9 arras w lewym pasie zanika stopniowo w pergamin zamiast urywac sie pionowa krawedzia przez mur tarcz.
+- **Lewy pas nie mruga przy otwieraniu menu:** na szerokim ekranie lewy pas od razu dostaje wlasciwe tlo (dawniej przez pol sekundy widac bylo rozciagniety arras przy kazdym menu osady).
+- **Bez przyciecia przy wlaczaniu i wylaczaniu:** po wylaczeniu stylu grafika zostaje w pamieci jeszcze 30 sekund, wiec szybkie przelaczenie w MCM, zmiana stylu paska tam i z powrotem albo zdjecie autotestu nie wczytuja jej od nowa z dysku.
+- **Ikona statkow w bitwie morskiej:** ikona przy liczbie statkow na srodku spotkania jest ciemnym atramentem jak liczba obok (na ciemnym oknie portretu zostaje jasna).
+
 ### 623p
 - **Gorna nakladka menu w stylu paska (nowa opcja MCM "Top Menu Overlay In Bar Style", MenuOverlaySkin623, domyslnie TAK):** gdy dolny pasek mapy ma styl 1 (Heraldic parchment), gorna nakladka menu osady i spotkania jest na tym samym pergaminie: lewy pas z choragwia, nazwa i liczbami osady, prawy panel z portretami notabli i oddzialow, pasek miniatur pod spodem, a w spotkaniu obie strony i srodek z liczbami wojsk. Wylaczenie opcji = gorna nakladka jak w grze, dolny pasek zostaje w stylu. Przy innym stylu paska albo Off gora jest zawsze jak w grze.
 - **Ozdobniki jak na dole:** opcja "Map Bar Ornaments" dziala tez na gorze - None = sam pergamin z ramka, Cord only = pergamin ze zlotym sznurem, Tapestry (domyslnie) = arras z Bayeux w tle i sznur. Na ekranach szerszych niz 16:9 lewy pas nie rozciaga arrasu: pergamin ze sznurem siega do prawego panelu, a arras stoi w swoim rozmiarze po lewej.

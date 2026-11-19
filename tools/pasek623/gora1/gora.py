@@ -123,6 +123,18 @@ def arras_rgba(tap):
     return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA')
 
 
+def fade_x(img, left=48, right=150):
+    """Alfa warstwy wygaszana do 0 przy lewym i prawym brzegu (smoothstep, px PNG): na ekranie szerszym niz 16:9 arras konczy sie
+    miekko w pergaminie, bez pionowej krawedzi przez mur tarcz (recenzja 623p)."""
+    a = np.array(img.convert('RGBA'), np.float32)
+    w = a.shape[1]
+    x = np.arange(w, dtype=np.float32) + 0.5
+    t = np.clip(np.minimum(x / left, (w - x) / right), 0, 1)
+    f = t * t * (3 - 2 * t)
+    a[..., 3] *= f[None, :]
+    return Image.fromarray(np.clip(a + 0.5, 0, 255).astype(np.uint8), 'RGBA')
+
+
 # ------------------------------------------------------------------ 1. lewy pas osady
 
 TL_W, TL_H = 1906, 200
@@ -420,8 +432,8 @@ def main():
     put('top_left', tl, (953, 100), (48, 96, 0, 32), t_sl, 'lewy pas osady: arras + sznur (domyslnie); prawy koniec 96 px wchodzi pod prawy panel')
     put('top_left_plain', top_left('plain'), (953, 100), (48, 96, 0, 32), t_sl, 'opcja Cord only')
     put('top_left_bare', top_left('bare'), (953, 100), (48, 96, 0, 32), t_sl, 'opcja None')
-    put('top_left_arras_layer', arras_rgba(top_left_tap()), (953, 100), None, 'opcja 21:9: top_left_plain jako tlo + ta warstwa w widzecie ClipContents o stalej proporcji 953x100 (kafel)',
-        'arras jako ciemna warstwa alfa (bg*(1-a) + #3a2412*a ~ mnozenie)')
+    put('top_left_arras_layer', fade_x(arras_rgba(top_left_tap())), (953, 100), None, 'opcja 21:9: top_left_plain jako tlo + ta warstwa w widzecie ClipContents o stalej proporcji 953x100 (kafel)',
+        'arras jako ciemna warstwa alfa (bg*(1-a) + #3a2412*a ~ mnozenie); brzegi wygaszone (lewy 48 px, prawy 150 px)')
     t_tr = 'SettlementOverlay: RightPanel (sprite settlement_parties_characters_header, Extend 11 zostaje)'
     tr = top_right('tap')
     put('top_right', tr, (978, 179), None, t_tr, 'jeden obraz, staly rozmiar; okna portretow x = 71 + 137k j., pas imion bez arrasu')

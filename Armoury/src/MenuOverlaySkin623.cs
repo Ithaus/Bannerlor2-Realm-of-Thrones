@@ -28,9 +28,11 @@ namespace Armoury
     ///  - pasek miniatur postaci/oddzialow: wlasciwosci CharacterListButtonBrush / PartyListButtonBrush (gra wpisuje je do Brush co klatke) = nasze klony;
     ///  - napisy: atrament na pergaminie (klony pedzli widzetow; zmiany dzienne - prywatne pola _positiveBrush / _negativeBrush ChangeAmountTextWidget = nasze
     ///    klony: dodatnie ciemna zielen, ujemne ciemna czerwien; ostrzezenie zalogi/lojalnosci miga atramentem i czerwienia); imiona pod portretami wedlug koloru
-    ///    gry (gracz, sojusznik, wrog, neutralny). Liczebnosc w rogu portretu zostaje jasna (ciemne okno portretu).
+    ///    gry (gracz, sojusznik, wrog, neutralny). Liczebnosc w rogu portretu zostaje jasna (ciemne okno portretu); tlo okna portretu - klony
+    ///    PartyBackgroundBrush / CharacterBackgroundBrush (portrait_bg); ikona statkow na srodku spotkania - Widget.Color atramentem.
     /// Nasze widzety nie przyjmuja myszy; portrety, choragwie, podpowiedzi, klikniecia i strony - widzety gry, nietkniete. Off (klucz, inny styl paska,
-    /// koniec gry, 8 potkniec) - kazda zmiana z zapisu z powrotem, nasze widzety usuniete: dokladnie wyglad gry. Przy Off nic nie szukamy.
+    /// koniec gry, 8 potkniec) - kazda zmiana z zapisu z powrotem, nasze widzety usuniete: dokladnie wyglad gry. Grafika zostaje jeszcze 30 s po Off
+    /// (krotkie Off -&gt; TAK bez ponownego wczytywania PNG); potem przy Off nic nie szukamy.
     /// Brak plikow - wyglad gry, log raz. Bez alokacji co klatke (co klatke tylko porownanie korzenia warstwy i liczby pozycji list).
     /// </summary>
     internal static class MenuOverlaySkin623
@@ -90,7 +92,8 @@ namespace Armoury
         private static TopSkinAssets623 _loggedAsset;
 
         private static Widget _root, _sow, _leftPanel, _rightPanel, _bgLeft, _arras;
-        private static bool _wide;
+        private static bool _wide, _wideGuess;
+        private static int _measureTries;
         private static readonly List<Widget> _halves = new List<Widget>();     // pary: polowa gry, nasze tlo
         private static readonly Widget[] _watch = new Widget[6];
         private static readonly int[] _watchN = new int[6];
@@ -100,14 +103,16 @@ namespace Armoury
         {
             public Sprite Spr; public float EL, ER, ET, EB;
             public float SW, SH; public SizePolicy WP, HP;
+            public Color Col;
             public int Mask;
         }
 
-        private const int MSpr = 1, MExt = 2, MSize = 4;
+        private const int MSpr = 1, MExt = 2, MSize = 4, MCol = 8;
         private static readonly Dictionary<Widget, Snap> _snaps = new Dictionary<Widget, Snap>();
         private static readonly Dictionary<BrushWidget, Brush[]> _swapped = new Dictionary<BrushWidget, Brush[]>();   // [0] klon gry, [1] nasz
         private static readonly Dictionary<Widget, Brush[]> _amount = new Dictionary<Widget, Brush[]>();             // [0] _positiveBrush, [1] _negativeBrush gry
         private static readonly Dictionary<Widget, Brush[]> _strip = new Dictionary<Widget, Brush[]>();              // [0] PartyListButtonBrush, [1] CharacterListButtonBrush gry
+        private static readonly Dictionary<Widget, Brush[]> _pbg = new Dictionary<Widget, Brush[]>();                // [0] PartyBackgroundBrush, [1] CharacterBackgroundBrush gry (okno portretu)
         private static readonly Dictionary<Brush, Brush> _clones = new Dictionary<Brush, Brush>();                   // pedzel gry -> nasz klon (zmiany dzienne, pasek miniatur)
         private static readonly HashSet<Brush> _mine = new HashSet<Brush>();
         private static readonly Dictionary<Widget, int> _seen = new Dictionary<Widget, int>();
@@ -185,20 +190,36 @@ namespace Armoury
 
         private static void DropCur()
         {
+            _offAt = 0;
             if (_cur == null) return;
             _old.Add(new KeyValuePair<TopSkinAssets623, int>(_cur, Environment.TickCount));
             _cur = null;
         }
 
+        private static int _offAt;   // TickCount poczatku Off z wczytana grafika (0 = nie Off)
+        private const int OffKeepMs = 30000;
+
+        /// <summary>Off (klucz, zdjecie autotestu bez stylu, inny styl paska) - grafika zostaje w pamieci 30 s: krotkie Off -&gt; TAK (zdjecie -off, przelaczenie
+        /// w MCM, styl paska tam i z powrotem) bez ponownego wczytywania kilku MB PNG w watku gry. Dluzsze Off albo koniec kampanii - grafika zwolniona
+        /// (potem AppTick wraca do wyjscia bez szukania).</summary>
+        private static void OffDrop(bool on)
+        {
+            if (on) { _offAt = 0; return; }
+            if (_cur == null) return;
+            if (Campaign.Current == null) { DropCur(); return; }
+            if (_offAt == 0) { _offAt = Environment.TickCount | 1; return; }
+            if (unchecked(Environment.TickCount - _offAt) >= OffKeepMs) DropCur();
+        }
+
         private static void Sweep(bool on, int orn)
         {
+            OffDrop(on);
             var root = FindRoot();
             if (root == null || root.ChildCount == 0)
             {
                 // nakladka zamknieta (warstwa usunieta razem z drzewem) - nic do przywracania, zapisy dawnych widzetow bez znaczenia
                 if (_root != null) Forget();
                 _kind = null;
-                if (!on) DropCur();
                 return;
             }
             if (!ReferenceEquals(root, _root) || (_sow != null && !Alive(_sow)))
@@ -212,8 +233,7 @@ namespace Armoury
             if (!on)
             {
                 if (_applied != 0 || Records() > 0) RestoreAll(_photo == 0 ? "zdjecie bez stylu" : "klucz Off albo inny styl paska");
-                DropCur();
-                return;
+                return;   // grafika zostaje do 30 s (OffDrop)
             }
             if (_cur == null || _cur.Orn != orn)
             {
@@ -260,7 +280,7 @@ namespace Armoury
             }
         }
 
-        private static int Records() { return _snaps.Count + _swapped.Count + _amount.Count + _strip.Count + _halves.Count + (_bgLeft != null ? 1 : 0); }
+        private static int Records() { return _snaps.Count + _swapped.Count + _amount.Count + _strip.Count + _pbg.Count + _halves.Count + (_bgLeft != null ? 1 : 0); }
 
         private static Widget FindRoot()
         {
@@ -290,10 +310,11 @@ namespace Armoury
             for (int i = 1; i < _halves.Count; i += 2) Detach(_halves[i]);
             _root = _sow = _leftPanel = _rightPanel = _bgLeft = _arras = null;
             _wide = false;
+            _measureTries = 0;
             _halves.Clear();
             _watchCount = 0;
             for (int i = 0; i < _watch.Length; i++) _watch[i] = null;
-            _snaps.Clear(); _swapped.Clear(); _amount.Clear(); _strip.Clear(); _seen.Clear();
+            _snaps.Clear(); _swapped.Clear(); _amount.Clear(); _strip.Clear(); _pbg.Clear(); _seen.Clear();
             _applied = 0;
         }
 
@@ -306,7 +327,7 @@ namespace Armoury
 
         private static void Prune()
         {
-            PruneMap(_snaps); PruneMap(_swapped); PruneMap(_amount); PruneMap(_strip); PruneMap(_seen);
+            PruneMap(_snaps); PruneMap(_swapped); PruneMap(_amount); PruneMap(_strip); PruneMap(_pbg); PruneMap(_seen);
         }
 
         private static void PruneMap<TK, TV>(Dictionary<TK, TV> d) where TK : Widget
@@ -327,7 +348,7 @@ namespace Armoury
             s = new Snap
             {
                 Spr = w is BrushWidget ? null : w.Sprite, EL = w.ExtendLeft, ER = w.ExtendRight, ET = w.ExtendTop, EB = w.ExtendBottom,
-                SW = w.SuggestedWidth, SH = w.SuggestedHeight, WP = w.WidthSizePolicy, HP = w.HeightSizePolicy, Mask = mask,
+                SW = w.SuggestedWidth, SH = w.SuggestedHeight, WP = w.WidthSizePolicy, HP = w.HeightSizePolicy, Col = w.Color, Mask = mask,
             };
             _snaps[w] = s;
             return s;
@@ -338,6 +359,7 @@ namespace Armoury
             if ((s.Mask & MSpr) != 0 && !(w is BrushWidget)) w.Sprite = s.Spr;
             if ((s.Mask & MExt) != 0) { w.ExtendLeft = s.EL; w.ExtendRight = s.ER; w.ExtendTop = s.ET; w.ExtendBottom = s.EB; }
             if ((s.Mask & MSize) != 0) { w.SuggestedWidth = s.SW; w.SuggestedHeight = s.SH; w.WidthSizePolicy = s.WP; w.HeightSizePolicy = s.HP; }
+            if ((s.Mask & MCol) != 0) w.Color = s.Col;
         }
 
         /// <summary>Sprite gry tego widzetu (z zapisu, gdy juz podmieniony).</summary>
@@ -533,6 +555,8 @@ namespace Armoury
         private static bool _amountTried;
         private static PropertyInfo _pParty, _pChar;
         private static bool _stripTried;
+        private static PropertyInfo _pPBg, _pCBg, _pBgImg;
+        private static bool _pbgTried;
 
         private static readonly List<Widget> _walk = new List<Widget>();
 
@@ -570,6 +594,7 @@ namespace Armoury
         private const string SprHalf = "SPGeneral\\MapOverlay\\army_bar";
         private const string SprCentre = "SPGeneral\\MapOverlay\\Encounter\\battle_header";
         private const string SprWalls = "General\\Icons\\Walls";
+        private const string SprShip = "SPGeneral\\Ships\\ship_icon_medium";
 
         /// <summary>sprite gry -&gt; obrazek stylu (atlas); true = ikona (Extend zerowane - obrazek wysrodkowany optycznie w polu widzetu).</summary>
         private static readonly Dictionary<string, KeyValuePair<string, bool>> Map = new Dictionary<string, KeyValuePair<string, bool>>(StringComparer.Ordinal)
@@ -607,7 +632,18 @@ namespace Armoury
             if (_leftPanel != null)
             {
                 HideSprite(_leftPanel);
-                bool wide = a.ArrasLayer != null && a.TopLeftPlain != null && WidthUnits(_leftPanel) > a.ArrasW * 1.2f;
+                bool wide = false;
+                if (a.ArrasLayer != null && a.TopLeftPlain != null)
+                {
+                    float wu = WidthUnits(_leftPanel);
+                    if (wu == 0f)
+                    {
+                        // nowe drzewo jeszcze bez ukladu (Size.X = 0): wariant z ostatniego pomiaru (ekran sie nie zmienia miedzy menu), przeglad znowu w nastepnej klatce
+                        wide = _wideGuess;
+                        if (++_measureTries <= 20) _acc = 0.5f;
+                    }
+                    else if (wu > 0f) { wide = wu > a.ArrasW * 1.2f; _wideGuess = wide; }
+                }
                 var sl = wide ? a.TopLeftPlain : a.TopLeft;
                 float l = wide ? a.TopLeftPlainL : a.TopLeftL, r = wide ? a.TopLeftPlainR : a.TopLeftR;
                 if (_bgLeft == null || !ReferenceEquals(_bgLeft.ParentWidget, _leftPanel))
@@ -666,6 +702,7 @@ namespace Armoury
                     var wt = w.GetType();
                     if (Is(wt, "ChangeAmountTextWidget", out t)) { Amount(w, t, a); _seen[w] = _gen; continue; }
                     if (Is(wt, "SettlementMenuPartyCharacterListsButtonWidget", out t)) { Strip(w, t, a); _seen[w] = _gen; continue; }
+                    if (Is(wt, "GameMenuPartyItemButtonWidget", out t)) PortraitBg(w, t, a);   // dalej zwykla sciezka (pedzel przycisku bez zmian)
                     string bn = BaseName(GameBrush(bw));
                     switch (bn)
                     {
@@ -690,10 +727,10 @@ namespace Armoury
                         case "EncounterDefenderPageButton":
                         case "EncounterAttackerPageButton":
                             {
-                                // strzalka stylu wskazuje w prawo; strzalka gry to arrow_pointing_left (obronca z odbiciem = w prawo) - odbicie odwrotne niz w pedzlu gry
+                                // strzalka stylu (page_arrow) wskazuje w lewo jak arrow_pointing_left gry - odbicie jak w pedzlu gry (obronca/nastepna strona z odbiciem = w prawo)
                                 var g = GameBrush(bw);
                                 var gl = g != null ? g.GetLayer("Default") : null;
-                                bool flip = gl == null || !gl.HorizontalFlip;
+                                bool flip = gl != null && gl.HorizontalFlip;
                                 var b = Own(bw);
                                 if (b != null) { SetAllSprite(b, "Default", a.Get("page_arrow"), false); SetAllFlip(b, "Default", flip); ZeroOffsets(b); }
                                 break;
@@ -751,6 +788,16 @@ namespace Armoury
             if (n == null) return;
             if (n == SprCentre) { SetSprite(w, a.EncCentre, false); return; }
             if (n == SprHalf) { Half(w, a, ctx); return; }
+            if (n == SprShip)
+            {
+                // liczba statkow na srodku spotkania (Naval): ikona atramentem jak liczba obok; na ciemnym oknie portretu jasna jak w grze
+                if (!InPartyItem(w))
+                {
+                    Save(w, MCol);
+                    if (w.Color != a.Text) w.Color = a.Text;
+                }
+                return;
+            }
             KeyValuePair<string, bool> m;
             if (!Map.TryGetValue(n, out m)) return;
             var art = a.Get(m.Key);
@@ -877,6 +924,64 @@ namespace Armoury
             _nButtons++;
         }
 
+        /// <summary>Tlo okna portretu (GameMenuPartyItemButtonWidget): gra wpisuje PartyBackgroundBrush / CharacterBackgroundBrush do BackgroundImageWidget.Brush
+        /// raz, przy pierwszej klatce widzetu - wlasciwosci = nasze klony (sprite portrait_bg - ciemny atrament zamiast czerni ROT, alfa stanow 0.5/0.4/0.3 gry
+        /// zostaje); gdy gra juz wpisala swoj pedzel - BackgroundImageWidget.Brush = nasz klon od razu. Off: wlasciwosci i pedzel tla z powrotem.</summary>
+        private static void PortraitBg(Widget w, Type t, TopSkinAssets623 a)
+        {
+            if (!_pbgTried)
+            {
+                _pbgTried = true;
+                _pPBg = t.GetProperty("PartyBackgroundBrush"); _pCBg = t.GetProperty("CharacterBackgroundBrush"); _pBgImg = t.GetProperty("BackgroundImageWidget");
+                if (_pPBg == null || _pCBg == null || _pBgImg == null || _pPBg.PropertyType != typeof(Brush) || _pCBg.PropertyType != typeof(Brush)
+                    || !_pPBg.CanWrite || !_pCBg.CanWrite || !typeof(BrushWidget).IsAssignableFrom(_pBgImg.PropertyType))
+                {
+                    _pPBg = _pCBg = _pBgImg = null;
+                    Log.Info(P + "wlasciwosci tla portretu nie istnieja (inna wersja gry) - tlo portretow jak w grze.");
+                }
+            }
+            if (_pPBg == null) return;
+            var spr = a.Get("portrait_bg");
+            if (spr == null) return;
+            Brush[] rec;
+            if (!_pbg.TryGetValue(w, out rec))
+            {
+                var pb = _pPBg.GetValue(w, null) as Brush; var cb = _pCBg.GetValue(w, null) as Brush;
+                if (pb == null || cb == null || Ours(pb) || Ours(cb)) return;
+                rec = new[] { pb, cb };
+                _pbg[w] = rec;
+            }
+            var mp = Clone(rec[0]); var mc = Clone(rec[1]);
+            SetAllSprite(mp, "Default", spr, true);   // kolor warstwy bialy (ROT: #000000) - kolor daje obrazek, AlphaFactor stanow gry zostaje
+            SetAllSprite(mc, "Default", spr, true);
+            if (!ReferenceEquals(_pPBg.GetValue(w, null), mp)) _pPBg.SetValue(w, mp, null);
+            if (!ReferenceEquals(_pCBg.GetValue(w, null), mc)) _pCBg.SetValue(w, mc, null);
+            var img = _pBgImg.GetValue(w, null) as BrushWidget;
+            var cur = img != null ? img.ReadOnlyBrush : null;
+            if (cur == null || Ours(cur)) return;
+            string bn = BaseName(cur);
+            if (bn == null) return;
+            if (bn == BaseName(rec[0])) img.Brush = mp;
+            else if (bn == BaseName(rec[1])) img.Brush = mc;
+        }
+
+        /// <summary>Pedzel nasz albo klon naszego (lancuch ClonedFrom).</summary>
+        private static bool Ours(Brush b)
+        {
+            for (int i = 0; i < 10 && b != null; i++, b = b.ClonedFrom) if (_mine.Contains(b)) return true;
+            return false;
+        }
+
+        private static void RestorePortraitBg(Widget w, Brush[] rec)
+        {
+            _pPBg.SetValue(w, rec[0], null); _pCBg.SetValue(w, rec[1], null);
+            var img = _pBgImg.GetValue(w, null) as BrushWidget;
+            var cur = img != null ? img.ReadOnlyBrush : null;
+            if (cur == null || !Ours(cur)) return;
+            string bn = BaseName(cur);
+            img.Brush = bn == BaseName(rec[1]) ? rec[1] : rec[0];
+        }
+
         private static Widget Slices(UIContext ctx, Sprite[] s, float l, float r)
         {
             var box = new Widget(ctx) { DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
@@ -930,7 +1035,8 @@ namespace Armoury
                 }
                 catch (Exception e) { _sizeX = null; Log.Info(P + "Size.X niedostepne (" + e.GetType().Name + ") - lewy pas zawsze jak na 16:9."); }
             }
-            if (_sizeX == null || w.SuggestedHeight <= 0f) return 0f;
+            if (_sizeX == null) return -1f;   // pomiar niedostepny - zawsze jak na 16:9 (bez ponawiania)
+            if (w.SuggestedHeight <= 0f) return 0f;
             float scale = w.ScaledSuggestedHeight / w.SuggestedHeight;
             return scale > 0.01f ? _sizeX(w) / scale : 0f;
         }
@@ -965,6 +1071,8 @@ namespace Armoury
                     {
                         try { _pParty.SetValue(kv.Key, kv.Value[0], null); _pChar.SetValue(kv.Key, kv.Value[1], null); } catch { }
                     }
+                if (_pPBg != null)
+                    foreach (var kv in _pbg) { try { RestorePortraitBg(kv.Key, kv.Value); } catch { } }
             }
             var root = _root;
             Forget();   // usuwa nasze tla (lewy pas, arras, polowy spotkania)
