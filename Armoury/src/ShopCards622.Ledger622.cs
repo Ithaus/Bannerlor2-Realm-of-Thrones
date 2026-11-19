@@ -348,10 +348,10 @@ namespace Armoury
             try
             {
                 var la = st.LastAttackerParty;
-                if (la != null && la.Name != null) Fact(vm, "Last raided by", la.Name.ToString() + (la.MapFaction != null && la.MapFaction.Name != null ? " (" + la.MapFaction.Name + ")" : ""));
+                if (la != null && la.Name != null) Fact(vm, "Last raided by", la.Name.ToString() + (la.MapFaction != null && la.MapFaction.Name != null ? " (" + Card5Deal.Nm(la.MapFaction) + ")" : ""));
             }
             catch { }
-            try { if (st.OwnerClan != null && st.OwnerClan.Name != null) Fact(vm, "Its lord", st.OwnerClan.Name.ToString()); } catch { }
+            try { if (st.OwnerClan != null && st.OwnerClan.Name != null) Fact(vm, "Its lord", Card5Deal.ClanTitle(st.OwnerClan)); } catch { }
             string war = null;
             try { war = DailyLife.RaidText622(st); } catch (Exception e) { Stumble("RaidText622", e); }
             string menu = null;

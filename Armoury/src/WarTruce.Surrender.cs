@@ -364,7 +364,7 @@ namespace Armoury
                 if (cl != null && !cl.IsEliminated && cl != n.RulingClan && cl != Clan.PlayerClan && !cl.IsUnderMercenaryService && cl.Culture != null && cl.Culture.StringId != NorthId) clans.Add(cl);
             if (clans.Count == 0) { Info("rody do korony: brak rodow spoza Polnocy."); return; }
             var names = new List<string>();
-            foreach (var cl in clans) names.Add(cl.Name.ToString());
+            foreach (var cl in clans) names.Add(Card5Deal.ClanTitle(cl));   // 623v: "Tully,Blackfish" -> "Brynden Tully"
             Card5Ask.Decide(new InquiryData("The North has surrendered",
                 "Should the lords of the North from outside the northern lands (" + string.Join(", ", names.ToArray()) + ") swear fealty to the crown?", true, true, "Yes", "No",
                 delegate
@@ -391,7 +391,7 @@ namespace Armoury
             {
                 int cf = Card5Deal.Fiefs(cl), cm = Card5Deal.ClanMen(cl);
                 f += cf; m += cm;
-                deal.Add(cl.Name != null ? cl.Name.ToString() : "-", cf + (cf == 1 ? " fief, " : " fiefs, ") + Card5Deal.N(cm) + " men", Card5Deal.Plain,
+                deal.Add(cl.Name != null ? Card5Deal.ClanTitle(cl) : "-", cf + (cf == 1 ? " fief, " : " fiefs, ") + Card5Deal.N(cm) + " men", Card5Deal.Plain,
                          cl.Leader != null ? "Led by " + Card5Deal.Nm(cl.Leader) + " - " + Card5Deal.Rel(cl.Leader) + " to you." : null);
             }
             deal.Head("The realms now");

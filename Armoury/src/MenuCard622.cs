@@ -274,7 +274,7 @@ namespace Armoury
         {
             var c = s != null ? s.OwnerClan : null;
             if (c == null || c.Name == null) return null;
-            string n = c.Name.ToString();
+            string n = Card5Deal.ClanTitle(c);   // 623v: rod jednej postaci bez 'Nazwisko,Imie'
             var k = c.Kingdom;
             if (k != null && k.Name != null) n += ", " + k.Name.ToString();
             return n;
