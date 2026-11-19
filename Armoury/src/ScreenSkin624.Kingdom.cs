@@ -173,12 +173,14 @@ namespace Armoury
             {
                 var tile = grid.GetChild(i);
                 if (tile == null || !tile.IsVisible) continue;
+                if (Geom624.SizeY(tile) < 1f) return;                    // recenzja 289: nowe kafle (inne lenno) jeszcze bez ukladu - bez skoku obrazu na 400 j.
                 float tb = Geom624.PosY(tile) + Geom624.SizeY(tile);
                 if (tb > bottom) bottom = tb;
                 for (int j = 0; j < tile.ChildCount; j++)
                 {
                     var t = tile.GetChild(j);
                     if (t == null || !t.IsVisible || !(t is TextWidget || t is RichTextWidget)) continue;
+                    if (Geom624.SizeY(t) < 1f) return;                   // podpis jeszcze bez ukladu (pozycja 0) - nastepna klatka
                     float th = Math.Max(Geom624.SizeY(t), 2f * KdLineH(t) / k);
                     float b = Geom624.PosY(t) + th;
                     if (b > bottom) bottom = b;
@@ -222,7 +224,7 @@ namespace Armoury
         static partial void TickKingdom624(Scr624Ctx c)
         {
             // 289: lenna - podpisy wsi nad propozycja co klatke (takze bez wygladu, jak RoomKingdom624; po animacji wejscia - wtedy baza podnosi panel)
-            if (_kdFfPanel != null && _kdFfPanel.IsVisible && c.IntroDone) KdFiefsFit(c);
+            if (_kdFfPanel != null && _kdFfPanel.IsVisible && c.Room && c.IntroDone) KdFiefsFit(c);   // recenzja 289: tylko z kluczem miejsca (jak RoomKingdom624)
             // zmiana zakladki (widocznosc paneli) - przeglad w nastepnej klatce (styl nowego panelu bez czekania 0,5 s); bez alokacji
             if (!c.SkinApplied || _kdVisMask < 0) return;
             int mask = 0;
