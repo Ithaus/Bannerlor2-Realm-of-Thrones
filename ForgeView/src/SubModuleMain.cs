@@ -28,6 +28,8 @@ namespace ForgeView
                 // znane wzory na gorze ekranu: postfiksy na przyciskach sortowania BK - wpinane
                 // recznie (metody deklarowane), kazdy cel osobno, z linia w logu
                 SortKnownFirst.Apply(harmony);
+                // 627: porownanie statystyk w kuzni (postfiks WeaponDesignVM.RefreshStats) - osobno, z linia w logu
+                ForgeCompare.Apply(harmony);
             }
             catch (Exception e) { Log.Error("OnSubModuleLoad", e); }
         }

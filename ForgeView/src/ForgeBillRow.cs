@@ -233,6 +233,7 @@ namespace ForgeView
                 if (cur == null) return "BLAD: ekran kucia nie otwarty (brak mixinu)";
                 var bk = cur._bk ?? (_lastBk != null && SameVm(_lastBk, cur._vm) ? _lastBk : null);
                 if (step == 9) { cur._vm.ExecuteCancel(); return "zamkniety"; }
+                if (step == 4) return ForgeCompare.TestStep(cur._vm, bk);   // 627: porownanie statystyk w Free Build (zdjecie robi ForgeBillTest)
                 if (step == 0)
                 {
                     if (bk != null && bk.IsInArmorMode) cur._vm.ExecuteSwitchToCrafting();

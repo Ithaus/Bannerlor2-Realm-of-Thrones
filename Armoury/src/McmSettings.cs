@@ -10282,6 +10282,14 @@ namespace Armoury
         [SettingPropertyGroup("Goods and prices (night 16.10)")]
         public bool ForgeBillOnScreen { get; set; } = true;
 
+        [SettingPropertyBool("Forge Compare Stats", HintText = "on the smithing screen every weapon stat shows how it changed: a green +X when the new piece, length or blade makes it better, a red -X when worse (lighter weight counts as better), next to the right end of the stat bar. In Free Build the stat bar and number also show the game's own marker, as when forging an order: the number in green or red against the reference value and a line where that value lies. When forging an order the order's requirements stay as they are and only the +X / -X is added. A Pin stats button next to the weapon type pins the current design to compare against until you unpin it. Off = the stats as the game shows them", RequireRestart = false)]
+        [SettingPropertyGroup("Goods and prices (night 16.10)")]
+        public bool ForgeCompareStats { get; set; } = true;
+
+        [SettingPropertyInteger("Forge Compare Mode", 0, 2, "0", HintText = "what the smithing screen compares the weapon stats with (Forge Compare Stats): 0 = the design before your last change (a piece, its length; dragging a length slider or loading a design from history counts as one change), 1 = the pinned design - the first design of each weapon type is pinned by itself once you change it, and the Pin stats button pins another, 2 = the best value of each stat among the designs of this weapon type you have looked at since you came to the anvil. A design pinned with Pin stats counts first in every mode. Taken on the next game hour after a change in this menu", RequireRestart = false)]
+        [SettingPropertyGroup("Goods and prices (night 16.10)")]
+        public int ForgeCompareMode { get; set; } = 0;
+
         [SettingPropertyBool("Self Mend Wood Kg", HintText = "with Smith Wood Kg: mending at your own anvil takes wood by the kilogram of the repair from the open load - a new load of hardwood is asked for only when the open one runs short (off = a share of whole loads, as before)", RequireRestart = false)]
         [SettingPropertyGroup("Goods and prices (night 16.10)")]
         public bool SelfMendWoodKg { get; set; } = true;
@@ -17129,6 +17137,8 @@ namespace Armoury
             s.BulkUnitPerCampaign = BulkUnitPerCampaign;
             s.SmithWoodOnScreen = SmithWoodOnScreen;
             s.ForgeBillOnScreen = ForgeBillOnScreen;
+            s.ForgeCompareStats = ForgeCompareStats;
+            s.ForgeCompareMode = ForgeCompareMode;
             s.SelfMendWoodKg = SelfMendWoodKg;
             s.FolkCraftWageOnSale = FolkCraftWageOnSale;
             s.SavingsByNeed = SavingsByNeed;
