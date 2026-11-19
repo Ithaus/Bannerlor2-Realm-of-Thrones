@@ -671,8 +671,34 @@ namespace Armoury
                 if (game == null || GameSize(game) > 24) continue;   // nazwa stylu (30) - tytul w czcionce ROT
                 var b = c.Own(bw);
                 if (b == null) continue;
-                foreach (var st in b.Styles) if (st != null && !ReferenceEquals(st.Font, f)) st.Font = f;
+                bool changed = false;
+                foreach (var st in b.Styles) if (st != null && !ReferenceEquals(st.Font, f)) { st.Font = f; changed = true; }
+                if (changed) ChRichFontRefresh(bw);
             }
+        }
+
+        private static FieldInfo _fRtLastFontBrush;
+        private static bool _fRtLastFontBrushTried;
+
+        /// <summary>624x: RichTextWidget.UpdateFontData (gra) buduje czcionki stylow TYLKO gdy zmienil sie OBIEKT pedzla (_lastFontBrush == ReadOnlyBrush
+        /// -> return). c.Own podmienia pedzel i wola OnBrushChanged jeszcze ze stara czcionka, a podmiana Style.Font w miejscu juz nie zmienia obiektu -
+        /// dlatego 624y nie dzialalo (at-623z5: efekty dalej w czcionce ROT). Kasujemy _lastFontBrush i wolamy OnBrushChanged - czcionki od nowa.
+        /// Brak pola - czcionka zostaje jak w grze (zmienia sie tylko kolor).</summary>
+        private static void ChRichFontRefresh(BrushWidget bw)
+        {
+            if (!(bw is RichTextWidget)) return;
+            if (!_fRtLastFontBrushTried)
+            {
+                _fRtLastFontBrushTried = true;
+                _fRtLastFontBrush = typeof(RichTextWidget).GetField("_lastFontBrush", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (_fRtLastFontBrush == null || _fRtLastFontBrush.FieldType != typeof(Brush))
+                {
+                    _fRtLastFontBrush = null;
+                    Log.Info(P + "postac: pole RichTextWidget._lastFontBrush nie istnieje - efekty stylu zycia (Education BK) w czcionce gry.");
+                }
+            }
+            if (_fRtLastFontBrush == null) return;
+            try { _fRtLastFontBrush.SetValue(bw, null); bw.OnBrushChanged(); } catch { }
         }
 
         /// <summary>624z: wiersz siatki postaci okna Faith BK (ButtonWidget Encyclopedia.SubPage.Element): podpis atramentem bez cienia. Portret
