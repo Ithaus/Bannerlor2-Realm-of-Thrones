@@ -93,6 +93,9 @@ namespace Armoury
                 // 623n: kazdy zwykly dymek gry (wlasciwosci, rozliczenie, podpowiedz) na pergaminie - latka GauntletInformationView.OnShowTooltip (podmiana filmu na czas
                 // jednego pokazania, klucz ParchmentTooltip623 przy kazdym pokazaniu); wlasny try - bez latki dymki gry jak dotad
                 try { ParchGameTip623.Install(_harmony); } catch (Exception e) { Log.Error("ParchGameTip623.Install", e); }
+                // 623x: menu Esc mapy kampanii na pergaminie - transpiler GauntletMapEscapeMenuView.CreateLayout (VM i film, klucz EscapeMenuParchment623 przy kazdym
+                // otwarciu); menu Esc w misjach i prefab gry/ROT EscapeMenu nietkniete; wlasny try - bez latki menu gry jak dotad
+                try { EscapeMenu623.Install(_harmony); } catch (Exception e) { Log.Error("EscapeMenu623.Install", e); }
                 // m103-sceny: obrazki Jeffa w oknach wydarzen ROT (prefiks / postfiks EventScreen OnActivate / OnDeactivate, odbicie - bez typow ROT); wlasny try
                 try { RotWindowPictures.ApplyAll(_harmony); } catch (Exception e) { Log.Error("RotWindowPictures.ApplyAll", e); }
                 // m103-lektor: nagrania okien ROT (ModuleData/Lektor/EN) i latka ROT.Screens.EventScreen odbiciem (OnActivate po, OnDeactivate przed) - raz na proces; wlasny try

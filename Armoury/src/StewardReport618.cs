@@ -468,6 +468,7 @@ namespace Armoury
                     if (_shotStage >= 160 && _shotStage < 170) { LogShotStep623(); return; }   // 623i: dziennik na pergaminie (zwiniety, rozwiniety, zamkniety)
                     if (_shotStage >= 170 && _shotStage < 180) { TipGameShotStep623n(); return; }   // 623n: dymki gry na pergaminie (wlasciwosci, zloto, podpowiedz)
                     if (_shotStage >= 180 && _shotStage < 190) { GoraShotStep623(); return; }   // 623p: gorna nakladka menu (osada, spotkanie, armia) - czekanie na zdjecia przy okazji
+                    if (_shotStage >= 195 && _shotStage < 200) { EscShotStep623x(); return; }   // 623x: menu Esc mapy na pergaminie i w wygladzie gry, potem okno 618
                     if (_shotStage >= 20 && _shotStage < 30) { CampShotStep(); return; }   // 619b
                     if (_shotStage >= 30 && _shotStage < 40) { RaidShotStep(); return; }   // 619c
                     if (_shotStage >= 40 && _shotStage < 50) { ArmyShotStep(); return; }   // 619d

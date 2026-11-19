@@ -48,9 +48,8 @@ namespace Armoury
                         return;
                     default:
                         try { MBInformationManager.HideInformations(); } catch { }
-                        Log.Info(P + "zdjecia dymkow gry 623n gotowe (raport618-dymek623n-wlasciwosci, -zloto, -podpowiedz); dymek zgaszony; dalej okno 618.");
-                        _shotStage = 0; _shotRun = false; _shotAt = _shotClock + 2.0f; _shotReady = 0f;   // 623h: licznik czystej mapy od zera - naprawde 2 s po zdjeciach
-                        _shotNeed = 2f;   // 623g: dalej po 2 s czystej mapy (nie 30 s od nowa)
+                        Log.Info(P + "zdjecia dymkow gry 623n gotowe (raport618-dymek623n-wlasciwosci, -zloto, -podpowiedz); dymek zgaszony; dalej menu Esc 623x.");
+                        _shotStage = 195; _shotAt = _shotClock + 0.5f;   // 623x: menu Esc na pergaminie i w wygladzie gry (ta sama czysta mapa), potem okno 618
                         return;
                 }
             }
