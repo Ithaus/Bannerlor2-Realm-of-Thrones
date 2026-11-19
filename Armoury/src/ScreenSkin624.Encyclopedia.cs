@@ -1,17 +1,360 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using TaleWorlds.GauntletUI;
+using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.Library;
+
 namespace Armoury
 {
     /// <summary>
-    /// 624 - ekran: encyklopedia (Scr624.Encyclopedia). PLIK ZADANIA EKRANU (noc/624-encyklopedia) - baza zostawia tu tylko pusta klase; zadanie ekranu dopisuje implementacje
-    /// metod czesciowych zadeklarowanych w ScreenSkin624.cs (kazda opcjonalna, niezaimplementowana znika przy kompilacji):
-    ///   static partial void ApplyEncyclopedia624(Scr624Ctx c)  - wyglad (klucz ScreenSkin624 + ScreenSkin624Encyclopedia, pasek w stylu 1); c.A - grafika, c.Line - linia;
-    ///   static partial void RoomEncyclopedia624(Scr624Ctx c)   - miejsce nad paskiem wlasne ekranu (po ogolnym ApplyRoom bazy; uklad tylko gdy c.IntroDone);
-    ///   static partial void TickEncyclopedia624(Scr624Ctx c)   - co klatke, tanio (zmiana zakladki/trybu -&gt; c.Resweep = true);
-    ///   static partial void ForgetEncyclopedia624(Scr624Ctx c) - nowe drzewo albo przywrocenie: wyczyscic wlasne pola statyczne ekranu.
-    /// Zdjecia autotestu (etapy 210-216) w StewardReport618.Scr624Encyclopedia.cs: ScrOpenEncyclopedia624(ref string why), ScrExtraEncyclopedia624(int step, ref string shot,
-    /// ref float wait), ScrCloseEncyclopedia624(ref bool done) - patrz StewardReport618.Scr624.cs. Pomocniki zmian z zapisem: Scr624Ctx (ScreenSkin624.Kit.cs).
-    /// Potrzeba zmiany w bazie - notatka "DO BAZY" w docs/zmiany624/encyklopedia.md, nie edycja plikow bazy.
+    /// 624 - ekran: ENCYKLOPEDIA (plan 624 pkt 3.7). Warstwa "EncyclopediaBar" (SandBox EncyclopediaData) ma kilka filmow w jednym UIContext.Root:
+    /// film paska (ROT EncyclopediaBar: czarne tlo #000000CC -&gt; ramka Encyclopedia.Frame 1500x960 wysrodkowana, naglowek 150 z tabliczka
+    /// tabbar_popup/@PageName i PathBarTextWidget; obok ramki szukajka SearchButton, wyniki, Popup.CloseButton - wszystko liczone od SRODKA ekranu)
+    /// i film strony (EncyclopediaHome / EncyclopediaItemList / podstrony: BrushWidget Encyclopedia.Page.SoundBrush -&gt; kontener Fixed, wysrodkowany,
+    /// wysokosc z Encyclopedia.Canvas). Strona zmienia sie bez zmiany ramki (stary film zwolniony, nowy dolozony) - Tick wykrywa nowy film i prosi o przeglad.
+    /// MIEJSCE NAD PASKIEM (Room, takze bez wygladu): ramka konczy sie na BottomLine624 - najpierw w gore (gora ramki najwyzej do 40 j.), reszta przez
+    /// zmniejszenie wysokosci. Ta sama przesuniecie dla rodzenstwa ramki (szukajka, wyniki, zamkniecie zostaja w rogu naglowka) i dla kontenerow stron
+    /// (te dodatkowo nizsze o tyle samo co ramka - tresc konczy sie w ramce). Tylko marginesy i SuggestedHeight z zapisem, wyrownanie bez zmian
+    /// (srodek: MT += dy, MB -= dy przesuwa; SH -= dh, MB += dh skraca od dolu).
+    /// WYGLAD (klucz ScreenSkin624 + ScreenSkin624Encyclopedia, pasek w stylu 1): ramka -&gt; pergamin "sheet" (warstwy pedzla ramki przezroczyste we
+    /// wlasnym klonie), naglowek -&gt; pas arrasu top_arras, tabliczka tytulu -&gt; wstega band_title, pasek sciezki -&gt; sort_bar (linki zostaja w kolorze
+    /// gry), szukajka -&gt; search_field + icon_lens, wyniki na tip_paper, wiersze wynikow (Encyclopedia.ListButton) - klon z row_hover. Jasne napisy
+    /// pasa i stron -&gt; atrament (linki jasne -&gt; rubryka). RightSideList, StatsGrid, EnemiesGrid, InformationText i wstawki BK/Diplomacy/ROT/AIInfluence
+    /// nietkniete poza kolorem pisma. Wyjatki atramentu (ciemne tlo): kafle strony glownej (EncyclopediaHomeList), lewa kolumna bohatera
+    /// (character_creation_background_gradient z modelem). Lista (ItemsListPanel, setki/tysiace wierszy) - nie klon na wiersz, tylko dwa wspolne klony
+    /// pedzli nazwy (InfoAvailableItemNameBrush / InfoUnvailableItemNameBrush wiersza - gra przypisuje je napisom co klatke) z zapisem.
+    /// Gradient Encyclopedia.Scroll.Shadow (ciemny pas pod naglowkami list) - przezroczysty we wlasnym klonie.
     /// </summary>
     internal static partial class ScreenSkin624
     {
+        private const float EncTop = 40f;          // najwyzsza gora ramki (jednostki od gory ekranu)
+        private const float EncMaxShrink = 320f;   // najwiecej o tyle ramka moze byc nizsza niz w grze
+
+        private static int _encN = -1;
+        private static Widget _encLast;
+        private static readonly List<Widget> _encPages = new List<Widget>();
+        private static readonly List<Widget> _encWalk = new List<Widget>();
+        private static readonly Action<Scr624Ctx, Widget, int> _encListRow = EncListRow;
+        private static readonly Action<Scr624Ctx, Widget, int> _encSearchRow = EncSearchRow;
+
+        static partial void ForgetEncyclopedia624(Scr624Ctx c)
+        {
+            _encN = -1;
+            _encLast = null;
+            _encPages.Clear();
+            _encWalk.Clear();
+        }
+
+        /// <summary>Co klatke: nowy film strony (inna liczba filmow albo inny ostatni) - przeglad w nastepnej klatce.</summary>
+        static partial void TickEncyclopedia624(Scr624Ctx c)
+        {
+            var r = c.Root;
+            if (r == null) return;
+            int n = r.ChildCount;
+            var last = n > 0 ? r.GetChild(n - 1) : null;
+            if (n != _encN || !ReferenceEquals(last, _encLast))
+            {
+                if (_encN >= 0) c.Resweep = true;
+                _encN = n;
+                _encLast = last;
+            }
+        }
+
+        /// <summary>Drzewo to naprawde pasek encyklopedii (znacznik = pedzel Encyclopedia.Frame, ktory maja tez okna innych modow): w filmie ramki jest PathBarTextWidget.</summary>
+        private static Widget EncBar(Scr624Ctx c)
+        {
+            var frame = c.Mark;
+            var bar = frame != null ? frame.ParentWidget : null;
+            if (bar == null) return null;
+            if (c.FindById(bar, "PathBarTextWidget") == null) { c.Miss("PathBarTextWidget przy ramce Encyclopedia.Frame (to nie pasek encyklopedii)"); return null; }
+            return bar;
+        }
+
+        /// <summary>Filmy stron: BrushWidget z pedzlem Encyclopedia.Page.SoundBrush do 4 poziomow pod korzeniem warstwy (poza filmem ramki).</summary>
+        private static void EncFindPages(Scr624Ctx c, Widget bar)
+        {
+            _encPages.Clear();
+            _encWalk.Clear();
+            var root = c.Root;
+            if (root == null) return;
+            _encWalk.Add(root);
+            int depthEnd = 1, depth = 0;
+            for (int i = 0; i < _encWalk.Count && depth <= 4; i++)
+            {
+                if (i == depthEnd) { depth++; depthEnd = _encWalk.Count; if (depth > 4) break; }
+                var w = _encWalk[i];
+                if (ReferenceEquals(w, bar)) continue;
+                var bw = w as BrushWidget;
+                if (bw != null && Scr624Ctx.BaseName(c.GameBrush(bw)) == "Encyclopedia.Page.SoundBrush") { _encPages.Add(w); continue; }
+                for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) _encWalk.Add(ch); }
+            }
+            _encWalk.Clear();
+        }
+
+        /// <summary>Przesuniecie w pionie o dy (ujemne - w gore) i skrocenie od dolu o dh (tylko Fixed), wedlug wyrownania; wartosci gry z zapisu.</summary>
+        private static void EncShift(Scr624Ctx c, Widget w, float dy, float dh)
+        {
+            bool fixedH = w.HeightSizePolicy == SizePolicy.Fixed;
+            if (!fixedH) dh = 0f;
+            switch (w.VerticalAlignment)
+            {
+                case VerticalAlignment.Top:
+                    c.Put(w, F624.MT, c.Orig(w, F624.MT) + dy);
+                    if (fixedH) c.Put(w, F624.SH, c.Orig(w, F624.SH) - dh);
+                    break;
+                case VerticalAlignment.Bottom:
+                    c.Put(w, F624.MB, c.Orig(w, F624.MB) - dy + dh);
+                    break;
+                default:
+                    c.Put(w, F624.MT, c.Orig(w, F624.MT) + dy);
+                    c.Put(w, F624.MB, c.Orig(w, F624.MB) - dy + dh);
+                    if (fixedH) c.Put(w, F624.SH, c.Orig(w, F624.SH) - dh);
+                    break;
+            }
+        }
+
+        /// <summary>Ramka nad linia: gora najwyzej do 40 j., reszta przez nizsza ramke; to samo przesuniecie dla szukajki/zamkniecia i kontenerow stron.</summary>
+        static partial void RoomEncyclopedia624(Scr624Ctx c)
+        {
+            var frame = c.Mark;
+            var bar = EncBar(c);
+            if (frame == null || bar == null || c.Root == null || c.Ctx == null || !Geom624.Ok || c.Line <= 0f) return;
+            if (frame.VerticalAlignment != VerticalAlignment.Center || frame.HeightSizePolicy != SizePolicy.Fixed)
+            {
+                c.Miss("ramka Encyclopedia.Frame wysrodkowana o stalej wysokosci (inny uklad paska)");
+                return;
+            }
+            float k = c.Ctx.CustomInverseScale > 0f ? c.Ctx.CustomInverseScale : 1f;
+            float S = Geom624.SizeY(c.Root) * k;
+            if (S < 200f) return;   // jeszcze bez ukladu
+            float h0 = c.Orig(frame, F624.SH), mt0 = c.Orig(frame, F624.MT), mb0 = c.Orig(frame, F624.MB);
+            float top0 = mt0 + (S - mt0 - mb0 - h0) * 0.5f;
+            float bot0 = S - top0 - h0;
+            float need = c.Line - bot0, dy = 0f, dh = 0f;
+            if (need > 0f)
+            {
+                float up = Math.Min(need, Math.Max(0f, top0 - EncTop));
+                dy = -up;
+                dh = Math.Min(need - up, EncMaxShrink);
+            }
+            EncShift(c, frame, dy, dh);
+            c.WatchClear("ramka", frame);
+            for (int i = 0; i < bar.ChildCount; i++)
+            {
+                var w = bar.GetChild(i);
+                if (w == null || ReferenceEquals(w, frame) || Scr624Ctx.IsOurs(w) || w.GetType().Name.IndexOf("Targeter", StringComparison.Ordinal) >= 0) continue;
+                EncShift(c, w, dy, 0f);   // szukajka, wyniki, suwak wynikow, zamkniecie - jada z naglowkiem ramki
+            }
+            EncFindPages(c, bar);
+            for (int p = 0; p < _encPages.Count; p++)
+            {
+                var page = _encPages[p];
+                for (int i = 0; i < page.ChildCount; i++)
+                {
+                    var w = page.GetChild(i);
+                    if (w == null || Scr624Ctx.IsOurs(w) || w.HeightSizePolicy != SizePolicy.Fixed) continue;
+                    EncShift(c, w, dy, dh);
+                    c.WatchClear("strona", w);
+                }
+            }
+        }
+
+        static partial void ApplyEncyclopedia624(Scr624Ctx c)
+        {
+            var a = c.A;
+            var frame = c.Mark as BrushWidget;
+            var bar = EncBar(c);
+            if (a == null || frame == null || bar == null) return;
+
+            // ramka -> pergamin (pedzel ramki przezroczysty we wlasnym klonie; tlo pod naglowkiem i strona)
+            var fb = c.Own(frame);
+            if (fb != null) Scr624Ctx.HideLayers(fb);
+            c.InsertBg(frame, "sheet", "sheet");
+
+            // naglowek 150 -> pas arrasu (miedzy wezlami w rogach karty)
+            var path = c.FindById(bar, "PathBarTextWidget");
+            Widget head = path;
+            while (head != null && !ReferenceEquals(head.ParentWidget, frame)) head = head.ParentWidget;
+            if (head != null && !(head is ListPanel)) c.InsertBg(head, "arras", "top_arras", 48f, 12f, 48f, 0f);
+            else c.Miss("naglowek ramki (rodzic PathBarTextWidget)");
+
+            // tabliczka tytulu -> wstega (napis @PageName: srodek ok. 53 j. od gory tabliczki 150)
+            var title = c.FindBySprite(bar, "StdAssets\\tabbar_popup");
+            if (title != null && !(title is ListPanel))
+            {
+                c.PutSpr(title, null);
+                c.InsertBg(title, "band", "band_title", 40f, 21f, 40f, 65f);
+            }
+            else c.Miss("tabliczka tytulu StdAssets\\tabbar_popup");
+
+            // pasek sciezki -> pas pergaminu ze sznurem, pelna jasnosc (napis atramentem nizej, linki w kolorze gry)
+            var nav = path != null ? path.ParentWidget : null;
+            if (nav != null && !(nav is BrushWidget))
+            {
+                var sb = a.Get("sort_bar");
+                if (sb != null) c.PutSpr(nav, sb);
+                c.Put(nav, F624.Alpha, 1f);
+                c.Put(nav, F624.ColF, 1f);
+            }
+
+            // szukajka -> pole z wcieciem i lupa
+            var search = c.FindById(bar, "SearchButton") as BrushWidget;
+            if (search != null)
+            {
+                var sbb = c.Own(search);
+                if (sbb != null) Scr624Ctx.HideLayers(sbb);
+                c.InsertBg(search, "search", "search_field", 34f, 25f, 26f, 25f);
+                var icon = c.FindBySprite(search, "Encyclopedia\\icon_search");
+                var lens = a.Get("icon_lens");
+                if (icon != null && lens != null) c.PutSpr(icon, lens);
+            }
+            else c.Miss("SearchButton");
+            var results = c.FindById(bar, "SearchResultListScrollablePanel");
+            if (results != null && !(results is BrushWidget))
+            {
+                var tip = a.Get("tip_paper");
+                if (tip != null) c.PutSpr(results, tip);
+            }
+            var resList = c.FindById(bar, "SearchResultList");
+            if (resList != null) c.Rows("szukaj", resList, _encSearchRow);
+
+            // napisy paska (tytul, sciezka, pole szukania, wyniki)
+            EncInk(c, bar);
+
+            // strony
+            EncFindPages(c, bar);
+            for (int p = 0; p < _encPages.Count; p++)
+            {
+                var page = _encPages[p];
+                EncInk(c, page);
+                var items = c.FindById(page, "ItemsListPanel");
+                if (items != null) c.Rows("lista", items, _encListRow);
+            }
+        }
+
+        /// <summary>Jasne pismo -&gt; atrament (style "Link*" -&gt; rubryka), gradient Scroll.Shadow przezroczysty; wyjatki na ciemnym tle i lista (wiersze osobno).</summary>
+        private static void EncInk(Scr624Ctx c, Widget root)
+        {
+            _encWalk.Clear();
+            _encWalk.Add(root);
+            for (int i = 0; i < _encWalk.Count && _encWalk.Count < 6000; i++)
+            {
+                var w = _encWalk[i];
+                string id = w.Id;
+                if (id == "EncyclopediaHomeList" || id == "ItemsListPanel") continue;
+                var bw = w as BrushWidget;
+                if (bw == null)
+                {
+                    var spr = c.OrigSprite(w);
+                    if (spr != null && spr.Name == "General\\CharacterCreation\\character_creation_background_gradient") continue;   // kolumna bohatera z modelem
+                }
+                for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) _encWalk.Add(ch); }
+                if (bw == null || c.SeenNow(w)) continue;
+                var game = c.GameBrush(bw);
+                if (game == null) continue;
+                if (w is TextWidget || w is RichTextWidget || w is EditableTextWidget)
+                {
+                    if (!EncAnyLight(game) || EncOnSolidButton(c, w)) continue;
+                    var b = c.Own(bw);
+                    if (b != null) EncInkBrush(b);
+                }
+                else if (Scr624Ctx.BaseName(game) == "Encyclopedia.Scroll.Shadow")
+                {
+                    var b = c.Own(bw);
+                    if (b != null) Scr624Ctx.HideLayers(b);
+                }
+            }
+            _encWalk.Clear();
+        }
+
+        /// <summary>Recenzja 624-encyclopedia: napis wprost w pelnym przycisku gry (pedzel ButtonBrush* albo obrazek General\Button\...) lezy na ciemnym
+        /// kamieniu przycisku, nie na pergaminie - zostaje jasny (wstawki Diplomacy: ButtonBrush2 ROT szary + Kingdom.GeneralButtons.Text #FFFFFF).
+        /// Napisy glebiej w przycisku (koszt poslanca obok przycisku) dalej atramentem.</summary>
+        private static bool EncOnSolidButton(Scr624Ctx c, Widget text)
+        {
+            var p = text.ParentWidget as ButtonWidget;
+            if (p == null) return false;
+            var g = c.GameBrush(p);
+            if (g == null) return false;
+            string n = Scr624Ctx.BaseName(g);
+            if (n != null && n.StartsWith("ButtonBrush", StringComparison.Ordinal)) return true;
+            var l = g.GetLayer("Default");
+            var spr = l != null ? l.Sprite : null;
+            return spr != null && spr.Name != null && spr.Name.StartsWith("General\\Button\\", StringComparison.Ordinal);
+        }
+
+        private static bool EncAnyLight(Brush b)
+        {
+            foreach (var st in b.Styles) if (st != null && Ink624.Lum(st.FontColor) > 0.6f) return true;
+            return false;
+        }
+
+        /// <summary>We wlasnym klonie: style jasne -&gt; atrament, jasne style linkow -&gt; rubryka (link dalej widac). Alfa pisma bez zmian.</summary>
+        private static void EncInkBrush(Brush b)
+        {
+            foreach (var st in b.Styles)
+            {
+                if (st == null || Ink624.Lum(st.FontColor) <= 0.6f) continue;
+                var to = st.Name != null && st.Name.StartsWith("Link", StringComparison.Ordinal) ? Ink624.Rubric : Ink624.Text;
+                st.FontColor = new Color(to.Red, to.Green, to.Blue, st.FontColor.Alpha);
+            }
+        }
+
+        private static PropertyInfo _encAvail, _encUnavail;
+        private static Type _encRowType;
+
+        /// <summary>Wiersz listy (EncyclopediaListItemButtonWidget): pedzle nazwy, ktore gra przypisuje napisom co klatke, podmienione na wspolne klony z atramentem.</summary>
+        private static void EncListRow(Scr624Ctx c, Widget row, int index)
+        {
+            var t = row.GetType();
+            if (!ReferenceEquals(t, _encRowType))
+            {
+                if (!Scr624Ctx.IsType(t, "EncyclopediaListItemButtonWidget")) return;
+                _encRowType = t;
+                const BindingFlags F = BindingFlags.Instance | BindingFlags.Public;
+                _encAvail = t.GetProperty("InfoAvailableItemNameBrush", F);
+                _encUnavail = t.GetProperty("InfoUnvailableItemNameBrush", F);
+                if (_encAvail == null || _encUnavail == null) c.Miss("EncyclopediaListItemButtonWidget.Info*ItemNameBrush");
+            }
+            EncRowBrush(c, row, _encAvail);
+            EncRowBrush(c, row, _encUnavail);
+        }
+
+        private static void EncRowBrush(Scr624Ctx c, Widget row, PropertyInfo pi)
+        {
+            if (pi == null || pi.PropertyType != typeof(Brush)) return;
+            var cur = pi.GetValue(row, null) as Brush;
+            if (cur == null || c.Ours(cur) || !EncAnyLight(cur)) return;
+            var mine = c.CloneOf(cur);
+            EncInkBrush(mine);
+            c.PutMember(row, pi.Name, mine);
+        }
+
+        /// <summary>Wiersz wynikow szukania (Encyclopedia.ListButton): najechany - cieply wiersz pergaminu zamiast poswiaty gry.</summary>
+        private static void EncSearchRow(Scr624Ctx c, Widget row, int index)
+        {
+            var bw = row as BrushWidget;
+            if (bw == null || Scr624Ctx.BaseName(c.GameBrush(bw)) != "Encyclopedia.ListButton") return;
+            // recenzja 624-encyclopedia: napis wyniku atramentem od razu (RowWatcher co klatke), nie dopiero w przegladzie co 0,5 s - wyniki
+            // pojawiaja sie przy pisaniu, bez tego pol sekundy jasnego pisma na papierze dymku
+            for (int k = 0; k < row.ChildCount; k++)
+            {
+                var t = row.GetChild(k) as BrushWidget;
+                if (t == null || !(t is TextWidget || t is RichTextWidget)) continue;
+                var g = c.GameBrush(t);
+                if (g == null || !EncAnyLight(g)) continue;
+                var tb = c.Own(t);
+                if (tb != null) EncInkBrush(tb);
+            }
+            var hover = c.A != null ? c.A.Get("row_hover") : null;
+            if (hover == null) return;
+            var b = c.Own(bw);
+            if (b == null) return;
+            Scr624Ctx.LayerSprite(b, "Default", hover, true);
+            var st = b.GetStyle("Hovered");
+            var l = st != null ? st.GetLayer("Default") : null;
+            if (l != null && l.AlphaFactor < 0.9f) l.AlphaFactor = 0.9f;
+        }
     }
 }
