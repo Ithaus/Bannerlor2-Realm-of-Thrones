@@ -128,10 +128,10 @@ namespace Armoury
         /// Kolejka i czas baneru bez zmian. Karta po lewej - baner jak w grze.</summary>
         internal static void BannerTick623()
         {
-            float top = CentreCardTop623();
-            if (top <= 0f && !_ntfMoved) return;
             try
             {
+                float top = CentreCardTop623();   // Recenzja 623v: w try - wyjatek nie przerywa reszty Card5Tick (sklepy, okienko karty, pasek)
+                if (top <= 0f && !_ntfMoved) return;
                 var w = NotificationWidget623();
                 if (w == null) { _ntfMoved = false; return; }
                 if (!_ntfMoved) _ntfOrig = w.MarginTop;
@@ -160,7 +160,7 @@ namespace Armoury
                 }
                 _ntfMoved = true;
             }
-            catch (Exception e) { _ntfMoved = false; Stumble("BannerTick623", e); }
+            catch (Exception e) { Forget623(); Stumble("BannerTick623", e); }   // Recenzja 623v: baner z powrotem na MarginTop gry (samo _ntfMoved = false wzieloby przesuniety margines za oryginal)
         }
 
         /// <summary>623v: gora karty na srodku (jednostki ekranu 1080) - karta Card5 albo karta menu na srodku; -1 - takiej karty nie ma.</summary>
