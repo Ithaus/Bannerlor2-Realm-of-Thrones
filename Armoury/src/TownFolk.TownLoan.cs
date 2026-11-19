@@ -575,6 +575,9 @@ namespace Armoury
             catch (Exception e) { TlStumble("MenuLine", e); return null; }
         }
 
+        /// <summary>624m-c: dane ksiegi pozyczki rady (te same co karta 622c) dla karty kasy rady (Purse624, zakladki Borrow / Repay).</summary>
+        internal static ShopCards622.LedgerInfo TlLedgerInfo624(Settlement st) { return TlLedger622(st); }
+
         private static bool TlBorrowCond(MenuCallbackArgs args)
         {
             try
