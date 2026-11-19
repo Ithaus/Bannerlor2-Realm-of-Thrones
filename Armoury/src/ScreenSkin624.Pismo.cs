@@ -87,7 +87,7 @@ namespace Armoury
             }
         }
 
-        /// <summary>Jeden napis: wlasny klon z pismem na pergamin (PzInkBrush). Napis juz przemalowany gdzie indziej - tylko bez obrysu.</summary>
+        /// <summary>Jeden napis: wlasny klon z pismem na pergamin (PzInkBrush). Pismo gry ciemne (bez potrzeby przemalowania) - bez zmian.</summary>
         internal static void PzInkOne(Scr624Ctx c, BrushWidget w, bool links)
         {
             if (w == null) return;

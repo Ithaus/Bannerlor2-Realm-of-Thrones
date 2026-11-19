@@ -324,17 +324,6 @@ namespace Armoury
             PzStrip(b);
         }
 
-        /// <summary>We wlasnym klonie: style jasne -&gt; atrament, jasne style linkow -&gt; rubryka (link dalej widac). Alfa pisma bez zmian.</summary>
-        private static void EncInkBrush(Brush b)
-        {
-            foreach (var st in b.Styles)
-            {
-                if (st == null || Ink624.Lum(st.FontColor) <= 0.6f) continue;
-                var to = st.Name != null && st.Name.StartsWith("Link", StringComparison.Ordinal) ? Ink624.Rubric : Ink624.Text;
-                st.FontColor = new Color(to.Red, to.Green, to.Blue, st.FontColor.Alpha);
-            }
-        }
-
         private static PropertyInfo _encAvail, _encUnavail;
         private static Type _encRowType;
 
