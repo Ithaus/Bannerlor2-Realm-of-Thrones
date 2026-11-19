@@ -21,7 +21,9 @@ namespace Armoury
     ///    (naval_storyline_*, narrative_*, red_wedding_*, nk_* - pojedynek ROT) - ich wlasne sterowanie widokiem; Better Exchange (bee_*) - Armoury je zamyka.
     ///    Do tego jak w 622f: bitwa/spotkanie zwiazane z oblezeniem (EncounterSiege) i oblezenie gracza/osady (SiegeNow w Wanted).
     /// 2. Uklad karty (klucz MenuCardPlacement623): 0 = po lewej, w miejscu menu gry (waski wysoki pergamin card5_heraldic_tall*.png, 500 x 891, przy pasku
-    ///    spotkania 500 x 825 nizej - jak menu gry), 1 = na srodku (karta 622 bez zmian). Przelaczenie dziala od razu (CampMenuCard619 sprawdza w ticku widoku).
+    ///    spotkania 500 x 825 nizej - jak menu gry), 1 = na srodku - 623o: ta sama waska karta co po lewej (rozmiar, pion, uklad), tylko wysrodkowana w poziomie (duza karta 622 tylko bez pliku
+    ///    card5_heraldic_tall). Przelaczenie dziala od razu (CampMenuCard619 sprawdza w ticku widoku).
+    /// 3. 623o: CardBox623 - rozmiar i pion karty po lewej dla kazdej karty stylu 5 na srodku (Card5).
     /// </summary>
     internal static partial class MenuCard622
     {
@@ -131,6 +133,21 @@ namespace Armoury
             if (ov == GameMenu.MenuOverlayType.Encounter) { h = 825f; top = 180.5f; }
             else { h = 891f; top = 114.5f; }
             y = top - (1080f - h) / 2f;
+        }
+
+        /// <summary>623o: rozmiar kazdej karty na srodku = karta menu po lewej (LayoutLeft wedlug nakladki biezacego menu gry: 891, przy pasku spotkania 825
+        /// i nizej; bez menu - 891). Szerokosc zawsze LeftW (500).</summary>
+        internal static void CardBox623(out float h, out float y)
+        {
+            var ov = GameMenu.MenuOverlayType.None;
+            try
+            {
+                var c = Campaign.Current;
+                var mc = c != null ? c.CurrentMenuContext : null;
+                if (mc != null && mc.GameMenu != null) ov = mc.GameMenu.OverlayType;
+            }
+            catch { }
+            LayoutLeft(ov, out h, out y);
         }
     }
 }

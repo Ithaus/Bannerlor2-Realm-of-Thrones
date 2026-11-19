@@ -527,7 +527,8 @@ namespace Armoury
         private readonly float _titleH, _detailH, _rowH;
         private bool _sel, _hover;
 
-        private const float CharsTitle = 58f, CharsDetail = 82f, LineTitle = 28f, LineDetail = 22f;
+        // 623o: waska karta (tresc 394): napis od x 42 (z obrazkiem 138) do 12 przed prawym brzegiem - pole 340 / 244, napis pismem 22, podpowiedz 17
+        private const float TextWide = 340f, TextImg = 244f, LineTitle = 28f, LineDetail = 22f;
 
         internal Card5ItemVM(InquiryElement el, bool multi, Action<Card5ItemVM> click, ImageIdentifier image = null)
         {
@@ -538,18 +539,11 @@ namespace Armoury
             _detail = h.Length > 0 && h.Length <= 120 && h.IndexOf('\n') < 0 ? h : "";
             var src = el.ImageIdentifier ?? image;   // 622b: obrazek tylko na karcie decyzji (herb krolestwa wladcy) - dane okienka bez zmian
             if (src != null) { try { _img = new GenericImageIdentifierVM(src); } catch { _img = null; } }
-            float cut = _img != null ? 0.78f : 1f;
-            _titleH = Lines(_text, CharsTitle * cut) * LineTitle + 4f;
-            _detailH = _detail.Length > 0 ? Lines(_detail, CharsDetail * cut) * LineDetail + 2f : 0f;
+            float w = _img != null ? TextImg : TextWide;
+            _titleH = Card5.Lines(_text, w, 22f) * LineTitle + 4f;
+            _detailH = _detail.Length > 0 ? Card5.Lines(_detail, w, 17f) * LineDetail + 2f : 0f;
             float content = _titleH + (_detailH > 0 ? _detailH + 2f : 0f);
             _rowH = Math.Max(_img != null ? 71f : 42f, content + 10f);
-        }
-
-        private static int Lines(string s, float per)
-        {
-            int n = 0;
-            foreach (var part in (s ?? "").Split('\n')) n += Math.Max(1, (int)Math.Ceiling(part.Length / Math.Max(10f, per)));
-            return Math.Max(1, n);
         }
 
         internal bool Enabled { get { return Element.IsEnabled; } }

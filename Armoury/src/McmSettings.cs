@@ -3569,7 +3569,7 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool MenuCardAllMenus623 { get; set; } = true;
 
-        [SettingPropertyDropdown("Menu Card Placement", HintText = "Where the parchment card of the menus stands. Left (where the game menu is): a narrow, tall parchment in the place of the game's own menu, the map and the chat log stay free. Centre: the large card in the middle of the screen. Changes at once.", RequireRestart = false)]
+        [SettingPropertyDropdown("Menu Card Placement", HintText = "Where the parchment card of the menus stands. Left (where the game menu is): a narrow, tall parchment in the place of the game's own menu, the map and the chat log stay free. Centre: the same narrow card, the same size, in the middle of the screen. Changes at once.", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
         public MCM.Common.Dropdown<string> MenuCardPlacement623 { get; set; } = new MCM.Common.Dropdown<string>(new string[] { "Left (where the game menu is)", "Centre" }, 0);
 

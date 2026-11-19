@@ -1,0 +1,22 @@
+<Prefab>
+  <Constants>
+  </Constants>
+  <VisualDefinitions>
+  </VisualDefinitions>
+  <Window>
+    <!-- Armoury 623o: wiersz decyzji karty stylu 5 (Card5ButtonVM z Card5VM.AddChoice) - wstawka ArmCard5.xml (w tresci albo przypiety nad przyciskami).
+         Waska karta (pole 394): napis pismem 22 (TextHeight - zawijany), opis pismem 17 (DetailHeight, od DetailTop), klawisz (Enter/Esc) po prawej;
+         wysokosc wiersza RowHeight z dlugosci napisow. Najechanie: jasne tlo i kreska z lewej; wylaczony jasniejszym atramentem (podpowiedz = powod). -->
+    <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@RowHeight" MarginBottom="4" DoNotPassEventsToChildren="true" Command.Click="ExecuteClick" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd">
+      <Children>
+        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#4A2E181C" IsVisible="@IsHover" />
+        <Widget WidthSizePolicy="Fixed" SuggestedWidth="3" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" IsVisible="@IsHover" />
+        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@TextHeight" VerticalAlignment="Top" MarginTop="6" MarginLeft="14" MarginRight="52" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@IsEnabled" />
+        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@TextHeight" VerticalAlignment="Top" MarginTop="6" MarginLeft="14" MarginRight="52" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#9C8466FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@IsDisabled" />
+        <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@DetailHeight" VerticalAlignment="Top" MarginTop="@DetailTop" MarginLeft="14" MarginRight="52" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#6A4A30FF" Brush.FontSize="17" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Text="@Detail" IsVisible="@HasDetail" />
+        <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="48" HeightSizePolicy="Fixed" SuggestedHeight="28" HorizontalAlignment="Right" VerticalAlignment="Top" MarginTop="6" MarginRight="2" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#8A6A4AFF" Brush.FontSize="16" Brush.TextHorizontalAlignment="Right" Text="@KeyHint" />
+        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E1850" />
+      </Children>
+    </ButtonWidget>
+  </Window>
+</Prefab>

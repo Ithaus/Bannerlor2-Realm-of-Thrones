@@ -27,6 +27,10 @@ namespace Armoury
     /// karty), zmiana menu gry (id menu inne niz przy otwarciu), start misji, koniec kampanii. Klawisz dziala w NASTEPNEJ klatce (jak okno lupu - Esc nie
     /// przechodzi do mapy). Zadnego SwitchToMenu/ExitToLast - karta tylko zdejmuje swoja warstwe; akcje przyciskow wola kod okna PO zamknieciu karty.
     /// Liczby karta dostaje gotowe (przy otwarciu i po przycisku) - nic nie liczy co klatke.
+    /// 623o (Jeff: "dajemy ta wielkosc - na srodku taka sama jak po lewej"): kazda karta na srodku ma rozmiar karty menu po lewej - waski pergamin
+    /// card5_heraldic_tall(_wolf).png 500 x 891 (przy pasku spotkania 825, nizej) w tym samym pionie (MenuCard622.CardBox623), wysrodkowana w poziomie.
+    /// Uklad liczy Card5VM.SetBox/Relayout: zakladki w rzedach po 3, przyciski w rzedach po 2 na dole, wiersze decyzji przypiete nad przyciskami
+    /// (gdy sie mieszcza), stopka nad nimi; reszta przewija sie w tresci. Wiersze zawijaja tekst - wysokosc z dlugosci napisu (Card5.Lines).
     /// </summary>
     internal static class Card5
     {
@@ -57,6 +61,20 @@ namespace Armoury
 
         internal static string N(long v) { return v.ToString("N0", Inv); }
 
+        /// <summary>623o: waski wysoki pergamin (ten sam co karta menu po lewej, 500 x 891 / 825) - wszystkie karty stylu 5 na srodku ekranu.</summary>
+        internal const string StemTall = "card5_heraldic_tall";
+
+        /// <summary>623o: szacunek liczby linii tekstu zawinietego w polu o szerokosci width pismem font (Galahad: ok. pol wysokosci pisma na znak,
+        /// z zapasem 8% na lamanie slow) - wysokosci wierszy waskiej karty liczone z dlugosci napisu (stala wysokosc pola = nic nie wychodzi poza wiersz).</summary>
+        internal static int Lines(string s, float width, float font)
+        {
+            if (string.IsNullOrEmpty(s)) return 1;
+            float per = Math.Max(6f, width / (font * 0.5f) * 0.92f);
+            int n = 0;
+            foreach (var part in s.Split('\n')) n += Math.Max(1, (int)Math.Ceiling(part.Length / per));
+            return Math.Max(1, n);
+        }
+
         // ------------------------------------------------------------ sprawdzenia
 
         private static bool IsCustomType(string name)
@@ -79,7 +97,7 @@ namespace Armoury
                 if (UIResourceManager.SpriteData == null) return "brak SpriteData";
                 if (!IsCustomType(BaseMovie)) return "brak prefabu " + BaseMovie;
                 if (!string.IsNullOrEmpty(movie) && movie != BaseMovie && !IsCustomType(movie)) return "brak prefabu " + movie;
-                if (StoryPictures.FindFile(Dir, "card5_heraldic") == null && StoryPictures.FindFile(Dir, "card5_heraldic_wolf") == null) return "brak pergaminu Images/Card5";
+                if (StoryPictures.FindFile(Dir, StemTall) == null && StoryPictures.FindFile(Dir, StemTall + "_wolf") == null) return "brak pergaminu Images/Card5/" + StemTall;
                 return null;
             }
             catch (Exception e) { Stumble("Unavailable", e); return "blad sprawdzenia"; }
@@ -125,8 +143,8 @@ namespace Armoury
                 string why = Unavailable(movie);
                 if (why != null) return why;
                 var bvm = MakeBanner();
-                string stem = bvm != null ? "card5_heraldic" : "card5_heraldic_wolf";
-                if (StoryPictures.FindFile(Dir, stem) == null) { try { if (bvm != null) bvm.OnFinalize(); } catch { } bvm = null; stem = "card5_heraldic_wolf"; }
+                string stem = bvm != null ? StemTall : StemTall + "_wolf";
+                if (StoryPictures.FindFile(Dir, stem) == null) { try { if (bvm != null) bvm.OnFinalize(); } catch { } bvm = null; stem = StemTall + "_wolf"; }
                 string how;
                 string sprite = StoryPictures.Acquire(Dir, stem, out how);
                 if (sprite == null)
@@ -135,6 +153,9 @@ namespace Armoury
                     return "pergamin " + stem + " - " + how;
                 }
                 vm.Attach(sprite, bvm);
+                float boxH, boxY;
+                MenuCard622.CardBox623(out boxH, out boxY);   // 623o: rozmiar i pion karty menu po lewej (891 / 825 przy pasku spotkania)
+                vm.SetBox(boxH, boxY);
                 var layer = new GauntletLayer("ArmCard5", 4500);
                 _vm = vm; _layer = layer; _screen = top; _sprite = sprite; _key = key ?? "-"; _closed = closed; _pendingKey = null;
                 _menuAtOpen = MenuId(); _missionAtOpen = Mission.Current != null;
@@ -285,8 +306,21 @@ namespace Armoury
         private bool _head;
         [DataSourceProperty] public bool IsHead { get { return _head; } }
         [DataSourceProperty] public bool NotHead { get { return !_head; } }
-        /// <summary>622b: wysokosc wiersza faktow (naglowek 36, wiersz 29).</summary>
-        [DataSourceProperty] public float FactHeight { get { return _head ? 36f : 29f; } }
+        /// <summary>622b: wysokosc wiersza faktow (naglowek 36, wiersz 29). 623o: waska karta (tresc 394) - etykieta 214 / wartosc 154 pismem 19,
+        /// wiersz rosnie o linie zawinietego tekstu.</summary>
+        [DataSourceProperty] public float FactHeight
+        {
+            get
+            {
+                if (_head) return 36f + (Card5.Lines(_label, 392f, 23f) - 1) * 28f;
+                int n = Math.Max(Card5.Lines(_label, 214f, 19f), Card5.Lines(_value, 154f, 19f));
+                return 29f + (n - 1) * 23f;
+            }
+        }
+        /// <summary>623o: wiersz sekcji waskiej karty - etykieta 200 / wartosc 150 pismem 20 (31 na linie + 24 na kazda kolejna).</summary>
+        [DataSourceProperty] public float LineHeight { get { return 31f + (Math.Max(Card5.Lines(_label, 200f, 20f), Card5.Lines(_value, 146f, 20f)) - 1) * 24f; } }
+        /// <summary>623o: wiersz dziecka waskiej karty - etykieta 194 / wartosc 140 pismem 18.</summary>
+        [DataSourceProperty] public float ChildHeight { get { return 27f + (Math.Max(Card5.Lines(_label, 194f, 18f), Card5.Lines(_value, 136f, 18f)) - 1) * 22f; } }
 
         /// <summary>622e: skala wiersza liczb karty menu (ArmCampCard5.xml - mniejsza karta pod paskiem osady); 1 = szerokosci 619b. Inne prefaby jej nie wiaza.</summary>
         private float _scale = 1f;
@@ -355,6 +389,8 @@ namespace Armoury
 
         [DataSourceProperty] public string Title { get { return _title; } }
         [DataSourceProperty] public string Value { get { return _value; } }
+        /// <summary>623o: naglowek sekcji waskiej karty - tytul 216 pismem 24, wartosc 146 pismem 20; rosnie z zawinietym tekstem.</summary>
+        [DataSourceProperty] public float HeadHeight { get { return Math.Max(38f, Math.Max(Card5.Lines(_title, 216f, 24f) * 30f, Card5.Lines(_value, 146f, 20f) * 24f) + 8f); } }
         [DataSourceProperty] public bool IsGain { get { return _tone == Card5RowVM.Gain; } }
         [DataSourceProperty] public bool IsLoss { get { return _tone == Card5RowVM.Loss; } }
         [DataSourceProperty] public bool IsPlain { get { return _tone != Card5RowVM.Gain && _tone != Card5RowVM.Loss; } }
@@ -403,6 +439,14 @@ namespace Armoury
         public void ExecuteSelect() { if (_owner != null) _owner.SelectTab(_index); }
     }
 
+    /// <summary>623o: rzad zakladek waskiej karty (najwyzej 3 zakladki w rzedzie - 9 zakladek przegladu armii w trzech rzedach).</summary>
+    internal sealed class Card5TabRowVM : ViewModel
+    {
+        private readonly MBBindingList<Card5TabVM> _tabs = new MBBindingList<Card5TabVM>();
+        internal void Add(Card5TabVM t) { _tabs.Add(t); }
+        [DataSourceProperty] public MBBindingList<Card5TabVM> Tabs { get { return _tabs; } }
+    }
+
     /// <summary>619a: przycisk karty - napis, akcja (po zamknieciu karty, gdy Closes), podpowiedz przy najechaniu, wylaczony z powodem (podpowiedz = powod).</summary>
     internal sealed class Card5ButtonVM : ViewModel
     {
@@ -422,17 +466,36 @@ namespace Armoury
         internal string Reason { get { return _reason; } }
         internal string Tip { get { return _tip; } }   // 623e: zdjecie dymka autotestu
         /// <summary>619c: zmiana napisu przycisku (przelacznik widoku karty, np. Show goods / Show summary).</summary>
-        internal string TextValue { get { return _text; } set { _text = value ?? ""; OnPropertyChanged("Text"); } }
+        internal string TextValue { get { return _text; } set { _text = value ?? ""; OnPropertyChanged("Text"); Resized(); } }
 
         // 619b: wiersz decyzji (Card5VM.AddChoice) - opis pod napisem i podpowiedz klawisza (Enter/Esc) po prawej
         private string _detail = "", _keyHint = "";
-        internal string DetailText { get { return _detail; } set { _detail = value ?? ""; OnPropertyChanged("Detail"); OnPropertyChanged("HasDetail"); OnPropertyChanged("RowHeight"); } }
+        internal string DetailText { get { return _detail; } set { _detail = value ?? ""; OnPropertyChanged("Detail"); OnPropertyChanged("HasDetail"); Resized(); } }
         internal string KeyHintText { get { return _keyHint; } set { _keyHint = value ?? ""; OnPropertyChanged("KeyHint"); } }
         [DataSourceProperty] public string Detail { get { return _detail; } }
         [DataSourceProperty] public bool HasDetail { get { return _detail.Length > 0; } }
         [DataSourceProperty] public string KeyHint { get { return _keyHint; } }
-        /// <summary>619b: wysokosc wiersza decyzji - z opisem dwie linie drobnym pismem.</summary>
-        [DataSourceProperty] public float RowHeight { get { return _detail.Length > 0 ? (_detail.Length > 74 ? 84f : 64f) : 42f; } }
+        /// <summary>619b: wysokosc wiersza decyzji. 623o: waska karta - napis pismem 22 i opis pismem 17 w polu 328 (zawijane), wiersz rosnie z liczba linii.</summary>
+        [DataSourceProperty] public float RowHeight { get { return Math.Max(42f, 6f + TextHeight + (_detail.Length > 0 ? DetailHeight + 2f : 0f) + 6f); } }
+        [DataSourceProperty] public float TextHeight { get { return Card5.Lines(_text, 328f, 22f) * 27f + 2f; } }
+        [DataSourceProperty] public float DetailHeight { get { return _detail.Length > 0 ? Card5.Lines(_detail, 328f, 17f) * 21f : 0f; } }
+        [DataSourceProperty] public float DetailTop { get { return 6f + TextHeight + 2f; } }
+
+        /// <summary>623o: wysokosc przycisku w rzedzie na dole karty (40; 52, gdy ktorys napis w rzedach nie miesci sie w jednej linii) - ustawia Card5VM.Relayout
+        /// (atrybuty listy z DataSource wiaza sie do listy, nie do karty - stad wartosc na kazdym przycisku).</summary>
+        private float _barH = 40f;
+        internal void SetBarHeight(float h) { if (Math.Abs(h - _barH) < 0.5f) return; _barH = h; OnPropertyChanged("BarHeight"); }
+        [DataSourceProperty] public float BarHeight { get { return _barH; } }
+
+        /// <summary>623o: karta, ktora trzyma ten przycisk (uklad przypietych wierszy decyzji i rzedow przyciskow zalezy od napisow).</summary>
+        internal Action Changed;
+
+        private void Resized()
+        {
+            OnPropertyChanged("RowHeight"); OnPropertyChanged("TextHeight"); OnPropertyChanged("DetailHeight"); OnPropertyChanged("DetailTop");
+            var c = Changed;
+            if (c != null) { try { c(); } catch (Exception e) { Card5.Stumble("Button.Resized", e); } }
+        }
 
         internal void SetEnabled(bool v, string reason)
         {
@@ -462,12 +525,18 @@ namespace Armoury
     }
 
     /// <summary>619a: VM ogolny karty stylu 5. Okno wypelnia go przed Card5.Open (tytul, podtytul, wstep, sekcje, stopka, przyciski) i - przy zakladkach -
-    /// w OnTab (SetSections). Pergamin i herb dokleja Card5.Open (Attach).</summary>
+    /// w OnTab (SetSections). Pergamin i herb dokleja Card5.Open (Attach).
+    /// 623o: uklad waskiej karty (pergamin card5_heraldic_tall 500 x 880 jednostek projektu, f = wysokosc / 880 - jak CampCard5VM po lewej): herb y 50f,
+    /// tytul 142f, podtytul 182f, ozdobnik 214f, zakladki od 222f (rzedy po 3), tresc od 226f do 792f (dolne wezly od ok. 795); na dole tresci przyciski (rzedy po 2), nad nimi
+    /// przypiete wiersze decyzji (gdy zajmuja najwyzej 45% miejsca - inaczej w przewijanej tresci) i stopka (do 3 linii - dluzsza na koncu tresci).</summary>
     internal sealed class Card5VM : ViewModel
     {
         private readonly MBBindingList<Card5SectionVM> _sections = new MBBindingList<Card5SectionVM>();
         private readonly MBBindingList<Card5TabVM> _tabs = new MBBindingList<Card5TabVM>();
+        private readonly MBBindingList<Card5TabRowVM> _tabRows = new MBBindingList<Card5TabRowVM>();      // 623o: zakladki w rzedach po 3
         private readonly MBBindingList<Card5ButtonVM> _buttons = new MBBindingList<Card5ButtonVM>();
+        private readonly MBBindingList<Card5ButtonVM> _row1 = new MBBindingList<Card5ButtonVM>();         // 623o: przyciski 1-2
+        private readonly MBBindingList<Card5ButtonVM> _row2 = new MBBindingList<Card5ButtonVM>();         // 623o: przyciski 3-4
         private readonly MBBindingList<Card5ButtonVM> _choices = new MBBindingList<Card5ButtonVM>();   // 619b: wiersze decyzji (pionowo, pod wstepem)
         private readonly MBBindingList<Card5ItemVM> _items = new MBBindingList<Card5ItemVM>();         // 622a: wiersze wyboru listy (okienko Card5Ask - znaczek, obrazek)
         private readonly MBBindingList<Card5RowVM> _facts = new MBBindingList<Card5RowVM>();           // 622b: fakty karty decyzji (pod tekstem, przed wyborem)
@@ -476,6 +545,14 @@ namespace Armoury
         private string _title = "", _subtitle = "", _intro = "", _footer = "", _sprite = "", _body = "";
         private BannerImageIdentifierVM _banner;
         private int _tab = -1;
+
+        // 623o: uklad waskiej karty
+        internal const float DesignH = 880f, ContentBottom = 792f, TitleW = 420f, FooterW = 404f, InnerW = 394f;
+        private float _h, _y;
+        private float _bodyTop, _bodyH, _footerTop, _footerH, _choicesTop, _row1Top, _row2Top, _btnH = 40f;
+        private bool _footerFixed, _choicesFixed;
+        private string _titleShown = "", _subShown = "", _headExtra = "";
+        private int _titleSize = 30;
 
         /// <summary>Wybor zakladki: okno buduje sekcje od nowa (SetSections). Indeks od 0.</summary>
         internal Action<Card5VM, int> OnTab;
@@ -489,6 +566,9 @@ namespace Armoury
         internal Card5VM(string title, string subtitle = null)
         {
             _title = title ?? ""; _subtitle = subtitle ?? "";
+            MenuCard622.CardBox623(out _h, out _y);
+            FitHead();
+            Relayout();
         }
 
         internal void Attach(string sprite, BannerImageIdentifierVM banner)
@@ -499,10 +579,18 @@ namespace Armoury
             OnPropertyChanged("ParchmentSprite"); OnPropertyChanged("ShowBanner"); OnPropertyChanged("Banner");
         }
 
-        internal string TitleText { get { return _title; } set { _title = value ?? ""; OnPropertyChanged("Title"); } }
-        internal string SubtitleText { get { return _subtitle; } set { _subtitle = value ?? ""; OnPropertyChanged("Subtitle"); } }
+        /// <summary>623o: wysokosc karty i przesuniecie w pionie (jak karta menu po lewej - MenuCard622.CardBox623); Card5.Open przed LoadMovie.</summary>
+        internal void SetBox(float h, float y)
+        {
+            if (h < 400f) h = 891f;
+            _h = h; _y = y;
+            Relayout();
+        }
+
+        internal string TitleText { get { return _title; } set { _title = value ?? ""; FitHead(); } }
+        internal string SubtitleText { get { return _subtitle; } set { _subtitle = value ?? ""; FitHead(); } }
         internal string IntroText { get { return _intro; } set { _intro = value ?? ""; OnPropertyChanged("Intro"); OnPropertyChanged("HasIntro"); } }
-        internal string FooterText { get { return _footer; } set { _footer = value ?? ""; OnPropertyChanged("Footer"); OnPropertyChanged("HasFooter"); OnPropertyChanged("BodyHeight"); } }
+        internal string FooterText { get { return _footer; } set { _footer = value ?? ""; OnPropertyChanged("Footer"); OnPropertyChanged("HasFooter"); Relayout(); } }
         /// <summary>622a: tekst okienka do lewej (akapity, przewijany razem z lista) - Intro zostaje wysrodkowanym wstepem kart 619.</summary>
         internal string BodyTextValue { get { return _body; } set { _body = value ?? ""; OnPropertyChanged("Body"); OnPropertyChanged("HasBody"); } }
 
@@ -516,12 +604,12 @@ namespace Armoury
         /// <summary>622b: wiersz faktow karty decyzji (etykieta i wartosc albo Card5RowVM.Head).</summary>
         internal Card5RowVM AddFact(Card5RowVM r) { if (r != null) { _facts.Add(r); OnPropertyChanged("HasFacts"); } return r; }
 
-        /// <summary>622b: herb drugiej strony decyzji (null - bez) i podpis pod nim.</summary>
+        /// <summary>622b: herb drugiej strony decyzji (null - bez) i podpis pod nim (623o: podpis w pierwszej linii tresci - nad tytulem brak miejsca).</summary>
         internal void SetOther(BannerImageIdentifierVM banner, string name)
         {
             if (_other != null && !ReferenceEquals(_other, banner)) { try { _other.OnFinalize(); } catch { } }
             _other = banner; _otherName = name ?? "";
-            OnPropertyChanged("ShowOther"); OnPropertyChanged("OtherBanner"); OnPropertyChanged("OtherName");
+            OnPropertyChanged("ShowOther"); OnPropertyChanged("OtherBanner"); OnPropertyChanged("OtherName"); OnPropertyChanged("ShowOtherName");
         }
 
         internal void SetSections(IList<Card5SectionVM> list)
@@ -537,17 +625,22 @@ namespace Armoury
             if (b == null) return null;
             if (_buttons.Count >= 4) { Log.Info(Card5.P + "przycisk " + b.Text + " pominiety - karta ma juz 4."); return b; }
             _buttons.Add(b);
+            if (_buttons.Count <= 2) _row1.Add(b); else _row2.Add(b);
+            b.Changed = Relayout;
             if (isDefault) DefaultButton = b;
             if (isCancel) CancelButton = b;
+            Relayout();
             return b;
         }
 
         /// <summary>619d: przyciski od nowa (karta z zakladkami - kazda zakladka ma swoje przyciski). Enter/Esc zdjete - okno ustawia je znowu przez AddButton.</summary>
         internal void ClearButtons()
         {
-            foreach (var b in _buttons) { try { b.OnFinalize(); } catch { } }
+            _row1.Clear(); _row2.Clear();
+            foreach (var b in _buttons) { try { b.Changed = null; b.OnFinalize(); } catch { } }
             _buttons.Clear();
             DefaultButton = null; CancelButton = null;
+            Relayout();
         }
 
         /// <summary>619b: wiersz decyzji (pionowa lista pod wstepem - bez limitu 4). isDefault - Enter, isCancel - Esc; podpowiedz klawisza dopisana.</summary>
@@ -555,9 +648,11 @@ namespace Armoury
         {
             if (b == null) return null;
             _choices.Add(b);
+            b.Changed = Relayout;
             if (isDefault) { DefaultButton = b; b.KeyHintText = "Enter"; }
             if (isCancel) { CancelButton = b; b.KeyHintText = "Esc"; }
             OnPropertyChanged("HasChoices");
+            Relayout();
             return b;
         }
 
@@ -569,7 +664,7 @@ namespace Armoury
         {
             SetSections(null);
             ClearButtons();
-            foreach (var b in _choices) { try { b.OnFinalize(); } catch { } }
+            foreach (var b in _choices) { try { b.Changed = null; b.OnFinalize(); } catch { } }
             _choices.Clear();
             foreach (var it in _items) { try { it.OnFinalize(); } catch { } }
             _items.Clear();
@@ -578,14 +673,27 @@ namespace Armoury
             SetOther(null, "");
             BodyTextValue = ""; FooterText = ""; IntroText = "";
             OnPropertyChanged("HasChoices"); OnPropertyChanged("HasItems"); OnPropertyChanged("HasFacts");
+            Relayout();
         }
 
         internal void SetTabs(IList<string> names, int selected)
         {
             _tabs.Clear();
-            if (names != null) for (int i = 0; i < names.Count; i++) _tabs.Add(new Card5TabVM(this, i, names[i]));
+            _tabRows.Clear();
+            if (names != null)
+            {
+                Card5TabRowVM row = null;
+                for (int i = 0; i < names.Count; i++)
+                {
+                    var t = new Card5TabVM(this, i, names[i]);
+                    _tabs.Add(t);
+                    if (row == null || row.Tabs.Count >= 3) { row = new Card5TabRowVM(); _tabRows.Add(row); }
+                    row.Add(t);
+                }
+            }
             _tab = -1;
-            OnPropertyChanged("HasTabs"); OnPropertyChanged("BodyTop"); OnPropertyChanged("BodyHeight");
+            OnPropertyChanged("HasTabs");
+            Relayout();
             if (_tabs.Count > 0) SelectTab(Math.Max(0, Math.Min(_tabs.Count - 1, selected)), false);
         }
 
@@ -605,20 +713,108 @@ namespace Armoury
         /// <summary>Rozwija albo zwija wszystko (autotest zdjec).</summary>
         internal void ExpandAll(bool v) { foreach (var s in _sections) s.SetOpen(v, true); }
 
+        // ------------------------------------------------------------ 623o: uklad waskiej karty
+
+        /// <summary>623o: tytul pismem 30, 24 albo 20 (pierwsze, w ktorym miesci sie w jednej linii 420); dluzszy i za dlugi podtytul - skrocone w naglowku,
+        /// pelny napis w pierwszej linii przewijanej tresci (nic nie ginie).</summary>
+        private void FitHead()
+        {
+            string t = (_title ?? "").Replace('\n', ' '), s = (_subtitle ?? "").Replace('\n', ' ');
+            string extra = "";
+            if (Card5.Lines(t, TitleW, 30f) == 1) { _titleSize = 30; _titleShown = t; }
+            else if (Card5.Lines(t, TitleW, 24f) == 1) { _titleSize = 24; _titleShown = t; }
+            else
+            {
+                _titleSize = 20;
+                int max = (int)(TitleW / 10f * 0.92f);
+                _titleShown = t.Length <= max ? t : t.Substring(0, max - 3).TrimEnd() + "...";
+                if (_titleShown != t) extra = t;
+            }
+            int smax = (int)(TitleW / 9f * 0.92f);
+            _subShown = s.Length <= smax ? s : s.Substring(0, smax - 3).TrimEnd() + "...";
+            if (_subShown != s) extra = extra.Length > 0 ? extra + "\n" + s : s;
+            _headExtra = extra;
+            OnPropertyChanged("Title"); OnPropertyChanged("Subtitle"); OnPropertyChanged("TitleL"); OnPropertyChanged("TitleM"); OnPropertyChanged("TitleS");
+            OnPropertyChanged("HeadExtra"); OnPropertyChanged("HasHeadExtra");
+        }
+
+        private static readonly string[] LayoutProps = { "CardH", "CardY", "BannerTop", "OtherTop", "TitleTop", "SubTop", "TabsTop", "BodyTop", "BodyHeight",
+                                                         "FooterTop", "FooterHeight", "FooterFixed", "FooterInBody", "ChoicesTop", "ChoicesFixed", "ChoicesInBody",
+                                                         "Row1Top", "Row2Top", "ButtonHeight", "HasRow1", "HasRow2" };
+
+        private void Relayout()
+        {
+            float f = _h / DesignH;
+            float bottom = ContentBottom * f;
+            int nb = _buttons.Count;
+            int rows = nb == 0 ? 0 : (nb <= 2 ? 1 : 2);
+            bool two = false;
+            foreach (var b in _buttons) if (Card5.Lines(b.Text, 176f, 20f) > 1) two = true;
+            _btnH = two ? 52f : 40f;
+            foreach (var b in _buttons) b.SetBarHeight(_btnH);
+            float bt = bottom - (rows == 0 ? 0f : rows * _btnH + (rows - 1) * 6f);
+            _row1Top = bt; _row2Top = bt + _btnH + 6f;
+            _bodyTop = _tabRows.Count > 0 ? 222f * f + _tabRows.Count * 34f + 8f : 226f * f;
+            float low = rows > 0 ? bt - 10f : bottom;
+            float avail = low - _bodyTop;
+            float ch = 0f;
+            foreach (var c in _choices) ch += c.RowHeight + 4f;
+            _choicesFixed = _choices.Count > 0 && ch <= avail * 0.45f;
+            if (_choicesFixed) { _choicesTop = low - ch; low = _choicesTop - 8f; }
+            int fl = _footer.Length > 0 ? Card5.Lines(_footer, FooterW, 18f) : 0;
+            float fh = fl * 22f + 6f;
+            _footerFixed = fl > 0 && fl <= 3 && low - fh - _bodyTop >= 160f;
+            if (_footerFixed) { _footerH = fh; _footerTop = low - fh; low = _footerTop - 6f; }
+            else { _footerH = 0f; _footerTop = low; }
+            _bodyH = Math.Max(100f, low - _bodyTop);
+            foreach (var n in LayoutProps) OnPropertyChanged(n);
+        }
+
         [DataSourceProperty] public string ParchmentSprite { get { return _sprite; } }
         [DataSourceProperty] public bool ShowBanner { get { return _banner != null; } }
         [DataSourceProperty] public BannerImageIdentifierVM Banner { get { return _banner; } }
-        [DataSourceProperty] public string Title { get { return _title; } }
-        [DataSourceProperty] public string Subtitle { get { return _subtitle; } }
+        [DataSourceProperty] public string Title { get { return _titleShown; } }
+        [DataSourceProperty] public bool TitleL { get { return _titleSize == 30; } }
+        [DataSourceProperty] public bool TitleM { get { return _titleSize == 24; } }
+        [DataSourceProperty] public bool TitleS { get { return _titleSize == 20; } }
+        [DataSourceProperty] public string Subtitle { get { return _subShown; } }
+        /// <summary>623o: pelny tytul / podtytul, gdy w naglowku skrocony (pierwsza linia przewijanej tresci).</summary>
+        [DataSourceProperty] public string HeadExtra { get { return _headExtra; } }
+        [DataSourceProperty] public bool HasHeadExtra { get { return _headExtra.Length > 0; } }
         [DataSourceProperty] public string Intro { get { return _intro; } }
         [DataSourceProperty] public bool HasIntro { get { return _intro.Length > 0; } }
         [DataSourceProperty] public string Footer { get { return _footer; } }
         [DataSourceProperty] public bool HasFooter { get { return _footer.Length > 0; } }
         [DataSourceProperty] public bool HasTabs { get { return _tabs.Count > 0; } }
-        /// <summary>Gora przewijanej tresci: pod zawijasem tekstury (y 313); z zakladkami nizej o pasek.</summary>
-        [DataSourceProperty] public float BodyTop { get { return _tabs.Count > 0 ? 374f : 330f; } }
-        /// <summary>Wysokosc tresci: do y 790 (ze stopka) albo 846 (bez) - przyciski od y 868.</summary>
-        [DataSourceProperty] public float BodyHeight { get { return (_footer.Length > 0 ? 790f : 846f) - BodyTop; } }
+
+        // 623o: polozenia waskiej karty (jednostki ekranu 1080 wysokosci; szerokosci stale w prefabie: karta 500, tresc 416 od x 46)
+        [DataSourceProperty] public float CardH { get { return _h; } }
+        [DataSourceProperty] public float CardY { get { return _y; } }
+        [DataSourceProperty] public float BannerTop { get { return 50f * _h / DesignH; } }
+        [DataSourceProperty] public float OtherTop { get { return 86f * _h / DesignH; } }
+        [DataSourceProperty] public float TitleTop { get { return 140f * _h / DesignH; } }
+        [DataSourceProperty] public float SubTop { get { return 182f * _h / DesignH; } }
+        [DataSourceProperty] public float TabsTop { get { return 222f * _h / DesignH; } }
+        /// <summary>Gora przewijanej tresci: pod ozdobnikiem tekstury (226f); z zakladkami nizej o rzedy zakladek.</summary>
+        [DataSourceProperty] public float BodyTop { get { return _bodyTop; } }
+        /// <summary>Wysokosc tresci: do stopki / przypietych wierszy decyzji / przyciskow (dol tresci pergaminu 792f - nad dolnymi wezlami).</summary>
+        [DataSourceProperty] public float BodyHeight { get { return _bodyH; } }
+        [DataSourceProperty] public float FooterTop { get { return _footerTop; } }
+        [DataSourceProperty] public float FooterHeight { get { return _footerH; } }
+        [DataSourceProperty] public bool FooterFixed { get { return _footerFixed && _footer.Length > 0; } }
+        [DataSourceProperty] public bool FooterInBody { get { return !_footerFixed && _footer.Length > 0; } }
+        [DataSourceProperty] public float ChoicesTop { get { return _choicesTop; } }
+        [DataSourceProperty] public bool ChoicesFixed { get { return _choicesFixed && _choices.Count > 0; } }
+        [DataSourceProperty] public bool ChoicesInBody { get { return !_choicesFixed && _choices.Count > 0; } }
+        [DataSourceProperty] public float Row1Top { get { return _row1Top; } }
+        [DataSourceProperty] public float Row2Top { get { return _row2Top; } }
+        [DataSourceProperty] public float ButtonHeight { get { return _btnH; } }
+        [DataSourceProperty] public bool HasRow1 { get { return _row1.Count > 0; } }
+        [DataSourceProperty] public bool HasRow2 { get { return _row2.Count > 0; } }
+        [DataSourceProperty] public MBBindingList<Card5ButtonVM> ButtonsRow1 { get { return _row1; } }
+        [DataSourceProperty] public MBBindingList<Card5ButtonVM> ButtonsRow2 { get { return _row2; } }
+        [DataSourceProperty] public MBBindingList<Card5TabRowVM> TabRows { get { return _tabRows; } }
+
         [DataSourceProperty] public MBBindingList<Card5SectionVM> Sections { get { return _sections; } }
         [DataSourceProperty] public MBBindingList<Card5TabVM> Tabs { get { return _tabs; } }
         [DataSourceProperty] public MBBindingList<Card5ButtonVM> Buttons { get { return _buttons; } }
@@ -633,18 +829,20 @@ namespace Armoury
         [DataSourceProperty] public bool ShowOther { get { return _other != null; } }
         [DataSourceProperty] public BannerImageIdentifierVM OtherBanner { get { return _other; } }
         [DataSourceProperty] public string OtherName { get { return _otherName; } }
+        [DataSourceProperty] public bool ShowOtherName { get { return _other != null && _otherName.Length > 0; } }
 
         public override void OnFinalize()
         {
             base.OnFinalize();
             foreach (var s in _sections) { try { s.OnFinalize(); } catch { } }
-            foreach (var b in _buttons) { try { b.OnFinalize(); } catch { } }
-            foreach (var b in _choices) { try { b.OnFinalize(); } catch { } }
+            foreach (var b in _buttons) { try { b.Changed = null; b.OnFinalize(); } catch { } }
+            foreach (var b in _choices) { try { b.Changed = null; b.OnFinalize(); } catch { } }
             foreach (var it in _items) { try { it.OnFinalize(); } catch { } }
             foreach (var f in _facts) { try { f.OnFinalize(); } catch { } }
             try { if (_other != null) _other.OnFinalize(); } catch { }
             _other = null;
             foreach (var t in _tabs) { try { t.OnFinalize(); } catch { } }
+            foreach (var r in _tabRows) { try { r.OnFinalize(); } catch { } }
             try { if (_banner != null) _banner.OnFinalize(); } catch { }
             _banner = null;
         }
