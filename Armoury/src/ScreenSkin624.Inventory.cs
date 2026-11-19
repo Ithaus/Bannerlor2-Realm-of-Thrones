@@ -185,7 +185,7 @@ namespace Armoury
                 if (bn == "InventoryHeaderFontBrush")
                 {
                     var b = c.Own(bw);
-                    if (b != null) Scr624Ctx.Ink(b, Ink624.Text, 32);
+                    if (b != null) { Scr624Ctx.Ink(b, Ink624.Text, 32); Unshade624(b); }   // 624z: bez czarnej poswiaty gry (Discard / ... Party zamazane)
                 }
                 else if (bn == "InventoryWeightFont" && Scr624Ctx.IsType(w.GetType(), "WarningTextWidget"))
                 {
@@ -550,7 +550,7 @@ namespace Armoury
             var dd = c.FindById(cs, "DropdownButton") as BrushWidget;
             if (dd != null) { var b = c.Own(dd); if (b != null) Scr624Ctx.HideLayers(b); }
             var tx = c.FindById(cs, "SelectedTextWidget") as BrushWidget;
-            if (tx != null) { var b = c.Own(tx); if (b != null) Scr624Ctx.InkLight(b, Ink624.Text); }
+            if (tx != null) { var b = c.Own(tx); if (b != null) { Scr624Ctx.InkLight(b, Ink624.Text); Unshade624(b); } }   // 624z: imie na wstedze bez czarnego cienia
             InvInkButton(c, c.FindById(cs, "PreviousCharacterButton") as BrushWidget);
             InvInkButton(c, c.FindById(cs, "NextCharacterButton") as BrushWidget);
         }

@@ -51,7 +51,8 @@ namespace Armoury
                               _chPerkBox, _chPerkEmpty, _chPerkClip, _chPerkGreen, _chSeps, _chXpWidget, _chFocus, _chEffects, _chBk;
         private static readonly List<Widget> _chGrids = new List<Widget>(), _chAttrs = new List<Widget>(), _chDiv = new List<Widget>(), _chPopPanels = new List<Widget>(),
                                              _chPopFrames = new List<Widget>(), _chPopDiv = new List<Widget>(), _chPopBtns = new List<Widget>(), _chBigPts = new List<Widget>(),
-                                             _chTexts = new List<Widget>(), _chAddIcons = new List<Widget>(), _chCloseX = new List<Widget>(), _chScan = new List<Widget>();
+                                             _chTexts = new List<Widget>(), _chAddIcons = new List<Widget>(), _chCloseX = new List<Widget>(), _chScan = new List<Widget>(),
+                                             _chPeopleGrids = new List<Widget>(), _chShadeWalk = new List<Widget>();
         private static string _chLastName;
         private static int _chPopVis = -1;
         private static bool _chOverlapLogged, _chAttrLogged;
@@ -59,6 +60,7 @@ namespace Armoury
         private static readonly Action<Scr624Ctx, Widget, int> _chTileStyle = ChTile;
         private static readonly Action<Scr624Ctx, Widget, int> _chAttrStyle = ChAttr;
         private static readonly Action<Scr624Ctx, Widget, int> _chEffectStyle = ChEffect;
+        private static readonly Action<Scr624Ctx, Widget, int> _chPersonStyle = ChPerson;
         private static readonly Func<Widget, bool> _chInkExcept = ChInkExcept;
 
         private const float ChSheetLeft = 640f, ChSheetRight = 270f, ChSheetTop = 130f, ChTabH = 52f;
@@ -70,7 +72,7 @@ namespace Armoury
             _chName = _chPrev = _chNext = _chLevelBg = _chLevelIcon = _chXpFill = _chXpGlow = _chSkillBar = _chSkillFill = _chSkillGlow = _chSkillFrame = null;
             _chPerkBox = _chPerkEmpty = _chPerkClip = _chPerkGreen = _chSeps = _chXpWidget = _chFocus = _chEffects = _chBk = null;
             _chGrids.Clear(); _chAttrs.Clear(); _chDiv.Clear(); _chPopPanels.Clear(); _chPopFrames.Clear(); _chPopDiv.Clear(); _chPopBtns.Clear();
-            _chBigPts.Clear(); _chTexts.Clear(); _chAddIcons.Clear(); _chCloseX.Clear(); _chScan.Clear();
+            _chBigPts.Clear(); _chTexts.Clear(); _chAddIcons.Clear(); _chCloseX.Clear(); _chScan.Clear(); _chPeopleGrids.Clear(); _chShadeWalk.Clear();
             _chLastName = null; _chPopVis = -1; _chOverlapLogged = false; _chAttrLogged = false;
         }
 
@@ -104,9 +106,7 @@ namespace Armoury
             if (m == null || m.ParentWidget == null) { c.Miss("korzen filmu CharacterDeveloper"); return; }
             _chMovie = m;
             _chPrefab = pre;
-            var all = c.All(m);
-            _chScan.Clear();
-            _chScan.AddRange(all);   // c.All to lista wspolna - kopia, bo nizej sa FindById/InkPass
+            ChWalk(_chScan, m);   // Recenzja 624z: bez wnetrza siatek postaci okna Faith (limit 6000 jak c.All - setki wierszy zjadaly reszte ekranu)
             for (int i = 0; i < _chScan.Count; i++)
             {
                 var w = _chScan[i];
@@ -131,6 +131,7 @@ namespace Armoury
                         case "AddFocusPointContainer": _chFocus = w.ParentWidget != null ? w.ParentWidget.ParentWidget : null; break;
                         case "Traits": _chRightCol = w.ParentWidget; break;
                         case "SkillDescriptionAndEffects": _chEffects = w.ChildCount > 0 ? w.GetChild(0) : null; break;
+                        case "FaithfulGrid": case "ClergyGrid": _chPeopleGrids.Add(w); break;   // okno Faith BK: siatki postaci (setki wierszy)
                     }
                 var bw = w as BrushWidget;
                 if (bw != null)
@@ -145,7 +146,10 @@ namespace Armoury
                         case "ButtonBrush2": _chPopBtns.Add(w); break;
                         case "Popup.CloseButton": case "Attribute.Close.Button": _chCloseX.Add(w); break;
                         case "Header.Tab.Center":
-                            if (_chBk == null && w.ParentWidget is ListPanel && ReferenceEquals(w.ParentWidget.ParentWidget, m) && CountTabs(c, w.ParentWidget) >= 2) _chBk = w.ParentWidget;
+                            // 624z: lista BK lezy w korzeniu PREFABU (pre), nie w wezle filmu (m) - dawny warunek "dziadek == m" nie lapal jej nigdy
+                            // (zdjecia 623z2: przyciski Decisions/Education/Faith w wygladzie gry na arrasie)
+                            if (_chBk == null && w.ParentWidget is ListPanel && (ReferenceEquals(w.ParentWidget.ParentWidget, m) || ReferenceEquals(w.ParentWidget.ParentWidget, pre))
+                                && CountTabs(c, w.ParentWidget) >= 2) _chBk = w.ParentWidget;
                             break;
                         case "CharacterDeveloper.MainSkill.Attributes.Text": case "CharacterDeveloper.Skill.Stats.Text": case "CharacterDeveloper.MainSkill.Description.Text":
                         case "CharacterDeveloper.MainSkill.Name.Text": case "CharacterDeveloper.CurrentSkill.Value.Text": case "CharacterDeveloper.LearningRate.Text":
@@ -171,7 +175,9 @@ namespace Armoury
                     case "little_progressbar_fill_9": _chSkillFill = w; break;
                     case "little_progressbar_glow": _chSkillGlow = w; break;
                     case "attribute_popup_canvas": _chPopPanels.Add(w); break;
-                    case "attribute_popup_frame": case "canvas_gradient": case "frame_9": _chPopFrames.Add(w); break;
+                    case "attribute_popup_frame": case "canvas_gradient": case "frame_9":
+                    case "scroll_hide":   // 624z: ciemne wygaszenie dolu listy w oknach Faith/Education BK (na pergaminie - brazowa plama na ostatnim rzedzie)
+                        _chPopFrames.Add(w); break;
                     case "horizontal_divider": _chPopDiv.Add(w); break;
                 }
             }
@@ -193,7 +199,7 @@ namespace Armoury
             _chName = _chPrev = _chNext = _chLevelBg = _chLevelIcon = _chXpFill = _chXpGlow = _chSkillBar = _chSkillFill = _chSkillGlow = _chSkillFrame = null;
             _chPerkBox = _chPerkEmpty = _chPerkClip = _chPerkGreen = _chSeps = _chXpWidget = _chFocus = _chEffects = _chBk = null;
             _chGrids.Clear(); _chAttrs.Clear(); _chDiv.Clear(); _chPopPanels.Clear(); _chPopFrames.Clear(); _chPopDiv.Clear(); _chPopBtns.Clear();
-            _chBigPts.Clear(); _chTexts.Clear(); _chAddIcons.Clear(); _chCloseX.Clear();
+            _chBigPts.Clear(); _chTexts.Clear(); _chAddIcons.Clear(); _chCloseX.Clear(); _chPeopleGrids.Clear();
         }
 
         private static bool IsLeftPanel(Scr624Ctx c, Widget w)
@@ -225,7 +231,32 @@ namespace Armoury
         {
             string tn = w.GetType().Name;
             return tn.IndexOf("Dropdown", StringComparison.Ordinal) >= 0 || tn == "MapBarUnreadBrushWidget" || tn == "ValueBasedVisibilityWidget"
-                   || w.Id == "DropdownClipWidget";
+                   || w.Id == "DropdownClipWidget" || ChPeopleGrid(w);
+        }
+
+        /// <summary>624z: siatki postaci okna Faith BK (FaithfulGrid/ClergyGrid). Setki wierszy po 4 widzety zjadaly limit 6000 przejscia InkPass,
+        /// zanim doszlo do podpisow (przejscie wszerz: najpierw wszystkie przyciski, potem ich dzieci) - imiona zostawaly biale na pergaminie.
+        /// Podpisy robi RowWatcher (ChPerson), InkPass i ChUnshade omijaja siatke.</summary>
+        private static bool ChPeopleGrid(Widget w)
+        {
+            string id = w.Id;
+            return id != null && (id == "FaithfulGrid" || id == "ClergyGrid");
+        }
+
+        /// <summary>Recenzja 624z: drzewo od root jak c.All (bez naszych widzetow, najwyzej 6000), ale siatki postaci okna Faith bez wnetrza
+        /// (sama siatka jest na liscie). Przejscie wszerz - otwarte okno Faith z setkami wierszy wyczerpywalo limit, zanim doszlo do glebszych
+        /// widzetow ekranu (przeglad ChScan, przyciski X i kafle atrybutow w autotescie).</summary>
+        private static void ChWalk(List<Widget> into, Widget root)
+        {
+            into.Clear();
+            if (root == null) return;
+            into.Add(root);
+            for (int i = 0; i < into.Count && into.Count < 6000; i++)
+            {
+                var w = into[i];
+                if (i > 0 && ChPeopleGrid(w)) continue;
+                for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) into.Add(ch); }
+            }
         }
 
         private static float ChK(Scr624Ctx c) { return c.Ctx != null && c.Ctx.CustomInverseScale > 0f ? c.Ctx.CustomInverseScale : 1f; }
@@ -318,7 +349,7 @@ namespace Armoury
             if (_chPrefab != null)
             {
                 c.Backdrop(_chPrefab, 1);
-                if (_chCenter != null) c.InsertBg(_chPrefab, "center_sheet", "sheet", ChSheetLeft, ChSheetTop, ChSheetRight, Math.Max(c.Line, GameLine), 1f, 3);
+                if (_chCenter != null) c.InsertBg(_chPrefab, "center_sheet", "sheet", ChSheetLeft, ChSheetTop, ChSheetRight, ChSheetBottom(c), 1f, 3);
             }
             else c.Miss("korzen prefabu CharacterDeveloper (tlo ekranu)");
 
@@ -327,6 +358,55 @@ namespace Armoury
             ChCenter(c, a);
             ChBk(c, a);
             ChPopups(c, a);
+        }
+
+        /// <summary>624z: dolny margines srodkowego arkusza. Opisy umiejetnosci sa atramentem, wiec arkusz MUSI byc pod nimi: linia spoza ekranu
+        /// (zdjecia 623z2: linia 1186 j. przy ekranie 1080 j. - arkusz o ujemnej wysokosci znikal, atrament lezal na ciemnym lnie) nie moze go zabrac.
+        /// Arkusz zawsze ma co najmniej 420 j. (opis + efekty + pasek perkow); sama linia to sprawa ukladu (baza).</summary>
+        private static float ChSheetBottom(Scr624Ctx c)
+        {
+            float mb = Math.Max(c.Line, GameLine);
+            if (!Geom624.Ok) return mb;
+            float H = Geom624.SizeY(c.Root) * ChK(c);
+            if (H < 100f) return mb;
+            return Math.Max(0f, Math.Min(mb, H - ChSheetTop - 420f));
+        }
+
+        // ------------------------------------------------------------ cien pisma (624z)
+
+        /// <summary>Cien, poswiata, obrys i rozmycie pisma wylaczone w stylach z ciemnym pismem (atrament) - pedzle gry maja czarna poswiate
+        /// (TextGlowColor #000000, TextBlur 0,7, TextShadowOffset 1) pod jasne pismo na ciemnym; atrament z czarnym cieniem na pergaminie wyglada
+        /// na zamazany (zdjecia 623z2: imie postaci, "One Handed", naglowki ekwipunku). Tylko WLASNY klon; style z jasnym pismem bez zmian.</summary>
+        internal static void Unshade624(Brush b)
+        {
+            if (b == null) return;
+            foreach (var st in b.Styles)
+            {
+                if (st == null || Ink624.Lum(st.FontColor) > 0.5f) continue;
+                if (st.TextGlowRadius != 0f) st.TextGlowRadius = 0f;
+                if (st.TextOutlineAmount != 0f) st.TextOutlineAmount = 0f;
+                if (st.TextBlur != 0f) st.TextBlur = 0f;
+                if (st.TextShadowOffset != 0f) st.TextShadowOffset = 0f;
+            }
+        }
+
+        /// <summary>Unshade624 dla kazdego napisu pod root, ktory ma juz NASZ klon pedzla (po Ink/InkPass) - cudzych pedzli nie klonuje.
+        /// Siatki postaci okna Faith pominiete (ChPerson). Limit 6000 jak InkPass.</summary>
+        private static void ChUnshade(Scr624Ctx c, Widget root)
+        {
+            if (root == null) return;
+            _chShadeWalk.Clear();
+            _chShadeWalk.Add(root);
+            for (int i = 0; i < _chShadeWalk.Count && _chShadeWalk.Count < 6000; i++)
+            {
+                var w = _chShadeWalk[i];
+                if (ChPeopleGrid(w)) continue;
+                for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) _chShadeWalk.Add(ch); }
+                if (!(w is TextWidget) && !(w is RichTextWidget)) continue;
+                var b = ((BrushWidget)w).ReadOnlyBrush;
+                if (b != null && c.Ours(b)) Unshade624(b);
+            }
+            _chShadeWalk.Clear();
         }
 
         private static void ChTop(Scr624Ctx c, ScreenSkinAssets624 a)
@@ -353,12 +433,16 @@ namespace Armoury
             if (_chLevelIcon != null) { c.PutSpr(_chLevelIcon, a.Get("seal_wax_number")); c.Put(_chLevelIcon, F624.Alpha, 1f); }
             ChArrow(c, a, _chPrev);
             ChArrow(c, a, _chNext);
-            if (_chDropdown != null) c.InkPass(_chDropdown, _chInkExcept);
+            if (_chDropdown != null) { c.InkPass(_chDropdown, _chInkExcept); ChUnshade(c, _chDropdown); }
             if (_chProgPanel != null)
             {
                 c.PutSpr(_chProgPanel, null);
-                c.InsertBg(_chProgPanel, "xp_panel", "sheet_plain", 40f, 2f, 40f, 0f, 1f, 0);
+                // 624z: panel postepu gry ma 76 j. (MarginTop 74 - do 150), ale obrazek gry konczy sie ok. 125 (dol przezroczysty); tytul umiejetnosci
+                // zaczyna sie na 138 (MarginTop 140 - 10) i jest rysowany POD panelem (TopPanelParent pozniej w XML). Kartka do 150 zaslaniala
+                // gorna polowe "One Handed" (zdjecia 623z2) - kartka konczy sie 24 j. wyzej (126), pasek XP (srodek ok. 97) dalej na niej.
+                c.InsertBg(_chProgPanel, "xp_panel", "sheet_plain", 40f, 2f, 40f, 24f, 1f, 0);
                 c.InkPass(_chProgPanel, _chInkExcept);
+                ChUnshade(c, _chProgPanel);
             }
             if (_chLevelBg != null)
             {
@@ -395,7 +479,7 @@ namespace Armoury
             if (_chLeftHead != null) c.PutSpr(_chLeftHead, null);
             for (int i = 0; i < _chGrids.Count; i++) c.Rows("grid" + i, _chGrids[i], _chTileStyle);
             for (int i = 0; i < _chAttrs.Count; i++) c.Rows("attr" + i, _chAttrs[i], _chAttrStyle);
-            if (_chLeft != null) c.InkPass(_chLeft, _chInkExcept);
+            if (_chLeft != null) { c.InkPass(_chLeft, _chInkExcept); ChUnshade(c, _chLeft); }
         }
 
         private static void ChCenter(Scr624Ctx c, ScreenSkinAssets624 a)
@@ -420,6 +504,8 @@ namespace Armoury
                     case "CharacterDeveloper.RightPanel.FreeFocus.Text.Prox": if (Under(bw, _chLeft)) Scr624Ctx.Ink(c.Own(bw), Ink624.Rubric); break;
                     case "CharacterDeveloper.Title.Text": if (Under(bw, _chDropdown)) Scr624Ctx.Ink(c.Own(bw), Ink624.Text); break;
                 }
+                var ob = bw.ReadOnlyBrush;   // 624z: atrament bez czarnej poswiaty/cienia gry (imie postaci, tytul umiejetnosci)
+                if (ob != null && c.Ours(ob)) Unshade624(ob);
             }
             if (_chCenter == null) return;
             if (_chSkillFrame != null)
@@ -445,6 +531,7 @@ namespace Armoury
             for (int i = 0; i < _chAddIcons.Count; i++) { var b = c.Own(_chAddIcons[i] as BrushWidget); if (b != null) Scr624Ctx.LayerColor(b, "Default", Ink624.Text); }
             if (_chEffects != null) c.Rows("effects", _chEffects, _chEffectStyle);
             c.InkPass(_chCenter, _chInkExcept);
+            ChUnshade(c, _chCenter);
         }
 
         private static void ChBk(Scr624Ctx c, ScreenSkinAssets624 a)
@@ -481,7 +568,9 @@ namespace Armoury
                 {
                     var tw = btn.GetChild(t) as TextWidget;
                     if (tw == null) continue;
-                    Scr624Ctx.Ink(c.Own(tw), Ink624.Text, 22);
+                    var tb = c.Own(tw);
+                    Scr624Ctx.Ink(tb, Ink624.Text, 22);
+                    Unshade624(tb);   // Clan.TabControl.Text: obrys 0,1 i cien 1 - na proporcu zamazany
                     c.Put(tw, F624.ML, 34f);
                 }
                 idx++;
@@ -509,7 +598,29 @@ namespace Armoury
                 c.InsertBg(p, "pop_sheet" + i, "sheet", -8f, -8f, -8f, -8f, 1f, 0);
                 var overlay = p.ParentWidget ?? p;
                 c.InkPass(overlay, _chInkExcept);
+                ChUnshade(c, overlay);
                 if (overlay.IsVisible && p.IsVisible) c.WatchClear("okno " + i, p);
+            }
+            // 624z: podpisy pod portretami okna Faith (TownManagement.GovernorPopup.Name.Text, biale) - RowWatcher: nowe wiersze od razu, tylko przy
+            // widocznym oknie (setki wierszy co przeglad tylko wtedy, gdy ktos na nie patrzy)
+            for (int i = 0; i < _chPeopleGrids.Count && i < 4; i++)
+                if (VisibleChain(_chPeopleGrids[i])) c.Rows("people" + i, _chPeopleGrids[i], _chPersonStyle);
+        }
+
+        /// <summary>624z: wiersz siatki postaci okna Faith BK (ButtonWidget Encyclopedia.SubPage.Element): podpis atramentem bez cienia. Portret
+        /// (ImageIdentifierWidget) i ramka pedzla gry bez zmian - puste szare kwadraty to portrety, ktorych gra jeszcze nie wyrenderowala.</summary>
+        private static void ChPerson(Scr624Ctx c, Widget row, int index)
+        {
+            for (int i = 0; i < row.ChildCount; i++)
+            {
+                var tw = row.GetChild(i) as TextWidget;
+                if (tw == null) continue;
+                var game = c.GameBrush(tw);
+                if (game == null || Scr624Ctx.BaseName(game) != "TownManagement.GovernorPopup.Name.Text") continue;
+                var b = c.Own(tw);
+                if (b == null) continue;
+                Scr624Ctx.InkLight(b, Ink624.Text);
+                Unshade624(b);
             }
         }
 
@@ -539,8 +650,8 @@ namespace Armoury
                 if (tw != null)
                 {
                     string bn = Scr624Ctx.BaseName(c.GameBrush(tw));
-                    if (bn == "CharacterDeveloper.GridSkillName.Text") Scr624Ctx.Ink(c.Own(tw), Ink624.Text);
-                    else if (bn == "CharacterDeveloper.GridSkillLevel.Text") { var tb = c.Own(tw); Scr624Ctx.Ink(tb, Ink624.Rubric); StyleFont(tb, "Disabled", Ink624.Faded); }
+                    if (bn == "CharacterDeveloper.GridSkillName.Text") { var nb = c.Own(tw); Scr624Ctx.Ink(nb, Ink624.Text); Unshade624(nb); }
+                    else if (bn == "CharacterDeveloper.GridSkillLevel.Text") { var tb = c.Own(tw); Scr624Ctx.Ink(tb, Ink624.Rubric); StyleFont(tb, "Disabled", Ink624.Faded); Unshade624(tb); }
                     continue;
                 }
                 if (Scr624Ctx.IsType(ch.GetType(), "SkillPointsContainerListPanel"))
@@ -568,8 +679,8 @@ namespace Armoury
                 var tw = row.GetChild(i) as TextWidget;
                 if (tw == null) continue;
                 string bn = Scr624Ctx.BaseName(c.GameBrush(tw));
-                if (bn == "CharacterDeveloper.GridAttributeName.Text") Scr624Ctx.Ink(c.Own(tw), Ink624.Text);
-                else if (bn == "CharacterDeveloper.GridAttributeLevel.Text") Scr624Ctx.Ink(c.Own(tw), Ink624.Rubric);
+                if (bn == "CharacterDeveloper.GridAttributeName.Text") { var nb = c.Own(tw); Scr624Ctx.Ink(nb, Ink624.Text); Unshade624(nb); }
+                else if (bn == "CharacterDeveloper.GridAttributeLevel.Text") { var lb = c.Own(tw); Scr624Ctx.Ink(lb, Ink624.Rubric); Unshade624(lb); }
             }
         }
 
@@ -580,7 +691,9 @@ namespace Armoury
             if (bw == null) return;
             var game = c.GameBrush(bw);
             if (Scr624Ctx.BaseName(game) != "CharacterDeveloper.Skill.Stats.Text") return;
-            Scr624Ctx.Ink(c.Own(bw), Ink624.Desc, GameSize(game) + 2);
+            var b = c.Own(bw);
+            Scr624Ctx.Ink(b, Ink624.Desc, GameSize(game) + 2);
+            Unshade624(b);   // 624z: wiersz tworzony na nowo przy zmianie umiejetnosci - od razu bez cienia, nie po 0,5 s
         }
 
         // ------------------------------------------------------------ pomocniki pedzli (tylko WLASNE klony)
@@ -670,8 +783,40 @@ namespace Armoury
             if (b == null || b.IsDisabled || !b.IsVisible) return false;
             if (_chClick == null) _chClick = typeof(ButtonWidget).GetMethod("HandleClick", BindingFlags.Instance | BindingFlags.NonPublic);
             if (_chClick == null) return false;
+            ChPress(b);
             _chClick.Invoke(b, null);
             return true;
+        }
+
+        private static PropertyInfo _chDownProp, _chUpProp;
+        private static bool _chPressTried;
+
+        /// <summary>624z: klikniecie autotestu jak prawdziwe - EventManager.LatestMouseDownWidget i LatestMouseUpWidget = przycisk. Okna Education BK
+        /// i atrybutu gry (CharacterDeveloperAttributeInspectionPopupWidget) przy otwarciu zapamietuja LatestMouseDownWidget i w OnLateUpdate zamykaja
+        /// sie, gdy LatestMouseUpWidget jest inny i nie jest ich dzieckiem; po samym HandleClick (bez myszy) oba wskazywaly stare widzety, wiec okno
+        /// zamykalo sie w nastepnej klatce (zdjecia 623z2 -edukacja i -atrybut = ekran bez okna). Okno Faith to zwykly Widget - otwieralo sie.</summary>
+        private static void ChPress(Widget b)
+        {
+            try
+            {
+                if (!_chPressTried)
+                {
+                    _chPressTried = true;
+                    var t = typeof(EventManager);
+                    _chDownProp = t.GetProperty("LatestMouseDownWidget", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                    _chUpProp = t.GetProperty("LatestMouseUpWidget", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                    if (_chDownProp == null || _chUpProp == null || _chDownProp.GetSetMethod(true) == null || _chUpProp.GetSetMethod(true) == null)
+                    {
+                        _chDownProp = _chUpProp = null;
+                        Log.Info(P + "postac (autotest): EventManager.LatestMouseDownWidget/UpWidget bez settera - okna Education i atrybutu moga zamknac sie przed zdjeciem.");
+                    }
+                }
+                var em = b.EventManager;
+                if (em == null || _chDownProp == null) return;
+                _chDownProp.GetSetMethod(true).Invoke(em, new object[] { b });
+                _chUpProp.GetSetMethod(true).Invoke(em, new object[] { b });
+            }
+            catch (Exception e) { Log.Info(P + "postac (autotest): symulacja nacisniecia - " + e.GetType().Name + ": " + e.Message); }
         }
 
         private static bool VisibleChain(Widget w)
@@ -687,7 +832,8 @@ namespace Armoury
             why = null;
             var c = Ctx(Scr624.Character);
             if (c == null || !c.HasTree || c.Root == null) { why = "brak drzewa ekranu"; return null; }
-            var list = new List<Widget>(c.All(c.Root));
+            var list = new List<Widget>();
+            ChWalk(list, c.Root);
             switch (act)
             {
                 case 0:
