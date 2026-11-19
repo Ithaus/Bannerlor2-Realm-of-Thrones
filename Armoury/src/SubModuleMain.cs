@@ -90,6 +90,9 @@ namespace Armoury
                 try { Prologue.ApplyAll(_harmony); } catch (Exception e) { Log.Error("Prologue.ApplyAll", e); }
                 // 622d: okup broni po pojedynku GrandTourney na karcie decyzji (transpiler jednego wywolania okienka w TourneyRansom.ShowNext; bez GT - nic); wlasny try
                 try { GtRansom622.Apply(_harmony); } catch (Exception e) { Log.Error("GtRansom622.Apply", e); }
+                // 623n: kazdy zwykly dymek gry (wlasciwosci, rozliczenie, podpowiedz) na pergaminie - latka GauntletInformationView.OnShowTooltip (podmiana filmu na czas
+                // jednego pokazania, klucz ParchmentTooltip623 przy kazdym pokazaniu); wlasny try - bez latki dymki gry jak dotad
+                try { ParchGameTip623.Install(_harmony); } catch (Exception e) { Log.Error("ParchGameTip623.Install", e); }
                 // m103-sceny: obrazki Jeffa w oknach wydarzen ROT (prefiks / postfiks EventScreen OnActivate / OnDeactivate, odbicie - bez typow ROT); wlasny try
                 try { RotWindowPictures.ApplyAll(_harmony); } catch (Exception e) { Log.Error("RotWindowPictures.ApplyAll", e); }
                 // m103-lektor: nagrania okien ROT (ModuleData/Lektor/EN) i latka ROT.Screens.EventScreen odbiciem (OnActivate po, OnDeactivate przed) - raz na proces; wlasny try

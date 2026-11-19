@@ -464,7 +464,8 @@ namespace Armoury
                     return;
                 default:
                     if (_shotStage >= 150 && _shotStage < 160) { BarShotStep623(); return; }   // 623c: pasek mapy w 5 stylach i Off
-                    if (_shotStage >= 160 && _shotStage < 170) { LogShotStep623(); return; }   // 623i: dziennik na pergaminie (zwiniety, rozwiniety, zamkniety)
+                    if (_shotStage >= 160 && _shotStage < 170) { LogShotStep623(); return; }
+                    if (_shotStage >= 170 && _shotStage < 180) { TipGameShotStep623n(); return; }   // 623n: dymki gry na pergaminie (wlasciwosci, zloto, podpowiedz)   // 623i: dziennik na pergaminie (zwiniety, rozwiniety, zamkniety)
                     if (_shotStage >= 20 && _shotStage < 30) { CampShotStep(); return; }   // 619b
                     if (_shotStage >= 30 && _shotStage < 40) { RaidShotStep(); return; }   // 619c
                     if (_shotStage >= 40 && _shotStage < 50) { ArmyShotStep(); return; }   // 619d

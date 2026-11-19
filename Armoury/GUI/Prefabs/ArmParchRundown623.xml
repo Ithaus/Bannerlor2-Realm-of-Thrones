@@ -1,0 +1,112 @@
+<Prefab>
+  <Variables>
+  </Variables>
+  <Constants>
+  </Constants>
+  <VisualDefinitions>
+  </VisualDefinitions>
+  <Window>
+    <!-- Armoury 623n (ParchGameTip623.cs, klucz MCM ParchmentTooltip623): dymek rozliczenia gry (RundownTooltipVM, ExplainedNumber - np. zloto na pasku mapy:
+         skladniki dziennej zmiany w kolumnach i wynik) na pergaminie. Kopia Native RundownTooltip.xml - te same widzety gry (RundownTooltipWidget, RundownLineWidget,
+         GridWidget, RundownColumnDividerCollectionWidget), ten sam VM; zmiany tylko wygladu: ramka atramentem 2 px #4A2E18 z cienka linia wewnetrzna jak ArmParchHint623,
+         pergamin #EBDDB6 z papierem arm_tip623_paper, kreski atramentem zamiast zlotych pasow, siatka bez czarnego tla, pedzle ArmTip623.Rundown.* (klony pedzli gry:
+         pismo kart, atrament). Kolor wartosci liczy widzet gry (bialy -> zielony / czerwony wedlug wielkosci); pedzel wartosci ma TextColorFactor 0.32 - bialy staje sie
+         ciemnym atramentem, zielony ciemna zielenia, czerwony ciemna czerwienia. -->
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsDisabled="true">
+      <Children>
+
+        <RundownTooltipWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" ValueCategorizationAsInt="@ValueCategorizationAsInt" LineContainerWidget="Frame\Paper\Body\Explanations\Lines" DividerCollectionWidget="Frame\Paper\Body\Explanations\DividerCollectionParent\DividerCollection" IsVisible="@IsActive">
+          <Children>
+
+            <Widget Id="Frame" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF">
+              <Children>
+
+                <Widget Id="Paper" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="2" MarginRight="2" MarginTop="2" MarginBottom="2" Sprite="BlankWhiteSquare_9" Color="#EBDDB6FF">
+                  <Children>
+
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="3" MarginRight="3" MarginTop="3" MarginBottom="3" Sprite="BlankWhiteSquare_9" Color="#4A2E1848" />
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="4" MarginRight="4" MarginTop="4" MarginBottom="4" Sprite="arm_tip623_paper" Color="#FFFFFFE6" />
+
+                    <ListPanel Id="Body" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="6" MarginRight="6" MarginTop="6" MarginBottom="6" StackLayout.LayoutMethod="VerticalTopToBottom">
+                      <Children>
+
+                        <!--Tytul-->
+                        <DimensionSyncWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedHeight="36" HorizontalAlignment="Center" DimensionToSync="Horizontal" IsEnabled="false" WidgetToCopyHeightFrom="..\Explanations\Lines" PaddingAmount="0">
+                          <Children>
+                            <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" StackLayout.LayoutMethod="VerticalBottomToTop">
+                              <Children>
+                                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" Sprite="BlankWhiteSquare_9" Color="#4A2E18B0" />
+                                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
+                                  <Children>
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" VerticalAlignment="Center" Text="@TitleText" MarginBottom="3" MarginLeft="5" Brush="ArmTip623.Title.Text" Brush.TextHorizontalAlignment="Left" />
+                                  </Children>
+                                </Widget>
+                              </Children>
+                            </ListPanel>
+                            <Widget />
+                          </Children>
+                        </DimensionSyncWidget>
+
+                        <!--Siatka-->
+                        <Widget Id="Explanations" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" MarginTop="3" MarginBottom="3">
+                          <Children>
+
+                            <GridWidget Id="Lines" DataSource="{Lines}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MinWidth="240" MinHeight="15"  HorizontalAlignment="Center" DefaultCellWidth="50" DefaultCellHeight="22" RowCount="45" GridLayout.Direction="ColumnFirst" UseDynamicCellWidth="true">
+                              <ItemTemplate>
+                                <RundownLineWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="StretchToParent" MarginLeft="8" MarginRight="8" NameTextWidget="Name" ValueTextWidget="Value" Value="@Value">
+                                  <Children>
+                                    <TextWidget Id="Name" WidthSizePolicy="CoverChildren" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Text="@Name" Brush="ArmTip623.Rundown.Name" />
+                                    <TextWidget Id="Value" WidthSizePolicy="CoverChildren" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="ArmTip623.Rundown.Value" Text="@ValueAsString" />
+                                  </Children>
+                                </RundownLineWidget>
+                              </ItemTemplate>
+                            </GridWidget>
+
+                            <DimensionSyncWidget Id="DividerCollectionParent" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" HorizontalAlignment="Center" DimensionToSync="HorizontalAndVertical" WidgetToCopyHeightFrom="..\Lines">
+                              <Children>
+                                <RundownColumnDividerCollectionWidget Id="DividerCollection" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DividerSprite="BlankWhiteSquare" DividerWidth="2" DividerColor="#4A2E1870" />
+                              </Children>
+                            </DimensionSyncWidget>
+
+                          </Children>
+                        </Widget>
+
+                        <DimensionSyncWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" DimensionToSync="Horizontal" IsEnabled="false" WidgetToCopyHeightFrom="..\Explanations\Lines" PaddingAmount="0">
+                          <Children>
+                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" VerticalAlignment="Bottom" MarginLeft="8" MarginTop="4" MarginBottom="4" Brush.TextHorizontalAlignment="Left" Brush="ArmTip623.Rundown.More" Text="@ExtendText" IsHidden="@IsExtended" />
+                          </Children>
+                        </DimensionSyncWidget>
+
+                        <!--Wynik-->
+                        <DimensionSyncWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedHeight="38" HorizontalAlignment="Center" DimensionToSync="Horizontal" IsEnabled="false" WidgetToCopyHeightFrom="..\Explanations\Lines" PaddingAmount="0">
+                          <Children>
+                            <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" StackLayout.LayoutMethod="VerticalTopToBottom">
+                              <Children>
+                                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" Sprite="BlankWhiteSquare_9" Color="#4A2E18B0" />
+                                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
+                                  <Children>
+                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Text="@ExpectedChangeText" MarginLeft="5" MarginTop="3" Brush.TextHorizontalAlignment="Left" Brush="ArmTip623.Rundown.Change" />
+                                  </Children>
+                                </Widget>
+                              </Children>
+                            </ListPanel>
+                            <Widget />
+                          </Children>
+                        </DimensionSyncWidget>
+
+                      </Children>
+                    </ListPanel>
+
+                  </Children>
+                </Widget>
+
+              </Children>
+            </Widget>
+
+          </Children>
+        </RundownTooltipWidget>
+
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

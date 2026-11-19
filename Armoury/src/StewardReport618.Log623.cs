@@ -47,9 +47,8 @@ namespace Armoury
                         return;
                     default:
                         MapChatLog.ParchPhotoState623(-1);
-                        Log.Info(P + "zdjecia dziennika na pergaminie 623i gotowe (raport618-dziennik623-zwiniety, -rozwiniety, -zamkniety); stan gracza z powrotem; dalej okno 618.");
-                        _shotStage = 0; _shotRun = false; _shotAt = _shotClock + 2.0f; _shotReady = 0f;   // 623h: licznik czystej mapy od zera - naprawde 2 s po zdjeciach
-                        _shotNeed = 2f;   // 623g: dalej po 2 s czystej mapy (nie 30 s od nowa)
+                        Log.Info(P + "zdjecia dziennika na pergaminie 623i gotowe (raport618-dziennik623-zwiniety, -rozwiniety, -zamkniety); stan gracza z powrotem; dalej dymki gry 623n.");
+                        _shotStage = 170; _shotAt = _shotClock + 1.0f;   // 623n: dymki gry na pergaminie (ta sama czysta mapa), potem okno 618 (TipGameShotStep623n)
                         return;
                 }
             }

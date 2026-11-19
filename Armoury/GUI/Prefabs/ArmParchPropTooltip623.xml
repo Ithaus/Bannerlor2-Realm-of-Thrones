@@ -1,0 +1,74 @@
+<Prefab>
+  <Variables>
+  </Variables>
+  <Constants>
+  </Constants>
+  <VisualDefinitions>
+  </VisualDefinitions>
+  <Window>
+    <!-- Armoury 623n (ParchGameTip623.cs, klucz MCM ParchmentTooltip623): bogaty dymek gry (PropertyBasedTooltipVM - pasek mapy, osady, druzyny, bohaterowie,
+         krolestwa, encyklopedia, flota) na pergaminie. Kopia Native PropertyBasedTooltip.xml - te same widzety gry (PropertyBasedTooltipWidget, TooltipPropertyWidget),
+         ten sam VM i te same wiersze; zmiany tylko wygladu: ramka atramentem 2 px #4A2E18 i cienka wewnetrzna linia jak ArmParchHint623, tlo PropertyListBackground
+         w barwie pergaminu wedlug trybu (neutralny / sojusznik - zielonkawy / wrog - czerwonawy), na nim papier z ziarnem (sprite arm_tip623_paper = Images/Card5/
+         card5_tip_paper.png, 90%), bez zlotych ramek gory i dolu. Pedzle ArmTip623.* tworzy kod przy pierwszym dymku (klony pedzli Tooltip.* gry: pismo kart Galahad,
+         atrament). Separatory gry zabarwione atramentem (Color tla wiersza), tlo tytulu przezroczyste (arm_tip623_clear) - tytul ciemnym atramentem na papierze.
+         Kolory wierszy z gry (TextColor: plus, minus, ostrzezenie) kod zamienia na ciemne odpowiedniki czytelne na jasnym papierze. -->
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsDisabled="true">
+      <Children>
+
+        <PropertyBasedTooltipWidget Id="TooltipWidget" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" IsVisible="@IsActive" Mode="@Mode" NeutralColor="#EBDDB6FF" AllyColor="#D3DDB2FF" EnemyColor="#E9C7B0FF" PropertyListBackground="Body\PropertyListBackground" PropertyList="Body\PropertyListBackground\PropertyList" EnemyTroopsTextBrush="ArmTip623.EnemyTroop.Text" AllyTroopsTextBrush="ArmTip623.AllyTroop.Text" NeutralTroopsTextBrush="ArmTip623.NeutralTroop.Text">
+          <Children>
+
+            <Widget Id="Body" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF">
+              <Children>
+
+                <Widget Id="PropertyListBackground" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Top" MarginLeft="2" MarginRight="2" MarginTop="2" MarginBottom="2" Sprite="BlankWhiteSquare_9">
+                  <Children>
+
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="3" MarginRight="3" MarginTop="3" MarginBottom="3" Sprite="BlankWhiteSquare_9" Color="#4A2E1848" />
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="4" MarginRight="4" MarginTop="4" MarginBottom="4" Sprite="arm_tip623_paper" Color="#FFFFFFE6" />
+
+                    <ListPanel Id="PropertyList" DataSource="{TooltipPropertyList}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Top" MarginLeft="5" MarginRight="5" MarginTop="9" MarginBottom="9" StackLayout.LayoutMethod="VerticalTopToBottom" >
+                      <ItemTemplate>
+
+                        <TooltipPropertyWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" MarginLeft="7" MarginRight="7" DefinitionLabel="ListPanel\ValueBackgroundSpriteWidget\DefinitionLabelContainer\DefinitionLabel" DefinitionLabelContainer="ListPanel\ValueBackgroundSpriteWidget\DefinitionLabelContainer" DefinitionText="@DefinitionLabel" PropertyModifier="@PropertyModifier" DescriptionTextBrush="ArmTip623.Description.Text" RundownSeperatorSpriteName="General\TooltipHint\tooltip_divider_abovestats" DefaultSeperatorSpriteName="General\TooltipHint\tooltip_divider_simple" SubtextBrush="ArmTip623.SubText.Text" TextColor="@TextColor" TextHeight="@TextHeight" TitleBackgroundSpriteName="arm_tip623_clear" TitleTextBrush="ArmTip623.Title.Text" ValueBackgroundSpriteWidget="ListPanel\ValueBackgroundSpriteWidget" ValueLabel="ListPanel\ValueBackgroundSpriteWidget\ValueLabelContainer\ValueLabel" ValueLabelContainer="ListPanel\ValueBackgroundSpriteWidget\ValueLabelContainer" ValueNameTextBrush="ArmTip623.ValueName.Text" ValueText="@ValueLabel" ValueTextBrush="ArmTip623.Value.Text" >
+                          <Children>
+                            <ListPanel Id="ListPanel" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" VerticalAlignment="Top" StackLayout.LayoutMethod="HorizontalLeftToRight" >
+                              <Children>
+
+                                <ListPanel Id="ValueBackgroundSpriteWidget" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Center" Color="#4A2E18FF">
+                                  <Children>
+                                    <Widget Id="DefinitionLabelContainer" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Top" >
+                                      <Children>
+                                        <RichTextWidget Id="DefinitionLabel" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Right" Brush="ArmTip623.Text" VerticalAlignment="Center"/>
+                                      </Children>
+                                    </Widget>
+
+                                    <Widget Id="ValueLabelContainer" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Top">
+                                      <Children>
+                                        <RichTextWidget Id="ValueLabel" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" Brush="ArmTip623.Text" VerticalAlignment="Center" />
+                                      </Children>
+                                    </Widget>
+                                  </Children>
+                                </ListPanel>
+
+                              </Children>
+                            </ListPanel>
+                          </Children>
+                        </TooltipPropertyWidget>
+
+                      </ItemTemplate>
+                    </ListPanel>
+
+                  </Children>
+                </Widget>
+
+              </Children>
+            </Widget>
+
+          </Children>
+        </PropertyBasedTooltipWidget>
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

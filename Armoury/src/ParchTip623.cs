@@ -155,7 +155,7 @@ namespace Armoury
         // proces (512x256, ok. 0,5 MB w pamieci karty), tekstura do konca procesu; wpis w SpriteData przy kazdym dymku (SpriteData.Reload wymienia slownik).
         // Brak / zly plik = "" (gladki kolor pod tekstem, jak 623e), linia logu raz.
         internal const string PaperStem = "card5_tip_paper";
-        private const string PaperName = "arm_tip623_paper";
+        internal const string PaperName = "arm_tip623_paper";
         private static EngineTex _paperEngine;
         private static UiTex _paperUi;
         private static ArmFileSprite _paperSprite;
