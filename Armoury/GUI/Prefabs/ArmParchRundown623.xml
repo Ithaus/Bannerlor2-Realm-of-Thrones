@@ -15,7 +15,7 @@
     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsDisabled="true">
       <Children>
 
-        <RundownTooltipWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" ValueCategorizationAsInt="@ValueCategorizationAsInt" LineContainerWidget="Frame\Paper\Body\Explanations\Lines" DividerCollectionWidget="Frame\Paper\Body\Explanations\DividerCollectionParent\DividerCollection" IsVisible="@IsActive">
+        <RundownTooltipWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" ValueCategorizationAsInt="@ValueCategorizationAsInt" LineContainerWidget="Frame\Paper\Line\Tex\Body\Explanations\Lines" DividerCollectionWidget="Frame\Paper\Line\Tex\Body\Explanations\DividerCollectionParent\DividerCollection" IsVisible="@IsActive">
           <Children>
 
             <Widget Id="Frame" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF">
@@ -24,10 +24,15 @@
                 <Widget Id="Paper" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="2" MarginRight="2" MarginTop="2" MarginBottom="2" Sprite="BlankWhiteSquare_9" Color="#EBDDB6FF">
                   <Children>
 
-                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="3" MarginRight="3" MarginTop="3" MarginBottom="3" Sprite="BlankWhiteSquare_9" Color="#4A2E1848" />
-                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="4" MarginRight="4" MarginTop="4" MarginBottom="4" Sprite="arm_tip623_paper" Color="#FFFFFFE6" />
+                    <!-- 623s1: linia i papier jako lancuch CoverChildren (rodzic-dziecko z marginesami), NIE rodzenstwo StretchToParent: w rodzicu CoverChildren
+                         dziecko StretchToParent mierzy sie rozmiarem calego ekranu (DefaultLayout.MeasureChildren bierze max rozmiarow dzieci) i tlo dymka rozlewalo
+                         sie na caly ekran. Teraz kazda warstwa obejmuje tresc jak w RundownTooltip gry; marginesy razem jak dotad (3 + 1 = 4, tresc 6). -->
+                    <Widget Id="Line" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="3" MarginRight="3" MarginTop="3" MarginBottom="3" Sprite="BlankWhiteSquare_9" Color="#4A2E1848">
+                      <Children>
+                    <Widget Id="Tex" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="1" MarginRight="1" MarginTop="1" MarginBottom="1" Sprite="arm_tip623_paper" Color="#FFFFFFE6">
+                      <Children>
 
-                    <ListPanel Id="Body" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="6" MarginRight="6" MarginTop="6" MarginBottom="6" StackLayout.LayoutMethod="VerticalTopToBottom">
+                    <ListPanel Id="Body" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="2" MarginRight="2" MarginTop="2" MarginBottom="2" StackLayout.LayoutMethod="VerticalTopToBottom">
                       <Children>
 
                         <!--Tytul-->
@@ -96,6 +101,11 @@
 
                       </Children>
                     </ListPanel>
+
+                      </Children>
+                    </Widget>
+                      </Children>
+                    </Widget>
 
                   </Children>
                 </Widget>

@@ -45,13 +45,15 @@ for y in range(H):
         t = max(0.0, 1.0 - min(1.0, dx, dy))
         vp[x, y] = int(t * t * 14)
 
-out = Image.new('RGB', (W, H))
+# 623s1: RGBA (alfa 255), NIE RGB - silnik (Texture.CreateFromMemory) czyta 24-bitowy PNG z zamienionymi kanalami R/B: bez kanalu alfa
+# papier wychodzil blekitny (231,212,171 -> 171,212,231). Wszystkie inne PNG moda sa RGBA; ParchTip623.Paper odrzuca PNG bez alfy.
+out = Image.new('RGBA', (W, H))
 op = out.load(); gp = g.load()
 for y in range(H):
     for x in range(W):
         v = gp[x, y] - 128 - vp[x, y]
         r = BASE[0] + v * 0.85; gg = BASE[1] + v * 1.0; b = BASE[2] + v * 1.2
-        op[x, y] = (max(0, min(255, int(r))), max(0, min(255, int(gg))), max(0, min(255, int(b))))
+        op[x, y] = (max(0, min(255, int(r))), max(0, min(255, int(gg))), max(0, min(255, int(b))), 255)
 
 root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 dst = os.path.join(root, 'Armoury', 'Images', 'Card5', 'card5_tip_paper.png')

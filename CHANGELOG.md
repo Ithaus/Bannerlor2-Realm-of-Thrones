@@ -21,6 +21,12 @@
 - Nie zmieniono: przemalowanie kolorow wierszy nie psuje czarnych dymkow gry - gra kopiuje kazdy wiersz do dymka (AddPropertyDuplicate), wiec zmieniane sa tylko kopie, nie listy trzymane przez okna gry.
 - Build Release kod 0.
 
+### 623s1
+- **Dymki znow na pergaminie, nie blekitne:** od 623k kazdy dymek na pergaminie (zwykla podpowiedz gry, bogaty dymek wartosci paska, rozliczenie zlota i podpowiedzi naszych kart) byl jasnoblekitny. Przyczyna: papier dymka zapisany jako obrazek bez przezroczystosci (24 bity), a gra czyta taki plik z zamienionym kolorem czerwonym i niebieskim - bezowy kolor (229, 210, 168) robil sie blekitem (168, 210, 229). Papier zapisany od nowa z przezroczystoscia (ten sam wzor, te same kolory), tak jak wszystkie inne obrazki moda; mod nie wczyta juz papieru bez przezroczystosci - wtedy dymek na gladkim kolorze pergaminu, nie na blekicie (linia w logu).
+- **Dymek morale i dymek zlota nie zaslaniaja calego ekranu:** tlo tych dymkow (cienka linia i papier) bylo ustawione "na wielkosc rodzica", a w dymku, ktory sam dopasowuje sie do tresci, taka warstwa przyjmuje wielkosc calego ekranu - pergamin przykrywal mape i caly interfejs. Warstwy wlozone jedna w druga, kazda obejmuje tresc - dymek ma wielkosc swoich wierszy jak w grze, ramka, linia i odstepy bez zmian.
+- **Tytul dymka morale po ludzku:** zamiast surowego klucza "str_party_morale" napis gry "Party Morale". Kazdy wiersz dymka na pergaminie, ktory jest samym kluczem napisu gry ("str_..."), dostaje napis z tekstow gry, a gdy gra go nie poda - czytelna forme klucza; linia w logu przy pierwszym takim kluczu.
+- Wylaczony klucz MCM ParchmentTooltip623 = dymki gry bez zmian.
+
 ### Recenzja 623o
 - **Karta menu na srodku w miescie, zamku i wsi nie wchodzi pod portrety u gory:** przy nakladce osady (portrety notabli z imionami po prawej u gory) karta menu na srodku ma teraz rozmiar i pion jak przy pasku spotkania (825, gora o 66 nizej), wiec gorna krawedz pergaminu i prawy gorny ornament nie chowaja sie pod portretami. Karta po lewej bez zmian (tam menu stoi obok nakladki). Okna-karty stylu 5 bez zmian (sa nad wszystkim, z przyciemnieniem).
 - **Zakladki nie zawijaja sie:** zakladka przegladu armii "Horses & harness" nazywa sie teraz "Horses & tack" (krotsza, miesci sie w jednej linii), a zakladki sa troche szersze (140 zamiast 134, rzad po 3 dalej w srodku pergaminu) - "After the raid" w ksiedze wsi tez ma zapas. Pismo bez zmian (18). Opisy w MCM poprawione.

@@ -219,10 +219,71 @@ namespace Armoury
         private static void Recolor(TooltipProperty p)
         {
             if (p == null) return;
+            FixRawId(p);
             Color c = p.TextColor;
             if (c.Alpha <= 0.001f) return;   // bez koloru - pedzel ArmTip623.* (atrament)
             Color n = Ink(c);
             if (n != c) p.TextColor = n;
+        }
+
+        // ------------------------------------------------------------ 623s1: surowe klucze napisow w wierszach
+
+        // id -> napis (rozwiazany albo z klucza); slownik maly (kilka kluczy na sesje), tylko watek UI
+        private static readonly Dictionary<string, string> _rawIds = new Dictionary<string, string>();
+
+        /// <summary>623s1: wiersz z surowym kluczem napisu gry zamiast tekstu (dymek morale paska mapy: tytul 'str_party_morale' - CampaignUIHelper trzyma
+        /// TextObject w polu statycznym, ktore w tej kampanii daje sam klucz). Etykieta albo wartosc, ktora jest calym kluczem 'str_[a-z0-9_]+', zamieniana na
+        /// napis z GameTexts (klucz jest w Native module_strings.xml - 'Party Morale'); gdy i GameTexts nie da napisu innego niz klucz/ERROR - klucz czytelnie
+        /// ('Party Morale' z 'str_party_morale'). Kazdy dymek wlasciwosci na pergaminie, takze wiersze dodane pozniej (ListChanged); zwykle napisy bez zmian.</summary>
+        private static void FixRawId(TooltipProperty p)
+        {
+            try
+            {
+                string d = p.DefinitionLabel;
+                if (IsRawId(d)) p.DefinitionLabel = Resolve(d);
+                string v = p.ValueLabel;
+                if (IsRawId(v)) p.ValueLabel = Resolve(v);
+            }
+            catch (Exception e) { Stumble("FixRawId", e); }
+        }
+
+        private static bool IsRawId(string s)
+        {
+            if (s == null || s.Length < 5 || s.Length > 64 || !s.StartsWith("str_", StringComparison.Ordinal)) return false;
+            for (int i = 4; i < s.Length; i++)
+            {
+                char ch = s[i];
+                if (!((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '_')) return false;
+            }
+            return true;
+        }
+
+        private static string Resolve(string id)
+        {
+            string r;
+            if (_rawIds.TryGetValue(id, out r)) return r;
+            r = null;
+            string how = "GameTexts";
+            try
+            {
+                TaleWorlds.Localization.TextObject t;
+                if (TaleWorlds.Core.GameTexts.TryGetText(id, out t) && t != null)
+                {
+                    string s = t.ToString();
+                    if (!string.IsNullOrEmpty(s) && s != id && !s.StartsWith("ERROR", StringComparison.Ordinal)) r = s;
+                }
+            }
+            catch { }
+            if (r == null)
+            {
+                how = "z klucza";
+                var parts = id.Substring(4).Split(new[] { '_' }, StringSplitOptions.RemoveEmptyEntries);
+                for (int i = 0; i < parts.Length; i++) parts[i] = char.ToUpperInvariant(parts[i][0]) + parts[i].Substring(1);
+                r = parts.Length > 0 ? string.Join(" ", parts) : id;
+            }
+            _rawIds[id] = r;
+            Log.Info("Dymki gry na pergaminie (623s1): wiersz z surowym kluczem '" + id + "' -> '" + r + "' (" + how + ").");
+            return r;
         }
 
         private static void Stumble(string where, Exception e)

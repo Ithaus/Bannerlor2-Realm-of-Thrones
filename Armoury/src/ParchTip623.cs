@@ -153,7 +153,7 @@ namespace Armoury
         // ------------------------------------------------------------ 623k: papier dymka (ziarno pergaminu)
         // Wlasny magazyn, NIE StoryPictures.Acquire (tam w pamieci zostaje jeden obrazek - dymek nad otwarta karta zwolnilby jej pergamin). Plik wczytany raz na
         // proces (512x256, ok. 0,5 MB w pamieci karty), tekstura do konca procesu; wpis w SpriteData przy kazdym dymku (SpriteData.Reload wymienia slownik).
-        // Brak / zly plik = "" (gladki kolor pod tekstem, jak 623e), linia logu raz.
+        // Brak / zly plik = "" (gladki kolor pod tekstem, jak 623e), linia logu raz. 623s1: plik musi byc PNG RGBA (RGB = blekit, patrz nizej).
         internal const string PaperStem = "card5_tip_paper";
         internal const string PaperName = "arm_tip623_paper";
         private static EngineTex _paperEngine;
@@ -179,6 +179,10 @@ namespace Armoury
                         byte[] b = File.ReadAllBytes(file);
                         int w, h;
                         why = StoryPictures.Validate(b, out w, out h);
+                        // 623s1: tylko PNG RGBA (typ koloru 6 w IHDR, bajt 25). Silnik czyta 24-bitowy PNG (RGB, typ 2) z zamienionymi kanalami R/B -
+                        // papier 623k (RGB) wychodzil blekitny we wszystkich dymkach; inny typ = gladki kolor pergaminu zamiast blekitu
+                        if (why == null && (b.Length < 26 || b[0] != 0x89 || b[25] != 6))
+                            why = "PNG bez kanalu alfa (typ koloru " + (b.Length >= 26 ? b[25].ToString() : "?") + ", wymagany 6 = RGBA) - silnik zamienilby kanaly R/B (blekit zamiast pergaminu)";
                         if (why == null)
                         {
                             var tex = EngineTex.CreateFromMemory(b);
