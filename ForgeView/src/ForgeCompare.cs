@@ -86,10 +86,14 @@ namespace ForgeView
             catch (Exception e) { Log.Error("ForgeCompare.Apply", e); }
         }
 
-        /// <summary>Nowy ekran kuzni (mixin WeaponDesignVM): od nowa poprzedni, przypiety i najlepsze.</summary>
-        internal static void NewScreen()
+        /// <summary>Nowy ekran kuzni (mixin WeaponDesignVM): od nowa poprzedni, przypiety i najlepsze.
+        /// Recenzja 627: UIExtenderEx tworzy mixin NA KONCU konstruktora WeaponDesignVM, a konstruktor (RefreshWeaponDesignMode) juz wywolal RefreshStats -
+        /// samo czyszczenie kasowalo projekt startowy i pierwsza zmiana czesci po wejsciu do kuzni nie pokazywala +/- (tryb 0). Dlatego od razu zapis biezacego projektu.</summary>
+        internal static void NewScreen(WdVM vm)
         {
             _states.Clear();
+            try { if (vm != null) Refresh(vm); }
+            catch (Exception e) { Error("ForgeCompare.NewScreen", e); }
         }
 
         internal static Row RowOf(PropItem item)
@@ -481,7 +485,7 @@ namespace ForgeView
     {
         public ForgeComparePinMixin(WdVM vm) : base(vm)
         {
-            try { ForgeCompare.NewScreen(); } catch { }
+            try { ForgeCompare.NewScreen(vm); } catch { }
         }
 
         [DataSourceProperty] public bool Arm627PinShown { get { try { return ForgeCompare.PinShown(ViewModel); } catch { return false; } } }
