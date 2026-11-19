@@ -291,7 +291,8 @@ namespace Armoury
         /// <summary>Drzewo zniknelo (nowy film) - zapisy dawnych widzetow bez znaczenia; zapisy pedzli fabryki zostaja.</summary>
         private static void Forget()
         {
-            _root = _mapBar = _leftFrame = _center = _info = _launch = _army = _armyBtn = _infoContent = _mock = null;
+            InfoRestore();   // 624a: panel liczb schowany poza mapa wraca (ten sam widzet moze trafic do nowego drzewa)
+            _root =_mapBar = _leftFrame = _center = _info = _launch = _army = _armyBtn = _infoContent = _mock = null;
             _shiftU = 0f;
             _framesHidden = 0; _shiftConflictLogged = false; _iconsCentred = 0;
             // Recenzja 623m: nasze tla i choragwie zdjete z rodzica, jesli jeszcze zyje (gra wymienila MapBar/CenterPanel przy tym samym korzeniu) -
@@ -1125,6 +1126,8 @@ namespace Armoury
         {
             var a = _cur;
             if (a == null) return;
+            bool onMap = OnMap();
+            InfoOffMap(onMap);
             if (_bgLeft != null && _mapBar != null)
             {
                 float w = 0f;   // szerokosc nawigacji w jednostkach gry: przyciski (rozmiar z warstwy tla, co klatke) + odstepy
@@ -1147,7 +1150,7 @@ namespace Armoury
             if (_center != null)
             {
                 float y = _center.PositionYOffset - 6f;
-                if (_bgCentre != null) { _bgCentre.PositionYOffset = y; _bgCentre.IsVisible = _center.IsVisible; }
+                if (_bgCentre != null) { _bgCentre.PositionYOffset = y; _bgCentre.IsVisible = _center.IsVisible && onMap; }   // 624a: poza mapa bez tla zegara i choragwi
                 if (_launch != null) _launch.PositionYOffset = y;
                 Shift();
                 // 623m: choragwie jada z tlem srodka (przesuniecie w lewo, wysuwanie zegara); x = srodek choragwi wzgledem srodka ekranu
@@ -1164,6 +1167,50 @@ namespace Armoury
                 var s = a.Get(k);
                 if (s != null && !ReferenceEquals(l.Parch.Sprite, s)) l.Parch.Sprite = s;
             }
+        }
+
+        private static bool _infoHid, _infoVisBefore;
+        private static int _offMapLogged;
+
+        /// <summary>624a: na wierzchu mapa (MapScreen). Warstwa paska gry jest globalna (GauntletMapBarGlobalLayer, rzad 202): gra wlacza ja takze nad
+        /// pelnoekranowymi ekranami otwieranymi z nawigacji (postac, ekwipunek, druzyna, zadania, rod, krolestwo - INavigationHandler.IsAnyElementActive),
+        /// wtedy MapTimeControl.IsInMap = false, panel zegara zjezdza w dol (stan Disabled +100), zbiorka armii znika (GetIsGatherArmyVisible).</summary>
+        private static bool OnMap()
+        {
+            return ScreenManager.TopScreen is SandBox.View.Map.MapScreen;
+        }
+
+        /// <summary>624a: prawy panel liczb (InfoBarWidget gry 541x99 z naszym tlem stylu) schowany, gdy na wierzchu nie jest mapa - na ekranach pelnoekranowych
+        /// zaslanial dol prawej kolumny (pole Search ekwipunku, naglowek Prisoners druzyny, dolne wiersze list), bo te ekrany zostawiaja na dole tylko ok.
+        /// 70 jednostek (SidePanel.MarginBottom ekwipunku), a rozwiniety panel ma 99 (plus sznur stylu). Na ekranie zostaje tylko lewa nawigacja (przyciski 52,
+        /// nasze tlo 62 - miesci sie w 70). Widocznosc wiaze gra (@IsInfoBarEnabled, zmiana tylko przy smierci bohatera) - dlatego zapamietana wartosc sprzed
+        /// schowania i przywrocenie po powrocie na mape (oraz przy Off / nowym drzewie), z tym samym warunkiem co MapInfoVM (bohater zyje).</summary>
+        private static void InfoOffMap(bool onMap)
+        {
+            if (_info == null) return;
+            if (!onMap)
+            {
+                if (!_infoHid) { _infoHid = true; _infoVisBefore = _info.IsVisible; }
+                if (_info.IsVisible) _info.IsVisible = false;
+                if (_offMapLogged < 1)
+                {
+                    _offMapLogged++;
+                    Log.Info(P + "624a: ekran pelnoekranowy nad mapa (" + (ScreenManager.TopScreen != null ? ScreenManager.TopScreen.GetType().Name : "?") + ") - prawy panel liczb schowany, zostaje lewa nawigacja (jak miejsce zostawione przez gre).");
+                }
+            }
+            else InfoRestore();
+        }
+
+        private static void InfoRestore()
+        {
+            if (!_infoHid) return;
+            _infoHid = false;
+            try
+            {
+                bool alive = Hero.MainHero != null && Hero.MainHero.IsAlive;
+                if (_info != null) _info.IsVisible = _infoVisBefore && alive;
+            }
+            catch { }
         }
 
         /// <summary>623q: tlo zbiorki armii bez obrazka - wszystkie warstwy (domyslne i stanow) przezroczyste we WLASNYM klonie pedzla (Off oddaje klon gry).</summary>
