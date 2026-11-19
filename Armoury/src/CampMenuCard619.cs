@@ -771,7 +771,12 @@ namespace Armoury
                 // 623o: na srodku ta sama karta co po lewej (rozmiar, pion, uklad) - polozenie w poziomie ustawia Place
                 // 623a: po lewej - wysokosc i pion jak menu gry; polozenia z pergaminu card5_heraldic_tall (500x880 jednostek projektu, f - rozciagniecie w pionie)
                 float h;
-                MenuCard622.LayoutLeft(ov, out h, out y);
+                // Recenzja 623o: na srodku przy nakladce osady (portrety notabli u gory po prawej siegaja ok. 146 px) - geometria jak przy pasku spotkania
+                // (825 od 180,5), zeby gora pergaminu nie wchodzila pod portrety; po lewej menu gry stoi obok nakladki - bez zmian
+                var lov = ov;
+                if (!_left && (ov == GameMenu.MenuOverlayType.SettlementWithBoth || ov == GameMenu.MenuOverlayType.SettlementWithCharacters
+                    || ov == GameMenu.MenuOverlayType.SettlementWithParties)) lov = GameMenu.MenuOverlayType.Encounter;
+                MenuCard622.LayoutLeft(lov, out h, out y);
                 float f = h / MenuCard622.LeftDesignH;
                 if (Math.Abs(h - _cardH) >= 1f || Math.Abs(y - _y) >= 1f) _bodyMaxBottom = -1f;   // 623h: stary limit liczony od poprzedniej gory/wysokosci karty - pelna tresc do nowego pomiaru FitLog623 (do 0,25 s)
                 CampMenuCard619.RefitSoon623();   // 623j: po kazdym ukladzie po lewej limit mierzony od nowa w najblizszym takcie

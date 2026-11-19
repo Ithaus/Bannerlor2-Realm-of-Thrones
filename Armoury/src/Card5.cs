@@ -96,6 +96,7 @@ namespace Armoury
             {
                 if (UIResourceManager.SpriteData == null) return "brak SpriteData";
                 if (!IsCustomType(BaseMovie)) return "brak prefabu " + BaseMovie;
+                if (!IsCustomType("ArmCard5Button623") || !IsCustomType("ArmCard5Choice623")) return "brak prefabu ArmCard5Button623/ArmCard5Choice623";   // Recenzja 623o: wstawki ArmCard5.xml
                 if (!string.IsNullOrEmpty(movie) && movie != BaseMovie && !IsCustomType(movie)) return "brak prefabu " + movie;
                 if (StoryPictures.FindFile(Dir, StemTall) == null && StoryPictures.FindFile(Dir, StemTall + "_wolf") == null) return "brak pergaminu Images/Card5/" + StemTall;
                 return null;

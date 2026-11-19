@@ -42,14 +42,14 @@
             <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@TitleTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Center" Text="@Title" IsVisible="@TitleS" />
             <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="Fixed" SuggestedHeight="26" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@SubTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" />
 
-            <!-- zakladki: rzedy po 3 (TabRows) -->
+            <!-- zakladki: rzedy po 3 (TabRows), 140 + 2x2 = rzad 432 (x 34..466) -->
             <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@TabsTop" IsVisible="@HasTabs">
               <Children>
                 <ListPanel DataSource="{TabRows}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" StackLayout.LayoutMethod="VerticalTopToBottom">
                   <ItemTemplate>
                     <ListPanel DataSource="{Tabs}" WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="34" HorizontalAlignment="Center" StackLayout.LayoutMethod="HorizontalLeftToRight">
                       <ItemTemplate>
-                        <ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="134" HeightSizePolicy="Fixed" SuggestedHeight="32" MarginLeft="3" MarginRight="3" DoNotPassEventsToChildren="true" Command.Click="ExecuteSelect">
+                        <ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="140" HeightSizePolicy="Fixed" SuggestedHeight="32" MarginLeft="2" MarginRight="2" DoNotPassEventsToChildren="true" Command.Click="ExecuteSelect">
                           <Children>
                             <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@Text" IsVisible="@IsSelected" />
                             <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#8A6A4AFF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@Text" IsVisible="@NotSelected" />
