@@ -59,6 +59,8 @@ namespace Armoury
         private readonly List<UiTex> _ui = new List<UiTex>();
         internal Color Text = Color.White, Warning = Color.White, Launch = Color.White, LaunchOff = Color.White, Icon = Color.White;
         internal Sprite[] Left, Centre, Right;            // trzy wycinki: lewy rog, srodek, prawy rog
+        internal Sprite[] LeftPlain;                      // 624: lewy panel "sam sznur" (styl 1, ozdobniki 2-3) - tlo nawigacji na ekranach pelnoekranowych
+        internal float LeftPlainL, LeftPlainR;
         internal float LeftL, LeftR, CentreL, CentreR, RightL, RightR;   // szerokosc rogow w jednostkach gry
         internal string Note = "";
         private static int _seq;
@@ -132,6 +134,13 @@ namespace Armoury
                 a.Right = Panel(a, dir, images, "panel_right", suf, out a.RightL, out a.RightR, out why);
                 if (a.Right == null) { a.Release(); return null; }
                 if (style == 1 && orn == 3) Pennants(a, dir);
+                if (style == 1 && orn >= 2)
+                {
+                    // 624 (plan pkt 0.4): na ekranach pelnoekranowych pasek jest "stopka ksiegi" - sam sznur, bez arrasu (arras jest u gory ekranu);
+                    // wariant wczytany od razu (bez przeladowania stylu przy kazdym wejsciu na ekran); brak pliku - zwykly panel (dopisek w PanelNote)
+                    string w624;
+                    a.LeftPlain = Panel(a, dir, images, "panel_left", OrnPanelSuffix[1], out a.LeftPlainL, out a.LeftPlainR, out w624);
+                }
                 a.Note = Folders[style] + ": atlas " + aw + "x" + ah + ", " + n + " obrazkow + 3 panele"
                          + (style == 1 ? " (ozdobniki: " + OrnNames[orn] + (a.PanelNote.Length > 0 ? ", " + a.PanelNote : "")
                                          + (orn == 3 ? (a.PenL != null ? ", choragwie " + a.PenW.ToString("0.#", Inv) + "x" + a.PenH.ToString("0.#", Inv) : ", choragwie BRAK") : "") + ")" : "");

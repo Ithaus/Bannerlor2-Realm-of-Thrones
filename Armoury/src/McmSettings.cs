@@ -3585,6 +3585,50 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool MenuOverlaySkin623 { get; set; } = true;
 
+        [SettingPropertyBool("Game Screens In Our Style", HintText = "Only with the map bar style 1 Heraldic parchment. The full game screens - character, inventory and trade, party, quests, encyclopedia, clan, kingdom, the fleet and port screen and the smithy - are drawn in the look of the parchment cards: the Bayeux Tapestry along the top, dimmed linen behind, parchment cards with a gilt cord and Celtic knots, dark ink writing, wax seals for Done and Cancel. Every button, list, tooltip, model and the additions of other mods (Banner Kings, Diplomacy, ROT, the naval screens) keep working as before. Each screen has its own switch below. Off = the game's own look everywhere. Changes at once.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool ScreenSkin624 { get; set; } = true;
+
+        [SettingPropertyBool("Keep Screen Content Above The Map Bar", HintText = "On the full game screens the bottom of every panel and the Cancel / Reset / Done buttons end on one line just above the map bar (its buttons on the left and, when shown, the bar of numbers), so nothing - the Search field of the inventory, the Prisoners header of the party, the last rows of a list - lies under the bar. Works with every map bar style and also when Game Screens In Our Style is off. Off = the screens end where the game puts them. Changes at once.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool ScreenRoom624 { get; set; } = true;
+
+        [SettingPropertyBool("Character Screen In Our Style", HintText = "Part of Game Screens In Our Style: the character screen (skills, attributes, perks, focus, traits) and the Banner Kings Decisions / Education / Faith buttons and windows. Off = the game's look of this screen. Changes at once.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool ScreenSkin624Character { get; set; } = true;
+
+        [SettingPropertyBool("Inventory Screen In Our Style", HintText = "Part of Game Screens In Our Style: the inventory and trade screen. The item comparison tooltip stays the game's. Off = the game's look of this screen. Changes at once.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool ScreenSkin624Inventory { get; set; } = true;
+
+        [SettingPropertyBool("Party Screen In Our Style", HintText = "Part of Game Screens In Our Style: the party screen (troops, prisoners, upgrades, garrison, loot and dismiss modes). Off = the game's look of this screen. Changes at once.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool ScreenSkin624Party { get; set; } = true;
+
+        [SettingPropertyBool("Quests Screen In Our Style", HintText = "Part of Game Screens In Our Style: the quest log. Off = the game's look of this screen. Changes at once.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool ScreenSkin624Quests { get; set; } = true;
+
+        [SettingPropertyBool("Encyclopedia In Our Style", HintText = "Part of Game Screens In Our Style: the encyclopedia (lists and pages of heroes, clans, kingdoms, settlements, troops and ships, also the parts other mods add). Off = the game's look of the encyclopedia. Changes at once.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool ScreenSkin624Encyclopedia { get; set; } = true;
+
+        [SettingPropertyBool("Clan Screen In Our Style", HintText = "Part of Game Screens In Our Style: the clan screen (members, parties, fiefs, other, and the Banner Kings and naval tabs). Off = the game's look of this screen. Changes at once.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool ScreenSkin624Clan { get; set; } = true;
+
+        [SettingPropertyBool("Kingdom Screen In Our Style", HintText = "Part of Game Screens In Our Style: the kingdom screen (clans, fiefs, policies, armies, diplomacy and the Banner Kings and Diplomacy tabs). Off = the game's look of this screen. Changes at once.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool ScreenSkin624Kingdom { get; set; } = true;
+
+        [SettingPropertyBool("Fleet And Port Screen In Our Style", HintText = "Part of Game Screens In Our Style: the fleet and port screen of the naval campaign. The ship stays in view and the colours of the part tiers stay the game's. Off = the game's look of this screen. Changes at once.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool ScreenSkin624Port { get; set; } = true;
+
+        [SettingPropertyBool("Smithy Screen In Our Style", HintText = "Part of Game Screens In Our Style: the smithy (smelting, forging, crafting, refining, orders and the crafted item window). The weapon model stays on a dark field. Off = the game's look of this screen. Changes at once.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool ScreenSkin624Forge { get; set; } = true;
+
         [SettingPropertyBool("Message Log On Parchment (Right)", HintText = "The campaign message log (ravens, captures, news) stands on the right side on a small parchment directly above the bar of numbers (gold, men, food), so it never covers the menu on the left. Two buttons on its top: unfold - the whole log, scroll with the mouse wheel or the bar - or fold back to the last 5 messages; and close - only a small Log button stays above the bar, counting the new messages; click it to open the log again. Your choice stays between sessions. Messages keep their colours (light ones darkened to read on parchment). The frame follows the map bar style. Only on the campaign map without windows; in battles, conversations and other screens the game's log stays as before. Off = the game's log exactly as before. Changes at once.", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool ParchmentLog623 { get; set; } = true;
@@ -15309,6 +15353,17 @@ namespace Armoury
             s.MenuCardAllMenus623 = MenuCardAllMenus623;
             s.MenuCardPlacement623 = MenuCardPlacement623 != null && MenuCardPlacement623.SelectedIndex == 1 ? 1 : 0;
             s.MenuOverlaySkin623 = MenuOverlaySkin623;
+            s.ScreenSkin624 = ScreenSkin624;
+            s.ScreenRoom624 = ScreenRoom624;
+            s.ScreenSkin624Character = ScreenSkin624Character;
+            s.ScreenSkin624Inventory = ScreenSkin624Inventory;
+            s.ScreenSkin624Party = ScreenSkin624Party;
+            s.ScreenSkin624Quests = ScreenSkin624Quests;
+            s.ScreenSkin624Encyclopedia = ScreenSkin624Encyclopedia;
+            s.ScreenSkin624Clan = ScreenSkin624Clan;
+            s.ScreenSkin624Kingdom = ScreenSkin624Kingdom;
+            s.ScreenSkin624Port = ScreenSkin624Port;
+            s.ScreenSkin624Forge = ScreenSkin624Forge;
             s.MapBarStyle623 = MapBarStyle623 != null && MapBarStyle623.SelectedIndex >= 0 && MapBarStyle623.SelectedIndex <= 5 ? MapBarStyle623.SelectedIndex : 1;
             s.MapBarOrnaments623 = MapBarOrnaments623 != null && MapBarOrnaments623.SelectedIndex >= 0 && MapBarOrnaments623.SelectedIndex <= 3 ? MapBarOrnaments623.SelectedIndex : 2;
             s.ParchmentTooltip623 = ParchmentTooltip623;

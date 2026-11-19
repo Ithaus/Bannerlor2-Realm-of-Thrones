@@ -1141,6 +1141,8 @@ namespace Armoury
                 }
                 _bgLeft.SuggestedWidth = LeftPad + w + 16f;
                 _bgLeft.IsVisible = _mapBar.IsVisible;
+                // 624: poza mapa (ekrany pelnoekranowe) lewy panel "sam sznur" - bez arrasu i choragwi (plan 624 pkt 0.4); na mapie wedlug ozdobnikow
+                if (a.LeftPlain != null) SetSlices(_bgLeft, onMap ? a.Left : a.LeftPlain, onMap ? a.LeftL : a.LeftPlainL, onMap ? a.LeftR : a.LeftPlainR);
             }
             if (_bgRight != null && _infoContent != null)
             {
@@ -1199,6 +1201,91 @@ namespace Armoury
                 }
             }
             else InfoRestore();
+        }
+
+        // ------------------------------------------------------------ 624: prostokaty paska dla wspolnej dolnej linii ekranow (ScreenSkin624.BottomLine624)
+
+        private static Widget _r624Root, _r624Nav, _r624Frame, _r624Info, _r624Army;
+        private static int _r624At = Environment.TickCount - 100000;
+
+        /// <summary>624: prostokaty paska mapy w pikselach ekranu z ukladu poprzedniej klatki: leftTop / rightTop - wysokosc od dolu ekranu do gory lewej
+        /// czesci (tlo nawigacji stylu ArmBar623Left albo nawigacja i ramka gry) i prawej (panel liczb InfoBarWidget z animacja rozwijania, tabliczka zbiorki
+        /// MapGatherArmyButton) - 0, gdy niewidoczna (624a: panel liczb schowany poza mapa); leftRight - prawa krawedz lewej czesci, rightLeft - lewa krawedz
+        /// prawej (0 - brak); screenH - wysokosc ekranu. Pasek w wygladzie gry (styl Off albo drzewo bez stylu) - pomiar z widzetow gry (szukanie co 0,5 s).
+        /// false - brak warstwy paska albo pasek wylaczony przez gre (np. kuznia - poza nawigacja) albo brak pomiaru.</summary>
+        internal static bool BarRects624(out float leftTop, out float rightTop, out float leftRight, out float rightLeft, out float screenH)
+        {
+            leftTop = rightTop = leftRight = rightLeft = screenH = 0f;
+            if (!Geom624.Ok) return false;
+            Widget root, nav, frame, info, army, bg;
+            if (_root != null && _applied != 0 && (_mapBar == null || Alive(_mapBar)))
+            {
+                root = _root; nav = _mapBar; frame = null; info = _info; army = _armyBtn ?? _army; bg = _bgLeft;
+            }
+            else
+            {
+                if (_r624Root == null || unchecked(Environment.TickCount - _r624At) >= 500)
+                {
+                    _r624At = Environment.TickCount;
+                    var r = FindRoot();
+                    if (!ReferenceEquals(r, _r624Root) || (_r624Nav != null && !InTree(_r624Nav, r)))
+                    {
+                        _r624Root = r;
+                        _r624Nav = r != null ? r.FindChild("MapBar", true) : null;
+                        _r624Frame = _r624Nav != null ? FindLeftFrame(_r624Nav.ParentWidget) : null;
+                        _r624Info = r != null ? r.FindChild("InfoBarWidget", true) : null;
+                        _r624Army = r != null ? r.FindChild("MapGatherArmyButton", true) : null;
+                    }
+                }
+                root = _r624Root; nav = _r624Nav; frame = _r624Frame; info = _r624Info; army = _r624Army; bg = null;
+            }
+            if (root == null) return false;
+            screenH = Geom624.SizeY(root);
+            if (screenH < 1f) return false;
+            bool any = false;
+            Up(root, bg, screenH, ref leftTop, ref leftRight, true, ref any);
+            Up(root, nav, screenH, ref leftTop, ref leftRight, true, ref any);
+            Up(root, frame, screenH, ref leftTop, ref leftRight, true, ref any);
+            float rl = float.MaxValue;
+            Up(root, info, screenH, ref rightTop, ref rl, false, ref any);
+            Up(root, army, screenH, ref rightTop, ref rl, false, ref any);
+            rightLeft = rl == float.MaxValue ? 0f : rl;
+            return any;
+        }
+
+        private static void Up(Widget root, Widget w, float screenH, ref float top, ref float edge, bool left, ref bool any)
+        {
+            if (w == null || !VisibleIn(w, root)) return;
+            float h = Geom624.SizeY(w);
+            if (h < 1f) return;
+            float y = Geom624.PosY(w);
+            if (y >= screenH - 0.5f) return;   // wysuniety pod ekran (stan Disabled)
+            float t = screenH - y;
+            if (t > top) top = t;
+            float x = Geom624.PosX(w);
+            if (left) { float r = x + Geom624.SizeX(w); if (r > edge) edge = r; }
+            else if (x < edge) edge = x;
+            any = true;
+        }
+
+        /// <summary>624: widzet i wszyscy rodzice do korzenia widoczni (pasek wylaczony przez gre - IsVisible=@IsEnabled na kontenerze).</summary>
+        private static bool VisibleIn(Widget w, Widget root)
+        {
+            Widget p = w;
+            for (int i = 0; i < 48 && p != null; i++)
+            {
+                if (!p.IsVisible) return false;
+                if (ReferenceEquals(p, root)) return true;
+                p = p.ParentWidget;
+            }
+            return false;
+        }
+
+        private static bool InTree(Widget w, Widget root)
+        {
+            Widget p = w;
+            for (int i = 0; i < 48 && p != null; i++) { if (ReferenceEquals(p, root)) return true; p = p.ParentWidget; }
+            return false;
         }
 
         private static void InfoRestore()
@@ -1518,7 +1605,9 @@ namespace Armoury
 
         internal static string PhotoNote()
         {
-            return "styl " + _applied + (_applied > 0 && _applied < BarSkinAssets623.Names.Length ? " " + BarSkinAssets623.Names[_applied] : " (gra)") + "; " + Summary();
+            var top = ScreenManager.TopScreen;
+            return "styl " + _applied + (_applied > 0 && _applied < BarSkinAssets623.Names.Length ? " " + BarSkinAssets623.Names[_applied] : " (gra)")
+                   + ", ekran=" + (top != null ? top.GetType().Name : "-") + (top != null && !OnMap() && _cur != null && _cur.LeftPlain != null ? " (lewy panel: sam sznur)" : "") + "; " + Summary();   // 624
         }
     }
 }

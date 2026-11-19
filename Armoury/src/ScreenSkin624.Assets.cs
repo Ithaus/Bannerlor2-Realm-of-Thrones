@@ -1,0 +1,253 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using TaleWorlds.Library;
+using TaleWorlds.TwoDimension;
+using UiTex = TaleWorlds.TwoDimension.Texture;
+
+namespace Armoury
+{
+    /// <summary>
+    /// 624: wspolna grafika ekranow z Modules\Armoury\Images\Ekrany624\1_parchment (generator tools/ekrany624/rysuj_wspolne624.py): atlas.png +
+    /// manifest.json (wycinki atlasu: "atlas" {x,y,w,h}; osobne pliki: "file" - screen_linen, top_arras; "nine_slice" {left,right[,top,bottom]} w px PNG -
+    /// 3 albo 9 wycinkow; "fill" - obrazek srodka 9 wycinkow; game_w/game_h - jednostki gry). Podfoldery ekranow (&lt;ekran&gt;/atlas.png + manifest.json
+    /// tego samego ksztaltu, generator tools/ekrany624/&lt;ekran&gt;.py) wczytywane przy pierwszym Get("&lt;ekran&gt;/nazwa"); brak - log raz, element jak w grze.
+    /// Osobne pliki tez dopiero przy pierwszym uzyciu (screen_linen 1920x1080 tylko, gdy ekran go chce). Tekstury trzyma worek BarSkinAssets623
+    /// (LoadTex z walidacja bajtow - dysk C zeruje pliki; Release). Wycinki bez 9-slice silnika (ArmAtlasSprite623) - 9 wycinkow to 9 widzetow.
+    /// </summary>
+    internal sealed class ScreenSkinAssets624
+    {
+        internal const string Folder = "1_parchment";
+        internal string Note = "";
+        private string _dir;
+        private readonly BarSkinAssets623 _bag = new BarSkinAssets623();
+        private readonly Dictionary<string, ArmAtlasSprite623> _s = new Dictionary<string, ArmAtlasSprite623>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Dictionary<string, object>> _info = new Dictionary<string, Dictionary<string, object>>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Sprite[]> _cut = new Dictionary<string, Sprite[]>(StringComparer.Ordinal);
+        private readonly Dictionary<string, float[]> _cutSize = new Dictionary<string, float[]>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Color> _cols = new Dictionary<string, Color>(StringComparer.Ordinal);
+        private readonly HashSet<string> _subTried = new HashSet<string>(StringComparer.Ordinal);
+        private readonly HashSet<string> _failed = new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, KeyValuePair<UiTex, int[]>> _atlases = new Dictionary<string, KeyValuePair<UiTex, int[]>>(StringComparer.Ordinal);
+
+        internal static ScreenSkinAssets624 Load(out string why)
+        {
+            why = null;
+            string dir = StoryPictures.Dir(Path.Combine("Ekrany624", Folder));
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) { why = "brak katalogu " + dir; return null; }
+            var a = new ScreenSkinAssets624 { _dir = dir };
+            try
+            {
+                int n;
+                if (!a.LoadManifest("", dir, out n, out why)) { a.Release(); return null; }
+                foreach (var need in new[] { "sheet", "sheet_fill", "band_title", "cartouche", "btn_parch_normal", "row_light" })
+                    if (!a._info.ContainsKey(need)) { why = "manifest bez '" + need + "'"; a.Release(); return null; }
+                why = null;
+                a.Note = "Ekrany624/" + Folder + ": " + n + " obrazkow (atlas + pliki przy pierwszym uzyciu)";
+                return a;
+            }
+            catch (Exception e)
+            {
+                why = "blad " + e.GetType().Name + ": " + e.Message;
+                a.Release();
+                return null;
+            }
+        }
+
+        /// <summary>Manifest + atlas jednego katalogu; prefix "" (wspolne) albo "ekran/".</summary>
+        private bool LoadManifest(string prefix, string dir, out int n, out string why)
+        {
+            n = 0; why = null;
+            string mf = Path.Combine(dir, "manifest.json");
+            if (!File.Exists(mf)) { why = "brak manifest.json w " + dir; return false; }
+            var root = MiniJson623.Parse(File.ReadAllText(mf, Encoding.UTF8)) as Dictionary<string, object>;
+            var images = root != null ? MiniJson623.Obj(root, "images") : null;
+            if (images == null) { why = "manifest.json bez 'images' (" + dir + ")"; return false; }
+            var cols = MiniJson623.Obj(root, "colours");
+            if (cols != null)
+                foreach (var kv in cols)
+                {
+                    var s = kv.Value as string;
+                    if (s == null || s.Length < 7 || s[0] != '#') continue;
+                    try { _cols[prefix + kv.Key] = Color.ConvertStringToColor(s.Length == 7 ? s + "FF" : s); } catch { }
+                }
+            var atlasInfo = MiniJson623.Obj(root, "atlas");
+            if (atlasInfo != null)
+            {
+                int aw, ah;
+                var tex = BarSkinAssets623.LoadTex(_bag, Path.Combine(dir, MiniJson623.Str(atlasInfo, "file") ?? "atlas.png"), out aw, out ah, out why);
+                if (tex == null) return false;
+                _atlases[prefix] = new KeyValuePair<UiTex, int[]>(tex, new[] { aw, ah });
+            }
+            foreach (var kv in images)
+            {
+                var img = kv.Value as Dictionary<string, object>;
+                if (img == null) continue;
+                _info[prefix + kv.Key] = img;
+                n++;
+            }
+            return true;
+        }
+
+        private static readonly char[] Slash = { '/' };
+
+        /// <summary>Prefiks podfolderu ekranu ("inv/" dla "inv/row") - przy pierwszym uzyciu wczytany manifest i atlas podfolderu.</summary>
+        private string Prefix(string name)
+        {
+            int i = name.IndexOf('/');
+            if (i <= 0) return "";
+            string sub = name.Substring(0, i);
+            string p = sub + "/";
+            if (_subTried.Add(sub))
+            {
+                int n; string why = null;
+                string d = Path.Combine(_dir, sub);
+                bool ok = false;
+                try { ok = Directory.Exists(d) && LoadManifest(p, d, out n, out why); if (!ok && Directory.Exists(d)) Log.Info(ScreenSkin624.P + "grafika ekranu '" + sub + "' NIE wczytana - " + why + "."); }
+                catch (Exception e) { Log.Info(ScreenSkin624.P + "grafika ekranu '" + sub + "' NIE wczytana - " + e.GetType().Name + ": " + e.Message + "."); }
+                if (ok) Note += ", " + sub;
+            }
+            return p;
+        }
+
+        /// <summary>Caly obrazek (wycinek atlasu albo plik) jako sprite w rozmiarze game_w x game_h; null - brak (log raz u wywolujacego: Scr624Ctx.Miss).</summary>
+        internal ArmAtlasSprite623 Get(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            ArmAtlasSprite623 s;
+            if (_s.TryGetValue(name, out s)) return s;
+            if (_failed.Contains(name)) return null;
+            UiTex tex; int tw, th; double x, y, w, h, gw, gh;
+            if (!Rect(name, out tex, out tw, out th, out x, out y, out w, out h, out gw, out gh)) { _failed.Add(name); return null; }
+            s = Sub("arm624_" + name, tex, tw, th, x, y, w, h, gw, gh);
+            _s[name] = s;
+            return s;
+        }
+
+        /// <summary>Kolor z manifestu ("ink", "rubric"... albo "ekran/klucz"); brak - def.</summary>
+        internal Color Col(string name, Color def)
+        {
+            Prefix(name);
+            Color c;
+            return _cols.TryGetValue(name, out c) ? c : def;
+        }
+
+        /// <summary>Trzy wycinki poziome (nine_slice left/right) - l, r w jednostkach gry. null - obrazek bez nine_slice albo brak.</summary>
+        internal Sprite[] Three(string name, out float l, out float r)
+        {
+            l = r = 0f;
+            Sprite[] c;
+            float[] sz;
+            if (_cut.TryGetValue("3|" + name, out c)) { sz = _cutSize["3|" + name]; l = sz[0]; r = sz[1]; return c; }
+            if (_failed.Contains("3|" + name)) return null;
+            UiTex tex; int tw, th; double x, y, w, h, gw, gh;
+            Dictionary<string, object> ns;
+            if (!Rect(name, out tex, out tw, out th, out x, out y, out w, out h, out gw, out gh) || (ns = MiniJson623.Obj(_info[name], "nine_slice")) == null)
+            { _failed.Add("3|" + name); return null; }
+            double pl = MiniJson623.Num(ns, "left", 0), pr = MiniJson623.Num(ns, "right", 0);
+            double k = gw / w;
+            l = (float)(pl * k); r = (float)(pr * k);
+            string nm = "arm624_" + name;
+            c = new Sprite[]
+            {
+                Sub(nm + "_l", tex, tw, th, x, y, pl, h, l, gh),
+                Sub(nm + "_m", tex, tw, th, x + pl, y, w - pl - pr, h, Math.Max(1, gw - l - r), gh),
+                Sub(nm + "_r", tex, tw, th, x + w - pr, y, pr, h, r, gh),
+            };
+            _cut["3|" + name] = c;
+            _cutSize["3|" + name] = new[] { l, r };
+            return c;
+        }
+
+        /// <summary>Dziewiec wycinkow (nine_slice z top i bottom): TL, T, TR, L, C, R, BL, B, BR; srodek z obrazka "fill", gdy jest (pergamin bez szwu).
+        /// Brzegi w jednostkach gry. null - obrazek bez top/bottom w nine_slice albo brak.</summary>
+        internal Sprite[] Nine(string name, out float l, out float r, out float t, out float b)
+        {
+            l = r = t = b = 0f;
+            Sprite[] c;
+            float[] sz;
+            if (_cut.TryGetValue("9|" + name, out c)) { sz = _cutSize["9|" + name]; l = sz[0]; r = sz[1]; t = sz[2]; b = sz[3]; return c; }
+            if (_failed.Contains("9|" + name)) return null;
+            UiTex tex; int tw, th; double x, y, w, h, gw, gh;
+            Dictionary<string, object> ns;
+            if (!Rect(name, out tex, out tw, out th, out x, out y, out w, out h, out gw, out gh) || (ns = MiniJson623.Obj(_info[name], "nine_slice")) == null
+                || !ns.ContainsKey("top") || !ns.ContainsKey("bottom"))
+            { _failed.Add("9|" + name); return null; }
+            double pl = MiniJson623.Num(ns, "left", 0), pr = MiniJson623.Num(ns, "right", 0), pt = MiniJson623.Num(ns, "top", 0), pb = MiniJson623.Num(ns, "bottom", 0);
+            double kx = gw / w, ky = gh / h;
+            l = (float)(pl * kx); r = (float)(pr * kx); t = (float)(pt * ky); b = (float)(pb * ky);
+            double mw = w - pl - pr, mh = h - pt - pb;
+            string nm = "arm624_" + name;
+            Sprite fill = null;
+            string fn = MiniJson623.Str(_info[name], "fill");
+            if (fn != null) fill = Get(Prefix(name).Length > 0 && fn.IndexOf('/') < 0 ? Prefix(name) + fn : fn);
+            c = new Sprite[]
+            {
+                Sub(nm + "_tl", tex, tw, th, x, y, pl, pt, l, t),
+                Sub(nm + "_t", tex, tw, th, x + pl, y, mw, pt, Math.Max(1, gw - l - r), t),
+                Sub(nm + "_tr", tex, tw, th, x + w - pr, y, pr, pt, r, t),
+                Sub(nm + "_l", tex, tw, th, x, y + pt, pl, mh, l, Math.Max(1, gh - t - b)),
+                fill ?? Sub(nm + "_c", tex, tw, th, x + pl, y + pt, mw, mh, Math.Max(1, gw - l - r), Math.Max(1, gh - t - b)),
+                Sub(nm + "_r", tex, tw, th, x + w - pr, y + pt, pr, mh, r, Math.Max(1, gh - t - b)),
+                Sub(nm + "_bl", tex, tw, th, x, y + h - pb, pl, pb, l, b),
+                Sub(nm + "_b", tex, tw, th, x + pl, y + h - pb, mw, pb, Math.Max(1, gw - l - r), b),
+                Sub(nm + "_br", tex, tw, th, x + w - pr, y + h - pb, pr, pb, r, b),
+            };
+            _cut["9|" + name] = c;
+            _cutSize["9|" + name] = new[] { l, r, t, b };
+            return c;
+        }
+
+        /// <summary>Prostokat obrazka w teksturze (atlas albo osobny plik - plik wczytany przy pierwszym uzyciu).</summary>
+        private bool Rect(string name, out UiTex tex, out int tw, out int th, out double x, out double y, out double w, out double h, out double gw, out double gh)
+        {
+            tex = null; tw = th = 0; x = y = w = h = gw = gh = 0;
+            string p = Prefix(name);
+            Dictionary<string, object> img;
+            if (!_info.TryGetValue(name, out img)) return false;
+            var r = MiniJson623.Obj(img, "atlas");
+            if (r != null)
+            {
+                KeyValuePair<UiTex, int[]> at;
+                if (!_atlases.TryGetValue(p, out at)) return false;
+                tex = at.Key; tw = at.Value[0]; th = at.Value[1];
+                x = MiniJson623.Num(r, "x"); y = MiniJson623.Num(r, "y"); w = MiniJson623.Num(r, "w"); h = MiniJson623.Num(r, "h");
+            }
+            else
+            {
+                string file = MiniJson623.Str(img, "file");
+                if (file == null) return false;
+                KeyValuePair<UiTex, int[]> ft;
+                string key = "file|" + p + file;
+                if (!_atlases.TryGetValue(key, out ft))
+                {
+                    int fw, fh; string why;
+                    string dir = p.Length > 0 ? Path.Combine(_dir, p.TrimEnd(Slash)) : _dir;
+                    var t = BarSkinAssets623.LoadTex(_bag, Path.Combine(dir, file), out fw, out fh, out why);
+                    if (t == null) { Log.Info(ScreenSkin624.P + "obrazek '" + name + "' NIE wczytany - " + why + "."); return false; }
+                    ft = new KeyValuePair<UiTex, int[]>(t, new[] { fw, fh });
+                    _atlases[key] = ft;
+                }
+                tex = ft.Key; tw = ft.Value[0]; th = ft.Value[1];
+                x = 0; y = 0; w = tw; h = th;
+            }
+            gw = MiniJson623.Num(img, "game_w", w / 2); gh = MiniJson623.Num(img, "game_h", h / 2);
+            return w > 0 && h > 0;
+        }
+
+        /// <summary>Wycinek tekstury (piksele PNG) jako sprite w rozmiarze gry; pol piksela do srodka - filtrowanie nie bierze sasiada z atlasu.</summary>
+        private static ArmAtlasSprite623 Sub(string name, UiTex tex, int tw, int th, double x, double y, double w, double h, double gw, double gh)
+        {
+            var min = new Vec2((float)((x + 0.5) / tw), (float)((y + 0.5) / th));
+            var max = new Vec2((float)((x + w - 0.5) / tw), (float)((y + h - 0.5) / th));
+            return new ArmAtlasSprite623(name, tex, Math.Max(1, (int)Math.Round(gw)), Math.Max(1, (int)Math.Round(gh)), min, max);
+        }
+
+        internal void Release()
+        {
+            _bag.Release();
+            _s.Clear(); _cut.Clear(); _cutSize.Clear(); _atlases.Clear();
+        }
+    }
+}

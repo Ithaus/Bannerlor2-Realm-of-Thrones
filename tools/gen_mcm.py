@@ -822,6 +822,17 @@ RANGES = {
 # m103-lektor (21.10): nazwa pola w MCM inna niz z podzialu nazwy klucza - klucze Lektor* (polskie slowo) pokazane po angielsku (CLAUDE.md: napisy w grze
 # po angielsku); id pola w Armoury.json zostaje nazwa klucza. Reszta pol - jak dotad (podzial nazwy na slowa).
 LABELS = {
+    'ScreenSkin624': 'Game Screens In Our Style',   # 624 (jak w recznym McmSettings.cs)
+    'ScreenRoom624': 'Keep Screen Content Above The Map Bar',   # 624 (jak w recznym McmSettings.cs)
+    'ScreenSkin624Character': 'Character Screen In Our Style',   # 624 (jak w recznym McmSettings.cs)
+    'ScreenSkin624Inventory': 'Inventory Screen In Our Style',   # 624 (jak w recznym McmSettings.cs)
+    'ScreenSkin624Party': 'Party Screen In Our Style',   # 624 (jak w recznym McmSettings.cs)
+    'ScreenSkin624Quests': 'Quests Screen In Our Style',   # 624 (jak w recznym McmSettings.cs)
+    'ScreenSkin624Encyclopedia': 'Encyclopedia In Our Style',   # 624 (jak w recznym McmSettings.cs)
+    'ScreenSkin624Clan': 'Clan Screen In Our Style',   # 624 (jak w recznym McmSettings.cs)
+    'ScreenSkin624Kingdom': 'Kingdom Screen In Our Style',   # 624 (jak w recznym McmSettings.cs)
+    'ScreenSkin624Port': 'Fleet And Port Screen In Our Style',   # 624 (jak w recznym McmSettings.cs)
+    'ScreenSkin624Forge': 'Smithy Screen In Our Style',   # 624 (jak w recznym McmSettings.cs)
     'BannerGuardsAnswer': 'Standard Guards Close In',   # 550b (jak w recznym McmSettings.cs)
     'BlowDecidesDeathEnabled': 'Blow Decides Death Or Wound',   # 421 (436-p: nazwa jak w recznym McmSettings.cs - odwoluja sie do niej opisy 421 i 436)
     'SimulatedBattlesMatchPlayed': 'Simulated Battles Match Fought Battles',   # 436 (436-p: jak w recznym McmSettings.cs)
