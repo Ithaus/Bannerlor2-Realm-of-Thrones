@@ -79,7 +79,7 @@ namespace Armoury
             {
                 var p = c.FindById(root, KdPanelIds[i]);
                 if (p == null || !p.IsVisible) continue;
-                if (i == 1) KdFiefsFit(c, p);
+                if (i == 1) { KdFiefsBind(c, p); KdFiefsFit(c); }
                 var ab = c.FindById(p, "ActionButtonsContainer");
                 if (ab != null && ab.IsVisible) c.WatchClear(KdPanelIds[i] + "/ActionButtonsContainer", ab);
                 ab = c.FindById(p, "ActionButtons");
@@ -128,51 +128,101 @@ namespace Armoury
             if (!_kdDoneLogged) { _kdDoneLogged = true; Log.Info(P + "krolestwo: Done nad linia (pasek pod Done), panele nad Done o " + (dh + 10f).ToString("0") + " j. (624y)."); }
         }
 
-        /// <summary>624y: Lenna - obraz osady (SettlementButton 212x400, najwyzszy element wiersza) nizszy w proporcji o tyle, ile podpisy wsi
-        /// (PositionYOffset 115 pod kaflem 120) wchodza na tekst i przycisk propozycji (ActionButtonsContainer) - panel stoi na linii (106 j.), w grze
-        /// na 75 j.: o 31 j. nizszy. Nie nizej niz lista statystyk obok. Wartosci gry z zapisu.</summary>
-        private static void KdFiefsFit(Scr624Ctx c, Widget p)
+        // 289: widzety lenna (FiefsPanel) do dopasowania CO KLATKE - wiazane w kazdym przegladzie (RoomKingdom624), czyszczone w Forget
+        private static Widget _kdFfPanel, _kdFfImg, _kdFfGrid, _kdFfAb, _kdFfStats;
+        private static bool _kdFfLogged, _kdFfShortLogged;
+        private const float KdFfHyst = 4f;   // j.; mniejsze roznice obrazu osady pomijane - uklad nie drga miedzy lennami
+
+        private static void KdFiefsBind(Scr624Ctx c, Widget p)
         {
-            var img = c.FindById(p, "SettlementButton");
-            var grid = c.FindById(p, "VillagesGridWidget");
-            var ab = c.FindById(p, "ActionButtonsContainer");
+            _kdFfPanel = p;
+            _kdFfImg = c.FindById(p, "SettlementButton");
+            _kdFfGrid = c.FindById(p, "VillagesGridWidget");
+            _kdFfAb = c.FindById(p, "ActionButtonsContainer");
+            _kdFfStats = c.FindById(p, "StatsList");
+        }
+
+        /// <summary>289 (zamiast 624y): Lenna - podpisy wsi zawsze NAD tekstem propozycji (ActionButtonsContainer), z zapasem na 2 linie podpisu.
+        /// Uklad gry (SandBox FiefsPanel.xml): tresc to ListPanel od gory (nazwa, rzad wlasciciel / obraz SettlementButton 212x400 / StatsList,
+        /// Villages, VillagesGridWidget z kaflami 120 j.), a podpis wsi (RichTextWidget, PositionYOffset 115, pedzel Kingdom.Fiefs.Village.Name.Text 24)
+        /// wisi POD kaflem, poza wysokoscia siatki; propozycja stoi przy dole panelu. Panel na linii (106 j. zamiast 75 j. gry) - brak miejsca.
+        /// Dlaczego 624y nie dzialalo: dopasowanie bylo tylko w przegladzie (co 0,5 s, po animacji wejscia), a w tym samym przegladzie baza dopiero
+        /// podnosi panel - pomiar szedl z ukladu SPRZED podniesienia (propozycja 31 j. nizej), wiec obraz zostawal prawie 400 j.; poprawka przychodzila
+        /// w nastepnym przegladzie (zdjecie at-623z6 "krolestwo": podpisy na tekscie, zdjecie "krolestwo-lenna" pozniej: dobrze), a po wyborze innego
+        /// lenna z dluzszymi nazwami wsi znowu do 0,5 s nakladania. Do tego obraz zalezal od liczby linii podpisow (inna wysokosc w kazdym lennie).
+        /// Teraz: co klatke (TickKingdom624) z pomiaru OSTATNIEGO ukladu - obraz liczony od zmierzonej wysokosci obrazu w tym samym ukladzie co pozycje
+        /// (nie od SuggestedHeight - uklad sprzed klatki nie daje przestrzalu); podpis liczony jako co najmniej 2 linie pisma (wysokosc linii z czcionki
+        /// pedzla, jak Text.LineHeight gry: Base / Size x FontSize), wiec obraz ma te sama wysokosc w kazdym lennie ze wsiami. Lenno bez wsi - obraz bez zmian.
+        /// Nie nizej niz lista statystyk obok (nizszy obraz nie skraca rzedu) i pol obrazu gry; histereza 4 j. Wartosci gry z zapisu.</summary>
+        private static void KdFiefsFit(Scr624Ctx c)
+        {
+            var img = _kdFfImg;
+            var grid = _kdFfGrid;
+            var ab = _kdFfAb;
             if (img == null || grid == null || ab == null || !Geom624.Ok) return;
             if (img.HeightSizePolicy != SizePolicy.Fixed || img.WidthSizePolicy != SizePolicy.Fixed) return;
+            if (!img.IsVisible || !ab.IsVisible || !grid.IsVisible) return;
             float h0 = c.Orig(img, F624.SH), w0 = c.Orig(img, F624.SW);
             if (h0 < 100f) return;
-            float want = h0;
-            if (ab.IsVisible && grid.IsVisible && Geom624.SizeY(ab) >= 1f && Geom624.SizeY(img) >= 1f)
+            float k = c.K;
+            float imgH = Geom624.SizeY(img) * k;                         // j.; obraz w tym samym ukladzie, z ktorego sa pozycje nizej
+            if (imgH < 1f || Geom624.SizeY(ab) < 1f) return;            // jeszcze bez ukladu
+
+            float bottom = -1f;                                          // px; najnizszy podpis wsi (co najmniej 2 linie)
+            for (int i = 0; i < grid.ChildCount; i++)
             {
-                float bottom = Geom624.PosY(grid) + Geom624.SizeY(grid);
-                for (int i = 0; i < grid.ChildCount; i++)
+                var tile = grid.GetChild(i);
+                if (tile == null || !tile.IsVisible) continue;
+                float tb = Geom624.PosY(tile) + Geom624.SizeY(tile);
+                if (tb > bottom) bottom = tb;
+                for (int j = 0; j < tile.ChildCount; j++)
                 {
-                    var tile = grid.GetChild(i);
-                    if (tile == null || !tile.IsVisible) continue;
-                    for (int j = 0; j < tile.ChildCount; j++)
-                    {
-                        var t = tile.GetChild(j);
-                        if (t == null || !t.IsVisible || !(t is TextWidget || t is RichTextWidget)) continue;
-                        float b = Geom624.PosY(t) + Geom624.SizeY(t);
-                        if (b > bottom) bottom = b;
-                    }
-                }
-                float k = c.K;
-                float over = (bottom - Geom624.PosY(ab)) * k + KdGap;      // j.; dodatnie - podpisy na tekscie propozycji
-                float overGame = over + (h0 - img.SuggestedHeight);        // wzgledem obrazu gry (obraz juz nizszy o tyle)
-                if (overGame > 0f)
-                {
-                    var stats = c.FindById(p, "StatsList");
-                    float min = Math.Max(h0 * 0.5f, stats != null ? Geom624.SizeY(stats) * k : 0f);
-                    want = (float)Math.Floor(Math.Max(min, h0 - overGame));
+                    var t = tile.GetChild(j);
+                    if (t == null || !t.IsVisible || !(t is TextWidget || t is RichTextWidget)) continue;
+                    float th = Math.Max(Geom624.SizeY(t), 2f * KdLineH(t) / k);
+                    float b = Geom624.PosY(t) + th;
+                    if (b > bottom) bottom = b;
                 }
             }
-            if (Math.Abs(want - img.SuggestedHeight) <= 2f && want != h0) return;   // histereza - uklad nie skacze
+            if (bottom < 0f) return;                                     // lenno bez wsi - obraz zostaje (uklad nie skacze)
+
+            float over = (bottom - Geom624.PosY(ab)) * k + KdGap;      // j.; dodatnie - podpisy (z zapasem) wchodza na tekst propozycji
+            var stats = _kdFfStats;
+            float min = Math.Max(h0 * 0.5f, stats != null && stats.IsVisible ? Geom624.SizeY(stats) * k - img.MarginTop : 0f);
+            if (min > h0) min = h0;
+            float want = (float)Math.Floor(Math.Min(h0, Math.Max(min, imgH - over)));
+            if (over > 0.5f && want <= min + 0.5f && imgH <= min + 0.5f && !_kdFfShortLogged)
+            {
+                _kdFfShortLogged = true;
+                Log.Info(P + "krolestwo: lenna - obraz osady juz najnizszy (" + min.ToString("0") + " j., lista statystyk), podpisy wsi dalej " + over.ToString("0") + " j. za nisko (289).");
+            }
+            float cur = img.SuggestedHeight;
+            if (Math.Abs(want - cur) <= KdFfHyst && !(want == h0 && cur != h0)) return;   // histereza - uklad nie drga
             c.Put(img, F624.SH, want);
             c.Put(img, F624.SW, (float)Math.Floor(w0 * want / h0));
+            if (!_kdFfLogged && want < h0)
+            {
+                _kdFfLogged = true;
+                Log.Info(P + "krolestwo: lenna - obraz osady " + want.ToString("0") + " j. (gra " + h0.ToString("0") + "), podpisy wsi z zapasem 2 linii " + KdGap.ToString("0")
+                         + " j. nad tekstem propozycji, dopasowanie co klatke (289).");
+            }
+        }
+
+        /// <summary>Wysokosc linii pisma napisu w j. - jak Text.LineHeight gry: (Font.Base / Font.Size) x FontSize pedzla; bez czcionki 1,2 x FontSize.</summary>
+        private static float KdLineH(Widget t)
+        {
+            var bw = t as BrushWidget;
+            var br = bw != null ? bw.ReadOnlyBrush : null;
+            if (br == null || br.FontSize <= 0) return 0f;
+            var f = br.Font;
+            float r = f != null && f.Size > 0 && f.Base > 0 ? (float)f.Base / f.Size : 1.2f;
+            return br.FontSize * Math.Max(1f, Math.Min(1.6f, r));
         }
 
         static partial void TickKingdom624(Scr624Ctx c)
         {
+            // 289: lenna - podpisy wsi nad propozycja co klatke (takze bez wygladu, jak RoomKingdom624; po animacji wejscia - wtedy baza podnosi panel)
+            if (_kdFfPanel != null && _kdFfPanel.IsVisible && c.IntroDone) KdFiefsFit(c);
             // zmiana zakladki (widocznosc paneli) - przeglad w nastepnej klatce (styl nowego panelu bez czekania 0,5 s); bez alokacji
             if (!c.SkinApplied || _kdVisMask < 0) return;
             int mask = 0;
@@ -186,6 +236,8 @@ namespace Armoury
             _kdVisMask = -1;
             _kdCtx = null;
             _kdDoneLogged = false;
+            _kdFfPanel = _kdFfImg = _kdFfGrid = _kdFfAb = _kdFfStats = null;
+            _kdFfLogged = _kdFfShortLogged = false;
             KdRestoreFrames();
         }
 
