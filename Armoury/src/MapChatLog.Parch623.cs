@@ -436,11 +436,21 @@ namespace Armoury
             if (right > rMax || right < 0f) { right = Clamp(right, 0f, rMax); clamp += " prawy brzeg"; }
             float bMax = Math.Max(0f, Hu - PanelMinU);
             if (bottom > bMax || bottom < 0f) { bottom = Clamp(bottom, 0f, bMax); clamp += " dol"; }
+            // 623u (zdjecie at-623t dziennik623-zamkniety: tabliczka "Log" wisiala nad mapa ok. 8 jednostek nad zakladka z mieczami - zapas 8 i zapas na
+            // rozwiniecie paska liczb liczone jak dla panelu): zamkniety dziennik - przycisk Log stoi NA tabliczce zbiorki, dol = jej gora z ukladu poprzedniej
+            // klatki (co 0,25 s, takze gdy pasek liczb sie rozwija i tabliczka jedzie w gore). Bez widocznej tabliczki - jak dotad.
+            bool docked = false;
+            float plateTop;
+            if (ParchState == 2 && (kind == 1 || kind == 2) && GatherPlateTop(out plateTop))
+            {
+                float pb = (H - plateTop) / k;
+                if (pb >= 0f && pb <= bMax) { bottom = pb; docked = true; }
+            }
             if (kind != _plKind || Math.Abs(bottom - _plB) >= 1f || Math.Abs(right - _plR) >= 1f || Math.Abs(width - _plW) >= 1f)
             {
                 _plKind = kind; _plB = bottom; _plR = right; _plW = width;
                 _placeNote = (kind == 1 || kind == 2
-                    ? "nad paskiem mapy (dol " + F0(bottom) + (kind == 1 ? " z zapasem na rozwiniecie" : " nad widzetem stalym") + ", prawy brzeg " + F0(right) + ", szerokosc " + F0(width) + ")"
+                    ? "nad paskiem mapy (dol " + F0(bottom) + (docked ? " - przycisk Log na tabliczce zbiorki" : kind == 1 ? " z zapasem na rozwiniecie" : " nad widzetem stalym") + ", prawy brzeg " + F0(right) + ", szerokosc " + F0(width) + ")"
                     : kind == 3 ? "pasek mapy bez widzetow w pasie panelu - dol " + F0(bottom)
                     : kind == 4 ? "miejsce zapasowe (dol " + F0(bottom) + ", prawy brzeg " + F0(right) + ") - pomiar paska dal miejsce poza ekranem"
                     : "bez paska mapy - dol " + F0(bottom))
@@ -603,6 +613,24 @@ namespace Armoury
                 else if (c.Bottom - c.Top >= 2f && cy < minTop) minTop = cy;
             }
             return Math.Max(0f, (bottom - minTop) / k);
+        }
+
+        /// <summary>623u: gora tabliczki zbiorki armii (przycisk w MapGatherArmyButton - przy stylu paska zadokowany na sznurze, MapBarSkin623.ArmyPlate)
+        /// w pikselach strony z ukladu poprzedniej klatki (suma Top do korzenia - Top zawiera PositionYOffset). false - brak widocznej tabliczki.</summary>
+        private static bool GatherPlateTop(out float top)
+        {
+            top = 0f;
+            var g = _barGather;
+            if (g == null || !g.IsVisible) return false;
+            for (int i = 0; i < g.ChildCount; i++)
+            {
+                var b = g.GetChild(i) as ButtonWidget;
+                if (b == null || !b.IsVisible || b.Bottom - b.Top < 2f) continue;
+                int n = 0;
+                for (Widget p = b; p != null && n < 64; p = p.ParentWidget, n++) top += p.Top;
+                return true;
+            }
+            return false;
         }
 
         /// <summary>623s2: szerokosc przycisku "Log" = szerokosc tabliczki zbiorki armii (przycisk w MapGatherArmyButton, gra 69), te same krawedzie.</summary>

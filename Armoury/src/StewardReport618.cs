@@ -295,6 +295,7 @@ namespace Armoury
         /// <summary>SubModuleMain.OnApplicationTick (co klatke): klawisze, zmiana ekranu, autotest zdjec.</summary>
         internal static void AppTick(float dt)
         {
+            FrameCount623(dt);   // 623u: licznik klatek dla zdjec (stan na zdjeciu dopiero po wyrenderowaniu)
             if (_layer != null)
             {
                 try { FrameTick(); }

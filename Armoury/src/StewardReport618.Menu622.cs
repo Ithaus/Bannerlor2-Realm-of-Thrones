@@ -26,6 +26,13 @@ namespace Armoury
         private static string _pairMenu623;
         private static bool _pairFirstLeft623;
         private static int _pairAt623, _pairWait623;
+        private static readonly Steady623 _menuDrawn623 = new Steady623();   // 623u: zdjecie po wyrenderowaniu ukladu karty
+
+        /// <summary>623u: klucz stanu ekranu dla zdjecia karty menu - menu, uklad, polozenie, karta nad menu, nakladka chwilowo bez stylu (zdjecie 623p -off).</summary>
+        private static string MenuShotKey623(string menu, bool left, bool ready)
+        {
+            return menu + "|" + (left ? "L" : "C") + (ready ? "1" : "0") + ((Card5.IsOpen || Card5Ask.AnyActive()) ? "k" : "-") + (_goraOffKind623 != null ? "o" : "-");
+        }
 
         internal static string Placement623(bool left) { return left ? "lewo" : "srodek"; }
 
@@ -40,10 +47,13 @@ namespace Armoury
                 if (_menuShot622.Contains(menu)) return;
                 if (!string.Equals(_menuSeen622, menu, StringComparison.Ordinal)) { _menuSeen622 = menu; _menuSeenAt622 = Environment.TickCount; return; }
                 if (unchecked(Environment.TickCount - _menuSeenAt622) < 1500) return;
-                if (Card5.IsOpen || Card5Ask.AnyActive()) return;   // inna karta nad menu - zdjecie pozniej
                 bool ready;
                 bool left = CampMenuCard619.PlacedLeft(out ready);
-                if (!ready) return;
+                // 623u: stan dopiero po wyrenderowaniu (3 spokojne klatki od zmiany) - w at-623t zdjecie "lewo-town" mialo jeszcze mape bez menu
+                bool drawn = _menuDrawn623.Drawn(MenuShotKey623(menu, left, ready));
+                if (Card5.IsOpen || Card5Ask.AnyActive()) return;   // inna karta nad menu - zdjecie pozniej
+                if (_goraOffKind623 != null) return;   // 623u: nakladka chwilowo bez stylu (zdjecie 623p -off) - zdjecie karty po powrocie stylu
+                if (!ready || !drawn) return;
                 _menuShot622.Add(menu);
                 Log.Info(P + "zdjecie karty menu (623a, uklad " + Placement623(left) + ") - " + menu + ": " + Shot("karta5-menu-" + Placement623(left) + "-" + menu) + ".");
                 _pairMenu623 = menu; _pairFirstLeft623 = left; _pairAt623 = Environment.TickCount;
@@ -64,13 +74,18 @@ namespace Armoury
             }
             bool ready;
             bool left = CampMenuCard619.PlacedLeft(out ready);
+            bool drawn = _menuDrawn623.Drawn(MenuShotKey623(menu, left, ready));   // 623u: drugi uklad na zdjeciu dopiero po wyrenderowaniu
             if (!ready || left == _pairFirstLeft623)
             {
                 if (el > 6000) { Log.Info(P + "karta menu (623a) - " + menu + ": drugi uklad nie stanal w 6 s - bez drugiego zdjecia."); EndPair623(); }
                 return;
             }
             if (el < 1200) return;
-            if (Card5.IsOpen || Card5Ask.AnyActive()) { if (el > 6000) EndPair623(); return; }
+            if (Card5.IsOpen || Card5Ask.AnyActive() || _goraOffKind623 != null || !drawn)
+            {
+                if (el > 6000) { Log.Info(P + "karta menu (623a) - " + menu + ": drugi uklad nie narysowany w 6 s (karta nad menu, zdjecie nakladki albo dlugie klatki) - bez drugiego zdjecia."); EndPair623(); }
+                return;
+            }
             Log.Info(P + "zdjecie karty menu (623a, uklad " + Placement623(left) + ") - " + menu + ": " + Shot("karta5-menu-" + Placement623(left) + "-" + menu) + ".");
             EndPair623();
         }

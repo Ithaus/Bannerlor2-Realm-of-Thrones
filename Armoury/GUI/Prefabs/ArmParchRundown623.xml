@@ -56,12 +56,16 @@
                         <Widget Id="Explanations" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" MarginTop="3" MarginBottom="3">
                           <Children>
 
-                            <GridWidget Id="Lines" DataSource="{Lines}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MinWidth="240" MinHeight="15"  HorizontalAlignment="Center" DefaultCellWidth="50" DefaultCellHeight="22" RowCount="40" GridLayout.Direction="ColumnFirst" UseDynamicCellWidth="true">
+                            <!-- 623u: dlugi wiersz - nazwa zawinieta w kilka linii (ParchGameTip623.WrapLine, 62 znaki), wiersz rosnie w pionie (UseDynamicCellHeight,
+                                 wiersz i nazwa CoverChildren od 22); odstep nazwa-wartosc: wartosc MarginLeft 12, a wiersz MarginRight 20 (8 + 12) - RundownLineWidget gry
+                                 przesuwa wartosc o szerokosc kolumny minus (nazwa + wartosc + marginesy wiersza), wiec najdluzszy wiersz ma 24 jednostki przerwy,
+                                 a prawe krawedzie wartosci wszystkich wierszy stoja 8 przed brzegiem kolumny jak w grze (w grze najdluzszy wiersz mial przerwe 0: "total)0"). -->
+                            <GridWidget Id="Lines" DataSource="{Lines}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MinWidth="240" MinHeight="15"  HorizontalAlignment="Center" DefaultCellWidth="50" DefaultCellHeight="22" RowCount="40" GridLayout.Direction="ColumnFirst" UseDynamicCellWidth="true" UseDynamicCellHeight="true">
                               <ItemTemplate>
-                                <RundownLineWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="StretchToParent" MarginLeft="8" MarginRight="8" NameTextWidget="Name" ValueTextWidget="Value" Value="@Value">
+                                <RundownLineWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MinHeight="22" MarginLeft="8" MarginRight="20" NameTextWidget="Name" ValueTextWidget="Value" Value="@Value">
                                   <Children>
-                                    <TextWidget Id="Name" WidthSizePolicy="CoverChildren" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Text="@Name" Brush="ArmTip623.Rundown.Name" />
-                                    <TextWidget Id="Value" WidthSizePolicy="CoverChildren" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="ArmTip623.Rundown.Value" Text="@ValueAsString" />
+                                    <TextWidget Id="Name" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MinHeight="22" HorizontalAlignment="Left" VerticalAlignment="Center" Text="@Name" Brush="ArmTip623.Rundown.Name" />
+                                    <TextWidget Id="Value" WidthSizePolicy="CoverChildren" HeightSizePolicy="StretchToParent" MarginLeft="12" HorizontalAlignment="Right" Brush="ArmTip623.Rundown.Value" Text="@ValueAsString" />
                                   </Children>
                                 </RundownLineWidget>
                               </ItemTemplate>

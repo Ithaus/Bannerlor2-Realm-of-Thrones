@@ -20,6 +20,13 @@ namespace Armoury
         private static string _goraSeen623, _goraOffKind623;
         private static int _goraSeenAt623, _goraOffAt623, _goraWait623;
         private static bool _goraOffDone623, _goraSkipLogged623;
+        private static readonly Steady623 _goraDrawn623 = new Steady623();   // 623u: zdjecie po wyrenderowaniu stylu / wygladu gry
+
+        /// <summary>623u: klucz stanu ekranu dla zdjecia nakladki - rodzaj, styl, karta nad mapa, para zdjec karty menu (chwilowo drugi uklad karty).</summary>
+        private static string GoraShotKey623(string kind, bool applied)
+        {
+            return (kind ?? "-") + "|" + (applied ? "S" : "G") + ((Card5.IsOpen || Card5Ask.AnyActive()) ? "k" : "-") + (_pairMenu623 != null ? "p" : "-");
+        }
 
         internal static void GoraGameEnd623()
         {
@@ -47,9 +54,11 @@ namespace Armoury
                         GoraEndOff623();
                         return;
                     }
-                    if (applied || el < 1200)
+                    // 623u: wyglad gry na zdjeciu dopiero po wyrenderowaniu (w at-623t zdjecie -off o 03:41:42 mialo jeszcze styl - jedna dluga klatka switu)
+                    bool drawnOff = _goraDrawn623.Drawn(GoraShotKey623(kind, applied));
+                    if (applied || el < 1200 || !drawnOff)
                     {
-                        if (el > 6000) { Log.Info(P + "gorna nakladka (623p) - " + kind + ": styl nie zszedl w 6 s - bez zdjecia bez stylu."); GoraEndOff623(); }
+                        if (el > 6000) { Log.Info(P + "gorna nakladka (623p) - " + kind + ": styl nie zszedl albo wyglad gry nie narysowany w 6 s - bez zdjecia bez stylu."); GoraEndOff623(); }
                         return;
                     }
                     Log.Info(P + "zdjecie gornej nakladki 623p BEZ stylu (" + MenuOverlaySkin623.PhotoNote() + "): " + Shot("gora623p-" + kind + "-off") + ".");
@@ -60,6 +69,7 @@ namespace Armoury
                 if (kind == null) { _goraSeen623 = null; return; }
                 if (_goraDone623.Contains(kind) || !ShotWanted()) return;
                 if (!string.Equals(_goraSeen623, kind, StringComparison.Ordinal)) { _goraSeen623 = kind; _goraSeenAt623 = Environment.TickCount; return; }
+                bool drawn = _goraDrawn623.Drawn(GoraShotKey623(kind, applied));   // 623u: styl na zdjeciu dopiero po wyrenderowaniu
                 if (unchecked(Environment.TickCount - _goraSeenAt623) < 1500) return;
                 if (!applied)
                 {
@@ -67,12 +77,14 @@ namespace Armoury
                     return;
                 }
                 if (Card5.IsOpen || Card5Ask.AnyActive()) return;   // karta nad mapa - zdjecie pozniej
+                if (_pairMenu623 != null || !drawn) return;   // 623u: karta menu chwilowo w drugim ukladzie albo stan jeszcze nie narysowany
                 _goraDone623.Add(kind);
                 Log.Info(P + "zdjecie gornej nakladki 623p (" + MenuOverlaySkin623.PhotoNote() + "): " + Shot("gora623p-" + kind) + ".");
                 if (!_goraOffDone623)
                 {
                     _goraOffKind623 = kind;
                     _goraOffAt623 = Environment.TickCount;
+                    _goraDrawn623.Reset();
                     MenuOverlaySkin623.PhotoSkin(0);   // chwilowo wyglad gry (klucz MCM bez zmian)
                 }
             }

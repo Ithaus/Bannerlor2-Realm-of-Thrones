@@ -93,6 +93,7 @@ namespace Armoury
         private static string Ready(int v) { return v > 0 ? "tak" : v < 0 ? "ZAPAS" : "-"; }
 
         private static readonly ListChangedEventHandler OnListChanged = ListChanged;
+        private static readonly ListChangedEventHandler OnRundownChanged = RundownChanged;   // 623u
 
         /// <summary>Raz na proces (SubModuleMain, po ParchTip623.Register).</summary>
         internal static void Install(Harmony h)
@@ -191,6 +192,23 @@ namespace Armoury
             catch (Exception e) { Stumble("Fin.przywrocenie", e); }
             _swOrig = default(InformationManager.TooltipRegistry);
             _shown++;
+            if (kind == 2 && _dsField != null && __instance != null)
+            {
+                // 623u: dlugie nazwy wierszy rozliczenia zawiniete (takze wiersze z odswiezenia co 1 s - ListChanged)
+                try
+                {
+                    var rv = _dsField.GetValue(__instance) as TaleWorlds.Core.ViewModelCollection.Information.RundownTooltip.RundownTooltipVM;
+                    var lines = rv != null ? rv.Lines : null;
+                    if (lines != null)
+                    {
+                        for (int i = 0; i < lines.Count; i++) WrapLine(lines[i]);
+                        lines.ListChanged -= OnRundownChanged;
+                        lines.ListChanged += OnRundownChanged;
+                    }
+                }
+                catch (Exception e) { Stumble("Fin.rozliczenie", e); }
+                return;
+            }
             if (kind != 1 || _dsField == null || __instance == null) return;
             try
             {
@@ -214,6 +232,57 @@ namespace Armoury
                 Recolor(list[e.NewIndex]);
             }
             catch { }
+        }
+
+        // ------------------------------------------------------------ 623u: dlugie wiersze dymka rozliczenia
+
+        /// <summary>623u (zdjecie at-623t dymek623n-zloto: wiersz rat czynszu ~170 znakow - dymek 1285 px szerokosci, wartosc "0" przyklejona do nawiasu):
+        /// nazwa wiersza dluzsza niz RundownWrap znakow zawijana w kilka linii (po slowach, przy spacji) - szerokosc kolumny jak w zwyklym dymku gry
+        /// (ok. 560 jednostek pismem 18), wiersz rosnie w pionie (siatka UseDynamicCellHeight w ArmParchRundown623). Tylko napis widoku; liczby bez zmian.</summary>
+        internal const int RundownWrap = 62;
+
+        private static void RundownChanged(object sender, ListChangedEventArgs e)
+        {
+            try
+            {
+                if (e == null || e.ListChangedType != ListChangedType.ItemAdded) return;
+                var list = sender as MBBindingList<TaleWorlds.Core.ViewModelCollection.Information.RundownTooltip.RundownLineVM>;
+                if (list == null || e.NewIndex < 0 || e.NewIndex >= list.Count) return;
+                WrapLine(list[e.NewIndex]);
+            }
+            catch { }
+        }
+
+        private static void WrapLine(TaleWorlds.Core.ViewModelCollection.Information.RundownTooltip.RundownLineVM l)
+        {
+            if (l == null) return;
+            string n = l.Name;
+            if (n == null || n.Length <= RundownWrap) return;
+            string w = Wrap(n, RundownWrap);
+            if (w != n) l.Name = w;
+        }
+
+        /// <summary>Zawijanie po slowach: linie najwyzej max znakow (slowo dluzsze niz max - samo w linii); istniejace konce linii zostaja. Powtorne wywolanie nic nie zmienia.</summary>
+        internal static string Wrap(string s, int max)
+        {
+            var sb = new System.Text.StringBuilder(s.Length + 8);
+            var parts = s.Split('\n');
+            for (int p = 0; p < parts.Length; p++)
+            {
+                if (p > 0) sb.Append('\n');
+                string line = parts[p];
+                int len = 0;
+                var words = line.Split(' ');
+                for (int i = 0; i < words.Length; i++)
+                {
+                    string word = words[i];
+                    if (len > 0 && len + 1 + word.Length > max) { sb.Append('\n'); len = 0; }
+                    else if (i > 0) { sb.Append(' '); len++; }
+                    sb.Append(word);
+                    len += word.Length;
+                }
+            }
+            return sb.ToString();
         }
 
         private static void Recolor(TooltipProperty p)

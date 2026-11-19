@@ -255,14 +255,37 @@ namespace Armoury
 
         internal Card5Deal Side(IFaction f)
         {
+            var c = f as Clan;
+            if (c != null) return Side(c);   // 623u: rod - imie jak nizej (ROT "Tully,Blackfish")
             try { if (f != null) { Other = f.Banner; OtherName = f.Name != null ? f.Name.ToString() : ""; } } catch { }
             return this;
         }
 
         internal Card5Deal Side(Clan c)
         {
-            try { if (c != null) { Other = c.Banner; OtherName = c.Name != null ? c.Name.ToString() : ""; } } catch { }
+            try { if (c != null) { Other = c.Banner; OtherName = ClanTitle(c); } } catch { }
             return this;
+        }
+
+        /// <summary>623u (zdjecie at-623t karta5-decyzja-okup-oblegajacy: podtytul "Baratheon,Stannis"): rody jednej postaci w ROT maja nazwe "Nazwisko,Imie"
+        /// (spclans.xml: Baratheon,Stannis; Tully,Blackfish; Selmy, Barristan...). Taka nazwa na karcie - pelne imie glowy rodu, gdy zawiera nazwisko
+        /// ("Brynden Tully"), inaczej "Imie Nazwisko" ("Stannis Baratheon"). Zwykle nazwy rodow bez zmian.</summary>
+        internal static string ClanTitle(Clan c)
+        {
+            if (c == null || c.Name == null) return "";
+            string n = c.Name.ToString() ?? "";
+            int i = n.IndexOf(',');
+            if (i <= 0 || i >= n.Length - 1 || n.IndexOf(',', i + 1) >= 0) return n;
+            string sur = n.Substring(0, i).Trim(), given = n.Substring(i + 1).Trim();
+            if (sur.Length == 0 || given.Length == 0) return n;
+            try
+            {
+                var l = c.Leader;
+                string ln = l != null && l.Name != null ? l.Name.ToString() : null;
+                if (!string.IsNullOrEmpty(ln) && ln.IndexOf(',') < 0 && ln.IndexOf(sur, StringComparison.OrdinalIgnoreCase) >= 0) return ln;
+            }
+            catch { }
+            return given + " " + sur;
         }
 
         internal Card5Deal Head(string text) { Facts.Add(new Fact { L = text ?? "", V = "", Head = true }); return this; }
