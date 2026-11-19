@@ -88,6 +88,8 @@ namespace Armoury
             var root = c.Root;
             var mark = c.Mark;
             if (A == null || root == null || mark == null) return;
+            // recenzja 624-quests: tla kart/tytulu sa przypinane z GlobalPosition/Size - bez pomiaru zostalyby pergaminem na caly ekran (nad arrasem)
+            bool pin = Geom624.Ok;
             c.Backdrop(mark, 1);   // len i arras zaraz po Standard.Background (z ilustracja background_quest)
 
             var left = c.FindById(root, "LeftListParent");
@@ -114,14 +116,14 @@ namespace Armoury
                     break;
                 }
                 if (c.IntroDone) c.Put(title, F624.MT, c.Orig(title, F624.MT) + 40f);
-                if (_qTitleText != null) c.InsertBg(mark, "q_title", "band_title", 0f, 0f, 0f, 0f, 1f, 3);
+                if (_qTitleText != null && pin) c.InsertBg(mark, "q_title", "band_title", 0f, 0f, 0f, 0f, 1f, 3);
             }
             else c.Miss("tytul zadan (sprite tabbar_standart)");
 
             // lewa karta
             if (left != null)
             {
-                c.InsertBg(mark, "q_left", "sheet", 0f, 0f, 0f, 0f, 1f, 3);
+                if (pin) c.InsertBg(mark, "q_left", "sheet", 0f, 0f, 0f, 0f, 1f, 3);
                 FrameOff(c, left);
                 if (c.IntroDone) c.Put(left, F624.MT, Math.Max(c.Orig(left, F624.MT), QTop - mainMT));
                 StyleLeftCard(c, left);
@@ -135,13 +137,14 @@ namespace Armoury
             _qStages = c.FindById(root, "CurrentQuestStagesList");
             if (_qActive != null) c.Rows("q_active", _qActive, _qRowActive);
             if (_qOld != null) c.Rows("q_old", _qOld, _qRowOld);
+            if (_qKeys.Count > 64) PruneStageKeys(c);   // recenzja 624-quests: wpisy etapow poprzednich zadan (wypadly z drzewa) - bez narastania
             if (_qStages != null) c.Rows("q_stages", _qStages, _qStage);
             _qActive0 = First(_qActive); _qOld0 = First(_qOld); _qStages0 = First(_qStages);
 
             // prawa karta "pismo"
             if (right != null)
             {
-                c.InsertBg(mark, "q_right", "sheet", 0f, 0f, 0f, 0f, 1f, 3);
+                if (pin) c.InsertBg(mark, "q_right", "sheet", 0f, 0f, 0f, 0f, 1f, 3);
                 var head = FindTitleBox(c, right);
                 var sp = ChildOfType(right, "ScrollablePanel");
                 if (c.IntroDone)
@@ -167,7 +170,8 @@ namespace Armoury
                     while (top != null && top.ParentWidget != null && !ReferenceEquals(top.ParentWidget, mark)) top = top.ParentWidget;
                     if (top != null && ReferenceEquals(top.ParentWidget, mark) && Geom624.Ok)
                     {
-                        float k = Inv(c), sw = Geom624.SizeX(mark) * k, x0 = (Geom624.PosX(right) - Geom624.PosX(mark)) * k, rw = Geom624.SizeX(right) * k;
+                        // recenzja 624-quests: bez PositionXOffset wjazdu (VisualDefinition RightPanel, cel 0) - Done od razu w miejscu docelowym
+                        float k = Inv(c), sw = Geom624.SizeX(mark) * k, x0 = (Geom624.PosX(right) - Geom624.PosX(mark)) * k - right.PositionXOffset, rw = Geom624.SizeX(right) * k;
                         if (sw > 100f && rw > 100f)
                         {
                             c.Put(top, F624.ML, Math.Max(0f, x0));
@@ -427,6 +431,17 @@ namespace Armoury
             if (d.VerticalAlignment != VerticalAlignment.Bottom) d.VerticalAlignment = VerticalAlignment.Bottom;
             float off = Math.Max(6f, item.MarginBottom * 0.5f + 6f);   // w odstepie miedzy wpisami (RightPanel.QuestStage.Margin.Bottom)
             if (d.PositionYOffset != off) d.PositionYOffset = off;
+        }
+
+        private static readonly List<Widget> _qDeadKeys = new List<Widget>();
+
+        /// <summary>Klucze kresek etapow, ktorych wpisy wypadly z drzewa (ich tla zdejmuje Prune bazy - rodzic poza drzewem).</summary>
+        private static void PruneStageKeys(Scr624Ctx c)
+        {
+            _qDeadKeys.Clear();
+            foreach (var kv in _qKeys) if (!c.Alive(kv.Key)) _qDeadKeys.Add(kv.Key);
+            for (int i = 0; i < _qDeadKeys.Count; i++) _qKeys.Remove(_qDeadKeys[i]);
+            _qDeadKeys.Clear();
         }
 
         // ------------------------------------------------------------ tla kart przypiete do prostokatow paneli
