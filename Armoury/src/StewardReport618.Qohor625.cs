@@ -19,6 +19,39 @@ namespace Armoury
     {
         private static bool _qohorShots625;
         private static int _qohorIdx625, _qohorWait625;
+        private static bool _tipHook625;
+        private static int _tipHid625;
+        private static string _tipWho625;
+
+        private static List<TooltipProperty> SmithTipProps625()
+        {
+            var perk = DefaultPerks.Crafting.LegendarySmith;
+            return perk != null ? CampaignUIHelper.GetPerkEffectText(perk, true) : null;
+        }
+
+        /// <summary>624z: diagnostyka zdjecia dymka - ile razy gra/mod zgasily dymek miedzy pokazaniem a zdjeciem i kto pierwszy (4 ramki stosu poza InformationManager).</summary>
+        private static void TipHidden625()
+        {
+            _tipHid625++;
+            if (_tipWho625 != null) return;
+            try
+            {
+                var fr = new System.Diagnostics.StackTrace(1, false).GetFrames();
+                var sb = new System.Text.StringBuilder();
+                int n = 0;
+                if (fr != null)
+                    for (int i = 0; i < fr.Length && n < 4; i++)
+                    {
+                        var m = fr[i].GetMethod();
+                        if (m == null || m.DeclaringType == null || m.DeclaringType.Name == "InformationManager" || m.DeclaringType.Name == "MBInformationManager") continue;
+                        if (n > 0) sb.Append(" <- ");
+                        sb.Append(m.DeclaringType.Name).Append('.').Append(m.Name);
+                        n++;
+                    }
+                _tipWho625 = n > 0 ? sb.ToString() : "?";
+            }
+            catch { _tipWho625 = "?"; }
+        }
 
         private static void QohorShotStep625()
         {
@@ -28,15 +61,32 @@ namespace Armoury
                 {
                     case 230:
                         {
-                            var perk = DefaultPerks.Crafting.LegendarySmith;
-                            List<TooltipProperty> props = perk != null ? CampaignUIHelper.GetPerkEffectText(perk, true) : null;
+                            List<TooltipProperty> props = SmithTipProps625();
                             if (props != null && props.Count > 0) InformationManager.ShowTooltip(typeof(List<TooltipProperty>), props);
                             Log.Info(P + "dymek perku Legendary Smith (625a): wierszy " + (props != null ? props.Count : 0) + ".");
-                            _shotStage = 231; _shotAt = _shotClock + 1.5f;
+                            // 624z: at-623z2 - dymek zgaszony przed zdjeciem (mapa z menu osady po zdjeciach 624m-g); kto gasi - jedna linia ze stosem
+                            _tipHid625 = 0; _tipWho625 = null;
+                            if (!_tipHook625) { _tipHook625 = true; InformationManager.OnHideTooltip += TipHidden625; }
+                            _shotStage = 234; _shotAt = _shotClock + 1.2f;
+                            return;
+                        }
+                    case 234:
+                        {
+                            // tuz przed zdjeciem jeszcze raz (gaszenie przez menu osady/karte w tle nie zabiera zdjecia), zdjecie po 0,3 s
+                            List<TooltipProperty> props = SmithTipProps625();
+                            if (props != null && props.Count > 0) InformationManager.ShowTooltip(typeof(List<TooltipProperty>), props);
+                            _shotStage = 231; _shotAt = _shotClock + 0.3f;
                             return;
                         }
                     case 231:
+                        {
+                            bool on = false;
+                            try { on = InformationManager.GetIsAnyTooltipActive(); } catch { }
+                            Log.Info(P + "dymek perku (625a) przed zdjeciem: " + (on ? "widoczny" : "NIEWIDOCZNY") + ", gaszony w czasie czekania " + _tipHid625 + " razy"
+                                     + (_tipWho625 != null ? " (pierwszy raz: " + _tipWho625 + ")" : "") + ".");
+                        }
                         Log.Info(P + "zdjecie dymka perku (625a): " + Shot("dymek625-legendary-smith") + ".");
+                        if (_tipHook625) { _tipHook625 = false; InformationManager.OnHideTooltip -= TipHidden625; }
                         MBInformationManager.HideInformations();
                         _qohorIdx625 = 0;
                         _shotStage = 232; _shotAt = _shotClock + 1.0f;
@@ -81,6 +131,7 @@ namespace Armoury
             }
             catch (Exception e)
             {
+                if (_tipHook625) { _tipHook625 = false; try { InformationManager.OnHideTooltip -= TipHidden625; } catch { } }
                 Stumble("QohorShot625", e);
                 try { Card5Ask.PhotoClose(); MBInformationManager.HideInformations(); } catch { }
                 _shotStage = 99; _shotAt = _shotClock + 1.0f;
