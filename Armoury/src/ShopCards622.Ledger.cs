@@ -50,10 +50,14 @@ namespace Armoury
             return Math.Max(1, nice);
         }
 
-        private static void FillLedger(Card5VM vm, Spec s, LedgerInfo L)
+        private static void FillLedger(Card5VM vm, Spec s, LedgerInfo L) { FillLedgerSide(vm, s, L, s.Tab == 1 ? 1 : 0); }
+
+        /// <summary>624m-c: ta sama ksiega, strona podana wprost (0 Borrow, 1 Repay; kwota w s.Amount[side]) - karta kasy rady (Purse624) ma wiecej zakladek
+        /// i Borrow / Repay nie zawsze na indeksach 0 / 1.</summary>
+        internal static void FillLedgerSide(Card5VM vm, Spec s, LedgerInfo L, int side)
         {
             if (L == null) throw new InvalidOperationException("brak danych ksiegi");
-            int tab = s.Tab == 1 ? 1 : 0;
+            int tab = side == 1 ? 1 : 0;
             bool borrow = tab == 0;
             long gold = PlayerGold();
             vm.BodyTextValue = (string.IsNullOrEmpty(s.Note) ? "" : s.Note + "\n\n") + (L.Lead ?? "");

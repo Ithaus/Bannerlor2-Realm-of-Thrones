@@ -650,6 +650,9 @@ namespace Armoury
             catch (Exception e) { ViewStumble("RealmConsequence", e); }
         }
 
+        /// <summary>624m-c: tresc okna Realm ledger (tytul, opis, wiersze) dla karty ksiegi osady (Books624, zakladka Realm) - te same liczby co okno.</summary>
+        internal static void RealmBuild624(Settlement st, out string title, out string desc, List<InquiryElement> list) { RealmText(st, out title, out desc, list); }
+
         /// <summary>Okno Realm ledger: krolestwo wlasciciela osady (region osady liczy sie do krolestwa wlasciciela warowni) - w opisie krolestwo i swiat, w liscie
         /// region na wiersz (wedlug ludzi; dymek - sklad z liczbami, Dostatek, dochod) i objasnienie liczb.</summary>
         private static void RealmText(Settlement st, out string title, out string desc, List<InquiryElement> list)
