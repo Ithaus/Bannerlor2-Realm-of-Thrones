@@ -4540,6 +4540,46 @@ namespace Armoury
         [SettingPropertyGroup("Iron Bank")]
         public float HistUniquePrestige { get; set; } = 4f;
 
+        [SettingPropertyBool("Noble Arms Finish", HintText = "a lord's weapon is priced as a lord's weapon: swords, two-handed weapons and polearms of tier V and VI carry in their worth the work of the goldsmith and cutler that made a knight's blade into a lord's - a silvered hilt on tier V, a gilded hilt and fittings on tier VI, the scabbard and the polish - reckoned from the price of gold and silver and the master's day wage, with the same maker's profit. A tier V sword goes from about 104 to about 150 pence, a tier VI sword from about 185 to about 550, a masterwork one about 1 400 and a legendary one about 2 700 - the price of a lord's sword of the age, while a village is still worth far more. The town workshops pay the same: the finishing days take their hands and wages and they buy the gold and silver from the town, so such blades are rarer. Repairs and your own anvil time count only the blade. Off = priced as plain smith's work, as before (prices of items already in the world are recalculated after loading a save)", RequireRestart = false)]
+        [SettingPropertyGroup("Iron Bank")]
+        public bool NobleArmsFinish { get; set; } = true;
+
+        [SettingPropertyFloatingInteger("Noble Arms Gilding Scale", 0.00f, 4.00f, "0.00", HintText = "with Noble Arms Finish: how rich the finish is - the gold, silver and days of the finish are multiplied by this (2 = twice as rich: a tier VI sword about 900 pence) (prices of items already in the world are recalculated after loading a save)", RequireRestart = false)]
+        [SettingPropertyGroup("Iron Bank")]
+        public float NobleArmsGildingScale { get; set; } = 1f;
+
+        [SettingPropertyBool("Noble Arms Finish Metal", HintText = "with Noble Arms Finish: the finish includes its gold and silver, which the workshops buy from the town. Off = only the goldsmith's and cutler's days count, in the worth and at the workshops (prices of items already in the world are recalculated after loading a save)", RequireRestart = false)]
+        [SettingPropertyGroup("Iron Bank")]
+        public bool NobleArmsFinishMetal { get; set; } = true;
+
+        [SettingPropertyBool("Noble Arms Finish In Clock", HintText = "with Noble Arms Finish: the finishing days count at your own anvil too, so a tier V or VI blade takes longer to forge. Off = your anvil counts only the blade, as before", RequireRestart = false)]
+        [SettingPropertyGroup("Iron Bank")]
+        public bool NobleArmsFinishInClock { get; set; } = false;
+
+        [SettingPropertyFloatingInteger("Noble Arms Silver Grams T5", 0.00f, 100.00f, "0.0", HintText = "with Noble Arms Finish: grams of silver in the finish of a tier V weapon (prices of items already in the world are recalculated after loading a save)", RequireRestart = false)]
+        [SettingPropertyGroup("Iron Bank")]
+        public float NobleArmsSilverGramsT5 { get; set; } = 15f;
+
+        [SettingPropertyFloatingInteger("Noble Arms Finish Days T5", 0.00f, 30.00f, "0.0", HintText = "with Noble Arms Finish: days of the goldsmith and cutler on a tier V weapon, at the master's day wage of tier V (prices of items already in the world are recalculated after loading a save)", RequireRestart = false)]
+        [SettingPropertyGroup("Iron Bank")]
+        public float NobleArmsFinishDaysT5 { get; set; } = 3f;
+
+        [SettingPropertyFloatingInteger("Noble Arms Gold Grams T6", 0.00f, 100.00f, "0.0", HintText = "with Noble Arms Finish: grams of gold in the finish of a tier VI weapon (prices of items already in the world are recalculated after loading a save)", RequireRestart = false)]
+        [SettingPropertyGroup("Iron Bank")]
+        public float NobleArmsGoldGramsT6 { get; set; } = 15f;
+
+        [SettingPropertyFloatingInteger("Noble Arms Silver Grams T6", 0.00f, 200.00f, "0.0", HintText = "with Noble Arms Finish: grams of silver in the finish of a tier VI weapon (prices of items already in the world are recalculated after loading a save)", RequireRestart = false)]
+        [SettingPropertyGroup("Iron Bank")]
+        public float NobleArmsSilverGramsT6 { get; set; } = 30f;
+
+        [SettingPropertyFloatingInteger("Noble Arms Finish Days T6", 0.00f, 60.00f, "0.0", HintText = "with Noble Arms Finish: days of the goldsmith and cutler on a tier VI weapon, at the master's day wage of tier VI (prices of items already in the world are recalculated after loading a save)", RequireRestart = false)]
+        [SettingPropertyGroup("Iron Bank")]
+        public float NobleArmsFinishDaysT6 { get; set; } = 12f;
+
+        [SettingPropertyFloatingInteger("Hist Penny Silver Grams", 0.50f, 3.00f, "0.00", HintText = "grams of fine silver in one penny (the English sterling penny of 1279-1344: 22 grains of sterling silver); gives the price of silver wherever silver is counted by weight, so far in the finish of lords' weapons (prices of items already in the world are recalculated after loading a save)", RequireRestart = false)]
+        [SettingPropertyGroup("Iron Bank")]
+        public float HistPennySilverGrams { get; set; } = 1.32f;
+
         [SettingPropertyFloatingInteger("Hist Bulk Unit Factor", 0.00f, 40.00f, "0.00", HintText = "ore and timber are sold by the load: one unit weighs this many times the game's 10 kg, so a unit costs whole pence (ore 100 kg = about 8 d, timber 100 kg = about 4 d) instead of a fraction of a penny rounded up to 1-2; village output, town use and every recipe are counted by weight, so nothing else changes. New campaigns only: with Bulk Unit Per Campaign a campaign keeps the load it was begun with (saved with it), and moving this slider later changes nothing in it", RequireRestart = false)]
         [SettingPropertyGroup("Iron Bank")]
         public float HistBulkUnitFactor { get; set; } = 10f;
@@ -7505,6 +7545,14 @@ namespace Armoury
         [SettingPropertyBool("Craft Orders Opened Only", HintText = "new smithing orders ask only for weapon classes you can actually forge - every slot of the class must have a part you have unlocked - and for parts at most one tier above your best unlocked part of that class, so no order is impossible because of the forge gate. In a new campaign the starting orders are redrawn once on the first day by the same rule. Off = any class and tier, as before", RequireRestart = false)]
         [SettingPropertyGroup("The forge gate")]
         public bool CraftOrdersOpenedOnly { get; set; } = true;
+
+        [SettingPropertyBool("Craft Order Strict Stats", HintText = "a smithing order is fulfilled only when the weapon's reach and EVERY damage the client asked for (swing, thrust, missile) each reach at least Craft Order Stat Tolerance of what was ordered - a surplus of speed or of another damage no longer makes up for a short blade. Damage counts with the piece's quality, as the game counts it. When one falls short the client is displeased, as in the game: he pays about half the reward (less for a cheaper weapon) and you get half the smithing experience; the window, the coin and the experience always agree. The same for you and for a companion working your forge. Off = the game's rule (the sum of all differing stats)", RequireRestart = false)]
+        [SettingPropertyGroup("The forge gate")]
+        public bool CraftOrderStrictStats { get; set; } = true;
+
+        [SettingPropertyFloatingInteger("Craft Order Stat Tolerance", 0.50f, 1.00f, "0.00", HintText = "with Craft Order Strict Stats: the share of each ordered number (reach and each damage) the forged weapon must reach; 0.95 lets a blade fall short by about as much as a dull piece of the same weapon", RequireRestart = false)]
+        [SettingPropertyGroup("The forge gate")]
+        public float CraftOrderStatTolerance { get; set; } = 0.95f;
 
         [SettingPropertyBool("Quest Reward From Giver", HintText = "a quest reward is paid by the one who asked for the work: the notable, lord or gang leader pays from his own purse instead of the coin appearing out of thin air. A client short of coin pays what he has and you are told ('... could pay only N of the agreed M'). A counter-offer is paid by whoever makes it, and the hourly takings of the tax-farming quest come out of the village's own purse. Off = rewards appear from nowhere as before", RequireRestart = false)]
         [SettingPropertyGroup("Quest rewards")]
@@ -15651,6 +15699,16 @@ namespace Armoury
             s.HistOldCoinFromDefinition = HistOldCoinFromDefinition;
             s.HistResearchFromOldValue = HistResearchFromOldValue;
             s.HistUniquePrestige = HistUniquePrestige;
+            s.NobleArmsFinish = NobleArmsFinish;
+            s.NobleArmsGildingScale = NobleArmsGildingScale;
+            s.NobleArmsFinishMetal = NobleArmsFinishMetal;
+            s.NobleArmsFinishInClock = NobleArmsFinishInClock;
+            s.NobleArmsSilverGramsT5 = NobleArmsSilverGramsT5;
+            s.NobleArmsFinishDaysT5 = NobleArmsFinishDaysT5;
+            s.NobleArmsGoldGramsT6 = NobleArmsGoldGramsT6;
+            s.NobleArmsSilverGramsT6 = NobleArmsSilverGramsT6;
+            s.NobleArmsFinishDaysT6 = NobleArmsFinishDaysT6;
+            s.HistPennySilverGrams = HistPennySilverGrams;
             s.HistBulkUnitFactor = HistBulkUnitFactor;
             s.HistTradeGoods = HistTradeGoods;
             s.HistLivestockPrices = HistLivestockPrices;
@@ -16391,6 +16449,8 @@ namespace Armoury
             s.CraftOrdersGiverCanPay = CraftOrdersGiverCanPay;
             s.CraftOrderClanPurse = CraftOrderClanPurse;
             s.CraftOrdersOpenedOnly = CraftOrdersOpenedOnly;
+            s.CraftOrderStrictStats = CraftOrderStrictStats;
+            s.CraftOrderStatTolerance = CraftOrderStatTolerance;
             s.QuestRewardFromGiver = QuestRewardFromGiver;
             s.QuestRewardInWageDays = QuestRewardInWageDays;
             s.QuestPlayerPaysSomeone = QuestPlayerPaysSomeone;

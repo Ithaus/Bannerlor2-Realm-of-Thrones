@@ -2895,6 +2895,7 @@ namespace Armoury
             try { WorkshopLaw.HandsStartLine(); } catch (Exception e) { Log.Error("WorkshopLaw.HandsStartLine", e); }   // 174.3: linia "Rece (174)" - po ColdStart (ten liczy dawnymi rekami)
             try { TownFletchers.SessionStart(); } catch (Exception e) { Log.Error("TownFletchers.SessionStart", e); }   // paczka 172: kandydaci strzelarzy, koszyki wzorcow, linia startowa - PO HistoricalPrices.Apply i ColdStart
             try { PriceList8.StartLine(); } catch (Exception e) { Log.Error("PriceList8.StartLine", e); }   // E8/C (253): linie startu cennika (tylko log) - PO HistoricalPrices.Apply i ClearCostCache
+            try { NobleArms626.StartLine(); } catch (Exception e) { Log.Error("NobleArms626.StartLine", e); }   // 626b: bron panska t5-t6 - mediany przed / po oprawie, przyklady z jakoscia (tylko log)
             // 321a: Recipes.AmmoStartLine przeniesione do OnAfterSessionLaunched (za ArmsPricing.RefreshAfterFinalStats) - tu bieglo PRZED zmiana statystyk ROT-RBM
             // 124: kapital startowy warsztatow w nowej monecie - TU, po HistoricalPrices.Apply. Gra wola sluchaczy zdarzenia od ostatnio
             // dopisanego (MbEvent: lista z wstawianiem na poczatek), wiec WorkshopTradeBehavior (dodany po nas) szedl PRZED przeliczeniem cen

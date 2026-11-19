@@ -740,6 +740,8 @@ namespace Armoury
                 }
                 catch (Exception e) { Log.Error("CraftOrders8.ApplyAll (GetOrderExperience)", e); }
                 Want("doswiadczenie zlecenia od wartosci sprzed przeliczenia (postfiks CraftingOrder.GetOrderExperience)", ok);
+                // 1e. 626a: zasieg i kazde obrazenia osobno (CraftOrderStrict626 - wynik, tekst, kwota i XP z tej samej metody gry)
+                CraftOrderStrict626.Wire(h, Want);
                 // 1c. oddanie zlecenia
                 ok = false;
                 try

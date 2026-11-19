@@ -4,6 +4,14 @@ import re, sys, os
 # T1: godziny obozu (regula ogolna [0, max(10, 4 x domyslna)] dawala przy domyslnej 0 suwak 0..10 - nie dalo sie ustawic 22)
 # recenzja 174: suwaki 174 zgodne z przycieciem w kodzie; K1: odsetki 0..100 (regula ogolna dawala 0..200 i 0..300)
 RANGES = {
+    'CraftOrderStatTolerance': (0.5, 1.0, "0.00"),   # 626a: CraftOrderStrict626.Tol przycina do 0.5..1
+    'NobleArmsGildingScale': (0.0, 4.0, "0.00"),   # 626b
+    'NobleArmsSilverGramsT5': (0.0, 100.0, "0.0"),   # 626b
+    'NobleArmsFinishDaysT5': (0.0, 30.0, "0.0"),   # 626b
+    'NobleArmsGoldGramsT6': (0.0, 100.0, "0.0"),   # 626b
+    'NobleArmsSilverGramsT6': (0.0, 200.0, "0.0"),   # 626b
+    'NobleArmsFinishDaysT6': (0.0, 60.0, "0.0"),   # 626b
+    'HistPennySilverGrams': (0.5, 3.0, "0.00"),   # 626b
     'FootmenRidingWaiver': (0, 100, "0"),   # 538: reczny zakres jak w McmSettings.cs
     # 436-p: smierc czy rana (421) i w symulacji (436) - zakresy jak w recznym McmSettings.cs (regula ogolna dalaby 421 0..1.40 / 0..2.40 / 0..0.60 / 0..2.00,
     # a 436 0..2.00 z dozwolonym 0 - w symulacji nikt by nie ginal)
@@ -1060,6 +1068,8 @@ PRICE_KEYS = {
         'HistMasterWageT1', 'HistMasterWagePerTier', 'HistProfitPercent', 'HistAmmoLaborMultiplier', 'HistBowLaborMultiplier', 'HistThrownOwnDays',
         # Apply / PriceOne / PriceDesign - unikaty imienne
         'HistUniquePrestige',
+        # 626b: oprawa broni panskiej (NobleArms626 - HistCostOf, WorkshopLaw)
+        'NobleArmsFinish', 'NobleArmsGildingScale', 'NobleArmsFinishMetal', 'NobleArmsSilverGramsT5', 'NobleArmsFinishDaysT5', 'NobleArmsGoldGramsT6', 'NobleArmsSilverGramsT6', 'NobleArmsFinishDaysT6', 'HistPennySilverGrams',
     },
 }
 PRICE_SUFFIX = " (prices of items already in the world are recalculated after loading a save)"

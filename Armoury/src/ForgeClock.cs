@@ -44,7 +44,10 @@ namespace Armoury
             {
                 var c = ArmsPricing.CostOf(item);
                 if (c == null) return 0f;
-                return Math.Max(0.05f, HistoricalPrices.On ? HistoricalPrices.HistDays(item, c) : c.Days);
+                float d = Math.Max(0.05f, HistoricalPrices.On ? HistoricalPrices.HistDays(item, c) : c.Days);
+                var s = Settings.Current;
+                if (s != null && s.NobleArmsFinishInClock) d += NobleArms626.Days(item);   // 626b: oprawa broni panskiej przy kowadle gracza (domyslnie NIE)
+                return d;
             }
             catch { return 0f; }
         }
