@@ -316,8 +316,14 @@ namespace Armoury
             if (t == null) return false;
             int i = 0;
             while (i < t.Length && char.IsWhiteSpace(t[i])) i++;
-            return t.Length - i >= BeeTag623.Length && string.CompareOrdinal(t, i, BeeTag623, 0, BeeTag623.Length) == 0;
+            if (t.Length - i >= BeeTag623.Length && string.CompareOrdinal(t, i, BeeTag623, 0, BeeTag623.Length) == 0) return true;
+            // 623w (Jeff: "ukryj"): ostrzezenie ROT o kolejnosci modow ("Game Model Error: Please move ROT below ...") - znane z audytu 14.10 (AM, kosmetyka,
+            // lancuchy modeli laczy Armoury); tylko nasz widok
+            return t.Length - i >= RotOrderTag623.Length && string.CompareOrdinal(t, i, RotOrderTag623, 0, RotOrderTag623.Length) == 0
+                && t.IndexOf("move ROT below", i, StringComparison.Ordinal) >= 0;
         }
+
+        private const string RotOrderTag623 = "Game Model Error:";
 
         private static ParchLog623LineVM MakeLine(object src)
         {
@@ -443,7 +449,37 @@ namespace Armoury
                 float top = H;
                 int seen = 0;
                 Widget topW = null;
+                _scanR = W;
                 Scan(_barRoot, barX, barY, spanL, W, H, 0, ref top, ref seen, ref topW);
+                // 623w (Jeff: "log przesun w lewo i nizej, wypelnic miejsce na lewo od znacznika z mieczami"): zwiniety i rozwiniety dziennik stoi NA LEWO
+                // od tabliczki zbiorki armii (prawy brzeg = lewy brzeg tabliczki + 6), dol z pasa bez tabliczki - zwykle gora paska liczb, wiec nizej o wysokosc
+                // tabliczki. Najpierw przesuniecie calego panelu w lewo; gdy w nowym pasie stoi cos wyzszego niz pasek liczb (np. ramka zegara) - ta sama lewa
+                // krawedz co dotad i wezszy panel (min. 360). Przycisk Log zamknietego dziennika zostaje na tabliczce.
+                _plBeside = false;
+                float plL, plR;
+                if (ParchState != 2 && top < H && GatherPlateX(out plL, out plR) && plR > W - right * k - 2f)
+                {
+                    float nr = (W - plL) / k + 6f;
+                    float shift = nr - right;
+                    if (shift > 0f && shift < 200f)
+                    {
+                        float[] widths = { width, width - shift };
+                        foreach (float tw in widths)
+                        {
+                            if (tw < 360f) continue;
+                            float t2 = H; int s2 = 0; Widget w2 = null;
+                            _scanR = W - nr * k;
+                            Scan(_barRoot, barX, barY, W - (nr + tw) * k, W, H, 0, ref t2, ref s2, ref w2);
+                            bool r2 = w2 != null && _barInfo != null && IsUnder(w2, _barInfo);
+                            if (t2 < H && r2 && t2 >= top - 0.5f)
+                            {
+                                right = nr; width = tw; top = t2; topW = w2; _plBeside = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                _scanR = W;
                 if (top < H)
                 {
                     // 623j: zapas na rozwiniecie tylko, gdy najwyzszy jest pasek liczb albo przycisk zbiorki (jada razem); inny widzet (wstawka, skora 623c) stoi
@@ -477,7 +513,7 @@ namespace Armoury
             {
                 _plKind = kind; _plB = bottom; _plR = right; _plW = width;
                 _placeNote = (kind == 1 || kind == 2
-                    ? "nad paskiem mapy (dol " + F0(bottom) + (docked ? " - przycisk Log na tabliczce zbiorki" : kind == 1 ? " z zapasem na rozwiniecie" : " nad widzetem stalym") + ", prawy brzeg " + F0(right) + ", szerokosc " + F0(width) + ")"
+                    ? "nad paskiem mapy (dol " + F0(bottom) + (docked ? " - przycisk Log na tabliczce zbiorki" : _plBeside ? " - na lewo od tabliczki zbiorki" : kind == 1 ? " z zapasem na rozwiniecie" : " nad widzetem stalym") + ", prawy brzeg " + F0(right) + ", szerokosc " + F0(width) + ")"
                     : kind == 3 ? "pasek mapy bez widzetow w pasie panelu - dol " + F0(bottom)
                     : kind == 4 ? "miejsce zapasowe (dol " + F0(bottom) + ", prawy brzeg " + F0(right) + ") - pomiar paska dal miejsce poza ekranem"
                     : "bez paska mapy - dol " + F0(bottom))
@@ -771,7 +807,7 @@ namespace Armoury
             float ww = w.Right - w.Left, hh = w.Bottom - w.Top;
             // 623q: przy stylu paska tlo zbiorki armii (95x70) jest bez obrazka - liczy sie tabliczka-przycisk w nim, nie puste tlo
             bool skipSelf = wid == "MapGatherArmyButton" && MapBarSkin623.ArmyPlateHidden623;
-            if (!skipSelf && ww > 2f && hh > 2f && hh < 0.5f * H && gy > 0.45f * H && gy < H && gx + ww > spanL && gx < W && gy < top) { top = gy; topW = w; }
+            if (!skipSelf && ww > 2f && hh > 2f && hh < 0.5f * H && gy > 0.45f * H && gy < H && gx + ww > spanL && gx < _scanR && gy < top) { top = gy; topW = w; }
             if (depth >= 10) return;
             int cc = w.ChildCount;
             for (int i = 0; i < cc; i++)
@@ -792,6 +828,34 @@ namespace Armoury
                 return r != null && ReferenceEquals(r, _barRoot) && (_barInfo == null || IsUnder(_barInfo, _barRoot));
             }
             catch { return false; }
+        }
+
+        private static float _scanR = float.MaxValue;
+        private static bool _plBeside;
+
+        /// <summary>623w: lewy i prawy brzeg tabliczki zbiorki armii w pikselach strony (przycisk w MapGatherArmyButton; w wygladzie gry cale tlo).</summary>
+        private static bool GatherPlateX(out float left, out float right)
+        {
+            left = 0f; right = 0f;
+            var g = _barGather;
+            if (g == null || !g.IsVisible) return false;
+            Widget t = g;
+            if (MapBarSkin623.ArmyPlateHidden623)
+            {
+                t = null;
+                for (int i = 0; i < g.ChildCount; i++)
+                {
+                    var b = g.GetChild(i) as ButtonWidget;
+                    if (b != null && b.IsVisible && b.Right - b.Left > 2f) { t = b; break; }
+                }
+                if (t == null) return false;
+            }
+            float w = t.Right - t.Left;
+            if (w < 2f) return false;
+            int n = 0;
+            for (Widget p = t; p != null && n < 64; p = p.ParentWidget, n++) left += p.Left;
+            right = left + w;
+            return true;
         }
 
         private static bool IsUnder(Widget w, Widget root)

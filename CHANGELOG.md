@@ -2,6 +2,10 @@
 
 ## 623: menu jako karta po lewej i dla wszystkich menu, pasek mapy w 5 stylach - Armoury (MapBarSkin623.cs, MapBarSkin623.Assets.cs, StewardReport618.Bar623.cs, Images/Pasek623, CampMenuCard619.cs, MenuCard622.cs, MenuCard622.All623.cs, GUI/Prefabs/ArmCampCard5.xml, Images/Card5/card5_heraldic_tall*.png, MapChatLog.cs, MapBarLaunch619.cs, StewardReport618.cs, StewardReport618.Menu622.cs, Settings.cs, McmSettings.cs, tools/raport618/rysuj_raport618.py, ParchTip623.cs, GUI/Prefabs/ArmParchHint623.xml, Images/Card5/card5_tip_paper.png, tools/dymek623/rysuj_papier.py, Images/Pasek623/1_parchment/orn, tools/pasek623/styl1v2, ParchGameTip623.cs, StewardReport618.TipGame623n.cs, GUI/Prefabs/ArmParchPropTooltip623.xml, GUI/Prefabs/ArmParchRundown623.xml)
 
+### 623w
+- Dziennik na pergaminie (zwiniety i rozwiniety) stoi na lewo od tabliczki zbiorki armii, dol na pasku liczb - wypelnia puste miejsce obok mieczy (Jeff 19.11); gdy w nowym pasie stoi cos wyzszego (ramka zegara) - wezszy panel z ta sama lewa krawedzia; przycisk Log zamknietego dziennika dalej na tabliczce.
+- Ostrzezenie ROT o kolejnosci modow ("Game Model Error: Please move ROT below ...") ukryte w dzienniku na pergaminie (Jeff: "ukryj"; audyt 14.10 - kosmetyka, lancuchy modeli laczy Armoury); dziennik gry bez zmian.
+
 ### Recenzja 623v-karta
 - **Baner powiadomienia - bezpieczniej:** odczyt gory karty jest w ochronie przed bledem (blad nie przerywa reszty kart w tej klatce), a po bledzie baner wraca na swoje miejsce z gry zamiast zostac przesuniety na stale (MenuCard622.Centre623s3.cs BannerTick623).
 
