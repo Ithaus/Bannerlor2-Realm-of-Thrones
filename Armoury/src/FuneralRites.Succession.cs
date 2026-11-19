@@ -434,7 +434,7 @@ namespace Armoury
         {
             string hn = Nm(heir), rn = Nm(rival);
             var deal = new Card5Deal("spor o sukcesje").Side(cl);
-            deal.Head("The house of " + Nm(cl));
+            deal.Head("The house of " + Card5Deal.ClanTitle(cl));   // 623v
             if (!string.IsNullOrEmpty(dead)) deal.Add("Mourned", dead);
             deal.Add("Castles and towns", Card5Deal.Fiefs(cl).ToString());
             deal.Add("Men in the field", Card5Deal.N(Card5Deal.ClanMen(cl)));

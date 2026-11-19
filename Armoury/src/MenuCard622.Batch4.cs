@@ -124,7 +124,7 @@ namespace Armoury
                 var f = p.MapFaction;
                 if (f != null && f.Name != null)
                 {
-                    string fn = f.Name.ToString();
+                    string fn = Card5Deal.Nm(f);   // 623v: rod przez ClanTitle
                     if (!string.IsNullOrEmpty(fn) && fn != n) n += ", " + fn;
                 }
             }

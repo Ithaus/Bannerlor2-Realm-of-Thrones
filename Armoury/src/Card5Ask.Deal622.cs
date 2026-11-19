@@ -320,7 +320,7 @@ namespace Armoury
         internal static string Signed(long v) { return (v > 0 ? "+" : v < 0 ? "-" : "") + Math.Abs(v).ToString("N0", Inv); }
         internal static string Days(int d) { return d + (d == 1 ? " day" : " days"); }
         internal static string Nm(Hero h) { try { return h != null && h.Name != null ? h.Name.ToString() : "-"; } catch { return "?"; } }
-        internal static string Nm(IFaction f) { try { return f != null && f.Name != null ? f.Name.ToString() : "-"; } catch { return "?"; } }
+        internal static string Nm(IFaction f) { try { var c = f as Clan; if (c != null) return ClanTitle(c); return f != null && f.Name != null ? f.Name.ToString() : "-"; } catch { return "?"; } }   // 623v: rod przez ClanTitle
         internal static string Nm(Settlement s) { try { return s != null && s.Name != null ? s.Name.ToString() : "-"; } catch { return "?"; } }
 
         /// <summary>Stosunek gracza do bohatera slowami i liczba ("friendly (+24)").</summary>

@@ -138,7 +138,7 @@ namespace Armoury
                 if (cl != null && !cl.IsEliminated && cl != n.RulingClan && cl != Clan.PlayerClan && !cl.IsUnderMercenaryService && clans.Count < 6) clans.Add(cl);
             if (clans.Count == 0) return "brak rodow do pokazania";
             var names = new List<string>();
-            foreach (var cl in clans) names.Add(cl.Name.ToString());
+            foreach (var cl in clans) names.Add(Card5Deal.ClanTitle(cl));
             Card5Ask.Decide(new InquiryData("The North has surrendered",
                 "Should the lords of the North from outside the northern lands (" + string.Join(", ", names.ToArray()) + ") swear fealty to the crown?", true, true, "Yes", "No", Nop, Nop),
                 WarTruce.ClansDeal622(n, c, clans), true);
@@ -205,7 +205,7 @@ namespace Armoury
                     new InquiryElement("rival", "Speak for " + rn, null, true, rn + " will think better of you and " + hn + " worse. The house is less likely to make its peace."),
                     new InquiryElement("none", "Stay out of it", null, true, "You take no side.")
                 };
-                Card5Ask.Decide(new MultiSelectionInquiryData("A house divided", "The house of " + cl.Name + " is divided over the succession. " + rn + " will not bow to " + hn + ".",
+                Card5Ask.Decide(new MultiSelectionInquiryData("A house divided", "The house of " + Card5Deal.ClanTitle(cl) + " is divided over the succession. " + rn + " will not bow to " + hn + ".",
                     rows, false, 1, 1, "Decide", null, delegate (List<InquiryElement> _) { }, null), FuneralRites.SuccDeal622(cl, cl.Leader, rival, null, null), true);
                 return null;
             }

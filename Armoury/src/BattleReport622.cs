@@ -181,7 +181,7 @@ namespace Armoury
             {
                 var lp = side.LeaderParty;
                 s.Leader = lp != null ? (lp.LeaderHero != null && lp.LeaderHero.Name != null ? lp.LeaderHero.Name.ToString() : (lp.Name != null ? lp.Name.ToString() : "")) : "";
-                s.Faction = side.MapFaction != null && side.MapFaction.Name != null ? side.MapFaction.Name.ToString() : "";
+                s.Faction = side.MapFaction != null && side.MapFaction.Name != null ? Card5Deal.Nm(side.MapFaction) : "";   // 623v: rod przez ClanTitle
                 foreach (var p in side.Parties)
                 {
                     if (p == null) continue;
@@ -613,7 +613,7 @@ namespace Armoury
                 if (lords.Count > 0)
                 {
                     var row = ps.Add("Lords and ladies", N(lords.Count), Card5RowVM.Gain);
-                    foreach (var h in lords) row.Add(Cut(h.Name != null ? h.Name.ToString() : "?", 40), h.Clan != null && h.Clan.Name != null ? Cut(h.Clan.Name.ToString(), 24) : "");
+                    foreach (var h in lords) row.Add(Cut(h.Name != null ? h.Name.ToString() : "?", 40), h.Clan != null && h.Clan.Name != null ? Cut(Card5Deal.ClanTitle(h.Clan), 24) : "");
                 }
                 vm.AddSection(ps);
             }

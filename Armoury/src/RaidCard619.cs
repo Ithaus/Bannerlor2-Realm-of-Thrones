@@ -217,7 +217,7 @@ namespace Armoury
                 r.HasFaction = s.HasFaction && now.HasFaction; r.DCrime = now.Crime - s.Crime;
                 var lord = LordOf(r.St);
                 r.Lord = Clean(lord != null && lord.Name != null ? lord.Name.ToString() : "");
-                try { r.Faction = Clean(r.St != null && r.St.MapFaction != null && r.St.MapFaction.Name != null ? r.St.MapFaction.Name.ToString() : ""); } catch { }
+                try { r.Faction = Clean(r.St != null && r.St.MapFaction != null && r.St.MapFaction.Name != null ? Card5Deal.Nm(r.St.MapFaction) : ""); } catch { }
             }
             catch (Exception e) { Card5.Stumble("Raid619.Settle", e); }
             finally { _snap = null; }   // migawka zuzyta - nastepny rabunek bierze swoja
