@@ -197,7 +197,16 @@ namespace Armoury
             if (c.IntroDone)
             {
                 c.PutVA(fin, VerticalAlignment.Top);
-                c.Put(fin, F624.MT, Math.Max(0f, ClanFinanceTop - fin.PositionYOffset));
+                // 624z-baza: na zakladce Fiefs prawy gorny rog zajmuje blok namiestnika (ClanFiefs) - tam Finance zostaje na wysokosci z gry
+                // (wysrodkowany + PositionYOffset 55, pod namiestnikiem); 623z2 rod-lenna: portret i imie namiestnika na Finance
+                var fiefs = c.FindById(c.Root, "ClanFiefsWidget");
+                var fp = fin.ParentWidget;
+                if (fiefs != null && fiefs.IsVisible && fp != null && Geom624.Ok && Geom624.SizeY(fp) > 1f)
+                {
+                    float mt0 = c.Orig(fin, F624.MT), mb0 = c.Orig(fin, F624.MB), ph = Geom624.SizeY(fp) * c.K, fh = c.Orig(fin, F624.SH);
+                    c.Put(fin, F624.MT, (float)Math.Round(Math.Max(0f, mt0 + (ph - mt0 - mb0 - fh) * 0.5f)));
+                }
+                else c.Put(fin, F624.MT, Math.Max(0f, ClanFinanceTop - fin.PositionYOffset));
                 c.Put(fin, F624.MR, ClanFinanceRight);
                 c.Put(fin, F624.SW, ClanFinanceWidth);
             }
@@ -400,7 +409,7 @@ namespace Armoury
             var ctx = d.Context;
             float k = ctx != null ? (d.DoNotUseCustomScale ? ctx.InverseScale : ctx.CustomInverseScale) : 1f;
             if (k <= 0f) k = 1f;
-            float sw = Geom624.SizeX(c.Root) * k, dw = Geom624.SizeX(d);
+            float sw = Geom624.PageW(c.Root) * k, dw = Geom624.SizeX(d);   // 624z-baza: strona UI w px, nie Size korzenia
             if (sw < 1f || dw < 1f) return 0f;
             float room = sw - ClanDetailRight - (Geom624.PosX(d) + dw) * k;   // od prawej krawedzi panelu do linii ClanDetailRight
             return (float)Math.Round(Math.Min(200f, -Math.Min(24f, room)));

@@ -63,6 +63,31 @@ namespace Armoury
             InvAbove(c, c.FindById(root, "TradeLabelContainer"), "TradeLabelContainer", above);
             InvAbove(c, c.FindById(root, "DonationLabelContainer"), "DonationLabelContainer", above);
             InvAbove(c, c.FindById(root, "WarningsAndSwapPlacesPanel"), "WarningsAndSwapPlacesPanel", above + 56f);
+            InvWeight(c, root);
+        }
+
+        /// <summary>624z-baza: znaczek ciezaru postaci (sprite Inventory\WeightIcon 100x100, MarginTop 770 w RightEquipmentList; dol 1020 j. od gory przy
+        /// 1080) wchodzil pod pasek (623z2: '484' w polowie zasloniety, takze w -off). Prawa kolumna sprzetu (CoverChildren, od gory CenterMiddlePanel)
+        /// w gore o tyle, ile znaczek wchodzi pod linie - najwyzej 50 j. (pierwszy slot ma MarginTop 50: dalej weszlby na naglowek); reszte zglasza CheckClear.</summary>
+        private static void InvWeight(Scr624Ctx c, Widget root)
+        {
+            var rel = c.FindById(root, "RightEquipmentList");
+            if (rel == null || !Geom624.Ok || c.Line <= 0f) return;
+            Widget wi = null;
+            for (int i = 0; i < rel.ChildCount && wi == null; i++)
+            {
+                var ch = rel.GetChild(i);
+                var sp = ch != null ? c.OrigSprite(ch) : null;
+                if (sp != null && sp.Name == "Inventory\\WeightIcon") wi = ch;
+            }
+            if (wi == null || !wi.IsVisible || Geom624.SizeY(wi) < 1f) return;
+            float k = c.K;
+            float mt0 = c.Orig(rel, F624.MT);
+            float bottomGame = (Geom624.PosY(wi) + Geom624.SizeY(wi)) * k + (mt0 - rel.MarginTop);   // dol bez naszego przesuniecia
+            float over = bottomGame - (c.ScreenHU - c.Line - 2f);
+            float up = (float)Math.Ceiling(Math.Min(50f, Math.Max(0f, over)));
+            c.Put(rel, F624.MT, mt0 - up);
+            c.WatchClear("wskaznik wagi", wi);
         }
 
         private static void InvAbove(Scr624Ctx c, Widget w, string name, float want)

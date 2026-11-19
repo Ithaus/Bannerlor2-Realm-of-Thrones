@@ -27,8 +27,19 @@ namespace Armoury
             float px = Math.Max(lt, rt);
             if (px <= 0f) return GameLine;
             float k = ctx.CustomInverseScale > 0f ? ctx.CustomInverseScale : 1f;
-            return Math.Max(GameLine, (float)Math.Ceiling(px * k) + Gap);
+            float line = Math.Max(GameLine, (float)Math.Ceiling(px * k) + Gap);
+            // 624z-baza: bezpiecznik jednostek - pasek nigdy nie siega 35% ekranu (623z2: linia 1186 j. przy ekranie 1080 j. z Size korzenia);
+            // zly pomiar = linia gry, raz w logu
+            float hu = h * k;
+            if (hu > 100f && line > hu * 0.35f)
+            {
+                if (!_lineSane) { _lineSane = true; Log.Info(P + "linia " + line.ToString("0") + " j. przy ekranie " + hu.ToString("0") + " j. - pomiar paska niewiarygodny, linia gry " + GameLine.ToString("0") + " j. (624z-baza)."); }
+                return GameLine;
+            }
+            return line;
         }
+
+        private static bool _lineSane;
 
         // panele znane z rozpoznania 624 (Id albo "^Id" = rodzic widzetu o tym Id); dodatek do linii
         private struct RoomT { public string Id; public float Extra; public RoomT(string id, float e) { Id = id; Extra = e; } }
@@ -41,7 +52,9 @@ namespace Armoury
             new[] { new RoomT("OtherPartyPanel", 0f), new RoomT("MainPartyPanel", 0f) },
             new[] { new RoomT("^LeftListParent", 0f) },                                 // zadania: glowny ListPanel (MarginBottom 90)
             null,                                                                       // encyklopedia - ramka Encyclopedia.Frame robi ekran
-            new[] { new RoomT("^ClanMembersWidget", 0f) },                             // rod: "Lower Half" (MarginBottom 75)
+            new[] { new RoomT("^ClanMembersWidget", 0f), new RoomT("^ClanFiefsWidget", 0f), new RoomT("^ClanPartiesWidget", 0f),
+                    new RoomT("^ClanIncomeWidget", 0f) },                                // rod: "Lower Half" (MarginBottom 75) - rodzic kazdej zakladki
+
             new[] { new RoomT("ClansPanel", 0f), new RoomT("FiefsPanel", 0f), new RoomT("PoliciesPanel", 0f), new RoomT("ArmiesPanel", 0f),
                     new RoomT("DiplomacyPanel", 0f), new RoomT("BannerKingsPanel", 0f) },
             new[] { new RoomT("LeftPanel", 16f) },                                      // port
@@ -56,7 +69,11 @@ namespace Armoury
             // tylko widzety, ktorych rodzic siega dolu ekranu (margines liczy sie wtedy od dolu ekranu); przyciski w ramce/okienku (encyklopedia,
             // popupy) - margines liczylby sie od dolu ramki: to robi plik ekranu
             var close = FindCloseButtons(c, root);
-            if (close != null && c.ParentAtBottom(close)) c.RoomAbove("przyciski zamkniecia", close, 6f);
+            if (close != null)
+            {
+                if (c.ParentAtBottom(close)) c.RoomAbove("przyciski zamkniecia", close, 6f);
+                else c.WatchClear("przyciski zamkniecia", close);   // 624z-baza: kontrola takze bez podniesienia (623z2: Done pod paskiem bez kolizji w logu)
+            }
             var t = RoomTable[(int)c.Screen];
             if (t == null) return;
             for (int i = 0; i < t.Length; i++)
@@ -104,7 +121,7 @@ namespace Armoury
             var p = w != null ? w.ParentWidget : null;
             if (p == null || Root == null || !Geom624.Ok) return false;
             if (ReferenceEquals(p, Root)) return true;
-            float h = Geom624.SizeY(p), rh = Geom624.SizeY(Root);
+            float h = Geom624.SizeY(p), rh = Geom624.PageH(Root);   // 624z-baza: strona UI w px, nie Size korzenia (2x wiekszy przy skali 2)
             if (h < 1f || rh < 1f) return false;
             return Geom624.PosY(p) + h >= rh - 3f;
         }
@@ -117,24 +134,32 @@ namespace Armoury
             _watches.Add(new Watch { Name = name, W = w });
         }
 
-        /// <summary>Dolna krawedz widzetu wchodzi pod linie? Log "KOLIZJA 624: ekran/widzet dol=Y > linia=L" (jednostki od gory ekranu, 1080 = dol przy 16:9).
-        /// Raz na drzewo dla tej samej nazwy, chyba ze always (zdjecia). true - czysto.</summary>
+        /// <summary>Dolna krawedz widzetu wchodzi pod linie albo widzet wychodzi nad gore ekranu? Log "KOLIZJA 624: ekran/widzet dol=Y > linia=L"
+        /// albo "... gora=G dol=Y - poza gora ekranu" (jednostki od gory ekranu, 1080 = dol przy 16:9). 624z-baza: ekran = strona UI (ScreenHU), nie Size
+        /// korzenia; gora < 0 to tez kolizja (623z2: "punkty skupienia dol=-244" bylo "czysto"). Raz na drzewo dla tej samej nazwy, chyba ze always (zdjecia).
+        /// true - czysto.</summary>
         internal bool CheckClear(string name, Widget w, bool always = false)
         {
             if (w == null || Ctx == null || Root == null || !Geom624.Ok || !w.IsVisible) return true;
-            float k = Ctx.CustomInverseScale > 0f ? Ctx.CustomInverseScale : 1f;
-            float screenH = Geom624.SizeY(Root) * k;
+            float k = K;
+            float screenH = ScreenHU;
             float h = Geom624.SizeY(w);
             if (h < 1f || screenH < 1f) return true;
-            float bottom = (Geom624.PosY(w) + h) * k;
+            float top = Geom624.PosY(w) * k;
+            float bottom = top + h * k;
             float line = screenH - Line;
-            bool ok = bottom <= line + 0.5f;
+            bool below = bottom > line + 0.5f, above = top < -0.5f;
+            bool ok = !below && !above;
             if (!ok)
             {
                 Collisions++;
-                if (always || _clear.Add(name)) Log.Info("KOLIZJA 624: " + Name + "/" + name + " dol=" + bottom.ToString("0.#") + " > linia=" + line.ToString("0.#") + " (linia " + Line.ToString("0") + " j. nad dolem ekranu " + screenH.ToString("0") + ").");
+                if (always || _clear.Add(name))
+                {
+                    if (above) Log.Info("KOLIZJA 624: " + Name + "/" + name + " gora=" + top.ToString("0.#") + " dol=" + bottom.ToString("0.#") + " - poza gora ekranu (ekran " + screenH.ToString("0") + " j., linia " + Line.ToString("0") + " j.).");
+                    else Log.Info("KOLIZJA 624: " + Name + "/" + name + " dol=" + bottom.ToString("0.#") + " > linia=" + line.ToString("0.#") + " (linia " + Line.ToString("0") + " j. nad dolem ekranu " + screenH.ToString("0") + ").");
+                }
             }
-            else if (always) Log.Info("624 czysto: " + Name + "/" + name + " dol=" + bottom.ToString("0.#") + " <= linia=" + line.ToString("0.#") + ".");
+            else if (always) Log.Info("624 czysto: " + Name + "/" + name + " gora=" + top.ToString("0.#") + " dol=" + bottom.ToString("0.#") + " <= linia=" + line.ToString("0.#") + ".");
             return ok;
         }
 

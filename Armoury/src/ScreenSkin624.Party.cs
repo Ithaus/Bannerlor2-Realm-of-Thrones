@@ -114,15 +114,22 @@ namespace Armoury
                 c.Put(list, F624.MB, c.Orig(list, F624.MB) + shift);
                 c.WatchClear("etykiety zmian", list);
             }
-            // popupy Upgrade/Recruit: ramka (MarginBottom 110) i Done popupu (PositionYOffset -62) nad linia - tylko otwarte (rodzic z ukladem)
+            // popupy Upgrade/Recruit: ramka (MarginBottom 110) i Done popupu (PositionYOffset -62) nad linia - tylko otwarte (rodzic z ukladem).
+            // 624z-baza: Done i ramka w gore o TO SAMO (uklad gry: Done siedzi na dolnej krawedzi ramki); wczesniej Done na linii + 6, a ramka na linii -
+            // ramka wchodzila na Done o cala jego wysokosc (623z2 druzyna-upgrade)
             for (int i = 0; i < 2; i++)
             {
                 var p = _ptPopup[i];
                 if (p == null || !p.IsVisible) continue;
                 var frame = PtPopupFrame(p);
-                if (frame != null && c.ParentAtBottom(frame)) c.RoomAbove(PtPopupFrameNames[i], frame, 0f);
                 var done = PtPopupDone(p);
-                if (done != null && c.ParentAtBottom(done)) c.RoomAbove(PtPopupDoneNames[i], done, 6f + done.PositionYOffset);
+                bool fOk = frame != null && c.ParentAtBottom(frame), dOk = done != null && c.ParentAtBottom(done);
+                if (c.Line <= 0f || (!fOk && !dOk)) continue;
+                float delta;
+                if (dOk) delta = Math.Max(0f, c.Line + 6f - (c.Orig(done, F624.MB) - c.Orig(done, F624.PY)));   // dol Done od dolu ekranu w grze = MB - PY
+                else delta = Math.Max(0f, c.Line - c.Orig(frame, F624.MB));
+                if (dOk) { c.Put(done, F624.MB, c.Orig(done, F624.MB) + delta); c.WatchClear(PtPopupDoneNames[i], done); }
+                if (fOk) { c.Put(frame, F624.MB, c.Orig(frame, F624.MB) + delta); c.WatchClear(PtPopupFrameNames[i], frame); }
             }
         }
 

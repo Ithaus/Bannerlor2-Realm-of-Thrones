@@ -125,8 +125,7 @@ namespace Armoury
                 c.Miss("ramka Encyclopedia.Frame wysrodkowana o stalej wysokosci (inny uklad paska)");
                 return;
             }
-            float k = c.Ctx.CustomInverseScale > 0f ? c.Ctx.CustomInverseScale : 1f;
-            float S = Geom624.SizeY(c.Root) * k;
+            float S = c.ScreenHU;   // 624z-baza: ekran w j. ze strony UI (Size korzenia * k = 2160 przy 1080 j. - ramka wypychana nad gore ekranu)
             if (S < 200f) return;   // jeszcze bez ukladu
             float h0 = c.Orig(frame, F624.SH), mt0 = c.Orig(frame, F624.MT), mb0 = c.Orig(frame, F624.MB);
             float top0 = mt0 + (S - mt0 - mb0 - h0) * 0.5f;

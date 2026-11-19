@@ -55,6 +55,11 @@ namespace Armoury
         internal Scr624Ctx(Scr624 s) { Screen = s; Name = ScreenSkin624.Names[(int)s]; }
 
         internal bool HasTree { get { return Mark != null; } }
+        /// <summary>Jednostki UI na piksel (CustomInverseScale kontekstu; 0,5 przy 3840x2160 i skali 2).</summary>
+        internal float K { get { return Ctx != null && Ctx.CustomInverseScale > 0f ? Ctx.CustomInverseScale : 1f; } }
+        /// <summary>624z-baza: wysokosc/szerokosc ekranu w jednostkach UI (1080 przy 16:9) - ze strony UI, NIE z Size korzenia (Geom624.PageH).</summary>
+        internal float ScreenHU { get { return Geom624.PageH(Root) * K; } }
+        internal float ScreenWU { get { return Geom624.PageW(Root) * K; } }
         /// <summary>Animacja wejscia ekranu minela (0,5 s od nowego drzewa) - uklad (marginesy, rozmiary) dopiero wtedy.</summary>
         internal bool IntroDone { get { return Mark != null && unchecked(Environment.TickCount - TreeAt) >= 500; } }
         internal bool HasRecords { get { return _snaps.Count + _swapped.Count + _members.Count + _bgs.Count > 0; } }
@@ -1064,5 +1069,32 @@ namespace Armoury
         internal static float PosY(Widget w) { if (!_tried) Init(); return _py != null ? _py(w) : 0f; }
         internal static float SizeX(Widget w) { if (!_tried) Init(); return _sx != null ? _sx(w) : 0f; }
         internal static float SizeY(Widget w) { if (!_tried) Init(); return _sy != null ? _sy(w) : 0f; }
+
+        /// <summary>624z-baza: wysokosc STRONY UI w pikselach (ekran). PULAPKA (jak 623q): Size korzenia UIContext jest wiekszy od ekranu o skale
+        /// (3840x2160, skala 2: korzen 7680x4320 px) - korzen ma SuggestedHeight = strona w pikselach wpisana jako jednostki. Wczesniej linia i ekrany
+        /// liczyly z Size korzenia: linia 1186 j. zamiast ok. 106 j. przy ekranie 1080 j. (ekran postaci i encyklopedia poza gora, Cancel/Done pod paskiem).
+        /// Zapas (korzen bez SuggestedHeight): Size razy odwrotnosc skali kontekstu.</summary>
+        internal static float PageH(Widget root)
+        {
+            if (root == null) return 0f;
+            float h = root.SuggestedHeight;
+            if (h >= 100f) return h;
+            return SizeY(root) * RootInv(root);
+        }
+
+        /// <summary>Szerokosc strony UI w pikselach (patrz PageH).</summary>
+        internal static float PageW(Widget root)
+        {
+            if (root == null) return 0f;
+            float w = root.SuggestedWidth;
+            if (w >= 100f) return w;
+            return SizeX(root) * RootInv(root);
+        }
+
+        private static float RootInv(Widget root)
+        {
+            var ctx = root.Context;
+            return ctx != null && ctx.CustomInverseScale > 0f ? ctx.CustomInverseScale : 1f;
+        }
     }
 }

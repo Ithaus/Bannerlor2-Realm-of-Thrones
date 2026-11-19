@@ -450,7 +450,7 @@ namespace Armoury
         {
             if (!Geom624.Ok || c.Root == null || c.Mark == null) return;
             float k = Inv(c);
-            float bottom = Geom624.SizeY(c.Root) * k - c.Line - 2f;
+            float bottom = c.ScreenHU - c.Line - 2f;   // 624z-baza: ekran ze strony UI
             Pin(c, c.OurBg("q_left"), _qLeft, QPad, QPad, QPad, QPad, bottom, k);
             Pin(c, c.OurBg("q_right"), _qRight, 24f, QPad + QRightTitle, 10f, QPad, bottom, k);
             Pin(c, c.OurBg("q_title"), _qTitleText, 70f, 8f, 70f, 8f, 0f, k);

@@ -1240,7 +1240,7 @@ namespace Armoury
                 root = _r624Root; nav = _r624Nav; frame = _r624Frame; info = _r624Info; army = _r624Army; bg = null;
             }
             if (root == null) return false;
-            screenH = Geom624.SizeY(root);
+            screenH = Geom624.PageH(root);   // 624z-baza: strona UI w px (Size korzenia jest 2x wiekszy przy skali 2 - linia wychodzila 1186 j.)
             if (screenH < 1f) return false;
             bool any = false;
             Up(root, bg, screenH, ref leftTop, ref leftRight, true, ref any);

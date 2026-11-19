@@ -237,7 +237,7 @@ namespace Armoury
             ChScan(c);
             if (_chMovie == null || !Geom624.Ok) return;
             float k = ChK(c);
-            float H = Geom624.SizeY(c.Root) * k;
+            float H = c.ScreenHU;   // 624z-baza: ekran w j. ze strony UI (Size korzenia * k dawal 2160 przy 1080 j.)
             if (H < 100f) return;
 
             // lewa karta: MB = linia; gdy karta nie miesci sie - najpierw w gore, potem nizszy InnerPanel
@@ -450,8 +450,7 @@ namespace Armoury
         private static void ChBk(Scr624Ctx c, ScreenSkinAssets624 a)
         {
             if (_chBk == null) return;   // BK nie wczytany albo inny uklad wstawki - przyciski jak w grze (Miss tylko, gdy sa przyciski Header.Tab.Center bez listy)
-            float k = ChK(c);
-            float W = Geom624.Ok ? Geom624.SizeX(c.Root) * k : 1920f;
+            float W = Geom624.Ok ? c.ScreenWU : 1920f;
             if (W < 100f) W = 1920f;
             float plateRight = W / 2f + 443.5f + 12f;                     // prawa krawedz tabliczki imienia (tabbar_long 887 j.) + odstep
             float tabW = Math.Min(150f, (W - 24f - plateRight) / 3f);
