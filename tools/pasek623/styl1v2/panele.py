@@ -855,8 +855,11 @@ def cord_path(w, h, yc, per, period, wrap, fade_px=(18.0, 3.0)):
     X, Y = grid(w, h)
     u0 = X / per
     n = Y - yc
-    t = np.clip((Y - (h - fade_px[0])) / (fade_px[0] - fade_px[1]), 0, 1)
-    fade = (1 - t * t * (3 - 2 * t)).astype(np.float32)
+    if fade_px is None:                                  # 290: sznur biegnie do samego dolu (krawedz panelu = sznur)
+        fade = np.ones((h, w), np.float32)
+    else:
+        t = np.clip((Y - (h - fade_px[0])) / (fade_px[0] - fade_px[1]), 0, 1)
+        fade = (1 - t * t * (3 - 2 * t)).astype(np.float32)
     for sgn, r in ((-1.0, wrap[0]), (1.0, wrap[1])):
         if not r:
             continue
@@ -874,17 +877,22 @@ def cord_path(w, h, yc, per, period, wrap, fade_px=(18.0, 3.0)):
     return u0, n, fade
 
 
+CUT_OUTSIDE_CORD = True   # 290 (Jeff): panel konczy sie na zewnetrznej krawedzi sznura - bez jasnego rantu pergaminu
+
+
 def cord_layer(c, w, y0, y1, period=7.0, x_stretch=1.0, x0=0.0, x1=None, wrap=None):
     """Zloty skrecony sznur wzdluz gornej krawedzi: waskie skosne skrety w samych tonach zlota (bez ciemnych pasow),
     cienkie obrysy atramentem u gory i u dolu, cien pod sznurem na pergaminie. x_stretch - wstepne sciskanie skretu.
     623x: wrap = (r_lewy, r_prawy) - na rogach z rozeta sznur zawija sie lukiem pod rozeta i schodzi wzdluz boku
-    (cord_path), bez ostrego ciecia na brzegu panelu; wrap=None - rysunek jak dotad."""
+    (cord_path), bez ostrego ciecia na brzegu panelu; wrap=None - rysunek jak dotad.
+    290: przy wrap i CUT_OUTSIDE_CORD wszystko na zewnatrz sznura (gora, luki rogow, boki) jest przezroczyste - krawedz
+    panelu = obrys sznura (antyaliasing 1 px); sznur na bokach bez zaniku do samego dolu. Rozety rysuje sie potem (na wierzchu)."""
     if x1 is None:
         x1 = w
     yc, hh = (y0 + y1) / 2, (y1 - y0) / 2
     per = period / x_stretch
     if wrap:
-        u0, n, clip = cord_path(w, c.h, yc, per, period, wrap)
+        u0, n, clip = cord_path(w, c.h, yc, per, period, wrap, fade_px=None if CUT_OUTSIDE_CORD else (18.0, 3.0))
         Y = n + yc                                       # wspolrzedna "w poprzek sznura" (os sznura = yc)
     else:
         X, Y = grid(w, c.h)
@@ -903,6 +911,10 @@ def cord_layer(c, w, y0, y1, period=7.0, x_stretch=1.0, x0=0.0, x1=None, wrap=No
     c.paint('#f3e2ab', inside * np.clip(strand - 0.82, 0, 1) * 3.0 * np.clip(-v + 0.2, 0, 1) * 0.45)
     c.paint(INK_D, band(Y, y0 - 0.5, y0 + 0.5) * clip * 0.7)
     c.paint(INK_D, band(Y, y1 - 0.6, y1 + 0.4) * clip * 0.7)
+    if wrap and CUT_OUTSIDE_CORD:
+        c.paint(INK_D, band(Y, y0 - 0.8, y0 + 0.3) * 0.85)                              # wyrazny obrys = krawedz panelu
+        keep = np.clip(Y - (y0 - 1.0), 0, 1).astype(np.float32)                         # 1 od obrysu sznura do srodka
+        c.P *= keep[..., None]                                                          # alfa premnozona: kolor i alfa razem
 
 
 def place_rosette(c, ros, cx, cy, boundary=None, middle_right=True, stretch=1.0):
