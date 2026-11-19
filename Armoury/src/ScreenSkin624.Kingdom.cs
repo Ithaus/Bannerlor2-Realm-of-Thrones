@@ -178,13 +178,14 @@ namespace Armoury
                 var bw = w as BrushWidget;
                 if (bw == null) continue;
                 string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
-                if (bn == "Kingdom.NameTitle.Text") { Scr624Ctx.Ink(c.Own(bw), Ink624.Text); continue; }
+                if (bn == "Kingdom.NameTitle.Text") { var nb = c.Own(bw); Scr624Ctx.Ink(nb, Ink624.Text); PzStrip(nb); continue; }   // 624z: bez obrysu 0,5 gry (plama)
+                if (bn == "Clan.Leader.Text") { PzInkOne(c, bw, false); continue; }   // 624z: LEADER - bez rozmycia 0,5 gry
                 // recenzja 624k: skrzynka nazwy (tabbar_long_namebox, ciemna) schowana - nazwa atramentem stoi na kartuszu, nie na ciemnym tle
                 if (bn == "Kingdom.Name.Edit.Button") { Scr624Ctx.HideLayers(c.Own(bw)); continue; }
                 if (!(w is ButtonWidget) || ReferenceEquals(w, leader)) continue;
                 if ((kn != null && Under(w, kn)) || (abd != null && Under(w, abd)) || (tabs != null && Under(w, tabs))) continue;
                 KdButton(c, a, (ButtonWidget)w);
-                c.InkPass(w);
+                PzInk(c, w, null, true);
             }
             _kdTmp.Clear();
         }
@@ -210,6 +211,7 @@ namespace Armoury
                 var tb = c.Own(tw);
                 if (tb == null) continue;
                 Scr624Ctx.Ink(tb, Ink624.Text);
+                PzStrip(tb);   // 624z: atrament bez obrysu gry
                 var sel = tb.GetStyle("Selected");
                 if (sel != null && sel.FontColor != Ink624.Rubric) sel.FontColor = Ink624.Rubric;
             }
@@ -255,7 +257,7 @@ namespace Armoury
                     string sn = s != null ? s.Name : null;
                     if (sn == null) continue;
                     if (sn.IndexOf("background_illustration", StringComparison.OrdinalIgnoreCase) >= 0) c.PutSpr(w, null);
-                    else if (sn == "GradientDivider_9") { if (divider != null) c.PutSpr(w, divider); }
+                    else if (sn == "GradientDivider_9") { if (divider != null) { c.PutSpr(w, divider); c.Put(w, F624.Alpha, 1f); } }   // 624z: kreska pod Villages (alfa gry 0,4 - niewidoczna)
                     else if (sn.EndsWith("header_policies", StringComparison.OrdinalIgnoreCase) || sn.EndsWith("scroll_header", StringComparison.OrdinalIgnoreCase)) { if (sortBar != null) c.PutSpr(w, sortBar); }
                     else if (sn == "BlankWhiteSquare_9" && w.Id != "FillWidget" && !KdInDropdown(w, p)) KdWashDark(c, w);
                     continue;
@@ -263,6 +265,8 @@ namespace Armoury
                 string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
                 if (bn == null) continue;
                 if (bn == "ButtonBrush2") { if (w is ButtonWidget) KdButton(c, a, (ButtonWidget)w); }
+                else if (bn == "Kingdom.CreateArmy.Tuple") { if (w is ButtonWidget) KdButton(c, a, (ButtonWidget)w); }   // 624z: Create Army - tabliczka, nie ciemny wiersz
+                else if (bn == "TownManagement.Governor") { if (KdTextFrame(w)) KdPlate(c.Own(bw), a.Get("btn_parch_normal"), a.Get("btn_parch_hover"), a.Get("btn_parch_pressed"), a.Get("btn_parch_hover"), a.Get("btn_parch_disabled"), null); }
                 else if (bn == "Frame1Brush") Scr624Ctx.HideLayers(c.Own(bw));
                 else if (bn.StartsWith("Header.Tab.", StringComparison.Ordinal) && w is ButtonWidget) KdTab(c, a, (ButtonWidget)w);   // podzakladki BK
                 else if (bn.StartsWith("Kingdom.", StringComparison.Ordinal))
@@ -278,7 +282,21 @@ namespace Armoury
                 var l = c.FindById(p, KdListIds[i]);
                 if (l != null) c.Rows("kd_" + id + "_" + KdListIds[i], l, _kdRow);
             }
-            c.InkPass(p, _kdExcept);
+            PzInk(c, p, _kdExcept, true);   // 624z: zielen/czerwien znaczeniowa, linki rubryka, bez obrysu gry
+        }
+
+        /// <summary>624z: ramka TownManagement.Governor (BK Realm: nazwa rzadu, sukcesja) z samym napisem - tabliczka pergaminu; ramki portretow (dziedzic) zostaja.</summary>
+        private static bool KdTextFrame(Widget w)
+        {
+            bool text = false;
+            for (int i = 0; i < w.ChildCount; i++)
+            {
+                var ch = w.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                if (ch is TextWidget || ch is RichTextWidget) text = true;
+                else if (!Scr624Ctx.IsType(ch.GetType(), "HintWidget")) return false;
+            }
+            return text;
         }
 
         private static bool KdIsRow(string bn)
@@ -298,7 +316,7 @@ namespace Armoury
             bool war = bn == "Kingdom.Wars.AtWar.Tuple";
             KdPlate(c.Own(bw), a.Get((index & 1) == 0 ? "row_light" : "row_alt"), a.Get("row_hover"), a.Get("row_hover"), a.Get("row_sel"), a.Get("row_alt"),
                     war ? (Color?)KdWarTint : null);
-            c.InkPass(row, _kdExcept);
+            PzInk(c, row, _kdExcept, true);
         }
 
         /// <summary>InkPass: poddrzewa na ciemnym tle zostaja jasne (lista rozwijana Diplomacy, przycisk mapy armii).</summary>

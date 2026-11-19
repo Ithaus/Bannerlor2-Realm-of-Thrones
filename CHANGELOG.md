@@ -1,5 +1,13 @@
 # DZIENNIK ZMIAN
 
+## 624z-krolestwo-encyklopedia: kolory krolestwa i encyklopedii po zdjeciach at-623z2 - Armoury (ScreenSkin624.Kingdom.cs, ScreenSkin624.Encyclopedia.cs, nowy ScreenSkin624.Pismo.cs)
+
+### 624z-krolestwo-encyklopedia
+- **Problem (przeglad zdjec at-623z2):** krolestwo-armie: "Create Army" czarny pas z ciemnym napisem (pedzel Kingdom.CreateArmy.Tuple wylaczony z wierszy, a napis przemalowany na atrament); naglowki krolestwa i BK Realm (Kingdom.NameTitle.Text obrys 0,5; Clan.Leader.Text rozmycie 0,5) jako ciemne plamy; zielone zmiany "(+5)" lenna czarne; ramka nazwy rzadu BK (TownManagement.Governor) ciemna; kreska pod Villages niewidoczna (alfa gry 0,4). Encyklopedia: strona jednostki - ciemny gradient StdAssets\scroll_hide pod drzewem i "Set 1/1" (atrament na czarnym); linki Link.Clan #5876A3 blade na pergaminie, biale kropki listy wydarzen; wpisy listy bez wiedzy (InfoUnavailable, alfa pisma 0,6) bladoszare; przycisk "Factions" ciemny.
+- **Zmiana:** nowy ScreenSkin624.Pismo.cs (PzInk/PzInkBrush/PzStrip) zamiast InkPass w krolestwie i EncInkBrush w encyklopedii: jasna zielen gry -> zielen arrasu #3E6B2E, jasna czerwien -> rubryka, reszta -> atrament; style Link* zawsze rubryka (najechany #A3402C); przemalowane pismo bez obrysu, poswiaty, rozmycia i cienia. Krolestwo: Create Army i ramki TownManagement.Governor z samym napisem -> tabliczka btn_parch_*; nazwa krolestwa, zakladki i LEADER bez obrysu; divider_ink z alfa 1. Encyklopedia: scroll_hide schowany (PutSpr null), kropki subpage_ball w kolorze #4A3520, wpisy InfoUnavailable #76624C pelna alfa, pelne przyciski gry (ButtonBrush*, General\Button\...) na stronach -> tabliczka btn_parch_* z napisem atramentem. Wszystko w klonach z zapisem - Off przywraca gre.
+- **Nie w tej galezi:** okno encyklopedii wypchniete w gore i "szukaj" bez pola - przyczyna w ukladzie (log: "linia 1234 j." zamiast ok. 110-118 - BottomLine624 w zlych jednostkach; RoomEncyclopedia624 przesuwa ramke o top0-40 i skraca o 320), robi noc/624z-baza; koszt "154" pod Propose przykryty paskiem i nakladanie podpisow armii na "Force this army to disband" - uklad (baza); puste kafle osad na stronie rodu - prawdopodobnie leniwe wczytywanie w scisnietym oknie, do sprawdzenia po naprawie linii; Done (btn_wax_green) i pas pod nim - grafika bazy; czerwony blad UIExtenderEx DiplomacyPanel - obcy mod.
+- **Status:** DO SPRAWDZENIA (build Release Armoury kod 0; gry nie uruchamialem, nic nie wgrane).
+
 ## 627: porownanie statystyk broni w kuzni - ForgeView (ForgeCompare.cs, SubModuleMain.cs, ForgeBillRow.cs), Armoury (ForgeCompare627.cs, Settings.cs, McmSettings.cs, ForgeBillTest.cs), tools (gen_mcm.py, sprawdz_logi.py)
 
 ### 627
