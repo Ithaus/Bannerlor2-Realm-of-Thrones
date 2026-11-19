@@ -4,60 +4,67 @@
   <VisualDefinitions>
   </VisualDefinitions>
   <Window>
-    <!-- Armoury 619a: WSPOLNA KARTA STYLU 5 ("karta herbowa" z prototypu 618) - Card5.cs, VM Card5VM. Karta 900x1040 na srodku ekranu, pod spodem
-         przyciemnione tlo. Pergamin = tekstura Images/Card5/card5_heraldic(_wolf).png (Sprite="@ParchmentSprite", StoryPictures.Acquire), rysuje ja
-         tools/raport618/rysuj_raport618.py (tryb card5: bez kartuszy przyciskow). Polozenia narysowane na teksturze: herb pod drazkiem (x 402..498, y 68..184),
-         zawijas pod podtytulem (y 313), wewnetrzna ramka x 47..853.
-         Uklad: tytul y 215, podtytul y 265, zakladki y 330 (gdy sa), tresc przewijana od BodyTop (330 / 374) o wysokosci BodyHeight (do y 790 ze stopka,
-         846 bez), stopka y 796, przyciski y 868..912 (1-4, w ramce atramentem, kreska pod napisem przy najechaniu, wylaczone jasniejszym atramentem).
+    <!-- Armoury 619a: WSPOLNA KARTA STYLU 5 ("karta herbowa" z prototypu 618) - Card5.cs, VM Card5VM. Pod spodem przyciemnione tlo.
+         623o (Jeff: "na srodku taka sama wielkosc jak po lewej"): karta ma rozmiar karty menu po lewej - waski pergamin card5_heraldic_tall(_wolf).png,
+         500 x CardH (891; przy pasku spotkania 825), ten sam pion (PositionYOffset CardY), wysrodkowana w poziomie. Polozenia z tekstury (tools/raport618
+         style_heraldic_tall, 500x880 jednostek projektu, f = CardH / 880): herb y 50f (66x80), tytul 140f, podtytul 182f, ozdobnik 214f, zakladki od 222f
+         (rzedy po 3 - TabRows), tresc od BodyTop do BodyHeight (x 46..462, pasek przewijania w niej), stopka, przypiete wiersze decyzji, przyciski w rzedach
+         po 2 na dole tresci (do 792f, nad dolnymi wezlami) - wszystko liczy Card5VM.Relayout. Wiersze zawijaja tekst (wysokosci z dlugosci napisu: FactHeight, HeadHeight,
+         LineHeight, ChildHeight, RowHeight), pismo wierszy 18-20 jak karta menu po lewej. Wiersz notatki (IsNote) - akapit na cala szerokosc.
          Sekcja i wiersz rozwijane: znak w ramce - [+] zwiniete, [-] rozwiniete (kreska pionowa ShowPlusBar). Wartosci: zwykla #4A2E18, zysk #3E6B2E, strata #8A2A1E.
-         Tekst: pedzel gry Kingdom.Voter.TupleName.Text (Galahad, ciemny atrament). Okno konkretne moze miec wlasny prefab z <ArmCard5 /> (ArmSpoilsCard5.xml). -->
+         Tekst: pedzel gry Kingdom.Voter.TupleName.Text (Galahad, ciemny atrament). Okno konkretne moze miec wlasny prefab z <ArmCard5 /> (ArmSpoilsCard5.xml,
+         ArmArmyCard5.xml). -->
     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
       <Children>
 
         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#000000B8" />
 
-        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="900" SuggestedHeight="1040" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="@ParchmentSprite">
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="500" SuggestedHeight="@CardH" HorizontalAlignment="Center" VerticalAlignment="Center" PositionYOffset="@CardY" Sprite="@ParchmentSprite">
           <Children>
 
             <!-- herb gracza pod drazkiem tekstury -->
-            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="96" SuggestedHeight="116" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="68" IsVisible="@ShowBanner">
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="66" SuggestedHeight="80" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@BannerTop" IsVisible="@ShowBanner">
               <Children>
                 <MaskedTextureWidget DataSource="{Banner}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Clan.TornBanner" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" IsDisabled="true" />
               </Children>
             </Widget>
 
-            <!-- 622b: herb drugiej strony decyzji (Card5Ask karta decyzji) - prawy gorny rog pod wezlem, podpis pod herbem -->
-            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="76" SuggestedHeight="92" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="66" MarginTop="126" IsVisible="@ShowOther">
+            <!-- 622b: herb drugiej strony decyzji (Card5Ask karta decyzji) - prawy gorny rog pod wezlem, miedzy proporcem a brzegiem (podpis w tresci) -->
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="46" SuggestedHeight="52" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="50" MarginTop="@OtherTop" IsVisible="@ShowOther">
               <Children>
                 <MaskedTextureWidget DataSource="{OtherBanner}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Clan.TornBanner" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" IsDisabled="true" />
               </Children>
             </Widget>
-            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="150" HeightSizePolicy="Fixed" SuggestedHeight="22" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="29" MarginTop="220" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="15" Brush.TextHorizontalAlignment="Center" Text="@OtherName" IsVisible="@ShowOther" />
 
-            <!-- naglowek -->
-            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="700" HeightSizePolicy="Fixed" SuggestedHeight="50" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="215" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="40" Brush.TextHorizontalAlignment="Center" Text="@Title" />
-            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="700" HeightSizePolicy="Fixed" SuggestedHeight="34" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="265" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="21" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" />
+            <!-- naglowek: tytul pismem 30 / 24 / 20 (pierwsze, w ktorym miesci sie w jednej linii), podtytul 18 -->
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@TitleTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="30" Brush.TextHorizontalAlignment="Center" Text="@Title" IsVisible="@TitleL" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@TitleTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="24" Brush.TextHorizontalAlignment="Center" Text="@Title" IsVisible="@TitleM" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@TitleTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Center" Text="@Title" IsVisible="@TitleS" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="Fixed" SuggestedHeight="26" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@SubTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" />
 
-            <!-- zakladki -->
-            <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="330" IsVisible="@HasTabs">
+            <!-- zakladki: rzedy po 3 (TabRows), 140 + 2x2 = rzad 432 (x 34..466) -->
+            <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@TabsTop" IsVisible="@HasTabs">
               <Children>
-                <ListPanel DataSource="{Tabs}" WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="36" HorizontalAlignment="Center" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                <ListPanel DataSource="{TabRows}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" StackLayout.LayoutMethod="VerticalTopToBottom">
                   <ItemTemplate>
-                    <ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="132" HeightSizePolicy="Fixed" SuggestedHeight="34" MarginLeft="4" MarginRight="4" DoNotPassEventsToChildren="true" Command.Click="ExecuteSelect">
-                      <Children>
-                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="21" Brush.TextHorizontalAlignment="Center" Text="@Text" IsVisible="@IsSelected" />
-                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#8A6A4AFF" Brush.FontSize="21" Brush.TextHorizontalAlignment="Center" Text="@Text" IsVisible="@NotSelected" />
-                        <Widget WidthSizePolicy="Fixed" SuggestedWidth="96" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E18D0" IsVisible="@IsSelected" />
-                      </Children>
-                    </ButtonWidget>
+                    <ListPanel DataSource="{Tabs}" WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="34" HorizontalAlignment="Center" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                      <ItemTemplate>
+                        <ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="140" HeightSizePolicy="Fixed" SuggestedHeight="32" MarginLeft="2" MarginRight="2" DoNotPassEventsToChildren="true" Command.Click="ExecuteSelect">
+                          <Children>
+                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@Text" IsVisible="@IsSelected" />
+                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#8A6A4AFF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@Text" IsVisible="@NotSelected" />
+                            <Widget WidthSizePolicy="Fixed" SuggestedWidth="84" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E18D0" IsVisible="@IsSelected" />
+                          </Children>
+                        </ButtonWidget>
+                      </ItemTemplate>
+                    </ListPanel>
                   </ItemTemplate>
                 </ListPanel>
               </Children>
             </Widget>
 
-            <!-- tresc przewijana -->
-            <Widget WidthSizePolicy="Fixed" SuggestedWidth="690" HeightSizePolicy="Fixed" SuggestedHeight="@BodyHeight" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@BodyTop" PositionXOffset="8">
+            <!-- tresc przewijana (x 46..462, pasek przewijania w prawych 10) -->
+            <Widget WidthSizePolicy="Fixed" SuggestedWidth="416" HeightSizePolicy="Fixed" SuggestedHeight="@BodyHeight" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="46" MarginTop="@BodyTop">
               <Children>
                 <ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="22" AutoHideScrollBars="true" ClipRect="ClipRect" InnerPanel="ClipRect\Content" VerticalScrollbar="..\VerticalScrollbar">
                   <Children>
@@ -66,90 +73,95 @@
                         <ListPanel Id="Content" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
                           <Children>
 
+                            <!-- 623o: pelny tytul / podtytul skrocony w naglowku i podpis herbu drugiej strony -->
+                            <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="8" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Center" Text="@HeadExtra" IsVisible="@HasHeadExtra" />
+                            <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="8" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@OtherName" IsVisible="@ShowOtherName" />
+
                             <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="10" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Center" Text="@Intro" IsVisible="@HasIntro" />
 
                             <!-- 622a: tekst okienka (Card5Ask) - akapity do lewej -->
-                            <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="12" MarginLeft="6" MarginRight="6" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Left" Text="@Body" IsVisible="@HasBody" />
+                            <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="12" MarginLeft="4" MarginRight="4" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Left" Text="@Body" IsVisible="@HasBody" />
 
                             <!-- 622b: fakty karty decyzji (Card5VM.Facts) - naglowek grupy z kreska albo etykieta / wartosc (zwykla, zysk, strata); podpowiedz przy najechaniu -->
-                            <ListPanel DataSource="{Facts}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="12" StackLayout.LayoutMethod="VerticalTopToBottom" IsVisible="@HasFacts">
-                              <ItemTemplate>
-                                <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@FactHeight" DoNotPassEventsToChildren="true" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd">
-                                  <Children>
-                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="2" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="23" Brush.TextHorizontalAlignment="Left" Text="@Label" IsVisible="@IsHead" />
-                                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E1888" IsVisible="@IsHead" />
-                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="14" MarginRight="320" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Left" Text="@Label" IsVisible="@NotHead" />
-                                    <Widget WidthSizePolicy="Fixed" SuggestedWidth="320" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" IsVisible="@NotHead">
+                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="12" IsVisible="@HasFacts">
+                              <Children>
+                                <ListPanel DataSource="{Facts}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                  <ItemTemplate>
+                                    <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@FactHeight" DoNotPassEventsToChildren="true" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd">
                                       <Children>
-                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="6" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsPlain" />
-                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="6" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#3E6B2EFF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsGain" />
-                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="6" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#8A2A1EFF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsLoss" />
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="2" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="23" Brush.TextHorizontalAlignment="Left" Text="@Label" IsVisible="@IsHead" />
+                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E1888" IsVisible="@IsHead" />
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="14" MarginRight="166" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Left" Text="@Label" IsVisible="@NotHead" />
+                                        <Widget WidthSizePolicy="Fixed" SuggestedWidth="160" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" IsVisible="@NotHead">
+                                          <Children>
+                                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="6" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsPlain" />
+                                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="6" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#3E6B2EFF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsGain" />
+                                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="6" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#8A2A1EFF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsLoss" />
+                                          </Children>
+                                        </Widget>
+                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" MarginLeft="14" Sprite="BlankWhiteSquare_9" Color="#4A2E1840" IsVisible="@NotHead" />
                                       </Children>
-                                    </Widget>
-                                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" MarginLeft="14" Sprite="BlankWhiteSquare_9" Color="#4A2E1840" IsVisible="@NotHead" />
-                                  </Children>
-                                </ButtonWidget>
-                              </ItemTemplate>
-                            </ListPanel>
+                                    </ButtonWidget>
+                                  </ItemTemplate>
+                                </ListPanel>
+                              </Children>
+                            </Widget>
 
                             <!-- 622a: wiersze wyboru listy (Card5Ask, Card5ItemVM) - znaczek w ramce (kwadrat = kilka do wyboru, mniejszy = jeden), obrazek gry (portret, przedmiot,
                                  herb) gdy jest, napis i krotka podpowiedz; zaznaczony: ciemniejsze tlo i kreska z lewej; wylaczony jasniejszym atramentem (podpowiedz = powod) -->
-                            <ListPanel DataSource="{Items}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="8" StackLayout.LayoutMethod="VerticalTopToBottom" IsVisible="@HasItems">
-                              <ItemTemplate>
-                                <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@RowHeight" MarginBottom="3" DoNotPassEventsToChildren="true" Command.Click="ExecuteClick" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd">
-                                  <Children>
-                                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#4A2E1830" IsVisible="@IsSelected" />
-                                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#4A2E1816" IsVisible="@IsHover" />
-                                    <Widget WidthSizePolicy="Fixed" SuggestedWidth="3" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" IsVisible="@IsSelected" />
-                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@MarkSize" SuggestedHeight="@MarkSize" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="@MarkLeft" IsVisible="@IsEnabled">
+                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="8" IsVisible="@HasItems">
+                              <Children>
+                                <ListPanel DataSource="{Items}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                  <ItemTemplate>
+                                    <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@RowHeight" MarginBottom="3" DoNotPassEventsToChildren="true" Command.Click="ExecuteClick" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd">
                                       <Children>
-                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Top" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" />
-                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" />
-                                        <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" />
-                                        <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" />
-                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="4" MarginRight="4" MarginTop="4" MarginBottom="4" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" IsVisible="@IsSelected" />
+                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#4A2E1830" IsVisible="@IsSelected" />
+                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#4A2E1816" IsVisible="@IsHover" />
+                                        <Widget WidthSizePolicy="Fixed" SuggestedWidth="3" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" IsVisible="@IsSelected" />
+                                        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@MarkSize" SuggestedHeight="@MarkSize" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="@MarkLeft" IsVisible="@IsEnabled">
+                                          <Children>
+                                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Top" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" />
+                                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" />
+                                            <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" />
+                                            <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" />
+                                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="4" MarginRight="4" MarginTop="4" MarginBottom="4" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" IsVisible="@IsSelected" />
+                                          </Children>
+                                        </Widget>
+                                        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@MarkSize" SuggestedHeight="@MarkSize" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="@MarkLeft" IsVisible="@IsDisabled">
+                                          <Children>
+                                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Top" Sprite="BlankWhiteSquare_9" Color="#4A2E1860" />
+                                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E1860" />
+                                            <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#4A2E1860" />
+                                            <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Sprite="BlankWhiteSquare_9" Color="#4A2E1860" />
+                                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="4" MarginRight="4" MarginTop="4" MarginBottom="4" Sprite="BlankWhiteSquare_9" Color="#4A2E1860" IsVisible="@IsSelected" />
+                                          </Children>
+                                        </Widget>
+                                        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="86" SuggestedHeight="63" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="40" Sprite="StdAssets\Popup\tuple_portrait_slot" IsVisible="@HasImage">
+                                          <Children>
+                                            <ImageIdentifierWidget DataSource="{Image}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" HorizontalAlignment="Center" VerticalAlignment="Center" MarginLeft="4" MarginRight="4" MarginTop="4" MarginBottom="4" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" />
+                                          </Children>
+                                        </Widget>
+                                        <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@TitleHeight" VerticalAlignment="Top" MarginTop="@TitleTop" MarginLeft="@TextLeft" MarginRight="12" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Text" IsVisible="@IsEnabled" />
+                                        <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@TitleHeight" VerticalAlignment="Top" MarginTop="@TitleTop" MarginLeft="@TextLeft" MarginRight="12" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#9C8466FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Text" IsVisible="@IsDisabled" />
+                                        <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@DetailHeight" VerticalAlignment="Top" MarginTop="@DetailTop" MarginLeft="@TextLeft" MarginRight="12" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#6A4A30FF" Brush.FontSize="17" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Text="@Detail" IsVisible="@HasDetail" />
+                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E1850" />
                                       </Children>
-                                    </Widget>
-                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@MarkSize" SuggestedHeight="@MarkSize" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="@MarkLeft" IsVisible="@IsDisabled">
-                                      <Children>
-                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Top" Sprite="BlankWhiteSquare_9" Color="#4A2E1860" />
-                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E1860" />
-                                        <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#4A2E1860" />
-                                        <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Sprite="BlankWhiteSquare_9" Color="#4A2E1860" />
-                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="4" MarginRight="4" MarginTop="4" MarginBottom="4" Sprite="BlankWhiteSquare_9" Color="#4A2E1860" IsVisible="@IsSelected" />
-                                      </Children>
-                                    </Widget>
-                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="86" SuggestedHeight="63" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="40" Sprite="StdAssets\Popup\tuple_portrait_slot" IsVisible="@HasImage">
-                                      <Children>
-                                        <ImageIdentifierWidget DataSource="{Image}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" HorizontalAlignment="Center" VerticalAlignment="Center" MarginLeft="4" MarginRight="4" MarginTop="4" MarginBottom="4" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" />
-                                      </Children>
-                                    </Widget>
-                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@TitleHeight" VerticalAlignment="Top" MarginTop="@TitleTop" MarginLeft="@TextLeft" MarginRight="12" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Text" IsVisible="@IsEnabled" />
-                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@TitleHeight" VerticalAlignment="Top" MarginTop="@TitleTop" MarginLeft="@TextLeft" MarginRight="12" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#9C8466FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Text" IsVisible="@IsDisabled" />
-                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@DetailHeight" VerticalAlignment="Top" MarginTop="@DetailTop" MarginLeft="@TextLeft" MarginRight="12" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#6A4A30FF" Brush.FontSize="17" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Text="@Detail" IsVisible="@HasDetail" />
-                                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E1850" />
-                                  </Children>
-                                </ButtonWidget>
-                              </ItemTemplate>
-                            </ListPanel>
+                                    </ButtonWidget>
+                                  </ItemTemplate>
+                                </ListPanel>
+                              </Children>
+                            </Widget>
 
-                            <!-- 619b: wiersze decyzji (Card5VM.AddChoice) - napis, opis drobnym pismem, klawisz po prawej; najechanie: jasne tlo i kreska z lewej;
-                                 wylaczony jasniejszym atramentem (podpowiedz = powod) -->
-                            <ListPanel DataSource="{Choices}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="8" StackLayout.LayoutMethod="VerticalTopToBottom" IsVisible="@HasChoices">
-                              <ItemTemplate>
-                                <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@RowHeight" MarginBottom="4" DoNotPassEventsToChildren="true" Command.Click="ExecuteClick" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd">
-                                  <Children>
-                                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#4A2E181C" IsVisible="@IsHover" />
-                                    <Widget WidthSizePolicy="Fixed" SuggestedWidth="3" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" IsVisible="@IsHover" />
-                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="34" VerticalAlignment="Top" MarginTop="4" MarginLeft="16" MarginRight="80" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="24" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@IsEnabled" />
-                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="34" VerticalAlignment="Top" MarginTop="4" MarginLeft="16" MarginRight="80" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#9C8466FF" Brush.FontSize="24" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@IsDisabled" />
-                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="36" MarginBottom="4" MarginLeft="16" MarginRight="80" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#6A4A30FF" Brush.FontSize="17" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Text="@Detail" IsVisible="@HasDetail" />
-                                    <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="76" HeightSizePolicy="Fixed" SuggestedHeight="34" HorizontalAlignment="Right" VerticalAlignment="Top" MarginTop="4" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#8A6A4AFF" Brush.FontSize="17" Brush.TextHorizontalAlignment="Right" Text="@KeyHint" />
-                                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E1850" />
-                                  </Children>
-                                </ButtonWidget>
-                              </ItemTemplate>
-                            </ListPanel>
+                            <!-- 619b: wiersze decyzji w tresci (623o: tylko gdy przypiete nad przyciskami zajelyby wiecej niz 45% miejsca - ChoicesInBody) -->
+                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="8" IsVisible="@ChoicesInBody">
+                              <Children>
+                                <ListPanel DataSource="{Choices}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                  <ItemTemplate>
+                                    <ArmCard5Choice623 />
+                                  </ItemTemplate>
+                                </ListPanel>
+                              </Children>
+                            </Widget>
 
                             <ListPanel DataSource="{Sections}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
                               <ItemTemplate>
@@ -157,36 +169,37 @@
                                   <Children>
 
                                     <!-- naglowek sekcji -->
-                                    <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="38" DoNotPassEventsToChildren="true" Command.Click="ExecuteToggle" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd">
+                                    <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@HeadHeight" DoNotPassEventsToChildren="true" Command.Click="ExecuteToggle" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd">
                                       <Children>
-                                        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="18" SuggestedHeight="18" HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="@HasRows">
+                                        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="16" SuggestedHeight="16" HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="@HasRows">
                                           <Children>
                                             <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Top" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" />
                                             <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" />
                                             <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" />
                                             <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" />
-                                            <Widget WidthSizePolicy="Fixed" SuggestedWidth="10" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" />
-                                            <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="Fixed" SuggestedHeight="10" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" IsVisible="@ShowPlusBar" />
+                                            <Widget WidthSizePolicy="Fixed" SuggestedWidth="8" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" />
+                                            <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="Fixed" SuggestedHeight="8" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" IsVisible="@ShowPlusBar" />
                                           </Children>
                                         </Widget>
-                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="30" MarginRight="230" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="25" Brush.TextHorizontalAlignment="Left" Text="@Title" />
-                                        <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="230" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsPlain" />
-                                        <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="230" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#3E6B2EFF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsGain" />
-                                        <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="230" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#8A2A1EFF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsLoss" />
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="28" MarginRight="150" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="24" Brush.TextHorizontalAlignment="Left" Text="@Title" />
+                                        <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="146" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsPlain" />
+                                        <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="146" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#3E6B2EFF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsGain" />
+                                        <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="146" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#8A2A1EFF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsLoss" />
                                         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E1888" />
                                       </Children>
                                     </ButtonWidget>
 
-                                    <!-- wiersze sekcji -->
+                                    <!-- wiersze sekcji (notatka IsNote - akapit na cala szerokosc; wiersz IsLine - etykieta i wartosc, rozwijany) -->
                                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsExpanded">
                                       <Children>
                                         <ListPanel DataSource="{Rows}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
                                           <ItemTemplate>
                                             <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
                                               <Children>
-                                                <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="31" DoNotPassEventsToChildren="true" Command.Click="ExecuteToggle" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd">
+                                                <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="26" MarginRight="6" MarginTop="4" MarginBottom="6" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Left" Text="@Label" IsVisible="@IsNote" />
+                                                <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@LineHeight" DoNotPassEventsToChildren="true" Command.Click="ExecuteToggle" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd" IsVisible="@IsLine">
                                                   <Children>
-                                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="14" SuggestedHeight="14" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="30" IsVisible="@HasChildren">
+                                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="14" SuggestedHeight="14" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="24" IsVisible="@HasChildren">
                                                       <Children>
                                                         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Top" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" />
                                                         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" />
@@ -196,26 +209,26 @@
                                                         <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="Fixed" SuggestedHeight="8" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" IsVisible="@ShowPlusBar" />
                                                       </Children>
                                                     </Widget>
-                                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="52" MarginRight="210" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Left" Text="@Label" />
-                                                    <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="210" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsPlain" />
-                                                    <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="210" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#3E6B2EFF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsGain" />
-                                                    <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="210" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#8A2A1EFF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsLoss" />
-                                                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" MarginLeft="30" Sprite="BlankWhiteSquare_9" Color="#4A2E1850" />
+                                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="44" MarginRight="150" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Left" Text="@Label" />
+                                                    <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="146" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsPlain" />
+                                                    <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="146" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#3E6B2EFF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsGain" />
+                                                    <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="146" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#8A2A1EFF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsLoss" />
+                                                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" MarginLeft="24" Sprite="BlankWhiteSquare_9" Color="#4A2E1850" />
                                                   </Children>
                                                 </ButtonWidget>
-    
+
                                                 <!-- wiersze dzieci -->
                                                 <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsExpanded">
                                                   <Children>
                                                     <ListPanel DataSource="{Children}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
                                                       <ItemTemplate>
-                                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="27">
+                                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@ChildHeight">
                                                           <Children>
-                                                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="74" MarginRight="200" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Left" Text="@Label" />
-                                                            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="200" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsPlain" />
-                                                            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="200" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#3E6B2EFF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsGain" />
-                                                            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="200" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#8A2A1EFF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsLoss" />
-                                                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" MarginLeft="74" Sprite="BlankWhiteSquare_9" Color="#4A2E1830" />
+                                                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="60" MarginRight="140" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Left" Text="@Label" />
+                                                            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="136" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsPlain" />
+                                                            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="136" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#3E6B2EFF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsGain" />
+                                                            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="136" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#8A2A1EFF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsLoss" />
+                                                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" MarginLeft="60" Sprite="BlankWhiteSquare_9" Color="#4A2E1830" />
                                                           </Children>
                                                         </Widget>
                                                       </ItemTemplate>
@@ -234,6 +247,9 @@
                               </ItemTemplate>
                             </ListPanel>
 
+                            <!-- 623o: stopka dluzsza niz 3 linie - na koncu tresci -->
+                            <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="10" MarginBottom="6" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@Footer" IsVisible="@FooterInBody" />
+
                           </Children>
                         </ListPanel>
                       </Children>
@@ -250,39 +266,39 @@
               </Children>
             </Widget>
 
-            <!-- stopka (suma) -->
-            <RichTextWidget WidthSizePolicy="Fixed" SuggestedWidth="680" HeightSizePolicy="Fixed" SuggestedHeight="64" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="796" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Center" Text="@Footer" IsVisible="@HasFooter" />
+            <!-- stopka (suma, do 3 linii) -->
+            <RichTextWidget WidthSizePolicy="Fixed" SuggestedWidth="404" HeightSizePolicy="Fixed" SuggestedHeight="@FooterHeight" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@FooterTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@Footer" IsVisible="@FooterFixed" />
 
-            <!-- przyciski 1-4 -->
-            <ListPanel DataSource="{Buttons}" WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="44" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="868" StackLayout.LayoutMethod="HorizontalLeftToRight">
-              <ItemTemplate>
-                <ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="176" HeightSizePolicy="Fixed" SuggestedHeight="44" MarginLeft="10" MarginRight="10" DoNotPassEventsToChildren="true" Command.Click="ExecuteClick" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd">
-                  <Children>
-                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsEnabled">
-                      <Children>
-                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Top" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" />
-                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" />
-                        <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" />
-                        <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" />
-                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Top" MarginLeft="5" MarginRight="5" MarginTop="5" Sprite="BlankWhiteSquare_9" Color="#4A2E1890" />
-                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" MarginLeft="5" MarginRight="5" MarginBottom="5" Sprite="BlankWhiteSquare_9" Color="#4A2E1890" />
-                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Center" Text="@Text" />
-                      </Children>
-                    </Widget>
-                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsDisabled">
-                      <Children>
-                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Top" Sprite="BlankWhiteSquare_9" Color="#4A2E1860" />
-                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E1860" />
-                        <Widget WidthSizePolicy="Fixed" SuggestedWidth="1" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#4A2E1860" />
-                        <Widget WidthSizePolicy="Fixed" SuggestedWidth="1" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Sprite="BlankWhiteSquare_9" Color="#4A2E1860" />
-                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#9C8466FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Center" Text="@Text" />
-                      </Children>
-                    </Widget>
-                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="110" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="9" Sprite="BlankWhiteSquare_9" Color="#4A2E18D0" IsVisible="@IsHover" />
-                  </Children>
-                </ButtonWidget>
-              </ItemTemplate>
-            </ListPanel>
+            <!-- 623o: wiersze decyzji przypiete nad przyciskami (zawsze widoczne bez przewijania) -->
+            <Widget WidthSizePolicy="Fixed" SuggestedWidth="394" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="46" MarginTop="@ChoicesTop" IsVisible="@ChoicesFixed">
+              <Children>
+                <ListPanel DataSource="{Choices}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                  <ItemTemplate>
+                    <ArmCard5Choice623 />
+                  </ItemTemplate>
+                </ListPanel>
+              </Children>
+            </Widget>
+
+            <!-- przyciski 1-4: rzedy po 2 na dole tresci pergaminu -->
+            <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@Row1Top" IsVisible="@HasRow1">
+              <Children>
+                <ListPanel DataSource="{ButtonsRow1}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                  <ItemTemplate>
+                    <ArmCard5Button623 />
+                  </ItemTemplate>
+                </ListPanel>
+              </Children>
+            </Widget>
+            <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@Row2Top" IsVisible="@HasRow2">
+              <Children>
+                <ListPanel DataSource="{ButtonsRow2}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                  <ItemTemplate>
+                    <ArmCard5Button623 />
+                  </ItemTemplate>
+                </ListPanel>
+              </Children>
+            </Widget>
 
           </Children>
         </Widget>

@@ -14,7 +14,9 @@
          pod tekstem i siatka lupu (Menu.PlunderItems) pod opcjami - jak w GameMenu.xml gry. Wiersz opcji rosnie z tekstem (dlugie napisy w dwoch liniach).
          Pergamin: Images/Card5/card5_heraldic(_wolf).png (jak ArmCard5.xml, 900x1040). Id="GameMenuParent" - MapChatLog szuka po nim okna menu.
          623a: uklad po lewej (IsLeft) - waski pergamin card5_heraldic_tall(_wolf).png 500 x 891 w miejscu menu gry (polozenie w poziomie ustawia
-         CampMenuCard619.Place na widgecie GameMenuParent), tytul pismem 30, opcje pismem 20, liczby w jednej kolumnie, lup w 6 kolumnach, bez przyciemnienia mapy. -->
+         CampMenuCard619.Place na widgecie GameMenuParent), tytul pismem 30, opcje pismem 20, liczby w jednej kolumnie, lup w 6 kolumnach, bez przyciemnienia mapy.
+         623o: na srodku ta sama waska karta (IsTall: rozmiar, pismo, jedna kolumna liczb, lup w 6 kolumnach), tylko wysrodkowana; IsBig - duza karta 622
+         (zapas bez pliku card5_heraldic_tall). -->
     <Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
       <Children>
 
@@ -31,10 +33,10 @@
             </Widget>
 
             <!-- naglowek -->
-            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="50" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@TitleTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="40" Brush.TextHorizontalAlignment="Center" Text="@Title" IsVisible="@IsCentre" />
-            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@TitleTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="30" Brush.TextHorizontalAlignment="Center" Text="@Title" IsVisible="@IsLeft" />
-            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="34" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@SubTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="21" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" IsVisible="@IsCentre" />
-            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="26" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@SubTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" IsVisible="@IsLeft" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="50" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@TitleTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="40" Brush.TextHorizontalAlignment="Center" Text="@Title" IsVisible="@IsBig" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@TitleTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="30" Brush.TextHorizontalAlignment="Center" Text="@Title" IsVisible="@IsTall" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="34" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@SubTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="21" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" IsVisible="@IsBig" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="26" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@SubTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" IsVisible="@IsTall" />
 
             <!-- tresc przewijana: obrazek menu, liczby, tekst menu, pasek postepu, opcje, lup -->
             <Widget WidthSizePolicy="Fixed" SuggestedWidth="@BodyW" HeightSizePolicy="Fixed" SuggestedHeight="@BodyH" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@BodyTop" PositionXOffset="@BodyX">

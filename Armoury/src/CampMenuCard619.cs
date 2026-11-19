@@ -263,8 +263,10 @@ namespace Armoury
                 w.MarginLeft = left ? MenuCard622.LeftX : 0f;
                 // 623d: jedna siatka lupu zamiast dwoch (ukryta tez budowala miniatury) - kolumny z kodu; ColumnCount nie da sie wiazac z VM karty, bo siatka ma
                 // DataSource={PlunderItems} (atrybuty wiaza sie z lista, pulapka 622k)
+                // 623o: kolumny wedlug pergaminu (waska karta po lewej i na srodku - 6, duza karta 622 - 10)
+                int cols = vm.IsTallCard ? 6 : 10;
                 var grid = root.FindChild("ArmPlunderGrid623", true) as TaleWorlds.GauntletUI.BaseTypes.GridWidget;
-                if (grid != null && grid.ColumnCount != (left ? 6 : 10)) grid.ColumnCount = left ? 6 : 10;
+                if (grid != null && grid.ColumnCount != cols) grid.ColumnCount = cols;
                 _placed = true;
             }
             catch (Exception e) { Stumble("Place", e); }
@@ -324,11 +326,21 @@ namespace Armoury
             else if (_placeFailWant != (want ? 1 : 0))
             {
                 bool left = want;
-                if (left && StoryPictures.FindFile(Card5.Dir, Stem(false, true)) == null) { left = false; _placeFailWant = 1; }
-                if (left != vm.IsLeft)
+                bool tall = StoryPictures.FindFile(Card5.Dir, Stem(false, true)) != null;   // 623o: waski pergamin takze na srodku
+                if (left && !tall) { left = false; _placeFailWant = 1; }
+                if (left != vm.IsLeft && tall == vm.IsTallCard)
                 {
-                    string stem = Stem(vm.HasBanner, left);
-                    if (StoryPictures.FindFile(Card5.Dir, stem) == null) stem = Stem(false, left);
+                    // 623o: ten sam pergamin po lewej i na srodku - tylko polozenie w poziomie (bez ponownego wczytania tekstury)
+                    vm.SetPlacement(left, null, tall);
+                    _placed = false; _placeTries = 0;
+                    _placeSwitches++;
+                    if (_placeSwitches <= 20 || _placeSwitches % 100 == 0)
+                        Log.Info(P + "623o: karta menu " + (_ownerMenu ?? "-") + " - uklad " + (left ? "po lewej" : "na srodku") + " (ta sama waska karta, zmian " + _placeSwitches + ").");
+                }
+                else if (left != vm.IsLeft)
+                {
+                    string stem = Stem(vm.HasBanner, tall);
+                    if (StoryPictures.FindFile(Card5.Dir, stem) == null) stem = Stem(false, tall);
                     string how;
                     string sprite = StoryPictures.Acquire(Card5.Dir, stem, out how);
                     if (sprite == null)
@@ -339,7 +351,7 @@ namespace Armoury
                         return;
                     }
                     _sprite = sprite;
-                    vm.SetPlacement(left, sprite);
+                    vm.SetPlacement(left, sprite, tall);
                     _placed = false; _placeTries = 0;
                     _placeSwitches++;
                     if (_placeSwitches <= 20 || _placeSwitches % 100 == 0)
@@ -367,13 +379,14 @@ namespace Armoury
             if (why != null) return why;
             BannerImageIdentifierVM bvm = Card5.MakeBanner();
             bool left = WantLeft;
-            if (left && StoryPictures.FindFile(Card5.Dir, Stem(false, true)) == null)
+            bool tall = StoryPictures.FindFile(Card5.Dir, Stem(false, true)) != null;   // 623o: na srodku ta sama waska karta co po lewej
+            if (!tall)
             {
-                left = false;   // 623a: brak waskiego pergaminu - karta na srodku (duzego pergaminu nie rozciagamy)
-                if (!_tallMissingLogged) { _tallMissingLogged = true; Log.Info(P + "623a: brak pliku " + Stem(false, true) + ".png w Images/Card5 - karta menu na srodku zamiast po lewej."); }
+                left = false;   // 623a: brak waskiego pergaminu - duza karta 622 na srodku (duzego pergaminu nie rozciagamy)
+                if (!_tallMissingLogged) { _tallMissingLogged = true; Log.Info(P + "623a: brak pliku " + Stem(false, true) + ".png w Images/Card5 - karta menu na srodku (duza karta 622) zamiast waskiej."); }
             }
-            string stem = Stem(bvm != null, left);
-            if (StoryPictures.FindFile(Card5.Dir, stem) == null) { try { if (bvm != null) bvm.OnFinalize(); } catch { } bvm = null; stem = Stem(false, left); }
+            string stem = Stem(bvm != null, tall);
+            if (StoryPictures.FindFile(Card5.Dir, stem) == null) { try { if (bvm != null) bvm.OnFinalize(); } catch { } bvm = null; stem = Stem(false, tall); }
             string how;
             string sprite = StoryPictures.Acquire(Card5.Dir, stem, out how);
             if (sprite == null) { try { if (bvm != null) bvm.OnFinalize(); } catch { } return "pergamin " + stem + " - " + how; }
@@ -381,7 +394,7 @@ namespace Armoury
             bool released = false, assigned = false;
             try
             {
-                vm = new CampCard5VM(gvm, sprite, bvm, entry, menu, left);
+                vm = new CampCard5VM(gvm, sprite, bvm, entry, menu, left, tall);
                 bvm = null;
                 try { MBInformationManager.HideInformations(); } catch { }
                 if (old != null) { layer.ReleaseMovie(old); released = true; }
@@ -723,11 +736,12 @@ namespace Armoury
         private bool _bgReady;
         // 623a: uklad po lewej (waski pergamin w miejscu menu gry) - wlasne rozmiary; na srodku liczone ze skali _s jak w 622
         private bool _left;
+        private bool _tall;   // 623o: waski wysoki pergamin (po lewej i - od 623o - takze na srodku); false tylko bez pliku card5_heraldic_tall (duza karta 622)
         private float _cardW, _cardH, _bannerTop, _bannerW, _bannerH, _titleTop, _titleW, _subTop, _bodyTop, _bodyW, _bodyH, _bodyX, _gridW, _cellW, _picW, _picH, _rowS = 1f;
 
-        internal CampCard5VM(GameMenuVM menu, string sprite, BannerImageIdentifierVM banner, MenuCardEntry622 entry, string menuId, bool left)
+        internal CampCard5VM(GameMenuVM menu, string sprite, BannerImageIdentifierVM banner, MenuCardEntry622 entry, string menuId, bool left, bool tall)
         {
-            _menu = menu; _sprite = sprite ?? ""; _banner = banner; _entry = entry; _menuId = menuId; _left = left;
+            _menu = menu; _sprite = sprite ?? ""; _banner = banner; _entry = entry; _menuId = menuId; _left = left; _tall = tall || left;
             Rebuild();
             if (_menu != null && _menu.ItemList != null) { _menu.ItemList.ListChanged += OnItems; _hooked = true; }
             Relayout();
@@ -752,11 +766,17 @@ namespace Armoury
             }
             catch { }
             float s, y;
-            if (_left)
+            if (_tall)
             {
+                // 623o: na srodku ta sama karta co po lewej (rozmiar, pion, uklad) - polozenie w poziomie ustawia Place
                 // 623a: po lewej - wysokosc i pion jak menu gry; polozenia z pergaminu card5_heraldic_tall (500x880 jednostek projektu, f - rozciagniecie w pionie)
                 float h;
-                MenuCard622.LayoutLeft(ov, out h, out y);
+                // Recenzja 623o: na srodku przy nakladce osady (portrety notabli u gory po prawej siegaja ok. 146 px) - geometria jak przy pasku spotkania
+                // (825 od 180,5), zeby gora pergaminu nie wchodzila pod portrety; po lewej menu gry stoi obok nakladki - bez zmian
+                var lov = ov;
+                if (!_left && (ov == GameMenu.MenuOverlayType.SettlementWithBoth || ov == GameMenu.MenuOverlayType.SettlementWithCharacters
+                    || ov == GameMenu.MenuOverlayType.SettlementWithParties)) lov = GameMenu.MenuOverlayType.Encounter;
+                MenuCard622.LayoutLeft(lov, out h, out y);
                 float f = h / MenuCard622.LeftDesignH;
                 if (Math.Abs(h - _cardH) >= 1f || Math.Abs(y - _y) >= 1f) _bodyMaxBottom = -1f;   // 623h: stary limit liczony od poprzedniej gory/wysokosci karty - pelna tresc do nowego pomiaru FitLog623 (do 0,25 s)
                 CampMenuCard619.RefitSoon623();   // 623j: po kazdym ukladzie po lewej limit mierzony od nowa w najblizszym takcie
@@ -786,7 +806,7 @@ namespace Armoury
 
         private float BodyCap623(float full)
         {
-            if (!_left || _bodyMaxBottom <= 0f) return full;
+            if (!_tall || _bodyMaxBottom <= 0f) return full;
             return Math.Min(full, Math.Max(160f, _bodyMaxBottom - _bodyTop));   // 623h: minimum 160 nigdy ponad pelna wysokosc
         }
 
@@ -795,7 +815,7 @@ namespace Armoury
         {
             if (Math.Abs(maxBottom - _bodyMaxBottom) < 1f) return false;
             _bodyMaxBottom = maxBottom;
-            if (!_left) return false;
+            if (!_tall) return false;
             float f = _cardH / MenuCard622.LeftDesignH;
             float h = BodyCap623(572f * f);
             if (Math.Abs(h - _bodyH) < 1f) return false;
@@ -805,18 +825,22 @@ namespace Armoury
         }
 
         private static readonly string[] LayoutProps = { "CardW", "CardH", "CardY", "BannerTop", "BannerW", "BannerH", "TitleTop", "TitleW", "SubTop", "BodyTop", "BodyW",
-                                                         "BodyH", "BodyX", "GridW", "CellW", "PicW", "PicH", "PicInnerH", "IsLeft", "IsCentre", "ShowDim", "InkW" };
+                                                         "BodyH", "BodyX", "GridW", "CellW", "PicW", "PicH", "PicInnerH", "IsLeft", "IsCentre", "IsTall", "IsBig", "ShowDim", "InkW" };
 
-        /// <summary>623a: nowy uklad (po lewej / na srodku) z nowym pergaminem - rozmiary, liczby (jedna kolumna po lewej) i wiersze opcji (mniejsze pismo po lewej).</summary>
-        internal void SetPlacement(bool left, string sprite)
+        /// <summary>623a: nowy uklad (po lewej / na srodku) z nowym pergaminem - rozmiary, liczby (jedna kolumna po lewej) i wiersze opcji (mniejsze pismo po lewej).
+        /// 623o: tall - waski pergamin (po lewej zawsze; na srodku tez, gdy plik jest) - sprite null, gdy pergamin bez zmian (tylko polozenie w poziomie).</summary>
+        internal void SetPlacement(bool left, string sprite, bool tall)
         {
             if (left != _left) _bodyMaxBottom = -1f;   // 623j: limit z poprzedniego pobytu po lewej (inna gora dziennika) - nie uzywac, pomiar od nowa
             _left = left;
+            _tall = tall || left;
             if (!string.IsNullOrEmpty(sprite)) { _sprite = sprite; OnPropertyChanged("ParchmentSprite"); }
             Relayout();
-            foreach (var r in _options) { try { r.SetLeft(left); } catch { } }
+            foreach (var r in _options) { try { r.SetLeft(_tall); } catch { } }
             RefreshFacts();
         }
+
+        internal bool IsTallCard { get { return _tall; } }
 
         internal float CardScale { get { return _s; } }
 
@@ -832,7 +856,7 @@ namespace Armoury
                 switch (e.ListChangedType)
                 {
                     case ListChangedType.ItemAdded:
-                        if (e.NewIndex >= 0 && e.NewIndex <= _options.Count && e.NewIndex < src.Count) _options.Insert(e.NewIndex, new CampOptionRowVM(src[e.NewIndex], _left));
+                        if (e.NewIndex >= 0 && e.NewIndex <= _options.Count && e.NewIndex < src.Count) _options.Insert(e.NewIndex, new CampOptionRowVM(src[e.NewIndex], _tall));
                         else { Rebuild(); return; }
                         break;
                     case ListChangedType.ItemBeforeDeleted:
@@ -855,7 +879,7 @@ namespace Armoury
             _options.Clear();
             var src = _menu != null ? _menu.ItemList : null;
             if (src == null) return;
-            for (int i = 0; i < src.Count; i++) _options.Add(new CampOptionRowVM(src[i], _left));
+            for (int i = 0; i < src.Count; i++) _options.Add(new CampOptionRowVM(src[i], _tall));
         }
 
         internal void RefreshFacts()
@@ -868,11 +892,11 @@ namespace Armoury
             catch (Exception e) { Log.Error("CampCard5VM.RefreshFacts " + (_menuId ?? "-"), e); }
             int vmax = Math.Max(8, (int)(190f * _rowS / 9f));   // recenzja 622: wartosc w jednej linii pola ValueW (pismo 19 - ok. 9 px na znak)
             if (rows != null) foreach (var f in rows) { f.SetScale(_rowS); f.ClipValue(vmax); _facts.Add(f); }
-            if (_left) { foreach (var f in _facts) _factPairs.Add(new CampFactPairVM(f, null, _rowS)); }   // 623a: waska karta - jedna kolumna
+            if (_tall) { foreach (var f in _facts) _factPairs.Add(new CampFactPairVM(f, null, _rowS)); }   // 623a: waska karta - jedna kolumna
             else for (int i = 0; i < _facts.Count; i += 2) _factPairs.Add(new CampFactPairVM(_facts[i], i + 1 < _facts.Count ? _facts[i + 1] : null, _s));
             try { _subtitle = _entry != null && _entry.Subtitle != null ? (_entry.Subtitle(_menuId, _menu) ?? "") : CampMenuCard619.DateText(); } catch { _subtitle = ""; }
             try { _title = _entry != null && _entry.Title != null ? (_entry.Title(_menuId, _menu) ?? "") : (PartyWords.NoTroops ? "Your Camp" : "The Camp"); } catch { _title = ""; }
-            if (_left)
+            if (_tall)
             {
                 _title = Fit(_title, (int)(_titleW / 15f));        // 623a: po lewej pismo 30 i 18
                 _subtitle = Fit(_subtitle, (int)(_titleW / 9f));
@@ -935,8 +959,11 @@ namespace Armoury
         /// <summary>623a: uklad po lewej (mniejsze pismo tytulu i opcji, siatka lupu 6 kolumn, bez przyciemnienia mapy) albo na srodku (622).</summary>
         [DataSourceProperty] public bool IsLeft { get { return _left; } }
         [DataSourceProperty] public bool IsCentre { get { return !_left; } }
+        /// <summary>623o: uklad waskiej karty (pismo tytulu 30 / opcji 20, liczby w jednej kolumnie) - po lewej i na srodku; IsBig - duza karta 622 (zapas bez pliku).</summary>
+        [DataSourceProperty] public bool IsTall { get { return _tall; } }
+        [DataSourceProperty] public bool IsBig { get { return !_tall; } }
         [DataSourceProperty] public bool ShowDim { get { return !_left; } }
-        [DataSourceProperty] public float InkW { get { return _left ? 300f : 420f; } }
+        [DataSourceProperty] public float InkW { get { return _tall ? 300f : 420f; } }
         [DataSourceProperty] public string Subtitle { get { return _subtitle; } }
         [DataSourceProperty] public GameMenuVM Menu { get { return _menu; } }
         [DataSourceProperty] public MBBindingList<CampOptionRowVM> Options { get { return _options; } }

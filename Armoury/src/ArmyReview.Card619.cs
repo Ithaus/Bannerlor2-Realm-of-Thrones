@@ -33,7 +33,7 @@ namespace Armoury
     {
         internal const string CardKey619 = "przeglad-armii";
         private const string CardMovie619 = "ArmArmyCard5";
-        private static readonly string[] Tabs619 = { "Men", "Banners", "Horses & harness", "Supplies", "March", "Pay", "Kit", "News", "Last battle" };
+        private static readonly string[] Tabs619 = { "Men", "Banners", "Horses & tack", "Supplies", "March", "Pay", "Kit", "News", "Last battle" };
         internal static int TabCount619 { get { return Tabs619.Length; } }
         internal static readonly string[] TabFiles619 = { "ludzie", "choragwie", "konie", "zapasy", "marsz", "zold", "sprzet", "wiesci", "bitwa" };
         private const int TMen = 0, TBanners = 1, THorses = 2, TSupplies = 3, TMarch = 4, TPay = 5, TKit = 6, TNews = 7, TLast = 8;
@@ -433,7 +433,7 @@ namespace Armoury
             finally { _work = keepW; _workPins = keepP; _dirty = keepD; _fromGame = keepF; }
         }
 
-        // ------------------------------------------------------------ Horses & harness
+        // ------------------------------------------------------------ Horses & tack (623o: dawniej Horses & harness)
         private static void HorsesTab619(CardData619 d, List<Card5SectionVM> list)
         {
             var mp = d.Mp;

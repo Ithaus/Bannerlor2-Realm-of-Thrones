@@ -3569,7 +3569,7 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool MenuCardAllMenus623 { get; set; } = true;
 
-        [SettingPropertyDropdown("Menu Card Placement", HintText = "Where the parchment card of the menus stands. Left (where the game menu is): a narrow, tall parchment in the place of the game's own menu, the map and the chat log stay free. Centre: the large card in the middle of the screen. Changes at once.", RequireRestart = false)]
+        [SettingPropertyDropdown("Menu Card Placement", HintText = "Where the parchment card of the menus stands. Left (where the game menu is): a narrow, tall parchment in the place of the game's own menu, the map and the chat log stay free. Centre: the same narrow card, the same size, in the middle of the screen. Changes at once.", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
         public MCM.Common.Dropdown<string> MenuCardPlacement623 { get; set; } = new MCM.Common.Dropdown<string>(new string[] { "Left (where the game menu is)", "Centre" }, 0);
 
@@ -13178,11 +13178,11 @@ namespace Armoury
         [SettingPropertyGroup("Army review")]
         public bool ArmyReviewPinTroopTypes { get; set; } = true;
 
-        [SettingPropertyBool("Army Review As Parchment Card", HintText = "The Review the army window from your camp is one heraldic parchment card with your banner and tabs: Men, Banners, Horses & harness, Supplies, March, Pay, Kit, News and Last battle; every part opens with a click. Banners are shown here and edited in the old banner editor (Edit banners), which keeps all its checks. The game waits while the card is open. Off = the old chain of popups", RequireRestart = false)]
+        [SettingPropertyBool("Army Review As Parchment Card", HintText = "The Review the army window from your camp is one heraldic parchment card with your banner and tabs: Men, Banners, Horses & tack, Supplies, March, Pay, Kit, News and Last battle; every part opens with a click. Banners are shown here and edited in the old banner editor (Edit banners), which keeps all its checks. The game waits while the card is open. Off = the old chain of popups", RequireRestart = false)]
         [SettingPropertyGroup("Army review")]
         public bool ArmyReviewCard619 { get; set; } = true;
 
-        [SettingPropertyBool("Horse Ledger", HintText = "Keeps a ledger of your riding horses for the last 60 days - killed in battle, gone lame, bought, sold, taken as loot and moved to the footmen's stable - shown as Horses worn out (7 and 30 days) on the Horses & harness tab of Review the army. Off = nothing is counted (what was recorded stays)", RequireRestart = false)]
+        [SettingPropertyBool("Horse Ledger", HintText = "Keeps a ledger of your riding horses for the last 60 days - killed in battle, gone lame, bought, sold, taken as loot and moved to the footmen's stable - shown as Horses worn out (7 and 30 days) on the Horses & tack tab of Review the army. Off = nothing is counted (what was recorded stays)", RequireRestart = false)]
         [SettingPropertyGroup("Army review")]
         public bool HorseLedger619 { get; set; } = true;
 
