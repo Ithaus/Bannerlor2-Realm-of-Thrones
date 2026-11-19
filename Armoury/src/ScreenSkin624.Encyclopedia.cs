@@ -255,7 +255,7 @@ namespace Armoury
                 if (game == null) continue;
                 if (w is TextWidget || w is RichTextWidget || w is EditableTextWidget)
                 {
-                    if (!EncAnyLight(game)) continue;
+                    if (!EncAnyLight(game) || EncOnSolidButton(c, w)) continue;
                     var b = c.Own(bw);
                     if (b != null) EncInkBrush(b);
                 }
@@ -266,6 +266,22 @@ namespace Armoury
                 }
             }
             _encWalk.Clear();
+        }
+
+        /// <summary>Recenzja 624-encyclopedia: napis wprost w pelnym przycisku gry (pedzel ButtonBrush* albo obrazek General\Button\...) lezy na ciemnym
+        /// kamieniu przycisku, nie na pergaminie - zostaje jasny (wstawki Diplomacy: ButtonBrush2 ROT szary + Kingdom.GeneralButtons.Text #FFFFFF).
+        /// Napisy glebiej w przycisku (koszt poslanca obok przycisku) dalej atramentem.</summary>
+        private static bool EncOnSolidButton(Scr624Ctx c, Widget text)
+        {
+            var p = text.ParentWidget as ButtonWidget;
+            if (p == null) return false;
+            var g = c.GameBrush(p);
+            if (g == null) return false;
+            string n = Scr624Ctx.BaseName(g);
+            if (n != null && n.StartsWith("ButtonBrush", StringComparison.Ordinal)) return true;
+            var l = g.GetLayer("Default");
+            var spr = l != null ? l.Sprite : null;
+            return spr != null && spr.Name != null && spr.Name.StartsWith("General\\Button\\", StringComparison.Ordinal);
         }
 
         private static bool EncAnyLight(Brush b)
@@ -320,6 +336,17 @@ namespace Armoury
         {
             var bw = row as BrushWidget;
             if (bw == null || Scr624Ctx.BaseName(c.GameBrush(bw)) != "Encyclopedia.ListButton") return;
+            // recenzja 624-encyclopedia: napis wyniku atramentem od razu (RowWatcher co klatke), nie dopiero w przegladzie co 0,5 s - wyniki
+            // pojawiaja sie przy pisaniu, bez tego pol sekundy jasnego pisma na papierze dymku
+            for (int k = 0; k < row.ChildCount; k++)
+            {
+                var t = row.GetChild(k) as BrushWidget;
+                if (t == null || !(t is TextWidget || t is RichTextWidget)) continue;
+                var g = c.GameBrush(t);
+                if (g == null || !EncAnyLight(g)) continue;
+                var tb = c.Own(t);
+                if (tb != null) EncInkBrush(tb);
+            }
             var hover = c.A != null ? c.A.Get("row_hover") : null;
             if (hover == null) return;
             var b = c.Own(bw);
