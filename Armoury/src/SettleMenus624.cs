@@ -301,11 +301,14 @@ namespace Armoury
         {
             internal GameMenuOption.OnConsequenceDelegate Orig;
             internal string Id;
+            internal bool Entry;   // Recenzja 624m-b: wejscie starego menu BEE / BK w Affairs - jego przejscie do "bannerkings" NIE jest powrotem
 
             internal void Run(MenuCallbackArgs a)
             {
                 string prev = _clickFrom;
+                bool prevEntry = _clickEntry;
                 _clickFrom = CurrentMenu();
+                _clickEntry = Entry;
                 try
                 {
                     using (InquiryDivert624.Scope(Id))
@@ -313,7 +316,7 @@ namespace Armoury
                         if (Orig != null) Orig(a);
                     }
                 }
-                finally { _clickFrom = prev; }
+                finally { _clickFrom = prev; _clickEntry = prevEntry; }
             }
         }
 
@@ -327,7 +330,7 @@ namespace Armoury
         }
 
         // ------------------------------------------------------------ stan sesji (bez mocnych odwolan do obiektow kampanii poza delegatami menu)
-        private static bool _on;
+        private static bool _on, _clickEntry;
         private static string _clickFrom, _origin, _originSt;
         private static int _redirects, _stAll;
         private static readonly Dictionary<string, int> _st = new Dictionary<string, int>();
@@ -608,10 +611,10 @@ namespace Armoury
                             moved++;
                             // skutek: zakres okien i powroty - cudze opcje w NASZYCH menu (nie w menu gry town_keep / town_arena / castle)
                             if (foreign && p.To[0] != Keep && p.To[0] != Arena && p.To[0] != Castle && !(o.OnConsequence != null && o.OnConsequence.Target is Click))
-                            { o.OnConsequence = new Click { Orig = o.OnConsequence, Id = p.Id }.Run; wrapped++; }
+                            { o.OnConsequence = new Click { Orig = o.OnConsequence, Id = p.Id, Entry = p.Need != null }.Run; wrapped++; }
                         }
                         else if (foreign && (p.Need != null) && !(o.OnConsequence != null && o.OnConsequence.Target is Click))
-                        { o.OnConsequence = new Click { Orig = o.OnConsequence, Id = p.Id }.Run; wrapped++; }   // wejscia starych menu w Affairs: powrot "Back" BEE / "Leave" BK do Affairs
+                        { o.OnConsequence = new Click { Orig = o.OnConsequence, Id = p.Id, Entry = true }.Run; wrapped++; }   // wejscia starych menu w Affairs: powrot "Back" BEE / "Leave" BK do Affairs
                     }
                 }
 
@@ -751,6 +754,15 @@ namespace Armoury
 
         private static bool IsBase(string id) { return id == Town || id == Castle || id == Village || id == Bk; }
 
+        /// <summary>Nasze menu, w ktorych stoja przeniesione opcje BK (podmenu 624 i prace 623).</summary>
+        private static bool IsHost(string id)
+        {
+            if (id == null) return false;
+            if (id == TownMenus.MenuWork || id == VillageMenus.MenuWork) return true;
+            foreach (var h in Hubs) if (h.Menu == id) return true;
+            return false;
+        }
+
         /// <summary>Menu cudzych modow, z ktorych powrot kierujemy do miejsca klikniecia: BEE, BK (z menu oczekiwania), dom RC.</summary>
         private static bool IsChain(string id)
         {
@@ -774,13 +786,16 @@ namespace Armoury
 
                 if (_clickFrom != null)
                 {
-                    // wewnatrz skutku cudzej opcji z naszego menu
-                    if (IsBase(menuId) && menuId != _clickFrom) menuId = _clickFrom;
+                    // wewnatrz skutku cudzej opcji z naszego menu (wejscie starego menu BK w Affairs: "bannerkings" to cel, nie powrot - Recenzja 624m-b)
+                    if (!_clickEntry && IsBase(menuId) && menuId != _clickFrom) menuId = _clickFrom;
                     else { _origin = _clickFrom; _originSt = stId; }
                 }
+                else if (menuId == Bk && IsHost(cur))
+                    menuId = cur;                               // Recenzja 624m-b: okno BK po kliknieciu (np. kwoty wsi) wraca do "bannerkings" - zostajemy w naszym menu
                 else if (cur != null && IsChain(cur) && _origin != null && stId != null && stId == _originSt)
                 {
-                    if (IsBase(menuId)) menuId = _origin;      // powrot z BEE / BK / domu RC do miejsca klikniecia
+                    // powrot z BEE / BK / domu RC do miejsca klikniecia; "Leave" z "bannerkings_actions" wraca do "bannerkings" jak w BK
+                    if (IsBase(menuId) && !(cur == BkAct && menuId == Bk)) menuId = _origin;
                 }
                 else _origin = null;                            // kazde inne przejscie konczy lancuch
 
