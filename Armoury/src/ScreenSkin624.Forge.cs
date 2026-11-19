@@ -49,6 +49,11 @@ namespace Armoury
         // 289: uklad zakladek SMELT/FORGE/CRAFT/REFINE - srodek ikony i srodek napisu w tym samym miejscu kazdej zakladki (czesc wysokosci zakladki),
         // pudelko napisu stalej wysokosci; pieczec wybranej zakladki - osobny kwadrat w prawym gornym rogu wewnatrz ramki
         private const float FgTabIconC = 0.30f, FgTabTextC = 0.65f, FgTabTextH = 44f, FgSealSize = 28f, FgSealInset = 16f;
+        // 289 (recenzja): rzad zakladek miesci sie miedzy lewa krawedzia ekranu a prawym panelem (4 x 320 = 1280 j. w CategoryParent 1100 j.
+        // wyrownanym do srodka - REFINE wchodzila ~50 j. pod kamien prawego panelu); FgTabPad - odstep od obu krawedzi; napis z boku
+        // do FgTabTextSide od krawedzi zakladki (dalej niz pieczec: FgSealInset + FgSealSize + 8)
+        private const float FgTabPad = 12f, FgTabTextSide = FgSealInset + FgSealSize + 8f;
+        private static readonly List<ButtonWidget> _fgTabs = new List<ButtonWidget>();
         private static int _fgSig = -1, _fgBurst, _fgFrames;
 
         /// <summary>Kat obrotu podgladu broni w oknie wyniku: gra/ROT pokazuja glownie z boku (InitialTiltRotation -1.64, obrot wokol osi glowni 0) -
@@ -116,15 +121,22 @@ namespace Armoury
             if (cat != null)
             {
                 _fgSeals.Clear();
-                int tabs = 0;
+                _fgTabs.Clear();
                 for (int i = 0; i < cat.ChildCount; i++)
                 {
                     var b = cat.GetChild(i) as ButtonWidget;
                     if (b == null || Scr624Ctx.IsOurs(b)) continue;
+                    _fgTabs.Add(b);
+                }
+                FgTabFit(c, cat, c.FindById(m, "RightPanel"));
+                for (int i = 0; i < _fgTabs.Count; i++)
+                {
+                    var b = _fgTabs[i];
                     FgBtn(c, b, "tab_normal", "tab_hover", "btn_parch_pressed", "btn_parch_pressed", "tab_normal");
                     FgTabLayout(c, b);
-                    FgTabSeal(c, b, tabs++);
+                    FgTabSeal(c, b, i);
                 }
+                _fgTabs.Clear();
                 FgDecor(c, cat);
                 FgInk(c, cat);
             }
@@ -383,6 +395,8 @@ namespace Armoury
                 c.Put(text, F624.SH, FgTabTextH);
                 c.Put(text, F624.MT, gap);
                 c.Put(text, F624.MB, 0f);
+                c.Put(text, F624.ML, FgTabTextSide);   // recenzja: napis z dala od pieczeci, symetrycznie (gra 100/100 - na wezszej zakladce za ciasno)
+                c.Put(text, F624.MR, FgTabTextSide);
                 c.Put(icon, F624.MT, 0f);
                 c.Put(icon, F624.MB, 0f);
                 if (lm == LayoutMethod.VerticalBottomToTop)
@@ -397,6 +411,29 @@ namespace Armoury
                     c.Put(lp, F624.MT, Math.Max(0f, iconTop));
                     c.Put(lp, F624.MB, 0f);
                 }
+            }
+        }
+
+        /// <summary>289 (recenzja): szerokosc zakladek tak, by caly rzad (wysrodkowany w CategoryParent) stal miedzy lewa krawedzia ekranu a lewa
+        /// krawedzia prawego panelu, z odstepem FgTabPad. Z polozen po ukladzie (Left/Right w pikselach wzgledem wspolnego rodzica - ekranu kuzni; skala z zakladki) - dziala przy kazdej rozdzielczosci
+        /// i skali UI; przed pierwszym ukladem nic. Nigdy szerzej niz w grze. Z zapisem (wylaczenie wygladu - szerokosc gry).</summary>
+        private static void FgTabFit(Scr624Ctx c, Widget cat, Widget rp)
+        {
+            int n = _fgTabs.Count;
+            if (n == 0 || cat == null || cat.ParentWidget == null) return;
+            var b0 = _fgTabs[0];
+            if (b0.SuggestedWidth <= 0f || b0.ScaledSuggestedWidth <= 0f || cat.Right <= cat.Left) return;
+            float sc = b0.ScaledSuggestedWidth / b0.SuggestedWidth;
+            float cx = (cat.Left + cat.Right) * 0.5f;
+            float half = cx;   // Left/Right - w ukladzie rodzica (lewa krawedz rodzica = 0)
+            if (rp != null && rp.IsVisible && ReferenceEquals(rp.ParentWidget, cat.ParentWidget) && rp.Right > rp.Left) half = Math.Min(half, rp.Left - cx);
+            float fit = (float)Math.Floor(2f * (half / sc - FgTabPad) / n);
+            if (fit < 200f) return;   // nietypowy uklad (np. panel nie na prawo) - zostaje jak jest
+            for (int i = 0; i < n; i++)
+            {
+                var b = _fgTabs[i];
+                float w0 = c.Orig(b, F624.SW);
+                c.Put(b, F624.SW, Math.Min(w0, fit));
             }
         }
 
