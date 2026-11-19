@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.GauntletUI.Layout;
 using TaleWorlds.Library;
 using TaleWorlds.TwoDimension;
 
@@ -43,6 +44,11 @@ namespace Armoury
         private static readonly List<Widget> _fgTmp = new List<Widget>();
         private static readonly List<Widget> _fgTmp2 = new List<Widget>();
         private static Widget _fgWell;                 // okno modelu w oknie wyniku (ciemne - bez atramentu)
+        private static readonly List<KeyValuePair<ButtonWidget, Widget>> _fgSeals = new List<KeyValuePair<ButtonWidget, Widget>>();   // 289: zakladka -> nasza pieczec
+
+        // 289: uklad zakladek SMELT/FORGE/CRAFT/REFINE - srodek ikony i srodek napisu w tym samym miejscu kazdej zakladki (czesc wysokosci zakladki),
+        // pudelko napisu stalej wysokosci; pieczec wybranej zakladki - osobny kwadrat w prawym gornym rogu wewnatrz ramki
+        private const float FgTabIconC = 0.30f, FgTabTextC = 0.65f, FgTabTextH = 44f, FgSealSize = 28f, FgSealInset = 16f;
         private static int _fgSig = -1, _fgBurst, _fgFrames;
 
         /// <summary>Kat obrotu podgladu broni w oknie wyniku: gra/ROT pokazuja glownie z boku (InitialTiltRotation -1.64, obrot wokol osi glowni 0) -
@@ -83,6 +89,7 @@ namespace Armoury
             for (int i = 0; i < _fgPops.Length; i++) _fgPops[i] = null;
             _fgTmp.Clear(); _fgTmp2.Clear();
             _fgWell = null;
+            _fgSeals.Clear();
             _fgSig = -1; _fgBurst = 0; _fgFrames = 0;
         }
 
@@ -103,13 +110,20 @@ namespace Armoury
             }
 
             // 2. zakladki SMELT / FORGE (BK) / CRAFT / REFINE - wszystkie przyciski CategoryParent (takze wstawka BK)
+            // 289: wybrana - tabliczka btn_parch_pressed (ta sama czerwona ramka co tab_selected, bez wrysowanej pieczeci: ta po rozciagnieciu
+            // do 320x136 lezala na ramce); pieczec osobno (FgTabSeal), ikona i napis w stalych miejscach (FgTabLayout)
             var cat = c.FindById(m, "CategoryParent");
             if (cat != null)
             {
+                _fgSeals.Clear();
+                int tabs = 0;
                 for (int i = 0; i < cat.ChildCount; i++)
                 {
                     var b = cat.GetChild(i) as ButtonWidget;
-                    if (b != null && !Scr624Ctx.IsOurs(b)) FgBtn(c, b, "tab_normal", "tab_hover", "tab_selected", "tab_selected", "tab_normal");
+                    if (b == null || Scr624Ctx.IsOurs(b)) continue;
+                    FgBtn(c, b, "tab_normal", "tab_hover", "btn_parch_pressed", "btn_parch_pressed", "tab_normal");
+                    FgTabLayout(c, b);
+                    FgTabSeal(c, b, tabs++);
                 }
                 FgDecor(c, cat);
                 FgInk(c, cat);
@@ -202,6 +216,12 @@ namespace Armoury
 
         static partial void TickForge624(Scr624Ctx c)
         {
+            for (int i = 0; i < _fgSeals.Count; i++)
+            {
+                var b = _fgSeals[i].Key; var sw = _fgSeals[i].Value;
+                if (sw.ParentWidget == null) continue;
+                if (sw.IsVisible != b.IsSelected) sw.IsVisible = b.IsSelected;   // pieczec tylko na wybranej zakladce (zmiana zakladki bez przegladu)
+            }
             for (int i = 0; i < _fgPlates.Count; i++)
             {
                 var p = _fgPlates[i];
@@ -330,6 +350,66 @@ namespace Armoury
                     else if (sl.AlphaFactor < 1f && !sl.IsHidden) sl.AlphaFactor = 1f;
                 }
             }
+        }
+
+        /// <summary>289: zakladka kuzni - ikona i napis w tych samych miejscach kazdej zakladki. W prefabach ikona stala u samej gory (ROT: ListPanel
+        /// VerticalTopToBottom z MarginTop 7 - ikona na gornej ramce tabliczki) albo u dolu (BK: VerticalBottomToTop - ikona pierwsza, wiec na dolnej
+        /// krawedzi, napis nad nia), a napis rozciagniety z MarginBottom 60/45 - srodek napisu zalezal od wielkosci ikony (rozne linie napisow).
+        /// Teraz: srodek ikony na 0,30 wysokosci, napis w pudelku 44 j. ze srodkiem na 0,65 (obie wersje ROT - zwykla i wybrana - i wstawka BK);
+        /// BK: ikona za napisem (w ukladzie od dolu = nad napisem). Wszystko z zapisem (wylaczenie wygladu - uklad gry).</summary>
+        private static void FgTabLayout(Scr624Ctx c, ButtonWidget b)
+        {
+            float H = b.SuggestedHeight;
+            if (H < 80f) return;
+            float iconC = (float)Math.Round(H * FgTabIconC), textTop = (float)Math.Round(H * FgTabTextC - FgTabTextH / 2f), textBot = textTop + FgTabTextH;
+            for (int i = 0; i < b.ChildCount; i++)
+            {
+                var lp = b.GetChild(i) as ListPanel;
+                if (lp == null || lp.StackLayout == null) continue;
+                var lm = lp.StackLayout.LayoutMethod;
+                if (lm != LayoutMethod.VerticalTopToBottom && lm != LayoutMethod.VerticalBottomToTop) continue;
+                BrushWidget icon = null; TextWidget text = null;
+                for (int k = 0; k < lp.ChildCount; k++)
+                {
+                    var w = lp.GetChild(k);
+                    if (w is TextWidget) { if (text == null) text = (TextWidget)w; }
+                    else if (icon == null && w is BrushWidget && !(w is RichTextWidget)) icon = (BrushWidget)w;
+                }
+                if (icon == null || text == null) continue;
+                float iconH = icon.HeightSizePolicy == SizePolicy.Fixed ? icon.SuggestedHeight : 29f;
+                float iconTop = (float)Math.Round(iconC - iconH / 2f);
+                float gap = Math.Max(0f, textTop - iconTop - iconH);
+                c.PutHP(text, SizePolicy.Fixed);
+                c.Put(text, F624.SH, FgTabTextH);
+                c.Put(text, F624.MT, gap);
+                c.Put(text, F624.MB, 0f);
+                c.Put(icon, F624.MT, 0f);
+                c.Put(icon, F624.MB, 0f);
+                if (lm == LayoutMethod.VerticalBottomToTop)
+                {
+                    int ti = lp.GetChildIndex(text);
+                    if (lp.GetChildIndex(icon) < ti) c.PutSibling(icon, ti);   // od dolu: napis pierwszy (na dole), ikona nad nim
+                    c.Put(lp, F624.MT, 0f);
+                    c.Put(lp, F624.MB, Math.Max(0f, H - textBot));
+                }
+                else
+                {
+                    c.Put(lp, F624.MT, Math.Max(0f, iconTop));
+                    c.Put(lp, F624.MB, 0f);
+                }
+            }
+        }
+
+        /// <summary>289: pieczec wybranej zakladki - kwadrat FgSealSize w prawym gornym rogu, FgSealInset od krawedzi (wewnatrz ramki, z dala od nitu
+        /// w rogu, ikony i napisu); widoczna tylko na wybranej (TickForge624).</summary>
+        private static void FgTabSeal(Scr624Ctx c, ButtonWidget b, int idx)
+        {
+            float W = b.SuggestedWidth, H = b.SuggestedHeight;
+            if (W < 160f || H < 80f) return;
+            var sw = c.InsertBg(b, "fg_tabseal" + idx, "seal_round", W - FgSealInset - FgSealSize, FgSealInset, FgSealInset, H - FgSealInset - FgSealSize, 1f, b.ChildCount);
+            if (sw == null) return;
+            if (sw.IsVisible != b.IsSelected) sw.IsVisible = b.IsSelected;
+            _fgSeals.Add(new KeyValuePair<ButtonWidget, Widget>(b, sw));
         }
 
         /// <summary>Przyciski i drobne ikony w poddrzewie (po pedzlu gry): tryby Orders/Free Build, typ broni, warianty uzycia, sortowanie - tabliczki;
