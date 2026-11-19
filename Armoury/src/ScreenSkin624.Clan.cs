@@ -1,17 +1,583 @@
+using System;
+using System.Collections.Generic;
+using TaleWorlds.GauntletUI;
+using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.Library;
+using TaleWorlds.TwoDimension;
+
 namespace Armoury
 {
     /// <summary>
-    /// 624 - ekran: rod (Scr624.Clan). PLIK ZADANIA EKRANU (noc/624-rod) - baza zostawia tu tylko pusta klase; zadanie ekranu dopisuje implementacje
-    /// metod czesciowych zadeklarowanych w ScreenSkin624.cs (kazda opcjonalna, niezaimplementowana znika przy kompilacji):
-    ///   static partial void ApplyClan624(Scr624Ctx c)  - wyglad (klucz ScreenSkin624 + ScreenSkin624Clan, pasek w stylu 1); c.A - grafika, c.Line - linia;
-    ///   static partial void RoomClan624(Scr624Ctx c)   - miejsce nad paskiem wlasne ekranu (po ogolnym ApplyRoom bazy; uklad tylko gdy c.IntroDone);
-    ///   static partial void TickClan624(Scr624Ctx c)   - co klatke, tanio (zmiana zakladki/trybu -&gt; c.Resweep = true);
-    ///   static partial void ForgetClan624(Scr624Ctx c) - nowe drzewo albo przywrocenie: wyczyscic wlasne pola statyczne ekranu.
-    /// Zdjecia autotestu (etapy 210-216) w StewardReport618.Scr624Clan.cs: ScrOpenClan624(ref string why), ScrExtraClan624(int step, ref string shot,
-    /// ref float wait), ScrCloseClan624(ref bool done) - patrz StewardReport618.Scr624.cs. Pomocniki zmian z zapisem: Scr624Ctx (ScreenSkin624.Kit.cs).
-    /// Potrzeba zmiany w bazie - notatka "DO BAZY" w docs/zmiany624/rod.md, nie edycja plikow bazy.
+    /// 624 - EKRAN RODU (plan 624 pkt 3.4; GauntletClanScreen / NavalGauntletClanScreen, korzen ClanScreenWidget) w stylu 623: len 0,85 na calym ekranie,
+    /// pas arrasu w TopPanel (zamiast top_header, jedzie z animacja panelu), nazwa rodu na kartuszu, lider w ramce ze sznura, zakladki gry i BK (Court,
+    /// Demesne) jako proporce (wybrana czerwienia), renoma - sznur i czerwony lak; Finance przeniesiony do prawej kolumny pod pasem (Right/Top, 210 j.
+    /// od gory, MarginRight 24, szer. 300) na pergaminie z palety (dochod zielenia, wydatki czerwienia, monety drzeworytem); listy Frame1Brush (Members,
+    /// Parties Naval, Fiefs, Other, BK Court) - ramka gry schowana (wlasny klon pedzla w BrushListPanel._clonedBrush), pod spodem nasz pergamin "sheet"
+    /// jako dziecko najblizszego zwyklego widzetu nad lista (rodzic listy to ListPanel - tlo-rodzenstwo niedozwolone), polozenie i rozmiar kopiowane
+    /// co klatke z prostokata listy (animacja wysuwania); ML list 24 (po animacji wejscia); wiersze (Clan.Item.Tuple, LeftTupleLocked, Finance.LeftTuple)
+    /// row_* z naprzemiennym row_alt, naglowki sortowania sort_bar, zwijacze Family/Companions/... - sznur section_rule; panele szczegolow (MR 290 w grze:
+    /// Members, Fiefs, Other-warsztat, Naval Parties; Other-zwolennicy/zaulki 650 j.) - MarginRight 336 (miejsce na Finance) i karta "sheet", tekst
+    /// atramentem (InkPass; przyciski i listy rozwijane zostaja jasne na swoim tle). Model 3D, cien portretu, herb, ikony umiejetnosci i cech bez zmian.
+    /// Rozszerzenia BK (Court, Demesne, Estates, BkSetCaravanOrdersButton), RC (Houses), Naval, ALA nietkniete - szukanie po Id/typie/pedzlu, nie po
+    /// pozycji; BK Demesne (bez Frame1Brush) zostaje na lnie w kolorach gry. Zmiana zakladki (stan przyciskow zakladek albo widocznosc zakladek dolnej
+    /// polowy) - przeglad od razu. Off/koniec/potkniecia: zapisy bazy z powrotem, listy odswiezaja pedzel (OnBrushChanged).
     /// </summary>
     internal static partial class ScreenSkin624
     {
+        // ------------------------------------------------------------ stan ekranu (czyszczony w ForgetClan624)
+        private const int ClanMaxFollow = 16, ClanMaxTabs = 12;
+        private static readonly Widget[] _clanFollowBg = new Widget[ClanMaxFollow];
+        private static readonly Widget[] _clanFollowList = new Widget[ClanMaxFollow];
+        private static readonly Widget[] _clanFollowHost = new Widget[ClanMaxFollow];
+        private static int _clanFollowN;
+        private static readonly BrushListPanel[] _clanLists = new BrushListPanel[ClanMaxFollow];
+        private static int _clanListsN;
+        private static readonly ButtonWidget[] _clanTabs = new ButtonWidget[ClanMaxTabs];
+        private static int _clanTabsN, _clanTabMask = -1, _clanLowerMask = -1;
+        private static Widget _clanLower;
+        private static readonly Dictionary<Brush, int> _clanPlated = new Dictionary<Brush, int>();
+
+        // listy robocze przegladu (bez alokacji co przeglad)
+        private static readonly List<Widget> _clanW = new List<Widget>();
+        private static readonly List<Widget> _clanTuples = new List<Widget>();
+        private static readonly List<Widget> _clanFrames = new List<Widget>();
+        private static readonly List<Widget> _clanSorts = new List<Widget>();
+        private static readonly List<Widget> _clanToggles = new List<Widget>();
+        private static readonly List<Widget> _clanIndicators = new List<Widget>();
+        private static readonly List<Widget> _clanHeaders = new List<Widget>();
+        private static readonly List<Widget> _clanDividers = new List<Widget>();
+        private static readonly List<Widget> _clanDetails = new List<Widget>();
+        private static readonly List<Widget> _clanRowLists = new List<Widget>();
+
+        private static readonly string[] ClanKeys = ClanMakeKeys("clan_", 32);
+        private static readonly Func<Widget, bool> _clanInkExcept = ClanInkExcept;
+        private static readonly Action<Scr624Ctx, Widget, int> _clanStyleRow = ClanStyleRow;
+
+        private static string[] ClanMakeKeys(string p, int n)
+        {
+            var a = new string[n];
+            for (int i = 0; i < n; i++) a[i] = p + i;
+            return a;
+        }
+
+        private const float ClanListLeft = 24f;      // lewa krawedz list (po animacji)
+        private const float ClanDetailRight = 336f;  // panele szczegolow: miejsce na kolumne Finance (24 + 300 + 12)
+        private const float ClanFinanceTop = 210f, ClanFinanceRight = 24f, ClanFinanceWidth = 300f;
+        private const float ClanListPad = 8f;
+
+        // ------------------------------------------------------------ wyglad
+
+        static partial void ApplyClan624(Scr624Ctx c)
+        {
+            var a = c.A;
+            var root = c.Mark;   // ClanScreenWidget
+            if (a == null || root == null) return;
+
+            // 1. tlo ekranu: len 0,85 zaraz po Standard.Background gry (scena dymu/czastek zostaje pod lnem)
+            int bgIdx = 0;
+            for (int i = 0; i < root.ChildCount; i++)
+            {
+                var ch = root.GetChild(i);
+                if (ch != null && Scr624Ctx.IsType(ch.GetType(), "ScreenBackgroundBrushWidget")) { bgIdx = i + 1; break; }
+            }
+            c.InsertBg(root, "linen", "screen_linen", 0f, 0f, 0f, 0f, 0.85f, bgIdx);
+
+            // 2. gora: arras, kartusz, lider, zakladki, renoma
+            var top = c.FindById(root, "TopPanel");
+            if (top != null) ClanTop(c, top);
+            else c.Miss("TopPanel");
+
+            // 3. Finance
+            var fin = c.FindById(root, "FinancePanelWidget");
+            if (fin != null) ClanFinance(c, fin);
+            else c.Miss("FinancePanelWidget");
+
+            // 4. dolna polowa: listy, wiersze, szczegoly
+            var members = c.FindById(root, "ClanMembersWidget");
+            var lower = members != null ? members.ParentWidget : null;
+            if (lower != null) { _clanLower = lower; ClanLower(c, lower); }
+            else c.Miss("Lower Half (rodzic ClanMembersWidget)");
+        }
+
+        private static void ClanTop(Scr624Ctx c, Widget top)
+        {
+            var a = c.A;
+            // pas arrasu jako pierwsze dziecko TopPanel (196 j.; dol 8 j. nad dolna polowa, ktora zaczyna sie od 188) - sprite top_header schowany
+            c.PutSpr(top, null);
+            c.InsertBg(top, "top_arras", "top_arras", 0f, 0f, 0f, 8f, 1f, 0);
+
+            // nazwa rodu: tabbar_long -> kartusz pod nazwa (887x150, nazwa 10..57 od gory)
+            var name = c.FindBySprite(top, "StdAssets\\tabbar_long");
+            if (name != null)
+            {
+                c.PutSpr(name, null);
+                float side = Math.Max(0f, (name.SuggestedWidth - 540f) * 0.5f);
+                c.InsertBg(name, "cartouche", "cartouche", side, -2f, side, Math.Max(0f, name.SuggestedHeight - 68f), 1f, 0);
+            }
+            else c.Miss("tabbar_long (nazwa rodu)");
+
+            // lider: ramka ze sznura pod portretem (portret ma marginesy 17/18 w przycisku)
+            var img = c.FindByType(top, "ImageIdentifierWidget");
+            var leader = img != null ? img.ParentWidget : null;
+            if (leader != null && !(leader is ListPanel)) c.InsertBg(leader, "leader", "frame_cord", 5f, 5f, 5f, 5f, 1f, 0);
+
+            // renoma: tlo paska bar_empty, wypelnienie czerwonym lakiem, ramka gry i blask schowane
+            var back = c.FindById(top, "RenownProgressBackground");
+            if (back != null)
+            {
+                var s = a.Get("bar_empty");
+                if (s != null) { c.PutSpr(back, s); c.PutCol(back, Color.White); c.Put(back, F624.Alpha, 1f); }
+            }
+            var fill = c.FindById(top, "FillWidget");
+            if (fill != null)
+            {
+                var s = a.Get("fill_red");
+                if (s != null) c.PutSpr(fill, s);
+                for (int i = 0; i < fill.ChildCount; i++) { var g = fill.GetChild(i); if (g != null && !Scr624Ctx.IsOurs(g)) c.PutVis(g, false); }
+            }
+            var frame = c.FindById(top, "ContainerWidget");
+            if (frame != null) c.PutSpr(frame, null);
+
+            // napisy na arrasie: atrament (nazwa, LEADER, renoma, zakladki)
+            c.InkPass(top);
+
+            // zakladki gry i BK: proporce, napis wybranej czerwienia
+            var tn = a.Get("tab_normal"); var th = a.Get("tab_hover"); var ts = a.Get("tab_selected");
+            _clanTabsN = 0;
+            var all = c.All(top);
+            _clanW.Clear();
+            for (int i = 0; i < all.Count; i++) _clanW.Add(all[i]);
+            for (int i = 0; i < _clanW.Count; i++)
+            {
+                var bw = _clanW[i] as ButtonWidget;
+                if (bw == null) continue;
+                string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+                if (bn == null || !bn.StartsWith("Header.Tab.", StringComparison.Ordinal)) continue;
+                if (_clanTabsN < ClanMaxTabs) _clanTabs[_clanTabsN++] = bw;
+                if (tn != null && ts != null)
+                {
+                    var b = c.Own(bw);
+                    if (b != null) ClanPlateBrush(b, 0, tn, th ?? tn, ts, ts, tn);
+                }
+                for (int k = 0; k < bw.ChildCount; k++)
+                {
+                    var tw = bw.GetChild(k) as TextWidget;
+                    if (tw == null) continue;
+                    var tb = c.Own(tw);
+                    if (tb == null) continue;
+                    foreach (var st in tb.Styles)
+                    {
+                        if (st == null) continue;
+                        var want = st.Name == "Selected" ? Ink624.Rubric : Ink624.Text;
+                        if (st.FontColor != want) st.FontColor = want;
+                    }
+                }
+            }
+            _clanW.Clear();
+        }
+
+        private static void ClanFinance(Scr624Ctx c, Widget fin)
+        {
+            var a = c.A;
+            // tlo gry (canvas, gradient, kopia wysokosci, ramka Popup.Frame) schowane, nasz pergamin pod trescia
+            c.PutSpr(fin, null);
+            for (int i = 0; i < fin.ChildCount; i++)
+            {
+                var ch = fin.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                if (Scr624Ctx.IsType(ch.GetType(), "DimensionSyncWidget")) { c.PutVis(ch, false); continue; }
+                var bw = ch as BrushWidget;
+                if (bw != null && Scr624Ctx.BaseName(c.GameBrush(bw)) == "Popup.Frame") { c.PutVis(ch, false); continue; }
+                var sp = c.OrigSprite(ch);
+                if (sp != null && sp.Name == "StdAssets\\Popup\\canvas_gradient") c.PutVis(ch, false);
+            }
+            c.InsertBg(fin, "finance", "sheet", -6f, -6f, -6f, -6f, 1f, 0);
+
+            // uklad (po animacji wejscia; PositionXOffset animuje VisualDefinition RightPanel - nietkniety; PositionYOffset 55 gry wliczony)
+            if (c.IntroDone)
+            {
+                c.PutVA(fin, VerticalAlignment.Top);
+                c.Put(fin, F624.MT, Math.Max(0f, ClanFinanceTop - fin.PositionYOffset));
+                c.Put(fin, F624.MR, ClanFinanceRight);
+                c.Put(fin, F624.SW, ClanFinanceWidth);
+            }
+
+            // dzielnik i monety drzeworytem, napisy w kolorach palety
+            var div = c.FindById(fin, "TitleDivider");
+            var di = a.Get("divider_ink");
+            if (div != null && di != null) c.PutSpr(div, di);
+            var coin = a.Get("icon_coin");
+            c.InkPass(fin);
+            var all = c.All(fin);
+            _clanW.Clear();
+            for (int i = 0; i < all.Count; i++) _clanW.Add(all[i]);
+            for (int i = 0; i < _clanW.Count; i++)
+            {
+                var w = _clanW[i];
+                if (coin != null && !(w is BrushWidget))
+                {
+                    var sp = c.OrigSprite(w);
+                    if (sp != null && sp.Name == "General\\Icons\\Coin@2x") c.PutSpr(w, coin);
+                }
+                var tw = w as TextWidget;
+                if (tw == null) continue;
+                string bn = Scr624Ctx.BaseName(c.GameBrush(tw));
+                Color col;
+                if (bn == "Clan.Finance.TotalIncome.Text") col = Ink624.Green;
+                else if (bn == "Clan.Finance.TotalExpenses.Text") col = Ink624.Rubric;
+                else continue;
+                var b = c.Own(tw);
+                if (b != null) Scr624Ctx.Ink(b, col);
+            }
+            _clanW.Clear();
+            c.WatchClear("Finance", fin);
+        }
+
+        private static void ClanLower(Scr624Ctx c, Widget lower)
+        {
+            var a = c.A;
+            _clanTuples.Clear(); _clanFrames.Clear(); _clanSorts.Clear(); _clanToggles.Clear(); _clanIndicators.Clear();
+            _clanHeaders.Clear(); _clanDividers.Clear(); _clanDetails.Clear(); _clanRowLists.Clear();
+
+            // jeden przeglad drzewa dolnej polowy - rozdzielenie na grupy (All - lista wspolna bazy: skopiowac przed innymi Find*)
+            var all = c.All(lower);
+            for (int i = 0; i < all.Count; i++)
+            {
+                var w = all[i];
+                var bw = w as BrushWidget;
+                if (bw != null)
+                {
+                    string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+                    if (bn == "Clan.Item.Tuple" || bn == "Clan.Management.LeftTupleLocked" || bn == "Clan.Finance.LeftTuple") _clanTuples.Add(w);
+                    else if (bn == "Clan.Management.Collapser") _clanToggles.Add(w);
+                    else if (bn == "Party.Toggle.ExpandIndicator") _clanIndicators.Add(w);
+                    else if (Scr624Ctx.IsType(w.GetType(), "SortButtonWidget")) _clanSorts.Add(w);
+                    continue;
+                }
+                var blp = w as BrushListPanel;
+                if (blp != null)
+                {
+                    if (Scr624Ctx.BaseName(ClanListBrush(c, blp)) == "Frame1Brush") _clanFrames.Add(w);
+                    continue;
+                }
+                if (w is ListPanel) continue;
+                var sp = c.OrigSprite(w);
+                if (sp != null)
+                {
+                    if (sp.Name == "StdAssets\\scroll_header" || sp.Name == "Clan\\header") _clanHeaders.Add(w);
+                    else if (sp.Name == "Clan\\divider_mid") _clanDividers.Add(w);
+                }
+                if (w.GetType() == typeof(Widget))
+                {
+                    float mr = c.Orig(w, F624.MR), ml = c.Orig(w, F624.ML), sw = c.Orig(w, F624.SW);
+                    if (mr == 290f || (sw == 650f && ml == 200f)) _clanDetails.Add(w);
+                }
+            }
+
+            // listy Frame1Brush: ramka gry schowana, pergamin pod lista (dziecko najblizszego zwyklego widzetu nad lista), ML 24 po animacji
+            _clanFollowN = 0;
+            _clanListsN = 0;
+            for (int i = 0; i < _clanFrames.Count && i < ClanMaxFollow; i++)
+            {
+                var list = (BrushListPanel)_clanFrames[i];
+                ClanHideFrame(c, list);
+                _clanLists[_clanListsN++] = list;
+                Widget host = list.ParentWidget;
+                for (int k = 0; k < 8 && host is ListPanel; k++) host = host.ParentWidget;
+                if (host == null || host is ListPanel) continue;
+                var bg = c.InsertBg(host, ClanKeys[i], "sheet", 0f, 0f, 0f, 0f, 1f, 0);
+                if (bg != null)
+                {
+                    if (bg.WidthSizePolicy != SizePolicy.Fixed) bg.WidthSizePolicy = SizePolicy.Fixed;
+                    if (bg.HeightSizePolicy != SizePolicy.Fixed) bg.HeightSizePolicy = SizePolicy.Fixed;
+                    if (bg.HorizontalAlignment != HorizontalAlignment.Left) bg.HorizontalAlignment = HorizontalAlignment.Left;
+                    if (bg.VerticalAlignment != VerticalAlignment.Top) bg.VerticalAlignment = VerticalAlignment.Top;
+                    _clanFollowBg[_clanFollowN] = bg; _clanFollowList[_clanFollowN] = list; _clanFollowHost[_clanFollowN] = host;
+                    _clanFollowN++;
+                    ClanFollow(c, bg, list, host);
+                }
+                if (c.IntroDone)
+                {
+                    // VisualDefinition LeftPanel konczy na PositionXOffset -27 (gra i BK Court) - lewa krawedz 24 = ML - PX; w trakcie animacji (PX daleko) bez zmian
+                    float px = list.PositionXOffset;
+                    if (px > -60f && px < 60f) c.Put(list, F624.ML, ClanListLeft - px);
+                }
+                c.InkPass(list, _clanInkExcept);
+            }
+
+            // naglowki sortowania i paski nad suwakiem
+            var sb = a.Get("sort_bar"); var rh = a.Get("row_hover");
+            if (sb != null)
+            {
+                for (int i = 0; i < _clanSorts.Count; i++)
+                {
+                    var b = c.Own((BrushWidget)_clanSorts[i]);
+                    if (b != null) ClanPlateBrush(b, 1, sb, rh ?? sb, rh ?? sb, sb, sb);
+                }
+                for (int i = 0; i < _clanHeaders.Count; i++) c.PutSpr(_clanHeaders[i], sb);
+            }
+
+            // zwijacze sekcji (Family, Companions, Castles, Workshops, Supporters...): sznur z wezlem u dolu, strzalka atramentem
+            for (int i = 0; i < _clanToggles.Count && i < 16; i++)
+            {
+                var t = _clanToggles[i];
+                var b = c.Own((BrushWidget)t);
+                if (b != null) Scr624Ctx.HideLayers(b);
+                var r = c.InsertBg(t, ClanKeys[16 + i], "section_rule", 16f, 0f, 16f, 2f, 1f, 0);
+                if (r != null)
+                {
+                    if (r.HeightSizePolicy != SizePolicy.Fixed) r.HeightSizePolicy = SizePolicy.Fixed;
+                    if (r.SuggestedHeight != 16f) r.SuggestedHeight = 16f;
+                    if (r.VerticalAlignment != VerticalAlignment.Bottom) r.VerticalAlignment = VerticalAlignment.Bottom;
+                }
+            }
+            for (int i = 0; i < _clanIndicators.Count; i++)
+            {
+                var b = c.Own((BrushWidget)_clanIndicators[i]);
+                if (b != null) { foreach (var l in b.Layers) if (l != null) l.Color = Ink624.Text; foreach (var st in b.Styles) if (st != null) foreach (var l in st.GetLayers()) if (l != null) l.Color = Ink624.Text; }
+            }
+
+            // dzielniki
+            var dv = a.Get("divider_ink");
+            if (dv != null) for (int i = 0; i < _clanDividers.Count; i++) c.PutSpr(_clanDividers[i], dv);
+
+            // wiersze: plyty row_* (co drugi row_alt), listy wierszy pilnowane (nowe wiersze od razu)
+            for (int i = 0; i < _clanTuples.Count; i++)
+            {
+                var t = _clanTuples[i];
+                var p = t.ParentWidget;
+                // wiersz bywa owiniety w zwykly widzet szablonu: lista = najblizszy ListPanel nad wierszem
+                Widget row = t;
+                for (int k = 0; k < 3 && p != null && !(p is ListPanel); k++) { row = p; p = p.ParentWidget; }
+                if (p == null || !(p is ListPanel)) { ClanPlateRow(c, t, 0); continue; }
+                if (!_clanRowLists.Contains(p)) _clanRowLists.Add(p);
+            }
+            for (int i = 0; i < _clanRowLists.Count && i < 32; i++) c.Rows(ClanKeys[i], _clanRowLists[i], _clanStyleRow);
+
+            // panele szczegolow: miejsce na Finance i karta pergaminu
+            for (int i = 0; i < _clanDetails.Count && i < 8; i++)
+            {
+                var d = _clanDetails[i];
+                if (c.IntroDone && c.Orig(d, F624.MR) == 290f) c.Put(d, F624.MR, ClanDetailRight);
+                var host = ClanCardHost(c, d);
+                if (host == null) continue;
+                // recenzja 624-clan: prawa krawedz karty nie dalej niz ClanDetailRight od prawej (kolumna Finance 324 j. + pergamin 6 j.; dolna polowa
+                // jest rysowana PO Finance - karta zachodzilaby na kolumne)
+                c.InsertBg(host, "card" + i, "sheet", -24f, -4f, ClanCardRight(c, host, d), 0f, 1f, 0);
+                c.InkPass(host, _clanInkExcept);
+            }
+        }
+
+        /// <summary>Karta szczegolow: panel z modelem 3D (Members, Parties Naval) - karta tylko pod kolumna danych (Id RightPanelContents albo widzet
+        /// z VisualDefinition RightPanel), model zostaje na lnie; inaczej caly panel.</summary>
+        private static Widget ClanCardHost(Scr624Ctx c, Widget d)
+        {
+            Widget model = null, data = null;
+            _clanW.Clear();
+            _clanW.Add(d);
+            for (int i = 0; i < _clanW.Count && i < 400; i++)
+            {
+                var w = _clanW[i];
+                if (i > 0)
+                {
+                    if (model == null && Scr624Ctx.IsType(w.GetType(), "CharacterTableauWidget")) model = w;
+                    if (data == null && !(w is ListPanel) && (w.Id == "RightPanelContents" || (w.VisualDefinition != null && w.VisualDefinition.Name == "RightPanel"))) data = w;
+                }
+                for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) _clanW.Add(ch); }
+            }
+            _clanW.Clear();
+            if (model == null) return d;
+            return data;
+        }
+
+        /// <summary>Recenzja 624-clan: prawy margines karty. Kolumna danych przy modelu (Members: RightPanel bez MarginRight - prawa krawedz = panel,
+        /// 336 j. od prawej; Naval: RightPanelContents MR 25) - 0. Panel bez modelu (Fiefs 800 j., Other 650 j.) stoi w ListPanel LeftToRight za lista:
+        /// jego MarginRight nic nie przesuwa, prawa krawedz zalezy od szerokosci listy (Fiefs ok. 24 + 610 + 150 + 800 = 336 j. od prawej) -
+        /// karta wystaje najwyzej 24 j., ale nie za linie ClanDetailRight (zmierzone po animacji wejscia; wczesniej 0).</summary>
+        private static float ClanCardRight(Scr624Ctx c, Widget host, Widget d)
+        {
+            if (!ReferenceEquals(host, d) || !c.IntroDone || !Geom624.Ok || c.Root == null) return 0f;
+            var ctx = d.Context;
+            float k = ctx != null ? (d.DoNotUseCustomScale ? ctx.InverseScale : ctx.CustomInverseScale) : 1f;
+            if (k <= 0f) k = 1f;
+            float sw = Geom624.SizeX(c.Root) * k, dw = Geom624.SizeX(d);
+            if (sw < 1f || dw < 1f) return 0f;
+            float room = sw - ClanDetailRight - (Geom624.PosX(d) + dw) * k;   // od prawej krawedzi panelu do linii ClanDetailRight
+            return (float)Math.Round(Math.Min(200f, -Math.Min(24f, room)));
+        }
+
+        /// <summary>InkPass: przyciski z wlasnym tlem (pedzle *Button*, listy rozwijane) zostaja w kolorach gry - jasny napis na ciemnym przycisku.</summary>
+        private static bool ClanInkExcept(Widget w)
+        {
+            if (Scr624Ctx.IsType(w.GetType(), "DropdownWidget")) return true;
+            var bw = w as ButtonWidget;
+            if (bw == null) return false;
+            string bn = Scr624Ctx.BaseName(bw.ReadOnlyBrush);
+            return bn != null && (bn.IndexOf("Button", StringComparison.Ordinal) >= 0 || bn.IndexOf("Dropdown", StringComparison.Ordinal) >= 0);
+        }
+
+        private static void ClanStyleRow(Scr624Ctx c, Widget row, int index)
+        {
+            var t = ClanFindTuple(c, row, 0);
+            if (t == null) return;
+            ClanPlateRow(c, t, index);
+            c.InkPass(row, _clanInkExcept);
+        }
+
+        private static Widget ClanFindTuple(Scr624Ctx c, Widget w, int depth)
+        {
+            var bw = w as BrushWidget;
+            if (bw != null)
+            {
+                string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+                if (bn == "Clan.Item.Tuple" || bn == "Clan.Management.LeftTupleLocked" || bn == "Clan.Finance.LeftTuple") return w;
+            }
+            if (depth >= 2) return null;
+            for (int i = 0; i < w.ChildCount; i++)
+            {
+                var ch = w.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                var r = ClanFindTuple(c, ch, depth + 1);
+                if (r != null) return r;
+            }
+            return null;
+        }
+
+        private static void ClanPlateRow(Scr624Ctx c, Widget t, int index)
+        {
+            var a = c.A;
+            if (a == null) return;
+            var light = a.Get((index & 1) == 1 ? "row_alt" : "row_light");
+            var hover = a.Get("row_hover"); var sel = a.Get("row_sel");
+            if (light == null || sel == null) return;
+            var b = c.Own((BrushWidget)t);
+            if (b != null) ClanPlateBrush(b, 2 + (index & 1), light, hover ?? light, hover ?? light, sel, light);
+        }
+
+        /// <summary>Plyta pedzla we WLASNYM klonie: glowna warstwa (Default albo pierwsza) z naszym obrazkiem wedlug stanu, bialym kolorem i bez
+        /// przesuniec/poszerzen/zmian koloru gry; pozostale warstwy przezroczyste. kind - rodzaj (ten sam klon nie przerabiany drugi raz).</summary>
+        private static void ClanPlateBrush(Brush b, int kind, Sprite normal, Sprite hover, Sprite pressed, Sprite selected, Sprite disabled)
+        {
+            int k;
+            if (_clanPlated.TryGetValue(b, out k) && k == kind) return;
+            _clanPlated[b] = kind;
+            string main = b.GetLayer("Default") != null ? "Default" : null;
+            if (main == null) foreach (var l in b.Layers) { if (l != null) { main = l.Name; break; } }
+            if (main == null) return;
+            foreach (var l in b.Layers) { if (l == null) continue; if (l.Name == main) ClanPlateLayer(l, normal); else l.AlphaFactor = 0f; }
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                Sprite s = normal;
+                switch (st.Name)
+                {
+                    case "Hovered": s = hover; break;
+                    case "Pressed": s = pressed; break;
+                    case "Selected": s = selected; break;
+                    case "Disabled": s = disabled; break;
+                }
+                foreach (var l in st.GetLayers()) { if (l == null) continue; if (l.Name == main) ClanPlateLayer(l, s ?? normal); else l.AlphaFactor = 0f; }
+            }
+            Scr624Ctx.ZeroOffsets(b);
+        }
+
+        private static void ClanPlateLayer(IBrushLayerData l, Sprite s)
+        {
+            l.Sprite = s;
+            l.Color = Color.White;
+            l.ColorFactor = 1f; l.AlphaFactor = 1f;
+            l.HueFactor = 0f; l.SaturationFactor = 0f; l.ValueFactor = 0f;
+            l.OverlaySprite = null;
+        }
+
+        /// <summary>Pedzel gry listy (z zapisu, gdy juz nasz klon).</summary>
+        private static Brush ClanListBrush(Scr624Ctx c, BrushListPanel l)
+        {
+            var o = c.OrigMember(l, "_clonedBrush") as Brush;
+            return o ?? l.ReadOnlyBrush;
+        }
+
+        /// <summary>Ramka Frame1Brush listy schowana: nasz klon (wszystkie warstwy przezroczyste) w BrushListPanel._clonedBrush z zapisem (PutMember),
+        /// renderer pedzla odswiezony (OnBrushChanged) - przy przywroceniu ForgetClan624 odswieza go znowu.</summary>
+        private static void ClanHideFrame(Scr624Ctx c, BrushListPanel l)
+        {
+            var cur = l.ReadOnlyBrush;
+            if (cur == null) return;
+            if (c.Ours(cur)) return;
+            var mine = c.CloneOf(cur);
+            if (mine == null) return;
+            Scr624Ctx.HideLayers(mine);
+            if (c.PutMember(l, "_clonedBrush", mine)) { try { l.OnBrushChanged(); } catch { } }
+        }
+
+        /// <summary>Tlo listy w zwyklym widzecie nad lista: polozenie i rozmiar z prostokata listy (jednostki rodzica), widocznosc i alfa listy.</summary>
+        private static void ClanFollow(Scr624Ctx c, Widget bg, Widget list, Widget host)
+        {
+            if (!Geom624.Ok || bg.ParentWidget == null) return;
+            var ctx = list.Context;
+            float k = ctx != null ? (list.DoNotUseCustomScale ? ctx.InverseScale : ctx.CustomInverseScale) : 1f;
+            if (k <= 0f) k = 1f;
+            float sx = Geom624.SizeX(list), sy = Geom624.SizeY(list);
+            bool vis = list.IsVisible && list.ParentWidget != null && list.ParentWidget.IsVisible && sx > 1f && sy > 1f;
+            if (bg.IsVisible != vis) bg.IsVisible = vis;
+            if (!vis) return;
+            float ml = (float)Math.Round((Geom624.PosX(list) - Geom624.PosX(host)) * k - ClanListPad, 1);
+            float mt = (float)Math.Round((Geom624.PosY(list) - Geom624.PosY(host)) * k - ClanListPad, 1);
+            float w = (float)Math.Round(sx * k + 2f * ClanListPad, 1), h = (float)Math.Round(sy * k + 2f * ClanListPad, 1);
+            if (bg.MarginLeft != ml) bg.MarginLeft = ml;
+            if (bg.MarginTop != mt) bg.MarginTop = mt;
+            if (bg.MarginRight != 0f) bg.MarginRight = 0f;
+            if (bg.MarginBottom != 0f) bg.MarginBottom = 0f;
+            if (bg.SuggestedWidth != w) bg.SuggestedWidth = w;
+            if (bg.SuggestedHeight != h) bg.SuggestedHeight = h;
+            float al = list.AlphaFactor;
+            if (bg.AlphaFactor != al) bg.AlphaFactor = al;
+        }
+
+        // ------------------------------------------------------------ miejsce nad paskiem (po ApplyRoomBase: "Lower Half" i Done)
+
+        static partial void RoomClan624(Scr624Ctx c)
+        {
+            var root = c.Root;
+            if (root == null) return;
+            var fin = c.FindById(root, "FinancePanelWidget");
+            if (fin != null && fin.IsVisible) c.WatchClear("Finance", fin);
+        }
+
+        // ------------------------------------------------------------ co klatke
+
+        static partial void TickClan624(Scr624Ctx c)
+        {
+            // tla list za lista (animacja wysuwania, przewijanie zakladek)
+            for (int i = 0; i < _clanFollowN; i++)
+            {
+                var bg = _clanFollowBg[i];
+                if (bg == null || bg.ParentWidget == null) continue;
+                ClanFollow(c, bg, _clanFollowList[i], _clanFollowHost[i]);
+            }
+            // zmiana zakladki: stan przyciskow zakladek (gra i BK) albo widocznosc zakladek dolnej polowy -> przeglad od razu
+            int m = 0;
+            for (int i = 0; i < _clanTabsN; i++) { var t = _clanTabs[i]; if (t != null && t.IsSelected) m |= 1 << i; }
+            int lm = 0;
+            var lw = _clanLower;
+            if (lw != null) for (int i = 0; i < lw.ChildCount && i < 30; i++) { var ch = lw.GetChild(i); if (ch != null && ch.IsVisible) lm |= 1 << i; }
+            if ((_clanTabMask >= 0 && m != _clanTabMask) || (_clanLowerMask >= 0 && lm != _clanLowerMask)) c.Resweep = true;
+            _clanTabMask = m; _clanLowerMask = lm;
+        }
+
+        static partial void ForgetClan624(Scr624Ctx c)
+        {
+            // zapisy juz z powrotem (RestoreAll) albo drzewo zamkniete: renderer list bierze pedzel gry od nowa
+            for (int i = 0; i < _clanListsN; i++) { var l = _clanLists[i]; if (l != null) { try { l.OnBrushChanged(); } catch { } } _clanLists[i] = null; }
+            _clanListsN = 0;
+            for (int i = 0; i < ClanMaxFollow; i++) { _clanFollowBg[i] = null; _clanFollowList[i] = null; _clanFollowHost[i] = null; }
+            _clanFollowN = 0;
+            for (int i = 0; i < ClanMaxTabs; i++) _clanTabs[i] = null;
+            _clanTabsN = 0; _clanTabMask = -1; _clanLowerMask = -1;
+            _clanLower = null;
+            _clanPlated.Clear();
+            _clanW.Clear(); _clanTuples.Clear(); _clanFrames.Clear(); _clanSorts.Clear(); _clanToggles.Clear(); _clanIndicators.Clear();
+            _clanHeaders.Clear(); _clanDividers.Clear(); _clanDetails.Clear(); _clanRowLists.Clear();
+        }
     }
 }
