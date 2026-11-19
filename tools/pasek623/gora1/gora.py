@@ -11,7 +11,7 @@ ta sama sepia i desaturacja. Arras slabszy pod napisami/liczbami (mapa sily), zl
 Elementy (rozpoznanie: scratchpad/gora623/rozpoznanie.md; PNG = 2x jednostek gry przy 1920x1080):
   top_left[_plain|_bare]  1906x200  3-slice L48/R96 - sprite settlement_info_header (lewy pas)
   top_left_arras_layer    1906x200  sam arras jako warstwa RGBA (opcja na 21:9: osobny widzet ze stala proporcja)
-  top_right[_plain|_bare] 1956x358  jeden obraz - settlement_parties_characters_header (RightPanel, z Extend 11)
+  top_right[_plain|_bare] 1934x336  jeden obraz - settlement_parties_characters_header (RightPanel: rysowane 967x168 z Extend 11)
   portrait_slot           250x184   9-slice 16 - army_bar_portrait_slot
   portrait_bg             8x8       tlo portretu (GameMenu.Tableau.Background.*)
   strip_chars/parties     696x110   parties_characters_group_background (karmazyn = postacie, atrament = oddzialy)
@@ -97,11 +97,12 @@ def paper(w, h, seed, sides, tap=None, light=0.0):
     return c
 
 
-def deco_bottom(w, h, skip_left=False, skip_right=False, cord=True, rules=True, ros=('l', 'r'), ros_r=17):
-    """Ozdoby panelu przy GORNEJ krawedzi ekranu: podwojna linia (boki + dol), sznur na dole, rozety w dolnych narozach."""
+def deco_bottom(w, h, skip_left=False, skip_right=False, cord=True, rules=True, ros=('l', 'r'), ros_r=17, rule_t=RULE_T):
+    """Ozdoby panelu przy GORNEJ krawedzi ekranu: podwojna linia (boki + dol), sznur na dole, rozety w dolnych narozach.
+    rule_t < 0 - podwojna linia tylko po bokach (bez poziomej nad sznurem: niski panel, napisy tuz nad sznurem)."""
     d = P.Canvas(w, h)
     if rules:
-        P.frame_rules(d, w, h, RULE_T, skip_left=skip_left, skip_right=skip_right)
+        P.frame_rules(d, w, h, rule_t, skip_left=skip_left, skip_right=skip_right)
         flip_v(d)
     if cord:
         P.cord_layer(d, w, h - 3 - CORD, h - 3)
@@ -123,6 +124,13 @@ def arras_rgba(tap):
     return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA')
 
 
+def pad_h(img, H):
+    """Obraz o widocznej wysokosci img.height dopelniony przezroczystymi wierszami do H (prostokat rysowania gry wyzszy niz widoczny panel)."""
+    out = Image.new('RGBA', (img.width, H), (0, 0, 0, 0))
+    out.paste(img, (0, 0))
+    return out
+
+
 def fade_x(img, left=48, right=150):
     """Alfa warstwy wygaszana do 0 przy lewym i prawym brzegu (smoothstep, px PNG): na ekranie szerszym niz 16:9 arras konczy sie
     miekko w pergaminie, bez pionowej krawedzi przez mur tarcz (recenzja 623p)."""
@@ -138,6 +146,9 @@ def fade_x(img, left=48, right=150):
 # ------------------------------------------------------------------ 1. lewy pas osady
 
 TL_W, TL_H = 1906, 200
+# 623s4: widoczny pergamin tylko do 88 j. (y ekranu -6..82 jak ciemny pas gry; wczesniej do 94 = 12 j. nizej niz gra) - reszta przezroczysta.
+# Zmiany dzienne "(+13)" koncza sie ok. y 79 j. obrazka, wiec bez poziomej podwojnej linii: sam sznur 76..81 j. pod nimi.
+TL_VIS = 176
 # strefy (px PNG; y = (y ekranu + 6) * 2): ikony y 12..92, liczby i zmiany y 84..168, nazwa x 216..790
 TL_ZONES = [
     (200, 34, 800, 156, 0.18),     # nazwa (Galahad 36, do 255 j.)
@@ -148,46 +159,45 @@ TL_ZONES = [
 
 
 def top_left_tap():
-    reg = (14, 12, TL_W, TL_H - 3 - CORD - 8)
-    return tap_layer(TL_W, TL_H, reg, ('s50', 's57'), 0.0, 0.92, 0.40, 0.52, TL_ZONES)
+    reg = (14, 12, TL_W, TL_VIS - 3 - CORD - 4)
+    return tap_layer(TL_W, TL_VIS, reg, ('s50', 's57'), 0.0, 0.92, 0.40, 0.52, TL_ZONES)
 
 
 def top_left(mode='tap'):
     tap = top_left_tap() if mode == 'tap' else None
-    c = paper(TL_W, TL_H, 31, 'lb', tap)
-    comp(c, deco_bottom(TL_W, TL_H, skip_right=True, cord=(mode != 'bare'), ros=('l',)))
-    return c.image()
+    c = paper(TL_W, TL_VIS, 31, 'lb', tap)
+    comp(c, deco_bottom(TL_W, TL_VIS, skip_right=True, cord=(mode != 'bare'), ros=('l',), ros_r=14, rule_t=-40))
+    return pad_h(c.image(), TL_H)
 
 
 # ------------------------------------------------------------------ 2. prawy panel osady (postacie / oddzialy)
 
-TR_W, TR_H = 1956, 358
-SLOT_X = [2 * (11 + 60 + 137 * k) for k in range(6)]          # lewy brzeg okna portretu (px PNG)
+# 623s4: gra rysuje sprite RightPanel w prostokacie 967x168 od x 953, y -6 (widzet 956x157 + Extend 11 z lewej i z dolu) - obrazek
+# dokladnie w tym rozmiarze (wczesniej 978x179 - sciskany o 6 %, pas imion konczyl sie nad 2. linia imienia, linia pod imionami
+# przecinala "Ironmonger"). y obrazka = y ekranu + 6: okna portretow 4..96, imiona (2 linie FS16) w polu 97..142, liczby "1/2" do 143.
+# Widoczny pergamin do 155 j. (= y ekranu 149, jak dol panelu gry), dalej przezroczysto: nakladka nie siega nizej niz w grze.
+TR_W, TR_H = 1934, 336
+TR_VIS = 310
+SLOT_X = [2 * (71 + 137 * k) for k in range(6)]               # lewy brzeg okna portretu (px PNG): x ekranu 1024 + 137k
 SLOT_Y0, SLOT_Y1 = 20, 204
-NAMES = (130, 196, 1790, 290)                                    # pas imion y 99..144 j. (+ zapas)
-COL = (1786, 0, 1936, 300)                                       # plus / strzalka / "1/2"
+NAMES = (120, 200, 1770, 300)                                    # pas imion: pole 103..148 j. obrazka (2 linie), bez arrasu
+COL = (1776, 0, 1934, 300)                                       # plus / strzalka / "1/2"
 
 
 def top_right_tap():
-    reg = (14, 12, TR_W - 14, TR_H - 3 - CORD - 8)
+    reg = (14, 12, TR_W - 14, TR_VIS - 3 - CORD - 4)
     zones = [(NAMES[0], NAMES[1], NAMES[2], NAMES[3], 0.0), (COL[0], COL[1], COL[2], COL[3], 0.18)]
     zones += [(x - 4, SLOT_Y0 - 4, x + 254, SLOT_Y1 + 4, 0.30) for x in SLOT_X]
-    return tap_layer(TR_W, TR_H, reg, ('s47', 's55'), 0.0, 1.0, 0.45, 0.55, zones)
+    return tap_layer(TR_W, TR_VIS, reg, ('s47', 's55'), 0.0, 1.0, 0.45, 0.55, zones)
 
 
 def top_right(mode='tap'):
     tap = top_right_tap() if mode == 'tap' else None
-    c = paper(TR_W, TR_H, 32, 'lrb', tap)
-    d = deco_bottom(TR_W, TR_H, cord=(mode != 'bare'))
-    # linia pod imionami: wloskowa podwojna linia atramentu ze zlotem (pas imion bez arrasu)
-    X, Y = P.grid(TR_W, TR_H)
-    xs = P.cover(NAMES[0] + 10 - X) * P.cover(X - (NAMES[2] - 10))
-    y = 300
-    d.paint(INK, P.band(Y, y, y + 1.2) * xs * 0.8)
-    d.paint(P.lerp(GOLD, GOLD_L, 0.3), P.band(Y, y + 2.2, y + 3.4) * xs * 0.9)
-    d.paint(INK, P.band(Y, y + 4.4, y + 5.2) * xs * 0.6)
+    c = paper(TR_W, TR_VIS, 32, 'lrb', tap)
+    # 623s4: bez linii pod imionami i bez poziomej podwojnej linii - 2. linia imienia siega y 142 ekranu, sznur zaraz pod nia (143..148)
+    d = deco_bottom(TR_W, TR_VIS, cord=(mode != 'bare'), ros_r=13, rule_t=-40)
     comp(c, d)
-    return c.image()
+    return pad_h(c.image(), TR_H)
 
 
 # ------------------------------------------------------------------ 3-4. okno portretu i tlo
@@ -246,35 +256,25 @@ def strip(var):
 def strip_frame():
     w, h = 750, 162
     bx, by = 54, 110                      # przycisk 348x55 j. = prawe 696x110 px - przezroczyste
+    # 623s4: bez szerokiej wargi pod przyciskiem (siegala y 159 ekranu, 22 j. nizej niz pasek gry, i wisiala nad mapa) - sam sznur
+    # na dolnej krawedzi przycisku: rama widoczna do 59 j. (y ekranu 137, jak w grze), reszta przezroczysta
+    vis = 118
     c = P.Canvas(w, h)
     X, Y = P.grid(w, h)
     rng = np.random.default_rng(43)
-    lip = P.cover(P.sd_box(X, Y, 20, by - 6, w, h))
-    pap = P.parchment(w, h, rng)
-    c.paint(pap, lip)
-    # brzeg wargi: winieta + sznur na dole
-    e = np.minimum(h - Y, Y - (by - 6))
-    c.paint('#5b3517', np.clip(1 - e / 10, 0, 1) ** 2 * 0.3 * lip)
-    P.cord_layer(c, w, h - 3 - CORD, h - 3, x0=30)
-    xs = (X > 30).astype(np.float32)
-    c.paint(INK, P.band(Y, by + 2, by + 4.2) * xs)
-    c.paint(P.lerp(GOLD, GOLD_L, 0.35), P.band(Y, by + 5.2, by + 6.6) * xs)
-    c.paint(INK, P.band(Y, by + 7.6, by + 8.6) * xs * 0.75)
-    # obwodka przycisku z lewej (atrament + zloto) - przycisk sam ma ramke, tu tylko styk ze zwojem
-    c.paint(INK, P.band(X, bx - 4.4, bx - 2.2) * P.cover(Y - by))
-    c.paint(P.lerp(GOLD, GOLD_L, 0.35), P.band(X, bx - 2.2, bx - 0.6) * P.cover(Y - by))
+    P.cord_layer(c, w, by - 4, by - 4 + CORD, x0=30)
     # zwoj z lewej: walec pionowy (zawiniety pergamin) z koncami w ksztalcie slimacznicy
     rx0, rx1 = 6, 50
     u = np.clip((X - rx0) / (rx1 - rx0), 0, 1)
-    roll = P.cover(P.sd_box(X, Y, rx0, 10, rx1, h - 10))
+    roll = P.cover(P.sd_box(X, Y, rx0, 10, rx1, vis - 10))
     shade = 0.55 + 0.45 * np.sin(np.pi * np.clip(u * 0.9 + 0.05, 0, 1)) ** 0.7
     rcol = P.lerp('#8a6a3c', '#f1e2bb', shade)
     rcol = rcol * (0.96 + 0.06 * P.fbm(h, w, 6, rng, 2, aspect=0.2)[..., None])
     c.paint(rcol, roll)
     for k in range(1, 6):                               # zwoje widoczne na walcu (linie zawiniecia)
         c.paint(INK, P.band(X, rx0 + k * 7.0, rx0 + k * 7.0 + 0.8) * roll * 0.18)
-    c.paint(INK, P.cover(np.abs(P.sd_box(X, Y, rx0, 10, rx1, h - 10)) - 1.0) * 0.95)
-    for cy in (10, h - 10):                             # konce walca: elipsy ze slimacznica
+    c.paint(INK, P.cover(np.abs(P.sd_box(X, Y, rx0, 10, rx1, vis - 10)) - 1.0) * 0.95)
+    for cy in (10, vis - 10):                             # konce walca: elipsy ze slimacznica
         el = ((X - (rx0 + rx1) / 2) / ((rx1 - rx0) / 2)) ** 2 + ((Y - cy) / 9.0) ** 2
         c.paint('#e9d6a6', np.clip((1 - el) * 12, 0, 1))
         c.paint(INK, np.clip(1 - np.abs(np.sqrt(el) - 0.92) * 14, 0, 1))
@@ -283,8 +283,9 @@ def strip_frame():
         sp = np.abs(np.mod(rr * 3.2 - ang / (2 * np.pi), 1.0) - 0.5) < 0.09
         c.paint(INK, sp * (rr < 0.85) * 0.8)
         c.paint(P.lerp(GOLD, GOLD_L, 0.4), np.clip(1 - el / 0.05, 0, 1))
-    # przycisk: przezroczysty prostokat (tu gra rysuje przycisk paska)
-    c.P[:by, bx:] = 0
+    # przycisk: przezroczysty prostokat (tu gra rysuje przycisk paska); pod ramka (od vis) przezroczysto
+    c.P[:by - 4, bx:] = 0
+    c.P[vis:] = 0
     return c.image()
 
 
@@ -429,16 +430,17 @@ def main():
 
     t_sl = 'SettlementOverlay: TopListPanel dziecko 0 (sprite settlement_info_header) - HideSprite + tlo Slices jako dziecko 0'
     tl = top_left('tap')
-    put('top_left', tl, (953, 100), (48, 96, 0, 32), t_sl, 'lewy pas osady: arras + sznur (domyslnie); prawy koniec 96 px wchodzi pod prawy panel')
+    put('top_left', tl, (953, 100), (48, 96, 0, 32), t_sl, 'lewy pas osady: arras + sznur (domyslnie); prawy koniec 96 px wchodzi pod prawy panel; widoczny do 88 j. (y ekranu 82, jak w grze)')
     put('top_left_plain', top_left('plain'), (953, 100), (48, 96, 0, 32), t_sl, 'opcja Cord only')
     put('top_left_bare', top_left('bare'), (953, 100), (48, 96, 0, 32), t_sl, 'opcja None')
-    put('top_left_arras_layer', fade_x(arras_rgba(top_left_tap())), (953, 100), None, 'opcja 21:9: top_left_plain jako tlo + ta warstwa w widzecie ClipContents o stalej proporcji 953x100 (kafel)',
+    put('top_left_arras_layer', pad_h(fade_x(arras_rgba(top_left_tap())), TL_H), (953, 100), None, 'opcja 21:9: top_left_plain jako tlo + ta warstwa w widzecie ClipContents o stalej proporcji 953x100 (kafel)',
         'arras jako ciemna warstwa alfa (bg*(1-a) + #3a2412*a ~ mnozenie); brzegi wygaszone (lewy 48 px, prawy 150 px)')
-    t_tr = 'SettlementOverlay: RightPanel (sprite settlement_parties_characters_header, Extend 11 zostaje)'
+    t_tr = 'SettlementOverlay: RightPanel (sprite settlement_parties_characters_header; widzet 956x157 + Extend 11 gry = rysowane 967x168)'
     tr = top_right('tap')
-    put('top_right', tr, (978, 179), None, t_tr, 'jeden obraz, staly rozmiar; okna portretow x = 71 + 137k j., pas imion bez arrasu')
-    put('top_right_plain', top_right('plain'), (978, 179), None, t_tr, 'opcja Cord only')
-    put('top_right_bare', top_right('bare'), (978, 179), None, t_tr, 'opcja None')
+    put('top_right', tr, (967, 168), None, t_tr, 'jeden obraz = prostokat rysowania gry 967x168 (x 953, y -6); okna portretow x = 71 + 137k j., '
+        'pas imion bez arrasu (pole 103..148 j. obrazka, 2 linie); widoczny pergamin do 155 j. (y ekranu 149, jak w grze), dalej przezroczysto')
+    put('top_right_plain', top_right('plain'), (967, 168), None, t_tr, 'opcja Cord only')
+    put('top_right_bare', top_right('bare'), (967, 168), None, t_tr, 'opcja None')
     put('portrait_slot', portrait_slot(), (125, 92), (16, 16, 16, 16),
         'Widget.Sprite slotow army_bar_portrait_slot (6 w osadzie, 2x5 w spotkaniu; w spotkaniu ten sam 9-slice)', atlas=True)
     put('portrait_bg', portrait_bg(), (4, 4), (2, 2, 2, 2), 'PartyBackgroundBrush/CharacterBackgroundBrush (klon GameMenu.Tableau.Background.*; alfa stanow 0.5/0.4/0.3 zostaje)', atlas=True)
@@ -446,7 +448,7 @@ def main():
         'karmazyn = postacie (zamiast ROT #f76868); kolor pedzla na bialy, stany ColorFactor', atlas=True)
     put('strip_parties', strip('parties'), (348, 55), None, 'klon SettlementOverlay.PartyList.Button -> PartyListButtonBrush', 'atrament = oddzialy (zamiast ROT #595959)', atlas=True)
     put('strip_frame', strip_frame(), (375, 81), None, 'Widget 375x81 w ToggleButton (sprite parties_characters_group_frame)',
-        'prawe 348x55 j. przezroczyste; lewe 27 j. = zwoj; dolna warga ze sznurem laczy sie z prawym panelem', atlas=True)
+        'prawe 348x55 j. przezroczyste; lewe 27 j. = zwoj; sznur na dolnej krawedzi przycisku 53..58 j., widoczne do 59 j. (y ekranu 137, jak w grze)', atlas=True)
     icons = {}
     for name in IG.DRAW:
         w, h, fit = IG.SIZES.get(name, IG.DEFAULT)
@@ -509,8 +511,8 @@ def main():
     C['top_left zmiany + (%s)' % TEXT['pos']] = contrast(tl, (530, 126, 1880, 162), TEXT['pos'])
     C['top_left zmiany - / ostrzezenie (%s)' % TEXT['warn']] = contrast(tl, (530, 90, 1880, 162), TEXT['warn'])
     for k in ('ink', 'player', 'warn', 'ally'):
-        C['top_right imiona (%s)' % TEXT[k]] = contrast(tr, (142, 198, 1780, 288), TEXT[k])
-    C['top_right "1/2" (ink)'] = contrast(tr, (1800, 198, 1926, 290), TEXT['ink'])
+        C['top_right imiona (%s)' % TEXT[k]] = contrast(tr, (130, 206, 1760, 292), TEXT[k])
+    C['top_right "1/2" (ink)'] = contrast(tr, (1780, 198, 1910, 290), TEXT['ink'])
     for side in ('l', 'r'):
         im = items['enc_half_' + side][1]
         xs = EP_X if side == 'r' else [EH_W - x - 250 for x in EP_X]

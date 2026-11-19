@@ -36,15 +36,15 @@
   "enc_half_r imiona (#7a1e14)": 4.92,
   "enc_half_r imiona (ink)": 5.87,
   "strip_chars tlo vs ink": 5.96,
-  "top_left nazwa (ink)": 5.72,
-  "top_left wartosci (ink)": 5.77,
-  "top_left zmiany + (#24491a)": 4.95,
-  "top_left zmiany - / ostrzezenie (#7a1e14)": 4.89,
-  "top_right \"1/2\" (ink)": 5.84,
-  "top_right imiona (#174a37)": 5.22,
-  "top_right imiona (#22501a)": 4.85,
-  "top_right imiona (#4a2e18)": 6.38,
-  "top_right imiona (#7a1e14)": 5.35
+  "top_left nazwa (ink)": 5.73,
+  "top_left wartosci (ink)": 5.7,
+  "top_left zmiany + (#24491a)": 5.07,
+  "top_left zmiany - / ostrzezenie (#7a1e14)": 4.84,
+  "top_right \"1/2\" (ink)": 5.21,
+  "top_right imiona (#174a37)": 5.67,
+  "top_right imiona (#22501a)": 5.27,
+  "top_right imiona (#4a2e18)": 6.93,
+  "top_right imiona (#7a1e14)": 5.81
  },
  "images": {
   "enc_centre": {
@@ -510,7 +510,7 @@
    "game_h": 81,
    "game_w": 375,
    "h": 162,
-   "note": "prawe 348x55 j. przezroczyste; lewe 27 j. = zwoj; dolna warga ze sznurem laczy sie z prawym panelem",
+   "note": "prawe 348x55 j. przezroczyste; lewe 27 j. = zwoj; sznur na dolnej krawedzi przycisku 53..58 j., widoczne do 59 j. (y ekranu 137, jak w grze)",
    "target": "Widget 375x81 w ToggleButton (sprite parties_characters_group_frame)",
    "w": 750
   },
@@ -540,7 +540,7 @@
     "right": 96,
     "top": 0
    },
-   "note": "lewy pas osady: arras + sznur (domyslnie); prawy koniec 96 px wchodzi pod prawy panel",
+   "note": "lewy pas osady: arras + sznur (domyslnie); prawy koniec 96 px wchodzi pod prawy panel; widoczny do 88 j. (y ekranu 82, jak w grze)",
    "target": "SettlementOverlay: TopListPanel dziecko 0 (sprite settlement_info_header) - HideSprite + tlo Slices jako dziecko 0",
    "w": 1906
   },
@@ -585,30 +585,30 @@
   },
   "top_right": {
    "file": "top_right.png",
-   "game_h": 179,
-   "game_w": 978,
-   "h": 358,
-   "note": "jeden obraz, staly rozmiar; okna portretow x = 71 + 137k j., pas imion bez arrasu",
-   "target": "SettlementOverlay: RightPanel (sprite settlement_parties_characters_header, Extend 11 zostaje)",
-   "w": 1956
+   "game_h": 168,
+   "game_w": 967,
+   "h": 336,
+   "note": "jeden obraz = prostokat rysowania gry 967x168 (x 953, y -6); okna portretow x = 71 + 137k j., pas imion bez arrasu (pole 103..148 j. obrazka, 2 linie); widoczny pergamin do 155 j. (y ekranu 149, jak w grze), dalej przezroczysto",
+   "target": "SettlementOverlay: RightPanel (sprite settlement_parties_characters_header; widzet 956x157 + Extend 11 gry = rysowane 967x168)",
+   "w": 1934
   },
   "top_right_bare": {
    "file": "top_right_bare.png",
-   "game_h": 179,
-   "game_w": 978,
-   "h": 358,
+   "game_h": 168,
+   "game_w": 967,
+   "h": 336,
    "note": "opcja None",
-   "target": "SettlementOverlay: RightPanel (sprite settlement_parties_characters_header, Extend 11 zostaje)",
-   "w": 1956
+   "target": "SettlementOverlay: RightPanel (sprite settlement_parties_characters_header; widzet 956x157 + Extend 11 gry = rysowane 967x168)",
+   "w": 1934
   },
   "top_right_plain": {
    "file": "top_right_plain.png",
-   "game_h": 179,
-   "game_w": 978,
-   "h": 358,
+   "game_h": 168,
+   "game_w": 967,
+   "h": 336,
    "note": "opcja Cord only",
-   "target": "SettlementOverlay: RightPanel (sprite settlement_parties_characters_header, Extend 11 zostaje)",
-   "w": 1956
+   "target": "SettlementOverlay: RightPanel (sprite settlement_parties_characters_header; widzet 956x157 + Extend 11 gry = rysowane 967x168)",
+   "w": 1934
   },
   "war_icon": {
    "atlas": {

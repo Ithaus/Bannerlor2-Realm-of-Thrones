@@ -102,8 +102,15 @@ NAMES = ['Yorko the Cooper', 'Alios the\nIronmonger', 'Phario the Steward', 'Red
 
 
 def draw_settlement(cv, sh):
-    put(cv, png('top_left'), 0, -6, 953, 100)
-    put(cv, png('top_right'), 942, -6, 978, 179)
+    # 623s4: prostokaty rysowania zmierzone na zdjeciu gry (1920x1080): lewy pas 964x100 od y -6, prawy panel 967x168 od x 953 (widzet 956x157 + Extend 11),
+    # pasek miniatur 348x55 od x 641, y 78, rama 375x81 od x 614
+    # pasek miniatur (ToggleButton) w grze POD gornym panelem
+    put(cv, png('strip_chars'), 641, 78, 348, 55)
+    put(cv, png('strip_frame'), 614, 78, 375, 81)
+    for k, t in enumerate(thumbs(sh)):
+        put(cv, t, 659 + 51 * k, 88, 45, 30)
+    put(cv, png('top_left'), 0, -6, 964, 100)
+    put(cv, png('top_right'), 953, -6, 967, 168)
     # choragiew (gra rysuje herb rodu jak dotad)
     b = banner_from_shot(sh)
     cv.alpha_composite(b, (17, 25 - 33))
@@ -120,17 +127,13 @@ def draw_settlement(cv, sh):
     slot = png('portrait_slot')
     fn = font('bahnschrift.ttf', 16)
     for k, (p, n) in enumerate(zip(portraits(sh), NAMES)):
-        x = 1013 + 137 * k
+        x = 1024 + 137 * k
         put(cv, slot, x, 4, 125, 92)
         put(cv, p, x + 4, 8, 117, 85)
         text(cv, (x + 62.5, 118), n, fn, spacing=0)
     put(cv, png('plus_button'), 1853, -11, 52, 56)
     put(cv, png('page_arrow'), 1861, 46, 39, 49, flip=True)
     text(cv, (1879, 118), '1/2', font('bahnschrift.ttf', 26))
-    put(cv, png('strip_frame'), 603, 78, 375, 81)
-    put(cv, png('strip_chars'), 630, 78, 348, 55)
-    for k, t in enumerate(thumbs(sh)):
-        put(cv, t, 648 + 51 * k, 88, 45, 30)
 
 
 # ------------------------------------------------------------------ spotkanie
