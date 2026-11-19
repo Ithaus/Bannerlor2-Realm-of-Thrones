@@ -13,6 +13,14 @@
 - **Zdjecia autotestu:** po zdjeciach dziennika na pergaminie trzy nowe: raport618-dymek623n-wlasciwosci (morale z paska), -zloto (rozliczenie zlota z paska), -podpowiedz (zwykla podpowiedz gry). Dymek stoi tam, gdzie akurat jest mysz; po zdjeciach zgaszony.
 - Build Release kod 0.
 
+### Recenzja 623n
+- **Dymek nie zostaje podmieniony na stale:** jesli w trakcie pokazania dymka ktos (inny mod albo funkcja odswiezania) pokaze drugi dymek, ten drugi niczego nie podmienia, a pierwszy na koncu zawsze przywraca wpis gry. Wczesniej w takim rzadkim przypadku wylaczenie klucza nie dzialalo dla tego rodzaju dymka az do restartu gry.
+- **Barwa sojusznika i wroga widoczna:** w bogatym dymku (bitwy, armie, druzyny na mapie) papier z ziarnem kryje teraz w 55% zamiast 90%, a tlo pod nim jest mocniej zabarwione: swoi - wyraznie zielonkawy pergamin, wrogowie - wyraznie czerwonawy, neutralni - zwykly.
+- **Brak pliku papieru = pergamin, nie biel:** gdy brakuje obrazka papieru, dymek wlasciwosci i dymek zlota pokazuja gladki pergamin w barwie trybu zamiast prawie bialego tla.
+- **Wysoki dymek zlota miesci sie na ekranie:** kolumna rozliczenia ma najwyzej 40 wierszy (wiersze sa wyzsze niz w grze przez wieksze pismo); przy dluzszym rozliczeniu (wielki rod z wieloma lennami) reszta idzie do kolejnej kolumny zamiast wychodzic poza ekran.
+- Nie zmieniono: przemalowanie kolorow wierszy nie psuje czarnych dymkow gry - gra kopiuje kazdy wiersz do dymka (AddPropertyDuplicate), wiec zmieniane sa tylko kopie, nie listy trzymane przez okna gry.
+- Build Release kod 0.
+
 ### Recenzja 623m
 - **Stare tla i choragwie nie zostaja w drzewie:** gdy gra wymieni sam MapBar albo srodkowy panel (korzen ten sam, rodzic zyje), nasze tla trzech paneli i choragwie sa teraz zdejmowane z rodzica przed utworzeniem nowych. Wczesniej zostawaly na ostatniej pozycji, nieprzesuwane (stary wzorzec tel, choragwie go odziedziczyly).
 - **Choragwie nie podnosza dziennika na pergaminie:** pomiar dolu dziennika pomija widzety ArmBar623Pennant*. Na ekranach wezszych niz 16:9 przy konflikcie przesuniecia srodka prawa choragiew mogla wejsc w pas dziennika i podniesc go o ok. 55 jednostek (przy 16:9 nie wystepowalo). Zdanie w 623m "takze nasze tla i choragwie" dotyczy juz tylko tel.

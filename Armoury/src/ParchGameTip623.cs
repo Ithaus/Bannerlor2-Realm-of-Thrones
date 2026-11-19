@@ -79,6 +79,9 @@ namespace Armoury
         private static InformationManager.TooltipRegistry _swOrig;
         private static int _swKind;   // 0 nic, 1 wlasciwosci, 2 rozliczenie, 3 podpowiedz, 4 wioska
         private static int _shown, _stumbles;
+        // Recenzja 623n: glebokosc zagniezdzonych pokazan (ShowTooltip wolane z konstruktora VM / funkcji odswiezania / OnFinalize poprzedniego VM) -
+        // stan ustawia i przywraca tylko poziom zewnetrzny, wewnetrzne pokazanie nie podmienia rejestru
+        private static int _depth;
 
         // gotowosc rodzajow: 0 nie sprawdzano, 1 gotowy, -1 zapas (dymek gry)
         private static int _okProp, _okRundown, _okHint, _okVillage;
@@ -125,6 +128,7 @@ namespace Armoury
 
         private static void Pre(Type type)
         {
+            if (_depth++ > 0) return;
             _swType = null; _swKind = 0;
             try
             {
@@ -171,6 +175,8 @@ namespace Armoury
 
         private static void Fin(object __instance)
         {
+            if (_depth > 0) _depth--;
+            if (_depth > 0) return;
             if (_swType == null) return;
             Type t = _swType;
             int kind = _swKind;
@@ -384,7 +390,7 @@ namespace Armoury
         private static ArmFileSprite _clearSprite;
         private static bool _clearTried;
 
-        /// <summary>Przed kazdym dymkiem wlasciwosci/rozliczenia: papier (ParchTip623.Paper; brak pliku - BlankWhiteSquare_9 pod ta nazwa) i przezroczysty sprite
+        /// <summary>Przed kazdym dymkiem wlasciwosci/rozliczenia: papier (ParchTip623.Paper; brak pliku - przezroczysty sprite pod ta nazwa) i przezroczysty sprite
         /// tytulu (zapas: pas tytulu gry) w SpriteData - SpriteData.Reload wymienia slownik, wiec wpis za kazdym razem (bez alokacji, gdy juz jest).</summary>
         private static void Sprites()
         {
@@ -393,11 +399,6 @@ namespace Armoury
             string p = "";
             try { p = ParchTip623.Paper(); } catch { }
             TaleWorlds.TwoDimension.Sprite cur;
-            if (p.Length == 0 && !data.Sprites.TryGetValue(ParchTip623.PaperName, out cur))
-            {
-                var w = data.GetSprite("BlankWhiteSquare_9");
-                if (w != null) data.Sprites[ParchTip623.PaperName] = w;
-            }
             if (_clearSprite == null && !_clearTried)
             {
                 _clearTried = true;
@@ -418,6 +419,9 @@ namespace Armoury
             TaleWorlds.TwoDimension.Sprite want = _clearSprite;
             if (want == null) want = data.GetSprite("General\\TooltipHint\\tooltip_title_base");
             if (want != null && (!data.Sprites.TryGetValue(ClearSprite, out cur) || !ReferenceEquals(cur, want))) data.Sprites[ClearSprite] = want;
+            // Recenzja 623n: brak pliku papieru - pod nazwa papieru przezroczysty sprite (widac pergamin tla wedlug trybu), nie bialy kwadrat (prefaby kryja papierem)
+            if (p.Length == 0 && _clearSprite != null && (!data.Sprites.TryGetValue(ParchTip623.PaperName, out cur) || !ReferenceEquals(cur, _clearSprite)))
+                data.Sprites[ParchTip623.PaperName] = _clearSprite;
         }
 
         /// <summary>PNG 4x4 RGBA, wszystkie piksele przezroczyste (zlib z blokiem bez kompresji).</summary>

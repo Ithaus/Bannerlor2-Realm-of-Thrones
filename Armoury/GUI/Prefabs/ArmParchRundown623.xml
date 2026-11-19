@@ -51,7 +51,7 @@
                         <Widget Id="Explanations" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" MarginTop="3" MarginBottom="3">
                           <Children>
 
-                            <GridWidget Id="Lines" DataSource="{Lines}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MinWidth="240" MinHeight="15"  HorizontalAlignment="Center" DefaultCellWidth="50" DefaultCellHeight="22" RowCount="45" GridLayout.Direction="ColumnFirst" UseDynamicCellWidth="true">
+                            <GridWidget Id="Lines" DataSource="{Lines}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MinWidth="240" MinHeight="15"  HorizontalAlignment="Center" DefaultCellWidth="50" DefaultCellHeight="22" RowCount="40" GridLayout.Direction="ColumnFirst" UseDynamicCellWidth="true">
                               <ItemTemplate>
                                 <RundownLineWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="StretchToParent" MarginLeft="8" MarginRight="8" NameTextWidget="Name" ValueTextWidget="Value" Value="@Value">
                                   <Children>

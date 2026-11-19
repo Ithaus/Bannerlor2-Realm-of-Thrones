@@ -10,13 +10,13 @@
          krolestwa, encyklopedia, flota) na pergaminie. Kopia Native PropertyBasedTooltip.xml - te same widzety gry (PropertyBasedTooltipWidget, TooltipPropertyWidget),
          ten sam VM i te same wiersze; zmiany tylko wygladu: ramka atramentem 2 px #4A2E18 i cienka wewnetrzna linia jak ArmParchHint623, tlo PropertyListBackground
          w barwie pergaminu wedlug trybu (neutralny / sojusznik - zielonkawy / wrog - czerwonawy), na nim papier z ziarnem (sprite arm_tip623_paper = Images/Card5/
-         card5_tip_paper.png, 90%), bez zlotych ramek gory i dolu. Pedzle ArmTip623.* tworzy kod przy pierwszym dymku (klony pedzli Tooltip.* gry: pismo kart Galahad,
+         card5_tip_paper.png, 55% - barwa trybu przebija), bez zlotych ramek gory i dolu. Pedzle ArmTip623.* tworzy kod przy pierwszym dymku (klony pedzli Tooltip.* gry: pismo kart Galahad,
          atrament). Separatory gry zabarwione atramentem (Color tla wiersza), tlo tytulu przezroczyste (arm_tip623_clear) - tytul ciemnym atramentem na papierze.
          Kolory wierszy z gry (TextColor: plus, minus, ostrzezenie) kod zamienia na ciemne odpowiedniki czytelne na jasnym papierze. -->
     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsDisabled="true">
       <Children>
 
-        <PropertyBasedTooltipWidget Id="TooltipWidget" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" IsVisible="@IsActive" Mode="@Mode" NeutralColor="#EBDDB6FF" AllyColor="#D3DDB2FF" EnemyColor="#E9C7B0FF" PropertyListBackground="Body\PropertyListBackground" PropertyList="Body\PropertyListBackground\PropertyList" EnemyTroopsTextBrush="ArmTip623.EnemyTroop.Text" AllyTroopsTextBrush="ArmTip623.AllyTroop.Text" NeutralTroopsTextBrush="ArmTip623.NeutralTroop.Text">
+        <PropertyBasedTooltipWidget Id="TooltipWidget" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" IsVisible="@IsActive" Mode="@Mode" NeutralColor="#EBDDB6FF" AllyColor="#B5CC92FF" EnemyColor="#E0A890FF" PropertyListBackground="Body\PropertyListBackground" PropertyList="Body\PropertyListBackground\PropertyList" EnemyTroopsTextBrush="ArmTip623.EnemyTroop.Text" AllyTroopsTextBrush="ArmTip623.AllyTroop.Text" NeutralTroopsTextBrush="ArmTip623.NeutralTroop.Text">
           <Children>
 
             <Widget Id="Body" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF">
@@ -26,7 +26,7 @@
                   <Children>
 
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="3" MarginRight="3" MarginTop="3" MarginBottom="3" Sprite="BlankWhiteSquare_9" Color="#4A2E1848" />
-                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="4" MarginRight="4" MarginTop="4" MarginBottom="4" Sprite="arm_tip623_paper" Color="#FFFFFFE6" />
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="4" MarginRight="4" MarginTop="4" MarginBottom="4" Sprite="arm_tip623_paper" Color="#FFFFFF8C" />
 
                     <ListPanel Id="PropertyList" DataSource="{TooltipPropertyList}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Top" MarginLeft="5" MarginRight="5" MarginTop="9" MarginBottom="9" StackLayout.LayoutMethod="VerticalTopToBottom" >
                       <ItemTemplate>
