@@ -3717,6 +3717,10 @@ namespace Armoury
         [SettingPropertyGroup("Valyrian steel")]
         public int QohorDays { get; set; } = 7;
 
+        [SettingPropertyInteger("Qohor Trial Tier", 1, 6, "0", HintText = "the tier the masters' trial sword must reach (the game's tier of the finished weapon, I-VI) - 6: a sword of the highest tier, a masterpiece", RequireRestart = false)]
+        [SettingPropertyGroup("Valyrian steel")]
+        public int QohorTrialTier { get; set; } = 6;
+
         [SettingPropertyInteger("Qohor Crew", 0, 16, "0", HintText = "masters of the guild at one order - each day takes their hours from the town's smiths (the same hands that mend and make arms in Qohor)", RequireRestart = false)]
         [SettingPropertyGroup("Valyrian steel")]
         public int QohorCrew { get; set; } = 4;
@@ -15397,6 +15401,7 @@ namespace Armoury
             s.QohorOwnDesign = QohorOwnDesign;
             s.QohorAiRework = QohorAiRework;
             s.QohorDays = QohorDays;
+            s.QohorTrialTier = QohorTrialTier;
             s.QohorCrew = QohorCrew;
             s.QohorTollPercent = QohorTollPercent;
             s.QohorCharcoalPerMeasure = QohorCharcoalPerMeasure;

@@ -224,9 +224,18 @@ namespace Armoury
         }
 
         /// <summary>Bledy proby (EN, dla gracza); pusta lista - proba zdana.</summary>
-        internal static List<string> TrialFaults(WeaponDesign d, ItemModifier mod)
+        internal static int NeedTier() { try { return Math.Max(1, Math.Min(6, Settings.Current.QohorTrialTier)); } catch { return 6; } }
+        internal static string Roman(int t) { return t >= 1 && t <= 6 ? new[] { "I", "II", "III", "IV", "V", "VI" }[t - 1] : t.ToString(Inv); }
+
+        internal static List<string> TrialFaults(WeaponDesign d, ItemModifier mod, ItemObject item = null)
         {
             var l = new List<string>();
+            // 625c (Jeff 19.11): miecz proby poziomu VI (ItemObject.Tier: Tierf gry 0.6 x statystyki + 0.4 x czesci i ich stal)
+            if (item != null)
+            {
+                int t = (int)item.Tier + 1, need = NeedTier();
+                if (t < need) l.Add("it is a tier " + Roman(t) + " sword - the masters want tier " + Roman(need));
+            }
             if (d == null || d.Template == null) { l.Add("it was not made at the smithing bench"); return l; }
             if (!SwordTemplate(d.Template)) l.Add("it is not a sword");
             CraftingPiece blade = null;
@@ -274,7 +283,7 @@ namespace Armoury
 
         internal static string TrialText()
         {
-            return "its blade of castle-forged steel, no easier to forge than a Valyrian blade (difficulty " + NeedDifficulty() + "), and not botched - Fine work or better.";
+            return "a tier " + Roman(NeedTier()) + " sword, its blade of castle-forged steel, no easier to forge than a Valyrian blade (difficulty " + NeedDifficulty() + "), and not botched - Fine work or better.";
         }
 
         /// <summary>Zadanie w oknie Quests dla biezacego etapu: brak - nowe (StartQuest z "Quest started") albo odtworzone po wczytaniu (bez zdarzen).</summary>
@@ -590,6 +599,7 @@ namespace Armoury
                 d.Add("Your gold", Card5Deal.Gold(gold));
                 d.Head("The trial");
                 d.Add("A sword", "at the forge of Qohor");
+                d.Add("Its tier", Roman(NeedTier()) + " or higher", Card5Deal.Plain, "The tier of the finished sword, as the game shows it - a masterpiece.");
                 d.Add("Its blade", "castle-forged steel", Card5Deal.Plain, "The steel Valyrian blades are built on in this realm.");
                 d.Add("As hard to forge as", "a Valyrian blade (" + NeedDifficulty() + ")");
                 d.Add("The work", "Fine or better", Card5Deal.Plain, "Poor, Inferior and Common work is botched in the masters' eyes.");
@@ -659,7 +669,7 @@ namespace Armoury
                     return;
                 }
                 _dTrials++;
-                var faults = TrialFaults(item.WeaponDesign, modifier);
+                var faults = TrialFaults(item.WeaponDesign, modifier, item);
                 string q = modifier != null ? modifier.ItemQuality.ToString() : "Common";
                 if (faults.Count > 0)
                 {
@@ -667,7 +677,7 @@ namespace Armoury
                     string why = string.Join("; ", faults.ToArray());
                     QuestLog("The masters look over " + item.Name + " by " + Nm(smith) + " and shake their heads: " + why + ". Forge them another.", false);
                     Log.Player("The masters of Qohor reject " + item.Name + ": " + why + ".", true);
-                    Log.Info(P + "proba NIEUDANA - " + smith.StringId + " " + item.StringId + " (" + (item.WeaponDesign != null && item.WeaponDesign.Template != null ? item.WeaponDesign.Template.StringId : "?") + ", jakosc " + q + "): " + why + "; nieudane razem " + _fails + ".");
+                    Log.Info(P + "proba NIEUDANA - " + smith.StringId + " " + item.StringId + " (" + (item.WeaponDesign != null && item.WeaponDesign.Template != null ? item.WeaponDesign.Template.StringId : "?") + ", jakosc " + q + ", tier " + ((int)item.Tier + 1) + " Tierf " + item.Tierf.ToString("0.00", Inv) + "): " + why + "; nieudane razem " + _fails + ".");
                     return;
                 }
                 _paid.Remove(smith.StringId);
