@@ -25,6 +25,8 @@ namespace Armoury
     /// sprawdza Brush.IsCloneRelated(DefaultBrush) - klon klonu gry nie bylby "pokrewny" i gra podmienialaby pedzel przy kazdej zmianie zestawu.
     /// Bez zmian: dymek porownania (InventoryTooltip ROT), scena 3D, sloty, filtry i przyciski zestawu, Cancel/Reset/Done (tylko margines - baza),
     /// latki ROT (RefreshInformationValues, patch2 - pedzel skradzionego przedmiotu) i nasz DiscardAskTranspiler (VM, nie widzety).
+    /// 289 (zdjecie Jeffa): panele boczne szersze o InvGrow, jedna kolumna [InvPad, szer. - InvPad] dla wstegi, Search, naglowkow i listy z suwakiem
+    /// (sznur scroll_track), naglowki jednym tlem, sheet_plain bez wezlow; wstega bohatera cala na ekranie; w gore idzie tylko dol prawej kolumny slotow.
     /// </summary>
     internal static partial class ScreenSkin624
     {
@@ -49,10 +51,11 @@ namespace Armoury
                 else c.Miss("pole Search (SaveLoad.Search.Button) w " + lp.Id);
                 var lw = c.FindById(lp, side == 0 ? "OtherInventoryListWidget" : "PlayerInventoryListWidget");
                 if (lw == null) continue;
+                // 289: dol listy i suwaka 12 j. nad dolem panelu (bylo 6) - ostatni wiersz konczy sie nad sznurem ramki (sheet_plain: sznur 5-9,5 j. od brzegu)
                 var sp = c.FindById(lw, "InventoryListScrollablePanel");
-                if (sp != null) { c.Put(sp, F624.MB, Math.Max(c.Orig(sp, F624.MB), 6f)); c.WatchClear(side == 0 ? "lista lewa" : "lista prawa", sp); }
+                if (sp != null) { c.Put(sp, F624.MB, Math.Max(c.Orig(sp, F624.MB), InvPad)); c.WatchClear(side == 0 ? "lista lewa" : "lista prawa", sp); }
                 var sb = c.FindById(lw, "Scrollbar");
-                if (sb != null) c.Put(sb, F624.MB, Math.Max(c.Orig(sb, F624.MB), 6f));
+                if (sb != null) c.Put(sb, F624.MB, Math.Max(c.Orig(sb, F624.MB), InvPad));
             }
             // srodek: napis handlu / darowizny i ostrzezenia nad przyciskami zamkniecia (baza stawia je na linii + 6)
             var close = FindCloseButtons(c, root);
@@ -67,8 +70,10 @@ namespace Armoury
         }
 
         /// <summary>624z-baza: znaczek ciezaru postaci (sprite Inventory\WeightIcon 100x100, MarginTop 770 w RightEquipmentList; dol 1020 j. od gory przy
-        /// 1080) wchodzil pod pasek (623z2: '484' w polowie zasloniety, takze w -off). Prawa kolumna sprzetu (CoverChildren, od gory CenterMiddlePanel)
-        /// w gore o tyle, ile znaczek wchodzi pod linie - najwyzej 50 j. (pierwszy slot ma MarginTop 50: dalej weszlby na naglowek); reszte zglasza CheckClear.</summary>
+        /// 1080) wchodzil pod pasek (623z2: '484' w polowie zasloniety, takze w -off). 289: w gore idzie TYLKO dol kolumny - znaczek i widzet nad nim
+        /// (48x63, MarginTop 700; MarginTop gry >= znaczek - 100), o tyle, ile znaczek wchodzi pod linie, najwyzej 50 j. (od banera MarginTop 600 dzieli je
+        /// ok. 60 j.). Wczesniej szla cala kolumna (RightEquipmentList MT -48): pierwszy slot broni wchodzil na dolny sznur arrasu (y 128 przy 150)
+        /// i stal wyzej niz helm w lewej kolumnie (y 175) - "uciete krzywo" na zdjeciu Jeffa 289. Reszte zglasza CheckClear.</summary>
         private static void InvWeight(Scr624Ctx c, Widget root)
         {
             var rel = c.FindById(root, "RightEquipmentList");
@@ -82,11 +87,17 @@ namespace Armoury
             }
             if (wi == null || !wi.IsVisible || Geom624.SizeY(wi) < 1f) return;
             float k = c.K;
-            float mt0 = c.Orig(rel, F624.MT);
-            float bottomGame = (Geom624.PosY(wi) + Geom624.SizeY(wi)) * k + (mt0 - rel.MarginTop);   // dol bez naszego przesuniecia
+            float mtW = c.Orig(wi, F624.MT);
+            float bottomGame = (Geom624.PosY(wi) + Geom624.SizeY(wi)) * k + (mtW - wi.MarginTop);   // dol bez naszego przesuniecia
             float over = bottomGame - (c.ScreenHU - c.Line - 2f);
             float up = (float)Math.Ceiling(Math.Min(50f, Math.Max(0f, over)));
-            c.Put(rel, F624.MT, mt0 - up);
+            for (int i = 0; i < rel.ChildCount; i++)
+            {
+                var ch = rel.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                float mt = c.Orig(ch, F624.MT);
+                if (ch == wi || mt >= mtW - 100f) c.Put(ch, F624.MT, mt - up);
+            }
             c.WatchClear("wskaznik wagi", wi);
         }
 
@@ -125,13 +136,22 @@ namespace Armoury
             InvCharacter(c);
         }
 
+        // 289: wspolna kolumna panelu bocznego. Wiersz listy ma stala szerokosc obrazka gry (Inventory\tuple_* 554 j.), panel gry 578 j. (554 + 24),
+        // suwak gry 22 j. z lozyskiem Extend 20 - nie bylo miejsca na wciecie od sznura ramki: wstega 566 j. (6..572), Search 570 (4..574), naglowki
+        // 583/579 j. (sprite'y header_button_*: 0..583 - poza ramka i poza ekranem po prawej), wiersze 22..576 / 2..556, suwak na sznurze.
+        // Teraz panel i lista szersze o InvGrow, wszystko w kolumnie [InvPad, szerokosc - InvPad]: wstega, Search, naglowki = kolumna; wiersze 554 +
+        // odstep 2 + suwak InvSb (sznur scroll_track z galka atramentu) = kolumna. Srodek (sloty, model) wezszy o 2 x InvGrow, sloty dalej 7 j. od panelu.
+        private const float InvGrow = 14f, InvPad = 12f, InvSb = 12f;
+
         private static void InvPanel(Scr624Ctx c, string id, int side)
         {
             var p = c.FindById(c.Root, id) as BrushWidget;
             if (p == null) { c.Miss(id); return; }
             var b = c.Own(p);
             if (b != null) Scr624Ctx.HideLayers(b);
-            c.InsertBg(p, side == 0 ? "sheet_L" : "sheet_R", "sheet", 0f, 0f, 0f, 0f, 1f, 0);
+            c.Put(p, F624.SW, c.Orig(p, F624.SW) + InvGrow);
+            // 289: sheet_plain (sznur bez okraglych wezlow w gornych rogach - "sheet" mial wezly 12..41 j. od rogu, wystawaly zza koncow wstegi)
+            c.InsertBg(p, side == 0 ? "sheet_L" : "sheet_R", "sheet_plain", 0f, 0f, 0f, 0f, 1f, 0);
             Widget head = null, lp = null;
             string lpId = side == 0 ? "OtherInventoryListWidgetParent" : "PlayerInventoryListWidgetParent";
             for (int i = 0; i < p.ChildCount; i++)
@@ -144,9 +164,15 @@ namespace Armoury
                 else if (ch is ListPanel && head == null) head = ch;
             }
             // wstega naglowka pod nazwa strony, zlotem i waga (wysokosc stala, od gory panelu)
-            var band = c.InsertBg(p, side == 0 ? "head_L" : "head_R", "band_title", 6f, 10f, 6f, 0f, 1f, 1);
+            var band = c.InsertBg(p, side == 0 ? "head_L" : "head_R", "band_title", InvPad, 10f, InvPad, 0f, 1f, 1);
             Fix(band, 64f);
-            if (head != null) InvHeader(c, head);
+            if (head != null)
+            {
+                // tresc naglowka (zloto, waga, nazwa, strzalki; gra: MarginLeft/Right 10 od brzegu panelu) 12 j. wewnatrz wstegi
+                c.Put(head, F624.ML, Math.Max(c.Orig(head, F624.ML), InvPad + 12f));
+                c.Put(head, F624.MR, Math.Max(c.Orig(head, F624.MR), InvPad + 12f));
+                InvHeader(c, head);
+            }
             else c.Miss("naglowek panelu " + id);
             if (lp != null) InvList(c, lp, side);
             else c.Miss(lpId);
@@ -218,9 +244,16 @@ namespace Armoury
         /// <summary>Lista strony: Search z wcieciem i lupa, naglowki sortowania na pasie pergaminu, bez cieni gry, wiersze (RowWatcher).</summary>
         private static void InvList(Scr624Ctx c, Widget lp, int side)
         {
+            var lw = c.FindById(lp, side == 0 ? "OtherInventoryListWidget" : "PlayerInventoryListWidget");
+            if (lw == null) { c.Miss("lista " + (side == 0 ? "OtherInventoryListWidget" : "PlayerInventoryListWidget")); return; }
+            // 289: lista (korzen InventoryList, SuggestedWidth = SidePanel.Width) szersza jak panel; kolumna [InvPad, lwW - InvPad]
+            float lwW = c.Orig(lw, F624.SW) + InvGrow;
+            c.Put(lw, F624.SW, lwW);
+            float col = lwW - 2f * InvPad;
             var search = InvSearchOf(c, lp) as BrushWidget;
             if (search != null)
             {
+                c.Put(search, F624.SW, col);   // gra: 570 j. wysrodkowane w 578 - teraz kolumna (wysrodkowane w lwW: brzegi InvPad)
                 var b = c.Own(search);
                 if (b != null) Scr624Ctx.HideLayers(b);
                 c.InsertBg(search, side == 0 ? "srch_L" : "srch_R", "search_field", 0f, 4f, 0f, 4f, 1f, 0);
@@ -247,8 +280,17 @@ namespace Armoury
                     break;
                 }
             }
-            var lw = c.FindById(lp, side == 0 ? "OtherInventoryListWidget" : "PlayerInventoryListWidget");
-            if (lw == null) { c.Miss("lista " + (side == 0 ? "OtherInventoryListWidget" : "PlayerInventoryListWidget")); return; }
+            // wiersze (stale 554 j.) przy wewnetrznym brzegu kolumny, suwak przy zewnetrznym (gra: wiersze lewej listy do prawej, suwak z lewej)
+            var sp = c.FindById(lw, "InventoryListScrollablePanel");
+            if (sp != null)
+            {
+                if (sp.HorizontalAlignment == HorizontalAlignment.Right) c.Put(sp, F624.MR, InvPad);
+                else c.Put(sp, F624.ML, InvPad);
+            }
+            else c.Miss("InventoryListScrollablePanel");
+            var sb = c.FindById(lw, "Scrollbar");
+            if (sb != null) InvScroll(c, sb, side);
+            else c.Miss("suwak listy (Scrollbar)");
             for (int i = 0; i < lw.ChildCount; i++)
             {
                 var ch = lw.GetChild(i);
@@ -257,27 +299,76 @@ namespace Armoury
                 if (s != null && s.Name == "Inventory\\dropshadow_for_header") c.PutVis(ch, false);   // ciemne cienie na pergaminie
             }
             var heads = lw.FindChild("Headers");
-            if (heads != null) InvSort(c, heads);
+            if (heads != null) InvSort(c, heads, col);
             else c.Miss("Headers listy");
             var inner = c.FindById(lw, "InnerPanel");
             if (inner != null) c.Rows(side == 0 ? "invL" : "invR", inner, InvRowStyle);
             else c.Miss("InnerPanel listy");
         }
 
-        private static void InvSort(Scr624Ctx c, Widget heads)
+        /// <summary>289: suwak listy w kolumnie: szerokosc InvSb, InvPad od brzegu; lozysko i stopery gry (ciemny pas z Extend 20-22 na sznurze ramki,
+        /// widoczny takze przy pustej liscie - ScrollbarBlocker) ukryte; na suwaku gry (chowa go AutoHideScrollBars) sznur scroll_track i galka atramentu.</summary>
+        private static void InvScroll(Scr624Ctx c, Widget sb, int side)
+        {
+            c.Put(sb, F624.SW, InvSb);
+            if (sb.HorizontalAlignment == HorizontalAlignment.Right) c.Put(sb, F624.MR, InvPad);
+            else c.Put(sb, F624.ML, InvPad);
+            BrushWidget bar = null;
+            for (int i = 0; i < sb.ChildCount; i++)
+            {
+                var ch = sb.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                if (bar == null && Scr624Ctx.IsType(ch.GetType(), "ScrollbarWidget")) bar = ch as BrushWidget;
+                else c.PutVis(ch, false);   // scroller_stop_top/bottom, ScrollbarBlocker
+            }
+            if (bar == null) { c.Miss("ScrollbarWidget w suwaku listy"); return; }
+            c.Put(bar, F624.SW, InvSb);
+            var bb = c.Own(bar);
+            if (bb != null) Scr624Ctx.HideLayers(bb);   // Scrollbar.Vertical: scroller_bed, Extend 20
+            c.InsertBg(bar, side == 0 ? "sbtr_L" : "sbtr_R", "scroll_track", 2f, 0f, 2f, 0f, 1f, 0);
+            for (int i = 0; i < bar.ChildCount; i++)
+            {
+                var h = bar.GetChild(i) as BrushWidget;
+                if (h == null || Scr624Ctx.IsOurs(h)) continue;
+                c.Put(h, F624.SW, InvSb);
+                var hb = c.Own(h);
+                if (hb != null) { InvPlain(hb); Scr624Ctx.ZeroOffsets(hb); Scr624Ctx.LayerColor(hb, "Default", Ink624.Text); }
+            }
+        }
+
+        /// <summary>Naglowki sortowania: pas [InvPad, InvPad + col] (gra: od 0, suma sprite'ow 583/579 j. - poza ramka); szerokosci przyciskow
+        /// proporcjonalnie do gry, ostatni domyka do kolumny. Jedno tlo dla wszystkich (wybrany naglowek - tylko strzalka; wczesniej row_sel = inne tlo "Type").</summary>
+        private static void InvSort(Scr624Ctx c, Widget heads, float col)
         {
             var bar = c.A.Get("sort_bar");
             var hov = c.A.Get("row_hover");
-            var sel = c.A.Get("row_sel");
+            c.Put(heads, F624.ML, InvPad);
+            c.Put(heads, F624.MR, InvPad);
+            float sum = 0f;
+            int last = -1;
+            for (int i = 0; i < heads.ChildCount; i++)
+            {
+                var ch = heads.GetChild(i);
+                if (ch == null || !Scr624Ctx.IsType(ch.GetType(), "SortButtonWidget")) continue;
+                sum += c.Orig(ch, F624.SW);
+                last = i;
+            }
+            float used = 0f;
             for (int i = 0; i < heads.ChildCount; i++)
             {
                 var sb = heads.GetChild(i) as BrushWidget;
                 if (sb == null || !Scr624Ctx.IsType(sb.GetType(), "SortButtonWidget")) continue;
+                if (sum > 1f)
+                {
+                    float w = i == last ? col - used : (float)Math.Round(c.Orig(sb, F624.SW) * col / sum);
+                    c.Put(sb, F624.SW, w);
+                    used += w;
+                }
                 var b = c.Own(sb);
                 if (b != null && bar != null)
                 {
                     InvPlain(b);
-                    Scr624Ctx.StyleStates(b, "Default", bar, hov, hov, sel, bar);
+                    Scr624Ctx.StyleStates(b, "Default", bar, hov, hov, bar, bar);
                     Scr624Ctx.ZeroOffsets(b);
                 }
                 for (int k = 0; k < sb.ChildCount; k++)
@@ -545,14 +636,27 @@ namespace Armoury
             if (cs == null) { c.Miss("CharacterSelection"); return; }
             if (cs is ListPanel) return;
             c.PutSpr(cs, null);   // StdAssets\tabbar_long
-            var band = c.InsertBg(cs, "char_band", "band_title", 150f, 2f, 150f, 0f, 1f, 0);
+            // 289: TopMenu stoi na PositionYOffset -6 (VisualDefinition TopMenu), wstega z MarginTop 2 zaczynala sie 4 j. NAD ekranem - gorna krawedz
+            // i zakladki koncow wstegi uciete (na zdjeciu konce ciete pionowo). Wstega, lista imion i strzalki razem o CharBandDown nizej: wstega 4..64 j.
+            var band = c.InsertBg(cs, "char_band", "band_title", 150f, 2f + CharBandDown, 150f, 0f, 1f, 0);
             Fix(band, 60f);
+            InvDown(c, c.FindById(cs, "DropdownParent"));
+            InvDown(c, c.FindById(cs, "PreviousCharacterButton"));
+            InvDown(c, c.FindById(cs, "NextCharacterButton"));
             var dd = c.FindById(cs, "DropdownButton") as BrushWidget;
             if (dd != null) { var b = c.Own(dd); if (b != null) Scr624Ctx.HideLayers(b); }
             var tx = c.FindById(cs, "SelectedTextWidget") as BrushWidget;
             if (tx != null) { var b = c.Own(tx); if (b != null) { Scr624Ctx.InkLight(b, Ink624.Text); Unshade624(b); } }   // 624z: imie na wstedze bez czarnego cienia
             InvInkButton(c, c.FindById(cs, "PreviousCharacterButton") as BrushWidget);
             InvInkButton(c, c.FindById(cs, "NextCharacterButton") as BrushWidget);
+        }
+
+        private const float CharBandDown = 8f;
+
+        private static void InvDown(Scr624Ctx c, Widget w)
+        {
+            if (w == null) return;
+            c.Put(w, F624.MT, c.Orig(w, F624.MT) + CharBandDown);
         }
 
         // ------------------------------------------------------------ przywracanie
