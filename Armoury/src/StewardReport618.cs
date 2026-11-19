@@ -564,7 +564,7 @@ namespace Armoury
                 return;
             }
             int t = _armyTab619;
-            Log.Info(P + "zdjecie karty 5 przegladu armii - zakladka " + t + ": " + Shot("karta5-armia-" + ArmyReview.TabFiles619[t]) + ".");
+            Log.Info(P + "zdjecie karty 5 przegladu armii (uklad " + Card5.PlaceNote623 + ") - zakladka " + t + ": " + Shot("karta5-armia-" + ArmyReview.TabFiles619[t]) + ".");
             _armyTab619++;
             if (_armyTab619 >= ArmyReview.TabCount619 || _armyTab619 >= ArmyReview.TabFiles619.Length)
             {
@@ -602,7 +602,7 @@ namespace Armoury
                     _shotStage = 23; _shotAt = _shotClock + 2.5f;
                     return;
                 case 23:
-                    if (NightRest.PhotoDecisionOpen619) Log.Info(P + "zdjecie karty 5 panelu O: " + Shot("karta5-oboz-panel") + ".");
+                    if (NightRest.PhotoDecisionOpen619) Log.Info(P + "zdjecie karty 5 panelu O (uklad " + Card5.PlaceNote623 + "): " + Shot("karta5-oboz-panel") + ".");
                     else Log.Info(P + "karta 5 panelu O zamknieta przed zdjeciem.");
                     NightRest.PhotoDecisionClose619();
                     _shotStage = 24; _shotAt = _shotClock + 1.5f;

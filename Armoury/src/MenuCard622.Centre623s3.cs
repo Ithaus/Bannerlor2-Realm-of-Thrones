@@ -167,7 +167,7 @@ namespace Armoury
         private static float CentreCardTop623()
         {
             float top = -1f;
-            var v5 = Card5.IsOpen ? Card5.Current : null;
+            var v5 = Card5.IsOpen && !Card5.IsLeft623 ? Card5.Current : null;   // 623x: widok z paska po lewej - baner jak w grze
             if (v5 != null && v5.CardH > 1f) top = v5.CardY + (1080f - v5.CardH) / 2f;
             float m = CampMenuCard619.CentreTop623;
             if (m > 0f && (top <= 0f || m < top)) top = m;

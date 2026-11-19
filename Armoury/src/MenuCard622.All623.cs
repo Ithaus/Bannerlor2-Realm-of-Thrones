@@ -139,6 +139,12 @@ namespace Armoury
         /// i nizej; bez menu - 891). Szerokosc zawsze LeftW (500).</summary>
         internal static void CardBox623(out float h, out float y)
         {
+            CentreBox623(Overlay623(), out h, out y);   // 623s3: przy nakladce menu - od jej prawdziwego dolu (MenuCard622.Centre623s3.cs)
+        }
+
+        /// <summary>623x: nakladka biezacego menu gry (None - bez menu).</summary>
+        private static GameMenu.MenuOverlayType Overlay623()
+        {
             var ov = GameMenu.MenuOverlayType.None;
             try
             {
@@ -147,7 +153,27 @@ namespace Armoury
                 if (mc != null && mc.GameMenu != null) ov = mc.GameMenu.OverlayType;
             }
             catch { }
-            CentreBox623(ov, out h, out y);   // 623s3: przy nakladce menu - od jej prawdziwego dolu (MenuCard622.Centre623s3.cs)
+            return ov;
+        }
+
+        /// <summary>623x (Jeff: "wszystkie 4 widoki Army, Fleet, Ledger, Camp otwieraja sie po lewej stronie tak jak miasto"): rozmiar i pion karty widoku
+        /// z przycisku paska mapy - left: jak karta menu miasta po lewej (LayoutLeft wedlug nakladki biezacego menu: 891 od 114,5, przy pasku spotkania 825
+        /// od 180,5); inaczej karta na srodku jak dotad (CardBox623).</summary>
+        internal static void ViewBox623(bool left, out float h, out float y)
+        {
+            if (left) LayoutLeft(Overlay623(), out h, out y);
+            else CardBox623(out h, out y);
+        }
+
+        /// <summary>623x: wspolny uklad w poziomie karty po lewej (karta menu CampMenuCard619 i widoki Card5 z paska mapy): w miejscu menu gry
+        /// (GameMenuParent: HorizontalAlignment Left, MarginLeft 27) albo na srodku. Wyrownania nie wiazemy z VM - ustawiane na widgecie filmu.</summary>
+        internal static void PlaceH623(TaleWorlds.GauntletUI.BaseTypes.Widget w, bool left)
+        {
+            if (w == null) return;
+            var ha = left ? TaleWorlds.GauntletUI.HorizontalAlignment.Left : TaleWorlds.GauntletUI.HorizontalAlignment.Center;
+            float ml = left ? LeftX : 0f;
+            if (w.HorizontalAlignment != ha) w.HorizontalAlignment = ha;
+            if (w.MarginLeft != ml) w.MarginLeft = ml;
         }
     }
 }

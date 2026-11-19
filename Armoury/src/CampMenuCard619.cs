@@ -273,9 +273,7 @@ namespace Armoury
                 var root = layer != null && layer.UIContext != null ? layer.UIContext.Root : null;
                 var w = root != null ? root.FindChild("GameMenuParent", true) : null;
                 if (w == null) return;
-                bool left = vm.IsLeft;
-                w.HorizontalAlignment = left ? TaleWorlds.GauntletUI.HorizontalAlignment.Left : TaleWorlds.GauntletUI.HorizontalAlignment.Center;
-                w.MarginLeft = left ? MenuCard622.LeftX : 0f;
+                MenuCard622.PlaceH623(w, vm.IsLeft);   // 623x: wspolny uklad lewy (takze widoki Card5 z paska mapy)
                 // 623d: jedna siatka lupu zamiast dwoch (ukryta tez budowala miniatury) - kolumny z kodu; ColumnCount nie da sie wiazac z VM karty, bo siatka ma
                 // DataSource={PlunderItems} (atrybuty wiaza sie z lista, pulapka 622k)
                 // 623o: kolumny wedlug pergaminu (waska karta po lewej i na srodku - 6, duza karta 622 - 10)

@@ -158,7 +158,7 @@ namespace Armoury
                     if (!ArmyReview.CardOpen619 && ++_barWait < 6) { _shotAt = _shotClock + 0.5f; return; }
                     if (ArmyReview.CardOpen619)
                     {
-                        Log.Info(P + "klik Army otworzyl karte przegladu armii: TAK - zdjecie " + Shot("karta5-pasek-armia") + ".");
+                        Log.Info(P + "klik Army otworzyl karte przegladu armii: TAK (uklad " + Card5.PlaceNote623 + ") - zdjecie " + Shot("karta5-pasek-armia") + ".");
                         ArmyReview.PhotoClose619();
                     }
                     else
@@ -181,7 +181,7 @@ namespace Armoury
                     if (!NightRest.PhotoDecisionOpen619 && ++_barWait < 6) { _shotAt = _shotClock + 0.5f; return; }
                     if (NightRest.PhotoDecisionOpen619)
                     {
-                        Log.Info(P + "klik Camp otworzyl panel obozu: TAK - zdjecie " + Shot("karta5-pasek-oboz") + ".");
+                        Log.Info(P + "klik Camp otworzyl panel obozu: TAK (uklad " + Card5.PlaceNote623 + ") - zdjecie " + Shot("karta5-pasek-oboz") + ".");
                         NightRest.PhotoDecisionClose619();
                     }
                     else

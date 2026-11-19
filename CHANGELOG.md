@@ -2,6 +2,13 @@
 
 ## 623: menu jako karta po lewej i dla wszystkich menu, pasek mapy w 5 stylach - Armoury (MapBarSkin623.cs, MapBarSkin623.Assets.cs, StewardReport618.Bar623.cs, Images/Pasek623, CampMenuCard619.cs, MenuCard622.cs, MenuCard622.All623.cs, GUI/Prefabs/ArmCampCard5.xml, Images/Card5/card5_heraldic_tall*.png, MapChatLog.cs, MapBarLaunch619.cs, StewardReport618.cs, StewardReport618.Menu622.cs, Settings.cs, McmSettings.cs, tools/raport618/rysuj_raport618.py, ParchTip623.cs, GUI/Prefabs/ArmParchHint623.xml, Images/Card5/card5_tip_paper.png, tools/dymek623/rysuj_papier.py, Images/Pasek623/1_parchment/orn, tools/pasek623/styl1v2, ParchGameTip623.cs, StewardReport618.TipGame623n.cs, GUI/Prefabs/ArmParchPropTooltip623.xml, GUI/Prefabs/ArmParchRundown623.xml)
 
+### 623x-karty-lewo
+- Widoki z przyciskow paska mapy - Army (przeglad armii), Fleet (ksiega floty), Ledger (ksiega rodu), Camp (panel obozu) - otwieraja sie po lewej, w miejscu i rozmiarze karty menu miasta (lewo 27..527, gora 114,5 / 180,5 przy pasku spotkania, dol 1005,5), bez przyciemnienia mapy (Jeff 19.11: "wszystkie 4 widoki ... otwieraja sie po lewej stronie tak jak miasto"). Wczesniej staly na srodku i zaslanialy ramke zegara.
+- Wspolny uklad lewy: MenuCard622.ViewBox623 (pion) i MenuCard622.PlaceH623 (poziom) - uzywa ich karta menu CampMenuCard619 i Card5 (lista kluczy LeftViews623: przeglad-armii, ksiega-floty, ksiega-rodu, oboz-panel; pergamin ArmCard5Box, przyciemnienie ArmCard5Dim w ArmCard5.xml).
+- Klucz MCM MenuCardPlacement623: Left (domyslnie) - widoki po lewej; Centre - na srodku jak dotad; przelaczenie dziala od razu (Card5.BoxTick623). Karty decyzji, wydarzen, okienka, sklepy, lup, raporty - na srodku bez zmian.
+- Przy widoku po lewej przyciski paska zostaja widoczne i czynne: ten sam przycisk zamyka karte, inny przelacza na swoj widok (powody blokady sprawdzane po zamknieciu). Baner powiadomienia gry przy karcie po lewej - jak w grze (MenuCard622.CentreCardTop623).
+- Autotest zdjec (StewardReport618): wpisy zdjec przegladu armii, ksiag rodu i floty, panelu O i klikow Army/Camp podaja uklad karty (lewo/srodek); nazwy zdjec bez zmian.
+
 ### 623w
 - Dziennik na pergaminie (zwiniety i rozwiniety) stoi na lewo od tabliczki zbiorki armii, dol na pasku liczb - wypelnia puste miejsce obok mieczy (Jeff 19.11); gdy w nowym pasie stoi cos wyzszego (ramka zegara) - wezszy panel z ta sama lewa krawedzia; przycisk Log zamknietego dziennika dalej na tabliczce.
 - Ostrzezenie ROT o kolejnosci modow ("Game Model Error: Please move ROT below ...") ukryte w dzienniku na pergaminie (Jeff: "ukryj"; audyt 14.10 - kosmetyka, lancuchy modeli laczy Armoury); dziennik gry bez zmian.
