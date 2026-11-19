@@ -246,7 +246,7 @@ namespace Armoury
                 if (old != null)
                 {
                     Complete(d, __instance, "armia ROT juz stala pod murami, druzyna wodza " + who + " rozbita (" + Nm(old) + (old.IsActive ? "" : ", zniszczona")
-                                            + ") - przegral pod murami jak w ksiazce");
+                                            + ") - przegral pod murami" + (d.Name == "BlackwaterSiegeEvent" ? " jak w ksiazce" : "")); // recenzja 628: Jon w ksiazce/serialu wygrywa
                     return false;
                 }
                 // przed pierwszym ustawieniem: ta sama proba ROT (uwalnia z niewoli jak ROT na starcie wydarzenia)
