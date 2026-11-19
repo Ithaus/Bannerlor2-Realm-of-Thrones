@@ -324,6 +324,9 @@ namespace Armoury
                     w = BE32(b, pos + 8);
                     h = BE32(b, pos + 12);
                     if (w <= 0 || h <= 0 || w > MaxSide || h > MaxSide) return "wymiary " + w + "x" + h + " (dozwolone 1.." + MaxSide + ")";
+                    // Recenzja 623s1: tylko PNG RGBA (typ koloru 6, bajt 25). Silnik czyta 24-bitowy PNG (RGB, typ 2) z zamienionymi kanalami R/B
+                    // (papier 623k wychodzil blekitny) - kontrola tu obejmuje wszystkie sciezki: dymki, pasek 623, prolog, Kronika
+                    if (b[pos + 17] != 6) return "PNG bez kanalu alfa (typ koloru " + b[pos + 17] + ", wymagany 6 = RGBA) - silnik zamienilby kanaly R/B (zle kolory); zapisz plik jako RGBA";
                 }
                 else if (type == "IDAT") idat = true;
                 else if (type == "IEND") { iend = true; pos += 12 + len; break; }

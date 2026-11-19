@@ -27,6 +27,10 @@
 - **Tytul dymka morale po ludzku:** zamiast surowego klucza "str_party_morale" napis gry "Party Morale". Kazdy wiersz dymka na pergaminie, ktory jest samym kluczem napisu gry ("str_..."), dostaje napis z tekstow gry, a gdy gra go nie poda - czytelna forme klucza; linia w logu przy pierwszym takim kluczu.
 - Wylaczony klucz MCM ParchmentTooltip623 = dymki gry bez zmian.
 
+### Recenzja 623s1
+- **Obrazki prologu w prawdziwych kolorach:** trzy obrazy prologu (te same trafiaja tez do Kroniki) byly zapisane tak jak dawny papier dymka - bez przezroczystosci (24 bity), wiec gra mogla pokazac je z zamienionym czerwonym i niebieskim (braz jako chlodny granat). Zapisane od nowa z przezroczystoscia, piksel w piksel ten sam obraz.
+- **Kontrola dla wszystkich obrazkow, nie tylko papieru:** sprawdzenie "obrazek PNG musi miec przezroczystosc" przeniesione do wspolnej kontroli plikow przed wczytaniem - obejmuje dymki, pasek mapy 623, prolog i Kronike. Plik PNG bez przezroczystosci nie jest wczytywany (zamiast zlych kolorow - zapas jak przy brakujacym pliku i linia w logu z powodem). Wszystkie obrazki PNG moda sa juz z przezroczystoscia; JPG bez zmian.
+
 ### Recenzja 623o
 - **Karta menu na srodku w miescie, zamku i wsi nie wchodzi pod portrety u gory:** przy nakladce osady (portrety notabli z imionami po prawej u gory) karta menu na srodku ma teraz rozmiar i pion jak przy pasku spotkania (825, gora o 66 nizej), wiec gorna krawedz pergaminu i prawy gorny ornament nie chowaja sie pod portretami. Karta po lewej bez zmian (tam menu stoi obok nakladki). Okna-karty stylu 5 bez zmian (sa nad wszystkim, z przyciemnieniem).
 - **Zakladki nie zawijaja sie:** zakladka przegladu armii "Horses & harness" nazywa sie teraz "Horses & tack" (krotsza, miesci sie w jednej linii), a zakladki sa troche szersze (140 zamiast 134, rzad po 3 dalej w srodku pergaminu) - "After the raid" w ksiedze wsi tez ma zapas. Pismo bez zmian (18). Opisy w MCM poprawione.

@@ -179,10 +179,7 @@ namespace Armoury
                         byte[] b = File.ReadAllBytes(file);
                         int w, h;
                         why = StoryPictures.Validate(b, out w, out h);
-                        // 623s1: tylko PNG RGBA (typ koloru 6 w IHDR, bajt 25). Silnik czyta 24-bitowy PNG (RGB, typ 2) z zamienionymi kanalami R/B -
-                        // papier 623k (RGB) wychodzil blekitny we wszystkich dymkach; inny typ = gladki kolor pergaminu zamiast blekitu
-                        if (why == null && (b.Length < 26 || b[0] != 0x89 || b[25] != 6))
-                            why = "PNG bez kanalu alfa (typ koloru " + (b.Length >= 26 ? b[25].ToString() : "?") + ", wymagany 6 = RGBA) - silnik zamienilby kanaly R/B (blekit zamiast pergaminu)";
+                        // 623s1: PNG RGB (typ 2) odrzuca Validate (zamiana R/B w silniku, blekit) - wtedy gladki kolor pergaminu zamiast blekitu
                         if (why == null)
                         {
                             var tex = EngineTex.CreateFromMemory(b);
