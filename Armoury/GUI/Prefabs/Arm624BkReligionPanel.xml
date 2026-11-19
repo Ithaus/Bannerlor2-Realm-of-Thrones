@@ -1,0 +1,176 @@
+<Prefab>
+	<Constants>
+		<Constant Name="Clan.Header.Width" BrushLayer="Default" BrushName="Clan.Header" BrushValueType="Width" />
+		<Constant Name="Clan.Header.Height" BrushLayer="Default" BrushName="Clan.Header" BrushValueType="Height" />
+
+		<Constant Name="Clan.Management.Collapser.Width" BrushLayer="Default" BrushName="Clan.Management.Collapser"
+		          BrushValueType="Width" />
+		<Constant Name="Clan.Management.Collapser.Height" BrushLayer="Default" BrushName="Clan.Management.Collapser"
+		          BrushValueType="Height" />
+
+		<Constant Name="Clan.Management.LeftTuple.Width" BrushLayer="Default" BrushName="Clan.Management.LeftTuple"
+		          BrushValueType="Width" />
+		<Constant Name="Clan.Management.LeftTuple.Height" BrushLayer="Default" BrushName="Clan.Management.LeftTuple"
+		          BrushValueType="Height" />
+
+		<Constant Name="Clan.Management.LeftTupleLocked.Width" BrushLayer="Default"
+		          BrushName="Clan.Management.LeftTupleLocked" BrushValueType="Width" />
+		<Constant Name="Clan.Management.LeftTupleLocked.Height" BrushLayer="Default"
+		          BrushName="Clan.Management.LeftTupleLocked" BrushValueType="Height" />
+
+		<Constant Name="Scroll.Header.Width" BrushLayer="Default" BrushName="Scroll.Header" BrushValueType="Width" />
+		<Constant Name="Scroll.Header.Height" BrushLayer="Default" BrushName="Scroll.Header" BrushValueType="Height" />
+
+		<Constant Name="Popup.CloseButton.Width" BrushLayer="Default" BrushName="Popup.CloseButton" BrushValueType="Width" />
+		<Constant Name="Popup.CloseButton.Height" BrushLayer="Default" BrushName="Popup.CloseButton" BrushValueType="Height" />
+	</Constants>
+	<VisualDefinitions>
+		<VisualDefinition Name="LeftPanel" EaseIn="true" TransitionDuration="0.45">
+			<VisualState PositionXOffset="-27" State="Default" />
+		</VisualDefinition>
+		<VisualDefinition Name="RightPanel" EaseIn="true" TransitionDuration="0.45">
+			<VisualState PositionXOffset="0" State="Default" />
+		</VisualDefinition>
+	</VisualDefinitions>
+
+	<Window>
+            <!-- Armoury 624m-e: kopia prefabu Banner Kings Settlements/Management/ReligionPanel.xml (sha256 c034dc7551a0a041) na pergaminie - NIE EDYTOWAC RECZNIE,
+     tworzy tools/bk624/gen_bk_parch.py (atrament zamiast jasnych napisow, papier zamiast ciemnego tla, ramka atramentem;
+     wiazania i VM bez zmian). Wczytuje BkParch624 zamiast ReligionPanel, gdy suma oryginalu sie zgadza. -->
+		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsSelected"
+		        DoNotAcceptEvents="true">
+			<Children>
+				<ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="StretchToParent">
+					<Children>
+						<NavigationScopeTargeter ScopeID="ManagementScope" ScopeParent="..\ManagementPanel"
+												 ScopeMovements="Vertical" IsDefaultNavigationScope="true" />
+						<ScrollablePanel Id="ManagementPanel" WidthSizePolicy="StretchToParent"
+										 HeightSizePolicy="StretchToParent" AutoHideScrollBars="true"
+										 ClipRect="ManagementRect" InnerPanel="ManagementRect\ManagementListPanel"
+										 MouseScrollAxis="Vertical" VerticalScrollbar="..\ClanElementsScrollbar\Scrollbar">
+							<Children>
+								<Widget Id="ManagementRect" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
+										ClipContents="true">
+									<Children>
+										<NavigatableListPanel Id="ManagementListPanel" WidthSizePolicy="StretchToParent"
+															  HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="HorizontalLeftToRight"
+															  MinIndex="0" StepSize="1000">
+											<Children>							
+												<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
+																   StackLayout.LayoutMethod="VerticalBottomToTop" DoNotAcceptEvents="true" MarginTop="35" MarginBottom="30">
+													<Children>
+
+														<GridWidget DataSource="{NotablesList}" WidthSizePolicy="StretchToParent"
+																	HorizontalAlignment="Center" MarginLeft="100" HeightSizePolicy="CoverChildren" DefaultCellWidth="100"
+																	DefaultCellHeight="25" ColumnCount="1">
+															<ItemTemplate>
+																<Arm624BkInformationElement />
+															</ItemTemplate>
+														</GridWidget>
+
+														<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed"
+																   StackLayout.LayoutMethod="HorizontalLeftToRight" MarginBottom="15" MarginTop="30" MarginLeft="25"
+																   MarginRight="25" DoNotAcceptEvents="true">
+															<Children>
+																<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginLeft="5"
+																		MarginRight="5" VerticalAlignment="Bottom" PositionYOffset="7"
+																		Sprite="BlankWhiteSquare_9"  Color="#4A2E1890"/>
+																<RichTextWidget DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren"
+																				HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Arm624Bk.OverlayPopup.ButtonText"
+																				Brush.FontSize="20" Text="@PopulationText" />
+																<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginLeft="5"
+																		MarginRight="5" VerticalAlignment="Bottom" PositionYOffset="7"
+																		Sprite="BlankWhiteSquare_9"  Color="#4A2E1890"/>
+															</Children>
+														</ListPanel>
+
+														<GridWidget DataSource="{StatsInfo}" WidthSizePolicy="CoverChildren" HorizontalAlignment="Left" MarginLeft="50"
+																	HeightSizePolicy="CoverChildren" DefaultCellWidth="150" DefaultCellHeight="30" ColumnCount="1"
+																	MarginTop="25">
+															<ItemTemplate>
+																<Arm624BkInformationElement />
+															</ItemTemplate>
+														</GridWidget>
+														
+														<ButtonWidget WidthSizePolicy="Fixed" IsVisible="@HasTown" HeightSizePolicy="Fixed" SuggestedHeight="48"
+																	  SuggestedWidth="200" MarginTop="20" HorizontalAlignment="Center" VerticalAlignment="Top"
+																	  Brush="Arm624Bk.Button" Command.Click="AppointPreacher" IsEnabled="@AppointEnabled">
+															<Children>
+																<HintWidget DataSource="{TournamentHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
+																			HorizontalAlignment="Center" Command.HoverBegin="ExecuteBeginHint"
+																			Command.HoverEnd="ExecuteEndHint" />
+																<RichTextWidget DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren"
+																				HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Arm624Bk.OverlayPopup.ButtonText"
+																				Brush.FontSize="20" Text="@AppointText" />
+															</Children>
+														</ButtonWidget>
+														
+														<ButtonWidget WidthSizePolicy="Fixed" IsVisible="@HasTown" HeightSizePolicy="Fixed" SuggestedHeight="48"
+																	  SuggestedWidth="200" MarginTop="20" HorizontalAlignment="Center" VerticalAlignment="Top"
+																	  Brush="Arm624Bk.Button" Command.Click="BanishPreacher" IsEnabled="@RemoveEnabled">
+															<Children>
+																<HintWidget DataSource="{TournamentHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
+																			HorizontalAlignment="Center" Command.HoverBegin="ExecuteBeginHint"
+																			Command.HoverEnd="ExecuteEndHint" />
+																<RichTextWidget DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren"
+																				HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Arm624Bk.OverlayPopup.ButtonText"
+																				Brush.FontSize="20" Text="@RemoveText" />
+															</Children>
+														</ButtonWidget>
+													</Children>
+												</ListPanel>
+
+												<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
+														   StackLayout.LayoutMethod="VerticalBottomToTop" MaxHeight="645">
+													<Children>
+
+														<GridWidget DataSource="{ReligionList}" WidthSizePolicy="StretchToParent"
+																	HorizontalAlignment="Center" MarginLeft="100" MarginTop="20" HeightSizePolicy="CoverChildren" DefaultCellWidth="100"
+																	DefaultCellHeight="25" ColumnCount="1">
+															<ItemTemplate>
+																<Arm624BkInformationElement />
+															</ItemTemplate>
+														</GridWidget>
+
+														<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed"
+																   StackLayout.LayoutMethod="HorizontalLeftToRight" MarginBottom="15" MarginTop="25" MarginLeft="25"
+																   MarginRight="25" DoNotAcceptEvents="true">
+															<Children>
+																<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginLeft="5"
+																		MarginRight="5" VerticalAlignment="Bottom" PositionYOffset="7"
+																		Sprite="BlankWhiteSquare_9"  Color="#4A2E1890"/>
+																<RichTextWidget DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren"
+																				HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Arm624Bk.OverlayPopup.ButtonText"
+																				Brush.FontSize="20" Text="@FaithText" />
+																<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginLeft="5"
+																		MarginRight="5" VerticalAlignment="Bottom" PositionYOffset="7"
+																		Sprite="BlankWhiteSquare_9"  Color="#4A2E1890"/>
+															</Children>
+														</ListPanel>
+
+														<GridWidget DataSource="{ReligionInfo}" WidthSizePolicy="CoverChildren" HorizontalAlignment="Center"
+																	HeightSizePolicy="CoverChildren" DefaultCellWidth="150" DefaultCellHeight="30" MarginRight="85"
+																	ColumnCount="1" MarginTop="25">
+															<ItemTemplate>
+																<Arm624BkInformationElement />
+															</ItemTemplate>
+														</GridWidget>
+
+													</Children>
+												</ListPanel>
+											</Children>
+										</NavigatableListPanel>
+									</Children>
+								</Widget>
+							</Children>
+						</ScrollablePanel>
+
+						<Standard.VerticalScrollbar Id="ClanElementsScrollbar" HeightSizePolicy="StretchToParent" WidthSizePolicy="Fixed"
+													SuggestedWidth="10" HorizontalAlignment="Right" VerticalAlignment="Center" MarginLeft="2"
+													MarginRight="2" MarginBottom="3" />
+					</Children>
+				</ListPanel>
+			</Children>
+		</Widget>
+	</Window>
+</Prefab>

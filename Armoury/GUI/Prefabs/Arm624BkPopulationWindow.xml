@@ -1,0 +1,86 @@
+<Prefab>
+	<Variables>
+	</Variables>
+	<Constants>
+		<Constant Name="Popup.CloseButton.Width" BrushLayer="Default" BrushName="Popup.CloseButton" BrushValueType="Width" />
+		<Constant Name="Popup.CloseButton.Height" BrushLayer="Default" BrushName="Popup.CloseButton" BrushValueType="Height" />
+	</Constants>
+	<Parameters>
+	</Parameters>
+	<VisualDefinitions>
+	</VisualDefinitions>
+	<Window>
+            <!-- Armoury 624m-e: kopia prefabu Banner Kings PopulationWindow.xml (sha256 7c8501c5cda2e107) na pergaminie - NIE EDYTOWAC RECZNIE,
+     tworzy tools/bk624/gen_bk_parch.py (atrament zamiast jasnych napisow, papier zamiast ciemnego tla, ramka atramentem;
+     wiazania i VM bez zmian). Wczytuje BkParch624 zamiast PopulationWindow, gdy suma oryginalu sie zgadza. -->
+		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsActive="true" Sprite="BlankWhiteSquare_9" Color="#00000088">
+			<Children>
+
+				<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="940" SuggestedHeight="650" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#EFE3C2FF">
+					<Children><Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="arm_tip623_paper" DoNotAcceptEvents="true" IsEnabled="false" />
+
+
+						<ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalBottomToTop">
+							<Children>
+								<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="115"  >
+									<Children>
+										<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="20" MarginLeft="15" HorizontalAlignment="Center" VerticalAlignment="Top" LayoutImp.LayoutMethod="HorizontalLeftToRight">
+											<Children>
+
+												<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="160" SuggestedHeight="60" MarginRight="10" MarginLeft="10"  Brush="Arm624Bk.Button" Command.Click="SetSelectedCategory" CommandParameter.Click="0" IsSelected="@IsOverviewSelected" UpdateChildrenStates="true">
+													<Children><Widget WidthSizePolicy="Fixed" SuggestedWidth="96" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="9" Sprite="BlankWhiteSquare_9" Color="#4A2E18D0" IsVisible="@IsOverviewSelected" DoNotAcceptEvents="true" />
+														<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="3" Brush="Arm624Bk.Clan.TabControl.Text" Text="@OverViewText" />
+													</Children>
+												</ButtonWidget>
+
+												<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="160" SuggestedHeight="60" MarginRight="10" MarginLeft="10"  Brush="Arm624Bk.Button" Command.Click="SetSelectedCategory" CommandParameter.Click="1" IsSelected="@IsEconomySelected" UpdateChildrenStates="true">
+													<Children><Widget WidthSizePolicy="Fixed" SuggestedWidth="96" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="9" Sprite="BlankWhiteSquare_9" Color="#4A2E18D0" IsVisible="@IsEconomySelected" DoNotAcceptEvents="true" />
+														<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="3" Brush="Arm624Bk.Clan.TabControl.Text" Text="@EconomyText" />
+													</Children>
+												</ButtonWidget>
+
+												<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="160" SuggestedHeight="60" MarginRight="10" MarginLeft="10"  Brush="Arm624Bk.Button" Command.Click="SetSelectedCategory" CommandParameter.Click="2" IsSelected="@IsDemesneSelected" UpdateChildrenStates="true">
+													<Children><Widget WidthSizePolicy="Fixed" SuggestedWidth="96" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="9" Sprite="BlankWhiteSquare_9" Color="#4A2E18D0" IsVisible="@IsDemesneSelected" DoNotAcceptEvents="true" />
+														<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="3" Brush="Arm624Bk.Clan.TabControl.Text" Text="@DemesneText" />
+													</Children>
+												</ButtonWidget>
+
+												<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="160" SuggestedHeight="60" MarginRight="10" MarginLeft="10"  Brush="Arm624Bk.Button" Command.Click="SetSelectedCategory" CommandParameter.Click="3" IsSelected="@IsMilitarySelected" UpdateChildrenStates="true">
+													<Children><Widget WidthSizePolicy="Fixed" SuggestedWidth="96" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="9" Sprite="BlankWhiteSquare_9" Color="#4A2E18D0" IsVisible="@IsMilitarySelected" DoNotAcceptEvents="true" />
+														<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="3" Brush="Arm624Bk.Clan.TabControl.Text" Text="@MilitaryText" />
+													</Children>
+												</ButtonWidget>
+												
+												<ButtonWidget IsVisible="@IsReligionAvailable" DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="160" SuggestedHeight="60" MarginRight="10" MarginLeft="10"  Brush="Arm624Bk.Button" Command.Click="SetSelectedCategory" CommandParameter.Click="4" IsSelected="@IsReligionSelected" UpdateChildrenStates="true">
+													<Children><Widget WidthSizePolicy="Fixed" SuggestedWidth="96" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="9" Sprite="BlankWhiteSquare_9" Color="#4A2E18D0" IsVisible="@IsReligionSelected" DoNotAcceptEvents="true" />
+														<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="3" Brush="Arm624Bk.Clan.TabControl.Text" Text="@ReligionText" />
+													</Children>
+												</ButtonWidget>
+
+											</Children>
+										</ListPanel>
+									</Children>
+								</Widget>
+
+								<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true">
+									<Children>
+										<Arm624BkOverviewPanel DataSource="{OverView}" IsVisible="true" />
+										<Arm624BkEconomyPanel DataSource="{Economy}" IsVisible="false" />
+										<Arm624BkDemesnePanel DataSource="{Demesne}" IsVisible="false" />
+										<Arm624BkMilitaryPanel DataSource="{Military}" IsVisible="false" />
+										<Arm624BkReligionPanel DataSource="{Religion}" IsVisible="false" />
+									</Children>
+								</Widget>
+							</Children>
+						</ListPanel>
+
+						<!--Frame Border-->
+						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsEnabled="false" DoNotAcceptEvents="true"><Children><Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="3" VerticalAlignment="Top" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" /><Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="3" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" /><Widget WidthSizePolicy="Fixed" SuggestedWidth="3" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" /><Widget WidthSizePolicy="Fixed" SuggestedWidth="3" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" /><Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Top" MarginLeft="8" MarginRight="8" MarginTop="8" Sprite="BlankWhiteSquare_9" Color="#4A2E1890" /><Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" MarginLeft="8" MarginRight="8" MarginBottom="8" Sprite="BlankWhiteSquare_9" Color="#4A2E1890" /><Widget WidthSizePolicy="Fixed" SuggestedWidth="1" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" MarginLeft="8" MarginTop="8" MarginBottom="8" Sprite="BlankWhiteSquare_9" Color="#4A2E1890" /><Widget WidthSizePolicy="Fixed" SuggestedWidth="1" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" MarginRight="8" MarginTop="8" MarginBottom="8" Sprite="BlankWhiteSquare_9" Color="#4A2E1890" /></Children></Widget>
+					</Children>
+				</Widget>
+
+				<ButtonWidget Id="CloseButton" Command.Click="ExecuteClose" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="!Popup.CloseButton.Width" SuggestedHeight="!Popup.CloseButton.Height" HorizontalAlignment="Center" VerticalAlignment="Center" MarginLeft="940" MarginBottom="650" Brush="Popup.CloseButton" IsVisible="true" />
+			</Children>
+		</Widget>
+	</Window>
+</Prefab>
