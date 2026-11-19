@@ -713,7 +713,8 @@ namespace Armoury
             if (sc <= 0f) sc = 1f;
             // wysokosc ekranu w jednostkach UI z korzenia warstwy: 1080 przy 16:9 i UIScale 1; wezsze proporcje (16:10) i UIScale != 1 daja inna -
             // granice PAUSED i paska liczone od dolu (oba przypiete do dolu ekranu)
-            float hU = _root != null ? (_root.Bottom - _root.Top) / sc : 0f;
+            // 623q: z SuggestedHeight korzenia (strona w pikselach), nie z jego rozmiaru - korzen UIContext jest wiekszy od ekranu o skale (4K: 4320 zamiast 2160)
+            float hU = _root != null ? _root.SuggestedHeight / sc : 0f;
             if (hU < 200f) hU = 1080f;
             float pausedTop = hU - PausedFromBottom, barTop = hU - BarFromBottom;
             RectU log = U(_w, sc);

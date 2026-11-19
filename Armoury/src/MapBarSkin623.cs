@@ -107,7 +107,7 @@ namespace Armoury
         private static bool _dead;
         private static string _lastNote = "-";
 
-        private static Widget _root, _mapBar, _leftFrame, _center, _info, _launch, _army, _infoContent, _mock;
+        private static Widget _root, _mapBar, _leftFrame, _center, _info, _launch, _army, _armyBtn, _infoContent, _mock;
         private static float _shiftU;     // 623k: przesuniecie srodka w poziomie (jednostki gry, ujemne = w lewo), gdy prawe liczby szersze niz zwykle (BannerKings)
         private static int _framesHidden; // 623k: ramki gry z arkusza MapBar zdjete przegladem drzewa (poza czterema znanymi); 623l: zerowany w Forget
         private static bool _shiftConflictLogged; // 623l: konflikt przesuniecia srodka (lewa nawigacja i prawe liczby naraz) - log raz na drzewo
@@ -291,7 +291,7 @@ namespace Armoury
         /// <summary>Drzewo zniknelo (nowy film) - zapisy dawnych widzetow bez znaczenia; zapisy pedzli fabryki zostaja.</summary>
         private static void Forget()
         {
-            _root = _mapBar = _leftFrame = _center = _info = _launch = _army = _infoContent = _mock = null;
+            _root = _mapBar = _leftFrame = _center = _info = _launch = _army = _armyBtn = _infoContent = _mock = null;
             _shiftU = 0f;
             _framesHidden = 0; _shiftConflictLogged = false; _iconsCentred = 0;
             // Recenzja 623m: nasze tla i choragwie zdjete z rodzica, jesli jeszcze zyje (gra wymienila MapBar/CenterPanel przy tym samym korzeniu) -
@@ -782,7 +782,14 @@ namespace Armoury
             var armyBg = _army as BrushWidget;
             if (armyBg != null)
             {
-                LayerSprite(Own(armyBg), "Default", a.Get("army_bg"));
+                // 623q: JEDNA tabliczka. Gra ma tu dwa obrazki: tlo 95x70 (u gry skosna podstawka) i przycisk 69x46 w jego prawym dolnym rogu, przesuniety
+                // o +2/+2. Ze stylem tlo bylo pusta tabliczka z rozetami, a przycisk z mieczami mniejsza tabliczka wystajaca z jej rogu (2 w prawo i w dol)
+                // i wchodzaca 13 jednostek w sznur prawego panelu (gra trzyma dol tla 50/86 nad dolem ekranu, a gora paska liczb jest 63/99). Teraz tlo bez
+                // obrazka (wszystkie warstwy przezroczyste we wlasnym klonie pedzla - Off oddaje klon gry), przycisk przy prawym brzegu tla (= prawy brzeg
+                // panelu liczb, przesuniecie X 0), a jego dol co klatke nad sznurem (ArmyPlate we Frame). Miecze na srodku przycisku (623m).
+                var ob = Own(armyBg);
+                LayerSprite(ob, "Default", a.Get("army_bg"));
+                HideLayers(ob);
                 for (int k = 0; k < armyBg.ChildCount; k++)
                 {
                     var bw = armyBg.GetChild(k) as ButtonWidget;
@@ -791,6 +798,12 @@ namespace Armoury
                     LayerSprite(b, "Default", a.Get("army_front_normal"));
                     StyleSprite(b, "Hovered", "Default", a.Get("army_front_hover"), true);
                     StyleSprite(b, "Pressed", "Default", a.Get("army_front_pressed"), true);
+                    ZeroOffsets(b);
+                    Save(bw, MLayout);
+                    if (bw.HorizontalAlignment != HorizontalAlignment.Right) bw.HorizontalAlignment = HorizontalAlignment.Right;
+                    if (bw.VerticalAlignment != VerticalAlignment.Bottom) bw.VerticalAlignment = VerticalAlignment.Bottom;
+                    if (bw.PositionXOffset != 0f) bw.PositionXOffset = 0f;
+                    _armyBtn = bw;
                     break;
                 }
                 var armyIcon = armyBg.FindChild("ArmyIcon", true) as BrushWidget;
@@ -1133,6 +1146,7 @@ namespace Armoury
                 PlacePennant(_penL, y, _shiftU - CW * 0.5f + a.PenLX + a.PenW * 0.5f, vis);
                 PlacePennant(_penR, y, _shiftU + CW * 0.5f + a.PenRX - a.PenW * 0.5f, vis);
             }
+            ArmyPlate();
             for (int i = 0; i < _launchBtns.Count; i++)
             {
                 var l = _launchBtns[i];
@@ -1141,6 +1155,50 @@ namespace Armoury
                 var s = a.Get(k);
                 if (s != null && !ReferenceEquals(l.Parch.Sprite, s)) l.Parch.Sprite = s;
             }
+        }
+
+        /// <summary>623q: tlo zbiorki armii bez obrazka - wszystkie warstwy (domyslne i stanow) przezroczyste we WLASNYM klonie pedzla (Off oddaje klon gry).</summary>
+        private static void HideLayers(Brush b)
+        {
+            if (b == null) return;
+            foreach (var l in b.Layers) if (l != null && l.AlphaFactor != 0f) l.AlphaFactor = 0f;
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                foreach (var l in st.GetLayers()) if (l != null && l.AlphaFactor != 0f) l.AlphaFactor = 0f;
+            }
+        }
+
+        /// <summary>623q: tabliczka zbiorki (przycisk) stoi tlem tylko przy stylu - dziennik na pergaminie mierzy wtedy przycisk, nie puste tlo 95x70.</summary>
+        internal static bool ArmyPlateHidden623 { get { return _armyBtn != null && _applied != 0; } }
+
+        private static int _armyLiftLogged;
+
+        /// <summary>623q: co klatke dol przycisku zbiorki 1 jednostke nad gora prawego panelu liczb (sznur stylu = gora InfoBarWidget, tlo stylu je wypelnia).
+        /// Tlo zbiorki i pasek liczb animuje gra (zwiniety/rozwiniety, 0,2 i 0,45 s) - liczone z ukladu poprzedniej klatki, w pikselach, przez skale z tla.</summary>
+        private static void ArmyPlate()
+        {
+            var bg = _army; var b = _armyBtn; var info = _info;
+            if (bg == null || b == null || !bg.IsVisible) return;
+            float lift = 0f;
+            float hb = bg.Bottom - bg.Top;
+            if (info != null && info.IsVisible && hb > 1f && bg.SuggestedHeight > 1f)
+            {
+                float k = hb / bg.SuggestedHeight;   // piksele na jednostke (tlo ma rozmiar Fixed)
+                float by = GY(bg) + hb, iy = GY(info);
+                float over = (by - iy) / k;          // o ile dol tla wchodzi w panel liczb (jednostki)
+                lift = Math.Max(0f, (float)Math.Ceiling(over) + 1f);
+                if (lift > hb / k - b.SuggestedHeight) lift = Math.Max(0f, hb / k - b.SuggestedHeight);   // przycisk zostaje w obrysie tla
+                if (_armyLiftLogged < 2 && lift > 0f) { _armyLiftLogged++; Log.Info(P + "623q: tabliczka zbiorki armii nad sznurem - dol tla wchodzil w panel liczb o " + over.ToString("0.#") + " jednostek, przycisk podniesiony o " + lift.ToString("0") + " (skala " + k.ToString("0.###") + ")."); }
+            }
+            if (b.PositionYOffset != -lift) b.PositionYOffset = -lift;
+        }
+
+        private static float GY(Widget w)
+        {
+            float y = 0f; int n = 0;
+            for (Widget p = w; p != null && n < 64; p = p.ParentWidget, n++) y += p.Top;
+            return y;
         }
 
         private static void PlacePennant(Widget w, float y, float x, bool vis)
@@ -1371,7 +1429,8 @@ namespace Armoury
                    + " | 623k: srodek " + CW.ToString("0") + " (przesuniecie " + _shiftU.ToString("0") + "), lewy margines " + LeftPad.ToString("0") + ", kropki powiadomien "
                    + (_mock != null ? "TAK" : "BRAK") + ", ramki gry zdjete dodatkowo " + _framesHidden
                    + " | 623m: ozdobniki " + (_cur != null && _cur.Style == 1 ? BarSkinAssets623.OrnNames[_cur.Orn] + (_cur.PanelNote.Length > 0 ? " (" + _cur.PanelNote + ")" : "") : "-")
-                   + ", choragwie " + (_penL != null && _penR != null ? "TAK" : "NIE") + ", ikony wysrodkowane (wyrownanie/marginesy) " + _iconsCentred;
+                   + ", choragwie " + (_penL != null && _penR != null ? "TAK" : "NIE") + ", ikony wysrodkowane (wyrownanie/marginesy) " + _iconsCentred
+                   + " | 623q: zbiorka armii " + (_armyBtn != null ? "jedna tabliczka (tlo bez obrazka), podniesienie nad sznur " + (-_armyBtn.PositionYOffset).ToString("0") : "bez przycisku");
         }
 
         internal static string PhotoNote()
