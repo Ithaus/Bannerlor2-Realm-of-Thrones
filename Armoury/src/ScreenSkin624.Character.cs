@@ -467,7 +467,21 @@ namespace Armoury
             if (_chXpFill != null) c.PutSpr(_chXpFill, a.Get("fill_ochre"));
             // 624y: napis XP na pasku - jasny z poswiata gry (InkPass go pomija), 16 zamiast 14: ciemny atrament 14 na ochrze byl nieczytelny (623z4)
             var xpT = _chXpText as BrushWidget;
-            if (xpT != null) Scr624Ctx.Ink(c.Own(xpT), Ink624.Light, 16);
+            if (xpT != null)
+            {
+                var xb = c.Own(xpT);
+                Scr624Ctx.Ink(xb, Ink624.Light, 16);
+                // Recenzja 624y: pedzel gry nie ma poswiaty (TextGlowRadius 0, obrys 0.01, cien 1, alfa 0.8) - jasne 16 na ochrze (#A8742A) mialo
+                // kontrast ok. 3:1; ciemny obrys atramentu i pelna alfa, zeby napis byl czytelny i na ochrze, i na ciemnym lozysku bar_empty
+                if (xb != null)
+                    foreach (var st in xb.Styles)
+                    {
+                        if (st == null) continue;
+                        if (st.TextAlphaFactor != 1f) st.TextAlphaFactor = 1f;
+                        if (st.TextOutlineAmount < 0.1f) st.TextOutlineAmount = 0.1f;
+                        if (st.TextOutlineColor != Ink624.Text) st.TextOutlineColor = Ink624.Text;
+                    }
+            }
             if (_chXpGlow != null) c.PutSpr(_chXpGlow, null);
         }
 
