@@ -3529,9 +3529,9 @@ namespace Armoury
         [SettingPropertyGroup("Army purchases")]
         public bool UniqueStandInNoTableau617e { get; set; } = true;
 
-        [SettingPropertyBool("Steward's Account Prototype", HintText = "Prototype (618): Steward's account (prototype) in the town menu opens the steward's account of your stay on parchment. Days within the walls and the purse are true, the other lines are sample figures until the full ledger is kept. Off = no menu option", RequireRestart = false)]
+        [SettingPropertyBool("Steward's Account Prototype", HintText = "Prototype (618): Steward's account (prototype) in the town menu opens the steward's account of your stay on parchment. Days within the walls and the purse are true, the other lines are sample figures until the full ledger is kept, so it is off unless you switch it on. Off = no menu option", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
-        public bool ReportPrototype618 { get; set; } = true;
+        public bool ReportPrototype618 { get; set; } = false;
 
         [SettingPropertyInteger("Steward's Account Style", 4, 5, "0", HintText = "Only with Steward's Account As Parchment Card off: style the old steward's account window opens in: 4 = scroll with a wax seal, 5 = heraldic card with your banner. That window also has a Scroll / Heraldic switch", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
@@ -3565,7 +3565,7 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool MenuCardOurMenus622 { get; set; } = true;
 
-        [SettingPropertyBool("All Other Menus As Parchment Card", HintText = "Every other menu you can see is the heraldic parchment card too: the lord's hall and keep, the dungeon, the arena, the backstreets, the waits in a town, a village or with an army, the port, entering a town or castle, the menus of Banner Kings, ROT and other mods. Every choice of the menu works as before - entering the keep keeps the card. The groups above keep their own switches. Never for siege menus, talks with the besiegers, scripted story menus (the Red Wedding, duels, the naval story) or the Better Exchange menus. Off = only the groups above, the rest the old menu on the left.", RequireRestart = false)]
+        [SettingPropertyBool("All Other Menus As Parchment Card", HintText = "Every other menu you can see is the heraldic parchment card too: the lord's hall and keep, the dungeon, the arena, the backstreets, the waits in a town, a village or with an army, the port, entering a town or castle, the menus of Banner Kings, ROT and other mods. Every choice of the menu works as before - entering the keep keeps the card. The groups above keep their own switches. Never for siege menus, talks with the besiegers, scripted story menus (the Red Wedding, duels, the naval story). The menus of Living Economy are on the card as well. Off = only the groups above, the rest the old menu on the left.", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool MenuCardAllMenus623 { get; set; } = true;
 
@@ -12238,6 +12238,46 @@ namespace Armoury
         [SettingPropertyGroup("The village menu")]
         public bool VillageMenuTidy { get; set; } = true;
 
+        [SettingPropertyBool("Settlement Affairs In Order", HintText = "The affairs of towns, castles and villages are put in order: the town's books, the council's purse, rule of the town (only your own), nobles and notables, learning, and the like for castles and villages. The menus of Living Economy and Banner Kings no longer stand between you and their choices - the choices themselves move into these places and work as before. Back always returns to the place you came from. Takes effect when a save is loaded. Off = the menus as before", RequireRestart = false)]
+        [SettingPropertyGroup("Settlement affairs")]
+        public bool SettleAffairs624 { get; set; } = true;
+
+        [SettingPropertyBool("Hide Dead Living Economy Choices", HintText = "Choices of Living Economy that do nothing in this game or are closed anyway are hidden: View town economy and Change tax policy (they use a purse of their own, not the town's; the real tax is in Banner Kings' Demesne), Build or upgrade armory, Manage estates, the town investments, and the second Invest in the district's works in the village. Takes effect when a save is loaded. Off = they stay in the menu as before", RequireRestart = false)]
+        [SettingPropertyGroup("Settlement affairs")]
+        public bool HideDeadBee624 { get; set; } = true;
+
+        [SettingPropertyBool("Hide Living Economy Projects", HintText = "Living Economy's Start infrastructure project is hidden - it pays from a purse of its own and its bonuses come from nothing; building goes through Manage town. Takes effect when a save is loaded. Off = it stays in the menu as before", RequireRestart = false)]
+        [SettingPropertyGroup("Settlement affairs")]
+        public bool HideBeeProjects624 { get; set; } = true;
+
+        [SettingPropertyBool("Council's Purse As One Card", HintText = "Borrowing from the town council, repaying it, its debts, contributing to the treasury and gifts to the notables are one card, The council's purse, with tabs. Contributing is the same payment as before (also from the Banner Kings window). Takes effect when a save is loaded. Off = separate choices as before", RequireRestart = false)]
+        [SettingPropertyGroup("Settlement affairs")]
+        public bool MergeCouncil624 { get; set; } = true;
+
+        [SettingPropertyBool("Settlement Books As One Card", HintText = "People of this land, Estates and livelihood (now called Livelihood), the Realm ledger and the council's debts are one book of the town, castle or village with tabs. Takes effect when a save is loaded. Off = separate choices as before", RequireRestart = false)]
+        [SettingPropertyGroup("Settlement affairs")]
+        public bool LedgerTabs624 { get; set; } = true;
+
+        [SettingPropertyBool("District And Works As One Card", HintText = "In the village, Look over the district, Invest in the district's works and the gear fund are one card, The district and its works, with tabs. Takes effect when a save is loaded. Off = separate choices as before", RequireRestart = false)]
+        [SettingPropertyGroup("Settlement affairs")]
+        public bool DistrictCard624 { get; set; } = true;
+
+        [SettingPropertyBool("Hide Banner Kings Guard Duty", HintText = "Banner Kings' Serve as guard is hidden when it gives nothing the night watch does not; the night watch stays in Work and pastimes. Takes effect when a save is loaded. Off = both choices as before", RequireRestart = false)]
+        [SettingPropertyGroup("Settlement affairs")]
+        public bool HideBkGuard624 { get; set; } = true;
+
+        [SettingPropertyBool("Banner Kings Armory Refused At Once", HintText = "Upgrade Armory in the Banner Kings window says at once that it is closed, instead of after you confirm the price. Takes effect when a save is loaded. Off = as before", RequireRestart = false)]
+        [SettingPropertyGroup("Settlement affairs")]
+        public bool BkArmoryRefuse624 { get; set; } = true;
+
+        [SettingPropertyBool("Other Mods Choice Windows As Card", HintText = "The choice windows other mods open from the affairs of a town, castle or village (Living Economy rules, Banner Kings land, quotas and labour) open on the heraldic parchment card too. Windows elsewhere (on the map, in talks, events) stay as they are; if the card cannot show a window, the old window opens. Takes effect when a save is loaded. Off = the old windows", RequireRestart = false)]
+        [SettingPropertyGroup("Settlement affairs")]
+        public bool ForeignInquiryCard624 { get; set; } = true;
+
+        [SettingPropertyBool("Banner Kings Windows On Parchment", HintText = "The big Banner Kings windows opened from the affairs of a town (Demesne, Titles, Landed estates, Culture, Village projects) are drawn on parchment. If Banner Kings has changed those windows, its own window opens and a line goes to the log. Takes effect when a save is loaded. Off = Banner Kings' own windows", RequireRestart = false)]
+        [SettingPropertyGroup("Settlement affairs")]
+        public bool BkWindowsParchment624 { get; set; } = true;
+
         [SettingPropertyBool("Player Payment Reasons", HintText = "when you pay or receive gold through this mod (a night at an inn or a roadside inn, the forge for a day, books, your ransom, orders, selling a workshop, a village's tribute, your caravans' deposits, villagers' purses after a fight), the game's bare 'You paid N' / 'You received N' is replaced by one message that says what for, with the split (e.g. 'You paid 2 for your night at a common room in Seagard (bed 1, horse 1).'). Only the message changes - sums and payers stay the same. Off = the game's message as before", RequireRestart = false)]
         [SettingPropertyGroup("Payment messages")]
         public bool PlayerPaymentReasons { get; set; } = true;
@@ -17466,6 +17506,16 @@ namespace Armoury
             s.TownMenuTidy = TownMenuTidy;
             s.CastleMenuTidy = CastleMenuTidy;
             s.VillageMenuTidy = VillageMenuTidy;
+            s.SettleAffairs624 = SettleAffairs624;
+            s.HideDeadBee624 = HideDeadBee624;
+            s.HideBeeProjects624 = HideBeeProjects624;
+            s.MergeCouncil624 = MergeCouncil624;
+            s.LedgerTabs624 = LedgerTabs624;
+            s.DistrictCard624 = DistrictCard624;
+            s.HideBkGuard624 = HideBkGuard624;
+            s.BkArmoryRefuse624 = BkArmoryRefuse624;
+            s.ForeignInquiryCard624 = ForeignInquiryCard624;
+            s.BkWindowsParchment624 = BkWindowsParchment624;
             s.PlayerPaymentReasons = PlayerPaymentReasons;
             s.EnduranceCarryKgPerPoint = EnduranceCarryKgPerPoint;
             s.CampCartEnabled = CampCartEnabled;
