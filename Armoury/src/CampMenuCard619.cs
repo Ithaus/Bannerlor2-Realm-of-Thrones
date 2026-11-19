@@ -89,6 +89,17 @@ namespace Armoury
         /// <summary>623a: karta stoi teraz po lewej (dziennik MapChatLog idzie obok niej jak obok menu gry; przyciski paska mapy 622l nie musza sie chowac).</summary>
         internal static bool LeftDocked { get { var vm = _vm; return vm != null && vm.IsLeft; } }
 
+        /// <summary>623v: gora karty menu na srodku (jednostki ekranu 1080, PositionYOffset przy VerticalAlignment Center); -1 - karta po lewej, brak karty albo ekran inny niz mapa.</summary>
+        internal static float CentreTop623
+        {
+            get
+            {
+                var vm = _vm;
+                if (vm == null || vm.IsLeft || vm.CardH <= 1f || !(TaleWorlds.ScreenSystem.ScreenManager.TopScreen is SandBox.View.Map.MapScreen)) return -1f;
+                return vm.CardY + (1080f - vm.CardH) / 2f;
+            }
+        }
+
         /// <summary>623a: zdjecia autotestu - 0 = klucz MCM, 1 = wymus lewo, 2 = wymus srodek (przelaczenie w nastepnej klatce widoku menu).</summary>
         internal static void PhotoPlacement623(int mode) { _placeOverride = mode == 1 || mode == 2 ? mode : 0; }
 

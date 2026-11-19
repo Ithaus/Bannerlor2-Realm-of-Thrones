@@ -699,6 +699,7 @@ namespace Armoury
         private static void Card5Tick(float dt)
         {
             Card5.AppTick();
+            MenuCard622.BannerTick623();   // 623v: baner powiadomienia gry nad karta na srodku, nie na jej gornym brzegu (wlasny try w srodku)
             ShopCards622.AppTick();   // 622c: karty sklepow i ksiag (wlasny try w srodku) - przed Card5Ask, zeby okienko w kolejce widzialo stan karty z tej klatki
             Card5Ask.AppTick();   // 622a: wspolne okienko na karcie (otwarcie odlozone z wywolania, kolejka, powrot do okienka gry); wlasny try w srodku
             MapBarSkin623.AppTick(dt);   // 623c: styl dolnego paska mapy (klucz MapBarStyle623; wlasny try w srodku) - przed 619e, ten sam stan klatki

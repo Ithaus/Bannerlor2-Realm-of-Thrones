@@ -23,6 +23,8 @@ namespace Armoury
     ///    opcje karty menu na srodku (zdjecie karta5-menu-srodek-town: "Go to the arena" pod napisem). Karta Card5 (warstwa 4500) i tak go zaslania; karta
     ///    menu jest w warstwie menu gry, wiec na czas karty menu na srodku napis jest schowany (jak przykryty karta), po zejsciu karty wraca (IsVisible jak
     ///    AutoHideIfEmpty gry: widoczny, gdy ma tekst). Pauze dalej pokazuje pasek czasu (przycisk pauzy).
+    /// 3. 623v: dol karty na srodku 6 jednostek nad gora ramki zegara dolnego paska mapy (ClockTop623; dawniej 1005,5 - na tle srodka stylu od 988),
+    ///    a baner powiadomienia gry (GameNotificationUI, warstwa 19007 nad karta) przy karcie na srodku konczy sie 4 jednostki nad jej gora (BannerTick623).
     /// </summary>
     internal static partial class MenuCard622
     {
@@ -39,17 +41,171 @@ namespace Armoury
         internal static void CentreBox623(GameMenu.MenuOverlayType ov, out float h, out float y)
         {
             LayoutLeft(ov, out h, out y);
-            if (ov == GameMenu.MenuOverlayType.None) return;
-            if (!(ScreenManager.TopScreen is MapScreen)) return;   // misja (np. karczma) - nakladki mapy nie widac
-            float want;
-            float m = OverlayBottom623();
-            if (m > 0f) want = m + CentreGap623;
-            else if (ov == GameMenu.MenuOverlayType.SettlementWithBoth || ov == GameMenu.MenuOverlayType.SettlementWithCharacters
-                     || ov == GameMenu.MenuOverlayType.SettlementWithParties) want = 180.5f;   // 623o: bez pomiaru - geometria paska spotkania
-            else return;
-            want = Math.Max(114.5f, Math.Min(OverlayZone623, want));
-            h = CardBottom623 - want;
-            y = want - (1080f - h) / 2f;
+            if (!(ScreenManager.TopScreen is MapScreen)) return;   // misja (np. karczma) - nakladki mapy ani paska mapy nie widac
+            float top = y + (1080f - h) / 2f, bottom = top + h;   // geometria karty po lewej (dol 1005,5)
+            if (ov != GameMenu.MenuOverlayType.None)
+            {
+                float m = OverlayBottom623();
+                if (m > 0f) top = m + CentreGap623;
+                else if (ov == GameMenu.MenuOverlayType.SettlementWithBoth || ov == GameMenu.MenuOverlayType.SettlementWithCharacters
+                         || ov == GameMenu.MenuOverlayType.SettlementWithParties) top = 180.5f;   // 623o: bez pomiaru - geometria paska spotkania
+                top = Math.Max(114.5f, Math.Min(OverlayZone623, top));
+                bottom = CardBottom623;
+            }
+            // 623v: dol karty na srodku 6 jednostek nad gorna krawedzia ramki zegara (dolny pasek mapy, srodek) - karta po lewej (LayoutLeft) bez zmian
+            float c = ClockTop623();
+            if (c > 0f && c - CentreGap623 < bottom && c - CentreGap623 - top >= 400f) bottom = c - CentreGap623;
+            h = bottom - top;
+            y = top - (1080f - h) / 2f;
+        }
+
+        private static float _clkTop = -1f, _clkLogged = -2f;
+        private static int _clkAt = Environment.TickCount - 100000, _clkLogs;
+
+        /// <summary>623v: gorna krawedz ramki zegara dolnego paska mapy (tlo srodka stylu ArmBar623Centre albo CenterPanel gry) w jednostkach ekranu 1080,
+        /// liczona od dolu strony (rozmiar korzenia / CustomScale); -1 - paska nie widac albo ramka poza pasem karty na srodku. Najwyzej co 0,25 s.</summary>
+        internal static float ClockTop623()
+        {
+            if (unchecked(Environment.TickCount - _clkAt) < 250) return _clkTop;
+            _clkAt = Environment.TickCount;
+            float best = -1f;
+            try
+            {
+                var root = MapBarRoot623();
+                var ctx = root != null ? root.Context : null;
+                if (root != null && ctx != null && root.IsVisible)
+                {
+                    float sc = ctx.CustomScale;
+                    if (sc <= 0.01f) sc = 1f;
+                    var w = root.FindChild("ArmBar623Centre", true);
+                    if (!Shown623(w, root)) w = root.FindChild("CenterPanel", true);
+                    if (Shown623(w, root))
+                    {
+                        float topPx = 0f, leftPx = 0f; int n = 0;
+                        for (Widget p = w; p != null && !ReferenceEquals(p, root) && n < 64; p = p.ParentWidget, n++) { topPx += p.Top; leftPx += p.Left; }
+                        float pageH = (root.Bottom - root.Top) / sc, pageW = (root.Right - root.Left) / sc;
+                        float fromBottom = pageH - topPx / sc, hU = (w.Bottom - w.Top) / sc;
+                        float lU = leftPx / sc, rU = lU + (w.Right - w.Left) / sc, half = LeftW / 2f;
+                        if (hU > 1f && fromBottom > 1f && fromBottom < OverlayZone623 && rU > pageW / 2f - half && lU < pageW / 2f + half)
+                            best = (float)Math.Round((1080f - fromBottom) * 2f) * 0.5f;
+                    }
+                }
+            }
+            catch (Exception e) { Stumble("ClockTop623", e); best = -1f; }
+            _clkTop = best;
+            if (Math.Abs(best - _clkLogged) >= 2f && _clkLogs < 12)
+            {
+                _clkLogs++; _clkLogged = best;
+                Log.Info("Karty (623v): gora ramki zegara paska mapy " + (best > 0f ? best.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "-")
+                         + " - dol karty na srodku " + (best > 0f ? Math.Min(CardBottom623, best - CentreGap623).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : CardBottom623.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)) + ".");
+            }
+            return best;
+        }
+
+        private static bool Shown623(Widget w, Widget root)
+        {
+            if (w == null) return false;
+            int n = 0;
+            for (Widget p = w; p != null && n < 64; p = p.ParentWidget, n++)
+            {
+                if (!p.IsVisible) return false;
+                if (ReferenceEquals(p, root)) return true;
+            }
+            return false;
+        }
+
+        // ------------------------------------------------------------ 623v: banery powiadomien gry nad karta na srodku
+
+        private const float BannerGap623 = 4f;   // odstep dolu baneru od gory karty
+        private static Widget _ntf, _ntfRoot;
+        private static float _ntfOrig;
+        private static bool _ntfMoved;
+        private static int _ntfAt = Environment.TickCount - 100000, _ntfLogs;
+
+        /// <summary>623v: co klatke (SubModuleMain.Card5Tick). Baner gry u gory ekranu (GameNotificationUI: GameNotificationWidget, MarginTop 125, warstwa
+        /// "GameNotification" 19007 - nad kazda karta) zaslanial gorny brzeg karty na srodku. Gdy karta stoi na srodku, baner jedzie w gore tak, by jego dol
+        /// konczyl sie 4 jednostki nad gora karty (najwyzej do gory ekranu; nad gorna nakladka osady na czas baneru), po zejsciu karty - z powrotem MarginTop gry.
+        /// Kolejka i czas baneru bez zmian. Karta po lewej - baner jak w grze.</summary>
+        internal static void BannerTick623()
+        {
+            float top = CentreCardTop623();
+            if (top <= 0f && !_ntfMoved) return;
+            try
+            {
+                var w = NotificationWidget623();
+                if (w == null) { _ntfMoved = false; return; }
+                if (!_ntfMoved) _ntfOrig = w.MarginTop;
+                if (top <= 0f)
+                {
+                    if (w.MarginTop != _ntfOrig) w.MarginTop = _ntfOrig;
+                    _ntfMoved = false;
+                    return;
+                }
+                float k = w.SuggestedWidth > 1f ? w.ScaledSuggestedWidth / w.SuggestedWidth : 0f;
+                if (k <= 0.01f && w.Context != null) k = w.Context.CustomScale;
+                if (k <= 0.01f) k = 1f;
+                float hU = (w.Bottom - w.Top) / k;
+                if (hU < 1f) hU = w.SuggestedHeight;
+                float want = (float)Math.Round(Math.Max(0f, Math.Min(_ntfOrig, top - BannerGap623 - hU)) * 2f) * 0.5f;
+                if (Math.Abs(w.MarginTop - want) >= 0.5f)
+                {
+                    w.MarginTop = want;
+                    if (_ntfLogs < 6 && w.IsVisible)
+                    {
+                        _ntfLogs++;
+                        Log.Info("Karty (623v): baner powiadomienia gry nad karta na srodku - gora karty " + top.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
+                                 + ", baner " + hU.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " wysoki, od " + want.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
+                                 + " (w grze " + _ntfOrig.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + ").");
+                    }
+                }
+                _ntfMoved = true;
+            }
+            catch (Exception e) { _ntfMoved = false; Stumble("BannerTick623", e); }
+        }
+
+        /// <summary>623v: gora karty na srodku (jednostki ekranu 1080) - karta Card5 albo karta menu na srodku; -1 - takiej karty nie ma.</summary>
+        private static float CentreCardTop623()
+        {
+            float top = -1f;
+            var v5 = Card5.IsOpen ? Card5.Current : null;
+            if (v5 != null && v5.CardH > 1f) top = v5.CardY + (1080f - v5.CardH) / 2f;
+            float m = CampMenuCard619.CentreTop623;
+            if (m > 0f && (top <= 0f || m < top)) top = m;
+            return top;
+        }
+
+        private static Widget NotificationWidget623()
+        {
+            // wynik trzymany 1 s (takze "nie znaleziono"); nowy korzen warstwy (GauntletGameNotification.Initialize) - szukanie od nowa
+            if (unchecked(Environment.TickCount - _ntfAt) < 1000 && (_ntf == null || _ntf.ParentWidget != null)) return _ntf;
+            _ntfAt = Environment.TickCount;
+            var root = GlobalRoot623("GauntletGameNotification");
+            if (root == null) { Forget623(); return null; }
+            if (_ntf != null && ReferenceEquals(root, _ntfRoot) && _ntf.ParentWidget != null) return _ntf;
+            Forget623();
+            _ntfRoot = root;
+            int n = 0;
+            _ntf = FindByType623(root, "GameNotificationWidget", ref n);
+            return _ntf;
+        }
+
+        private static void Forget623()
+        {
+            var w = _ntf;
+            if (w != null && _ntfMoved) { try { w.MarginTop = _ntfOrig; } catch { } }
+            _ntf = null; _ntfRoot = null; _ntfMoved = false;
+        }
+
+        private static Widget FindByType623(Widget w, string type, ref int n)
+        {
+            if (w == null || ++n > 2000) return null;
+            for (var t = w.GetType(); t != null && t != typeof(Widget); t = t.BaseType) if (t.Name == type) return w;
+            for (int i = 0; i < w.ChildCount; i++)
+            {
+                var r = FindByType623(w.GetChild(i), type, ref n);
+                if (r != null) return r;
+            }
+            return null;
         }
 
         /// <summary>623s3: dol gornej nakladki menu w jednostkach ekranu (1080); -1 - brak warstwy albo nic widocznego. Najwyzej co 0,25 s.</summary>
@@ -176,7 +332,10 @@ namespace Armoury
         }
 
         /// <summary>Korzen warstwy paska mapy (GauntletMapBarGlobalLayer w ScreenManager._globalLayers - jak MapBarSkin623).</summary>
-        private static Widget MapBarRoot623()
+        private static Widget MapBarRoot623() { return GlobalRoot623("GauntletMapBarGlobalLayer"); }
+
+        /// <summary>623v: korzen warstwy globalnej typu o nazwie type (albo pochodnego) w ScreenManager._globalLayers; null - brak.</summary>
+        private static Widget GlobalRoot623(string type)
         {
             if (!_globalTried623)
             {
@@ -192,7 +351,7 @@ namespace Armoury
                 if (gl == null) continue;
                 bool bar = false;
                 var t = gl.GetType();
-                for (int i = 0; i < 8 && t != null && !bar; i++, t = t.BaseType) bar = t.Name == "GauntletMapBarGlobalLayer";
+                for (int i = 0; i < 8 && t != null && !bar; i++, t = t.BaseType) bar = t.Name == type;
                 if (!bar) continue;
                 var layer = gl.Layer as GauntletLayer;
                 var ctx = layer != null ? layer.UIContext : null;
