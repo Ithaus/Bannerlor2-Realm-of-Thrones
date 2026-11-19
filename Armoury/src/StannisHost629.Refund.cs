@@ -8,6 +8,7 @@ using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.Core;
 
 namespace Armoury
 {
@@ -75,7 +76,10 @@ namespace Armoury
             if (stannis == null || !stannis.IsAlive) { why = "Stannis nie zyje"; return false; }
             if (ds == null || ds.IsEliminated) { why = "Smoczej Skaly nie ma"; return false; }
             if (ds.Leader != stannis) { why = "wladca Smoczej Skaly " + Nm(ds.Leader) + ", nie Stannis"; return false; }
-            if (Total(Inst(_tBwSiege)) > 0 || Total(Inst(_tBw)) > 0) { why = "Czarny Nurt juz rozstrzygniety"; return false; }
+            // recenzja 629b: brak instancji wydarzenia (albo blad odczytu) to nie "0 razy" - bez pewnosci, ze Czarny Nurt nierozstrzygniety, nic
+            object bwSiege = Inst(_tBwSiege), bw = Inst(_tBw);
+            if (bwSiege == null || bw == null || _pTotal == null) { why = "nie widac wydarzen Czarnego Nurtu (Instance)"; return false; }
+            if (Total(bwSiege) > 0 || Total(bw) > 0) { why = "Czarny Nurt juz rozstrzygniety"; return false; }
             var renly = RotStatic(_tLords, "RenlyBaratheon") as Hero;
             if (renly == null || renly.IsAlive) { why = "Renly zyje"; return false; }
             var evs = new Dictionary<string, object>();
@@ -209,6 +213,8 @@ namespace Armoury
                 try
                 {
                     if (st == null || st == playerAt || !(st.IsVillage || st.IsTown || st.IsCastle) || st.MapFaction != ds) continue;
+                    if (st.OwnerClan == Clan.PlayerClan) continue;   // recenzja 629b: lenna gracza (wasal Stannisa) - nie ruszac jego ludzi
+                    if (st.IsVillage && st.Village != null && st.Village.VillageState != Village.VillageStates.Normal) continue;   // wies lupiona/zlupiona - nie
                     if ((st.IsTown || st.IsCastle) && st.IsUnderSiege) continue;
                     var p = PoolOf(st);
                     if (p != null) pools.Add(p);
@@ -357,6 +363,8 @@ namespace Armoury
             foreach (var el in r.GetTroopRoster())
             {
                 if (el.Character == null || el.Character.IsHero || el.Number <= 0 || PeopleBook.IsWight(el.Character)) continue;
+                if (el.Character.Occupation == Occupation.Bandit) continue;   // recenzja 629b: zwerbowani bandyci z jencow to nie ludzie wsi Smoczej Skaly
+                if (el.Character.Culture != null && el.Character.Culture.StringId == "nightswatch") continue;   // Straz nie z puli wsi
                 int v; into.TryGetValue(el.Character, out v); into[el.Character] = v + el.Number;
             }
         }
