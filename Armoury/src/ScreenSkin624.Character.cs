@@ -671,9 +671,57 @@ namespace Armoury
                 if (game == null || GameSize(game) > 24) continue;   // nazwa stylu (30) - tytul w czcionce ROT
                 var b = c.Own(bw);
                 if (b == null) continue;
-                foreach (var st in b.Styles) if (st != null && !ReferenceEquals(st.Font, f)) st.Font = f;
+                bool changed = false;
+                foreach (var st in b.Styles) if (st != null && !ReferenceEquals(st.Font, f)) { st.Font = f; changed = true; }
+                if (changed) ChRichFontRefresh(bw);
             }
         }
+
+        private static FieldInfo _fRtLastFontBrush;
+        private static bool _fRtLastFontBrushTried;
+
+        /// <summary>624x: RichTextWidget.UpdateFontData (gra) buduje czcionki stylow TYLKO gdy zmienil sie OBIEKT pedzla (_lastFontBrush == ReadOnlyBrush
+        /// -> return). c.Own podmienia pedzel i wola OnBrushChanged jeszcze ze stara czcionka, a podmiana Style.Font w miejscu juz nie zmienia obiektu -
+        /// dlatego 624y nie dzialalo (at-623z5: efekty dalej w czcionce ROT). Kasujemy _lastFontBrush i wolamy OnBrushChanged - czcionki od nowa.
+        /// Brak pola - czcionka zostaje jak w grze (zmienia sie tylko kolor).</summary>
+        private static void ChRichFontRefresh(BrushWidget bw)
+        {
+            if (!(bw is RichTextWidget)) return;
+            if (!_fRtLastFontBrushTried)
+            {
+                _fRtLastFontBrushTried = true;
+                _fRtLastFontBrush = typeof(RichTextWidget).GetField("_lastFontBrush", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (_fRtLastFontBrush == null || _fRtLastFontBrush.FieldType != typeof(Brush))
+                {
+                    _fRtLastFontBrush = null;
+                    Log.Info(P + "postac: pole RichTextWidget._lastFontBrush nie istnieje - efekty stylu zycia (Education BK) w czcionce gry.");
+                }
+            }
+            if (_fRtLastFontBrush == null) return;
+            try { _fRtLastFontBrush.SetValue(bw, null); bw.OnBrushChanged(); } catch { return; }
+            // Recenzja 624x: UpdateFontData podmienia tylko StyleFontContainer - RichText nie przelicza wtedy ukladu (SetAllDirty wola tylko zmiana
+            // Value/rozmiaru), a tekst efektow jest juz ulozony starymi glifami. Bez tego wiersz zostawal w czcionce ROT do zmiany tekstu.
+            try
+            {
+                if (!_fRtRichTextTried)
+                {
+                    _fRtRichTextTried = true;
+                    _fRtRichText = typeof(RichTextWidget).GetField("_richText", BindingFlags.Instance | BindingFlags.NonPublic);
+                    if (_fRtRichText != null && _fRtRichText.FieldType != typeof(RichText)) _fRtRichText = null;
+                    _mWSetDirty = typeof(Widget).GetMethod("SetMeasureAndLayoutDirty", BindingFlags.Instance | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
+                    if (_fRtRichText == null || _mWSetDirty == null)
+                        Log.Info(P + "postac: RichTextWidget._richText / Widget.SetMeasureAndLayoutDirty niedostepne - efekty Education BK przeliczone dopiero przy zmianie tekstu.");
+                }
+                var rt = _fRtRichText != null ? _fRtRichText.GetValue(bw) as RichText : null;
+                if (rt != null) rt.SetAllDirty();
+                if (_mWSetDirty != null) _mWSetDirty.Invoke(bw, null);
+            }
+            catch { }
+        }
+
+        private static FieldInfo _fRtRichText;
+        private static MethodInfo _mWSetDirty;
+        private static bool _fRtRichTextTried;
 
         /// <summary>624z: wiersz siatki postaci okna Faith BK (ButtonWidget Encyclopedia.SubPage.Element): podpis atramentem bez cienia. Portret
         /// (ImageIdentifierWidget) i ramka pedzla gry bez zmian - puste szare kwadraty to portrety, ktorych gra jeszcze nie wyrenderowala.</summary>
