@@ -1,0 +1,21 @@
+623p - generatory GORNEJ nakladki (menu osady i spotkania) w stylu 1 "Heraldic parchment" - ten sam jezyk co dolny pasek (../styl1v2).
+
+Wynik: Armoury/Images/Gora623/1_parchment (panele PNG, atlas.png z malymi elementami, manifest.json:
+       nazwa, rozmiar PNG i w grze, nine_slice w px PNG, docelowy widzet/pedzel, kolory napisow, pomiar kontrastu).
+
+Kolejnosc:  python -I gora.py                       (ikony z ikony_gora.py, panele, atlas, manifest, kontrast)
+            python -I podglad_gora.py [scratchpad]   (podglady na zrzutach Jeffa -> scratchpad/gora623/podglad-*.png)
+            python -I ikony_gora.py [plik.png]       (sam arkusz ikon do obejrzenia)
+
+Uwagi:
+- Arras: te same 4 skany z Bayeux co dol (../styl1v2/ZRODLA-arras.txt, ok. 32 MB, NIE w repo). gora.py bierze je z ../arras
+  (jak arras_bayeux.py), a gdy go brak - ze zmiennej GORA_ARRAS albo stalej ARRAS w gora.py.
+  Inne wycinki niz na dole i ok. 2-3x blizej: lewy pas = las, poslaniec i kary kon (s50) + mur tarcz (s57);
+  prawy panel = podpalany dom (s47) + szarza Wilhelma (s55); spotkanie: atakujacy = s55 + s50, obroncy = smierc Harolda (s57).
+  Nowych scen (uczta, flota, kometa, koronacja) nie pobieralem - brak zgody na pobieranie w tym zadaniu.
+- Warianty _plain (sam sznur) i _bare (bez sznura) = opcje MapBarOrnaments623 Cord only / None.
+- enc_half_l jest juz odwrocona (arras czytelny) - w grze lewej polowie zdjac HorizontalFlip.
+- Kolory napisow przyciemnione wzgledem rozpoznania, bo #2f5f1a / #8a2a1e / #1f5e46 / #2e6b22 mialy na pergaminie 3,3-4,4:1;
+  teraz wszystkie strefy >= 4,85:1 (manifest "contrast", percentyl 1 tla).
+- Liczebnosc w rogu portretu (EncounterTextBrush na ciemnym oknie) zostawic jasna (#ecd391), nie atramentem.
+- Podglady: Constantia / Bahnschrift w miejsce Galahad / Fira; choragiew, portrety i miniatury wyciete ze zrzutu Jeffa.
