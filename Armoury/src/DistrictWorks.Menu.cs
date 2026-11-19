@@ -50,7 +50,7 @@ namespace Armoury
         private static string BeeText()
         {
             var s = Settings.Current;
-            return "opcja w bee_village_menu " + (_beeAdded > 0 ? "TAK" : "NIE (BEE nieobecny albo menu bez Back)") + ", inwestycje BEE 5/15/30 tys. " + (On ? "ukryte (takze bez Living Economy Sealed)" : (s != null && s.LivingEconomySealed ? "jak dotad (zamkniete 170)" : "jak dotad (otwarte - Living Economy Sealed wylaczony)"));
+            return "opcja w bee_village_menu " + (_beeAdded > 0 ? "TAK" : (Settle624.AffairsOn && Settle624.HideDeadBee ? "NIE (624m-b: stoi tylko w Village affairs)" : "NIE (BEE nieobecny albo menu bez Back)")) + ", inwestycje BEE 5/15/30 tys. " + (On ? "ukryte (takze bez Living Economy Sealed)" : (s != null && s.LivingEconomySealed ? "jak dotad (zamkniete 170)" : "jak dotad (otwarte - Living Economy Sealed wylaczony)"));
         }
 
         /// <summary>BeeSeal: przy kluczu District Works opcje BEE "Invest 5 000 / 15 000 / 30 000" sa ukryte (zastepuje je ta pozycja).</summary>
@@ -77,6 +77,8 @@ namespace Armoury
             try
             {
                 if (starter == null || mgr == null) return;
+                // 624m-b: przy ukladzie 624 (SettleAffairs624 + HideDeadBee624) bez dubla w menu BEE - ta sama opcja stoi w Village affairs
+                if (Settle624.AffairsOn && Settle624.HideDeadBee) { Log.Info("Prace okregu: opcja w bee_village_menu pominieta (624m-b, klucz Hide Dead Living Economy Choices) - stoi w Village affairs."); return; }
                 var menu = mgr.GetGameMenu("bee_village_menu");
                 if (menu == null) return;
                 int idx = -1, i = 0;
