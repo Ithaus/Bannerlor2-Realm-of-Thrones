@@ -471,6 +471,7 @@ namespace Armoury
                     if (_shotStage >= 195 && _shotStage < 200) { EscShotStep623x(); return; }   // 623x: menu Esc mapy na pergaminie i w wygladzie gry, potem okno 618
                     if (_shotStage >= 200 && _shotStage < 210) { SettleShotStep624(); return; }   // 624m-g: porzadek menu osad (wjazd autotestu do miasta, zamku i wsi)
                     if (_shotStage >= 230 && _shotStage < 240) { QohorShotStep625(); return; }   // 625a: dymek Legendary Smith i karty sekretu Qohoru
+                    if (_shotStage >= 210 && _shotStage < 230) { ScrShotStep624(); return; }   // 624: ekrany gry w stylu 623 (postac, ekwipunek, druzyna, zadania, encyklopedia, rod, krolestwo, port, kuznia)
                     if (_shotStage >= 20 && _shotStage < 30) { CampShotStep(); return; }   // 619b
                     if (_shotStage >= 30 && _shotStage < 40) { RaidShotStep(); return; }   // 619c
                     if (_shotStage >= 40 && _shotStage < 50) { ArmyShotStep(); return; }   // 619d
@@ -491,6 +492,7 @@ namespace Armoury
                     if (!_goraShots623) { _goraShots623 = true; _shotStage = 180; _shotAt = _shotClock + 1.0f; return; }   // 623p: po 622h, przed koncem
                     if (SettleShotsPending624()) { _shotStage = 200; _shotAt = _shotClock + 1.0f; return; }   // 624m-g: po 623p, przed koncem (raz na kampanie)
                     if (!_qohorShots625) { _qohorShots625 = true; _shotStage = 230; _shotAt = _shotClock + 1.0f; return; }   // 625a: po 623p, przed koncem
+                    if (!_scrShots624) { ScrShotsBegin624(); return; }   // 624: ekrany gry (etapy 210-216) - po 623p, przed koncem
                     Log.Info(P + "autotest zdjec - koniec (CrashScribe\\zdjecia\\raport618: raport618-scroll, -heraldic, -karta5-lup, -karta5-lup-rozwinieta, -karta5-zmierzch,"
                              + " -karta5-oboz-panel, -karta5-menu-lewo-arm_camp_wait, -karta5-menu-srodek-arm_camp_wait, -karta5-rabunek-krok, -karta5-rabunek-koniec, -karta5-rabunek-towar, -karta5-rabunek-dawne,"
                              + " -karta5-armia-ludzie/-choragwie/-konie/-zapasy/-marsz/-zold/-sprzet/-wiesci/-bitwa, -karta5-rachunek, -karta5-rachunek-rozwiniety (619e, zamiast -scroll/-heraldic),"

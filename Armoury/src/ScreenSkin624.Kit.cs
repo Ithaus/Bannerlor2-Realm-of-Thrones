@@ -1,0 +1,1068 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using TaleWorlds.Engine.GauntletUI;
+using TaleWorlds.GauntletUI;
+using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.Library;
+using TaleWorlds.ScreenSystem;
+using TaleWorlds.TwoDimension;
+
+namespace Armoury
+{
+    /// <summary>624: paleta (plan pkt 0.5) - atrament, opisy, wyblakly, rubryka, zielen arrasu, ochra, zloto sznura, jasny tekst na ciemnym.</summary>
+    internal static class Ink624
+    {
+        internal static readonly Color Text = Color.ConvertStringToColor("#2B1D12FF");
+        internal static readonly Color Desc = Color.ConvertStringToColor("#4A3520FF");
+        internal static readonly Color Faded = Color.ConvertStringToColor("#76624CFF");
+        internal static readonly Color Rubric = Color.ConvertStringToColor("#7A1F17FF");
+        internal static readonly Color Green = Color.ConvertStringToColor("#3E6B2EFF");
+        internal static readonly Color Ochre = Color.ConvertStringToColor("#A8742AFF");
+        internal static readonly Color Gold = Color.ConvertStringToColor("#B08A3EFF");
+        internal static readonly Color Light = Color.ConvertStringToColor("#F2E6CFFF");
+
+        /// <summary>Jasnosc wzgledna (0..1) - InkPass: tekst jasniejszy niz 0,6 na pergaminie dostaje atrament.</summary>
+        internal static float Lum(Color c) { return 0.2126f * c.Red + 0.7152f * c.Green + 0.0722f * c.Blue; }
+    }
+
+    /// <summary>Wlasciwosci widzetu zmieniane z zapisem (Scr624Ctx.Put). PX/PY tylko tam, gdzie plan pozwala (nie dla widzetow z VisualDefinition).</summary>
+    internal enum F624 { SW, SH, ML, MR, MT, MB, Alpha, MaxH, ColF, SatF, PX, PY }
+
+    /// <summary>
+    /// 624: STAN JEDNEGO EKRANU + POMOCNIKI ZMIAN Z ZAPISEM (wydzielone z MenuOverlaySkin623/MapBarSkin623 - kopia, 623 bez zmian).
+    /// Kazda zmiana wartosci widzetu gry ma zapis pierwszej wartosci (Snap), kazdy pedzel - wlasny klon w BrushWidget._clonedBrush z zapisem klonu gry,
+    /// kazde pole/wlasnosc (PutMember) - zapis; nasze widzety-tla maja Id "ArmScr624_..." i znikaja przy przywroceniu. RestoreAll = dokladnie wyglad gry.
+    /// Zapisy widzetow, ktore wypadly z drzewa, usuwane co przeglad (Prune). Bez alokacji co klatke (Frame: tla-rodzenstwo, liczniki wierszy).
+    /// </summary>
+    internal sealed partial class Scr624Ctx
+    {
+        internal readonly Scr624 Screen;
+        internal readonly string Name;
+        internal ScreenBase Owner;            // ekran gry, na ktorym jest warstwa
+        internal GauntletLayer Layer;
+        internal UIContext Ctx;
+        internal Widget Root;                 // UIContext.Root warstwy
+        internal Widget Mark;                 // znacznik drzewa ekranu (Id/typ/pedzel) - nowy znacznik = nowe drzewo
+        internal ScreenSkinAssets624 A;       // grafika wspolna (null - bez wygladu)
+        internal bool Skin, Room, SkinApplied, Dead;
+        /// <summary>Ekran prosi o przeglad w nastepnej klatce (np. zmiana zakladki wykryta w Tick).</summary>
+        internal bool Resweep;
+        internal float Line;                  // BottomLine624 z histereza (jednostki od dolu ekranu)
+        internal int TreeAt, Sweeps, Changes, ChangesTotal, Stumbles, Collisions;
+        internal string LastNote = "-";
+
+        internal Scr624Ctx(Scr624 s) { Screen = s; Name = ScreenSkin624.Names[(int)s]; }
+
+        internal bool HasTree { get { return Mark != null; } }
+        /// <summary>Animacja wejscia ekranu minela (0,5 s od nowego drzewa) - uklad (marginesy, rozmiary) dopiero wtedy.</summary>
+        internal bool IntroDone { get { return Mark != null && unchecked(Environment.TickCount - TreeAt) >= 500; } }
+        internal bool HasRecords { get { return _snaps.Count + _swapped.Count + _members.Count + _bgs.Count > 0; } }
+        internal int Records { get { return _snaps.Count + _swapped.Count + _members.Count + _bgs.Count; } }
+
+        internal void SetTree(ScreenBase owner, GauntletLayer layer, Widget mark)
+        {
+            Owner = owner; Layer = layer; Ctx = layer != null ? layer.UIContext : mark.Context; Root = Ctx != null ? Ctx.Root : null; Mark = mark;
+            TreeAt = Environment.TickCount;
+            Line = 0f;
+            _logged = false;
+        }
+
+        /// <summary>Nowe drzewo albo ekran zamkniety: zapisy bez znaczenia (wczesniej RestoreAll, gdy drzewo zyje), nasze tla zdjete.</summary>
+        internal void Forget()
+        {
+            foreach (var kv in _bgs) Detach(kv.Value.W);
+            _bgs.Clear();
+            _snaps.Clear(); _swapped.Clear(); _members.Clear(); _seen.Clear(); _rowSeen.Clear(); _find.Clear(); _watches.Clear(); _clear.Clear();
+            for (int i = 0; i < _rows.Count; i++) _rows[i].List = null;
+            _rows.Clear();
+            Owner = null; Layer = null; Ctx = null; Root = null; Mark = null; A = null;
+            SkinApplied = false; Skin = false; Resweep = false;
+            Line = 0f;
+            try { ScreenSkin624.CallForget(this); } catch (Exception e) { Stumble("Forget ekranu", e); }
+        }
+
+        internal void EndSession()
+        {
+            Forget();
+            Dead = false; Stumbles = 0; Collisions = 0;
+            _missing.Clear(); _revertLogged.Clear(); _clones.Clear(); _mine.Clear();
+        }
+
+        internal void Stumble(string where, Exception e)
+        {
+            Stumbles++;
+            if (Stumbles <= 8) Log.Error("ScreenSkin624[" + Name + "]." + where + " (potkniecie " + Stumbles + ")", e);
+            if (Stumbles >= 8 && !Dead)
+            {
+                Dead = true;
+                Log.Info(ScreenSkin624.P + Name + ": 8 potkniec - ekran w wygladzie gry do konca sesji.");
+                try { RestoreAll("potkniecia"); Forget(); } catch { }
+            }
+        }
+
+        private readonly HashSet<string> _missing = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>Brak widzetu/pola (inna wersja gry albo modu) - jedna linia logu na sesje, bez wywrotki.</summary>
+        internal void Miss(string what)
+        {
+            if (_missing.Add(what)) Log.Info(ScreenSkin624.P + Name + ": brak " + what + " - ten element zostaje jak w grze.");
+        }
+
+        /// <summary>Recenzja 624-baza: warstwa drzewa nadal na ekranie wlasciciela i z tym samym korzeniem (znacznik bywa zywy w drzewie juz zdjetej
+        /// warstwy - lancuch rodzicow do starego Root zostaje). Petla po kilku warstwach ekranu, bez alokacji.</summary>
+        internal bool LayerLive()
+        {
+            if (Owner == null || Layer == null || Root == null) return false;
+            if (!ReferenceEquals(Layer.UIContext != null ? Layer.UIContext.Root : null, Root)) return false;
+            var ls = Owner.Layers;
+            if (ls == null) return false;
+            for (int i = 0; i < ls.Count; i++) if (ReferenceEquals(ls[i], Layer)) return true;
+            return false;
+        }
+
+        /// <summary>Drzewo porzucane (nowy znacznik, znacznik zniknal, ekran zamkniety): zapisy z powrotem, gdy warstwa jeszcze zyje, potem Forget.</summary>
+        internal void Drop(string why)
+        {
+            if (HasRecords) RestoreAll(why);
+            Forget();
+        }
+
+        internal bool Alive(Widget w)
+        {
+            if (w == null || Root == null) return false;
+            Widget p = w;
+            for (int i = 0; i < 64 && p != null; i++)
+            {
+                if (ReferenceEquals(p, Root)) return true;
+                p = p.ParentWidget;
+            }
+            return false;
+        }
+
+        internal void UpdateLine(float line)
+        {
+            if (Line <= 0f || Math.Abs(line - Line) > 2f) Line = line;   // histereza 2 j. - uklad nie skacze przy drobnych zmianach paska
+        }
+
+        // ------------------------------------------------------------ przeglad (ScreenSkin624.Sweep)
+
+        private bool _logged;
+
+        internal void BeginSweep()
+        {
+            Sweeps++;
+            Changes = 0;
+            _gen++;
+            _watches.Clear();
+            Prune();
+        }
+
+        internal void EndSweep()
+        {
+            ChangesTotal += Changes;
+            LastNote = Summary();
+            if (!_logged && SkinApplied && IntroDone)
+            {
+                _logged = true;
+                Log.Info(ScreenSkin624.P + Name + ": styl nalozony - " + LastNote + ".");
+            }
+        }
+
+        internal string Summary()
+        {
+            return "linia " + Line.ToString("0") + " j., zapisy " + Records + " (widzety " + _snaps.Count + ", pedzle " + _swapped.Count + ", pola " + _members.Count
+                   + ", tla " + _bgs.Count + "), zmiany w ostatnim przegladzie " + Changes + ", kolizje " + Collisions;
+        }
+
+        // ------------------------------------------------------------ zapisy wartosci widzetow
+
+        private sealed class Snap
+        {
+            public int Mask;
+            public readonly float[] F = new float[12];
+            public readonly float[] Want = new float[12];
+            public readonly byte[] Rev = new byte[12];
+            public SizePolicy WP, HP;
+            public HorizontalAlignment HA;
+            public VerticalAlignment VA;
+            public bool Vis;
+            public Sprite Spr;
+            public Color Col;
+            public int Sib, Gni;
+        }
+
+        private const int BitWP = 1 << 12, BitHP = 1 << 13, BitHA = 1 << 14, BitVA = 1 << 15, BitVis = 1 << 16, BitSpr = 1 << 17, BitCol = 1 << 18, BitSib = 1 << 19, BitGni = 1 << 20;
+
+        private readonly Dictionary<Widget, Snap> _snaps = new Dictionary<Widget, Snap>();
+        private readonly HashSet<string> _revertLogged = new HashSet<string>(StringComparer.Ordinal);
+
+        private Snap S(Widget w)
+        {
+            Snap s;
+            if (!_snaps.TryGetValue(w, out s)) { s = new Snap(); _snaps[w] = s; }
+            return s;
+        }
+
+        private static float GetF(Widget w, F624 f)
+        {
+            switch (f)
+            {
+                case F624.SW: return w.SuggestedWidth;
+                case F624.SH: return w.SuggestedHeight;
+                case F624.ML: return w.MarginLeft;
+                case F624.MR: return w.MarginRight;
+                case F624.MT: return w.MarginTop;
+                case F624.MB: return w.MarginBottom;
+                case F624.Alpha: return w.AlphaFactor;
+                case F624.MaxH: return w.MaxHeight;
+                case F624.ColF: return w.ColorFactor;
+                case F624.SatF: return w.SaturationFactor;
+                case F624.PX: return w.PositionXOffset;
+                case F624.PY: return w.PositionYOffset;
+            }
+            return 0f;
+        }
+
+        private static void SetF(Widget w, F624 f, float v)
+        {
+            switch (f)
+            {
+                case F624.SW: w.SuggestedWidth = v; break;
+                case F624.SH: w.SuggestedHeight = v; break;
+                case F624.ML: w.MarginLeft = v; break;
+                case F624.MR: w.MarginRight = v; break;
+                case F624.MT: w.MarginTop = v; break;
+                case F624.MB: w.MarginBottom = v; break;
+                case F624.Alpha: w.AlphaFactor = v; break;
+                case F624.MaxH: w.MaxHeight = v; break;
+                case F624.ColF: w.ColorFactor = v; break;
+                case F624.SatF: w.SaturationFactor = v; break;
+                case F624.PX: w.PositionXOffset = v; break;
+                case F624.PY: w.PositionYOffset = v; break;
+            }
+        }
+
+        /// <summary>Liczba z zapisem pierwszej wartosci gry. Gra cofnela nasza wartosc (animacja, odswiezenie VM) - ponowne ustawienie najwyzej 3 razy,
+        /// potem log raz i wartosc gry zostaje (AfterIntro z planu). true - wartosc jest nasza.</summary>
+        internal bool Put(Widget w, F624 f, float v)
+        {
+            if (w == null) return false;
+            var s = S(w);
+            int bit = 1 << (int)f, i = (int)f;
+            float cur = GetF(w, f);
+            if ((s.Mask & bit) == 0) { s.Mask |= bit; s.F[i] = cur; }
+            else if (s.Want[i] != v) s.Rev[i] = 0;              // nowa wartosc docelowa - licznik cofniec od nowa
+            else if (cur != v)
+            {
+                if (s.Rev[i] >= 3)
+                {
+                    string k = (w.Id ?? w.GetType().Name) + "." + f;
+                    if (_revertLogged.Add(k)) Log.Info(ScreenSkin624.P + Name + ": gra cofa " + k + " (" + cur.ToString("0.#") + " zamiast " + v.ToString("0.#") + ") - zostaje wartosc gry.");
+                    return false;
+                }
+                s.Rev[i]++;
+            }
+            s.Want[i] = v;
+            if (cur != v) { SetF(w, f, v); Changes++; }
+            return true;
+        }
+
+        /// <summary>Pierwsza wartosc gry tej wlasciwosci (z zapisu, gdy juz zmieniona).</summary>
+        internal float Orig(Widget w, F624 f)
+        {
+            Snap s;
+            return w != null && _snaps.TryGetValue(w, out s) && (s.Mask & (1 << (int)f)) != 0 ? s.F[(int)f] : (w != null ? GetF(w, f) : 0f);
+        }
+
+        internal void PutWP(Widget w, SizePolicy p) { if (w == null) return; var s = S(w); if ((s.Mask & BitWP) == 0) { s.Mask |= BitWP; s.WP = w.WidthSizePolicy; } if (w.WidthSizePolicy != p) { w.WidthSizePolicy = p; Changes++; } }
+        internal void PutHP(Widget w, SizePolicy p) { if (w == null) return; var s = S(w); if ((s.Mask & BitHP) == 0) { s.Mask |= BitHP; s.HP = w.HeightSizePolicy; } if (w.HeightSizePolicy != p) { w.HeightSizePolicy = p; Changes++; } }
+        internal void PutHA(Widget w, HorizontalAlignment a) { if (w == null) return; var s = S(w); if ((s.Mask & BitHA) == 0) { s.Mask |= BitHA; s.HA = w.HorizontalAlignment; } if (w.HorizontalAlignment != a) { w.HorizontalAlignment = a; Changes++; } }
+        internal void PutVA(Widget w, VerticalAlignment a) { if (w == null) return; var s = S(w); if ((s.Mask & BitVA) == 0) { s.Mask |= BitVA; s.VA = w.VerticalAlignment; } if (w.VerticalAlignment != a) { w.VerticalAlignment = a; Changes++; } }
+        internal void PutVis(Widget w, bool v) { if (w == null) return; var s = S(w); if ((s.Mask & BitVis) == 0) { s.Mask |= BitVis; s.Vis = w.IsVisible; } if (w.IsVisible != v) { w.IsVisible = v; Changes++; } }
+        internal void PutCol(Widget w, Color c) { if (w == null) return; var s = S(w); if ((s.Mask & BitCol) == 0) { s.Mask |= BitCol; s.Col = w.Color; } if (w.Color != c) { w.Color = c; Changes++; } }
+        internal void PutGni(Widget w, int i) { if (w == null) return; var s = S(w); if ((s.Mask & BitGni) == 0) { s.Mask |= BitGni; s.Gni = w.GamepadNavigationIndex; } if (w.GamepadNavigationIndex != i) { w.GamepadNavigationIndex = i; Changes++; } }
+
+        /// <summary>Sprite KONKRETNEGO widzetu (nie BrushWidget - ten rysuje pedzel; wtedy Own + LayerSprite). Sprite'y gry w SpriteData nietkniete.</summary>
+        internal bool PutSpr(Widget w, Sprite spr)
+        {
+            if (w == null || w is BrushWidget) return false;
+            var s = S(w);
+            if ((s.Mask & BitSpr) == 0) { s.Mask |= BitSpr; s.Spr = w.Sprite; }
+            if (!ReferenceEquals(w.Sprite, spr)) { w.Sprite = spr; Changes++; }
+            return true;
+        }
+
+        /// <summary>Sprite gry tego widzetu (z zapisu, gdy juz podmieniony).</summary>
+        internal Sprite OrigSprite(Widget w)
+        {
+            Snap s;
+            return w != null && _snaps.TryGetValue(w, out s) && (s.Mask & BitSpr) != 0 ? s.Spr : (w != null ? w.Sprite : null);
+        }
+
+        /// <summary>Kolejnosc wsrod rodzenstwa (plan: TYLKO Search ekwipunku). Przywracanie - dawny indeks.</summary>
+        internal void PutSibling(Widget w, int index)
+        {
+            if (w == null || w.ParentWidget == null) return;
+            var s = S(w);
+            if ((s.Mask & BitSib) == 0) { s.Mask |= BitSib; s.Sib = w.GetSiblingIndex(); }
+            if (w.GetSiblingIndex() != index) { w.SetSiblingIndex(index); Changes++; }
+        }
+
+        private static void PutBack(Widget w, Snap s)
+        {
+            for (int i = 0; i < 12; i++) if ((s.Mask & (1 << i)) != 0) SetF(w, (F624)i, s.F[i]);
+            if ((s.Mask & BitWP) != 0) w.WidthSizePolicy = s.WP;
+            if ((s.Mask & BitHP) != 0) w.HeightSizePolicy = s.HP;
+            if ((s.Mask & BitHA) != 0) w.HorizontalAlignment = s.HA;
+            if ((s.Mask & BitVA) != 0) w.VerticalAlignment = s.VA;
+            if ((s.Mask & BitVis) != 0) w.IsVisible = s.Vis;
+            if ((s.Mask & BitSpr) != 0 && !(w is BrushWidget)) w.Sprite = s.Spr;
+            if ((s.Mask & BitCol) != 0) w.Color = s.Col;
+            if ((s.Mask & BitGni) != 0) w.GamepadNavigationIndex = s.Gni;
+            if ((s.Mask & BitSib) != 0 && w.ParentWidget != null) w.SetSiblingIndex(Math.Min(s.Sib, w.ParentWidget.ChildCount - 1));
+        }
+
+        // ------------------------------------------------------------ pedzle: wlasny klon w miejscu klonu widzetu
+
+        private static FieldInfo _fCloned;
+        private static bool _clonedTried;
+        private readonly Dictionary<BrushWidget, Brush[]> _swapped = new Dictionary<BrushWidget, Brush[]>();   // [0] klon gry, [1] nasz
+        private readonly Dictionary<Brush, Brush> _clones = new Dictionary<Brush, Brush>();                   // pedzel gry -> nasz klon (pola typu Brush)
+        private readonly HashSet<Brush> _mine = new HashSet<Brush>();
+
+        /// <summary>Wlasny klon pedzla widzetu (klonujemy Z WIDZETU - juz z ROT/BK - nigdy z fabryki), wstawiony w BrushWidget._clonedBrush, ze wszystkimi
+        /// stanami i warstwami. null - pole niedostepne albo pedzel bez warstwy "Default" (element zostaje jak w grze). Gra podmienila pedzel - nowy klon.</summary>
+        internal Brush Own(BrushWidget w)
+        {
+            if (w == null) return null;
+            if (!_clonedTried)
+            {
+                _clonedTried = true;
+                _fCloned = typeof(BrushWidget).GetField("_clonedBrush", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (_fCloned == null || _fCloned.FieldType != typeof(Brush)) { _fCloned = null; Log.Info(ScreenSkin624.P + "pole BrushWidget._clonedBrush nie istnieje - pedzle ekranow jak w grze."); }
+            }
+            if (_fCloned == null) return null;
+            Brush[] rec;
+            if (_swapped.TryGetValue(w, out rec))
+            {
+                if (ReferenceEquals(_fCloned.GetValue(w), rec[1])) return rec[1];
+                _swapped.Remove(w);
+            }
+            var cur = w.Brush;
+            if (cur == null) return null;
+            var mine = cur.Clone();
+            if (!HasDefault(mine))
+            {
+                var src = cur.ClonedFrom;
+                mine = src != null && HasDefault(src) ? src.Clone() : null;
+                if (mine == null) return null;
+            }
+            _fCloned.SetValue(w, mine);
+            _swapped[w] = new[] { cur, mine };
+            _mine.Add(mine);
+            Changes++;
+            try { w.OnBrushChanged(); } catch { }
+            return mine;
+        }
+
+        /// <summary>Pedzel gry widzetu (z zapisu, gdy juz nasz klon).</summary>
+        internal Brush GameBrush(BrushWidget w)
+        {
+            Brush[] rec;
+            return w == null ? null : _swapped.TryGetValue(w, out rec) ? rec[0] : w.ReadOnlyBrush;
+        }
+
+        /// <summary>Nasz klon pedzla (pola typu Brush: TrueBrush/FalseBrush, _positiveBrush...) - ten sam klon dla tego samego pedzla gry.</summary>
+        internal Brush CloneOf(Brush game)
+        {
+            if (game == null) return null;
+            Brush c;
+            if (_clones.TryGetValue(game, out c)) return c;
+            c = game.Clone();
+            _clones[game] = c;
+            _mine.Add(c);
+            return c;
+        }
+
+        /// <summary>Pedzel nasz albo klon naszego (lancuch ClonedFrom).</summary>
+        internal bool Ours(Brush b)
+        {
+            for (int i = 0; i < 10 && b != null; i++, b = b.ClonedFrom) if (_mine.Contains(b)) return true;
+            return false;
+        }
+
+        internal static bool HasDefault(Brush b)
+        {
+            var st = b != null ? b.DefaultStyle : null;
+            return st != null && st.GetLayer("Default") != null;
+        }
+
+        /// <summary>Nazwa pedzla fabryki (poczatek lancucha klonow).</summary>
+        internal static string BaseName(Brush b)
+        {
+            for (int i = 0; i < 10 && b != null && b.ClonedFrom != null; i++) b = b.ClonedFrom;
+            return b != null ? b.Name : null;
+        }
+
+        /// <summary>Kolor pisma we wszystkich stylach; size &gt; 0 - rozmiar pisma we wszystkich stylach.</summary>
+        internal static void Ink(Brush b, Color c, int size = 0)
+        {
+            if (b == null) return;
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                if (st.FontColor != c) st.FontColor = c;
+                if (size > 0 && st.FontSize != size) st.FontSize = size;
+            }
+        }
+
+        /// <summary>Kolor pisma tylko w stylach jasnych (luminancja &gt; prog) - linki i kolory znaczeniowe zostaja. Zwraca liczbe zmienionych stylow.</summary>
+        internal static int InkLight(Brush b, Color c, float threshold = 0.6f)
+        {
+            if (b == null) return 0;
+            int n = 0;
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                if (Ink624.Lum(st.FontColor) > threshold) { st.FontColor = new Color(c.Red, c.Green, c.Blue, st.FontColor.Alpha); n++; }
+            }
+            return n;
+        }
+
+        /// <summary>Warstwy pedzla przezroczyste (names null/puste - wszystkie) we wszystkich stylach - tylko we WLASNYM klonie.</summary>
+        internal static void HideLayers(Brush b, params string[] names)
+        {
+            if (b == null) return;
+            bool all = names == null || names.Length == 0;
+            foreach (var l in b.Layers) if (l != null && (all || Array.IndexOf(names, l.Name) >= 0) && l.AlphaFactor != 0f) l.AlphaFactor = 0f;
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                foreach (var l in st.GetLayers()) if (l != null && (all || Array.IndexOf(names, l.Name) >= 0) && l.AlphaFactor != 0f) l.AlphaFactor = 0f;
+            }
+        }
+
+        /// <summary>Sprite warstwy we wszystkich stylach (white - kolor warstwy bialy: kolor daje obrazek).</summary>
+        internal static void LayerSprite(Brush b, string layer, Sprite s, bool white = false)
+        {
+            if (b == null || s == null) return;
+            var l = b.GetLayer(layer);
+            if (l != null) { if (!ReferenceEquals(l.Sprite, s)) l.Sprite = s; if (white) l.Color = Color.White; }
+            foreach (var st in b.Styles)
+            {
+                var sl = st != null ? st.GetLayer(layer) : null;
+                if (sl == null) continue;
+                if (!ReferenceEquals(sl.Sprite, s)) sl.Sprite = s;
+                if (white) sl.Color = Color.White;
+            }
+        }
+
+        /// <summary>Kolor warstwy we wszystkich stylach.</summary>
+        internal static void LayerColor(Brush b, string layer, Color c)
+        {
+            if (b == null) return;
+            var l = b.GetLayer(layer);
+            if (l != null) l.Color = c;
+            foreach (var st in b.Styles) { var sl = st != null ? st.GetLayer(layer) : null; if (sl != null) sl.Color = c; }
+        }
+
+        /// <summary>Sprite warstwy wedlug stanu (Default/Hovered/Pressed/Selected/Disabled); null - styl bez zmian. Brak stylu w pedzlu - pominiety.</summary>
+        internal static void StyleStates(Brush b, string layer, Sprite normal, Sprite hover, Sprite pressed, Sprite selected, Sprite disabled)
+        {
+            if (b == null) return;
+            if (normal != null) LayerSprite(b, layer, normal, true);
+            StyleOne(b, "Hovered", layer, hover);
+            StyleOne(b, "Pressed", layer, pressed);
+            StyleOne(b, "Selected", layer, selected);
+            StyleOne(b, "Disabled", layer, disabled);
+        }
+
+        private static void StyleOne(Brush b, string style, string layer, Sprite s)
+        {
+            if (s == null) return;
+            var st = b.GetStyle(style);
+            var sl = st != null ? st.GetLayer(layer) : null;
+            if (sl == null) return;
+            if (!ReferenceEquals(sl.Sprite, s)) sl.Sprite = s;
+            sl.Color = Color.White;
+        }
+
+        /// <summary>Przesuniecia i poszerzenia warstw zerowane we WLASNYM klonie (obrazki stylu sa wysrodkowane w swoim polu).</summary>
+        internal static void ZeroOffsets(Brush b)
+        {
+            if (b == null) return;
+            foreach (var l in b.Layers) Zero(l);
+            foreach (var st in b.Styles) { if (st == null) continue; foreach (var l in st.GetLayers()) Zero(l); }
+        }
+
+        private static void Zero(IBrushLayerData l)
+        {
+            if (l == null) return;
+            if (l.XOffset != 0f) l.XOffset = 0f;
+            if (l.YOffset != 0f) l.YOffset = 0f;
+            if (l.ExtendLeft != 0f) l.ExtendLeft = 0f;
+            if (l.ExtendRight != 0f) l.ExtendRight = 0f;
+            if (l.ExtendTop != 0f) l.ExtendTop = 0f;
+            if (l.ExtendBottom != 0f) l.ExtendBottom = 0f;
+        }
+
+        // ------------------------------------------------------------ pola i wlasnosci widzetow (TrueBrush/FalseBrush, _positiveBrush...) z zapisem
+
+        private sealed class Member { public object Target; public MemberInfo M; public object Orig; public object Want; }
+        private readonly Dictionary<string, Member> _members = new Dictionary<string, Member>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, MemberInfo> _memberCache = new Dictionary<string, MemberInfo>(StringComparer.Ordinal);
+
+        /// <summary>Pole albo wlasnosc (takze prywatne) widzetu z zapisem pierwszej wartosci. Brak - Miss (log raz), false.</summary>
+        internal bool PutMember(Widget w, string member, object value)
+        {
+            if (w == null) return false;
+            var t = w.GetType();
+            string ck = t.FullName + "." + member;
+            MemberInfo mi;
+            if (!_memberCache.TryGetValue(ck, out mi))
+            {
+                const BindingFlags F = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+                for (Type x = t; x != null && mi == null; x = x.BaseType)
+                {
+                    var p = x.GetProperty(member, F | BindingFlags.DeclaredOnly);
+                    if (p != null && p.CanRead && p.CanWrite) { mi = p; break; }
+                    var f = x.GetField(member, F | BindingFlags.DeclaredOnly);
+                    if (f != null) mi = f;
+                }
+                _memberCache[ck] = mi;
+            }
+            if (mi == null) { Miss(t.Name + "." + member); return false; }
+            string key = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(w) + "|" + member;
+            Member m;
+            object cur = Get(mi, w);
+            if (!_members.TryGetValue(key, out m) || !ReferenceEquals(m.Target, w))
+            {
+                m = new Member { Target = w, M = mi, Orig = cur };
+                _members[key] = m;
+            }
+            m.Want = value;
+            if (!Equals(cur, value)) { Set(mi, w, value); Changes++; }
+            return true;
+        }
+
+        /// <summary>Wartosc gry pola/wlasnosci (z zapisu, gdy juz nasza).</summary>
+        internal object OrigMember(Widget w, string member)
+        {
+            Member m;
+            string key = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(w) + "|" + member;
+            return _members.TryGetValue(key, out m) && ReferenceEquals(m.Target, w) ? m.Orig : null;
+        }
+
+        private static object Get(MemberInfo mi, object o) { var p = mi as PropertyInfo; return p != null ? p.GetValue(o, null) : ((FieldInfo)mi).GetValue(o); }
+        private static void Set(MemberInfo mi, object o, object v) { var p = mi as PropertyInfo; if (p != null) p.SetValue(o, v, null); else ((FieldInfo)mi).SetValue(o, v); }
+
+        // ------------------------------------------------------------ nasze widzety-tla
+
+        private sealed class Bg { public Widget W, Parent, Target; public bool Sibling; }
+        private readonly Dictionary<string, Bg> _bgs = new Dictionary<string, Bg>(StringComparer.Ordinal);
+        internal const string OurPrefix = "ArmScr624_";
+
+        /// <summary>Nasze tlo jako PIERWSZE dziecko zwyklego widzetu (rysowane pod trescia, jedzie z animacja rodzica), StretchToParent z marginesami,
+        /// bez myszy. art - nazwa w grafice (9 wycinkow, 3 wycinki albo jeden obrazek; "ekran/nazwa" - podfolder ekranu). Rodzic ListPanel - odmowa
+        /// (ListPanel ukladalby tlo jak wiersz): uzyc InsertBgSibling. Ten sam klucz - ten sam widzet (przeglad co 0,5 s nic nie dubluje).</summary>
+        internal Widget InsertBg(Widget parent, string key, string art, float ml = 0f, float mt = 0f, float mr = 0f, float mb = 0f, float alpha = 1f, int index = 0)
+        {
+            if (parent == null || A == null) return null;
+            if (parent is ListPanel) { Miss("tlo '" + key + "' w ListPanel " + (parent.Id ?? "-") + " (uzyc InsertBgSibling)"); return null; }
+            Bg b;
+            if (_bgs.TryGetValue(key, out b) && b.W != null && ReferenceEquals(b.W.ParentWidget, parent) && !b.Sibling)
+            {
+                Margins(b.W, ml, mt, mr, mb);
+                if (b.W.AlphaFactor != alpha) b.W.AlphaFactor = alpha;
+                return b.W;
+            }
+            if (b != null) Detach(b.W);
+            var w = Build(parent.Context, art);
+            if (w == null) { Miss("obrazek '" + art + "'"); _bgs.Remove(key); return null; }
+            w.Id = OurPrefix + key;
+            w.WidthSizePolicy = SizePolicy.StretchToParent; w.HeightSizePolicy = SizePolicy.StretchToParent;
+            Margins(w, ml, mt, mr, mb);
+            w.AlphaFactor = alpha;
+            parent.AddChildAtIndex(w, Math.Max(0, Math.Min(index, parent.ChildCount)));
+            _bgs[key] = new Bg { W = w, Parent = parent };
+            Changes++;
+            return w;
+        }
+
+        /// <summary>Tlo jako RODZENSTWO widzetu (np. ListPanel albo panel, ktorego dzieci uklada gra): wstawione w rodzica tuz PRZED nim (rysowane pod nim);
+        /// wyrownanie, marginesy, przesuniecia, rozmiar, widocznosc i ALFA kopiowane z widzetu co klatke (Frame - panele przyciemniane przez gre).
+        /// pad - o ile tlo wystaje poza widzet z kazdej strony. Rodzic ListPanel - odmowa (log raz).</summary>
+        internal Widget InsertBgSibling(Widget target, string key, string art, float pad = 0f, float alpha = 1f)
+        {
+            if (target == null || A == null) return null;
+            var parent = target.ParentWidget;
+            if (parent == null) return null;
+            if (parent is ListPanel) { Miss("tlo-rodzenstwo '" + key + "' (rodzic " + (parent.Id ?? "-") + " to ListPanel)"); return null; }
+            Bg b;
+            if (_bgs.TryGetValue(key, out b) && b.W != null && ReferenceEquals(b.W.ParentWidget, parent) && b.Sibling && ReferenceEquals(b.Target, target))
+            {
+                b.W.Tag = pad;
+                _bgAlpha[key] = alpha;
+                int ti = parent.GetChildIndex(target), wi = parent.GetChildIndex(b.W);
+                if (wi > ti) b.W.SetSiblingIndex(ti);
+                return b.W;
+            }
+            if (b != null) Detach(b.W);
+            var w = Build(parent.Context, art);
+            if (w == null) { Miss("obrazek '" + art + "'"); _bgs.Remove(key); return null; }
+            w.Id = OurPrefix + key;
+            w.Tag = pad;
+            parent.AddChildAtIndex(w, parent.GetChildIndex(target));
+            _bgs[key] = new Bg { W = w, Parent = parent, Target = target, Sibling = true };
+            _bgAlpha[key] = alpha;
+            CopyLayout(w, target, pad, alpha);
+            Changes++;
+            return w;
+        }
+
+        /// <summary>Tlo calego ekranu (plan pkt 0.6): przygaszony len (screen_linen, alfa 0,85) na calym rodzicu i pas arrasu z Bayeux 150 j. u gory
+        /// (top_arras) - oba bez myszy, wstawione w rodzica od pozycji index (np. zaraz PO Standard.Background gry, ktory jest nieprzezroczysty).
+        /// Modele 3D, sceny i miniatury zostaja nad tlem (sa pozniej w drzewie albo na innej warstwie).</summary>
+        internal void Backdrop(Widget parent, int index = 0, float linenAlpha = 0.85f, bool arras = true)
+        {
+            if (parent == null || A == null) return;
+            InsertBg(parent, "linen", "screen_linen", 0f, 0f, 0f, 0f, linenAlpha, index);
+            if (!arras) { RemoveBg("top_arras"); return; }
+            var t = InsertBg(parent, "top_arras", "top_arras", 0f, 0f, 0f, 0f, 1f, index + 1);
+            if (t == null) return;
+            if (t.HeightSizePolicy != SizePolicy.Fixed) t.HeightSizePolicy = SizePolicy.Fixed;
+            if (t.SuggestedHeight != TopBand) t.SuggestedHeight = TopBand;
+            if (t.VerticalAlignment != VerticalAlignment.Top) t.VerticalAlignment = VerticalAlignment.Top;
+        }
+
+        /// <summary>Wysokosc pasa arrasu u gory ekranu (jednostki) - tresc ekranow zaczyna sie pod nim.</summary>
+        internal const float TopBand = 150f;
+
+        private readonly Dictionary<string, float> _bgAlpha = new Dictionary<string, float>(StringComparer.Ordinal);
+
+        /// <summary>Nasze tlo (po kluczu) - null, gdy nie ma.</summary>
+        internal Widget OurBg(string key) { Bg b; return _bgs.TryGetValue(key, out b) ? b.W : null; }
+
+        /// <summary>Nasze tlo zdjete (np. ekran nie potrzebuje go w tej zakladce).</summary>
+        internal void RemoveBg(string key)
+        {
+            Bg b;
+            if (!_bgs.TryGetValue(key, out b)) return;
+            Detach(b.W);
+            _bgs.Remove(key);
+            _bgAlpha.Remove(key);
+        }
+
+        private void CopyLayout(Widget w, Widget t, float pad, float alpha)
+        {
+            if (w.HorizontalAlignment != t.HorizontalAlignment) w.HorizontalAlignment = t.HorizontalAlignment;
+            if (w.VerticalAlignment != t.VerticalAlignment) w.VerticalAlignment = t.VerticalAlignment;
+            float ml = t.MarginLeft - pad, mr = t.MarginRight - pad, mt = t.MarginTop - pad, mb = t.MarginBottom - pad;
+            Margins(w, ml, mt, mr, mb);
+            if (w.PositionXOffset != t.PositionXOffset) w.PositionXOffset = t.PositionXOffset;
+            if (w.PositionYOffset != t.PositionYOffset) w.PositionYOffset = t.PositionYOffset;
+            float k = t.Context != null ? (t.DoNotUseCustomScale ? t.Context.InverseScale : t.Context.CustomInverseScale) : 1f;
+            SizeFrom(w, t, true, pad, k);
+            SizeFrom(w, t, false, pad, k);
+            bool vis = t.IsVisible;
+            if (w.IsVisible != vis) w.IsVisible = vis;
+            float a = t.AlphaFactor * alpha;
+            if (w.AlphaFactor != a) w.AlphaFactor = a;
+        }
+
+        private static void SizeFrom(Widget w, Widget t, bool horiz, float pad, float k)
+        {
+            var pol = horiz ? t.WidthSizePolicy : t.HeightSizePolicy;
+            SizePolicy want;
+            float v = 0f;
+            if (pol == SizePolicy.StretchToParent) want = SizePolicy.StretchToParent;
+            else if (pol == SizePolicy.Fixed) { want = SizePolicy.Fixed; v = (horiz ? t.SuggestedWidth : t.SuggestedHeight) + 2 * pad; }
+            else { want = SizePolicy.Fixed; v = (horiz ? Geom624.SizeX(t) : Geom624.SizeY(t)) * k + 2 * pad; }   // CoverChildren - zmierzony rozmiar z ukladu
+            if (horiz)
+            {
+                if (w.WidthSizePolicy != want) w.WidthSizePolicy = want;
+                if (want == SizePolicy.Fixed && w.SuggestedWidth != v) w.SuggestedWidth = v;
+            }
+            else
+            {
+                if (w.HeightSizePolicy != want) w.HeightSizePolicy = want;
+                if (want == SizePolicy.Fixed && w.SuggestedHeight != v) w.SuggestedHeight = v;
+            }
+        }
+
+        private static void Margins(Widget w, float ml, float mt, float mr, float mb)
+        {
+            if (w.MarginLeft != ml) w.MarginLeft = ml;
+            if (w.MarginTop != mt) w.MarginTop = mt;
+            if (w.MarginRight != mr) w.MarginRight = mr;
+            if (w.MarginBottom != mb) w.MarginBottom = mb;
+        }
+
+        /// <summary>Widzet z obrazka grafiki: 9 wycinkow (nine_slice z top/bottom), 3 wycinki (left/right) albo jeden obrazek.</summary>
+        internal Widget Build(UIContext ctx, string art)
+        {
+            if (A == null || ctx == null) return null;
+            float l, r, t, b;
+            var n9 = A.Nine(art, out l, out r, out t, out b);
+            if (n9 != null) return Slices9(ctx, n9, l, r, t, b);
+            var n3 = A.Three(art, out l, out r);
+            if (n3 != null) return Slices3(ctx, n3, l, r);
+            var one = A.Get(art);
+            if (one == null) return null;
+            return new Widget(ctx) { Sprite = one, DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
+        }
+
+        /// <summary>Trzy wycinki poziome (lewy rog, srodek rozciagany, prawy rog) - jak MenuOverlaySkin623.Slices.</summary>
+        internal static Widget Slices3(UIContext ctx, Sprite[] s, float l, float r)
+        {
+            var box = new Widget(ctx) { DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
+            box.AddChild(Piece(ctx, s[0], SizePolicy.Fixed, l, SizePolicy.StretchToParent, 0f, HorizontalAlignment.Left, VerticalAlignment.Top, 0, 0, 0, 0));
+            box.AddChild(Piece(ctx, s[1], SizePolicy.StretchToParent, 0f, SizePolicy.StretchToParent, 0f, HorizontalAlignment.Left, VerticalAlignment.Top, l, 0, r, 0));
+            box.AddChild(Piece(ctx, s[2], SizePolicy.Fixed, r, SizePolicy.StretchToParent, 0f, HorizontalAlignment.Right, VerticalAlignment.Top, 0, 0, 0, 0));
+            return box;
+        }
+
+        /// <summary>Dziewiec wycinkow (rogi stale, boki rozciagane w jednym kierunku, srodek w obu) - s: TL, T, TR, L, C, R, BL, B, BR.</summary>
+        internal static Widget Slices9(UIContext ctx, Sprite[] s, float l, float r, float t, float b)
+        {
+            var box = new Widget(ctx) { DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
+            var F = SizePolicy.Fixed; var S = SizePolicy.StretchToParent;
+            var L = HorizontalAlignment.Left; var R = HorizontalAlignment.Right; var T = VerticalAlignment.Top; var B = VerticalAlignment.Bottom;
+            box.AddChild(Piece(ctx, s[4], S, 0, S, 0, L, T, l, t, r, b));        // srodek najpierw (pod brzegami)
+            box.AddChild(Piece(ctx, s[1], S, 0, F, t, L, T, l, 0, r, 0));
+            box.AddChild(Piece(ctx, s[7], S, 0, F, b, L, B, l, 0, r, 0));
+            box.AddChild(Piece(ctx, s[3], F, l, S, 0, L, T, 0, t, 0, b));
+            box.AddChild(Piece(ctx, s[5], F, r, S, 0, R, T, 0, t, 0, b));
+            box.AddChild(Piece(ctx, s[0], F, l, F, t, L, T, 0, 0, 0, 0));
+            box.AddChild(Piece(ctx, s[2], F, r, F, t, R, T, 0, 0, 0, 0));
+            box.AddChild(Piece(ctx, s[6], F, l, F, b, L, B, 0, 0, 0, 0));
+            box.AddChild(Piece(ctx, s[8], F, r, F, b, R, B, 0, 0, 0, 0));
+            return box;
+        }
+
+        private static Widget Piece(UIContext ctx, Sprite s, SizePolicy wp, float w, SizePolicy hp, float h, HorizontalAlignment ha, VerticalAlignment va, float ml, float mt, float mr, float mb)
+        {
+            return new Widget(ctx)
+            {
+                Sprite = s, DoNotAcceptEvents = true, DoNotPassEventsToChildren = true,
+                WidthSizePolicy = wp, SuggestedWidth = w, HeightSizePolicy = hp, SuggestedHeight = h,
+                HorizontalAlignment = ha, VerticalAlignment = va, MarginLeft = ml, MarginTop = mt, MarginRight = mr, MarginBottom = mb,
+            };
+        }
+
+        private static void Detach(Widget w)
+        {
+            try { if (w != null && w.ParentWidget != null) w.ParentWidget.RemoveChild(w); } catch { }
+        }
+
+        internal static bool IsOurs(Widget w) { return w != null && w.Id != null && w.Id.StartsWith(OurPrefix, StringComparison.Ordinal); }
+
+        // ------------------------------------------------------------ szukanie (z zapamietaniem)
+
+        private readonly Dictionary<string, Widget> _find = new Dictionary<string, Widget>(StringComparer.Ordinal);
+
+        internal Widget FindById(Widget root, string id)
+        {
+            if (root == null || id == null) return null;
+            string k = "i|" + id + "|" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(root);
+            Widget w;
+            if (_find.TryGetValue(k, out w) && w != null && Alive(w) && w.Id == id) return w;
+            w = root.FindChild(id, true);
+            _find[k] = w;
+            return w;
+        }
+
+        /// <summary>Pierwszy BrushWidget z pedzlem fabryki o tej nazwie (pedzel gry - takze gdy juz nasz klon).</summary>
+        internal Widget FindByBrush(Widget root, string brush)
+        {
+            if (root == null || brush == null) return null;
+            string k = "b|" + brush + "|" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(root);
+            Widget w;
+            if (_find.TryGetValue(k, out w) && w != null && Alive(w)) return w;
+            w = null;
+            foreach (var x in All(root)) { var bw = x as BrushWidget; if (bw != null && BaseName(GameBrush(bw)) == brush) { w = x; break; } }
+            _find[k] = w;
+            return w;
+        }
+
+        /// <summary>Pierwszy zwykly widzet ze sprite'em gry o tej nazwie (z zapisu, gdy juz podmieniony).</summary>
+        internal Widget FindBySprite(Widget root, string sprite)
+        {
+            if (root == null || sprite == null) return null;
+            string k = "s|" + sprite + "|" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(root);
+            Widget w;
+            if (_find.TryGetValue(k, out w) && w != null && Alive(w)) return w;
+            w = null;
+            foreach (var x in All(root)) { if (x is BrushWidget) continue; var s = OrigSprite(x); if (s != null && s.Name == sprite) { w = x; break; } }
+            _find[k] = w;
+            return w;
+        }
+
+        /// <summary>Pierwszy widzet typu o tej nazwie (lub pochodnego) - typy Widgets/SandBox.GauntletUI bez referencji.</summary>
+        internal Widget FindByType(Widget root, string typeName)
+        {
+            if (root == null || typeName == null) return null;
+            string k = "t|" + typeName + "|" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(root);
+            Widget w;
+            if (_find.TryGetValue(k, out w) && w != null && Alive(w)) return w;
+            w = null;
+            foreach (var x in All(root)) if (IsType(x.GetType(), typeName)) { w = x; break; }
+            _find[k] = w;
+            return w;
+        }
+
+        /// <summary>Wszystkie BrushWidget z pedzlem fabryki o tej nazwie (do listy wywolujacego, bez czyszczenia).</summary>
+        internal void FindAllByBrush(Widget root, string brush, List<Widget> into)
+        {
+            if (root == null || into == null) return;
+            foreach (var x in All(root)) { var bw = x as BrushWidget; if (bw != null && BaseName(GameBrush(bw)) == brush) into.Add(x); }
+        }
+
+        private static readonly Dictionary<string, Dictionary<Type, bool>> _isCache = new Dictionary<string, Dictionary<Type, bool>>(StringComparer.Ordinal);
+
+        internal static bool IsType(Type t, string name)
+        {
+            Dictionary<Type, bool> c;
+            if (!_isCache.TryGetValue(name, out c)) { c = new Dictionary<Type, bool>(); _isCache[name] = c; }
+            bool r;
+            if (c.TryGetValue(t, out r)) return r;
+            r = false;
+            for (Type x = t; x != null && !r; x = x.BaseType) if (x.Name == name) r = true;
+            c[t] = r;
+            return r;
+        }
+
+        private readonly List<Widget> _walk = new List<Widget>();
+
+        /// <summary>Drzewo od root (bez naszych widzetow), najwyzej 6000 widzetow. Lista wspolna - nie zagniezdzac petli All.</summary>
+        internal List<Widget> All(Widget root)
+        {
+            _walk.Clear();
+            if (root == null) return _walk;
+            _walk.Add(root);
+            for (int i = 0; i < _walk.Count && _walk.Count < 6000; i++)
+            {
+                var w = _walk[i];
+                for (int k = 0; k < w.ChildCount; k++)
+                {
+                    var c = w.GetChild(k);
+                    if (c != null && !IsOurs(c)) _walk.Add(c);
+                }
+            }
+            return _walk;
+        }
+
+        // ------------------------------------------------------------ InkPass: jasne napisy na pergaminie -> atrament
+
+        private readonly Dictionary<Widget, int> _seen = new Dictionary<Widget, int>();
+        private int _gen = 1;
+        private readonly List<Widget> _inkWalk = new List<Widget>();
+
+        /// <summary>Kazdy TextWidget/RichTextWidget pod root, ktorego styl pedzla ma jasne pismo (luminancja &gt; 0,6), dostaje wlasny klon z atramentem
+        /// w TYCH stylach (linki i kolory znaczeniowe zostaja). except - widzety (i ich poddrzewa) na ciemnym tle (nazwy na arrasie, opisy nad modelem).
+        /// Lapie teksty BK, Diplomacy, ROT, Naval bez znajomosci ich pedzli. Widzet raz na przeglad. Zwraca liczbe zmienionych napisow.</summary>
+        internal int InkPass(Widget root, Func<Widget, bool> except = null)
+        {
+            if (root == null) return 0;
+            int n = 0;
+            _inkWalk.Clear();
+            _inkWalk.Add(root);
+            for (int i = 0; i < _inkWalk.Count && _inkWalk.Count < 6000; i++)
+            {
+                var w = _inkWalk[i];
+                if (except != null && except(w)) continue;
+                for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !IsOurs(ch)) _inkWalk.Add(ch); }
+                if (!(w is TextWidget) && !(w is RichTextWidget)) continue;
+                int g;
+                if (_seen.TryGetValue(w, out g) && g == _gen) continue;
+                _seen[w] = _gen;
+                var bw = (BrushWidget)w;
+                var game = GameBrush(bw);
+                if (game == null || !AnyLight(game)) continue;
+                var b = Own(bw);
+                if (b != null && InkLight(b, Ink624.Text) > 0) n++;
+            }
+            _inkWalk.Clear();
+            return n;
+        }
+
+        private static bool AnyLight(Brush b)
+        {
+            foreach (var st in b.Styles) if (st != null && Ink624.Lum(st.FontColor) > 0.6f) return true;
+            return false;
+        }
+
+        /// <summary>Widzet przegladany w tym przegladzie juz byl (dla wlasnych petli ekranu) - true i oznaczenie.</summary>
+        internal bool SeenNow(Widget w)
+        {
+            int g;
+            if (_seen.TryGetValue(w, out g) && g == _gen) return true;
+            _seen[w] = _gen;
+            return false;
+        }
+
+        // ------------------------------------------------------------ RowWatcher: nowe wiersze list bez alokacji co klatke
+
+        internal sealed class RowWatcher
+        {
+            internal string Key;
+            internal Widget List;
+            internal int N = -1;
+            internal Action<Scr624Ctx, Widget, int> Style;
+        }
+
+        private readonly List<RowWatcher> _rows = new List<RowWatcher>();
+        private readonly Dictionary<Widget, int> _rowSeen = new Dictionary<Widget, int>();
+
+        /// <summary>Lista wierszy (dzieci list) pilnowana co klatke: zmiana liczby dzieci (sortowanie, filtr, przewijanie, transfer) - kazdy jeszcze nie
+        /// stylowany wiersz przez style(c, wiersz, indeks) od razu (bez czekania 0,5 s). Przy przegladzie wszystkie wiersze jeszcze raz (gen).
+        /// style - delegat trzymany w polu statycznym ekranu (bez alokacji co przeglad).</summary>
+        internal RowWatcher Rows(string key, Widget list, Action<Scr624Ctx, Widget, int> style)
+        {
+            if (list == null || style == null) return null;
+            RowWatcher r = null;
+            for (int i = 0; i < _rows.Count; i++) if (_rows[i].Key == key) { r = _rows[i]; break; }
+            if (r == null) { r = new RowWatcher { Key = key }; _rows.Add(r); }
+            if (!ReferenceEquals(r.List, list)) { r.List = list; r.N = -1; }
+            r.Style = style;
+            StyleRows(r, true);
+            return r;
+        }
+
+        private void StyleRows(RowWatcher r, bool all)
+        {
+            var l = r.List;
+            int n = l.ChildCount;
+            for (int i = 0; i < n; i++)
+            {
+                var row = l.GetChild(i);
+                if (row == null || IsOurs(row)) continue;
+                int g;
+                if (!all && _rowSeen.TryGetValue(row, out g) && g == _gen) continue;
+                _rowSeen[row] = _gen;
+                try { r.Style(this, row, i); }
+                catch (Exception e) { Stumble("wiersz " + r.Key, e); return; }
+            }
+            r.N = n;
+        }
+
+        // ------------------------------------------------------------ co klatke
+
+        /// <summary>Co klatke: tla-rodzenstwo kopiuja uklad i alfe widzetu, listy wierszy - nowe wiersze od razu.</summary>
+        internal void Frame()
+        {
+            foreach (var kv in _bgs)
+            {
+                var b = kv.Value;
+                if (!b.Sibling || b.W == null || b.Target == null) continue;
+                float a;
+                if (!_bgAlpha.TryGetValue(kv.Key, out a)) a = 1f;
+                CopyLayout(b.W, b.Target, b.W.Tag is float ? (float)b.W.Tag : 0f, a);
+            }
+            for (int i = 0; i < _rows.Count; i++)
+            {
+                var r = _rows[i];
+                if (r.List == null) continue;
+                if (r.List.ChildCount != r.N) StyleRows(r, false);
+            }
+        }
+
+        // ------------------------------------------------------------ porzadki i przywracanie
+
+        private readonly List<Widget> _gone = new List<Widget>();
+        private readonly List<string> _goneK = new List<string>();
+
+        private void Prune()
+        {
+            PruneMap(_snaps); PruneMap(_swapped); PruneMap(_seen); PruneMap(_rowSeen);
+            _goneK.Clear();
+            foreach (var kv in _members) { var w = kv.Value.Target as Widget; if (w == null || !Alive(w)) _goneK.Add(kv.Key); }
+            for (int i = 0; i < _goneK.Count; i++) _members.Remove(_goneK[i]);
+            _goneK.Clear();
+            foreach (var kv in _bgs) if (kv.Value.W == null || !Alive(kv.Value.W) || (kv.Value.Sibling && !Alive(kv.Value.Target))) _goneK.Add(kv.Key);
+            for (int i = 0; i < _goneK.Count; i++) { Detach(_bgs[_goneK[i]].W); _bgs.Remove(_goneK[i]); _bgAlpha.Remove(_goneK[i]); }
+            _goneK.Clear();
+            for (int i = _rows.Count - 1; i >= 0; i--) if (_rows[i].List == null || !Alive(_rows[i].List)) _rows.RemoveAt(i);
+        }
+
+        private void PruneMap<TK, TV>(Dictionary<TK, TV> d) where TK : Widget
+        {
+            if (d.Count == 0) return;
+            _gone.Clear();
+            foreach (var k in d.Keys) if (!Alive(k)) _gone.Add(k);
+            for (int i = 0; i < _gone.Count; i++) d.Remove((TK)_gone[i]);
+            _gone.Clear();
+        }
+
+        /// <summary>Kazda zmiana z zapisu z powrotem (drzewo zywe), nasze widzety usuniete; drzewo zostaje (ponowny TAK naklada od nowa).</summary>
+        internal void RestoreAll(string why)
+        {
+            int n = Records;
+            // recenzja 624-baza: warstwa zywa wystarcza (znacznik mogl wypasc z drzewa przy przebudowie czesci ekranu, a zmienione widzety zostaly)
+            bool alive = LayerLive();
+            if (alive)
+            {
+                foreach (var kv in _snaps) { try { PutBack(kv.Key, kv.Value); } catch { } }
+                if (_fCloned != null)
+                    foreach (var kv in _swapped)
+                    {
+                        try
+                        {
+                            if (!ReferenceEquals(_fCloned.GetValue(kv.Key), kv.Value[1])) continue;   // gra juz podmienila pedzel - jej zostaje
+                            _fCloned.SetValue(kv.Key, kv.Value[0]);
+                            kv.Key.OnBrushChanged();
+                        }
+                        catch { }
+                    }
+                foreach (var kv in _members)
+                {
+                    try { var m = kv.Value; if (Equals(Get(m.M, m.Target), m.Want)) Set(m.M, m.Target, m.Orig); } catch { }
+                }
+            }
+            foreach (var kv in _bgs) Detach(kv.Value.W);
+            _bgs.Clear(); _bgAlpha.Clear();
+            _snaps.Clear(); _swapped.Clear(); _members.Clear(); _seen.Clear(); _rowSeen.Clear(); _watches.Clear();
+            for (int i = 0; i < _rows.Count; i++) _rows[i].List = null;
+            _rows.Clear();
+            SkinApplied = false;
+            _logged = false;
+            _gen++;
+            if (n > 0) Log.Info(ScreenSkin624.P + Name + ": wyglad gry (" + why + ") - przywrocone zapisy: " + n + (alive ? "" : " (drzewo juz zamkniete)") + ".");
+            try { ScreenSkin624.CallForget(this); } catch (Exception e) { Stumble("Forget ekranu", e); }
+        }
+    }
+
+    /// <summary>624: polozenie i rozmiar widzetu w pikselach ekranu (GlobalPosition, Size to System.Numerics.Vector2 - zestaw bez referencji w projekcie;
+    /// raz skompilowane wyrazenia, bez pakowania co klatke - jak MapBarSkin623.SizeX).</summary>
+    internal static class Geom624
+    {
+        private static Func<Widget, float> _px, _py, _sx, _sy;
+        private static bool _tried;
+
+        private static void Init()
+        {
+            _tried = true;
+            try
+            {
+                _px = Make("GlobalPosition", "X"); _py = Make("GlobalPosition", "Y");
+                _sx = Make("Size", "X"); _sy = Make("Size", "Y");
+            }
+            catch (Exception e) { _px = _py = _sx = _sy = null; Log.Info(ScreenSkin624.P + "GlobalPosition/Size bez wyrazenia (" + e.GetType().Name + ") - pomiar linii niedostepny (linia gry)."); }
+        }
+
+        private static Func<Widget, float> Make(string prop, string field)
+        {
+            var p = System.Linq.Expressions.Expression.Parameter(typeof(Widget), "w");
+            var v = System.Linq.Expressions.Expression.Property(p, prop);
+            var x = System.Linq.Expressions.Expression.PropertyOrField(v, field);
+            return System.Linq.Expressions.Expression.Lambda<Func<Widget, float>>(x, p).Compile();
+        }
+
+        internal static bool Ok { get { if (!_tried) Init(); return _py != null; } }
+        internal static float PosX(Widget w) { if (!_tried) Init(); return _px != null ? _px(w) : 0f; }
+        internal static float PosY(Widget w) { if (!_tried) Init(); return _py != null ? _py(w) : 0f; }
+        internal static float SizeX(Widget w) { if (!_tried) Init(); return _sx != null ? _sx(w) : 0f; }
+        internal static float SizeY(Widget w) { if (!_tried) Init(); return _sy != null ? _sy(w) : 0f; }
+    }
+}

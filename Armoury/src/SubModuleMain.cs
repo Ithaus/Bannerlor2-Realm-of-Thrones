@@ -708,6 +708,7 @@ namespace Armoury
             Card5Ask.AppTick();   // 622a: wspolne okienko na karcie (otwarcie odlozone z wywolania, kolejka, powrot do okienka gry); wlasny try w srodku
             MapBarSkin623.AppTick(dt);   // 623c: styl dolnego paska mapy (klucz MapBarStyle623; wlasny try w srodku) - przed 619e, ten sam stan klatki
             MenuOverlaySkin623.AppTick(dt);   // 623p: gorna nakladka menu osady/spotkania w stylu 1 paska (klucz MenuOverlaySkin623; wlasny try w srodku)
+            ScreenSkin624.AppTick(dt);   // 624: ekrany gry w stylu 623 i miejsce nad paskiem (klucze ScreenSkin624*, ScreenRoom624; wlasny try w srodku)
             MapBarLaunch619.AppTick(dt);   // 619e: przyciski Army/Camp paska mapy (odlozony klik, stan co 0,25 s; wlasny try w srodku)
             try { ArmyReview.AppTick619(); } catch (Exception e) { Card5.Stumble("ArmyReview.AppTick619", e); }
             ClanLedger622.AppTick();   // 622h: ksiega rodu (odlozone otwarcie z przycisku Ledger, bezpiecznik pauzy; wlasny try w srodku)
@@ -786,6 +787,7 @@ namespace Armoury
             try { MapBarLaunch619.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (przyciski paska, 619e)", e); }
             try { MapBarSkin623.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (styl paska mapy, 623c)", e); }
             try { MenuOverlaySkin623.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (gorna nakladka menu, 623p)", e); }
+            try { ScreenSkin624.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (ekrany gry, 624)", e); }
             try { ShopCards622.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karty sklepow, 622c)", e); }
             try { Card5Ask.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (okienko na karcie, 622a)", e); }   // 622a: przed Card5.GameEnd - karta okienka bez powrotu do okienka gry
             try { Card5.GameEnd(); } catch (Exception e) { Log.Error("OnGameEnd (karta stylu 5, 619a)", e); }

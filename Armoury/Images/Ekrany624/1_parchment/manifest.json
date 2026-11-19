@@ -1,0 +1,683 @@
+{
+ "atlas": {
+  "file": "atlas.png",
+  "h": 1024,
+  "w": 2048
+ },
+ "colours": {
+  "faded": "#76624c",
+  "gold": "#b08a3e",
+  "green": "#3e6b2e",
+  "ink": "#2b1d12",
+  "ink_desc": "#4a3520",
+  "light": "#f2e6cf",
+  "ochre": "#a8742a",
+  "rubric": "#7a1f17"
+ },
+ "images": {
+  "band_title": {
+   "atlas": {
+    "h": 112,
+    "w": 640,
+    "x": 756,
+    "y": 514
+   },
+   "desc": "wstega tytulu/imienia (3 wycinki)",
+   "game_h": 56.0,
+   "game_w": 320.0,
+   "nine_slice": {
+    "left": 96,
+    "right": 96
+   }
+  },
+  "bar_empty": {
+   "atlas": {
+    "h": 24,
+    "w": 64,
+    "x": 1880,
+    "y": 864
+   },
+   "desc": "pasek: puste lozysko",
+   "game_h": 12.0,
+   "game_w": 32.0
+  },
+  "btn_parch_disabled": {
+   "atlas": {
+    "h": 104,
+    "w": 360,
+    "x": 1398,
+    "y": 514
+   },
+   "desc": "tabliczka ze sznurem (jak ArmCard5Button623)",
+   "game_h": 52.0,
+   "game_w": 180.0,
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   }
+  },
+  "btn_parch_hover": {
+   "atlas": {
+    "h": 104,
+    "w": 360,
+    "x": 0,
+    "y": 652
+   },
+   "desc": "tabliczka ze sznurem (jak ArmCard5Button623)",
+   "game_h": 52.0,
+   "game_w": 180.0,
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   }
+  },
+  "btn_parch_normal": {
+   "atlas": {
+    "h": 104,
+    "w": 360,
+    "x": 362,
+    "y": 652
+   },
+   "desc": "tabliczka ze sznurem (jak ArmCard5Button623)",
+   "game_h": 52.0,
+   "game_w": 180.0,
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   }
+  },
+  "btn_parch_pressed": {
+   "atlas": {
+    "h": 104,
+    "w": 360,
+    "x": 724,
+    "y": 652
+   },
+   "desc": "tabliczka ze sznurem (jak ArmCard5Button623)",
+   "game_h": 52.0,
+   "game_w": 180.0,
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   }
+  },
+  "btn_wax_green": {
+   "atlas": {
+    "h": 104,
+    "w": 360,
+    "x": 1086,
+    "y": 652
+   },
+   "desc": "Done",
+   "game_h": 52.0,
+   "game_w": 180.0,
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   }
+  },
+  "btn_wax_red": {
+   "atlas": {
+    "h": 104,
+    "w": 360,
+    "x": 1448,
+    "y": 652
+   },
+   "desc": "Cancel / Abdicate / Sell",
+   "game_h": 52.0,
+   "game_w": 180.0,
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   }
+  },
+  "cartouche": {
+   "atlas": {
+    "h": 136,
+    "w": 600,
+    "x": 0,
+    "y": 514
+   },
+   "desc": "kartusz nazwy (3 wycinki)",
+   "game_h": 68.0,
+   "game_w": 300.0,
+   "nine_slice": {
+    "left": 72,
+    "right": 72
+   }
+  },
+  "divider_ink": {
+   "atlas": {
+    "h": 24,
+    "w": 480,
+    "x": 0,
+    "y": 946
+   },
+   "desc": "kreska z rombem",
+   "game_h": 12.0,
+   "game_w": 240.0
+  },
+  "extend_arrow": {
+   "atlas": {
+    "h": 68,
+    "w": 82,
+    "x": 730,
+    "y": 864
+   },
+   "desc": "z Pasek623/1_parchment",
+   "game_h": 34,
+   "game_w": 41
+  },
+  "fill_green": {
+   "atlas": {
+    "h": 24,
+    "w": 64,
+    "x": 482,
+    "y": 946
+   },
+   "desc": "pasek: zielen arrasu",
+   "game_h": 12.0,
+   "game_w": 32.0
+  },
+  "fill_ochre": {
+   "atlas": {
+    "h": 24,
+    "w": 64,
+    "x": 548,
+    "y": 946
+   },
+   "desc": "pasek: ochra",
+   "game_h": 12.0,
+   "game_w": 32.0
+  },
+  "fill_red": {
+   "atlas": {
+    "h": 24,
+    "w": 64,
+    "x": 614,
+    "y": 946
+   },
+   "desc": "pasek: czerwien Bayeux",
+   "game_h": 12.0,
+   "game_w": 32.0
+  },
+  "frame_cord": {
+   "atlas": {
+    "h": 96,
+    "w": 96,
+    "x": 986,
+    "y": 758
+   },
+   "desc": "ramka portretu/ikony (srodek przezroczysty)",
+   "game_h": 48.0,
+   "game_w": 48.0,
+   "nine_slice": {
+    "bottom": 24,
+    "left": 24,
+    "right": 24,
+    "top": 24
+   }
+  },
+  "icon_arrow_up": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 1476,
+    "y": 758
+   },
+   "desc": "z Pasek623/1_parchment",
+   "game_h": 40,
+   "game_w": 40
+  },
+  "icon_book": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 1558,
+    "y": 758
+   },
+   "desc": "z Pasek623/1_parchment",
+   "game_h": 40,
+   "game_w": 40
+  },
+  "icon_coin": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 1640,
+    "y": 758
+   },
+   "desc": "z Pasek623/1_parchment",
+   "game_h": 40,
+   "game_w": 40
+  },
+  "icon_crown": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 1722,
+    "y": 758
+   },
+   "desc": "z Pasek623/1_parchment",
+   "game_h": 40,
+   "game_w": 40
+  },
+  "icon_laurel": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 1804,
+    "y": 758
+   },
+   "desc": "z Pasek623/1_parchment",
+   "game_h": 40,
+   "game_w": 40
+  },
+  "icon_lens": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 1886,
+    "y": 758
+   },
+   "desc": "lupa drzeworytem",
+   "game_h": 40.0,
+   "game_w": 40.0
+  },
+  "icon_sack": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 0,
+    "y": 864
+   },
+   "desc": "z Pasek623/1_parchment",
+   "game_h": 40,
+   "game_w": 40
+  },
+  "icon_scroll": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 82,
+    "y": 864
+   },
+   "desc": "z Pasek623/1_parchment",
+   "game_h": 40,
+   "game_w": 40
+  },
+  "icon_ship": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 164,
+    "y": 864
+   },
+   "desc": "z Pasek623/1_parchment",
+   "game_h": 40,
+   "game_w": 40
+  },
+  "icon_star7": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 246,
+    "y": 864
+   },
+   "desc": "z Pasek623/1_parchment",
+   "game_h": 40,
+   "game_w": 40
+  },
+  "medallion_normal": {
+   "atlas": {
+    "h": 96,
+    "w": 96,
+    "x": 1084,
+    "y": 758
+   },
+   "desc": "filtry, cechy",
+   "game_h": 48.0,
+   "game_w": 48.0
+  },
+  "medallion_selected": {
+   "atlas": {
+    "h": 96,
+    "w": 96,
+    "x": 1182,
+    "y": 758
+   },
+   "desc": "filtry, cechy - wybrane",
+   "game_h": 48.0,
+   "game_w": 48.0
+  },
+  "page_arrow": {
+   "atlas": {
+    "h": 98,
+    "w": 78,
+    "x": 906,
+    "y": 758
+   },
+   "desc": "z Gora623/1_parchment",
+   "game_h": 49,
+   "game_w": 39
+  },
+  "portrait_bg": {
+   "atlas": {
+    "h": 8,
+    "w": 8,
+    "x": 824,
+    "y": 946
+   },
+   "desc": "z Gora623/1_parchment",
+   "game_h": 4,
+   "game_w": 4
+  },
+  "portrait_slot": {
+   "atlas": {
+    "h": 184,
+    "w": 250,
+    "x": 1302,
+    "y": 0
+   },
+   "desc": "z Gora623/1_parchment",
+   "game_h": 92,
+   "game_w": 125
+  },
+  "rosette": {
+   "atlas": {
+    "h": 20,
+    "w": 20,
+    "x": 680,
+    "y": 946
+   },
+   "desc": "z Pasek623/1_parchment",
+   "game_h": 10,
+   "game_w": 10
+  },
+  "row_alt": {
+   "atlas": {
+    "h": 48,
+    "w": 64,
+    "x": 914,
+    "y": 864
+   },
+   "desc": "wiersz co drugi (ciemniejszy o 6%)",
+   "game_h": 24.0,
+   "game_w": 32.0
+  },
+  "row_ext": {
+   "atlas": {
+    "h": 48,
+    "w": 64,
+    "x": 980,
+    "y": 864
+   },
+   "desc": "rozwiniecie wiersza (ciemniejsze)",
+   "game_h": 24.0,
+   "game_w": 32.0
+  },
+  "row_hover": {
+   "atlas": {
+    "h": 48,
+    "w": 64,
+    "x": 1046,
+    "y": 864
+   },
+   "desc": "wiersz najechany (cieply)",
+   "game_h": 24.0,
+   "game_w": 32.0
+  },
+  "row_light": {
+   "atlas": {
+    "h": 48,
+    "w": 64,
+    "x": 1112,
+    "y": 864
+   },
+   "desc": "wiersz jasny",
+   "game_h": 24.0,
+   "game_w": 32.0
+  },
+  "row_sel": {
+   "atlas": {
+    "h": 48,
+    "w": 64,
+    "x": 1178,
+    "y": 864
+   },
+   "desc": "wiersz wybrany: czerwony wash + linie atramentu u gory i u dolu",
+   "game_h": 24.0,
+   "game_w": 32.0
+  },
+  "screen_linen": {
+   "desc": "len arrasu, jasnosc 35%, winieta - tlo calego ekranu (alfa w grze 0,85)",
+   "file": "screen_linen.png",
+   "game_h": 1080,
+   "game_w": 1920,
+   "h": 1080,
+   "w": 1920
+  },
+  "scroll_knob": {
+   "atlas": {
+    "h": 64,
+    "w": 32,
+    "x": 814,
+    "y": 864
+   },
+   "desc": "suwak: zlota galka",
+   "game_h": 32.0,
+   "game_w": 16.0
+  },
+  "scroll_track": {
+   "atlas": {
+    "h": 128,
+    "w": 16,
+    "x": 602,
+    "y": 514
+   },
+   "desc": "suwak: sznur (pionowo, rozciagany)",
+   "game_h": 64.0,
+   "game_w": 8.0
+  },
+  "seal_round": {
+   "atlas": {
+    "h": 96,
+    "w": 96,
+    "x": 1280,
+    "y": 758
+   },
+   "desc": "Reset, przycisk +",
+   "game_h": 48.0,
+   "game_w": 48.0
+  },
+  "seal_wax_number": {
+   "atlas": {
+    "h": 96,
+    "w": 96,
+    "x": 1378,
+    "y": 758
+   },
+   "desc": "pieczec z liczba (poziom, pancerz) - liczbe pisze gra",
+   "game_h": 48.0,
+   "game_w": 48.0
+  },
+  "search_field": {
+   "atlas": {
+    "h": 80,
+    "w": 400,
+    "x": 328,
+    "y": 864
+   },
+   "desc": "pole wyszukiwania z wcieciem (3 wycinki)",
+   "game_h": 40.0,
+   "game_w": 200.0,
+   "nine_slice": {
+    "left": 24,
+    "right": 24
+   }
+  },
+  "section_rule": {
+   "atlas": {
+    "h": 32,
+    "w": 600,
+    "x": 1244,
+    "y": 864
+   },
+   "desc": "sznur z wezlem: naglowki grup (3 wycinki)",
+   "game_h": 16.0,
+   "game_w": 300.0,
+   "nine_slice": {
+    "left": 48,
+    "right": 8
+   }
+  },
+  "sep_h": {
+   "atlas": {
+    "h": 12,
+    "w": 120,
+    "x": 702,
+    "y": 946
+   },
+   "desc": "z Gora623/1_parchment",
+   "game_h": 6,
+   "game_w": 60
+  },
+  "sep_v": {
+   "atlas": {
+    "h": 120,
+    "w": 12,
+    "x": 620,
+    "y": 514
+   },
+   "desc": "z Gora623/1_parchment",
+   "game_h": 60,
+   "game_w": 6
+  },
+  "sheet": {
+   "atlas": {
+    "h": 272,
+    "w": 272,
+    "x": 514,
+    "y": 0
+   },
+   "desc": "karta/panel: pergamin, sznur na obwodzie, wezly celtyckie w gornych rogach (9 wycinkow + sheet_fill)",
+   "fill": "sheet_fill",
+   "game_h": 136.0,
+   "game_w": 136.0,
+   "nine_slice": {
+    "bottom": 104,
+    "left": 104,
+    "right": 104,
+    "top": 104
+   }
+  },
+  "sheet_fill": {
+   "atlas": {
+    "h": 512,
+    "w": 512,
+    "x": 0,
+    "y": 0
+   },
+   "desc": "srodek karty (rozciagany)",
+   "game_h": 256.0,
+   "game_w": 256.0
+  },
+  "sheet_plain": {
+   "atlas": {
+    "h": 120,
+    "w": 120,
+    "x": 634,
+    "y": 514
+   },
+   "desc": "jak sheet bez wezlow - panele waskie",
+   "fill": "sheet_fill",
+   "game_h": 60.0,
+   "game_w": 60.0,
+   "nine_slice": {
+    "bottom": 28,
+    "left": 28,
+    "right": 28,
+    "top": 28
+   }
+  },
+  "sort_arrow_ink": {
+   "atlas": {
+    "h": 32,
+    "w": 32,
+    "x": 1846,
+    "y": 864
+   },
+   "desc": "strzalka sortowania",
+   "game_h": 16.0,
+   "game_w": 16.0
+  },
+  "sort_bar": {
+   "atlas": {
+    "h": 60,
+    "w": 64,
+    "x": 848,
+    "y": 864
+   },
+   "desc": "pas naglowkow sortowania, sznur u dolu",
+   "game_h": 30.0,
+   "game_w": 32.0
+  },
+  "tab_hover": {
+   "atlas": {
+    "h": 104,
+    "w": 300,
+    "x": 0,
+    "y": 758
+   },
+   "desc": "zakladka - najechana",
+   "game_h": 52.0,
+   "game_w": 150.0
+  },
+  "tab_normal": {
+   "atlas": {
+    "h": 104,
+    "w": 300,
+    "x": 302,
+    "y": 758
+   },
+   "desc": "zakladka",
+   "game_h": 52.0,
+   "game_w": 150.0
+  },
+  "tab_selected": {
+   "atlas": {
+    "h": 104,
+    "w": 300,
+    "x": 604,
+    "y": 758
+   },
+   "desc": "zakladka wybrana - ciemniejsza z czerwona pieczecia",
+   "game_h": 52.0,
+   "game_w": 150.0
+  },
+  "tip_paper": {
+   "atlas": {
+    "h": 256,
+    "w": 512,
+    "x": 788,
+    "y": 0
+   },
+   "desc": "papier dymku (card5_tip_paper)",
+   "game_h": 128.0,
+   "game_w": 256.0
+  },
+  "top_arras": {
+   "desc": "pas 150 j. u gory: arras, pergamin, dolny zloty sznur (3 wycinki)",
+   "file": "top_arras.png",
+   "game_h": 150,
+   "game_w": 1920,
+   "h": 300,
+   "nine_slice": {
+    "left": 64,
+    "right": 64
+   },
+   "w": 3840
+  }
+ },
+ "version": "624"
+}

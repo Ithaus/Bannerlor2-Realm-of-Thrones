@@ -291,7 +291,8 @@ namespace Armoury
         /// <summary>Drzewo zniknelo (nowy film) - zapisy dawnych widzetow bez znaczenia; zapisy pedzli fabryki zostaja.</summary>
         private static void Forget()
         {
-            _root = _mapBar = _leftFrame = _center = _info = _launch = _army = _armyBtn = _infoContent = _mock = null;
+            InfoRestore();   // 624a: panel liczb schowany poza mapa wraca (ten sam widzet moze trafic do nowego drzewa)
+            _root =_mapBar = _leftFrame = _center = _info = _launch = _army = _armyBtn = _infoContent = _mock = null;
             _shiftU = 0f;
             _framesHidden = 0; _shiftConflictLogged = false; _iconsCentred = 0;
             // Recenzja 623m: nasze tla i choragwie zdjete z rodzica, jesli jeszcze zyje (gra wymienila MapBar/CenterPanel przy tym samym korzeniu) -
@@ -1125,6 +1126,8 @@ namespace Armoury
         {
             var a = _cur;
             if (a == null) return;
+            bool onMap = OnMap();
+            InfoOffMap(onMap);
             if (_bgLeft != null && _mapBar != null)
             {
                 float w = 0f;   // szerokosc nawigacji w jednostkach gry: przyciski (rozmiar z warstwy tla, co klatke) + odstepy
@@ -1138,6 +1141,8 @@ namespace Armoury
                 }
                 _bgLeft.SuggestedWidth = LeftPad + w + 16f;
                 _bgLeft.IsVisible = _mapBar.IsVisible;
+                // 624: poza mapa (ekrany pelnoekranowe) lewy panel "sam sznur" - bez arrasu i choragwi (plan 624 pkt 0.4); na mapie wedlug ozdobnikow
+                if (a.LeftPlain != null) SetSlices(_bgLeft, onMap ? a.Left : a.LeftPlain, onMap ? a.LeftL : a.LeftPlainL, onMap ? a.LeftR : a.LeftPlainR);
             }
             if (_bgRight != null && _infoContent != null)
             {
@@ -1147,7 +1152,7 @@ namespace Armoury
             if (_center != null)
             {
                 float y = _center.PositionYOffset - 6f;
-                if (_bgCentre != null) { _bgCentre.PositionYOffset = y; _bgCentre.IsVisible = _center.IsVisible; }
+                if (_bgCentre != null) { _bgCentre.PositionYOffset = y; _bgCentre.IsVisible = _center.IsVisible && onMap; }   // 624a: poza mapa bez tla zegara i choragwi
                 if (_launch != null) _launch.PositionYOffset = y;
                 Shift();
                 // 623m: choragwie jada z tlem srodka (przesuniecie w lewo, wysuwanie zegara); x = srodek choragwi wzgledem srodka ekranu
@@ -1164,6 +1169,135 @@ namespace Armoury
                 var s = a.Get(k);
                 if (s != null && !ReferenceEquals(l.Parch.Sprite, s)) l.Parch.Sprite = s;
             }
+        }
+
+        private static bool _infoHid, _infoVisBefore;
+        private static int _offMapLogged;
+
+        /// <summary>624a: na wierzchu mapa (MapScreen). Warstwa paska gry jest globalna (GauntletMapBarGlobalLayer, rzad 202): gra wlacza ja takze nad
+        /// pelnoekranowymi ekranami otwieranymi z nawigacji (postac, ekwipunek, druzyna, zadania, rod, krolestwo - INavigationHandler.IsAnyElementActive),
+        /// wtedy MapTimeControl.IsInMap = false, panel zegara zjezdza w dol (stan Disabled +100), zbiorka armii znika (GetIsGatherArmyVisible).</summary>
+        private static bool OnMap()
+        {
+            return ScreenManager.TopScreen is SandBox.View.Map.MapScreen;
+        }
+
+        /// <summary>624a: prawy panel liczb (InfoBarWidget gry 541x99 z naszym tlem stylu) schowany, gdy na wierzchu nie jest mapa - na ekranach pelnoekranowych
+        /// zaslanial dol prawej kolumny (pole Search ekwipunku, naglowek Prisoners druzyny, dolne wiersze list), bo te ekrany zostawiaja na dole tylko ok.
+        /// 70 jednostek (SidePanel.MarginBottom ekwipunku), a rozwiniety panel ma 99 (plus sznur stylu). Na ekranie zostaje tylko lewa nawigacja (przyciski 52,
+        /// nasze tlo 62 - miesci sie w 70). Widocznosc wiaze gra (@IsInfoBarEnabled, zmiana tylko przy smierci bohatera) - dlatego zapamietana wartosc sprzed
+        /// schowania i przywrocenie po powrocie na mape (oraz przy Off / nowym drzewie), z tym samym warunkiem co MapInfoVM (bohater zyje).</summary>
+        private static void InfoOffMap(bool onMap)
+        {
+            if (_info == null) return;
+            if (!onMap)
+            {
+                if (!_infoHid) { _infoHid = true; _infoVisBefore = _info.IsVisible; }
+                if (_info.IsVisible) _info.IsVisible = false;
+                if (_offMapLogged < 1)
+                {
+                    _offMapLogged++;
+                    Log.Info(P + "624a: ekran pelnoekranowy nad mapa (" + (ScreenManager.TopScreen != null ? ScreenManager.TopScreen.GetType().Name : "?") + ") - prawy panel liczb schowany, zostaje lewa nawigacja (jak miejsce zostawione przez gre).");
+                }
+            }
+            else InfoRestore();
+        }
+
+        // ------------------------------------------------------------ 624: prostokaty paska dla wspolnej dolnej linii ekranow (ScreenSkin624.BottomLine624)
+
+        private static Widget _r624Root, _r624Nav, _r624Frame, _r624Info, _r624Army;
+        private static int _r624At = Environment.TickCount - 100000;
+
+        /// <summary>624: prostokaty paska mapy w pikselach ekranu z ukladu poprzedniej klatki: leftTop / rightTop - wysokosc od dolu ekranu do gory lewej
+        /// czesci (tlo nawigacji stylu ArmBar623Left albo nawigacja i ramka gry) i prawej (panel liczb InfoBarWidget z animacja rozwijania, tabliczka zbiorki
+        /// MapGatherArmyButton) - 0, gdy niewidoczna (624a: panel liczb schowany poza mapa); leftRight - prawa krawedz lewej czesci, rightLeft - lewa krawedz
+        /// prawej (0 - brak); screenH - wysokosc ekranu. Pasek w wygladzie gry (styl Off albo drzewo bez stylu) - pomiar z widzetow gry (szukanie co 0,5 s).
+        /// false - brak warstwy paska albo pasek wylaczony przez gre (np. kuznia - poza nawigacja) albo brak pomiaru.</summary>
+        internal static bool BarRects624(out float leftTop, out float rightTop, out float leftRight, out float rightLeft, out float screenH)
+        {
+            leftTop = rightTop = leftRight = rightLeft = screenH = 0f;
+            if (!Geom624.Ok) return false;
+            Widget root, nav, frame, info, army, bg;
+            if (_root != null && _applied != 0 && (_mapBar == null || Alive(_mapBar)))
+            {
+                root = _root; nav = _mapBar; frame = null; info = _info; army = _armyBtn ?? _army; bg = _bgLeft;
+            }
+            else
+            {
+                if (_r624Root == null || unchecked(Environment.TickCount - _r624At) >= 500)
+                {
+                    _r624At = Environment.TickCount;
+                    var r = FindRoot();
+                    if (!ReferenceEquals(r, _r624Root) || (_r624Nav != null && !InTree(_r624Nav, r)))
+                    {
+                        _r624Root = r;
+                        _r624Nav = r != null ? r.FindChild("MapBar", true) : null;
+                        _r624Frame = _r624Nav != null ? FindLeftFrame(_r624Nav.ParentWidget) : null;
+                        _r624Info = r != null ? r.FindChild("InfoBarWidget", true) : null;
+                        _r624Army = r != null ? r.FindChild("MapGatherArmyButton", true) : null;
+                    }
+                }
+                root = _r624Root; nav = _r624Nav; frame = _r624Frame; info = _r624Info; army = _r624Army; bg = null;
+            }
+            if (root == null) return false;
+            screenH = Geom624.SizeY(root);
+            if (screenH < 1f) return false;
+            bool any = false;
+            Up(root, bg, screenH, ref leftTop, ref leftRight, true, ref any);
+            Up(root, nav, screenH, ref leftTop, ref leftRight, true, ref any);
+            Up(root, frame, screenH, ref leftTop, ref leftRight, true, ref any);
+            float rl = float.MaxValue;
+            Up(root, info, screenH, ref rightTop, ref rl, false, ref any);
+            Up(root, army, screenH, ref rightTop, ref rl, false, ref any);
+            rightLeft = rl == float.MaxValue ? 0f : rl;
+            return any;
+        }
+
+        private static void Up(Widget root, Widget w, float screenH, ref float top, ref float edge, bool left, ref bool any)
+        {
+            if (w == null || !VisibleIn(w, root)) return;
+            float h = Geom624.SizeY(w);
+            if (h < 1f) return;
+            float y = Geom624.PosY(w);
+            if (y >= screenH - 0.5f) return;   // wysuniety pod ekran (stan Disabled)
+            float t = screenH - y;
+            if (t > top) top = t;
+            float x = Geom624.PosX(w);
+            if (left) { float r = x + Geom624.SizeX(w); if (r > edge) edge = r; }
+            else if (x < edge) edge = x;
+            any = true;
+        }
+
+        /// <summary>624: widzet i wszyscy rodzice do korzenia widoczni (pasek wylaczony przez gre - IsVisible=@IsEnabled na kontenerze).</summary>
+        private static bool VisibleIn(Widget w, Widget root)
+        {
+            Widget p = w;
+            for (int i = 0; i < 48 && p != null; i++)
+            {
+                if (!p.IsVisible) return false;
+                if (ReferenceEquals(p, root)) return true;
+                p = p.ParentWidget;
+            }
+            return false;
+        }
+
+        private static bool InTree(Widget w, Widget root)
+        {
+            Widget p = w;
+            for (int i = 0; i < 48 && p != null; i++) { if (ReferenceEquals(p, root)) return true; p = p.ParentWidget; }
+            return false;
+        }
+
+        private static void InfoRestore()
+        {
+            if (!_infoHid) return;
+            _infoHid = false;
+            try
+            {
+                bool alive = Hero.MainHero != null && Hero.MainHero.IsAlive;
+                if (_info != null) _info.IsVisible = _infoVisBefore && alive;
+            }
+            catch { }
         }
 
         /// <summary>623q: tlo zbiorki armii bez obrazka - wszystkie warstwy (domyslne i stanow) przezroczyste we WLASNYM klonie pedzla (Off oddaje klon gry).</summary>
@@ -1471,7 +1605,9 @@ namespace Armoury
 
         internal static string PhotoNote()
         {
-            return "styl " + _applied + (_applied > 0 && _applied < BarSkinAssets623.Names.Length ? " " + BarSkinAssets623.Names[_applied] : " (gra)") + "; " + Summary();
+            var top = ScreenManager.TopScreen;
+            return "styl " + _applied + (_applied > 0 && _applied < BarSkinAssets623.Names.Length ? " " + BarSkinAssets623.Names[_applied] : " (gra)")
+                   + ", ekran=" + (top != null ? top.GetType().Name : "-") + (top != null && !OnMap() && _cur != null && _cur.LeftPlain != null ? " (lewy panel: sam sznur)" : "") + "; " + Summary();   // 624
         }
     }
 }
