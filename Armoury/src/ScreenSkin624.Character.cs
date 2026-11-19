@@ -25,7 +25,7 @@ namespace Armoury
     ///  - gora: tabbar_long bez obrazka, pod imieniem wstega band_title; przycisk listy postaci = tabliczka pergaminu (postac/name_btn*), imie atramentem,
     ///    poziom na woskowej pieczeci (seal_wax_number), panel postepu = sheet_plain, pasek XP: lozysko bar_empty + ochra; strzalki postaci = page_arrow
     ///    (Next ma HorizontalFlip w pedzlu gry - zostaje);
-    ///  - lewa karta: Frame1.Broken.Left bez warstw (wlasny klon), tlo "sheet" jako pierwsze dziecko (jedzie z animacja wysuwania), naglowek bez
+    ///  - lewa karta: Frame1.Broken.Left bez warstw (wlasny klon), tlo "sheet" jako rodzenstwo karty (624y; kopiuje animacje wysuwania), naglowek bez
     ///    left_panel_stone, "Skills" atramentem 40, punkty atrybutow/focus czerwienia; kafle SkillGridItem (OBA warianty siatki, RowWatcher) - klon pedzla
     ///    z warstwami postac/tile (jasny pergamin z ramka atramentu), hover jasniejszy ze zlotym sznurem, wybrany czerwona ramka; nazwy atramentem, liczba
     ///    rubryka (nie do nauki - wyblakla), kreski focus atramentem; mozaiki ROT i rozmiary kafli bez zmian (samouczek StoryMode); atrybuty (oba warianty)
@@ -48,11 +48,12 @@ namespace Armoury
         private static int _chScanAt = -1;
         private static Widget _chMovie, _chPrefab, _chLeft, _chLeftHead, _chInner, _chCenter, _chRightCol, _chRole, _chTopTabbar, _chProgPanel, _chDropdown, _chDropBtn,
                               _chName, _chPrev, _chNext, _chLevelBg, _chLevelIcon, _chXpFill, _chXpGlow, _chSkillBar, _chSkillFill, _chSkillGlow, _chSkillFrame,
-                              _chPerkBox, _chPerkEmpty, _chPerkClip, _chPerkGreen, _chSeps, _chXpWidget, _chFocus, _chEffects, _chBk;
+                              _chPerkBox, _chPerkEmpty, _chPerkClip, _chPerkGreen, _chSeps, _chXpWidget, _chFocus, _chEffects, _chBk, _chXpText;
         private static readonly List<Widget> _chGrids = new List<Widget>(), _chAttrs = new List<Widget>(), _chDiv = new List<Widget>(), _chPopPanels = new List<Widget>(),
                                              _chPopFrames = new List<Widget>(), _chPopDiv = new List<Widget>(), _chPopBtns = new List<Widget>(), _chBigPts = new List<Widget>(),
                                              _chTexts = new List<Widget>(), _chAddIcons = new List<Widget>(), _chCloseX = new List<Widget>(), _chScan = new List<Widget>(),
-                                             _chPeopleGrids = new List<Widget>(), _chShadeWalk = new List<Widget>();
+                                             _chPeopleGrids = new List<Widget>(), _chShadeWalk = new List<Widget>(),
+                                             _chLifeTexts = new List<Widget>();
         private static string _chLastName;
         private static int _chPopVis = -1;
         private static bool _chOverlapLogged, _chAttrLogged;
@@ -70,9 +71,9 @@ namespace Armoury
             _chScanAt = -1;
             _chMovie = _chPrefab = _chLeft = _chLeftHead = _chInner = _chCenter = _chRightCol = _chRole = _chTopTabbar = _chProgPanel = _chDropdown = _chDropBtn = null;
             _chName = _chPrev = _chNext = _chLevelBg = _chLevelIcon = _chXpFill = _chXpGlow = _chSkillBar = _chSkillFill = _chSkillGlow = _chSkillFrame = null;
-            _chPerkBox = _chPerkEmpty = _chPerkClip = _chPerkGreen = _chSeps = _chXpWidget = _chFocus = _chEffects = _chBk = null;
+            _chPerkBox = _chPerkEmpty = _chPerkClip = _chPerkGreen = _chSeps = _chXpWidget = _chFocus = _chEffects = _chBk = _chXpText = null;
             _chGrids.Clear(); _chAttrs.Clear(); _chDiv.Clear(); _chPopPanels.Clear(); _chPopFrames.Clear(); _chPopDiv.Clear(); _chPopBtns.Clear();
-            _chBigPts.Clear(); _chTexts.Clear(); _chAddIcons.Clear(); _chCloseX.Clear(); _chScan.Clear(); _chPeopleGrids.Clear(); _chShadeWalk.Clear();
+            _chBigPts.Clear(); _chTexts.Clear(); _chAddIcons.Clear(); _chCloseX.Clear(); _chScan.Clear(); _chPeopleGrids.Clear(); _chShadeWalk.Clear(); _chLifeTexts.Clear();
             _chLastName = null; _chPopVis = -1; _chOverlapLogged = false; _chAttrLogged = false;
         }
 
@@ -156,6 +157,9 @@ namespace Armoury
                         case "CharacterDeveloper.RightPanel.Title.Text": case "CharacterDeveloper.RightPanel.FreeFocus.Text.Prox": case "CharacterDeveloper.Title.Text":
                             _chTexts.Add(w);
                             break;
+                        case "Clan.Leader.Text":   // 624y: okno Education BK - nazwa i efekty stylu zycia (czcionka ROT "Game of Thrones")
+                            if (w is RichTextWidget) _chLifeTexts.Add(w);
+                            break;
                     }
                     continue;
                 }
@@ -182,6 +186,16 @@ namespace Armoury
                 }
             }
             _chScan.Clear();
+            // 624y: napis "XP 4881578/5758047" (RichTextWidget LevelProgressText - rodzenstwo LevelProgressBackground, wyrownanie Center; drugi napis
+            // HeroNextLevelText gry jest ukryty i wyrownany do prawej)
+            var lvlParent = _chLevelBg != null ? _chLevelBg.ParentWidget : null;
+            if (lvlParent != null)
+                for (int i = 0; i < lvlParent.ChildCount; i++)
+                {
+                    var tw = lvlParent.GetChild(i) as RichTextWidget;
+                    if (tw != null && tw.HorizontalAlignment == HorizontalAlignment.Center
+                        && Scr624Ctx.BaseName(c.GameBrush(tw)) == "CharacterDeveloper.GridSkillName.Text") { _chXpText = tw; break; }
+                }
             // Party Role: ostatni ListPanel prawej kolumny (bez Id; obok Traits i modelu)
             if (_chRightCol != null)
                 for (int i = _chRightCol.ChildCount - 1; i >= 0; i--)
@@ -197,9 +211,9 @@ namespace Armoury
         {
             _chMovie = _chPrefab = _chLeft = _chLeftHead = _chInner = _chCenter = _chRightCol = _chRole = _chTopTabbar = _chProgPanel = _chDropdown = _chDropBtn = null;
             _chName = _chPrev = _chNext = _chLevelBg = _chLevelIcon = _chXpFill = _chXpGlow = _chSkillBar = _chSkillFill = _chSkillGlow = _chSkillFrame = null;
-            _chPerkBox = _chPerkEmpty = _chPerkClip = _chPerkGreen = _chSeps = _chXpWidget = _chFocus = _chEffects = _chBk = null;
+            _chPerkBox = _chPerkEmpty = _chPerkClip = _chPerkGreen = _chSeps = _chXpWidget = _chFocus = _chEffects = _chBk = _chXpText = null;
             _chGrids.Clear(); _chAttrs.Clear(); _chDiv.Clear(); _chPopPanels.Clear(); _chPopFrames.Clear(); _chPopDiv.Clear(); _chPopBtns.Clear();
-            _chBigPts.Clear(); _chTexts.Clear(); _chAddIcons.Clear(); _chCloseX.Clear(); _chPeopleGrids.Clear();
+            _chBigPts.Clear(); _chTexts.Clear(); _chAddIcons.Clear(); _chCloseX.Clear(); _chPeopleGrids.Clear(); _chLifeTexts.Clear();
         }
 
         private static bool IsLeftPanel(Scr624Ctx c, Widget w)
@@ -231,7 +245,7 @@ namespace Armoury
         {
             string tn = w.GetType().Name;
             return tn.IndexOf("Dropdown", StringComparison.Ordinal) >= 0 || tn == "MapBarUnreadBrushWidget" || tn == "ValueBasedVisibilityWidget"
-                   || w.Id == "DropdownClipWidget" || ChPeopleGrid(w);
+                   || w.Id == "DropdownClipWidget" || ChPeopleGrid(w) || ReferenceEquals(w, _chXpText);
         }
 
         /// <summary>624z: siatki postaci okna Faith BK (FaithfulGrid/ClergyGrid). Setki wierszy po 4 widzety zjadaly limit 6000 przejscia InkPass,
@@ -451,6 +465,9 @@ namespace Armoury
                 c.Put(_chLevelBg, F624.Alpha, 1f);
             }
             if (_chXpFill != null) c.PutSpr(_chXpFill, a.Get("fill_ochre"));
+            // 624y: napis XP na pasku - jasny z poswiata gry (InkPass go pomija), 16 zamiast 14: ciemny atrament 14 na ochrze byl nieczytelny (623z4)
+            var xpT = _chXpText as BrushWidget;
+            if (xpT != null) Scr624Ctx.Ink(c.Own(xpT), Ink624.Light, 16);
             if (_chXpGlow != null) c.PutSpr(_chXpGlow, null);
         }
 
@@ -474,7 +491,11 @@ namespace Armoury
             {
                 var b = c.Own(lp);
                 if (b != null) Scr624Ctx.HideLayers(b);
-                c.InsertBg(lp, "left_sheet", "sheet", -6f, -6f, -6f, -6f, 1f, 0);
+                // 624y: tlo jako RODZENSTWO karty (kopiuje uklad, PositionXOffset animacji i rozmiar co klatke), nie dziecko: karta gry ma
+                // HeightSizePolicy CoverChildren, a dziecko StretchToParent z marginesami -6 rozpychalo ja do 1080 j. (log at-623z4: "lewa karta
+                // gora=-30.5 dol=1049.5" przy siatce 58.5-886.5) - przy VerticalAlignment Center karta wyjezdzala nad gore ekranu (naglowek "Skills"
+                // ucinany), a pod rzedem WIS zostawalo ok. 160 j. pustego pergaminu. Ten sam klucz - stare tlo-dziecko odpinane przy pierwszym przegladzie.
+                c.InsertBgSibling(lp, "left_sheet", "sheet", 6f, 1f);
             }
             if (_chLeftHead != null) c.PutSpr(_chLeftHead, null);
             for (int i = 0; i < _chGrids.Count; i++) c.Rows("grid" + i, _chGrids[i], _chTileStyle);
@@ -605,6 +626,39 @@ namespace Armoury
             // widocznym oknie (setki wierszy co przeglad tylko wtedy, gdy ktos na nie patrzy)
             for (int i = 0; i < _chPeopleGrids.Count && i < 4; i++)
                 if (VisibleChain(_chPeopleGrids[i])) c.Rows("people" + i, _chPeopleGrids[i], _chPersonStyle);
+            ChLifeFont(c);
+        }
+
+        private static TaleWorlds.TwoDimension.Font _chBodyFont;
+        private static bool _chBodyFontTried;
+
+        /// <summary>624y: okno Education BK - efekty stylu zycia ("Combat experience in tournaments increased by 200%") maja pedzel Clan.Leader.Text,
+        /// ktory ROT przestawia na czcionke "Game of Thrones" (same wersaliki, glify wyzsze niz wiersz). RichTextWidget CoverChildren mierzy wiersz
+        /// mniejszy niz rysowane litery, wiec w liscie VerticalBottomToTop efekty nachodza na "Second skill" i na nazwe stylu (zdjecie at-623z4).
+        /// To uklad BK + czcionka ROT, nie nasz pedzel (rozmiar 20 i czcionka jak w grze; styl zmienial tylko kolor i cien) - na pergaminie efekty
+        /// dostaja czcionke opisow (FiraSansExtraCondensed-Regular, rozmiar gry). Nazwa stylu (Brush.FontSize 30, np. "GLADIATOR") zostaje w czcionce ROT.</summary>
+        private static void ChLifeFont(Scr624Ctx c)
+        {
+            if (_chLifeTexts.Count == 0) return;
+            if (!_chBodyFontTried)
+            {
+                _chBodyFontTried = true;
+                try { _chBodyFont = TaleWorlds.Engine.GauntletUI.UIResourceManager.FontFactory != null ? TaleWorlds.Engine.GauntletUI.UIResourceManager.FontFactory.GetFont("FiraSansExtraCondensed-Regular") : null; }
+                catch { _chBodyFont = null; }
+                if (_chBodyFont == null) Log.Info(P + "postac: czcionki FiraSansExtraCondensed-Regular brak - efekty stylu zycia (Education BK) w czcionce ROT.");
+            }
+            var f = _chBodyFont;
+            if (f == null) return;
+            for (int i = 0; i < _chLifeTexts.Count; i++)
+            {
+                var bw = _chLifeTexts[i] as BrushWidget;
+                if (bw == null) continue;
+                var game = c.GameBrush(bw);
+                if (game == null || GameSize(game) > 24) continue;   // nazwa stylu (30) - tytul w czcionce ROT
+                var b = c.Own(bw);
+                if (b == null) continue;
+                foreach (var st in b.Styles) if (st != null && !ReferenceEquals(st.Font, f)) st.Font = f;
+            }
         }
 
         /// <summary>624z: wiersz siatki postaci okna Faith BK (ButtonWidget Encyclopedia.SubPage.Element): podpis atramentem bez cienia. Portret
