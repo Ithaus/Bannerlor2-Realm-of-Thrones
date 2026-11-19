@@ -16,7 +16,7 @@ namespace Armoury
     /// Uklad:
     ///  - tlo ekranu: przygaszony len (Backdrop bez pasa 150 j.), gora (TopPanel 196 j., kingdom_top_header) - arras z Bayeux jako nasze tlo w TopPanel
     ///    (jedzie z animacja wejscia); nazwa krolestwa na kartuszu (tabbar_long schowany), przywodca w portrait_slot, Leave Kingdom - pieczec czerwona,
-    ///    Storyline Wars (ROT) i inne przyciski w KingdomNamePanel - tabliczka pergaminu; zakladki (wszystkie dzieci KingdomTabControlListPanel, takze
+    ///    Storyline Wars (ROT, wstawka Append za KingdomNamePanel) i inne obce przyciski w TopPanel - tabliczka pergaminu; zakladki (wszystkie dzieci KingdomTabControlListPanel, takze
     ///    Factions i BannerKings) - proporce tab_*, napis atramentem;
     ///  - panele zakladek (ClansPanel, FiefsPanel, PoliciesPanel, ArmiesPanel, DiplomacyPanel, BannerKingsPanel - widoczny): arkusz pergaminu (sheet) na
     ///    calym obszarze tresci, ilustracje background_illustration_* schowane, ramka listy Frame1Brush przezroczysta, naglowki sortowania i zwijania
@@ -150,25 +150,28 @@ namespace Armoury
 
             if (abd != null)
             {
+                var red = a.Get("btn_wax_red");
                 for (int i = 0; i < abd.ChildCount; i++)
                 {
                     var bw = abd.GetChild(i) as ButtonWidget;
                     if (bw == null) continue;
-                    KdPlate(c.Own(bw), a.Get("btn_wax_red"), a.Get("btn_wax_red"), a.Get("btn_wax_red"), a.Get("btn_wax_red"), a.Get("btn_parch_disabled"), null);
+                    var b = c.Own(bw);
+                    KdPlate(b, red, red, red, red, red, null);
+                    KdGreyDisabled(b);   // recenzja 624k: nieaktywny - szary wosk (jasny napis gry czytelny), nie pergamin z jasnym napisem
                 }
             }
 
-            // KingdomNamePanel: nazwa atramentem; obce przyciski (ROT StorylineWarsButton) poza KingdomName - tabliczka pergaminu
-            KdNameAndExtras(c, a, name, kn);
+            // nazwa atramentem na kartuszu; obce przyciski w TopPanel (ROT Storyline Wars - wstawka Append ZA KingdomNamePanel, rodzenstwo w TopPanel)
+            KdNameAndExtras(c, a, top, name, kn, leader, abd, tabs);
         }
 
         private static readonly List<Widget> _kdTmp = new List<Widget>();
 
-        private static void KdNameAndExtras(Scr624Ctx c, ScreenSkinAssets624 a, Widget name, Widget kn)
+        private static void KdNameAndExtras(Scr624Ctx c, ScreenSkinAssets624 a, Widget top, Widget name, Widget kn, Widget leader, Widget abd, Widget tabs)
         {
             _kdTmp.Clear();
-            var all = c.All(name);
-            for (int i = 0; i < all.Count; i++) _kdTmp.Add(all[i]);   // kopia - InkPass/Own nizej nie uzywaja All, ale lista wspolna
+            var all = c.All(top);
+            for (int i = 0; i < all.Count; i++) _kdTmp.Add(all[i]);   // kopia - InkPass nizej ma wlasna liste, ale All jest wspolna
             for (int i = 0; i < _kdTmp.Count; i++)
             {
                 var w = _kdTmp[i];
@@ -176,12 +179,24 @@ namespace Armoury
                 if (bw == null) continue;
                 string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
                 if (bn == "Kingdom.NameTitle.Text") { Scr624Ctx.Ink(c.Own(bw), Ink624.Text); continue; }
-                if (!(w is ButtonWidget) || (kn != null && Under(w, kn))) continue;
-                if (bn == "Kingdom.Name.Edit.Button") continue;
+                // recenzja 624k: skrzynka nazwy (tabbar_long_namebox, ciemna) schowana - nazwa atramentem stoi na kartuszu, nie na ciemnym tle
+                if (bn == "Kingdom.Name.Edit.Button") { Scr624Ctx.HideLayers(c.Own(bw)); continue; }
+                if (!(w is ButtonWidget) || ReferenceEquals(w, leader)) continue;
+                if ((kn != null && Under(w, kn)) || (abd != null && Under(w, abd)) || (tabs != null && Under(w, tabs))) continue;
                 KdButton(c, a, (ButtonWidget)w);
                 c.InkPass(w);
             }
             _kdTmp.Clear();
+        }
+
+        /// <summary>Styl Disabled plakietki woskowej: obrazek szary (nasycenie -100, ciemniej) - jasny napis gry na nim czytelny.</summary>
+        private static void KdGreyDisabled(Brush b)
+        {
+            var st = b != null ? b.GetStyle("Disabled") : null;
+            var l = st != null ? st.GetLayer("Default") : null;
+            if (l == null) return;
+            if (l.SaturationFactor != -100f) l.SaturationFactor = -100f;
+            if (l.ValueFactor != -25f) l.ValueFactor = -25f;
         }
 
         private static bool Under(Widget w, Widget anc)
@@ -216,7 +231,9 @@ namespace Armoury
             var done = c.FindByBrush(root, "Standard.DialogCloseButtons.DoneButton") as BrushWidget;
             if (done == null) return;
             var g = a.Get("btn_wax_green");
-            KdPlate(c.Own(done), g, g, g, g, a.Get("btn_parch_disabled"), null);
+            var b = c.Own(done);
+            KdPlate(b, g, g, g, g, g, null);
+            KdGreyDisabled(b);   // recenzja 624k: jasny napis Done czytelny takze w stanie nieaktywnym
         }
 
         // ------------------------------------------------------------ panele zakladek
@@ -246,7 +263,7 @@ namespace Armoury
                     if (sn.IndexOf("background_illustration", StringComparison.OrdinalIgnoreCase) >= 0) c.PutSpr(w, null);
                     else if (sn == "GradientDivider_9") { if (divider != null) c.PutSpr(w, divider); }
                     else if (sn.EndsWith("header_policies", StringComparison.OrdinalIgnoreCase) || sn.EndsWith("scroll_header", StringComparison.OrdinalIgnoreCase)) { if (sortBar != null) c.PutSpr(w, sortBar); }
-                    else if (sn == "BlankWhiteSquare_9" && w.Id != "FillWidget") KdWashDark(c, w);
+                    else if (sn == "BlankWhiteSquare_9" && w.Id != "FillWidget" && !KdInDropdown(w, p)) KdWashDark(c, w);
                     continue;
                 }
                 string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
@@ -298,6 +315,15 @@ namespace Armoury
             if (bw == null || c == null) return false;
             string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
             return bn != null && (bn.StartsWith("SPOptions.Dropdown", StringComparison.Ordinal) || bn == "Standard.DropdownItem" || bn == "ShowOnMap.Button");
+        }
+
+        /// <summary>Recenzja 624k: widzet w liscie rozwijanej (DropdownWidget - SelectionList Diplomacy #100404FF) - tlo listy zostaje ciemne,
+        /// bo jej pozycje (SPOptions.Dropdown.Item.Text) zostaja jasne (KdExcept); wash zrobilby z nich jasny napis na pergaminie.</summary>
+        private static bool KdInDropdown(Widget w, Widget stop)
+        {
+            for (var x = w; x != null && !ReferenceEquals(x, stop); x = x.ParentWidget)
+                if (Scr624Ctx.IsType(x.GetType(), "DropdownWidget")) return true;
+            return false;
         }
 
         /// <summary>Ciemny podklad (BlankWhiteSquare_9 z kolorem #000000xx) na pergaminie - lekki wash atramentu (atrament na nim czytelny).</summary>
