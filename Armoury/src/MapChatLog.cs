@@ -242,7 +242,9 @@ namespace Armoury
             // 623i: dziennik na pergaminie po prawej (klucz ParchmentLog623) - mapa bez okien i bez okna wydarzenia; zasilany z MessageHistory gry, niezalezny od widzetu gry
             bool storyOn = onMap && StoryPictures.EventWindowOnStack();
             bool clean = onMap && NoWindows(ms);
-            bool ours = ParchStep(ms, clean && !storyOn);
+            // 623s2: karta decyzji na srodku (Card5Ask) nie zdejmuje pergaminu - stoi po prawej nad paskiem, poza karta; bez tego wracal goly dziennik gry
+            // (lewy dolny rog, na karcie menu osady pelnej wysokosci) albo nie bylo zadnego dziennika ani przycisku Log
+            bool ours = ParchStep(ms, onMap && !storyOn && (clean || NoWindows(ms, true)));
             if (!Alive())
             {
                 if (_w != null && _pos != PosGame) { try { _w.MarginLeft = _origLeft; _w.MarginBottom = _origBottom; } catch { } }   // odpadly widzet - marginesy prefabu
@@ -282,7 +284,7 @@ namespace Armoury
 
         /// <summary>Bez okien na MapScreen (z menu albo bez): ucieczka, zarzadzanie, werbunek, okienka gry, encyklopedia, okno wyniku kucia Armoury, tabela turnieju,
         /// rozmowa, pytanie. Menu osady samo w sobie nie jest oknem - o pozycji decyduje IsInMenu.</summary>
-        private static bool NoWindows(MapScreen ms)
+        private static bool NoWindows(MapScreen ms, bool cardsOk = false)
         {
             if (ms.IsEscapeMenuOpened || ms.IsInTownManagement || ms.IsInRecruitment || ms.IsInArmyManagement || ms.IsInHideoutTroopManage
                 || ms.IsMarriageOfferPopupActive || ms.IsHeirSelectionPopupActive || ms.IsMapIncidentActive || ms.IsInCampaignOptions || ms.IsInBattleSimulation) return false;
@@ -293,7 +295,7 @@ namespace Armoury
             if (ms.FindLayer<ScreenLayer>("MapTournamentLeaderboard") != null) return false;
             var cm = Campaign.Current != null ? Campaign.Current.ConversationManager : null;
             if (cm != null && cm.IsConversationInProgress) return false;
-            return !Card5Ask.AnyActive();
+            return cardsOk || !Card5Ask.AnyActive();   // 623s2: cardsOk - pergamin 623i zostaje pod karta decyzji
         }
 
         /// <summary>Klucze dziennika: z MCM wprost (zmiana w MCM dziala od razu, takze w zatrzymanym menu), bez MCM albo po 3 bledach odczytu - Settings.Current.</summary>

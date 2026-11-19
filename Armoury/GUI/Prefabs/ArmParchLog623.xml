@@ -11,7 +11,9 @@
          LineColor), pergamin #EFE3C2 jak dymek 623e, pismo kart Kingdom.Voter.TupleName.Text, kolor linii z gry przyciemniony (Color).
          Pulapka Gauntlet: atrybuty widzetu z DataSource="{X}" wiaza sie do X - listy Recent/All bez @-atrybutow, widocznosc na rodzicu.
          623j: Id ArmLog623Panel - pomiar gory panelu (kolumna powiadomien gry przesuwana, gdy panel by ja zaslonil).
-         Korzen bez zdarzen myszy (mapa dostaje klikniecia obok panelu); panel i przycisk lapia mysz (klik nie idzie na mape). -->
+         Korzen bez zdarzen myszy (mapa dostaje klikniecia obok panelu); panel i przycisk lapia mysz (klik nie idzie na mape).
+         623s2: ramka jak panele paska stylu 1 - obrys FrameColor 1, sznur CordColor 2, pergamin 2, linia LineColor 1, pergamin; rozety w rogach (ArmLog623Ros*,
+         sprite z atlasu stylu 1 ustawia kod, ShowRosettes tylko przy stylu 1). Przycisk Log: szerokosc tabliczki zbiorki (OpenWidth), ten sam prawy brzeg. -->
     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="@IsShown">
       <Children>
 
@@ -20,9 +22,11 @@
           <Children>
             <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" Sprite="BlankWhiteSquare_9" Color="@FrameColor">
               <Children>
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="1" MarginRight="1" MarginTop="1" MarginBottom="1" Sprite="BlankWhiteSquare_9" Color="@CordColor">
+                  <Children>
                 <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="2" MarginRight="2" MarginTop="2" MarginBottom="2" Sprite="BlankWhiteSquare_9" Color="#EBDDB6FC">
                   <Children>
-                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="3" MarginRight="3" MarginTop="3" MarginBottom="3" Sprite="BlankWhiteSquare_9" Color="@LineColor">
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="2" MarginRight="2" MarginTop="2" MarginBottom="2" Sprite="BlankWhiteSquare_9" Color="@LineColor">
                       <Children>
                         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="1" MarginRight="1" MarginTop="1" MarginBottom="1" Sprite="BlankWhiteSquare_9" Color="#EFE3C2FF">
                           <Children>
@@ -119,19 +123,31 @@
                     </Widget>
                   </Children>
                 </Widget>
+                  </Children>
+                </Widget>
               </Children>
             </Widget>
+            <!-- 623s2: rozety w rogach (styl 1) -->
+            <Widget Id="ArmLog623RosTL" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="11" SuggestedHeight="11" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="1" MarginTop="1" DoNotAcceptEvents="true" IsVisible="@ShowRosettes" />
+            <Widget Id="ArmLog623RosTR" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="11" SuggestedHeight="11" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="1" MarginTop="1" DoNotAcceptEvents="true" IsVisible="@ShowRosettes" />
+            <Widget Id="ArmLog623RosBL" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="11" SuggestedHeight="11" HorizontalAlignment="Left" VerticalAlignment="Bottom" MarginLeft="1" MarginBottom="1" DoNotAcceptEvents="true" IsVisible="@ShowRosettes" />
+            <Widget Id="ArmLog623RosBR" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="11" SuggestedHeight="11" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="1" MarginBottom="1" DoNotAcceptEvents="true" IsVisible="@ShowRosettes" />
           </Children>
         </Widget>
 
         <!-- ===== zamkniety: sam przycisk Log nad paskiem ===== -->
-        <ButtonWidget Id="ArmLog623Open" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="96" SuggestedHeight="32" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="@RightMargin" MarginBottom="@BottomMargin" DoNotPassEventsToChildren="true" IsVisible="@IsClosed" Command.Click="ExecuteOpen" Command.HoverBegin="ExecuteHoverOpen" Command.HoverEnd="ExecuteHoverEnd">
+        <ButtonWidget Id="ArmLog623Open" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@OpenWidth" SuggestedHeight="32" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="@RightMargin" MarginBottom="@BottomMargin" DoNotPassEventsToChildren="true" IsVisible="@IsClosed" Command.Click="ExecuteOpen" Command.HoverBegin="ExecuteHoverOpen" Command.HoverEnd="ExecuteHoverEnd">
           <Children>
             <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="@FrameColor" />
-            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="2" MarginRight="2" MarginTop="2" MarginBottom="2" Sprite="BlankWhiteSquare_9" Color="#EBDDB6FC" />
+            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="1" MarginRight="1" MarginTop="1" MarginBottom="1" Sprite="BlankWhiteSquare_9" Color="@CordColor" />
+            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="3" MarginRight="3" MarginTop="3" MarginBottom="3" Sprite="BlankWhiteSquare_9" Color="#EBDDB6FC" />
             <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="5" MarginRight="5" MarginTop="5" MarginBottom="5" Sprite="BlankWhiteSquare_9" Color="@LineColor" />
             <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="6" MarginRight="6" MarginTop="6" MarginBottom="6" Sprite="BlankWhiteSquare_9" Color="#EFE3C2FF" />
-            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Brush.TextVerticalAlignment="Center" Text="@OpenText" />
+            <Widget Id="ArmLog623OpenRosTL" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="8" SuggestedHeight="8" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="1" MarginTop="1" DoNotAcceptEvents="true" IsVisible="@ShowRosettes" />
+            <Widget Id="ArmLog623OpenRosTR" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="8" SuggestedHeight="8" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="1" MarginTop="1" DoNotAcceptEvents="true" IsVisible="@ShowRosettes" />
+            <Widget Id="ArmLog623OpenRosBL" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="8" SuggestedHeight="8" HorizontalAlignment="Left" VerticalAlignment="Bottom" MarginLeft="1" MarginBottom="1" DoNotAcceptEvents="true" IsVisible="@ShowRosettes" />
+            <Widget Id="ArmLog623OpenRosBR" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="8" SuggestedHeight="8" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="1" MarginBottom="1" DoNotAcceptEvents="true" IsVisible="@ShowRosettes" />
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="8" MarginRight="8" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="16" Brush.TextHorizontalAlignment="Center" Brush.TextVerticalAlignment="Center" Text="@OpenText" />
           </Children>
         </ButtonWidget>
 
