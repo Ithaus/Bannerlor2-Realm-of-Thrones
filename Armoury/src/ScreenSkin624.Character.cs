@@ -20,8 +20,11 @@ namespace Armoury
     ///    podniesione przyciski, a pasek XP umiejetnosci i pasek perkow razem z nim, gdy zabraknie 16 j. luzu (bez nachodzenia na przyciski);
     ///  - przy wygladzie: przyciski zamkniecia wysrodkowane nad srodkowym arkuszem (ML = 2 x przesuniecie srodka, wyrownanie Center gry zostaje).
     /// WYGLAD (ApplyCharacter624 - klucz ScreenSkin624 + ScreenSkin624Character, pasek w stylu 1):
-    ///  - tlo: len (alfa 0,85) i arras 150 j. u gory zaraz po Standard.Background; srodkowy arkusz "sheet" od lewej karty (640) do W - 410,
-    ///    od 130 do linii - jako dziecko korzenia prefabu (nie wezla filmu) przed panelami (model, perki i teksty rysowane nad nim);
+    ///  - tlo: len (alfa 0,85) i arras 150 j. u gory zaraz po Standard.Background; srodkowy arkusz "sheet" od lewej karty do W - 410,
+    ///    od 132 do linii - jako dziecko korzenia prefabu (nie wezla filmu) przed panelami (model, perki i teksty rysowane nad nim);
+    ///  - 290 (wycinek jeff290-postac-ramki): arkusz styka sie z tlem lewej karty (bez pasa lnu), jego gorny sznur lezy w sznurze arrasu, proporce BK
+    ///    i panel paska XP koncza sie na 126 j. nad sznurem, wnetrze 52 j. od obu brzegow (wezly arkusza wolne), tytul umiejetnosci pod sznurem,
+    ///    kreska pod opisem z przerwa na liczbe poziomu;
     ///  - 289 (zdjecie Jeffa: "latka" nachodzi na model): arkusz konczy sie PRZED modelem i jego cieniem na ziemi (model 550 j. srodkiem w W - 178,
     ///    reka ok. W - 310, cien do ok. W - 395; dawniej arkusz do W - 270 i pasek perkow gry 1000 j. do ok. W - 278 - pod reka i cieniem). Wnetrze
     ///    arkusza wedlug jego krawedzi (ChSheetFit): pasek perkow, opis umiejetnosci i kreski z odstepem 30 j. od obu brzegow (lewy brzeg = ramka
@@ -54,7 +57,7 @@ namespace Armoury
         private static Widget _chMovie, _chPrefab, _chLeft, _chLeftHead, _chInner, _chCenter, _chRightCol, _chRole, _chTopTabbar, _chProgPanel, _chDropdown, _chDropBtn,
                               _chName, _chPrev, _chNext, _chLevelBg, _chLevelIcon, _chXpFill, _chXpGlow, _chSkillBar, _chSkillFill, _chSkillGlow, _chSkillFrame,
                               _chPerkBox, _chPerkEmpty, _chPerkClip, _chPerkGreen, _chSeps, _chXpWidget, _chFocus, _chEffects, _chBk, _chXpText,
-                              _chPerkBar, _chTopList, _chModel;
+                              _chPerkBar, _chTopList, _chModel, _chLvlNum, _chRule, _chRuleL, _chRuleR;
         private static readonly List<Widget> _chGrids = new List<Widget>(), _chAttrs = new List<Widget>(), _chDiv = new List<Widget>(), _chPopPanels = new List<Widget>(),
                                              _chPopFrames = new List<Widget>(), _chPopDiv = new List<Widget>(), _chPopBtns = new List<Widget>(), _chBigPts = new List<Widget>(),
                                              _chTexts = new List<Widget>(), _chAddIcons = new List<Widget>(), _chCloseX = new List<Widget>(), _chScan = new List<Widget>(),
@@ -70,9 +73,18 @@ namespace Armoury
         private static readonly Action<Scr624Ctx, Widget, int> _chPersonStyle = ChPerson;
         private static readonly Func<Widget, bool> _chInkExcept = ChInkExcept;
 
-        private const float ChSheetLeft = 640f, ChSheetRight = 410f, ChSheetTop = 130f, ChTabH = 52f;
-        /// <summary>289: odstep wnetrza od brzegow arkusza (lewy = ramka ikony umiejetnosci: srodek gry od 650 + MarginLeft 20); przesuniecie modelu w prawo.</summary>
-        private const float ChSheetPad = 30f, ChModelShift = 15f;
+        /// <summary>290: ChSheetLeft to tylko zapas (lewy brzeg arkusza = prawy brzeg tla lewej karty, ChSheetL). ChSheetTop 132: sznur arkusza (5..10 j.
+        /// od brzegu obrazka "sheet") lezy w sznurze arrasu (top_arras 136,5..143 j.) - jedna linia, nie dwie przesuniete o 3 j. (wycinek jeff290-postac-ramki).
+        /// ChTabH 50 i ChTopBottom 126: proporce BK tej samej wysokosci co panel paska XP u gory (tlo xp_panel 76..126 j.), nad sznurem arrasu.</summary>
+        private const float ChSheetLeft = 640f, ChSheetRight = 410f, ChSheetTop = 132f, ChTabH = 50f, ChTopBottom = 126f;
+        /// <summary>289/290: odstep wnetrza od brzegow arkusza - z obu stron ten sam: wezly celtyckie "sheet" siegaja 12..41 j. od rogu, wiec 52 j. = wezel
+        /// + 11 j. luzu (ramka ikony umiejetnosci i koniec kreski tytulu nie wchodza na wezly); przesuniecie modelu w prawo.</summary>
+        private const float ChSheetPad = 52f, ChModelShift = 15f;
+        /// <summary>290: wiersz tytulu umiejetnosci ("One Handed - VIG") nizej o tyle, by litery nie lezaly na gornym sznurze arkusza (koniec sznura 142 j.,
+        /// gora liter gry ok. 134 j.); odstep kreski pod liczba poziomu ("136") od liczby z kazdej strony.</summary>
+        private const float ChTitleDrop = 12f, ChRuleGap = 8f;
+        /// <summary>290: wewnetrzny odstep tla lewej karty (InsertBgSibling "left_sheet", pad) - prawy brzeg tla = MarginLeft + SuggestedWidth karty + to.</summary>
+        private const float ChLeftPad = 6f;
 
         static partial void ForgetCharacter624(Scr624Ctx c)
         {
@@ -80,6 +92,7 @@ namespace Armoury
             _chMovie = _chPrefab = _chLeft = _chLeftHead = _chInner = _chCenter = _chRightCol = _chRole = _chTopTabbar = _chProgPanel = _chDropdown = _chDropBtn = null;
             _chName = _chPrev = _chNext = _chLevelBg = _chLevelIcon = _chXpFill = _chXpGlow = _chSkillBar = _chSkillFill = _chSkillGlow = _chSkillFrame = null;
             _chPerkBox = _chPerkEmpty = _chPerkClip = _chPerkGreen = _chSeps = _chXpWidget = _chFocus = _chEffects = _chBk = _chXpText = _chPerkBar = _chTopList = _chModel = null;
+            _chLvlNum = _chRule = _chRuleL = _chRuleR = null;
             _chGrids.Clear(); _chAttrs.Clear(); _chDiv.Clear(); _chPopPanels.Clear(); _chPopFrames.Clear(); _chPopDiv.Clear(); _chPopBtns.Clear();
             _chBigPts.Clear(); _chTexts.Clear(); _chAddIcons.Clear(); _chCloseX.Clear(); _chScan.Clear(); _chPeopleGrids.Clear(); _chShadeWalk.Clear(); _chLifeTexts.Clear();
             _chLastName = null; _chPopVis = -1; _chOverlapLogged = false; _chAttrLogged = false;
@@ -141,6 +154,7 @@ namespace Armoury
                         case "Traits": _chRightCol = w.ParentWidget; break;
                         case "SkillDescriptionAndEffects": _chEffects = w.ChildCount > 0 ? w.GetChild(0) : null; _chTopList = w.ParentWidget; break;
                         case "PerkSelectionBarWidget": _chPerkBar = w; break;
+                        case "PercentageIndicatorTextWidget": _chLvlNum = w; break;   // 290: liczba poziomu nad wskaznikiem paska perkow ("136")
                         case "FaithfulGrid": case "ClergyGrid": _chPeopleGrids.Add(w); break;   // okno Faith BK: siatki postaci (setki wierszy)
                     }
                 // 289: model postaci - tylko ten z prawej kolumny (rodzic ma dziecko "Traits"); inne tableau (okna BK) bez przesuniecia
@@ -223,6 +237,7 @@ namespace Armoury
             _chMovie = _chPrefab = _chLeft = _chLeftHead = _chInner = _chCenter = _chRightCol = _chRole = _chTopTabbar = _chProgPanel = _chDropdown = _chDropBtn = null;
             _chName = _chPrev = _chNext = _chLevelBg = _chLevelIcon = _chXpFill = _chXpGlow = _chSkillBar = _chSkillFill = _chSkillGlow = _chSkillFrame = null;
             _chPerkBox = _chPerkEmpty = _chPerkClip = _chPerkGreen = _chSeps = _chXpWidget = _chFocus = _chEffects = _chBk = _chXpText = _chPerkBar = _chTopList = _chModel = null;
+            _chLvlNum = _chRule = _chRuleL = _chRuleR = null;
             _chGrids.Clear(); _chAttrs.Clear(); _chDiv.Clear(); _chPopPanels.Clear(); _chPopFrames.Clear(); _chPopDiv.Clear(); _chPopBtns.Clear();
             _chBigPts.Clear(); _chTexts.Clear(); _chAddIcons.Clear(); _chCloseX.Clear(); _chPeopleGrids.Clear(); _chLifeTexts.Clear();
         }
@@ -357,9 +372,9 @@ namespace Armoury
                 }
             }
 
-            // wyglad: przyciski nad srodkiem arkusza (srodek arkusza przesuniety o (ChSheetLeft - ChSheetRight) / 2 od srodka ekranu)
+            // wyglad: przyciski nad srodkiem arkusza (srodek arkusza przesuniety o (lewy brzeg - ChSheetRight) / 2 od srodka ekranu)
             if (c.Skin && close != null && close.HorizontalAlignment == HorizontalAlignment.Center)
-                c.Put(close, F624.ML, c.Orig(close, F624.ML) + (ChSheetLeft - ChSheetRight));
+                c.Put(close, F624.ML, c.Orig(close, F624.ML) + (ChSheetL() - ChSheetRight));
         }
 
         // ------------------------------------------------------------ wyglad
@@ -374,7 +389,7 @@ namespace Armoury
             if (_chPrefab != null)
             {
                 c.Backdrop(_chPrefab, 1);
-                if (_chCenter != null) c.InsertBg(_chPrefab, "center_sheet", "sheet", ChSheetLeft, ChSheetTop, ChSheetRight, ChSheetBottom(c), 1f, 3);
+                if (_chCenter != null) c.InsertBg(_chPrefab, "center_sheet", "sheet", ChSheetL(), ChSheetTop, ChSheetRight, ChSheetBottom(c), 1f, 3);
             }
             else c.Miss("korzen prefabu CharacterDeveloper (tlo ekranu)");
 
@@ -383,6 +398,18 @@ namespace Armoury
             ChCenter(c, a);
             ChBk(c, a);
             ChPopups(c, a);
+        }
+
+        /// <summary>290: lewy brzeg srodkowego arkusza = prawy brzeg tla lewej karty (wycinek jeff290-postac-ramki: arkusz od 640 j., tlo karty do ok. 618 -
+        /// pionowy pas ciemnego lnu miedzy kartami i jasny "zabek" arrasu nad nim, sznur arrasu wchodzil miedzy ramki). Karte gry uklada prefab
+        /// (Frame1.Broken.Left: HorizontalAlignment Left, Fixed SuggestedWidth, animacja tylko PositionXOffset) - brzeg z ukladu, nie z pozycji w animacji.
+        /// Karta nieznana albo nietypowa szerokosc - dawne 640.</summary>
+        private static float ChSheetL()
+        {
+            var lp = _chLeft;
+            if (lp == null || lp.HorizontalAlignment != HorizontalAlignment.Left || lp.WidthSizePolicy != SizePolicy.Fixed) return ChSheetLeft;
+            float r = (float)Math.Round(lp.MarginLeft + lp.SuggestedWidth + ChLeftPad);
+            return r >= 400f && r <= 900f ? r : ChSheetLeft;
         }
 
         /// <summary>624z: dolny margines srodkowego arkusza. Opisy umiejetnosci sa atramentem, wiec arkusz MUSI byc pod nimi: linia spoza ekranu
@@ -540,7 +567,12 @@ namespace Armoury
                 bool center = Under(bw, _chCenter);
                 switch (bn)
                 {
-                    case "CharacterDeveloper.MainSkill.Name.Text": if (center) Scr624Ctx.Ink(c.Own(bw), Ink624.Text); break;   // Traits/Party Role na lnie - jasne
+                    case "CharacterDeveloper.MainSkill.Name.Text":
+                        if (!center) break;   // Traits/Party Role na lnie - jasne
+                        Scr624Ctx.Ink(c.Own(bw), Ink624.Text);
+                        // 290: wiersz tytulu (ListPanel: nazwa, kropka, atrybut, kreska) nizej - litery pod gornym sznurem arkusza, nie na nim
+                        if (bw.ParentWidget is ListPanel && Under(bw, _chTopList)) c.Put(bw.ParentWidget, F624.MT, c.Orig(bw.ParentWidget, F624.MT) + ChTitleDrop);
+                        break;
                     case "CharacterDeveloper.MainSkill.Attributes.Text": Scr624Ctx.Ink(c.Own(bw), Ink624.Rubric); break;
                     case "CharacterDeveloper.Skill.Stats.Text": Scr624Ctx.Ink(c.Own(bw), Ink624.Desc, GameSize(game) + 2); break;
                     case "CharacterDeveloper.MainSkill.Description.Text": Scr624Ctx.Ink(c.Own(bw), Ink624.Text, GameSize(game) + 2); break;
@@ -563,6 +595,7 @@ namespace Armoury
             // (9-slice z brzegami wyzszymi niz widzet) rysowal tylko kreseczke na srodku (zdjecie 623z6: "---" nad paskiem perkow i pod "Learning Rate")
             for (int i = 0; i < _chDiv.Count; i++) { c.PutCol(_chDiv[i], Ink624.Desc); c.Put(_chDiv[i], F624.Alpha, 0.8f); }
             ChSheetFit(c);
+            ChRule(c);
             // pasek perkow
             if (_chPerkEmpty != null) c.PutSpr(_chPerkEmpty, a.Get("postac/perk_empty"));
             var fill = _chPerkClip != null && _chPerkClip.ChildCount > 0 ? _chPerkClip.GetChild(0) : null;
@@ -599,9 +632,12 @@ namespace Armoury
             float wr = _chRightCol != null && Geom624.SizeX(_chRightCol) > 1f ? Geom624.SizeX(_chRightCol) * k : 255f;
             if (W < 800f || wc < 400f) return;
             float lc = W - wr - wc;                                        // lewy brzeg srodka gry (650 w prefabie)
-            float xl = ChSheetLeft + ChSheetPad, xr = W - ChSheetRight - ChSheetPad;
+            float sl = ChSheetL();
+            float xl = sl + ChSheetPad, xr = W - ChSheetRight - ChSheetPad;
             if (xr - xl < 400f) return;
-            float sc = (ChSheetLeft + W - ChSheetRight) * 0.5f;            // srodek arkusza
+            float sc = (sl + W - ChSheetRight) * 0.5f;                     // srodek arkusza
+            // 290: ramka ikony umiejetnosci (lewy brzeg listy opisu) w tej samej linii co pasek perkow - xl (przy karcie 612 j.: 618 + 52 = 670 = ML 20 gry)
+            if (_chTopList != null) c.Put(_chTopList, F624.ML, (float)Math.Round(xl - lc));
             if (_chPerkBox != null && _chPerkBar != null)
             {
                 float barMl = c.Orig(_chPerkBar, F624.ML);                // 10 w prefabie
@@ -616,6 +652,63 @@ namespace Armoury
             if (_chFocus != null) c.Put(_chFocus, F624.MR, (float)Math.Round(wc + c.Orig(_chFocus, F624.ML) - 2f * (sc - lc)));
         }
 
+        /// <summary>290 (wycinek jeff290-postac-ramki): liczba poziomu umiejetnosci ("136", PercentageIndicatorTextWidget - jedzie po pasku perkow
+        /// z poziomem, 87 j. nad paskiem) lezala na kresce pod opisem (list_filters_divider gry, dziecko listy opisu). Liczby nie da sie przesunac
+        /// w pionie (nad kreska - ramka ikony i opis, pod nia - efekty umiejetnosci), wiec kreska ma przerwe: obrazek gry zdjety z kreski, a w niej dwa
+        /// nasze odcinki z tym samym obrazkiem gry, kolorem i alfa (lewy do liczby - ChRuleGap, prawy od liczby + ChRuleGap do konca). Przerwa liczona
+        /// co klatke (TickCharacter624) - liczba zmienia miejsce przy wyborze innej umiejetnosci. Liczba ukryta albo nie na wysokosci kreski - kreska cala.</summary>
+        private static void ChRule(Scr624Ctx c)
+        {
+            _chRule = _chRuleL = _chRuleR = null;
+            if (_chTopList == null || _chLvlNum == null) return;
+            for (int i = 0; i < _chDiv.Count; i++)
+                if (ReferenceEquals(_chDiv[i].ParentWidget, _chTopList)) { _chRule = _chDiv[i]; break; }
+            if (_chRule == null) return;
+            var spr = c.OrigSprite(_chRule);
+            if (spr == null) return;
+            float mr, ml;
+            ChRuleCut(c, out mr, out ml);
+            // "bar_empty" tylko jako nosnik (pojedynczy obrazek = zwykly Widget); obrazek ustawiony na obrazek kreski gry
+            var l = c.InsertBg(_chRule, "rule_l", "bar_empty", 0f, 0f, mr, 0f, 0.8f, 0);
+            var r = c.InsertBg(_chRule, "rule_r", "bar_empty", ml, 0f, 0f, 0f, 0.8f, 1);
+            if (l == null || r == null) { c.RemoveBg("rule_l"); c.RemoveBg("rule_r"); return; }   // bez odcinkow kreska gry zostaje cala
+            ChRuleSeg(l, spr);
+            ChRuleSeg(r, spr);
+            c.PutSpr(_chRule, null);
+            _chRuleL = l; _chRuleR = r;
+        }
+
+        private static void ChRuleSeg(Widget w, Sprite s)
+        {
+            if (!ReferenceEquals(w.Sprite, s)) w.Sprite = s;
+            if (w.Color != Ink624.Desc) w.Color = Ink624.Desc;
+        }
+
+        /// <summary>290: przerwa w kresce pod liczba poziomu - leftMr: MarginRight lewego odcinka, rightMl: MarginLeft prawego (j. ukladu kreski).
+        /// Bez nakladania: lewy cala kreska, prawy pusty.</summary>
+        private static void ChRuleCut(Scr624Ctx c, out float leftMr, out float rightMl)
+        {
+            leftMr = 0f; rightMl = 0f;
+            var d = _chRule; var n = _chLvlNum;
+            if (d == null || !Geom624.Ok) return;
+            float k = ChK(c);
+            float dw = Geom624.SizeX(d) * k;
+            if (dw < 1f) return;
+            rightMl = (float)Math.Round(dw);
+            if (n == null || !VisibleChain(n)) return;
+            float nw = Geom624.SizeX(n) * k, nh = Geom624.SizeY(n) * k;
+            if (nw < 1f || nh < 1f) return;
+            float dx = Geom624.PosX(d) * k, dy = Geom624.PosY(d) * k, dh = Geom624.SizeY(d) * k;
+            float nx = Geom624.PosX(n) * k, ny = Geom624.PosY(n) * k;
+            if (ny > dy + dh || ny + nh < dy) return;                     // liczba nad albo pod kreska
+            float a = nx - ChRuleGap - dx, b = nx + nw + ChRuleGap - dx;
+            if (b <= 0f || a >= dw) return;                                // liczba obok kreski
+            a = Math.Max(0f, Math.Min(dw, a));
+            b = Math.Max(0f, Math.Min(dw, b));
+            leftMr = (float)Math.Round(dw - a);
+            rightMl = (float)Math.Round(b);
+        }
+
         private static void ChBk(Scr624Ctx c, ScreenSkinAssets624 a)
         {
             if (_chBk == null) return;   // BK nie wczytany albo inny uklad wstawki - przyciski jak w grze (Miss tylko, gdy sa przyciski Header.Tab.Center bez listy)
@@ -623,7 +716,9 @@ namespace Armoury
             if (W < 100f) W = 1920f;
             float plateRight = W / 2f + 443.5f + 12f;                     // prawa krawedz tabliczki imienia (tabbar_long 887 j.) + odstep
             float tabW = Math.Min(150f, (W - 24f - plateRight) / 3f);
-            float listMt = Scr624Ctx.TopBand - ChTabH - 6f;
+            // 290: dol proporcow = dol panelu paska XP (126 j.), nad sznurem arrasu - dawniej do 144 j. (6 j. nad koncem pasa), czyli na sznurze arrasu
+            // i na gornym sznurze i wezle srodkowego arkusza (wycinek jeff290-postac-ramki: "Decisions" na rogu arkusza)
+            float listMt = ChTopBottom - ChTabH;
             if (tabW < 110f) { tabW = 150f; listMt = Scr624Ctx.TopBand + 6f; }   // waski ekran (4:3) - pod pasem arrasu
             c.Put(_chBk, F624.MT, listMt);
             c.Put(_chBk, F624.MR, 24f);
@@ -934,6 +1029,14 @@ namespace Armoury
                 if (o.IsVisible && p.IsVisible) vis |= 1 << i;
             }
             if (vis != _chPopVis) { if (_chPopVis >= 0) c.Resweep = true; _chPopVis = vis; }
+            // 290: przerwa w kresce pod liczba poziomu - liczba jedzie z poziomem wybranej umiejetnosci
+            if (_chRuleL != null && _chRuleR != null && _chRuleL.ParentWidget != null && _chRuleR.ParentWidget != null)
+            {
+                float mr, ml;
+                ChRuleCut(c, out mr, out ml);
+                if (_chRuleL.MarginRight != mr) _chRuleL.MarginRight = mr;
+                if (_chRuleR.MarginLeft != ml) _chRuleR.MarginLeft = ml;
+            }
         }
 
         // ------------------------------------------------------------ autotest zdjec (StewardReport618.Scr624Character.cs)
