@@ -325,7 +325,7 @@ def frame_rules(c, w, h, top_inset, sides='lrt', bottom=(2.6, 3.8), skip_left=Fa
 
 
 def panel_base(w, h, seed, sx, sides, top_inset=17.0, cord=(3.0, 13.0), cord_stretch=1.0, rules=True,
-               skip_left=False, skip_right=False, tap=None):
+               skip_left=False, skip_right=False, tap=None, wrap=None):
     rng = np.random.default_rng(seed)
     c = Canvas(w, h)
     c.paint(parchment(w, h, rng, sx), 1.0)
@@ -334,7 +334,7 @@ def panel_base(w, h, seed, sx, sides, top_inset=17.0, cord=(3.0, 13.0), cord_str
     aged_edges(c, w, h, rng, sides=sides)
     if rules:
         frame_rules(c, w, h, top_inset, skip_left=skip_left, skip_right=skip_right)
-    cord_layer(c, w, cord[0], cord[1], x_stretch=cord_stretch)
+    cord_layer(c, w, cord[0], cord[1], x_stretch=cord_stretch, wrap=wrap)
     return c
 
 
@@ -846,18 +846,54 @@ def aged_edges(c, w, h, rng, depth=15, strength=0.30, sides='lrtb'):
     c.paint('#2e1a0b', np.clip(1 - e / 2.2, 0, 1) * 0.85)
 
 
-def cord_layer(c, w, y0, y1, period=7.0, x_stretch=1.0, x0=0.0, x1=None):
+def cord_path(w, h, yc, per, period, wrap, fade_px=(18.0, 3.0)):
+    """623x: uklad sznura zawinietego na rogach: faza skretu (u0), odleglosc od osi n (n > 0 = do srodka panelu) i zanik.
+    Prosty odcinek u gory: u0 = X/per, n = Y - yc (bajtowo jak sznur bez zawijania). wrap = (r_lewy, r_prawy), 0 = bez
+    zawijania na tym rogu: sznur skreca lukiem o promieniu r (srodek luku ~ srodek rozety, luk pod rozeta) w dol i biegnie
+    wzdluz boku (os yc od brzegu) do dolu panelu, gdzie plynnie zanika (fade_px: od h-18 do h-3). Na luku i boku (wycinek
+    naroza 3-slice, w grze nierozciagany) faza biegnie dalej z prawdziwym okresem wzdluz drogi - skrety ida za krzywa."""
+    X, Y = grid(w, h)
+    u0 = X / per
+    n = Y - yc
+    t = np.clip((Y - (h - fade_px[0])) / (fade_px[0] - fade_px[1]), 0, 1)
+    fade = (1 - t * t * (3 - 2 * t)).astype(np.float32)
+    for sgn, r in ((-1.0, wrap[0]), (1.0, wrap[1])):
+        if not r:
+            continue
+        ax = yc + r if sgn < 0 else w - yc - r          # x srodka luku (= koniec prostego odcinka)
+        cy = yc + r                                      # y srodka luku
+        dx = (X - ax) * sgn                              # > 0 = w strone brzegu
+        dy = cy - Y                                      # > 0 = nad srodkiem luku
+        arc = (dx >= 0) & (dy >= 0)
+        side = (dx >= 0) & (dy < 0)
+        p0 = ax / per
+        L = r * np.arctan2(dx, dy)                       # droga po luku (0 u gory, r*pi/2 na boku)
+        Lv = r * math.pi / 2 - dy                        # droga po boku
+        u0 = np.where(arc, p0 + sgn * L / period, np.where(side, p0 + sgn * Lv / period, u0))
+        n = np.where(arc, r - np.hypot(dx, dy), np.where(side, r - dx, n))
+    return u0, n, fade
+
+
+def cord_layer(c, w, y0, y1, period=7.0, x_stretch=1.0, x0=0.0, x1=None, wrap=None):
     """Zloty skrecony sznur wzdluz gornej krawedzi: waskie skosne skrety w samych tonach zlota (bez ciemnych pasow),
-    cienkie obrysy atramentem u gory i u dolu, cien pod sznurem na pergaminie. x_stretch - wstepne sciskanie skretu."""
+    cienkie obrysy atramentem u gory i u dolu, cien pod sznurem na pergaminie. x_stretch - wstepne sciskanie skretu.
+    623x: wrap = (r_lewy, r_prawy) - na rogach z rozeta sznur zawija sie lukiem pod rozeta i schodzi wzdluz boku
+    (cord_path), bez ostrego ciecia na brzegu panelu; wrap=None - rysunek jak dotad."""
     if x1 is None:
         x1 = w
-    X, Y = grid(w, c.h)
     yc, hh = (y0 + y1) / 2, (y1 - y0) / 2
-    v = np.clip((Y - yc) / hh, -1, 1)
-    inside = cover(np.abs(Y - yc) - hh) * cover(x0 - X) * cover(X - x1)
-    c.paint(INK_D, band(Y, y1, y1 + 2.2) * cover(x0 - X) * cover(X - x1) * 0.28)      # cien na pergaminie
     per = period / x_stretch
-    u = np.mod((X - x0) / per + v * 0.85, 1.0)                                         # skret: pasma skosne
+    if wrap:
+        u0, n, clip = cord_path(w, c.h, yc, per, period, wrap)
+        Y = n + yc                                       # wspolrzedna "w poprzek sznura" (os sznura = yc)
+    else:
+        X, Y = grid(w, c.h)
+        clip = cover(x0 - X) * cover(X - x1)
+        u0 = (X - x0) / per
+    v = np.clip((Y - yc) / hh, -1, 1)
+    inside = cover(np.abs(Y - yc) - hh) * clip
+    c.paint(INK_D, band(Y, y1, y1 + 2.2) * clip * 0.28)                                # cien na pergaminie
+    u = np.mod(u0 + v * 0.85, 1.0)                                                      # skret: pasma skosne
     strand = 0.5 - 0.5 * np.cos(2 * np.pi * u)                                          # 0 w rowku, 1 na grzbiecie pasma
     roundy = np.sqrt(np.clip(1 - v * v, 0, 1))                                          # walec: ciemniej przy brzegach
     lit = np.clip(0.18 + 0.62 * strand * (0.55 + 0.45 * roundy) - 0.18 * v, 0, 1)
@@ -865,8 +901,8 @@ def cord_layer(c, w, y0, y1, period=7.0, x_stretch=1.0, x0=0.0, x1=None):
     col = col * (0.96 + 0.05 * fbm(c.h, w, 2, np.random.default_rng(5), 2, aspect=8)[..., None])
     c.paint(col, inside)
     c.paint('#f3e2ab', inside * np.clip(strand - 0.82, 0, 1) * 3.0 * np.clip(-v + 0.2, 0, 1) * 0.45)
-    c.paint(INK_D, band(Y, y0 - 0.5, y0 + 0.5) * cover(x0 - X) * cover(X - x1) * 0.7)
-    c.paint(INK_D, band(Y, y1 - 0.6, y1 + 0.4) * cover(x0 - X) * cover(X - x1) * 0.7)
+    c.paint(INK_D, band(Y, y0 - 0.5, y0 + 0.5) * clip * 0.7)
+    c.paint(INK_D, band(Y, y1 - 0.6, y1 + 0.4) * clip * 0.7)
 
 
 def place_rosette(c, ros, cx, cy, boundary=None, middle_right=True, stretch=1.0):
@@ -918,9 +954,16 @@ def tapestry(key):
     return AB.to_png_slices(full * sm[..., None], l, r, w)
 
 
+def cord_wrap(left, right):
+    """623x: promienie zawiniecia sznura na lewym/prawym rogu = odleglosc srodka rozety od brzegu minus os sznura (8 px):
+    srodek luku ~ srodek rozety, luk schowany pod rozeta (Jeff 19.11: bez ostrego ciecia za medalionem)."""
+    return (left - 8, right - 8)
+
+
 def panel_left_img(seed, tap=False):
     w, h = 1000, 124
-    c = panel_base(w, h, seed, STRETCH_LEFT, 'lrtb', cord_stretch=STRETCH_LEFT, tap=tapestry('panel_left') if tap else None)
+    c = panel_base(w, h, seed, STRETCH_LEFT, 'lrtb', cord_stretch=STRETCH_LEFT, tap=tapestry('panel_left') if tap else None,
+                   wrap=cord_wrap(19, 22))
     ros = rosette_img(15)
     place_rosette(c, ros, 19, 18, boundary=24, middle_right=True, stretch=STRETCH_LEFT)
     place_rosette(c, rosette_img(17), w - 22, 20)
@@ -929,7 +972,8 @@ def panel_left_img(seed, tap=False):
 
 def panel_right_img(seed, tap=False):
     w, h = 1080, 200
-    c = panel_base(w, h, seed, STRETCH_RIGHT, 'lrtb', cord_stretch=STRETCH_RIGHT, tap=tapestry('panel_right') if tap else None)
+    c = panel_base(w, h, seed, STRETCH_RIGHT, 'lrtb', cord_stretch=STRETCH_RIGHT, tap=tapestry('panel_right') if tap else None,
+                   wrap=cord_wrap(22, 19))
     place_rosette(c, rosette_img(17), 22, 20)
     place_rosette(c, rosette_img(15), w - 19, 18, boundary=w - 24, middle_right=False, stretch=STRETCH_RIGHT)
     return c.image()
@@ -937,7 +981,8 @@ def panel_right_img(seed, tap=False):
 
 def panel_centre_img(seed, tap=False):
     w, h = 1040, 172
-    c = panel_base(w, h, seed, STRETCH_CENTRE, 'lrtb', cord_stretch=STRETCH_CENTRE, tap=tapestry('panel_centre') if tap else None)
+    c = panel_base(w, h, seed, STRETCH_CENTRE, 'lrtb', cord_stretch=STRETCH_CENTRE, tap=tapestry('panel_centre') if tap else None,
+                   wrap=cord_wrap(26, 26))
     med = squash_x(medallion_img(90), STRETCH_CENTRE)
     c.paint_img(med, int(round(w / 2 - med.width / 2)), int(round(DIAL_Y - med.height / 2)))
     ros = rosette_img(19)

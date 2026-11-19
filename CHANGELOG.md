@@ -2,6 +2,10 @@
 
 ## 623: menu jako karta po lewej i dla wszystkich menu, pasek mapy w 5 stylach - Armoury (MapBarSkin623.cs, MapBarSkin623.Assets.cs, StewardReport618.Bar623.cs, Images/Pasek623, CampMenuCard619.cs, MenuCard622.cs, MenuCard622.All623.cs, GUI/Prefabs/ArmCampCard5.xml, Images/Card5/card5_heraldic_tall*.png, MapChatLog.cs, MapBarLaunch619.cs, StewardReport618.cs, StewardReport618.Menu622.cs, Settings.cs, McmSettings.cs, tools/raport618/rysuj_raport618.py, ParchTip623.cs, GUI/Prefabs/ArmParchHint623.xml, Images/Card5/card5_tip_paper.png, tools/dymek623/rysuj_papier.py, Images/Pasek623/1_parchment/orn, tools/pasek623/styl1v2, ParchGameTip623.cs, StewardReport618.TipGame623n.cs, GUI/Prefabs/ArmParchPropTooltip623.xml, GUI/Prefabs/ArmParchRundown623.xml)
 
+### 623x-sznur
+- Pasek stylu 1: zloty skrecony sznur nie biegnie juz do samego brzegu panelu i nie jest uciety ostro za medalionem - na kazdym rogu z rozeta (panel lewy, srodkowy, prawy - wszystkie 6 rogow) skreca lagodnym lukiem pod rozeta w dol i schodzi wzdluz bocznej krawedzi do dolu panelu, gdzie plynnie zanika (Jeff 19.11). Skrety ida wzdluz luku i boku (faza liczona po drodze, prawdziwy okres w nierozciaganym wycinku naroza 3-slice), cien sznura po wewnetrznej stronie.
+- Generator tools/pasek623/styl1v2/panele.py: cord_path() + cord_layer(wrap=...), cord_wrap() (promien = odleglosc srodka rozety od brzegu - 8 px); na nowo panel_left/centre/right.png i orn/panel_*_plain.png (ten sam seed; srodek paneli bajtowo bez zmian, roznice tylko w skrajnych 30 px); orn/panel_*_bare.png, atlas, manifest.json i orn.json bez zmian - ikony i przyciski w tych samych miejscach.
+
 ### 623w
 - Dziennik na pergaminie (zwiniety i rozwiniety) stoi na lewo od tabliczki zbiorki armii, dol na pasku liczb - wypelnia puste miejsce obok mieczy (Jeff 19.11); gdy w nowym pasie stoi cos wyzszego (ramka zegara) - wezszy panel z ta sama lewa krawedzia; przycisk Log zamknietego dziennika dalej na tabliczce.
 - Ostrzezenie ROT o kolejnosci modow ("Game Model Error: Please move ROT below ...") ukryte w dzienniku na pergaminie (Jeff: "ukryj"; audyt 14.10 - kosmetyka, lancuchy modeli laczy Armoury); dziennik gry bez zmian.
