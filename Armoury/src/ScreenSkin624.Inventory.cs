@@ -213,7 +213,13 @@ namespace Armoury
                 for (int i = 0; i < search.ChildCount; i++)
                 {
                     var ch = search.GetChild(i);
-                    if (ch is EditableTextWidget) { c.Put(ch, F624.ML, Math.Max(c.Orig(ch, F624.ML), 54f)); break; }
+                    var et = ch as EditableTextWidget;
+                    if (et == null) continue;
+                    c.Put(et, F624.ML, Math.Max(c.Orig(et, F624.ML), 54f));
+                    // recenzja: SaveLoad.Search.InputText ma pismo #F9EAD2 (EditableTextWidget to nie TextWidget - InkPass go nie lapie) - na search_field atrament
+                    var eb = c.Own(et);
+                    if (eb != null) Scr624Ctx.InkLight(eb, Ink624.Text);
+                    break;
                 }
             }
             var lw = c.FindById(lp, side == 0 ? "OtherInventoryListWidget" : "PlayerInventoryListWidget");
@@ -288,7 +294,7 @@ namespace Armoury
         private static readonly List<Widget> _invGone = new List<Widget>();
         private static FieldInfo _fBlp;
         private static bool _fBlpTried;
-        private static int _invScan;
+        private static int _invScan, _invKeySeq;
 
         private static readonly Color InvCantUse = Mix(Color.White, Ink624.Rubric, 0.25f);
         private static readonly Color InvStolen = Mix(Color.White, Ink624.Gold, 0.35f);
@@ -340,7 +346,7 @@ namespace Armoury
             if (mc != null && !(mc is ListPanel))
             {
                 string key;
-                if (!_invKeys.TryGetValue(row, out key)) { key = "th" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(row); _invKeys[row] = key; }
+                if (!_invKeys.TryGetValue(row, out key)) { key = "th" + (++_invKeySeq); _invKeys[row] = key; }   // recenzja: licznik - skrot obiektu bywa wspolny dla 2 wierszy (tlo skakaloby miedzy nimi)
                 var th = c.InsertBg(mc, key, "portrait_bg", 0f, 0f, 0f, 0f, 0.92f, 0);
                 if (th != null)
                 {
