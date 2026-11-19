@@ -361,7 +361,9 @@ namespace Armoury
                 if (c.IntroDone && c.Orig(d, F624.MR) == 290f) c.Put(d, F624.MR, ClanDetailRight);
                 var host = ClanCardHost(c, d);
                 if (host == null) continue;
-                c.InsertBg(host, "card" + i, "sheet", -24f, -4f, -24f, 0f, 1f, 0);
+                // recenzja 624-clan: prawa krawedz karty nie dalej niz ClanDetailRight od prawej (kolumna Finance 324 j. + pergamin 6 j.; dolna polowa
+                // jest rysowana PO Finance - karta zachodzilaby na kolumne)
+                c.InsertBg(host, "card" + i, "sheet", -24f, -4f, ClanCardRight(c, host, d), 0f, 1f, 0);
                 c.InkPass(host, _clanInkExcept);
             }
         }
@@ -386,6 +388,22 @@ namespace Armoury
             _clanW.Clear();
             if (model == null) return d;
             return data;
+        }
+
+        /// <summary>Recenzja 624-clan: prawy margines karty. Kolumna danych przy modelu (Members: RightPanel bez MarginRight - prawa krawedz = panel,
+        /// 336 j. od prawej; Naval: RightPanelContents MR 25) - 0. Panel bez modelu (Fiefs 800 j., Other 650 j.) stoi w ListPanel LeftToRight za lista:
+        /// jego MarginRight nic nie przesuwa, prawa krawedz zalezy od szerokosci listy (Fiefs ok. 24 + 610 + 150 + 800 = 336 j. od prawej) -
+        /// karta wystaje najwyzej 24 j., ale nie za linie ClanDetailRight (zmierzone po animacji wejscia; wczesniej 0).</summary>
+        private static float ClanCardRight(Scr624Ctx c, Widget host, Widget d)
+        {
+            if (!ReferenceEquals(host, d) || !c.IntroDone || !Geom624.Ok || c.Root == null) return 0f;
+            var ctx = d.Context;
+            float k = ctx != null ? (d.DoNotUseCustomScale ? ctx.InverseScale : ctx.CustomInverseScale) : 1f;
+            if (k <= 0f) k = 1f;
+            float sw = Geom624.SizeX(c.Root) * k, dw = Geom624.SizeX(d);
+            if (sw < 1f || dw < 1f) return 0f;
+            float room = sw - ClanDetailRight - (Geom624.PosX(d) + dw) * k;   // od prawej krawedzi panelu do linii ClanDetailRight
+            return (float)Math.Round(Math.Min(200f, -Math.Min(24f, room)));
         }
 
         /// <summary>InkPass: przyciski z wlasnym tlem (pedzle *Button*, listy rozwijane) zostaja w kolorach gry - jasny napis na ciemnym przycisku.</summary>
