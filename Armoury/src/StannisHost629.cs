@@ -45,7 +45,7 @@ namespace Armoury
     /// Linie: "Stannis (629): ..." - start, sila Smoczej Skaly raz na dobe (od smierci Renly'ego do konca Czarnego Nurtu), przy ustawieniu armii ("przed oblezeniem"),
     /// zbiorka chorazych (zalogi), Renly, Florentowie, skarbce w kryzysie. Stan w pamieci sesji (bez zapisu): pobor z zalog raz na wydarzenie w sesji.
     /// </summary>
-    internal static class StannisHost629
+    internal static partial class StannisHost629
     {
         internal const string P = "Stannis (629): ";
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -109,11 +109,13 @@ namespace Armoury
             _carry.Clear(); _pDay.Clear(); _pDayN = -1; _crisis.Clear(); _crisisHour = -1; _expHour = -1; _expedition = false;
             _dChestAdd = 0; _dChestN = 0; _dUnfrozen.Clear();
             _levyStartTime = -1; _setupAt = -1; _setupEv = -1; _setupMoves = false; _lineDay = -1; _waitDay = -1; _stallDay = -1;
+            _refundChecked = false;   // 629b: zwrot ludzi sprawdzany przy pierwszej godzinie sesji (znacznik zapisu zostaje)
             try { EnsureHooks(); } catch (Exception e) { _state = "wyjatek " + e.GetType().Name; Stumble("EnsureHooks", e); }
             try
             {
                 Line("start | klucze: ludzie Renly'ego " + (HostOn ? "TAK" : "NIE") + ", budzet wojny przy przejsciu " + (CarryOn ? "TAK" : "NIE")
-                     + ", zbiorka chorazych " + (MusterOn ? "TAK" : "NIE") + ", wodz z armia " + (LandOn ? "TAK" : "NIE") + " | " + _state
+                     + ", zbiorka chorazych " + (MusterOn ? "TAK" : "NIE") + ", wodz z armia " + (LandOn ? "TAK" : "NIE") + ", zwrot ludzi 629b " + (RefundOn ? "TAK" : "NIE")
+                     + (_refundDone ? " (zrobiony: " + _refundMark + ")" : "") + " | " + _state
                      + " | sesja: Renly " + _sRenly + ", Florentowie " + _sFlorent + ", lenna Florentow " + _sFiefs + ", pobor zalog " + _sLevy
                      + ", wodz do ladowania " + _sLand + ", czekanie " + _sWait + ", rozkaz oblezenia " + _sStall + ".");
             }
@@ -646,6 +648,7 @@ namespace Armoury
 
         internal static void Hourly()
         {
+            RefundOnce();   // 629b: raz na sesje, pierwsza godzina po wczytaniu (wyjatki liczy sam)
             try { Stall(); } catch (Exception e) { Stumble("Stall", e); }
             try
             {

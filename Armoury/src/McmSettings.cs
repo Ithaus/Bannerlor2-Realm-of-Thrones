@@ -12878,6 +12878,10 @@ namespace Armoury
         [SettingPropertyGroup("Wars of the books")]
         public bool StorySiegeLeaderWithHost629 { get; set; } = true;
 
+        [SettingPropertyBool("Stannis Peace Refund", HintText = "Once per campaign, when a save is loaded before the Blackwater: if Stannis's realm was wrongly left at peace after Renly's death (a fault of this mod, fixed since) and his lords sent their men home, those men come back from the villages of his lands to his lords' companies (the rest to the garrisons of Storm's End and his castles), with thirty days of their wages from his treasury. Only for Stannis. Off = as before", RequireRestart = false)]
+        [SettingPropertyGroup("Wars of the books")]
+        public bool StannisPeaceRefund629 { get; set; } = true;
+
         [SettingPropertyBool("Story Siege Guard", HintText = "The great sieges of the story (the Blackwater, the Wall, the Battle of the Bastards, Harrenhal) keep their army: the host the story raises for Stannis, Mance, Jon or Roose is not broken up at once by the strategic AI and does not lift the siege on its own; if the leader has no company of his own when the story calls him (dead, or his men already routed under the walls), the story event ends the way Realm of Thrones ends it instead of crashing the game, and a leader who is only waiting for his company gets up to a week. Off = as before", RequireRestart = false)]
         [SettingPropertyGroup("Wars of the books")]
         public bool RotStorySiegeGuard628 { get; set; } = true;
@@ -17806,6 +17810,7 @@ namespace Armoury
             s.ClanBudgetCarryWar629 = ClanBudgetCarryWar629;
             s.BlackwaterMuster629 = BlackwaterMuster629;
             s.StorySiegeLeaderWithHost629 = StorySiegeLeaderWithHost629;
+            s.StannisPeaceRefund629 = StannisPeaceRefund629;
             s.RotStorySiegeGuard628 = RotStorySiegeGuard628;
             s.CanonWarStance334c = CanonWarStance334c;
             s.ScaCoalitionOwn334c = ScaCoalitionOwn334c;
