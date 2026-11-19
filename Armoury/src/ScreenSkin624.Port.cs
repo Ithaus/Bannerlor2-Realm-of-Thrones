@@ -58,6 +58,7 @@ namespace Armoury
         {
             var scr = c.Mark;
             if (scr == null) return;
+            if (!PortLineOk(c)) return;   // 624z: linia poza ekranem (at-623z2: 1186 j.) - uklad portu jak w grze, zamiast klawiszy i Buy/Sell pod ekranem
             var bottom = c.FindById(scr, "BottomPanel");
             var mab = bottom != null ? c.FindById(bottom, "MainActionButtons") : null;
             if (mab != null && c.ParentAtBottom(mab)) c.RoomAbove("MainActionButtons", mab, 24f);   // max(200 z gry, linia + 24)
@@ -105,6 +106,23 @@ namespace Armoury
                 }
             }
             else c.Miss("lista klawiszy kamery (VisualDefinition CameraControls)");
+        }
+
+        /// <summary>624z: linia BottomLine624 w rozsadnym zakresie (0 .. 40% wysokosci ekranu w j.). Zdjecie at-623z2 podalo "linia 1186 j." (wiecej niz caly
+        /// ekran) - prawa kolumna pergaminu dostala MarginBottom 1190 i zniknela (statystyki atramentem na scenie 3D). Linie liczy baza (Room); tu tylko
+        /// obrona portu: poza zakresem - bez podnoszenia ukladu (log raz na drzewo), kolumna liczona bez linii.</summary>
+        private static bool PortLineOk(Scr624Ctx c)
+        {
+            float h = 1080f;
+            if (c.Root != null && c.Ctx != null && Geom624.Ok)
+            {
+                float k = c.Ctx.CustomInverseScale > 0f ? c.Ctx.CustomInverseScale : 1f;
+                float rh = Geom624.SizeY(c.Root) * k;
+                if (rh > 1f) h = rh;
+            }
+            bool ok = c.Line > 0f && c.Line < h * 0.4f;
+            if (!ok && c.Line > 0f) c.Miss("linia " + c.Line.ToString("0") + " j. poza ekranem portu (wysokosc " + h.ToString("0") + " j.) - port bez podnoszenia nad pasek");
+            return ok;
         }
 
         /// <summary>Gorna krawedz klawiszy kamery od dolu ekranu (j.) w najwyzszym stanie (Extended) - 0, gdy brak/ukryte.</summary>
@@ -181,8 +199,18 @@ namespace Armoury
                 c.Put(right, F624.MR, PortColMR);
                 if (mab != null) c.Put(mab, F624.MR, PortColMR + Math.Max(0f, (PortColW - mab.SuggestedWidth) / 2f));
                 // dol kolumny: linia + 4, ale nad klawiszami kamery (prawy dol, oba stany paska); Buy/Sell (200) zostaje na pergaminie
-                float colB = Math.Max(c.Line + 4f, PortCamTop(c, PortCamera(scr)) + PortCamGap);
-                if (mab != null) colB = Math.Min(colB, Math.Max(c.Line + 4f, mab.MarginBottom - 12f));
+                float line = PortLineOk(c) ? c.Line : GameLine;
+                float colB = Math.Max(line + 4f, PortCamTop(c, PortCamera(scr)) + PortCamGap);
+                if (mab != null) colB = Math.Min(colB, Math.Max(line + 4f, mab.MarginBottom - 12f));
+                // 624z: kolumna zawsze siega ponizej tresci RightPanel (statystyki, Repair, Send to Clan) - inaczej zly margines chowa caly pergamin
+                float k = c.Ctx != null && c.Ctx.CustomInverseScale > 0f ? c.Ctx.CustomInverseScale : 1f;
+                float rootH = Geom624.Ok ? Geom624.SizeY(scr) * k : 0f, rH = Geom624.Ok ? Geom624.SizeY(right) * k : 0f;
+                if (rootH > 1f && rH > 1f)
+                {
+                    float under = rootH - (Geom624.PosY(right) - Geom624.PosY(scr)) * k - rH - 12f;   // od dolu tresci RightPanel do dolu ekranu
+                    if (under > 0f && colB > under) colB = under;
+                }
+                if (colB < 0f) colB = 0f;
                 var bg = c.InsertBg(scr, "port_right", "sheet", 0f, Math.Max(0f, right.MarginTop - 28f), PortColMR - PortPadR, colB,
                                     right.AlphaFactor, scr.GetChildIndex(right));
                 if (bg != null)
@@ -230,6 +258,9 @@ namespace Armoury
                     Scr624Ctx.LayerSprite(b, "Default", roster, true);
                     // jasny kartusz: stany przez ColorFactor bez przepalenia do bieli (gra: 1 / 1,3 / 0,8 / 1,5 / 0,6)
                     PortFactor(b, "Default", 0.9f); PortFactor(b, "Hovered", 1.0f); PortFactor(b, "Pressed", 0.82f); PortFactor(b, "Selected", 1.05f);
+                    // 624z: flota bez statkow (Discard / 0 ships) - styl Disabled gry (ColorFactor 0,6, SaturationFactor -50) robil szara plyte;
+                    // wyblakly pergamin zamiast szarosci (napis i tak blednie - styl Disabled napisow gry)
+                    PortFactor(b, "Disabled", 0.8f); PortUnsat(b);
                 }
                 else c.Miss("obrazek 'port/roster'");
                 for (int k = 0; k < btn.ChildCount; k++)
@@ -417,6 +448,9 @@ namespace Armoury
             if (b == null) return;
             Scr624Ctx.LayerSprite(b, "Default", s, true);
             Scr624Ctx.HideLayers(b, "Frame");
+            // 624z: przycisk wylaczony (Send to Clan statku flagowego) - styl Disabled gry (0,7 / SaturationFactor -60) robil szary prostokat
+            // z szarym napisem; teraz wyblakla tabliczka i napis wyblaklym atramentem (nadal widac, ze nieczynny)
+            PortFactor(b, "Disabled", 0.82f); PortUnsat(b);
             if (!ink) return;
             _portSub.Clear();
             _portSub.AddRange(c.All(bw));
@@ -424,7 +458,13 @@ namespace Armoury
             {
                 var w = _portSub[i] as BrushWidget;
                 if (w == null || ReferenceEquals(w, bw) || !(w is TextWidget || w is RichTextWidget)) continue;
-                PortText(c, w, Ink624.Text, 0);
+                var tb = PortText(c, w, Ink624.Text, 0);
+                var ds = tb != null ? tb.GetStyle("Disabled") : null;
+                if (ds != null)
+                {
+                    if (ds.FontColor != Ink624.Faded) ds.FontColor = Ink624.Faded;
+                    if (ds.TextAlphaFactor < 0.85f) ds.TextAlphaFactor = 0.85f;
+                }
             }
             _portSub.Clear();
         }
@@ -443,6 +483,16 @@ namespace Armoury
                 if (st.TextGlowRadius != 0f) st.TextGlowRadius = 0f;
             }
             return b;
+        }
+
+        /// <summary>Warstwa Default w kazdym stylu bez odbarwienia gry (SaturationFactor 0) - nasz obrazek ma wlasne kolory.</summary>
+        private static void PortUnsat(Brush b)
+        {
+            foreach (var st in b.Styles)
+            {
+                var l = st != null ? st.GetLayer("Default") : null;
+                if (l != null && l.SaturationFactor != 0f) l.SaturationFactor = 0f;
+            }
         }
 
         private static void PortFactor(Brush b, string style, float f)

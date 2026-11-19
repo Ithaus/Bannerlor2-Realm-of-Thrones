@@ -122,8 +122,8 @@ namespace Armoury
             {
                 c.InsertBg(rp, "fg_right", "sheet_plain", 40f, 0f, 0f, 0f, 1f, 0);
                 FgHideDarkDecor(c, rp);
-                var rh = FgFindSprite(c, rp, "Crafting\\refine_panel_header");   // ciemny naglowek listy oczyszczania -> pas naglowka (sort_bar)
-                if (rh != null && !(rh is BrushWidget)) { var sb = c.A.Get("sort_bar"); if (sb != null) c.PutSpr(rh, sb); }
+                var rh = FgFindSprite(c, rp, "Crafting\\refine_panel_header");   // ciemny naglowek listy oczyszczania: w grze bez kolumn
+                if (rh != null && !(rh is BrushWidget)) c.Put(rh, F624.Alpha, 0f);         // i napisow - na pergaminie pusty pas: schowany (624z; bylo sort_bar)
                 FgDecor(c, rp);
                 FgListRows(c, m);
                 FgInk(c, rp);
@@ -138,6 +138,7 @@ namespace Armoury
             // 4. panel rodzajow czesci (glownia/jelec/rekojesc/glowica) - pergamin pod ciemnymi kaflami
             var lp = FgFindSprite(c, m, "Crafting\\left_panel_crafting");
             if (lp != null) c.InsertBg(lp, "fg_pieces", "sheet_plain", 6f, 6f, 6f, 6f, 1f, 0);
+            FgTiles(c, m);
 
             // 5. trudnosc: pasek + "Difficulty", "Smithing: N", "Order Difficulty: N", "Difficulty: N" na jednej tabliczce
             var sk = c.FindById(m, "SkillBarParent");
@@ -159,7 +160,7 @@ namespace Armoury
             }
             if (_fgTmp.Count > 0)
             {
-                FgPlateSet(c, "fg_bottom", "sheet_plain", _fgTmp, 16f, 34f, 16f, 6f);
+                FgPlateSet(c, "fg_bottom", "sheet_plain", _fgTmp, 6f, 34f, 16f, 6f);   // 624z: lewy brzeg 6 j. (16 zachodzil na podpis portretu kowala)
                 for (int i = 0; i < _fgTmp.Count; i++) FgInk(c, _fgTmp[i]);   // FgInk uzywa _fgTmp2, nie _fgTmp
             }
 
@@ -172,6 +173,29 @@ namespace Armoury
                 if (i == 0) FgResult(c, pw);
                 else FgPopup(c, "fg_pop" + i, pw);
             }
+        }
+
+        /// <summary>624z: kafle czesci (siatka prawego panelu - CraftingPieceItemButtonWidget, pionowy pasek rodzajow - CraftingPieceTypeSelectorButtonWidget)
+        /// maja w pedzlu gry polprzezroczysta czerwona karte; w grze lezy ona na ciemnym panelu, na pergaminie wychodzil rozowy kafel. Pod kazda karte
+        /// nasze ciemne tlo (portrait_bg) jako pierwsze dziecko rodzica karty (rodzic rysuje sie przed karta) - kafel wyglada jak w grze.</summary>
+        private static void FgTiles(Scr624Ctx c, Widget m)
+        {
+            var all = c.All(m);
+            _fgTmp.Clear();
+            for (int i = 0; i < all.Count; i++)
+            {
+                var t = all[i].GetType();
+                if (Scr624Ctx.IsType(t, "CraftingPieceItemButtonWidget") || Scr624Ctx.IsType(t, "CraftingPieceItemImageWidget")) _fgTmp.Add(all[i]);
+            }
+            for (int i = 0; i < _fgTmp.Count; i++)
+            {
+                var card = _fgTmp[i];
+                var par = card.ParentWidget;
+                if (par == null || par is ListPanel || Scr624Ctx.IsOurs(par)) continue;
+                string key = "fg_tile_" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(card).ToString("X");
+                c.InsertBg(par, key, "portrait_bg", card.MarginLeft, card.MarginTop, card.MarginRight, card.MarginBottom, 1f, 0);
+            }
+            _fgTmp.Clear();
         }
 
         // ------------------------------------------------------------ co klatke: tabliczki za celem, zmiana okienka -> przeglad
@@ -419,6 +443,32 @@ namespace Armoury
             }
             _fgTmp2.Clear();
             c.InkPass(root, FgExcept);
+            FgNoHalo(c, root);
+        }
+
+        /// <summary>624z: ciemne pismo na pergaminie bez czarnego obrysu, poswiaty i rozmycia z pedzla gry (Crafting.Difficulty.Text: TextBlur 1,
+        /// obrys i poswiata czarne - litery "Smithing: 278", "Difficulty: 50", "Size:" zlewaly sie w plame). Tylko nasze klony (Own/InkPass)
+        /// i tylko style z ciemnym pismem - jasne napisy na pieczeciach i w ciemnych kaflach zostaja jak w grze.</summary>
+        private static void FgNoHalo(Scr624Ctx c, Widget root)
+        {
+            var all = c.All(root);
+            _fgTmp2.Clear();
+            for (int i = 0; i < all.Count; i++) { var w = all[i]; if (w is TextWidget || w is RichTextWidget || Scr624Ctx.IsType(w.GetType(), "CounterTextBrushWidget")) _fgTmp2.Add(w); }
+            for (int i = 0; i < _fgTmp2.Count; i++)
+            {
+                var w = (BrushWidget)_fgTmp2[i];
+                if (FgUnderDark(w, root)) continue;
+                var b = w.ReadOnlyBrush;
+                if (b == null || !c.Ours(b)) continue;
+                foreach (var st in b.Styles)
+                {
+                    if (st == null || Ink624.Lum(st.FontColor) > 0.45f) continue;
+                    if (st.TextOutlineAmount != 0f) st.TextOutlineAmount = 0f;
+                    if (st.TextGlowRadius != 0f) st.TextGlowRadius = 0f;
+                    if (st.TextBlur != 0f) st.TextBlur = 0f;
+                }
+            }
+            _fgTmp2.Clear();
         }
 
         /// <summary>Napis na pieczeci (glowny przycisk, Done): jasny w kazdym stanie, wylaczony - wyblakly atrament (tabliczka btn_parch_disabled).</summary>
@@ -534,7 +584,9 @@ namespace Armoury
         /// pod trescia; karty i ciemne pola list zostaja ciemne (napisy w nich jasne), reszta napisow - atrament.</summary>
         private static void FgPopup(Scr624Ctx c, string key, Widget pop)
         {
-            var sp = FgFindSprite(c, pop, "StdAssets\\standart_popup");
+            // 624z: kamien okienek ROT to ImageWidget (BrushWidget) - jego obrazek siedzi w warstwie Default pedzla, nie w Widget.Sprite
+            // (FgFindSprite go nie widzial: "brak kamien okienka", okienko w wygladzie gry, a tytul i tak dostawal atrament - ciemne na ciemnym)
+            var sp = FgFindSpriteAny(c, pop, "StdAssets\\standart_popup");
             if (sp != null && sp.ParentWidget != null && !(sp.ParentWidget is ListPanel))
             {
                 var par = sp.ParentWidget;
@@ -544,7 +596,7 @@ namespace Armoury
                 {
                     var nx = par.GetChild(idx + 1);
                     if (nx == null || Scr624Ctx.IsOurs(nx)) { idx++; continue; }
-                    string sn = nx.Sprite != null ? nx.Sprite.Name : null;
+                    string sn = FgSprName(c, nx);
                     var nb = nx as BrushWidget;
                     string bn = nb != null ? Scr624Ctx.BaseName(c.GameBrush(nb)) : null;
                     if (sn == "StdAssets\\Popup\\canvas_gradient" || bn == "Crafting.Frame.ROT") idx++;
@@ -558,9 +610,41 @@ namespace Armoury
                     if (fb != null && Scr624Ctx.BaseName(c.GameBrush(fb)) == "Crafting.Frame.ROT") c.Put(fb, F624.Alpha, 0f);
                 }
             }
-            else c.Miss("kamien okienka " + (pop.Id ?? "-") + " (StdAssets\\standart_popup)");
+            else
+            {
+                // bez pergaminu okienko zostaje CALE w wygladzie gry (atrament na ciemnym kamieniu bylby nieczytelny)
+                c.Miss("kamien okienka " + (pop.Id ?? "-") + " (StdAssets\\standart_popup) - okienko jak w grze");
+                return;
+            }
             FgDecor(c, pop);
             FgInk(c, pop);
+        }
+
+        /// <summary>Nazwa obrazka gry widzetu: zwykly widzet - Widget.Sprite (z zapisu), BrushWidget/ImageWidget - warstwa Default pedzla gry
+        /// (atrybut Sprite w prefabie ImageWidget trafia do pedzla - BrushWidget.Sprite ukrywa Widget.Sprite).</summary>
+        private static string FgSprName(Scr624Ctx c, Widget w)
+        {
+            if (w == null) return null;
+            Sprite s;
+            var bw = w as BrushWidget;
+            if (bw != null)
+            {
+                var gb = c.GameBrush(bw);
+                var st = gb != null ? gb.DefaultStyle : null;
+                var l = st != null ? st.GetLayer("Default") : null;
+                s = l != null ? l.Sprite : null;
+            }
+            else s = c.OrigSprite(w);
+            return s != null ? s.Name : null;
+        }
+
+        /// <summary>Jak FgFindSprite, ale takze ImageWidget/BrushWidget (obrazek w pedzlu) - kamienie okienek ROT.</summary>
+        private static Widget FgFindSpriteAny(Scr624Ctx c, Widget root, string sprite)
+        {
+            if (root == null) return null;
+            var all = c.All(root);
+            for (int i = 0; i < all.Count; i++) if (FgSprName(c, all[i]) == sprite) return all[i];
+            return null;
         }
 
         /// <summary>Okno wyniku "Weapon Crafted!" (NewCraftedWeaponPopup ROT/gry; Done - FinalActionButtonWidget): lewa kolumna na pergaminie, wymagania

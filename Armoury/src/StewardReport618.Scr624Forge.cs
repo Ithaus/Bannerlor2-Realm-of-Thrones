@@ -5,7 +5,9 @@ using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameState;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting;
+using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting.WeaponDesign;
 using TaleWorlds.Core;
+using TaleWorlds.Core.ViewModelCollection;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
@@ -18,7 +20,8 @@ namespace Armoury
     /// (te same warunki co ForgeBillTest - wyjscie z ekranu nie otworzy paska ForgeJob), przez CraftingHelper.OpenCrafting (szablon OneHandedSword),
     /// inaczej POMINIETE z powodem. Zdjecia: raport618-ekran624-kuznia (CRAFT) i -off (baza), potem dodatkowe: -wytapianie, -oczyszczanie, -zbroja-bk
     /// (zakladka FORGE BannerKings przez polecenie VM ExecuteSwitchToArmor - mixin UIExtenderEx), -zlecenia (okno zlecen), -kowal (okno kowala),
-    /// -wynik-uklad (okno wyniku "Weapon Crafted!" pokazane samym widzetem, bez kucia, bez wyplaty i bez danych - tylko uklad, ramy i pergamin).
+    /// -wynik-uklad (okno wyniku "Weapon Crafted!" z danymi biezacego projektu - 624z FgFillResult624: VM okna gry z podgladem, bez kucia, bez wyplaty,
+    /// bez przedmiotu w sakwach; gdy sie nie da - jak dotad sam widzet bez danych, z linia w logu).
     /// Zamkniecie: okienka zamkniete, okno wyniku z powrotem ukryte, ExecuteCancel na VM ekranu (do 4 prob - najpierw zamyka okienka), inaczej PopState.
     /// </summary>
     internal static partial class StewardReport618
@@ -121,8 +124,14 @@ namespace Armoury
                         var root = c != null ? c.Mark : null;
                         var pop = root != null ? root.FindChild("NewCraftedWeaponPopupWidget", true) : null;
                         if (pop == null) return "brak NewCraftedWeaponPopupWidget";
-                        if (pop.IsVisible) return "okno wyniku juz otwarte (kucie w toku)";
-                        pop.IsVisible = true;   // sam widzet: VM bez zmian (bez kucia, bez wyplaty) - zdjecie ukladu okna
+                        var wd5 = vm.WeaponDesign;
+                        if (pop.IsVisible || (wd5 != null && wd5.IsInFinalCraftingStage)) return "okno wyniku juz otwarte (kucie w toku)";
+                        // 624z: okno z DANYMI biezacego projektu (bez kucia, bez wyplaty, bez przedmiotu w sakwach) - wczesniej sam widzet bez VM:
+                        // puste okno (DataSource {CraftingResultPopup} = null), zdjecie niczego nie dowodzilo
+                        string why5 = FgFillResult624(wd5);
+                        if (why5 == null) return null;
+                        Log.Info(P + "kuznia (624): okno wyniku bez danych (" + why5 + ") - zdjecie samego ukladu.");
+                        pop.IsVisible = true;   // sam widzet: VM bez zmian - zdjecie ukladu okna
                         _fgResShown624 = pop;
                         return null;
                     }
@@ -133,6 +142,7 @@ namespace Armoury
         /// <summary>Po zdjeciach: okno wyniku z powrotem ukryte, okienka zamkniete, zakladka CRAFT.</summary>
         private static void FgUndo624(CraftingVM vm)
         {
+            FgResUndo624();
             if (_fgResShown624 != null) { try { _fgResShown624.IsVisible = false; } catch { } _fgResShown624 = null; }
             if (vm == null) return;
             var wd = Get624(vm, "WeaponDesign");
@@ -140,6 +150,77 @@ namespace Armoury
             if (op != null && Equals(Get624(op, "IsVisible"), true)) Call624(op, "ExecuteCloseWithoutSelection");
             var hp = Get624(vm, "CraftingHeroPopup");
             if (hp != null && Equals(Get624(hp, "IsVisible"), true)) Call624(hp, "ExecuteClosePopup");
+        }
+
+        private static WeaponDesignVM _fgResWd624;
+        private static WeaponDesignResultPopupVM _fgResVm624, _fgResPrev624;
+
+        /// <summary>624z: okno wyniku na zdjecie z danymi biezacego projektu: WeaponDesignResultPopupVM gry z podgladem przedmiotu (Crafting.GetCurrentCraftedItemObject
+        /// - przedmiot podgladu, NIE rejestrowany, nic nie trafia do sakw), statystyki z PrimaryPropertyList projektu, model z zarejestrowanej broni tego samego
+        /// szablonu (podglad nie jest w MBObjectManager - ItemTableau by go nie znalazl). _crafting = null: przez latki CraftPopup (RefreshUsages z przedmiotu,
+        /// Done/ExecuteCancel = tylko nasze zamkniecie - zadnego SetCraftedWeaponName ani CompleteOrder). Widocznosc okna przez IsInFinalCraftingStage (wiazanie
+        /// prefabu). null - pokazane, inaczej powod.</summary>
+        private static string FgFillResult624(WeaponDesignVM wd)
+        {
+            if (wd == null) return "brak WeaponDesign";
+            var st = Game.Current != null ? Game.Current.GameStateManager.ActiveState as CraftingState : null;
+            var crafting = st != null ? st.CraftingLogic : null;
+            if (crafting == null) return "brak Crafting w stanie kuzni";
+            var item = crafting.GetCurrentCraftedItemObject(false);
+            if (item == null) return "brak przedmiotu podgladu";
+            var props = new MBBindingList<WeaponDesignResultPropertyItemVM>();
+            var pl = wd.PrimaryPropertyList;
+            if (pl != null)
+                foreach (var p in pl)
+                    if (p != null && p.Description != null)
+                        props.Add(new WeaponDesignResultPropertyItemVM(p.Description, p.PropertyValue, 0f, p.Type == CraftingTemplate.CraftingStatTypes.Weight));
+            var visual = new ItemCollectionElementViewModel();
+            var model = FgModelItem624(crafting.CurrentCraftingTemplate);
+            if (model != null) { try { visual.FillFrom(new EquipmentElement(model, null), null); } catch { visual = new ItemCollectionElementViewModel(); } }
+            var name = crafting.CraftedWeaponName ?? item.Name;
+            var popup = new WeaponDesignResultPopupVM(item, name, FgResUndo624, null, null, visual,
+                wd.WeaponFlagIconsList ?? new MBBindingList<TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.ItemFlagVM>(),
+                delegate { return props; }, delegate { });
+            popup.DesignResultPropertyList = props;
+            popup.CanConfirm = true;
+            _fgResPrev624 = wd.CraftingResultPopup;
+            _fgResVm624 = popup;
+            _fgResWd624 = wd;
+            wd.CraftingResultPopup = popup;
+            wd.IsInFinalCraftingStage = true;
+            Log.Info(P + "kuznia (624): okno wyniku z danymi projektu (statystyk " + props.Count + ", model " + (model != null ? model.StringId : "brak - bez broni tego szablonu") + ").");
+            return null;
+        }
+
+        /// <summary>Zarejestrowana bron z kuzni tego samego szablonu (tylko do modelu w oknie wyniku na zdjeciu).</summary>
+        private static ItemObject FgModelItem624(CraftingTemplate tpl)
+        {
+            if (tpl == null) return null;
+            ItemObject any = null;
+            foreach (var it in TaleWorlds.ObjectSystem.MBObjectManager.Instance.GetObjectTypeList<ItemObject>())
+            {
+                if (it == null || !it.IsCraftedWeapon || it.WeaponDesign == null || it.WeaponDesign.Template != tpl) continue;
+                if (!it.NotMerchandise) return it;
+                if (any == null) any = it;
+            }
+            return any;
+        }
+
+        /// <summary>Okno wyniku ze zdjecia zamkniete: stary VM okna z powrotem, etap kucia wylaczony (Done, ExecuteCancel i koniec zdjec - ta sama droga).</summary>
+        private static void FgResUndo624()
+        {
+            var wd = _fgResWd624;
+            var vm = _fgResVm624;
+            _fgResWd624 = null; _fgResVm624 = null;
+            if (wd == null) { _fgResPrev624 = null; return; }
+            try
+            {
+                if (wd.IsInFinalCraftingStage) wd.IsInFinalCraftingStage = false;
+                if (ReferenceEquals(wd.CraftingResultPopup, vm)) wd.CraftingResultPopup = _fgResPrev624;
+                if (Game.Current != null) Game.Current.EventManager.TriggerEvent(new CraftingWeaponResultPopupToggledEvent(false));
+            }
+            catch (Exception e) { Stumble("FgResUndo624", e); }
+            _fgResPrev624 = null;
         }
 
         static partial void ScrCloseForge624(ref bool done)
