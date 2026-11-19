@@ -139,12 +139,12 @@ namespace Armoury
         private static List<Put> BuildPlan()
         {
             string TA = TownMenus.MenuAffairs, CA = CastleMenus.MenuAffairs, VA = VillageMenus.MenuAffairs;
-            Func<bool> booksT = () => Settle624.LedgerTabs && Card(TA, Settle624.BooksTown);
-            Func<bool> booksC = () => Settle624.LedgerTabs && Card(CA, Settle624.BooksCastle);
-            Func<bool> booksV = () => Settle624.LedgerTabs && Card(VA, Settle624.BooksVillage);
-            Func<bool> purseT = () => Settle624.MergeCouncil && Card(TA, Settle624.PurseTown);
-            Func<bool> purseC = () => Settle624.MergeCouncil && Card(CA, Settle624.PurseCastle);
-            Func<bool> distV = () => Settle624.DistrictCard && Card(VA, Settle624.DistrictVillage);
+            Func<bool> booksT = () => Settle624.BooksCardOn && Card(TA, Settle624.BooksTown);   // 624m-razem: klucz karty C (z ShopCards622), jak Settle624.ReplacedOn
+            Func<bool> booksC = () => Settle624.BooksCardOn && Card(CA, Settle624.BooksCastle);
+            Func<bool> booksV = () => Settle624.BooksCardOn && Card(VA, Settle624.BooksVillage);
+            Func<bool> purseT = () => Settle624.PurseCardOn && Card(TA, Settle624.PurseTown);
+            Func<bool> purseC = () => Settle624.PurseCardOn && Card(CA, Settle624.PurseCastle);
+            Func<bool> distV = () => Settle624.DistrictCardOn && Card(VA, Settle624.DistrictVillage);
             Func<bool> dead = () => Settle624.HideDeadBee;
             Func<bool> proj = () => Settle624.HideBeeProjects;
             Func<bool> guard = () => Settle624.HideBkGuard;
@@ -280,7 +280,7 @@ namespace Armoury
 
             internal bool Cond(MenuCallbackArgs a)
             {
-                if (Hide) return false;
+                if (Hide && !Settle624.ProbeOriginal) return false;   // 624m-razem: karta C pyta o oryginalny warunek schowanej opcji (umowa C)
                 bool r = Orig == null || Orig(a);
                 if (!r) return false;
                 if (Need != null)
@@ -341,6 +341,9 @@ namespace Armoury
 
         /// <summary>Uklad 624 w tej sesji (opcje przeniesione). TownMenus / CastleMenus / VillageMenus: opis podmenu sam naglowek, wejscia licza opcje z listy menu.</summary>
         internal static bool On { get { return _on; } }
+
+        /// <summary>624m-g: wynik testu "nic nie zginelo" z ostatniej przebudowy (TAK albo NIE z bledami); null - uklad 624 nie budowany.</summary>
+        internal static string LostNote { get; private set; }
 
         /// <summary>Czy uklad 624 bedzie robiony przy tym wczytaniu (klucz glowny i trzy porzadki 623) - napisy wejsc "Work and pastimes" i podpowiedzi 623.</summary>
         internal static bool Planned
@@ -724,6 +727,7 @@ namespace Armoury
                 }
                 sb.Append(sb.Length > 0 ? "; " : "").Append(o.IdString).Append(" (").Append(kv.Value).Append(") -> ").Append(where);
             }
+            LostNote = errors.Count == 0 ? "TAK (opcji z 623 " + snap.Count + ")" : "NIE - BLEDY " + errors.Count + " [" + string.Join(", ", errors.ToArray()) + "]";
             Log.Info(head + "WLACZONY (Settlement Affairs 624) | przeniesione " + moved + ", skutki w zakresie okien i powrotow " + wrapped + ", nowe napisy " + renamed
                      + " | karty C: " + cards
                      + " | nie znaleziono " + missing.Count + (missing.Count > 0 ? " [" + string.Join(", ", missing.ToArray()) + "]" : "")

@@ -468,6 +468,7 @@ namespace Armoury
                     if (_shotStage >= 160 && _shotStage < 170) { LogShotStep623(); return; }   // 623i: dziennik na pergaminie (zwiniety, rozwiniety, zamkniety)
                     if (_shotStage >= 170 && _shotStage < 180) { TipGameShotStep623n(); return; }   // 623n: dymki gry na pergaminie (wlasciwosci, zloto, podpowiedz)
                     if (_shotStage >= 180 && _shotStage < 190) { GoraShotStep623(); return; }   // 623p: gorna nakladka menu (osada, spotkanie, armia) - czekanie na zdjecia przy okazji
+                    if (_shotStage >= 200 && _shotStage < 210) { SettleShotStep624(); return; }   // 624m-g: porzadek menu osad (wjazd autotestu do miasta, zamku i wsi)
                     if (_shotStage >= 20 && _shotStage < 30) { CampShotStep(); return; }   // 619b
                     if (_shotStage >= 30 && _shotStage < 40) { RaidShotStep(); return; }   // 619c
                     if (_shotStage >= 40 && _shotStage < 50) { ArmyShotStep(); return; }   // 619d
@@ -486,6 +487,7 @@ namespace Armoury
                     if (!_battleShots622) { _battleShots622 = true; _shotStage = 130; _shotAt = _shotClock + 1.0f; return; }   // 622g: po 622e/f, przed koncem
                     if (!_ledgerShots622) { _ledgerShots622 = true; _shotStage = 140; _shotAt = _shotClock + 1.0f; return; }   // 622h: po 622g, przed koncem
                     if (!_goraShots623) { _goraShots623 = true; _shotStage = 180; _shotAt = _shotClock + 1.0f; return; }   // 623p: po 622h, przed koncem
+                    if (SettleShotsPending624()) { _shotStage = 200; _shotAt = _shotClock + 1.0f; return; }   // 624m-g: po 623p, przed koncem (raz na kampanie)
                     Log.Info(P + "autotest zdjec - koniec (CrashScribe\\zdjecia\\raport618: raport618-scroll, -heraldic, -karta5-lup, -karta5-lup-rozwinieta, -karta5-zmierzch,"
                              + " -karta5-oboz-panel, -karta5-menu-lewo-arm_camp_wait, -karta5-menu-srodek-arm_camp_wait, -karta5-rabunek-krok, -karta5-rabunek-koniec, -karta5-rabunek-towar, -karta5-rabunek-dawne,"
                              + " -karta5-armia-ludzie/-choragwie/-konie/-zapasy/-marsz/-zold/-sprzet/-wiesci/-bitwa, -karta5-rachunek, -karta5-rachunek-rozwiniety (619e, zamiast -scroll/-heraldic),"

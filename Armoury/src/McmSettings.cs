@@ -12242,7 +12242,7 @@ namespace Armoury
         [SettingPropertyGroup("Settlement affairs")]
         public bool SettleAffairs624 { get; set; } = true;
 
-        [SettingPropertyBool("Hide Dead Living Economy Choices", HintText = "Choices of Living Economy that do nothing in this game or are closed anyway are hidden: View town economy and Change tax policy (they use a purse of their own, not the town's; the real tax is in Banner Kings' Demesne), Build or upgrade armory, Manage estates, the town investments, and the second Invest in the district's works in the village. Takes effect when a save is loaded. Off = they stay in the menu as before", RequireRestart = false)]
+        [SettingPropertyBool("Hide Dead Living Economy Choices", HintText = "Choices of Living Economy that do nothing in this game or are closed anyway are hidden: View town economy and Change tax policy (they use a purse of their own, not the town's; the real tax is in Banner Kings' Demesne), Build or upgrade armory, Manage estates, the town investments, and the second Invest in the district's works in the village. Takes effect when a save is loaded. In the Banner Kings Demesne window its Town Treasury line reads Living Economy reserve (at once, so it is not taken for the town's purse). Off = they stay in the menu and the window as before", RequireRestart = false)]
         [SettingPropertyGroup("Settlement affairs")]
         public bool HideDeadBee624 { get; set; } = true;
 
@@ -12266,7 +12266,7 @@ namespace Armoury
         [SettingPropertyGroup("Settlement affairs")]
         public bool HideBkGuard624 { get; set; } = true;
 
-        [SettingPropertyBool("Banner Kings Armory Refused At Once", HintText = "Upgrade Armory in the Banner Kings window says at once that it is closed, instead of after you confirm the price. Takes effect when a save is loaded. Off = as before", RequireRestart = false)]
+        [SettingPropertyBool("Banner Kings Armory Refused At Once", HintText = "Upgrade Armory in the Banner Kings window says at once that it is closed, instead of after you confirm the price. Takes effect at once. Off = as before", RequireRestart = false)]
         [SettingPropertyGroup("Settlement affairs")]
         public bool BkArmoryRefuse624 { get; set; } = true;
 
@@ -12274,7 +12274,7 @@ namespace Armoury
         [SettingPropertyGroup("Settlement affairs")]
         public bool ForeignInquiryCard624 { get; set; } = true;
 
-        [SettingPropertyBool("Banner Kings Windows On Parchment", HintText = "The big Banner Kings windows opened from the affairs of a town (Demesne, Titles, Landed estates, Culture, Village projects) are drawn on parchment. If Banner Kings has changed those windows, its own window opens and a line goes to the log. Takes effect when a save is loaded. Off = Banner Kings' own windows", RequireRestart = false)]
+        [SettingPropertyBool("Banner Kings Windows On Parchment", HintText = "The big Banner Kings windows opened from the affairs of a town (Demesne, Titles, Landed estates, Culture) are drawn on parchment. If Banner Kings has changed those windows, its own window opens and a line goes to the log. Takes effect the next time such a window opens. Off = Banner Kings' own windows", RequireRestart = false)]
         [SettingPropertyGroup("Settlement affairs")]
         public bool BkWindowsParchment624 { get; set; } = true;
 
