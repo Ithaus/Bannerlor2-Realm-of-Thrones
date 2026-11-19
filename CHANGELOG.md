@@ -2,6 +2,28 @@
 
 ## 626: kuznia - zlecenia kowalskie zaostrzone (kazda wymagana liczba osobno) i cena broni panskiej t5-t6 - Armoury (CraftOrderStrict626.cs, NobleArms626.cs, HistoricalPrices.cs, WorkshopLaw.cs, ForgeClock.cs, CraftOrders8.cs, Settings.cs, McmSettings.cs)
 
+### 626b
+**Problem (Jeff 19.11):** "ceny mieczy poziomu 6 sa za tanie czy V - przeciez to byly dziela sztuki ... a one kosztuja 80 albo 120". Log Jeffa: `wykuty crafted_item_197 27080 -> 136 d` (t6), Highland Broad Blade t5 1 kg = 104 d.
+**Przyczyna:** `HistoricalPrices.HistCostOf` liczy bron jako robote kowala (metal + paliwo + dni x dniowka, +25%). Bez oprawy - zlotnika i miecznika (rekojesc srebrzona / zlocona, pochwa, polerowanie), czyli tego, co robilo z miecza rycerskiego (60-240 d) miecz panski (240-1 200 d, docs/CENY-HISTORYCZNE.md:184-186). t5 lezy w przedziale rycerskiego, t6 (121-310) ponizej panskiego.
+**Zmiana (NOWY `NobleArms626.cs`, klucz `NobleArmsFinish`, grupa MCM "Iron Bank"):** bron biala (jednoreczna, dwureczna, drzewcowa) t5-t6 dostaje w `HistCostOf` czlon OPRAWY = kruszec + dni x dniowka mistrza tego tieru (`DayWageOf`), od calosci ten sam zysk 25%. Kruszec z istniejacych cen moda: zloto z ceny sztaby (`TradeGoodsPerKg goldingot` 9 500 d/kg), srebro z definicji monety (pens = `HistPennySilverGrams` 1.32 g czystego srebra - sterling 1279-1344). t5: 15 g srebra + 3 dni (ok. +48 d), t6: 15 g zlota + 30 g srebra + 12 dni (ok. +364 d); x `NobleArmsGildingScale` (1). Jedna wycena (R7):
+- warsztat AI (`WorkshopLaw.Needs`): dni oprawy w dniach sztuki - rece i place jak w wartosci (t6 rzadszy z samej pracy); kruszec (`NobleArms626.MetalCost`) placi warsztat miastu przy starcie sztuki razem z surowcami (`TryStart`, ranking, linia diagnostyczna) - bez zysku z niczego;
+- `NobleArmsFinishMetal` NIE = bez kruszcu i w wartosci, i w warsztacie; `NobleArmsFinishInClock` (NIE) = dni oprawy takze w zegarze kowadla gracza (`ForgeClock.SmithDays`);
+- naprawa (`MendMaterial.MakingLabor`, `GuildMend` - `HistDays`) bez oprawy: naprawia sie glownie;
+- reszta idzie za wartoscia sama: `Apply` (cala bron swiata przy starcie sesji), `PriceOne` (wykuta), `PriceDesign` (projekt zlecenia - nagroda proporcjonalnie, placi zleceniodawca), przelicznik popytu kategorii (krok 3 Apply - liczony juz z nowych cen), skup (sufit 10% ceny nowej), zakupy AI (sufit z ItemValue). XP kowalstwa i badania czesci - od wartosci sprzed przeliczenia, bez zmian.
+**Co gracz zobaczy (mediana q = 1):** miecz t5 1 kg 104 -> ok. 152 d; miecz t6 1H 1.3 kg 184 -> ok. 548 (zakres q 0.6-1.8: ok. 485-675); dwureczny t6 245 -> ok. 609; wykuty 197 (136) -> ok. 500, z modyfikatorem balanced x1.5 ok. 750; mistrzowski t6 (RBM x2.5) ok. 1 370, legendarny (x5) ok. 2 740. t1-t4, zbroje, helmy, luki, kusze - bez zmian. Miecz valyrianski (60 000 za miare) bez zmian - "wies za miecz" dalej tylko dla stali valyrianskiej.
+**Log:** start sesji `Bron panska (626b): oprawa t5-t6 [wl] - zloto 9.50 d/g, srebro 0.758 d/g ... | miecz jednoreczny ... t1 .., t5 przed -> po, t6 przed -> po | bron biala t5 / t6 ... | przyklady: <id> t6: 184 -> 548, mistrzowski 1370, legendarny 2740`; przy kuciu `HistoricalPrices: wykuty X a -> b d (bron panska t6: w tym oprawa 364 d, mistrzowska ..., legendarna ...)`.
+**Ryzyko / co sprawdzic (zasada 0):**
+- *Czytelnicy HistCostOf/HistCost:* Apply, PriceOne, PriceDesign, XbowPrice (kusze - nie dotyczy), NightEcon (helmy - nie dotyczy). `HistDays` i `MakingLabor` bez zmian (naprawa, zegar, gildia napraw).
+- *Warsztaty:* t6 1H trwa ok. 24 dni pracy zamiast 12 - bramka planu (`planCap`, 174.1) moze czesciej odkladac t6 w malych cechach (licznik `_rejPlan`); kruszec ok. 165 d na sztuke t6 z kapitalu warsztatu (powod 4 "kapital" czestszy). Zysk na roboczodzien t6 ~ jak dotad (wartosc rosnie o tyle, ile koszt x 1.25).
+- *Zloto swiata:* kruszec to przelew warsztat -> kasa miasta (zloto w obiegu), place oprawy -> lud miasta; zlota/srebra jako towaru warsztat nie zdejmuje z polki (gramy na sztuke - pomijalne wobec sztab na rynku; zapisane jako uproszczenie).
+- *Zlecenia:* nagroda zlecenia t5-t6 rosnie proporcjonalnie (t6 ok. x3); `CraftOrdersPurse` zdejmie zlecenia bez pokrycia - mniej zlecen t6 od biednych notabli.
+- *AI:* lordowie i elitarne jednostki placa wiecej za bron t5-t6 (sufit `AiBuyRules` z ItemValue - moga kupowac rzadziej); `ArmsFromPeople` glownie t1-t4.
+- *Gracz:* sztuka wykuta przez gracza dostaje wartosc z oprawa bez kosztu kruszcu (sprzedaz kupcowi i tak pod sufitem 10% ceny nowej - bez petli zysku).
+- *Nagrody turniejowe:* przy `HistWorthWindowsOldCoin` okno liczone od wartosci sprzed przeliczenia - bez zmian.
+- *Autotest 120 dob:* linia 626b na starcie; zloto swiata, `Kuznia (E8/K)` suma nagrod, `Skup sprzetu (doba)`, produkcja warsztatow 1H/2H t5-t6 i odrzuty planu/kapitalu, zakupy AI broni t5-t6, ERROR NobleArms626 = 0.
+**Cofanie bez DLL:** `NobleArmsFinish` NIE (ceny przedmiotow po wczytaniu zapisu) = bit w bit jak przed 626b.
+**Status:** DO SPRAWDZENIA (build kod 0, nie wgrane).
+
 ### 626a
 **Problem (Jeff 19.11 "zaostrz"):** zlecenie kowalskie zaliczone mimo za krotkiej klingi. Zrzut Jeffa: wymagane 102/94/94/5/11/95 (zasieg, ciecie, pchniecie, ...), wykute 75/98/113/4/7/110 - zasieg 75 z 102 (74%), a klient "zadowolony" i pelna zaplata.
 **Przyczyna:** gra (dekompilacja 1.4.8, `CraftingOrder.CheckForBonusesAndPenalties`) sumuje wszystkie statystyki rozne od projektu i porownuje SUME; wielkosci obrazen nie sprawdza wcale (tylko ich rodzaj). Nadwyzka szybkosci i pchniecia pokrywa brak zasiegu.

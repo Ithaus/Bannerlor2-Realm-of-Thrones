@@ -184,6 +184,7 @@ namespace Armoury
             float ore = oreKg / HistoricalPrices.CountKg(_ore);
             float wood = woodKg / UnitKg(_wood);
             days = Math.Max(0.05f, HistoricalPrices.On ? HistoricalPrices.HistDays(it, c) : c.Days);
+            days += NobleArms626.Days(it);   // 626b: oprawa broni panskiej t5-t6 - rece i place warsztatu jak w wartosci (0 poza nia)
             return new[] { ore, wood, c.LeatherKg / UnitKg(_leather), c.LinenKg / UnitKg(_linen) };
         }
 
@@ -463,6 +464,7 @@ namespace Armoury
             // koszt surowcow od zuzycia (ulamki tez), po cenie historycznej / targowej
             float matCost = 0f;
             for (int m = 0; m < 4; m++) if (need[m] > 0f) matCost += need[m] * MatPriceMemo(town, shelf, st.Mats[m], m);   // 174b.5 F4: 0 x skonczona cena = 0 - tylko potrzebne surowce
+            matCost += NobleArms626.MetalCost(c.Item);   // 626b: kruszec oprawy (zloto, srebro) kupiony w miescie razem z surowcami - ta sama kwota co w wartosci
             float revenue = Revenue(town, c.Item);
             if (revenue < (matCost + c.Days * DayWage(c.Item, town)) * minProfit) return 1;
             st.Mc = MBRandom.RoundRandomized(matCost);
@@ -587,7 +589,7 @@ namespace Armoury
                     float days;
                     var need = Needs(it, out days);
                     if (need == null) continue;
-                    float mat = need[0] * pOre + need[1] * pWood + need[2] * pLea + need[3] * pLin;
+                    float mat = need[0] * pOre + need[1] * pWood + need[2] * pLea + need[3] * pLin + NobleArms626.MetalCost(it);   // 626b: kruszec oprawy
                     float cost = mat + days * DayWage(it, town);
                     float d; int sh;
                     float revenue = fast ? RevenueFast(town, it, out d, out sh) : Revenue(town, it, out d, out sh);
@@ -1542,7 +1544,7 @@ namespace Armoury
                 {
                     float days; var need = Needs(it, out days);
                     if (need == null) continue;
-                    float cost = need[0] * pOre + need[1] * pWood + need[2] * pLea + need[3] * pLin + days * DayWage(it, town);
+                    float cost = need[0] * pOre + need[1] * pWood + need[2] * pLea + need[3] * pLin + NobleArms626.MetalCost(it) + days * DayWage(it, town);   // 626b: kruszec oprawy
                     float revenue = Revenue(town, it);
                     float pd = (revenue - cost) / Math.Max(0.1f, days);
                     if (pd > bestPd)

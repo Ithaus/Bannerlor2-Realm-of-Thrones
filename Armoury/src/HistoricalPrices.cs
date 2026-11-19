@@ -285,6 +285,13 @@ namespace Armoury
             }
         }
 
+        /// <summary>626b: cena towaru z cennika (pensy za kg); brak - wartosc zapasowa.</summary>
+        internal static float TradeGoodPerKg(string id, float fallback)
+        {
+            float v;
+            return id != null && TradeGoodsPerKg.TryGetValue(id, out v) && v > 0f ? v : fallback;
+        }
+
         internal static float WageFor(int tier)
         {
             var s = Settings.Current;
@@ -304,7 +311,8 @@ namespace Armoury
             var s = Settings.Current;
             float mat = HistMaterial(it, c);
             float labor = MakingLabor(it, c);
-            return (mat + labor) * (1f + Math.Max(0f, s.HistProfitPercent) / 100f);
+            float finish = NobleArms626.Cost(it);                       // 626b: oprawa broni panskiej t5-t6 (kruszec + dni zlotnika); 0 poza nia i przy kluczu NIE
+            return (mat + labor + finish) * (1f + Math.Max(0f, s.HistProfitPercent) / 100f);
         }
 
         /// <summary>Material sztuki w pensach (bez roboty i zysku) - czesc HistCost; XbowPrice (kusze wedlug luku) liczy z niej dni kusznika do celu ceny.</summary>
@@ -390,7 +398,7 @@ namespace Armoury
                 if (!_orig.ContainsKey(it)) _orig[it] = was;
                 _ourSet = true; try { setter.Invoke(it, new object[] { Math.Max(1, (int)Math.Round(hc)) }); } finally { _ourSet = false; }
                 _target[it] = it.Value;
-                Log.Info("HistoricalPrices: wykuty " + it.StringId + " " + was + " -> " + it.Value + " d.");
+                Log.Info("HistoricalPrices: wykuty " + it.StringId + " " + was + " -> " + it.Value + " d" + NobleArms626.Note(it) + ".");   // 626b: oprawa i ceny z jakoscia
             }
             catch (Exception e) { Log.Error("HistoricalPrices.PriceOne", e); }
         }
