@@ -349,11 +349,8 @@ namespace Armoury
                 {
                     try
                     {
-                        var menu = mgr != null ? mgr.GetGameMenu(spec.Menu) : null;
-                        GameMenuOption opt = null;
-                        if (menu != null)
-                            foreach (var o in menu.MenuOptions)
-                                if (o != null && o.IdString == spec.Option) { opt = o; break; }
+                        // 624m-b: po id - najpierw w menu BEE, potem w menu osad i podmenu 623/624 (opcja mogla zostac przeniesiona)
+                        GameMenuOption opt = SettleMenus624.FindOption(mgr, spec.Menu, spec.Option);
                         if (opt == null) { miss.Add(spec.Option); continue; }
                         // ochrona przed podwojnym owinieciem
                         if (!(opt.OnCondition != null && opt.OnCondition.Target is MenuGate))

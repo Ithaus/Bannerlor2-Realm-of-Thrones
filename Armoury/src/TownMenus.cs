@@ -104,15 +104,16 @@ namespace Armoury
             {
                 args.optionLeaveType = Icon;
                 if (!_on || Kids.Count == 0) return false;
+                var kids = SettleMenus624.LiveKids(Menu) ?? Kids;   // 624m-b: przy ukladzie 624 opcje z listy menu (czesc przeniesiona, doszly podmenu)
                 bool any = false;
-                var names = new List<string>(Kids.Count);
-                for (int i = 0; i < Kids.Count; i++)
+                var names = new List<string>(kids.Count);
+                for (int i = 0; i < kids.Count; i++)
                 {
                     GameMenuOption.IssueQuestFlags f;
-                    if (!Holds(Kids[i], args.MenuContext, out f)) continue;
+                    if (!Holds(kids[i], args.MenuContext, out f)) continue;
                     any = true;
                     args.OptionQuestData |= f;
-                    try { names.Add(Kids[i].Text != null ? Kids[i].Text.ToString() : Kids[i].IdString); } catch { names.Add(Kids[i].IdString); }
+                    try { names.Add(kids[i].Text != null ? kids[i].Text.ToString() : kids[i].IdString); } catch { names.Add(kids[i].IdString); }
                 }
                 if (any) args.Tooltip = new TextObject("{=!}" + string.Join(", ", names.ToArray()) + ".");
                 return any;
@@ -131,7 +132,7 @@ namespace Armoury
                     try { if (st != null && st.SettlementComponent != null && !string.IsNullOrEmpty(st.SettlementComponent.WaitMeshName)) args.MenuContext.SetBackgroundMeshName(st.SettlementComponent.WaitMeshName); } catch { }
                     var sb = new StringBuilder(Head);
                     bool first = true;
-                    for (int i = 0; i < Kids.Count; i++)
+                    for (int i = 0; i < Kids.Count && !SettleMenus624.On; i++)   // 624m-b: przy ukladzie 624 sam naglowek (zdania w podpowiedziach opcji)
                     {
                         if (Lines[i] == null) continue;
                         GameMenuOption.IssueQuestFlags f;
@@ -157,6 +158,9 @@ namespace Armoury
         private static int _stAll;
         private static System.Reflection.FieldInfo _itemsField;
         private static WeakReference<GameMenuManager> _doneFor;                    // menedzer menu, w ktorym juz zrobiono (drugie wolanie w tej samej sesji - nic)
+
+        /// <summary>624m-b: porzadek tej sesji zrobiony (opcje przeniesione, wejscia wpiete) - SettleMenus624 buduje uklad 624 tylko na nim.</summary>
+        internal static bool IsOn { get { return _on; } }
 
         private static void Reset()
         {
@@ -233,7 +237,7 @@ namespace Armoury
                 {
                     case Tavern: label = "Back to the tavern district"; break;
                     case MenuSmithy: label = "Back to the smithy"; break;
-                    case MenuWork: label = "Back to paid work"; break;
+                    case MenuWork: label = SettleMenus624.On ? "Back to work and pastimes" : "Back to paid work"; break;
                     case MenuAffairs: label = "Back to town affairs"; break;
                 }
             }
@@ -261,7 +265,7 @@ namespace Armoury
                 var hubs = new[]
                 {
                     new Hub(HubSmithy, MenuSmithy, "{=!}Go to the smithy", "Smithy", "The smiths' street - hammers ring from every door.", "ARM_TM_SMITHY_TEXT", GameMenuOption.LeaveType.Craft),
-                    new Hub(HubWork, MenuWork, "{=!}Look for paid work", "Paid Work", "There is always work in a town for willing hands.", "ARM_TM_WORK_TEXT", GameMenuOption.LeaveType.Wait),
+                    new Hub(HubWork, MenuWork, SettleMenus624.Planned ? "{=!}Work and pastimes" : "{=!}Look for paid work", SettleMenus624.Planned ? "Work and Pastimes" : "Paid Work", "There is always work in a town for willing hands.", "ARM_TM_WORK_TEXT", GameMenuOption.LeaveType.Wait),
                     new Hub(HubAffairs, MenuAffairs, "{=!}Town affairs", "Town Affairs", "The town's people, its books and its dealings.", "ARM_TM_AFFAIRS_TEXT", GameMenuOption.LeaveType.Manage),
                 };
 
@@ -309,8 +313,9 @@ namespace Armoury
                 if (picked.Count == 0) { Log.Info(head + "WLACZONY, ale zadnej opcji z planu nie ma w menu 'town' - nic nie przeniesione | nie znaleziono: " + string.Join(", ", missForeign.ToArray()) + "; " + string.Join(", ", missOurs.ToArray()) + pinnedNote); return; }
 
                 // 2) przygotowanie bez ruszania menu miasta: listy opcji podmenu, miejsce w karczmie
+                bool tips = SettleMenus624.Planned;   // 624m-b: zdania opisu jako podpowiedzi opcji (opis podmenu to sam naglowek)
                 foreach (var kv in picked)
-                    if (kv.Key.To != Tavern) { var h = HubOf(hubs, kv.Key.To); h.Kids.Add(kv.Value); h.Lines.Add(kv.Key.Line); }
+                    if (kv.Key.To != Tavern) { var h = HubOf(hubs, kv.Key.To); h.Kids.Add(kv.Value); h.Lines.Add(kv.Key.Line); if (tips) SettleMenus624.Tip(kv.Value, kv.Key.Line); }
                 int tavernAt = -1;
                 if (tavernItems != null)
                 {
