@@ -11,6 +11,41 @@ namespace GrandTourney
 {
     internal static class HostMenu
     {
+        // ------------------------------------------------------------ 624m-d: wybor nagrody na karcie Armoury
+        // "Proclaim a Tourney" idzie na wspolna karte okienek Armoury (Armoury.Card5Ask.ShowMultiSelectionInquiry - ten sam podpis co
+        // MBInformationManager.ShowMultiSelectionInquiry, public static w klasie internal, przez refleksje - bez twardej zaleznosci). Armoury sam decyduje
+        // (klucz Card5Popups622, zapas = to samo okno gry). Recenzja 624m-d: przez InquiryDivert624.ShowMultiSelectionInquiry624 - klucz
+        // ForeignInquiryCard624 NIE = okno gry (uklad 623). Bez Armoury, bez metody albo przy bledzie odbicia - okno gry jak dotad.
+        private static bool _askTried;
+        private static System.Reflection.MethodInfo _ask;
+
+        private static void AskMany(MultiSelectionInquiryData data, bool pause)
+        {
+            if (!_askTried)
+            {
+                _askTried = true;
+                try
+                {
+                    foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
+                    {
+                        if (a.GetName().Name != "Armoury") continue;
+                        var t = a.GetType("Armoury.InquiryDivert624", false);
+                        if (t != null) _ask = t.GetMethod("ShowMultiSelectionInquiry624", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static, null,
+                                                           new[] { typeof(MultiSelectionInquiryData), typeof(bool), typeof(bool) }, null);
+                        break;
+                    }
+                }
+                catch (Exception e) { Log.Error("HostMenu.AskMany (624m-d)", e); _ask = null; }
+                Log.Info("Oglaszanie turnieju (624m-d): " + (_ask != null ? "wybor nagrody na karcie Armoury (InquiryDivert624.ShowMultiSelectionInquiry624 - klucze ForeignInquiryCard624 i Card5Popups622)." : "brak Armoury.InquiryDivert624 - okno gry jak dotad."));
+            }
+            if (_ask != null)
+            {
+                try { _ask.Invoke(null, new object[] { data, pause, false }); return; }
+                catch (Exception e) { Log.Error("HostMenu.AskMany (624m-d) - okno gry", e); _ask = null; }
+            }
+            MBInformationManager.ShowMultiSelectionInquiry(data, pause);
+        }
+
         internal static void Add(CampaignGameStarter starter)
         {
             starter.AddGameMenuOption("town", "gt_proclaim_tourney",
@@ -59,7 +94,7 @@ namespace GrandTourney
                         "Word travels to every hall worth the name.")
                 };
 
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                AskMany(new MultiSelectionInquiryData(
                     "Proclaim a Tourney",
                     "The heralds await your word. The fee for the lists, trestles and guards is " + fee +
                     " gold. The purse is yours to set - the richer it is, the further the summons carries.",

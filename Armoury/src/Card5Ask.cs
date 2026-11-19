@@ -15,7 +15,9 @@ namespace Armoury
     /// 622a - WSPOLNE OKIENKO NA KARCIE STYLU 5 (katalog docs/WIDOKI-STYL5-KATALOG.md, sekcja B "Generic info/decision popup", partia 2). Jedna funkcja zamiast
     /// InformationManager.ShowInquiry i MBInformationManager.ShowMultiSelectionInquiry we WSZYSTKICH naszych wywolaniach (te same podpisy i dane - InquiryData,
     /// MultiSelectionInquiryData): okienko gry pokazuje sie jako karta herbowa Card5 (pergamin z herbem gracza, tekst do lewej, wiersze listy z znaczkiem -
-    /// kwadrat = kilka do wyboru, mniejszy = jeden - obrazek gry gdy jest, podpowiedz; przyciski jak w okienku). Okienka gry innych modow i gry - bez zmian.
+    /// kwadrat = kilka do wyboru, mniejszy = jeden - obrazek gry gdy jest, podpowiedz; przyciski jak w okienku). Okienka gry innych modow i gry - bez zmian,
+    /// z jednym wyjatkiem 624m-d: okna cudzych modow otwarte w skutku opcji naszych menu osad (zakres InquiryDivert624.Scope) przychodza przez Divert ponizej -
+    /// te same zasady, zapas to samo okno gry (InVanilla - latka InquiryDivert624 je przepuszcza), akcje przyciskow znow w zakresie (lancuch wyborow na karcie).
     /// TE SAME ZASADY CO OKIENKO GRY (GauntletQueryManager / SingleQueryPopUpVM / MultiSelectionQueryPopUpVM, zdekompilowane):
     ///  - pauza: pauseGameActiveState = RegisterActiveStateDisableRequest (od chwili wywolania - takze z ticku menu oczekiwania) i MBCommon.PauseGameEngine przy
     ///    otwartej karcie; zdjete po akcji przycisku (jak CloseQuery po akcji okienka);
@@ -49,6 +51,7 @@ namespace Armoury
             public Card5Deal Deal;          // 622b: karta decyzji (fakty, herb drugiej strony, wiersze wyboru) - null = zwykla karta 622a
             public bool Optional;           // 622b: karta nad menu bez dawnego okienka - nie da sie / zamknieta bez wyboru = nic (menu zostaje jak dotad)
             public string NeedMenu;         // 622b: karta tylko przy tym menu gry (inne menu - porzucona)
+            public string Divert;           // 624m-d: okno innego modu przechwycone w zakresie InquiryDivert624 (opis zakresu) - null = nasze wywolanie
             public int Since;
             public readonly object Token = new object();
             public string Title { get { return One != null ? One.TitleText : Many != null ? Many.TitleText : "-"; } }
@@ -81,6 +84,18 @@ namespace Armoury
         {
             Route(new Req { Many = data, Pause = pauseGameActiveState, Prio = prioritize });
         }
+
+        /// <summary>624m-d: okno gry innego modu przechwycone w zakresie InquiryDivert624 (prefiks GauntletQueryManager.CreateQuery / CreateMultiSelectionQuery).
+        /// Dalej jak nasze wywolanie; kazdy zapas = dokladnie to okno gry, akcje przyciskow w zakresie where (nastepne okno lancucha tez na karcie).</summary>
+        internal static void Divert(InquiryData one, MultiSelectionInquiryData many, bool pauseGameActiveState, bool prioritize, string where)
+        {
+            Route(new Req { One = one, Many = many, Pause = pauseGameActiveState, Prio = prioritize, Divert = where ?? "-" });
+        }
+
+        private static int _vanillaDepth;
+
+        /// <summary>624m-d: true, gdy Card5Ask sam otwiera okno gry (zapas, Vanilla) - latka InquiryDivert624 je przepuszcza (bez petli).</summary>
+        internal static bool InVanilla { get { return _vanillaDepth > 0; } }
 
         /// <summary>Jak InformationManager.IsAnyInquiryActive, z nasza karta: otwarta, czekajaca w kolejce albo akcja jej przycisku w toku (okienko gry jest
         /// "aktywne" takze w czasie swojej akcji).</summary>
@@ -134,7 +149,7 @@ namespace Armoury
         {
             try
             {
-                if (_photoName != null) { r.Photo = true; r.PhotoName = _photoName; _photoName = null; }
+                if (_photoName != null && r.Divert == null) { r.Photo = true; r.PhotoName = _photoName; _photoName = null; }
                 string why = NotNow(r);
                 if (why != null) { Vanilla(r, why, false); return; }
                 if (Same(r)) { _drops++; if (Say(_drops)) Log.Info(P + "\"" + r.Title + "\" juz na karcie albo w kolejce - pominiete jak w okienku gry (" + _drops + ")."); return; }
@@ -170,8 +185,13 @@ namespace Armoury
                 _vanilla++;
                 if (Say(_vanilla)) Log.Info(P + "\"" + r.Title + "\" - stare okienko gry (" + why + "; razem " + _vanilla + ").");
             }
-            if (r.One != null) InformationManager.ShowInquiry(r.One, r.Pause, r.Prio);
-            else if (r.Many != null) MBInformationManager.ShowMultiSelectionInquiry(r.Many, r.Pause, r.Prio);
+            _vanillaDepth++;   // 624m-d: okno gry z tymi samymi danymi - latka InquiryDivert624 przepuszcza (takze okno innego modu w zakresie)
+            try
+            {
+                if (r.One != null) InformationManager.ShowInquiry(r.One, r.Pause, r.Prio);
+                else if (r.Many != null) MBInformationManager.ShowMultiSelectionInquiry(r.Many, r.Pause, r.Prio);
+            }
+            finally { _vanillaDepth--; }
         }
 
         private static void Flush(string why)
@@ -207,6 +227,7 @@ namespace Armoury
         internal static void AppTick()
         {
             _frameSeen = Environment.TickCount;
+            try { InquiryDivert624.Tick(); } catch (Exception e) { Card5.Stumble("Ask.Divert624", e); }   // 624m-d: klucz na wczytany zapis, leniwe wpiecie latek
             if (_open == null && _queue.Count == 0) return;
             try { Tick(); }
             catch (Exception e) { Card5.Stumble("Ask.Tick", e); }
@@ -303,7 +324,8 @@ namespace Armoury
                 _shown++;
                 if (Say(_shown) || photo)
                     Log.Info(P + "\"" + r.Title + "\" na karcie (" + (r.One != null ? "tak/nie" : "lista " + _rows.Count + " wierszy, wybor " + r.Many.MinSelectableOptionCount + "-" + r.Many.MaxSelectableOptionCount)
-                             + (r.Pause ? ", pauza" : "") + (photo ? ", autotest zdjec " + r.PhotoName : "") + "; razem " + _shown + ").");
+                             + (r.Pause ? ", pauza" : "") + (photo ? ", autotest zdjec " + r.PhotoName : "") + (r.Divert != null ? ", okno innego modu z " + r.Divert : "")
+                             + "; razem " + _shown + ").");
                 return null;
             }
             catch (Exception e)
@@ -423,7 +445,14 @@ namespace Armoury
             _open = null; _vm = null; _rows.Clear(); _ok = null;
             if (r.Photo) { PauseOff(r); return; }
             _firing = true;
-            try { if (act != null) act(); }
+            try
+            {
+                if (act != null)
+                {
+                    if (r.Divert != null) { using (InquiryDivert624.Scope(r.Divert)) act(); }   // 624m-d: nastepne okno lancucha innego modu tez na karte
+                    else act();
+                }
+            }
             catch (Exception e) { Card5.Stumble("Ask.Action \"" + r.Title + "\"", e); }
             finally { _firing = false; PauseOff(r); }
         }

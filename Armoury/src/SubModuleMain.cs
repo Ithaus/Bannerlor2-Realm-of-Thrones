@@ -390,6 +390,7 @@ namespace Armoury
                 Drobne39.ApplyAll(_harmony);     // 3.9: zlomowanie zbrojowni wojska gracza przez DTE zablokowane (linia startowa "Drobne (3.9)")
                 SpoilsCompany.ApplyAll(_harmony);   // klan najemnikow Spoils tylko z prawdziwych zolnierzy (bez szablonu, dosypki i ochotnikow z mapy; zaplata za ludzi do kiesy klanu)
                 try { BeeSeal.ApplyAll(_harmony); } catch (Exception e) { Log.Error("BeeSeal.ApplyAll", e); }   // paczka 170: BetterEconomy bez zlota w nicosc i bez towaru, ludzi, XP z niczego (akcje gracza zamkniete z powodem, bierne zrodla zatrzymane)
+                try { BkBridge624.ApplyAll(_harmony); } catch (Exception e) { Log.Error("BkBridge624.ApplyAll", e); }   // 624m-f: okno BK Demesne - Upgrade Armory odmawia od razu (BkArmoryRefuse624), wiersz "Town Treasury" jako "Living Economy reserve" (HideDeadBee624); po BeeSeal
                 BattleWind.ApplyAll(_harmony);
                 // NB2 czesc 2 (16.10): weterani wedlug tieru - postfiks SetAiRelatedProperties po RBM (Priority.Last, after com.rbmai); wlasny try
                 try { VeteranAi.ApplyAll(_harmony); } catch (Exception e) { Log.Error("VeteranAi.ApplyAll", e); }

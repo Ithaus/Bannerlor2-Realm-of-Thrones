@@ -18,7 +18,9 @@ namespace Armoury
     ///    join_sally_out, continue_siege_after_attack, player_blockade_got_attacked, besiegers_lift_the_blockade, encounter_interrupted_siege_preparations,
     ///    request_meeting_with_besiegers) - nakladka oblezenia i opcje szturmu; menu przekazania do rozmowy (encounter_meeting, request_meeting*,
     ///    game_menu_army_talk_to_other_members, *_conversation_menu) - stoja jedna klatke przed rozmowa (karta tylko by mignela); menu fabularne ze skryptem
-    ///    (naval_storyline_*, narrative_*, red_wedding_*, nk_* - pojedynek ROT) - ich wlasne sterowanie widokiem; Better Exchange (bee_*) - Armoury je zamyka.
+    ///    (naval_storyline_*, narrative_*, red_wedding_*, nk_* - pojedynek ROT) - ich wlasne sterowanie widokiem.
+    ///    624m-t0: "bee_" zdjete z wyjatkow - opis "Better Exchange (bee_*) - Armoury je zamyka" byl pomylka (takiego modu nie ma; bee_town_menu,
+    ///    bee_castle_menu, bee_village_menu to menu Living Economy / BEE, audyt 624 pkt A) - menu BEE dostaja karte jak inne menu modow.
     ///    Do tego jak w 622f: bitwa/spotkanie zwiazane z oblezeniem (EncounterSiege) i oblezenie gracza/osady (SiegeNow w Wanted).
     /// 2. Uklad karty (klucz MenuCardPlacement623): 0 = po lewej, w miejscu menu gry (waski wysoki pergamin card5_heraldic_tall*.png, 500 x 891, przy pasku
     ///    spotkania 500 x 825 nizej - jak menu gry), 1 = na srodku - 623o: ta sama waska karta co po lewej (rozmiar, pion, uklad), tylko wysrodkowana w poziomie (duza karta 622 tylko bez pliku
@@ -69,7 +71,7 @@ namespace Armoury
         private static readonly string[] SkipPrefixes623 =
         {
             "menu_siege_", "assault_town", "siege_", "break_in_", "break_out_", "menu_settlement_taken",
-            "naval_storyline_", "narrative_", "red_wedding_", "nk_", "bee_", "request_meeting",
+            "naval_storyline_", "narrative_", "red_wedding_", "nk_", "request_meeting",
         };
 
         private static readonly HashSet<string> SkipIds623 = new HashSet<string>(StringComparer.Ordinal)

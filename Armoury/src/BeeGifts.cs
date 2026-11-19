@@ -434,13 +434,6 @@ namespace Armoury
 
         // ---------------------------------------------------------------- menu BEE (start albo wczytanie kampanii)
 
-        private static GameMenuOption Find(GameMenu menu, string id)
-        {
-            if (menu == null) return null;
-            foreach (var o in menu.MenuOptions) if (o != null && o.IdString == id) return o;
-            return null;
-        }
-
         /// <summary>Wolane z BeeSeal.SessionPost (postfiks na BEE OnSessionLaunched - menu BEE juz dodane): nasze okno kwot przy opcjach wplaty
         /// i opcje daru w menu BEE miasta i wsi (przed "Back"). Ochrona przed podwojnym owinieciem i dodaniem.</summary>
         internal static void OnSession(CampaignGameStarter starter, GameMenuManager mgr)
@@ -459,7 +452,7 @@ namespace Armoury
         {
             try
             {
-                var opt = Find(mgr.GetGameMenu(menuId), optId);
+                var opt = SettleMenus624.FindOption(mgr, menuId, optId);   // 624m-b: po id we wszystkich menu osad (opcja mogla zostac przeniesiona)
                 if (opt == null) return;
                 if (!(opt.OnConsequence != null && opt.OnConsequence.Target is PayAct))
                     opt.OnConsequence = new GameMenuOption.OnConsequenceDelegate(new PayAct(opt.OnConsequence, castle).Run);
