@@ -106,6 +106,9 @@ namespace Armoury
         /// czterech Id zakladek, potem po ukladzie: dziecko korzenia (do 2 poziomow), zwykly Widget, MarginTop gry 188, rozciagniety, min. 3 dzieci.</summary>
         private static Widget ClanFindLower(Scr624Ctx c, Widget root)
         {
+            // recenzja 624z: znaleziona juz dolna polowa (nadal w drzewie) - bez szukania od nowa; FindById nie zapamietuje braku, wiec bez tego
+            // 4 nieudane FindChild(id, true) (lista calego drzewa) co przeglad 0,5 s, gdy Id zakladek nie ma
+            if (_clanLower != null && c.Alive(_clanLower)) return _clanLower;
             for (int i = 0; i < ClanLowerIds.Length; i++)
             {
                 var w = c.FindById(root, ClanLowerIds[i]);

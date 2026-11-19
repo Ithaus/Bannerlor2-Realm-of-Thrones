@@ -9,6 +9,7 @@
 - **DO BAZY:** RoomTable rodu (^ClanMembersWidget) nie znajduje dolnej polowy tak samo - "Lower Half" nie dostaje MarginBottom linii (podpis Eastpoint pod paskiem na rod-lenna). Ekran rodu -off: nazwa rodu dalej atramentem po przywroceniu (sprawdzic przywracanie ScrollingTextWidget). Done popupu Upgrade i Done zadan - uklad (RoomParty624 / Room).
 - **Ryzyko / co sprawdzic:** styl dolnej polowy rodu (ClanLower) pierwszy raz zywy - listy Frame1Brush, wiersze row_*, karty szczegolow, MR 336 paneli szczegolow; przeglad co 0,5 s (All do 6000 widzetow). Wiersze druzyny: rozwiniecie wybranego wiersza dalej ciemne (jak w grze), nieprzezroczysty pergamin rozciagniety na wiersz (ziarno). Finance na Fiefs przy dlugim imieniu namiestnika nizej - sprawdzic, czy nie siega linii (WatchClear Finance). Gry nie uruchamialem, nic nie wgrane.
 - **Status:** DO SPRAWDZENIA (build Release Armoury kod 0).
+- **Recenzja:** ClanFindLower najpierw bierze zapamietana dolna polowe (_clanLower, gdy nadal w drzewie) - FindById nie zapamietuje braku, wiec bez tego 4 nieudane FindChild(id, true) co przeglad 0,5 s. Reszta bez uwag: klony pedzli przywracane przez baze, wiersze druzyny bez petli restylu (parzysty bialy przez LayerSprite white, nieparzysty PtRowAlt), okienko zadan to zwykly Widget 357x205 (InsertBg dozwolony), Dent ROT ma warstwe Frame. Build kod 0.
 
 ## 627: porownanie statystyk broni w kuzni - ForgeView (ForgeCompare.cs, SubModuleMain.cs, ForgeBillRow.cs), Armoury (ForgeCompare627.cs, Settings.cs, McmSettings.cs, ForgeBillTest.cs), tools (gen_mcm.py, sprawdz_logi.py)
 
