@@ -1,17 +1,419 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using TaleWorlds.GauntletUI;
+using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.Library;
+using TaleWorlds.TwoDimension;
+
 namespace Armoury
 {
     /// <summary>
-    /// 624 - ekran: krolestwo (Scr624.Kingdom). PLIK ZADANIA EKRANU (noc/624-krolestwo) - baza zostawia tu tylko pusta klase; zadanie ekranu dopisuje implementacje
-    /// metod czesciowych zadeklarowanych w ScreenSkin624.cs (kazda opcjonalna, niezaimplementowana znika przy kompilacji):
-    ///   static partial void ApplyKingdom624(Scr624Ctx c)  - wyglad (klucz ScreenSkin624 + ScreenSkin624Kingdom, pasek w stylu 1); c.A - grafika, c.Line - linia;
-    ///   static partial void RoomKingdom624(Scr624Ctx c)   - miejsce nad paskiem wlasne ekranu (po ogolnym ApplyRoom bazy; uklad tylko gdy c.IntroDone);
-    ///   static partial void TickKingdom624(Scr624Ctx c)   - co klatke, tanio (zmiana zakladki/trybu -&gt; c.Resweep = true);
-    ///   static partial void ForgetKingdom624(Scr624Ctx c) - nowe drzewo albo przywrocenie: wyczyscic wlasne pola statyczne ekranu.
-    /// Zdjecia autotestu (etapy 210-216) w StewardReport618.Scr624Kingdom.cs: ScrOpenKingdom624(ref string why), ScrExtraKingdom624(int step, ref string shot,
-    /// ref float wait), ScrCloseKingdom624(ref bool done) - patrz StewardReport618.Scr624.cs. Pomocniki zmian z zapisem: Scr624Ctx (ScreenSkin624.Kit.cs).
-    /// Potrzeba zmiany w bazie - notatka "DO BAZY" w docs/zmiany624/krolestwo.md, nie edycja plikow bazy.
+    /// 624k - EKRAN KROLESTWA (GauntletKingdomScreen / NavalKingdomManagementVM, film KingdomManagement) w stylu 623 (plan 624 pkt 3.5).
+    /// Tylko zmiany w czasie dzialania z zapisem (Scr624Ctx) - Id i rodzice widzetow gry nietkniete, wstawki BK (BannerKingsButton/BannerKingsPanel),
+    /// Diplomacy (Factions, ClansPanel, DiplomacyPanelCustom), ROT (StorylineWars, Send Raven) i NavalDLC zostaja; obce elementy rozpoznawane po Id,
+    /// typie i NAZWIE PEDZLA GRY, nigdy po pozycji. Pedzle fabryki (Kingdom.*, Header.Tab.*, ButtonBrush2) nietkniete - wlasne klony w widzetach.
+    /// Uklad:
+    ///  - tlo ekranu: przygaszony len (Backdrop bez pasa 150 j.), gora (TopPanel 196 j., kingdom_top_header) - arras z Bayeux jako nasze tlo w TopPanel
+    ///    (jedzie z animacja wejscia); nazwa krolestwa na kartuszu (tabbar_long schowany), przywodca w portrait_slot, Leave Kingdom - pieczec czerwona,
+    ///    Storyline Wars (ROT) i inne przyciski w KingdomNamePanel - tabliczka pergaminu; zakladki (wszystkie dzieci KingdomTabControlListPanel, takze
+    ///    Factions i BannerKings) - proporce tab_*, napis atramentem;
+    ///  - panele zakladek (ClansPanel, FiefsPanel, PoliciesPanel, ArmiesPanel, DiplomacyPanel, BannerKingsPanel - widoczny): arkusz pergaminu (sheet) na
+    ///    calym obszarze tresci, ilustracje background_illustration_* schowane, ramka listy Frame1Brush przezroczysta, naglowki sortowania i zwijania
+    ///    (Kingdom.*.Sort.*, Policy.Toggle, header_policies, scroll_header) - pas sort_bar, wiersze Kingdom.*.Tuple - row_light/row_alt/row_hover/row_sel
+    ///    (wojna - wiersz z czerwonym odcieniem), ButtonBrush2 (Propose, Manage, Disband, Send Raven, przyciski Diplomacy/BK) - btn_parch_*,
+    ///    GradientDivider_9 - divider_ink, ciemne podklady BlankWhiteSquare (#000000xx) - lekki wash atramentu, jasne napisy - atrament (InkPass);
+    ///  - Done - pieczec zielona; miejsce nad paskiem: baza (panele + Done nad linia), tu tylko kontrola przyciskow akcji (CheckClear).
+    /// Przyciski akcji (ActionButtonsContainer lenn, ActionButtons polityk) ZOSTAJA na dole prawej czesci: od 624a panel liczb paska jest na pelnych
+    /// ekranach schowany, a dol paneli stoi na linii (baza) - przeniesienie pod tytul nachodziloby na wlasciciela/obraz/statystyki lenna.
+    /// Popupy (KingdomDecision, GiftFief, RebelFactions, GrantFief) bez zmian - tla tylko w panelach zakladek, nigdy w korzeniu.
     /// </summary>
     internal static partial class ScreenSkin624
     {
+        private static readonly string[] KdPanelIds = { "ClansPanel", "FiefsPanel", "PoliciesPanel", "ArmiesPanel", "DiplomacyPanel", "BannerKingsPanel" };
+        private static readonly string[] KdListIds = { "ClanList", "SettlementList", "ArmiesList", "ActivePoliciesList", "OtherPoliciesList", "PlayerWarsList", "OtherWarsList", "WarsList" };
+        private static readonly Widget[] _kdPanels = new Widget[6];
+        private static int _kdVisMask = -1;
+        private static Scr624Ctx _kdCtx;                                   // ctx przegladu (dla delegatow bez alokacji)
+        private static readonly Func<Widget, bool> _kdExcept = KdExcept;
+        private static readonly Action<Scr624Ctx, Widget, int> _kdRow = KdRow;
+        private static readonly Color KdWash = new Color(0.169f, 0.114f, 0.071f, 0.10f);   // atrament #2B1D12 z alfa 0,10 - zamiast ciemnych podkladow
+        private static readonly Color KdWarTint = Color.ConvertStringToColor("#F0CDBFFF");  // wiersz wojny - lekki czerwony odcien pergaminu
+
+        // ramka listy BrushListPanel (Frame1Brush) - nie BrushWidget: wlasny klon w BrushListPanel._clonedBrush z lokalnym zapisem (przywracany w Forget)
+        private static FieldInfo _kdBlpField;
+        private static bool _kdBlpTried;
+        private static readonly List<KeyValuePair<BrushListPanel, Brush[]>> _kdBlp = new List<KeyValuePair<BrushListPanel, Brush[]>>();
+
+        static partial void ApplyKingdom624(Scr624Ctx c)
+        {
+            var a = c.A;
+            var root = c.Root;
+            if (a == null || root == null) return;
+            _kdCtx = c;
+            try
+            {
+                KdTop(c, a, root);
+                KdDone(c, a, root);
+                int mask = 0;
+                for (int i = 0; i < KdPanelIds.Length; i++)
+                {
+                    var p = c.FindById(root, KdPanelIds[i]);
+                    _kdPanels[i] = p;
+                    if (p == null || !p.IsVisible) continue;
+                    mask |= 1 << i;
+                    KdPanel(c, a, p, KdPanelIds[i]);
+                }
+                _kdVisMask = mask;
+            }
+            finally { _kdCtx = null; }
+        }
+
+        static partial void RoomKingdom624(Scr624Ctx c)
+        {
+            // baza podnosi panele i Done; tu kontrola przyciskow akcji widocznego panelu (zostaja na dole prawej czesci - patrz opis klasy)
+            var root = c.Root;
+            if (root == null) return;
+            for (int i = 0; i < KdPanelIds.Length; i++)
+            {
+                var p = c.FindById(root, KdPanelIds[i]);
+                if (p == null || !p.IsVisible) continue;
+                var ab = c.FindById(p, "ActionButtonsContainer");
+                if (ab != null && ab.IsVisible) c.WatchClear(KdPanelIds[i] + "/ActionButtonsContainer", ab);
+                ab = c.FindById(p, "ActionButtons");
+                if (ab != null && ab.IsVisible) c.WatchClear(KdPanelIds[i] + "/ActionButtons", ab);
+            }
+        }
+
+        static partial void TickKingdom624(Scr624Ctx c)
+        {
+            // zmiana zakladki (widocznosc paneli) - przeglad w nastepnej klatce (styl nowego panelu bez czekania 0,5 s); bez alokacji
+            if (!c.SkinApplied || _kdVisMask < 0) return;
+            int mask = 0;
+            for (int i = 0; i < _kdPanels.Length; i++) { var p = _kdPanels[i]; if (p != null && p.IsVisible) mask |= 1 << i; }
+            if (mask != _kdVisMask) { _kdVisMask = mask; c.Resweep = true; }
+        }
+
+        static partial void ForgetKingdom624(Scr624Ctx c)
+        {
+            for (int i = 0; i < _kdPanels.Length; i++) _kdPanels[i] = null;
+            _kdVisMask = -1;
+            _kdCtx = null;
+            KdRestoreFrames();
+        }
+
+        // ------------------------------------------------------------ gora ekranu
+
+        private static void KdTop(Scr624Ctx c, ScreenSkinAssets624 a, Widget root)
+        {
+            var name = c.FindById(root, "KingdomNamePanel");
+            var top = name != null ? name.ParentWidget : null;
+            if (top == null) { c.Miss("TopPanel krolestwa (rodzic KingdomNamePanel)"); return; }
+            var window = top.ParentWidget;
+            if (window != null && !(window is ListPanel)) c.Backdrop(window, window.GetChildIndex(top), 0.85f, false);   // len pod TopPanel, po Standard.Background
+            var ts = c.OrigSprite(top);
+            if (ts != null && ts.Name != null && ts.Name.IndexOf("kingdom_top_header", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                c.PutSpr(top, null);
+                c.InsertBg(top, "kd_top_arras", "top_arras", 0f, 0f, 0f, 8f);   // TopPanel 196 j., panele od 188 - arras do 188
+            }
+            else c.Miss("sprite kingdom_top_header w TopPanel");
+
+            // nazwa krolestwa na kartuszu
+            var ns = c.OrigSprite(name);
+            if (ns != null && ns.Name != null && ns.Name.IndexOf("tabbar_long", StringComparison.OrdinalIgnoreCase) >= 0) c.PutSpr(name, null);
+            c.InsertBg(name, "kd_cartouche", "cartouche", 120f, 2f, 120f, 82f);
+            var kn = c.FindById(name, "KingdomName");
+
+            // przywodca, Leave Kingdom, zakladki, przyciski ROT
+            var leader = c.FindById(top, "LeaderButton") as BrushWidget;
+            if (leader != null) { var b = c.Own(leader); if (b != null) { Scr624Ctx.LayerSprite(b, "Default", a.Get("portrait_slot"), true); Scr624Ctx.ZeroOffsets(b); } }
+            var abd = c.FindById(top, "AbdicateLeadershipButton");
+
+            Widget tabs = null;
+            var all = c.All(top);
+            for (int i = 0; i < all.Count; i++)
+            {
+                var w = all[i];
+                if (tabs == null && Scr624Ctx.IsType(w.GetType(), "KingdomTabControlListPanel")) tabs = w;
+            }
+            if (tabs != null)
+            {
+                for (int i = 0; i < tabs.ChildCount; i++)
+                {
+                    var t = tabs.GetChild(i) as ButtonWidget;
+                    if (t == null || Scr624Ctx.IsOurs(t)) continue;
+                    KdTab(c, a, t);
+                }
+            }
+            else c.Miss("KingdomTabControlListPanel");
+
+            if (abd != null)
+            {
+                for (int i = 0; i < abd.ChildCount; i++)
+                {
+                    var bw = abd.GetChild(i) as ButtonWidget;
+                    if (bw == null) continue;
+                    KdPlate(c.Own(bw), a.Get("btn_wax_red"), a.Get("btn_wax_red"), a.Get("btn_wax_red"), a.Get("btn_wax_red"), a.Get("btn_parch_disabled"), null);
+                }
+            }
+
+            // KingdomNamePanel: nazwa atramentem; obce przyciski (ROT StorylineWarsButton) poza KingdomName - tabliczka pergaminu
+            KdNameAndExtras(c, a, name, kn);
+        }
+
+        private static readonly List<Widget> _kdTmp = new List<Widget>();
+
+        private static void KdNameAndExtras(Scr624Ctx c, ScreenSkinAssets624 a, Widget name, Widget kn)
+        {
+            _kdTmp.Clear();
+            var all = c.All(name);
+            for (int i = 0; i < all.Count; i++) _kdTmp.Add(all[i]);   // kopia - InkPass/Own nizej nie uzywaja All, ale lista wspolna
+            for (int i = 0; i < _kdTmp.Count; i++)
+            {
+                var w = _kdTmp[i];
+                var bw = w as BrushWidget;
+                if (bw == null) continue;
+                string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+                if (bn == "Kingdom.NameTitle.Text") { Scr624Ctx.Ink(c.Own(bw), Ink624.Text); continue; }
+                if (!(w is ButtonWidget) || (kn != null && Under(w, kn))) continue;
+                if (bn == "Kingdom.Name.Edit.Button") continue;
+                KdButton(c, a, (ButtonWidget)w);
+                c.InkPass(w);
+            }
+            _kdTmp.Clear();
+        }
+
+        private static bool Under(Widget w, Widget anc)
+        {
+            for (var p = w; p != null; p = p.ParentWidget) if (ReferenceEquals(p, anc)) return true;
+            return false;
+        }
+
+        private static void KdTab(Scr624Ctx c, ScreenSkinAssets624 a, ButtonWidget t)
+        {
+            var b = c.Own(t);
+            if (b != null) KdPlate(b, a.Get("tab_normal"), a.Get("tab_hover"), a.Get("tab_selected"), a.Get("tab_selected"), a.Get("tab_normal"), null);
+            for (int k = 0; k < t.ChildCount; k++)
+            {
+                var tw = t.GetChild(k) as BrushWidget;
+                if (tw == null || !(tw is TextWidget || tw is RichTextWidget)) continue;
+                var tb = c.Own(tw);
+                if (tb == null) continue;
+                Scr624Ctx.Ink(tb, Ink624.Text);
+                var sel = tb.GetStyle("Selected");
+                if (sel != null && sel.FontColor != Ink624.Rubric) sel.FontColor = Ink624.Rubric;
+            }
+        }
+
+        private static void KdButton(Scr624Ctx c, ScreenSkinAssets624 a, ButtonWidget w)
+        {
+            KdPlate(c.Own(w), a.Get("btn_parch_normal"), a.Get("btn_parch_hover"), a.Get("btn_parch_pressed"), a.Get("btn_parch_hover"), a.Get("btn_parch_disabled"), null);
+        }
+
+        private static void KdDone(Scr624Ctx c, ScreenSkinAssets624 a, Widget root)
+        {
+            var done = c.FindByBrush(root, "Standard.DialogCloseButtons.DoneButton") as BrushWidget;
+            if (done == null) return;
+            var g = a.Get("btn_wax_green");
+            KdPlate(c.Own(done), g, g, g, g, a.Get("btn_parch_disabled"), null);
+        }
+
+        // ------------------------------------------------------------ panele zakladek
+
+        private static void KdPanel(Scr624Ctx c, ScreenSkinAssets624 a, Widget p, string id)
+        {
+            if (!(p is ListPanel)) c.InsertBg(p, "kd_sheet_" + id, "sheet", 8f, 0f, 8f, 0f);
+            else c.Miss("arkusz pod " + id + " (panel to ListPanel)");
+
+            Sprite sortBar = a.Get("sort_bar"), divider = a.Get("divider_ink");
+            var all = c.All(p);
+            for (int i = 0; i < all.Count; i++)
+            {
+                var w = all[i];
+                var blp = w as BrushListPanel;
+                if (blp != null)
+                {
+                    if (Scr624Ctx.BaseName(blp.ReadOnlyBrush) == "Frame1Brush" || KdOursFrame(blp)) KdHideFrame(blp);
+                    continue;
+                }
+                var bw = w as BrushWidget;
+                if (bw == null)
+                {
+                    var s = c.OrigSprite(w);
+                    string sn = s != null ? s.Name : null;
+                    if (sn == null) continue;
+                    if (sn.IndexOf("background_illustration", StringComparison.OrdinalIgnoreCase) >= 0) c.PutSpr(w, null);
+                    else if (sn == "GradientDivider_9") { if (divider != null) c.PutSpr(w, divider); }
+                    else if (sn.EndsWith("header_policies", StringComparison.OrdinalIgnoreCase) || sn.EndsWith("scroll_header", StringComparison.OrdinalIgnoreCase)) { if (sortBar != null) c.PutSpr(w, sortBar); }
+                    else if (sn == "BlankWhiteSquare_9" && w.Id != "FillWidget") KdWashDark(c, w);
+                    continue;
+                }
+                string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+                if (bn == null) continue;
+                if (bn == "ButtonBrush2") { if (w is ButtonWidget) KdButton(c, a, (ButtonWidget)w); }
+                else if (bn == "Frame1Brush") Scr624Ctx.HideLayers(c.Own(bw));
+                else if (bn.StartsWith("Header.Tab.", StringComparison.Ordinal) && w is ButtonWidget) KdTab(c, a, (ButtonWidget)w);   // podzakladki BK
+                else if (bn.StartsWith("Kingdom.", StringComparison.Ordinal))
+                {
+                    if (bn.IndexOf(".Sort.", StringComparison.Ordinal) > 0 || bn == "Kingdom.Policy.Toggle.Tuple" || bn == "Kingdom.Collapser.Tuple")
+                        KdPlate(c.Own(bw), sortBar, sortBar, sortBar, sortBar, sortBar, null);
+                    else if (KdIsRow(bn)) KdRow(c, w, w.ParentWidget != null ? w.ParentWidget.GetChildIndex(w) : 0);
+                }
+            }
+            // listy: nowe wiersze (sortowanie, przewijanie) od razu, bez czekania na przeglad
+            for (int i = 0; i < KdListIds.Length; i++)
+            {
+                var l = c.FindById(p, KdListIds[i]);
+                if (l != null) c.Rows("kd_" + id + "_" + KdListIds[i], l, _kdRow);
+            }
+            c.InkPass(p, _kdExcept);
+        }
+
+        private static bool KdIsRow(string bn)
+        {
+            return bn.EndsWith(".Tuple", StringComparison.Ordinal) && bn != "Kingdom.CreateArmy.Tuple" && bn != "Kingdom.Policy.Toggle.Tuple"
+                   && bn != "Kingdom.Collapser.Tuple" && !bn.StartsWith("Kingdom.Voter", StringComparison.Ordinal);
+        }
+
+        /// <summary>Wiersz listy (RowWatcher i przeglad): pedzel Kingdom.*.Tuple - wiersz pergaminu (co drugi ciemniejszy, hover, wybrany), napisy atramentem.</summary>
+        private static void KdRow(Scr624Ctx c, Widget row, int index)
+        {
+            var a = c.A;
+            var bw = row as BrushWidget;
+            if (a == null || bw == null) return;
+            string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+            if (bn == null || !bn.StartsWith("Kingdom.", StringComparison.Ordinal) || !KdIsRow(bn)) return;
+            bool war = bn == "Kingdom.Wars.AtWar.Tuple";
+            KdPlate(c.Own(bw), a.Get((index & 1) == 0 ? "row_light" : "row_alt"), a.Get("row_hover"), a.Get("row_hover"), a.Get("row_sel"), a.Get("row_alt"),
+                    war ? (Color?)KdWarTint : null);
+            c.InkPass(row, _kdExcept);
+        }
+
+        /// <summary>InkPass: poddrzewa na ciemnym tle zostaja jasne (lista rozwijana Diplomacy, przycisk mapy armii).</summary>
+        private static bool KdExcept(Widget w)
+        {
+            var c = _kdCtx ?? Ctx(Scr624.Kingdom);
+            var bw = w as BrushWidget;
+            if (bw == null || c == null) return false;
+            string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+            return bn != null && (bn.StartsWith("SPOptions.Dropdown", StringComparison.Ordinal) || bn == "Standard.DropdownItem" || bn == "ShowOnMap.Button");
+        }
+
+        /// <summary>Ciemny podklad (BlankWhiteSquare_9 z kolorem #000000xx) na pergaminie - lekki wash atramentu (atrament na nim czytelny).</summary>
+        private static void KdWashDark(Scr624Ctx c, Widget w)
+        {
+            var col = w.Color;
+            if (col == KdWash) return;   // juz nasz (kolor gry w zapisie PutCol)
+            if (Ink624.Lum(col) < 0.2f && col.Alpha >= 0.2f) c.PutCol(w, KdWash);
+        }
+
+        // ------------------------------------------------------------ pedzle
+
+        /// <summary>Plakietka: warstwa "Default" z naszym obrazkiem wedlug stanu (Default/Hovered/Pressed/Selected/Disabled), widoczna, bez modyfikatorow
+        /// koloru gry i nakladek; pozostale warstwy ukryte; przesuniecia i poszerzenia zerowane. Tylko we WLASNYM klonie (Own). tint - kolor warstwy.</summary>
+        private static void KdPlate(Brush b, Sprite n, Sprite h, Sprite p, Sprite sel, Sprite dis, Color? tint)
+        {
+            if (b == null || n == null) return;
+            var col = tint ?? Color.White;
+            foreach (var l in b.Layers) KdLayer(l, l != null && l.Name == "Default", n, col);
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                Sprite s = n;
+                switch (st.Name)
+                {
+                    case "Hovered": s = h ?? n; break;
+                    case "Pressed": s = p ?? n; break;
+                    case "Selected": s = sel ?? n; break;
+                    case "Disabled": s = dis ?? n; break;
+                }
+                foreach (var l in st.GetLayers()) KdLayer(l, l != null && l.Name == "Default", s, col);
+            }
+            Scr624Ctx.ZeroOffsets(b);
+        }
+
+        private static void KdLayer(IBrushLayerData l, bool keep, Sprite s, Color col)
+        {
+            if (l == null) return;
+            if (!keep)
+            {
+                if (!l.IsHidden) l.IsHidden = true;
+                if (l.AlphaFactor != 0f) l.AlphaFactor = 0f;
+                return;
+            }
+            if (!ReferenceEquals(l.Sprite, s)) l.Sprite = s;
+            if (l.IsHidden) l.IsHidden = false;
+            if (l.AlphaFactor != 1f) l.AlphaFactor = 1f;
+            if (l.ColorFactor != 1f) l.ColorFactor = 1f;
+            if (l.HueFactor != 0f) l.HueFactor = 0f;
+            if (l.SaturationFactor != 0f) l.SaturationFactor = 0f;
+            if (l.ValueFactor != 0f) l.ValueFactor = 0f;
+            if (l.Color != col) l.Color = col;
+            if (l.OverlayMethod != BrushOverlayMethod.None) l.OverlayMethod = BrushOverlayMethod.None;
+        }
+
+        // ------------------------------------------------------------ ramka listy (BrushListPanel) - lokalny zapis
+
+        private static bool KdBlpReady()
+        {
+            if (!_kdBlpTried)
+            {
+                _kdBlpTried = true;
+                _kdBlpField = typeof(BrushListPanel).GetField("_clonedBrush", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (_kdBlpField == null || _kdBlpField.FieldType != typeof(Brush))
+                {
+                    _kdBlpField = null;
+                    Log.Info(P + "krolestwo: pole BrushListPanel._clonedBrush nie istnieje - ramki list jak w grze.");
+                }
+            }
+            return _kdBlpField != null;
+        }
+
+        private static bool KdOursFrame(BrushListPanel w)
+        {
+            for (int i = 0; i < _kdBlp.Count; i++) if (ReferenceEquals(_kdBlp[i].Key, w)) return true;
+            return false;
+        }
+
+        /// <summary>Ramka Frame1Brush listy przezroczysta (lista stoi na arkuszu): wlasny klon w _clonedBrush, zapis klonu gry w _kdBlp.</summary>
+        private static void KdHideFrame(BrushListPanel w)
+        {
+            if (!KdBlpReady()) return;
+            int at = -1;
+            for (int i = 0; i < _kdBlp.Count; i++) if (ReferenceEquals(_kdBlp[i].Key, w)) { at = i; break; }
+            var cur = _kdBlpField.GetValue(w) as Brush;
+            if (at >= 0)
+            {
+                if (ReferenceEquals(cur, _kdBlp[at].Value[1])) return;
+                _kdBlp.RemoveAt(at);   // gra podmienila pedzel - nowy klon od jej pedzla
+            }
+            var game = cur ?? w.Brush;   // getter tworzy klon gry, gdy jeszcze go nie bylo
+            cur = _kdBlpField.GetValue(w) as Brush;
+            if (game == null) return;
+            var mine = game.Clone();
+            Scr624Ctx.HideLayers(mine);
+            _kdBlpField.SetValue(w, mine);
+            _kdBlp.Add(new KeyValuePair<BrushListPanel, Brush[]>(w, new[] { cur, mine }));
+            try { w.OnBrushChanged(); } catch { }
+        }
+
+        private static void KdRestoreFrames()
+        {
+            if (_kdBlp.Count == 0) return;
+            if (_kdBlpField != null)
+                for (int i = 0; i < _kdBlp.Count; i++)
+                {
+                    var w = _kdBlp[i].Key;
+                    try
+                    {
+                        if (!ReferenceEquals(_kdBlpField.GetValue(w), _kdBlp[i].Value[1])) continue;   // gra juz podmienila - jej zostaje
+                        _kdBlpField.SetValue(w, _kdBlp[i].Value[0]);
+                        w.OnBrushChanged();
+                    }
+                    catch { }
+                }
+            _kdBlp.Clear();
+        }
     }
 }
