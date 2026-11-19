@@ -103,6 +103,7 @@ namespace Armoury
             try
             {
                 if (_pScreen != null && !ReferenceEquals(_pScreen, MapScreen.Instance)) ParchDrop(false);   // inny MapScreen (nowa kampania bez OnGameEnd) - stara warstwa zapomniana
+                if (_plGaveUp) ParchGaveUpRetry();   // Recenzja 623q: poddanie tylko do zmiany rozmiaru strony (albo nowej warstwy)
                 bool want = _kParch && can && ms != null && _viewOk && _vmOk && !_plGaveUp;   // 623q: dziennik poza ekranem nawet w miejscu zapasowym - dziennik gry
                 IList hist = null;
                 if (want)
@@ -178,7 +179,7 @@ namespace Armoury
             _pLastSrc = null; _pLastN = -1; _pUnread = 0; _pDirty = true;
             _barRoot = null; _barInfo = null; _barGather = null; _barFindAt = Environment.TickCount - 100000;
             _pBar = null; _pPanel = null; _pOpen = null; _pFollow = true; _pToBottom = 2; _plKind = -1;
-            _plSafe = false; _plOff = 0; _plRectKey = null;   // 623q: nowa warstwa - znow miejsce z pomiaru paska
+            _plSafe = false; _plOff = 0; _plRectKey = null; _plGaveUp = false; _plKeyOk = false;   // 623q: nowa warstwa - znow miejsce z pomiaru paska (Recenzja 623q: i bez poddania)
             vm.SetState(ParchState);
             ParchStyle();
             _pBuilds++;
@@ -332,6 +333,22 @@ namespace Armoury
         private static int _plOff, _plRectLogs;
         private static bool _plSafe, _plGaveUp;
         private static string _plRect = "-", _plRectKey;
+        // Recenzja 623q: ostatni prostokat jako liczby (napisy tylko przy zmianie) i rozmiar strony przy poddaniu
+        private static bool _plKeyOk;
+        private static int _plKState, _plKL, _plKR, _plKB, _plKW, _plKH;
+        private static float _plGaveW, _plGaveH;
+
+        /// <summary>Recenzja 623q: po poddaniu (dziennik gry) - gdy strona UI zmienila rozmiar (rozdzielczosc, okno), probujemy znow od pomiaru paska.</summary>
+        private static void ParchGaveUpRetry()
+        {
+            var ctx = _pLayer != null ? _pLayer.UIContext : null;
+            Widget root = ctx != null ? ctx.Root : null;
+            float W, H; string src;
+            if (root == null || !PagePx(root, out W, out H, out src)) return;
+            if (Math.Abs(W - _plGaveW) < 1f && Math.Abs(H - _plGaveH) < 1f) return;
+            _plGaveUp = false; _plSafe = false; _plOff = 0; _plRectKey = null; _plKeyOk = false;
+            Log.Info(PP + "623q: strona UI ma nowy rozmiar (" + F0(W) + "x" + F0(H) + " px, przy poddaniu " + F0(_plGaveW) + "x" + F0(_plGaveH) + ") - dziennik na pergaminie znow probuje.");
+        }
 
         /// <summary>623q: rozmiar strony UI w PIKSELACH - przestrzen, w ktorej leza nasze widzety i widzety paska mapy. PULAPKA (dekompilacja 1.4.8): korzen
         /// UIContext (ctx.Root) ma SuggestedWidth/Height = TwoDimensionContext.Width/Height, czyli PIKSELE strony wpisane jako JEDNOSTKI, a rozmiar Fixed
@@ -462,15 +479,16 @@ namespace Armoury
             float x = 0f, y = 0f; int n = 0;
             for (Widget p = w; p != null && n < 64; p = p.ParentWidget, n++) { x += p.Left; y += p.Top; }
             bool on = x >= -2f && y >= -2f && x + ww <= W + 2f && y + hh <= H + 2f;
-            var inv = System.Globalization.CultureInfo.InvariantCulture;
-            string rect = (ParchState == 2 ? "przycisk Log" : "panel") + " x " + F0(x / k) + ".." + F0((x + ww) / k) + " y " + F0(y / k) + ".." + F0((y + hh) / k)
-                          + " jedn. = x " + F0(x) + ".." + F0(x + ww) + " y " + F0(y) + ".." + F0(y + hh) + " px (ekran " + F0(W) + "x" + F0(H) + " px, skala " + k.ToString("0.###", inv) + ")";
-            _plRect = rect;
             if (on)
             {
                 _plOff = 0;
-                // klucz bez gory panelu (wysokosc zwinietego zmienia sie z dlugoscia wiadomosci)
-                string key = ParchState + "|" + F0(x / k) + "|" + F0((x + ww) / k) + "|" + F0((y + hh) / k) + "|" + F0(W) + "|" + F0(H);
+                // klucz bez gory panelu (wysokosc zwinietego zmienia sie z dlugoscia wiadomosci); Recenzja 623q: porownanie liczb, napisy tylko przy zmianie
+                int kl = (int)Math.Round(x / k), kr = (int)Math.Round((x + ww) / k), kb = (int)Math.Round((y + hh) / k), kw = (int)Math.Round(W), kh = (int)Math.Round(H);
+                if (_plKeyOk && _plKState == ParchState && _plKL == kl && _plKR == kr && _plKB == kb && _plKW == kw && _plKH == kh) return;
+                _plKeyOk = true; _plKState = ParchState; _plKL = kl; _plKR = kr; _plKB = kb; _plKW = kw; _plKH = kh;
+                string rect = ParchRectText(x, y, ww, hh, k, W, H);
+                _plRect = rect;
+                string key = ParchState + "|" + kl + "|" + kr + "|" + kb + "|" + kw + "|" + kh;
                 if (key != _plRectKey)
                 {
                     _plRectKey = key;
@@ -478,16 +496,26 @@ namespace Armoury
                 }
                 return;
             }
+            _plKeyOk = false;
+            string rectOff = ParchRectText(x, y, ww, hh, k, W, H);
+            _plRect = rectOff;
             if (++_plOff < 3) return;
             _plOff = 0;
             if (!_plSafe)
             {
                 _plSafe = true;
-                Log.Info(PP + "623q: POZA EKRANEM (" + rect + "; " + _placeNote + ") - miejsce zapasowe: prawy brzeg " + F0(SafeRight) + ", dol " + F0(SafeBottom) + " jednostek.");
+                Log.Info(PP + "623q: POZA EKRANEM (" + rectOff + "; " + _placeNote + ") - miejsce zapasowe: prawy brzeg " + F0(SafeRight) + ", dol " + F0(SafeBottom) + " jednostek.");
                 return;
             }
-            _plGaveUp = true;
-            Log.Info(PP + "623q: POZA EKRANEM takze w miejscu zapasowym (" + rect + ") - dziennik na pergaminie schowany do konca sesji, dziennik gry z powrotem.");
+            _plGaveUp = true; _plGaveW = W; _plGaveH = H;
+            Log.Info(PP + "623q: POZA EKRANEM takze w miejscu zapasowym (" + rectOff + ") - dziennik na pergaminie schowany do zmiany rozmiaru strony albo nowej warstwy, dziennik gry z powrotem.");
+        }
+
+        private static string ParchRectText(float x, float y, float ww, float hh, float k, float W, float H)
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            return (ParchState == 2 ? "przycisk Log" : "panel") + " x " + F0(x / k) + ".." + F0((x + ww) / k) + " y " + F0(y / k) + ".." + F0((y + hh) / k)
+                   + " jedn. = x " + F0(x) + ".." + F0(x + ww) + " y " + F0(y) + ".." + F0(y + hh) + " px (ekran " + F0(W) + "x" + F0(H) + " px, skala " + k.ToString("0.###", inv) + ")";
         }
 
         // ------------------------------------------------------------ powiadomienia gry (prawy brzeg, nad paskiem) - 623j
@@ -593,7 +621,13 @@ namespace Armoury
             if (!skipSelf && ww > 2f && hh > 2f && hh < 0.5f * H && gy > 0.45f * H && gy < H && gx + ww > spanL && gx < W && gy < top) { top = gy; topW = w; }
             if (depth >= 10) return;
             int cc = w.ChildCount;
-            for (int i = 0; i < cc; i++) Scan(w.GetChild(i), gx, gy, spanL, W, H, depth + 1, ref top, ref seen, ref topW);
+            for (int i = 0; i < cc; i++)
+            {
+                var c = w.GetChild(i);
+                // Recenzja 623q: w pustym tle zbiorki tylko tabliczka-przycisk - HintWidget gry rozciagniety na cale tlo 95x70 dawal gore tla
+                if (skipSelf && !(c is ButtonWidget)) continue;
+                Scan(c, gx, gy, spanL, W, H, depth + 1, ref top, ref seen, ref topW);
+            }
         }
 
         private static bool BarAlive()

@@ -10,6 +10,14 @@
 - Pomiar dziennika gry dla autotestu (m105) liczyl wysokosc ekranu tym samym zlym sposobem (4K: 2160 zamiast 1080 jednostek) - poprawione.
 - Build Release kod 0.
 
+### Recenzja 623q
+- **Dziennik mierzy teraz naprawde tabliczke zbiorki, nie puste tlo:** w 623q pomiar pomijal samo tlo zbiorki armii, ale schodzil do jego dzieci, a gra ma tam niewidoczna strefe podpowiedzi rozciagnieta na cale tlo 95x70. Dol dziennika wychodzil przez to ok. 164 jednostek nad dolem ekranu (zamiast ok. 154), z przerwa 18 zamiast 8 nad tabliczka. Teraz w pustym tle liczy sie tylko przycisk z mieczami. Zdanie w 623q "dziennik mierzy teraz tabliczke" bylo nieprawda - od tej poprawki jest prawda.
+- **Brak podpowiedzi zbiorki w pustym miejscu:** ta sama strefa podpowiedzi gry (95x70) zostawala przy stylach paska nad i obok tabliczki - najechanie na puste miejsce pokazywalo podpowiedz zbiorki. Teraz jest schowana (wylaczenie stylu ja oddaje); podpowiedz zostaje na samej tabliczce.
+- **Dziennik nie znika na stale po chwilowym problemie:** gdy dziennik byl poza ekranem takze w miejscu zapasowym, chowal sie do konca sesji. Teraz wraca do proby po zmianie rozdzielczosci albo rozmiaru okna i przy nowej warstwie (np. nowa mapa). Do tego czasu dalej jest dziennik gry - nigdy bez zadnego dziennika.
+- Drobne: sprawdzanie miejsca dziennika (4 razy na sekunde) nie buduje juz za kazdym razem ok. 20 napisow - porownuje liczby, a opis prostokata sklada tylko przy zmianie albo poza ekranem.
+- Odrzucone: brak. Uwaga recenzji o raporcie: 1920x1200 to wedlug gry skala ok. 1,02, czyli ok. 1881x1176 jednostek (w raporcie 623q bylo 1843x1152) - kod to obsluguje, zla byla tylko liczba w raporcie.
+- Build Release kod 0.
+
 ### Recenzja 623m
 - **Stare tla i choragwie nie zostaja w drzewie:** gdy gra wymieni sam MapBar albo srodkowy panel (korzen ten sam, rodzic zyje), nasze tla trzech paneli i choragwie sa teraz zdejmowane z rodzica przed utworzeniem nowych. Wczesniej zostawaly na ostatniej pozycji, nieprzesuwane (stary wzorzec tel, choragwie go odziedziczyly).
 - **Choragwie nie podnosza dziennika na pergaminie:** pomiar dolu dziennika pomija widzety ArmBar623Pennant*. Na ekranach wezszych niz 16:9 przy konflikcie przesuniecia srodka prawa choragiew mogla wejsc w pas dziennika i podniesc go o ok. 55 jednostek (przy 16:9 nie wystepowalo). Zdanie w 623m "takze nasze tla i choragwie" dotyczy juz tylko tel.

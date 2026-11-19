@@ -806,6 +806,15 @@ namespace Armoury
                     _armyBtn = bw;
                     break;
                 }
+                // Recenzja 623q: HintWidget gry rozciagniety na cale tlo 95x70 - przy pustym tle niewidoczna strefa podpowiedzi zbiorki nad i obok tabliczki.
+                // Schowany (Off oddaje widocznosc); podpowiedz zostaje na samej tabliczce (jej wlasny HintWidget).
+                for (int k = 0; k < armyBg.ChildCount; k++)
+                {
+                    var hw = armyBg.GetChild(k);
+                    if (hw == null || hw is ButtonWidget || hw.GetType().Name != "HintWidget") continue;
+                    Save(hw, MVis);
+                    if (hw.IsVisible) hw.IsVisible = false;
+                }
                 var armyIcon = armyBg.FindChild("ArmyIcon", true) as BrushWidget;
                 var aib = Own(armyIcon);
                 LayerSprite(aib, "Default", a.Get("army_icon"));
