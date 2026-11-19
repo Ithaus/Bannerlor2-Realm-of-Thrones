@@ -113,6 +113,13 @@ namespace Armoury
 
         private static void Run(string what)
         {
+            // 623x: widok z paska po lewej (przyciski paska widoczne obok karty) - ten sam przycisk zamyka karte, inny przelacza na swoj widok
+            if (Card5.IsLeft623 && Card5.IsLeftView623(Card5.Key))
+            {
+                string open = Card5.Key;
+                Card5.Close("przycisk paska " + what);
+                if (open == KeyOf(what)) { Log.Info(P + what + " - karta " + open + " zamknieta tym samym przyciskiem (623x)."); return; }
+            }
             string why = Busy() ?? BlockedOf(what);
             if (why != null) { try { InformationManager.DisplayMessage(new InformationMessage(why)); } catch { } Log.Info(P + what + " - nie teraz (" + why + ")."); return; }
             if (what == "ledger")
@@ -139,6 +146,12 @@ namespace Armoury
             }
         }
 
+        /// <summary>623x: klucz karty Card5 widoku przycisku.</summary>
+        private static string KeyOf(string what)
+        {
+            return what == "army" ? ArmyReview.CardKey619 : what == "fleet" ? FleetLedger622.CardKey : what == "ledger" ? ClanLedger622.CardKey : "oboz-panel";
+        }
+
         /// <summary>Wspolne powody: inne okno na ekranie (karta, okienko gry, okno lupu, raport 618).</summary>
         private static string Busy()
         {
@@ -152,7 +165,7 @@ namespace Armoury
         private static bool CardCovers()
         {
             // 623a: karta menu po lewej (w miejscu menu gry) nie zaslania srodka dolu ekranu
-            try { return (CampMenuCard619.Loaded && !CampMenuCard619.LeftDocked) || Card5.IsOpen || StewardReport618.IsOpen || SpoilsWindow.Busy; } catch { return false; }
+            try { return (CampMenuCard619.Loaded && !CampMenuCard619.LeftDocked) || (Card5.IsOpen && !Card5.IsLeft623) || StewardReport618.IsOpen || SpoilsWindow.Busy; } catch { return false; }
         }
 
         private static bool PanelOn()
@@ -181,6 +194,14 @@ namespace Armoury
             vm.LedgerShown = ledger;
             vm.FleetShown = fleet;
             if (!show && !ledger && !fleet) return;
+            // 623x: otwarty widok z paska po lewej - przyciski czynne: ten sam zamyka karte, inny przelacza (powody sprawdza Run po zamknieciu karty)
+            if (Card5.IsLeft623 && Card5.IsLeftView623(Card5.Key))
+            {
+                if (show) { vm.SetArmy(null); vm.SetCamp(null); }
+                if (ledger) vm.SetLedger(null);
+                if (fleet) vm.SetFleet(null);
+                return;
+            }
             string busy = Busy();
             if (show)
             {

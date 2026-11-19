@@ -24,7 +24,7 @@ namespace Armoury
                         return;
                     }
                 case 141:
-                    if (ClanLedger622.PhotoIsOpen) Log.Info(P + "zdjecie karty ksiegi rodu (622h): " + Shot("karta5-ksiega-rodu") + ".");
+                    if (ClanLedger622.PhotoIsOpen) Log.Info(P + "zdjecie karty ksiegi rodu (622h, uklad " + Card5.PlaceNote623 + "): " + Shot("karta5-ksiega-rodu") + ".");
                     else Log.Info(P + "karta ksiegi rodu (622h) zamknieta przed zdjeciem.");
                     _shotStage = 142; _shotAt = _shotClock + 1.0f;
                     return;
@@ -37,7 +37,7 @@ namespace Armoury
                         return;
                     }
                 case 143:
-                    if (FleetLedger622.PhotoIsOpen) Log.Info(P + "zdjecie karty ksiegi floty (622h): " + Shot("karta5-ksiega-floty") + ".");
+                    if (FleetLedger622.PhotoIsOpen) Log.Info(P + "zdjecie karty ksiegi floty (622h, uklad " + Card5.PlaceNote623 + "): " + Shot("karta5-ksiega-floty") + ".");
                     else Log.Info(P + "karta ksiegi floty (622h) zamknieta przed zdjeciem.");
                     _shotStage = 144; _shotAt = _shotClock + 1.0f;
                     return;

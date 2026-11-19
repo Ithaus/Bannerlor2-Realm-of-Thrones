@@ -13,13 +13,14 @@
          LineHeight, ChildHeight, RowHeight), pismo wierszy 18-20 jak karta menu po lewej. Wiersz notatki (IsNote) - akapit na cala szerokosc.
          Sekcja i wiersz rozwijane: znak w ramce - [+] zwiniete, [-] rozwiniete (kreska pionowa ShowPlusBar). Wartosci: zwykla #4A2E18, zysk #3E6B2E, strata #8A2A1E.
          Tekst: pedzel gry Kingdom.Voter.TupleName.Text (Galahad, ciemny atrament). Okno konkretne moze miec wlasny prefab z <ArmCard5 /> (ArmSpoilsCard5.xml,
-         ArmArmyCard5.xml). -->
+         ArmArmyCard5.xml). 623x: widoki z paska mapy (Army, Fleet, Ledger, Camp) przy kluczu MenuCardPlacement623 = lewo - Card5.Place623 stawia ArmCard5Box
+         po lewej (MarginLeft 27, jak karta menu miasta) i chowa przyciemnienie ArmCard5Dim. -->
     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
       <Children>
 
-        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#000000B8" />
+        <Widget Id="ArmCard5Dim" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#000000B8" />
 
-        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="500" SuggestedHeight="@CardH" HorizontalAlignment="Center" VerticalAlignment="Center" PositionYOffset="@CardY" Sprite="@ParchmentSprite">
+        <Widget Id="ArmCard5Box" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="500" SuggestedHeight="@CardH" HorizontalAlignment="Center" VerticalAlignment="Center" PositionYOffset="@CardY" Sprite="@ParchmentSprite">
           <Children>
 
             <!-- herb gracza pod drazkiem tekstury -->

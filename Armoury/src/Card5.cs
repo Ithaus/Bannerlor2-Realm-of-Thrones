@@ -155,19 +155,22 @@ namespace Armoury
                 }
                 vm.Attach(sprite, bvm);
                 float boxH, boxY;
-                MenuCard622.CardBox623(out boxH, out boxY);   // 623o: rozmiar i pion karty menu po lewej (891 / 825 przy pasku spotkania)
+                bool left = WantLeft623(key);
+                MenuCard622.ViewBox623(left, out boxH, out boxY);   // 623o: rozmiar i pion karty menu po lewej (891 / 825 przy pasku spotkania); 623x: widok z paska po lewej
                 vm.SetBox(boxH, boxY);
                 var layer = new GauntletLayer("ArmCard5", 4500);
                 _vm = vm; _layer = layer; _screen = top; _sprite = sprite; _key = key ?? "-"; _closed = closed; _pendingKey = null;
                 _menuAtOpen = MenuId(); _missionAtOpen = Mission.Current != null;
                 _movie = layer.LoadMovie(movie, vm);
                 if (_movie == null) { _vm = null; Close("brak prefabu " + movie, false); return "LoadMovie " + movie + " = null"; }
+                _left = left;
+                Place623(layer, left);
                 layer.InputRestrictions.SetInputRestrictions();
                 layer.IsFocusLayer = true;
                 top.AddLayer(layer);
                 ScreenManager.TrySetFocus(layer);
                 _opens++;
-                Log.Info(P + "karta " + _key + " otwarta (" + movie + ", " + (bvm != null ? "herb gracza" : "wilk - brak herbu") + ", pergamin " + how
+                Log.Info(P + "karta " + _key + " otwarta (" + movie + ", " + (bvm != null ? "herb gracza" : "wilk - brak herbu") + ", pergamin " + how + ", uklad " + PlaceNote623
                          + (_menuAtOpen != null ? ", menu " + _menuAtOpen : "") + ") | sekcji " + vm.Sections.Count + ", przyciskow " + vm.Buttons.Count + " | otwarc w sesji " + _opens + ".");
                 return null;
             }
@@ -181,7 +184,7 @@ namespace Armoury
             if (_closing) return;
             _closing = true;
             var l = _layer; var scr = _screen; var cb = _closed; var vm = _vm; string key = _key;
-            _layer = null; _screen = null; _closed = null; _pendingKey = null; _reveal = null; _revealWant = false;
+            _layer = null; _screen = null; _closed = null; _pendingKey = null; _reveal = null; _revealWant = false; _left = false;
             try
             {
                 try { MBInformationManager.HideInformations(); } catch { }
@@ -220,9 +223,46 @@ namespace Armoury
             _boxAt = Environment.TickCount;
             var vm = _vm;
             if (vm == null) return;
+            bool left = WantLeft623(_key);   // 623x: przelaczenie klucza MenuCardPlacement623 dziala od razu (jak karta menu)
+            if (left != _left) { _left = left; Place623(_layer, left); Log.Info(P + "karta " + _key + " - uklad " + PlaceNote623 + " (klucz MenuCardPlacement623)."); }
             float h, y;
-            MenuCard622.CardBox623(out h, out y);
+            MenuCard622.ViewBox623(left, out h, out y);
             if (Math.Abs(h - vm.CardH) >= 1f || Math.Abs(y - vm.CardY) >= 1f) vm.SetBox(h, y);
+        }
+
+        // ------------------------------------------------------------ 623x: widoki z przyciskow paska mapy po lewej
+
+        /// <summary>623x: karty widokow z przyciskow paska mapy (Army, Fleet, Ledger, Camp) - po lewej jak karta menu miasta. Karty decyzji, wydarzen,
+        /// okienka, sklepy, lup, raporty - na srodku jak dotad.</summary>
+        private static readonly HashSet<string> LeftViews623 = new HashSet<string>(StringComparer.Ordinal)
+        {
+            ArmyReview.CardKey619, FleetLedger622.CardKey, ClanLedger622.CardKey, "oboz-panel",
+        };
+
+        private static bool _left;
+
+        /// <summary>623x: otwarta karta stoi po lewej (widok z paska mapy przy kluczu MenuCardPlacement623 = lewo).</summary>
+        internal static bool IsLeft623 { get { return _layer != null && _left; } }
+
+        internal static bool IsLeftView623(string key) { return key != null && LeftViews623.Contains(key); }
+
+        internal static string PlaceNote623 { get { return _left ? "lewo" : "srodek"; } }
+
+        private static bool WantLeft623(string key) { return IsLeftView623(key) && MenuCard622.PlacementLeft; }
+
+        /// <summary>623x: pergamin karty (Id ArmCard5Box w ArmCard5.xml) po lewej albo na srodku (MenuCard622.PlaceH623 - jak karta menu); po lewej bez
+        /// przyciemnienia ekranu (ArmCard5Dim) - mapa widoczna jak obok menu miasta.</summary>
+        private static void Place623(GauntletLayer layer, bool left)
+        {
+            try
+            {
+                var root = layer != null && layer.UIContext != null ? layer.UIContext.Root : null;
+                if (root == null) return;
+                MenuCard622.PlaceH623(root.FindChild("ArmCard5Box", true), left);
+                var dim = root.FindChild("ArmCard5Dim", true);
+                if (dim != null && dim.IsVisible == left) dim.IsVisible = !left;
+            }
+            catch (Exception e) { Stumble("Place623", e); }
         }
 
         private static TaleWorlds.GauntletUI.BaseTypes.Widget _reveal;
