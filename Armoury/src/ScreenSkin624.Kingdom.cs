@@ -389,7 +389,7 @@ namespace Armoury
         }
 
         /// <summary>624y: napis w ramce z napisem (BK Realm: "HEREDITARY MONARCHY" 455 px w ramce 335 px - "HER" i "CHY" na brzegach ramki) - mniejsze
-        /// pismo we wlasnym klonie, az szacowana szerokosc (wersaliki: 0,68 rozmiaru pisma na znak) miesci sie w ramce z marginesem 12 j. z kazdej strony.</summary>
+        /// pismo we wlasnym klonie, az szacowana szerokosc (wersaliki i cyfry 0,68, reszta 0,5 rozmiaru pisma na znak) miesci sie w ramce z marginesem 12 j. z kazdej strony.</summary>
         private static void KdFitFrameText(Scr624Ctx c, Widget frame)
         {
             float fw = Geom624.SizeX(frame) * c.K - 24f;
@@ -403,14 +403,23 @@ namespace Armoury
                 var game = c.GameBrush(t);
                 var gs = game != null ? game.DefaultStyle : null;
                 if (gs == null || gs.FontSize <= 0) continue;
-                int n = 0;
+                // recenzja: wersaliki i cyfry 0,68 rozmiaru pisma, reszta 0,5 (male litery nie zmniejszaja pisma bez potrzeby)
+                float em = 0f;
                 bool tag = false;
-                for (int j = 0; j < s.Length; j++) { char ch = s[j]; if (ch == '<') tag = true; else if (ch == '>') tag = false; else if (!tag) n++; }
-                float est = n * gs.FontSize * 0.68f;
-                int size = est > fw ? Math.Max(12, (int)Math.Floor(gs.FontSize * fw / est)) : gs.FontSize;
+                for (int j = 0; j < s.Length; j++) { char ch = s[j]; if (ch == '<') tag = true; else if (ch == '>') tag = false; else if (!tag) em += char.IsUpper(ch) || char.IsDigit(ch) ? 0.68f : 0.5f; }
+                float est = em * gs.FontSize;
+                float ratio = est > fw ? fw / est : 1f;
                 var b = c.Own(t);
                 if (b == null) continue;
-                foreach (var st in b.Styles) if (st != null && st.FontSize != size) st.FontSize = size;
+                // recenzja: kazdy styl od wlasnego rozmiaru gry (nie wszystkie na rozmiar Default)
+                foreach (var st in b.Styles)
+                {
+                    if (st == null) continue;
+                    var g = game.GetStyle(st.Name);
+                    int gsz = g != null && g.FontSize > 0 ? g.FontSize : gs.FontSize;
+                    int size = ratio < 1f ? Math.Max(12, (int)Math.Floor(gsz * ratio)) : gsz;
+                    if (st.FontSize != size) st.FontSize = size;
+                }
             }
         }
 
