@@ -652,7 +652,8 @@ namespace Armoury
         internal void Backdrop(Widget parent, int index = 0, float linenAlpha = 0.85f, bool arras = true)
         {
             if (parent == null || A == null) return;
-            InsertBg(parent, "linen", "screen_linen", 0f, 0f, 0f, 0f, linenAlpha, index);
+            if (linenAlpha <= 0f) RemoveBg("linen");   // 291: ekran z komnata 3D gry (ekwipunek) - bez lnu, scena widoczna
+            else InsertBg(parent, "linen", "screen_linen", 0f, 0f, 0f, 0f, linenAlpha, index);
             if (!arras) { RemoveBg("top_arras"); return; }
             var t = InsertBg(parent, "top_arras", "top_arras", 0f, 0f, 0f, 0f, 1f, index + 1);
             if (t == null) return;

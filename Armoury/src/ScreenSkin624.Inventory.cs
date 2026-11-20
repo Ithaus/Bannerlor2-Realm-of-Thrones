@@ -129,7 +129,7 @@ namespace Armoury
             if (c.A == null || c.Mark == null) return;
             InvPrune(c);
             var scr = c.Mark.ParentWidget;   // MainLayout -> InventoryScreenWidget
-            if (scr != null && Scr624Ctx.IsType(scr.GetType(), "InventoryScreenWidget")) c.Backdrop(scr, 0);
+            if (scr != null && Scr624Ctx.IsType(scr.GetType(), "InventoryScreenWidget")) c.Backdrop(scr, 0, 0f);   // 291 (Jeff): za postacia komnata 3D gry jak w oryginale, bez lnu
             else c.Miss("InventoryScreenWidget nad MainLayout (tlo ekranu)");
             InvPanel(c, "LeftPanel", 0);
             InvPanel(c, "RightPanel", 1);
