@@ -29,6 +29,7 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import spec  # noqa: E402
+import rysuj  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 OUT = os.path.join(REPO, 'Armoury', 'Images', 'Global299')
@@ -126,7 +127,22 @@ def region_of(e, gw, gh, gnine):
     return max(1, int(round(gw * sc))), max(1, int(round(gh * sc))), []
 
 
+def k_of(e):
+    """299r1b (recenzja pkt 2): skala tekstury wzgledem px gry. Sprite'y 9-slice (nine/hnine) rysowane w 2x do arkuszy 2x -
+    C# podaje silnikowi rozmiar arkusza /2, wiec 9-slice i UV zostaja w px gry, a tekstura ma piksele 4K. 'full' juz ma 'scale'."""
+    return int(e.get('k', 2 if e['mode'] in ('nine', 'hnine') else 1))
+
+
 def render(e, rw, rh, gw=None, gh=None):
+    k = k_of(e)
+    rysuj.set_k(k)
+    try:
+        return _render(e, rw, rh, gw, gh, k)
+    finally:
+        rysuj.set_k(1)
+
+
+def _render(e, rw, rh, gw, gh, k):
     fn, kw = e['draw']
     box = e.get('box')
     if box:
@@ -135,14 +151,15 @@ def render(e, rw, rh, gw=None, gh=None):
         # Skala: region / rozmiar gry (tryb full ze scale; w nine/hnine region = px gry).
         sx = rw / float(gw or rw) if e['mode'] == 'full' else 1.0
         sy = rh / float(gh or rh) if e['mode'] == 'full' else 1.0
-        l, t, r, b = [int(round(v * k)) for v, k in zip(box, (sx, sy, sx, sy))]
+        l, t, r, b = [int(round(v * q)) for v, q in zip(box, (sx, sy, sx, sy))]
         iw, ih = max(2, rw - l - r), max(2, rh - t - b)
         inner = fn(iw, ih, **kw)
-        img = np.zeros((rh, rw, 4), np.float32)
-        hh, ww = min(ih, inner.shape[0]), min(iw, inner.shape[1])
-        img[t:t + hh, l:l + ww] = inner[:hh, :ww]
+        img = np.zeros((rh * k, rw * k, 4), np.float32)
+        hh, ww = min(ih * k, inner.shape[0]), min(iw * k, inner.shape[1])
+        img[t * k:t * k + hh, l * k:l * k + ww] = inner[:hh, :ww]
     else:
         img = fn(rw, rh, **kw)
+    rw, rh = rw * k, rh * k
     if img.shape[0] != rh or img.shape[1] != rw:
         # rysowanie w 2x moze zgubic piksel przy nieparzystych - dopelnienie krawedzia
         out = np.zeros((rh, rw, 4), np.float32)
@@ -157,9 +174,12 @@ def render(e, rw, rh, gw=None, gh=None):
     if tint:
         # 299r1 (G6): pedzel mnozy sprite kolorem (MCM.Setting.Item: Selected #FFC349 x1.3, Default #FFEBC1) - kolor wstepnie
         # podzielony przez barwe pedzla, zeby po mnozeniu wyszla skora B, a nie pomaranczowy zelek
+        # 299r1b (recenzja pkt 7): podzial czesciowy (wykladnik tint[2], domyslnie 1) - surowy sprite nie jest fioletowy, wiec inna
+        # barwa pedzla (hover, inna wersja MCM) daje skore, a nie fiolet; przy #FFC349 zostaje lekko cieplejszy odcien mosiadzu
         c = np.array([int(tint[0][i:i + 2], 16) / 255.0 for i in (1, 3, 5)], np.float32) * float(tint[1])
+        c = np.maximum(c, 0.05) ** (float(tint[2]) if len(tint) > 2 else 1.0)
         img = img.copy()
-        img[..., :3] = np.clip(img[..., :3] / np.maximum(c, 0.05)[None, None], 0, 1)
+        img[..., :3] = np.clip(img[..., :3] / c[None, None], 0, 1)
     return img
 
 
@@ -259,7 +279,7 @@ def main():
         print('UWAGA: brak gry w', game, '- rozmiary z FALLBACK')
         gs = FALLBACK
     os.makedirs(OUT, exist_ok=True)
-    pk = Packer(SHEET)
+    pks = {1: Packer(SHEET), 2: Packer(SHEET)}
     items = []
     missing = []
     shared = []
@@ -278,13 +298,27 @@ def main():
             continue
         rw, rh, nine = region_of(e, gw, gh, gnine)
         img = render(e, rw, rh, gw, gh)
-        items.append(dict(e=e, gw=gw, gh=gh, gnine=gnine, cat=cat, rw=rw, rh=rh, nine=nine, img=img))
+        k = k_of(e)
+        if img.shape[:2] != (rh * k, rw * k):
+            raise ValueError('%s: obraz %s zamiast %dx%d' % (e['name'], img.shape[:2], rw * k, rh * k))
+        items.append(dict(e=e, gw=gw, gh=gh, gnine=gnine, cat=cat, rw=rw, rh=rh, nine=nine, img=img, k=k, ow=rw * k, oh=rh * k))
     packed = [it for it in items if not it['e'].get('solo')]
     solos = [it for it in items if it['e'].get('solo')]
-    packed.sort(key=lambda it: (-(it['rh'] + 2 * PAD), -it['rw']))
+    packed.sort(key=lambda it: (-(it['oh'] + 2 * PAD), -it['ow']))
     for it in packed:
-        it['sheet'], it['x'], it['y'] = pk.place(it['rw'], it['rh'])
-    sheets = [np.zeros((SHEET, SHEET, 4), np.float32) for _ in pk.sheets]
+        it['sheet'], it['x'], it['y'] = pks[it['k']].place(it['ow'], it['oh'])
+    # numeracja: najpierw arkusze 1x, potem 2x (scale 2 w manifescie), potem pliki solo
+    if not any(it['k'] == 1 for it in packed):
+        pks[1].sheets = []
+    if not any(it['k'] == 2 for it in packed):
+        pks[2].sheets = []
+    base = {1: 0, 2: len(pks[1].sheets)}
+    for it in packed:
+        it['sheet'] += base[it['k']]
+        if it['k'] == 2 and (it['x'] % 2 or it['y'] % 2):
+            raise ValueError(it['e']['name'] + ': nieparzyste polozenie w arkuszu 2x')
+    sheet_k = [1] * len(pks[1].sheets) + [2] * len(pks[2].sheets)
+    sheets = [np.zeros((SHEET, SHEET, 4), np.float32) for _ in sheet_k]
     for it in packed:
         blit(sheets[it['sheet']], it['img'], it['x'], it['y'])
     for f in os.listdir(OUT):
@@ -293,35 +327,44 @@ def main():
     atl = []
     for i, sh in enumerate(sheets):
         # przyciecie wysokosci do uzytej (potega 2 nie jest wymagana, ale zostawiamy wielokrotnosc 64)
-        used = max(it['y'] + it['rh'] + PAD for it in packed if it['sheet'] == i)
+        used = max(it['y'] + it['oh'] + PAD for it in packed if it['sheet'] == i)
         hh = min(SHEET, ((used + 63) // 64) * 64)
         arr8 = (np.clip(sh[:hh], 0, 1) * 255 + 0.5).astype(np.uint8)
         fn = 'atlas_%d.png' % (i + 1)
         md5 = save_checked(arr8, os.path.join(OUT, fn))
-        atl.append(dict(file=fn, w=SHEET, h=hh, md5=md5, file_md5=hashlib.md5(open(os.path.join(OUT, fn), 'rb').read()).hexdigest()))
-        print('arkusz', fn, SHEET, 'x', hh, 'px')
+        a = dict(file=fn, w=SHEET, h=hh, md5=md5, file_md5=hashlib.md5(open(os.path.join(OUT, fn), 'rb').read()).hexdigest())
+        if sheet_k[i] != 1:
+            a['scale'] = sheet_k[i]   # C#: rozmiar arkusza dla silnika = w/scale x h/scale (9-slice i UV w px gry)
+        atl.append(a)
+        print('arkusz', fn, SHEET, 'x', hh, 'px', '(2x)' if sheet_k[i] != 1 else '')
     # nakladki: wlasny plik, sprite jedyny i na calym arkuszu (silnik kafelkuje cala teksture)
     for it in solos:
         it['sheet'], it['x'], it['y'] = len(atl), 0, 0
         arr8 = (np.clip(it['img'], 0, 1) * 255 + 0.5).astype(np.uint8)
         fn = 'atlas_%d.png' % (len(atl) + 1)
         md5 = save_checked(arr8, os.path.join(OUT, fn))
-        atl.append(dict(file=fn, w=it['rw'], h=it['rh'], md5=md5, solo=it['e']['name'],
-                        file_md5=hashlib.md5(open(os.path.join(OUT, fn), 'rb').read()).hexdigest()))
-        print('arkusz (nakladka, jedyny sprite)', fn, it['rw'], 'x', it['rh'], 'px')
+        a = dict(file=fn, w=it['ow'], h=it['oh'], md5=md5, solo=it['e']['name'],
+                 file_md5=hashlib.md5(open(os.path.join(OUT, fn), 'rb').read()).hexdigest())
+        if it['k'] != 1:
+            a['scale'] = it['k']
+        atl.append(a)
+        print('arkusz (jedyny sprite)', fn, it['ow'], 'x', it['oh'], 'px', '(2x)' if it['k'] != 1 else '')
     by_name = {it['e']['name']: it for it in items}
     for sh in shared:
         t = by_name.get(sh['e']['share'])
         if t is None or (t['gw'], t['gh']) != (sh['gw'], sh['gh']):
             raise ValueError(sh['e']['name'] + ': share bez celu albo inny rozmiar gry')
-        it = dict(sh, rw=t['rw'], rh=t['rh'], nine=t['nine'], img=t['img'], sheet=t['sheet'], x=t['x'], y=t['y'])
+        it = dict(sh, rw=t['rw'], rh=t['rh'], nine=t['nine'], img=t['img'], sheet=t['sheet'], x=t['x'], y=t['y'], k=t['k'],
+                  ow=t['ow'], oh=t['oh'])
         items.append(it)
     man = dict(version=1, note='299-globalna: atlas stylu B warstwy globalnej (tools/stylB/globalna/gen_globalna.py)', atlases=atl,
                sprites=[], excluded=[dict(name=k, why=v) for k, v in spec.EXCLUDED.items()])
     for it in sorted(items, key=lambda it: (it['e']['wave'], it['e']['name'])):
         e = it['e']
-        d = dict(name=e['name'], wave=e['wave'], group=e['group'], sheet=it['sheet'] + 1, x=it['x'], y=it['y'],
-                 w=it['rw'], h=it['rh'], nine=it['nine'], game_w=it['gw'], game_h=it['gh'],
+        kk = it['k']
+        # arkusz 2x: polozenie i rozmiar w jednostkach silnika (px gry), tekstura ma kk razy wiecej pikseli
+        d = dict(name=e['name'], wave=e['wave'], group=e['group'], sheet=it['sheet'] + 1, x=it['x'] // kk, y=it['y'] // kk,
+                 w=it['ow'] // kk, h=it['oh'] // kk, nine=it['nine'], game_w=it['gw'], game_h=it['gh'],
                  game_nine=list(it['gnine']) if it['gnine'] else [], category=it['cat'])
         if e.get('own'):
             d['own'] = True       # nasz sprite (regula G2) - C# nie szuka go w SpriteData gry
@@ -333,10 +376,18 @@ def main():
         json.dump(man, f, ensure_ascii=True, indent=1)
     json.loads(open(mp, encoding='utf-8').read())
     print('sprite\'ow:', len(items), 'brak w grze:', missing)
-    area = sum((it['rw'] + 2 * PAD) * (it['rh'] + 2 * PAD) for it in items if not it['e'].get('share'))
+    area = sum((it['ow'] + 2 * PAD) * (it['oh'] + 2 * PAD) for it in items if not it['e'].get('share'))
     print('pole regionow: %.2f Mpx, arkuszy: %d, pamiec RGBA ok. %.0f MB' % (area / 1e6, len(atl), sum(a['w'] * a['h'] * 4 for a in atl) / 2 ** 20))
     if podglad:
         preview(items, podglad)
+
+
+def gimg(it):
+    """Podglad: obraz regionu w px gry (arkusze 2x zmniejszone - silnik widzi je w px gry)."""
+    if it.get('k', 1) == 1:
+        return it['img']
+    a = Image.fromarray((np.clip(it['img'], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').resize((it['rw'], it['rh']), Image.LANCZOS)
+    return np.asarray(a, np.float32) / 255
 
 
 def _font(sz):
@@ -361,11 +412,11 @@ def preview(items, outdir):
             ow, oh = it['gw'], it['gh']
             k = min(1.0, 700.0 / ow, 420.0 / oh)
             dw, dh = max(1, int(ow * k)), max(1, int(oh * k))
-            gm = nine_draw(it['img'], it['nine'], ow, oh)
+            gm = nine_draw(gimg(it), it['nine'], ow, oh)
             gm8 = Image.fromarray((np.clip(gm, 0, 1) * 255).astype(np.uint8), 'RGBA').resize((dw, dh), Image.LANCZOS)
             # wersja rozciagnieta (1.6x szerzej) - kontrola 9-slice / rozciagania
             sw = int(min(1100, ow * 1.6))
-            gm2 = nine_draw(it['img'], it['nine'], sw, oh)
+            gm2 = nine_draw(gimg(it), it['nine'], sw, oh)
             k2 = min(1.0, 700.0 / sw, 420.0 / oh)
             gm28 = Image.fromarray((np.clip(gm2, 0, 1) * 255).astype(np.uint8), 'RGBA').resize((max(1, int(sw * k2)), max(1, int(oh * k2))), Image.LANCZOS)
             cells.append((it, gm8, gm28))
@@ -413,7 +464,7 @@ def mock(items, outdir):
         it = m.get(name)
         if not it:
             return None
-        g = nine_draw(it['img'], it['nine'], w, h)
+        g = nine_draw(gimg(it), it['nine'], w, h)
         return Image.fromarray((np.clip(g, 0, 1) * 255).astype(np.uint8), 'RGBA')
 
     W, H = 1400, 900

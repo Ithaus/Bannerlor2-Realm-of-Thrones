@@ -12,15 +12,24 @@ from matb import (hexc, rgba, over, put, mixc, band01, litf, gblur, fnoise, shif
                   leather_plain, lacquer, sdf_rrect, sdf_poly, oct_pts, circle_sdf, bevel_rim, rivet, glyph_mask, emboss_glyph,
                   drop_shadow)
 
-SS = 2
+SS = 2              # wewnetrzne px na 1 px gry (supersampling x2 * K)
+K = 1               # 299r1b: skala wyniku (px tekstury na 1 px gry) - K=2 dla sprite'ow 9-slice (arkusze 2x, ostro w 4K)
 _rivet = rivet
+
+
+def set_k(k):
+    """299r1b: rysowanie w K-krotnej rozdzielczosci wyniku przy tych samych wymiarach w px gry (stale w px gry * SS dzialaja
+    bez zmian, ziarno i krawedzie liczone w pelnej rozdzielczosci 4K - bez powiekszania)."""
+    global SS, K
+    K = int(k)
+    SS = 2 * K
 LEATHER = '#3a2416'        # srodek skory tla (#140b06 / #45291a / #8a6040)
 LEATHER_ROW = '#2f1d12'
 LEATHER_SEL = '#5a3a22'
 
 
 def _fin(img):
-    return np.clip(down(img, SS), 0, 1).astype(np.float32)
+    return np.clip(down(img, 2), 0, 1).astype(np.float32)   # wynik = K px na 1 px gry
 
 
 def _state_tone(col, state):
@@ -87,7 +96,7 @@ def frame(w, h, border, style='iron', seed=1, radius=None):
 
 
 # ---------------------------------------------------------------- plotna (skora z krata)
-def canvas(w, h, seed=11, scale=1.0, vign=0.35, recess=False, alpha=1.0, frame_px=0, cell_px=None, deep=0.5):
+def canvas(w, h, seed=11, scale=1.0, vign=0.35, recess=False, alpha=1.0, frame_px=0, cell_px=None, deep=0.9, studs=True):
     W, H = w * SS, h * SS
     if cell_px is None:
         cell_px = 108.0 * scale
@@ -95,6 +104,8 @@ def canvas(w, h, seed=11, scale=1.0, vign=0.35, recess=False, alpha=1.0, frame_p
     col = leather(H, W, seed=seed, cell=(cw, cw * 2 / 3), base=LEATHER, ox=W / 2.0, oy=H / 3.0,
                   deep=deep)
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    if studs:
+        col = _studs(col, xx, yy, cw, cw * 2 / 3, W / 2.0, H / 3.0)
     ex = np.minimum(xx, W - 1 - xx) / max(1.0, W * 0.22)
     ey = np.minimum(yy, H - 1 - yy) / max(1.0, H * 0.22)
     v = np.clip(np.minimum(ex, ey), 0, 1)
@@ -109,6 +120,39 @@ def canvas(w, h, seed=11, scale=1.0, vign=0.35, recess=False, alpha=1.0, frame_p
         out = _fin(img)
         return over(out, fr)
     return _fin(img)
+
+
+def _studs(col, xx, yy, lcw, lch, ox, oy):
+    """299r1b (recenzja: krata plaska): guzy na skrzyzowaniach pikowki (jak makieta B-krolestwo) - maly kopulkowy cwiek
+    ciemnego mosiadzu z blikiem od lewej-gory i cieniem w prawo-dol; promien ok. 7% boku rombu."""
+    u = (xx - ox) / lcw + (yy - oy) / lch
+    v = (xx - ox) / lcw - (yy - oy) / lch
+    # wypukla pikowka: kazdy romb jak poduszka (wysokosc cos*cos), swiatlo z lewej-gory
+    fu, fv = u - np.floor(u) - 0.5, v - np.floor(v) - 0.5
+    hu, hv = np.cos(np.pi * fu), np.cos(np.pi * fv)
+    gu, gv = -np.pi * np.sin(np.pi * fu) * hv, -np.pi * np.sin(np.pi * fv) * hu
+    m0 = min(lcw, lch)
+    dhx = (gu + gv) / lcw * m0 / np.pi
+    dhy = (gu - gv) / lch * m0 / np.pi
+    shade = np.clip(-(0.6 * dhx + 0.8 * dhy), -1, 1)
+    col = col * (0.90 + 0.10 * hu * hv + 0.13 * shade)[..., None]
+    du, dv = u - np.round(u), v - np.round(v)
+    px = (du + dv) * 0.5 * lcw
+    py = (du - dv) * 0.5 * lch
+    R = max(2.0, 0.055 * min(lcw, lch * 1.5))
+    r = np.sqrt(px * px + py * py) / R
+    m = np.clip((1 - r) * R + 0.5, 0, 1)
+    # cien pod guzem (przesuniety w prawo-dol)
+    rs = np.sqrt((px - 0.35 * R) ** 2 + (py - 0.45 * R) ** 2) / (R * 1.25)
+    sh = np.clip(1 - rs, 0, 1) ** 1.5
+    col = col * (1 - 0.55 * sh * (1 - m))[..., None]
+    z = np.sqrt(np.clip(1 - r * r, 0, 1))
+    lit = np.clip(0.25 + 0.75 * ((-px / R) * 0.55 + (-py / R) * 0.65 + z * 0.55), 0, 1.4)
+    stud = hexc('#5e4522')[None, None] * (0.45 + 0.95 * lit)[..., None]
+    spec_ = np.clip(1 - np.sqrt((px / R + 0.35) ** 2 + (py / R + 0.4) ** 2) / 0.32, 0, 1) ** 2
+    stud = mixc(stud, '#e6cc8a', spec_ * 0.55)
+    stud = mixc(stud, '#120a04', np.clip((r - 0.82) / 0.18, 0, 1) * 0.7)
+    return col * (1 - m)[..., None] + stud * m[..., None]
 
 
 def overlay_grain(w, h, seed=3):
@@ -131,7 +175,7 @@ def overlay_grain(w, h, seed=3):
 
 # ---------------------------------------------------------------- plyty (przyciski)
 def plate(w, h, field='leather', shape='oct', state='normal', seed=21, rim_px=3.0, corner=None, seal=False, nail=True,
-          pad=1.0, level=1.0, rim='brass', rim_level=1.0, inner_line=False):
+          pad=1.0, level=1.0, rim='brass', rim_level=1.0, inner_line=False, field_level=1.0):
     """299r1: hierarchia przyciskow - glowny (field='iron', rim_level>1, inner_line): zelazo z jasnym mosiadzem; drugorzedny
     (field='dark', rim='bronze'): ciemna skora z ciemnym brazem; niszczacy (field='wax', rim='iron'): matowy wosk #8a1a14 bez jasnego konturu."""
     W, H = w * SS, h * SS
@@ -165,7 +209,7 @@ def plate(w, h, field='leather', shape='oct', state='normal', seed=21, rim_px=3.
         fc = fc * (1.08 - 0.18 * t)
     else:
         fc = leather_plain(H, W, seed, base='#4a2e1c')
-    fc = _state_tone(fc, state)
+    fc = _state_tone(fc * field_level, state)   # 299r1b: glowny jasniejsze pole (field_level > 1)
     # ciemniejsze brzegi pola
     di = np.clip(d - rw, 0, None)
     fc = fc * (1 - 0.28 * np.exp(-di / (5.0 * SS)))[..., None]
@@ -711,15 +755,16 @@ def slider_frame_thin(w, h, seed=103):
 
 
 def slider_fill_matte(w, h, seed=105):
-    """Wypelnienie suwaka (G2): matowy mosiadz #a8833e bez blasku, cien 1 px u dolu."""
+    """Wypelnienie suwaka (G2): matowy mosiadz #a8833e bez blasku, cien 1 px u dolu. 299r1b: srodek ok. #977636 (pedzel gry
+    rozjasnia), bez szumu wydluzonego w poziomie (smugi) - tylko drobne ziarno izotropowe."""
     W, H = w * SS, h * SS
     d, nx, ny = sdf_rrect(W, H, 1.5 * SS, inset=1 * SS)
     A = np.clip(d + 0.5, 0, 1)
     t = (np.arange(H, dtype=np.float32) / max(1, H - 1))[:, None, None]
-    col = hexc('#a8833e')[None, None] * (1.04 - 0.14 * t)
-    col = col * (1 + 0.025 * fnoise(H, W, max(6.0, W / 10), seed, 0.6) + 0.015 * fnoise(H, W, 1.2 * SS, seed + 1))[..., None]
-    col = mixc(col, '#4a3412', band01(d, 0, 1.0 * SS) * np.clip(ny, 0, 1) * 0.8)
-    col = mixc(col, '#c4a060', band01(d, 0, 1.0 * SS) * np.clip(-ny, 0, 1) * 0.35)
+    col = hexc('#a8833e')[None, None] * (0.94 - 0.10 * t)
+    col = col * (1 + 0.012 * fnoise(H, W, 1.0 * SS, seed + 1) + 0.010 * fnoise(H, W, 6.0 * SS, seed + 2))[..., None]
+    col = mixc(col, '#3a2a10', band01(d, 0, 1.0 * SS) * np.clip(ny, 0, 1) * 0.8)
+    col = mixc(col, '#b8965a', band01(d, 0, 1.0 * SS) * np.clip(-ny, 0, 1) * 0.25)
     return _fin(rgba(col, A))
 
 
@@ -739,37 +784,13 @@ def knob_forged(w, h, state='normal', seed=107):
     return _fin(drop_shadow(img, SS, SS, SS, 0.5))
 
 
-def cc_panel(w, h, seed=151, gw=654, gh=1080, well=(34, 192, 622, 950), sep=176, frame_px=12):
-    """Panel edytora postaci/herbu i listy modow MCM (General\\CharacterCreation\\character_creation_panel) - czesc widoczna (pas
-    przezroczysty z lewej robi box w spec, wiec pasek narzedzi gry zostaje widoczny): skora B w ramie zelaznej, mosiezna listwa pod
-    naglowkiem (y = sep), wglebiona studnia pod trescia (well, px gry w czesci widocznej) - jak ciemna wneka panelu gry (lista modow
-    MCM, siatka godel, suwaki) - z cieniem wewnetrznym i mosiezna linia 1 px."""
-    kx, ky = w / float(gw), h / float(gh)
-    base = canvas(w, h, seed=seed, cell_px=84 * kx, vign=0.30, frame_px=int(round(frame_px * kx)))
-    W, H = w * SS, h * SS
-    x0, y0, x1, y1 = [int(v * SS * k) for v, k in zip(well, (kx, ky, kx, ky))]
-    ww, wh = x1 - x0, y1 - y0
-    d, nx, ny = sdf_rrect(ww, wh, 3 * SS * kx, inset=0.5 * SS)
-    fc = leather_plain(wh, ww, seed + 5, base='#1d120b')
-    sh = np.clip(1 - d / (14 * SS * kx), 0, 1) * np.clip(-ny - 0.4 * nx, 0, 1)
-    fc = fc * (1 - 0.55 * sh)[..., None]
-    fc = mixc(fc, '#9c7a40', band01(d, 0, 1.2 * SS * kx) * 0.85)
-    fc = mixc(fc, '#070403', band01(d, 1.2 * SS * kx, 2.4 * SS * kx) * 0.8)
-    up = np.zeros((H, W, 4), np.float32)
-    up = put(up, rgba(fc, np.clip(d + 0.5, 0, 1)), x0, y0)
-    sy = int(sep * SS * ky)
-    fpx = int(frame_px * kx * SS)
-    bw = W - 2 * fpx
-    bh = int(4 * SS * ky) + 2
-    bar = brass(bh, bw, seed + 7, 0.95)
-    t = (np.arange(bh, dtype=np.float32) / max(1, bh - 1))[:, None, None]
-    bar = bar * (1.15 - 0.4 * t)
-    xs = np.arange(bw, dtype=np.float32)
-    fade = np.clip(np.minimum(xs, bw - 1 - xs) / (bw * 0.06), 0, 1)[None, :]
-    up = put(up, rgba(bar, np.ones((bh, bw), np.float32) * fade), fpx, sy)
-    sh2 = int(3 * SS)
-    up = put(up, rgba(np.broadcast_to(hexc('#080503'), (sh2, bw, 3)).astype(np.float32), 0.6 * np.ones((sh2, bw), np.float32) * fade), fpx, sy + bh)
-    return over(base, _fin(up))
+def cc_panel(w, h, seed=151, gw=654, gh=1080, frame_px=12):
+    r"""Panel edytora postaci/herbu i listy modow MCM (General\CharacterCreation\character_creation_panel) - czesc widoczna (pas
+    przezroczysty robi box w spec, pasek narzedzi gry zostaje widoczny): skora B z krata w ramie zelaznej.
+    299r1b: BEZ wneki i listwy wpisanej w grafike - MCM rysuje ten sam sprite (odbity) przy innym ukladzie (lista y 325-985),
+    wiec kazdy element tresci w grafice rozjechalby sie na jednym z ekranow. Glebie daje tylko winieta i cien przy ramie."""
+    kx = w / float(gw)
+    return canvas(w, h, seed=seed, cell_px=84 * kx, vign=0.34, frame_px=int(round(frame_px * kx)), deep=0.75)
 
 
 def arrow_plate(w, h, glyph='left', state='normal', seed=161):
@@ -816,4 +837,4 @@ def col_header(w, h, seed=171, last=False):
 
 def clear(w, h):
     """Calkowicie przezroczysty (cien-gradient gry, ktory na skorze B daje ciemny pas)."""
-    return np.zeros((h, w, 4), np.float32)
+    return np.zeros((h * K, w * K, 4), np.float32)

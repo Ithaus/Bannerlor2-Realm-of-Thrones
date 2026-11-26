@@ -37,7 +37,7 @@ add('frame_small_9', 1, 'okna', 'nine', (R.frame, dict(border=9, style='iron', s
 add('StdAssets\\standart_popup', 1, 'okna', 'full', (R.canvas, dict(seed=11, cell_px=168, vign=0.40)), scale=2.0, solo=True)
 add('StdAssets\\Popup\\canvas', 1, 'okna', 'full', (R.canvas, dict(seed=12, cell_px=168, vign=0.35)), scale=2.0, solo=True)
 add('Frame1_frame', 1, 'okna', 'nine', (R.frame, dict(border=28, style='iron', seed=3)), c=24)
-add('Frame1_canvas', 1, 'okna', 'nine', (R.canvas, dict(seed=14, cell_px=84, vign=0.30)), c='full')
+add('Frame1_canvas', 1, 'okna', 'nine', (R.canvas, dict(seed=14, cell_px=84, vign=0.30)), c='full', solo=True)   # 299r1b: 2x, wlasny plik
 add('Encyclopedia\\canvas', 1, 'okna', 'full', None, share='StdAssets\\standart_popup')
 add('SPGeneral\\EscapeMenu\\escape_panel', 1, 'okna', 'full', (R.canvas, dict(seed=16, cell_px=168, vign=0.35, frame_px=26)), scale=2.0, solo=True)
 add('SPGeneral\\GameMenu\\panel_frame', 1, 'okna', 'full', (R.canvas, dict(seed=17, cell_px=168, vign=0.35, frame_px=26)), scale=2.0, solo=True)
@@ -57,8 +57,10 @@ add('rounded_frame_9', 1, 'neutralne', 'nine', (R.neutral_round, dict(border=8, 
 add('rounded_canvas_9', 1, 'neutralne', 'nine', (R.neutral_round, dict(border=8, seed=31)), c=16)
 # G1 (krytyczne): oryginal ma z lewej ok. 40 px przezroczystosci - pod nim pasek narzedzi edytora (losuj, cofnij, obrot, ubranie);
 # MCM rysuje ten sam sprite odbity (lista modow) - pas wypada od strony srodka ekranu jak w grze. Studnia = wneka panelu gry.
+# 299r1b: box 36 (zdjecia: oryginal widoczny od x~1250, pasek narzedzi konczy sie na x~1268 przy 1080p) - 7 przyciskow paska widocznych,
+# bez szczeliny; w MCM (odbity) panel konczy sie ok. x 562 jak oryginal (~565). Bez wneki w grafice (inny uklad MCM - patrz cc_panel).
 add('General\\CharacterCreation\\character_creation_panel', 1, 'okna', 'full', (R.cc_panel, dict(seed=32)), scale=2.0, solo=True,
-    box=(40, 0, 0, 0))
+    box=(36, 0, 0, 0))
 add('text_box_9', 1, 'okna', 'nine', (R.input_well, dict(seed=33)), c=32)
 add('General\\CharacterCreation\\name_input_area', 1, 'okna', 'hnine', (R.input_well, dict(seed=34, rim='brass')), nine=[8, 8, 0, 0])
 add('CharacterDeveloper\\SkillBackgrounds\\skill_card', 1, 'karty', 'full', (R.card, dict(seed=35)), scale=2.0)
@@ -72,7 +74,9 @@ add('CharacterDeveloper\\SkillBackgrounds\\skill_card_selection', 1, 'karty', 'f
 # Napis gry jasny na wszystkich trzech (kontrast >= 4.5:1). Pieczec tylko akcja glowna ekranu (nie warstwa globalna).
 # box (G11): przyciski popupow i DialogClose maja przezroczysty margines 6-8 px z bokow (oryginaly ROT tez) - sasiednie przyciski
 # i rama nie stykaja sie (12-16 px odstepu), choc uklad gry kladzie widzety na styk.
-PRI = dict(field='iron', rim_level=1.15, rim_px=3.5, inner_line=True)
+# 299r1b (recenzja pkt 3-4): GLOWNY wyraznie jasniejszy (jasny mosiadz x1.38, pole zelaza x1.35 - blizej Done z makiety);
+# Cancel wszedzie DRUGORZEDNY (skora), wosk tylko Delete/Leave
+PRI = dict(field='iron', rim_level=1.38, rim_px=4.0, inner_line=True, field_level=1.35)
 SEC = dict(field='dark', rim='bronze')
 DES = dict(field='wax', rim='iron', nail=False, level=0.86)
 
@@ -98,7 +102,7 @@ add('done_button_hover_9', 2, 'przyciski', 'nine', (R.plate, dict(PRI, state='ho
 add('button_default_9', 2, 'przyciski', 'nine', (R.plate, dict(SEC, seed=146, corner=16)), c=64, box=(8, 0, 8, 0), optional=True)
 add('button_default_hover_9', 2, 'przyciski', 'nine', (R.plate, dict(SEC, state='hover', seed=146, corner=16)), c=64, box=(8, 0, 8, 0), optional=True)
 btn('StdAssets\\standart_popup_button', 'P', 47, box=(8, 6, 8, 6))
-btn('StdAssets\\Popup\\standart_popup_button_cancel', 'D', 48, box=(8, 6, 8, 6))
+btn('StdAssets\\Popup\\standart_popup_button_cancel', 'S', 48, box=(8, 6, 8, 6))
 btn('StdAssets\\button_wide_flat', 'S', 49, box=(6, 4, 6, 4))
 btn('StdAssets\\button_wide_hover_flat', 'S', 49, 'hover', box=(6, 4, 6, 4))
 btn('SPGeneral\\SPScoreboard\\bottom_button', 'S', 50, box=(6, 4, 6, 4))
@@ -154,10 +158,12 @@ add('StdAssets\\page_button_left_selected', 3, 'zakladki', 'hnine', (R.tab, dict
 # kartusz w tej czesci (osadzony na gornej krawedzi ramy, uszy na koncach), reszta przezroczysta; konce nierozciagane (9-slice 100 px).
 # Tytul ekranu / Search / nazwa (tabliczka 434x47): kartusz na cala wysokosc (pole wpisu tez ciemne - wglebienie B, nie przycisk).
 add('StdAssets\\tabbar_popup', 3, 'naglowki', 'hnine', (R.cartouche, dict(seed=73, ears=True)), nine=[100, 100, 0, 0], box=(58, 58, 58, 20))
-add('StdAssets\\tabbar_long_namebox', 3, 'naglowki', 'hnine', (R.cartouche, dict(seed=74)), nine=[40, 40, 0, 0])
+# 299r1b (recenzja pkt 6): tabliczka sluzy tez jako pole wpisu (Search, nazwa krolestwa, wybor postaci) - prosty wariant bez
+# wkleslych koncow i rombow, tekst nie wejdzie na ozdobe; 9-slice 14 px (rama + linia grawerowana)
+add('StdAssets\\tabbar_long_namebox', 3, 'naglowki', 'hnine', (R.cartouche, dict(seed=74, ends=False)), nine=[14, 14, 0, 0])
 add('StdAssets\\scroll_header', 3, 'naglowki', 'full', (R.plate, dict(field='iron', shape='rrect', seed=75, nail=False, rim_px=2.0, corner=4)), scale=2.0)
 add('Clan\\header', 3, 'naglowki', 'hnine', (R.cartouche, dict(seed=76)), nine=[60, 60, 0, 0])
-add('SPKingdom\\header_policies', 3, 'naglowki', 'hnine', (R.cartouche, dict(seed=77)), nine=[60, 60, 0, 0])
+add('SPKingdom\\header_policies', 3, 'naglowki', 'hnine', None, share='Clan\\header')   # 299r1b: ten sam prostokat (pamiec)
 # G5: naglowki kolumn Army Management - pas skory z mosiezna listwa i separatorem
 for i, nm in enumerate(('header_gather_army_1', 'header_gather_army_2', 'header_gather_army_3', 'header_gather_army_4',
                         'header_gather_army_5', 'header_gather_army_6', 'header_gather_army_1_2')):
@@ -188,7 +194,7 @@ add('StdAssets\\dropdown_hover_flat', 4, 'selektory', 'hnine', (R.row, dict(stat
 # G5/G7: wiersze zapisow i naglowek kampanii (SaveLoad) - skora B z separatorem, wybrany z mosiezna listwa
 add('SaveLoad\\load_tuple', 5, 'wiersze', 'hnine', (R.row, dict(seed=195)), nine=[8, 8, 0, 0], optional=True)
 add('SaveLoad\\load_tuple_selected', 5, 'wiersze', 'hnine', (R.row, dict(state='selected', seed=195)), nine=[8, 8, 0, 0], optional=True)
-add('SaveLoad\\load_collapser', 5, 'wiersze', 'hnine', (R.row, dict(band=True, seed=196)), nine=[8, 8, 0, 0], optional=True)
+add('SaveLoad\\load_collapser', 5, 'wiersze', 'hnine', None, share='Clan\\clan_collapser', optional=True)
 add('scrollable_field_9', 5, 'wiersze', 'nine', (R.input_well, dict(seed=197)), c=32, optional=True)
 add('slider_thin_vertical_9', 4, 'suwaki', 'nine', (R.knob, dict(seed=85, rivet=False)), c=24)
 add('scrollbar_9', 4, 'suwaki', 'nine', (R.groove, dict(seed=86)), c=16)
@@ -196,15 +202,17 @@ add('scroll_button_9', 4, 'suwaki', 'nine', (R.knob, dict(seed=87, rivet=False))
 add('SPGeneral\\SPRecruitment\\slider_thin_bed_vertical', 4, 'suwaki', 'full', (R.divider_v, dict(seed=88)), scale=1.0)
 # G6: MCM.Setting.Item mnozy sprite: Default #FFEBC1, Selected #FFC349 x1.3 (pomaranczowy zelek) - kolor wstepnie podzielony (tint)
 add('mcm_entry', 4, 'wiersze', 'hnine', (R.row, dict(seed=89)), nine=[8, 8, 0, 0], tint=('#FFEBC1', 1.0))
-add('mcm_entry_selected', 4, 'wiersze', 'hnine', (R.row, dict(state='selected', seed=89)), nine=[8, 8, 0, 0], tint=('#FFC349', 1.3))
+# 299r1b (recenzja pkt 7): podzial czesciowy (wykladnik 0.5) - surowy sprite bez fioletu, inna barwa pedzla nie daje fioletu
+add('mcm_entry_selected', 4, 'wiersze', 'hnine', (R.row, dict(state='selected', seed=89)), nine=[8, 8, 0, 0], tint=('#FFC349', 1.3, 0.5))
 
 # ---------------------------------------------------------------- F5 wiersze
 add('Clan\\clan_tuple', 5, 'wiersze', 'hnine', (R.row, dict(seed=91)), nine=[8, 8, 0, 0])
 add('Clan\\clan_tuple_selected', 5, 'wiersze', 'hnine', (R.row, dict(state='selected', seed=91)), nine=[8, 8, 0, 0])
 add('Clan\\clan_tuple_tip', 5, 'wiersze', 'hnine', (R.row, dict(state='locked', seed=92)), nine=[8, 8, 0, 0])
 add('Clan\\clan_collapser', 5, 'wiersze', 'hnine', (R.row, dict(band=True, seed=93)), nine=[8, 8, 0, 0])
-add('SPKingdom\\kingdom_tuple', 5, 'wiersze', 'hnine', (R.row, dict(seed=94)), nine=[8, 8, 0, 0])
-add('SPKingdom\\policy_collapser_default', 5, 'wiersze', 'hnine', (R.row, dict(band=True, seed=95)), nine=[8, 8, 0, 0])
+# 299r1b: te same rozmiary gry i wyglad - wspolny prostokat atlasu (pamiec arkuszy 2x)
+add('SPKingdom\\kingdom_tuple', 5, 'wiersze', 'hnine', None, share='Clan\\clan_tuple')
+add('SPKingdom\\policy_collapser_default', 5, 'wiersze', 'hnine', None, share='Clan\\clan_collapser')
 add('Barter\\barter_collapser', 5, 'wiersze', 'hnine', (R.row, dict(band=True, seed=96)), nine=[8, 8, 0, 0])
 add('SPGeneral\\GameMenu\\troop_selection_card_default', 5, 'karty', 'full', (R.card, dict(seed=97)), scale=1.0)
 add('SPGeneral\\GameMenu\\troop_selection_card_selected', 5, 'karty', 'full', (R.card, dict(state='selected', seed=97)), scale=1.0)
@@ -220,7 +228,7 @@ add('SPGeneral\\SPOptions\\options_divider_flat', 6, 'podzialki', 'full', (R.div
 
 # ---------------------------------------------------------------- stany uzupelniajace (komplet stanow - inaczej mruga styl gry; sprawdzone w SpriteData)
 btn('StdAssets\\standart_popup_button_hover', 'P', 47, 'hover', box=(8, 6, 8, 6), optional=True)
-btn('StdAssets\\Popup\\standart_popup_button_cancel_hover', 'D', 48, 'hover', box=(8, 6, 8, 6), optional=True)
+btn('StdAssets\\Popup\\standart_popup_button_cancel_hover', 'S', 48, 'hover', box=(8, 6, 8, 6), optional=True)
 add('StdAssets\\leave_button_hover', 2, 'medaliony', 'full', (R.medal, dict(glyph='door', state='hover', seed=52)), scale=2.0, optional=True)
 add('StdAssets\\plus_button_hover', 2, 'medaliony', 'full', (R.medal, dict(glyph='plus', state='hover', seed=59)), scale=1.25, optional=True)
 add('StdAssets\\plus_button_pressed', 2, 'medaliony', 'full', (R.medal, dict(glyph='plus', state='pressed', seed=59)), scale=1.25, optional=True)

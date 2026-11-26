@@ -49,6 +49,7 @@ namespace Armoury
             internal Dictionary<string, object> Root;
             internal readonly List<byte[]> Bytes = new List<byte[]>();
             internal readonly List<Vec2i> Sizes = new List<Vec2i>();
+            internal readonly List<int> Scales = new List<int>();   // 299r1b: 1 albo 2 (arkusz 2x - silnik widzi rozmiar /2)
             internal readonly List<string> Files = new List<string>();
             internal long T0;
         }
@@ -107,8 +108,11 @@ namespace Armoury
                         if (!string.Equals(got, want, StringComparison.OrdinalIgnoreCase))
                             return fn + ": md5 pliku " + got + " zamiast " + want + " z manifestu (plik uszkodzony albo z innej wersji)";
                     }
+                    int sc = (int)MiniJson623.Num(d, "scale", 1);
+                    if (sc < 1 || sc > 4 || w % sc != 0 || h % sc != 0) return fn + ": zla skala " + sc + " dla " + w + "x" + h;
                     p.Bytes.Add(bytes);
                     p.Sizes.Add(new Vec2i(w, h));
+                    p.Scales.Add(sc);
                     p.Files.Add(file);
                 }
                 p.Root = root;
@@ -156,10 +160,13 @@ namespace Armoury
                 var tex = new UiTex[nsh];
                 for (int i = 0; i < nsh; i++)
                 {
-                    tex[i] = MakeTex(a, p.Bytes[i], p.Files[i], out why);
+                    int sc = p.Scales[i];
+                    // 299r1b: arkusz 2x (ostro w 4K) - kategoria i tekstura podaja silnikowi rozmiar /sc: UV (ulamki) bez zmian, a 9-slice
+                    // (px gry) w shaderze liczony wzgledem rozmiaru tekstury = sc razy wiecej pikseli na brzeg, czyli brzeg w px gry
+                    tex[i] = MakeTex(a, p.Bytes[i], p.Files[i], sc, out why);
                     if (tex[i] == null) { a.Release(); return null; }
-                    sizes[i] = p.Sizes[i];
-                    a.Bytes += 4L * sizes[i].X * sizes[i].Y;
+                    sizes[i] = new Vec2i(p.Sizes[i].X / sc, p.Sizes[i].Y / sc);
+                    a.Bytes += 4L * p.Sizes[i].X * p.Sizes[i].Y;
                 }
                 p.Bytes.Clear();
                 a.Category.SheetSizes = sizes;
@@ -225,17 +232,28 @@ namespace Armoury
             }
         }
 
-        private static UiTex MakeTex(GlobalSkinAssets299 a, byte[] bytes, string file, out string why)
+        private static UiTex MakeTex(GlobalSkinAssets299 a, byte[] bytes, string file, int scale, out string why)
         {
             why = null;
             EngineTex tex = EngineTex.CreateFromMemory(bytes);
             if ((object)tex == null || !tex.IsValid) { why = "silnik nie odczytal " + file; return null; }
             _seq++;
             try { tex.Name = "arm299_" + Path.GetFileNameWithoutExtension(file) + "_" + _seq.ToString(Inv); } catch { }
-            var ui = new UiTex(new EngineTexture(tex));
+            var ui = new UiTex(scale > 1 ? new ScaledEngineTexture(tex, tex.Width / scale, tex.Height / scale) : new EngineTexture(tex));
             a._engine.Add(tex);   // silna referencja - bez niej finalizer zwolni teksture
             a._ui.Add(ui);
             return ui;
+        }
+
+        /// <summary>299r1b: tekstura silnika z rozmiarem podawanym w jednostkach gry (arkusz 2x -> polowa). TwoDimensionEnginePlatform
+        /// rzutuje PlatformTexture na EngineTexture (dziedziczymy), a SpriteSize = Texture.Width/Height (ITexture) - 9-slice z px gry
+        /// obejmuje wtedy 2x wiecej pikseli tekstury. Pozostale czlony ITexture (IsValid, Name, Release) z EngineTexture.</summary>
+        private sealed class ScaledEngineTexture : EngineTexture, ITexture
+        {
+            private readonly int _w, _h;
+            internal ScaledEngineTexture(EngineTex t, int w, int h) : base(t) { _w = w; _h = h; }
+            int ITexture.Width => _w;
+            int ITexture.Height => _h;
         }
 
         internal void Release()
