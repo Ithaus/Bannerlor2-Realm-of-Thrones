@@ -55244,3 +55244,29 @@ Ekran rekrutacji ma byc pelny.
 **Ryzyko / co sprawdzic:** zdjecia okienek, opcji, MCM, armii, rekrutacji, rankingu (rama nie wchodzi na pasek mapy?), gora623p-osada (twarze), encounter, dziennik zwiniety. Po scaleniu material-karty uruchomic `python -I tools/stylB/gora.py`.
 **Status:** NIE WGRANE (galaz w-toku/b299r3-glob-uklad)
 - 299r3-glob-uklad (dopracowanie po recenzji): arkusz opcji/MCM wstawiany ZA tlem ekranu (ScreenBackgroundBrushWidget), prostokat z paneli przewijanych (ScrollablePanel), nie z napisow; oprawy dochodzace do dolu ekranu (pas gradientu opcji) nie sa rama - Cancel/Done 24 px nad dolem; na mapie i w misji bez tytulow i arkusza, filmy z tabliczkami/znacznikami (typy *Nameplate*, *Marker*, *Tracker*...) poza ukladem; uklad po 0,7 s (bylo 0,45), filmy z widzetem Id "Arm..." pomijane, nowe API GlobalSkin299.SkipLayout(movie) dla skorek innych zespolow (cofa juz zrobione zmiany filmu). Tabliczki pod UI (NameplateDim): alfa zapisywana i oddawana po zdjeciu ograniczenia (tez przy Off/innym stylu paska). Filtr logow modow tylko przy warstwie globalnej > Off. gora.py: brass_slot i listwa spotkania - kolory /255 (biala mgla i biala linia usuniete), ramka slotu z plaskiego mosiadzu; Gora623/6_leather_iron przegenerowane. Spotkanie: widoczne sloty i portrety wysrodkowane w rzedzie. Imie pod portretem ucinane wedlug szerokosci napisu. DO SCALENIA: McmSettings.cs (poza zakresem) - opis/lista "Map Bar Style" dalej wymienia style 1-5, ktore dzialaja jak 6.
+
+## 2026-11-26 — 299r3-misja: HUD i ekrany bitwy w stylu B (kryt-r2 R2-17..R2-20)
+**Mod:** Armoury | **Pliki:** nowe `src/Skin299Mission.cs`, `.Hud.cs`, `.Scoreboard.cs`, `.Deploy.cs`, `.Rbm.cs`; `tools/stylB/misja/misja.py`;
+`Images/Misja299/6_leather_iron` (35 PNG + manifest); JEDNA linia w `SubModuleMain.cs` (Global299Tick: `Skin299Mission.AppTick(dt);`).
+**Zmiana:** R2-17 Posture/Stamina RBM na plycie skory w ramie zelaza (paski-lustra: mech/ochra, liczby 5.5k, 16 j. od krawedzi), paski wroga
+RBM w korytach zelaza, gorny pasek sil w ramie zelaza z mosiezna listwa (ochra nasi / wosk wrog), male herby w pierscieniach, lista zabitych
+na skorze z listwa strony i ikonami w sepii, ikony zbroi RBM w palecie B na pasie 16 j. od prawej. R2-18 arkusz skory 1334x1048 j. (16 j. od
+gory/dolu), tabliczki stron z herbem w medalionie, wielkie proporce konca bitwy zdjete, separatory 1 j., liczby kosc/zysk/strata, kartusz
+wyniku, nagrody na pergaminie. R2-19 karty formacji pergamin/skora w ramie zelaza, numer na medalionie, plakietki klasy, ramka mosiezna
+portretow, HUD postawy i zbroi ukryty w rozstawieniu, Ready/Reset MarginBottom 40. R2-20 latka Harmony na RBM UnitStatusVM.Tick (wpinana
+z AppTick po starcie misji): paski ukryte bez linii widzenia i w scenach cywilnych, rama 1 j. (9-slice), mech/krew matowe.
+Klucz: NewSkins299 + styl B; Off/koniec misji = zapisy z powrotem.
+**Ryzyko / co sprawdzic:** test bitwy (bieg-bitwa -Battles) - nie uruchamiany w tej paczce (zakaz uruchamiania gry). Log "Misja B (299r3)".
+**Status:** NIE WGRANE (galaz w-toku/b299r3-misja)
+
+### 299r3-misja b: poprawki po recenzji (HUD i ekrany bitwy)
+**Mod:** Armoury | **Pliki:** `src/Skin299Mission*.cs`, `tools/stylB/misja/misja.py`, `Images/Misja299/6_leather_iron` (przegenerowane).
+**Zmiana:** gorny pasek sil i herby 16 j. od gory (PositionYOffset z zapisem), tresc tablicy/konca bitwy (MainContents) 8 j. pod paskiem sil
+z herbami (MarginTop 56, dol 16), paski wroga RBM od 52 j.; nazwa strony ML 58 / szerokosc do 270 j., czcionka 30, przyciecie (nie wchodzi na
+liczby); herb w medalionie 28 j. na ciemnym polu (rogi nie wystaja); arkusz i tabliczki stron 9-slice (manifest "nine_u" w jednostkach);
+nity na ramach (arkusz, plyta HUD, pas zbroi, karty formacji, tabliczki), tloczona skora arkusza; paski RBM: rama pustego widoczna (#5a5048),
+wypelnienie wewnatrz ramy; Off ikon zbroi wraca do ostatniego koloru RBM; IsHidden przez skompilowane delegaty, czas misji zamiast
+TickCount, po 8 potknieciach paski RBM z powrotem (RbmOff); szyk co 0,4 s z tanim odrzuceniem widzetow, BrushName bez refleksji, FrameAll bez
+alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorze) - do akceptacji Jeffa (spec #8e2a1a / #3f6b2a).
+**Ryzyko / co sprawdzic:** test bitwy (bieg-bitwa -Battles) dalej nie uruchamiany (zakaz uruchamiania gry w paczce).
+**Status:** NIE WGRANE (galaz w-toku/b299r3-misja)
