@@ -187,7 +187,19 @@ namespace Armoury
             for (int i = 0; i < w.ChildCount; i++) Collect(w.GetChild(i), depth + 1, sc);
         }
 
+        // 299r4 POPRAWKA ZAWIESZENIA (26.11 21:25): gra aktualizuje tabliczki na kilku watkach naraz (rownolegly OnLateUpdate warstwy tabliczek),
+        // a _held/_grow/_rects to zwykle slowniki/listy - rownoczesny zapis psul Dictionary (NullReferenceException w Insert) i konczyl sie
+        // nieskonczona petla na 9 watkach (gra stala na ekranie ladowania). Cale cialo pod jedna blokada: watki tabliczek ida po kolei,
+        // kazdy zmienia tylko alfe wlasnej tabliczki; Refresh czyta drzewa innych warstw (nie aktualizowanych w tej chwili).
+        private static readonly object _sync = new object();
+
         public static void Post(object __instance)
+        {
+            if (!_ok) return;
+            lock (_sync) PostLocked(__instance);
+        }
+
+        private static void PostLocked(object __instance)
         {
             if (!_ok) return;
             try
