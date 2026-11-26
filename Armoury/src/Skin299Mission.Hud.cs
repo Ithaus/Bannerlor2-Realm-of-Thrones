@@ -72,10 +72,10 @@ namespace Armoury
                 Bar(r, plate, "hud_bp", _pP, "bar_frame", "fill_moss", 212, 18, 3, HorizontalAlignment.Left, 80, 9, 12, pp);
                 Bar(r, plate, "hud_bs", _pS, "bar_frame", "fill_ochre", 212, 18, 3, HorizontalAlignment.Left, 80, 31, 12, ps);
             }
-            // paski wroga (srodek u gory): koryta zelaza, krew / mech / ochra
-            Bar(r, m, "hud_eh", _eH, "bar_frame_s", "fill_blood", 214, 12, 2, HorizontalAlignment.Center, 0, 42, 0, !deploying && _eH != null && _eH.IsVisible);
-            Bar(r, m, "hud_ep", _eP, "bar_frame_s", "fill_moss", 214, 12, 2, HorizontalAlignment.Center, 0, 56, 0, !deploying && _eP != null && _eP.IsVisible);
-            Bar(r, m, "hud_es", _eS, "bar_frame_s", "fill_ochre", 214, 12, 2, HorizontalAlignment.Center, 0, 70, 0, !deploying && _eS != null && _eS.IsVisible);
+            // paski wroga (srodek u gory): koryta zelaza, krew / mech / ochra; r3b: pod gornym paskiem sil (16..31 j., herby do 48 j.) - od 52 j.
+            Bar(r, m, "hud_eh", _eH, "bar_frame_s", "fill_blood", 214, 12, 2, HorizontalAlignment.Center, 0, 52, 0, !deploying && _eH != null && _eH.IsVisible);
+            Bar(r, m, "hud_ep", _eP, "bar_frame_s", "fill_moss", 214, 12, 2, HorizontalAlignment.Center, 0, 66, 0, !deploying && _eP != null && _eP.IsVisible);
+            Bar(r, m, "hud_es", _eS, "bar_frame_s", "fill_ochre", 214, 12, 2, HorizontalAlignment.Center, 0, 80, 0, !deploying && _eS != null && _eS.IsVisible);
         }
 
         private static void Bar(Rec r, Widget parent, string key, Widget src, string frame, string fill, float w, float h, float inset,
@@ -140,6 +140,7 @@ namespace Armoury
                 if (!_armorLast.TryGetValue(c, out last) || c.Color != last)
                 {
                     var want = ArmorMap(c.Color);   // kolor ustawiony przez RBM (stan zbroi) -> odpowiednik w palecie B
+                    r.RebaseCol(c, c.Color);         // r3b (recenzja p. 7): Off wraca do ostatniego koloru RBM (biezacy stan zbroi), nie pierwszego
                     r.PutCol(c, want);
                     _armorLast[c] = want;
                 }
@@ -225,6 +226,9 @@ namespace Armoury
         // ------------------------------------------------------------ gorny pasek sil (PowerLevelComparer w filmie SPScoreboard)
 
         private static Widget _pcCont, _plc;
+        internal const float PowerTop = 16f;
+        /// <summary>Dol gornego paska sil z herbami (32 j. od jego gory) - arkusz tablicy zaczyna sie 8 j. nizej.</summary>
+        private static float PowerBottom() { return _pcCont != null && _pcCont.IsVisible ? PowerTop + 32f : 0f; }
 
         private static void PowerFrame(View v, bool sweep)
         {
@@ -244,6 +248,8 @@ namespace Armoury
                 }
                 if (_plc == null) return;
                 r.PutVis(_plc, false);
+                // r3b (recenzja p. 2): pasek sil i herby 16 j. od gory ekranu (gra: 0 j.)
+                r.Put(_pcCont, Rec.F.PY, r.Orig(_pcCont, Rec.F.PY) + PowerTop);
                 for (int k = 0; k < _pcCont.ChildCount; k++)
                 {
                     var x = _pcCont.GetChild(k);

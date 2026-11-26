@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq.Expressions;
 using System.Reflection;
 using HarmonyLib;
 using TaleWorlds.Core;
@@ -19,7 +20,7 @@ namespace Armoury
     /// rysowaniem): pasek ukryty, gdy promien kamera-glowa trafia w sciane, filar albo strop (Scene.RayCastForClosestEntityOrTerrain z flagami
     /// kolizji kamery - trawa i krzaki nie zaslaniaja; wynik na postac odswiezany co 0,25 s, najwyzej 24 promienie na klatke) oraz w scenach
     /// cywilnych (tryb misji StartUp/Conversation/Barter/CutScene - karczma, miasto). Kolory: wypelnienie matowe mech #3f6b2a (nasi) / krew
-    /// #8e2a1a (wrog), puste ciemne; obrazki warstw pedzli pasow - 9-slice 1 texel = rama zelaza 1 j. (Images/Misja299 unit_*9).
+    /// #8e2a1a (wrog), puste: kolor warstwy #5a5048 (rama zelaza widoczna na ciemnym tle) razy tekstura (wnetrze ciemne #241c15); obrazki warstw pedzli pasow - 9-slice 1 texel = rama zelaza 1 j. (Images/Misja299 unit_*9).
     /// Latka wpinana z AppTick po starcie misji (nie w OnSubModuleLoad - lekcja 23.10: latki na Agent przed akcjami psuly animacje). RBM bez
     /// tych typow (inna wersja) - log raz, paski jak w RBM. Off - kolory RBM przywrocone (setter TeamColor), obrazki warstw z zapisu.</summary>
     internal static partial class Skin299Mission
@@ -30,12 +31,15 @@ namespace Armoury
         private static FieldInfo _fMap, _fCam, _fTeamColor, _fAgentOfVm;
         private static PropertyInfo _pHidden, _pTeamColor, _pEmpty, _pPostFill, _pPostEmpty, _pStaFill, _pStaEmpty;
         private static WeakReference _lastUnitVm;
+        // r3b (recenzja p. 5): IsHidden czytany i ustawiany co klatke na kazdym pasku - skompilowane delegaty zamiast PropertyInfo (bez pakowania)
+        private static Func<object, bool> _getHidden;
+        private static Action<object, bool> _setHidden;
         private static readonly HashSet<object> _colored = new HashSet<object>();
         private static readonly Dictionary<Agent, float[]> _los = new Dictionary<Agent, float[]>();
         private static readonly Dictionary<Widget, Sprite[]> _unitBars = new Dictionary<Widget, Sprite[]>();
 
         private static uint U(string hex) { return Color.ConvertStringToColor(hex).ToUnsignedInteger(); }
-        private static readonly uint UMoss = U("#3F6B2AFF"), UBlood = U("#8E2A1AFF"), UEmpty = U("#241C15FF"), UPosture = U("#6E8A3EFF"), UStamina = U("#A8833EFF");
+        private static readonly uint UMoss = U("#3F6B2AFF"), UBlood = U("#8E2A1AFF"), UEmpty = U("#5A5048EB"), UPosture = U("#6E8A3EFF"), UStamina = U("#A8833EFF");
 
         private static void RbmEnsure()
         {
@@ -60,6 +64,11 @@ namespace Armoury
                 _pStaEmpty = vt.GetProperty("StaminaEmptyColor", I);
                 var m = AccessTools.Method(t, "Tick", new[] { typeof(float) });
                 if (_fMap == null || _pHidden == null || m == null) { Log.Info(P + "RBM: inna budowa UnitStatusVM - paski nad glowami jak w RBM."); return; }
+                if (!_pHidden.CanRead || !_pHidden.CanWrite || _pHidden.PropertyType != typeof(bool)) { Log.Info(P + "RBM: IsHidden bez get/set - paski nad glowami jak w RBM."); return; }
+                var o = Expression.Parameter(typeof(object), "o");
+                var vv = Expression.Parameter(typeof(bool), "v");
+                _getHidden = Expression.Lambda<Func<object, bool>>(Expression.Property(Expression.Convert(o, vt), _pHidden), o).Compile();
+                _setHidden = Expression.Lambda<Action<object, bool>>(Expression.Assign(Expression.Property(Expression.Convert(o, vt), _pHidden), vv), o, vv).Compile();
                 var post = typeof(Skin299Mission).GetMethod("RbmPostfix", BindingFlags.Static | BindingFlags.NonPublic);
                 new Harmony("armoury.skin299mission.rbm").Patch(m, postfix: new HarmonyMethod(post));
                 _rbmPatched = true;
@@ -77,7 +86,13 @@ namespace Armoury
             {
                 _rbmErr++;
                 if (_rbmErr <= 3) Log.Error("Skin299Mission.RbmPostfix (potkniecie " + _rbmErr + ")", e);
-                if (_rbmErr >= 8) { UnitOn = false; _rbmPatched = false; Log.Info(P + "paski RBM: 8 potkniec - jak w RBM do konca sesji."); }
+                if (_rbmErr >= 8 && _rbmPatched)
+                {
+                    // r3b (recenzja p. 10): obrazki i kolory paskow z powrotem (RbmOff), potem wylaczenie do konca sesji
+                    try { RbmOff("8 potkniec"); } catch { }
+                    UnitOn = false; _rbmPatched = false;
+                    Log.Info(P + "paski RBM: 8 potkniec - jak w RBM do konca sesji.");
+                }
             }
         }
 
@@ -96,26 +111,29 @@ namespace Armoury
             var cam = _fCam != null ? _fCam.GetValue(inst) as Camera : null;
             bool civil = Civil(mis);
             var scene = mis.Scene;
-            float now = Environment.TickCount / 1000f;
+            // r3b (recenzja p. 6): czas misji zamiast Environment.TickCount (licznik ujemny po 24,8 doby pracy komputera)
+            float now = mis.CurrentTime;
             int budget = 24;
-            foreach (DictionaryEntry e in map)
+            var it = map.GetEnumerator();
+            while (it.MoveNext())
             {
-                var vm = e.Value;
-                var agent = e.Key as Agent;
+                var vm = it.Value;
+                var agent = it.Key as Agent;
                 if (vm == null || agent == null) continue;
                 if (_colored.Add(vm)) Recolor(vm, agent);
-                if ((bool)_pHidden.GetValue(vm, null)) continue;
-                if (civil) { _pHidden.SetValue(vm, true, null); continue; }
+                if (_getHidden(vm)) continue;
+                if (civil) { _setHidden(vm, true); continue; }
                 if (cam == null || scene == null) continue;
                 float[] c;
                 if (!_los.TryGetValue(agent, out c)) { c = new[] { 0f, 1f }; _los[agent] = c; }
+                if (c[0] - now > 1f) c[0] = 0f;   // nowa misja / cofniety czas - odswiez
                 if (now >= c[0] && budget > 0)
                 {
                     budget--;
                     c[0] = now + 0.25f;
                     c[1] = Sight(scene, cam.Position, agent) ? 1f : 0f;
                 }
-                if (c[1] < 0.5f) _pHidden.SetValue(vm, true, null);
+                if (c[1] < 0.5f) _setHidden(vm, true);
             }
             if (_los.Count > 2048) _los.Clear();
         }

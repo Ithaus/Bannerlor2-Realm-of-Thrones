@@ -19,8 +19,12 @@ namespace Armoury
         private static readonly Dictionary<Widget, Widget> _bannerSrc = new Dictionary<Widget, Widget>();
         private static bool _bannerFail;
 
+        private static readonly List<TextWidget> _clipped = new List<TextWidget>();
+
         private static void ForgetBoard()
         {
+            foreach (var t in _clipped) { try { t.ClipContents = false; } catch { } }
+            _clipped.Clear();
             _main = _header = _title = null;
             _boardSeen.Clear();
             _bannerSrc.Clear();
@@ -31,7 +35,7 @@ namespace Armoury
         {
             PowerFrame(v, sweep);
             var r = v.R;
-            if (_main == null || !ReferenceEquals(Ancestor(_main, w => ReferenceEquals(w, v.Mark), 6), v.Mark))
+            if (_main == null || !Under(_main, v.Mark, 6))
             {
                 _main = v.Mark.FindChild("MainContents", true);
                 _header = _main != null ? _main.FindChild("Header", true) : null;
@@ -42,8 +46,11 @@ namespace Armoury
                 if (_main == null) return;
             }
             if (!_main.IsVisible) return;
-            // arkusz skory pod trescia (zamiast highscore_bar_9 z alfa 0,75)
-            var sheet = Box(r, _main, "sheet", Spr("sheet"), -1, -1, HorizontalAlignment.Left, VerticalAlignment.Top, 0, 16, 0, 16, 0);
+            // r3b (recenzja p. 2): cala tresc (nie tylko arkusz) 8 j. pod gornym paskiem sil z herbami (16 + 32 j.), 16 j. od dolu ekranu
+            r.Put(_main, Rec.F.MT, Math.Max(16f, PowerBottom() + 8f));
+            r.Put(_main, Rec.F.MB, 16f);
+            // arkusz skory pod trescia (zamiast highscore_bar_9 z alfa 0,75); 9-slice 64 j. (manifest nine_u)
+            var sheet = Box(r, _main, "sheet", Spr("sheet"), -1, -1, HorizontalAlignment.Left, VerticalAlignment.Top, 0, 0, 0, 0, 0);
             if (sweep)
             {
                 r.Prune();
@@ -71,6 +78,12 @@ namespace Armoury
                 var cart = Box(r, _header, "cart", Spr(kind), 560, 72, HorizontalAlignment.Center, VerticalAlignment.Top, 0, 67, 0, 0, 0);
                 Show(cart, over);
             }
+        }
+
+        private static bool Under(Widget w, Widget anc, int max)
+        {
+            for (int i = 0; i < max && w != null; i++, w = w.ParentWidget) if (ReferenceEquals(w, anc)) return true;
+            return false;
         }
 
         private static void BoardSweep(Rec r, Widget root)
@@ -223,13 +236,23 @@ namespace Armoury
             for (int i = 0; i < p.ChildCount; i++)
             {
                 var t = p.GetChild(i) as TextWidget;
-                if (t != null && t.HorizontalAlignment == HorizontalAlignment.Left && t.SuggestedWidth >= 200f) r.Put(t, Rec.F.ML, 66f);
+                if (t == null || t.HorizontalAlignment != HorizontalAlignment.Left || r.Orig(t, Rec.F.SW) < 200f) continue;
+                // r3b (recenzja p. 3): nazwa za medalionem (4 + 52 + 2 j.), prawa krawedz jak w grze (20 + 250 = 270 j.) - kolumna "Remaining"
+                // zaczyna sie ok. 280 j.; czcionka 36 -> 30, dluga nazwa przycinana do pola (ClipContents)
+                float ml0 = r.Orig(t, Rec.F.ML), sw0 = r.Orig(t, Rec.F.SW);
+                r.Put(t, Rec.F.ML, 58f);
+                r.Put(t, Rec.F.SW, Math.Max(120f, ml0 + sw0 - 58f));
+                if (!t.ClipContents) { t.ClipContents = true; _clipped.Add(t); }
+                var tb = r.OwnBrush(t);
+                if (tb != null) foreach (var st in tb.Styles) if (st != null && st.FontSize > 30) st.FontSize = 30;
             }
             if (!bar.IsVisible) return;
             // strona: korzen naglowka (630 j.) wyrownany do lewej = atakujacy
             var head = Ancestor(p, x => x.SuggestedWidth >= 600f && x.WidthSizePolicy == SizePolicy.Fixed, 6);
             bool attackers = head == null || head.HorizontalAlignment != HorizontalAlignment.Right;
             var med = Box(r, p, "medal", null, 52, 52, HorizontalAlignment.Left, VerticalAlignment.Center, 4, 0, 0, 0);
+            // r3b: ciemne pole pod herbem (krazek z pierscienia - herb kwadratowy, rogi pola nie swieca)
+            Solid(r, med, "medal_pit", Pit, 32, 32, HorizontalAlignment.Center, VerticalAlignment.Center);
             if (med == null) return;
             if (!_bannerFail && med.FindChild(OurId + "banner", false) == null) CloneBanner(r, med, attackers);
             Box(r, med, "medal_ring", Spr("medal"), -1, -1, HorizontalAlignment.Left, VerticalAlignment.Top);
@@ -259,14 +282,17 @@ namespace Armoury
                 nw.Id = OurId + "banner";
                 nw.DoNotAcceptEvents = true;
                 nw.DoNotPassEventsToChildren = true;
-                Lay(nw, -1, -1, HorizontalAlignment.Left, VerticalAlignment.Top, 7, 7, 7, 7);
+                // r3b (recenzja p. 4): herb 28 j. - kwadrat wpisany w wnetrze pierscienia (promien ok. 20,7 j.), rogi nie wystaja
+                Lay(nw, -1, -1, HorizontalAlignment.Left, VerticalAlignment.Top, 12, 12, 12, 12);
                 nw.Sprite = src.Sprite;
                 foreach (var name in new[] { "TextureProviderName", "AdditionalArgs", "ImageTypeCode", "ImageId" })
                 {
                     var pi = t.GetProperty(name, BindingFlags.Instance | BindingFlags.Public);
                     if (pi != null && pi.CanRead && pi.CanWrite) pi.SetValue(nw, pi.GetValue(src, null), null);
                 }
-                med.AddChildAtIndex(nw, 0);   // pod pierscieniem
+                var pit = med.FindChild(OurId + "medal_pit", false);
+                int at = pit != null ? med.GetChildIndex(pit) + 1 : 0;
+                med.AddChildAtIndex(nw, Math.Min(at, med.ChildCount));   // nad ciemnym polem, pod pierscieniem
             }
             catch (Exception e)
             {

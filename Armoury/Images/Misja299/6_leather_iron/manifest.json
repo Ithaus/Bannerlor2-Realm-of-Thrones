@@ -120,7 +120,13 @@
    "h": 2096,
    "game_w": 1334,
    "game_h": 1048,
-   "desc": "arkusz tablicy wynikow 1334x1048 j."
+   "desc": "arkusz tablicy wynikow 1334x1048 j.",
+   "nine_u": [
+    64,
+    64,
+    64,
+    64
+   ]
   },
   "cart_victory": {
    "file": "cart_victory.png",
@@ -152,7 +158,13 @@
    "h": 112,
    "game_w": 620,
    "game_h": 56,
-   "desc": "tabliczka strony gracza 620x56 j."
+   "desc": "tabliczka strony gracza 620x56 j.",
+   "nine_u": [
+    64,
+    12,
+    8,
+    8
+   ]
   },
   "side_enemy": {
    "file": "side_enemy.png",
@@ -160,7 +172,13 @@
    "h": 112,
    "game_w": 620,
    "game_h": 56,
-   "desc": "tabliczka strony wroga 620x56 j."
+   "desc": "tabliczka strony wroga 620x56 j.",
+   "nine_u": [
+    64,
+    12,
+    8,
+    8
+   ]
   },
   "medal": {
    "file": "medal.png",

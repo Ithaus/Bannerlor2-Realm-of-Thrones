@@ -37,9 +37,18 @@ def framed(img, fw, seed, brass_w=None):
     return out
 
 
+def rivets4(img, inset, D, pal='brass'):
+    """Nity w czterech rogach (inset px od krawedzi do srodka nitu)."""
+    h, w = img.shape[:2]
+    for x, y in ((inset, inset), (w - inset, inset), (inset, h - inset), (w - inset, h - inset)):
+        img = C.put_rivet(img, x, y, D, pal)
+    return img
+
+
 def hud_plate(w=600, h=116):
-    """Plyta grupy Posture/Stamina 300x58 j.: gladka ciemna skora, rama zelazo 2 j. z mosiezna listwa 1 j."""
-    return framed(leather(w, h, 301, '#3a2216'), 6, 302, 2)
+    """Plyta grupy Posture/Stamina 300x58 j.: gladka ciemna skora (krata tloczenia za duza na plytke), rama zelazo 3 j. z mosiezna listwa 1 j.,
+    nity w rogach (r3b)."""
+    return rivets4(framed(leather(w, h, 301, '#3a2216'), 6, 302, 2), 10, 9)
 
 
 def bar_frame(w, h, fw, bw, seed):
@@ -64,7 +73,10 @@ def fill(colhex, w=128, h=32, seed=5):
 
 
 def armor_strip(w=76, h=400):
-    return framed(leather(w, h, 311, '#33200f'), 6, 312, 2)
+    img = framed(leather(w, h, 311, '#33200f'), 6, 312, 2)
+    for y in (12, h - 12):
+        img = C.put_rivet(img, w / 2, y, 9, 'brass')
+    return img
 
 
 def feed_piece(part, side=None, w=None, h=58):
@@ -122,12 +134,19 @@ def corners(img, D, seed):
 def sheet(w=2668, h=2096):
     """Arkusz tablicy wynikow 1334x1048 j. (16 j. od gory i dolu ekranu 1080): ciemna skora B z winieta, rama zelazo 12 j. z mosiezna
     listwa, kute naroza; ciemniejszy pas naglowka (tytul, herby) oddzielony mosiezna kreska."""
-    col = C.leather_flat(h, w, 331, base='#3a2417')
+    # r3b: tloczona skora B (ta sama krata co tlo ekranow 624), nity co ok. 160 j. na ramie, 9-slice 64 j. (naroza nie rozciagane)
+    col = C.leather_emboss(w, h, seed=331, base='#3a2417')
     col = col * (1 - C.vignette(w, h, 0.34))[..., None]
     yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
     col = col * (1 - 0.10 * np.exp(-yy / (120.0 * S)))[..., None]
     img = framed(C.rgba(col), 24, 332, 6)
     img = corners(img, 120, 333)
+    for x in np.linspace(130 * S, w - 130 * S, 7):
+        img = C.put_rivet(img, x, 12, 12, 'iron4')
+        img = C.put_rivet(img, x, h - 12, 12, 'iron4')
+    for y in np.linspace(130 * S, h - 130 * S, 5):
+        img = C.put_rivet(img, 12, y, 12, 'iron4')
+        img = C.put_rivet(img, w - 12, y, 12, 'iron4')
     img[..., 3] = 0.97
     return img
 
@@ -167,6 +186,9 @@ def side_plate(side, w=1240, h=112):
     d, nx, ny = C.sdf_circle(w, h, 8 + D / 2, h / 2, D / 2)
     well = np.clip(d + 0.5, 0, 1)
     img[..., :3] *= (1 - 0.35 * well * np.exp(-np.clip(d, 0, None) / 10.0))[..., None]
+    # r3b: nity na prawym koncu (lewy - medalion); 9-slice: lewy 64 j., prawy 12 j.
+    for y in (14, h - 18):
+        img = C.put_rivet(img, w - 14, y, 9, 'brass')
     return img
 
 
@@ -206,6 +228,7 @@ def card(kind, w=600, h=400):
     else:
         p = leather(w, h, 392, '#3b2517' if kind == 'empty' else '#47301f')
     img = framed(p, 6, 393, 2)
+    img = rivets4(img, 11, 9, 'iron4')
     if kind == 'parch_sel':
         yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
         d = np.minimum(np.minimum(yy, h - 1 - yy), np.minimum(xx, w - 1 - xx))
@@ -245,7 +268,16 @@ def unit9(kind):
     img = np.zeros((4, 4, 4), np.float32)
     img[..., :3] = C.hexc('#14110e') / 255
     img[..., 3] = 1.0
-    img[1:3, 1:3, :3] = (C.hexc('#241c15') / 255) if kind == 'empty' else 1.0
+    # r3b (recenzja: rama pustego paska niewidoczna): puste - tekstura razy kolor warstwy #5a5048 (Skin299Mission.Rbm UEmpty): rama biala ->
+    # zelazo #5a5048, wnetrze #665a4a -> ok. #241c15; wypelnienie - brzeg przezroczysty (rama pustego widoczna na calej dlugosci)
+    if kind == 'empty':
+        img[..., :3] = 1.0
+        img[1:3, 1:3, :3] = C.hexc('#665a4a') / 255
+        img[..., 3] = 1.0
+    else:
+        img[..., 3] = 0.0
+        img[1:3, 1:3, :3] = 1.0
+        img[1:3, 1:3, 3] = 1.0
     return img
 
 
@@ -266,12 +298,12 @@ def main():
         'feed_r': (feed_piece('r'), None, 'lista zabitych: prawy koniec'),
         'feed_disc': (disc(76, 325), None, 'krazek ikony klasy w liscie zabitych 38 j.'),
         'ring_banner': (ring(64, 327), None, 'pierscien malego herbu paska sil 32 j.'),
-        'sheet': (sheet(), None, 'arkusz tablicy wynikow 1334x1048 j.'),
+        'sheet': (sheet(), 'u64,64,64,64', 'arkusz tablicy wynikow 1334x1048 j.'),
         'cart_victory': (cartouche('victory'), None, 'kartusz Victory 560x72 j.'),
         'cart_defeat': (cartouche('defeat'), None, 'kartusz Defeat 560x72 j.'),
         'cart_retreat': (cartouche('retreat'), None, 'kartusz Retreat 560x72 j.'),
-        'side_ally': (side_plate('ally'), None, 'tabliczka strony gracza 620x56 j.'),
-        'side_enemy': (side_plate('enemy'), None, 'tabliczka strony wroga 620x56 j.'),
+        'side_ally': (side_plate('ally'), 'u64,12,8,8', 'tabliczka strony gracza 620x56 j.'),
+        'side_enemy': (side_plate('enemy'), 'u64,12,8,8', 'tabliczka strony wroga 620x56 j.'),
         'medal': (medal(), None, 'mosiezny pierscien medalionu herbu strony 52 j.'),
         'party_row': (party_row('normal'), None, 'wiersz druzyny 596x42 j.'),
         'party_row_h': (party_row('hover'), None, 'wiersz druzyny najechany'),
@@ -293,6 +325,10 @@ def main():
     man = {'style': C.STYLE_DIR, 'scale_px_per_unit': S, 'images': {}}
     for name, (img, nine, desc) in list(items.items()) + list(nines.items()):
         h, w = img.shape[:2]
+        nine_u = None
+        if isinstance(nine, str):   # 'u l,r,t,b' - 9-slice w jednostkach gry (obrazek 4K, sprite w jednostkach)
+            nine_u = [int(v) for v in nine[1:].split(',')]
+            nine = None
         if not nine and (w % S or h % S):
             raise RuntimeError(name + ': rozmiar nie jest wielokrotnoscia skali')
         fn = name + '.png'
@@ -300,6 +336,8 @@ def main():
         e = {'file': fn, 'w': w, 'h': h, 'game_w': (w if nine else w // S), 'game_h': (h if nine else h // S), 'desc': desc}
         if nine:
             e['nine'] = nine
+        if nine_u:
+            e['nine_u'] = nine_u
         man['images'][name] = e
         print('%-14s %4dx%-4d px  (%d x %d j.)' % (name, w, h, e['game_w'], e['game_h']))
     with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8', newline='\n') as f:

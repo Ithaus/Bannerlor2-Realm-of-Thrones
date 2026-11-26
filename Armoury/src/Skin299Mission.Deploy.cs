@@ -54,15 +54,22 @@ namespace Armoury
             foreach (var w in all)
             {
                 if (w == null) continue;
-                var item = Ancestor(w, x => Scr624Ctx.IsType(x.GetType(), "OrderOfBattleFormationItemListPanel"), 14);
-                bool has = item != null && Num(item, "HasFormation") > 0.5;
+                // r3b (recenzja p. 8): najpierw tanie odrzucenie (zwykle widzety bez pedzla), dopiero potem szukanie karty w gore drzewa
                 string sn = SpriteName(w);
                 if (sn == "minimal_slider_bed_9") { r.PutSpr(w, Spr("slider_bed")); continue; }
-                if (sn != null && sn.EndsWith("equipment_type_banner", StringComparison.Ordinal) && item != null) { r.PutCol(w, has ? SepiaDark : Sepia); continue; }
+                bool bannerIcon = sn != null && sn.EndsWith("equipment_type_banner", StringComparison.Ordinal);
                 var bw = w as BrushWidget;
+                string bn = null;
+                if (!bannerIcon)
+                {
+                    if (bw == null) continue;
+                    bn = BrushName(w);
+                    if (bn == null) continue;
+                }
+                var item = Ancestor(w, IsItemPanel, 14);
+                bool has = item != null && Num(item, "HasFormation") > 0.5;
+                if (bannerIcon) { if (item != null) r.PutCol(w, has ? SepiaDark : Sepia); continue; }
                 if (bw == null) continue;
-                string bn = BrushName(w);
-                if (bn == null) continue;
                 var drop = Ancestor(w.ParentWidget, x => BrushName(x) == "OrderOfBattle.FormationTypeSelection.Dropdown", 4);
                 int state;
                 // stan do porownania: pergamin/skora, nasz klon pedzla wciaz na widzecie
@@ -157,6 +164,8 @@ namespace Armoury
                 }
             }
         }
+
+        private static readonly Func<Widget, bool> IsItemPanel = x => Scr624Ctx.IsType(x.GetType(), "OrderOfBattleFormationItemListPanel");
 
         private static void StyleLayer(Brush b, string style, string layer, Sprite s)
         {

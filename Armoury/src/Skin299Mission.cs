@@ -262,14 +262,24 @@ namespace Armoury
             }
         }
 
+        // r3b (recenzja p. 8): delegaty bez domkniec (stan klatki w polach) - zero alokacji na klatke; szyk co drugi przeglad (0,4 s)
+        private static bool _fSweep, _fDeploying;
+        private static int _sweepNo;
+        private static readonly Action<View> _aHud = v => HudFrame(v, _fSweep, _fDeploying);
+        private static readonly Action<View> _aArmor = v => ArmorFrame(v, _fSweep, _fDeploying);
+        private static readonly Action<View> _aFeed = FeedFrame;
+        private static readonly Action<View> _aBoard = v => BoardFrame(v, _fSweep);
+        private static readonly Action<View> _aDeploy = DeploySweep;
+
         private static void FrameAll(float dt, bool sweep)
         {
-            bool deploying = DeployActive();
-            Run(_hud, v => HudFrame(v, sweep, deploying));
-            Run(_armor, v => ArmorFrame(v, sweep, deploying));
-            Run(_feed, v => FeedFrame(v));
-            Run(_board, v => BoardFrame(v, sweep));
-            if (sweep) Run(_deploy, v => DeploySweep(v));
+            _fSweep = sweep;
+            _fDeploying = DeployActive();
+            Run(_hud, _aHud);
+            Run(_armor, _aArmor);
+            Run(_feed, _aFeed);
+            Run(_board, _aBoard);
+            if (sweep && (++_sweepNo & 1) == 0) Run(_deploy, _aDeploy);
             if (sweep) RbmBarsSweep();
         }
 
@@ -306,15 +316,24 @@ namespace Armoury
             if (!_fOrigTried)
             {
                 _fOrigTried = true;
-                _fOrig = typeof(BrushWidget).GetField("_originalBrush", BindingFlags.Instance | BindingFlags.NonPublic);
-                if (_fOrig != null && _fOrig.FieldType != typeof(Brush)) _fOrig = null;
+                try
+                {
+                    var fi = typeof(BrushWidget).GetField("_originalBrush", BindingFlags.Instance | BindingFlags.NonPublic);
+                    if (fi != null && fi.FieldType == typeof(Brush))
+                    {
+                        // r3b (recenzja p. 8): skompilowany odczyt pola zamiast FieldInfo.GetValue (tysiace odczytow na przeglad szyku)
+                        var arg = Expression.Parameter(typeof(BrushWidget), "w");
+                        _fOrig = Expression.Lambda<Func<BrushWidget, Brush>>(Expression.Field(arg, fi), arg).Compile();
+                    }
+                }
+                catch (Exception e) { Log.Error("Skin299Mission.BrushName", e); }
             }
-            try { if (_fOrig != null) b = _fOrig.GetValue(bw) as Brush; } catch { }
+            try { if (_fOrig != null) b = _fOrig(bw); } catch { }
             if (b == null) b = bw.ReadOnlyBrush;
             return Scr624Ctx.BaseName(b);
         }
 
-        private static FieldInfo _fOrig;
+        private static Func<BrushWidget, Brush> _fOrig;
         private static bool _fOrigTried;
 
         internal static string SpriteName(Widget w) { var s = w != null ? w.Sprite : null; return s != null ? s.Name : null; }
@@ -574,6 +593,8 @@ namespace Armoury
         internal void PutVis(Widget w, bool v) { if (w == null) return; var s = S(w); if (!s.HasVis) { s.HasVis = true; s.Vis = w.IsVisible; } if (w.IsVisible != v) { w.IsVisible = v; Changes++; } }
         internal void PutSpr(Widget w, Sprite spr) { if (w == null || spr == null || w is BrushWidget) return; var s = S(w); if (!s.HasSpr) { s.HasSpr = true; s.Spr = w.Sprite; } if (!ReferenceEquals(w.Sprite, spr)) { w.Sprite = spr; Changes++; } }
         internal void PutCol(Widget w, Color c) { if (w == null) return; var s = S(w); if (!s.HasCol) { s.HasCol = true; s.Col = w.Color; } if (w.Color != c) { w.Color = c; Changes++; } }
+        /// <summary>Gra (RBM) sama zmienila kolor po nas - nowa wartosc gry do przywrocenia (Off wraca do biezacego stanu, nie pierwszego).</summary>
+        internal void RebaseCol(Widget w, Color c) { Snap s; if (w != null && _snaps.TryGetValue(w, out s) && s.HasCol) s.Col = c; }
         internal Color OrigCol(Widget w) { Snap s; return w != null && _snaps.TryGetValue(w, out s) && s.HasCol ? s.Col : (w != null ? w.Color : Color.White); }
 
         internal void PutText(TextWidget t, string v)
@@ -743,7 +764,13 @@ namespace Armoury
             {
                 int gw = Math.Max(1, (int)Math.Round(MiniJson623.Num(d, "game_w", tw / 2.0)));
                 int gh = Math.Max(1, (int)Math.Round(MiniJson623.Num(d, "game_h", th / 2.0)));
-                s = new Nine299Sprite("arm_m299_" + name, tex, gw, gh, SpriteNinePatchParameters.Empty);
+                // r3b: "nine_u" - 9-slice w jednostkach gry (sprite w jednostkach, tekstura 4K): arkusz i tabliczki stron przy innych proporcjach
+                // ekranu rozciagaja tylko srodek (naroza, nity i medalion bez znieksztalcen)
+                var nu = d.TryGetValue("nine_u", out nv) ? nv as List<object> : null;
+                var np = nu != null && nu.Count == 4
+                    ? new SpriteNinePatchParameters((int)(double)nu[0], (int)(double)nu[1], (int)(double)nu[2], (int)(double)nu[3])
+                    : SpriteNinePatchParameters.Empty;
+                s = new Nine299Sprite("arm_m299_" + name, tex, gw, gh, np);
             }
             _s[name] = s;
             return s;
