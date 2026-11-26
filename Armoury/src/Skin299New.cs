@@ -119,7 +119,7 @@ namespace Armoury
                 // okno BK / dziennik: nowe drzewo widac co klatke (tani test warstw ekranu) - skorka od razu, bez blysku wygladu gry
                 var top = ScreenManager.TopScreen;
                 bool fresh = _lastOn && (Fresh(_bk, top, BkLayer) || Fresh(_log, top, LogLayer) || Fresh(_event, top, EventLayer)
-                                         || Fresh(_ledger, top, LedgerLayer) || WarsFresh());
+                                         || Fresh(_ledger, top, LedgerLayer) || WarsFresh() || LedgerFresh());
                 if (_acc < 0.5f && !fresh) return;
                 _acc = 0f;
                 bool on = Key();

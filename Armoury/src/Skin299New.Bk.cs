@@ -43,6 +43,8 @@ namespace Armoury
         private const string BkCardGradient = "StdAssets\\Popup\\scrollable_field_gradient";
         private static readonly List<Widget> _bkWalk = new List<Widget>();
         private static readonly List<Widget> _bkSub = new List<Widget>();
+        private static readonly List<Widget> _bkSheets = new List<Widget>();     // okna kopii Arm624Bk z arkuszem B (biezacy przeglad)
+        private static readonly List<BrushWidget> _bkOrange = new List<BrushWidget>();   // pomaranczowe napisy - kandydaci na atrament
         private static readonly Color TabLine = Color.ConvertStringToColor("#4A2E18D0");   // kreska wybranej zakladki w kopii Arm624Bk (gen_bk_parch.py)
         private static readonly Color FrameInk = Color.ConvertStringToColor("#4A2E18E0");  // ramka atramentu kopii Arm624Bk ("Frame Border")
         private static readonly Color CardLine = Color.ConvertStringToColor("#F09A29FF");  // kreska pod nazwa karty startu (prefab BK)
@@ -102,6 +104,8 @@ namespace Armoury
             var art = Art();
             Sprite cn = art != null ? art.Get("card_normal") : null, ch = art != null ? art.Get("card_hover") : null, cs = art != null ? art.Get("card_selected") : null;
             int sheets = 0;
+            _bkSheets.Clear();
+            _bkOrange.Clear();
             Walk(root, _bkWalk);
             for (int i = 0; i < _bkWalk.Count; i++)
             {
@@ -121,6 +125,7 @@ namespace Armoury
                         if (f0 != null && Near(f0.Color, FrameInk)) c.PutVis(fb, false);
                     }
                     if (c.InsertBg(win, "n299_bk_sheet_" + sheets, "sheet", -14f, -14f, -14f, -14f, 1f, 0) == null) c.Miss("arkusz 'sheet' grafiki ekranow B");
+                    else _bkSheets.Add(win);
                     sheets++;
                     continue;
                 }
@@ -167,8 +172,9 @@ namespace Armoury
                 else if (bw is TextWidget || bw is RichTextWidget)
                 {
                     Color? want = NamedAny(game, BkValue) ? ValueInk : NamedAny(game, BkPositive) ? PlusInk : NamedAny(game, BkNegative) ? MinusInk : (Color?)null;
-                    // 299r2-nowe (kryt-r1 N5): pomaranczowe tytuly kopii Arm624Bk na pergaminie ("Kingdom of ...", "Demesne Information") - ciemny braz
-                    if (!want.HasValue && OrangeOnParch(game) && !InButton(bw)) want = TitleInk;
+                    // 299r2-nowe (kryt-r1 N5): pomaranczowe tytuly kopii Arm624Bk na pergaminie ("Kingdom of ...", "Demesne Information") - ciemny braz;
+                    // recenzja 299r2: tylko gdy tlem napisu jest NASZ arkusz (po przegladzie - lista okien z arkuszem), nie skora/plakietka
+                    if (!want.HasValue && OrangeOnParch(game) && !InButton(bw)) { _bkOrange.Add(bw); continue; }
                     if (want.HasValue)
                     {
                         var tb = c.Own(bw);
@@ -177,6 +183,41 @@ namespace Armoury
                 }
             }
             _bkWalk.Clear();
+            for (int i = 0; i < _bkOrange.Count; i++)
+            {
+                var t = _bkOrange[i];
+                if (!OnSheet(c, t)) continue;
+                var tb = c.Own(t);
+                if (tb != null) Scr624Ctx.Ink(tb, TitleInk);
+            }
+            _bkOrange.Clear();
+            _bkSheets.Clear();
+        }
+
+        /// <summary>Napis lezy na arkuszu B: w gore drzewa dochodzi do okna z arkuszem, a po drodze zaden rodzic nie ma wlasnego tla (obrazek
+        /// widzetu albo widoczna warstwa z obrazkiem w pedzlu gry - skora, plakietka, pasek).</summary>
+        private static bool OnSheet(Scr624Ctx c, Widget w)
+        {
+            var p = w != null ? w.ParentWidget : null;
+            for (int i = 0; i < 16 && p != null; i++, p = p.ParentWidget)
+            {
+                if (_bkSheets.Contains(p)) return true;
+                if (Scr624Ctx.IsOurs(p)) continue;
+                if (p.Sprite != null && p.IsVisible && p.Color.Alpha > 0.05f && p.AlphaFactor > 0.05f) return false;
+                var pb = p as BrushWidget;
+                var st = pb != null ? c.GameBrush(pb) : null;
+                var ds = st != null ? st.DefaultStyle : null;
+                if (ds == null) continue;
+                foreach (var l in st.Layers)
+                {
+                    if (l == null) continue;
+                    var sl = ds.GetLayer(l.Name);
+                    bool hidden = sl != null ? sl.IsHidden : l.IsHidden;
+                    float a = sl != null ? sl.AlphaFactor : l.AlphaFactor;
+                    if (l.Sprite != null && !hidden && a > 0.05f) return false;
+                }
+            }
+            return false;
         }
 
         /// <summary>Przycisk Arm624Bk.Button / Popup.OkButton wedlug roli (rozmiar z prefabu): karta drzewa kultury - bez zmian; zakladka 160 x 60 -

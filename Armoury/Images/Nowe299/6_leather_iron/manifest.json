@@ -336,7 +336,7 @@
    "h": 480,
    "game_w": 240,
    "game_h": 240,
-   "desc": "rycina w dolnej pustce pasa menu: medalion tloczony w skorze (sepia), korona i gwiazda, 240x240 j."
+   "desc": "rycina w dolnej pustce pasa menu: medalion w reliefie - Zelazny Tron na wachlarzu mieczy, pierscien z nitami, do 240x240 j."
   },
   "sw_row_normal": {
    "file": "sw_row_normal.png",
@@ -369,6 +369,54 @@
    "game_w": 86,
    "game_h": 63,
    "desc": "pole herbu w wierszu wojen fabularnych 86x63 j.: wglebiona skora, mosiezna obwodka, tloczona tarcza"
+  },
+  "bee_tab_145x40_normal": {
+   "file": "bee_tab_145x40_normal.png",
+   "w": 290,
+   "h": 80,
+   "game_w": 145,
+   "game_h": 40,
+   "desc": "zakladka ksiegi Living Economy 145x40 j.: normal"
+  },
+  "bee_tab_145x40_hover": {
+   "file": "bee_tab_145x40_hover.png",
+   "w": 290,
+   "h": 80,
+   "game_w": 145,
+   "game_h": 40,
+   "desc": "zakladka ksiegi Living Economy 145x40 j.: hover"
+  },
+  "bee_tab_145x40_selected": {
+   "file": "bee_tab_145x40_selected.png",
+   "w": 290,
+   "h": 80,
+   "game_w": 145,
+   "game_h": 40,
+   "desc": "zakladka ksiegi Living Economy 145x40 j.: selected"
+  },
+  "bk_btn_140x40_normal": {
+   "file": "bk_btn_140x40_normal.png",
+   "w": 280,
+   "h": 80,
+   "game_w": 140,
+   "game_h": 40,
+   "desc": "przycisk 140x40 j. (Close ksiegi Living Economy): normal"
+  },
+  "bk_btn_140x40_hover": {
+   "file": "bk_btn_140x40_hover.png",
+   "w": 280,
+   "h": 80,
+   "game_w": 140,
+   "game_h": 40,
+   "desc": "przycisk 140x40 j. (Close ksiegi Living Economy): hover"
+  },
+  "bk_btn_140x40_pressed": {
+   "file": "bk_btn_140x40_pressed.png",
+   "w": 280,
+   "h": 80,
+   "game_w": 140,
+   "game_h": 40,
+   "desc": "przycisk 140x40 j. (Close ksiegi Living Economy): pressed"
   }
  }
 }

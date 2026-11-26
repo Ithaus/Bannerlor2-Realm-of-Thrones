@@ -20,9 +20,16 @@ namespace Armoury
     ///   - pola portretu/herbu (tuple_portrait_slot - czarne puste kwadraty) -> sw_slot (wglebiona skora, mosiezna obwodka, tloczona tarcza;
     ///     portret i herb gry, gdy sa, rysuja sie na niej); ciemny gradient u dolu listy schowany.
     /// Okno jest modalne (gra pauzuje, MCM niedostepne) i drzewo ginie przy zamknieciu (ReleaseMovie) - warstwa globalna nie jest na ekranie, wiec
-    /// Scr624Ctx.LayerLive = false: przebieg bez testu warstwy (RunGlobal); zapisy porzucane razem z drzewem. Rama i tlo okna, Search, Done, X -
+    /// zwykly test warstw ekranu nie dziala: przebieg bez niego (RunGlobal), a Scr624Ctx.GlobalTree - LayerLive = ten sam korzen warstwy globalnej
+    /// (recenzja 299r2: wylaczenie stylu przy otwartym oknie przywraca wyglad gry od razu; po zamknieciu okna zapisy porzucane z drzewem). Rama i tlo okna, Search, Done, X -
     /// warstwa globalna GlobalSkin299.
     /// </summary>
+    internal sealed partial class Scr624Ctx
+    {
+        /// <summary>299r2-nowe: drzewo warstwy globalnej (RunGlobal) - LayerLive bez listy warstw ekranu.</summary>
+        internal bool GlobalTree;
+    }
+
     internal static partial class Skin299New
     {
         private const string WarsLayerName = "StorylinePopupLayer";
@@ -32,6 +39,7 @@ namespace Armoury
         private static readonly string[] SwSearch = { "SaveLoad.Search.Button" };
         private const string SwSlotSprite = "StdAssets\\Popup\\tuple_portrait_slot";
         private const string SwGradient = "StdAssets\\Popup\\scrollable_field_gradient";
+        private const float SwMidW = 175f;         // srodkowa kolumna wiersza (daty, ikona, opis)
         private static readonly List<Widget> _swWalk = new List<Widget>();
         private static FieldInfo _fGlobalLayers;
         private static bool _fGlobalTried;
@@ -117,6 +125,7 @@ namespace Armoury
                 c.SetTree(null, layer, mark);
                 v.Logged = false;
             }
+            c.GlobalTree = true;   // przywracanie (RestoreAll) bez testu warstw ekranu - wystarczy zywy korzen warstwy globalnej
             c.A = a;
             c.BeginSweep();
             try { apply(c); }
@@ -175,6 +184,17 @@ namespace Armoury
                 var bw = w as BrushWidget;
                 if (bw != null)
                 {
+                    // recenzja 299r2 (nit): opis wojny (@FlavorText, CoverChildren w kolumnie 175 j.) wylewal sie na nazwy frakcji - szerokosc kolumny,
+                    // zawijanie, srodek
+                    var par = bw.ParentWidget as ListPanel;
+                    if (bw is RichTextWidget && par != null && par.WidthSizePolicy == SizePolicy.Fixed && Math.Abs(par.SuggestedWidth - SwMidW) < 1f)
+                    {
+                        c.PutWP(bw, SizePolicy.Fixed);
+                        c.Put(bw, F624.SW, SwMidW);
+                        var fb = c.Own(bw);
+                        if (fb != null && fb.TextHorizontalAlignment != TextHorizontalAlignment.Center) fb.TextHorizontalAlignment = TextHorizontalAlignment.Center;
+                        continue;
+                    }
                     if (rn == null || !NamedAny(c.GameBrush(bw), SwTuple)) continue;
                     var b = c.Own(bw);
                     if (b == null) continue;
