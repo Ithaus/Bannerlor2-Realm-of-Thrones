@@ -1422,7 +1422,7 @@
    "h": 124,
    "nine_slice": {
     "bottom": 24,
-    "left": 32,
+    "left": 48,
     "right": 48,
     "top": 44
    },
@@ -1437,7 +1437,7 @@
    "nine_slice": {
     "bottom": 24,
     "left": 48,
-    "right": 32,
+    "right": 48,
     "top": 44
    },
    "note": "right info panel; mirror of left (299r1: size of the panel on a 4K screen, the stretched middle is not enlarged)",

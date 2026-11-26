@@ -65,10 +65,11 @@ def sheet(w=272, h=272, fw=SHEET_FW, border=104, corners=True, seed=3, fill_seed
         D = 104   # 299r2: cala strefa rogu 9-slice (nierozciagana)
         for wh, (x, y) in (('tl', (0, 0)), ('tr', (w - D, 0)), ('bl', (0, h - D)), ('br', (w - D, h - D))):
             img = C.place(img, C.corner_plate(D, seed=11 + len(wh), which=wh, rivets=2), x, y)
-        # kuty guz na samym rogu (makieta B: zelazny guz z mosieznym rantem i nitem), nierozciagany
-        B = 56   # 299r2: guz wiekszy (makieta B: zelazny guz z mosieznym rantem)
-        for (x, y) in ((2, 2), (w - B - 2, 2), (2, h - B - 2), (w - B - 2, h - B - 2)):
-            img = C.place(img, boss(B, 51 + x + y, 'iron'), x, y)
+        # kuty guz na samym rogu, nierozciagany. 299r2b (recenzja: makieta = zelazny guz z mosieznym rantem i piramidka ok. 38 j.):
+        # 68 px = 34 j. - wiecej sie nie miesci, zeby ramiona okucia (do 102 px) wystawaly spod guza w strefie rogu 104 px
+        B = 68
+        for (x, y) in ((1, 1), (w - B - 1, 1), (1, h - B - 1), (w - B - 1, h - B - 1)):
+            img = C.place(img, C.boss_pyramid(B, 51 + x + y), x, y)
     return img
 
 

@@ -56,7 +56,7 @@ def panel(Z, key, seed, base=C.PARCH, fw=18, corners=('tl', 'tr', 'bl', 'br'), D
                 continue   # gorny brzeg na brzegu ekranu - bez narozy
             if A[cy_, cx_] < 0.5:
                 continue   # rog sylwetki wyciety (okno, skos) - bez narozy
-            cp = C.corner_plate(D, seed=seed + len(wh), which=wh, rivets=2)
+            cp = C.corner_plate(D, seed=seed + len(wh), which=wh, rivets=3)   # 299r2b: bez guza - nit takze w rogu
             img = C.place(img, cp, x, y)
         img[..., 3] = np.minimum(img[..., 3], np.clip(A, 0, 1))   # naroza nie wychodza poza sylwetke stylu 1 (uklad gry)
     return img

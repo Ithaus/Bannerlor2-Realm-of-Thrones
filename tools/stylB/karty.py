@@ -56,9 +56,9 @@ def card_base(UW, UH, x0, y0, x1, y1, seed, fw=14, corner=60, shadow=(6, 9, 9)):
     D = u(corner)
     for wh, (x, y) in (('tl', (0, 0)), ('tr', (w - D, 0)), ('bl', (0, h - D)), ('br', (w - D, h - D))):
         sheet = C.place(sheet, C.corner_plate(D, seed=seed + len(wh), which=wh, rivets=2), x, y)
-    Bs = int(round(D * 0.5))
-    for (x, y) in ((2, 2), (w - Bs - 2, 2), (2, h - Bs - 2), (w - Bs - 2, h - Bs - 2)):
-        sheet = C.place(sheet, E.boss(Bs, seed + x % 7 + y % 5, 'iron'), x, y)
+    Bs = int(round(D * 0.55))   # 299r2b: guz zelazny z mosieznym rantem i piramidka (makieta B), ramiona okucia wystaja spod guza
+    for (x, y) in ((1, 1), (w - Bs - 1, 1), (1, h - Bs - 1), (w - Bs - 1, h - Bs - 1)):
+        sheet = C.place(sheet, C.boss_pyramid(Bs, seed + x % 7 + y % 5), x, y)
     out = np.zeros((H, W, 4), np.float32)
     A = np.zeros((H, W), np.float32)
     A[u(y0):u(y0) + h, u(x0):u(x0) + w] = 1
@@ -91,6 +91,16 @@ def rod(out, cx, y, x0, x1, apex_y):
             out = C.put_rivet(out, u(px), u(py), u(3.2), 'brass')
     out = C.put_rivet(out, u(cx), u(apex_y - 2), u(6), 'brass')
     return out
+
+
+def cartouche(out, x0, y0, x1, y1, seed=77):
+    """299r2b (recenzja M3: po usunieciu wienca karta bez kartusza - sam drazek): tlo herbu gry - ciemna skora w mosieznej obwodce
+    (osmiokat jak tabliczki B), troche wieksza niz pole herbu (Card5: 66 x 80 j. od y 50 waskiej karty; obozowa 96 x 116 od y 68),
+    z cieniem na pergaminie. Gora pod drazkiem (drazek rysowany pozniej)."""
+    w, h = u(x1 - x0), u(y1 - y0)
+    pl = E.leather_plate(w, h, 'normal', seed, shape='oct', rim=u(3.5), rivets=False)
+    pl = C.contact(pl, 3, 5, 6, 0.55)
+    return C.place(out, pl, u(x0), u(y0))
 
 
 def wolf_shield(out, cx, top, w, h, seed=81):
@@ -324,6 +334,7 @@ def heraldic(wolf, card5, out_dir):
     if wolf:
         img = wolf_shield(img, 450, 58, 116, 132)
     else:
+        img = cartouche(img, 392, 58, 508, 196)   # 299r2b: pole herbu 402..498 x 68..184 j.
         img = rod(img, 450, 62, 392, 508, 50)
     img = divider(img, 450, 215 + 98, 150)
     if not card5:
@@ -339,6 +350,7 @@ def heraldic_tall(wolf, out_dir):
     if wolf:
         img = wolf_shield(img, 250, 46, 80, 92)
     else:
+        img = cartouche(img, 209, 42, 291, 138)   # 299r2b: pole herbu 217..283 x 50..130 j.
         img = rod(img, 250, 46, 210, 290, 36)
     img = divider(img, 250, 214, 110)
     return save_card(img, UW, UH, os.path.join(out_dir, 'card5_heraldic_tall' + ('_wolf' if wolf else '') + '.png'))

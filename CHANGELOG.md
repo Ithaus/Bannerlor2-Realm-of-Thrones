@@ -1,5 +1,14 @@
 # DZIENNIK ZMIAN
 
+### 299r2-material (poprawki po recenzji, 299r2b)
+- **Rama jasniejsza (recenzja pkt 1):** frame_iron - srodek zelaza #45403a (C.IRON_MID; bylo #2b2724, jasnosc 25-40 zlewala sie ze skora; makieta #3e3a35..#55504a), zewnetrzny brzeg 1 px ciemny ze wszystkich stron (koniec jasnej obwodki #8a8276 = srebrna nitka w 1080p), faza 5 px z blikiem od gory i z lewej, cien od dolu i z prawej. Dotyczy arkuszy 624, kart, Gory.
+- **Naroza i guzy (pkt 2):** corner_plate - okucie L z dwoch plaskownikow na cala strefe rogu (do 102 px), grubosc 0,30 D, stopniowany jezyk z nitem na koncu ramienia, ksztalt odbijany przed cieniowaniem (blik zawsze gora-lewo). Nowy C.boss_pyramid - zelazny guz z mosieznym rantem i czworoboczna piramidka, cien nie uciety; arkusz 624: 68 px (34 j.), karty 0,55 rogu. Gora: okucia bez guza z nitem w rogu.
+- **Jeden pergamin na ekranie (pkt 3):** pasek 6 rysuje panele wspolnym C.parchment (srodek C.PARCH #c8a86f) zamiast parchment_c1 (#ab874f) - styl paska bez zmian, kontrast atramentu wyzszy.
+- **Kartusz karty (pkt 4):** pod drazkiem skorzana tabliczka w mosieznej obwodce (osmiokat B), troche wieksza od pola herbu gry (waska 209..291 x 42..138 j., szeroka/raport 392..508 x 58..196 j.) - karta ma kartusz takze gdy proporzec gry jest pusty.
+- **Pasek 6 9-slice (pkt 5):** panel_left/panel_right boki 48/48 px (bylo 32) - okucie L (44 px) i jego nity w stalym wycinku; nit przesuniety z granicy (32 -> 30 px). Tylko 6_parchment_iron przegenerowany (7/8 dostana 48 przy nastepnym wszystko.py).
+- **Tarcza zegara (pkt 6):** dial_ring stylu 6 - polprzezroczysty filtr sepii (alfa 0,38-0,60) na obrazie dnia/nocy gry zamiast granatu; obraz dalej widoczny.
+- **Status:** sprawdz.py 0 bledow, build Release 0 bledow; nic nie wgrane. Nie zrobione: cien arkusza na zewnatrz (wymaga miejsca poza 9-slice albo kodu ScreenSkin624 - poza zakresem), herb wlasciciela w Card5.cs (zespol ekrany), tytul arkusza nachodzacy na rame (uklad 624).
+
 ### 299r2-material
 - **Pergamin B jeden dla wszystkich (krytyka R1 M1):** parchment() - plamy niskiej czestotliwosci do ok. 40% (0,046/0,026 -> 0,017/0,007), odcien plam do ok. 45%, zacieki 2 slabe zamiast 5, ziarno mocniej, drugi zestaw wlokien grubosci 1 px ekranu 1080p (2 px PNG, dluzsze, rzadsze) - wlokno widac takze na zdjeciu 1080p, w 4K ostre; srodek #c4a46c -> #c8a86f (w grze wygladal szaro). Ten sam przepis: sheet_fill4k, sheet_fill, kafle postaci, dymki, karty Card5/Raport618, Gora623, tarcza paska 6.
 - **Rama zelazo + mosiadz (M2):** frame_iron - krawedzie cieple (#8a8276/#0b0a09/#55504a zamiast chlodnej stali), chlodny blik o polowe slabszy; arkusz 624 "sheet" 28 px = 14 j. (bylo 26), mosiezna listwa 25% ramy, kute naroza 104 px (cala strefa rogu 9-slice) i guz 56 px; sheet_plain 14 px (fill_inset w manifescie 28/14); belka gorna 624: listwa konczy sie 16 j. od krawedzi ekranu kutym okuciem z nitem (bylo uciete na krawedziach).

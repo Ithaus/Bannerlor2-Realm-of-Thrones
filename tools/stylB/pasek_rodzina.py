@@ -24,7 +24,8 @@ SRC9 = os.path.join(P623, '9_leather_iron')
 FOLDER = {6: '6_parchment_iron', 7: '7_obsidian', 8: '8_black_oak'}
 NAME = {6: 'C1 Parchment in iron (B)', 7: 'B4 Dragonstone obsidian (B)', 8: 'B2 Black oak and iron (B)'}
 # rozmiar paneli w px PNG (= px ekranu 4K) i marginesy rogow (nie rozciagane)
-PANELS = {'panel_left': (1240, 124, 32, 48), 'panel_centre': (944, 172, 72, 72), 'panel_right': (1440, 200, 48, 32)}
+# 299r2b (recenzja: okucie L 44 px wchodzilo w rozciagany srodek, nit na granicy 32 px): boki 9-slice min. 48 px
+PANELS = {'panel_left': (1240, 124, 48, 48), 'panel_centre': (944, 172, 72, 72), 'panel_right': (1440, 200, 48, 48)}
 
 C.PAL.update({
     'gold': ['#3a2808', '#7a5a18', '#c9a23f', '#e8c868', '#fff0b8'],
@@ -208,7 +209,9 @@ def panel_c1(key, W, H, seed):
     fw = 16 if key == 'panel_left' else 20
     d = sdf_rrect(H, W, 0, 0, W, H + 40, 16)
     A = cov(d)
-    cv = parchment_c1(H, W, seed)
+    # 299r2b (recenzja M1: pasek #a9844c ciemniejszy i bardziej pomaranczowy od arkuszy #c8a86f na tym samym ekranie): wspolny pergamin B
+    # (C.parchment, srodek C.PARCH) - jakosc, styl paska bez zmian; parchment_c1 zostaje tylko dla porownan
+    cv = C.parchment(W, H, seed)
     v = np.exp(-np.clip(d - fw, 0, None) / 34) * 0.32
     cv *= (1 - v * A)[..., None]
     s = np.where(d > fw, np.exp(-np.clip(d - fw, 0, None) / 5.0), 0) * 0.5
@@ -240,7 +243,7 @@ def panel_c1(key, W, H, seed):
         sh = gblur(C.shift(m, 2, 3), 2.5) * (1 - m) * 0.45 * A
         cv *= (1 - sh)[..., None]
         put_rivet(cv, A, (fw + 4) / 2 if sx == 0 else W - (fw + 4) / 2, (fw + 4) / 2, 13, 'brass', seed=7 + sx)
-        put_rivet(cv, A, cw - 12 if sx == 0 else W - cw + 12, (fw + 4) / 2, 10, 'brass', seed=9 + sx)
+        put_rivet(cv, A, cw - 14 if sx == 0 else W - cw + 14, (fw + 4) / 2, 10, 'brass', seed=9 + sx)   # 299r2b: nit w stalym wycinku (< 48 px)
         if H > cw + 4:
             put_rivet(cv, A, (fw + 4) / 2 if sx == 0 else W - (fw + 4) / 2, cw - 12, 10, 'brass', seed=11 + sx)
     step = 160
@@ -469,6 +472,12 @@ def dial(style, size=150, full=False, face_src=None):
         cv *= (1 - ish)[..., None]
     else:
         A = np.maximum(A, ish)
+        if style == 6:
+            # 299r2b (recenzja: w srodku tarczy widac granatowy krag gry): cieply polprzezroczysty filtr sepii na obrazie dnia/nocy
+            # (obraz dalej czytelny), mocniejszy przy obwodce; kolor pod cieniem ish = ciemny braz zamiast czerni
+            sep = np.clip(r0 + 0.5 - rr, 0, 1) * (0.38 + 0.22 * np.clip((rr - r0 * 0.5) / (r0 * 0.5), 0, 1))
+            cv[:] = hexc('#4a3218') * (sep / np.maximum(np.maximum(sep, ish), 1e-6))[..., None]
+            A = np.maximum(A, sep)
     t = np.clip((rr - r0) / (r1 - r0), 0, 1)
     Ar = np.clip(rr - r0 + 0.5, 0, 1) * np.clip(r1 - rr + 0.5, 0, 1)
     ang = np.arctan2(yy - c, xx - c)

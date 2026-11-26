@@ -23,6 +23,8 @@ plamy do 1/4 krotszego boku; karty - galezie czardrzewa (weirwood) zamiast lauru
 299r2 (krytyka R1 M1-M3, M5): parchment() spokojny - plamy do ok. 40%, 2 slabe zacieki, wlokna takze grubosci 1 px 1080p, srodek #c8a86f;
 frame_iron cieple krawedzie; sheet 28 px + naroza 104 px; karty bez wienca (drazek/wilk), rama grubsza; pasek 6: rama 20 px z listwa,
 okucia L, nity co 160 px, mosiezna tarcza. Symulacja na zdjeciach gry: scratchpad b299/r2-material/sim.py.
+299r2b (recenzja r2): zelazo ramy jasniejsze (IRON_MID #45403a, faza z blikiem, bez jasnej obwodki), okucie L na cala strefe rogu, guz
+boss_pyramid (zelazo + mosiezny rant + piramidka), pasek 6 na wspolnym C.parchment, boki paneli 9-slice 48 px, kartusz pod herbem kart, sepia tarczy.
 
 Pliki:
     stylB_core.py  - materialy z makiet 291-298 (runda 298 = zrodlo prawdy): mosiadz (brass_tex298/brass298), czarne zelazo (forged294 +

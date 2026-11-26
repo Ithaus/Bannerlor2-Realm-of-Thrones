@@ -28,6 +28,7 @@ HALF /= np.linalg.norm(HALF)
 # paleta stylu B (projekt-291.md pkt 2 i 5; kontrast liczony w sprawdz.py)
 PARCH = '#c8a86f'        # srodek pergaminu B (299r1: ciemniejszy zloty, makieta B #c2a470..#caaa74; 299r2: +2% - w grze wygladal szaro)
 LEATHER = '#45291a'      # skora (srodek)
+IRON_MID = '#45403a'     # 299r2b: srodek zelaza ramy, naroza i guza (makieta B #3e3a35..#55504a; bylo #2b2724 - zlewalo sie ze skora)
 INK_LIGHT = '#ead6a2'    # napis na skorze/zelazie
 RED_TOP, RED_BOT = '#7a2219', '#3e0e0a'
 
@@ -481,11 +482,11 @@ def iron_fill(h, w, seed, vertical=True, base_c='#2b2724', S=2, horiz=None):
     return col
 
 
-def iron_plate(w, h, shape='rect', seed=0, bw=4, c=None, sdf=None, vertical=False, gain=1.0):
+def iron_plate(w, h, shape='rect', seed=0, bw=4, c=None, sdf=None, vertical=False, gain=1.0, base_c='#2b2724'):
     """Plyta czarnego zelaza z faza bw px (jasna gora-lewo #6a6f78, ciemna dol-prawo #0b0c0e)."""
     d, nx, ny = sdf if sdf is not None else sdf_poly(w, h, plate_pts(w, h, shape, c))
     A = np.clip(d + 0.5, 0, 1)
-    col = iron_fill(h, w, seed, vertical=vertical)
+    col = iron_fill(h, w, seed, vertical=vertical, base_c=base_c)
     l = litf(nx, ny)
     bm = np.clip(1 - d / bw, 0, 1) * A
     colb = np.where((l > 0)[..., None], mixc(col, '#6a6f78', np.clip(l, 0, 1)), mixc(col, '#0b0c0e', np.clip(-l, 0, 1)))
@@ -863,7 +864,8 @@ def frame_iron(w, h, fw=24, seed=0, brass_w=None, open_sides=''):
     nh = fnoise(h, w, 18, seed, 3)
     nv = fnoise(h, w, 3, seed + 1, 18)
     n = np.where(horiz, nh, nv)
-    col = hexc('#2b2724') * (1 + np.clip(0.032 * n + 0.01 * fnoise(h, w, 0.7, seed + 2), -0.06, 0.06))[..., None]
+    # 299r2b (recenzja: zelazo jasnosc 25-40 zlewa sie ze skora, makieta 55-100): srodek zelaza #45403a (makieta #3e3a35..#55504a)
+    col = hexc(IRON_MID) * (1 + np.clip(0.032 * n + 0.01 * fnoise(h, w, 0.7, seed + 2), -0.06, 0.06))[..., None]
     # mloteczkowanie (forged294)
     dent = fnoise(h, w, 9, seed + 3)
     gy, gx = np.gradient(dent)
@@ -874,10 +876,11 @@ def frame_iron(w, h, fw=24, seed=0, brass_w=None, open_sides=''):
     col = col * (1 + 0.18 * roll * np.where(lit_side, 1.0, 0.45))[..., None]
     groove = np.exp(-((p - 0.62) / 0.07) ** 2)
     col = col * (1 - 0.35 * groove)[..., None]
-    oe = (d < 2)
-    # 299r2 (krytyka R1 M2: "srebrnoszara stal"): krawedzie cieplej (makieta B #100f0d/#3e3a35/#b9b2a6), mniej chlodnego bliku
-    col = np.where((oe & lit_side)[..., None], hexc('#8a8276'), col)
-    col = np.where((oe & ~lit_side)[..., None], hexc('#0b0a09'), col)
+    # 299r2b (recenzja: jasna obwodka 2 px #898379 = srebrna nitka w 1080p): zewnetrzny brzeg 1 px ciemny ze wszystkich stron, za nim faza
+    # 5 px - blik od gory i z lewej (cieply, miekki spadek), cien od dolu i z prawej
+    fz = np.clip(1 - (d - 1) / 5.0, 0, 1) * (d >= 1)
+    col = np.where(lit_side[..., None], mixc(col, '#857d70', fz * 0.85), mixc(col, '#14120f', fz * 0.75))
+    col = np.where((d < 1)[..., None], hexc('#14120f'), col)
     ie = (d >= ib - 2) & (d < ib)
     col = np.where((ie & lit_side)[..., None], hexc('#0b0a09'), col)
     col = np.where((ie & ~lit_side)[..., None], hexc('#55504a'), col)
@@ -896,36 +899,78 @@ def frame_iron(w, h, fw=24, seed=0, brass_w=None, open_sides=''):
 
 
 def corner_plate(D=100, seed=11, which='tl', rivets=3):
-    """Kute naroze (prosta plyta L z faza i nitami - bez mieczy i bez Tronu): D px, orientacja which (tl/tr/bl/br)."""
-    T = int(D * 0.36)
+    """Kute okucie L (bez mieczy i bez Tronu): D px, orientacja which (tl/tr/bl/br).
+    299r2b (recenzja: okucia za male, ramiona ok. 35 j. wobec ok. 70 j. makiety): dwa ramiona-plaskowniki na cala strefe rogu (do D-2 px),
+    grubosc 0,30 D, koniec ramienia stopniowany (wezszy jezyk z nitem), zelazo IRON_MID z faza 4 px. Ksztalt odbijany PRZED cieniowaniem -
+    blik fazy zawsze od gory i z lewej. rivets: 2 = nity na koncach ramion, 3 = + nit w rogu (gdy nie ma guza)."""
+    T = D * 0.30
     P = 2
+    tw = T * 0.62          # jezyk na koncu ramienia
+    tl = D * 0.20          # dlugosc jezyka
 
     def fn(d, s):
-        pts = [(P, P), (D - P, P), (D - P - T * 0.5, P + T), (P + T, P + T), (P + T, D - P - T * 0.5), (P, D - P)]
-        d.polygon([(x * s, y * s) for x, y in pts], fill=255)
+        e = D - P
+        h1 = [(P, P), (e - tl, P), (e - tl, P + (T - tw) / 2), (e - 3, P + (T - tw) / 2), (e, P + T / 2), (e - 3, P + (T + tw) / 2),
+              (e - tl, P + (T + tw) / 2), (e - tl - T * 0.25, P + T), (P + T, P + T), (P + T, e - tl - T * 0.25),
+              (P + (T + tw) / 2, e - tl), (P + (T + tw) / 2, e - 3), (P + T / 2, e), (P + (T - tw) / 2, e - 3), (P + (T - tw) / 2, e - tl),
+              (P, e - tl)]
+        d.polygon([(x * s, y * s) for x, y in h1], fill=255)
     A = mk(D, D, fn)
-    col = iron_fill(D, D, seed, vertical=False)
-    b = gblur(A, 2.5)
+    fx, fy = which[1] == 'r', which[0] == 'b'
+    if fx:
+        A = A[:, ::-1]
+    if fy:
+        A = A[::-1, :]
+    A = np.ascontiguousarray(A)
+    col = iron_fill(D, D, seed, vertical=False, base_c=IRON_MID)
+    b = gblur(A, 1.6)
     gy, gx = np.gradient(b)
     g = np.sqrt(gx * gx + gy * gy) + 1e-6
     l = litf(-gx / g, -gy / g)
-    band = np.clip((1 - np.clip((gblur(A, 4) - 0.5) * 2, 0, 1)) * A * 1.6, 0, 1)
-    colb = np.where((l > 0)[..., None], mixc(col, '#7a808a', np.clip(l, 0, 1)), mixc(col, '#0b0c0e', np.clip(-l, 0, 1)))
+    band = np.clip((1 - np.clip((gblur(A, 2.6) - 0.5) * 2, 0, 1)) * A * 1.8, 0, 1)
+    colb = np.where((l > 0)[..., None], mixc(col, '#8d867a', np.clip(l, 0, 1)), mixc(col, '#0e0d0b', np.clip(-l, 0, 1)))
     col = col * (1 - band[..., None]) + colb * band[..., None]
-    col = iron_grade(col, 1.06 if which[0] == 't' else 0.9)
+    col = iron_grade(col, 1.06 if which[0] == 't' else 0.92) * 0.6 + col * 0.4
     out = np.dstack([np.clip(col / 255, 0, 1), A]).astype(np.float32)
-    rd = max(8, int(D * 0.13))
-    pos = [(P + T * 0.5, P + T * 0.5), (D - P - T * 1.0, P + T * 0.45), (P + T * 0.45, D - P - T * 1.0)][:rivets]
+    rd = max(8, int(D * 0.11))
+    e = D - P
+    pos = [(e - tl * 0.55, P + T / 2), (P + T / 2, e - tl * 0.55), (P + T / 2, P + T / 2)][:rivets]
     for (x, y) in pos:
+        x = D - x if fx else x
+        y = D - y if fy else y
         out = put_rivet(out, x, y, rd, 'brass')
-    out = contact(out, 2, 3, 3, 0.5)
-    if which == 'tr':
-        out = out[:, ::-1]
-    elif which == 'bl':
-        out = out[::-1, :]
-    elif which == 'br':
-        out = out[::-1, ::-1]
-    return np.ascontiguousarray(out)
+    return np.ascontiguousarray(contact(out, 2, 3, 3, 0.55))
+
+
+def boss_pyramid(D=76, seed=51):
+    """299r2b (recenzja: guz makiety = zelazny z mosieznym rantem i piramidka, ok. 38 j.): kuty guz rogu - mosiezny rant z faza, tarcza
+    zelaza IRON_MID z faza, w srodku czworoboczna piramidka (sciany gora/lewo jasne, dol/prawo ciemne) z cieniem na tarczy."""
+    c = D / 2
+    Dc = D + 8   # plotno z zapasem na cien w prawo/dol (cien nie uciety na brzegu obrazka); lewy gorny rog guza = lewy gorny rog plotna
+    sdf = sdf_circle(Dc, Dc, c, c, c - 2)
+    ring = brass(Dc, Dc, 'rect', seed, line=False, sdf=sdf)
+    r2 = c - 2 - max(4, D * 0.085)
+    sdf2 = sdf_circle(Dc, Dc, c, c, r2)
+    disc = iron_plate(Dc, Dc, 'rect', seed + 1, bw=4, sdf=sdf2, base_c=IRON_MID)
+    out = over(ring, disc)
+    hs = r2 * 0.56
+    faces = {'t': [(c - hs, c - hs), (c + hs, c - hs), (c, c)], 'l': [(c - hs, c - hs), (c, c), (c - hs, c + hs)],
+             'r': [(c + hs, c - hs), (c + hs, c + hs), (c, c)], 'b': [(c - hs, c + hs), (c, c), (c + hs, c + hs)]}
+    tone = {'t': '#a39b8c', 'l': '#6f685e', 'r': '#2a2622', 'b': '#17140f'}
+    full = mk(Dc, Dc, lambda d, s: d.polygon([((c - hs) * s, (c - hs) * s), ((c + hs) * s, (c - hs) * s), ((c + hs) * s, (c + hs) * s),
+                                             ((c - hs) * s, (c + hs) * s)], fill=255))
+    sh = gblur(shift(full, 2, 3), 2.0) * (1 - full) * 0.6
+    out[..., :3] = out[..., :3] * (1 - sh[..., None])
+    n = 1 + 0.05 * fnoise(Dc, Dc, 1.2, seed + 3)
+    for k, pts in faces.items():
+        m = mk(Dc, Dc, lambda d, s, pts=pts: d.polygon([(x * s, y * s) for x, y in pts], fill=255))
+        fc = hexc(tone[k])[None, None] * n[..., None]
+        out = over(out, np.dstack([np.clip(fc / 255, 0, 1), m]).astype(np.float32))
+    # krawedzie piramidki: jasna przekatna gora-lewo, ciemne obrzeze podstawy
+    rim = np.clip(full - erode(full, 3), 0, 1)
+    out[..., :3] = out[..., :3] * (1 - 0.45 * rim[..., None])
+    out[..., 3] *= np.clip(sdf[0] + 0.5, 0, 1)   # brass/iron_plate na plotnie Dc - tylko kolo
+    return contact(out, 2, 3, 4, 0.55)
 
 
 # ---------------------------------------------------------------- wosk i emalia
