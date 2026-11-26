@@ -16,15 +16,15 @@ OUT = os.path.join(C.IMAGES, 'Ekrany624', C.STYLE_DIR)
 COLOURS = {
     'ink': '#24180c',
     'ink_desc': '#3a2a16',
-    'faded': '#4f3c26',
+    'faded': '#4a3823',
     'rubric': '#5e160e',
     'green': '#1f3a17',
     'ochre': '#c9a04e',      # akcent (wypelnienie paska XP/konformizmu), nie tekst
     'gold': '#d0a850',       # akcent: suwak slotow portu na ciemnym torze (PortTrack), nie tekst
     'light': '#ead6a2',
     # kolory ekranow (Ink624.Pal) - klucze jak w 1_parchment
-    'enc_faded': '#4f3c26',
-    'quest_old': '#4f3c26',
+    'enc_faded': '#4a3823',
+    'quest_old': '#4a3823',
     'link_hover': '#5e160e',
     'inv_gold_dark': '#4f3a12',
     'inv_worn': '#4a2e22',
@@ -45,15 +45,29 @@ def solid(w, h, col, a=1.0):
     return C.rgba_col(C.hexc(col), np.full((h, w), a, np.float32))
 
 
-def sheet(w=272, h=272, fw=24, corners=True, seed=3, fill_seed=3):
-    col = C.parchment(w, h, fill_seed, wrap=True)
-    col = C.sheet_edge(col, fw, burn=0.22, seed=seed, vig_d=min(w, h) / 2 - fw - 4 if not corners else 76)
-    img = C.rgba(col)
-    img = C.over(img, C.frame_iron(w, h, fw, seed))
+FILL4K = (3840, 2160)   # 299r1: pergamin pod arkuszami: pelny ekran 4K (1920 x 1080 j. przy 2 px/j.), kod przycina go 1:1 do rozmiaru arkusza
+
+
+def sheet(w=272, h=272, fw=26, border=104, corners=True, seed=3, fill_seed=3, fade=None):
+    """299r1: arkusz B jako 9 wycinkow BEZ pergaminu w bokach: boki i rogi = rama (czarne zelazo + mosiezna listwa) i przezroczysta winieta
+    z cieniem ramy (zalezy tylko od odleglosci od boku - rozciagniety bok nie robi smug). Pergamin daje kod spod ramy (sheet_fill4k,
+    fill_inset = fw); srodek wycinka C zostaje pergaminem tylko na wypadek braku pliku 4K."""
+    par = C.parchment(w, h, fill_seed, wrap=True)
+    A = np.zeros((h, w), np.float32)
+    A[border:h - border, border:w - border] = 1
+    ov = C.sheet_overlay(w, h, fw, fade or (border - fw), shadow_w=12 if fw >= 20 else 6)
+    img = ov.copy()   # boki: sama winieta (kolor ciemny, alfa) - C.over na przezroczystym tle mieszalby kolor z pustym pergaminem
+    inner = C.over(C.rgba(par), ov)
+    img[A > 0] = inner[A > 0]
+    img = C.over(img, C.frame_iron(w, h, fw, seed, brass_w=max(4, int(round(fw * 0.23)))))
     if corners:
-        D = 96
+        D = 100
         for wh, (x, y) in (('tl', (0, 0)), ('tr', (w - D, 0)), ('bl', (0, h - D)), ('br', (w - D, h - D))):
-            img = C.place(img, C.corner_plate(D, seed=11 + len(wh), which=wh), x, y)
+            img = C.place(img, C.corner_plate(D, seed=11 + len(wh), which=wh, rivets=2), x, y)
+        # kuty guz na samym rogu (makieta B: zelazny guz z mosieznym rantem i nitem), nierozciagany
+        B = 50
+        for (x, y) in ((2, 2), (w - B - 2, 2), (2, h - B - 2), (w - B - 2, h - B - 2)):
+            img = C.place(img, boss(B, 51 + x + y, 'iron'), x, y)
     return img
 
 
@@ -265,15 +279,16 @@ def bar_fill(kind, w=64, h=24, seed=5):
     return C.rgba(col)
 
 
-def screen_linen(w=1920, h=1080):
-    col = C.leather_quilt(w, h, seed=111, grid=(960.0 % 108.0, 40.0, 216.0, 144.0), k=1.0)
+def screen_linen(w=3840, h=2160):
+    """299r1: tlo ekranu B w natywnym 4K: ciemna skora z delikatnie wytloczona krata rombow (nie pikowana), winieta."""
+    col = C.leather_emboss(w, h, S=2.0, seed=111)
     col = col * (1 - C.vignette(w, h, 0.30))[..., None]
     return C.rgba(col)
 
 
 def top_beam(w=3840, h=300, seed=5):
     """Belka gorna B: pikowana skora (ta sama krata co screen_linen, skala 2) + dolna listwa czarnego zelaza z faza, mosiezna listwa i nity."""
-    col = C.leather_quilt(w, h, seed=111, grid=(2 * (960.0 % 108.0), 80.0, 432.0, 288.0), k=2.0)
+    col = C.leather_emboss(w, h, S=2.0, seed=111)   # 299r1: ta sama krata i skora co screen_linen (natywne 4K)
     col = col * 0.92
     img = C.rgba(col)
     rail_h = 28
@@ -299,7 +314,8 @@ def build_shared():
     I = {}
     I['sheet'] = sheet()
     I['sheet_fill'] = C.rgba(C.parchment(512, 512, 3, wrap=True))
-    I['sheet_plain'] = sheet(120, 120, fw=12, corners=False, seed=5)
+    I['sheet_plain'] = sheet(120, 120, fw=12, border=28, corners=False, seed=5)
+    fill4k = C.rgba(C.parchment(FILL4K[0], FILL4K[1], 3))
     I['band_title'] = band_plate(640, 112, 31, 'hex', end_boss=False)
     for x in (52, 640 - 52):
         I['band_title'] = C.put_rivet(I['band_title'], x, 56, 14, 'brass')
@@ -349,15 +365,15 @@ def build_shared():
     sh = C.over(sh, line_rule(120, 12, None, fade=True))
     I['sep_h'] = sh
     I['sep_v'] = np.ascontiguousarray(np.transpose(line_rule(120, 12, None, fade=True), (1, 0, 2))[:, ::-1])
-    tp = C.parchment(512, 256, 23, wrap=True)
+    tp = C.parchment(512, 256, 23, wrap=True, amp=0.40)   # 299r1: jak card5_tip_paper (dymek rozciagany - faktura ciszej)
     tp = C.sheet_edge(tp, 0, burn=0.18, seed=23, vig=0.26)
     I['tip_paper'] = C.rgba(tp)
     I['screen_linen'] = screen_linen()
     I['top_arras'] = top_beam()
     desc = {
-        'sheet': 'arkusz B: pergamin p02, rama czarnego zelaza z mosiezna listwa, kute naroza z nitami (9 wycinkow + sheet_fill)',
-        'sheet_fill': 'srodek arkusza: p02 wyciszony 55%, srodek #c9aa74',
-        'sheet_plain': 'arkusz B bez narozy (rama zelazo + mosiadz)',
+        'sheet': 'arkusz B: rama czarnego zelaza z mosiezna listwa, kute naroza z guzem, winieta i cien ramy (przezroczyste); pergamin sheet_fill4k spod ramy',
+        'sheet_fill': 'kafel pergaminu B 512 px (wiersze, zapas pod arkuszem gdy brak sheet_fill4k)',
+        'sheet_plain': 'arkusz B bez narozy (rama zelazo + mosiadz, winieta); pergamin sheet_fill4k spod ramy',
         'band_title': 'tabliczka tytulu: mosiadz sredni, grawerowany ciemny napis (3 wycinki)',
         'cartouche': 'kartusz: tabliczka z mosiadzu sredniego, na koncach pieczecie z czerwonego wosku z korona (3 wycinki)',
         'tab_normal': 'zakladka nieaktywna: skora w obwodce ciemnego brazu, okucia z nitem, jasny napis (PlatePass)',
@@ -365,7 +381,7 @@ def build_shared():
         'btn_wax_green': 'Done: czarne zelazo w mosieznej obwodce, nity (napis jasny)',
         'btn_wax_red': 'akcja glowna: czerwona emalia w mosieznej obwodce (napis jasny)',
         'tab_selected': 'zakladka aktywna: pergamin p02 w mosieznej obwodce',
-        'screen_linen': 'tlo ekranu B: pikowana skora z tloczona korona (romby 216x144 j.), winieta',
+        'screen_linen': 'tlo ekranu B (4K): ciemna skora, delikatnie tloczona krata rombow 216x144 j., winieta',
         'top_arras': 'belka 150 j. u gory: skora, mosiezna listwa, dolna listwa czarnego zelaza z nitami (3 wycinki)',
         'row_sel': 'wiersz wybrany: jasniejszy pergamin + mosiezne linie u gory i u dolu',
         'sort_bar': 'pas naglowkow: skora z mosiezna listwa u gory i u dolu (jasny napis - PlatePass)',
@@ -375,7 +391,11 @@ def build_shared():
     for k in I:
         if k.startswith('btn_parch_'):
             desc[k] = 'przycisk zwykly: skora w mosieznej obwodce (napis jasny - PlatePass), ' + k[10:]
-    Z.write(OUT, I, colours=dict(COLOURS), extra={'version': '624-B'}, desc=desc)
+    ex = {'sheet_fill4k': (fill4k, {'game_w': FILL4K[0] / 2, 'game_h': FILL4K[1] / 2, 'crop': 2,
+                                     'desc': 'pergamin B w natywnym 4K (1920 x 1080 j.): kod przycina 1:1 do rozmiaru arkusza (bez rozciagania)'})}
+    ov = {'sheet': {'fill': 'sheet_fill4k', 'fill_fallback': 'sheet_fill', 'fill_inset': 26},
+          'sheet_plain': {'fill': 'sheet_fill4k', 'fill_fallback': 'sheet_fill', 'fill_inset': 12}}
+    Z.write(OUT, I, colours=dict(COLOURS), extra={'version': '624-B'}, desc=desc, hires=('screen_linen',), extra_images=ex, override=ov)
     return I
 
 

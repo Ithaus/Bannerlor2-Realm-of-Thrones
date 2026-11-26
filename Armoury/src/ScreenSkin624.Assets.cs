@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using TaleWorlds.GauntletUI;
+using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.Library;
 using TaleWorlds.TwoDimension;
 using UiTex = TaleWorlds.TwoDimension.Texture;
@@ -31,6 +33,8 @@ namespace Armoury
         private readonly HashSet<string> _subTried = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _failed = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<string, KeyValuePair<UiTex, int[]>> _atlases = new Dictionary<string, KeyValuePair<UiTex, int[]>>(StringComparer.Ordinal);
+        private readonly Dictionary<string, ArmCropSprite624> _crops = new Dictionary<string, ArmCropSprite624>(StringComparer.Ordinal);
+        private readonly Dictionary<string, float> _inset = new Dictionary<string, float>(StringComparer.Ordinal);
 
         /// <summary>299: styl 6 - Ekrany624/6_leather_iron; brak albo zly katalog B - 1_parchment z dopiskiem w Note (log u wolajacego).</summary>
         internal static ScreenSkinAssets624 Load(int style, out string why)
@@ -197,7 +201,21 @@ namespace Armoury
             string nm = "arm624_" + name;
             Sprite fill = null;
             string fn = MiniJson623.Str(_info[name], "fill");
-            if (fn != null) fill = Get(Prefix(name).Length > 0 && fn.IndexOf('/') < 0 ? Prefix(name) + fn : fn);
+            string pre = Prefix(name);
+            if (fn != null) fn = pre.Length > 0 && fn.IndexOf('/') < 0 ? pre + fn : fn;
+            if (fn != null) fill = (Sprite)Crop(fn) ?? Get(fn);
+            // 299r1 (styl B): pergamin spod ramy (fill_inset px od brzegu obrazka) - boki i rogi B sa przezroczysta winieta nad nim;
+            // brak pliku 4K - kafel zapasowy (fill_fallback) w tym samym miejscu, bez dziury
+            double fi = MiniJson623.Num(_info[name], "fill_inset", -1);
+            if (fi >= 0)
+            {
+                if (fill == null)
+                {
+                    string fb = MiniJson623.Str(_info[name], "fill_fallback");
+                    if (fb != null) fill = Get(pre.Length > 0 && fb.IndexOf('/') < 0 ? pre + fb : fb);
+                }
+                if (fill != null) _inset["9|" + name] = (float)(fi * kx);
+            }
             c = new Sprite[]
             {
                 Sub(nm + "_tl", tex, tw, th, x, y, pl, pt, l, t),
@@ -212,6 +230,34 @@ namespace Armoury
             };
             _cut["9|" + name] = c;
             _cutSize["9|" + name] = new[] { l, r, t, b };
+            return c;
+        }
+
+        /// <summary>299r1: odstep pergaminu od brzegu arkusza (jednostki gry) dla obrazka 9 wycinkow z "fill_inset"; -1 - srodek jak zawsze
+        /// (miedzy wycinkami). Wazne dopiero po Nine(name).</summary>
+        internal float FillInset(string name)
+        {
+            float v;
+            return name != null && _inset.TryGetValue("9|" + name, out v) ? v : -1f;
+        }
+
+        /// <summary>299r1: obrazek z "crop" (osobny plik, np. pergamin 4K sheet_fill4k): wzor sprite'a przycinanego 1:1 do rozmiaru widzetu
+        /// (ArmCropWidget624) - bez rozciagania malej tekstury na duzy arkusz. null - obrazek bez "crop" albo brak pliku.</summary>
+        internal ArmCropSprite624 Crop(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            ArmCropSprite624 c;
+            if (_crops.TryGetValue(name, out c)) return c;
+            if (_failed.Contains("c|" + name)) return null;
+            Dictionary<string, object> img;
+            Prefix(name);
+            double ppu = 0;
+            UiTex tex; int tw, th; double x, y, w, h, gw, gh;
+            if (!_info.TryGetValue(name, out img) || (ppu = MiniJson623.Num(img, "crop", 0)) <= 0 || MiniJson623.Obj(img, "atlas") != null
+                || !Rect(name, out tex, out tw, out th, out x, out y, out w, out h, out gw, out gh))
+            { _failed.Add("c|" + name); return null; }
+            c = new ArmCropSprite624("arm624_" + name, tex, tw, th, (float)ppu);
+            _crops[name] = c;
             return c;
         }
 
@@ -263,7 +309,70 @@ namespace Armoury
         internal void Release()
         {
             _bag.Release();
-            _s.Clear(); _cut.Clear(); _cutSize.Clear(); _atlases.Clear();
+            _s.Clear(); _cut.Clear(); _cutSize.Clear(); _atlases.Clear(); _crops.Clear(); _inset.Clear();
+        }
+    }
+
+    /// <summary>
+    /// 299r1: sprite duzej tekstury (pergamin 4K) przycinany do rozmiaru widzetu: ppu pikseli tekstury na jednostke gry, wycinek ze srodka
+    /// tekstury o rozmiarze widzetu (w jednostkach gry) - na ekranie 4K 1 piksel tekstury = 1 piksel ekranu, ostro i bez smug. Widzet wiekszy
+    /// niz tekstura - cala tekstura z zachowaniem proporcji. Kazdy widzet ma wlasna kopie (UV zalezy od rozmiaru) - ArmCropWidget624.
+    /// </summary>
+    internal sealed class ArmCropSprite624 : Sprite
+    {
+        private readonly UiTex _tex;
+        private readonly int _tw, _th;
+        private readonly float _ppu;
+        private Vec2 _min, _max;
+        private float _gw = -1f, _gh = -1f;
+
+        internal ArmCropSprite624(string name, UiTex tex, int tw, int th, float ppu)
+            : base(name, Math.Max(1, (int)(tw / (ppu > 0 ? ppu : 2f))), Math.Max(1, (int)(th / (ppu > 0 ? ppu : 2f))), SpriteNinePatchParameters.Empty)
+        {
+            _tex = tex; _tw = Math.Max(1, tw); _th = Math.Max(1, th); _ppu = ppu > 0 ? ppu : 2f;
+            _min = new Vec2(0.5f / _tw, 0.5f / _th); _max = new Vec2(1f - 0.5f / _tw, 1f - 0.5f / _th);
+        }
+
+        internal ArmCropSprite624 Copy() { return new ArmCropSprite624(Name, _tex, _tw, _th, _ppu); }
+
+        public override UiTex Texture { get { return _tex; } }
+        public override Vec2 GetMinUvs() { return _min; }
+        public override Vec2 GetMaxUvs() { return _max; }
+
+        /// <summary>Wycinek ze srodka tekstury dla widzetu gw x gh jednostek gry (liczony tylko przy zmianie rozmiaru).</summary>
+        internal void Fit(float gw, float gh)
+        {
+            if (gw <= 0f || gh <= 0f || (Math.Abs(gw - _gw) < 0.25f && Math.Abs(gh - _gh) < 0.25f)) return;
+            _gw = gw; _gh = gh;
+            float pw = gw * _ppu, ph = gh * _ppu;
+            float k = Math.Max(1f, Math.Max(pw / _tw, ph / _th));
+            pw /= k; ph /= k;
+            float x0 = (_tw - pw) * 0.5f, y0 = (_th - ph) * 0.5f;
+            _min = new Vec2((x0 + 0.5f) / _tw, (y0 + 0.5f) / _th);
+            _max = new Vec2((x0 + pw - 0.5f) / _tw, (y0 + ph - 0.5f) / _th);
+        }
+    }
+
+    /// <summary>299r1: widzet z pergaminem 4K przycinanym 1:1 (ArmCropSprite624) - przed rysowaniem dopasowuje wycinek do swojego rozmiaru.</summary>
+    internal sealed class ArmCropWidget624 : Widget
+    {
+        private readonly ArmCropSprite624 _own;
+
+        internal ArmCropWidget624(UIContext ctx, ArmCropSprite624 template) : base(ctx)
+        {
+            _own = template.Copy();
+            Sprite = _own;
+        }
+
+        protected override void OnRender(TwoDimensionContext twoDimensionContext, TwoDimensionDrawContext drawContext)
+        {
+            try
+            {
+                float sc = _scaleToUse;
+                if (sc > 0f) _own.Fit(Geom624.SizeX(this) / sc, Geom624.SizeY(this) / sc);   // Size (Vector2) przez Geom624 - bez referencji System.Numerics
+            }
+            catch { }
+            base.OnRender(twoDimensionContext, drawContext);
         }
     }
 }

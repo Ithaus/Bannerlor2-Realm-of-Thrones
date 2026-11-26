@@ -5,7 +5,9 @@
 # kartusze przyciskow raportu y 868..912, x 255..435 i 465..645.
 # Material: pergamin p02 (wyciszony 55%, srodek #c9aa74), rama czarnego zelaza z mosiezna listwa, kute naroza z nitami, mosiezny drazek pod herb
 # gracza (herb rysuje gra), w wariancie _wolf - zelazna tarcza z mosieznym lbem wilka (nasz rysunek z rysuj_raport618.py, bez Heraldry Studio).
-# Rysowane 2 px/j., zapis 1,5 px/j. (jak styl 1). Uruchom z korzenia repo: python -I tools/stylB/karty.py
+# 299r1: rysowane i ZAPISYWANE w 2 px/j. (ostre w 4K; prefab ma staly rozmiar w jednostkach, obrazek jest rozciagany - wymiar pliku nie zmienia
+# ukladu), pergamin generowany w natywnej rozdzielczosci, rama mocniejsza z kutym guzem w rogu, zamiast proporcow - mosiezne galazki laurowe.
+# Uruchom z korzenia repo: python -I tools/stylB/karty.py
 import os, sys, math
 import numpy as np
 from PIL import Image
@@ -16,7 +18,7 @@ import ekrany as E
 OUT_CARD = os.path.join(C.IMAGES, 'Card5', C.STYLE_DIR)
 OUT_REP = os.path.join(C.IMAGES, 'Raport618', C.STYLE_DIR)
 S = 2
-OUT_SCALE = 1.5
+OUT_SCALE = 2.0   # 299r1: bylo 1,5 (rozmyte w 4K)
 WOLF = [(0.02, 0.42), (0.10, 0.385), (0.20, 0.355), (0.31, 0.325), (0.38, 0.295), (0.44, 0.235), (0.50, 0.19), (0.555, 0.10), (0.60, 0.00),
         (0.655, 0.09), (0.70, 0.20), (0.79, 0.29), (0.86, 0.43), (0.91, 0.60), (1.00, 0.80), (0.89, 0.775), (0.95, 0.93), (0.82, 0.86),
         (0.84, 1.00), (0.72, 0.90), (0.67, 1.00), (0.60, 0.885), (0.535, 0.975), (0.48, 0.84), (0.40, 0.71), (0.33, 0.615), (0.22, 0.585),
@@ -47,13 +49,16 @@ def card_base(UW, UH, x0, y0, x1, y1, seed, fw=14, corner=60, shadow=(6, 9, 9)):
     """Arkusz B na przezroczystym plotnie UW x UH j. (rysowany 2x): pergamin, rama zelazo+mosiadz, kute naroza, cien."""
     W, H = u(UW), u(UH)
     w, h = u(x1 - x0), u(y1 - y0)
-    col = C.parchment(w, h, seed, wrap=True)
-    col = C.sheet_edge(col, u(fw), burn=0.22, seed=seed, vig=0.26)
+    col = C.parchment(w, h, seed)
+    col = C.sheet_edge(col, u(fw), burn=0.18, seed=seed, vig=0.26)
     sheet = C.rgba(col)
-    sheet = C.over(sheet, C.frame_iron(w, h, u(fw), seed))
+    sheet = C.over(sheet, C.frame_iron(w, h, u(fw), seed, brass_w=max(4, int(round(u(fw) * 0.23)))))
     D = u(corner)
     for wh, (x, y) in (('tl', (0, 0)), ('tr', (w - D, 0)), ('bl', (0, h - D)), ('br', (w - D, h - D))):
-        sheet = C.place(sheet, C.corner_plate(D, seed=seed + len(wh), which=wh), x, y)
+        sheet = C.place(sheet, C.corner_plate(D, seed=seed + len(wh), which=wh, rivets=2), x, y)
+    Bs = int(round(D * 0.5))
+    for (x, y) in ((2, 2), (w - Bs - 2, 2), (2, h - Bs - 2), (w - Bs - 2, h - Bs - 2)):
+        sheet = C.place(sheet, E.boss(Bs, seed + x % 7 + y % 5, 'iron'), x, y)
     out = np.zeros((H, W, 4), np.float32)
     A = np.zeros((H, W), np.float32)
     A[u(y0):u(y0) + h, u(x0):u(x0) + w] = 1
@@ -164,6 +169,44 @@ def pennants(out, cx, y_base, y_top, spread, length, hgt):
     return out
 
 
+def laurel(out, cx, cy, R, side, seed=91, a0=168.0, a1=52.0, n=7):
+    """299r1 (M3): mosiezna galazka laurowa wokol herbu (zamiast generycznych proporcow): lodyga po luku R j. od srodka herbu (cx, cy),
+    od kata a0 (dol) do a1 (gora, 0 = pion), liscie parami, malejace ku koncowi. Relief mosiadzu + cien na pergaminie. side -1 lewa, 1 prawa."""
+    W, H = out.shape[1], out.shape[0]
+
+    def P(t):
+        th = math.radians(a0 + (a1 - a0) * t)
+        return cx + side * R * math.sin(th), cy - R * math.cos(th)
+
+    def fn(d, s_):
+        pts = [P(i / 40) for i in range(41)]
+        d.line([(u(x) * s_, u(y) * s_) for x, y in pts], fill=255, width=max(1, int(round(u(2.2) * s_))))
+        for i in range(n):
+            t = 0.10 + 0.86 * i / max(1, n - 1)
+            x, y = P(t)
+            x2, y2 = P(min(1.0, t + 0.01))
+            ang = math.atan2(y2 - y, x2 - x)
+            L = R * (0.30 - 0.12 * t)
+            Wd = L * 0.30
+            for sg in (-1, 1):
+                a = ang + sg * math.radians(38)
+                ox, oy = x + math.cos(a) * L * 0.5, y + math.sin(a) * L * 0.5
+                poly = []
+                for k in range(24):
+                    q = 2 * math.pi * k / 24
+                    ex, ey = math.cos(q) * L * 0.5, math.sin(q) * Wd * 0.5 * (1 - 0.35 * math.cos(q))
+                    poly.append((u(ox + ex * math.cos(a) - ey * math.sin(a)) * s_, u(oy + ex * math.sin(a) + ey * math.cos(a)) * s_))
+                d.polygon(poly, fill=255)
+        xe, ye = P(1.0)
+        d.ellipse([(u(xe) - u(3)) * s_, (u(ye) - u(3)) * s_, (u(xe) + u(3)) * s_, (u(ye) + u(3)) * s_], fill=255)
+    m = C.mk(W, H, fn)
+    br = C.relief_from_alpha(m, 'brass', seed=seed)
+    br[..., :3] *= 0.86   # mosiadz przygaszony (ozdoba, nie akcent)
+    sh = C.gblur(C.shift(m, u(2), u(3)), u(2.5)) * (1 - m) * 0.45
+    out = C.over(out, C.rgba_col(C.hexc('#1a0e06'), sh))
+    return C.over(out, br)
+
+
 def inset_box(out, x0, y0, x1, y1):
     w, h = u(x1 - x0), u(y1 - y0)
     sdf = C.sdf_poly(w, h, C.plate_pts(w, h, 'oct', u(10)))
@@ -184,8 +227,9 @@ def save_card(img, UW, UH, path):
 
 def heraldic(wolf, card5, out_dir):
     UW, UH = 900, 1040
-    img = card_base(UW, UH, 16, 18, 884, 1022, 6185 if wolf else 6186)
-    img = pennants(img, 450, 196, 66, 154, 150, 56)
+    img = card_base(UW, UH, 16, 18, 884, 1022, 6185 if wolf else 6186, fw=16, corner=64)
+    for sd in (-1, 1):
+        img = laurel(img, 450, 122, 78, sd, seed=91 + sd)
     if wolf:
         img = wolf_shield(img, 450, 58, 116, 132)
     else:
@@ -200,8 +244,9 @@ def heraldic(wolf, card5, out_dir):
 
 def heraldic_tall(wolf, out_dir):
     UW, UH = 500, 880
-    img = card_base(UW, UH, 10, 12, 490, 868, 6235 if wolf else 6236, fw=12, corner=46, shadow=(5, 7, 7))
-    img = pennants(img, 250, 140, 70, 82, 56, 40)
+    img = card_base(UW, UH, 10, 12, 490, 868, 6235 if wolf else 6236, fw=13, corner=50, shadow=(5, 7, 7))
+    for sd in (-1, 1):
+        img = laurel(img, 250, 92, 56, sd, seed=93 + sd)
     if wolf:
         img = wolf_shield(img, 250, 46, 80, 92)
     else:
@@ -246,7 +291,7 @@ def scroll(out_dir):
 
 
 def tip_paper(out_dir):
-    tp = C.parchment(512, 256, 23, wrap=True)
+    tp = C.parchment(512, 256, 23, wrap=True, amp=0.40)   # 299r1: dymek rozciagany - faktura ciszej
     tp = C.sheet_edge(tp, 0, burn=0.18, seed=23, vig=0.26)
     return C.save_png(C.rgba(tp), os.path.join(out_dir, 'card5_tip_paper.png'))
 

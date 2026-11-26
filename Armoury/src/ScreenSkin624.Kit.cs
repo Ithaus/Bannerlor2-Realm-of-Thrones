@@ -774,9 +774,11 @@ namespace Armoury
             if (A == null || ctx == null) return null;
             float l, r, t, b;
             var n9 = A.Nine(art, out l, out r, out t, out b);
-            if (n9 != null) return Slices9(ctx, n9, l, r, t, b);
+            if (n9 != null) return Slices9(ctx, n9, l, r, t, b, A.FillInset(art));
             var n3 = A.Three(art, out l, out r);
             if (n3 != null) return Slices3(ctx, n3, l, r);
+            var crop = A.Crop(art);   // 299r1: pergamin 4K przycinany 1:1
+            if (crop != null) return new ArmCropWidget624(ctx, crop) { DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
             var one = A.Get(art);
             if (one == null) return null;
             return new Widget(ctx) { Sprite = one, DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
@@ -793,12 +795,23 @@ namespace Armoury
         }
 
         /// <summary>Dziewiec wycinkow (rogi stale, boki rozciagane w jednym kierunku, srodek w obu) - s: TL, T, TR, L, C, R, BL, B, BR.</summary>
-        internal static Widget Slices9(UIContext ctx, Sprite[] s, float l, float r, float t, float b)
+        // 299r1: inset >= 0 - srodek (pergamin) od inset j. od brzegu, pod bokami (boki B to przezroczysta winieta nad nim); srodek
+        // ArmCropSprite624 - widzet przycinany 1:1 (pergamin 4K bez rozciagania).
+        internal static Widget Slices9(UIContext ctx, Sprite[] s, float l, float r, float t, float b, float inset = -1f)
         {
             var box = new Widget(ctx) { DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
             var F = SizePolicy.Fixed; var S = SizePolicy.StretchToParent;
             var L = HorizontalAlignment.Left; var R = HorizontalAlignment.Right; var T = VerticalAlignment.Top; var B = VerticalAlignment.Bottom;
-            box.AddChild(Piece(ctx, s[4], S, 0, S, 0, L, T, l, t, r, b));        // srodek najpierw (pod brzegami)
+            float cl = l, ct = t, cr = r, cb = b;
+            if (inset >= 0f) { cl = ct = cr = cb = inset; }
+            var crop = s[4] as ArmCropSprite624;
+            if (crop != null)
+                box.AddChild(new ArmCropWidget624(ctx, crop)
+                {
+                    DoNotAcceptEvents = true, DoNotPassEventsToChildren = true, WidthSizePolicy = S, HeightSizePolicy = S,
+                    HorizontalAlignment = L, VerticalAlignment = T, MarginLeft = cl, MarginTop = ct, MarginRight = cr, MarginBottom = cb,
+                });
+            else box.AddChild(Piece(ctx, s[4], S, 0, S, 0, L, T, cl, ct, cr, cb));        // srodek najpierw (pod brzegami)
             box.AddChild(Piece(ctx, s[1], S, 0, F, t, L, T, l, 0, r, 0));
             box.AddChild(Piece(ctx, s[7], S, 0, F, b, L, B, l, 0, r, 0));
             box.AddChild(Piece(ctx, s[3], F, l, S, 0, L, T, 0, t, 0, b));
