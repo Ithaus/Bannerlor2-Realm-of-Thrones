@@ -208,6 +208,9 @@ namespace Armoury
             // biezacy widok (_v299I) juz zrobiony albo pominiety - limit pomija od nastepnego
             if (_shotClock - _v299Begin > _v299Budget) { FinishViews299("limit " + (int)_v299Budget + " s etapu widokow", _v299I + 1); return; }
             CsHold299();   // 299r1: po misji w srodku etapu - CrashScribe znow wstrzymany
+            // 299r1 recenzja (1, 9): druzyna w osadzie, ktorej nie wybral etap widokow (CrashScribe: town_wait_menus z czasem x4) - wyjazd i czas STOP,
+            // zanim pojdzie nastepny widok (mapa bez menu miasta pod spodem; Enter624 nie bierze cudzej osady za swoja)
+            if (CsHeld299 && _v299Place == null && LeaveForeign299()) { _shotAt = _shotClock + 1.0f; return; }
             // 299r1: pchniecie czasu tylko, gdy CrashScribe dziala (jego "STOI" / wyjscie z menu po 60 s); wstrzymany - bez straty 2,3 s co 25 s
             if (!CsHeld299 && NudgeTime299(gsm)) return;
             _v299I++;
@@ -215,6 +218,7 @@ namespace Armoury
             var v = _v299List[_v299I];
             _v299Wait = 0; _v299Extra = 0; _v299ExtraDone = false; _v299CurShot = false; _v299QuickOff = false; _v299ExtraOff = false;
             _v299Drawn.Reset();
+            _prime299 = null;
             // 299r1: widok, na ktorym gra zawisla w poprzednim biegu (armoury-zdjecia299-pomijane.txt) - pominiety bez otwierania
             string hung = HangSkip299(v.Kind);
             if (hung != null) { Skip299(v, hung); _shotAt = _shotClock + 0.1f; return; }
@@ -362,6 +366,7 @@ namespace Armoury
                     return;
                 }
                 if ((frames < DrawnFrames623 || ms < DrawnMinMs623) && ms < 850) { _shotAt = _shotClock + 0.05f; return; }
+                if (!Prime299("q|" + qk)) { _shotAt = _shotClock + 0.05f; return; }   // 299r1: komunikaty i kursor tuz przed zdjeciem, zdjecie w nastepnym kroku
                 Log.Info(P299 + "zdjecie " + qk + " (po " + ms + " ms, " + frames + " klatek od otwarcia, ekran " + TopNote299() + (_v299QuickOff ? ", warstwa globalna wylaczona" : "") + "): " + Shot(qk) + ".");
                 _v299Shot++;
                 _v299CurShot = true;
@@ -379,17 +384,20 @@ namespace Armoury
                 _shotStage = 244; _v299Extra = 0; _v299ExtraDone = false; _shotAt = _shotClock + 0.3f;
                 return;
             }
-            // 299r1: widok z warunkiem gotowosci (Ready) - zdjecie juz po 1 s, gdy warunek i 5 spokojnych klatek (dotad pelne Wait 1,5-4 s)
-            float need = v.Ready != null && v.Wait <= 2.5f ? Math.Min(v.Wait, 1.0f) : v.Wait;   // sceny 3D (rozmowa 3 s, wyglad 4 s) - pelne Wait
+            // 299r1: widok z warunkiem gotowosci (Ready) - zdjecie juz po 2 s, gdy warunek i 5 spokojnych klatek (dotad pelne Wait 1,5-4 s);
+            // recenzja (5): nie 1 s - okna BK i ekrany z portretami / herbami / animacja wejscia potrzebuja co najmniej 2 s (Steady623 mierzy klatki, nie tresc)
+            float need = v.Ready != null && v.Wait <= 2.5f ? Math.Min(v.Wait, 2.0f) : v.Wait;   // sceny 3D (rozmowa 3 s, wyglad 4 s) - pelne Wait
             bool ready = el >= need && (v.Ready == null || v.Ready()) && _v299Ok;
             if (!ready)
             {
-                if (el < 0.5f || ((int)(el * 4f)) % 4 == 0) ClearMsgs299();   // komunikaty z otwarcia (np. bledy UIExtenderEx) - przed zdjeciem
                 if (el < v.Wait + 10f) { _shotAt = _shotClock + 0.25f; return; }
-                Skip299(v, "widok nie stanal w " + (int)(v.Wait + 10f) + " s (gotowy " + (v.Ready == null || v.Ready() ? "TAK" : "NIE") + ", klatki " + (_v299Ok ? "TAK" : "NIE") + ", ekran " + TopNote299() + ")");
+                bool rd = v.Ready == null || v.Ready();
+                Skip299(v, "widok nie stanal w " + (int)(v.Wait + 10f) + " s (gotowy " + (rd ? "TAK" : "NIE" + (_bk299Why != null && v.Group == "bk" ? ": " + _bk299Why : "")) + ", klatki " + (_v299Ok ? "TAK" : "NIE") + ", ekran " + TopNote299() + ")");
                 _shotStage = 245; _shotAt = _shotClock + 0.25f;
                 return;
             }
+            // 299r1 recenzja (8): komunikaty z otwarcia (np. bledy UIExtenderEx) czyszczone, gdy widok gotowy - zdjecie w nastepnym kroku
+            if (!Prime299("v|" + v.Kind)) { _shotAt = _shotClock + 0.1f; return; }
             Log.Info(P299 + "zdjecie " + v.Kind + _v299Drawn.Note + " (ekran " + TopNote299() + "): " + Shot(v.Kind) + ".");
             _v299Shot++;
             _v299CurShot = true;
@@ -438,6 +446,7 @@ namespace Armoury
         {
             float el = _shotClock - _v299At;
             if (!_v299Ok && el < 8f) { _shotAt = _shotClock + 0.25f; return; }
+            if (_v299Ok && !Prime299("o|" + v.Kind)) { _shotAt = _shotClock + 0.1f; return; }
             if (_v299Ok)
             {
                 Log.Info(P299 + "zdjecie " + v.Kind + "-off (warstwa globalna wylaczona: " + GlobalSkin299Find() + ")" + _v299Drawn.Note + ": " + Shot(v.Kind + "-off") + ".");
@@ -479,6 +488,7 @@ namespace Armoury
             {
                 // 299r1: para -off dodatku (warstwa globalna wylaczona; jak TakeOff299 - 1,2 s na odczyt klucza, potem 5 spokojnych klatek, najwyzej 8 s)
                 if (el < 1.2f || !_v299Ok && el < 8f) { _shotAt = _shotClock + 0.25f; return; }
+                if (_v299Ok && !Prime299("xo|" + xk)) { _shotAt = _shotClock + 0.1f; return; }
                 if (_v299Ok) { Log.Info(P299 + "zdjecie " + xk + "-off (warstwa globalna wylaczona)" + _v299Drawn.Note + ": " + Shot(xk + "-off") + "."); _v299Shot++; }
                 else SkipK299(xk + "-off", "stan bez warstwy nie stanal w 8 s");
                 if (_v299OffOn) { GlobalSkin299(-1); _v299OffOn = false; }
@@ -487,12 +497,8 @@ namespace Armoury
                 return;
             }
             bool ok = _v299Ok && (x.Ready == null || x.Ready());
-            if (!ok && el < x.Wait + 8f)
-            {
-                if (((int)(el * 4f)) % 4 == 0) ClearMsgs299();
-                _shotAt = _shotClock + 0.25f;
-                return;
-            }
+            if (!ok && el < x.Wait + 8f) { _shotAt = _shotClock + 0.25f; return; }
+            if (ok && !Prime299("x|" + xk)) { _shotAt = _shotClock + 0.1f; return; }
             if (ok)
             {
                 Log.Info(P299 + "zdjecie " + xk + _v299Drawn.Note + " (ekran " + TopNote299() + "): " + Shot(xk) + ".");

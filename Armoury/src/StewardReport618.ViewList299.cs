@@ -121,7 +121,35 @@ namespace Armoury
             var t = RType299("BannerKings.UI.UIManager");
             var inst = t != null ? RGet299(t, "Instance") : null;
             var mv = inst != null ? RGet299(inst, "mapView") : null;
-            return mv != null && RGet299(mv, "Layer") != null && RGet299(mv, "VM") != null;
+            if (mv == null || RGet299(mv, "VM") == null) { _bk299Why = "brak okna albo ViewModelu BK (opcja BK wylaczona?)"; return false; }
+            // 299r1 recenzja (6): warstwa naprawde na ekranie mapy i widoczna tresc (bk-religie: Layer i VM sa, a okna nie widac - zdjecie samej mapy)
+            var layer = RGet299(mv, "Layer") as TaleWorlds.ScreenSystem.ScreenLayer;
+            var scr = ScreenManager.TopScreen;
+            bool onScreen = false;
+            try { if (layer != null && scr != null) foreach (var x in scr.Layers) if (ReferenceEquals(x, layer)) { onScreen = true; break; } } catch { onScreen = layer != null; }
+            if (!onScreen) { _bk299Why = "warstwa okna BK nie na ekranie (" + TopNote299() + ")"; return false; }
+            int vis = 0;
+            try
+            {
+                var ctx = RGet299(layer, "UIContext");
+                var root = ctx != null ? RGet299(ctx, "Root") as TaleWorlds.GauntletUI.BaseTypes.Widget : null;
+                vis = root != null ? VisibleWidgets299(root, 0) : -1;
+            }
+            catch { vis = -1; }
+            if (vis >= 0 && vis < 12) { _bk299Why = "okno BK bez widocznej tresci (" + vis + " widocznych elementow)"; return false; }
+            _bk299Why = null;
+            return true;
+        }
+
+        private static string _bk299Why;   // powod "nie gotowe" ostatniego BkShown299 (do linii POMINIETE)
+
+        /// <summary>Widoczne elementy drzewa (tylko przez widocznych rodzicow), najwyzej 400 - tresc okna jest, gdy kilkanascie.</summary>
+        private static int VisibleWidgets299(TaleWorlds.GauntletUI.BaseTypes.Widget w, int depth)
+        {
+            if (w == null || !w.IsVisible || depth > 24) return 0;
+            int n = depth > 0 ? 1 : 0;
+            for (int i = 0; i < w.ChildCount && n < 400; i++) n += VisibleWidgets299(w.GetChild(i), depth + 1);
+            return n;
         }
 
         private static string Diplo299(string type, string method, object arg)

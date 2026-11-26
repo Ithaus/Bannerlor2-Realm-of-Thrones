@@ -3,6 +3,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
+using HarmonyLib;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Encounters;
+using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
 
@@ -12,14 +16,15 @@ namespace Armoury
     /// 299r1 - OSLONY ZDJEC "KAZDY WIDOK" (krytyka A1/C1: widoki nie te, kursor i dymki, komunikaty na zdjeciach, zawieszenie na widoku):
     ///  1. ZAWIESZENIE: przed kazdym widokiem / krokiem plik CrashScribe\armoury-zdjecia299-widok.txt = "START|nazwa|czas", po nim "OK|nazwa|czas".
     ///     Start nastepnego procesu: zostal START i w CrashScribe jest hang-*.log albo crash*.log z czasem po starcie widoku - nazwa trafia do
-    ///     CrashScribe\armoury-zdjecia299-pomijane.txt (nazwa TAB powod) i ten widok jest odtad POMINIETY z powodem (plik czyta skrypt i czlowiek;
-    ///     usuniecie linii = widok znow probowany). START bez pliku zawieszenia (bieg zabity limitem, recznie) - tylko linia w logu, bez pomijania.
+    ///     CrashScribe\armoury-zdjecia299-pomijane.txt (nazwa TAB powod TAB data) i ten widok jest POMINIETY z powodem przez 24 h od daty (potem
+    ///     jedna proba od nowa - zawieszenie z innej przyczyny nie wylacza widoku na zawsze; linia bez daty = recznie, na stale; usuniecie linii =
+    ///     widok znow probowany). START bez pliku zawieszenia (bieg zabity limitem, recznie) - tylko linia w logu, bez pomijania.
     ///  2. CRASHSCRIBE NA CZAS WIDOKOW KAMPANII: autotest CrashScribe w etapie Settle/Run sam prowadzi gre (bieg A 26.11: w trakcie zdjec osadzil druzyne
     ///     w The Eyrie z czekaniem x4 - widoki mapy mialy menu miasta i dymek osady pod spodem; "odblokowanie" konczylo rozmowe na mapie po 1 s).
-    ///     Na czas etapow 240-247 etap CrashScribe (Autotest.Now) jest odbiciem ustawiany na Off (Tick nic nie robi poza zamykaniem okien i limitem
-    ///     czasu), a na koniec wraca przez Autotest.Go(etap, teraz) - zegar etapu od nowa, bez falszywego "STOI" i "osadzanie 600 s".
-    ///  3. KURSOR: przed otwarciem widoku i przed kazdym dodatkiem kursor na prawy brzeg ekranu (40% wysokosci) i zgaszony dymek - dymki nie zaslaniaja.
-    ///  4. KOMUNIKATY: przed widokiem i w trakcie czekania na zdjecie InformationManager.ClearAllMessages (logi CrashScribe, RBM, UIExtenderEx, kampanii).
+    ///     Na czas etapow 240-247 kroki StepRun/StepSettle CrashScribe sa pomijane latka Harmony (etap zostaje - te same odpowiedzi okienek),
+    ///     druzyna wychodzi z osady osadzonej przez CrashScribe, czas STOP; na koniec zerowanie jak PhotosOver CrashScribe (miasto od nowa, doba niepelna).
+    ///  3. KURSOR: przed otwarciem widoku, przed kazdym dodatkiem i tuz przed zdjeciem kursor w lewy gorny rog (1,1) i zgaszony dymek.
+    ///  4. KOMUNIKATY: InformationManager.ClearAllMessages, gdy widok gotowy, a zdjecie w nastepnym kroku (Prime299).
     /// Wszystko tylko pod flaga autotestu zdjec; wyglad gry nie jest zmieniany.
     /// </summary>
     internal static partial class StewardReport618
@@ -28,6 +33,7 @@ namespace Armoury
         private const string Skip299File = "armoury-zdjecia299-pomijane.txt";
         private static Dictionary<string, string> _hang299Skip;   // nazwa -> powod (raz na proces)
         private static string _hang299Cur;
+        private const int Skip299Hours = 24;   // wpis zawieszenia wazny dobe (recenzja 299r1 pkt 13)
 
         /// <summary>Raz na proces: wynik poprzedniego biegu (znacznik START + plik zawieszenia) i lista pomijanych.</summary>
         private static void HangLoad299()
@@ -49,8 +55,8 @@ namespace Armoury
                         if (proof != null)
                         {
                             string why = "gra zawisla albo padla na tym widoku w biegu " + p[2] + " (" + proof + ")";
-                            File.AppendAllText(Path.Combine(dir, Skip299File), p[1] + "\t" + why + Environment.NewLine);
-                            Log.Info(P299 + "ZAWIESZENIE w poprzednim biegu na " + p[1] + " (" + proof + ") - dopisane do " + Skip299File + ", odtad POMINIETE.");
+                            File.AppendAllText(Path.Combine(dir, Skip299File), p[1] + "\t" + why + "\t" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + Environment.NewLine);
+                            Log.Info(P299 + "ZAWIESZENIE w poprzednim biegu na " + p[1] + " (" + proof + ") - dopisane do " + Skip299File + ", POMINIETE przez " + Skip299Hours + " h.");
                         }
                         else Log.Info(P299 + "poprzedni bieg skonczyl sie w trakcie " + p[1] + " (" + p[2] + "), ale bez hang-*.log / crash*.log - nie pomijam (limit czasu albo wyjscie).");
                     }
@@ -61,14 +67,27 @@ namespace Armoury
             try
             {
                 string f = Path.Combine(dir, Skip299File);
+                var old = new List<string>();
                 if (File.Exists(f))
                     foreach (var line in File.ReadAllLines(f))
                     {
                         if (string.IsNullOrWhiteSpace(line) || line.TrimStart().StartsWith("#", StringComparison.Ordinal)) continue;
-                        int tab = line.IndexOf('\t');
-                        string k = (tab > 0 ? line.Substring(0, tab) : line).Trim();
-                        if (k.Length > 0) _hang299Skip[k] = tab > 0 ? line.Substring(tab + 1).Trim() : "zawieszenie w poprzednim biegu";
+                        string[] c = line.Split('\t');
+                        string k = c[0].Trim();
+                        if (k.Length == 0) continue;
+                        DateTime added;
+                        if (c.Length >= 3 && DateTime.TryParseExact(c[2].Trim(), "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out added)
+                            && DateTime.Now - added > TimeSpan.FromHours(Skip299Hours))
+                        {
+                            _hang299Skip.Remove(k);   // starszy wpis tego samego widoku wygasl - liczy sie najnowszy
+                            if (old.IndexOf(k) < 0) old.Add(k);
+                            continue;
+                        }
+                        old.Remove(k);
+                        _hang299Skip[k] = c.Length >= 2 && c[1].Trim().Length > 0 ? c[1].Trim() : "zawieszenie w poprzednim biegu";
                     }
+                old.RemoveAll(x => _hang299Skip.ContainsKey(x));
+                if (old.Count > 0) Log.Info(P299 + "wpisy zawieszen starsze niz " + Skip299Hours + " h (" + Skip299File + ") - widoki probowane znow: " + string.Join(", ", old.ToArray()) + ".");
                 if (_hang299Skip.Count > 0) Log.Info(P299 + "widoki pomijane po zawieszeniu (" + Skip299File + "): " + string.Join(", ", new List<string>(_hang299Skip.Keys).ToArray()) + ".");
             }
             catch (Exception e) { Stumble("HangLoad299 lista", e); }
@@ -114,16 +133,27 @@ namespace Armoury
             _hang299Cur = null;
         }
 
+        /// <summary>Znacznik OK tylko, gdy biezacy START ma ten przedrostek (koniec misji nie kasuje znacznika widoku kampanii).</summary>
+        internal static void HangDoneIf299(string prefix)
+        {
+            if (_hang299Cur != null && prefix != null && _hang299Cur.StartsWith(prefix, StringComparison.Ordinal)) HangDone299();
+        }
+
         private static void HangWrite299(string text)
         {
             try { File.WriteAllText(Path.Combine(ShotDir(), Hang299File), text); }
             catch (Exception e) { Stumble("HangWrite299", e); }
         }
 
-        // ------------------------------------------------------------ CrashScribe: etap Off na czas widokow kampanii
+        // ------------------------------------------------------------ CrashScribe: kroki Settle/Run wstrzymane na czas widokow kampanii
 
-        private static object _cs299Old;     // etap CrashScribe sprzed wstrzymania (Autotest.Stage); null - nie wstrzymany
-        private static FieldInfo _cs299Now;
+        // 299r1 recenzja: etap CrashScribe ZOSTAJE (Settle/Run) - PreferDecline dalej true, okienka dostaja te same odpowiedzi co w biegu;
+        // latka Harmony (prefiks) na Autotest.StepRun / StepSettle zwraca false, gdy wstrzymane (duze metody - bez ryzyka wklejenia przez JIT,
+        // w przeciwienstwie do malego gettera PreferDecline). Limit czasu i zamykanie okien (Tick -> AutotestUi.Handle) dzialaja jak dotad.
+        private static bool _cs299Held, _cs299Patched, _cs299PatchFail;
+        private static string _cs299Stage;    // etap z chwili wstrzymania (do logu)
+        private static string _cs299Said;     // ostatnia linia "bez wstrzymania" - raz, nie przy kazdym widoku
+        private static int _cs299LeaveTries;
         private static Type _cs299T;
 
         private static Type CsAutotest299()
@@ -151,70 +181,188 @@ namespace Armoury
             catch { return null; }
         }
 
-        internal static bool CsHeld299 { get { return _cs299Old != null; } }
+        internal static bool CsHeld299 { get { return _cs299Held; } }
 
-        /// <summary>Wstrzymanie autotestu CrashScribe (tylko z etapu Settle albo Run - inne etapy: bitwa, zapis, wyjscie - bez zmian).</summary>
-        private static void CsHold299()
+        /// <summary>Prefiks Harmony na CrashScribe.Autotest.StepRun / StepSettle: false = krok pominiety (wstrzymany na czas widokow 299).</summary>
+        private static bool CsStepPrefix299() { return !_cs299Held; }
+
+        private static bool CsPatch299(Type t)
         {
-            if (_cs299Old != null) return;
+            if (_cs299Patched) return true;
+            if (_cs299PatchFail) return false;
             try
             {
-                var t = CsAutotest299();
-                _cs299Now = t != null ? t.GetField("Now", RF299) : null;
-                if (_cs299Now == null) { Log.Info(P299 + "CrashScribe.Autotest.Now niedostepne - autotest CrashScribe dziala w trakcie widokow."); return; }
-                var cur = _cs299Now.GetValue(null);
-                string n = cur != null ? cur.ToString() : "?";
-                if (n != "Settle" && n != "Run") { Log.Info(P299 + "etap CrashScribe " + n + " - bez wstrzymania."); return; }
-                _cs299Old = cur;
-                _cs299Now.SetValue(null, Enum.Parse(_cs299Now.FieldType, "Off"));
-                Log.Info(P299 + "autotest CrashScribe WSTRZYMANY na czas widokow kampanii (etap " + n + " -> Off; limit czasu i zamykanie okien dzialaja).");
+                var pre = new HarmonyMethod(typeof(StewardReport618).GetMethod(nameof(CsStepPrefix299), BindingFlags.NonPublic | BindingFlags.Static));
+                var h = new Harmony("armoury.zdjecia299.crashscribe");
+                int n = 0;
+                foreach (var name in new[] { "StepRun", "StepSettle" })
+                {
+                    var m = t.GetMethod(name, RF299);
+                    if (m == null) { Log.Info(P299 + "CrashScribe.Autotest." + name + " niedostepne."); continue; }
+                    h.Patch(m, prefix: pre);
+                    n++;
+                }
+                if (n == 0) { _cs299PatchFail = true; return false; }
+                _cs299Patched = true;
+                return true;
             }
-            catch (Exception e) { Stumble("CsHold299", e); _cs299Old = null; }
+            catch (Exception e) { Stumble("CsPatch299", e); _cs299PatchFail = true; return false; }
         }
 
-        /// <summary>Powrot etapu CrashScribe (Autotest.Go(etap, teraz, opis) - zegar etapu od nowa; zapas: samo pole Now).</summary>
-        private static void CsRelease299(string why)
+        private static void CsSay299(string text)
         {
-            var old = _cs299Old;
-            if (old == null) return;
-            _cs299Old = null;
+            if (text == _cs299Said) return;
+            _cs299Said = text;
+            Log.Info(P299 + text);
+        }
+
+        /// <summary>Wstrzymanie krokow autotestu CrashScribe (tylko etap Settle albo Run - bitwa, zapis, wyjscie bez zmian) i czas kampanii STOP.</summary>
+        private static void CsHold299()
+        {
+            if (_cs299Held) return;
             try
             {
                 var t = CsAutotest299();
-                if (t == null || _cs299Now == null) return;
-                // etap zmieniony w miedzyczasie przez CrashScribe (koniec biegu, limit) - nie cofamy
-                var cur = _cs299Now.GetValue(null);
-                if (cur == null || cur.ToString() != "Off") { Log.Info(P299 + "CrashScribe w etapie " + cur + " - bez powrotu do " + old + "."); return; }
+                string n = CsStage299();
+                if (t == null || n == null) { CsSay299("CrashScribe.Autotest niedostepne - autotest CrashScribe dziala w trakcie widokow."); return; }
+                if (n != "Settle" && n != "Run") { CsSay299("etap CrashScribe " + n + " - bez wstrzymania."); return; }
+                if (!CsPatch299(t)) { CsSay299("latka CrashScribe StepRun/StepSettle nieudana - autotest CrashScribe dziala w trakcie widokow."); return; }
+                _cs299Held = true;
+                _cs299Stage = n;
+                _cs299Said = null;
+                _cs299LeaveTries = 0;
+                StopTime299();
+                Log.Info(P299 + "autotest CrashScribe WSTRZYMANY na czas widokow kampanii (etap " + n + " zostaje, kroki Settle/Run pominiete; limit czasu, zamykanie okien i odpowiedzi okienek jak w biegu; czas STOP).");
+            }
+            catch (Exception e) { Stumble("CsHold299", e); _cs299Held = false; }
+        }
+
+        /// <summary>Powrot krokow CrashScribe. Jak CrashScribe.Autotest.PhotosOver: miasto do osadzenia od nowa (bez wpisu do BadTowns), zegary postoju
+        /// i etapu od teraz, doba biezaca niepelna (bez zawyzonej sredniej s/dobe).</summary>
+        private static void CsRelease299(string why)
+        {
+            if (!_cs299Held) return;
+            _cs299Held = false;
+            _cs299Said = null;
+            try
+            {
+                var t = CsAutotest299();
+                string cur = CsStage299();
+                if (t == null) return;
+                if (cur != "Settle" && cur != "Run") { Log.Info(P299 + "CrashScribe w etapie " + cur + " - kroki wznowione bez zerowania (" + why + ")."); return; }
                 double now = 0;
                 var clock = t.GetField("Clock", RF299);
                 var sw = clock != null ? clock.GetValue(null) as System.Diagnostics.Stopwatch : null;
                 if (sw != null) now = sw.Elapsed.TotalSeconds;
-                var go = t.GetMethod("Go", RF299, null, new[] { _cs299Now.FieldType, typeof(double), typeof(string) }, null);
-                if (go != null && sw != null) go.Invoke(null, new object[] { old, now, "Armoury: koniec widokow kampanii 299 (" + why + ") - powrot do etapu " + old });
-                else _cs299Now.SetValue(null, old);
-                foreach (var fn in new[] { "_lastMoveAt", "_lastAction", "_lastStallDiag" })
+                CsSet299(t, "_placedTown", null);
+                CsSet299(t, "_waitingLogged", false);
+                CsSet299(t, "_lastAction", 0.0);
+                CsSet299(t, "_placeTries", 0);
+                CsSet299(t, "_partialNote", "niepelna - widoki Armoury 299 w trakcie doby");
+                CsSet299(t, "_firstPartial", true);
+                if (sw != null)
                 {
-                    var f = t.GetField(fn, RF299);
-                    if (f != null && f.FieldType == typeof(double) && sw != null) f.SetValue(null, now);
+                    foreach (var fn in new[] { "_lastMoveAt", "_lastStallDiag", "_lastDayAt", "_stageSince" }) CsSet299(t, fn, now);
                 }
-                Log.Info(P299 + "autotest CrashScribe wznowiony (etap " + old + ", " + why + ").");
+                try
+                {
+                    var c = Campaign.Current;
+                    if (c != null)
+                    {
+                        CsSet299(t, "_stallTicks", c.CurrentTickCount);
+                        CsSet299(t, "_lastTicks", CampaignTime.Now.ToMilliseconds);
+                    }
+                }
+                catch { }
+                Log.Info(P299 + "autotest CrashScribe wznowiony (etap " + cur + ", przed wstrzymaniem " + _cs299Stage + ", " + why + ").");
             }
-            catch (Exception e) { Stumble("CsRelease299", e); try { if (_cs299Now != null) _cs299Now.SetValue(null, old); } catch { } }
+            catch (Exception e) { Stumble("CsRelease299", e); }
+        }
+
+        private static void CsSet299(Type t, string name, object v)
+        {
+            try
+            {
+                var f = t.GetField(name, RF299);
+                if (f == null) return;
+                if (v == null) { if (!f.FieldType.IsValueType) f.SetValue(null, null); return; }
+                if (f.FieldType.IsInstanceOfType(v)) f.SetValue(null, v);
+            }
+            catch { }
+        }
+
+        private static void StopTime299()
+        {
+            try
+            {
+                var c = Campaign.Current;
+                if (c != null && !c.TimeControlModeLock && c.TimeControlMode != CampaignTimeControlMode.Stop) c.TimeControlMode = CampaignTimeControlMode.Stop;
+            }
+            catch (Exception e) { Stumble("StopTime299", e); }
+        }
+
+        /// <summary>299r1 recenzja: druzyna w osadzie, ktorej nie wybral etap widokow (CrashScribe osadza ja w town_wait_menus z czasem x4) -
+        /// koniec czekania, wyjazd jak "Leave", czas STOP. true - cos zrobione (nastepny krok za chwile); false - druzyna na mapie albo 4 proby za nami.</summary>
+        private static bool LeaveForeign299()
+        {
+            var mp = MobileParty.MainParty;
+            if (mp == null) return false;
+            if (mp.CurrentSettlement == null && PlayerEncounter.Current == null) { _cs299LeaveTries = 0; return false; }
+            if (mp.MapEvent != null || mp.SiegeEvent != null) return false;   // bitwa / oblezenie - nie przerywamy (widoki i tak czekaja na mape)
+            if (++_cs299LeaveTries > 4)
+            {
+                if (_cs299LeaveTries == 5) Log.Info(P299 + "druzyna nie wychodzi z osady " + (mp.CurrentSettlement != null ? mp.CurrentSettlement.Name.ToString() : "-") + " (menu " + (Cur624() ?? "-") + ") - widoki mapy moga miec menu osady pod spodem.");
+                return false;
+            }
+            try
+            {
+                StopTime299();
+                var mc = Campaign.Current != null ? Campaign.Current.CurrentMenuContext : null;
+                string id = Cur624();
+                if (mc != null && mc.GameMenu != null && id != null && id.IndexOf("wait", StringComparison.Ordinal) >= 0) { try { mc.GameMenu.EndWait(); } catch { } }
+                string where = mp.CurrentSettlement != null ? mp.CurrentSettlement.Name.ToString() : "spotkanie";
+                if (PlayerEncounter.Current != null)
+                {
+                    if (mp.CurrentSettlement != null) PlayerEncounter.LeaveSettlement();
+                    PlayerEncounter.Finish(true);
+                }
+                else if (mp.CurrentSettlement != null) PlayerEncounter.LeaveSettlement();
+                _s624Entered = false;
+                StopTime299();
+                Log.Info(P299 + "wyjazd z osady " + where + " (menu " + (id ?? "-") + ", osadzona przez autotest CrashScribe) - widoki mapy bez menu osady, czas STOP.");
+            }
+            catch (Exception e) { Stumble("LeaveForeign299", e); }
+            return true;
         }
 
         // ------------------------------------------------------------ kursor, dymki, komunikaty
 
-        /// <summary>Kursor na prawy brzeg ekranu (poza panelami) i zgaszony dymek.</summary>
+        /// <summary>Kursor w lewy gorny rog ekranu (1,1) i zgaszony dymek. Recenzja 299r1: prawy brzeg na 40% wysokosci trafial w kolumne
+        /// powiadomien mapy i w druzyny/osady; lewy gorny rog: na mapie skraj nieba/terenu bez tabliczek, na ekranach pelnych - ozdobna rama,
+        /// okna BK i karty sa wysrodkowane.</summary>
         internal static void MouseAway299()
         {
             try
             {
                 var r = TaleWorlds.InputSystem.Input.Resolution;
-                if (r.x > 10f && r.y > 10f) TaleWorlds.InputSystem.Input.SetMousePosition((int)r.x - 2, (int)(r.y * 0.4f));
+                if (r.x > 10f && r.y > 10f) TaleWorlds.InputSystem.Input.SetMousePosition(1, 1);
             }
             catch (Exception e) { Stumble("MouseAway299", e); }
             try { InformationManager.HideTooltip(); } catch { }
         }
+
+        /// <summary>299r1 recenzja (8): przygotowanie zdjecia - komunikaty wyczyszczone, kursor w rogu, dymek zgaszony, a zdjecie w NASTEPNYM kroku.
+        /// true - przygotowane wczesniej dla tego klucza (rob zdjecie teraz); false - wlasnie przygotowane (wolajacy wraca za 0,1 s).</summary>
+        internal static bool Prime299(string key, bool mouse = true)
+        {
+            if (_prime299 == key) { _prime299 = null; return true; }
+            _prime299 = key;
+            ClearMsgs299();
+            if (mouse) MouseAway299();
+            else { try { InformationManager.HideTooltip(); } catch { } }
+            return false;
+        }
+        private static string _prime299;
 
         /// <summary>Lista komunikatow (logi modow i kampanii) wyczyszczona przed zdjeciem.</summary>
         internal static void ClearMsgs299()

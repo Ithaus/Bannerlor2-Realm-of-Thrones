@@ -170,7 +170,7 @@ namespace Armoury
             int clans, fiefs, parties, men;
             Count(river, out clans, out fiefs, out parties, out men);
             Card5Ask.Decide(new InquiryData("The King in the North and the Trident",
-                "Before Riverrun the river lords kneel to Robb Stark as the northmen did before them. (Autotest photo: the numbers are those of " + Card5Deal.Nm(river) + " today.)", true, false, "Continue", null, Nop, null),
+                "Before Riverrun the river lords kneel to Robb Stark as the northmen did before them.", true, false, "Continue", null, Nop, null),
                 KingInTheNorth.UnionDeal622(river, north, clans, clans, 0, fiefs, parties, men, null), true);
             return null;
         }
@@ -184,7 +184,7 @@ namespace Armoury
             Count(reach, out clans, out fiefs, out parties, out men);
             var r = new KingInTheNorth.FoldResult { Clans = clans, Moved = clans, Fiefs1 = fiefs, Parties1 = parties, Men1 = men };
             Card5Ask.Decide(new InquiryData("The Reach Bends the Knee",
-                "After the Blackwater, House Tyrell and the lords of the Reach swear fealty to the Iron Throne. (Autotest photo: the numbers are those of " + Card5Deal.Nm(reach) + " today.)", true, false, "Continue", null, Nop, null),
+                "After the Blackwater, House Tyrell and the lords of the Reach swear fealty to the Iron Throne.", true, false, "Continue", null, Nop, null),
                 ReachJoinsCrown.FoldDeal622(r, crown, null), true);
             return null;
         }
@@ -223,7 +223,7 @@ namespace Armoury
             try { limit = (long)Math.Floor(Math.Max(0, Math.Min(728, s.RoyalWarWageLoanLimitDays)) * Math.Max(0, DebtLadder.DebtD(Clan.PlayerClan))); } catch { limit = 0; }
             try { owed = DebtLadder.CrownLoanOf(Clan.PlayerClan); } catch { owed = 0; }
             long want = Math.Max(0, limit - owed);
-            Card5Ask.Decide(new InquiryData("A loan from the crown", "Your house has served its free days in the armies of " + Card5Deal.Nm(k) + " this year. The crown no longer gives war wages away - it lends them, and only to houses in need. (Autotest photo: the sum is the room under your limit today.)",
+            Card5Ask.Decide(new InquiryData("A loan from the crown", "Your house has served its free days in the armies of " + Card5Deal.Nm(k) + " this year. The crown no longer gives war wages away - it lends them, and only to houses in need.",
                 true, true, "Accept the loan", "Refuse", Nop, Nop), CrownWarLoan431.LoanDeal622(s, k, want, limit), true);
             return null;
         }

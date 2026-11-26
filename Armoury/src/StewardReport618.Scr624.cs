@@ -201,6 +201,7 @@ namespace Armoury
                         _scrWait624 = 0;
                         _scrDrawn624.Reset();
                         string why = ScrDefault624;
+                        MouseAway299(); ClearMsgs299();   // 299r1 recenzja (7): kursor w rogu (dymki), czyste komunikaty przed otwarciem ekranu
                         ScrOpen624(s, ref why);
                         if (why == ScrDefault624) why = ScrOpenDefault624(s);
                         if (why != null)
@@ -257,6 +258,7 @@ namespace Armoury
                     {
                         string shot = null;
                         float wait = 1.0f;
+                        MouseAway299(); ClearMsgs299();   // 299r1: przed akcja dodatku (klik, przewiniecie) kursor w rogu
                         if (ScreenSkin624.Active == s) ScrExtra624(s, _scrStep624, ref shot, ref wait);
                         if (shot == null) { _shotStage = 215; _shotAt = _shotClock + 0.25f; return; }
                         _scrShot624 = shot;

@@ -1,5 +1,17 @@
 # DZIENNIK ZMIAN
 
+### 299r1-autotest (poprawki po recenzji 95e0af63)
+- **CrashScribe: etap zostaje, kroki wstrzymane:** zamiast odbicia etapu na Off (zmienialo odpowiedzi okienek - PreferDecline false = "Tak") latka Harmony (prefiks) na CrashScribe.Autotest.StepRun / StepSettle pomija kroki, gdy wstrzymane. Etap Settle/Run zostaje, wiec okienka dostaja te same odpowiedzi co w biegu; latka na duzych metodach (getter PreferDecline mogl byc wklejony przez JIT). Linia "etap CrashScribe X - bez wstrzymania" / "niedostepne" raz, nie przy kazdym widoku.
+- **Druzyna w osadzie CrashScribe:** przed kazdym widokiem (takze po misji w srodku etapu) - druzyna w osadzie, ktorej nie wybral etap widokow: koniec czekania (EndWait), wyjazd (LeaveSettlement + Finish), czas STOP; do 4 prob, potem linia w logu. Przy wstrzymaniu czas STOP.
+- **Powrot CrashScribe jak jego PhotosOver:** _placedTown = null (miasto nie trafia do BadTowns), _lastAction/_placeTries od zera, _lastMoveAt/_lastStallDiag/_stageSince/_lastDayAt = teraz, _stallTicks/_lastTicks z kampanii, _firstPartial = true ("niepelna - widoki Armoury 299 w trakcie doby") - doba z widokami nie zawyza sredniej s/dobe.
+- **Znacznik zawieszenia po misji:** OK takze przy koncu misji, wyjatku kroku i koncu gry (tylko gdy START jest krokiem misji). Wpisy armoury-zdjecia299-pomijane.txt z data, wazne 24 h (potem widok probowany znow; linia bez daty = na stale).
+- **Kursor:** lewy gorny rog (1,1) zamiast prawego brzegu na 40% (kolumna powiadomien mapy, druzyny i osady). Takze przed kazdym krokiem lancucha 624, przed otwarciem ekranu 624 i jego dodatkami (bieg C).
+- **Komunikaty tuz przed zdjeciem:** Prime299 - gdy widok gotowy: ClearAllMessages, kursor w rog, dymek zgaszony, a zdjecie w NASTEPNYM kroku (widoki, -off, dodatki, okna szybkie, menu glowne; misja bez ruszania myszy). Shot() czysci komunikaty takze dla zdjec lancucha 618/624, kart, 623p i karta5.
+- **Okna BK:** zdjecie po co najmniej 2 s (dotad 1 s - portrety, herby, animacja wejscia). BkShown299 sprawdza teraz, czy warstwa jest na ekranie i ma widoczna tresc (>= 12 widocznych elementow) - inaczej POMINIETE z powodem (bk-religie).
+- **Atrapy na kartach (kryt-c1 A3):** usuniete "(Autotest photo: ...)" z kart decyzji i "Shown for the photo..." z wyborow kart sklepu.
+- **Skrypt:** limit lapie tez "limit N s (misja w toku)", "od X" = pierwszy pominiety w kolejnosci logu; lista po zawieszeniu z data wpisu.
+- **Status:** DO SPRAWDZENIA (build Release 0 bledow; gry nie uruchamialem, nic nie wgrane).
+
 ### 299r1-autotest
 - **CrashScribe wstrzymany na czas widokow kampanii:** w biegu A autotest CrashScribe sam prowadzil gre (osadzil druzyne w The Eyrie z czekaniem x4 - widoki mapy mialy menu miasta i dymek osady pod spodem; "odblokowanie" konczylo rozmowe na mapie po 1 s). Teraz etap CrashScribe (Settle/Run) idzie odbiciem na Off na czas etapow 240-247 (limit czasu i zamykanie okien dzialaja), powrot przez Autotest.Go (zegar etapu od nowa); w misji w srodku etapu - wznowiony. Bez pchania czasu co 25 s (oszczednosc ok. 2,3 s na 25 s).
 - **Zawieszenie na widoku:** znacznik CrashScribe\armoury-zdjecia299-widok.txt (START/OK przed i po kazdym widoku, dodatku i kroku misji). Nastepny bieg: START + hang-*.log / crash*.log po starcie widoku -> nazwa do CrashScribe\armoury-zdjecia299-pomijane.txt, widok POMINIETY z powodem (usuniecie linii = znow probowany). START bez pliku zawieszenia (limit, reczne wyjscie) - tylko linia w logu.

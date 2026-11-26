@@ -95,6 +95,7 @@ namespace Armoury
         {
             if (_m299 == null || !ReferenceEquals(b, _m299)) return;
             OffBack299();
+            HangDoneIf299(_m299Kind + "-");   // 299r1 recenzja (3): koniec misji w trakcie kroku - znacznik START nie zostaje
             if (_m299Steps != null)
             {
                 for (int i = _m299I; i < _m299Steps.Count; i++)
@@ -116,6 +117,7 @@ namespace Armoury
         private static void MissionGameEnd299()
         {
             OffBack299();
+            HangDoneIf299(_m299Kind + "-");
             MenuOffBack299();
             _m299 = null; _m299Steps = null; _m299Watch = null; _m299Watching = null;
         }
@@ -318,6 +320,7 @@ namespace Armoury
             {
                 Stumble("MissionStep299", e);
                 OffBack299();
+                HangDoneIf299(_m299Kind + "-");
                 var s = _m299Watching ?? (_m299Steps != null && _m299I < _m299Steps.Count ? _m299Steps[_m299I] : null);
                 if (s != null) { SkipM299(s.Name, "wyjatek " + e.GetType().Name); try { if (s.Undo != null) s.Undo(m); } catch { } }
                 if (_m299Watching != null) _m299Watching = null; else _m299I++;
@@ -406,6 +409,7 @@ namespace Armoury
             }
             if (!take) return;
             if (watch && s.When != null && s.Name == "rozmowa" && !s.When(m)) { SkipM299(s.Name, "rozmowa skonczona przed zdjeciem"); EndStep299(m, s, watch); return; }
+            if (!Prime299("m|" + kind, false)) return;   // 299r1: komunikaty czyszczone tuz przed zdjeciem (w misji bez ruszania myszy - kamera)
             Log.Info(P299 + "zdjecie " + kind + " (ekran " + TopNote299() + ", tryb misji " + m.Mode + (_m299 != null ? ", zabitych " + _m299.Kills : "") + ")" + _m299Drawn.Note + ": " + Shot(kind) + ".");
             _m299Done.Add(kind);
             // recenzja 299: -off (warstwa globalna wylaczona) takze w misji - kroki zwykle (nie Quick, nie obserwowane: okno trwa)
@@ -534,10 +538,10 @@ namespace Armoury
                 if (st is InitialState && Game.Current == null)
                 {
                     if (_menu299Since < 0f) { _menu299Since = _m299Clock; _menu299Drawn.Reset(); _menu299Clean = 0; }
-                    // 299r1: logi CrashScribe / RBM / UIExtenderEx i kursor poza przyciskami - po wejsciu i jeszcze raz po 2 s (przed zdjeciem po 3 s)
-                    if (_menu299Clean == 0 || _menu299Clean == 1 && _m299Clock - _menu299Since >= 2f) { _menu299Clean++; ClearMsgs299(); MouseAway299(); }
+                    // 299r1: kursor poza przyciskami po wejsciu; komunikaty (CrashScribe / RBM / UIExtenderEx) czyszczone tuz przed zdjeciem (Prime299)
+                    if (_menu299Clean == 0) { _menu299Clean++; ClearMsgs299(); MouseAway299(); }
                     bool drawn = _menu299Drawn.Drawn("menu|" + TopNote299());
-                    if (_m299Clock - _menu299Since >= 3f && drawn)
+                    if (_m299Clock - _menu299Since >= 3f && drawn && Prime299("menu-glowne"))
                     {
                         _menu299Done = true;
                         Log.Info(P299 + "zdjecie menu-glowne (po " + (int)(_m299Clock - _menu299Since) + " s, ekran " + TopNote299() + ")" + _menu299Drawn.Note + ": " + Shot("menu-glowne") + ".");

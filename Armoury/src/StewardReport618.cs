@@ -393,6 +393,7 @@ namespace Armoury
             string dir = Path.Combine(Path.Combine(ShotDir(), "zdjecia"), "raport618");
             Directory.CreateDirectory(dir);
             string name = "raport618-" + kind + "-" + DateTime.Now.ToString("HHmmss", Inv) + ".png";
+            ClearMsgs299();   // 299r1 recenzja (7, A4): komunikaty (logi modow, kampanii) nie na zdjeciu - takze lancuch 624, karty, 623p, karta5
             TaleWorlds.Engine.Utilities.TakeScreenshot(Path.Combine(dir, name).Replace('\\', '/'));
             return "zdjecia\\raport618\\" + name;
         }

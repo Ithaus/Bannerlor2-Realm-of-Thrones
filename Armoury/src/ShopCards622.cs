@@ -423,7 +423,7 @@ namespace Armoury
                     try { t = Clean(o.Text != null ? o.Text.ToString() : ""); } catch { t = ""; }
                     t = Braces.Replace(t, "").Replace("()", "").Trim();   // zmienne napisu, ktorych warunek nie ustawil
                     if (t.Length == 0) continue;
-                    Choice(vm, s, t, null, false, "Shown for the photo - in the game this choice works as the menu option.");
+                    Choice(vm, s, t, null, false);   // 299r1 (kryt-c1 A3): bez dopisku "Shown for the photo" na zdjeciu
                 }
                 return;
             }

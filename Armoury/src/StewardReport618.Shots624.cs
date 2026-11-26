@@ -74,6 +74,7 @@ namespace Armoury
             var s = _s624Steps[_s624I];
             _shotStage = s.Stage;
             float r;
+            if (_s624Try == 0) { MouseAway299(); ClearMsgs299(); }   // 299r1 recenzja (7): kursor w rogu, czyste komunikaty przed kazdym krokiem lancucha 624
             try { r = s.Run(_s624Try); }
             catch (Exception e)
             {

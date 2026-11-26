@@ -201,7 +201,8 @@ def main():
         print("Etap widokow (z logu):")
         for x in notes:
             print("  " + x)
-    limit_skips = sorted(k for k, v in skips.items() if "etapu widokow" in v and v.startswith("limit"))
+    # 299r1 recenzja (12): oba warianty limitu ("limit N s etapu widokow", "limit N s (misja w toku)"); kolejnosc jak w logu (pierwszy pominiety)
+    limit_skips = [k for k, v in skips.items() if LIMIT_RE.match(v)]
     if limit_skips:
         print("UWAGA: etap widokow NIE zmiescil sie w budzecie - " + str(len(limit_skips)) + " widokow pominietych limitem (od " + limit_skips[0] + ").")
     hang_file = os.path.join(os.path.dirname(os.path.dirname(a.dir)), HANG_SKIP_FILE)
@@ -211,13 +212,15 @@ def main():
         if hl:
             print("Widoki pomijane po zawieszeniu (" + hang_file + "; usunac linie, by znow probowac):")
             for x in hl:
-                print("  " + x.replace("\t", ": "))
+                c = x.split("\t")
+                print("  " + c[0] + ": " + (c[1] if len(c) > 1 else "") + (" (wpis " + c[2] + ", wazny 24 h)" if len(c) > 2 else " (bez daty - na stale)"))
     print("")
     print("PODSUMOWANIE: OK " + str(ok) + ", POMINIETE " + str(pom) + ", BRAK " + str(brak) + ", BRAK z warunkiem " + str(brak_cond) + ", brak -off " + str(len(off_missing)) + ".")
     return 1 if brak > 0 else 0
 
 
 HANG_SKIP_FILE = "armoury-zdjecia299-pomijane.txt"
+LIMIT_RE = re.compile(r"limit \d+ s( etapu widokow| \(misja w toku\))")
 STAGE_RE = re.compile(r"zdjecia 299: (budzet etapu widokow.*|widoki kampanii gotowe.*|autotest CrashScribe (?:WSTRZYMANY|wznowiony).*|ZAWIESZENIE w poprzednim biegu.*|poprzedni bieg skonczyl sie w trakcie.*|widoki pomijane po zawieszeniu.*)$")
 
 
