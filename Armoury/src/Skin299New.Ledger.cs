@@ -27,6 +27,11 @@ namespace Armoury
     /// rozciagania obwodki z 120 j.); kreska pod podtytulem (Encyclopedia\list_divider) - mosiezna kreska B; szyna przewijania - sznur B, uchwyt
     /// w mosiadzu. Wiersze: przeglad tylko po zmianie listy (liczba, pierwszy i ostatni wiersz RowsListPanel - tani test co klatke, LedgerFresh),
     /// nie co 0,5 s - bez jasnego tekstu przez chwile po zmianie zakladki.
+    /// 299r3 (kryt-r2 R2-25): tytul na kartuszu B (cartouche - mosiezna tabliczka z pieczeciami, 760 x 60 j. na srodku, napis atramentem);
+    /// zakladka wybrana naprawde wyrozniona - pedzel Encyclopedia.FilterListButton nie mial stylu Selected (stan Selected rysowal sie jak Default),
+    /// w naszym klonie brakujace style dopisane (EnsureStyles); stan z TabVM.IsSelected (GauntletView._viewModel albo wlasnosc ViewModel, log raz
+    /// przy braku); Close z zestawu B (btn_parch_* wspolnej grafiki ekranow - jak przyciski ekranow 624); naglowki kolumn na pasku skory B
+    /// (sort_bar, rodzenstwo listy naglowkow) z jasnym napisem (Ink624.Plate, najechanie PlateHover).
     /// </summary>
     internal static partial class Skin299New
     {
@@ -44,7 +49,7 @@ namespace Armoury
         private static int _lgCount = -1;          // podpis listy wierszy po ostatnim przegladzie (liczba, pierwszy, ostatni)
         private static Widget _lgFirst, _lgLast;
         private static FieldInfo _fViewModel;
-        private static bool _fVmTried;
+        private static bool _fVmTried, _tabMissLogged;
         private static readonly Dictionary<Type, PropertyInfo> _isSel = new Dictionary<Type, PropertyInfo>();
 
         /// <summary>Tani test co klatke: lista wierszy ksiegi inna niz przy ostatnim przegladzie (zmiana zakladki, sortowanie, nowe dane).</summary>
@@ -80,7 +85,17 @@ namespace Armoury
                 if (_fViewModel == null) return null;
                 var gv = btn.GetComponent<GauntletView>();
                 var vm = gv != null ? _fViewModel.GetValue(gv) : null;
-                if (vm == null) return null;
+                if (vm == null && gv != null)
+                {
+                    // 299r3: zapas - publiczna wlasnosc ViewModel (inne wersje GauntletView)
+                    var pv = gv.GetType().GetProperty("ViewModel", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                    vm = pv != null ? pv.GetValue(gv, null) : null;
+                }
+                if (vm == null)
+                {
+                    if (!_tabMissLogged) { _tabMissLogged = true; Log.Info(P + "ksiega: brak modelu widoku zakladki (" + (gv == null ? "brak GauntletView" : "pusty _viewModel") + ") - wybrana zakladka bez wyroznienia."); }
+                    return null;
+                }
                 PropertyInfo pi;
                 var t = vm.GetType();
                 if (!_isSel.TryGetValue(t, out pi))
@@ -157,16 +172,29 @@ namespace Armoury
                 if (tw != null)
                 {
                     // tytul (u gory, MarginTop 0) - atrament; podtytul - atrament opisu
+                    bool title = c.Orig(ch, F624.MT) < 1f;
                     var tb = c.Own(tw);
-                    if (tb != null) Scr624Ctx.Ink(tb, ch.MarginTop < 1f ? Ink624.Text : Ink624.Desc);
+                    if (tb != null) Scr624Ctx.Ink(tb, title ? Ink624.Text : Ink624.Desc);
+                    if (title)
+                    {
+                        // 299r3: kartusz B na srodku nad zakladkami (zakladki od 58 j.) - tytul wysrodkowany w tabliczce
+                        c.PutHA(ch, HorizontalAlignment.Center);
+                        c.Put(ch, F624.SW, 760f);
+                        c.Put(ch, F624.SH, 60f);
+                        c.Put(ch, F624.MT, -10f);
+                        if (tb != null && tb.TextHorizontalAlignment != TextHorizontalAlignment.Center) tb.TextHorizontalAlignment = TextHorizontalAlignment.Center;
+                        if (tb != null) foreach (var st in tb.Styles) if (st != null) { st.TextGlowColor = Clear; st.TextOutlineAmount = 0f; }
+                        c.InsertBgSibling(ch, "bee_title", "cartouche", 0f, 1f);
+                    }
                     continue;
                 }
                 var btn = ch as ButtonWidget;
-                if (btn != null) { LedgerPlate(c, btn, bn, bh, bp); continue; }   // Close
+                if (btn != null) { LedgerPlate(c, btn, c.A.Get("btn_parch_normal") ?? bn, c.A.Get("btn_parch_hover") ?? bh, c.A.Get("btn_parch_pressed") ?? bp); continue; }   // Close - zestaw B (299r3)
                 if (ch is ListPanel)
                 {
                     // zakladki (MarginTop 58) i naglowki kolumn (MarginTop 156) - ItemTemplate z przyciskami
                     bool tabs = ch.MarginTop < 100f;
+                    if (!tabs) c.InsertBgSibling(ch, "bee_heads", "sort_bar", 0f, 1f);   // 299r3: naglowki kolumn na pasku skory B
                     for (int k = 0; k < ch.ChildCount; k++)
                     {
                         var hb = ch.GetChild(k) as ButtonWidget;
@@ -194,6 +222,7 @@ namespace Armoury
             if (!NamedAny(c.GameBrush(btn), LgButton)) return;
             var b = c.Own(btn);
             if (b == null) return;
+            EnsureStyles(b);   // 299r3: pedzel gry bez stylu Selected - wybrana zakladka wygladala jak zwykla
             PlateBrush(b, tn, th ?? tn, th ?? tn, ts, tn);
             Scr624Ctx.ZeroOffsets(b);
             var sel = TabSelected(btn);
@@ -204,6 +233,7 @@ namespace Armoury
                 if (t == null) continue;
                 var tb = c.Own(t);
                 if (tb == null) continue;
+                EnsureStyles(tb);
                 InkOnLeather(tb);
                 var st = tb.GetStyle("Selected");
                 if (st != null) { st.FontColor = new Color(Ink624.Text.Red, Ink624.Text.Green, Ink624.Text.Blue, 1f); st.TextGlowColor = Clear; }
@@ -239,10 +269,11 @@ namespace Armoury
                 if (t == null) continue;
                 var tb = c.Own(t);
                 if (tb == null) continue;
-                Scr624Ctx.Ink(tb, Ink624.Text);
+                EnsureStyles(tb);
+                Scr624Ctx.Ink(tb, Ink624.Plate);   // 299r3: jasny napis na pasku skory
                 var hs = tb.GetStyle("Hovered");
-                if (hs != null) hs.FontColor = Ink624.Rubric;
-                foreach (var st in tb.Styles) if (st != null) { st.TextGlowColor = Clear; st.TextOutlineAmount = 0f; }
+                if (hs != null) hs.FontColor = Ink624.PlateHover;
+                foreach (var st in tb.Styles) if (st != null) { st.TextGlowColor = Soot; st.TextOutlineAmount = 0f; }
             }
         }
 
