@@ -44,7 +44,7 @@ def _state_tone(col, state):
 
 
 # ---------------------------------------------------------------- ramy 9-slice (srodek przezroczysty)
-def frame(w, h, border, style='iron', seed=1, radius=None):
+def frame(w, h, border, style='iron', seed=1, radius=None, caps=None):
     W, H, B = w * SS, h * SS, border * SS
     r = (radius if radius is not None else min(4.0, border / 4.0)) * SS
     d, nx, ny = sdf_rrect(W, H, r)
@@ -82,7 +82,8 @@ def frame(w, h, border, style='iron', seed=1, radius=None):
     sh = sh ** 1.6 * (0.55 + 0.25 * np.clip(-ny - nx, 0, 1))
     img = over(rgba(np.broadcast_to(hexc('#0a0604'), (H, W, 3)).astype(np.float32), sh), img)
     # kute naroza (plyta zelazna na rogu przykrywa listwe) + nit; naroza 9-slice nie sa rozciagane
-    if style == 'iron' and border >= 18:
+    # 299r2: caps=True - kute naroza z nitem takze na cienszych ramach (portrety BK, slick)
+    if style == 'iron' and (border >= 18 if caps is None else caps):
         Sc = int(min(B, W // 2, H // 2) * 0.96)
         cd, cnx, cny = sdf_rrect(Sc, Sc, 2.5 * SS, inset=0.5 * SS)
         cc = iron_grade(iron(Sc, Sc, seed=seed + 41, base='#34343a', S=SS * 0.8))
@@ -677,13 +678,14 @@ def panel_leather(w, h, border=24, seed=131):
 
 
 # ---------------------------------------------------------------- 299r1 (krytyka A1/C1): kartusz, suwak w profilu gry, panel edytora
-def cartouche(w, h, seed=141, ends=True, ears=False):
+def cartouche(w, h, seed=141, ends=True, ears=False, notch=1.0, rhomb_gap=None):
     """Kartusz tytulu B (zamiast plaskiej tabliczki): ciemne pole (zelazo przyciemnione ku skorze), mosiezna rama 2-3 px + grawerowana
     linia 1 px, wklesle (wyciete lukiem) konce z mosieznym rombem; konce w 9-slice poziomym nie sa rozciagane. Napis gry jasny
     (#E8CF8A) na polu ok. #1e1610 - kontrast > 7:1. ears - mosiezne uszy nad koncami (naglowek popupu osadzony na ramie)."""
     W, H = w * SS, h * SS
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    c = min(H * 0.42, W * 0.12)
+    # 299r2 (recenzja GL1): notch < 1 - plytsze wklesle konce, wiecej miejsca na dlugi tytul
+    c = min(H * 0.42, W * 0.12) * notch
     dr, nx, ny = sdf_rrect(W, H, 2 * SS, inset=0.5 * SS)
     if ends:
         cy = H / 2.0
@@ -718,7 +720,7 @@ def cartouche(w, h, seed=141, ends=True, ears=False):
         m = np.clip(cc - (np.abs(xx2 - cc) + np.abs(yy2 - cc)) + 0.5, 0, 1)
         rh = emboss_glyph(np.zeros((D, D, 4), np.float32), m, depth=SS)
         rh = drop_shadow(rh, SS, SS, SS, 0.5)
-        off = int(c + g + 2 * SS)
+        off = int(c + g + 2 * SS) if rhomb_gap is None else int(c + rhomb_gap * SS)
         for x in (off, int(W - off - D)):
             img = put(img, rh, x, int(H / 2 - D / 2))
     if ears:

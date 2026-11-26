@@ -54,6 +54,7 @@ namespace Armoury
         private static float _acc = 1f;
         private static int _level = -1, _lastLevel = -1;
         private static int _photo = -1;                        // autotest: -1 klucz gracza, inaczej poziom 0..4
+        private static int _readyFrame = -1;                   // 299r2b: klatka ostatniego nalozenia sprite'ow (PhotoReady czeka kilka klatek)
         private static SpriteData _sd;
 
         // ------------------------------------------------------------ klucze (MCM na zywo, co 1 s)
@@ -87,6 +88,15 @@ namespace Armoury
 
         /// <summary>Autotest zdjec: -1 klucz gracza, 0..4 poziom chwilowo (klucze MCM nietkniete). Zmiana od nastepnej klatki.</summary>
         internal static void Photo(int level) { _photo = level < 0 ? -1 : Math.Min(4, level); _acc = 1f; }
+
+        /// <summary>299r2 (GL3): autotest - styl B naprawde na ekranie (grafika wczytana, sprite'y przepiete, odczyt w tle nie trwa).
+        /// Zdjecie "z warstwa" dopiero gdy true (zespol autotestu wola przez nazwe, jak Photo). 299r2b: takze pedzle nalozone na biezacy
+        /// stan sprite'ow i co najmniej 5 klatek od ostatniego przepiecia (ekran przerysowany).</summary>
+        internal static bool PhotoReady()
+        {
+            return !_dead && _photo != 0 && _level > 0 && _assets != null && _load == null && _recs.Count > 0
+                   && (_inkFactory == null || _inkGen == _recsGen) && _readyFrame >= 0 && _frame - _readyFrame >= 5;
+        }
 
         /// <summary>Do logow i zdjec: biezacy poziom i liczba podmienionych sprite'ow.</summary>
         internal static string Note() { return (_level >= 0 ? LevelNames[_level] : "-") + ", podmienione " + _recs.Count; }
@@ -184,6 +194,11 @@ namespace Armoury
             {
                 if (_recs.Count > 0) RestoreAll("Off");
                 RulesRestore("Off");
+                // 299r2 (GL3): chwilowe Off autotestu (zdjecie -off) NIE zwalnia grafiki - po Photo(-1) styl B wraca w nastepnej klatce.
+                // Wczesniej zwolnienie = ponowny odczyt (log biegu B: 1,3-1,5 s), a zdjecie "z warstwa" bywalo w tej samej sekundzie co powrot.
+                // Uwaga: to NIE tlumaczy pustej plyty Esc bez przyciskow (misja-esc, scena-esc) - przyczyna niepotwierdzona; HUD misji
+                // (misja-hud przed -off) naprawde nie jest w stylu B (GL12).
+                if (_photo == 0) return;
                 _load = null;   // odczyt w tle (jesli trwa) porzucony - wynik nieuzywany
                 if (_assets != null)
                 {
@@ -273,6 +288,7 @@ namespace Armoury
                 _recsGen++;
                 applied++;
             }
+            if (applied > 0) _readyFrame = _frame;
             if (applied > 0)
                 Log.Info(P + "styl B na " + applied + " sprite'ach (razem " + _recs.Count + ", " + LevelNames[level] + ")" + (skipped > 0 ? ", pominietych " + skipped : "") + ".");
         }

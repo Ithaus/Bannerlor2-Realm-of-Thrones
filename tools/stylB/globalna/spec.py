@@ -30,13 +30,20 @@ def add(name, wave, group, mode, draw, **opts):
 
 
 # ---------------------------------------------------------------- F1 okna
-add('frame_9', 1, 'okna', 'nine', (R.frame, dict(border=27, style='iron', seed=1)), c=24)
+# 299r2 (GL2, krytyczne - regresja R1): ramy gry maja PRZEZROCZYSTY zewnetrzny margines w brzegu 9-slice - pedzle i prefaby wysuwaja je
+# Extend* na zewnatrz widgetu (frame_9 zwykle 18, Frame1_frame 3..32, subpage_slick_frame_9 11-12, slick 5-6, gold 7), a widoczny obrys gry
+# wypada przy krawedzi widgetu. Nasza rama od krawedzi sprite'a wychodzila 11-20 px na zewnatrz: przykrywala Done/Cancel (Leaderboard,
+# Recruitment, Manage) i podpisy HEIR/LEADER (portrety BK). Teraz obrys tylko w wewnetrznej czesci brzegu (box = margines przezroczysty),
+# polozenie jak oryginal na zdjeciach -off: okienko tak/nie (frame_9) +14 px, Leaderboard/Manage/Recruitment (Frame1) +20 px, portret BK +11 px.
+# 299r2b (recenzja pkt 6: ramy za cienkie, bez kutego charakteru): obrys 10-12 px zelaza z mosiezna listwa w wewnetrznej czesci brzegu,
+# 9-slice szerszy niz gry (nine_px) - box (zewnetrzny margines jak oryginal) bez zmian, rama rosnie tylko do srodka widgetu
+add('frame_9', 1, 'okna', 'nine', (R.frame, dict(border=18, style='iron', seed=1)), c=24, box=(14, 14, 14, 14), nine_px=(32, 32, 32, 32))
 add('frame_small_9', 1, 'okna', 'nine', (R.frame, dict(border=9, style='iron', seed=2)), c=16)
 # 299r1 (uwaga Jeffa: ostro w 4K): plotna 'full' w 2x - gra 3840x2160 przy skali UI 2, region = docelowe piksele 4K, ziarno i krata
 # generowane w pelnej rozdzielczosci (cell_px x2 - ta sama wielkosc na ekranie); duze we wlasnych plikach (solo)
 add('StdAssets\\standart_popup', 1, 'okna', 'full', (R.canvas, dict(seed=11, cell_px=168, vign=0.40)), scale=2.0, solo=True)
 add('StdAssets\\Popup\\canvas', 1, 'okna', 'full', (R.canvas, dict(seed=12, cell_px=168, vign=0.35)), scale=2.0, solo=True)
-add('Frame1_frame', 1, 'okna', 'nine', (R.frame, dict(border=28, style='iron', seed=3)), c=24)
+add('Frame1_frame', 1, 'okna', 'nine', (R.frame, dict(border=18, style='iron', seed=3)), c=24, box=(18, 18, 19, 20), nine_px=(36, 36, 37, 38))
 add('Frame1_canvas', 1, 'okna', 'nine', (R.canvas, dict(seed=14, cell_px=84, vign=0.30)), c='full', solo=True)   # 299r1b: 2x, wlasny plik
 add('Encyclopedia\\canvas', 1, 'okna', 'full', None, share='StdAssets\\standart_popup')
 add('SPGeneral\\EscapeMenu\\escape_panel', 1, 'okna', 'full', (R.canvas, dict(seed=16, cell_px=168, vign=0.35, frame_px=26)), scale=2.0, solo=True)
@@ -50,9 +57,9 @@ add('StdAssets\\Popup\\divider', 1, 'okna', 'full', (R.divider_h, dict(kind='dou
 add('SPGeneral\\dent_leftlist', 1, 'okna', 'full', (R.canvas, dict(seed=24, cell_px=168, vign=0.25, recess=True, scale=2.0)), scale=2.0, solo=True)
 add('stone_texture_overlay', 1, 'faktura', 'full', (R.overlay_grain, dict(seed=25)), scale=0.5, solo=True)
 add('stone_texture_continuous', 1, 'faktura', 'full', (R.overlay_grain, dict(seed=26)), scale=0.5, solo=True)
-add('gold_frame_9', 1, 'okna', 'nine', (R.frame, dict(border=13, style='brass', seed=27)), c=16)
-add('slick_frame_9', 1, 'okna', 'nine', (R.frame, dict(border=10, style='iron', seed=28)), c=16)
-add('subpage_slick_frame_9', 1, 'okna', 'nine', (R.frame, dict(border=14, style='iron', seed=29)), c=16)
+add('gold_frame_9', 1, 'okna', 'nine', (R.frame, dict(border=11, style='brass', seed=27)), c=16, box=(6, 6, 6, 7), nine_px=(17, 17, 17, 18))
+add('slick_frame_9', 1, 'okna', 'nine', (R.frame, dict(border=11, style='iron', seed=28, caps=True)), c=16, box=(5, 5, 5, 6), nine_px=(16, 16, 16, 17))
+add('subpage_slick_frame_9', 1, 'okna', 'nine', (R.frame, dict(border=11, style='iron', seed=29, caps=True)), c=16, box=(10, 11, 11, 11), nine_px=(21, 22, 22, 22))
 add('rounded_frame_9', 1, 'neutralne', 'nine', (R.neutral_round, dict(border=8, ring=True, seed=30)), c=16)
 add('rounded_canvas_9', 1, 'neutralne', 'nine', (R.neutral_round, dict(border=8, seed=31)), c=16)
 # G1 (krytyczne): oryginal ma z lewej ok. 40 px przezroczystosci - pod nim pasek narzedzi edytora (losuj, cofnij, obrot, ubranie);
@@ -131,6 +138,11 @@ add('StdAssets\\prev_button', 2, 'przyciski', 'full', (R.medal, dict(glyph='left
 add('StdAssets\\prev_button_hover', 2, 'przyciski', 'full', (R.medal, dict(glyph='left', state='hover', seed=53, field='leather')), scale=2.0)
 add('StdAssets\\checkbox_empty', 2, 'przyciski', 'full', (R.check_box, dict(full=False, seed=54)), scale=2.0)
 add('StdAssets\\checkbox_full', 2, 'przyciski', 'full', (R.check_box, dict(full=True, seed=54)), scale=2.0)
+# 299r2 (GL8): pozostale pola wyboru gry w tym samym ksztalcie B - filtry kuzni (tiery) i encyklopedii byly czarnym kwadratem gry
+add('Crafting\\checkbox_empty', 2, 'przyciski', 'full', None, share='StdAssets\\checkbox_empty', optional=True)
+add('Crafting\\checkbox_full', 2, 'przyciski', 'full', None, share='StdAssets\\checkbox_full', optional=True)
+add('Encyclopedia\\list_filters_checkbox', 2, 'przyciski', 'full', (R.check_box, dict(full=False, seed=154)), scale=2.0, box=(2, 2, 2, 2), optional=True)
+add('Encyclopedia\\list_filters_checkbox_full', 2, 'przyciski', 'full', (R.check_box, dict(full=True, seed=154)), scale=2.0, box=(2, 2, 2, 2), optional=True)
 add('StdAssets\\arrow_little', 2, 'strzalki', 'full', (R.glyph_only, dict(glyph='left', seed=55)), scale=2.0)
 add('StdAssets\\arrow_little_disabled', 2, 'strzalki', 'full', (R.glyph_only, dict(glyph='left', state='disabled', seed=55)), scale=2.0, optional=True)
 add('StdAssets\\arrow_pointing_left', 2, 'strzalki', 'full', (R.glyph_only, dict(glyph='left', seed=56)), scale=2.0)
@@ -157,7 +169,14 @@ add('StdAssets\\page_button_left_selected', 3, 'zakladki', 'hnine', (R.tab, dict
 # G4: kartusz zamiast plaskiej oliwkowej tabliczki. Naglowek popupu (tabbar_popup 592x161): oryginal widoczny ok. 58..534 x 58..139 -
 # kartusz w tej czesci (osadzony na gornej krawedzi ramy, uszy na koncach), reszta przezroczysta; konce nierozciagane (9-slice 100 px).
 # Tytul ekranu / Search / nazwa (tabliczka 434x47): kartusz na cala wysokosc (pole wpisu tez ciemne - wglebienie B, nie przycisk).
-add('StdAssets\\tabbar_popup', 3, 'naglowki', 'hnine', (R.cartouche, dict(seed=73, ears=True)), nine=[100, 100, 0, 0], box=(58, 58, 58, 20))
+# 299r2 (GL1, krytyczne - regresja R1): box (58, 58, 58, 20) kladl kartusz w wierszach 58..141, a prefaby kladzie tytul w wierszach ok. 53..63
+# z 161 (bez odwrocenia: Recruitment/Army/TownManagement/TroopSelection - srodek tekstu H/2-22..25; z VerticalFlip="true": Leaderboard,
+# CampaignOptions, BoardGame - srodek H/2+17..20, po odwroceniu tez 61..63). Oryginal ROT widoczny w wierszach ok. 17..106 (zdjecia -off).
+# Kartusz B w wierszach 19..93 (74 px, srodek 56): tekst kazdego prefabu w srodku z >= 10 px marginesu, takze po odwroceniu; bez uszu
+# (uszy u gory po VerticalFlip ladowaly na dole); w Manage kartusz konczy sie nad koszykiem.
+# 299r2b (recenzja GL1): plytsze wklesle konce (notch 0.5) i romby tuz przy nich - romb konczy sie ok. 96 px od krawedzi sprite'a, w nierozciaganym
+# koncu 9-slice (100 px); dlugi tytul (CampaignOptions, inne jezyki) ma caly rozciagany srodek bez ozdob
+add('StdAssets\\tabbar_popup', 3, 'naglowki', 'hnine', (R.cartouche, dict(seed=73, ears=False, notch=0.5, rhomb_gap=8)), nine=[100, 100, 0, 0], box=(58, 19, 58, 68))
 # 299r1b (recenzja pkt 6): tabliczka sluzy tez jako pole wpisu (Search, nazwa krolestwa, wybor postaci) - prosty wariant bez
 # wkleslych koncow i rombow, tekst nie wejdzie na ozdobe; 9-slice 14 px (rama + linia grawerowana)
 add('StdAssets\\tabbar_long_namebox', 3, 'naglowki', 'hnine', (R.cartouche, dict(seed=74, ends=False)), nine=[14, 14, 0, 0])
@@ -195,6 +214,15 @@ add('StdAssets\\dropdown_hover_flat', 4, 'selektory', 'hnine', (R.row, dict(stat
 add('SaveLoad\\load_tuple', 5, 'wiersze', 'hnine', (R.row, dict(seed=195)), nine=[8, 8, 0, 0], optional=True)
 add('SaveLoad\\load_tuple_selected', 5, 'wiersze', 'hnine', (R.row, dict(state='selected', seed=195)), nine=[8, 8, 0, 0], optional=True)
 add('SaveLoad\\load_collapser', 5, 'wiersze', 'hnine', None, share='Clan\\clan_collapser', optional=True)
+# 299r2 (GL16): wiersze okienka z lista (MultiSelectionQueryPopup, Popup.SelectionElement.Tuple 447x65) byly czarnymi plytami gry z szara
+# ramka - skora B z separatorem, wybrany z mosiezna listwa (jak wiersze zapisow); 2 px przezroczyste z bokow (odstep 5 px w liscie zostaje)
+add('StdAssets\\Popup\\tuple', 5, 'wiersze', 'hnine', (R.row, dict(seed=198)), nine=[10, 10, 0, 0], box=(2, 1, 2, 1), optional=True)
+add('StdAssets\\Popup\\tuple_selected', 5, 'wiersze', 'hnine', (R.row, dict(state='selected', seed=198)), nine=[10, 10, 0, 0], box=(2, 1, 2, 1), optional=True)
+# 299r2 (GL8): zwykla lista rozwijana Opcji (standart_dropdown 400x65, ten sam profil co rama suwaka i ArrowSelector) - wglebienie B
+add('SPGeneral\\SPOptions\\standart_dropdown', 4, 'selektory', 'hnine', (R.input_well, dict(seed=199, rim='brass')), nine=[24, 24, 0, 0],
+    box=(14, 14, 14, 14), optional=True)
+add('SPGeneral\\SPOptions\\standart_dropdown_hover', 4, 'selektory', 'hnine', (R.input_well, dict(seed=199, rim='brass')), nine=[24, 24, 0, 0],
+    box=(14, 14, 14, 14), optional=True)
 add('scrollable_field_9', 5, 'wiersze', 'nine', (R.input_well, dict(seed=197)), c=32, optional=True)
 add('slider_thin_vertical_9', 4, 'suwaki', 'nine', (R.knob, dict(seed=85, rivet=False)), c=24)
 add('scrollbar_9', 4, 'suwaki', 'nine', (R.groove, dict(seed=86)), c=16)
