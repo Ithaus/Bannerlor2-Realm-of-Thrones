@@ -505,9 +505,13 @@ namespace Armoury
         {
             try { TipUnregister(); } catch { }
             try { ParchTipUnregister(); } catch { }
+            try { if (_global299Fails < 3) Global299Shutdown(); } catch { }   // 299-globalna: sprite'y gry z zapisu z powrotem, tekstury zwolnione
             Log.Close();   // E8/O6 (270): pisarze logu zamykani przy wyjsciu z gry (kazda linia jest juz w pliku - flush po linii; wlasny try w srodku)
             base.OnSubModuleUnloaded();
         }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void Global299Shutdown() { GlobalSkin299.Shutdown(); }
 
         private static int _mapVillagesLoadFails;
 
@@ -646,6 +650,13 @@ namespace Armoury
                 try { Card5Tick(dt); }
                 catch (Exception e) { _card5Fails++; Log.Error("Card5.AppTick: nie laduje sie (proba " + _card5Fails + "/3)", e); }
             }
+            // 299-globalna: styl B na kazdym widoku (GlobalSkin299.AppTick - podmiana sprite'ow gry w miejscu z zapisem, G1 pedzle, G2 audyt; wlasny try
+            // w srodku) - tu tylko blad ladowania typu, liczony (po 3 warstwa globalna nie startuje, wyglad gry). Takze w menu glownym (bez kampanii).
+            if (_global299Fails < 3)
+            {
+                try { Global299Tick(dt); }
+                catch (Exception e) { _global299Fails++; Log.Error("GlobalSkin299.AppTick: nie laduje sie (proba " + _global299Fails + "/3)", e); }
+            }
             // noc 25.10 P5: okno lupu po bitwie, oblezeniu i turnieju (SpoilsWindow.AppTick - bramka SceneGate, warstwa Gauntlet; wlasny try w srodku) - tu tylko blad
             // ladowania typu, liczony (po 3 okno lupu nie startuje do konca sesji, gra bez zmian). PRZED returnem wiosek - klucz Map Villages = off nie wylacza okna.
             if (_spoilsFails < 3)
@@ -695,6 +706,14 @@ namespace Armoury
         {
             InventoryLookTest.AppTick(dt);
             FiefsShotTest.AppTick(dt);   // m112-inwest: autotest zakladki Fiefs (tylko plik armoury-fiefs-test.flag)
+        }
+
+        private static int _global299Fails;   // 299-globalna: blad ladowania typu warstwy globalnej stylu B (GlobalSkin299.AppTick)
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void Global299Tick(float dt)
+        {
+            GlobalSkin299.AppTick(dt);
         }
 
         private static int _card5Fails;   // 619a: blad ladowania typu wspolnej karty stylu 5 (Card5.AppTick)
