@@ -369,7 +369,7 @@ namespace Armoury
         /// kolory Ink624 wroca z manifestu nowego stylu przy wczytaniu; nastepny przeglad naklada nowy styl od zera.</summary>
         private static void StyleSwitch(int barStyle)
         {
-            int st = barStyle == StylB299.Style ? StylB299.Style : 1;
+            int st = StylB299.IsB(barStyle) ? StylB299.Style : 1;   // 299r1: rodzina B (6..9) - jedna grafika ekranow
             if (st == _assetStyle) return;
             int was = _assetStyle;
             _assetStyle = st;

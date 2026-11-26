@@ -41,8 +41,10 @@ namespace Armoury
     /// </summary>
     internal sealed class BarSkinAssets623
     {
-        internal static readonly string[] Folders = { "", "1_parchment", "2_oak", "3_stone", "4_leather", "5_iron", StylB299.Folder };   // 299: 6 = styl B
-        internal static readonly string[] Names = { "Off", "Heraldic parchment", "Oak and iron", "Castle stone", "Leather and brass", "Black iron and gold", "Leather and black iron (B)" };
+        // 299r1 (decyzja Jeffa): rodzina B = 6..9 - 6 C1 pergamin w zelazie (domyslny), 7 B4 obsydian, 8 B2 czarny dab, 9 dawny styl 6 (skora i czarne zelazo)
+        internal static readonly string[] Folders = { "", "1_parchment", "2_oak", "3_stone", "4_leather", "5_iron", "6_parchment_iron", "7_obsidian", "8_black_oak", "9_leather_iron" };
+        internal static readonly string[] Names = { "Off", "Heraldic parchment", "Oak and iron", "Castle stone", "Leather and brass", "Black iron and gold",
+                                                    "C1 Parchment in iron (B)", "B4 Dragonstone obsidian (B)", "B2 Black oak and iron (B)", "Leather and black iron (B)" };
         /// <summary>623m: ozdobniki stylu 1 (klucz MapBarOrnaments623).</summary>
         internal static readonly string[] OrnNames = { "brak", "sam sznur", "arras w tle i sznur", "arras w tle, sznur i choragwie" };
         // 623m: pliki paneli stylu 1 wedlug ozdobnikow (orn/ obok atlasu): 0 bez arrasu i bez sznura, 1 bez arrasu ze sznurem, 2-3 panel_*.png (arras + sznur)

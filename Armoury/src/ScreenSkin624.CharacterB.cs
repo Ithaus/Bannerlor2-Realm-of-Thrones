@@ -407,7 +407,7 @@ namespace Armoury
     {
         /// <summary>299: styl B = pasek mapy w stylu 6 (ten sam klucz MCM MapBarStyle623, ktory dzis wybiera styl ekranow). Nazwa z prefiksem Ch -
         /// rownolegle zespoly moga dodac ogolne IsStyleB w bazie (bez kolizji nazw przy scalaniu).</summary>
-        internal static bool ChIsStyleB() { return MapBarSkin623.Wanted == 6; }
+        internal static bool ChIsStyleB() { return StylB299.IsB(MapBarSkin623.Wanted); }   // 299r1: rodzina B (6..9)
 
         // ------------------------------------------------------------ stale ukladu B (j. 1920x1080, makieta-postac.jpg)
         private const float BLeftX = 16f, BLeftW = 608f, BLeftY = 56f, BCenterX = 648f, BCenterRight = 408f, BCenterY = 136f, BSheetBottom = 954f;

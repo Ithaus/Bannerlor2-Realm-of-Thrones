@@ -16,6 +16,9 @@ import stylB_core as C
 
 B = C.STYLE_DIR
 A1 = '1_parchment'
+# 299r1: pasek mapy - rodzina B 6..9 (9 = dawny styl 6); w 6-8 panele maja rozmiar ekranu 4K (inne w, game_w, nine_slice niz wzor)
+PASEK_B = ['6_parchment_iron', '7_obsidian', '8_black_oak', '9_leather_iron']
+PANELS = ('panel_left', 'panel_centre', 'panel_right')
 ERR = []
 INFO = []
 MAX_SIDE = 8192
@@ -94,10 +97,10 @@ def rel(p):
     return os.path.relpath(p, C.IMAGES).replace('\\', '/')
 
 
-def compare_set(root, sub=''):
+def compare_set(root, sub='', folder=None, free=()):
     d1 = os.path.join(C.IMAGES, root, A1, sub)
-    dB = os.path.join(C.IMAGES, root, B, sub)
-    name = '%s/%s%s' % (root, B, ('/' + sub) if sub else '')
+    dB = os.path.join(C.IMAGES, root, folder or B, sub)
+    name = '%s/%s%s' % (root, folder or B, ('/' + sub) if sub else '')
     if not os.path.isfile(os.path.join(dB, 'manifest.json')):
         err('%s: brak manifest.json' % name)
         return None
@@ -117,6 +120,10 @@ def compare_set(root, sub=''):
         if set(e1) != set(eB):
             err('%s/%s: klucze %s != %s' % (name, k, sorted(eB), sorted(e1)))
         for f in ('atlas', 'game_w', 'game_h', 'nine_slice', 'fill', 'file', 'w', 'h'):
+            if k in free and f in ('game_w', 'nine_slice', 'w'):
+                if f == 'game_w' and eB.get('w') != 2 * eB.get('game_w', 0):
+                    err('%s/%s: game_w %s nie jest polowa w %s' % (name, k, eB.get('game_w'), eB.get('w')))
+                continue
             if e1.get(f) != eB.get(f):
                 err('%s/%s: %s = %s, wzor %s' % (name, k, f, eB.get(f), e1.get(f)))
     atlas = None
@@ -268,14 +275,16 @@ def contrast_checks(mE, mP, mG):
     need(cE['ink'], tip, 'atrament na papierze dymku (card5_tip_paper)')
     need('#4a2e18', tip, 'tekst dymku #4A2E18 na papierze')
     # Pasek: jasny tekst na panelach
-    dP = os.path.join(C.IMAGES, 'Pasek623', B)
-    cP = mP['colours']
-    for pk in ('panel_left', 'panel_centre', 'panel_right'):
-        bg = mean_of(os.path.join(dP, pk + '.png'), box=(0.1, 0.9, 0.35, 0.8))
-        for k in ('text', 'icon', 'warning'):
-            need(cP[k], bg, 'Pasek %s na %s' % (k, pk))
-    for k in ('btn_launch_normal', 'btn_launch_hover', 'btn_launch_pressed'):
-        need(cP['launch_text'], mean_of(os.path.join(dP, k + '.png'), box=(0.3, 0.7, 0.3, 0.7)), 'Pasek launch_text na %s' % k)
+    for fd, mPx in mP.items():
+        dP = os.path.join(C.IMAGES, 'Pasek623', fd)
+        cP = mPx['colours']
+        for pk in ('panel_left', 'panel_centre', 'panel_right'):
+            bg = mean_of(os.path.join(dP, pk + '.png'), box=(0.1, 0.9, 0.35, 0.8))
+            for k in ('text', 'icon', 'warning'):
+                # 299r1: czerwien ostrzezenia na jasnym pergaminie C1 - 3:1 (jak styl 1: kolor + liczba, nie sam tekst)
+                need(cP[k], bg, 'Pasek %s %s na %s' % (fd[:2], k, pk), 3.0 if k == 'warning' else 4.5)
+        for k in ('btn_launch_normal', 'btn_launch_hover', 'btn_launch_pressed'):
+            need(cP['launch_text'], mean_of(os.path.join(dP, k + '.png'), box=(0.3, 0.7, 0.3, 0.7)), 'Pasek %s launch_text na %s' % (fd[:2], k))
     # Gora: ciemny tekst na pergaminie paneli
     dG = os.path.join(C.IMAGES, 'Gora623', B)
     cG = mG['colours']
@@ -300,7 +309,11 @@ def main():
     mE = compare_set('Ekrany624')
     compare_set('Ekrany624', 'postac')
     compare_set('Ekrany624', 'port')
-    mP = compare_set('Pasek623')
+    mP = {}
+    for fd in PASEK_B:
+        mx = compare_set('Pasek623', folder=fd, free=PANELS if fd != '9_leather_iron' else ())
+        if mx is not None:
+            mP[fd] = mx
     mG = compare_set('Gora623')
     compare_files('Card5')
     compare_files('Raport618')
@@ -312,7 +325,7 @@ def main():
         dmax = np.abs(at[r['y']:r['y'] + r['h'], r['x']:r['x'] + r['w']] - tp).max()
         if dmax > 2:
             err('tip_paper (Ekrany) rozny od Card5/card5_tip_paper (max roznica %d)' % dmax)
-    if mE is not None and mP is not None and mG is not None:
+    if mE is not None and mP and mG is not None:
         contrast_checks(mE, mP, mG)
     for l in INFO:
         print(l)

@@ -10,26 +10,36 @@ namespace Armoury
     /// (generator tools/stylB, te same nazwy, wymiary i klucze manifestu co 1_parchment). Ekrany 624 i gorna nakladka 623p dzialaja przy stylu 1 albo 6.
     /// Brak pliku/katalogu B - grafika stylu 1 (log raz u wolajacego). Wylacznik: MapBarStyle623 na 1 (pergamin jak dotad) albo Off.
     /// Migracja (raz): zapisany styl 1 -&gt; 6 przy pierwszym Apply ustawien z ta wersja (flaga w Configs), potem wybor gracza zostaje.
+    /// 299r1 (decyzja Jeffa): RODZINA B = style paska 6..9 - 6 "C1 Pergamin w zelazie" (domyslny), 7 "B4 Obsydian Smoczej Skaly", 8 "B2 Czarny dab i zelazo",
+    /// 9 "Skora i czarne zelazo" (dawny styl 6, Pasek623/9_leather_iron). Kazdy z nich wlacza te sama grafike B reszty UI (folder 6_leather_iron) - rozni sie
+    /// tylko dolny pasek. Kazde sprawdzenie "styl B" idzie przez IsB / Family (nie "== 6"). Zapisany 6 zostaje 6 (C1).
     /// </summary>
     internal static class StylB299
     {
         internal const int Style = 6;
+        internal const int LastB = 9;   // 299r1: ostatni styl rodziny B (6..9)
         internal const string Folder = "6_leather_iron";
         internal const string FolderA = "1_parchment";
         private const string P = "Styl B (299): ";
 
-        /// <summary>Styl paska wlacza skorki ekranow 624 i nakladki 623p (1 = pergamin, 6 = B).</summary>
-        internal static bool Skinned(int barStyle) { return barStyle == 1 || barStyle == Style; }
+        /// <summary>299r1: styl paska z rodziny B (6..9) - reszta UI w grafice B.</summary>
+        internal static bool IsB(int barStyle) { return barStyle >= Style && barStyle <= LastB; }
 
-        /// <summary>Katalog stylu skorek ekranow/gory dla stylu paska (6 - B, kazdy inny - 1_parchment).</summary>
-        internal static string FolderOf(int barStyle) { return barStyle == Style ? Folder : FolderA; }
+        /// <summary>299r1: styl grafiki reszty UI dla stylu paska: rodzina B -&gt; 6, inne bez zmian.</summary>
+        internal static int Family(int barStyle) { return IsB(barStyle) ? Style : barStyle; }
 
-        /// <summary>Styl B wlaczony (pasek mapy w stylu 6, takze w autotescie zdjec PhotoStyle).</summary>
+        /// <summary>Styl paska wlacza skorki ekranow 624 i nakladki 623p (1 = pergamin, 6..9 = B).</summary>
+        internal static bool Skinned(int barStyle) { return barStyle == 1 || IsB(barStyle); }
+
+        /// <summary>Katalog stylu skorek ekranow/gory dla stylu paska (6..9 - B, kazdy inny - 1_parchment).</summary>
+        internal static string FolderOf(int barStyle) { return IsB(barStyle) ? Folder : FolderA; }
+
+        /// <summary>Styl B wlaczony (pasek mapy w stylu 6..9, takze w autotescie zdjec PhotoStyle).</summary>
         internal static bool On
         {
             get
             {
-                try { return MapBarSkin623.Wanted == Style; }
+                try { return IsB(MapBarSkin623.Wanted); }
                 catch { return false; }
             }
         }
@@ -97,7 +107,7 @@ namespace Armoury
                     File.WriteAllText(flag, "299: styl paska " + was + " -> " + (was == 1 ? Style : was) + " " + DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "\n");
                 }
                 catch (Exception e) { Log.Error("StylB299.Migrate(flaga)", e); }
-                Log.Info(P + (was == 1 ? "styl paska 1 (pergamin) przestawiony raz na 6 (skora i czarne zelazo) - Jeff zatwierdzil styl B; powrot: MCM Map Bar Style." :
+                Log.Info(P + (was == 1 ? "styl paska 1 (pergamin) przestawiony raz na 6 (C1 pergamin w zelazie, rodzina B) - Jeff zatwierdzil styl B; powrot: MCM Map Bar Style." :
                                           "migracja niepotrzebna (styl paska " + was + ") - flaga zapisana."));
             }
             catch (Exception e) { Log.Error("StylB299.Migrate", e); }

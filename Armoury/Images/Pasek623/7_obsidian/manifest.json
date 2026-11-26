@@ -1,0 +1,1788 @@
+{
+ "atlas": {
+  "file": "atlas.png",
+  "h": 2048,
+  "w": 1024
+ },
+ "colours": {
+  "icon": "#d9c38f",
+  "icon_hover": "#f0d78a",
+  "icon_selected": "#f6e3a8",
+  "launch_text": "#ecd9a6",
+  "launch_text_disabled": "#ecd9a680",
+  "sun": "#e8c868",
+  "text": "#ecd9a6",
+  "warning": "#f07a66"
+ },
+ "images": {
+  "army_bg": {
+   "atlas": {
+    "h": 140,
+    "w": 190,
+    "x": 310,
+    "y": 2
+   },
+   "file": "army_bg.png",
+   "game_h": 70,
+   "game_w": 95,
+   "h": 140,
+   "nine_slice": {
+    "bottom": 32,
+    "left": 32,
+    "right": 32,
+    "top": 32
+   },
+   "w": 190
+  },
+  "army_front_hover": {
+   "atlas": {
+    "h": 92,
+    "w": 138,
+    "x": 2,
+    "y": 264
+   },
+   "file": "army_front_hover.png",
+   "game_h": 46,
+   "game_w": 69,
+   "h": 92,
+   "nine_slice": {
+    "bottom": 20,
+    "left": 26,
+    "right": 26,
+    "top": 20
+   },
+   "w": 138
+  },
+  "army_front_normal": {
+   "atlas": {
+    "h": 92,
+    "w": 138,
+    "x": 870,
+    "y": 156
+   },
+   "file": "army_front_normal.png",
+   "game_h": 46,
+   "game_w": 69,
+   "h": 92,
+   "nine_slice": {
+    "bottom": 20,
+    "left": 26,
+    "right": 26,
+    "top": 20
+   },
+   "w": 138
+  },
+  "army_front_pressed": {
+   "atlas": {
+    "h": 92,
+    "w": 138,
+    "x": 144,
+    "y": 264
+   },
+   "file": "army_front_pressed.png",
+   "game_h": 46,
+   "game_w": 69,
+   "h": 92,
+   "nine_slice": {
+    "bottom": 20,
+    "left": 26,
+    "right": 26,
+    "top": 20
+   },
+   "w": 138
+  },
+  "army_icon": {
+   "atlas": {
+    "h": 70,
+    "w": 78,
+    "x": 254,
+    "y": 864
+   },
+   "file": "army_icon.png",
+   "game_h": 35,
+   "game_w": 39,
+   "h": 70,
+   "w": 78
+  },
+  "btn_launch_disabled": {
+   "atlas": {
+    "h": 56,
+    "w": 128,
+    "x": 818,
+    "y": 864
+   },
+   "file": "btn_launch_disabled.png",
+   "game_h": 28,
+   "game_w": 64,
+   "h": 56,
+   "nine_slice": {
+    "bottom": 20,
+    "left": 26,
+    "right": 26,
+    "top": 20
+   },
+   "note": "Army/Fleet/Ledger/Camp buttons (text colour in manifest colours.launch_text)",
+   "w": 128
+  },
+  "btn_launch_hover": {
+   "atlas": {
+    "h": 56,
+    "w": 128,
+    "x": 554,
+    "y": 864
+   },
+   "file": "btn_launch_hover.png",
+   "game_h": 28,
+   "game_w": 64,
+   "h": 56,
+   "nine_slice": {
+    "bottom": 20,
+    "left": 26,
+    "right": 26,
+    "top": 20
+   },
+   "note": "Army/Fleet/Ledger/Camp buttons (text colour in manifest colours.launch_text)",
+   "w": 128
+  },
+  "btn_launch_normal": {
+   "atlas": {
+    "h": 56,
+    "w": 128,
+    "x": 422,
+    "y": 864
+   },
+   "file": "btn_launch_normal.png",
+   "game_h": 28,
+   "game_w": 64,
+   "h": 56,
+   "nine_slice": {
+    "bottom": 20,
+    "left": 26,
+    "right": 26,
+    "top": 20
+   },
+   "note": "Army/Fleet/Ledger/Camp buttons (text colour in manifest colours.launch_text)",
+   "w": 128
+  },
+  "btn_launch_pressed": {
+   "atlas": {
+    "h": 56,
+    "w": 128,
+    "x": 686,
+    "y": 864
+   },
+   "file": "btn_launch_pressed.png",
+   "game_h": 28,
+   "game_w": 64,
+   "h": 56,
+   "nine_slice": {
+    "bottom": 20,
+    "left": 26,
+    "right": 26,
+    "top": 20
+   },
+   "note": "Army/Fleet/Ledger/Camp buttons (text colour in manifest colours.launch_text)",
+   "w": 128
+  },
+  "btn_nav_hover": {
+   "atlas": {
+    "h": 88,
+    "w": 88,
+    "x": 378,
+    "y": 264
+   },
+   "file": "btn_nav_hover.png",
+   "game_h": 44,
+   "game_w": 44,
+   "h": 88,
+   "nine_slice": {
+    "bottom": 14,
+    "left": 14,
+    "right": 14,
+    "top": 14
+   },
+   "w": 88
+  },
+  "btn_nav_normal": {
+   "atlas": {
+    "h": 88,
+    "w": 88,
+    "x": 286,
+    "y": 264
+   },
+   "file": "btn_nav_normal.png",
+   "game_h": 44,
+   "game_w": 44,
+   "h": 88,
+   "nine_slice": {
+    "bottom": 14,
+    "left": 14,
+    "right": 14,
+    "top": 14
+   },
+   "w": 88
+  },
+  "btn_nav_pressed": {
+   "atlas": {
+    "h": 88,
+    "w": 88,
+    "x": 470,
+    "y": 264
+   },
+   "file": "btn_nav_pressed.png",
+   "game_h": 44,
+   "game_w": 44,
+   "h": 88,
+   "nine_slice": {
+    "bottom": 14,
+    "left": 14,
+    "right": 14,
+    "top": 14
+   },
+   "w": 88
+  },
+  "btn_speed_hover": {
+   "atlas": {
+    "h": 52,
+    "w": 52,
+    "x": 2,
+    "y": 948
+   },
+   "file": "btn_speed_hover.png",
+   "game_h": 26,
+   "game_w": 26,
+   "h": 52,
+   "nine_slice": {
+    "bottom": 10,
+    "left": 10,
+    "right": 10,
+    "top": 10
+   },
+   "w": 52
+  },
+  "btn_speed_normal": {
+   "atlas": {
+    "h": 52,
+    "w": 52,
+    "x": 950,
+    "y": 864
+   },
+   "file": "btn_speed_normal.png",
+   "game_h": 26,
+   "game_w": 26,
+   "h": 52,
+   "nine_slice": {
+    "bottom": 10,
+    "left": 10,
+    "right": 10,
+    "top": 10
+   },
+   "w": 52
+  },
+  "btn_speed_pressed": {
+   "atlas": {
+    "h": 52,
+    "w": 52,
+    "x": 58,
+    "y": 948
+   },
+   "file": "btn_speed_pressed.png",
+   "game_h": 26,
+   "game_w": 26,
+   "h": 52,
+   "nine_slice": {
+    "bottom": 10,
+    "left": 10,
+    "right": 10,
+    "top": 10
+   },
+   "w": 52
+  },
+  "dial_full": {
+   "atlas": {
+    "h": 150,
+    "w": 150,
+    "x": 156,
+    "y": 2
+   },
+   "file": "dial_full.png",
+   "game_h": 75,
+   "game_w": 75,
+   "h": 150,
+   "note": "full dial with style background (use with icon dial_sun)",
+   "w": 150
+  },
+  "dial_ring": {
+   "atlas": {
+    "h": 150,
+    "w": 150,
+    "x": 2,
+    "y": 2
+   },
+   "file": "dial_ring.png",
+   "game_h": 75,
+   "game_w": 75,
+   "h": 150,
+   "note": "ring over the game day/night picture (transparent centre r=28 game units, the game clips the picture at r=29)",
+   "w": 150
+  },
+  "dial_sun": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 870,
+    "y": 444
+   },
+   "file": "dial_sun.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "extend_arrow": {
+   "atlas": {
+    "h": 68,
+    "w": 82,
+    "x": 336,
+    "y": 864
+   },
+   "file": "extend_arrow.png",
+   "game_h": 34,
+   "game_w": 41,
+   "h": 68,
+   "note": "MapInfoBarExtendButtonBrush",
+   "w": 82
+  },
+  "icon_arrow_up": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 758,
+    "y": 696
+   },
+   "file": "icon_arrow_up.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_banner": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 170,
+    "y": 612
+   },
+   "file": "icon_banner.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_book": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 86,
+    "y": 696
+   },
+   "file": "icon_book.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_boot": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 758,
+    "y": 612
+   },
+   "file": "icon_boot.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_cart": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 2,
+    "y": 696
+   },
+   "file": "icon_cart.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_chain": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 842,
+    "y": 612
+   },
+   "file": "icon_chain.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_coin": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 86,
+    "y": 612
+   },
+   "file": "icon_coin.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_coins": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 254,
+    "y": 696
+   },
+   "file": "icon_coins.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_crown": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 590,
+    "y": 528
+   },
+   "file": "icon_crown.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_eye": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 170,
+    "y": 696
+   },
+   "file": "icon_eye.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_fast": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 926,
+    "y": 528
+   },
+   "file": "icon_fast.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_faster": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 2,
+    "y": 612
+   },
+   "file": "icon_faster.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_hammer": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 674,
+    "y": 612
+   },
+   "file": "icon_hammer.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_heart": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 338,
+    "y": 612
+   },
+   "file": "icon_heart.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_heart_sick": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 506,
+    "y": 696
+   },
+   "file": "icon_heart_sick.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_helm": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 86,
+    "y": 528
+   },
+   "file": "icon_helm.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_horse": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 254,
+    "y": 612
+   },
+   "file": "icon_horse.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_hull": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 338,
+    "y": 696
+   },
+   "file": "icon_hull.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_laurel": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 506,
+    "y": 612
+   },
+   "file": "icon_laurel.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_men": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 338,
+    "y": 528
+   },
+   "file": "icon_men.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_menu": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 2,
+    "y": 528
+   },
+   "file": "icon_menu.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_pause": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 758,
+    "y": 528
+   },
+   "file": "icon_pause.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_play": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 842,
+    "y": 528
+   },
+   "file": "icon_play.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_sack": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 170,
+    "y": 528
+   },
+   "file": "icon_sack.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_scroll": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 422,
+    "y": 528
+   },
+   "file": "icon_scroll.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_shield": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 506,
+    "y": 528
+   },
+   "file": "icon_shield.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_ship": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 254,
+    "y": 528
+   },
+   "file": "icon_ship.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_ship_sea": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 422,
+    "y": 696
+   },
+   "file": "icon_ship_sea.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_star7": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 842,
+    "y": 696
+   },
+   "file": "icon_star7.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_sun": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 674,
+    "y": 528
+   },
+   "file": "icon_sun.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_sword": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 674,
+    "y": 696
+   },
+   "file": "icon_sword.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_swords": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 590,
+    "y": 696
+   },
+   "file": "icon_swords.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_tent": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 926,
+    "y": 612
+   },
+   "file": "icon_tent.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_torch": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 590,
+    "y": 612
+   },
+   "file": "icon_torch.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "icon_wheat": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 422,
+    "y": 612
+   },
+   "file": "icon_wheat.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "w": 80
+  },
+  "info_armoury_horses": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 2,
+    "y": 864
+   },
+   "file": "info_armoury_horses.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "MapBar.Right.Icons layer armoury_horses",
+   "w": 80
+  },
+  "info_armoury_pack": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 86,
+    "y": 864
+   },
+   "file": "info_armoury_pack.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "MapBar.Right.Icons layer armoury_pack",
+   "w": 80
+  },
+  "info_armoury_weapons": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 170,
+    "y": 864
+   },
+   "file": "info_armoury_weapons.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "MapBar.Right.Icons layer armoury_weapons",
+   "w": 80
+  },
+  "info_food": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 422,
+    "y": 780
+   },
+   "file": "info_food.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "MapBar.Right.Icons layer food",
+   "w": 80
+  },
+  "info_gold": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 926,
+    "y": 696
+   },
+   "file": "info_gold.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "MapBar.Right.Icons layer gold",
+   "w": 80
+  },
+  "info_hit_points": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 170,
+    "y": 780
+   },
+   "file": "info_hit_points.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "MapBar.Right.Icons layer hit_points",
+   "w": 80
+  },
+  "info_hit_points_sick": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 254,
+    "y": 780
+   },
+   "file": "info_hit_points_sick.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "MapBar.Right.Icons layer hit_points_sick",
+   "w": 80
+  },
+  "info_influence": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 2,
+    "y": 780
+   },
+   "file": "info_influence.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "MapBar.Right.Icons layer influence",
+   "w": 80
+  },
+  "info_morale": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 506,
+    "y": 780
+   },
+   "file": "info_morale.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "MapBar.Right.Icons layer morale",
+   "w": 80
+  },
+  "info_piety": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 86,
+    "y": 780
+   },
+   "file": "info_piety.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "MapBar.Right.Icons layer piety",
+   "w": 80
+  },
+  "info_ship_health": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 926,
+    "y": 780
+   },
+   "file": "info_ship_health.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "MapBar.Right.Icons layer ship_health",
+   "w": 80
+  },
+  "info_speed": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 590,
+    "y": 780
+   },
+   "file": "info_speed.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "MapBar.Right.Icons layer speed",
+   "w": 80
+  },
+  "info_speed_at_sea": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 674,
+    "y": 780
+   },
+   "file": "info_speed_at_sea.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "MapBar.Right.Icons layer speed_at_sea",
+   "w": 80
+  },
+  "info_troop_wage": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 842,
+    "y": 780
+   },
+   "file": "info_troop_wage.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "MapBar.Right.Icons layer troop_wage",
+   "w": 80
+  },
+  "info_troops": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 338,
+    "y": 780
+   },
+   "file": "info_troops.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "MapBar.Right.Icons layer troops",
+   "w": 80
+  },
+  "info_view_distance": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 758,
+    "y": 780
+   },
+   "file": "info_view_distance.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "MapBar.Right.Icons layer view_distance",
+   "w": 80
+  },
+  "nav_character_developer": {
+   "atlas": {
+    "h": 80,
+    "w": 120,
+    "x": 810,
+    "y": 264
+   },
+   "file": "nav_character_developer.png",
+   "game_h": 40,
+   "game_w": 60,
+   "h": 80,
+   "note": "MapBar.Left.Icons layer character_developer",
+   "w": 120
+  },
+  "nav_character_developer_hover": {
+   "atlas": {
+    "h": 80,
+    "w": 120,
+    "x": 2,
+    "y": 360
+   },
+   "file": "nav_character_developer_hover.png",
+   "game_h": 40,
+   "game_w": 60,
+   "h": 80,
+   "w": 120
+  },
+  "nav_clan": {
+   "atlas": {
+    "h": 80,
+    "w": 120,
+    "x": 126,
+    "y": 444
+   },
+   "file": "nav_clan.png",
+   "game_h": 40,
+   "game_w": 60,
+   "h": 80,
+   "note": "MapBar.Left.Icons layer clan",
+   "w": 120
+  },
+  "nav_clan_hover": {
+   "atlas": {
+    "h": 80,
+    "w": 120,
+    "x": 250,
+    "y": 444
+   },
+   "file": "nav_clan_hover.png",
+   "game_h": 40,
+   "game_w": 60,
+   "h": 80,
+   "w": 120
+  },
+  "nav_escape_menu": {
+   "atlas": {
+    "h": 80,
+    "w": 120,
+    "x": 562,
+    "y": 264
+   },
+   "file": "nav_escape_menu.png",
+   "game_h": 40,
+   "game_w": 60,
+   "h": 80,
+   "note": "MapBar.Left.Icons layer escape_menu",
+   "w": 120
+  },
+  "nav_escape_menu_hover": {
+   "atlas": {
+    "h": 80,
+    "w": 120,
+    "x": 686,
+    "y": 264
+   },
+   "file": "nav_escape_menu_hover.png",
+   "game_h": 40,
+   "game_w": 60,
+   "h": 80,
+   "w": 120
+  },
+  "nav_inventory": {
+   "atlas": {
+    "h": 80,
+    "w": 120,
+    "x": 126,
+    "y": 360
+   },
+   "file": "nav_inventory.png",
+   "game_h": 40,
+   "game_w": 60,
+   "h": 80,
+   "note": "MapBar.Left.Icons layer inventory",
+   "w": 120
+  },
+  "nav_inventory_hover": {
+   "atlas": {
+    "h": 80,
+    "w": 120,
+    "x": 250,
+    "y": 360
+   },
+   "file": "nav_inventory_hover.png",
+   "game_h": 40,
+   "game_w": 60,
+   "h": 80,
+   "w": 120
+  },
+  "nav_kingdom": {
+   "atlas": {
+    "h": 80,
+    "w": 120,
+    "x": 374,
+    "y": 444
+   },
+   "file": "nav_kingdom.png",
+   "game_h": 40,
+   "game_w": 60,
+   "h": 80,
+   "note": "MapBar.Left.Icons layer kingdom",
+   "w": 120
+  },
+  "nav_kingdom_hover": {
+   "atlas": {
+    "h": 80,
+    "w": 120,
+    "x": 498,
+    "y": 444
+   },
+   "file": "nav_kingdom_hover.png",
+   "game_h": 40,
+   "game_w": 60,
+   "h": 80,
+   "w": 120
+  },
+  "nav_manage_fleet": {
+   "atlas": {
+    "h": 80,
+    "w": 120,
+    "x": 374,
+    "y": 360
+   },
+   "file": "nav_manage_fleet.png",
+   "game_h": 40,
+   "game_w": 60,
+   "h": 80,
+   "note": "MapBar.Left.Icons layer manage_fleet",
+   "w": 120
+  },
+  "nav_manage_fleet_hover": {
+   "atlas": {
+    "h": 80,
+    "w": 120,
+    "x": 498,
+    "y": 360
+   },
+   "file": "nav_manage_fleet_hover.png",
+   "game_h": 40,
+   "game_w": 60,
+   "h": 80,
+   "w": 120
+  },
+  "nav_memory_book": {
+   "atlas": {
+    "h": 80,
+    "w": 120,
+    "x": 622,
+    "y": 444
+   },
+   "file": "nav_memory_book.png",
+   "game_h": 40,
+   "game_w": 60,
+   "h": 80,
+   "note": "MapBar.Left.Icons layer memory_book",
+   "w": 120
+  },
+  "nav_memory_book_hover": {
+   "atlas": {
+    "h": 80,
+    "w": 120,
+    "x": 746,
+    "y": 444
+   },
+   "file": "nav_memory_book_hover.png",
+   "game_h": 40,
+   "game_w": 60,
+   "h": 80,
+   "w": 120
+  },
+  "nav_party": {
+   "atlas": {
+    "h": 80,
+    "w": 120,
+    "x": 622,
+    "y": 360
+   },
+   "file": "nav_party.png",
+   "game_h": 40,
+   "game_w": 60,
+   "h": 80,
+   "note": "MapBar.Left.Icons layer party",
+   "w": 120
+  },
+  "nav_party_hover": {
+   "atlas": {
+    "h": 80,
+    "w": 120,
+    "x": 746,
+    "y": 360
+   },
+   "file": "nav_party_hover.png",
+   "game_h": 40,
+   "game_w": 60,
+   "h": 80,
+   "w": 120
+  },
+  "nav_quest": {
+   "atlas": {
+    "h": 80,
+    "w": 120,
+    "x": 870,
+    "y": 360
+   },
+   "file": "nav_quest.png",
+   "game_h": 40,
+   "game_w": 60,
+   "h": 80,
+   "note": "MapBar.Left.Icons layer quest",
+   "w": 120
+  },
+  "nav_quest_hover": {
+   "atlas": {
+    "h": 80,
+    "w": 120,
+    "x": 2,
+    "y": 444
+   },
+   "file": "nav_quest_hover.png",
+   "game_h": 40,
+   "game_w": 60,
+   "h": 80,
+   "w": 120
+  },
+  "navslot_34_hover": {
+   "atlas": {
+    "h": 104,
+    "w": 68,
+    "x": 726,
+    "y": 156
+   },
+   "file": "navslot_34_hover.png",
+   "game_h": 52,
+   "game_w": 34,
+   "h": 104,
+   "note": "MapBar.Left.Button.Backgrounds layer size 34x52 (exit 34, kingdom 90, others 76)",
+   "w": 68
+  },
+  "navslot_34_normal": {
+   "atlas": {
+    "h": 104,
+    "w": 68,
+    "x": 654,
+    "y": 156
+   },
+   "file": "navslot_34_normal.png",
+   "game_h": 52,
+   "game_w": 34,
+   "h": 104,
+   "note": "MapBar.Left.Button.Backgrounds layer size 34x52 (exit 34, kingdom 90, others 76)",
+   "w": 68
+  },
+  "navslot_34_pressed": {
+   "atlas": {
+    "h": 104,
+    "w": 68,
+    "x": 798,
+    "y": 156
+   },
+   "file": "navslot_34_pressed.png",
+   "game_h": 52,
+   "game_w": 34,
+   "h": 104,
+   "note": "MapBar.Left.Button.Backgrounds layer size 34x52 (exit 34, kingdom 90, others 76)",
+   "w": 68
+  },
+  "navslot_76_hover": {
+   "atlas": {
+    "h": 104,
+    "w": 152,
+    "x": 342,
+    "y": 156
+   },
+   "file": "navslot_76_hover.png",
+   "game_h": 52,
+   "game_w": 76,
+   "h": 104,
+   "note": "MapBar.Left.Button.Backgrounds layer size 76x52 (exit 34, kingdom 90, others 76)",
+   "w": 152
+  },
+  "navslot_76_normal": {
+   "atlas": {
+    "h": 104,
+    "w": 152,
+    "x": 186,
+    "y": 156
+   },
+   "file": "navslot_76_normal.png",
+   "game_h": 52,
+   "game_w": 76,
+   "h": 104,
+   "note": "MapBar.Left.Button.Backgrounds layer size 76x52 (exit 34, kingdom 90, others 76)",
+   "w": 152
+  },
+  "navslot_76_pressed": {
+   "atlas": {
+    "h": 104,
+    "w": 152,
+    "x": 498,
+    "y": 156
+   },
+   "file": "navslot_76_pressed.png",
+   "game_h": 52,
+   "game_w": 76,
+   "h": 104,
+   "note": "MapBar.Left.Button.Backgrounds layer size 76x52 (exit 34, kingdom 90, others 76)",
+   "w": 152
+  },
+  "navslot_90_hover": {
+   "atlas": {
+    "h": 104,
+    "w": 180,
+    "x": 688,
+    "y": 2
+   },
+   "file": "navslot_90_hover.png",
+   "game_h": 52,
+   "game_w": 90,
+   "h": 104,
+   "note": "MapBar.Left.Button.Backgrounds layer size 90x52 (exit 34, kingdom 90, others 76)",
+   "w": 180
+  },
+  "navslot_90_normal": {
+   "atlas": {
+    "h": 104,
+    "w": 180,
+    "x": 504,
+    "y": 2
+   },
+   "file": "navslot_90_normal.png",
+   "game_h": 52,
+   "game_w": 90,
+   "h": 104,
+   "note": "MapBar.Left.Button.Backgrounds layer size 90x52 (exit 34, kingdom 90, others 76)",
+   "w": 180
+  },
+  "navslot_90_pressed": {
+   "atlas": {
+    "h": 104,
+    "w": 180,
+    "x": 2,
+    "y": 156
+   },
+   "file": "navslot_90_pressed.png",
+   "game_h": 52,
+   "game_w": 90,
+   "h": 104,
+   "note": "MapBar.Left.Button.Backgrounds layer size 90x52 (exit 34, kingdom 90, others 76)",
+   "w": 180
+  },
+  "panel_centre": {
+   "file": "panel_centre.png",
+   "game_h": 86,
+   "game_w": 472,
+   "h": 172,
+   "nine_slice": {
+    "bottom": 24,
+    "left": 72,
+    "right": 72,
+    "top": 64
+   },
+   "note": "centre time panel (style 3 battlements, style 5 cut corners inside the corner slices) (299r1: size of the panel on a 4K screen, the stretched middle is not enlarged)",
+   "w": 944
+  },
+  "panel_left": {
+   "file": "panel_left.png",
+   "game_h": 62,
+   "game_w": 620,
+   "h": 124,
+   "nine_slice": {
+    "bottom": 24,
+    "left": 32,
+    "right": 48,
+    "top": 44
+   },
+   "note": "left nav panel; stretch to MapBar ListPanel (299r1: size of the panel on a 4K screen, the stretched middle is not enlarged)",
+   "w": 1240
+  },
+  "panel_right": {
+   "file": "panel_right.png",
+   "game_h": 100,
+   "game_w": 720,
+   "h": 200,
+   "nine_slice": {
+    "bottom": 24,
+    "left": 48,
+    "right": 32,
+    "top": 44
+   },
+   "note": "right info panel; mirror of left (299r1: size of the panel on a 4K screen, the stretched middle is not enlarged)",
+   "w": 1440
+  },
+  "rosette": {
+   "atlas": {
+    "h": 20,
+    "w": 20,
+    "x": 2,
+    "y": 1060
+   },
+   "game_h": 10,
+   "game_w": 10,
+   "h": 20,
+   "note": "623s2: rozeta z rogu army_bg, poza kolem przezroczysta (rogi dziennika na pergaminie)",
+   "w": 20
+  },
+  "speed_fast": {
+   "atlas": {
+    "h": 48,
+    "w": 54,
+    "x": 2,
+    "y": 1004
+   },
+   "file": "speed_fast.png",
+   "game_h": 24,
+   "game_w": 27,
+   "h": 48,
+   "w": 54
+  },
+  "speed_fast_hover": {
+   "atlas": {
+    "h": 48,
+    "w": 54,
+    "x": 60,
+    "y": 1004
+   },
+   "file": "speed_fast_hover.png",
+   "game_h": 24,
+   "game_w": 27,
+   "h": 48,
+   "w": 54
+  },
+  "speed_fast_selected": {
+   "atlas": {
+    "h": 48,
+    "w": 54,
+    "x": 118,
+    "y": 1004
+   },
+   "file": "speed_fast_selected.png",
+   "game_h": 24,
+   "game_w": 27,
+   "h": 48,
+   "w": 54
+  },
+  "speed_faster": {
+   "atlas": {
+    "h": 48,
+    "w": 70,
+    "x": 786,
+    "y": 948
+   },
+   "file": "speed_faster.png",
+   "game_h": 24,
+   "game_w": 35,
+   "h": 48,
+   "w": 70
+  },
+  "speed_faster_hover": {
+   "atlas": {
+    "h": 48,
+    "w": 70,
+    "x": 860,
+    "y": 948
+   },
+   "file": "speed_faster_hover.png",
+   "game_h": 24,
+   "game_w": 35,
+   "h": 48,
+   "w": 70
+  },
+  "speed_faster_selected": {
+   "atlas": {
+    "h": 48,
+    "w": 70,
+    "x": 934,
+    "y": 948
+   },
+   "file": "speed_faster_selected.png",
+   "game_h": 24,
+   "game_w": 35,
+   "h": 48,
+   "w": 70
+  },
+  "speed_pause": {
+   "atlas": {
+    "h": 46,
+    "w": 36,
+    "x": 308,
+    "y": 1004
+   },
+   "file": "speed_pause.png",
+   "game_h": 23,
+   "game_w": 18,
+   "h": 46,
+   "w": 36
+  },
+  "speed_pause_hover": {
+   "atlas": {
+    "h": 46,
+    "w": 36,
+    "x": 348,
+    "y": 1004
+   },
+   "file": "speed_pause_hover.png",
+   "game_h": 23,
+   "game_w": 18,
+   "h": 46,
+   "w": 36
+  },
+  "speed_pause_selected": {
+   "atlas": {
+    "h": 46,
+    "w": 36,
+    "x": 388,
+    "y": 1004
+   },
+   "file": "speed_pause_selected.png",
+   "game_h": 23,
+   "game_w": 18,
+   "h": 46,
+   "w": 36
+  },
+  "speed_play": {
+   "atlas": {
+    "h": 48,
+    "w": 40,
+    "x": 176,
+    "y": 1004
+   },
+   "file": "speed_play.png",
+   "game_h": 24,
+   "game_w": 20,
+   "h": 48,
+   "w": 40
+  },
+  "speed_play_hover": {
+   "atlas": {
+    "h": 48,
+    "w": 40,
+    "x": 220,
+    "y": 1004
+   },
+   "file": "speed_play_hover.png",
+   "game_h": 24,
+   "game_w": 20,
+   "h": 48,
+   "w": 40
+  },
+  "speed_play_selected": {
+   "atlas": {
+    "h": 48,
+    "w": 40,
+    "x": 264,
+    "y": 1004
+   },
+   "file": "speed_play_selected.png",
+   "game_h": 24,
+   "game_w": 20,
+   "h": 48,
+   "w": 40
+  },
+  "speedbtn_fast_hover": {
+   "atlas": {
+    "h": 52,
+    "w": 52,
+    "x": 506,
+    "y": 948
+   },
+   "file": "speedbtn_fast_hover.png",
+   "game_h": 26,
+   "game_w": 26,
+   "h": 52,
+   "note": "button with glyph, pressed = selected speed",
+   "w": 52
+  },
+  "speedbtn_fast_normal": {
+   "atlas": {
+    "h": 52,
+    "w": 52,
+    "x": 450,
+    "y": 948
+   },
+   "file": "speedbtn_fast_normal.png",
+   "game_h": 26,
+   "game_w": 26,
+   "h": 52,
+   "note": "button with glyph, pressed = selected speed",
+   "w": 52
+  },
+  "speedbtn_fast_pressed": {
+   "atlas": {
+    "h": 52,
+    "w": 52,
+    "x": 562,
+    "y": 948
+   },
+   "file": "speedbtn_fast_pressed.png",
+   "game_h": 26,
+   "game_w": 26,
+   "h": 52,
+   "note": "button with glyph, pressed = selected speed",
+   "w": 52
+  },
+  "speedbtn_faster_hover": {
+   "atlas": {
+    "h": 52,
+    "w": 52,
+    "x": 674,
+    "y": 948
+   },
+   "file": "speedbtn_faster_hover.png",
+   "game_h": 26,
+   "game_w": 26,
+   "h": 52,
+   "note": "button with glyph, pressed = selected speed",
+   "w": 52
+  },
+  "speedbtn_faster_normal": {
+   "atlas": {
+    "h": 52,
+    "w": 52,
+    "x": 618,
+    "y": 948
+   },
+   "file": "speedbtn_faster_normal.png",
+   "game_h": 26,
+   "game_w": 26,
+   "h": 52,
+   "note": "button with glyph, pressed = selected speed",
+   "w": 52
+  },
+  "speedbtn_faster_pressed": {
+   "atlas": {
+    "h": 52,
+    "w": 52,
+    "x": 730,
+    "y": 948
+   },
+   "file": "speedbtn_faster_pressed.png",
+   "game_h": 26,
+   "game_w": 26,
+   "h": 52,
+   "note": "button with glyph, pressed = selected speed",
+   "w": 52
+  },
+  "speedbtn_pause_hover": {
+   "atlas": {
+    "h": 52,
+    "w": 52,
+    "x": 170,
+    "y": 948
+   },
+   "file": "speedbtn_pause_hover.png",
+   "game_h": 26,
+   "game_w": 26,
+   "h": 52,
+   "note": "button with glyph, pressed = selected speed",
+   "w": 52
+  },
+  "speedbtn_pause_normal": {
+   "atlas": {
+    "h": 52,
+    "w": 52,
+    "x": 114,
+    "y": 948
+   },
+   "file": "speedbtn_pause_normal.png",
+   "game_h": 26,
+   "game_w": 26,
+   "h": 52,
+   "note": "button with glyph, pressed = selected speed",
+   "w": 52
+  },
+  "speedbtn_pause_pressed": {
+   "atlas": {
+    "h": 52,
+    "w": 52,
+    "x": 226,
+    "y": 948
+   },
+   "file": "speedbtn_pause_pressed.png",
+   "game_h": 26,
+   "game_w": 26,
+   "h": 52,
+   "note": "button with glyph, pressed = selected speed",
+   "w": 52
+  },
+  "speedbtn_play_hover": {
+   "atlas": {
+    "h": 52,
+    "w": 52,
+    "x": 338,
+    "y": 948
+   },
+   "file": "speedbtn_play_hover.png",
+   "game_h": 26,
+   "game_w": 26,
+   "h": 52,
+   "note": "button with glyph, pressed = selected speed",
+   "w": 52
+  },
+  "speedbtn_play_normal": {
+   "atlas": {
+    "h": 52,
+    "w": 52,
+    "x": 282,
+    "y": 948
+   },
+   "file": "speedbtn_play_normal.png",
+   "game_h": 26,
+   "game_w": 26,
+   "h": 52,
+   "note": "button with glyph, pressed = selected speed",
+   "w": 52
+  },
+  "speedbtn_play_pressed": {
+   "atlas": {
+    "h": 52,
+    "w": 52,
+    "x": 394,
+    "y": 948
+   },
+   "file": "speedbtn_play_pressed.png",
+   "game_h": 26,
+   "game_w": 26,
+   "h": 52,
+   "note": "button with glyph, pressed = selected speed",
+   "w": 52
+  }
+ },
+ "name": "B4 Dragonstone obsidian (B)",
+ "note": "Sizes in PNG pixels; game size = game_w x game_h (Gauntlet units at 1080p). nine_slice margins are in PNG pixels - halve them for SpriteData/NinePatch values in game units. atlas.png holds every image except panel_*.",
+ "png_scale": 2,
+ "style": 7
+}

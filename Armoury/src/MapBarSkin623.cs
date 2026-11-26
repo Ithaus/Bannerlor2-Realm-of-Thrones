@@ -78,7 +78,7 @@ namespace Armoury
                 try { McmKey(ref v, ref o); }
                 catch (Exception e) { _mcmBroken = true; Stumble("Wanted (MCM)", e); }
             }
-            _live = v < 0 || v > 6 ? 0 : v;   // 299: 6 = styl B
+            _live = v < 0 || v > StylB299.LastB ? 0 : v;   // 299r1: 6..9 = rodzina B
             _liveOrn = o < 0 || o > 3 ? 2 : o;
         }
 
@@ -93,7 +93,7 @@ namespace Armoury
             if (e != null) o = e.SelectedIndex;
         }
 
-        /// <summary>Autotest zdjec: styl wymuszony na chwile (0..6; 6 = styl B, 299), -1 = z powrotem ustawienie gracza. 623m: orn - ozdobniki stylu 1 (0..3, -1 = gracza).</summary>
+        /// <summary>Autotest zdjec: styl wymuszony na chwile (0..9; 6..9 = rodzina B, 299r1), -1 = z powrotem ustawienie gracza. 623m: orn - ozdobniki stylu 1 (0..3, -1 = gracza).</summary>
         internal static void PhotoStyle(int style, int orn = -1) { _photo = style; _photoOrn = style < 0 ? -1 : orn; _acc = 1f; }
 
         // ------------------------------------------------------------ stan

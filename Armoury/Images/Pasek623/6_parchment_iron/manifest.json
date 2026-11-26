@@ -5,14 +5,14 @@
   "w": 1024
  },
  "colours": {
-  "icon": "#d9c38f",
-  "icon_hover": "#f0d78a",
+  "icon": "#1e1208",
+  "icon_hover": "#5a2a14",
   "icon_selected": "#f6e3a8",
   "launch_text": "#ead6a2",
   "launch_text_disabled": "#ead6a280",
   "sun": "#e0b85a",
-  "text": "#ead6a2",
-  "warning": "#f07a66"
+  "text": "#1e1208",
+  "warning": "#681207"
  },
  "images": {
   "army_bg": {
@@ -1404,7 +1404,7 @@
   "panel_centre": {
    "file": "panel_centre.png",
    "game_h": 86,
-   "game_w": 520,
+   "game_w": 472,
    "h": 172,
    "nine_slice": {
     "bottom": 24,
@@ -1412,36 +1412,36 @@
     "right": 72,
     "top": 64
    },
-   "note": "centre time panel (style 3 battlements, style 5 cut corners inside the corner slices)",
-   "w": 1040
+   "note": "centre time panel (style 3 battlements, style 5 cut corners inside the corner slices) (299r1: size of the panel on a 4K screen, the stretched middle is not enlarged)",
+   "w": 944
   },
   "panel_left": {
    "file": "panel_left.png",
    "game_h": 62,
-   "game_w": 500,
+   "game_w": 620,
    "h": 124,
    "nine_slice": {
     "bottom": 24,
-    "left": 24,
+    "left": 32,
     "right": 48,
     "top": 44
    },
-   "note": "left nav panel; stretch to MapBar ListPanel",
-   "w": 1000
+   "note": "left nav panel; stretch to MapBar ListPanel (299r1: size of the panel on a 4K screen, the stretched middle is not enlarged)",
+   "w": 1240
   },
   "panel_right": {
    "file": "panel_right.png",
    "game_h": 100,
-   "game_w": 540,
+   "game_w": 720,
    "h": 200,
    "nine_slice": {
     "bottom": 24,
     "left": 48,
-    "right": 24,
+    "right": 32,
     "top": 44
    },
-   "note": "right info panel; mirror of left",
-   "w": 1080
+   "note": "right info panel; mirror of left (299r1: size of the panel on a 4K screen, the stretched middle is not enlarged)",
+   "w": 1440
   },
   "rosette": {
    "atlas": {
@@ -1781,7 +1781,7 @@
    "w": 52
   }
  },
- "name": "Leather and black iron (B)",
+ "name": "C1 Parchment in iron (B)",
  "note": "Sizes in PNG pixels; game size = game_w x game_h (Gauntlet units at 1080p). nine_slice margins are in PNG pixels - halve them for SpriteData/NinePatch values in game units. atlas.png holds every image except panel_*.",
  "png_scale": 2,
  "style": 6

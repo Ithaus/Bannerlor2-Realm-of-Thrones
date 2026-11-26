@@ -18,7 +18,9 @@ Pliki:
                      przypalony brzeg, rama zelazo + mosiezna listwa (frame3), kute naroza, nity, pieczec woskowa, emalia (red_field298),
                      przyciski, ikony z sylwetek stylu 1; klasa Zestaw (uklad z 1_parchment -> atlas/pliki/manifest B).
     ekrany.py      - Ekrany624/6_leather_iron (+ postac/, port/ w obecnym ukladzie) i kolory Ink624 (manifest "colours").
-    pasek.py       - Pasek623/6_leather_iron (125 obrazkow, bez orn/).
+    pasek.py       - Pasek623/9_leather_iron (299r1: dawny styl 6, teraz styl paska 9; 125 obrazkow, bez orn/).
+    pasek_rodzina.py - 299r1: Pasek623/6_parchment_iron (C1, domyslny), 7_obsidian (B4), 8_black_oak (B2) - panele w rozmiarze ekranu 4K.
+    pasek_podglad.py - 299r1: podglad stylow paska 6-9 ulozony jak w kodzie: python -I tools/stylB/pasek_podglad.py <zdjecie4K.png> <katalog>
     gora.py        - Gora623/6_leather_iron (warianty _bare/_plain = ten sam obrazek, arras_layer = kopia top_left - B go nie uzywa).
     karty.py       - Card5/6_leather_iron i Raport618/6_leather_iron (polozenia herbu/ozdobnika/kartuszy jak tools/raport618).
     zrodla/p02-lannister.png - jedyny zasob zrodlowy (tekstura proceduralna z makiet 291, tex.py).

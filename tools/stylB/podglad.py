@@ -157,7 +157,7 @@ def mock_screen(out_path):
 
 def mock_bar(out_path):
     """Proba dolnego paska B na skorze ekranu (1920x220 j. 1080p): panele 3-wycinkowe, gniazda z ikonami, tarcza, liczby."""
-    dP = os.path.join(C.IMAGES, 'Pasek623', C.STYLE_DIR)
+    dP = os.path.join(C.IMAGES, 'Pasek623', '9_leather_iron')   # 299r1: dawny styl 6 (nowe style paska - pasek_rodzina.py --podglad)
     Z = C.Zestaw(dP)
     dE = os.path.join(C.IMAGES, 'Ekrany624', C.STYLE_DIR)
     lin = C.Zestaw(dE).cut('screen_linen')

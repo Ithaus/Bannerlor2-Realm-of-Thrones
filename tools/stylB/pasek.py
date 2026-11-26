@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 299: Pasek623/6_leather_iron - dolny pasek mapy w stylu B (125 obrazkow: te same nazwy, wymiary, polozenia w atlasie i klucze co 1_parchment).
+# 299: Pasek623/9_leather_iron (299r1: dawny styl 6, teraz styl paska 9; nowe 6-8 - pasek_rodzina.py) - dolny pasek mapy w stylu B (125 obrazkow: te same nazwy, wymiary, polozenia w atlasie i klucze co 1_parchment).
 # Panele: ksztalt (sylwetka alfy) paneli stylu 1, pole ciemnej skory, rama czarnego zelaza z mosiezna listwa; napisy jasne (#ead6a2, manifest).
 # Ikony: nasze rysunki stylu 1 (alfa + rysunek wewnetrzny jako grawer) w mosiadzu; gniazda nawigacji z zelaza, aktywne w mosieznej ramce.
 # Uruchom z korzenia repo: python -I tools/stylB/pasek.py
@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import stylB_core as C
 
 SRC = os.path.join(C.IMAGES, 'Pasek623', '1_parchment')
-OUT = os.path.join(C.IMAGES, 'Pasek623', C.STYLE_DIR)
+OUT = os.path.join(C.IMAGES, 'Pasek623', '9_leather_iron')   # 299r1: styl paska 9
 
 COLOURS = {
     'icon': '#d9c38f',
@@ -165,10 +165,10 @@ def build():
     ring, full = dial_parts(Z)
     I['dial_ring'] = ring
     I['dial_full'] = full
-    Z.write(OUT, I, colours=dict(COLOURS), extra={'name': 'Leather and black iron (B)', 'style': 6})
+    Z.write(OUT, I, colours=dict(COLOURS), extra={'name': 'Leather and black iron (B, former 6)', 'style': 9})
     return I
 
 
 if __name__ == '__main__':
     build()
-    print('Pasek623/%s OK' % C.STYLE_DIR, flush=True)
+    print('Pasek623/9_leather_iron OK', flush=True)

@@ -35,8 +35,9 @@ namespace Armoury
         /// <summary>299: styl 6 - Ekrany624/6_leather_iron; brak albo zly katalog B - 1_parchment z dopiskiem w Note (log u wolajacego).</summary>
         internal static ScreenSkinAssets624 Load(int style, out string why)
         {
-            if (style == StylB299.Style)
+            if (StylB299.IsB(style))
             {
+                style = StylB299.Style;   // 299r1: rodzina B (6..9)
                 var b = LoadFolder(StylB299.Folder, style, out why);
                 if (b != null) return b;
                 string whyB = why;

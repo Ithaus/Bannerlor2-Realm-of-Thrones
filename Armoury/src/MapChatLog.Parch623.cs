@@ -908,13 +908,15 @@ namespace Armoury
         {
             Color.ConvertStringToColor("#4A2E18FF"), Color.ConvertStringToColor("#4A2E18FF"), Color.ConvertStringToColor("#5B3A1EFF"),
             Color.ConvertStringToColor("#4A4844FF"), Color.ConvertStringToColor("#6A4322FF"), Color.ConvertStringToColor("#1C1A18FF"),
-            Color.ConvertStringToColor("#2B2724FF")   // 299: styl B - czarne zelazo
+            Color.ConvertStringToColor("#2B2724FF"),  // 299: styl B - czarne zelazo (6 C1: ramy czarnego zelaza)
+            Color.ConvertStringToColor("#0D0D11FF"), Color.ConvertStringToColor("#1C1A18FF"), Color.ConvertStringToColor("#2B2724FF")   // 299r1: 7 B4 obsydian, 8 B2 dab i zelazo, 9 skora i zelazo
         };
         private static readonly Color[] LineColors623 =
         {
             Color.ConvertStringToColor("#4A2E1848"), Color.ConvertStringToColor("#4A2E1848"), Color.ConvertStringToColor("#3A241070"),
             Color.ConvertStringToColor("#4A484470"), Color.ConvertStringToColor("#A07A30B0"), Color.ConvertStringToColor("#B08A3AC0"),
-            Color.ConvertStringToColor("#8A6A2EB0")   // 299: styl B - mosiezna listwa
+            Color.ConvertStringToColor("#3A2814A0"),  // 299r1: 6 C1 - ciemna linia atramentu (jak listwa makiety C1)
+            Color.ConvertStringToColor("#C9A23FC0"), Color.ConvertStringToColor("#7A5C2CB0"), Color.ConvertStringToColor("#8A6A2EB0")   // 7 zlota intarsja, 8 mosiadz ciemny, 9 mosiezna listwa
         };
 
         // 623s2: styl 1 jak panele paska - ciemny obrys, zloty sznur, brazowa linia wewnatrz, rozety w rogach (kolory z tla zbiorki stylu 1, army_bg.png)

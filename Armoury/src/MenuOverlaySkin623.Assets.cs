@@ -43,7 +43,7 @@ namespace Armoury
         internal static TopSkinAssets623 Load(int orn, int style, out string why)
         {
             why = null;
-            if (style != StylB299.Style) style = 1;
+            style = StylB299.IsB(style) ? StylB299.Style : 1;   // 299r1: rodzina B (6..9) - jedna grafika gory
             if (orn < 0 || orn > 3) orn = 2;
             if (style == StylB299.Style) orn = 0;
             string folder = StylB299.FolderOf(style);

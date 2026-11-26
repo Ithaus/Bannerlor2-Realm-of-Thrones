@@ -150,7 +150,7 @@ namespace Armoury
                 int bar = MapBarSkin623.Wanted;
                 bool on = Campaign.Current != null && StylB299.Skinned(bar) && KeyOn;   // 299: styl 1 albo 6 (B)
                 // 299: kod grafiki = styl * 10 + ozdobniki (styl B bez ozdobnikow - zawsze 0: bez arrasu na szeroki ekran)
-                int orn = on ? (bar == StylB299.Style ? StylB299.Style * 10 : 10 + MapBarSkin623.WantedOrn(1)) : 0;
+                int orn = on ? (StylB299.IsB(bar) ? StylB299.Style * 10 : 10 + MapBarSkin623.WantedOrn(1)) : 0;   // 299r1: rodzina B (6..9)
                 int key = on ? 100 + orn : 0;
                 bool look = on || (_photo >= 0 && Campaign.Current != null);
                 _acc += dt;
