@@ -11,8 +11,8 @@ namespace Armoury
     {
         private static bool _barShots623;
         private static int _barIdx623;
-        private static readonly int[] BarStyles623 = { 1, 2, 3, 4, 5, 0, 1, 1, 1, 1 };
-        private static readonly int[] BarOrns623 = { -1, -1, -1, -1, -1, -1, 0, 1, 2, 3 };   // 623m: -1 = ozdobniki gracza
+        private static readonly int[] BarStyles623 = { 1, 2, 3, 4, 5, 6, 0, 1, 1, 1, 1 };   // 299: 6 = styl B (zdjecie pasek623-6)
+        private static readonly int[] BarOrns623 = { -1, -1, -1, -1, -1, -1, -1, 0, 1, 2, 3 };   // 623m: -1 = ozdobniki gracza
 
         private static void BarShotStep623()
         {

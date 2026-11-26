@@ -1,0 +1,312 @@
+# -*- coding: utf-8 -*-
+# 299: kontrola stylu B wzgledem stylu 1 - wynik musi byc "0 bledow" przed wgraniem.
+#  1. Zestawy z manifestem (Ekrany624 + postac/ + port/, Pasek623, Gora623): te same klucze manifestu (gora i kazdego obrazka), te same polozenia
+#     w atlasie, game_w/h, nine_slice, fill, file, rozmiar atlasu; kazdy plik "file" istnieje i ma wymiary wzoru; klucze "colours" te same.
+#  2. Card5 i Raport618: kazdy PNG stylu 1 ma odpowiednik o tej samej nazwie i wymiarach w 6_leather_iron.
+#  3. Kazdy PNG B: walidacja jak StoryPictures.Validate w grze (sygnatura, bloki, CRC, IHDR RGBA typ 6, IDAT, IEND, nie same zera),
+#     otwiera sie w PIL, nie jest calkiem przezroczysty.
+#  4. Kontrast (WCAG) kolorow z "colours" na srednim kolorze tla, na ktorym stoja (zmierzonym w obrazkach B): min. 4,5:1.
+# Uruchom z korzenia repo: python -I tools/stylB/sprawdz.py   (kod wyjscia 0 = 0 bledow)
+import os, sys, json, struct, zlib
+import numpy as np
+from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import stylB_core as C
+
+B = C.STYLE_DIR
+A1 = '1_parchment'
+ERR = []
+INFO = []
+MAX_SIDE = 8192
+
+
+def err(msg):
+    ERR.append(msg)
+
+
+def validate(b):
+    """Jak StoryPictures.Validate (gra): None = dobry plik."""
+    if not b:
+        return 'pusty plik'
+    if not any(b[i] for i in range(0, len(b), 509)) and b[-1] == 0:
+        return 'same zera (plik wyzerowany na dysku)'
+    if b[:8] != b'\x89PNG\r\n\x1a\n':
+        return 'nie PNG'
+    pos, ihdr, idat, iend = 8, False, False, False
+    while pos + 12 <= len(b):
+        ln = struct.unpack('>I', b[pos:pos + 4])[0]
+        if ln > 0x7FFFFFFF or pos + 12 + ln > len(b):
+            return 'blok PNG poza plikiem przy bajcie %d' % pos
+        typ = b[pos + 4:pos + 8]
+        if not all(65 <= c <= 90 or 97 <= c <= 122 for c in typ):
+            return 'zly typ bloku PNG przy bajcie %d' % pos
+        crc = struct.unpack('>I', b[pos + 8 + ln:pos + 12 + ln])[0]
+        if zlib.crc32(b[pos + 4:pos + 8 + ln]) & 0xFFFFFFFF != crc:
+            return 'zla suma CRC bloku %s' % typ.decode('ascii')
+        if not ihdr:
+            if typ != b'IHDR' or ln < 13:
+                return 'pierwszy blok to nie IHDR'
+            ihdr = True
+            w, h = struct.unpack('>II', b[pos + 8:pos + 16])
+            if not (0 < w <= MAX_SIDE and 0 < h <= MAX_SIDE):
+                return 'wymiary %dx%d' % (w, h)
+            if b[pos + 17] != 6:
+                return 'PNG bez alfy (typ koloru %d, wymagany 6 = RGBA)' % b[pos + 17]
+        elif typ == b'IDAT':
+            idat = True
+        elif typ == b'IEND':
+            iend = True
+            break
+        pos += 12 + ln
+    if not idat:
+        return 'brak IDAT'
+    if not iend:
+        return 'brak IEND'
+    return None
+
+
+def check_png(path, size=None):
+    try:
+        b = open(path, 'rb').read()
+    except Exception as e:
+        err('%s: nie czyta sie (%s)' % (path, e))
+        return None
+    why = validate(b)
+    if why:
+        err('%s: %s' % (path, why))
+        return None
+    try:
+        im = Image.open(path)
+        im.load()
+    except Exception as e:
+        err('%s: PIL nie otwiera (%s)' % (path, e))
+        return None
+    if size is not None and tuple(im.size) != tuple(size):
+        err('%s: wymiary %dx%d, wzor %dx%d' % (path, im.size[0], im.size[1], size[0], size[1]))
+    a = np.asarray(im.convert('RGBA'))
+    if a[..., 3].max() == 0:
+        err('%s: calkiem przezroczysty' % path)
+    return a
+
+
+def rel(p):
+    return os.path.relpath(p, C.IMAGES).replace('\\', '/')
+
+
+def compare_set(root, sub=''):
+    d1 = os.path.join(C.IMAGES, root, A1, sub)
+    dB = os.path.join(C.IMAGES, root, B, sub)
+    name = '%s/%s%s' % (root, B, ('/' + sub) if sub else '')
+    if not os.path.isfile(os.path.join(dB, 'manifest.json')):
+        err('%s: brak manifest.json' % name)
+        return None
+    m1 = json.load(open(os.path.join(d1, 'manifest.json'), encoding='utf-8'))
+    mB = json.load(open(os.path.join(dB, 'manifest.json'), encoding='utf-8'))
+    if set(m1) != set(mB):
+        err('%s: klucze manifestu %s != %s' % (name, sorted(mB), sorted(m1)))
+    if set(m1.get('colours', {})) != set(mB.get('colours', {})):
+        err('%s: klucze colours rozne: brak %s, nadmiar %s' % (name, sorted(set(m1['colours']) - set(mB['colours'])), sorted(set(mB['colours']) - set(m1['colours']))))
+    if m1.get('atlas') != mB.get('atlas'):
+        err('%s: atlas %s != %s' % (name, mB.get('atlas'), m1.get('atlas')))
+    i1, iB = m1['images'], mB['images']
+    if set(i1) != set(iB):
+        err('%s: obrazki - brak %s, nadmiar %s' % (name, sorted(set(i1) - set(iB)), sorted(set(iB) - set(i1))))
+    for k in sorted(set(i1) & set(iB)):
+        e1, eB = i1[k], iB[k]
+        if set(e1) != set(eB):
+            err('%s/%s: klucze %s != %s' % (name, k, sorted(eB), sorted(e1)))
+        for f in ('atlas', 'game_w', 'game_h', 'nine_slice', 'fill', 'file', 'w', 'h'):
+            if e1.get(f) != eB.get(f):
+                err('%s/%s: %s = %s, wzor %s' % (name, k, f, eB.get(f), e1.get(f)))
+    atlas = None
+    if mB.get('atlas'):
+        ai = mB['atlas']
+        atlas = check_png(os.path.join(dB, ai.get('file', 'atlas.png')), (ai['w'], ai['h']))
+    n = 0
+    for k, e in iB.items():
+        if 'file' in e:
+            p = os.path.join(dB, e['file'])
+            if 'w' in e and 'h' in e:
+                size = (e['w'], e['h'])
+            elif 'atlas' in e:
+                size = (e['atlas']['w'], e['atlas']['h'])
+            else:
+                size = Image.open(os.path.join(d1, e['file'])).size
+            if not os.path.isfile(p):
+                err('%s: brak pliku %s' % (name, e['file']))
+            else:
+                check_png(p, size)
+                n += 1
+        if 'atlas' in e and atlas is not None:
+            r = e['atlas']
+            cut = atlas[r['y']:r['y'] + r['h'], r['x']:r['x'] + r['w']]
+            if cut[..., 3].max() == 0:
+                err('%s/%s: wycinek atlasu pusty' % (name, k))
+    INFO.append('%s: %d obrazkow w manifescie, %d plikow, atlas %s - porownane z %s' % (name, len(iB), n, 'TAK' if atlas is not None else '-', A1))
+    return mB
+
+
+def compare_files(root):
+    d1 = os.path.join(C.IMAGES, root)
+    dB = os.path.join(d1, B)
+    n = 0
+    for f in sorted(os.listdir(d1)):
+        if not f.lower().endswith('.png'):
+            continue
+        p1 = os.path.join(d1, f)
+        pB = os.path.join(dB, f)
+        if not os.path.isfile(pB):
+            err('%s/%s: brak %s' % (root, B, f))
+            continue
+        check_png(pB, Image.open(p1).size)
+        n += 1
+    extra = [f for f in os.listdir(dB) if f.lower().endswith('.png') and not os.path.isfile(os.path.join(d1, f))]
+    if extra:
+        err('%s/%s: pliki bez odpowiednika w stylu 1: %s' % (root, B, extra))
+    INFO.append('%s/%s: %d plikow o nazwach i wymiarach stylu 1' % (root, B, n))
+
+
+def mean_of(path_or_arr, box=(0.3, 0.7, 0.3, 0.7), atlas_rect=None):
+    a = path_or_arr
+    if isinstance(a, str):
+        a = np.asarray(Image.open(a).convert('RGBA'))
+    if atlas_rect is not None:
+        r = atlas_rect
+        a = a[r['y']:r['y'] + r['h'], r['x']:r['x'] + r['w']]
+    h, w = a.shape[:2]
+    reg = a[int(h * box[2]):max(int(h * box[2]) + 1, int(h * box[3])), int(w * box[0]):max(int(w * box[0]) + 1, int(w * box[1]))]
+    rgb = reg[..., :3].reshape(-1, 3).astype(np.float64)
+    al = reg[..., 3].reshape(-1).astype(np.float64) / 255
+    if al.sum() <= 0:
+        return None
+    m = (rgb * al[:, None]).sum(0) / al.sum()
+    return '#%02x%02x%02x' % tuple(int(round(v)) for v in m)
+
+
+def over_hex(fg, a, bg):
+    f, b = C.hexc(fg), C.hexc(bg)
+    m = f * a + b * (1 - a)
+    return '#%02x%02x%02x' % tuple(int(round(v)) for v in m)
+
+
+def need(col, bg, label, minimum=4.5):
+    if bg is None:
+        err('kontrast %s: brak tla' % label)
+        return
+    c = C.contrast(col[:7], bg)
+    line = 'kontrast %-44s %s na %s = %.2f:1' % (label, col[:7], bg, c)
+    if c < minimum:
+        err(line + ' (< %.1f)' % minimum)
+    else:
+        INFO.append(line)
+
+
+def contrast_checks(mE, mP, mG):
+    dE = os.path.join(C.IMAGES, 'Ekrany624', B)
+    at = np.asarray(Image.open(os.path.join(dE, 'atlas.png')).convert('RGBA'))
+    im = mE['images']
+    cE = mE['colours']
+    parch = mean_of(at, atlas_rect=im['sheet_fill']['atlas'])
+    INFO.append('tlo: srodek pergaminu B (sheet_fill) = %s (projekt %s)' % (parch, C.PARCH))
+    ink_keys = ['ink', 'ink_desc', 'faded', 'rubric', 'green', 'ochre', 'gold', 'enc_faded', 'quest_old', 'link_hover', 'inv_gold_dark', 'inv_worn',
+                'inv_bad', 'inv_very_good', 'port_brass']
+    for k in ink_keys:
+        need(cE[k], parch, 'Ekrany %s na pergaminie' % k)
+        need(cE[k], C.PARCH, 'Ekrany %s na #c9aa74 (projekt)' % k)
+    # wiersze listy (polprzezroczyste nakladki na pergaminie)
+    for rk in ('row_light', 'row_alt', 'row_ext', 'row_hover', 'row_sel'):
+        r = im[rk]['atlas']
+        cut = at[r['y']:r['y'] + r['h'], r['x']:r['x'] + r['w']]
+        a = float(cut[r['h'] // 2, r['w'] // 2, 3]) / 255
+        fg = '#%02x%02x%02x' % tuple(int(v) for v in cut[r['h'] // 2, r['w'] // 2, :3])
+        bg = over_hex(fg, a, parch)
+        for k in ('ink', 'ink_desc', 'rubric', 'green'):
+            need(cE[k], bg, 'Ekrany %s na %s' % (k, rk))
+    # ciemny atrament na mosiadzu (przyciski zwykle, zakladki, naglowki, tabliczki) i na zakladce aktywnej
+    for k in ('btn_parch_normal', 'btn_parch_hover', 'btn_parch_pressed', 'tab_normal', 'tab_hover', 'tab_selected', 'sort_bar', 'band_title', 'cartouche', 'search_field'):
+        bg = mean_of(at, box=(0.35, 0.65, 0.35, 0.65), atlas_rect=im[k]['atlas'])
+        need(cE['ink'], bg, 'Ekrany ink na %s' % k)
+    # jasny napis na Done (zelazo) i akcji glownej (emalia)
+    for k in ('btn_wax_green', 'btn_wax_red'):
+        bg = mean_of(at, box=(0.35, 0.65, 0.35, 0.65), atlas_rect=im[k]['atlas'])
+        need('#f6ebd3', bg, 'napis na %s (FgOnWax)' % k)
+        need(cE['light'], bg, 'Ekrany light na %s' % k)
+    # postac: atrament na kaflach
+    dPo = os.path.join(dE, 'postac')
+    mPo = json.load(open(os.path.join(dPo, 'manifest.json'), encoding='utf-8'))
+    atPo = np.asarray(Image.open(os.path.join(dPo, 'atlas.png')).convert('RGBA'))
+    for k in ('tile', 'tile_hover', 'tile_sel', 'attr', 'attr_sel', 'name_btn', 'name_btn_hover', 'perk_empty'):
+        bg = mean_of(atPo, box=(0.3, 0.7, 0.3, 0.7), atlas_rect=mPo['images'][k]['atlas'])
+        need(cE['ink'], bg, 'postac ink na %s' % k)
+        if k.startswith('attr'):
+            need(cE['rubric'], bg, 'postac rubric (liczba) na %s' % k)
+    # port: przyciski
+    dPt = os.path.join(dE, 'port')
+    mPt = json.load(open(os.path.join(dPt, 'manifest.json'), encoding='utf-8'))
+    atPt = np.asarray(Image.open(os.path.join(dPt, 'atlas.png')).convert('RGBA'))
+    need(cE['ink'], mean_of(atPt, box=(0.35, 0.65, 0.35, 0.65), atlas_rect=mPt['images']['btn_side']['atlas']), 'port ink na btn_side')
+    need(cE['ink'], mean_of(atPt, box=(0.3, 0.7, 0.55, 0.8), atlas_rect=mPt['images']['roster']['atlas']), 'port ink na roster (kartusz)')
+    need('#f6ebd3', mean_of(atPt, box=(0.35, 0.65, 0.35, 0.65), atlas_rect=mPt['images']['btn_buy']['atlas']), 'napis na btn_buy')
+    need('#f6ebd3', mean_of(atPt, box=(0.35, 0.65, 0.35, 0.65), atlas_rect=mPt['images']['btn_sell']['atlas']), 'napis na btn_sell')
+    # dymek: papier
+    tip = mean_of(os.path.join(C.IMAGES, 'Card5', B, 'card5_tip_paper.png'))
+    need(cE['ink'], tip, 'atrament na papierze dymku (card5_tip_paper)')
+    need('#4a2e18', tip, 'tekst dymku #4A2E18 na papierze')
+    # Pasek: jasny tekst na panelach
+    dP = os.path.join(C.IMAGES, 'Pasek623', B)
+    cP = mP['colours']
+    for pk in ('panel_left', 'panel_centre', 'panel_right'):
+        bg = mean_of(os.path.join(dP, pk + '.png'), box=(0.1, 0.9, 0.35, 0.8))
+        for k in ('text', 'icon', 'warning'):
+            need(cP[k], bg, 'Pasek %s na %s' % (k, pk))
+    for k in ('btn_launch_normal', 'btn_launch_hover', 'btn_launch_pressed'):
+        need(cP['launch_text'], mean_of(os.path.join(dP, k + '.png'), box=(0.3, 0.7, 0.3, 0.7)), 'Pasek launch_text na %s' % k)
+    # Gora: ciemny tekst na pergaminie paneli
+    dG = os.path.join(C.IMAGES, 'Gora623', B)
+    cG = mG['colours']
+    for pk, keys in (('top_left', ('text', 'text_dark', 'change_positive', 'change_negative', 'warning_text', 'gold')),
+                     ('top_right', ('text', 'name_player', 'name_ally', 'name_enemy', 'name_neutral', 'hover')),
+                     ('enc_half_l', ('text', 'name_ally', 'name_enemy')), ('enc_half_r', ('text', 'name_ally', 'name_enemy')),
+                     ('enc_centre', ('text', 'text_dark', 'change_positive', 'change_negative'))):
+        bg = mean_of(os.path.join(dG, pk + '.png'), box=(0.2, 0.8, 0.2, 0.6))
+        for k in keys:
+            need(cG[k], bg, 'Gora %s na %s' % (k, pk))
+    atG = np.asarray(Image.open(os.path.join(dG, 'atlas.png')).convert('RGBA'))
+    need(cG['strip_chars'], mean_of(atG, atlas_rect=mG['images']['strip_chars']['atlas']), 'Gora strip_chars na strip_chars')
+    need(cG['strip_parties'], mean_of(atG, atlas_rect=mG['images']['strip_parties']['atlas']), 'Gora strip_parties na strip_parties')
+    # karty: atrament (Card5 #4A2E18 i Ink624) na srodku kart
+    for f in ('Card5/%s/card5_heraldic.png', 'Card5/%s/card5_heraldic_tall.png', 'Raport618/%s/raport618_heraldic.png', 'Raport618/%s/raport618_scroll.png'):
+        bg = mean_of(os.path.join(C.IMAGES, f % B), box=(0.3, 0.7, 0.35, 0.75))
+        need('#4a2e18', bg, 'karta %s - atrament #4A2E18' % (f % B).split('/')[-1])
+        need(cE['ink'], bg, 'karta %s - ink' % (f % B).split('/')[-1])
+
+
+def main():
+    mE = compare_set('Ekrany624')
+    compare_set('Ekrany624', 'postac')
+    compare_set('Ekrany624', 'port')
+    mP = compare_set('Pasek623')
+    mG = compare_set('Gora623')
+    compare_files('Card5')
+    compare_files('Raport618')
+    # tip_paper Ekrany == card5_tip_paper (ten sam papier)
+    if mE is not None:
+        r = mE['images']['tip_paper']['atlas']
+        at = np.asarray(Image.open(os.path.join(C.IMAGES, 'Ekrany624', B, 'atlas.png')).convert('RGBA')).astype(int)
+        tp = np.asarray(Image.open(os.path.join(C.IMAGES, 'Card5', B, 'card5_tip_paper.png')).convert('RGBA')).astype(int)
+        dmax = np.abs(at[r['y']:r['y'] + r['h'], r['x']:r['x'] + r['w']] - tp).max()
+        if dmax > 2:
+            err('tip_paper (Ekrany) rozny od Card5/card5_tip_paper (max roznica %d)' % dmax)
+    if mE is not None and mP is not None and mG is not None:
+        contrast_checks(mE, mP, mG)
+    for l in INFO:
+        print(l)
+    print('')
+    for e in ERR:
+        print('BLAD: ' + e)
+    print('sprawdz.py (299 styl B): %d bledow' % len(ERR))
+    return 1 if ERR else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

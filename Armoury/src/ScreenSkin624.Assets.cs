@@ -18,7 +18,8 @@ namespace Armoury
     /// </summary>
     internal sealed class ScreenSkinAssets624
     {
-        internal const string Folder = "1_parchment";
+        internal const string Folder = StylB299.FolderA;
+        internal int Style = 1;                  // 299: 1 - 1_parchment, 6 - 6_leather_iron (styl B)
         internal string Note = "";
         private string _dir;
         private readonly BarSkinAssets623 _bag = new BarSkinAssets623();
@@ -31,12 +32,27 @@ namespace Armoury
         private readonly HashSet<string> _failed = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<string, KeyValuePair<UiTex, int[]>> _atlases = new Dictionary<string, KeyValuePair<UiTex, int[]>>(StringComparer.Ordinal);
 
-        internal static ScreenSkinAssets624 Load(out string why)
+        /// <summary>299: styl 6 - Ekrany624/6_leather_iron; brak albo zly katalog B - 1_parchment z dopiskiem w Note (log u wolajacego).</summary>
+        internal static ScreenSkinAssets624 Load(int style, out string why)
+        {
+            if (style == StylB299.Style)
+            {
+                var b = LoadFolder(StylB299.Folder, style, out why);
+                if (b != null) return b;
+                string whyB = why;
+                var a1 = LoadFolder(Folder, 1, out why);
+                if (a1 != null) a1.Note += " (styl B NIE wczytany - " + whyB + "; grafika stylu 1)";
+                return a1;
+            }
+            return LoadFolder(Folder, 1, out why);
+        }
+
+        private static ScreenSkinAssets624 LoadFolder(string folder, int style, out string why)
         {
             why = null;
-            string dir = StoryPictures.Dir(Path.Combine("Ekrany624", Folder));
+            string dir = StoryPictures.Dir(Path.Combine("Ekrany624", folder));
             if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) { why = "brak katalogu " + dir; return null; }
-            var a = new ScreenSkinAssets624 { _dir = dir };
+            var a = new ScreenSkinAssets624 { _dir = dir, Style = style };
             try
             {
                 int n;
@@ -44,7 +60,7 @@ namespace Armoury
                 foreach (var need in new[] { "sheet", "sheet_fill", "band_title", "cartouche", "btn_parch_normal", "row_light" })
                     if (!a._info.ContainsKey(need)) { why = "manifest bez '" + need + "'"; a.Release(); return null; }
                 why = null;
-                a.Note = "Ekrany624/" + Folder + ": " + n + " obrazkow (atlas + pliki przy pierwszym uzyciu)";
+                a.Note = "Ekrany624/" + folder + ": " + n + " obrazkow (atlas + pliki przy pierwszym uzyciu)";
                 return a;
             }
             catch (Exception e)

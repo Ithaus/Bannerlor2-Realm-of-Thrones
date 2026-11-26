@@ -275,14 +275,16 @@ namespace Armoury
             why = null;
             var data = UIResourceManager.SpriteData;
             if (data == null) { why = "brak SpriteData"; return null; }
-            string name = "arm_esc623_" + stem;
+            string sub = StylB299.Sub(Card5.Dir, stem);   // 299: styl B - Card5/6_leather_iron (osobny sprite i tekstura)
+            string key = sub == Card5.Dir ? stem : stem + "_b299";
+            string name = "arm_esc623_" + key;
             Tex t;
-            if (!_tex.TryGetValue(stem, out t))
+            if (!_tex.TryGetValue(key, out t))
             {
-                if (_texBad.Contains(stem)) { why = "pergamin " + stem + " nieudany wczesniej"; return null; }
+                if (_texBad.Contains(key)) { why = "pergamin " + key + " nieudany wczesniej"; return null; }
                 try
                 {
-                    string file = StoryPictures.FindFile(Card5.Dir, stem);
+                    string file = StoryPictures.FindFile(sub, stem);
                     if (file == null) why = "brak pliku Images/Card5/" + stem + ".png";
                     else
                     {
@@ -298,14 +300,14 @@ namespace Armoury
                                 try { tex.Name = name; } catch { }
                                 var ui = new UiTex(new EngineTexture(tex));
                                 t = new Tex { Engine = tex, Ui = ui, Sprite = new ArmFileSprite(name, ui, w, h) };
-                                _tex[stem] = t;
+                                _tex[key] = t;
                                 Log.Info(P + "pergamin " + Path.GetFileName(file) + " " + w + "x" + h + " wczytany (do konca gry).");
                             }
                         }
                     }
                 }
                 catch (Exception e) { why = "blad " + e.GetType().Name; }
-                if (t == null) { _texBad.Add(stem); why = "pergamin " + stem + " - " + why; return null; }
+                if (t == null) { _texBad.Add(key); why = "pergamin " + key + " - " + why; return null; }
             }
             data.Sprites[name] = t.Sprite;   // SpriteData.Reload wymienia slownik - wpis przy kazdym otwarciu
             return name;

@@ -10,17 +10,49 @@ using TaleWorlds.TwoDimension;
 
 namespace Armoury
 {
-    /// <summary>624: paleta (plan pkt 0.5) - atrament, opisy, wyblakly, rubryka, zielen arrasu, ochra, zloto sznura, jasny tekst na ciemnym.</summary>
+    /// <summary>624: paleta (plan pkt 0.5) - atrament, opisy, wyblakly, rubryka, zielen arrasu, ochra, zloto sznura, jasny tekst na ciemnym.
+    /// 299: wartosci z "colours" manifestu stylu ekranow (Apply przy wczytaniu grafiki; 1_parchment = te same co stale ponizej, 6_leather_iron = paleta B
+    /// z kontrastem min. 4,5:1 na pergaminie #c9aa74 - liczy tools/stylB/sprawdz.py); brak klucza - stala. Pal - dodatkowe kolory ekranow (klucze manifestu).</summary>
     internal static class Ink624
     {
-        internal static readonly Color Text = Color.ConvertStringToColor("#2B1D12FF");
-        internal static readonly Color Desc = Color.ConvertStringToColor("#4A3520FF");
-        internal static readonly Color Faded = Color.ConvertStringToColor("#76624CFF");
-        internal static readonly Color Rubric = Color.ConvertStringToColor("#7A1F17FF");
-        internal static readonly Color Green = Color.ConvertStringToColor("#3E6B2EFF");
-        internal static readonly Color Ochre = Color.ConvertStringToColor("#A8742AFF");
-        internal static readonly Color Gold = Color.ConvertStringToColor("#B08A3EFF");
-        internal static readonly Color Light = Color.ConvertStringToColor("#F2E6CFFF");
+        private static readonly Color DText = Color.ConvertStringToColor("#2B1D12FF");
+        private static readonly Color DDesc = Color.ConvertStringToColor("#4A3520FF");
+        private static readonly Color DFaded = Color.ConvertStringToColor("#76624CFF");
+        private static readonly Color DRubric = Color.ConvertStringToColor("#7A1F17FF");
+        private static readonly Color DGreen = Color.ConvertStringToColor("#3E6B2EFF");
+        private static readonly Color DOchre = Color.ConvertStringToColor("#A8742AFF");
+        private static readonly Color DGold = Color.ConvertStringToColor("#B08A3EFF");
+        private static readonly Color DLight = Color.ConvertStringToColor("#F2E6CFFF");
+        internal static Color Text = DText;
+        internal static Color Desc = DDesc;
+        internal static Color Faded = DFaded;
+        internal static Color Rubric = DRubric;
+        internal static Color Green = DGreen;
+        internal static Color Ochre = DOchre;
+        internal static Color Gold = DGold;
+        internal static Color Light = DLight;
+        private static ScreenSkinAssets624 _pal;
+
+        /// <summary>299: paleta z manifestu wczytanej grafiki ekranow (null - stale stylu 1).</summary>
+        internal static void Apply(ScreenSkinAssets624 a)
+        {
+            _pal = a;
+            Text = a != null ? a.Col("ink", DText) : DText;
+            Desc = a != null ? a.Col("ink_desc", DDesc) : DDesc;
+            Faded = a != null ? a.Col("faded", DFaded) : DFaded;
+            Rubric = a != null ? a.Col("rubric", DRubric) : DRubric;
+            Green = a != null ? a.Col("green", DGreen) : DGreen;
+            Ochre = a != null ? a.Col("ochre", DOchre) : DOchre;
+            Gold = a != null ? a.Col("gold", DGold) : DGold;
+            Light = a != null ? a.Col("light", DLight) : DLight;
+        }
+
+        /// <summary>299: kolor ekranu z manifestu stylu (klucz "colours"), brak - def (stala z kodu ekranu).</summary>
+        internal static Color Pal(string key, Color def)
+        {
+            var a = _pal;
+            return a != null ? a.Col(key, def) : def;
+        }
 
         /// <summary>Jasnosc wzgledna (0..1) - InkPass: tekst jasniejszy niz 0,6 na pergaminie dostaje atrament.</summary>
         internal static float Lum(Color c) { return 0.2126f * c.Red + 0.7152f * c.Green + 0.0722f * c.Blue; }
@@ -652,6 +684,7 @@ namespace Armoury
         internal void Backdrop(Widget parent, int index = 0, float linenAlpha = 0.85f, bool arras = true)
         {
             if (parent == null || A == null) return;
+            linenAlpha = LinenAlpha(linenAlpha);
             if (linenAlpha <= 0f) RemoveBg("linen");   // 291: ekran z komnata 3D gry (ekwipunek) - bez lnu, scena widoczna
             else InsertBg(parent, "linen", "screen_linen", 0f, 0f, 0f, 0f, linenAlpha, index);
             if (!arras) { RemoveBg("top_arras"); return; }
@@ -661,6 +694,9 @@ namespace Armoury
             if (t.SuggestedHeight != TopBand) t.SuggestedHeight = TopBand;
             if (t.VerticalAlignment != VerticalAlignment.Top) t.VerticalAlignment = VerticalAlignment.Top;
         }
+
+        /// <summary>299: alfa tla ekranu - w stylu B skora kryje calkiem (1,0; przygaszenie jest w obrazku), 0 zostaje 0 (ekwipunek: komnata 3D gry widoczna, 291).</summary>
+        internal float LinenAlpha(float a) { return A != null && A.Style == StylB299.Style && a > 0f ? 1f : a; }
 
         /// <summary>Wysokosc pasa arrasu u gory ekranu (jednostki) - tresc ekranow zaczyna sie pod nim.</summary>
         internal const float TopBand = 150f;

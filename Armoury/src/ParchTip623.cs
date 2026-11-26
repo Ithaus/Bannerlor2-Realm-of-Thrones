@@ -177,23 +177,26 @@ namespace Armoury
         // Brak / zly plik = "" (gladki kolor pod tekstem, jak 623e), linia logu raz. 623s1: plik musi byc PNG RGBA (RGB = blekit, patrz nizej).
         internal const string PaperStem = "card5_tip_paper";
         internal const string PaperName = "arm_tip623_paper";
-        private static EngineTex _paperEngine;
-        private static UiTex _paperUi;
-        private static ArmFileSprite _paperSprite;
-        private static bool _paperTried;
+        // 299: [0] styl 1 (Images/Card5), [1] styl B (Images/Card5/6_leather_iron) - ta sama nazwa sprite'a, w SpriteData papier biezacego stylu
+        private static readonly EngineTex[] _paperEngine = new EngineTex[2];
+        private static readonly UiTex[] _paperUi = new UiTex[2];
+        private static readonly ArmFileSprite[] _paperSprite = new ArmFileSprite[2];
+        private static readonly bool[] _paperTried = new bool[2];
 
         internal static string Paper()
         {
             var data = UIResourceManager.SpriteData;
             if (data == null) return "";
-            if (_paperSprite == null)
+            string sub = StylB299.Sub("Card5", PaperStem);
+            int k = sub == "Card5" ? 0 : 1;
+            if (_paperSprite[k] == null)
             {
-                if (_paperTried) return "";
-                _paperTried = true;
+                if (_paperTried[k]) return "";
+                _paperTried[k] = true;
                 string why = null;
                 try
                 {
-                    string file = StoryPictures.FindFile("Card5", PaperStem);
+                    string file = StoryPictures.FindFile(sub, PaperStem);
                     if (file == null) why = "brak pliku Images/Card5/" + PaperStem + ".png";
                     else
                     {
@@ -208,19 +211,19 @@ namespace Armoury
                             else
                             {
                                 try { tex.Name = PaperName; } catch { }
-                                _paperEngine = tex;
-                                _paperUi = new UiTex(new EngineTexture(tex));
-                                _paperSprite = new ArmFileSprite(PaperName, _paperUi, w, h);
+                                _paperEngine[k] = tex;
+                                _paperUi[k] = new UiTex(new EngineTexture(tex));
+                                _paperSprite[k] = new ArmFileSprite(PaperName, _paperUi[k], w, h);
                                 Log.Info("Dymek pergaminowy (623k): papier " + Path.GetFileName(file) + " " + w + "x" + h + " wczytany.");
                             }
                         }
                     }
                 }
                 catch (Exception e) { why = "blad " + e.GetType().Name; }
-                if (_paperSprite == null) { Log.Info("Dymek pergaminowy (623k): papier NIE wczytany - " + why + "; dymek na gladkim kolorze."); return ""; }
+                if (_paperSprite[k] == null) { Log.Info("Dymek pergaminowy (623k): papier NIE wczytany - " + why + "; dymek na gladkim kolorze."); return ""; }
             }
             TaleWorlds.TwoDimension.Sprite cur;
-            if (!data.Sprites.TryGetValue(PaperName, out cur) || !ReferenceEquals(cur, _paperSprite)) data.Sprites[PaperName] = _paperSprite;
+            if (!data.Sprites.TryGetValue(PaperName, out cur) || !ReferenceEquals(cur, _paperSprite[k])) data.Sprites[PaperName] = _paperSprite[k];
             return PaperName;
         }
 

@@ -147,7 +147,7 @@ namespace Armoury
                 string stem = bvm != null ? StemTall : StemTall + "_wolf";
                 if (StoryPictures.FindFile(Dir, stem) == null) { try { if (bvm != null) bvm.OnFinalize(); } catch { } bvm = null; stem = StemTall + "_wolf"; }
                 string how;
-                string sprite = StoryPictures.Acquire(Dir, stem, out how);
+                string sprite = StoryPictures.Acquire(StylB299.Sub(Dir, stem), stem, out how);   // 299: styl B - Card5/6_leather_iron
                 if (sprite == null)
                 {
                     try { if (bvm != null) bvm.OnFinalize(); } catch { }

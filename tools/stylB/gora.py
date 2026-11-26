@@ -1,0 +1,113 @@
+# -*- coding: utf-8 -*-
+# 299: Gora623/6_leather_iron - gorna nakladka menu osady i spotkania w stylu B (te same nazwy, wymiary, polozenia w atlasie i klucze co 1_parchment).
+# Panele: ksztalt paneli stylu 1 (sylwetka alfy - okna, wciecia i przezroczyste pasy zostaja), pole pergaminu p02, rama czarnego zelaza z mosiezna
+# listwa (bez arrasu i bez sznura). Napisy ciemne jak dotad (kolory z manifestu, kontrast liczony na srodku pergaminu B).
+# Warianty _plain/_bare = ten sam obrazek (ozdobniki MapBarOrnaments623 dotycza tylko stylu 1); top_left_arras_layer = kopia top_left (styl B go nie uzywa).
+# Uruchom z korzenia repo: python -I tools/stylB/gora.py
+import os, sys
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import stylB_core as C
+import ekrany as E
+
+SRC = os.path.join(C.IMAGES, 'Gora623', '1_parchment')
+OUT = os.path.join(C.IMAGES, 'Gora623', C.STYLE_DIR)
+
+COLOURS = {
+    'change_negative': '#5e160e',
+    'change_positive': '#22401a',
+    'count_on_portrait': '#ecd391',
+    'gold': '#4f3a12',
+    'gold_dark': '#3e2c0c',
+    'gold_light': '#ecd391',
+    'hover': '#5e160e',
+    'name_ally': '#22401a',
+    'name_enemy': '#5e160e',
+    'name_neutral': '#3a2410',
+    'name_player': '#123a2a',
+    'strip_chars': '#5e160e',
+    'strip_parties': '#24180c',
+    'text': '#3a2410',
+    'text_dark': '#24180c',
+    'warning': '#5e160e',
+    'warning_anim': ['#3a2410', '#5e160e'],
+    'warning_text': '#5e160e',
+}
+
+
+def panel(Z, key, seed, base=C.PARCH, fw=12):
+    src = Z.cut(key)
+    A = src[..., 3]
+    h, w = A.shape
+    field = C.parchment(w, h, seed, base=base, wrap=True)
+    d = C.edge_dist(A, 60)
+    field = field * (0.86 + 0.14 * np.clip((d - fw) / 50.0, 0, 1) ** 0.8)[..., None]
+    return C.framed_silhouette(A, seed=seed, fw=fw, brass_w=4, field=field)
+
+
+def build():
+    Z = C.Zestaw(SRC)
+    I = {}
+    for base in ('top_left', 'top_right', 'enc_half_l', 'enc_half_r', 'enc_centre'):
+        img = panel(Z, base + '_bare', seed=len(base) * 5)
+        if base == 'enc_centre':
+            # dolny grot (os srodka) - medalion zelaza z nitem w miejscu wezla stylu 1
+            h, w = img.shape[:2]
+            ys = np.where(Z.cut(base)[..., 3][:, w // 2] > 0.5)[0]
+            yb = int(ys.max()) if len(ys) else h - 20
+            img = C.place(img, E.boss(30, 7, 'iron'), w // 2 - 15, yb - 34)
+        I[base] = img
+        I[base + '_bare'] = img
+        I[base + '_plain'] = img
+    I['top_left_arras_layer'] = I['top_left']
+    for k in Z.imgs:
+        if k in I:
+            continue
+        w, h = Z.size(k)
+        src = Z.cut(k)
+        if k.startswith('icon_') or k == 'war_icon':
+            I[k] = C.relief_from_alpha(src[..., 3], 'wax' if k.endswith('_warn') else 'brass_dark', seed=len(k), src=src)
+        elif k in ('page_arrow', 'plus_button'):
+            I[k] = C.relief_from_alpha(src[..., 3], 'brass', seed=len(k), src=src)
+        elif k == 'portrait_bg':
+            I[k] = C.rgba(np.broadcast_to(C.hexc('#24180f'), (h, w, 3)).copy())
+        elif k == 'portrait_slot':
+            ps = C.rgba(C.leather_flat(h, w, 13) * 0.55)
+            I[k] = C.over(ps, E.iron_miniframe(w, h, t=8))
+        elif k == 'sep_h':
+            I[k] = E.line_rule(w, h, None, fade=True)
+        elif k == 'sep_v':
+            I[k] = np.ascontiguousarray(np.transpose(E.line_rule(h, w, None, fade=True), (1, 0, 2))[:, ::-1])
+        elif k in ('strip_chars', 'strip_parties'):
+            base = '#c9a076' if k == 'strip_chars' else '#bfa274'
+            field = C.parchment(w, h, len(k), base=base, wrap=True)
+            A = src[..., 3]
+            I[k] = C.framed_silhouette(A, seed=len(k), fw=8, brass_w=3, field=field)
+        elif k == 'strip_frame':
+            A = src[..., 3]
+            field = C.iron_fill(h, w, 3, vertical=True) * 1.2
+            I[k] = C.framed_silhouette(A, seed=21, fw=6, brass_w=2, field=field)
+        else:
+            raise RuntimeError('Gora623: brak przepisu dla ' + k)
+    m = Z.m
+    con = {}
+    for k in m.get('contrast', {}):
+        con[k] = m['contrast'][k]
+    # kontrast w B: kolor napisu z opisu klucza na srodku pergaminu B (#c9aa74)
+    pairs = {'ink': COLOURS['text'], '#7a1e14': COLOURS['change_negative'], '#24491a': COLOURS['change_positive'], '#174a37': COLOURS['name_player'],
+             '#22501a': COLOURS['name_ally'], '#4a2e18': COLOURS['name_neutral']}
+    for k in con:
+        col = COLOURS['text']
+        for tag, c in pairs.items():
+            if '(' + tag + ')' in k:
+                col = c
+        bg = '#c9a076' if k.startswith('strip_chars') else C.PARCH
+        con[k] = round(C.contrast(col, bg), 2)
+    Z.write(OUT, I, colours=dict(COLOURS), extra={'name': 'Leather and black iron (B)', 'style': 6, 'contrast': con,
+                                                  'arras': 'brak - styl B bez arrasu (pergamin p02, rama zelazo + mosiadz)'})
+    return I
+
+
+if __name__ == '__main__':
+    build()
+    print('Gora623/%s OK' % C.STYLE_DIR, flush=True)

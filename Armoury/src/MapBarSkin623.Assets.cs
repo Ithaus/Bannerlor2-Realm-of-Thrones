@@ -41,8 +41,8 @@ namespace Armoury
     /// </summary>
     internal sealed class BarSkinAssets623
     {
-        internal static readonly string[] Folders = { "", "1_parchment", "2_oak", "3_stone", "4_leather", "5_iron" };
-        internal static readonly string[] Names = { "Off", "Heraldic parchment", "Oak and iron", "Castle stone", "Leather and brass", "Black iron and gold" };
+        internal static readonly string[] Folders = { "", "1_parchment", "2_oak", "3_stone", "4_leather", "5_iron", StylB299.Folder };   // 299: 6 = styl B
+        internal static readonly string[] Names = { "Off", "Heraldic parchment", "Oak and iron", "Castle stone", "Leather and brass", "Black iron and gold", "Leather and black iron (B)" };
         /// <summary>623m: ozdobniki stylu 1 (klucz MapBarOrnaments623).</summary>
         internal static readonly string[] OrnNames = { "brak", "sam sznur", "arras w tle i sznur", "arras w tle, sznur i choragwie" };
         // 623m: pliki paneli stylu 1 wedlug ozdobnikow (orn/ obok atlasu): 0 bez arrasu i bez sznura, 1 bez arrasu ze sznurem, 2-3 panel_*.png (arras + sznur)
@@ -88,7 +88,7 @@ namespace Armoury
         internal static BarSkinAssets623 Load(int style, int orn, out string why)
         {
             why = null;
-            if (style < 1 || style >= Folders.Length) { why = "styl " + style + " poza 1..5"; return null; }
+            if (style < 1 || style >= Folders.Length) { why = "styl " + style + " poza 1.." + (Folders.Length - 1); return null; }
             if (style != 1) orn = 0;
             else if (orn < 0 || orn > 3) orn = 2;
             string dir = StoryPictures.Dir(Path.Combine("Pasek623", Folders[style]));

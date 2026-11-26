@@ -497,7 +497,11 @@ def main():
     meta['top_arras'] = {'file': 'top_arras.png', 'w': ta.width, 'h': ta.height, 'game_w': 1920, 'game_h': 150,
                          'nine_slice': {'left': 64, 'right': 64}, 'desc': 'pas 150 j. u gory: arras, pergamin, dolny zloty sznur (3 wycinki)'}
 
-    man = {'version': '624', 'atlas': {'file': 'atlas.png', 'w': 2048, 'h': ah}, 'colours': PAL, 'images': meta}
+    # 299: kolory ekranow czytane z manifestu (Ink624.Pal) - wartosci stylu 1 = stale w kodzie; styl B ma te same klucze (tools/stylB/ekrany.py)
+    pal = dict(PAL)
+    pal.update({'enc_faded': '#5c4936', 'quest_old': '#6b5640', 'link_hover': '#a3402c', 'inv_gold_dark': '#7a5a0e', 'inv_worn': '#6b4a3a',
+                'inv_bad': '#8a4a1a', 'inv_very_good': '#2e5a1e', 'port_brass': '#8a6a2e', 'port_ochre': '#a8742acc'})
+    man = {'version': '624', 'atlas': {'file': 'atlas.png', 'w': 2048, 'h': ah}, 'colours': pal, 'images': meta}
     with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump(man, f, indent=1, sort_keys=True)
     for fn in ('atlas.png', 'screen_linen.png', 'top_arras.png'):

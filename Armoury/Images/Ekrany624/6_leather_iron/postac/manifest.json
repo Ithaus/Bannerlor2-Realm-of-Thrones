@@ -1,0 +1,153 @@
+{
+ "atlas": {
+  "file": "atlas.png",
+  "h": 1024,
+  "w": 2048
+ },
+ "images": {
+  "attr": {
+   "atlas": {
+    "h": 232,
+    "w": 120,
+    "x": 358,
+    "y": 276
+   },
+   "desc": "kafel atrybutu (normal)",
+   "game_h": 116,
+   "game_w": 60
+  },
+  "attr_hover": {
+   "atlas": {
+    "h": 232,
+    "w": 120,
+    "x": 480,
+    "y": 276
+   },
+   "desc": "kafel atrybutu (hover)",
+   "game_h": 116,
+   "game_w": 60
+  },
+  "attr_sel": {
+   "atlas": {
+    "h": 232,
+    "w": 120,
+    "x": 602,
+    "y": 276
+   },
+   "desc": "kafel atrybutu (sel)",
+   "game_h": 116,
+   "game_w": 60
+  },
+  "name_btn": {
+   "atlas": {
+    "h": 94,
+    "w": 868,
+    "x": 0,
+    "y": 513
+   },
+   "desc": "tabliczka imienia (normal)",
+   "game_h": 47,
+   "game_w": 434
+  },
+  "name_btn_hover": {
+   "atlas": {
+    "h": 94,
+    "w": 868,
+    "x": 870,
+    "y": 513
+   },
+   "desc": "tabliczka imienia (hover)",
+   "game_h": 47,
+   "game_w": 434
+  },
+  "name_btn_pressed": {
+   "atlas": {
+    "h": 94,
+    "w": 868,
+    "x": 0,
+    "y": 609
+   },
+   "desc": "tabliczka imienia (pressed)",
+   "game_h": 47,
+   "game_w": 434
+  },
+  "perk_empty": {
+   "atlas": {
+    "h": 186,
+    "w": 1000,
+    "x": 724,
+    "y": 276
+   },
+   "desc": "lozysko paska perkow (render 1x - plaskie tlo)",
+   "game_h": 185,
+   "game_w": 1000
+  },
+  "tile": {
+   "atlas": {
+    "h": 274,
+    "w": 356,
+    "x": 0,
+    "y": 0
+   },
+   "desc": "kafel umiejetnosci (normal)",
+   "game_h": 137,
+   "game_w": 178
+  },
+  "tile_hover": {
+   "atlas": {
+    "h": 274,
+    "w": 356,
+    "x": 358,
+    "y": 0
+   },
+   "desc": "kafel umiejetnosci (hover)",
+   "game_h": 137,
+   "game_w": 178
+  },
+  "tile_s": {
+   "atlas": {
+    "h": 235,
+    "w": 356,
+    "x": 1074,
+    "y": 0
+   },
+   "desc": "kafel umiejetnosci, siatka 7 wierszy (normal)",
+   "game_h": 117.5,
+   "game_w": 178
+  },
+  "tile_s_hover": {
+   "atlas": {
+    "h": 235,
+    "w": 356,
+    "x": 1432,
+    "y": 0
+   },
+   "desc": "kafel umiejetnosci, siatka 7 wierszy (hover)",
+   "game_h": 117.5,
+   "game_w": 178
+  },
+  "tile_s_sel": {
+   "atlas": {
+    "h": 235,
+    "w": 356,
+    "x": 0,
+    "y": 276
+   },
+   "desc": "kafel umiejetnosci, siatka 7 wierszy (sel)",
+   "game_h": 117.5,
+   "game_w": 178
+  },
+  "tile_sel": {
+   "atlas": {
+    "h": 274,
+    "w": 356,
+    "x": 716,
+    "y": 0
+   },
+   "desc": "kafel umiejetnosci (sel)",
+   "game_h": 137,
+   "game_w": 178
+  }
+ },
+ "version": "624-postac-B"
+}

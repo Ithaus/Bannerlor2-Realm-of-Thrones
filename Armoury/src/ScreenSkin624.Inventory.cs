@@ -418,12 +418,16 @@ namespace Armoury
 
         private static readonly Color InvCantUse = Mix(Color.White, Ink624.Rubric, 0.25f);
         private static readonly Color InvStolen = Mix(Color.White, Ink624.Gold, 0.35f);
-        private static readonly Color InvGoldDark = Color.ConvertStringToColor("#7A5A0EFF");
+        private static readonly Color InvGoldDarkDef = Color.ConvertStringToColor("#7A5A0EFF");
+        private static Color InvGoldDark { get { return Ink624.Pal("inv_gold_dark", InvGoldDarkDef); } }   // 299: z manifestu stylu ekranow
         private static readonly Color InvLegend = Color.ConvertStringToColor("#5B2A6EFF");
-        private static readonly Color InvWorn = Color.ConvertStringToColor("#6B4A3AFF");
+        private static readonly Color InvWornDef = Color.ConvertStringToColor("#6B4A3AFF");
+        private static Color InvWorn { get { return Ink624.Pal("inv_worn", InvWornDef); } }   // 299: z manifestu stylu ekranow
         private static readonly Color InvBlue = Color.ConvertStringToColor("#2B3F6BFF");
-        private static readonly Color InvBad = Color.ConvertStringToColor("#8A4A1AFF");
-        private static readonly Color InvVeryGood = Color.ConvertStringToColor("#2E5A1EFF");
+        private static readonly Color InvBadDef = Color.ConvertStringToColor("#8A4A1AFF");
+        private static Color InvBad { get { return Ink624.Pal("inv_bad", InvBadDef); } }   // 299: z manifestu stylu ekranow
+        private static readonly Color InvVeryGoodDef = Color.ConvertStringToColor("#2E5A1EFF");
+        private static Color InvVeryGood { get { return Ink624.Pal("inv_very_good", InvVeryGoodDef); } }   // 299: z manifestu stylu ekranow
 
         private static Color Mix(Color a, Color b, float t)
         {

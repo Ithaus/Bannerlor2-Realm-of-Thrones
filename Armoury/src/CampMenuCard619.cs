@@ -373,7 +373,7 @@ namespace Armoury
                     string stem = Stem(vm.HasBanner, tall);
                     if (StoryPictures.FindFile(Card5.Dir, stem) == null) stem = Stem(false, tall);
                     string how;
-                    string sprite = StoryPictures.Acquire(Card5.Dir, stem, out how);
+                    string sprite = StoryPictures.Acquire(StylB299.Sub(Card5.Dir, stem), stem, out how);   // 299: styl B
                     if (sprite == null)
                     {
                         if (!_placeFailLogged) { _placeFailLogged = true; Log.Info(P + "623a: pergamin " + stem + " nie wszedl (" + how + ") - uklad karty bez zmian."); }
@@ -419,7 +419,7 @@ namespace Armoury
             string stem = Stem(bvm != null, tall);
             if (StoryPictures.FindFile(Card5.Dir, stem) == null) { try { if (bvm != null) bvm.OnFinalize(); } catch { } bvm = null; stem = Stem(false, tall); }
             string how;
-            string sprite = StoryPictures.Acquire(Card5.Dir, stem, out how);
+            string sprite = StoryPictures.Acquire(StylB299.Sub(Card5.Dir, stem), stem, out how);   // 299: styl B
             if (sprite == null) { try { if (bvm != null) bvm.OnFinalize(); } catch { } return "pergamin " + stem + " - " + how; }
             CampCard5VM vm = null;
             bool released = false, assigned = false;

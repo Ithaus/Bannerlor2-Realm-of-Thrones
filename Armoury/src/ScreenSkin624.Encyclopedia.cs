@@ -350,7 +350,8 @@ namespace Armoury
         /// <summary>624z: wpis listy bez wiedzy gracza (EncyclopediaList.Item.InfoUnavailable.Name.Text: #E1E1E1, alfa pisma 0,6) - brunat z pelna
         /// alfa, bez obrysu. 624y: #5C4936 zamiast Ink624.Faded #76624C (zdjecie 623z4: litery ok. 95-99 jasnosci na tle 234 - slaby kontrast);
         /// dalej jasniejszy niz atrament wpisow znanych (#2B1D12), wiec roznica znany/nieznany zostaje.</summary>
-        private static readonly Color EncFadedCol = Color.ConvertStringToColor("#5C4936FF");
+        private static readonly Color EncFadedColDef = Color.ConvertStringToColor("#5C4936FF");
+        private static Color EncFadedCol { get { return Ink624.Pal("enc_faded", EncFadedColDef); } }   // 299: z manifestu stylu ekranow
 
         private static void EncFaded(Brush b)
         {

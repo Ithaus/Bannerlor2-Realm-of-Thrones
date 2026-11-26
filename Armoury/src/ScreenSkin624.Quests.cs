@@ -31,7 +31,8 @@ namespace Armoury
     /// </summary>
     internal static partial class ScreenSkin624
     {
-        private static readonly Color QOld = Color.ConvertStringToColor("#6B5640FF");   // teksty starych zadan (plan 3.6)
+        private static readonly Color QOldDef = Color.ConvertStringToColor("#6B5640FF");   // teksty starych zadan (plan 3.6)
+        private static Color QOld { get { return Ink624.Pal("quest_old", QOldDef); } }   // 299: z manifestu stylu ekranow
         private const float QTop = 170f;          // gora obu kart (jednostki od gory ekranu)
         private const float QPad = 14f;           // tlo karty wystaje poza panel
         private const float QRightTitle = 65f;    // tytul zadania wystaje nad prawa kolumne (PositionYOffset -50 w prefabie)

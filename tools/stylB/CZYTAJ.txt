@@ -1,0 +1,29 @@
+299 - STYL B "Leather and black iron" (MCM Map Bar Style = 6, domyslny od 299)
+
+Generator grafiki stylu B dla WSZYSTKICH naszych skorek. Wynik: Armoury/Images/<zestaw>/6_leather_iron z tymi samymi nazwami plikow,
+wymiarami (px), polozeniami w atlasach i kluczami manifestow co 1_parchment (wzor czytany z 1_parchment przy kazdym uruchomieniu).
+
+Uruchomienie (z korzenia repo, ziarna stale - ten sam wynik):
+    python -I tools/stylB/wszystko.py              # wszystko + sprawdz.py (kod wyjscia 0 = 0 bledow), ok. 2-3 min
+    python -I tools/stylB/ekrany.py [shared|postac|port]
+    python -I tools/stylB/pasek.py
+    python -I tools/stylB/gora.py
+    python -I tools/stylB/karty.py [card5|raport]
+    python -I tools/stylB/sprawdz.py               # nazwy/wymiary/klucze vs 1_parchment, walidacja PNG jak w grze, kontrast >= 4,5:1
+    python -I tools/stylB/podglad.py <katalog>     # arkusze JPG (styl 1 obok B) + proba ekranu i paska
+
+Pliki:
+    stylB_core.py  - materialy z makiet 291-298 (runda 298 = zrodlo prawdy): mosiadz (brass_tex298/brass298), czarne zelazo (forged294 +
+                     iron_grade298), pikowana skora (leather3 + wall298, korona proceduralna), pergamin p02 (wyciszony 55%, srodek #c9aa74),
+                     przypalony brzeg, rama zelazo + mosiezna listwa (frame3), kute naroza, nity, pieczec woskowa, emalia (red_field298),
+                     przyciski, ikony z sylwetek stylu 1; klasa Zestaw (uklad z 1_parchment -> atlas/pliki/manifest B).
+    ekrany.py      - Ekrany624/6_leather_iron (+ postac/, port/ w obecnym ukladzie) i kolory Ink624 (manifest "colours").
+    pasek.py       - Pasek623/6_leather_iron (125 obrazkow, bez orn/).
+    gora.py        - Gora623/6_leather_iron (warianty _bare/_plain = ten sam obrazek, arras_layer = kopia top_left - B go nie uzywa).
+    karty.py       - Card5/6_leather_iron i Raport618/6_leather_iron (polozenia herbu/ozdobnika/kartuszy jak tools/raport618).
+    zrodla/p02-lannister.png - jedyny zasob zrodlowy (tekstura proceduralna z makiet 291, tex.py).
+
+Zasady (projekt-291.md pkt 1-9 + rundy 293-298): jasny tylko pergamin z trescia; skora i zelazo pod jasnym napisem albo bez napisu.
+Gdzie kod/prefaby pisza CIEMNYM atramentem (przyciski zwykle, zakladki, naglowki, tabliczki) - mosiadz rozjasniony (kontrast liczony),
+Done (btn_wax_green) = czarne zelazo z nitami (napis jasny jak na wosku), akcja glowna = czerwona emalia. Bez Zelaznego Tronu, bez znakow
+wodnych, bez arrasu i sznura. Bez rysunkow Heraldry Studio (licencja) - ikony to nasze rysunki stylu 1 w mosiadzu, wilk z rysuj_raport618.py.

@@ -907,12 +907,14 @@ namespace Armoury
         private static readonly Color[] FrameColors623 =
         {
             Color.ConvertStringToColor("#4A2E18FF"), Color.ConvertStringToColor("#4A2E18FF"), Color.ConvertStringToColor("#5B3A1EFF"),
-            Color.ConvertStringToColor("#4A4844FF"), Color.ConvertStringToColor("#6A4322FF"), Color.ConvertStringToColor("#1C1A18FF")
+            Color.ConvertStringToColor("#4A4844FF"), Color.ConvertStringToColor("#6A4322FF"), Color.ConvertStringToColor("#1C1A18FF"),
+            Color.ConvertStringToColor("#2B2724FF")   // 299: styl B - czarne zelazo
         };
         private static readonly Color[] LineColors623 =
         {
             Color.ConvertStringToColor("#4A2E1848"), Color.ConvertStringToColor("#4A2E1848"), Color.ConvertStringToColor("#3A241070"),
-            Color.ConvertStringToColor("#4A484470"), Color.ConvertStringToColor("#A07A30B0"), Color.ConvertStringToColor("#B08A3AC0")
+            Color.ConvertStringToColor("#4A484470"), Color.ConvertStringToColor("#A07A30B0"), Color.ConvertStringToColor("#B08A3AC0"),
+            Color.ConvertStringToColor("#8A6A2EB0")   // 299: styl B - mosiezna listwa
         };
 
         // 623s2: styl 1 jak panele paska - ciemny obrys, zloty sznur, brazowa linia wewnatrz, rozety w rogach (kolory z tla zbiorki stylu 1, army_bg.png)

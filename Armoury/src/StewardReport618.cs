@@ -218,7 +218,7 @@ namespace Armoury
                 var bvm = MakeBanner();
                 bool banner = bvm != null;
                 string how;
-                string sprite = StoryPictures.Acquire(Dir, Stem(style, banner), out how);
+                string sprite = StoryPictures.Acquire(StylB299.Sub(Dir, Stem(style, banner)), Stem(style, banner), out how);   // 299: styl B - Raport618/6_leather_iron
                 if (sprite == null)
                 {
                     try { if (bvm != null) bvm.OnFinalize(); } catch { }
@@ -251,7 +251,7 @@ namespace Armoury
             {
                 bool banner = _vm.HasBanner;
                 string how;
-                string sprite = StoryPictures.Acquire(Dir, Stem(style, banner), out how);
+                string sprite = StoryPictures.Acquire(StylB299.Sub(Dir, Stem(style, banner)), Stem(style, banner), out how);   // 299: styl B - Raport618/6_leather_iron
                 if (sprite == null) { Log.Info(P + "styl " + style + " NIE zmieniony: " + how + "."); return; }
                 _sprite = sprite;
                 _vm.SetStyle(style, sprite);

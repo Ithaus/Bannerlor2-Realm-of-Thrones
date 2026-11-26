@@ -180,13 +180,13 @@ namespace Armoury
             _liveScr[7] = i.ScreenSkin624Kingdom; _liveScr[8] = i.ScreenSkin624Port; _liveScr[9] = i.ScreenSkin624Forge;
         }
 
-        /// <summary>Wyglad ekranu w stylu: klucz glowny + klucz ekranu, tylko przy pasku w stylu 1 (MapBarStyle623 = 1). Autotest: PhotoSkin.</summary>
+        /// <summary>Wyglad ekranu w stylu: klucz glowny + klucz ekranu, tylko przy pasku w stylu 1 albo 6 (299: B - grafika Ekrany624/6_leather_iron). Autotest: PhotoSkin.</summary>
         internal static bool SkinOn(Scr624 s)
         {
             if (s == Scr624.None || Campaign.Current == null) return false;
-            if (_photo >= 0) return _photo == 1 && MapBarSkin623.Wanted == 1;
+            if (_photo >= 0) return _photo == 1 && StylB299.Skinned(MapBarSkin623.Wanted);   // 299: styl 1 albo 6 (B)
             Refresh();
-            return _liveSkin && _liveScr[(int)s] && MapBarSkin623.Wanted == 1;
+            return _liveSkin && _liveScr[(int)s] && StylB299.Skinned(MapBarSkin623.Wanted);
         }
 
         /// <summary>Miejsce nad paskiem: klucz ScreenRoom624 (kazdy styl paska, takze bez wygladu) albo wyglad ekranu (styl ma swoja linie zawsze).</summary>
@@ -276,7 +276,8 @@ namespace Armoury
                 var c = C(s);
                 if (c.Dead) { StewardReport618.ScrPhotoTick624(s, null); return; }
                 bool skin = SkinOn(s), room = RoomOn(s);
-                int key = (skin ? 2 : 0) + (room ? 1 : 0) + (int)s * 4;
+                if (skin) StyleSwitch(MapBarSkin623.Wanted);   // 299: styl 1 <-> 6 - wyglad gry z powrotem, grafika drugiego stylu przy nastepnym przegladzie
+                int key = (skin ? 2 : 0) + (room ? 1 : 0) + (int)s * 4 + _assetStyle * 1000;
                 _acc += dt;
                 if (!skin && !room)
                 {
@@ -362,6 +363,27 @@ namespace Armoury
             return false;
         }
 
+        private static int _assetStyle = 1;      // 299: styl grafiki ekranow (1 - 1_parchment, 6 - 6_leather_iron) wedlug stylu paska
+
+        /// <summary>299: zmiana stylu paska 1 &lt;-&gt; 6 przy wlaczonym wygladzie: wszystkie ekrany z powrotem do wygladu gry (zapisy), grafika zwolniona,
+        /// kolory Ink624 wroca z manifestu nowego stylu przy wczytaniu; nastepny przeglad naklada nowy styl od zera.</summary>
+        private static void StyleSwitch(int barStyle)
+        {
+            int st = barStyle == StylB299.Style ? StylB299.Style : 1;
+            if (st == _assetStyle) return;
+            int was = _assetStyle;
+            _assetStyle = st;
+            if (_assets != null || AnyRecords())
+            {
+                RestoreAll("zmiana stylu " + was + " -> " + st);
+                if (_assets != null) { try { _assets.Release(); } catch (Exception e) { Stumble("Release(styl)", e); } _assets = null; }
+            }
+            _assetsFail = 0;
+            _offAt = 0;
+            _lastKey = -1;
+            Log.Info(P + "styl grafiki ekranow " + was + " -> " + st + " (299).");
+        }
+
         /// <summary>Grafika wspolna (raz; zle pliki - wyglad gry do konca kampanii, log raz).</summary>
         private static ScreenSkinAssets624 Assets()
         {
@@ -369,7 +391,7 @@ namespace Armoury
             if (_assetsFail == 1) return null;
             string why;
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-            var a = ScreenSkinAssets624.Load(out why);
+            var a = ScreenSkinAssets624.Load(_assetStyle, out why);
             double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             if (a == null)
             {
@@ -379,6 +401,7 @@ namespace Armoury
             }
             _assets = a;
             _assetsFail = 2;
+            Ink624.Apply(a);   // 299: kolory napisow z manifestu stylu (1_parchment = jak dotad)
             Log.Info(P + "grafika wczytana - " + a.Note + ", " + ms.ToString("0") + " ms.");
             return a;
         }

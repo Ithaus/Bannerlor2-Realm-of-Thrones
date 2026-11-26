@@ -171,6 +171,9 @@ namespace Armoury
         {
             how = "-";
             string name = SpritePrefix + stem;
+            // 299: ten sam stem w podkatalogu stylu (Card5/6_leather_iron) - inna nazwa sprite'a (bez kolizji z obrazkiem stylu 1 w SpriteData)
+            int cut = sub != null ? sub.LastIndexOfAny(new[] { '/', Path.DirectorySeparatorChar }) : -1;
+            if (cut >= 0 && cut < sub.Length - 1) name += "_" + sub.Substring(cut + 1);
             try
             {
                 var data = UIResourceManager.SpriteData;

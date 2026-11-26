@@ -78,7 +78,7 @@ namespace Armoury
                 try { McmKey(ref v, ref o); }
                 catch (Exception e) { _mcmBroken = true; Stumble("Wanted (MCM)", e); }
             }
-            _live = v < 0 || v > 5 ? 0 : v;
+            _live = v < 0 || v > 6 ? 0 : v;   // 299: 6 = styl B
             _liveOrn = o < 0 || o > 3 ? 2 : o;
         }
 

@@ -1,0 +1,632 @@
+{
+ "arras": "brak - styl B bez arrasu (pergamin p02, rama zelazo + mosiadz)",
+ "atlas": {
+  "file": "atlas.png",
+  "h": 1024,
+  "w": 1024
+ },
+ "colours": {
+  "change_negative": "#5e160e",
+  "change_positive": "#22401a",
+  "count_on_portrait": "#ecd391",
+  "gold": "#4f3a12",
+  "gold_dark": "#3e2c0c",
+  "gold_light": "#ecd391",
+  "hover": "#5e160e",
+  "name_ally": "#22401a",
+  "name_enemy": "#5e160e",
+  "name_neutral": "#3a2410",
+  "name_player": "#123a2a",
+  "strip_chars": "#5e160e",
+  "strip_parties": "#24180c",
+  "text": "#3a2410",
+  "text_dark": "#24180c",
+  "warning": "#5e160e",
+  "warning_anim": [
+   "#3a2410",
+   "#5e160e"
+  ],
+  "warning_text": "#5e160e"
+ },
+ "contrast": {
+  "enc_centre liczby (ink)": 6.59,
+  "enc_centre tytul (ink)": 6.59,
+  "enc_half_l imiona (#7a1e14)": 5.94,
+  "enc_half_l imiona (ink)": 6.59,
+  "enc_half_r imiona (#7a1e14)": 5.94,
+  "enc_half_r imiona (ink)": 6.59,
+  "strip_chars tlo vs ink": 6.09,
+  "top_left nazwa (ink)": 6.59,
+  "top_left wartosci (ink)": 6.59,
+  "top_left zmiany + (#24491a)": 5.22,
+  "top_left zmiany - / ostrzezenie (#7a1e14)": 5.94,
+  "top_right \"1/2\" (ink)": 6.59,
+  "top_right imiona (#174a37)": 5.7,
+  "top_right imiona (#22501a)": 5.22,
+  "top_right imiona (#4a2e18)": 6.59,
+  "top_right imiona (#7a1e14)": 5.94
+ },
+ "images": {
+  "enc_centre": {
+   "file": "enc_centre.png",
+   "game_h": 201,
+   "game_w": 329,
+   "h": 402,
+   "note": "tytul FS45 y 15, WarIcon y 83, liczby +-65 y 85, porownanie sil y 152..168 - bez arrasu",
+   "target": "EncounterOverlay: Widget 329x201 sprite SPGeneral\\MapOverlay\\Encounter\\battle_header",
+   "w": 658
+  },
+  "enc_centre_bare": {
+   "file": "enc_centre_bare.png",
+   "game_h": 201,
+   "game_w": 329,
+   "h": 402,
+   "note": "opcja None",
+   "target": "EncounterOverlay: Widget 329x201 sprite SPGeneral\\MapOverlay\\Encounter\\battle_header",
+   "w": 658
+  },
+  "enc_centre_plain": {
+   "file": "enc_centre_plain.png",
+   "game_h": 201,
+   "game_w": 329,
+   "h": 402,
+   "note": "opcja Cord only",
+   "target": "EncounterOverlay: Widget 329x201 sprite SPGeneral\\MapOverlay\\Encounter\\battle_header",
+   "w": 658
+  },
+  "enc_half_l": {
+   "file": "enc_half_l.png",
+   "game_h": 190,
+   "game_w": 985,
+   "h": 380,
+   "nine_slice": {
+    "bottom": 32,
+    "left": 96,
+    "right": 96,
+    "top": 0
+   },
+   "note": "atakujacy (lewa)",
+   "target": "EncounterOverlay: Widget ze sprite SPGeneral\\MapOverlay\\army_bar (szukac po nazwie); lewa polowa: ten obrazek BEZ HorizontalFlip",
+   "w": 1970
+  },
+  "enc_half_l_bare": {
+   "file": "enc_half_l_bare.png",
+   "game_h": 190,
+   "game_w": 985,
+   "h": 380,
+   "nine_slice": {
+    "bottom": 32,
+    "left": 96,
+    "right": 96,
+    "top": 0
+   },
+   "note": "atakujacy (lewa) - None",
+   "target": "EncounterOverlay: Widget ze sprite SPGeneral\\MapOverlay\\army_bar (szukac po nazwie); lewa polowa: ten obrazek BEZ HorizontalFlip",
+   "w": 1970
+  },
+  "enc_half_l_plain": {
+   "file": "enc_half_l_plain.png",
+   "game_h": 190,
+   "game_w": 985,
+   "h": 380,
+   "nine_slice": {
+    "bottom": 32,
+    "left": 96,
+    "right": 96,
+    "top": 0
+   },
+   "note": "atakujacy (lewa) - Cord only",
+   "target": "EncounterOverlay: Widget ze sprite SPGeneral\\MapOverlay\\army_bar (szukac po nazwie); lewa polowa: ten obrazek BEZ HorizontalFlip",
+   "w": 1970
+  },
+  "enc_half_r": {
+   "file": "enc_half_r.png",
+   "game_h": 190,
+   "game_w": 985,
+   "h": 380,
+   "nine_slice": {
+    "bottom": 32,
+    "left": 96,
+    "right": 96,
+    "top": 0
+   },
+   "note": "obroncy (prawa)",
+   "target": "EncounterOverlay: Widget ze sprite SPGeneral\\MapOverlay\\army_bar (szukac po nazwie); lewa polowa: ten obrazek BEZ HorizontalFlip",
+   "w": 1970
+  },
+  "enc_half_r_bare": {
+   "file": "enc_half_r_bare.png",
+   "game_h": 190,
+   "game_w": 985,
+   "h": 380,
+   "nine_slice": {
+    "bottom": 32,
+    "left": 96,
+    "right": 96,
+    "top": 0
+   },
+   "note": "obroncy (prawa) - None",
+   "target": "EncounterOverlay: Widget ze sprite SPGeneral\\MapOverlay\\army_bar (szukac po nazwie); lewa polowa: ten obrazek BEZ HorizontalFlip",
+   "w": 1970
+  },
+  "enc_half_r_plain": {
+   "file": "enc_half_r_plain.png",
+   "game_h": 190,
+   "game_w": 985,
+   "h": 380,
+   "nine_slice": {
+    "bottom": 32,
+    "left": 96,
+    "right": 96,
+    "top": 0
+   },
+   "note": "obroncy (prawa) - Cord only",
+   "target": "EncounterOverlay: Widget ze sprite SPGeneral\\MapOverlay\\army_bar (szukac po nazwie); lewa polowa: ten obrazek BEZ HorizontalFlip",
+   "w": 1970
+  },
+  "icon_crime": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 412,
+    "y": 422
+   },
+   "file": "icon_crime.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "przestepczosc gracza (CrimeLbl) - kajdany",
+   "target": "SPGeneral\\MapOverlay\\Settlement\\icon_crime",
+   "w": 80
+  },
+  "icon_food": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 84,
+    "y": 422
+   },
+   "file": "icon_food.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "zapas zywnosci miasta (RemainingFoodText) - worek zboza z klosami",
+   "target": "General\\Icons\\Food (kolumna zywnosci; takze oblezenie)",
+   "w": 80
+  },
+  "icon_garrison": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 862,
+    "y": 310
+   },
+   "file": "icon_garrison.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "zaloga (GarrisonLbl) - helm normandzki z nosalem",
+   "target": "Widget.Sprite General\\Icons\\Garrison (kolumna zalogi)",
+   "w": 80
+  },
+  "icon_garrison_warn": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 576,
+    "y": 422
+   },
+   "file": "icon_garrison_warn.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "zaloga (GarrisonLbl) - helm normandzki z nosalem",
+   "target": "zaloga - klatka ostrzezenia (brak zalogi)",
+   "w": 80
+  },
+  "icon_loyalty": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 248,
+    "y": 422
+   },
+   "file": "icon_loyalty.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "lojalnosc (LoyaltyLbl) - dlon uniesiona do przysiegi wiernosci",
+   "target": "General\\Icons\\Morale (kolumna lojalnosci)",
+   "w": 80
+  },
+  "icon_loyalty_warn": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 494,
+    "y": 422
+   },
+   "file": "icon_loyalty_warn.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "lojalnosc (LoyaltyLbl) - dlon uniesiona do przysiegi wiernosci",
+   "target": "lojalnosc - klatka ostrzezenia (bunt)",
+   "w": 80
+  },
+  "icon_militia": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 2,
+    "y": 422
+   },
+   "file": "icon_militia.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "milicja (MilitasLbl) - widly i wlocznia",
+   "target": "General\\Icons\\Militia",
+   "w": 80
+  },
+  "icon_prosperity": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 166,
+    "y": 422
+   },
+   "file": "icon_prosperity.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "dobrobyt / ogniska (ProsperityLbl) - sakwa ze zlotymi monetami",
+   "target": "General\\Icons\\Prosperity",
+   "w": 80
+  },
+  "icon_security": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 330,
+    "y": 422
+   },
+   "file": "icon_security.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "bezpieczenstwo (SecurityLbl) - tarcza normandzka z umbem",
+   "target": "SPGeneral\\MapOverlay\\Settlement\\icon_security",
+   "w": 80
+  },
+  "icon_shipyard": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 780,
+    "y": 310
+   },
+   "file": "icon_shipyard.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "poziom stoczni (ShipyardLbl) - kotwica",
+   "target": "Widget.Sprite Map\\anchor_stroked (kolumna stoczni Naval)",
+   "w": 80
+  },
+  "icon_siege_morale": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 658,
+    "y": 422
+   },
+   "file": "icon_siege_morale.png",
+   "game_h": 40,
+   "game_w": 40,
+   "h": 80,
+   "note": "morale oblezenia (kolumna oblezenia spotkania) - wieniec laurowy jak morale paska",
+   "target": "Morale@2x w kolumnie oblezenia spotkania",
+   "w": 80
+  },
+  "icon_walls_lvl1": {
+   "atlas": {
+    "h": 72,
+    "w": 56,
+    "x": 740,
+    "y": 422
+   },
+   "file": "icon_walls_lvl1.png",
+   "game_h": 36,
+   "game_w": 28,
+   "h": 72,
+   "note": "poziom murow 1 (WallsLevel) - jedna wieza",
+   "target": "SettlementWallsIconBrush (klon, warstwy icon_walls_lvl1/2/3), widget 28x36",
+   "w": 56
+  },
+  "icon_walls_lvl2": {
+   "atlas": {
+    "h": 72,
+    "w": 56,
+    "x": 798,
+    "y": 422
+   },
+   "file": "icon_walls_lvl2.png",
+   "game_h": 36,
+   "game_w": 28,
+   "h": 72,
+   "note": "poziom murow 2 - mur z dwiema wiezami",
+   "target": "SettlementWallsIconBrush - warstwa lvl2",
+   "w": 56
+  },
+  "icon_walls_lvl3": {
+   "atlas": {
+    "h": 72,
+    "w": 56,
+    "x": 856,
+    "y": 422
+   },
+   "file": "icon_walls_lvl3.png",
+   "game_h": 36,
+   "game_w": 28,
+   "h": 72,
+   "note": "poziom murow 3 - zamek z trzema wiezami",
+   "target": "SettlementWallsIconBrush - warstwa lvl3",
+   "w": 56
+  },
+  "page_arrow": {
+   "atlas": {
+    "h": 98,
+    "w": 78,
+    "x": 700,
+    "y": 310
+   },
+   "file": "page_arrow.png",
+   "game_h": 49,
+   "game_w": 39,
+   "h": 98,
+   "note": "stany ColorFactor 1.5 / 0.85",
+   "target": "klony EncounterDefenderPageButton / EncounterAttackerPageButton w NextButton (Own); obrazek wskazuje w lewo, HorizontalFlip jak w grze",
+   "w": 78
+  },
+  "plus_button": {
+   "atlas": {
+    "h": 112,
+    "w": 104,
+    "x": 110,
+    "y": 188
+   },
+   "file": "plus_button.png",
+   "game_h": 56,
+   "game_w": 52,
+   "h": 112,
+   "note": "stany Hovered 1.5, Pressed 0.85, Disabled 0.2",
+   "target": "klon SettlementAddCompanionButton (plus_button)",
+   "w": 104
+  },
+  "portrait_bg": {
+   "atlas": {
+    "h": 8,
+    "w": 8,
+    "x": 124,
+    "y": 504
+   },
+   "file": "portrait_bg.png",
+   "game_h": 4,
+   "game_w": 4,
+   "h": 8,
+   "nine_slice": {
+    "bottom": 2,
+    "left": 2,
+    "right": 2,
+    "top": 2
+   },
+   "target": "PartyBackgroundBrush/CharacterBackgroundBrush (klon GameMenu.Tableau.Background.*; alfa stanow 0.5/0.4/0.3 zostaje)",
+   "w": 8
+  },
+  "portrait_slot": {
+   "atlas": {
+    "h": 184,
+    "w": 250,
+    "x": 2,
+    "y": 2
+   },
+   "file": "portrait_slot.png",
+   "game_h": 92,
+   "game_w": 125,
+   "h": 184,
+   "nine_slice": {
+    "bottom": 16,
+    "left": 16,
+    "right": 16,
+    "top": 16
+   },
+   "target": "Widget.Sprite slotow army_bar_portrait_slot (6 w osadzie, 2x5 w spotkaniu; w spotkaniu ten sam 9-slice)",
+   "w": 250
+  },
+  "sep_h": {
+   "atlas": {
+    "h": 12,
+    "w": 120,
+    "x": 2,
+    "y": 504
+   },
+   "file": "sep_h.png",
+   "game_h": 6,
+   "game_w": 60,
+   "h": 12,
+   "nine_slice": {
+    "bottom": 0,
+    "left": 24,
+    "right": 24,
+    "top": 0
+   },
+   "target": "separator poziomy (opcja)",
+   "w": 120
+  },
+  "sep_v": {
+   "atlas": {
+    "h": 120,
+    "w": 12,
+    "x": 96,
+    "y": 188
+   },
+   "file": "sep_v.png",
+   "game_h": 60,
+   "game_w": 6,
+   "h": 120,
+   "nine_slice": {
+    "bottom": 24,
+    "left": 0,
+    "right": 0,
+    "top": 24
+   },
+   "target": "separator pionowy (opcja: miedzy kolumna stron a portretami)",
+   "w": 12
+  },
+  "strip_chars": {
+   "atlas": {
+    "h": 110,
+    "w": 696,
+    "x": 216,
+    "y": 188
+   },
+   "file": "strip_chars.png",
+   "game_h": 55,
+   "game_w": 348,
+   "h": 110,
+   "note": "karmazyn = postacie (zamiast ROT #f76868); kolor pedzla na bialy, stany ColorFactor",
+   "target": "klon SettlementOverlay.CharacterList.Button -> wlasciwosc CharacterListButtonBrush (sprite parties_characters_group_background)",
+   "w": 696
+  },
+  "strip_frame": {
+   "atlas": {
+    "h": 162,
+    "w": 750,
+    "x": 254,
+    "y": 2
+   },
+   "file": "strip_frame.png",
+   "game_h": 81,
+   "game_w": 375,
+   "h": 162,
+   "note": "prawe 348x55 j. przezroczyste; lewe 27 j. = zwoj; sznur na dolnej krawedzi przycisku 53..58 j., widoczne do 59 j. (y ekranu 137, jak w grze)",
+   "target": "Widget 375x81 w ToggleButton (sprite parties_characters_group_frame)",
+   "w": 750
+  },
+  "strip_parties": {
+   "atlas": {
+    "h": 110,
+    "w": 696,
+    "x": 2,
+    "y": 310
+   },
+   "file": "strip_parties.png",
+   "game_h": 55,
+   "game_w": 348,
+   "h": 110,
+   "note": "atrament = oddzialy (zamiast ROT #595959)",
+   "target": "klon SettlementOverlay.PartyList.Button -> PartyListButtonBrush",
+   "w": 696
+  },
+  "top_left": {
+   "file": "top_left.png",
+   "game_h": 100,
+   "game_w": 953,
+   "h": 200,
+   "nine_slice": {
+    "bottom": 32,
+    "left": 48,
+    "right": 96,
+    "top": 0
+   },
+   "note": "lewy pas osady: arras + sznur (domyslnie); prawy koniec 96 px wchodzi pod prawy panel; widoczny do 88 j. (y ekranu 82, jak w grze)",
+   "target": "SettlementOverlay: TopListPanel dziecko 0 (sprite settlement_info_header) - HideSprite + tlo Slices jako dziecko 0",
+   "w": 1906
+  },
+  "top_left_arras_layer": {
+   "file": "top_left_arras_layer.png",
+   "game_h": 100,
+   "game_w": 953,
+   "h": 200,
+   "note": "arras jako ciemna warstwa alfa (bg*(1-a) + #3a2412*a ~ mnozenie); brzegi wygaszone (lewy 48 px, prawy 150 px)",
+   "target": "opcja 21:9: top_left_plain jako tlo + ta warstwa w widzecie ClipContents o stalej proporcji 953x100 (kafel)",
+   "w": 1906
+  },
+  "top_left_bare": {
+   "file": "top_left_bare.png",
+   "game_h": 100,
+   "game_w": 953,
+   "h": 200,
+   "nine_slice": {
+    "bottom": 32,
+    "left": 48,
+    "right": 96,
+    "top": 0
+   },
+   "note": "opcja None",
+   "target": "SettlementOverlay: TopListPanel dziecko 0 (sprite settlement_info_header) - HideSprite + tlo Slices jako dziecko 0",
+   "w": 1906
+  },
+  "top_left_plain": {
+   "file": "top_left_plain.png",
+   "game_h": 100,
+   "game_w": 953,
+   "h": 200,
+   "nine_slice": {
+    "bottom": 32,
+    "left": 48,
+    "right": 96,
+    "top": 0
+   },
+   "note": "opcja Cord only",
+   "target": "SettlementOverlay: TopListPanel dziecko 0 (sprite settlement_info_header) - HideSprite + tlo Slices jako dziecko 0",
+   "w": 1906
+  },
+  "top_right": {
+   "file": "top_right.png",
+   "game_h": 168,
+   "game_w": 967,
+   "h": 336,
+   "note": "jeden obraz = prostokat rysowania gry 967x168 (x 953, y -6); okna portretow x = 71 + 137k j., pas imion bez arrasu (pole 103..148 j. obrazka, 2 linie); widoczny pergamin do 155 j. (y ekranu 149, jak w grze), dalej przezroczysto",
+   "target": "SettlementOverlay: RightPanel (sprite settlement_parties_characters_header; widzet 956x157 + Extend 11 gry = rysowane 967x168)",
+   "w": 1934
+  },
+  "top_right_bare": {
+   "file": "top_right_bare.png",
+   "game_h": 168,
+   "game_w": 967,
+   "h": 336,
+   "note": "opcja None",
+   "target": "SettlementOverlay: RightPanel (sprite settlement_parties_characters_header; widzet 956x157 + Extend 11 gry = rysowane 967x168)",
+   "w": 1934
+  },
+  "top_right_plain": {
+   "file": "top_right_plain.png",
+   "game_h": 168,
+   "game_w": 967,
+   "h": 336,
+   "note": "opcja Cord only",
+   "target": "SettlementOverlay: RightPanel (sprite settlement_parties_characters_header; widzet 956x157 + Extend 11 gry = rysowane 967x168)",
+   "w": 1934
+  },
+  "war_icon": {
+   "atlas": {
+    "h": 120,
+    "w": 92,
+    "x": 2,
+    "y": 188
+   },
+   "file": "war_icon.png",
+   "game_h": 60,
+   "game_w": 46,
+   "h": 120,
+   "target": "EncounterOverlay WarIcon (opcja)",
+   "w": 92
+  }
+ },
+ "name": "Leather and black iron (B)",
+ "note": "623p - gorna nakladka (SettlementOverlay / EncounterOverlay) w stylu 1. Rozmiary game_* w jednostkach gry przy 1920x1080; nine_slice w px PNG (Panel(): l/r x 0.5). Male elementy w atlas.png (prostokaty \"atlas\"), duze panele jako osobne pliki. Warianty _plain/_bare = MapBarOrnaments623 Cord only / None.",
+ "png_scale": 2,
+ "style": 6
+}

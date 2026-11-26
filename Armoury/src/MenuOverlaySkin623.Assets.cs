@@ -17,10 +17,13 @@ namespace Armoury
     /// </summary>
     internal sealed class TopSkinAssets623
     {
-        internal const string Folder = "1_parchment";
+        internal const string Folder = StylB299.FolderA;
         private static readonly string[] OrnSuffix = { "_bare", "_plain", "", "" };
 
         internal int Orn;
+        internal int Style = 1;                                       // 299: 1 - 1_parchment, 6 - 6_leather_iron (styl B, ozdobniki zawsze 0)
+        /// <summary>299: kod grafiki styl * 10 + ozdobniki (porownania w MenuOverlaySkin623 - zmiana stylu albo ozdobnikow = nowa grafika).</summary>
+        internal int Code { get { return Style * 10 + Orn; } }
         internal string Note = "", VariantNote = "";
         internal readonly Dictionary<string, ArmAtlasSprite623> S = new Dictionary<string, ArmAtlasSprite623>(StringComparer.Ordinal);
         internal Sprite[] TopLeft, TopLeftPlain, EncL, EncR;          // trzy wycinki (lewy rog, srodek, prawy rog)
@@ -36,13 +39,17 @@ namespace Armoury
             return name != null && S.TryGetValue(name, out s) ? s : null;
         }
 
-        internal static TopSkinAssets623 Load(int orn, out string why)
+        /// <summary>299: style 6 - Gora623/6_leather_iron (ozdobniki 0); brak albo zly katalog B - null z powodem (nakladka jak w grze, log raz u wolajacego).</summary>
+        internal static TopSkinAssets623 Load(int orn, int style, out string why)
         {
             why = null;
+            if (style != StylB299.Style) style = 1;
             if (orn < 0 || orn > 3) orn = 2;
-            string dir = StoryPictures.Dir(Path.Combine("Gora623", Folder));
+            if (style == StylB299.Style) orn = 0;
+            string folder = StylB299.FolderOf(style);
+            string dir = StoryPictures.Dir(Path.Combine("Gora623", folder));
             if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) { why = "brak katalogu " + dir; return null; }
-            var a = new TopSkinAssets623 { Orn = orn };
+            var a = new TopSkinAssets623 { Orn = orn, Style = style };
             try
             {
                 string mf = Path.Combine(dir, "manifest.json");
@@ -102,7 +109,7 @@ namespace Armoury
                     else { a.ArrasW = a.ArrasLayer.Width; a.ArrasH = a.ArrasLayer.Height; }
                 }
                 why = null;
-                a.Note = "Gora623/" + Folder + ": atlas " + aw + "x" + ah + ", " + n + " obrazkow, ozdobniki " + BarSkinAssets623.OrnNames[orn]
+                a.Note = "Gora623/" + folder + ": atlas " + aw + "x" + ah + ", " + n + " obrazkow, ozdobniki " + BarSkinAssets623.OrnNames[orn]
                          + (a.ArrasLayer != null ? ", arras na szeroki ekran" : "") + (a.VariantNote.Length > 0 ? " (" + a.VariantNote + ")" : "");
                 return a;
             }

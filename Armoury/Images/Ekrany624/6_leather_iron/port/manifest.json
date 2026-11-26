@@ -1,0 +1,54 @@
+{
+ "atlas": {
+  "file": "atlas.png",
+  "h": 512,
+  "w": 2048
+ },
+ "images": {
+  "btn_buy": {
+   "atlas": {
+    "h": 112,
+    "w": 580,
+    "x": 1458,
+    "y": 0
+   },
+   "desc": "Buy - zielony wosk 290x56",
+   "game_h": 56.0,
+   "game_w": 290.0
+  },
+  "btn_sell": {
+   "atlas": {
+    "h": 112,
+    "w": 580,
+    "x": 0,
+    "y": 184
+   },
+   "desc": "Sell - czerwony wosk 290x56",
+   "game_h": 56.0,
+   "game_w": 290.0
+  },
+  "btn_side": {
+   "atlas": {
+    "h": 112,
+    "w": 498,
+    "x": 958,
+    "y": 0
+   },
+   "desc": "Repair / Repair All / Send To Clan - tabliczka ze sznurem 249x56",
+   "game_h": 56.0,
+   "game_w": 249.0
+  },
+  "roster": {
+   "atlas": {
+    "h": 182,
+    "w": 956,
+    "x": 0,
+    "y": 0
+   },
+   "desc": "naglowek floty - kartusz 478x70 w polu 478x91 (gorne 21 j. przezroczyste)",
+   "game_h": 91.0,
+   "game_w": 478.0
+  }
+ },
+ "version": "624-port-B"
+}

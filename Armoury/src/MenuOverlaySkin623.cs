@@ -147,9 +147,11 @@ namespace Armoury
             if (_dead) return;
             try
             {
-                bool on = Campaign.Current != null && MapBarSkin623.Wanted == 1 && KeyOn;
-                int orn = on ? MapBarSkin623.WantedOrn(1) : 0;
-                int key = on ? 10 + orn : 0;
+                int bar = MapBarSkin623.Wanted;
+                bool on = Campaign.Current != null && StylB299.Skinned(bar) && KeyOn;   // 299: styl 1 albo 6 (B)
+                // 299: kod grafiki = styl * 10 + ozdobniki (styl B bez ozdobnikow - zawsze 0: bez arrasu na szeroki ekran)
+                int orn = on ? (bar == StylB299.Style ? StylB299.Style * 10 : 10 + MapBarSkin623.WantedOrn(1)) : 0;
+                int key = on ? 100 + orn : 0;
                 bool look = on || (_photo >= 0 && Campaign.Current != null);
                 _acc += dt;
                 if (!look && _applied == 0 && _cur == null && _snaps.Count == 0 && _swapped.Count == 0)
@@ -243,7 +245,7 @@ namespace Armoury
                 if (_applied != 0 || Records() > 0) RestoreAll(_photo == 0 ? "zdjecie bez stylu" : "klucz Off albo inny styl paska");
                 return;   // grafika zostaje do 30 s (OffDrop)
             }
-            if (_cur == null || _cur.Orn != orn)
+            if (_cur == null || _cur.Code != orn)
             {
                 if (_loadFail == orn)
                 {
@@ -252,12 +254,12 @@ namespace Armoury
                 }
                 string why;
                 long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-                var a = TopSkinAssets623.Load(orn, out why);
+                var a = TopSkinAssets623.Load(orn % 10, orn / 10, out why);
                 double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                 if (a == null)
                 {
                     _loadFail = orn;
-                    Log.Info(P + "grafika (ozdobniki " + orn + ") NIE wczytana - " + why + "; gorna nakladka jak w grze.");
+                    Log.Info(P + "grafika (styl " + (orn / 10) + ", ozdobniki " + (orn % 10) + ") NIE wczytana - " + why + "; gorna nakladka jak w grze.");
                     if (_applied != 0 || Records() > 0) RestoreAll("brak grafiki");
                     DropCur();
                     return;
@@ -268,7 +270,7 @@ namespace Armoury
                 Log.Info(P + "grafika wczytana - " + a.Note + ", " + ms.ToString("0") + " ms.");
             }
             var cur = _cur;
-            bool first = _applied == 0 || _appliedOrn != cur.Orn;
+            bool first = _applied == 0 || _appliedOrn != cur.Code;
             if (first) _gen++;
             if (_sow != null) ApplySettlement(cur);
             ApplyTree(cur);
@@ -277,7 +279,7 @@ namespace Armoury
             Prune();
             if (_dead) return;
             _applied = 1;
-            _appliedOrn = cur.Orn;
+            _appliedOrn = cur.Code;
             for (int i = 0; i < _watchCount; i++) _watchN[i] = _watch[i].ChildCount;
             if (first)
             {
@@ -1177,7 +1179,7 @@ namespace Armoury
 
         private static void ReleaseOld(bool all)
         {
-            if (!all && _old.Count > 0 && _applied != 0 && (_cur == null || _appliedOrn != _cur.Orn)) return;
+            if (!all && _old.Count > 0 && _applied != 0 && (_cur == null || _appliedOrn != _cur.Code)) return;
             for (int i = _old.Count - 1; i >= 0; i--)
             {
                 if (!all && unchecked(Environment.TickCount - _old[i].Value) < 3000) continue;

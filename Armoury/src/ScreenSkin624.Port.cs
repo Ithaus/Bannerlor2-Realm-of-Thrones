@@ -37,11 +37,13 @@ namespace Armoury
         private const float PortPadR = 16f;         // o ile tlo prawej kolumny wystaje poza RightPanel
         private const float PortPadL = 14f;         // o ile tlo lewej kolumny wystaje poza LeftPanel
         private const float PortCamGap = 8f;        // odstep dolu prawej kolumny nad klawiszami kamery
-        private static readonly Color PortBrass = Color.ConvertStringToColor("#8A6A2EFF");
+        private static readonly Color PortBrassDef = Color.ConvertStringToColor("#8A6A2EFF");
+        private static Color PortBrass { get { return Ink624.Pal("port_brass", PortBrassDef); } }   // 299: z manifestu stylu ekranow
         private static readonly Color PortClear = Color.ConvertStringToColor("#FFFFFF00");
         private static readonly Color PortWash = Color.ConvertStringToColor("#5B351726");
         private static readonly Color PortTrack = Color.ConvertStringToColor("#2B1D1280");
-        private static readonly Color PortOchre = Color.ConvertStringToColor("#A8742ACC");
+        private static readonly Color PortOchreDef = Color.ConvertStringToColor("#A8742ACC");
+        private static Color PortOchre { get { return Ink624.Pal("port_ochre", PortOchreDef); } }   // 299: z manifestu stylu ekranow
 
         private static Action<Scr624Ctx, Widget, int> _portStatRow, _portSlotRow, _portTipRow;
         private static readonly List<Widget> _portList = new List<Widget>();

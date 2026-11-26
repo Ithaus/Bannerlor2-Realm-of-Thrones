@@ -16,7 +16,8 @@ namespace Armoury
     /// </summary>
     internal static partial class ScreenSkin624
     {
-        private static readonly Color PzLinkHover = Color.ConvertStringToColor("#A3402CFF");
+        private static readonly Color PzLinkHoverDef = Color.ConvertStringToColor("#A3402CFF");
+        private static Color PzLinkHover { get { return Ink624.Pal("link_hover", PzLinkHoverDef); } }   // 299: z manifestu stylu ekranow
         private static readonly List<Widget> _pzWalk = new List<Widget>();
 
         /// <summary>Jasna zielen (zmiana dodatnia gry).</summary>

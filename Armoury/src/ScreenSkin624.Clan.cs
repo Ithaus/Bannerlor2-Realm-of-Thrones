@@ -86,7 +86,7 @@ namespace Armoury
                 var ch = root.GetChild(i);
                 if (ch != null && Scr624Ctx.IsType(ch.GetType(), "ScreenBackgroundBrushWidget")) { bgIdx = i + 1; break; }
             }
-            c.InsertBg(root, "linen", "screen_linen", 0f, 0f, 0f, 0f, 0.85f, bgIdx);
+            c.InsertBg(root, "linen", "screen_linen", 0f, 0f, 0f, 0f, c.LinenAlpha(0.85f), bgIdx);   // 299: styl B - 1,0
 
             // 2. gora: arras, kartusz, lider, zakladki, renoma
             var top = c.FindById(root, "TopPanel");

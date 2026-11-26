@@ -5,13 +5,22 @@
   "w": 2048
  },
  "colours": {
+  "enc_faded": "#5c4936",
   "faded": "#76624c",
   "gold": "#b08a3e",
   "green": "#3e6b2e",
   "ink": "#2b1d12",
   "ink_desc": "#4a3520",
+  "inv_bad": "#8a4a1a",
+  "inv_gold_dark": "#7a5a0e",
+  "inv_very_good": "#2e5a1e",
+  "inv_worn": "#6b4a3a",
   "light": "#f2e6cf",
+  "link_hover": "#a3402c",
   "ochre": "#a8742a",
+  "port_brass": "#8a6a2e",
+  "port_ochre": "#a8742acc",
+  "quest_old": "#6b5640",
   "rubric": "#7a1f17"
  },
  "images": {

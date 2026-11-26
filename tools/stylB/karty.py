@@ -1,0 +1,259 @@
+# -*- coding: utf-8 -*-
+# 299: karty w stylu B - Card5/6_leather_iron (card5_heraldic(_wolf), card5_heraldic_tall(_wolf), card5_tip_paper) i Raport618/6_leather_iron
+# (raport618_heraldic(_wolf), raport618_scroll). Te same nazwy i wymiary co pliki stylu 1, te same polozenia elementow, na ktore licza prefaby
+# (tools/raport618/rysuj_raport618.py): herb x 402..498 y 62..178 (szeroka), x 217..283 y 50..130 (waska), ozdobnik pod podtytulem top+98,
+# kartusze przyciskow raportu y 868..912, x 255..435 i 465..645.
+# Material: pergamin p02 (wyciszony 55%, srodek #c9aa74), rama czarnego zelaza z mosiezna listwa, kute naroza z nitami, mosiezny drazek pod herb
+# gracza (herb rysuje gra), w wariancie _wolf - zelazna tarcza z mosieznym lbem wilka (nasz rysunek z rysuj_raport618.py, bez Heraldry Studio).
+# Rysowane 2 px/j., zapis 1,5 px/j. (jak styl 1). Uruchom z korzenia repo: python -I tools/stylB/karty.py
+import os, sys, math
+import numpy as np
+from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import stylB_core as C
+import ekrany as E
+
+OUT_CARD = os.path.join(C.IMAGES, 'Card5', C.STYLE_DIR)
+OUT_REP = os.path.join(C.IMAGES, 'Raport618', C.STYLE_DIR)
+S = 2
+OUT_SCALE = 1.5
+WOLF = [(0.02, 0.42), (0.10, 0.385), (0.20, 0.355), (0.31, 0.325), (0.38, 0.295), (0.44, 0.235), (0.50, 0.19), (0.555, 0.10), (0.60, 0.00),
+        (0.655, 0.09), (0.70, 0.20), (0.79, 0.29), (0.86, 0.43), (0.91, 0.60), (1.00, 0.80), (0.89, 0.775), (0.95, 0.93), (0.82, 0.86),
+        (0.84, 1.00), (0.72, 0.90), (0.67, 1.00), (0.60, 0.885), (0.535, 0.975), (0.48, 0.84), (0.40, 0.71), (0.33, 0.615), (0.22, 0.585),
+        (0.10, 0.565), (0.075, 0.545), (0.16, 0.525), (0.31, 0.485), (0.17, 0.47), (0.06, 0.47), (0.025, 0.455)]
+
+
+def u(v):
+    return v * S
+
+
+def poly_mask(W, H, pts):
+    return C.mk(W, H, lambda d, s: d.polygon([(x * s, y * s) for x, y in pts], fill=255))
+
+
+def shield_outline(cx, top, w, h):
+    pts = [(cx - w / 2, top), (cx + w / 2, top)]
+    hw = w / 2
+    for i in range(1, 21):
+        t = i / 20
+        pts.append((cx + hw * (1 - t ** 2.0) ** 0.9 if t < 1 else cx, top + h * 0.45 + (h * 0.55) * t))
+    for i in range(19, 0, -1):
+        t = i / 20
+        pts.append((cx - hw * (1 - t ** 2.0) ** 0.9, top + h * 0.45 + (h * 0.55) * t))
+    return pts
+
+
+def card_base(UW, UH, x0, y0, x1, y1, seed, fw=14, corner=60, shadow=(6, 9, 9)):
+    """Arkusz B na przezroczystym plotnie UW x UH j. (rysowany 2x): pergamin, rama zelazo+mosiadz, kute naroza, cien."""
+    W, H = u(UW), u(UH)
+    w, h = u(x1 - x0), u(y1 - y0)
+    col = C.parchment(w, h, seed, wrap=True)
+    col = C.sheet_edge(col, u(fw), burn=0.22, seed=seed, vig=0.26)
+    sheet = C.rgba(col)
+    sheet = C.over(sheet, C.frame_iron(w, h, u(fw), seed))
+    D = u(corner)
+    for wh, (x, y) in (('tl', (0, 0)), ('tr', (w - D, 0)), ('bl', (0, h - D)), ('br', (w - D, h - D))):
+        sheet = C.place(sheet, C.corner_plate(D, seed=seed + len(wh), which=wh), x, y)
+    out = np.zeros((H, W, 4), np.float32)
+    A = np.zeros((H, W), np.float32)
+    A[u(y0):u(y0) + h, u(x0):u(x0) + w] = 1
+    dx, dy, r = shadow
+    sh = C.gblur(C.shift(A, u(dx), u(dy)), u(r)) * 0.6
+    out = C.over(out, C.rgba_col(C.hexc('#0a0604'), sh))
+    out = C.place(out, sheet, u(x0), u(y0))
+    return out
+
+
+def divider(out, cx, cy, half):
+    ln = E.line_rule(u(half * 2), u(12), diamond_x=u(half), fade=True)
+    return C.place(out, ln, int(u(cx) - u(half)), int(u(cy) - u(6)))
+
+
+def rod(out, cx, y, x0, x1, apex_y):
+    """Mosiezny drazek z galkami i dwa mosiezne lancuszki do zaczepu (pod nim gra rysuje herb gracza)."""
+    L = u(x1 - x0)
+    bar = C.brass(L, u(8), 'rect', 71, line=False)
+    bar = C.contact(bar, 1, 2, 2, 0.5)
+    out = C.place(out, bar, u(x0), u(y) - u(4))
+    for sx in (x0, x1):
+        out = C.place(out, E.boss(u(13), 72, 'iron'), int(u(sx) - u(6.5)), int(u(y) - u(6.5)))
+    # lancuszki: ogniwa co 5 j.
+    for (ax, bx) in ((x0 + 8, cx - 2), (x1 - 8, cx + 2)):
+        n = 9
+        for i in range(n + 1):
+            t = i / n
+            px, py = ax + (bx - ax) * t, y + (apex_y - y) * t
+            out = C.put_rivet(out, u(px), u(py), u(3.2), 'brass')
+    out = C.put_rivet(out, u(cx), u(apex_y - 2), u(6), 'brass')
+    return out
+
+
+def wolf_shield(out, cx, top, w, h, seed=81):
+    W, H = out.shape[1], out.shape[0]
+    pts = [(u(x), u(y)) for x, y in shield_outline(cx, top, w, h)]
+    A = poly_mask(W, H, pts)
+    d = C.edge_dist(A, u(8))
+    iron = C.iron_fill(H, W, seed, vertical=True)
+    b = C.gblur(A, 3.0)
+    gy, gx = np.gradient(b)
+    g = np.sqrt(gx * gx + gy * gy) + 1e-6
+    l = C.gblur(C.litf(-gx / g, -gy / g) * (g > 1e-3), 2.0)
+    rim = (d < u(4)).astype(np.float32)
+    bs = C.brass_surface(H, W, seed)
+    bs = np.where((l > 0)[..., None], C.mixc(bs, '#f0d898', np.clip(l, 0, 1) * 0.5), C.mixc(bs, '#3a2810', np.clip(-l, 0, 1) * 0.7))
+    col = np.where(rim[..., None] > 0, bs, C.iron_grade(iron))
+    sh = C.rgba(col, A)
+    s = w * 0.78
+    x = cx - s / 2
+    y = top + h * 0.12
+    wp = [(u(x + px * s), u(y + py * s)) for px, py in WOLF]
+    wm = poly_mask(W, H, wp) * C.erode(A, 5)
+    wolf = C.relief_from_alpha(wm, 'brass', seed=seed)
+    sh = C.over(sh, wolf)
+    sh = C.contact(sh, 2, 4, 4, 0.55)
+    return C.over(out, sh)
+
+
+def pennants(out, cx, y_base, y_top, spread, length, hgt):
+    """Dwa proporce (karmazyn, granat) na drzewcach w ksztalcie V za herbem - sukno, nie ozdoba z innej rodziny."""
+    W, H = out.shape[1], out.shape[0]
+    for sx, colr in ((-1, ('#8a2219', '#4e0e0a')), (1, ('#2e3e5e', '#18223a'))):
+        ax, ay = cx + sx * 18, y_base
+        bx, by = cx + sx * spread, y_top
+        dx, dy = bx - ax, by - ay
+        ln = math.hypot(dx, dy)
+        nx, ny = -dy / ln, dx / ln
+        pw = 3.2
+        pole = [(ax + nx * pw, ay + ny * pw), (bx + nx * pw, by + ny * pw), (bx - nx * pw, by - ny * pw), (ax - nx * pw, ay - ny * pw)]
+        pm = poly_mask(W, H, [(u(x), u(y)) for x, y in pole])
+        out = C.over(out, C.contact(C.rgba(C.brass_surface(H, W, 9) * 0.8, pm), 1, 2, 2, 0.5))
+        upper, lower = [], []
+        top0 = (bx - dx / ln * 10, by - dy / ln * 10)
+        for i in range(31):
+            t = i / 30
+            wv = math.sin(t * math.pi * 2.0 + 0.3) * 8 * t
+            x_ = top0[0] + sx * length * t
+            upper.append((x_, top0[1] + wv + 8 * t))
+            lower.append((x_, top0[1] + wv + 8 * t + hgt * (1 - 0.45 * t)))
+        mid = (upper[-1][0] - sx * 20, (upper[-1][1] + lower[-1][1]) / 2)
+        outline = upper + [mid] + lower[::-1]
+        m = poly_mask(W, H, [(u(x), u(y)) for x, y in outline])
+        yy = np.mgrid[0:H, 0:W][0].astype(np.float32)
+        xx = np.mgrid[0:H, 0:W][1].astype(np.float32)
+        tt = np.clip((xx - u(top0[0])) * sx / u(length), 0, 1)
+        fold = 1 + 0.18 * np.sin(tt * math.pi * 2.0 + 0.3 + math.pi / 2)
+        cloth = (C.hexc(colr[0]) * fold[..., None]) * (1 + 0.04 * C.fnoise(H, W, 1.2, 5))[..., None]
+        cl = C.rgba(cloth, m)
+        edge = np.clip(m - C.erode(m, 5), 0, 1)
+        cl = C.over(cl, C.rgba_col(C.hexc(colr[1]), edge * 0.8))
+        out = C.over(out, C.contact(cl, 2, 3, 3, 0.45))
+    return out
+
+
+def inset_box(out, x0, y0, x1, y1):
+    w, h = u(x1 - x0), u(y1 - y0)
+    sdf = C.sdf_poly(w, h, C.plate_pts(w, h, 'oct', u(10)))
+    rim = C.brass(w, h, 'rect', 5, line=False, sdf=sdf)
+    inner = np.clip(sdf[0] - u(2.5) + 0.5, 0, 1)
+    f = C.parchment(w, h, 15, base='#b8985e', wrap=True)
+    di = np.clip(sdf[0] - u(2.5), 0, None)
+    f = f * (1 - 0.35 * np.exp(-di / u(2.0)))[..., None]
+    rim = C.over(rim, C.rgba(f, inner))
+    return C.place(out, rim, u(x0), u(y0))
+
+
+def save_card(img, UW, UH, path):
+    ow, oh = int(round(UW * OUT_SCALE)), int(round(UH * OUT_SCALE))
+    C.save_png(C.resize(img, ow, oh), path)
+    return path
+
+
+def heraldic(wolf, card5, out_dir):
+    UW, UH = 900, 1040
+    img = card_base(UW, UH, 16, 18, 884, 1022, 6185 if wolf else 6186)
+    img = pennants(img, 450, 196, 66, 154, 150, 56)
+    if wolf:
+        img = wolf_shield(img, 450, 58, 116, 132)
+    else:
+        img = rod(img, 450, 62, 392, 508, 50)
+    img = divider(img, 450, 215 + 98, 150)
+    if not card5:
+        for (a, b) in [(255, 435), (465, 645)]:
+            img = inset_box(img, a, 868, b, 912)
+    stem = ('card5_heraldic' if card5 else 'raport618_heraldic') + ('_wolf' if wolf else '')
+    return save_card(img, UW, UH, os.path.join(out_dir, stem + '.png'))
+
+
+def heraldic_tall(wolf, out_dir):
+    UW, UH = 500, 880
+    img = card_base(UW, UH, 10, 12, 490, 868, 6235 if wolf else 6236, fw=12, corner=46, shadow=(5, 7, 7))
+    img = pennants(img, 250, 140, 70, 82, 56, 40)
+    if wolf:
+        img = wolf_shield(img, 250, 46, 80, 92)
+    else:
+        img = rod(img, 250, 46, 210, 290, 36)
+    img = divider(img, 250, 214, 110)
+    return save_card(img, UW, UH, os.path.join(out_dir, 'card5_heraldic_tall' + ('_wolf' if wolf else '') + '.png'))
+
+
+def roller(out, y, x0, x1, rad, seed):
+    """Walek zwoju: zelazny cylinder z mosieznymi koncowkami (zamiast drewna)."""
+    W = out.shape[1]
+    L = u(x1 - x0)
+    hh = u(rad * 2) // 2
+    yy = np.mgrid[0:hh, 0:L][0].astype(np.float32)
+    t = (yy - hh / 2) / (hh / 2)
+    cyl = np.sqrt(np.clip(1 - t ** 2, 0, 1))
+    col = C.iron_fill(hh, L, seed, vertical=False) * (0.55 + 0.75 * cyl)[..., None]
+    col = col + 70 * np.exp(-((t + 0.45) / 0.15) ** 2)[..., None]
+    col = C.iron_grade(col)
+    cy_img = C.rgba(col)
+    cap = u(26)
+    for xs in (0, L - cap):
+        b = C.brass_surface(hh, cap, seed + xs) * (0.55 + 0.75 * cyl[:, :cap])[..., None]
+        b = b + 90 * np.exp(-((t[:, :cap] + 0.45) / 0.15) ** 2)[..., None]
+        cy_img[:, xs:xs + cap, :3] = np.clip(b / 255, 0, 1)
+        cy_img[:, xs + (cap - 2 if xs == 0 else 0):xs + (cap if xs == 0 else 2), :3] *= 0.35
+    cy_img = C.contact(cy_img, 0, u(4), u(4), 0.55)
+    return C.place(out, cy_img, u(x0), int(u(y) - hh / 2))
+
+
+def scroll(out_dir):
+    UW, UH = 900, 1040
+    img = card_base(UW, UH, 94, 60, 806, 985, 6184, fw=10, corner=40, shadow=(6, 9, 9))
+    img = roller(img, 52, 72, 828, 30, 31)
+    img = roller(img, 992, 72, 828, 28, 32)
+    img = divider(img, 450, 140 + 98, 150)
+    for (a, b) in [(255, 435), (465, 645)]:
+        img = inset_box(img, a, 868, b, 912)
+    seal = C.wax_seal(u(100), 41, blank=False)
+    img = C.place(img, seal, u(752) - u(50), u(900) - u(50))
+    return save_card(img, UW, UH, os.path.join(out_dir, 'raport618_scroll.png'))
+
+
+def tip_paper(out_dir):
+    tp = C.parchment(512, 256, 23, wrap=True)
+    tp = C.sheet_edge(tp, 0, burn=0.18, seed=23, vig=0.26)
+    return C.save_png(C.rgba(tp), os.path.join(out_dir, 'card5_tip_paper.png'))
+
+
+def build(only=None):
+    done = []
+    os.makedirs(OUT_CARD, exist_ok=True)
+    os.makedirs(OUT_REP, exist_ok=True)
+    if not only or 'card5' in only:
+        done.append(heraldic(False, True, OUT_CARD))
+        done.append(heraldic(True, True, OUT_CARD))
+        done.append(heraldic_tall(False, OUT_CARD))
+        done.append(heraldic_tall(True, OUT_CARD))
+        done.append(tip_paper(OUT_CARD))
+    if not only or 'raport' in only:
+        done.append(heraldic(False, False, OUT_REP))
+        done.append(heraldic(True, False, OUT_REP))
+        done.append(scroll(OUT_REP))
+    return done
+
+
+if __name__ == '__main__':
+    for p in build(sys.argv[1:]):
+        print(p, os.path.getsize(p))

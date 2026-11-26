@@ -3577,9 +3577,9 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public MCM.Common.Dropdown<string> MenuCardPlacement623 { get; set; } = new MCM.Common.Dropdown<string>(new string[] { "Left (where the game menu is)", "Centre" }, 0);
 
-        [SettingPropertyDropdown("Map Bar Style", HintText = "The look of the bottom bar of the map: the buttons on the left, the clock with the sun dial in the centre and the numbers of your party on the right. 1 Heraldic parchment (like the parchment cards), 2 Oak and iron, 3 Castle stone, 4 Leather and brass, 5 Black iron and gold. With a style on, our Army and Fleet buttons stand left of the sun dial and Ledger and Camp right of it, inside the centre panel; the date is left of the dial and the time speed right of it. Every button keeps its action, tooltip and red notice dot, also those other mods add (their icons stay theirs). Off = the game's own bar, our buttons above the clock as before. Changes at once.", RequireRestart = false)]
+        [SettingPropertyDropdown("Map Bar Style", HintText = "The look of the bottom bar of the map: the buttons on the left, the clock with the sun dial in the centre and the numbers of your party on the right. 1 Heraldic parchment (like the parchment cards), 2 Oak and iron, 3 Castle stone, 4 Leather and brass, 5 Black iron and gold, 6 Leather and black iron (B): dark quilted leather, black iron frames with a brass rail, golden parchment and brass plates - with 1 or 6 our screens, the top menu overlay, the parchment cards and tooltips take the same look. With a style on, our Army and Fleet buttons stand left of the sun dial and Ledger and Camp right of it, inside the centre panel; the date is left of the dial and the time speed right of it. Every button keeps its action, tooltip and red notice dot, also those other mods add (their icons stay theirs). Off = the game's own bar, our buttons above the clock as before. Changes at once.", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
-        public MCM.Common.Dropdown<string> MapBarStyle623 { get; set; } = new MCM.Common.Dropdown<string>(new string[] { "Off (the game's look)", "1 Heraldic parchment", "2 Oak and iron", "3 Castle stone", "4 Leather and brass", "5 Black iron and gold" }, 1);
+        public MCM.Common.Dropdown<string> MapBarStyle623 { get; set; } = new MCM.Common.Dropdown<string>(new string[] { "Off (the game's look)", "1 Heraldic parchment", "2 Oak and iron", "3 Castle stone", "4 Leather and brass", "5 Black iron and gold", "6 Leather and black iron (B)" }, 6);
 
         [SettingPropertyDropdown("Map Bar Ornaments", HintText = "Only for the map bar style 1 Heraldic parchment (the other styles ignore it). None: plain parchment with an ink border. Cord only: a gilt twisted cord along the top of the panels. Tapestry background and cord: scenes of the Bayeux Tapestry woven faintly into the parchment behind the numbers, the date and the buttons, with the gilt cord. Tapestry background, cord and pennants: the same and two small pennants on the top corners of the centre panel, flying above it (they never cover a button, the numbers or the message log and take no clicks). Changes at once.", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
@@ -15505,7 +15505,7 @@ namespace Armoury
             s.ScreenSkin624Kingdom = ScreenSkin624Kingdom;
             s.ScreenSkin624Port = ScreenSkin624Port;
             s.ScreenSkin624Forge = ScreenSkin624Forge;
-            s.MapBarStyle623 = MapBarStyle623 != null && MapBarStyle623.SelectedIndex >= 0 && MapBarStyle623.SelectedIndex <= 5 ? MapBarStyle623.SelectedIndex : 1;
+            s.MapBarStyle623 = MapBarStyle623 != null && MapBarStyle623.SelectedIndex >= 0 && MapBarStyle623.SelectedIndex <= 6 ? MapBarStyle623.SelectedIndex : 6;
             s.MapBarOrnaments623 = MapBarOrnaments623 != null && MapBarOrnaments623.SelectedIndex >= 0 && MapBarOrnaments623.SelectedIndex <= 3 ? MapBarOrnaments623.SelectedIndex : 2;
             s.ParchmentTooltip623 = ParchmentTooltip623;
             s.EscapeMenuParchment623 = EscapeMenuParchment623;
@@ -18244,7 +18244,7 @@ namespace Armoury
 
         internal static void Apply()
         {
-            try { var i = Instance; if (i != null) i.ApplyTo(Settings.Current); }
+            try { var i = Instance; if (i != null) { StylB299.Migrate(i); i.ApplyTo(Settings.Current); } }   // 299: raz styl paska 1 -> 6 (B)
             catch (System.Exception e) { Log.Error("Mcm.Apply", e); }
             // test n36: flaga armoury-walka-off.flag (tylko autotest) - piec kluczy walki m113 = false po kazdym ApplyTo (bieg bitwaOFF bez zmiany Armoury.json)
             try { FieldDuel.ApplyTestOff(Settings.Current); }

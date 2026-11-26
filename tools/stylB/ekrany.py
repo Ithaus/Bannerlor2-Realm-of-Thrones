@@ -1,0 +1,392 @@
+# -*- coding: utf-8 -*-
+# 299: Ekrany624/6_leather_iron (+ postac/, port/) - te same nazwy, wymiary, polozenia w atlasie i klucze manifestu co 1_parchment.
+# Zasada wyboru materialu: gdzie gra/kod pisze CIEMNYM atramentem (Ink624, pedzle prefabow) - jasna powierzchnia (pergamin p02 albo mosiadz);
+# skora i zelazo tylko pod jasnym napisem (btn_wax_green = Done z czarnego zelaza, napis jasny jak na wosku) albo bez napisu (ramy, tlo, belka).
+# Uruchom z korzenia repo: python -I tools/stylB/ekrany.py
+import os, sys
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import stylB_core as C
+
+SRC = os.path.join(C.IMAGES, 'Ekrany624', '1_parchment')
+OUT = os.path.join(C.IMAGES, 'Ekrany624', C.STYLE_DIR)
+
+# kolory tekstu ekranow B (manifest "colours"; Ink624 czyta je przy stylu 6) - kontrast >= 4,5:1 na pergaminie #c9aa74 liczy sprawdz.py
+COLOURS = {
+    'ink': '#24180c',
+    'ink_desc': '#3a2a16',
+    'faded': '#4f3c26',
+    'rubric': '#5e160e',
+    'green': '#1f3a17',
+    'ochre': '#4f3a12',
+    'gold': '#4f3a12',
+    'light': '#ead6a2',
+    # kolory ekranow (Ink624.Pal) - klucze jak w 1_parchment
+    'enc_faded': '#4f3c26',
+    'quest_old': '#4f3c26',
+    'link_hover': '#5e160e',
+    'inv_gold_dark': '#4f3a12',
+    'inv_worn': '#4a2e22',
+    'inv_bad': '#5e2a0c',
+    'inv_very_good': '#1f3a17',
+    'port_brass': '#4f3a12',
+    'port_ochre': '#8a6a2ecc',
+}
+
+
+def solid(w, h, col, a=1.0):
+    return C.rgba_col(C.hexc(col), np.full((h, w), a, np.float32))
+
+
+def sheet(w=272, h=272, fw=24, corners=True, seed=3, fill_seed=3):
+    col = C.parchment(w, h, fill_seed, wrap=True)
+    col = C.sheet_edge(col, fw, burn=0.22, seed=seed, vig_d=min(w, h) / 2 - fw - 4 if not corners else 76)
+    img = C.rgba(col)
+    img = C.over(img, C.frame_iron(w, h, fw, seed))
+    if corners:
+        D = 96
+        for wh, (x, y) in (('tl', (0, 0)), ('tr', (w - D, 0)), ('bl', (0, h - D)), ('br', (w - D, h - D))):
+            img = C.place(img, C.corner_plate(D, seed=11 + len(wh), which=wh), x, y)
+    return img
+
+
+def band_plate(w, h, seed, shape='hex', end_boss=False):
+    pl = C.brass(w, h, shape, seed, level='text', line=True)
+    if end_boss:
+        D = int(h * 0.86)
+        for cx in (D // 2 + 4, w - D // 2 - 4):
+            pl = C.place(pl, boss(D, seed + cx), int(cx - D / 2), int((h - D) / 2))
+    return pl
+
+
+def boss(D, seed=5, field='iron'):
+    """Medalion konca tabliczki: mosiezny pierscien z faza, pole czarnego zelaza (albo emalii), nit w srodku."""
+    sdf = C.sdf_circle(D, D, D / 2, D / 2, D / 2 - 2)
+    ring = C.brass(D, D, 'rect', seed, line=False, sdf=sdf)
+    r2 = D / 2 - 2 - max(4, D * 0.14)
+    sdf2 = C.sdf_circle(D, D, D / 2, D / 2, r2)
+    if field == 'iron':
+        f = C.iron_plate(D, D, 'rect', seed + 1, bw=3, sdf=sdf2)
+    else:
+        f = C.enamel_fill(np.zeros((D, D, 4), np.float32), sdf2, seed, inset=0)
+        f[..., 3] = np.clip(sdf2[0] + 0.5, 0, 1)
+    out = C.over(ring, f)
+    out = C.put_rivet(out, D / 2, D / 2, max(8, int(D * 0.22)), 'brass')
+    return C.contact(out, 2, 3, 3, 0.5)
+
+
+def button(w, h, kind, state='normal', seed=60, ns=40):
+    b = C.framed_button(w - 4, h - 6, kind, seed=seed, rivets=False)
+    if kind in ('iron', 'brass'):
+        D = 12
+        for ex in (ns * 0.55, w - 4 - ns * 0.55):
+            b = C.put_rivet(b, ex, (h - 6) / 2, D, 'brass')
+    b = C.contact(C.pad(b, 0)[:, :], 0, 0, 0, 0)
+    out = np.zeros((h, w, 4), np.float32)
+    out = C.place(out, b, 2, 1)
+    out = C.contact(out, 1, 2, 2, 0.45)
+    return C.state_variant(out, state, shift_px=0)
+
+
+def tab(w, h, state, seed=300):
+    c = 14
+
+    def pts():
+        return [(0, h), (0, c), (c, 0), (w - c, 0), (w, c), (w, h)]
+    sdf = C.sdf_poly(w, h, pts())
+    if state == 'selected':
+        pl = C.brass(w, h, 'rect', seed, line=False, sdf=sdf)
+        inner = np.clip(sdf[0] - 7 + 0.5, 0, 1)
+        yy = np.mgrid[0:h, 0:w][0]
+        inner = np.maximum(inner, (yy >= h - 8) * np.clip(sdf[0] - 7 + 0.5 + 8, 0, 1) * (np.mgrid[0:h, 0:w][1] >= 7) * (np.mgrid[0:h, 0:w][1] < w - 7))
+        par = C.parchment(w, h, 299, base='#d2b47e', wrap=True)
+        par = par * (1 - 0.28 * np.exp(-np.clip(sdf[0] - 7, 0, None) / 4))[..., None]
+        out = C.over(pl, C.rgba(par, inner))
+        # dol otwarty (wpuszczony w arkusz): bez dolnej fazy
+        return out
+    pl = C.brass(w, h, 'rect', seed, level='hi', line=False, sdf=sdf)
+    inner = np.clip(sdf[0] - 6 + 0.5, 0, 1)
+    f = C.brass(w, h, 'rect', seed + 1, level='text', line=False, sdf=(sdf[0] - 6, sdf[1], sdf[2]))
+    f[..., :3] = np.clip(f[..., :3] * (1.14 if state == 'hover' else 1.04), 0, 1)
+    f[..., 3] *= inner
+    out = C.over(pl, f)
+    return out
+
+
+def rows():
+    out = {}
+    w, h = 64, 48
+    out['row_light'] = solid(w, h, '#e4cc94', 0.30)
+    out['row_alt'] = solid(w, h, '#5b3517', 15 / 255)
+    out['row_ext'] = solid(w, h, '#5b3517', 31 / 255)
+    out['row_hover'] = solid(w, h, '#f0c878', 0.26)
+    sel = solid(w, h, '#f2deae', 0.34)
+    br = C.brass_surface(h, w, 17) / 255
+    for yy, a in ((0, 0.95), (1, 0.95), (2, 0.55), (h - 3, 0.55), (h - 2, 0.95), (h - 1, 0.95)):
+        sel[yy, :, :3] = br[yy] * (0.55 if yy in (0, h - 1) else 1.0)
+        sel[yy, :, 3] = a
+    out['row_sel'] = sel
+    return out
+
+
+def sort_bar(w=64, h=60, seed=21):
+    yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
+    d = np.minimum(yy + 0.5, h - 0.5 - yy)
+    ny = np.where(yy < h / 2, -1.0, 1.0).astype(np.float32)
+    nx = np.zeros_like(ny)
+    pl = C.brass(w, h, 'rect', seed, level='text', line=False, sdf=(d, nx, ny))
+    pl[..., :3] = np.clip(pl[..., :3] * 1.04, 0, 1)
+    pl[h - 3:, :, :3] *= 0.45
+    return pl
+
+
+def line_rule(w, h, diamond_x=None, fade=True, seed=4):
+    out = np.zeros((h, w, 4), np.float32)
+    cy = h // 2
+    xx = np.arange(w, dtype=np.float32)
+    a = np.ones(w, np.float32)
+    if fade:
+        a = np.clip(np.minimum(xx, w - 1 - xx) / (w * 0.12), 0, 1)
+    if diamond_x is not None and not fade:
+        a = np.clip((xx - diamond_x - 8) / 16, 0, 1) * np.clip((w - 1 - xx) / 2, 0, 1)
+    out[cy - 1, :, :3] = C.hexc('#4f3a12') / 255
+    out[cy - 1, :, 3] = 0.95 * a
+    out[cy, :, :3] = C.hexc('#4f3a12') / 255
+    out[cy, :, 3] = 0.95 * a
+    out[cy + 1, :, :3] = C.hexc('#f0dca8') / 255
+    out[cy + 1, :, 3] = 0.45 * a
+    if diamond_x is not None:
+        D = min(h - 4, 22)
+        sdf = C.sdf_poly(D, D, [(D / 2, 0), (D, D / 2), (D / 2, D), (0, D / 2)])
+        dm = C.brass(D, D, 'rect', seed, line=False, sdf=sdf)
+        dm = C.contact(dm, 1, 1, 1, 0.5)
+        C.place(out, dm, int(diamond_x - D / 2), int(cy - D / 2))
+    return out
+
+
+def iron_miniframe(w, h, t=6, shadow=True):
+    out = np.zeros((h, w, 4), np.float32)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    d = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy))
+    A = (d < t).astype(np.float32)
+    lit = np.minimum(xx, yy) <= np.minimum(w - 1 - xx, h - 1 - yy)
+    col = C.iron_fill(h, w, 7, vertical=False)
+    col = np.where(((d < 2) & lit)[..., None], C.hexc('#7c7470'), col)
+    col = np.where(((d < 2) & ~lit)[..., None], C.hexc('#0e0c0a'), col)
+    col = np.where(((d >= t - 2) & (d < t) & lit)[..., None], C.hexc('#0e0c0a'), col)
+    col = C.iron_grade(col)
+    out = C.rgba(col, A)
+    if shadow:
+        ish = np.clip(1 - (d - t) / 6, 0, 1) * (d >= t) * 0.40 * np.where(lit, 1.0, 0.4)
+        out = C.over(out, C.rgba_col(C.hexc('#120c06'), ish))
+    return out
+
+
+def icon_from(Z, key, metal='brass_dark'):
+    src = Z.cut(key)
+    return C.relief_from_alpha(src[..., 3], metal, seed=len(key), src=src)
+
+
+def flat_from(Z, key, col):
+    src = Z.cut(key)
+    return C.rgba_col(C.hexc(col), src[..., 3])
+
+
+def bar_groove(w=64, h=24):
+    yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
+    col = np.broadcast_to(C.hexc('#4a3620'), (h, w, 3)).copy()
+    col = col * (1 - 0.5 * np.exp(-yy / 3))[..., None]
+    col[0:2] = C.hexc('#1c120a')
+    col[h - 2:] = C.hexc('#8a6a3a')
+    return C.rgba(col)
+
+
+def bar_fill(kind, w=64, h=24, seed=5):
+    yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
+    t = (yy / (h - 1))[..., None]
+    if kind == 'green':
+        col = C.hexc('#3a6a2a') * (1 - t) + C.hexc('#1a3412') * t
+    elif kind == 'red':
+        col = C.hexc('#b0242a') * (1 - t) + C.hexc('#6e1014') * t
+    else:
+        col = C.brass_surface(h, w, seed) * (1.1 - 0.25 * t)
+    col = col * (1 + 0.25 * np.exp(-((yy - h * 0.25) / 2.5) ** 2))[..., None]
+    col[0] = col[0] * 0.5
+    col[h - 1] = col[h - 1] * 0.55
+    return C.rgba(col)
+
+
+def screen_linen(w=1920, h=1080):
+    col = C.leather_quilt(w, h, seed=111, grid=(960.0 % 108.0, 40.0, 216.0, 144.0), k=1.0)
+    col = col * (1 - C.vignette(w, h, 0.30))[..., None]
+    return C.rgba(col)
+
+
+def top_beam(w=3840, h=300, seed=5):
+    """Belka gorna B: pikowana skora (ta sama krata co screen_linen, skala 2) + dolna listwa czarnego zelaza z faza, mosiezna listwa i nity."""
+    col = C.leather_quilt(w, h, seed=111, grid=(2 * (960.0 % 108.0), 80.0, 432.0, 288.0), k=2.0)
+    col = col * 0.92
+    img = C.rgba(col)
+    rail_h = 28
+    y0 = h - rail_h
+    bar = C.iron_plate(w, rail_h, 'rect', seed, bw=4, vertical=False)
+    img = C.place(img, bar, 0, y0)
+    # mosiezna listwa 4 px nad zelazem
+    bs = C.brass_surface(4, w, seed + 2) / 255
+    img[y0 - 4:y0, :, :3] = bs * np.array([1.15, 1.0, 0.85, 0.6], np.float32)[:, None, None]
+    img[y0 - 5, :, :3] *= 0.4
+    # nity co 240 px (w srodku 3-wycinkowego obrazka: rozciagniecie przy 4K ~1:1)
+    for x in range(120, w, 240):
+        img = C.put_rivet(img, x, y0 + rail_h / 2, 12, 'brass')
+    # cien belki na skorze tuz nad listwa
+    yy = np.arange(h, dtype=np.float32)[:, None]
+    sh = np.clip(1 - (y0 - 5 - yy) / 10, 0, 1) * (yy < y0 - 5) * 0.35
+    img[..., :3] *= (1 - sh)[..., None]
+    return img
+
+
+def build_shared():
+    Z = C.Zestaw(SRC)
+    I = {}
+    I['sheet'] = sheet()
+    I['sheet_fill'] = C.rgba(C.parchment(512, 512, 3, wrap=True))
+    I['sheet_plain'] = sheet(120, 120, fw=12, corners=False, seed=5)
+    I['band_title'] = band_plate(640, 112, 31, 'hex', end_boss=False)
+    for x in (52, 640 - 52):
+        I['band_title'] = C.put_rivet(I['band_title'], x, 56, 14, 'brass')
+    I['cartouche'] = band_plate(600, 136, 33, 'oct', end_boss=True)
+    for st in ('normal', 'hover', 'pressed', 'disabled'):
+        I['btn_parch_' + st] = button(360, 104, 'brass', st, seed=61)
+    I['btn_wax_green'] = button(360, 104, 'iron', 'normal', seed=62)
+    I['btn_wax_red'] = button(360, 104, 'red', 'normal', seed=66)
+    I['tab_normal'] = tab(300, 104, 'normal')
+    I['tab_hover'] = tab(300, 104, 'hover')
+    I['tab_selected'] = tab(300, 104, 'selected')
+    I.update(rows())
+    I['sort_bar'] = sort_bar()
+    I['section_rule'] = line_rule(600, 32, diamond_x=24, fade=False)
+    I['divider_ink'] = line_rule(480, 24, diamond_x=240, fade=True)
+    fr = iron_miniframe(96, 96, t=8)
+    I['frame_cord'] = fr
+    I['medallion_normal'] = boss(96, 41, 'iron')
+    I['medallion_selected'] = boss(96, 43, 'red')
+    I['seal_round'] = C.wax_seal(96, 41, blank=False)
+    I['seal_wax_number'] = C.wax_seal(96, 47, blank=True)
+    sf = C.rgba(C.parchment(400, 80, 9, base='#b89a62', wrap=True))
+    sf = C.over(sf, iron_miniframe(400, 80, t=4))
+    sdf = C.sdf_poly(400, 80, C.plate_pts(400, 80, 'oct', 12))
+    sf[..., 3] = np.clip(sdf[0] + 0.5, 0, 1)
+    I['search_field'] = sf
+    tr = C.rgba(C.leather_flat(128, 16, 3, grad=False) * 0.7)
+    tr[:, 0:2, :3] *= 0.4
+    tr[:, -2:, :3] *= 1.4
+    I['scroll_track'] = np.clip(tr, 0, 1)
+    kn = C.iron_plate(32, 64, 'oct', 9, bw=3, c=8, vertical=True)
+    I['scroll_knob'] = C.put_rivet(kn, 16, 32, 10, 'brass')
+    I['bar_empty'] = bar_groove()
+    I['fill_green'] = bar_fill('green')
+    I['fill_ochre'] = bar_fill('ochre')
+    I['fill_red'] = bar_fill('red')
+    for k in ('icon_arrow_up', 'icon_book', 'icon_coin', 'icon_crown', 'icon_laurel', 'icon_sack', 'icon_scroll', 'icon_ship', 'icon_star7', 'icon_lens'):
+        I[k] = icon_from(Z, k, 'brass_dark')
+    I['extend_arrow'] = icon_from(Z, 'extend_arrow', 'brass')
+    I['page_arrow'] = icon_from(Z, 'page_arrow', 'brass')
+    I['sort_arrow_ink'] = flat_from(Z, 'sort_arrow_ink', '#4f3a12')
+    I['portrait_bg'] = C.rgba(np.broadcast_to(C.hexc('#24180f'), (8, 8, 3)).copy())
+    ps = C.rgba(C.leather_flat(184, 250, 13) * 0.55)
+    I['portrait_slot'] = C.over(ps, iron_miniframe(250, 184, t=8))
+    I['rosette'] = C.rivet(20, 'brass')
+    sh = np.zeros((12, 120, 4), np.float32)
+    sh = C.over(sh, line_rule(120, 12, None, fade=True))
+    I['sep_h'] = sh
+    I['sep_v'] = np.ascontiguousarray(np.transpose(line_rule(120, 12, None, fade=True), (1, 0, 2))[:, ::-1])
+    tp = C.parchment(512, 256, 23, wrap=True)
+    tp = C.sheet_edge(tp, 0, burn=0.18, seed=23, vig=0.26)
+    I['tip_paper'] = C.rgba(tp)
+    I['screen_linen'] = screen_linen()
+    I['top_arras'] = top_beam()
+    desc = {
+        'sheet': 'arkusz B: pergamin p02, rama czarnego zelaza z mosiezna listwa, kute naroza z nitami (9 wycinkow + sheet_fill)',
+        'sheet_fill': 'srodek arkusza: p02 wyciszony 55%, srodek #c9aa74',
+        'sheet_plain': 'arkusz B bez narozy (rama zelazo + mosiadz)',
+        'band_title': 'tabliczka mosiezna tytulu (3 wycinki), napis ciemny',
+        'cartouche': 'kartusz: tabliczka mosiezna z medalionami zelaza na koncach (3 wycinki)',
+        'btn_wax_green': 'Done: czarne zelazo w mosieznej obwodce, nity (napis jasny)',
+        'btn_wax_red': 'akcja glowna: czerwona emalia w mosieznej obwodce (napis jasny)',
+        'tab_selected': 'zakladka aktywna: pergamin p02 w mosieznej obwodce',
+        'screen_linen': 'tlo ekranu B: pikowana skora z tloczona korona (romby 216x144 j.), winieta',
+        'top_arras': 'belka 150 j. u gory: skora, mosiezna listwa, dolna listwa czarnego zelaza z nitami (3 wycinki)',
+        'row_sel': 'wiersz wybrany: jasniejszy pergamin + mosiezne linie u gory i u dolu',
+        'sort_bar': 'pas naglowkow: mosiadz (ciemny napis), ciemna krawedz u dolu',
+        'frame_cord': 'minirama zelazna (srodek przezroczysty)',
+        'seal_round': 'pieczec woskowa z korona', 'seal_wax_number': 'pieczec woskowa bez motywu (cyfra gry)',
+    }
+    for k in I:
+        if k.startswith('btn_parch_'):
+            desc[k] = 'przycisk zwykly: mosiadz w mosieznej obwodce (napis ciemny), ' + k[10:]
+    Z.write(OUT, I, colours=dict(COLOURS), extra={'version': '624-B'}, desc=desc)
+    return I
+
+
+def build_postac():
+    Z = C.Zestaw(os.path.join(SRC, 'postac'))
+    I = {}
+
+    def card(w, h, state, seed):
+        col = C.parchment(w, h, seed, base='#c4a46c', wrap=True)
+        if state == 'hover':
+            col = col * 1.07
+        col = C.sheet_edge(col, 4, burn=0.10, seed=seed, vig=0.12, vig_d=30)
+        img = C.rgba(col)
+        sdf = C.sdf_poly(w, h, C.plate_pts(w, h, 'oct', 8))
+        img[..., 3] = np.clip(sdf[0] + 0.5, 0, 1)
+        rim = C.brass(w, h, 'rect', seed, line=False, sdf=sdf) if state == 'sel' else C.iron_plate(w, h, 'rect', seed, bw=2, sdf=sdf)
+        rim[..., 3] *= np.clip(1 - (sdf[0] - (10 if state == 'sel' else 3)), 0, 1)
+        img = C.over(img, rim)
+        return img
+    for key, (w, h) in (('tile', (356, 274)), ('tile_s', (356, 235))):
+        I[key] = card(w, h, 'normal', 71)
+        I[key + '_hover'] = card(w, h, 'hover', 71)
+        I[key + '_sel'] = card(w, h, 'sel', 71)
+    for st, k in (('normal', 'attr'), ('hover', 'attr_hover'), ('sel', 'attr_sel')):
+        a = card(120, 232, st, 73)
+        for y in (14, 232 - 14):
+            a = C.put_rivet(a, 60, y, 12, 'brass')
+        I[k] = a
+    for st, k in (('normal', 'name_btn'), ('hover', 'name_btn_hover'), ('pressed', 'name_btn_pressed')):
+        I[k] = C.state_variant(band_plate(868, 94, 75, 'hex'), st, shift_px=0)
+    pe = C.parchment(1000, 186, 77, wrap=True)
+    pe = C.rgba(pe * 0.97)
+    bs = C.brass_surface(6, 1000, 3) / 255
+    pe[0:6, :, :3] = bs
+    pe[6:8, :, :3] *= 0.5
+    pe[-2:, :, :3] *= 0.6
+    I['perk_empty'] = pe
+    Z.write(os.path.join(OUT, 'postac'), I, extra={'version': '624-postac-B'} if 'version' in Z.m else None)
+    return I
+
+
+def build_port():
+    Z = C.Zestaw(os.path.join(SRC, 'port'))
+    I = {}
+    ro = np.zeros((182, 956, 4), np.float32)
+    ro = C.place(ro, band_plate(956, 140, 81, 'oct', end_boss=True), 0, 42)
+    I['roster'] = ro
+    I['btn_buy'] = button(580, 112, 'iron', seed=82, ns=56)
+    I['btn_sell'] = button(580, 112, 'red', seed=83, ns=56)
+    I['btn_side'] = button(498, 112, 'brass', seed=84, ns=56)
+    Z.write(os.path.join(OUT, 'port'), I, extra={'version': '624-port-B'})
+    return I
+
+
+if __name__ == '__main__':
+    which = sys.argv[1:] or ['shared', 'postac', 'port']
+    if 'shared' in which:
+        build_shared()
+        print('Ekrany624/%s: wspolne OK' % C.STYLE_DIR, flush=True)
+    if 'postac' in which:
+        build_postac()
+        print('Ekrany624/%s/postac OK' % C.STYLE_DIR, flush=True)
+    if 'port' in which:
+        build_port()
+        print('Ekrany624/%s/port OK' % C.STYLE_DIR, flush=True)
