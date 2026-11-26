@@ -67,6 +67,18 @@ rodu (`ekran624-rod-dwor`, `-domena`) i postaci (`ekran624-postac-edukacja`, `-w
 sa tez w biegu A (`bk-rod-*`, `bk-postac-*`). Skrypt sprawdzajacy czyta takze linie POMINIETE dawnego lancucha 624.
 Pusty plik flagi = A + B + C naraz (dlugi bieg, ponad limit 18 min gry - nie polecane).
 
+## Oslony zdjec (299r1)
+- **CrashScribe wstrzymany:** na czas widokow kampanii kroki StepRun/StepSettle CrashScribe sa pomijane (latka Harmony; etap zostaje, okienka
+  dostaja te same odpowiedzi) - nie osadza druzyny w miescie, nie konczy rozmowy, nie przewija czasu; limit czasu biegu i zamykanie okien gry
+  dzialaja. Druzyna w osadzie CrashScribe wychodzi z niej przed widokiem, czas STOP (`wyjazd z osady ... osadzona przez autotest CrashScribe`). W logu `autotest CrashScribe WSTRZYMANY` /
+  `wznowiony`. Bitwa w srodku etapu - CrashScribe wznowiony do jej konca.
+- **Zawieszenie:** `CrashScribe\armoury-zdjecia299-widok.txt` (START/OK) - gdy gra zawisnie na widoku (jest `hang-*.log` albo `crash*.log`),
+  nastepny bieg dopisuje widok do `CrashScribe\armoury-zdjecia299-pomijane.txt` (nazwa TAB powod TAB data) i pomija go z powodem przez 24 h.
+  Usuniecie linii = widok znow probowany; linia bez daty = pomijany na stale.
+- **Kursor i komunikaty:** kursor w lewy gorny rog (1,1), dymek zgaszony; komunikaty czyszczone, gdy widok gotowy, a zdjecie w nastepnym kroku
+  (takze menu glowne, kroki misji - tam bez ruszania myszy; lancuch 624 i jego ekrany - kursor przed kazdym krokiem).
+- **-off:** kazdy widok, dodatek i okno szybkie (ponowne otwarcie przy wylaczonej warstwie); bez slowa `bezoff`.
+
 ## Sprawdzenie po biegu
 ```
 python -I test/sprawdz-zdjecia-299.py --bieg A                       # najnowszy log Armoury, zdjecia od jego startu

@@ -47,10 +47,12 @@ namespace Armoury
         {
             public string Name;
             public Func<string> Act;          // null - zrobione; inaczej powod pominiecia
+            public Func<bool> Ready;          // 299r1: null - wystarczy czas i klatki; inaczej stan musi sie potwierdzic (np. wlasciwosc mixinu BK)
             public float Wait = 1.2f;
+            public bool NoOff;                // 299r1: bez pary -off (domyslnie kazdy dodatek ma -off)
         }
 
-        private static bool _v299Shots, _v299Run, _v299Ok, _v299OffOn, _v299ExtraDone, _v299CurShot;
+        private static bool _v299Shots, _v299Run, _v299Ok, _v299OffOn, _v299ExtraDone, _v299CurShot, _v299QuickOff, _v299ExtraOff;
         private static List<View299> _v299List;
         private static int _v299I = -1, _v299Wait, _v299Extra, _v299Pop, _v299Shot, _v299Skip, _v299OpenTick, _v299OpenFrame, _v299Nudge;
         private static float _v299At, _v299Begin, _v299TimeAt;
@@ -66,13 +68,16 @@ namespace Armoury
 
         private static View299 V299(string group, string name, string place, Func<string> open, Action close, float wait = 1.5f, Func<bool> ready = null, bool quick = false)
         {
-            return new View299 { Group = group, Name = name, Place = place, Open = open, Close = close, Wait = wait, Ready = ready, Quick = quick, NoOff = quick };
+            // 299r1: -off takze dla okien szybkich (ponowne otwarcie z warstwa wylaczona, etap 248)
+            return new View299 { Group = group, Name = name, Place = place, Open = open, Close = close, Wait = wait, Ready = ready, Quick = quick };
         }
 
         private static void ViewsGameEnd299()
         {
             if (_v299OffOn) GlobalSkin299(-1);
-            _v299OffOn = false;
+            _v299OffOn = false; _v299QuickOff = false; _v299ExtraOff = false;
+            if (_v299Run) HangDone299();
+            CsRelease299("koniec gry");
             _v299Nudge = 0;
             _v299Shots = false; _v299Run = false; _v299Ok = false; _v299List = null; _v299I = -1; _v299Place = null; _v299PlaceBad.Clear();
             _v299Shot = 0; _v299Skip = 0;
@@ -112,6 +117,9 @@ namespace Armoury
             _v299Budget = Math.Max(60f, Math.Min(V299BudgetMax, left - 240f));
             Log.Info(P299 + "budzet etapu widokow: " + (int)_v299Budget + " s (do miekkiego limitu biegu " + (left >= float.MaxValue / 2 ? "brak limitu" : (int)left + " s") + ", zapas 240 s).");
             GlobalSkin299Find();
+            HangLoad299();
+            CsHold299();
+            _v299QuickOff = false; _v299ExtraOff = false;
             _shotStage = 240; _shotAt = _shotClock + 1.0f;
         }
 
@@ -156,7 +164,8 @@ namespace Armoury
             View299 v = _v299I >= 0 && _v299I < _v299List.Count ? _v299List[_v299I] : null;
             if (Mission.Current != null)
             {
-                // misja w srodku etapu (np. scena) - czekamy, limit calego etapu i tak pilnuje
+                // misja w srodku etapu (np. scena) - czekamy, limit calego etapu i tak pilnuje; misje prowadzi CrashScribe (wznowiony do jej konca)
+                CsRelease299("misja w toku");
                 if (_shotClock - _v299Begin > _v299Budget) { FinishViews299("limit " + (int)_v299Budget + " s (misja w toku)", _v299CurShot ? _v299I + 1 : _v299I); return; }
                 _shotAt = _shotClock + 1.0f;
                 return;
@@ -174,10 +183,11 @@ namespace Armoury
                         if (_v299OffOn) { GlobalSkin299(-1); _v299OffOn = false; }
                         try { if (v != null && v.Close != null) v.Close(); }
                         catch (Exception e) { Stumble("Views299 zamkniecie " + (v != null ? v.Kind : "?"), e); }
-                        _v299Pop = 0;
-                        _shotStage = 246; _shotAt = _shotClock + 1.0f;
+                        _v299Pop = 0; _v299QuickOff = false; _v299ExtraOff = false;
+                        _shotStage = 246; _shotAt = _shotClock + 0.5f;   // 299r1: krocej (Verify i tak ponawia powrot)
                         return;
                     case 246: Verify299(gsm, v); return;
+                    case 248: QuickOffOpen299(v); return;
                     default: FinishViews299(null, 0); return;
                 }
             }
@@ -185,7 +195,8 @@ namespace Armoury
             {
                 Stumble("ViewShotStep299 etap " + _shotStage + " " + (v != null ? v.Kind : "?"), e);
                 if (_v299OffOn) { GlobalSkin299(-1); _v299OffOn = false; }
-                if (_shotStage >= 242 && _shotStage <= 244) { Skip299(v, "wyjatek " + e.GetType().Name + " w etapie " + _shotStage); _shotStage = 245; }
+                _v299QuickOff = false; _v299ExtraOff = false;
+                if (_shotStage >= 242 && _shotStage <= 244 || _shotStage == 248) { Skip299(v, "wyjatek " + e.GetType().Name + " w etapie " + _shotStage); _shotStage = 245; }
                 else if (_shotStage == 245 || _shotStage == 246) { _shotStage = 240; }
                 else { Skip299(v, "wyjatek " + e.GetType().Name); _shotStage = 240; }
                 _shotAt = _shotClock + 0.5f;
@@ -196,12 +207,21 @@ namespace Armoury
         {
             // biezacy widok (_v299I) juz zrobiony albo pominiety - limit pomija od nastepnego
             if (_shotClock - _v299Begin > _v299Budget) { FinishViews299("limit " + (int)_v299Budget + " s etapu widokow", _v299I + 1); return; }
-            if (NudgeTime299(gsm)) return;
+            CsHold299();   // 299r1: po misji w srodku etapu - CrashScribe znow wstrzymany
+            // 299r1 recenzja (1, 9): druzyna w osadzie, ktorej nie wybral etap widokow (CrashScribe: town_wait_menus z czasem x4) - wyjazd i czas STOP,
+            // zanim pojdzie nastepny widok (mapa bez menu miasta pod spodem; Enter624 nie bierze cudzej osady za swoja)
+            if (CsHeld299 && _v299Place == null && LeaveForeign299()) { _shotAt = _shotClock + 1.0f; return; }
+            // 299r1: pchniecie czasu tylko, gdy CrashScribe dziala (jego "STOI" / wyjscie z menu po 60 s); wstrzymany - bez straty 2,3 s co 25 s
+            if (!CsHeld299 && NudgeTime299(gsm)) return;
             _v299I++;
             if (_v299I >= _v299List.Count) { FinishViews299(null, 0); return; }
             var v = _v299List[_v299I];
-            _v299Wait = 0; _v299Extra = 0; _v299ExtraDone = false; _v299CurShot = false;
+            _v299Wait = 0; _v299Extra = 0; _v299ExtraDone = false; _v299CurShot = false; _v299QuickOff = false; _v299ExtraOff = false;
             _v299Drawn.Reset();
+            _prime299 = null;
+            // 299r1: widok, na ktorym gra zawisla w poprzednim biegu (armoury-zdjecia299-pomijane.txt) - pominiety bez otwierania
+            string hung = HangSkip299(v.Kind);
+            if (hung != null) { Skip299(v, hung); _shotAt = _shotClock + 0.1f; return; }
             // osada: wyjazd z innej, wjazd do potrzebnej
             if (v.Place != _v299Place)
             {
@@ -246,10 +266,14 @@ namespace Armoury
                 }
             }
             _v299Pop = 0;
+            // 299r1: kursor poza okna (dymki), czyste komunikaty, znacznik zawieszenia
+            MouseAway299();
+            ClearMsgs299();
+            HangStart299(v.Kind);
             string r;
             try { r = v.Open != null ? v.Open() : null; }
             catch (Exception e) { Stumble("Views299 otwarcie " + v.Kind, e); r = "wyjatek " + e.GetType().Name + " przy otwarciu"; try { if (v.Close != null) v.Close(); } catch { } }
-            if (r != null) { Skip299(v, r); _shotAt = _shotClock + 0.5f; return; }
+            if (r != null) { Skip299(v, r); HangDone299(); _shotAt = _shotClock + 0.3f; return; }
             _v299At = _shotClock;
             _v299OpenTick = Environment.TickCount; _v299OpenFrame = _frame623;
             _shotStage = 242; _shotAt = _shotClock + (v.Quick ? 0.1f : 0.5f);
@@ -331,28 +355,49 @@ namespace Armoury
                 int ms = unchecked(Environment.TickCount - _v299OpenTick);
                 int frames = unchecked(_frame623 - _v299OpenFrame);
                 bool shown = v.Ready == null || v.Ready();
+                string qk = _v299QuickOff ? v.Kind + "-off" : v.Kind;
                 if (!shown)
                 {
                     if (ms < 1500) { _shotAt = _shotClock + 0.05f; return; }
-                    Skip299(v, "okno zamkniete albo nie pokazane po " + ms + " ms (autotest CrashScribe zamyka okna gry po 1 s)");
+                    if (_v299QuickOff) SkipK299(qk, "okno nie pokazane ponownie po " + ms + " ms");
+                    else Skip299(v, "okno zamkniete albo nie pokazane po " + ms + " ms (autotest CrashScribe zamyka okna gry po 1 s)");
+                    QuickOffBack299();
                     _shotStage = 245; _shotAt = _shotClock + 0.1f;
                     return;
                 }
                 if ((frames < DrawnFrames623 || ms < DrawnMinMs623) && ms < 850) { _shotAt = _shotClock + 0.05f; return; }
-                Log.Info(P299 + "zdjecie " + v.Kind + " (po " + ms + " ms, " + frames + " klatek od otwarcia, ekran " + TopNote299() + "): " + Shot(v.Kind) + ".");
+                if (!Prime299("q|" + qk)) { _shotAt = _shotClock + 0.05f; return; }   // 299r1: komunikaty i kursor tuz przed zdjeciem, zdjecie w nastepnym kroku
+                Log.Info(P299 + "zdjecie " + qk + " (po " + ms + " ms, " + frames + " klatek od otwarcia, ekran " + TopNote299() + (_v299QuickOff ? ", warstwa globalna wylaczona" : "") + "): " + Shot(qk) + ".");
                 _v299Shot++;
                 _v299CurShot = true;
+                // 299r1: para -off okna szybkiego - zamkniecie, warstwa globalna wylaczona, ponowne otwarcie (etap 248)
+                if (!_v299QuickOff && !v.NoOff && Off299)
+                {
+                    try { if (v.Close != null) v.Close(); } catch (Exception e) { Stumble("Views299 zamkniecie przed -off " + v.Kind, e); }
+                    GlobalSkin299(0);
+                    _v299OffOn = true;
+                    _v299QuickOff = true;
+                    _shotStage = 248; _shotAt = _shotClock + 0.6f;
+                    return;
+                }
+                QuickOffBack299();
                 _shotStage = 244; _v299Extra = 0; _v299ExtraDone = false; _shotAt = _shotClock + 0.3f;
                 return;
             }
-            bool ready = el >= v.Wait && (v.Ready == null || v.Ready()) && _v299Ok;
+            // 299r1: widok z warunkiem gotowosci (Ready) - zdjecie juz po 2 s, gdy warunek i 5 spokojnych klatek (dotad pelne Wait 1,5-4 s);
+            // recenzja (5): nie 1 s - okna BK i ekrany z portretami / herbami / animacja wejscia potrzebuja co najmniej 2 s (Steady623 mierzy klatki, nie tresc)
+            float need = v.Ready != null && v.Wait <= 2.5f ? Math.Min(v.Wait, 2.0f) : v.Wait;   // sceny 3D (rozmowa 3 s, wyglad 4 s) - pelne Wait
+            bool ready = el >= need && (v.Ready == null || v.Ready()) && _v299Ok;
             if (!ready)
             {
                 if (el < v.Wait + 10f) { _shotAt = _shotClock + 0.25f; return; }
-                Skip299(v, "widok nie stanal w " + (int)(v.Wait + 10f) + " s (gotowy " + (v.Ready == null || v.Ready() ? "TAK" : "NIE") + ", klatki " + (_v299Ok ? "TAK" : "NIE") + ", ekran " + TopNote299() + ")");
+                bool rd = v.Ready == null || v.Ready();
+                Skip299(v, "widok nie stanal w " + (int)(v.Wait + 10f) + " s (gotowy " + (rd ? "TAK" : "NIE" + (_bk299Why != null && v.Group == "bk" ? ": " + _bk299Why : "")) + ", klatki " + (_v299Ok ? "TAK" : "NIE") + ", ekran " + TopNote299() + ")");
                 _shotStage = 245; _shotAt = _shotClock + 0.25f;
                 return;
             }
+            // 299r1 recenzja (8): komunikaty z otwarcia (np. bledy UIExtenderEx) czyszczone, gdy widok gotowy - zdjecie w nastepnym kroku
+            if (!Prime299("v|" + v.Kind)) { _shotAt = _shotClock + 0.1f; return; }
             Log.Info(P299 + "zdjecie " + v.Kind + _v299Drawn.Note + " (ekran " + TopNote299() + "): " + Shot(v.Kind) + ".");
             _v299Shot++;
             _v299CurShot = true;
@@ -368,10 +413,40 @@ namespace Armoury
             _shotStage = 244; _v299Extra = 0; _v299ExtraDone = false; _shotAt = _shotClock + 0.3f;
         }
 
+        /// <summary>299r1, etap 248: okno szybkie otwarte ponownie przy wylaczonej warstwie globalnej (zdjecie -off w Take299).</summary>
+        private static void QuickOffOpen299(View299 v)
+        {
+            if (v == null) { QuickOffBack299(); _shotStage = 245; return; }
+            MouseAway299();
+            ClearMsgs299();
+            string r;
+            try { r = v.Open != null ? v.Open() : null; }
+            catch (Exception e) { Stumble("Views299 ponowne otwarcie " + v.Kind, e); r = "wyjatek " + e.GetType().Name + " przy ponownym otwarciu"; }
+            if (r != null)
+            {
+                SkipK299(v.Kind + "-off", r);
+                QuickOffBack299();
+                _shotStage = 245; _shotAt = _shotClock + 0.2f;
+                return;
+            }
+            _v299At = _shotClock;
+            _v299OpenTick = Environment.TickCount; _v299OpenFrame = _frame623;
+            _v299Drawn.Reset();
+            _shotStage = 242; _shotAt = _shotClock + 0.1f;
+        }
+
+        private static void QuickOffBack299()
+        {
+            if (!_v299QuickOff) return;
+            _v299QuickOff = false;
+            if (_v299OffOn) { GlobalSkin299(-1); _v299OffOn = false; }
+        }
+
         private static void TakeOff299(View299 v)
         {
             float el = _shotClock - _v299At;
             if (!_v299Ok && el < 8f) { _shotAt = _shotClock + 0.25f; return; }
+            if (_v299Ok && !Prime299("o|" + v.Kind)) { _shotAt = _shotClock + 0.1f; return; }
             if (_v299Ok)
             {
                 Log.Info(P299 + "zdjecie " + v.Kind + "-off (warstwa globalna wylaczona: " + GlobalSkin299Find() + ")" + _v299Drawn.Note + ": " + Shot(v.Kind + "-off") + ".");
@@ -388,26 +463,64 @@ namespace Armoury
         {
             if (_v299Extra >= v.Extras.Count) { _shotStage = 245; _shotAt = _shotClock + 0.2f; return; }
             var x = v.Extras[_v299Extra];
+            string xk = v.Kind + "-" + x.Name;
             if (!_v299ExtraDone)
             {
+                string hung = HangSkip299(xk);
+                if (hung != null) { SkipK299(xk, hung); _v299Extra++; _shotAt = _shotClock + 0.1f; return; }
+                // 299r1: kursor poza okna i czyste komunikaty przed akcja dodatku; znacznik zawieszenia na dodatek
+                MouseAway299();
+                ClearMsgs299();
+                HangStart299(xk);
                 string r;
                 try { r = x.Act != null ? x.Act() : null; }
-                catch (Exception e) { Stumble("Views299 dodatek " + v.Kind + "-" + x.Name, e); r = "wyjatek " + e.GetType().Name; }
-                if (r != null) { SkipK299(v.Kind + "-" + x.Name, r); _v299Extra++; _shotAt = _shotClock + 0.3f; return; }
+                catch (Exception e) { Stumble("Views299 dodatek " + xk, e); r = "wyjatek " + e.GetType().Name; }
+                if (r != null) { SkipK299(xk, r); HangStart299(v.Kind); _v299Extra++; _shotAt = _shotClock + 0.3f; return; }
                 _v299ExtraDone = true;
+                _v299ExtraOff = false;
                 _v299At = _shotClock;
                 _v299Drawn.Reset();
                 _shotAt = _shotClock + Math.Max(0.3f, x.Wait);
                 return;
             }
             float el = _shotClock - _v299At;
-            if (!_v299Ok && el < x.Wait + 8f) { _shotAt = _shotClock + 0.25f; return; }
-            if (_v299Ok)
+            if (_v299ExtraOff)
             {
-                Log.Info(P299 + "zdjecie " + v.Kind + "-" + x.Name + _v299Drawn.Note + " (ekran " + TopNote299() + "): " + Shot(v.Kind + "-" + x.Name) + ".");
-                _v299Shot++;
+                // 299r1: para -off dodatku (warstwa globalna wylaczona; jak TakeOff299 - 1,2 s na odczyt klucza, potem 5 spokojnych klatek, najwyzej 8 s)
+                if (el < 1.2f || !_v299Ok && el < 8f) { _shotAt = _shotClock + 0.25f; return; }
+                if (_v299Ok && !Prime299("xo|" + xk)) { _shotAt = _shotClock + 0.1f; return; }
+                if (_v299Ok) { Log.Info(P299 + "zdjecie " + xk + "-off (warstwa globalna wylaczona)" + _v299Drawn.Note + ": " + Shot(xk + "-off") + "."); _v299Shot++; }
+                else SkipK299(xk + "-off", "stan bez warstwy nie stanal w 8 s");
+                if (_v299OffOn) { GlobalSkin299(-1); _v299OffOn = false; }
+                _v299ExtraOff = false;
+                NextExtra299(v);
+                return;
             }
-            else SkipK299(v.Kind + "-" + x.Name, "stan nie stanal w " + (int)(x.Wait + 8f) + " s");
+            bool ok = _v299Ok && (x.Ready == null || x.Ready());
+            if (!ok && el < x.Wait + 8f) { _shotAt = _shotClock + 0.25f; return; }
+            if (ok && !Prime299("x|" + xk)) { _shotAt = _shotClock + 0.1f; return; }
+            if (ok)
+            {
+                Log.Info(P299 + "zdjecie " + xk + _v299Drawn.Note + " (ekran " + TopNote299() + "): " + Shot(xk) + ".");
+                _v299Shot++;
+                if (!x.NoOff && Off299)
+                {
+                    GlobalSkin299(0);
+                    _v299OffOn = true;
+                    _v299ExtraOff = true;
+                    _v299Drawn.Reset();
+                    _v299At = _shotClock;
+                    _shotAt = _shotClock + 1.2f;
+                    return;
+                }
+            }
+            else SkipK299(xk, x.Ready != null && _v299Ok ? "stan nie potwierdzony w " + (int)(x.Wait + 8f) + " s (komenda bez skutku)" : "stan nie stanal w " + (int)(x.Wait + 8f) + " s");
+            NextExtra299(v);
+        }
+
+        private static void NextExtra299(View299 v)
+        {
+            HangStart299(v.Kind);   // dalej znacznik widoku (zamkniecie) - dodatek skonczony
             _v299Extra++;
             _v299ExtraDone = false;
             _shotAt = _shotClock + 0.3f;
@@ -435,7 +548,8 @@ namespace Armoury
                 if (Cur624() != menu) Go624(menu);
             }
             _v299Pop = 0;
-            _shotStage = 240; _shotAt = _shotClock + 0.8f;
+            HangDone299();
+            _shotStage = 240; _shotAt = _shotClock + 0.4f;   // 299r1: krocej
         }
 
         /// <summary>Recenzja 299: czas kampanii w etapie widokow prawie stoi (ekrany, menu osady bez czekania). CrashScribe po 60 s postoju klika
@@ -530,7 +644,9 @@ namespace Armoury
                 catch (Exception e) { Stumble("Views299 powrot druzyny", e); }
                 _s624Moved = false;
             }
-            Log.Info(P299 + "widoki kampanii gotowe: zdjec " + _v299Shot + ", pominietych " + _v299Skip + " (CrashScribe\\zdjecia\\raport618: raport618-<grupa>-<widok>[-off][-<dodatek>]; spis test/zdjecia-299.txt).");
+            HangDone299();
+            CsRelease299(why ?? "wszystkie widoki");
+            Log.Info(P299 + "widoki kampanii gotowe w " + (int)(_shotClock - _v299Begin) + " s: zdjec " + _v299Shot + ", pominietych " + _v299Skip + " (CrashScribe\\zdjecia\\raport618: raport618-<grupa>-<widok>[-<dodatek>][-off]; spis test/zdjecia-299.txt).");
             _v299Run = false;
             _v299List = null;
             _shotStage = 99; _shotAt = _shotClock + 1.0f;

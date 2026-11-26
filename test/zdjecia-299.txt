@@ -4,25 +4,26 @@
 #   bieg: A = kampania (slowa "kampania299 menu299"), B = misja (slowa "misja299 menu299" + -Battles/-LordBattles/-Tournament),
 #         C = dawny lancuch (slowo "stare"; tu tylko nowe zdjecia 299 w dawnym lancuchu); AB = w kazdym z biegow A i B
 #   off: tak = oczekiwane takze <nazwa>-off (warstwa globalna wylaczona przez GlobalSkin299.Photo(0); bez przelacznika albo przy slowie "bezoff" - brak -off)
+#        299r1: -off takze dla dodatkow widoku (np. bk-rod-dwor-off) i okien szybkich (okienka, wydarzenie ROT - ponowne otwarcie z warstwa wylaczona)
 #   warunek: - = zawsze; inaczej kiedy widok jest dostepny (bez warunku linia "POMINIETE <nazwa>: powod" w logu Armoury)
 # Sprawdzenie: python -I test/sprawdz-zdjecia-299.py --bieg A (opis w test/README-zdjecia-299.md)
 menu-glowne	Menu glowne gry (ROT InitialScreen) przed wczytaniem zapisu	AB	tak	-
 menu-ladowanie	Ekran ladowania (wczytanie zapisu)	AB	nie	-
 kampania-rozmowa	Rozmowa na mapie z lordem (MapConversation)	A	tak	-
-kampania-rozmowa-barter	Barter w rozmowie (BarterScreen)	A	nie	lord bez blokady barteru
-kampania-rozmowa-bk-malzenstwo	BK okno umowy malzenskiej (MarriageProposalWindow)	A	nie	BannerKings
-kampania-szybkie-info	Szybka informacja z portretem u gory (GameNotificationUI)	A	nie	-
+kampania-rozmowa-barter	Barter w rozmowie (BarterScreen)	A	tak	lord bez blokady barteru
+kampania-rozmowa-bk-malzenstwo	BK okno umowy malzenskiej (MarriageProposalWindow)	A	tak	BannerKings
+kampania-szybkie-info	Szybka informacja z portretem u gory (GameNotificationUI)	A	tak	-
 kampania-powiadomienie	Powiadomienie mapy po prawej (MapNotificationUI, probny pokoj)	A	tak	dwa krolestwa
-okienko-tak-nie	Okienko gry tak/nie (SingleQueryPopup ROT)	A	nie	-
-okienko-lista	Okienko wyboru z listy (MultiSelectionQueryPopup ROT)	A	nie	-
-okienko-tekst	Okienko wpisania tekstu (TextQueryPopup ROT)	A	nie	-
+okienko-tak-nie	Okienko gry tak/nie (SingleQueryPopup ROT)	A	tak	-
+okienko-lista	Okienko wyboru z listy (MultiSelectionQueryPopup ROT)	A	tak	-
+okienko-tekst	Okienko wpisania tekstu (TextQueryPopup ROT)	A	tak	-
 kampania-zapis-wczytaj	Zapis/wczytanie - lista zapisow (SaveLoadScreen)	A	tak	-
 kampania-zapis-jako	Zapisz jako (SaveLoadScreen w trybie zapisu)	A	tak	-
 kampania-opcje	Opcje gry (Options)	A	tak	-
 kampania-opcje-kampanii	Opcje kampanii (CampaignOptions)	A	tak	-
 mcm-lista	MCM Mod Options - ekran	A	tak	MCM
-mcm-lista-armoury	MCM - strona Armoury	A	nie	MCM
-mcm-lista-inny-mod	MCM - strona innego moda (Banner Kings albo pierwsza inna)	A	nie	MCM
+mcm-lista-armoury	MCM - strona Armoury	A	tak	MCM
+mcm-lista-inny-mod	MCM - strona innego moda (Banner Kings albo pierwsza inna)	A	tak	MCM
 kampania-edukacja	Edukacja dziecka (EducationScreen)	A	tak	dziecko 2-17 lat w rodzie
 kampania-wyglad	Edytor wygladu postaci (fryzjer / FaceGen ROT)	A	tak	IsFaceGenEnabled
 kampania-herb-studio	Heraldry Studio - kreator herbu (BannerBuilderScreen)	A	tak	-
@@ -31,18 +32,18 @@ kampania-armia-zbiorka	Zbiorka armii z paska mapy (ArmyManagement)	A	tak	gracz w
 kampania-nakladka-armii	Nakladka armii nad paskiem (ArmyOverlay)	A	tak	gracz w armii
 kampania-glosowanie	Glosowanie krolestwa (KingdomDecision)	A	tak	nierozstrzygnieta decyzja krolestwa
 bk-krolestwo	BK zakladka Banner Kings w ekranie krolestwa	A	tak	BannerKings, gracz w krolestwie
-bk-krolestwo-dwor	BK krolestwo - Court	A	nie	jw.
-bk-krolestwo-kraina	BK krolestwo - Realm	A	nie	jw.
-bk-krolestwo-prawa	BK krolestwo - Laws	A	nie	jw.
-bk-krolestwo-grupy	BK krolestwo - Groups	A	nie	jw.
-bk-krolestwo-kariera	BK krolestwo - Career	A	nie	jw.
+bk-krolestwo-dwor	BK krolestwo - Court	A	tak	jw.
+bk-krolestwo-kraina	BK krolestwo - Realm	A	tak	jw.
+bk-krolestwo-prawa	BK krolestwo - Laws	A	tak	jw.
+bk-krolestwo-grupy	BK krolestwo - Groups	A	tak	jw.
+bk-krolestwo-kariera	BK krolestwo - Career	A	tak	jw.
 kampania-krolestwo-armia	Zbiorka armii z ekranu krolestwa (ArmyManagement w KingdomManagement)	A	tak	gracz w krolestwie
 bk-rod	BK - ekran rodu z przyciskami Banner Kings (ClanManagement)	A	tak	BannerKings
-bk-rod-dwor	BK rod - Court (ClanManagementMixin.SelectCourt)	A	nie	BannerKings
-bk-rod-domena	BK rod - Demesne (ClanManagementMixin.SelectDemesne)	A	nie	BannerKings
+bk-rod-dwor	BK rod - Court (ClanManagementMixin.SelectCourt)	A	tak	BannerKings
+bk-rod-domena	BK rod - Demesne (ClanManagementMixin.SelectDemesne)	A	tak	BannerKings
 bk-postac	BK - ekran postaci z przyciskami Banner Kings (CharacterDeveloper)	A	tak	BannerKings
-bk-postac-edukacja	BK postac - Education (CharacterDeveloperMixin.OpenEducation)	A	nie	BannerKings
-bk-postac-wiara	BK postac - Faith (CharacterDeveloperMixin.OpenFaith)	A	nie	BannerKings, religie wlaczone
+bk-postac-edukacja	BK postac - Education (CharacterDeveloperMixin.OpenEducation)	A	tak	BannerKings
+bk-postac-wiara	BK postac - Faith (CharacterDeveloperMixin.OpenFaith)	A	tak	BannerKings, religie wlaczone
 bk-kultury	BK okno kultur i innowacji (CultureTabWindow)	A	tak	BannerKings
 bk-religie	BK okno religii (ReligionPopup)	A	tak	BannerKings
 bk-gildia	BK okno gildii (guild - BK pokazuje PopulationWindow)	A	tak	BannerKings
@@ -54,7 +55,7 @@ dipl-buntownicy	Diplomacy - frakcje buntownikow (RebelFactions)	A	tak	Diplomacy
 dipl-wojna	Diplomacy - szczegoly wojny (DetailWarView)	A	tak	Diplomacy, krolestwo w wojnie z graczem
 bee-ksiega	BetterEconomy - ksiega gospodarki (BetterEconomyLedger)	A	tak	BetterEconomy
 rot-wojny-fabularne	ROT - lista wojen fabularnych (StorylineWarsPopup)	A	tak	ROT
-rot-wydarzenie	ROT - okno wydarzenia (EventScreen / EventXml) przez StoryWindow	A	nie	ROT
+rot-wydarzenie	ROT - okno wydarzenia (EventScreen / EventXml) przez StoryWindow	A	tak	ROT
 osada-miasto	Menu miasta (town)	A	tak	miasto bez wojny
 osada-arena	Menu areny (town_arena)	A	tak	jw.
 osada-zaulki	Menu zaulkow / karczmy (town_backstreet)	A	tak	jw.
