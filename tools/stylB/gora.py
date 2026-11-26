@@ -62,7 +62,7 @@ def panel(Z, key, seed, base=C.PARCH, fw=18, corners=('tl', 'tr', 'bl', 'br'), D
     return img
 
 
-def brass_slot(w, h, t=4, seed=17):
+def brass_slot(w, h, t=6, seed=17):   # 299r4 (R3-18): t 6 px - sam mosiadz 4 px = 2 px przy 1080p (bylo 4: mosiadz 1 px)
     """299r3: ramka mosiezna t px (2 j. gry przy 2x): plaski szczotkowany mosiadz, 1 px ciemny rant na zewnatrz, 1 px jasna faza od srodka,
     pod nia 1 px ciemna linia i miekki cien 4 px do srodka; srodek przezroczysty (kolory 0..1 - hexc daje 0..255, dzielimy)."""
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
@@ -77,6 +77,16 @@ def brass_slot(w, h, t=4, seed=17):
     col = C.hexc('#1a1008') / 255.0
     out[..., :3] = np.where(ring[..., None], ring_col, col[None, None])
     out[..., 3] = np.where(ring, 1.0, np.maximum(dark * 0.70, sh * 0.22))
+    # 299r4 (recenzja: plaska listwa 6/10): faza - gorny i lewy bok jasniejszy, dolny i prawy ciemniejszy (swiatlo z lewej gory),
+    # ukosne styki w rogach (najblizszy brzeg); w rogach nity mosiezne 11 px (w komorce rogu 16 px 9-slice - nie rozciagane)
+    side_tl = np.minimum(xx, yy) <= np.minimum(w - 1 - xx, h - 1 - yy)
+    body = ring & (d >= 1) & (d < t - 1)
+    k = np.where(side_tl, 1.16, 0.74)
+    out[..., :3] = np.where(body[..., None], np.clip(out[..., :3] * k[..., None], 0, 1), out[..., :3])
+    n0 = C._rv_n[0]   # licznik nitow bez zmian - pozostale obrazki Gora623 (panele) zostaja piksel w piksel
+    for (x, y) in ((0, 0), (w - 11, 0), (0, h - 11), (w - 11, h - 11)):
+        out = C.place(out, C.rivet(11), x, y)
+    C._rv_n[0] = n0
     return out.astype(np.float32)
 
 
@@ -146,7 +156,7 @@ def build():
             # 299r3 (R2-13): tlo okna portretu przezroczyste - pod twarza nic nie malujemy (czarny prostokat, gdy obraz postaci jeszcze nie gotowy)
             I[k] = np.zeros((h, w, 4), np.float32)
         elif k == 'portrait_slot':
-            # 299r3 (R2-13): ramka mosiezna 2 j. (4 px) z cienkim cieniem do srodka, srodek przezroczysty (pusty slot nie jest czarna plyta)
+            # 299r3 (R2-13), 299r4 (R3-18): ramka mosiezna 3 j. (6 px: rant, 4 px mosiadzu, faza) z cienkim cieniem do srodka, srodek przezroczysty (pusty slot nie jest czarna plyta)
             I[k] = brass_slot(w, h)
         elif k == 'sep_h':
             I[k] = E.line_rule(w, h, None, fade=True)

@@ -111,10 +111,11 @@ namespace Armoury
             public Color Col;
             public bool Vis;
             public float PX;
+            public float MT;   // 299r4 (R3-18): MarginTop (nakladka osady 16 j. od gory)
             public int Mask;
         }
 
-        private const int MSpr = 1, MExt = 2, MSize = 4, MCol = 8, MVis = 16, MPos = 32;
+        private const int MSpr = 1, MExt = 2, MSize = 4, MCol = 8, MVis = 16, MPos = 32, MTop = 64;
 
         // 623s4: pasek miniatur pod nakladka osady (ToggleButton gry) - pusty = ukryty (rama zwoju nie wisi pusta nad mapa)
         private static Widget _toggle, _chParties, _chChars;
@@ -178,7 +179,7 @@ namespace Armoury
                     {
                         for (int i = 0; i < _watchCount; i++)
                             if (_watch[i].ChildCount != _watchN[i]) { now = true; break; }
-                        if (!now && _toggle != null && StripEmpty() != _stripHidden) now = true;   // gra przelaczyla liste paska (klikniecie)
+                        if (!now && _toggle != null && (StripEmpty() || (IsB() && CentreCard())) != _stripHidden) now = true;   // gra przelaczyla liste paska (klikniecie); 299r4: karta na srodku
                     }
                 }
                 if (now)
@@ -280,11 +281,14 @@ namespace Armoury
             if (first) _gen++;
             if (_sow != null) ApplySettlement(cur);
             ApplyTree(cur);
+            if (_sow != null && IsB()) TopGap();   // 299r4 (R3-18): nakladka osady 16 j. od gory (glowy notabli w calosci)
             if (_sow != null) StripVisibility();
             if (_sow != null) RightPanelVisibility();   // 299r1: pusty panel notabli bez pergaminu
             SlotVisibility();   // 624z: puste ramki portretow niewidoczne jak w grze
             NamesTick();
             BarsTick();
+            Shadows();   // 299r4 (R3-18): cien pod panelami B
+            MeasureBottom();   // 299r4 (R3-19): faktyczny dol nakladki dla kart
             Prune();
             if (_dead) return;
             _applied = 1;
@@ -373,7 +377,7 @@ namespace Armoury
             s = new Snap
             {
                 Spr = w is BrushWidget ? null : w.Sprite, EL = w.ExtendLeft, ER = w.ExtendRight, ET = w.ExtendTop, EB = w.ExtendBottom,
-                SW = w.SuggestedWidth, SH = w.SuggestedHeight, WP = w.WidthSizePolicy, HP = w.HeightSizePolicy, Col = w.Color, Vis = w.IsVisible, PX = w.PositionXOffset, Mask = mask,
+                SW = w.SuggestedWidth, SH = w.SuggestedHeight, WP = w.WidthSizePolicy, HP = w.HeightSizePolicy, Col = w.Color, Vis = w.IsVisible, PX = w.PositionXOffset, MT = w.MarginTop, Mask = mask,
             };
             _snaps[w] = s;
             return s;
@@ -387,6 +391,7 @@ namespace Armoury
             if ((s.Mask & MCol) != 0) w.Color = s.Col;
             if ((s.Mask & MVis) != 0) w.IsVisible = s.Vis;
             if ((s.Mask & MPos) != 0) w.PositionXOffset = s.PX;
+            if ((s.Mask & MTop) != 0) w.MarginTop = s.MT;
         }
 
         /// <summary>Sprite gry tego widzetu (z zapisu, gdy juz podmieniony).</summary>
@@ -756,7 +761,8 @@ namespace Armoury
         private static void StripVisibility()
         {
             if (_toggle == null) return;
-            bool empty = StripEmpty();
+            // 299r4 (R3-19): przy karcie na srodku (menu osady na srodku albo karta stylu 5) pasek miniatur nachodzil na jej gorny rog - schowany jak pusty
+            bool empty = StripEmpty() || (IsB() && CentreCard());
             Snap s;
             if (empty)
             {
@@ -1115,6 +1121,7 @@ namespace Armoury
             }
             var mp = Clone(rec[0]); var mn = Clone(rec[1]);
             Ink(mp, a.Positive, null); Ink(mn, a.Negative, null);
+            if (IsB()) { MinFont(mp, ChangeFontMin); MinFont(mn, ChangeFontMin); }   // 299r4 (R3-18): zmiany dzienne "(+13)" min. 14 px (byly 10-11 px)
             bool ch = false;
             if (!ReferenceEquals(_fPos.GetValue(w), mp)) { _fPos.SetValue(w, mp); ch = true; }
             if (!ReferenceEquals(_fNeg.GetValue(w), mn)) { _fNeg.SetValue(w, mn); ch = true; }
@@ -1213,6 +1220,8 @@ namespace Armoury
         // ------------------------------------------------------------ 299r3: imiona w 1 linii, liczby, pasek sil
 
         private const int ValuesFontMin = 22;
+        // 299r4 (R3-18): zmiany dzienne "(+13)" min. 20 j. (byly 10-11 px); liczby zostaja 22 j. - 24 j. wypychaly 9 kolumn twierdzy poza lewy pas 960 j.
+        private const int ChangeFontMin = 20;
         private const int NameMaxChars = 15;
 
         private static void MinFont(Brush b, int min)
@@ -1236,10 +1245,39 @@ namespace Armoury
             var rb = tw.ReadOnlyBrush;
             float fs = rb != null && rb.FontSize > 4 ? rb.FontSize : 16f;
             float sc = tw.Context != null && tw.Context.Scale > 0.01f ? tw.Context.Scale : 1f;
-            if (tw.WidthSizePolicy != SizePolicy.CoverChildren && GlobalSkin299.RectOf(tw, out x, out y, out r, out b) && r - x > 20f * sc) max = Math.Max(6, (int)((r - x) / sc / (fs * 0.5f)));
+            float avail = tw.WidthSizePolicy != SizePolicy.CoverChildren && GlobalSkin299.RectOf(tw, out x, out y, out r, out b) && r - x > 20f * sc ? (r - x) / sc : 0f;
+            if (avail > 0f) max = Math.Max(6, (int)(avail / (fs * 0.5f)));
             string shown = cur.Length > max ? cur.Substring(0, max - 2).TrimEnd() + "..." : cur;
+            // 299r4 (R3-18: "Clayton the W..." choc sie miesci): ciecie wedlug szerokosci napisu zmierzonej czcionka widzetu (Font.GetWordWidth), nie liczby znakow
+            float fw;
+            if (avail > 0f && (fw = TextW(tw, rb, cur, fs)) > 0f)
+            {
+                if (fw <= avail) shown = cur;
+                else
+                {
+                    int n = cur.Length - 1;
+                    while (n > 3 && TextW(tw, rb, cur.Substring(0, n).TrimEnd() + "...", fs) > avail) n--;
+                    shown = cur.Substring(0, n).TrimEnd() + "...";
+                }
+            }
             _names[tw] = new[] { cur, shown };
             if (shown != cur) tw.Text = shown;
+        }
+
+        /// <summary>299r4: szerokosc napisu w jednostkach (czcionka pedzla albo domyslna, mapowana jak w TextWidget); 0 - brak czcionki.</summary>
+        private static float TextW(TextWidget tw, Brush rb, string text, float fs)
+        {
+            try
+            {
+                var ff = tw.Context != null ? tw.Context.FontFactory : null;
+                if (ff == null) return 0f;
+                var f = rb != null && rb.Font != null ? rb.Font : ff.DefaultFont;
+                if (f == null) return 0f;
+                var mf = ff.GetMappedFontForLocalization(f.Name) ?? f;
+                if (mf.Size <= 0) return 0f;
+                return mf.GetWordWidth(text, 0f) * fs / mf.Size;
+            }
+            catch { return 0f; }
         }
 
         private static readonly List<TextWidget> _nameTmp = new List<TextWidget>();
@@ -1314,9 +1352,112 @@ namespace Armoury
                 }
                 var bl = b.GetLayer("Default");
                 if (bl != null && bl.Color != c) bl.Color = c;
+                // 299r4 (R3-18: pasek sil jaskrawy czerwien/zolc): klon powstaje z pedzla po zmianach warstwy globalnej (nasycenie, jasnosc, nakladka kamienia) -
+                // w naszym klonie czynniki neutralne, kolor daje sam wosk/ochra
+                Neutral(bl);
+                foreach (var st in b.Styles) { var l = st != null ? st.GetLayer("Default") : null; Neutral(l); }
             }
         }
 
+        private static void Neutral(IBrushLayerData l)
+        {
+            if (l == null) return;
+            if (l.ColorFactor != 1f) l.ColorFactor = 1f;
+            if (l.SaturationFactor != 0f) l.SaturationFactor = 0f;
+            if (l.ValueFactor != 0f) l.ValueFactor = 0f;
+            if (l.HueFactor != 0f) l.HueFactor = 0f;
+            if (l.OverlayMethod != BrushOverlayMethod.None) l.OverlayMethod = BrushOverlayMethod.None;
+        }
+
+
+        // ------------------------------------------------------------ 299r4 (kryt-r3 R3-18, R3-19)
+
+        internal const float TopGap299 = 16f;
+
+        private static bool IsB() { return StylB299.IsB(MapBarSkin623.Wanted); }
+
+        /// <summary>R3-19: karta na srodku - menu osady na srodku (CampMenuCard619 bez dokowania po lewej) albo karta stylu 5.</summary>
+        private static bool CentreCard()
+        {
+            try { return (CampMenuCard619.Loaded && !CampMenuCard619.LeftDocked) || Card5.IsOpen; } catch { return false; }
+        }
+
+        /// <summary>R3-18 (glowy notabli uciete gorna krawedzia ekranu): gorny pas osady (TopListPanel) i pasek miniatur (ToggleButton) 16 j. nizej -
+        /// MarginTop (PositionYOffset animuje gra przy wjezdzie). Zapis MarginTop - Off/inny styl oddaje gre. Karta po lewej zaczyna sie 114,5 - lewy pas
+        /// (ok. 80 j.) dalej nad nia.</summary>
+        private static void TopGap()
+        {
+            for (int i = 0; i < _sow.ChildCount; i++)
+            {
+                var c = _sow.GetChild(i);
+                if (c == null || (c.Id != "TopListPanel" && c.Id != "ToggleButton")) continue;
+                var sn = Save(c, MTop);
+                float want = sn.MT + TopGap299;
+                if (c.MarginTop != want) c.MarginTop = want;
+            }
+        }
+
+        private static Sprite _blank;
+
+        /// <summary>R3-18: cien pod panelami stylu B (lewy pas osady, panel notabli, polowy spotkania) jako pierwsze dzieci panelu, pod naszym tlem.
+        /// Recenzja r4 (twardy klocek pod ozdobnymi narozami): cien tylko pod dolna krawedzia, wciety 20 j. z obu bokow (naroza ramy go nie odslaniaja),
+        /// miekki - 5 pasow po 2 j. z alfa 0,07 nalozonych na siebie (przy krawedzi ok. 0,30, na koncu 0,07). Nasze widzety (_added) - usuwane przy Forget/Off.</summary>
+        private static void Shadows()
+        {
+            if (!IsB()) return;
+            if (_blank == null) { try { var sd = UIResourceManager.SpriteData; _blank = sd != null ? sd.GetSprite("BlankWhiteSquare_9") : null; } catch { } }
+            if (_blank == null) return;
+            Shade(_leftPanel, _bgLeft);
+            Shade(_rightPanel, _bgRight);
+            for (int i = 1; i < _halves.Count; i += 2) Shade(_halves[i].ParentWidget, _halves[i]);
+        }
+
+        private static void Shade(Widget panel, Widget bg)
+        {
+            if (panel == null || bg == null || !ReferenceEquals(bg.ParentWidget, panel)) return;
+            for (int i = 0; i < _added.Count; i++) if (_added[i].Id == "ArmTop299Shadow" && ReferenceEquals(_added[i].Tag, bg)) { if (_added[i].IsVisible != bg.IsVisible) _added[i].IsVisible = bg.IsVisible; return; }
+            int at = panel.GetChildIndex(bg);
+            var sh = new Widget(panel.Context)
+            {
+                Id = "ArmTop299Shadow", DoNotAcceptEvents = true, DoNotPassEventsToChildren = true,
+                WidthSizePolicy = SizePolicy.StretchToParent, HeightSizePolicy = SizePolicy.StretchToParent,
+                MarginLeft = bg.MarginLeft + 20f, MarginRight = bg.MarginRight + 20f, MarginTop = bg.MarginTop + 20f, MarginBottom = bg.MarginBottom - 10f,
+                Tag = bg, IsVisible = bg.IsVisible,
+            };
+            for (int k = 0; k < 5; k++)
+                sh.AddChild(new Widget(panel.Context)
+                {
+                    DoNotAcceptEvents = true, Sprite = _blank, Color = new Color(0.03f, 0.02f, 0.01f, 0.07f),
+                    WidthSizePolicy = SizePolicy.StretchToParent, HeightSizePolicy = SizePolicy.StretchToParent,
+                    MarginLeft = k * 2f, MarginRight = k * 2f, MarginBottom = k * 2f,   // nizsze pasy wezsze i krotsze - miekki brzeg
+                });
+            panel.AddChildAtIndex(sh, Math.Max(0, at));
+            _added.Add(sh);
+        }
+
+        private static float _bottom299 = -1f;
+
+        /// <summary>R3-19: faktyczny dol gornej nakladki w jednostkach ekranu 1080 (lewy pas, panel notabli, pasek miniatur, polowy i srodek spotkania; uklad
+        /// poprzedniej klatki); -1 - brak nakladki albo pomiaru. Dla kart na srodku (zespol kart moze brac ten pomiar zamiast wlasnego przegladu drzewa).</summary>
+        internal static float Bottom299 { get { return _root != null && _applied != 0 ? _bottom299 : -1f; } }
+
+        private static void MeasureBottom()
+        {
+            float best = -1f;
+            float sc = _root != null && _root.Context != null && _root.Context.Scale > 0.01f ? _root.Context.Scale : 1f;
+            Low(_bgLeft, sc, ref best); Low(_bgRight, sc, ref best);
+            if (_toggle != null && _toggle.IsVisible) Low(_toggle, sc, ref best);
+            for (int i = 1; i < _halves.Count; i += 2) Low(_halves[i], sc, ref best);
+            _bottom299 = best;
+        }
+
+        private static void Low(Widget w, float sc, ref float best)
+        {
+            float x, y, r, b;
+            if (w == null || !w.IsVisible || !GlobalSkin299.RectOf(w, out x, out y, out r, out b) || b - y < 1f) return;
+            float u = b / sc;
+            if (u > best && u < 400f) best = u;
+        }
 
         private static Widget Slices(UIContext ctx, Sprite[] s, float l, float r)
         {

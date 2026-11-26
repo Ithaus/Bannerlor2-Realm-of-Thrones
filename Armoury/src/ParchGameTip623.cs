@@ -121,6 +121,7 @@ namespace Armoury
                 }
                 h.Patch(m, prefix: new HarmonyMethod(typeof(ParchGameTip623), nameof(Pre)), finalizer: new HarmonyMethod(typeof(ParchGameTip623), nameof(Fin)));
                 _patched = true;
+                try { TipPlace299.Install(h); } catch (Exception e) { Log.Error("TipPlace299.Install", e); }   // 299r4 (R3-17): polozenie dymkow poza karta
                 _status = "wpieta";
                 Log.Info("Dymki gry na pergaminie (623n): latka GauntletInformationView.OnShowTooltip wpieta (" + PropMovie + ", " + RundownMovie + ", " + ParchTip623.Movie + ").");
             }

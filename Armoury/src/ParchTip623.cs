@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using TaleWorlds.Core;
 using TaleWorlds.Engine.GauntletUI;
+using TaleWorlds.GauntletUI;
+using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.Library;
 using EngineTex = TaleWorlds.Engine.Texture;
 using UiTex = TaleWorlds.TwoDimension.Texture;
@@ -246,5 +248,257 @@ namespace Armoury
 
         /// <summary>Koniec najechania - gasi kazdy dymek (jak dotad).</summary>
         internal static void Hide() { try { MBInformationManager.HideInformations(); } catch { } }
+    }
+
+    /// <summary>
+    /// 299r4 (kryt-r3 R3-17): POLOZENIE DYMKOW. Dymki gry i nasze (TooltipWidget: pergamin 623e/623n, wlasciwosci, rozliczenie) stawaly w stalym miejscu
+    /// (kursor + 30 albo lustrzanie z rogiem na kursorze) i zaslanialy nazwy i wartosci karty stylu 5 (okienko wyboru, rachunek, okup, Kronika) - przy zdjeciach
+    /// kursor stal na srodku ekranu, wiec dymek lezal na srodku karty. Teraz postfiks na TooltipWidget.UpdatePosition (gra wola go co klatke po animacji):
+    ///  - kotwica = polozenie kursora w chwili pokazania dymka (nowy widzet dymka = nowa kotwica; zmiana rozmiaru, np. Alt - ta sama kotwica);
+    ///  - dymek 12 px w prawo i w dol od kotwicy; nie miesci sie - odbicie na druga strone kotwicy (w lewo / w gore), zawsze 12 px od brzegu ekranu;
+    ///  - prostokat karty (Card5 - warstwa ArmCard5 - i karta menu po lewej - warstwa MapMenuView): dymek, ktory by na nia wszedl, staje 12 px na prawo od karty
+    ///    (brak miejsca - na lewo, potem pod/nad karta), w pionie przy kotwicy (wiersz, nad ktorym stoi kursor) - nigdy na tresci karty;
+    ///  - szerokosc najmniej 300 j. (lancuch pierwszych dzieci ramki z CoverChildren - ramka i papier rosna razem, napis zostaje do lewej).
+    /// Klucz MCM ParchmentTooltip623 (NIE = polozenie gry). Brak typu/metody - log raz, polozenie gry. Potkniecia: po 20 - wylaczone do konca sesji.
+    /// </summary>
+    internal static class TipPlace299
+    {
+        internal const float Gap = 12f, MinW = 300f;
+        private static bool _ok;
+        private static int _st, _placed;
+        private static object _last;
+        private static float _ax, _ay;
+        private static readonly float[] _card = new float[32];
+        private static int _cards, _cardAt = Environment.TickCount - 100000;
+        private static Func<Widget, float> _px, _py, _sx, _sy;
+
+        internal static string Status { get { return _ok ? "wpiete (ustawien " + _placed + ")" : "nie wpiete"; } }
+
+        internal static void Install(HarmonyLib.Harmony h)
+        {
+            if (_ok || h == null) return;
+            try
+            {
+                var t = HarmonyLib.AccessTools.TypeByName("TaleWorlds.GauntletUI.ExtraWidgets.TooltipWidget");
+                var m = t != null ? HarmonyLib.AccessTools.Method(t, "UpdatePosition") : null;
+                if (m == null) { Log.Info("Dymki (299r4): brak TooltipWidget.UpdatePosition - polozenie gry."); return; }
+                _px = Make("GlobalPosition", "X"); _py = Make("GlobalPosition", "Y"); _sx = Make("Size", "X"); _sy = Make("Size", "Y");
+                h.Patch(m, postfix: new HarmonyLib.HarmonyMethod(typeof(TipPlace299), nameof(Post)));
+                _ok = true;
+                Log.Info("Dymki (299r4): postfiks TooltipWidget.UpdatePosition - dymek 12 px od kursora, poza karta, min. 300 j.");
+            }
+            catch (Exception e) { _ok = false; Log.Error("TipPlace299.Install", e); }
+        }
+
+        private static Func<Widget, float> Make(string prop, string field)
+        {
+            var p = System.Linq.Expressions.Expression.Parameter(typeof(Widget), "w");
+            var v = System.Linq.Expressions.Expression.Property(p, prop);
+            var x = System.Linq.Expressions.Expression.PropertyOrField(v, field);
+            return System.Linq.Expressions.Expression.Lambda<Func<Widget, float>>(x, p).Compile();
+        }
+
+        /// <summary>Wymiar strony UI w pikselach (korzen ma SuggestedWidth/Height = strona; zapas - Size razy odwrotnosc skali, jak Geom624.PageH).</summary>
+        private static float PageDim(Widget root, bool wide)
+        {
+            float v = wide ? root.SuggestedWidth : root.SuggestedHeight;
+            if (v >= 100f) return v;
+            var ctx = root.Context;
+            float inv = ctx != null && ctx.CustomInverseScale > 0f ? ctx.CustomInverseScale : 1f;
+            return (wide ? _sx(root) : _sy(root)) * inv;
+        }
+
+        public static void Post(object __instance)
+        {
+            if (!_ok) return;
+            try
+            {
+                var w = __instance as Widget;
+                if (w == null || !w.IsVisible) return;
+                // recenzja r4: dymek zagniezdzony (np. PropertyBasedTooltipWidget porownania przedmiotow w InventoryTooltipInnerContent) albo
+                // PositioningType None - polozenie zostawia gra (nasze przesuniecie od ekranu rozjechaloby dymki ekwipunku i handlu)
+                if (Nested(w) || PosType(w) == "None") return;
+                var s = Settings.Current;
+                if (s == null || !s.ParchmentTooltip623) return;
+                var em = w.EventManager;
+                var root = em != null ? em.Root : null;
+                if (root == null) return;
+                float W = PageDim(root, true), H = PageDim(root, false);
+                if (W < 100f || H < 100f) return;
+                float k = H / 1080f;   // piksele na jednostke (ekran 1080 j.)
+                MinWidth(w);
+                float tw = _sx(w), th = _sy(w);
+                if (tw < 2f || th < 2f) return;   // przed pierwszym ukladem
+                if (!ReferenceEquals(w, _last) || Follows(w))   // dymek "za myszka" gry (FollowMouse*) - kotwica co klatke
+                {
+                    _last = w;
+                    var mp = TaleWorlds.InputSystem.Input.MousePositionRanged;
+                    _ax = mp.x * W; _ay = mp.y * H;
+                }
+                float g = Gap * k;
+                float x = _ax + g, y = _ay + g;
+                if (x + tw > W - g) x = _ax - g - tw;
+                if (y + th > H - g) y = _ay - g - th;
+                x = Clamp(x, g, W - g - tw);
+                y = Clamp(y, g, H - g - th);
+                Cards(H);
+                if (_cards > 0 && Overlap(x, y, tw, th, g) > 0f)
+                {
+                    // recenzja r4: kandydaci (prawo / lewo od kazdej karty przy kotwicy, pod / nad karta, brzegi ekranu) - pierwszy bez kolizji z ZADNA karta
+                    // (dymek odsuniety od karty menu nie wchodzi na Card5); brak wolnego miejsca - kandydat z najmniejsza czescia wspolna
+                    float yy = Clamp(_ay - th * 0.5f, g, H - g - th), xx = Clamp(_ax - tw * 0.5f, g, W - g - tw);
+                    int n = 0;
+                    for (int i = 0; i < _cards && n + 4 <= Cand.Length / 2 - 4; i++)
+                    {
+                        float l = _card[i * 4], t = _card[i * 4 + 1], r = _card[i * 4 + 2], b = _card[i * 4 + 3];
+                        Cand[n * 2] = r + g; Cand[n * 2 + 1] = yy; n++;
+                        Cand[n * 2] = l - g - tw; Cand[n * 2 + 1] = yy; n++;
+                        Cand[n * 2] = xx; Cand[n * 2 + 1] = b + g; n++;
+                        Cand[n * 2] = xx; Cand[n * 2 + 1] = t - g - th; n++;
+                    }
+                    Cand[n * 2] = W - g - tw; Cand[n * 2 + 1] = yy; n++;
+                    Cand[n * 2] = g; Cand[n * 2 + 1] = yy; n++;
+                    Cand[n * 2] = W - g - tw; Cand[n * 2 + 1] = g; n++;
+                    Cand[n * 2] = g; Cand[n * 2 + 1] = H - g - th; n++;
+                    float bx = x, by = y, best = float.MaxValue;
+                    for (int c = 0; c < n; c++)
+                    {
+                        float cx = Clamp(Cand[c * 2], g, W - g - tw), cy = Clamp(Cand[c * 2 + 1], g, H - g - th);
+                        float ov = Overlap(cx, cy, tw, th, g);
+                        if (ov <= 0f) { bx = cx; by = cy; break; }
+                        if (ov < best) { best = ov; bx = cx; by = cy; }
+                    }
+                    x = bx; y = by;
+                }
+                if (w.HorizontalAlignment != HorizontalAlignment.Left) w.HorizontalAlignment = HorizontalAlignment.Left;
+                if (w.VerticalAlignment != VerticalAlignment.Top) w.VerticalAlignment = VerticalAlignment.Top;
+                float ox = x - em.LeftUsableAreaStart, oy = y - em.TopUsableAreaStart;
+                if (Math.Abs(w.ScaledPositionXOffset - ox) > 0.5f) w.ScaledPositionXOffset = ox;
+                if (Math.Abs(w.ScaledPositionYOffset - oy) > 0.5f) w.ScaledPositionYOffset = oy;
+                _placed++;
+            }
+            catch (Exception e)
+            {
+                _st++;
+                if (_st <= 3) Log.Error("TipPlace299.Post (potkniecie " + _st + ")", e);
+                if (_st >= 20) { _ok = false; Log.Info("Dymki (299r4): 20 potkniec - polozenie gry do konca sesji."); }
+            }
+        }
+
+        private static readonly float[] Cand = new float[48];
+
+        /// <summary>Suma pol czesci wspolnych dymku z kartami powiekszonymi o odstep g; 0 - dymek nie dotyka zadnej karty.</summary>
+        private static float Overlap(float x, float y, float tw, float th, float g)
+        {
+            float sum = 0f;
+            for (int i = 0; i < _cards; i++)
+            {
+                float l = _card[i * 4] - g, t = _card[i * 4 + 1] - g, r = _card[i * 4 + 2] + g, b = _card[i * 4 + 3] + g;
+                float ow = Math.Min(x + tw, r) - Math.Max(x, l), oh = Math.Min(y + th, b) - Math.Max(y, t);
+                if (ow > 0f && oh > 0f) sum += ow * oh;
+            }
+            return sum;
+        }
+
+        /// <summary>Dymek wewnatrz innego dymku (przodek tez *TooltipWidget) - np. porownanie przedmiotow w ekwipunku.</summary>
+        private static bool Nested(Widget w)
+        {
+            var p = w.ParentWidget;
+            for (int i = 0; i < 40 && p != null; i++, p = p.ParentWidget)
+                if (p.GetType().Name.EndsWith("TooltipWidget", StringComparison.Ordinal)) return true;
+            return false;
+        }
+
+        private static string PosType(Widget w)
+        {
+            if (_pPos == null) _pPos = w.GetType().GetProperty("PositioningType");
+            var v = _pPos != null ? _pPos.GetValue(w, null) : null;
+            return v != null ? v.ToString() : "";
+        }
+
+        private static System.Reflection.PropertyInfo _pPos;
+
+        /// <summary>TooltipWidget.PositioningType = FollowMouse / FollowMouseMirrored (dymek idzie za kursorem) - wtedy kotwica z biezacej myszy.</summary>
+        private static bool Follows(Widget w)
+        {
+            return PosType(w).StartsWith("Follow", StringComparison.Ordinal);
+        }
+
+        private static float Clamp(float v, float a, float b) { return b < a ? a : v < a ? a : v > b ? b : v; }
+
+        /// <summary>Lancuch pierwszych dzieci (ramka, papier) z szerokoscia CoverChildren: MinWidth tak, zeby zewnetrzna ramka miala co najmniej MinW j.
+        /// (kazde kolejne dziecko mniej o swoje marginesy). Napis, lista albo inna polityka szerokosci - koniec lancucha.</summary>
+        private static void MinWidth(Widget tip)
+        {
+            float acc = 0f;
+            var c = tip.ChildCount > 0 ? tip.GetChild(0) : null;
+            for (int i = 0; i < 6 && c != null; i++)
+            {
+                if (c is TextWidget || c is ListPanel || c.WidthSizePolicy != SizePolicy.CoverChildren) break;
+                acc += c.MarginLeft + c.MarginRight;
+                float want = MinW - acc;
+                if (want < 40f) break;
+                if (c.MinWidth < want) c.MinWidth = want;
+                c = c.ChildCount > 0 ? c.GetChild(0) : null;
+            }
+        }
+
+        /// <summary>Prostokaty kart w pikselach (co 0,25 s), do 8 kart: warstwy ArmCard5 i MapMenuView. Recenzja r4: karta = widzet z Id ArmCard5Box /
+        /// GameMenuParent albo rodzic znacznika A299frame (pudlo karty w prefabach Card5, obozu, armii, lupow, menu Esc) - szerokosc z wiazan (@CardW)
+        /// nie ma znaczenia. Brak znacznika w warstwie - zapas: pierwszy widzet o szerokosci 0,38-0,6 i wysokosci 0,35-1,02 ekranu (jak 299r4).</summary>
+        private static void Cards(float H)
+        {
+            if (unchecked(Environment.TickCount - _cardAt) < 250) return;
+            _cardAt = Environment.TickCount;
+            _cards = 0;
+            var top = TaleWorlds.ScreenSystem.ScreenManager.TopScreen;
+            if (top == null) return;
+            CardOf(top.FindLayer<GauntletLayer>("ArmCard5"), H);
+            CardOf(top.FindLayer<GauntletLayer>("MapMenuView"), H);
+        }
+
+        private static readonly System.Collections.Generic.List<Widget> _q = new System.Collections.Generic.List<Widget>();
+
+        private static void Add(Widget w)
+        {
+            if (_cards * 4 + 4 > _card.Length) return;
+            float ww = _sx(w), hh = _sy(w);
+            if (ww < 40f || hh < 40f) return;
+            float x = _px(w), y = _py(w);
+            for (int i = 0; i < _cards; i++) if (_card[i * 4] == x && _card[i * 4 + 1] == y) return;   // ta sama karta drugi raz
+            int o = _cards * 4;
+            _card[o] = x; _card[o + 1] = y; _card[o + 2] = x + ww; _card[o + 3] = y + hh;
+            _cards++;
+        }
+
+        private static void CardOf(GauntletLayer gl, float H)
+        {
+            if (gl == null || _cards * 4 + 4 > _card.Length) return;
+            var ctx = gl.UIContext;
+            var root = ctx != null ? ctx.Root : null;
+            if (root == null || !root.IsVisible) return;
+            int before = _cards;
+            Widget guess = null;
+            _q.Clear();
+            _q.Add(root);
+            for (int i = 0; i < _q.Count && _q.Count < 3000; i++)
+            {
+                var w = _q[i];
+                if (i > 0)
+                {
+                    string id = w.Id;
+                    if (id == "ArmCard5Box" || id == "GameMenuParent") Add(w);
+                    else if (id == "A299frame" && w.ParentWidget != null) Add(w.ParentWidget);
+                    else if (guess == null)
+                    {
+                        float ww = _sx(w), hh = _sy(w);
+                        if (ww >= 0.38f * H && ww <= 0.6f * H && hh >= 0.35f * H && hh <= 1.02f * H) guess = w;
+                    }
+                }
+                for (int c = 0; c < w.ChildCount; c++) { var ch = w.GetChild(c); if (ch != null && ch.IsVisible) _q.Add(ch); }
+            }
+            _q.Clear();
+            if (_cards == before && guess != null) Add(guess);
+        }
     }
 }

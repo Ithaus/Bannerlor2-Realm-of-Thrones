@@ -146,6 +146,8 @@ namespace Armoury
         private static readonly Dictionary<BrushLayer, LayerOrig> _layerOrig = new Dictionary<BrushLayer, LayerOrig>();
 
         internal static int Applied { get { return _applied; } }
+        /// <summary>299r4 (R3-20): korzen warstwy paska (gdy styl nalozony) - prostokaty paneli dla NameplateDim; null bez stylu.</summary>
+        internal static Widget BarRoot299 { get { return _applied != 0 && !_rootHid ? _root : null; } }
         internal static string Note { get { return _lastNote; } }
 
         internal static void Stumble(string where, Exception e)
@@ -179,6 +181,7 @@ namespace Armoury
                     Sweep(want, orn);
                 }
                 if (_applied != 0) Frame();
+                FullHide(_applied != 0 && StylB299.IsB(_applied) && FullScreen299);   // 299r4 (R3-21): nad ekranem pelnym pasek schowany
                 ReleaseOld(false);
             }
             catch (Exception e) { Stumble("AppTick", e); }
@@ -300,6 +303,7 @@ namespace Armoury
         /// <summary>Drzewo zniknelo (nowy film) - zapisy dawnych widzetow bez znaczenia; zapisy pedzli fabryki zostaja.</summary>
         private static void Forget()
         {
+            FullHide(false);   // 299r4 (R3-21): schowany korzen paska z powrotem (ten sam korzen moze wrocic)
             InfoRestore();   // 624a: panel liczb schowany poza mapa wraca (ten sam widzet moze trafic do nowego drzewa)
             _root =_mapBar = _leftFrame = _center = _info = _launch = _army = _armyBtn = _infoContent = _mock = null;
             _shiftU = 0f;
@@ -700,8 +704,16 @@ namespace Armoury
         private static readonly string[] SpeedArt = { "speed_pause", "speed_play", "speed_fast", "speed_faster" };
         private static readonly float[] SpeedX = { 53f, 77f, 105f, 141f };
         // 299r3 (R2-16): w stylach B znaki biegu wieksze (x1.2 - znak ok. 18 j., pole 29 j.), srodki rozsuniete w tym samym pasie 39..162
-        private static readonly float[] SpeedXB = { 50f, 74f, 104f, 141f };
-        private const float SpeedScaleB = 1.2f;
+        // 299r4 (kryt-r3 R3-22: znaki biegu 14 px szare): w stylach B znaki x1.5 (znak ok. 22-24 px przy 1080p, mosiadz - obrazki speed_* stylu 6 z mosiadzu
+        // stylu 9, aktywny jasny), srodki wedlug szerokosci znakow (odstep ok. 4 j.) w pasie 34..156 - przed kolumna Ledger/Camp (od 158)
+        private static readonly float[] SpeedXB = { 52f, 74f, 101f, 137f };
+        private const float SpeedScaleB = 1.5f;
+        // 299r4 (R3-22): data 16 px (pismo 16 j., bylo 15 - ok. 13 px), pole 120 j. miedzy kolumna Army/Fleet (do -158) a tarcza (od -36)
+        private const float DateXB = -97.5f, DateWB = 120f, DateFontB = 16f;
+        // 299r4 (R3-22): pasek B 16 j. od lewego, prawego i dolnego brzegu ekranu (lewa nawigacja dotykala dolu i stala 5 px od brzegu); tlo nawigacji 58 j.
+        // (recenzja r4: 56 j. - gora 1008, 2,5 j. pod dolem karty po lewej 1005,5; bylo 58 = 0,5 j.); plakietki Army/Fleet/Ledger/Camp min. 68 x 32 j. (byly 60 x 24)
+        internal const float EdgeB = 16f;
+        private const float LeftBgHB = 56f, LaunchWB = 68f, LaunchHB = 32f, StripHB = 74f;
 
         private static int _navStyled, _iconsUpdated, _valuesStyled, _widgetFails;
         private static bool _fff;
@@ -756,7 +768,7 @@ namespace Armoury
                     _bgLeft = Slices(root.Context, a.Left, a.LeftL, a.LeftR);
                     _bgLeft.Id = "ArmBar623Left";
                     _bgLeft.WidthSizePolicy = SizePolicy.Fixed; _bgLeft.HeightSizePolicy = SizePolicy.Fixed;
-                    _bgLeft.SuggestedHeight = 62f;
+                    _bgLeft.SuggestedHeight = StylB299.IsB(Wanted) ? LeftBgHB : 62f;
                     _bgLeft.HorizontalAlignment = HorizontalAlignment.Left; _bgLeft.VerticalAlignment = VerticalAlignment.Bottom;
                     _bgLeft.DoNotAcceptEvents = false;   // 623k: margines nawigacji tez zaslania mape
                     parent.AddChildAtIndex(_bgLeft, parent.GetChildIndex(_mapBar));   // przed nawigacja - rysowane pod przyciskami
@@ -764,6 +776,14 @@ namespace Armoury
                 else SetSlices(_bgLeft, a.Left, a.LeftL, a.LeftR);
             }
             if (_launch != null) StyleLaunch(a);
+            // 299r4 (R3-22): caly pasek B 16 j. od brzegow (kontener nawigacji, zegara, liczb i zbiorki - rodzic MapBar); zapis marginesow - Off oddaje gre
+            if (parent != null && StylB299.IsB(Wanted))
+            {
+                var ps = Save(parent, MAlign);
+                if (parent.MarginLeft != ps.ML + EdgeB) parent.MarginLeft = ps.ML + EdgeB;
+                if (parent.MarginRight != ps.MR + EdgeB) parent.MarginRight = ps.MR + EdgeB;
+                if (parent.MarginBottom != ps.MB + EdgeB) parent.MarginBottom = ps.MB + EdgeB;
+            }
             // ---- prawe liczby
             if (_info == null) _info = root.FindChild("InfoBarWidget", true);
             if (_info != null)
@@ -1033,13 +1053,14 @@ namespace Armoury
             {
                 Save(date, MLayout);
                 date.HorizontalAlignment = HorizontalAlignment.Center; date.VerticalAlignment = VerticalAlignment.Center;
-                date.PositionXOffset = DateX; date.PositionYOffset = RowY; date.SuggestedWidth = DateW; date.SuggestedHeight = DateH;
+                bool db = StylB299.IsB(Wanted);
+                date.PositionXOffset = db ? DateXB : DateX; date.PositionYOffset = RowY; date.SuggestedWidth = db ? DateWB : DateW; date.SuggestedHeight = DateH;
                 date.WidthSizePolicy = SizePolicy.Fixed; date.HeightSizePolicy = SizePolicy.Fixed;
                 var b = Own(date);
                 if (b != null)
                 {
                     b.FontColor = a.Text;
-                    b.FontSize = (int)DateFont;
+                    b.FontSize = (int)(db ? DateFontB : DateFont);
                     b.TextHorizontalAlignment = TextHorizontalAlignment.Center;
                     b.TextVerticalAlignment = TextVerticalAlignment.Center;
                 }
@@ -1101,7 +1122,8 @@ namespace Armoury
         {
             var s = _launch;
             Save(s, MLayout);
-            s.SuggestedWidth = StripW; s.SuggestedHeight = StripH; s.MarginBottom = 2f;
+            bool lb = StylB299.IsB(Wanted);
+            s.SuggestedWidth = StripW; s.SuggestedHeight = lb ? StripHB : StripH; s.MarginBottom = 2f;
             bool rebuild = _launchBtns.Count == 0;
             for (int g = 0; g < s.ChildCount && g < 2; g++)
             {
@@ -1123,6 +1145,14 @@ namespace Armoury
                     if (btn == null || btn.ChildCount < 4) continue;
                     Save(btn, MLayout);
                     btn.MarginRight = 0f;
+                    if (lb)
+                    {
+                        // 299r4 (R3-22): plakietka min. 68 x 32 j. (napis Army/Fleet czytelny, cel myszy wiekszy)
+                        btn.WidthSizePolicy = SizePolicy.Fixed; btn.HeightSizePolicy = SizePolicy.Fixed;
+                        if (btn.SuggestedWidth < LaunchWB) btn.SuggestedWidth = LaunchWB;
+                        if (btn.SuggestedHeight < LaunchHB) btn.SuggestedHeight = LaunchHB;
+                        wrap.MarginTop = 1f; wrap.MarginBottom = 1f;
+                    }
                     var parch = btn.GetChild(0);
                     Save(parch, MSpr | MCol);
                     parch.Color = new Color(1f, 1f, 1f, 1f);
@@ -1172,6 +1202,15 @@ namespace Armoury
                 // 624: poza mapa (ekrany pelnoekranowe) lewy panel "sam sznur" - bez arrasu i choragwi (plan 624 pkt 0.4); na mapie wedlug ozdobnikow
                 if (a.LeftPlain != null) SetSlices(_bgLeft, onMap ? a.Left : a.LeftPlain, onMap ? a.LeftL : a.LeftPlainL, onMap ? a.LeftR : a.LeftPlainR);
             }
+            if (_info != null && StylB299.IsB(_applied))
+            {
+                // 299r4 (R3-22): pasek B podniesiony o EdgeB - zwiniety panel liczb (gra chowa 36 j. pod dolem ekranu, stan Default PositionYOffset 36)
+                // pokazywalby gorna czesc drugiego rzedu; zejscie o EdgeB proporcjonalnie do zwiniecia (rozwiniety 0 -> 16 j. nad dolem, zwiniety -> jak u gry)
+                var isn = Save(_info, MAlign);
+                float t = Math.Max(0f, Math.Min(1f, _info.PositionYOffset / 36f));
+                float mb = isn.MB - EdgeB * t;
+                if (Math.Abs(_info.MarginBottom - mb) > 0.25f) _info.MarginBottom = mb;
+            }
             if (_bgRight != null && _infoContent != null)
             {
                 float sx = SizeX(_infoContent);
@@ -1197,6 +1236,96 @@ namespace Armoury
                 var s = a.Get(k);
                 if (s != null && !ReferenceEquals(l.Parch.Sprite, s)) l.Parch.Sprite = s;
             }
+        }
+
+
+        // ------------------------------------------------------------ 299r4 (kryt-r3 R3-21): ekrany pelne bez paska mapy
+
+        private static readonly string[] FullTypes =
+        {
+            "GauntletCharacterDeveloperScreen", "GauntletInventoryScreen", "GauntletPartyScreen", "GauntletQuestsScreen", "GauntletClanScreen",
+            "NavalGauntletClanScreen", "GauntletKingdomScreen", "GauntletPortScreen", "GauntletCraftingScreen",
+        };
+        private static readonly string[] FullLayers = { "BannerKingsMapView", "BannerKingsScreen" };
+        private static readonly Dictionary<Type, bool> _fullType = new Dictionary<Type, bool>();
+        private static int _fullAt = Environment.TickCount - 100000, _fullLogs;
+        private static bool _full, _rootHid, _rootVisBefore;
+        private static Widget _rootHidW;
+
+        /// <summary>299r4 (R3-21): na wierzchu ekran pelny - postac, ekwipunek, druzyna, zadania, rod, krolestwo, port, kuznia (typ TopScreen po nazwie, jak
+        /// ScreenSkin624.ScreenOf), encyklopedia albo okna Banner Kings (warstwy BannerKingsMapView / BannerKingsScreen na mapie). Co 0,15 s.</summary>
+        internal static bool FullScreen299
+        {
+            get
+            {
+                if (unchecked(Environment.TickCount - _fullAt) < 150) return _full;
+                _fullAt = Environment.TickCount;
+                bool f = false;
+                try
+                {
+                    var top = ScreenManager.TopScreen;
+                    if (top != null)
+                    {
+                        var t = top.GetType();
+                        if (!_fullType.TryGetValue(t, out f))
+                        {
+                            for (Type x = t; x != null && !f; x = x.BaseType) f = Array.IndexOf(FullTypes, x.Name) >= 0;
+                            _fullType[t] = f;
+                        }
+                        var ms = top as SandBox.View.Map.MapScreen;
+                        if (!f && ms != null)
+                        {
+                            var em = ms.EncyclopediaScreenManager;
+                            if (em != null && em.IsEncyclopediaOpen) f = true;
+                            for (int i = 0; i < FullLayers.Length && !f; i++)
+                            {
+                                var gl = ms.FindLayer<TaleWorlds.Engine.GauntletUI.GauntletLayer>(FullLayers[i]);
+                                var r = gl != null && gl.UIContext != null ? gl.UIContext.Root : null;
+                                if (r != null && r.IsVisible && Shown(r)) f = true;   // recenzja r4: widoczne dziecko, nie sama liczba dzieci (ukryty film BK w warstwie)
+                            }
+                        }
+                    }
+                }
+                catch (Exception e) { Stumble("FullScreen299", e); f = false; }
+                _full = f;
+                return f;
+            }
+        }
+
+        /// <summary>Recenzja r4: korzen warstwy ma widoczne dziecko o niezerowym rozmiarze (do 3 poziomow) - okno naprawde na ekranie.</summary>
+        private static bool Shown(Widget w, int depth = 0)
+        {
+            for (int i = 0; i < w.ChildCount; i++)
+            {
+                var c = w.GetChild(i);
+                if (c == null || !c.IsVisible) continue;
+                float x, y, r, b;
+                if ((c.ChildCount == 0 || depth >= 2) && GlobalSkin299.RectOf(c, out x, out y, out r, out b) && r - x > 1f && b - y > 1f) return true;
+                if (depth < 2 && Shown(c, depth + 1)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>299r4 (R3-21): korzen warstwy paska (nawigacja, zegar, liczby, zbiorka, nasze tla) niewidoczny nad ekranem pelnym - gra wlacza warstwe
+        /// paska nad tymi ekranami, a jej wiazania (IsInfoBarEnabled) przywracaly panel liczb po InfoOffMap. Korzen UIContext nie ma wiazan gry - zapis
+        /// widocznosci i powrot po zamknieciu ekranu, przy Off, nowym drzewie i koncu gry. Pomiar BarRects624 widzi wtedy brak paska (linia gry).</summary>
+        private static void FullHide(bool hide)
+        {
+            if (hide && _root != null)
+            {
+                if (!_rootHid || !ReferenceEquals(_rootHidW, _root))
+                {
+                    if (_rootHid) FullHide(false);
+                    _rootHid = true; _rootHidW = _root; _rootVisBefore = _root.IsVisible;
+                    if (_fullLogs < 3) { _fullLogs++; Log.Info(P + "299r4: ekran pelny (" + (ScreenManager.TopScreen != null ? ScreenManager.TopScreen.GetType().Name : "?") + ") - pasek mapy schowany do jego zamkniecia."); }
+                }
+                if (_root.IsVisible) _root.IsVisible = false;
+                return;
+            }
+            if (!_rootHid) return;
+            _rootHid = false;
+            try { if (_rootHidW != null) _rootHidW.IsVisible = _rootVisBefore; } catch { }
+            _rootHidW = null;
         }
 
         private static bool _infoHid, _infoVisBefore;

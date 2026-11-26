@@ -271,13 +271,14 @@ namespace Armoury
             if (Campaign.Current != null) ReadKeys();
             MapScreen ms = Campaign.Current != null ? ScreenManager.TopScreen as MapScreen : null;
             bool onMap = ms != null;
+            bool full = Campaign.Current != null && StylB299.IsB(MapBarSkin623.Wanted) && MapBarSkin623.FullScreen299;   // 299r4 (R3-21)
             if (onMap && !_campLine) CampaignLine();
             // 623i: dziennik na pergaminie po prawej (klucz ParchmentLog623) - mapa bez okien i bez okna wydarzenia; zasilany z MessageHistory gry, niezalezny od widzetu gry
             bool storyOn = onMap && StoryPictures.EventWindowOnStack();
-            bool clean = onMap && NoWindows(ms);
+            bool clean = onMap && !full && NoWindows(ms);
             // 623s2: karta decyzji na srodku (Card5Ask) nie zdejmuje pergaminu - stoi po prawej nad paskiem, poza karta; bez tego wracal goly dziennik gry
             // (lewy dolny rog, na karcie menu osady pelnej wysokosci) albo nie bylo zadnego dziennika ani przycisku Log
-            bool ours = ParchStep(ms, onMap && !storyOn && (clean || NoWindows(ms, true)));
+            bool ours = ParchStep(ms, onMap && !storyOn && !full && (clean || NoWindows(ms, true)));
             if (!Alive())
             {
                 if (_w != null && _pos != PosGame) { try { _w.MarginLeft = _origLeft; _w.MarginBottom = _origBottom; } catch { } }   // odpadly widzet - marginesy prefabu
@@ -289,7 +290,10 @@ namespace Armoury
             }
             // noc 21/22.10 (zrzut 103c): okno wydarzenia ROT albo Kroniki na stosie stanow - dziennik schowany pod tym samym kluczem co przesuniecie (w rogu
             // nachodzil na tekst okna); po zamknieciu okna wraca. Dziennik nie ma powiazania IsVisible w prefabie - zmieniamy tylko my.
-            bool story = (_kClear || _kFrame) && storyOn;
+            bool storyWin = (_kClear || _kFrame) && storyOn;
+            // 299r4 (R3-21): nad ekranem pelnym (postac, ekwipunek, druzyna, krolestwo, encyklopedia, BK...) w stylu paska B dziennik gry schowany - linie
+            // "You have gained..." rysowaly sie na tresci ekranu; po zamknieciu ekranu wraca
+            bool story = storyWin || full;
             // 623i: dziennik gry schowany, gdy stoi nasz pergamin - chyba ze gracz przeglada albo pisze w dzienniku gry (wtedy jak zawsze)
             bool oursHide = ours && !Reading();
             if (story != _hiddenStory || oursHide != _hiddenOurs)
@@ -297,7 +301,7 @@ namespace Armoury
                 try
                 {
                     _w.IsVisible = !(story || oursHide);
-                    if (story && !_hiddenStory && ++_storyHides <= 3) Log.Info(P + "okno wydarzenia na wierzchu - dziennik schowany do jego zamkniecia (" + _storyHides + ". raz w sesji).");
+                    if (storyWin && !_hiddenStory && ++_storyHides <= 3) Log.Info(P + "okno wydarzenia na wierzchu - dziennik schowany do jego zamkniecia (" + _storyHides + ". raz w sesji).");
                     if (oursHide != _hiddenOurs && ++_oursLogs <= 4) Log.Info(P + (oursHide ? "dziennik gry schowany - stoi dziennik na pergaminie po prawej (623i)." : "dziennik gry z powrotem (pergamin 623i niepokazany albo gracz przeglada dziennik)."));
                     _hiddenStory = story;
                     _hiddenOurs = oursHide;

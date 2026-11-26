@@ -9,7 +9,7 @@
 # panelu nie byl powiekszany (skarga Jeffa: "brzydkie piksele/plamy" pergaminu = mala tekstura rozciagnieta). Lewy 1240 px (nawigacja ok. 620 j.),
 # srodek 944 px (MapBarSkin623.CW = 472 j.), prawy 1440 px (liczby ok. 712 j.); wysokosci jak wzor (62 / 86 / 100 j.).
 # Ikony: B4 i B2 - mosiezne ikony stylu 9 (jak na makietach). C1 - nawigacja i przycisk zbiorki w mosiadzu (stoja w gniazdach z zelaza), a ikony
-# liczb (info_*), bieg czasu (speed_*) i strzalka rozwijania stoja na pergaminie - ciemny atrament z jasnym brzegiem (makieta C1, tryb 'ink').
+# liczb (info_*) i strzalka rozwijania stoja na pergaminie - ciemny atrament z jasnym brzegiem (makieta C1, tryb 'ink'); bieg czasu (speed_*) od 299r4 mosiadz.
 # Napisy C1: liczby i data ciemnym atramentem (manifest colours.text), przyciski Army/Fleet/Ledger/Camp z zelaza z jasnym napisem.
 # Uruchom z korzenia repo: python -I tools/stylB/pasek_rodzina.py [6 7 8] [--podglad <zdjecie 4K stylu 6> <katalog>]
 import os, sys, math, json, copy
@@ -530,6 +530,25 @@ def ink_icon(src, level='normal'):
     return out
 
 
+def brass_state(src, level):
+    """299r4 (recenzja): stan ikony biegu czasu z czystej ikony mosieznej. Spoczynek: jasnosc 0,74 i cieplejszy odcien (nie szary);
+    najechanie: 1,0 i jasna poswiata 0,30; wybrany: 1,10 i ciemny obrys atramentem 0,55 (jasna poswiata na pergaminie ginie)."""
+    A = src[..., 3]
+    rgb = src[..., :3].copy()
+    k, glow = {'rest': (0.74, 0.0), 'hover': (1.0, 0.45), 'selected': (1.10, 0.55)}[level]
+    rgb = np.clip(rgb * k, 0, 1)
+    if level == 'rest':
+        warm = np.array([1.0, 0.93, 0.78], np.float32)
+        rgb = np.clip(rgb * warm[None, None], 0, 1)
+    body = to_rgba(rgb * 255, A)
+    if glow <= 0:
+        return body
+    halo = np.clip(0.55 * C.dilate(A, 3) + 0.45 * C.dilate(A, 5) - A, 0, 1) * glow
+    ring = hexc('#2a1808') if level == 'selected' else hexc('#fff0c0')   # wybrany: ciemny obrys atramentem (na pergaminie widac), najechanie: jasna poswiata
+    out = to_rgba(np.zeros(A.shape + (3,), np.float32) + ring, halo)
+    return C.over(out, body)
+
+
 # ---------------------------------------------------------------- zestaw
 def load9():
     with open(os.path.join(SRC9, 'manifest.json'), encoding='utf-8') as f:
@@ -588,9 +607,11 @@ def build(style):
         elif style == 6 and (k.startswith('info_') or k == 'extend_arrow'):
             I[k] = ink_icon(cut9(m9, at9, k), 'normal')
         elif style == 6 and k.startswith('speed_'):
+            # 299r4 (kryt-r3 R3-22) + recenzja: bieg czasu stylu 6 w mosiadzu z czystej wersji 'selected' stylu 9 (bez kreskowania spoczynku);
+            # stany rozne jasnoscia i poswiata: spoczynek ciemny cieply mosiadz, najechanie jasny + slaba poswiata, wybrany najjasniejszy + poswiata
             parts = k.split('_')
-            lv = {'hover': 'hover', 'selected': 'selected'}.get(parts[-1], 'soft')
-            I[k] = ink_icon(cut9(m9, at9, k), lv)
+            lv = parts[-1] if parts[-1] in ('hover', 'selected') else 'rest'
+            I[k] = brass_state(cut9(m9, at9, 'speed_' + parts[1] + '_selected'), lv)
         else:
             I[k] = cut9(m9, at9, k)   # ikony nawigacji, ikony ogolne, slonce, zbiorka, rozeta - mosiadz stylu 9 (jak makiety)
     return m9, I
