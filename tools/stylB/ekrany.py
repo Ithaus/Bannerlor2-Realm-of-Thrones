@@ -732,12 +732,12 @@ def kit_images():
     out = {}
     for st, sfx in (('n', ''), ('h', '_h'), ('p', '_p'), ('d', '_d')):
         out['kit_done' + sfx] = (f(P.btn3('iron', st, 45, 580, 104)), {'game_w': 290, 'game_h': 52, 'nine_slice': {'left': 48, 'right': 48},
-                                 'desc': 'pas akcji 624: Done glowny (zelazo, mosiadz 3 j.) ' + st})
+                                 'b_only': True, 'desc': 'pas akcji 624: Done glowny (zelazo, mosiadz 3 j.) ' + st})
         out['kit_cancel' + sfx] = (f(P.btn3('leather', st, 46, 320, 104)), {'game_w': 160, 'game_h': 52, 'nine_slice': {'left': 40, 'right': 40},
-                                   'desc': 'pas akcji 624: Cancel wtorny (skora, mosiadz 2 j.) ' + st})
+                                   'b_only': True, 'desc': 'pas akcji 624: Cancel wtorny (skora, mosiadz 2 j.) ' + st})
     for st, sfx in (('n', ''), ('h', '_h'), ('p', '_p'), ('d', '_d')):
         out['kit_reset' + sfx] = (f(P.round_btn(100, 43, field='#2a2622', state=st)), {'game_w': 50, 'game_h': 50,
-                                  'desc': 'pas akcji 624: Reset - kuty medalion ' + st})
+                                  'b_only': True, 'desc': 'pas akcji 624: Reset - kuty medalion ' + st})
     # kontrola kontrastu nieaktywnego Done: napis #8a7656 na srodku pola (WCAG >= 3:1) i pole ciemniejsze niz aktywny
     def lum(rgb):
         v = np.where(rgb <= 0.03928, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
