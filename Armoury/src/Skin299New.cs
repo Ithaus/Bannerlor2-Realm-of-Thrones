@@ -19,6 +19,10 @@ namespace Armoury
     ///       zelazo+mosiadz z kutymi narozami i pergamin B (arkusz "sheet" wspolnej grafiki ekranow stylu B - ta sama co ekrany 624), zakladki i przyciski
     ///       akcji w skorze z mosiezna obwodka z jasnym napisem, X 44 j. na narozu; okno startu kampanii BK - karty w skorze B z mosiezna obwodka
     ///       (wybrana: szersza obwodka i poswiata mosiadzu, bez pomaranczu). Skin299New.Bk.cs.
+    ///   299r2-nowe (kryt-r1 N1/N3/N4/N9): (4) okno wydarzenia ROT (EventScreen) - arkusz B zamiast kamienia, tekst atramentem, okno bez obrazu
+    ///       krotsze; (5) lista wojen fabularnych ROT (warstwa globalna) - tytul na gorze, wiersze w skorze B z listwa wojny, pola herbu;
+    ///       (6) ksiega Living Economy (BEE_Ledger) - arkusz B, zakladki i Close w skorze, tabela atramentem; menu - logo w kartuszu, naroza,
+    ///       separatory opcji, rycina w dolnej pustce.
     ///   (3) dziennik kampanii (ArmParchLog623, warstwa "ArmParchLog623"): arkusz B bez narozy, naglowek na skorzanej belce z jasnym napisem, kute
     ///       (mosiezne) ikony zwin/zamknij, zamkniety "Log" jako plakietka skory z mosiezna obwodka. Skin299New.Log.cs.
     /// DROGA jak ScreenSkin624: tylko zmiany w czasie dzialania na zywym drzewie widzetow z zapisem (Scr624Ctx: Sprite, Color, IsVisible, rozmiar,
@@ -55,6 +59,7 @@ namespace Armoury
         private static readonly View _menu = new View("menu glowne");
         private static readonly View _bk = new View("okna Banner Kings");
         private static readonly View _log = new View("dziennik");
+        // 299r2-nowe: okno wydarzenia ROT (Skin299New.Event.cs), wojny fabularne ROT (Skin299New.Wars.cs), ksiega Living Economy (Skin299New.Ledger.cs)
 
         private static Skin299NewAssets _art;      // Nowe299 (menu, karty)
         private static int _artFail;               // 0 - nie probowano, 1 - zle pliki, 2 - wczytane
@@ -113,7 +118,8 @@ namespace Armoury
                 _acc += dt;
                 // okno BK / dziennik: nowe drzewo widac co klatke (tani test warstw ekranu) - skorka od razu, bez blysku wygladu gry
                 var top = ScreenManager.TopScreen;
-                bool fresh = _lastOn && (Fresh(_bk, top, BkLayer) || Fresh(_log, top, LogLayer));
+                bool fresh = _lastOn && (Fresh(_bk, top, BkLayer) || Fresh(_log, top, LogLayer) || Fresh(_event, top, EventLayer)
+                                         || Fresh(_ledger, top, LedgerLayer) || WarsFresh() || LedgerFresh());
                 if (_log.C.HasTree && !_log.C.Dead) _log.C.Frame();   // 299r2: arkusz dziennika (rodzenstwo panelu) za panelem co klatke - zwin/rozwin bez opoznienia
                 if (_acc < 0.5f && !fresh) return;
                 _acc = 0f;
@@ -124,6 +130,9 @@ namespace Armoury
                 bool b = StyleB();
                 BkTick(top, b);
                 LogTick(top, b);
+                EventTick(top, b);
+                WarsTick(b);
+                LedgerTick(top, b);
             }
             catch (Exception e) { Stumble("AppTick", e); }
         }
@@ -140,6 +149,9 @@ namespace Armoury
             Drop(_menu, why);
             Drop(_bk, why);
             Drop(_log, why);
+            Drop(_event, why);
+            Drop(_wars, why);
+            Drop(_ledger, why);
         }
 
         private static void Drop(View v, string why)

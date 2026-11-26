@@ -157,6 +157,8 @@ namespace Armoury
         /// warstwy - lancuch rodzicow do starego Root zostaje). Petla po kilku warstwach ekranu, bez alokacji.</summary>
         internal bool LayerLive()
         {
+            // 299r2-nowe: drzewo warstwy GLOBALNEJ (nie ma jej na liscie warstw ekranu) - zywa, gdy warstwa ma nadal ten sam korzen
+            if (GlobalTree) return Layer != null && Root != null && ReferenceEquals(Layer.UIContext != null ? Layer.UIContext.Root : null, Root);
             if (Owner == null || Layer == null || Root == null) return false;
             if (!ReferenceEquals(Layer.UIContext != null ? Layer.UIContext.Root : null, Root)) return false;
             var ls = Owner.Layers;
