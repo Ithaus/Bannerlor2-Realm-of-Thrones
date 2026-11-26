@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-299r3 - grafika EKRANU RODU i KUZNI w stylu B (paczka s624-rod-kuznia, usterki R2-41..R2-46): nisza lukowa za postacia, ornamenty naglowkow,
+299r3/299r4 - grafika EKRANU RODU i KUZNI w stylu B (paczka s624-rod-kuznia, usterki R2-41..R2-46): nisza lukowa za postacia, ornamenty naglowkow,
 medaliony (poziom rodu, herb przy tytule, korona partii), mosiezny pasek renomy, wyrozniony wiersz Finance, ramka Stags/Expected, sloty Assignees,
 pole wyboru i lista rozwijana B, karty ciemnej skory z mosiezna ramka (okienka kuzni), studnia listy, przyciski kuzni (mosiadz, glowny w zelazie,
 wyrazny nieaktywny), okno podgladu broni (gladkie tlo z winieta w ramie), punktor mosiezny, karta "Village works", rama herbu.
@@ -245,6 +245,51 @@ def banner_frame(seed):
     return c
 
 
+def m_shield(W, H, x0, y0, w, h):
+    """299r4 (R3-60): maska tarczy (heater): gora prosta z zaokraglonymi rogami, boki proste do 52% wysokosci, dol lukami do ostrza."""
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    u = (xx + 0.5 - x0) / w
+    v = (yy + 0.5 - y0) / h
+    k = 0.52
+    t = np.clip((v - k) / (1 - k), 0, 1)
+    hw = np.where(v < k, 0.5, 0.5 * np.sqrt(np.clip(1 - t ** 1.6, 0, 1)))
+    inside = (np.abs(u - 0.5) <= hw) & (v >= 0) & (v <= 1)
+    m = inside.astype(np.float32)
+    # rogi u gory zaokraglone (promien 6% szerokosci)
+    r = 0.06
+    for cx in (r, 1 - r):
+        corner = (v < r) & (np.abs(u - cx) > 0) & (((u < r) & (cx == r)) | ((u > 1 - r) & (cx != r)))
+        d = np.sqrt(((u - cx) * w) ** 2 + ((v - r) * h) ** 2)
+        m = np.where(corner & (d > r * w), 0.0, m)
+    return blur(m, 0.7)
+
+
+def shield(seed):
+    """299r4 (R3-60): maska herbu rodu - biala tarcza (alfa = ksztalt); tekstura herbu z gry nakladana w kodzie (MaskedTextureWidget)."""
+    W, H = 210, 252
+    c = Canvas(W, H)
+    c.paint('#ffffff', m_shield(W, H, 0, 0, W, H))
+    return c
+
+
+def shield_frame(seed):
+    """299r4 (R3-60): rama tarczy herbu: kute zelazo 7 j. z mosiezna listwa 1,5 j. po wewnetrznej i nitami w rogach; srodek przezroczysty
+    (otwor = maska tarczy 105x126 j. przesunieta o 8 j. - rama zachodzi 1 j. na brzeg herbu)."""
+    W, H = 242, 284
+    c = Canvas(W, H)
+    pad = 16
+    outer = m_shield(W, H, 2, 2, W - 4, H - 4)
+    hole = m_shield(W, H, pad + 2, pad + 2, W - 2 * pad - 4, H - 2 * pad - 4)
+    strip = m_shield(W, H, pad - 2, pad - 2, W - 2 * pad + 4, H - 2 * pad + 4)
+    shadow(c, outer, 0, 4, 5, 0.55)
+    iron_obj(c, np.clip(outer - strip, 0, 1), seed, 4)
+    brass_obj(c, np.clip(strip - hole, 0, 1), seed + 1, 1.5)
+    for x, y in ((13, 13), (W - 13, 13)):
+        rivet(c, x, y, 9, 'brass', seed + x + y)
+    rivet(c, W / 2.0, H - 12, 8, 'brass', seed + 7)
+    return c
+
+
 # ------------------------------------------------------------------ kuznia
 
 def card(state, seed):
@@ -313,6 +358,45 @@ def act(state, seed):
         c.paint(BRASS_LO, np.clip(inner - shrink(inner, 4), 0, 1) * 0.7)
     for x in (34, W - 34):
         rivet(c, x, H / 2, 9, 'brass' if state != 'd' else 'iron', seed + x)
+    return c
+
+
+def main_btn(state, seed):
+    """299r4 (R3-10/R3-62/R3-63): przycisk GLOWNY B (glowny przycisk kuzni, Done okienek): plyta kutego zelaza, mosiezny rant 3 j. wewnatrz
+    zelaznej krawedzi, mosiezne nity; napis jasny #ead6a2 (kod). Nieaktywny: samo zelazo (rant zelazny, bez mosiadzu), ciemniej."""
+    W, H = 580, 104
+    c = Canvas(W, H)
+    A = m_chamfer(W, H, 4, 6, W - 4, H - 6, 22)
+    shadow(c, A, 0, 4, 5, 0.6)
+    base = {'n': '#34302b', 'h': '#403a33', 'p': '#29261f', 'd': '#22201d'}[state]
+    iron_obj(c, A, seed, 5, base=base)
+    rim_o = m_chamfer(W, H, 10, 12, W - 10, H - 12, 18)
+    rim_i = m_chamfer(W, H, 16, 18, W - 16, H - 18, 14)
+    if state == 'd':
+        iron_obj(c, np.clip(rim_o - rim_i, 0, 1), seed + 2, 2, base='#2c2925', rim=False)
+    else:
+        dim = {'n': 1.0, 'h': 1.15, 'p': 0.85}[state]
+        brass_obj(c, np.clip(rim_o - rim_i, 0, 1), seed + 2, 2, dim=dim)
+    c.paint('#000000', blur(np.clip(1 - rim_i, 0, 1), 5) * rim_i * 0.35)
+    for x in (34, W - 34):
+        rivet(c, x, H / 2, 9, 'brass' if state != 'd' else 'iron', seed + x)
+    return c
+
+
+def sec_btn(state, seed):
+    """299r4 (R3-10/R3-63): przycisk WTORNY B (Cancel okienek kuzni): gladka ciemna skora, mosiezny rant 2 j.; napis jasny #ead6a2 (kod)."""
+    W, H = 240, 64
+    c = Canvas(W, H)
+    A = m_chamfer(W, H, 2, 3, W - 2, H - 3, 10)
+    shadow(c, A, 0, 2, 3, 0.5)
+    dim = {'n': 1.0, 'h': 1.15, 'p': 0.85, 'd': 0.7}[state]
+    brass_obj(c, A, seed, 2, dim=dim if state != 'd' else 0.6)
+    inner = m_chamfer(W, H, 6, 7, W - 6, H - 7, 8)
+    c.paint(np.clip(tex_leather(W, H, seed + 3, '#3a2619') * dim, 0, 1), inner)
+    c.paint('#000000', blur(np.clip(1 - inner, 0, 1), 3) * inner * 0.4)
+    if state == 'd':
+        g = c.rgb.mean(-1, keepdims=True)
+        c.rgb = c.rgb * 0.5 + g * 0.5
     return c
 
 
@@ -404,6 +488,8 @@ def main():
     add('field_h', field(214, True), (60, 36), 'pole listy rozwijanej B - hover', n9(20))
     add('inset', inset(215), (48, 48), 'karta na pergaminie (Village works)', n9(24))
     add('banner_frame', banner_frame(216), (120, 180), 'rama herbu rodu', {'left': 40, 'right': 40, 'top': 40, 'bottom': 40})
+    add('shield', shield(217), (105, 126), '299r4: maska herbu rodu - tarcza (warstwa Default pedzla MaskedTextureWidget)')
+    add('shield_frame', shield_frame(218), (121, 142), '299r4: rama tarczy herbu (zelazo, mosiezna listwa, nity)')
     for st, sfx in (('n', ''), ('h', '_h'), ('s', '_s')):
         add('card' + sfx, card(st, 220), (48, 48), 'karta okienka kuzni ' + st, n9(24))
     add('well', well(221), (48, 48), 'studnia listy okienka kuzni', n9(24))
@@ -411,6 +497,9 @@ def main():
         add('fbtn' + sfx, fbtn(st, 222), (120, 32), 'przycisk kuzni (mosiadz) ' + st, {'left': 36, 'right': 36})
         add('act' + sfx, act(st, 223), (290, 52), 'glowny przycisk kuzni / Done ' + st, {'left': 48, 'right': 48})
     add('view', view(224), (128, 128), 'okno podgladu broni: tlo z winieta w ramie', n9(64))
+    for st, sfx in (('n', ''), ('h', '_h'), ('p', '_p'), ('d', '_d')):
+        add('main' + sfx, main_btn(st, 227), (290, 52), '299r4: przycisk glowny B (zelazo + mosiezny rant 3 j.) ' + st, {'left': 48, 'right': 48})
+        add('sec' + sfx, sec_btn(st, 228), (120, 32), '299r4: przycisk wtorny B (ciemna skora + mosiezny rant 2 j.) ' + st, {'left': 36, 'right': 36})
     add('dot', dot(225), (8, 8), 'punktor mosiezny')
     add('bar_well', bar_well(226), (32, 64), 'loze paska trudnosci kuzni (matowe zelazo)', {'left': 16, 'right': 16, 'top': 16, 'bottom': 16})
 
@@ -427,7 +516,7 @@ def main():
         atlas.paste(im, pos[n])
         meta[n]['atlas'] = {'x': pos[n][0], 'y': pos[n][1], 'w': im.width, 'h': im.height}
     atlas.save(os.path.join(OUT, 'atlas.png'), optimize=True)
-    man = {'version': '299r3-rod', 'atlas': {'file': 'atlas.png', 'w': aw, 'h': ah}, 'images': meta,
+    man = {'version': '299r4-rod', 'atlas': {'file': 'atlas.png', 'w': aw, 'h': ah}, 'images': meta,
            'colours': {'head': '#6b4a2a', 'ochre': '#c9a04e', 'diff': '#3f6b2a', 'on_iron': '#e6d2a0', 'on_iron_off': '#a8987a'}}
     with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump(man, f, indent=1, sort_keys=True)
