@@ -698,7 +698,7 @@ def input_well(w, h, seed=111, rim='iron', rim_px=2.0, base='#1c110a'):
     return _fin(rgba(col, A))
 
 
-def dropdown_plate(w, h, seed=191, state='normal'):
+def dropdown_plate(w, h, seed=191, state='normal', arrow=False):
     """299r4 (R3-11): lista rozwijana / selektor B - gladka skora (jasniejsza u gory, nie czarna belka) w mosieznej ramie 2 px
     z ciemnym rowkiem do srodka; jasny tekst gry czytelny (pole ok. #3a2416)."""
     W, H = w * SS, h * SS
@@ -714,7 +714,16 @@ def dropdown_plate(w, h, seed=191, state='normal'):
     rimc = bevel_rim(br, d, nx, ny, 0.5 * SS, rw - 0.5 * SS, rim='brass', hi=0.5, lo=0.7)
     col = np.where((d < rw)[..., None], rimc, fc)
     col = mixc(col, '#120a04', band01(d, rw, rw + 1.0 * SS) * 0.85)
-    return _fin(rgba(col, A))
+    img = rgba(col, A)
+    if arrow:
+        # 299r4b (recenzja R3-11): mosiezna strzalka w dol w prawym koncu (koniec 16 px nie jest rozciagany w 9-slice)
+        D = int(10 * SS)
+        gm = glyph_mask('down', D)
+        tmp = np.zeros((H, W), np.float32)
+        y0, x0 = (H - D) // 2, W - int(4 * SS) - D
+        tmp[y0:y0 + D, x0:x0 + D] = gm
+        img = emboss_glyph(img, tmp, depth=SS)
+    return _fin(img)
 
 
 def scroll_handle(w, h, seed=301, state='normal'):

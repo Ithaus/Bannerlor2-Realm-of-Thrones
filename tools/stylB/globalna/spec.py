@@ -98,7 +98,7 @@ add('CharacterDeveloper\\SkillBackgrounds\\skill_card_selection', 1, 'karty', 'f
 PRI = dict(field='forged', rim='pale', rim_px=3.0, inner_line=True)
 SEC = dict(field='leather', rim='brass', rim_px=2.0, rim_level=0.80, field_level=0.80)
 # 299r3 (R2-3): niszczacy - Popup.Button.Base mnozy ColorFactor 1.1, rant ciemnego zelaza bez jasnej fazy (bialy kontur na zdjeciu)
-DES = dict(field='wax', rim='darkiron', nail=False, level=0.78, rim_px=2.0)
+DES = dict(field='wax', rim='darkiron', nail=False, level=1.08, rim_px=2.0)   # 299r4b (recenzja): srednia pola ok. #8a1a14 (bylo 0.78 = #65130f)
 
 
 def btn(name, kind, seed, state='normal', box=None, optional=False, **kw):
@@ -368,8 +368,8 @@ for nm, kind, st in (('btn_primary', 'P', 'normal'), ('btn_primary_hover', 'P', 
     d.update(seed=401 + ('PSD'.index(kind)), state=st)
     add('Arm299\\' + nm, 2, 'nazwane', 'hnine', (R.plate, d), nine=[40, 40, 0, 0], own=(300, 64, (40, 40, 0, 0)))
 add('Arm299\\field', 1, 'nazwane', 'nine', (R.input_well, dict(seed=411, rim='brass', rim_px=1.0, base='#2a1a0e')), c=32, own=(48, 48, (8, 8, 8, 8)), nine_px=(8, 8, 8, 8))
-add('Arm299\\dropdown', 4, 'nazwane', 'hnine', (R.dropdown_plate, dict(seed=412)), nine=[16, 16, 0, 0], own=(240, 40, (16, 16, 0, 0)))
-add('Arm299\\dropdown_hover', 4, 'nazwane', 'hnine', (R.dropdown_plate, dict(seed=412, state='hover')), nine=[16, 16, 0, 0], own=(240, 40, (16, 16, 0, 0)))
+add('Arm299\\dropdown', 4, 'nazwane', 'hnine', (R.dropdown_plate, dict(seed=412, arrow=True)), nine=[16, 16, 0, 0], own=(240, 40, (16, 16, 0, 0)))
+add('Arm299\\dropdown_hover', 4, 'nazwane', 'hnine', (R.dropdown_plate, dict(seed=412, state='hover', arrow=True)), nine=[16, 16, 0, 0], own=(240, 40, (16, 16, 0, 0)))
 add('Arm299\\check_empty', 2, 'nazwane', 'full', (R.check_box, dict(full=False, seed=413)), scale=2.0, own=(24, 24, ()))
 add('Arm299\\check_full', 2, 'nazwane', 'full', (R.check_box, dict(full=True, seed=413)), scale=2.0, own=(24, 24, ()))
 add('Arm299\\scroll_handle', 4, 'nazwane', 'nine', (R.scroll_handle, dict(seed=414)), c=8, own=(12, 24, (5, 5, 8, 8)), nine_px=(5, 5, 8, 8))

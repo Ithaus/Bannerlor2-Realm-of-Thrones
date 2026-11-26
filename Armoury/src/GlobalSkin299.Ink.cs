@@ -392,7 +392,8 @@ namespace Armoury
             "Standard.DialogCloseButtons.ButtonText", "Standard.TripleDialogCloseButtons.ButtonText", "Standard.TriplePopupCloseButtons.ButtonText",
             "Standard.BottomBigCloseButton.ButtonText", "MCM.Button.Text", "Crafting.History.Control.Button.Text", "CharacterDeveloper.PerkPopup.ButtonText",
             "Tournament.ControlButton.Text", "BoardGame.Button.Text", "Recruitment.RecruitAllButton.Text",
-            "Kingdom.Voter.TupleName.Text",   // menu Esc 623x (karty) - napisy przyciskow z cieniem 1 px pod katem 60 (podwojny obrys)
+            // 299r4b (recenzja pkt 1): "Kingdom.Voter.TupleName.Text" (menu Esc 623x) usuniety - to pedzel ekranu krolestwa (zakres s624-krol-encyk);
+            // menu 623x ma uzyc wlasnego pedzla (np. Arm299.Button.Text)
         };
         private const string ButtonFont299 = "Galahad";
 
@@ -401,7 +402,29 @@ namespace Armoury
             internal Style Style;
             internal TaleWorlds.TwoDimension.Font Font;
             internal float Outline, Glow, Shadow, Blur;
+            internal bool[] Flags;   // 299r4b (recenzja pkt 4): flagi nadpisania stylu
         }
+        private static readonly string[] TextFlagNames = { "_isFontChanged", "_isTextOutlineAmountChanged", "_isTextGlowRadiusChanged",
+                                                           "_isTextShadowOffsetChanged", "_isTextBlurChanged" };
+        private static System.Reflection.FieldInfo[] _textFlagFields;
+
+        private static bool[] TextFlags(Style st)
+        {
+            if (_textFlagFields == null)
+            {
+                _textFlagFields = new System.Reflection.FieldInfo[TextFlagNames.Length];
+                for (int i = 0; i < TextFlagNames.Length; i++)
+                {
+                    var f = HarmonyLib.AccessTools.Field(typeof(Style), TextFlagNames[i]);
+                    _textFlagFields[i] = f != null && f.FieldType == typeof(bool) ? f : null;
+                }
+            }
+            var r = new bool[TextFlagNames.Length];
+            for (int i = 0; i < r.Length; i++) r[i] = _textFlagFields[i] != null && (bool)_textFlagFields[i].GetValue(st);
+            return r;
+        }
+
+        private static float Lum299(Color c) { return 0.299f * c.Red + 0.587f * c.Green + 0.114f * c.Blue; }
         private static readonly List<TextRec> _textRecs = new List<TextRec>();
 
         private static int Fix299r4(BrushFactory bf)
@@ -468,18 +491,30 @@ namespace Armoury
                     {
                         if (L == null || L.Sprite == null || L.Sprite.Name != "BlankWhiteSquare_9") continue;
                         _fixRecs.Add(LRec(L));
+                        Color baseCol = L.Color;
                         L.Sprite = to;
                         L.Color = new Color(1f, 1f, 1f, L.Color.Alpha);
                         n++;
+                        float lb = Lum299(baseCol);
                         foreach (var st in br.Styles)
                         {
                             var sl = st != null ? st.GetLayer(L.Name) : null;
                             if (sl == null) continue;
                             bool spr = sl.Sprite != null && sl.Sprite.Name == "BlankWhiteSquare_9";
-                            if (!spr && !Chromatic(sl.Color)) continue;
+                            // 299r4b (recenzja pkt 3): styl z innym kolorem niz Default (Hovered/Pressed) - kolor na bialy, ale roznica jasnosci
+                            // przeniesiona na ValueFactor (inaczej podswietlenie znikalo); styl o tym samym kolorze - bez zmian
+                            float d = Lum299(sl.Color) - lb;
+                            bool diff = Math.Abs(d) > 0.02f || Chromatic(sl.Color);
+                            if (!spr && !diff) continue;
                             _fixRecs.Add(SRec(sl));
                             if (spr) sl.Sprite = to;
-                            sl.Color = new Color(1f, 1f, 1f, sl.Color.Alpha);
+                            if (diff)
+                            {
+                                sl.Color = new Color(1f, 1f, 1f, sl.Color.Alpha);
+                                float dv = Math.Max(-40f, Math.Min(40f, d * 100f));
+                                if (Math.Abs(dv) < 12f) dv = d >= 0f ? 12f : -12f;   // barwa bez roznicy jasnosci - nadal widoczne podswietlenie
+                                sl.ValueFactor = Math.Max(-100f, Math.Min(100f, sl.ValueFactor + dv));
+                            }
                             n++;
                         }
                     }
@@ -524,7 +559,8 @@ namespace Armoury
                     if (st == null) continue;
                     bool deco = serif != null && st.Font != null && st.Font.Name != null && st.Font.Name.IndexOf("Thrones", StringComparison.OrdinalIgnoreCase) >= 0;
                     if (!deco && st.TextOutlineAmount <= 0.001f && st.TextGlowRadius <= 0.001f && st.TextShadowOffset <= 0.001f && st.TextBlur <= 0.001f) continue;
-                    _textRecs.Add(new TextRec { Style = st, Font = st.Font, Outline = st.TextOutlineAmount, Glow = st.TextGlowRadius, Shadow = st.TextShadowOffset, Blur = st.TextBlur });
+                    _textRecs.Add(new TextRec { Style = st, Font = st.Font, Outline = st.TextOutlineAmount, Glow = st.TextGlowRadius, Shadow = st.TextShadowOffset, Blur = st.TextBlur,
+                                                Flags = TextFlags(st) });
                     if (deco) st.Font = serif;
                     st.TextOutlineAmount = 0f;
                     st.TextGlowRadius = 0f;
@@ -546,6 +582,9 @@ namespace Armoury
                 {
                     if (r.Font != null) r.Style.Font = r.Font;
                     r.Style.TextOutlineAmount = r.Outline; r.Style.TextGlowRadius = r.Glow; r.Style.TextShadowOffset = r.Shadow; r.Style.TextBlur = r.Blur;
+                    if (r.Flags != null && _textFlagFields != null)
+                        for (int k = 0; k < r.Flags.Length && k < _textFlagFields.Length; k++)
+                            if (_textFlagFields[k] != null) _textFlagFields[k].SetValue(r.Style, r.Flags[k]);
                     n++;
                 }
                 catch (Exception e) { Log.Error("GlobalSkin299.TextRestore", e); }
@@ -681,6 +720,7 @@ namespace Armoury
 
         // nazwane pedzle - tworzone raz na BrushFactory (zostaja przy Off: ich sprite'y wskazuja wtedy oryginal gry)
         private static BrushFactory _namedBf299;
+        private static System.Reflection.FieldInfo _brushesField299;
         private static readonly HashSet<Brush> _ourBrushes299 = new HashSet<Brush>();
         private static readonly Color BtnInk299 = Color.ConvertStringToColor("#EAD6A2FF");
         private static readonly Color BtnInkHover299 = Color.ConvertStringToColor("#F6E8C2FF");
@@ -688,11 +728,20 @@ namespace Armoury
 
         private static void NamedBrushes299(BrushFactory bf)
         {
-            if (bf == null || ReferenceEquals(bf, _namedBf299)) return;
+            if (bf == null) return;
             if (Named299("Arm299\\btn_primary") == null) return;   // sprite'y jeszcze nie wpisane
-            var f = AccessTools.Field(typeof(BrushFactory), "_brushes");
-            var dict = f != null ? f.GetValue(bf) as Dictionary<string, Brush> : null;
-            if (dict == null) { _namedBf299 = bf; Log.Info(P + "brak BrushFactory._brushes (inna wersja gry) - pedzle Arm299.* niedostepne."); return; }
+            if (_brushesField299 == null) _brushesField299 = AccessTools.Field(typeof(BrushFactory), "_brushes");
+            var dict = _brushesField299 != null ? _brushesField299.GetValue(bf) as Dictionary<string, Brush> : null;
+            if (dict == null)
+            {
+                if (!ReferenceEquals(bf, _namedBf299)) Log.Info(P + "brak BrushFactory._brushes (inna wersja gry) - pedzle Arm299.* niedostepne.");
+                _namedBf299 = bf;
+                return;
+            }
+            // 299r4b (recenzja pkt 2): sprawdzane co 1 s - ten sam BrushFactory po wyczyszczeniu _brushes (Refresh/przeladowanie) dostaje pedzle od nowa
+            Brush have;
+            if (ReferenceEquals(bf, _namedBf299) && dict.TryGetValue("Arm299.Button.Primary", out have) && have != null) return;
+            if (ReferenceEquals(bf, _namedBf299)) Log.Info(P + "pedzle Arm299.* zniknely z BrushFactory - wpisywane ponownie.");
             _namedBf299 = bf;
             int n = 0;
             Brush snd = SafeBrush(bf, "Popup.Done.Button.NineGrid") ?? SafeBrush(bf, "ButtonBrush1");
@@ -870,6 +919,8 @@ namespace Armoury
 
         internal static void InkRestore(string why, bool quiet = false)
         {
+            // 299r4b (recenzja pkt 6): poprawka menu Esc (R3-9) takze gdy warstwa padla przed pierwszym InkSync (potkniecia -> InkRestore)
+            if (!quiet) EscPatch299();
             // 299r4: nazwane sprite'y na oryginal gry (potkniecia, wyjscie - grafika zaraz zwalniana)
             if (!quiet) { try { NamedSync(false); } catch (Exception e) { Log.Error("GlobalSkin299.NamedSync (cofanie)", e); } }
             if (_layerRecs.Count == 0 && _inkRecs.Count == 0 && _fixRecs.Count == 0 && _addedStyles.Count == 0 && _textRecs.Count == 0) return;
@@ -904,7 +955,6 @@ namespace Armoury
                     try { _inkRecs[i].Style.FontColor = _inkRecs[i].Color; n++; } catch (Exception e) { Log.Error("GlobalSkin299.InkRestore kolor", e); }
                 }
             }
-            _textRecs.Clear();
             _layerRecs.Clear(); _inkRecs.Clear(); _fixRecs.Clear(); _addedStyles.Clear(); _textRecs.Clear();
             _inkFactory = null; _inkGen = -1;
             if (!quiet) Log.Info(P + "pedzle przywrocone (" + n + " zmian, " + why + ").");
