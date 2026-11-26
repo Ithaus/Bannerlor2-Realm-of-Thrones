@@ -48,13 +48,13 @@ namespace Armoury
             internal readonly string Name;
             internal Widget Tag0, SeenRoot;
             internal bool Logged;
+            internal readonly List<Widget> Own = new List<Widget>();   // nasze widzety spoza Scr624Ctx.InsertBg (cien, kreska, kartusz, belki 3-czesciowe)
             internal View(string name) { Name = name; }
         }
 
         private static readonly View _menu = new View("menu glowne");
         private static readonly View _bk = new View("okna Banner Kings");
         private static readonly View _log = new View("dziennik");
-        private static readonly List<Widget> _own = new List<Widget>();   // nasze widzety spoza Scr624Ctx.InsertBg (menu: cien, kreska)
 
         private static Skin299NewAssets _art;      // Nowe299 (menu, karty)
         private static int _artFail;               // 0 - nie probowano, 1 - zle pliki, 2 - wczytane
@@ -145,19 +145,43 @@ namespace Armoury
         {
             try
             {
-                if (ReferenceEquals(v, _menu)) DetachOwn();
+                DetachOwn(v);
                 if (v.C.HasTree || v.C.HasRecords) v.C.Drop(why);
             }
             catch (Exception e) { Log.Error("Skin299New.Drop (" + why + ")", e); }
         }
 
-        private static void DetachOwn()
+        private static void DetachOwn(View v)
         {
-            for (int i = 0; i < _own.Count; i++)
+            for (int i = 0; i < v.Own.Count; i++)
             {
-                try { var w = _own[i]; if (w != null && w.ParentWidget != null) w.ParentWidget.RemoveChild(w); } catch { }
+                try { var w = v.Own[i]; if (w != null && w.ParentWidget != null) w.ParentWidget.RemoveChild(w); } catch { }
             }
-            _own.Clear();
+            v.Own.Clear();
+        }
+
+        /// <summary>Nasza belka z trzech obrazkow Nowe299 (art_l, art_m, art_r - konce l i r j. nierozciagane, srodek rysowany ok. 1:1) jako dziecko
+        /// parent na pozycji index, StretchToParent, bez myszy. Ten sam klucz - ten sam widzet. Zdjecie z widokiem (DetachOwn).</summary>
+        private static Widget OwnThree(View v, Widget parent, string key, string art, float l, float r, int index)
+        {
+            if (parent == null) return null;
+            string id = OurId + key;
+            for (int i = 0; i < parent.ChildCount; i++)
+            {
+                var ch = parent.GetChild(i);
+                if (ch != null && ch.Id == id) return ch;
+            }
+            var a = Art();
+            if (a == null) return null;
+            Sprite sl = a.Get(art + "_l"), sm = a.Get(art + "_m"), sr = a.Get(art + "_r");
+            if (sl == null || sm == null || sr == null) return null;
+            var box = Scr624Ctx.Slices3(parent.Context, new[] { sl, sm, sr }, l, r);
+            box.Id = id;
+            box.WidthSizePolicy = SizePolicy.StretchToParent;
+            box.HeightSizePolicy = SizePolicy.StretchToParent;
+            parent.AddChildAtIndex(box, Math.Max(0, Math.Min(index, parent.ChildCount)));
+            v.Own.Add(box);
+            return box;
         }
 
         private static void ReleaseArt()

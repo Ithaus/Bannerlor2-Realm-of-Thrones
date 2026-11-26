@@ -12,6 +12,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 import stylB_core as C  # noqa: E402
+import ekrany as E  # noqa: E402  (przyciski i zakladki B - te same funkcje co wspolna grafika ekranow)
 
 OUT = os.path.join(C.IMAGES, 'Nowe299', C.STYLE_DIR)
 S = 2   # px na jednostke gry
@@ -22,7 +23,13 @@ def menu_strip(w=890, h=2160):
     po prawej szyna czarnego zelaza 14 j. z mosiezna listwa od strony skory i mosieznymi nitami co 120 j."""
     col = C.leather_quilt(w, h, seed=111, grid=(2 * (960.0 % 108.0), 80.0, 432.0, 288.0), k=2.0)
     yy = np.mgrid[0:h, 0:w][0].astype(np.float32) / (h - 1)
-    shade = 0.80 - 0.10 * np.exp(-((yy - 0.0) / 0.22) ** 2) - 0.14 * np.clip((yy - 0.70) / 0.30, 0, 1)
+    # recenzja 299r1: szwy pikowania za mocne (czarne linie pod napisami) - pikowanie zmiekczone (mieszanka z rozmyta wersja, kontrast szwu
+    # kilka-kilkanascie poziomow wg projekt-291), pod lista opcji (0,22-0,78 wysokosci) gladszy i ciemniejszy pas
+    soft = np.dstack([C.gblur(col[..., i], 7.0 * S) for i in range(3)])
+    band = np.clip((yy - 0.20) / 0.06, 0, 1) * np.clip((0.80 - yy) / 0.06, 0, 1)
+    wgt = (0.55 + 0.30 * band)[..., None]
+    col = col * (1 - wgt) + soft * wgt
+    shade = 0.80 - 0.10 * np.exp(-((yy - 0.0) / 0.22) ** 2) - 0.14 * np.clip((yy - 0.70) / 0.30, 0, 1) - 0.08 * band
     col = col * shade[..., None]
     img = C.rgba(col)
     rail = 28
@@ -82,21 +89,91 @@ def menu_rule(w=720, h=28):
     return brass_shape(w, h, [(8, 14), (322, 11), (360, 1.5), (398, 11), (712, 14), (398, 17), (360, 26.5), (322, 17)], 5)
 
 
+def menu_cartouche(w=800, h=264):
+    """Kartusz pod herbem gry w menu (400 x 132 j.; recenzja 299r1 / kryt-a1 N1): ciemna skora w mosieznej obwodce z faza i nitami,
+    srodek przyciemniony (zloty herb ROT czytelny), cien kontaktowy."""
+    p = E.leather_plate(w - 8, h - 10, 'normal', seed=131, shape='oct', rim=8, rivets=True, ns=48)
+    yy, xx = np.mgrid[0:h - 10, 0:w - 8].astype(np.float32)
+    cx, cy = (w - 8) / 2.0, (h - 10) / 2.0
+    rr = np.sqrt(((xx - cx) / cx) ** 2 + ((yy - cy) / cy) ** 2)
+    p[..., :3] *= (0.78 + 0.10 * np.clip(rr, 0, 1))[..., None]
+    out = np.zeros((h, w, 4), np.float32)
+    out = C.place(out, p, 4, 2)
+    return C.contact(out, 2, 3, 3, 0.55)
+
+
+# rozmiary przyciskow akcji z kopii Arm624Bk (SuggestedWidth x SuggestedHeight; StretchToParent x 40 -> 360 x 40) - Skin299New.Bk wybiera najblizszy
+BK_BUTTONS = [(280, 48), (240, 48), (200, 48), (150, 60), (120, 40), (360, 40)]
+
+
+def bk_button(w, h, state, seed=61):
+    """Przycisk akcji okien BK w ROZMIARZE DOCELOWYM (w x h px = w/2 x h/2 j.) - skora w mosieznej obwodce jak btn_parch, bez rozciagania."""
+    return E.button(w, h, 'leather', state, seed=seed, ns=min(40, int(h * 0.8)))
+
+
+def bk_tab(state, w=320, h=120):
+    """Zakladka okien BK (160 x 60 j. - rozmiar zakladek PopulationWindow) - ten sam ksztalt i stany co tab_* ekranow Clan i Kingdom."""
+    return E.tab(w, h, state)
+
+
+def bk_leather(w=2400, h=1400, seed=41):
+    """Tlo oryginalnych okien BK (ReligionPopup 1045x700, VillageProjectWindow 1200x700): gladka ciemna skora B (jasny napis BK czytelny),
+    plamy wyciszone, winieta brzegow; rame daje warstwa globalna (frame_9 -> zelazo B)."""
+    col = C.leather_flat(h, w, seed=seed, base='#33201a', S=S, grad=False)
+    lo = np.dstack([C.gblur(col[..., i], 40.0) for i in range(3)])
+    mean = lo.reshape(-1, 3).mean(0)[None, None]
+    col = (col - lo) + mean + (lo - mean) * 0.35
+    col = col * (1 - C.vignette(w, h, 0.30))[..., None]
+    img = C.rgba(col)
+    img[..., 3] = 1.0
+    return img
+
+
+def bar_piece_set(name, img, l, r):
+    """Trzy pliki (lewy koniec, srodek, prawy koniec) z jednego obrazka - Skin299New sklada je jak 3 wycinki (konce nierozciagane)."""
+    return {name + '_l': img[:, :l].copy(), name + '_m': img[:, l:img.shape[1] - r].copy(), name + '_r': img[:, img.shape[1] - r:].copy()}
+
+
+def log_head(w=800, h=60, seed=23):
+    """Belka naglowka dziennika (30 j. wysokosci, srodek ok. 370 j. - tyle co panel): skora z mosiezna listwa u gory i u dolu,
+    na koncach kute okucia czarnego zelaza z mosieznym nitem (16 j.)."""
+    img = E.sort_bar(w, h, seed)
+    img[..., 3] = 1.0
+    for x0 in (0, w - 32):
+        cap = C.iron_plate(32, h, 'rect', seed + 5, bw=3)
+        img = C.place(img, cap, x0, 0)
+        img = C.put_rivet(img, x0 + 16, h / 2.0, 12, 'brass')
+    img[..., 3] = 1.0
+    return img
+
+
+def log_plaque(w=240, h=64, seed=27):
+    """Plakietka zamknietego dziennika (32 j. wysokosci): skora w mosieznej obwodce (jak btn_parch), konce 20 j."""
+    return E.button(w, h, 'leather', 'normal', seed=seed, ns=36)
+
+
 def card(state, w=400, h=1000, seed=21):
     """Karta startu kampanii BK (200 x 500 j., rysowana w calosci - rozmiar karty w oknie BK 196 x ~501 j.): gladka ciemna skora B, krawedz zelaza 1 j., mosiezna obwodka 1,5 j., rowek,
     cien wewnetrzny. hover - jasniejsza skora; selected - szersza jasna obwodka i poswiata #f0d78a (bez pomaranczu)."""
-    base = {'normal': '#3a2418', 'hover': '#462c1d', 'selected': '#43291b'}[state]
+    base = {'normal': '#3a2418', 'hover': '#462c1d', 'selected': '#553624'}[state]
     col = C.leather_flat(h, w, seed=seed, base=base, S=S)
+    # recenzja 299r1: karta plamista - duze plamy wyciszone do 35% (zostaje drobne ziarno), skora wytloczona: faza wzdluz obwodki
+    lo = np.dstack([C.gblur(col[..., i], 24.0) for i in range(3)])
+    mean = lo.reshape(-1, 3).mean(0)[None, None]
+    col = (col - lo) + mean + (lo - mean) * 0.35
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     d = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy))
     lit = (np.minimum(xx, yy) <= np.minimum(w - 1 - xx, h - 1 - yy))
     ins = np.exp(-np.clip(d - 8, 0, None) / 12.0) * 0.45
     col = col * (1 - ins)[..., None]
+    rim0 = 6 if state == 'selected' else 3
+    bev = np.clip((d - (4 + rim0)) / 4.0, 0, 1) * np.clip(((4 + rim0) + 14 - d) / 4.0, 0, 1)
+    col = col * (1 + np.where(lit, 0.16, -0.20) * bev)[..., None]
     img = C.rgba(col)
     bs = C.brass_surface(h, w, seed + 3) / 255.0
-    rim = 5 if state == 'selected' else 3
+    rim = rim0
     if state == 'selected':
-        bs = np.clip(bs * 1.12, 0, 1)
+        bs = np.clip(bs * 1.20, 0, 1)
     band = (d >= 2) & (d < 2 + rim)
     shade = np.where(lit, 1.06, 0.80)[..., None]
     img[..., :3] = np.where(band[..., None], np.clip(bs * shade, 0, 1), img[..., :3])
@@ -104,7 +181,10 @@ def card(state, w=400, h=1000, seed=21):
     groove = (d >= 2 + rim) & (d < 4 + rim)
     img[..., :3] = np.where(groove[..., None], img[..., :3] * 0.45, img[..., :3])
     if state == 'selected':
-        img = C.inner_glow(img, d, 4 + rim, '#f0d78a', 0.28, 10.0)
+        img = C.inner_glow(img, d, 4 + rim, '#f0d78a', 0.45, 16.0)
+        # druga, wewnetrzna mosiezna kreska 1 j. - wybrana karta rozpoznawalna z daleka
+        l2 = (d >= 4 + rim + 14) & (d < 4 + rim + 16)
+        img[..., :3] = np.where(l2[..., None], np.clip(bs * 1.05, 0, 1), img[..., :3])
     elif state == 'hover':
         img = C.inner_glow(img, d, 4 + rim, '#f0d78a', 0.12, 8.0)
     img[..., 3] = 1.0
@@ -120,8 +200,19 @@ def main():
         'menu_rule': (menu_rule(), None, 'mosiezna kreska z rombem pod herbem gry'),
         'card_normal': (card('normal'), None, 'karta startu BK: skora w mosieznej obwodce'),
         'card_hover': (card('hover'), None, 'karta startu BK: najechana'),
-        'card_selected': (card('selected'), None, 'karta startu BK: wybrana - szersza obwodka i poswiata mosiadzu'),
+        'card_selected': (card('selected'), None, 'karta startu BK: wybrana - szersza obwodka, jasniejsza skora, poswiata i druga kreska mosiadzu'),
+        'menu_cartouche': (menu_cartouche(), None, 'kartusz pod herbem menu: ciemna skora w mosieznej obwodce z nitami'),
+        'bk_leather': (bk_leather(), None, 'tlo oryginalnych okien BK (religia, projekty wsi): gladka ciemna skora B z winieta, 1200 x 700 j.'),
     }
+    for st in ('normal', 'hover', 'selected'):
+        items['bk_tab_' + st] = (bk_tab(st), None, 'zakladka okien BK 160x60 j.: ' + st)
+    for (bw_, bh_) in BK_BUTTONS:
+        for st in ('normal', 'hover', 'pressed'):
+            items['bk_btn_%dx%d_%s' % (bw_, bh_, st)] = (bk_button(bw_ * S, bh_ * S, st), None, 'przycisk akcji BK %dx%d j.: %s' % (bw_, bh_, st))
+    for k, v in bar_piece_set('log_head', log_head(), 32, 32).items():
+        items[k] = (v, None, 'belka naglowka dziennika (3 czesci: konce 16 j., srodek rozciagany ok. 1:1)')
+    for k, v in bar_piece_set('log_plaque', log_plaque(), 40, 40).items():
+        items[k] = (v, None, 'plakietka zamknietego dziennika (3 czesci: konce 20 j.)')
     man = {'style': C.STYLE_DIR, 'scale_px_per_unit': S, 'images': {}}
     for name, (img, nine, desc) in items.items():
         h, w = img.shape[:2]

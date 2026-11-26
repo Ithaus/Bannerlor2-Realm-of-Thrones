@@ -81,6 +81,10 @@ namespace Armoury
                 HorizontalAlignment.Right, VerticalAlignment.Top, 0f, 0f, -16f);
             Own(strip, "menu_rule", a.Get("menu_rule"), SizePolicy.Fixed, 360f, SizePolicy.Fixed, 14f,
                 HorizontalAlignment.Center, VerticalAlignment.Top, 50f, 238f, 0f);
+            // recenzja 299r1 / kryt-a1 N1: kartusz pod herbem (herb ROT 418 x 113 j. od 100 j.) - ciemna skora w mosieznej obwodce, 400 x 132 j.
+            // na srodku pasa bez szyny (431 j.); pierwsze dziecko pasa - pod herbem i napisami
+            Own(strip, "menu_cartouche", a.Get("menu_cartouche"), SizePolicy.Fixed, 400f, SizePolicy.Fixed, 132f,
+                HorizontalAlignment.Left, VerticalAlignment.Top, 15f, 90f, 0f);
 
             var hover = a.Get("menu_hover");
             Walk(strip, _menuWalk, 3000);
@@ -121,7 +125,7 @@ namespace Armoury
                 HorizontalAlignment = ha, VerticalAlignment = va, MarginLeft = ml, MarginTop = mt, MarginRight = mr,
             };
             parent.AddChildAtIndex(x, 0);
-            _own.Add(x);
+            _menu.Own.Add(x);
         }
     }
 }

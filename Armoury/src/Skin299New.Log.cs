@@ -12,9 +12,9 @@ namespace Armoury
     /// 299r1-nowe (3): DZIENNIK KAMPANII (GUI/Prefabs/ArmParchLog623.xml, warstwa "ArmParchLog623" - MapChatLog.Parch623.cs). Krytyka kryt-c1 N2.
     /// Panel (Id ArmLog623Panel): piec warstw ramki z kolorow (FrameColor, CordColor, #EBDDB6, LineColor, #EFE3C2) przezroczyste, pod nimi arkusz B
     /// bez narozy "sheet_plain" (rama zelazo + mosiezna listwa, pergamin B) wystajacy 10 j. poza panel. Naglowek (Id ArmLog623Head) na skorzanej belce
-    /// "sort_bar" (mosiezne listwy u gory i u dolu), tytul "Log" w kolorze kosci, ikony zwin/rozwin i zamknij (kreski #4A2E18) - mosiadz, cienka kreska
+    /// z trzech obrazkow Nowe299 log_head_l/m/r (kute konce 16 j., mosiezne listwy, srodek ok. 1:1), tytul "Log" w kolorze kosci, ikony zwin/rozwin i zamknij (kreski #4A2E18) - mosiadz, cienka kreska
     /// pod naglowkiem schowana (belka ma wlasna). Uchwyt suwaka - mosiadz sredni. Zamkniety dziennik (Id ArmLog623Open): warstwy ramki przezroczyste,
-    /// pod spodem plakietka skory z mosiezna obwodka "btn_parch_normal", napis kosc. Kolory linii wiadomosci (z gry, przyciemnione) - bez zmian.
+    /// pod spodem plakietka skory z mosiezna obwodka (log_plaque_l/m/r, 32 j.), napis kosc. Linie wiadomosci min. 18 j. (kryt-c1 N2). Kolory linii wiadomosci (z gry, przyciemnione) - bez zmian.
     /// </summary>
     internal static partial class Skin299New
     {
@@ -74,9 +74,12 @@ namespace Armoury
             var head = c.FindById(c.Root, "ArmLog623Head");
             if (head != null)
             {
-                c.InsertBg(head, "n299_log_head", "sort_bar", 0f, 0f, 0f, 0f, 1f, 0);
+                // recenzja 299r1: belka z trzech obrazkow w rozmiarze docelowym (kute konce 16 j., srodek ok. 1:1) zamiast sort_bar 32 j. rozciagnietego 12x
+                c.RemoveBg("n299_log_head");
+                if (OwnThree(_log, head, "log_head", "log_head", 16f, 16f, 0) == null) c.Miss("belka log_head (Nowe299)");
                 LogHead(c, head);
             }
+            LogFonts(c, head, open0(c));
             var handle = c.FindById(c.Root, "ArmLog623Handle");
             if (handle != null && Near(handle.Color, LogHandle)) c.PutCol(handle, BrassMid);
 
@@ -93,8 +96,37 @@ namespace Armoury
                     }
                     else if (ch.Sprite != null && (ch.Id == null || ch.Id.Length == 0)) c.PutCol(ch, Clear);   // warstwy ramki (rozety maja Id i bez obrazka)
                 }
-                c.InsertBg(open, "n299_log_open", "btn_parch_normal", 0f, 0f, 0f, 0f, 1f, 0);
+                // plakietka 32 j. z trzech obrazkow (konce 20 j.) zamiast btn_parch 52 j. scisnietego do 32
+                c.RemoveBg("n299_log_open");
+                if (OwnThree(_log, open, "log_open", "log_plaque", 20f, 20f, 0) == null) c.Miss("plakietka log_plaque (Nowe299)");
             }
+        }
+
+        private static Widget open0(Scr624Ctx c) { return c.FindById(c.Root, "ArmLog623Open"); }
+
+        /// <summary>kryt-c1 N2: tekst dziennika min. 15 px na zdjeciu 1080p - linie wiadomosci (prefab 16 j.) i pusty napis listy do 18 j.
+        /// (kolory linii z gry bez zmian). Naglowek i plakietka maja wlasne rozmiary.</summary>
+        private static void LogFonts(Scr624Ctx c, Widget head, Widget open)
+        {
+            Walk(c.Mark, _logWalk, 2000);
+            for (int i = 1; i < _logWalk.Count; i++)
+            {
+                var w = _logWalk[i] as BrushWidget;
+                if (w == null || !(w is TextWidget || w is RichTextWidget) || Under(w, head) || Under(w, open)) continue;
+                var cur = w.ReadOnlyBrush;
+                if (cur == null || cur.FontSize >= 18) continue;
+                var tb = c.Own(w);
+                if (tb == null) continue;
+                foreach (var st in tb.Styles) if (st != null && st.FontSize < 18) st.FontSize = 18;
+            }
+            _logWalk.Clear();
+        }
+
+        private static bool Under(Widget w, Widget anc)
+        {
+            if (anc == null) return false;
+            for (var x = w; x != null; x = x.ParentWidget) if (ReferenceEquals(x, anc)) return true;
+            return false;
         }
 
         private static void LogHead(Scr624Ctx c, Widget head)
