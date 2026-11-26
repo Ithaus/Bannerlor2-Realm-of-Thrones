@@ -1088,6 +1088,38 @@ namespace Armoury
             return n;
         }
 
+        /// <summary>299r1: styl B - napisy lezace na ciemnej skorze ekranu (pas u gory: LEADER, Clan Tier, liczby paska renomy), ktore InkPass zrobil
+        /// atramentem (ciemny na ciemnym - na zdjeciach niewidoczne), dostaja jasne kolory "plate*" manifestu we wlasnym klonie pedzla. skip - poddrzewa
+        /// na jasnym tle (kartusz z nazwa, zakladki, przyciski z wlasna plyta). Tylko styl B; zwraca liczbe zmienionych napisow.</summary>
+        internal int LeatherPass(Widget root, Func<Widget, bool> skip)
+        {
+            if (root == null || A == null || A.Style != StylB299.Style) return 0;
+            int n = 0;
+            _plSub.Clear();
+            _plSub.Add(root);
+            for (int i = 0; i < _plSub.Count && _plSub.Count < 2000; i++)
+            {
+                var w = _plSub[i];
+                if (i > 0 && skip != null && skip(w)) continue;
+                for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !IsOurs(ch)) _plSub.Add(ch); }
+                if (!(w is TextWidget) && !(w is RichTextWidget)) continue;
+                var cur = ((BrushWidget)w).Brush;
+                if (cur == null || !NeedsPlate(cur, null)) continue;
+                var b = Own((BrushWidget)w);
+                if (b == null) continue;
+                bool changed = false;
+                foreach (var st in b.Styles)
+                {
+                    if (st == null) continue;
+                    var to = PlateCol(st.FontColor, st.Name);
+                    if (st.FontColor != to) { st.FontColor = to; changed = true; }
+                }
+                if (changed) n++;
+            }
+            _plSub.Clear();
+            return n;
+        }
+
         private static bool NeedsPlate(Brush b, BrushWidget host)
         {
             foreach (var st in b.Styles)

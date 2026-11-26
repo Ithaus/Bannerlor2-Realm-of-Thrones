@@ -6,6 +6,7 @@ using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.ScreenSystem;
+using TaleWorlds.TwoDimension;
 
 namespace Armoury
 {
@@ -239,6 +240,7 @@ namespace Armoury
         internal static void AppTick(float dt)
         {
             if (_dead) return;
+            if (!_uxTried) UiExtQuiet();   // 299r1: czerwony komunikat UIExtenderEx o DiplomacyPanel - tylko do logu
             try
             {
                 if (Campaign.Current == null)
@@ -490,12 +492,51 @@ namespace Armoury
                 if (skin)
                 {
                     CallApply(c);
+                    if (a.Style == StylB299.Style) CloseButtonsB(c);   // 299r1: Done/Cancel w stylu B na ekranach bez wlasnej obslugi
                     if (a.Style == StylB299.Style) c.PlatePass();   // 299 recenzja: jasne napisy na klikalnej skorze B (po ekranie)
                     c.SkinApplied = true;
                 }
                 c.EndSweep();
             }
             catch (Exception e) { c.Stumble("przeglad", e); }
+        }
+
+        private static readonly List<Widget> _closeB = new List<Widget>();
+
+        /// <summary>299r1 (krytyka C1 G1/E12/E24, A1 G3/E1): przyciski zamkniecia ekranow (Standard.TripleDialogCloseButtons / Standard.DialogCloseButtons:
+        /// Done, Cancel; ekwipunek, druzyna, zadania, rod, port, encyklopedia) zostawaly w wygladzie gry - oliwkowy/zielony Done, czerwony Cancel.
+        /// Styl B: Done/Confirm - btn_wax_green (czarne zelazo w mosieznej obwodce, glowna akcja - jak Done krolestwa i kuzni), napis jasny; nieaktywny -
+        /// szary. Cancel i Reset zostaja warstwie globalnej (GlobalSkin299: Cancel - ciemna czerwien lakieru dla calej gry, jeden wyglad w sesji).
+        /// Krolestwo, kuznia i postac maja wlasne przyciski.
+        /// Tylko wlasne klony pedzli (Own) - Off/zmiana stylu przywraca gre.</summary>
+        private static void CloseButtonsB(Scr624Ctx c)
+        {
+            if (c.Screen == Scr624.Kingdom || c.Screen == Scr624.Forge || c.Screen == Scr624.Character) return;
+            var a = c.A;
+            var root = c.Root;
+            if (a == null || root == null) return;
+            var close = FindCloseButtons(c, root);
+            if (close == null) return;
+            var iron = a.Get("btn_wax_green");
+            if (iron == null) return;
+            _closeB.Clear();
+            var all = c.All(close);
+            for (int i = 0; i < all.Count; i++) _closeB.Add(all[i]);
+            for (int i = 0; i < _closeB.Count; i++)
+            {
+                var bw = _closeB[i] as ButtonWidget;
+                if (bw == null) continue;
+                string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+                if (bn == null) continue;
+                bool done = bn.EndsWith("DoneButton", StringComparison.Ordinal) || bn.EndsWith("ConfirmButton", StringComparison.Ordinal);
+                if (!done) continue;
+                var b = c.Own(bw);
+                if (b == null) continue;
+                KdPlate(b, iron, iron, iron, iron, iron, null);
+                KdGreyDisabled(b);
+                c.LeatherPass(bw, null);   // napis jasny na zelazie (gdyby ekran dal atrament)
+            }
+            _closeB.Clear();
         }
 
         // znaczniki drzewa ekranu: Id, typ widzetu albo pedzel gry (bez polegania na nazwach prywatnych pol ekranu)

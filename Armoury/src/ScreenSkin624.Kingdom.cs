@@ -79,6 +79,7 @@ namespace Armoury
             {
                 var p = c.FindById(root, KdPanelIds[i]);
                 if (p == null || !p.IsVisible) continue;
+                if (c.Skin) KdActionsInset(c, p, KdPanelIds[i]);   // 299r1: przyciski akcji i koszty nad rama arkusza (Propose/508, Disband, Make Peace)
                 if (i == 1) { KdFiefsBind(c, p); KdFiefsFit(c); }
                 var ab = c.FindById(p, "ActionButtonsContainer");
                 if (ab != null && ab.IsVisible) c.WatchClear(KdPanelIds[i] + "/ActionButtonsContainer", ab);
@@ -88,6 +89,70 @@ namespace Armoury
         }
 
         private static bool _kdDoneLogged;
+        private const float KdInset = 34f;   // 299r1: j. od dolu panelu do dolu bloku akcji - rama arkusza (ok. 16 j.) + 16 j. odstepu (siatka 8 j.)
+        private static readonly List<Widget> _kdIns = new List<Widget>();
+        private static readonly HashSet<string> _kdInsLogged = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>299r1 (krytyka C1 E2/E13): bloki akcji przy dolnej krawedzi panelu zakladki (Fiefs: tekst propozycji + Propose + koszt 508,
+        /// Armies: Disband/Manage, Diplomacy: Make Peace i koszt, Clans, Policies) leza w grze na samym dole panelu - na arkuszu B koszt i opis wypadaly
+        /// NA dolnej linii ramy. Kazdy widzet panelu z VerticalAlignment=Bottom, wysokoscia z dzieci, z przyciskiem w srodku, ktorego rodzic konczy sie
+        /// na dole panelu (nie w ListPanel - tam margines nic nie przesuwa) - MarginBottom = max(gra, KdInset + PositionYOffset). Siatka/lista
+        /// przewijana o stalej wysokosci nad takim blokiem (Armies: portrety partii pod "Force this army...") - nizsza o zachodzenie + 16 j.
+        /// (z pomiaru poprzedniego ukladu, histereza 4 j., nie nizej niz polowa gry). Wartosci gry z zapisu (Off/zamkniecie).</summary>
+        private static void KdActionsInset(Scr624Ctx c, Widget p, string id)
+        {
+            if (!Geom624.Ok || !c.IntroDone) return;
+            float ph = Geom624.SizeY(p);
+            if (ph < 1f) return;
+            float k = c.K, pb = Geom624.PosY(p) + ph;
+            _kdIns.Clear();
+            var all = c.All(p);
+            for (int i = 0; i < all.Count; i++) _kdIns.Add(all[i]);
+            float blockTop = float.MaxValue;
+            for (int i = 1; i < _kdIns.Count; i++)
+            {
+                var w = _kdIns[i];
+                if (w.VerticalAlignment != VerticalAlignment.Bottom || w.HeightSizePolicy != SizePolicy.CoverChildren || !w.IsVisible) continue;
+                var par = w.ParentWidget;
+                if (par == null || par is ListPanel || !KdHasButton(w)) continue;
+                float parH = Geom624.SizeY(par);
+                if (parH < 1f || Math.Abs(Geom624.PosY(par) + parH - pb) > 3f) continue;
+                float mb0 = c.Orig(w, F624.MB);
+                float want = Math.Max(mb0, KdInset + w.PositionYOffset);
+                c.Put(w, F624.MB, want);
+                float h = Geom624.SizeY(w);
+                if (h >= 1f) blockTop = Math.Min(blockTop, pb - (want - w.PositionYOffset) / k - h);   // px; gora bloku po podniesieniu
+                if (want > mb0 && _kdInsLogged.Add(id))
+                    Log.Info(P + "krolestwo: " + id + " - blok akcji " + (want - mb0).ToString("0") + " j. wyzej, nad rama arkusza (299r1).");
+            }
+            if (blockTop < float.MaxValue)
+            {
+                for (int i = 1; i < _kdIns.Count; i++)
+                {
+                    var sp = _kdIns[i];
+                    if (!sp.IsVisible || sp.HeightSizePolicy != SizePolicy.Fixed || !Scr624Ctx.IsType(sp.GetType(), "ScrollablePanel")) continue;
+                    float sh = Geom624.SizeY(sp);
+                    if (sh < 1f) continue;
+                    float h0 = c.Orig(sp, F624.SH);
+                    float over = (Geom624.PosY(sp) + sh - blockTop) * k + 16f;   // j.; dodatnie - siatka siega bloku akcji
+                    float want = (float)Math.Floor(Math.Max(h0 * 0.5f, Math.Min(h0, sp.SuggestedHeight - over)));
+                    if (Math.Abs(want - sp.SuggestedHeight) <= 4f) continue;
+                    c.Put(sp, F624.SH, want);
+                }
+            }
+            _kdIns.Clear();
+        }
+
+        private static bool KdHasButton(Widget w)
+        {
+            for (int i = 0; i < w.ChildCount; i++)
+            {
+                var ch = w.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                if (ch is ButtonWidget || KdHasButton(ch)) return true;
+            }
+            return false;
+        }
         private const float KdGap = 8f;   // odstep Done od paska i podpisow wsi od przyciskow lenna (j.)
 
         /// <summary>624y: Done (Standard.DialogCloseButtons, srodek dolu) w MIEJSCU GRY, gdy w poziomie miesci sie miedzy lewa nawigacja a prawym
@@ -238,9 +303,51 @@ namespace Armoury
             _kdVisMask = -1;
             _kdCtx = null;
             _kdDoneLogged = false;
+            _kdInsLogged.Clear();
             _kdFfPanel = _kdFfImg = _kdFfGrid = _kdFfAb = _kdFfStats = null;
             _kdFfLogged = _kdFfShortLogged = false;
             KdRestoreFrames();
+        }
+
+        // ------------------------------------------------------------ 299r1: komunikat UIExtenderEx o DiplomacyPanel
+
+        private static bool _uxTried;
+        private static int _uxHidden;
+
+        /// <summary>299r1 (krytyka A1 A2, C1 A4): przy kazdym otwarciu Krolestwa UIExtenderEx pisal na ekranie czerwone "UIExtenderEx: Failed to apply
+        /// extension to DiplomacyPanel: node at descendant::Widget[1]/.../ListPanel[1]/Children not found." - latka XML innego modu (Diplomacy/ROT)
+        /// celuje w wezel, ktorego w prefabie DiplomacyPanel tej wersji gry nie ma; zakladka dziala bez niej. Prefiks na
+        /// Bannerlord.UIExtenderEx.Utils.MessageUtils.DisplayUserError (kazda zaladowana kopia UIExtenderEx): TYLKO ten komunikat (poczatek
+        /// "Failed to apply extension to DiplomacyPanel") idzie do naszego logu zamiast na ekran; wszystkie inne bledy i ostrzezenia UIExtenderEx
+        /// bez zmian. Brak typu/metody (inna wersja UIExtenderEx) - log raz, komunikat jak dotad.</summary>
+        private static void UiExtQuiet()
+        {
+            _uxTried = true;
+            try
+            {
+                var h = new HarmonyLib.Harmony("com.jeff.armoury.ux299r1");
+                int n = 0;
+                foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    Type t;
+                    try { t = asm.GetType("Bannerlord.UIExtenderEx.Utils.MessageUtils", false); } catch { continue; }
+                    if (t == null) continue;
+                    var m = t.GetMethod("DisplayUserError", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, null, new[] { typeof(string), typeof(object[]) }, null);
+                    if (m == null) continue;
+                    h.Patch(m, prefix: new HarmonyLib.HarmonyMethod(typeof(ScreenSkin624), nameof(UiExtErrPre)));
+                    n++;
+                }
+                Log.Info(P + (n > 0 ? "UIExtenderEx: komunikat o DiplomacyPanel tylko do logu (kopii UIExtenderEx: " + n + ", 299r1)."
+                                    : "UIExtenderEx: brak MessageUtils.DisplayUserError - komunikat o DiplomacyPanel jak dotad (299r1)."));
+            }
+            catch (Exception e) { Log.Error("ScreenSkin624.UiExtQuiet", e); }
+        }
+
+        private static bool UiExtErrPre(string text)
+        {
+            if (text == null || !text.StartsWith("Failed to apply extension to DiplomacyPanel", StringComparison.Ordinal)) return true;
+            if (_uxHidden++ < 3) Log.Info(P + "UIExtenderEx (ukryte na ekranie): " + text);
+            return false;
         }
 
         // ------------------------------------------------------------ gora ekranu
@@ -304,6 +411,21 @@ namespace Armoury
 
             // nazwa atramentem na kartuszu; obce przyciski w TopPanel (ROT Storyline Wars - wstawka Append ZA KingdomNamePanel, rodzenstwo w TopPanel)
             KdNameAndExtras(c, a, top, name, kn, leader, abd, tabs);
+
+            // 299r1: styl B - gora to ciemna skora: LEADER i inne napisy poza kartuszem/zakladkami/pieczecia jasne (atrament byl niewidoczny)
+            _kdSkipName = name; _kdSkipTabs = tabs; _kdSkipAbd = abd;
+            c.LeatherPass(top, _kdLeatherSkip);
+            _kdSkipName = _kdSkipTabs = _kdSkipAbd = null;
+        }
+
+        private static Widget _kdSkipName, _kdSkipTabs, _kdSkipAbd;
+        private static readonly Func<Widget, bool> _kdLeatherSkip = KdLeatherSkip;
+
+        private static bool KdLeatherSkip(Widget w)
+        {
+            if (ReferenceEquals(w, _kdSkipName) || ReferenceEquals(w, _kdSkipTabs) || ReferenceEquals(w, _kdSkipAbd)) return true;
+            var bw = w as BrushWidget;
+            return bw != null && Scr624Ctx.BaseName(bw.ReadOnlyBrush) == "Kingdom.NameTitle.Text";   // nazwa krolestwa na kartuszu
         }
 
         private static readonly List<Widget> _kdTmp = new List<Widget>();
