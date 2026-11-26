@@ -382,6 +382,16 @@ def glyph_mask(kind, D, ss=4, zoom=1.0):
         dr.rectangle([c - 26 * k, c - 6 * k, c + 26 * k, c + 6 * k], fill=255)
     elif kind == 'check':
         dr.line([(c - 26 * k, c + 2 * k), (c - 8 * k, c + 22 * k), (c + 28 * k, c - 24 * k)], fill=255, width=int(12 * k))
+    elif kind == 'reset':
+        # 299r3 (R2-3): kuty medalion resetu - luk ok. 290 st. ze strzalka
+        R0, wl = 24 * k, 9 * k
+        dr.arc([c - R0, c - R0, c + R0, c + R0], start=-60, end=230, fill=255, width=int(wl))
+        a = math.radians(-60)
+        ex, ey = c + R0 * math.cos(a), c + R0 * math.sin(a)
+        tx, ty = -math.sin(a), math.cos(a)
+        nx_, ny_ = math.cos(a), math.sin(a)
+        L = 15 * k
+        dr.polygon([(ex - tx * L * 0.9, ey - ty * L * 0.9), (ex + nx_ * L, ey + ny_ * L), (ex - nx_ * L, ey - ny_ * L)], fill=255)
     elif kind == 'door':
         dr.rectangle([c - 16 * k, c - 26 * k, c + 16 * k, c + 26 * k], outline=255, width=int(7 * k))
         dr.polygon([(c - 34 * k, c), (c - 14 * k, c - 14 * k), (c - 14 * k, c + 14 * k)], fill=255)

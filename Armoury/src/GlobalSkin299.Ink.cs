@@ -85,17 +85,17 @@ namespace Armoury
             var bf = UIResourceManager.BrushFactory;
             if (!on || bf == null || _assets == null || _recs.Count == 0)
             {
-                if (_layerRecs.Count > 0 || _inkRecs.Count > 0) InkRestore(on ? "brak warstwy G0" : "Off");
+                if (_layerRecs.Count > 0 || _inkRecs.Count > 0 || _fixRecs.Count > 0 || _addedStyles.Count > 0) InkRestore(on ? "brak warstwy G0" : "Off");
                 return;
             }
             if (ReferenceEquals(bf, _inkFactory) && _inkGen == _recsGen) return;
             if (!ReferenceEquals(bf, _inkFactory) && _inkFactory != null)
             {
                 // nowy BrushFactory (Refresh) - stare pedzle nieuzywane, zapis zapominamy
-                _layerRecs.Clear(); _inkRecs.Clear();
+                _layerRecs.Clear(); _inkRecs.Clear(); _fixRecs.Clear(); _addedStyles.Clear();
                 Log.Info(P + "BrushFactory przeladowany - tony i kolory nakladane od nowa.");
             }
-            else if (_layerRecs.Count > 0 || _inkRecs.Count > 0) InkRestore("zmiana fal", true);
+            else if (_layerRecs.Count > 0 || _inkRecs.Count > 0 || _fixRecs.Count > 0 || _addedStyles.Count > 0) InkRestore("zmiana fal", true);
             _inkFactory = bf;
             _inkGen = _recsGen;
             var ours = new HashSet<Sprite>();
@@ -171,8 +171,187 @@ namespace Armoury
             }
             foreach (var n in TitleBrushes) if (Ink(bf, n, TitleColor)) inks++;
             foreach (var n in ButtonBrushes) if (Ink(bf, n, ButtonColor)) inks++;
+            int fixes = 0;
+            try { fixes = FixBrushes(bf); } catch (Exception e) { Log.Error("GlobalSkin299.FixBrushes", e); }
             Log.Info(P + "pedzle: " + layers + " warstw z sprite'ami B bez gaszenia (nasycenie/jasnosc ROT; " + styles + " stanow przesunietych; przyciski neutralne"
-                     + " z barwa 0 i kolorem bialym: " + tinted + "), " + inks + " kolorow tytulow/przyciskow (G1).");
+                     + " z barwa 0 i kolorem bialym: " + tinted + "), " + inks + " kolorow tytulow/przyciskow (G1), " + fixes + " poprawek warstw 299r3"
+                     + " (sprite'y B w miejsce wykluczonych z nazwy bez nakladki kamienia, MCM: wybrany mod na pergaminie z ciemnym napisem, zwoj powiadomien bez przyciemnienia).");
+        }
+
+        // ------------------------------------------------------------ 299r3: poprawki warstw pedzli (z zapisem i cofaniem)
+        // (a) R2-6: sprite'y gry z "banner" w nazwie sa na stalej liscie wykluczen G0 (herby) - lista rozwijana Banner Buildera
+        //     (Collapsible.ButtonBrush, jaskrawy pomaranczowy zelek) dostaje nasz sprite B (wpis "own" w manifescie) na warstwie pedzla;
+        //     SpriteData gry nietkniete. (b) R2-8: zwoj powiadomien (pedzel GameNotification: nakladka paper_texture_tile, ColorFactor 0.45,
+        //     nasycenie +15) - przy naszym sprite'cie pergaminu B nakladka i przyciemnienie wylaczone (inaczej szary, pomiety papier gry).
+        private static readonly Dictionary<string, string> SpriteRemap = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            { "banner_editor_collapsible_expanded_9", "Arm299\\collapsible_expanded" },
+            { "banner_editor_collapsible_collapsed_9", "Arm299\\collapsible_collapsed" },
+            { "banner_editor_collapsible_pressed_9", "Arm299\\collapsible_pressed" },
+        };
+
+        private sealed class FixRec
+        {
+            internal BrushLayer Layer;      // albo
+            internal StyleLayer Style;
+            internal Sprite Sprite;
+            internal float ColorFactor, Sat;
+            internal Color Col;
+            internal BrushOverlayMethod Overlay;
+            internal bool[] Flags;
+        }
+
+        // 299r3b (recenzja pkt 6): style dodane do pedzli (MCM.Item.Name "Selected") - przy cofaniu usuwane
+        private sealed class AddedStyle { internal Brush Brush; internal string Name; }
+        private static readonly List<AddedStyle> _addedStyles = new List<AddedStyle>();
+        private static readonly Color McmSelInk = Color.ConvertStringToColor("#2A1A0CFF");
+
+        private static readonly List<FixRec> _fixRecs = new List<FixRec>();
+        private static readonly string[] FixFlagNames = { "_isSpriteChanged", "_isColorFactorChanged", "_isSaturationFactorChanged", "_isOverlayMethodChanged", "_isColorChanged" };
+        private static System.Reflection.FieldInfo[] _fixFlagFields;
+
+        private static bool[] FixFlags(StyleLayer sl)
+        {
+            if (_fixFlagFields == null)
+            {
+                _fixFlagFields = new System.Reflection.FieldInfo[FixFlagNames.Length];
+                for (int i = 0; i < FixFlagNames.Length; i++)
+                {
+                    var f = HarmonyLib.AccessTools.Field(typeof(StyleLayer), FixFlagNames[i]);
+                    _fixFlagFields[i] = f != null && f.FieldType == typeof(bool) ? f : null;
+                }
+            }
+            var r = new bool[FixFlagNames.Length];
+            for (int i = 0; i < r.Length; i++) r[i] = _fixFlagFields[i] != null && (bool)_fixFlagFields[i].GetValue(sl);
+            return r;
+        }
+
+        private static int FixBrushes(BrushFactory bf)
+        {
+            int n = 0;
+            var own = _assets != null ? _assets.Own : null;
+            bool scroll = _recs.ContainsKey("notification_popup_9");
+            foreach (var b in bf.Brushes)
+            {
+                if (b == null) continue;
+                foreach (var L in b.Layers)
+                {
+                    if (L == null) continue;
+                    SpriteGeneric to;
+                    string dst;
+                    if (own != null && L.Sprite != null && L.Sprite.Name != null && SpriteRemap.TryGetValue(L.Sprite.Name, out dst) && own.TryGetValue(dst, out to))
+                    {
+                        _fixRecs.Add(new FixRec { Layer = L, Sprite = L.Sprite, ColorFactor = L.ColorFactor, Sat = L.SaturationFactor, Col = L.Color, Overlay = L.OverlayMethod });
+                        L.Sprite = to;
+                        // 299r3b (recenzja pkt 1): Collapsible.ButtonBrush ma OverlayMethod CoverWithTexture + stone_texture_continuous -
+                        // bez wylaczenia kamien zostaje na naszej plycie B
+                        L.OverlayMethod = BrushOverlayMethod.None;
+                        n++;
+                    }
+                    if (scroll && b.Name == "GameNotification" && L.Sprite != null && L.Sprite.Name == "notification_popup_9")
+                    {
+                        _fixRecs.Add(new FixRec { Layer = L, Sprite = L.Sprite, ColorFactor = L.ColorFactor, Sat = L.SaturationFactor, Col = L.Color, Overlay = L.OverlayMethod });
+                        L.OverlayMethod = BrushOverlayMethod.None;
+                        L.ColorFactor = 1f;
+                        L.SaturationFactor = 0f;
+                        n++;
+                    }
+                    if (own == null) continue;
+                    foreach (var st in b.Styles)
+                    {
+                        var sl = st != null ? st.GetLayer(L.Name) : null;
+                        if (sl == null || sl.Sprite == null || sl.Sprite.Name == null) continue;
+                        if (!SpriteRemap.TryGetValue(sl.Sprite.Name, out dst) || !own.TryGetValue(dst, out to)) continue;
+                        _fixRecs.Add(new FixRec { Style = sl, Sprite = sl.Sprite, ColorFactor = sl.ColorFactor, Sat = sl.SaturationFactor, Col = sl.Color, Overlay = sl.OverlayMethod, Flags = FixFlags(sl) });
+                        sl.Sprite = to;
+                        if (sl.OverlayMethod != BrushOverlayMethod.None) sl.OverlayMethod = BrushOverlayMethod.None;   // styl z wlasna nakladka kamienia
+                        n++;
+                    }
+                }
+            }
+            if (_recs.ContainsKey("mcm_entry_selected")) n += FixMcm(bf);
+            return n;
+        }
+
+        /// <summary>299r3b (recenzja pkt 6, R2-7): wybrany mod MCM - pergamin B bez pomaranczowej barwy pedzla (styl Selected: Color #FFC349,
+        /// ColorFactor 1.3 -> bialy, 1) i ciemny napis (MCM.Item.Name nie ma stylu Selected - dodajemy kopie Default z ciemnym kolorem;
+        /// ButtonWidget z UpdateChildrenStates przekazuje stan Selected napisowi).</summary>
+        private static int FixMcm(BrushFactory bf)
+        {
+            int n = 0;
+            Brush b;
+            try { b = bf.GetBrush("MCM.Setting.Item"); } catch { b = null; }
+            if (b != null && b.Name == "MCM.Setting.Item")
+            {
+                var st = b.GetStyle("Selected");
+                foreach (var L in b.Layers)
+                {
+                    var sl = st != null && L != null ? st.GetLayer(L.Name) : null;
+                    if (sl == null || sl.Sprite == null || sl.Sprite.Name != "mcm_entry_selected") continue;
+                    _fixRecs.Add(new FixRec { Style = sl, Sprite = sl.Sprite, ColorFactor = sl.ColorFactor, Sat = sl.SaturationFactor, Col = sl.Color, Overlay = sl.OverlayMethod, Flags = FixFlags(sl) });
+                    sl.Color = new Color(1f, 1f, 1f, sl.Color.Alpha);
+                    sl.ColorFactor = 1f;
+                    n++;
+                }
+            }
+            Brush t;
+            try { t = bf.GetBrush("MCM.Item.Name"); } catch { t = null; }
+            if (t != null && t.Name == "MCM.Item.Name" && t.DefaultStyle != null)
+            {
+                var sel = t.GetStyle("Selected");
+                if (sel == null)
+                {
+                    sel = new Style(t.Layers);
+                    sel.DefaultStyle = t.DefaultStyle;
+                    sel.FillFrom(t.DefaultStyle);
+                    sel.Name = "Selected";
+                    sel.FontColor = new Color(McmSelInk.Red, McmSelInk.Green, McmSelInk.Blue, t.DefaultStyle.FontColor.Alpha);
+                    t.AddStyle(sel);
+                    _addedStyles.Add(new AddedStyle { Brush = t, Name = "Selected" });
+                    n++;
+                }
+                else
+                {
+                    _inkRecs.Add(new InkRec { Style = sel, Color = sel.FontColor });
+                    sel.FontColor = new Color(McmSelInk.Red, McmSelInk.Green, McmSelInk.Blue, sel.FontColor.Alpha);
+                    n++;
+                }
+            }
+            return n;
+        }
+
+        private static int FixRestore()
+        {
+            int n = 0;
+            for (int i = _fixRecs.Count - 1; i >= 0; i--)
+            {
+                var r = _fixRecs[i];
+                try
+                {
+                    if (r.Layer != null)
+                    {
+                        r.Layer.Sprite = r.Sprite; r.Layer.ColorFactor = r.ColorFactor; r.Layer.SaturationFactor = r.Sat; r.Layer.OverlayMethod = r.Overlay;
+                        r.Layer.Color = r.Col;
+                    }
+                    else if (r.Style != null)
+                    {
+                        // wartosci sprzed zmiany (settery stawiaja flagi nadpisania - przywracane nizej)
+                        r.Style.Sprite = r.Sprite; r.Style.ColorFactor = r.ColorFactor; r.Style.Color = r.Col; r.Style.OverlayMethod = r.Overlay;
+                        if (r.Flags != null && _fixFlagFields != null)
+                            for (int k = 0; k < r.Flags.Length && k < _fixFlagFields.Length; k++)
+                                if (_fixFlagFields[k] != null) _fixFlagFields[k].SetValue(r.Style, r.Flags[k]);
+                    }
+                    n++;
+                }
+                catch (Exception e) { Log.Error("GlobalSkin299.FixRestore", e); }
+            }
+            _fixRecs.Clear();
+            for (int i = _addedStyles.Count - 1; i >= 0; i--)
+            {
+                try { _addedStyles[i].Brush.RemoveStyle(_addedStyles[i].Name); n++; } catch (Exception e) { Log.Error("GlobalSkin299.FixRestore styl", e); }
+            }
+            _addedStyles.Clear();
+            return n;
         }
 
         /// <summary>299r2: kolor wyraznie barwny (zielony, oliwkowy, pomaranczowy, czerwony) - nie szarosc ani biel.</summary>
@@ -218,7 +397,7 @@ namespace Armoury
 
         internal static void InkRestore(string why, bool quiet = false)
         {
-            if (_layerRecs.Count == 0 && _inkRecs.Count == 0) return;
+            if (_layerRecs.Count == 0 && _inkRecs.Count == 0 && _fixRecs.Count == 0 && _addedStyles.Count == 0) return;
             bool sameFactory = ReferenceEquals(UIResourceManager.BrushFactory, _inkFactory);
             int n = 0;
             if (sameFactory)
@@ -245,8 +424,9 @@ namespace Armoury
                 {
                     try { _inkRecs[i].Style.FontColor = _inkRecs[i].Color; n++; } catch (Exception e) { Log.Error("GlobalSkin299.InkRestore kolor", e); }
                 }
+                n += FixRestore();
             }
-            _layerRecs.Clear(); _inkRecs.Clear();
+            _layerRecs.Clear(); _inkRecs.Clear(); _fixRecs.Clear(); _addedStyles.Clear();
             _inkFactory = null; _inkGen = -1;
             if (!quiet) Log.Info(P + "pedzle przywrocone (" + n + " zmian, " + why + ").");
         }
