@@ -67,6 +67,15 @@ rodu (`ekran624-rod-dwor`, `-domena`) i postaci (`ekran624-postac-edukacja`, `-w
 sa tez w biegu A (`bk-rod-*`, `bk-postac-*`). Skrypt sprawdzajacy czyta takze linie POMINIETE dawnego lancucha 624.
 Pusty plik flagi = A + B + C naraz (dlugi bieg, ponad limit 18 min gry - nie polecane).
 
+## Oslony zdjec (299r1)
+- **CrashScribe wstrzymany:** na czas widokow kampanii etap autotestu CrashScribe (Settle/Run) jest odbiciem ustawiany na Off - nie osadza druzyny
+  w miescie, nie konczy rozmowy, nie przewija czasu; limit czasu biegu i zamykanie okien gry dzialaja. W logu `autotest CrashScribe WSTRZYMANY` /
+  `wznowiony`. Bitwa w srodku etapu - CrashScribe wznowiony do jej konca.
+- **Zawieszenie:** `CrashScribe\armoury-zdjecia299-widok.txt` (START/OK) - gdy gra zawisnie na widoku (jest `hang-*.log` albo `crash*.log`),
+  nastepny bieg dopisuje widok do `CrashScribe\armoury-zdjecia299-pomijane.txt` i pomija go z powodem. Usuniecie linii = widok znow probowany.
+- **Kursor i komunikaty:** przed widokiem kursor na prawy brzeg, dymek zgaszony, lista komunikatow wyczyszczona (takze menu glowne, kroki misji).
+- **-off:** kazdy widok, dodatek i okno szybkie (ponowne otwarcie przy wylaczonej warstwie); bez slowa `bezoff`.
+
 ## Sprawdzenie po biegu
 ```
 python -I test/sprawdz-zdjecia-299.py --bieg A                       # najnowszy log Armoury, zdjecia od jego startu

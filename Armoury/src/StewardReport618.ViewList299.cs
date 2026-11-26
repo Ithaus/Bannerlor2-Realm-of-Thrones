@@ -115,6 +115,15 @@ namespace Armoury
             return ok ? null : "brak UIManager.ShowWindow";
         }
 
+        /// <summary>299r1: okno BK naprawde otwarte - UIManager.Instance.mapView z warstwa i ViewModelem (BK z VM null laduje pusty prefab).</summary>
+        private static bool BkShown299()
+        {
+            var t = RType299("BannerKings.UI.UIManager");
+            var inst = t != null ? RGet299(t, "Instance") : null;
+            var mv = inst != null ? RGet299(inst, "mapView") : null;
+            return mv != null && RGet299(mv, "Layer") != null && RGet299(mv, "VM") != null;
+        }
+
         private static string Diplo299(string type, string method, object arg)
         {
             var t = RType299("Diplomacy.GauntletInterfaces." + type);
@@ -149,9 +158,21 @@ namespace Armoury
 
         private static object MapBarLayer299()
         {
+            // 299r1: GauntletMapBarView (i NavalDLC) dziedziczy po MapView, nie po MapBarView - GetMapView<MapBarView>() dawalo null
+            // ("brak warstwy paska" w biegu A); widok z polem _mapBarGlobalLayer szukany w MapScreen._mapViewsContainer.MapViews
             var ms = MapScreen.Instance;
-            var bar = ms != null ? ms.GetMapView<MapBarView>() : null;
-            return bar != null ? RGet299(bar, "_mapBarGlobalLayer") : null;
+            if (ms == null) return null;
+            var bar = ms.GetMapView<MapBarView>();
+            var layer = bar != null ? RGet299(bar, "_mapBarGlobalLayer") : null;
+            if (layer != null) return layer;
+            var views = RGet299(RGet299(ms, "_mapViewsContainer"), "MapViews") as System.Collections.IEnumerable;
+            if (views != null)
+                foreach (var mv in views)
+                {
+                    var l = mv != null ? RGet299(mv, "_mapBarGlobalLayer") : null;
+                    if (l != null) return l;
+                }
+            return null;
         }
 
         private static object McmVm299()
@@ -254,13 +275,7 @@ namespace Armoury
             });
             l.Add(v);
 
-            l.Add(V299("kampania", "szybkie-info", null, () =>
-            {
-                MBInformationManager.AddQuickInformation(new TextObject("{=!}The steward reports: all is quiet on the roads (autotest 299)."), 4000, Hero.MainHero != null ? Hero.MainHero.CharacterObject : null);
-                return null;
-            }, () => MBInformationManager.ClearQuickInformations(), 1.0f));
-            l[l.Count - 1].NoOff = true;
-
+            // 299r1: szybka informacja po okienkach (baner 4-6 s zaslanial zdjecie powiadomienia)
             l.Add(V299("kampania", "powiadomienie", null, () =>
             {
                 var a = OtherKingdom299(false) ?? OtherKingdom299(true);
@@ -295,6 +310,13 @@ namespace Armoury
                 InformationManager.ShowTextInquiry(new TextInquiryData("A name (autotest 299)", "Name the new banner of your house:", true, true, "Done", "Cancel", s => { }, () => { }, false, null, "", "The Grey Wolf"));
                 return null;
             }, () => { if (InformationManager.IsAnyInquiryActive()) InformationManager.HideInquiry(); }, 0f, () => InformationManager.IsAnyInquiryActive(), true));
+
+            l.Add(V299("kampania", "szybkie-info", null, () =>
+            {
+                MBInformationManager.AddQuickInformation(new TextObject("{=!}The steward reports: all is quiet on the roads (autotest 299)."), 6000, Hero.MainHero != null ? Hero.MainHero.CharacterObject : null);
+                return null;
+            }, () => MBInformationManager.ClearQuickInformations(), 1.0f));
+            // 299r1: z para -off (dotad NoOff); po niej zapis - pelny ekran zaslania baner, ktory gasnie po 6 s
 
             l.Add(V299("kampania", "zapis-wczytaj", null, () => { if (MapScreen.Instance == null) return "brak MapScreen"; MapScreen.Instance.OpenSaveLoad(false); return null; },
                 () => PopScreenIf299("SaveLoad"), 2.5f, () => TopName299().IndexOf("SaveLoad", StringComparison.Ordinal) >= 0));
@@ -411,23 +433,24 @@ namespace Armoury
             }, () => PopIf299("KingdomState"), 2.5f, () =>
             {
                 if (ActiveName299() != "KingdomState") return false;
-                var vm = ClanVm624() as ViewModel;
+                var vm = ScreenVm299();   // 299r1: GauntletKingdomScreen ma DataSource, nie _dataSource ("widok nie stanal" w biegu A)
                 if (vm == null) return false;
                 if (_v299Step == 0) { _v299Step = 1; vm.ExecuteCommand("SelectBannerKings", new object[0]); return false; }
-                return true;
+                return VmFlag299(vm, "BannerKingsSelected") != false || _v299Step++ > 12;   // wlasciwosc mixinu BK; bez niej po ok. 3 s mimo to
             });
-            foreach (var t in new[] { new[] { "dwor", "SelectCourt" }, new[] { "kraina", "SelectRealm" }, new[] { "prawa", "SelectLaws" }, new[] { "grupy", "SelectGroups" }, new[] { "kariera", "SelectCareer" } })
+            foreach (var t in new[] { new[] { "dwor", "SelectCourt", "CourtSelected" }, new[] { "kraina", "SelectRealm", "RealmSelected" }, new[] { "prawa", "SelectLaws", "LawsSelected" },
+                                      new[] { "grupy", "SelectGroups", "GroupsSelected" }, new[] { "kariera", "SelectCareer", "CareerSelected" } })
             {
-                string cmd = t[1];
+                string cmd = t[1], prop = t[2];
                 v.Extras.Add(new Extra299
                 {
                     Name = t[0], Wait = 1.5f, Act = () =>
                     {
-                        var vm = ClanVm624() as ViewModel;
+                        var vm = ScreenVm299();
                         if (vm == null || ActiveName299() != "KingdomState") return "brak VM ekranu krolestwa";
                         vm.ExecuteCommand(cmd, new object[0]);
                         return null;
-                    }
+                    }, Ready = () => VmFlag299(ScreenVm299(), prop) != false   // 299r1: zakladka BK naprawde wybrana (komenda bez skutku - POMINIETE z powodem)
                 });
             }
             l.Add(v);
@@ -457,18 +480,18 @@ namespace Armoury
                 if (RType299("BannerKings.UI.UIManager") == null) return "brak BannerKings";
                 return PushState299<ClanState>();
             }, () => PopIf299("ClanState"), 2.5f, () => ActiveName299() == "ClanState" && ClanVm624() != null);
-            foreach (var t in new[] { new[] { "dwor", "SelectCourt" }, new[] { "domena", "SelectDemesne" } })
+            foreach (var t in new[] { new[] { "dwor", "SelectCourt", "CourtSelected" }, new[] { "domena", "SelectDemesne", "DemesneSelected" } })
             {
-                string cmd = t[1];
+                string cmd = t[1], prop = t[2];
                 v.Extras.Add(new Extra299
                 {
                     Name = t[0], Wait = 1.5f, Act = () =>
                     {
-                        var vm = ClanVm624() as ViewModel;
+                        var vm = ScreenVm299();
                         if (vm == null || ActiveName299() != "ClanState") return "brak VM ekranu rodu";
                         vm.ExecuteCommand(cmd, new object[0]);
                         return null;
-                    }
+                    }, Ready = () => VmFlag299(ScreenVm299(), prop) != false
                 });
             }
             l.Add(v);
@@ -486,18 +509,20 @@ namespace Armoury
                 }
                 PopIf299("CharacterDeveloperState");
             }, 2.5f, () => ActiveName299() == "CharacterDeveloperState" && ClanVm624() != null);
-            foreach (var t in new[] { new[] { "edukacja", "OpenEducation" }, new[] { "wiara", "OpenFaith" } })
+            foreach (var t in new[] { new[] { "edukacja", "OpenEducation", "EducationVisible" }, new[] { "wiara", "OpenFaith", "ReligionVisible" } })
             {
-                string cmd = t[1];
+                string cmd = t[1], prop = t[2];
                 v.Extras.Add(new Extra299
                 {
-                    Name = t[0], Wait = 1.5f, Act = () =>
+                    Name = t[0], Wait = 2.0f, Act = () =>
                     {
-                        var vm = ClanVm624() as ViewModel;
+                        var vm = ScreenVm299();
                         if (vm == null || ActiveName299() != "CharacterDeveloperState") return "brak VM ekranu postaci";
+                        // 299r1: poprzednie okno BK zamkniete (Education i Faith to dwa okna-nakladki tego samego ekranu)
+                        try { vm.ExecuteCommand("CloseEducation", new object[0]); vm.ExecuteCommand("CloseFaith", new object[0]); } catch { }
                         vm.ExecuteCommand(cmd, new object[0]);
                         return null;
-                    }
+                    }, Ready = () => VmFlag299(ScreenVm299(), prop) != false
                 });
             }
             l.Add(v);
@@ -506,7 +531,7 @@ namespace Armoury
             foreach (var t in new[] { new[] { "kultury", "cultures" }, new[] { "religie", "religions" }, new[] { "gildia", "guild" }, new[] { "start-kampanii", "campaignStart" }, new[] { "start-religii", "religionStart" } })
             {
                 string id = t[1];
-                l.Add(V299("bk", t[0], null, () => id == "religionStart" ? "okno startu religii BK - tylko przy nowej kampanii; otwarte w trakcie gry zawiesza silnik (bieg 299a 26.11)" : BkWindow299(id), () => CloseBk624(), 2.5f));
+                l.Add(V299("bk", t[0], null, () => id == "religionStart" ? "okno startu religii BK - tylko przy nowej kampanii; otwarte w trakcie gry zawiesza silnik (bieg 299a 26.11)" : BkWindow299(id), () => CloseBk624(), 2.5f, BkShown299));
             }
 
             // Diplomacy - okna przez interfejsy Gauntlet moda (internal - odbicie), zamkniecie OnFinalize (jak przycisk Close)
@@ -668,7 +693,7 @@ namespace Armoury
             foreach (var t in new[] { new[] { "populacja", "population" }, new[] { "tytuly", "titles" } })
             {
                 string id = t[1];
-                l.Add(V299("bk", t[0], "town", () => BkWindow299(id), () => CloseBk624(), 2.5f));
+                l.Add(V299("bk", t[0], "town", () => BkWindow299(id), () => CloseBk624(), 2.5f, BkShown299));
             }
             l.Add(V299("port", "handel", "town", () =>
             {
@@ -702,8 +727,8 @@ namespace Armoury
             }, () => { var c = MenuViewContext299(); if (c != null && RGet299(c, "_menuRecruitVolunteers") != null) RCallOk299(c, "CloseRecruitVolunteers"); },
                 2.0f, () => { var c = MenuViewContext299(); return c != null && RGet299(c, "_menuRecruitVolunteers") != null; }));
             l.Add(V299("osada", "wies", "village", () => Go624("village") ? null : "menu village nie weszlo", null, 2.0f));
-            l.Add(V299("bk", "majatki", "village", () => BkWindow299("estates"), () => CloseBk624(), 2.5f));
-            l.Add(V299("bk", "projekt-wsi", "village", () => BkWindow299("vilage_project"), () => CloseBk624(), 2.5f));
+            l.Add(V299("bk", "majatki", "village", () => BkWindow299("estates"), () => CloseBk624(), 2.5f, BkShown299));
+            l.Add(V299("bk", "projekt-wsi", "village", () => BkWindow299("vilage_project"), () => CloseBk624(), 2.5f, BkShown299));
             l.Add(V299("osada", "kryjowka", "hideout", () => Cur624() == "hideout_place" ? null : "menu kryjowki nie stoi (teraz " + (Cur624() ?? "-") + ")", null, 2.0f));
             return l;
         }

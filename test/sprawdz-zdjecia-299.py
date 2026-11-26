@@ -195,9 +195,42 @@ def main():
         print("Inne linie POMINIETE z logu (" + str(len(other_skips)) + "):")
         for k in other_skips[:80]:
             print("  " + k + ": " + skips[k])
+    # 299r1: przebieg etapu widokow kampanii (czas, wstrzymanie CrashScribe, limit) i lista widokow pomijanych po zawieszeniu
+    notes = read_stage_notes(logp)
+    if notes:
+        print("Etap widokow (z logu):")
+        for x in notes:
+            print("  " + x)
+    limit_skips = sorted(k for k, v in skips.items() if "etapu widokow" in v and v.startswith("limit"))
+    if limit_skips:
+        print("UWAGA: etap widokow NIE zmiescil sie w budzecie - " + str(len(limit_skips)) + " widokow pominietych limitem (od " + limit_skips[0] + ").")
+    hang_file = os.path.join(os.path.dirname(os.path.dirname(a.dir)), HANG_SKIP_FILE)
+    if os.path.isfile(hang_file):
+        with io.open(hang_file, encoding="utf-8", errors="replace") as f:
+            hl = [x.rstrip("\r\n") for x in f if x.strip() and not x.lstrip().startswith("#")]
+        if hl:
+            print("Widoki pomijane po zawieszeniu (" + hang_file + "; usunac linie, by znow probowac):")
+            for x in hl:
+                print("  " + x.replace("\t", ": "))
     print("")
     print("PODSUMOWANIE: OK " + str(ok) + ", POMINIETE " + str(pom) + ", BRAK " + str(brak) + ", BRAK z warunkiem " + str(brak_cond) + ", brak -off " + str(len(off_missing)) + ".")
     return 1 if brak > 0 else 0
+
+
+HANG_SKIP_FILE = "armoury-zdjecia299-pomijane.txt"
+STAGE_RE = re.compile(r"zdjecia 299: (budzet etapu widokow.*|widoki kampanii gotowe.*|autotest CrashScribe (?:WSTRZYMANY|wznowiony).*|ZAWIESZENIE w poprzednim biegu.*|poprzedni bieg skonczyl sie w trakcie.*|widoki pomijane po zawieszeniu.*)$")
+
+
+def read_stage_notes(path):
+    out = []
+    if not path or not os.path.isfile(path):
+        return out
+    with io.open(path, encoding="utf-8", errors="replace") as f:
+        for ln in f:
+            m = STAGE_RE.search(ln.rstrip("\r\n"))
+            if m:
+                out.append(ln[:10].strip() + " " + m.group(1))
+    return out
 
 
 if __name__ == "__main__":

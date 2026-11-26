@@ -362,9 +362,14 @@ namespace Armoury
                         _m299I++; _m299At = 0f;
                         return;
                     }
+                    // 299r1: krok, na ktorym gra zawisla w poprzednim biegu - pominiety; znacznik zawieszenia; czyste komunikaty przed zdjeciem
+                    string hung = HangSkip299(_m299Kind + "-" + s.Name);
+                    if (hung != null) { SkipM299(s.Name, hung); _m299I++; _m299At = 0f; return; }
+                    HangStart299(_m299Kind + "-" + s.Name);
+                    ClearMsgs299();
                     string r = s.Act != null ? s.Act(m) : null;
                     _m299At = 0f;
-                    if (r != null) { SkipM299(s.Name, r); _m299I++; return; }
+                    if (r != null) { SkipM299(s.Name, r); HangDone299(); _m299I++; return; }
                     _m299Phase = 1; _m299PhaseAt = _m299Clock;
                     _m299OpenTick = Environment.TickCount; _m299OpenFrame = _frame623;
                     _m299Drawn.Reset();
@@ -437,6 +442,7 @@ namespace Armoury
         private static void EndStep299(Mission m, MStep299 s, bool watch)
         {
             try { if (s.Undo != null) s.Undo(m); } catch (Exception e) { Stumble("Mission299 Undo " + s.Name, e); }
+            if (!watch) HangDone299();
             if (watch) { _m299Done.Add(_m299Kind + "-" + s.Name); _m299Watching = null; }   // obserwowane raz (pominiete tez)
             else _m299I++;
             _m299Phase = 0;
@@ -492,6 +498,7 @@ namespace Armoury
 
         private static bool _menu299Done, _load299Done, _menu299Off;
         private static int _menu299OffStep;   // 0 - jeszcze nie, 1 - warstwa wylaczona (czekamy), 2 - zrobione / pominiete
+        private static int _menu299Clean;     // 299r1: czyszczenie komunikatow i kursora w menu glownym (0, 1, 2)
         private static float _menu299Since = -1f, _load299Since = -1f, _menu299OffAt;
         private static readonly Steady623 _menu299Drawn = new Steady623();
 
@@ -526,7 +533,9 @@ namespace Armoury
             {
                 if (st is InitialState && Game.Current == null)
                 {
-                    if (_menu299Since < 0f) { _menu299Since = _m299Clock; _menu299Drawn.Reset(); }
+                    if (_menu299Since < 0f) { _menu299Since = _m299Clock; _menu299Drawn.Reset(); _menu299Clean = 0; }
+                    // 299r1: logi CrashScribe / RBM / UIExtenderEx i kursor poza przyciskami - po wejsciu i jeszcze raz po 2 s (przed zdjeciem po 3 s)
+                    if (_menu299Clean == 0 || _menu299Clean == 1 && _m299Clock - _menu299Since >= 2f) { _menu299Clean++; ClearMsgs299(); MouseAway299(); }
                     bool drawn = _menu299Drawn.Drawn("menu|" + TopNote299());
                     if (_m299Clock - _menu299Since >= 3f && drawn)
                     {
