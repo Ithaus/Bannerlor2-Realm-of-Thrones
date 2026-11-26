@@ -55183,3 +55183,12 @@ Ekran rekrutacji ma byc pelny.
 - **Postac w zbroi (R2-73, nowy StewardReport618.Kit299.cs):** przed ekranami 624 / widokami 299 puste sloty bojowe bohatera wypelnione zestawem towarzysza z druzyny albo najwyzszego oddzialu kultury; po zdjeciach ekwipunek wraca (koniec widokow 299, zanim CrashScribe wznowi bieg).
 - **test/zdjecia-299.txt:** arena-* i scena-* w biegach AB, -esc z -off, opisy bk-rod-domena / bk-gildia / bee-ksiega / kampania-powiadomienie.
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane. DO SPRAWDZENIA w nastepnym biegu zdjec A/B/C.
+
+#### 299r3-autotest - poprawki po recenzji (02ba27a7)
+- **Zbroja i oddzialy po wyjatku:** koniec lancucha zdjec (zwykly i wyjatek w ShotStep) wola ShotKitBack299 (Kit299Back + PartyExtraBack624); zapasowo co klatke po _shotDone, gdy ekran druzyny zamkniety i nie trwa misja.
+- **Bramka czystej klatki:** ten sam klucz po przerwie > 1 s zaczyna od nowa (czyszczenie, odliczanie); kursor ukryty co klatke do zdjecia, wraca po 3 klatkach albo 3,5 s (czas, nie 400 klatek) z widocznoscia wedlug ScreenManager.GetMouseVisibility (w bitwie ukryty); kursor na lewym brzegu na 55% wysokosci (rog (1,1) lezal na gornym pasku - dymek); ImagesPending299 najwyzej co 100 ms, ImageId przez PropertyInfo pamietane na typ.
+- **misja-rbm-status:** RBM (UnitStatusVM.RefreshAgentStatus) pokazuje pasek do 100 m od gracza i liczy pozycje z UnitStatusVM._camera (CombatCamera) - grupa do kamery tylko z ludzi do 95 m od gracza, _camera chwilowo podmienione na kamere zdjecia (cofane w Undo i na koncu misji).
+- **misja-esc:** gdy warunek 3 przyciskow nie przejdzie dwa razy, a menu Esc jest otwarte - zdjecie mimo to z dopiskiem (bez utraty zdjecia); POMINIETE w fazie -off pod nazwa "esc-off".
+- **gora623p-spotkanie:** CrashScribe krotko wstrzymany (CsHoldShort299/CsFreeShort299) od zobaczenia nakladki spotkania do konca pary -off, najwyzej 20 s; wstrzymanie widokow 299 nietkniete.
+- **Misje widokow (arena, karczma):** EndMission ponownie co 10 s (najwyzej 3 razy), gdy misja nie wyszla; limit misji widoku 80 s (bylo 110 s).
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.

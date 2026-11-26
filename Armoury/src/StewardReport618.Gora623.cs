@@ -25,6 +25,21 @@ namespace Armoury
         private static string _goraMenu623, _goraOffMenu623;
         private static readonly HashSet<string> _goraOffSet623 = new HashSet<string>(StringComparer.Ordinal);
         private static readonly Dictionary<string, int> _goraRetry623 = new Dictionary<string, int>(StringComparer.Ordinal);
+        // 299r3 recenzja (R2-69): CrashScribe wstrzymany na czas pary "spotkanie" (wyjscie ze spotkania przed zdjeciem) - najwyzej 20 s
+        private static bool _goraCs623;
+        private static int _goraCsAt623;
+
+        /// <summary>Krotkie wstrzymanie CrashScribe dla nakladki spotkania zwolnione, gdy para zrobiona / przepadla, menu inne albo po 20 s.
+        /// Gdy w miedzyczasie wstrzymaly go widoki 299 (_v299Run) - ich wstrzymanie zostaje.</summary>
+        private static void GoraCsCheck623(string kind)
+        {
+            if (!_goraCs623) return;
+            bool busy = _goraOffKind623 == "spotkanie" || (kind == "spotkanie" && !_goraDone623.Contains("spotkanie"));
+            if (busy && unchecked(Environment.TickCount - _goraCsAt623) < 20000) return;
+            _goraCs623 = false;
+            if (_v299Run) return;
+            CsFreeShort299(busy ? "nakladka spotkania 623p: 20 s bez zdjecia" : "para zdjec nakladki spotkania 623p za nami");
+        }
 
         /// <summary>299r3 (R2-69 "gora623p-spotkanie = obraz Deployment"): zdjecie nakladki tylko na mapie kampanii - bez misji, bez ekranu ladowania,
         /// MapScreen na wierzchu i stan mapy (w biegu B nakladka "spotkanie" stala jeszcze w trakcie ladowania bitwy).</summary>
@@ -50,6 +65,7 @@ namespace Armoury
 
         internal static void GoraGameEnd623()
         {
+            _goraCs623 = false;
             if (_goraOffKind623 != null) MenuOverlaySkin623.PhotoSkin(-1);
             _goraShots623 = false; _goraDone623.Clear(); _goraSeen623 = null; _goraOffKind623 = null; _goraOffDone623 = false; _goraSkipLogged623 = false; _goraWait623 = 0;
             _goraMenu623 = null; _goraOffMenu623 = null; _goraOffSet623.Clear(); _goraRetry623.Clear();
@@ -66,6 +82,7 @@ namespace Armoury
         {
             try
             {
+                GoraCsCheck623(kind);
                 if (_goraOffKind623 != null)
                 {
                     int el = unchecked(Environment.TickCount - _goraOffAt623);
@@ -102,7 +119,12 @@ namespace Armoury
                 if (!GoraOnMap623()) { _goraSeen623 = null; return; }   // 299r3 (R2-69): tylko na mapie (nie w trakcie ladowania misji)
                 string menuNow = Cur624();
                 if (!string.Equals(_goraSeen623, kind, StringComparison.Ordinal) || !string.Equals(_goraMenu623, menuNow, StringComparison.Ordinal))
-                { _goraSeen623 = kind; _goraMenu623 = menuNow; _goraSeenAt623 = Environment.TickCount; return; }
+                {
+                    _goraSeen623 = kind; _goraMenu623 = menuNow; _goraSeenAt623 = Environment.TickCount;
+                    // 299r3 recenzja (R2-69): spotkanie - CrashScribe wstrzymany na czas pary (bramka 1,5 s + render + czysta klatka, potem -off)
+                    if (kind == "spotkanie" && !_goraCs623 && CsHoldShort299()) { _goraCs623 = true; _goraCsAt623 = Environment.TickCount; }
+                    return;
+                }
                 bool drawn = _goraDrawn623.Drawn(GoraShotKey623(kind, applied));   // 623u: styl na zdjeciu dopiero po wyrenderowaniu
                 if (unchecked(Environment.TickCount - _goraSeenAt623) < 1500) return;
                 if (!applied)

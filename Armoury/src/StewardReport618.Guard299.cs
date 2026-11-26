@@ -237,6 +237,25 @@ namespace Armoury
             catch (Exception e) { Stumble("CsHold299", e); _cs299Held = false; }
         }
 
+        /// <summary>299r3 recenzja (R2-69 gora623p-spotkanie): krotkie wstrzymanie krokow CrashScribe na czas pary zdjec nakladki w menu spotkania
+        /// (CrashScribe w etapie Run wychodzi ze spotkania, zanim bramka zdazy). true - wstrzymane przez wolajacego (zwolnic CsFreeShort299);
+        /// false - juz wstrzymane przez widoki 299 albo nie da sie.</summary>
+        internal static bool CsHoldShort299()
+        {
+            if (_cs299Held) return false;
+            CsHold299();
+            return _cs299Held;
+        }
+
+        /// <summary>Zwolnienie krotkiego wstrzymania - bez zerowania zegarow i osadzenia (para zdjec trwa kilka sekund), czas zostaje jak jest.</summary>
+        internal static void CsFreeShort299(string why)
+        {
+            if (!_cs299Held) return;
+            _cs299Held = false;
+            _cs299Said = null;
+            Log.Info(P299 + "autotest CrashScribe wznowiony po krotkim wstrzymaniu (" + why + ").");
+        }
+
         /// <summary>Powrot krokow CrashScribe. Jak CrashScribe.Autotest.PhotosOver: miasto do osadzenia od nowa (bez wpisu do BadTowns), zegary postoju
         /// i etapu od teraz, doba biezaca niepelna (bez zawyzonej sredniej s/dobe).</summary>
         private static void CsRelease299(string why)
@@ -363,13 +382,14 @@ namespace Armoury
 
         /// <summary>Kursor w lewy gorny rog ekranu (1,1) i zgaszony dymek. Recenzja 299r1: prawy brzeg na 40% wysokosci trafial w kolumne
         /// powiadomien mapy i w druzyny/osady; lewy gorny rog: na mapie skraj nieba/terenu bez tabliczek, na ekranach pelnych - ozdobna rama,
-        /// okna BK i karty sa wysrodkowane.</summary>
+        /// okna BK i karty sa wysrodkowane. 299r3 recenzja (R2-70): lewy gorny rog lezy na gornym pasku (dymek paska) - teraz lewy brzeg na 55% wysokosci
+        /// (pod gornym paskiem i nad dolnym, z dala od kolumny powiadomien po prawej; okna i karty wysrodkowane).</summary>
         internal static void MouseAway299()
         {
             try
             {
                 var r = TaleWorlds.InputSystem.Input.Resolution;
-                if (r.x > 10f && r.y > 10f) TaleWorlds.InputSystem.Input.SetMousePosition(1, 1);
+                if (r.x > 10f && r.y > 10f) TaleWorlds.InputSystem.Input.SetMousePosition(1, (int)(r.y * 0.55f));
             }
             catch (Exception e) { Stumble("MouseAway299", e); }
             try { InformationManager.HideTooltip(); } catch { }

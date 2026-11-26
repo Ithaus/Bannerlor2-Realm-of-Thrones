@@ -15,7 +15,7 @@ namespace Armoury
     /// kart menu i ekranow 624 nie mialy przygotowania wcale. Teraz kazde zdjecie przechodzi bramke Clean299 (Prime299):
     ///  1. start: komunikaty wyczyszczone (InformationManager.ClearAllMessages - dziennik SPChatLog i log mapy), zwoj szybkiej informacji zamkniety
     ///     (MBInformationManager.ClearQuickInformations), dymek zgaszony, kursor w neutralny rog i ukryty (MouseManager.ShowCursor - z powrotem 3 klatki
-    ///     po zdjeciu, najpozniej po 3 s);
+    ///     po zdjeciu, najpozniej po 3,5 s, ukryty co klatke);
     ///  2. czekanie: co najmniej 4 klatki i 250 ms bez nowego komunikatu (sluchacz InformationManager.DisplayMessageInternal - nowy log = czyszczenie
     ///     i odliczanie od nowa), bez dymka (InformationManager.GetIsAnyTooltipActive - gaszony i od nowa), po zamknieciu zwoju 1,2 s na zanik
     ///     (gdy zwoj byl w ostatnich 12 s), wszystkie widoczne portrety/herby (ImageIdentifierWidget z ImageId) maja juz teksture;
@@ -33,7 +33,10 @@ namespace Armoury
         private static int _primePend299 = -1, _primePendAt299;
         private static string _primeWhy299;
         private static bool _cursor299Hidden;
-        private static int _cursor299Frame, _cursor299Back = -1;
+        private static int _cursor299Frame, _cursor299Back = -1, _cursor299At;
+        private static int _primeLast299;                     // 299r3 recenzja (2): czas ostatniego wolania bramki
+        private static int _imgPend299 = -1, _imgPendAt299;   // 299r3 recenzja (5): wynik ImagesPending299 pamietany 100 ms
+        private static readonly Dictionary<Type, System.Reflection.PropertyInfo> _imgProp299 = new Dictionary<Type, System.Reflection.PropertyInfo>();
         internal static bool KeepQuick299;   // widok szybkiej informacji - zwoj zostaje
         private const int PrimeCapMs299 = 3000;
 
@@ -50,13 +53,26 @@ namespace Armoury
             catch (Exception e) { Stumble("CleanHook299", e); }
         }
 
-        /// <summary>Co klatke z Tick299: kursor z powrotem po zdjeciu (3 klatki) albo po 3 s (bramka porzucona).</summary>
+        /// <summary>Co klatke z Tick299: kursor z powrotem po zdjeciu (3 klatki) albo po 3,5 s (bramka porzucona); do tego czasu ukryty co klatke
+        /// (ScreenManager moze go pokazac przy zmianie warstw). Po koncu lancucha zdjec (takze po wyjatku) zbroja bohatera i dolozone oddzialy wracaja,
+        /// gdy tylko ekran druzyny jest zamkniety i nie trwa misja (299r3 recenzja (1)).</summary>
         private static void CleanFrame299()
         {
             CleanHook299();
+            if (_shotDone && (_kit299Old != null || _partyExtra624.Count > 0) && TaleWorlds.MountAndBlade.Mission.Current == null) ShotKitBack299("koniec zdjec (klatka)");
+            if (_goraCs623) GoraCsCheck623(MenuOverlaySkin623.Kind);   // 299r3: wstrzymanie CrashScribe dla nakladki spotkania zwolnione takze bez ticku nakladki
             if (!_cursor299Hidden) return;
-            bool back = _cursor299Back >= 0 ? unchecked(_frame623 - _cursor299Back) >= 3 : unchecked(_frame623 - _cursor299Frame) > 400;
-            if (back) CursorShow299();
+            bool back = _cursor299Back >= 0 ? unchecked(_frame623 - _cursor299Back) >= 3 : unchecked(Environment.TickCount - _cursor299At) > PrimeCapMs299 + 500;
+            if (back) { CursorShow299(); return; }
+            try { TaleWorlds.Engine.MouseManager.ShowCursor(false); } catch { }
+        }
+
+        /// <summary>299r3 recenzja (1): koniec lancucha zdjec (zwykly albo wyjatek) - ekwipunek bojowy bohatera i oddzialy dolozone na zdjecie listy z powrotem.
+        /// Oddzialy czekaja, gdy ekran druzyny jeszcze otwarty (PartyExtraBack624 wraca bez zmian) - wtedy ponownie z CleanFrame299.</summary>
+        internal static void ShotKitBack299(string why)
+        {
+            if (TaleWorlds.MountAndBlade.Mission.Current == null) Kit299Back(why);
+            PartyExtraBack624(why);
         }
 
         private static void CursorHide299()
@@ -66,6 +82,7 @@ namespace Armoury
                 TaleWorlds.Engine.MouseManager.ShowCursor(false);
                 _cursor299Hidden = true;
                 _cursor299Frame = _frame623;
+                _cursor299At = Environment.TickCount;
                 _cursor299Back = -1;
             }
             catch (Exception e) { Stumble("CursorHide299", e); }
@@ -76,7 +93,10 @@ namespace Armoury
             if (!_cursor299Hidden) return;
             _cursor299Hidden = false;
             _cursor299Back = -1;
-            try { TaleWorlds.Engine.MouseManager.ShowCursor(true); } catch (Exception e) { Stumble("CursorShow299", e); }
+            // 299r3 recenzja (R2-70): widocznosc jak chce ScreenManager (w bitwie bez warstwy z kursorem - ukryty), nie zawsze "pokaz"
+            bool vis = true;
+            try { vis = ScreenManager.GetMouseVisibility(); } catch { }
+            try { TaleWorlds.Engine.MouseManager.ShowCursor(vis); } catch (Exception e) { Stumble("CursorShow299", e); }
         }
 
         /// <summary>Z Shot: kursor wraca 3 klatki po zdjeciu (klatka zdjecia jeszcze bez kursora).</summary>
@@ -90,6 +110,10 @@ namespace Armoury
         {
             CleanHook299();
             int now = Environment.TickCount;
+            // 299r3 recenzja (2): ten sam klucz po przerwie > 1 s (np. karta nad mapa wstrzymala wolajacego) - bramka od nowa, nie zdjecie od razu
+            // (wolajacy pytaja co 0,1-0,25 s; 1 s zapasu na dlugie klatki 4K)
+            if (_prime299 == key && unchecked(now - _primeLast299) > 1000) _prime299 = null;
+            _primeLast299 = now;
             // jedna bramka naraz: inne zdjecie (np. nakladka i karta menu w tej samej chwili) czeka na swoja kolej - bez tego klucze
             // przelaczalyby bramke co klatke i zadne zdjecie by nie powstalo; porzucona bramka wygasa po zapasie + 0,5 s
             if (!quick && _prime299 != null && _prime299 != key && unchecked(now - _primeAt299) < PrimeCapMs299 + 500) return false;   // okno szybkie (1 s) wchodzi od razu
@@ -194,19 +218,37 @@ namespace Armoury
             return g != null && g.UIContext != null ? g.UIContext.Root : null;
         }
 
-        private static bool TypeNamed299(object o, string name)
-        {
-            for (var t = o != null ? o.GetType() : null; t != null; t = t.BaseType) if (t.Name == name) return true;
-            return false;
-        }
-
         /// <summary>Widoczne portrety/herby (ImageIdentifierWidget z ImageId) bez tekstury na ekranie na wierzchu - czarne sloty (R2-71).</summary>
         internal static int ImagesPending299()
         {
+            // 299r3 recenzja (5): przeglad drzewa najwyzej co 100 ms (bramka pyta czesciej - nakladka co klatke)
+            int now = Environment.TickCount;
+            if (_imgPend299 >= 0 && unchecked(now - _imgPendAt299) < 100) return _imgPend299;
             int n = 0;
             try { foreach (var r in Roots299()) n += ImagesPendingIn299(r, 0); }
             catch (Exception e) { Stumble("ImagesPending299", e); }
+            _imgPend299 = n; _imgPendAt299 = now;
             return n;
+        }
+
+        /// <summary>Wlasciwosc ImageId typu ImageIdentifierWidget (pamietana na typ; null - typ nie jest portretem).</summary>
+        private static System.Reflection.PropertyInfo ImgProp299(Type t)
+        {
+            System.Reflection.PropertyInfo p;
+            if (_imgProp299.TryGetValue(t, out p)) return p;
+            p = null;
+            if (TypeNamed299Type(t, "ImageIdentifierWidget"))
+                for (var b = t; b != null && p == null; b = b.BaseType)
+                    p = b.GetProperty("ImageId", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly);
+            if (p != null && (p.PropertyType != typeof(string) || p.GetIndexParameters().Length != 0)) p = null;
+            _imgProp299[t] = p;
+            return p;
+        }
+
+        private static bool TypeNamed299Type(Type t, string name)
+        {
+            for (; t != null; t = t.BaseType) if (t.Name == name) return true;
+            return false;
         }
 
         private static int ImagesPendingIn299(Widget w, int depth)
@@ -214,10 +256,12 @@ namespace Armoury
             if (w == null || !w.IsVisible || depth > 40) return 0;
             int n = 0;
             var tw = w as TextureWidget;
-            if (tw != null && TypeNamed299(w, "ImageIdentifierWidget") && (w.Right - w.Left) > 4f && (w.Bottom - w.Top) > 4f)
+            if (tw != null && tw.Texture == null && (w.Right - w.Left) > 4f && (w.Bottom - w.Top) > 4f)
             {
-                string id = RGet299(w, "ImageId") as string;
-                if (!string.IsNullOrEmpty(id) && tw.Texture == null) n++;
+                var ip = ImgProp299(w.GetType());
+                string id = null;
+                if (ip != null) { try { id = ip.GetValue(w, null) as string; } catch { } }
+                if (!string.IsNullOrEmpty(id)) n++;
             }
             for (int i = 0; i < w.ChildCount; i++) n += ImagesPendingIn299(w.GetChild(i), depth + 1);
             return n;

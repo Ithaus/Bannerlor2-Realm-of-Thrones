@@ -67,8 +67,11 @@ namespace Armoury
         internal static bool _v299MisWant;
         private static string _v299Mis;
         private static bool _v299MisEnd, _v299MisSeen;
-        private static float _v299MisAt;
-        private const float V299MisMax = 110f;
+        private static float _v299MisAt, _v299MisEndAt;
+        private static int _v299MisEndTries;
+        // 299r3 recenzja (6): z 110 s - misje areny i karczmy (kroki: hud, rbm-status, esc, opcje z -off) mieszcza sie w ok. 40 s, a 2 x 110 s
+        // wypychaly z budzetu etapu inne widoki
+        private const float V299MisMax = 80f;
         private static int _v299BeforeFor = -1;
         private static float _v299BeforeAt;
         private static readonly HashSet<string> _v299PlaceBad = new HashSet<string>();
@@ -328,7 +331,7 @@ namespace Armoury
             _v299Mis = kind;
             _v299MisKind = kind;
             _v299MisEnd = false; _v299MisSeen = false;
-            _v299MisAt = _shotClock;
+            _v299MisAt = _shotClock; _v299MisEndTries = 0;
         }
 
         /// <summary>299r3: misja otwarta przez widok - autotest CrashScribe zostaje wstrzymany (w biegu B scena konczyla sie po 3-7 s, zanim
@@ -339,8 +342,8 @@ namespace Armoury
             var m = Mission.Current;
             _v299MisSeen = true;
             _shotAt = _shotClock + 0.5f;
-            if (_shotClock - _v299Begin > _v299Budget + 60f) { if (!_v299MisEnd) { _v299MisEnd = true; MisEnd299(m, "limit etapu widokow"); } return; }
-            if (_v299MisEnd) return;
+            if (_shotClock - _v299Begin > _v299Budget + 60f) { if (!_v299MisEnd) { _v299MisEnd = true; MisEnd299(m, "limit etapu widokow"); } else MisEndAgain299(m); return; }
+            if (_v299MisEnd) { MisEndAgain299(m); return; }
             bool steps = _m299 != null && _m299Steps != null && _m299I >= _m299Steps.Count && _m299Phase == 0 && _m299Watching == null;
             bool noShots = _m299 == null && _shotClock - _v299MisAt > 40f;
             bool late = _shotClock - _v299MisAt > V299MisMax;
@@ -349,8 +352,26 @@ namespace Armoury
             MisEnd299(m, steps ? "kroki zdjec skonczone" : noShots ? "misja bez zachowania zdjec w 40 s" : "limit " + (int)V299MisMax + " s");
         }
 
+        /// <summary>299r3 recenzja (3): misja nie wyszla 10 s po koncu (np. "Give up" na arenie konczy walke, ale nie misje) - EndMission jeszcze raz,
+        /// najwyzej 3 razy co 10 s.</summary>
+        private static void MisEndAgain299(Mission m)
+        {
+            if (m == null || _shotClock - _v299MisEndAt < 10f || _v299MisEndTries >= 3) return;
+            _v299MisEndTries++;
+            _v299MisEndAt = _shotClock;
+            try
+            {
+                Log.Info(P299 + "misja widoku " + _v299Mis + " (" + m.SceneName + ") nie wyszla 10 s po koncu - EndMission ponownie (" + _v299MisEndTries + "/3).");
+                if (Campaign.Current != null && Campaign.Current.ConversationManager != null && Campaign.Current.ConversationManager.IsConversationInProgress)
+                    Campaign.Current.ConversationManager.EndConversation();
+                m.EndMission();
+            }
+            catch (Exception e) { Stumble("Views299 ponowny koniec misji widoku", e); }
+        }
+
         private static void MisEnd299(Mission m, string why)
         {
+            _v299MisEndAt = _shotClock;
             try
             {
                 if (m == null) return;

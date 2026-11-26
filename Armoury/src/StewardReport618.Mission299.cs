@@ -68,6 +68,9 @@ namespace Armoury
             public Func<Mission, string> Note;      // dopisek do linii zdjecia (np. liczba paskow RBM)
             public bool NoOff;                      // bez -off (spis: off nie)
             public bool Retried;
+            // 299r3 recenzja (4): warunek minimalny - gdy pelny Check dwa razy nie przeszedl, a ten tak (np. menu Esc otwarte, ale mniej niz 3 przyciski
+            // w pelni widoczne), zdjecie mimo to z dopiskiem zamiast POMINIETE (w R2 zdjecie bylo)
+            public Func<Mission, string> Soft;
         }
 
         private static ShotMission299 _m299;
@@ -315,6 +318,7 @@ namespace Armoury
                     int bn = ButtonsShown299(root);
                     return bn >= 3 ? null : "menu Esc: w pelni widocznych przyciskow " + bn + " (potrzeba 3 - animacja wejscia)";
                 },
+                Soft = m => { var e = EscBeh299(m); return e != null && Equals(RGet299(e, "IsActive"), true) ? null : "menu Esc zamkniete"; },
                 Undo = m => { var e = EscBeh299(m); if (e != null && Equals(RGet299(e, "IsActive"), true)) RCallOk299(e, "OnEscapeMenuToggled", false); }
             });
             l.Add(new MStep299
@@ -592,6 +596,8 @@ namespace Armoury
             if (watch && s.When != null && s.Name == "rozmowa" && !s.When(m)) { SkipM299(s.Name, "rozmowa skonczona przed zdjeciem"); EndStep299(m, s, watch); return; }
             // 299r2: widok na ekranie? Raz nie - ponowne otwarcie (Act) i czekanie od nowa; drugi raz - POMINIETE (bez zdjecia samego HUD)
             string vis = null;
+            string softNote = null;
+            string skipName = _m299Phase == 4 ? s.Name + "-off" : s.Name;   // 299r3 recenzja (4): POMINIETE w fazie 4 pod nazwa -off
             try { vis = s.Check != null ? s.Check(m) : null; } catch (Exception e) { vis = "sprawdzenie: wyjatek " + e.GetType().Name; }
             if (vis != null)
             {
@@ -600,24 +606,32 @@ namespace Armoury
                     s.Retried = true;
                     string r2 = null;
                     try { r2 = s.Act(m); } catch (Exception e) { r2 = "wyjatek " + e.GetType().Name; }
-                    Log.Info(P299 + kind + ": widoku nie widac (" + vis + ") - ponowne otwarcie" + (r2 != null ? " nieudane: " + r2 : "") + ".");
+                    Log.Info(P299 + kind + (_m299Phase == 4 ? "-off" : "") + ": widoku nie widac (" + vis + ") - ponowne otwarcie" + (r2 != null ? " nieudane: " + r2 : "") + ".");
                     if (r2 == null) { _m299PhaseAt = _m299Clock; _m299OpenTick = Environment.TickCount; _m299OpenFrame = _frame623; _m299Drawn.Reset(); return; }
                 }
-                SkipM299(s.Name, "widoku nie widac na ekranie (" + vis + ")");
-                EndStep299(m, s, watch);
-                return;
+                string soft = "brak";
+                try { soft = s.Soft != null ? s.Soft(m) : "brak"; } catch (Exception e) { soft = "wyjatek " + e.GetType().Name; }
+                if (soft != null)
+                {
+                    SkipM299(skipName, "widoku nie widac na ekranie (" + vis + ")");
+                    EndStep299(m, s, watch);
+                    return;
+                }
+                softNote = "warunek pelny nie spelniony: " + vis + " - zdjecie mimo to (widok otwarty)";
+                Log.Info(P299 + kind + (_m299Phase == 4 ? "-off" : "") + ": " + softNote + ".");
             }
             if (!Prime299("m|" + kind + (_m299Phase == 4 ? "-off" : ""), false, s.Quick)) return;   // 299r1/299r3: czysta klatka (w misji bez ruszania myszy - kamera; okno szybkie - krotko)
             if (_m299Phase == 4)
             {
                 // 299r3 (R2-71): para -off okna szybkiego (menu Esc) - ten sam stan, warstwa globalna wylaczona
-                Log.Info(P299 + "zdjecie " + kind + "-off (warstwa globalna wylaczona, ponowne otwarcie): " + Shot(kind + "-off") + ".");
+                Log.Info(P299 + "zdjecie " + kind + "-off (warstwa globalna wylaczona, ponowne otwarcie" + (softNote != null ? "; " + softNote : "") + "): " + Shot(kind + "-off") + ".");
                 OffBack299();
                 EndStep299(m, s, false);
                 return;
             }
             string note = null;
             try { note = s.Note != null ? s.Note(m) : null; } catch { note = null; }
+            if (softNote != null) note = note != null ? note + "; " + softNote : softNote;
             Log.Info(P299 + "zdjecie " + kind + " (ekran " + TopNote299() + ", tryb misji " + m.Mode + (_m299 != null ? ", zabitych " + _m299.Kills : "") + (note != null ? ", " + note : "") + ")" + _m299Drawn.Note + ": " + Shot(kind) + ".");
             _m299Done.Add(kind);
             // 299r3 (R2-71): okno szybkie (menu Esc) - para -off: zamkniecie, warstwa globalna wylaczona, ponowne otwarcie (faza 3), zdjecie (faza 4)
@@ -660,14 +674,20 @@ namespace Armoury
         private static TaleWorlds.Engine.Camera _m299Cam;
         private static string _m299CamNote;
 
+        private static object _m299RbmVm, _m299RbmCamOld;   // 299r3 recenzja: UnitStatusVM i jego kamera sprzed podmiany
+
         /// <summary>299r3 (R2-69): kamera specjalna MissionScreen.CustomCamera 20 m od srodka najwiekszej grupy wlasnych ludzi (18 m w tyl od wroga, 9 m w gore),
-        /// patrzy na nia - paski RBM (UnitStatus) pokazuja sie przy kamerze. Undo kroku zdejmuje kamere (CustomCamera = null).</summary>
+        /// patrzy na nia. Recenzja (RBM.dll UnitStatusVM.RefreshAgentStatus): pasek widoczny, gdy agent do 100 m od GRACZA (Agent.Main; bez niego od kamery)
+        /// i przed kamera, a kamera to UnitStatusVM._camera (MissionScreen.CombatCamera z konstruktora, nie CustomCamera) - wiec: grupa liczona tylko
+        /// z ludzi do 95 m od gracza, a _camera chwilowo podmieniona na nasza (paski w miejscu ludzi na zdjeciu). Undo zdejmuje obie.</summary>
         private static void RbmCamera299(Mission m)
         {
             try
             {
                 var ms = ScreenManager.TopScreen as TaleWorlds.MountAndBlade.View.Screens.MissionScreen;
                 if (ms == null || m.PlayerTeam == null) { _m299CamNote = "bez zmiany (brak MissionScreen)"; return; }
+                var mainA = Agent.Main;
+                var from = mainA != null ? mainA.Position : (ms.CombatCamera != null ? ms.CombatCamera.Position : TaleWorlds.Library.Vec3.Zero);
                 var groups = new Dictionary<object, List<Agent>>();
                 TaleWorlds.Library.Vec3 enemy = TaleWorlds.Library.Vec3.Zero;
                 int en = 0;
@@ -677,6 +697,7 @@ namespace Armoury
                     if (a.Team == m.PlayerTeam)
                     {
                         if (a == Agent.Main) continue;
+                        if (a.Position.Distance(from) > 95f) continue;   // RBM: pasek tylko do 100 m od gracza
                         object k = (object)a.Formation ?? "brak";
                         List<Agent> l;
                         if (!groups.TryGetValue(k, out l)) groups[k] = l = new List<Agent>();
@@ -699,7 +720,16 @@ namespace Armoury
                 _m299Cam.LookAt(pos, c + new TaleWorlds.Library.Vec3(0f, 0f, 1f), new TaleWorlds.Library.Vec3(0f, 0f, 1f));
                 _m299Cam.SetFovVertical(65f * (float)Math.PI / 180f, TaleWorlds.Engine.Screen.AspectRatio, 0.065f, 12500f);
                 ms.CustomCamera = _m299Cam;
-                _m299CamNote = (int)(pos - c).Length + " m od grupy " + best.Count + " ludzi";
+                // RBM liczy pozycje paskow i "przed kamera" z UnitStatusVM._camera - na czas zdjecia nasza kamera
+                var u = Beh299(m, "UnitStatusMissionView");
+                var vm = u != null ? RGet299(u, "_dataSource") : null;
+                string swap = "bez podmiany kamery RBM";
+                if (vm != null)
+                {
+                    if (_m299RbmVm == null || !ReferenceEquals(_m299RbmVm, vm)) { _m299RbmVm = vm; _m299RbmCamOld = RGet299(vm, "_camera"); }
+                    swap = RSet299(vm, "_camera", _m299Cam) ? "kamera RBM podmieniona" : "brak UnitStatusVM._camera";
+                }
+                _m299CamNote = (int)(pos - c).Length + " m od grupy " + best.Count + " ludzi (do 95 m od gracza), " + swap;
                 Log.Info(P299 + _m299Kind + ": kamera RBM " + _m299CamNote + ".");
             }
             catch (Exception e) { Stumble("RbmCamera299", e); _m299CamNote = "blad " + e.GetType().Name; }
@@ -713,6 +743,12 @@ namespace Armoury
                 if (ms != null && _m299Cam != null && ReferenceEquals(ms.CustomCamera, _m299Cam)) ms.CustomCamera = null;
             }
             catch (Exception e) { Stumble("RbmCameraBack299", e); }
+            try
+            {
+                if (_m299RbmVm != null && _m299RbmCamOld != null && ReferenceEquals(RGet299(_m299RbmVm, "_camera"), _m299Cam)) RSet299(_m299RbmVm, "_camera", _m299RbmCamOld);
+            }
+            catch (Exception e) { Stumble("RbmCameraBack299 _camera", e); }
+            _m299RbmVm = null; _m299RbmCamOld = null;
             _m299CamNote = null;
         }
 
