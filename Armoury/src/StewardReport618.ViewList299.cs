@@ -141,7 +141,23 @@ namespace Armoury
             return true;
         }
 
-        private static string _bk299Why;   // powod "nie gotowe" ostatniego BkShown299 (do linii POMINIETE)
+        private static string _bk299Why;
+        private static bool _v299Barter;   // 299r2: barter otwarty przez widok rozmowy (Close tylko wtedy)
+
+        /// <summary>299r2: BK z EnableReligion = false laduje ReligionPopup bez VM (pusty) - wtedy POMINIETE z powodem zamiast "nie stanal".</summary>
+        private static bool BkReligionOff299()
+        {
+            try
+            {
+                var t = RType299("BannerKings.Settings.BannerKingsSettings");
+                if (t == null) return false;
+                object inst = null;
+                for (var b = t; b != null && inst == null; b = b.BaseType) inst = RGet299(b, "Instance");
+                var v = inst != null ? RGet299(inst, "EnableReligion") : null;
+                return Equals(v, false);
+            }
+            catch { return false; }
+        }   // powod "nie gotowe" ostatniego BkShown299 (do linii POMINIETE)
 
         /// <summary>Widoczne elementy drzewa (tylko przez widocznych rodzicow), najwyzej 400 - tresc okna jest, gdy kilkanascie.</summary>
         private static int VisibleWidgets299(TaleWorlds.GauntletUI.BaseTypes.Widget w, int depth)
@@ -278,7 +294,7 @@ namespace Armoury
             }, () =>
             {
                 CloseBk624();
-                try { if (Campaign.Current.BarterManager != null) Campaign.Current.BarterManager.Close(); } catch (Exception e) { Stumble("Views299 barter Close", e); }
+                if (_v299Barter) { _v299Barter = false; try { if (Campaign.Current.BarterManager != null) Campaign.Current.BarterManager.Close(); } catch (Exception e) { Stumble("Views299 barter Close", e); } }
                 if (Campaign.Current.ConversationManager.IsConversationInProgress) Campaign.Current.ConversationManager.EndConversation();
             }, 3.0f, () => Campaign.Current.ConversationManager.IsConversationInProgress);
             v.Extras.Add(new Extra299
@@ -289,6 +305,7 @@ namespace Armoury
                     if (lord == null || !Campaign.Current.ConversationManager.IsConversationInProgress) return "rozmowa zamknieta";
                     var p = lord.PartyBelongedTo;
                     Campaign.Current.BarterManager.StartBarterOffer(Hero.MainHero, lord, PartyBase.MainParty, p != null ? p.Party : null);
+                    _v299Barter = true;
                     return null;
                 }
             });
@@ -296,7 +313,7 @@ namespace Armoury
             {
                 Name = "bk-malzenstwo", Wait = 2.0f, Act = () =>
                 {
-                    try { Campaign.Current.BarterManager.Close(); } catch { }
+                    if (_v299Barter) { _v299Barter = false; try { Campaign.Current.BarterManager.Close(); } catch { } }
                     if (Hero.OneToOneConversationHero == null) return "brak rozmowy jeden na jeden (Hero.OneToOneConversationHero)";
                     return BkWindow299("marriage");
                 }
@@ -309,7 +326,7 @@ namespace Armoury
                 var a = OtherKingdom299(false) ?? OtherKingdom299(true);
                 var b = Clan.PlayerClan != null && Clan.PlayerClan.Kingdom != null ? (IFaction)Clan.PlayerClan.Kingdom : OtherKingdom299(true);
                 if (a == null || b == null || a == b) return "brak dwoch krolestw do probnego powiadomienia";
-                var n = new TaleWorlds.CampaignSystem.MapNotificationTypes.PeaceMapNotification(a, b, new TextObject("{=!}Envoys speak of peace (autotest 299)."));
+                var n = new TaleWorlds.CampaignSystem.MapNotificationTypes.PeaceMapNotification(a, b, new TextObject("{=!}Envoys speak of peace."));
                 Campaign.Current.CampaignInformationManager.NewMapNoticeAdded(n);
                 _v299Notice = n;
                 return null;
@@ -323,25 +340,25 @@ namespace Armoury
             // okienka gry - autotest CrashScribe odpowiada na nie po 1 s, wiec zdjecie szybkie (Quick)
             l.Add(V299("okienko", "tak-nie", null, () =>
             {
-                InformationManager.ShowInquiry(new InquiryData("A question (autotest 299)", "Shall the steward open the granary to the hungry villagers?", true, true, "Yes", "No", () => { }, () => { }));
+                InformationManager.ShowInquiry(new InquiryData("The Granary", "Shall the steward open the granary to the hungry villagers?", true, true, "Yes", "No", () => { }, () => { }));
                 return null;
             }, () => { if (InformationManager.IsAnyInquiryActive()) InformationManager.HideInquiry(); }, 0f, () => InformationManager.IsAnyInquiryActive(), true));
             l.Add(V299("okienko", "lista", null, () =>
             {
                 var els = new List<InquiryElement>();
                 foreach (var w in new[] { "Bread and ale", "Arrows", "Horses", "Mail hauberks" }) els.Add(new InquiryElement(w, w, null));
-                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("A choice (autotest 299)", "What shall the quartermaster buy first?", els, true, 1, 2, "Done", "Cancel", x => { }, x => { }));
+                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("The Quartermaster", "What shall the quartermaster buy first?", els, true, 1, 2, "Done", "Cancel", x => { }, x => { }));
                 return null;
             }, () => { if (InformationManager.IsAnyInquiryActive()) InformationManager.HideInquiry(); }, 0f, () => InformationManager.IsAnyInquiryActive(), true));
             l.Add(V299("okienko", "tekst", null, () =>
             {
-                InformationManager.ShowTextInquiry(new TextInquiryData("A name (autotest 299)", "Name the new banner of your house:", true, true, "Done", "Cancel", s => { }, () => { }, false, null, "", "The Grey Wolf"));
+                InformationManager.ShowTextInquiry(new TextInquiryData("A New Banner", "Name the new banner of your house:", true, true, "Done", "Cancel", s => { }, () => { }, false, null, "", "The Grey Wolf"));
                 return null;
             }, () => { if (InformationManager.IsAnyInquiryActive()) InformationManager.HideInquiry(); }, 0f, () => InformationManager.IsAnyInquiryActive(), true));
 
             l.Add(V299("kampania", "szybkie-info", null, () =>
             {
-                MBInformationManager.AddQuickInformation(new TextObject("{=!}The steward reports: all is quiet on the roads (autotest 299)."), 6000, Hero.MainHero != null ? Hero.MainHero.CharacterObject : null);
+                MBInformationManager.AddQuickInformation(new TextObject("{=!}The steward reports: all is quiet on the roads."), 3000, Hero.MainHero != null ? Hero.MainHero.CharacterObject : null);
                 return null;
             }, () => MBInformationManager.ClearQuickInformations(), 1.0f));
             // 299r1: z para -off (dotad NoOff); po niej zapis - pelny ekran zaslania baner, ktory gasnie po 6 s
@@ -466,7 +483,8 @@ namespace Armoury
                 if (_v299Step == 0) { _v299Step = 1; vm.ExecuteCommand("SelectBannerKings", new object[0]); return false; }
                 return VmFlag299(vm, "BannerKingsSelected") != false || _v299Step++ > 12;   // wlasciwosc mixinu BK; bez niej po ok. 3 s mimo to
             });
-            foreach (var t in new[] { new[] { "dwor", "SelectCourt", "CourtSelected" }, new[] { "kraina", "SelectRealm", "RealmSelected" }, new[] { "prawa", "SelectLaws", "LawsSelected" },
+            // 299r2: bez "kraina" - SelectBannerKings sam wybiera Realm (KingdomManagementMixin), wiec bk-krolestwo JEST widokiem Realm (299r1: kraina = bk-krolestwo piksel w piksel)
+            foreach (var t in new[] { new[] { "dwor", "SelectCourt", "CourtSelected" }, new[] { "prawa", "SelectLaws", "LawsSelected" },
                                       new[] { "grupy", "SelectGroups", "GroupsSelected" }, new[] { "kariera", "SelectCareer", "CareerSelected" } })
             {
                 string cmd = t[1], prop = t[2];
@@ -556,7 +574,8 @@ namespace Armoury
             l.Add(v);
 
             // BK okna bez osady
-            foreach (var t in new[] { new[] { "kultury", "cultures" }, new[] { "religie", "religions" }, new[] { "gildia", "guild" }, new[] { "start-kampanii", "campaignStart" }, new[] { "start-religii", "religionStart" } })
+            // 299r2: kultury, religie i gildia przeniesione do miasta (BK otwiera je z menu osady - BKSettlementActions; na mapie w 299r1 okno nie stawalo)
+            foreach (var t in new[] { new[] { "start-kampanii", "campaignStart" }, new[] { "start-religii", "religionStart" } })
             {
                 string id = t[1];
                 l.Add(V299("bk", t[0], null, () => id == "religionStart" ? "okno startu religii BK - tylko przy nowej kampanii; otwarte w trakcie gry zawiesza silnik (bieg 299a 26.11)" : BkWindow299(id), () => CloseBk624(), 2.5f, BkShown299));
@@ -621,9 +640,9 @@ namespace Armoury
                 if (StoryWindow.IsOpen) return "inne okno opowiesci otwarte";
                 var spec = new StoryWindow.Spec
                 {
-                    Key = "autotest299", Title = "A Raven Arrives (autotest 299)",
+                    Key = "autotest299", Title = "A Raven Arrives",
                     Upper = "A raven lands on the steward's sill with a message sealed in grey wax.",
-                    Lower = "This window shows how the events of the realm look. Nothing in the game changes when it closes.",
+                    Lower = "The maester breaks the seal: the harvest in the Riverlands is late, and the lords ask for patience with the grain levy.",
                     DoneText = "Continue"
                 };
                 string how = StoryWindow.Show(spec);
@@ -684,9 +703,9 @@ namespace Armoury
             }, () => { if (ActiveName299() == "InventoryState") InventoryScreenHelper.CloseScreen(true); }, 2.5f, () => ActiveName299() == "InventoryState"));
             l.Add(V299("ekw", "lup", "town", () =>
             {
-                var st = Settlement.CurrentSettlement;
-                if (st == null || st.Party == null) return "brak osady";
-                InventoryScreenHelper.OpenScreenAsLoot(new Dictionary<PartyBase, ItemRoster> { { st.Party, LootRoster299() } });
+                // 299r2: klucz PartyBase.MainParty - gra czyta lup z itemRostersToLoot[PartyBase.MainParty]; z kluczem osady ekran sie nie otwieral
+                if (PartyBase.MainParty == null) return "brak druzyny gracza";
+                InventoryScreenHelper.OpenScreenAsLoot(new Dictionary<PartyBase, ItemRoster> { { PartyBase.MainParty, LootRoster299() } });
                 return null;
             }, () => { if (ActiveName299() == "InventoryState") InventoryScreenHelper.CloseScreen(true); }, 2.5f, () => ActiveName299() == "InventoryState"));
 
@@ -694,12 +713,12 @@ namespace Armoury
                 () => { if (ActiveName299() == "PartyState") PartyScreenHelper.CloseScreen(false, true); }, 2.5f, () => ActiveName299() == "PartyState"));
             l.Add(V299("druzyna", "lup", "town", () =>
             {
-                PartyScreenHelper.OpenScreenAsLoot(LootTroops299(), TroopRoster.CreateDummyTroopRoster(), new TextObject("{=!}Captured on the road (autotest 299)"), 100);
+                PartyScreenHelper.OpenScreenAsLoot(LootTroops299(), TroopRoster.CreateDummyTroopRoster(), new TextObject("{=!}Captives"), 100);
                 return null;
             }, () => { if (ActiveName299() == "PartyState") PartyScreenHelper.CloseScreen(false, true); }, 2.5f, () => ActiveName299() == "PartyState"));
             l.Add(V299("druzyna", "wymiana", "town", () =>
             {
-                PartyScreenHelper.OpenScreenWithDummyRosterWithMainParty(LootTroops299(), TroopRoster.CreateDummyTroopRoster(), new TextObject("{=!}Companions' warband (autotest 299)"), 100,
+                PartyScreenHelper.OpenScreenWithDummyRosterWithMainParty(LootTroops299(), TroopRoster.CreateDummyTroopRoster(), new TextObject("{=!}Sworn Swords"), 100,
                     (lm, lp, rm, rp, ll, rl) => new Tuple<bool, TextObject>(true, null), (lo, lm, lp, ro, rm, rp, fc) => { }, (ch, ty, sd, lo) => true);
                 return null;
             }, () => { if (ActiveName299() == "PartyState") PartyScreenHelper.CloseScreen(false, true); }, 2.5f, () => ActiveName299() == "PartyState"));
@@ -718,10 +737,10 @@ namespace Armoury
                 return null;
             }, () => { if (ActiveName299() == "PartyState") PartyScreenHelper.CloseScreen(false, true); }, 2.5f, () => ActiveName299() == "PartyState"));
 
-            foreach (var t in new[] { new[] { "populacja", "population" }, new[] { "tytuly", "titles" } })
+            foreach (var t in new[] { new[] { "populacja", "population" }, new[] { "tytuly", "titles" }, new[] { "kultury", "cultures" }, new[] { "religie", "religions" }, new[] { "gildia", "guild" } })
             {
                 string id = t[1];
-                l.Add(V299("bk", t[0], "town", () => BkWindow299(id), () => CloseBk624(), 2.5f, BkShown299));
+                l.Add(V299("bk", t[0], "town", () => id == "religions" && BkReligionOff299() ? "religie wylaczone w opcjach Banner Kings (EnableReligion)" : BkWindow299(id), () => CloseBk624(), 2.5f, BkShown299));
             }
             l.Add(V299("port", "handel", "town", () =>
             {

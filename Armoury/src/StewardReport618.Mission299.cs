@@ -62,6 +62,12 @@ namespace Armoury
             public float Wait = 1.0f;
             public bool Quick;
             public float Limit = 60f;               // czekanie na warunek
+            // 299r2: widok naprawde na ekranie tuz przed zdjeciem (null - tak; inaczej powod). Raz nie - ponowne Act i czekanie; drugi raz - POMINIETE
+            // zamiast zdjecia samego HUD (kryt-r1 A1: misja-rozkazy, misja-tablica, misja-koniec)
+            public Func<Mission, string> Check;
+            public Func<Mission, string> Note;      // dopisek do linii zdjecia (np. liczba paskow RBM)
+            public bool NoOff;                      // bez -off (spis: off nie)
+            public bool Retried;
         }
 
         private static ShotMission299 _m299;
@@ -94,6 +100,14 @@ namespace Armoury
         private static void MissionEnd299(ShotMission299 b, string why)
         {
             if (_m299 == null || !ReferenceEquals(b, _m299)) return;
+            // 299r2: krok przerwany koncem misji - jego okno zamykane (rozmowa, tablica z wymuszonym przelacznikiem)
+            try
+            {
+                var cur = _m299Watching ?? (_m299Phase != 0 && _m299Steps != null && _m299I < _m299Steps.Count ? _m299Steps[_m299I] : null);
+                if (cur != null && cur.Undo != null && b.Mission != null) cur.Undo(b.Mission);
+            }
+            catch (Exception e) { Stumble("MissionEnd299 Undo", e); }
+            ScoreForceBack299();
             OffBack299();
             HangDoneIf299(_m299Kind + "-");   // 299r1 recenzja (3): koniec misji w trakcie kroku - znacznik START nie zostaje
             if (_m299Steps != null)
@@ -191,10 +205,13 @@ namespace Armoury
                     var u = Beh299(m, "UnitStatusMissionView");
                     var vm = u != null ? RGet299(u, "_dataSource") : null;
                     if (vm == null) return "brak RBM UnitStatusMissionView (pasek stanu oddzialow)";
+                    if (_m299RbmToggled) return null;   // 299r2: ponowne Act (sprawdzenie widoku) nie przelacza z powrotem
                     if (!RCallOk299(vm, "ToggleVisibility")) return "brak UnitStatusVM.ToggleVisibility";
                     _m299RbmToggled = true;
                     return null;
                 },
+                Check = m => { int v, n; RbmBars299(m, out v, out n); return v > 0 ? null : "zaden pasek RBM nie widoczny (" + n + " w spisie RBM)"; },
+                Note = m => { int v, n; RbmBars299(m, out v, out n); return "paski RBM widoczne " + v + " z " + n; },
                 Undo = m =>
                 {
                     if (!_m299RbmToggled) return;
@@ -216,9 +233,11 @@ namespace Armoury
                         bool ok;
                         RCall299(vm, "OpenToggleOrder", out ok, false);
                         if (!ok) return "brak OpenToggleOrder";
-                        Log.Info(P299 + _m299Kind + ": rozkazy otwarte (typ wg opcji gry: " + (BannerlordConfig.OrderType == 0 ? "pasek" : "kolo") + ").");
+                        // 299r2: w 299r1 zdjecie misja-rozkazy bez paska rozkazow - stan VM w logu (gracz nie dowodzi = gra nie otwiera)
+                        Log.Info(P299 + _m299Kind + ": rozkazy otwarte (typ wg opcji gry: " + (BannerlordConfig.OrderType == 0 ? "pasek" : "kolo") + ", IsToggleOrderShown " + RGet299(vm, "IsToggleOrderShown") + ").");
                         return null;
                     },
+                    Check = m => { var vm = OrderVm299(m); return vm != null && Equals(RGet299(vm, "IsToggleOrderShown"), true) ? null : "rozkazy zamkniete (IsToggleOrderShown NIE - gracz nie dowodzi albo gra zamknela)"; },
                     Undo = m => { var vm = OrderVm299(m); if (vm != null) RCallOk299(vm, "TryCloseToggleOrder", false); }
                 });
             if (battle || kind == "turniej")
@@ -226,13 +245,9 @@ namespace Armoury
                 {
                     Name = "tablica", Wait = 1.2f, Limit = 20f,
                     When = m => m.IsDeploymentFinished,
-                    Act = m =>
-                    {
-                        var sb = Beh299(m, "MissionGauntletBattleScore");
-                        if (sb == null) return "brak MissionGauntletBattleScore";
-                        return RCallOk299(sb, "ToggleScoreboard", true) ? null : "brak ToggleScoreboard";
-                    },
-                    Undo = m => { var sb = Beh299(m, "MissionGauntletBattleScore"); if (sb != null) RCallOk299(sb, "ToggleScoreboard", false); }
+                    Act = ScoreOpen299,
+                    Check = ScoreShown299,
+                    Undo = ScoreClose299
                 });
             l.Add(new MStep299
             {
@@ -244,6 +259,7 @@ namespace Armoury
                     if (o == null) return "brak MissionGauntletOptionsUIHandler";
                     return RCallOk299(o, "OnShowOptions") ? null : "brak OnShowOptions";
                 },
+                Check = m => { var o = Beh299(m, "MissionGauntletOptionsUIHandler"); return o != null && RGet299(o, "_dataSource") != null ? null : "opcje zamkniete"; },
                 Undo = m => { var o = Beh299(m, "MissionGauntletOptionsUIHandler"); if (o != null && RGet299(o, "_dataSource") != null) RCallOk299(o, "OnCloseOptions"); }
             });
             l.Add(new MStep299
@@ -256,22 +272,115 @@ namespace Armoury
                     if (e == null) return "brak menu Esc misji (MissionGauntletEscapeMenuBase)";
                     return RCallOk299(e, "OnEscapeMenuToggled", true) ? null : "brak OnEscapeMenuToggled";
                 },
+                Check = m => { var e = EscBeh299(m); return e != null && Equals(RGet299(e, "IsActive"), true) ? null : "menu Esc zamkniete"; },
                 Undo = m => { var e = EscBeh299(m); if (e != null && Equals(RGet299(e, "IsActive"), true)) RCallOk299(e, "OnEscapeMenuToggled", false); }
             });
+            // 299r2: rozmowa tylko w scenie (w bitwie i na arenie gra jej nie ma - spis ma tylko scena-rozmowa); krok sam zaczyna rozmowe
+            // z najblizsza postacia (jak klikniecie F), gdy zadna nie trwa; Undo konczy ja (EndConversation)
+            // (zaraz po hud: CrashScribe wychodzi ze sceny po kilku sekundach - w 299r1 kazda wizyta w karczmie dala 2 kroki; esc i opcje sa tez z bitwy i areny)
+            if (kind == "scena")
+                l.Insert(Math.Min(1, l.Count), new MStep299 { Name = "rozmowa", Wait = 2.5f, Limit = 20f, NoOff = true, When = m => Agent.Main != null, Act = ConvStart299, Check = m => ConvOn299() ? null : "rozmowa zamknieta", Undo = ConvEnd299 });
             if (kind == "turniej")
                 l.Insert(0, new MStep299 { Name = "drabinka", Wait = 2.0f, Limit = 30f, When = m => _m299Clock - _m299Start > 2f, Act = m => null });
             // obserwowane przez cala misje
             if (battle || kind == "turniej" || kind == "arena")
                 watch.Add(new MStep299 { Name = "zabici", Wait = 0.3f, When = m => _m299 != null && _m299.LastKill >= 0f && _m299Clock - _m299.LastKill < 1.2f, Act = m => null });
+            // 299r2: koniec - tablica wyniku otwierana (gra pokazuje ja dopiero po Tab; w 299r1 zdjecie samego HUD)
             if (battle || kind == "turniej")
-                watch.Add(new MStep299 { Name = "koniec", Wait = 1.0f, When = m => _m299 != null && _m299.Result, Act = m => null });
-            watch.Add(new MStep299
-            {
-                Name = "rozmowa", Quick = true,
-                When = m => Campaign.Current != null && Campaign.Current.ConversationManager != null && Campaign.Current.ConversationManager.IsConversationInProgress,
-                Act = m => null
-            });
+                watch.Add(new MStep299 { Name = "koniec", Wait = 1.5f, When = m => _m299 != null && _m299.Result, Act = ScoreOpen299, Check = ScoreShown299, Undo = ScoreClose299 });
             return l;
+        }
+
+        // ------------------------------------------------------------ 299r2: tablica wynikow, rozmowa w scenie, paski RBM
+
+        private static Type _m299ScoreType;
+        private static object _m299ScoreForce;   // poprzednia wartosc MissionGauntletBattleScore._forceScoreboardToggle (null - nie ruszana)
+
+        /// <summary>Tablica wynikow (SPScoreboard): ToggleScoreboard(true) otwiera ja na 1 klatke - nastepny tick zamyka, gdy Tab nie trzymany
+        /// (tryb "HoldShow"). Na czas zdjecia statyczne _forceScoreboardToggle = true (tryb przelacznika jak na padzie), potem wartosc z powrotem.</summary>
+        private static string ScoreOpen299(Mission m)
+        {
+            var sb = Beh299(m, "MissionGauntletBattleScore");
+            if (sb == null) return "brak MissionGauntletBattleScore";
+            if (_m299ScoreForce == null) { _m299ScoreForce = RGet299(sb.GetType(), "_forceScoreboardToggle") ?? false; _m299ScoreType = sb.GetType(); }
+            if (!RSet299(sb.GetType(), "_forceScoreboardToggle", true)) Log.Info(P299 + _m299Kind + ": brak _forceScoreboardToggle - tablica moze zamknac sie po 1 klatce.");
+            return RCallOk299(sb, "ToggleScoreboard", true) ? null : "brak ToggleScoreboard";
+        }
+
+        private static string ScoreShown299(Mission m)
+        {
+            var sb = Beh299(m, "MissionGauntletBattleScore");
+            var ds = sb != null ? RGet299(sb, "_dataSource") : null;
+            return ds != null && Equals(RGet299(ds, "ShowScoreboard"), true) ? null : "tablica zamknieta (ShowScoreboard NIE)";
+        }
+
+        private static void ScoreClose299(Mission m)
+        {
+            var sb = Beh299(m, "MissionGauntletBattleScore");
+            if (sb != null) RCallOk299(sb, "ToggleScoreboard", false);
+            ScoreForceBack299();
+        }
+
+        private static void ScoreForceBack299()
+        {
+            if (_m299ScoreForce == null) return;
+            if (_m299ScoreType != null) RSet299(_m299ScoreType, "_forceScoreboardToggle", _m299ScoreForce);
+            _m299ScoreForce = null;
+        }
+
+        private static bool _m299Conv;
+
+        private static bool ConvOn299()
+        {
+            return Campaign.Current != null && Campaign.Current.ConversationManager != null && Campaign.Current.ConversationManager.IsConversationInProgress;
+        }
+
+        /// <summary>Rozmowa w scenie: trwajaca (np. mistrz areny) albo nowa z najblizsza przyjazna postacia (najpierw nie-bohater, np. karczmarz) -
+        /// MissionConversationLogic.StartConversation jak po F. Nic nie wybiera w rozmowie; Undo konczy ja.</summary>
+        private static string ConvStart299(Mission m)
+        {
+            if (ConvOn299()) return null;
+            if (Campaign.Current == null || Campaign.Current.ConversationManager == null) return "brak ConversationManager";
+            var logic = Beh299(m, "MissionConversationLogic");
+            if (logic == null) return "scena bez rozmow (brak MissionConversationLogic)";
+            var main = Agent.Main;
+            if (main == null) return "brak postaci gracza";
+            Agent best = null, bestHero = null;
+            float bd = float.MaxValue, bh = float.MaxValue;
+            foreach (var a in m.Agents)
+            {
+                if (a == null || a == main || !a.IsHuman || a.State != AgentState.Active || a.HasMount || a.IsEnemyOf(main)) continue;
+                var co = a.Character as CharacterObject;
+                if (co == null) continue;
+                float d = a.Position.DistanceSquared(main.Position);
+                if (co.IsHero) { if (d < bh) { bh = d; bestHero = a; } }
+                else if (d < bd) { bd = d; best = a; }
+            }
+            var who = best ?? bestHero;
+            if (who == null) return "brak rozmowcy w scenie";
+            bool ok;
+            RCall299(logic, "StartConversation", out ok, who, true, false);
+            if (!ok) return "brak MissionConversationLogic.StartConversation";
+            _m299Conv = true;
+            Log.Info(P299 + _m299Kind + ": rozmowa w scenie z " + who.Name + " (" + (int)Math.Sqrt(who == best ? bd : bh) + " m).");
+            return null;
+        }
+
+        private static void ConvEnd299(Mission m)
+        {
+            if (!_m299Conv) return;
+            _m299Conv = false;
+            if (ConvOn299()) Campaign.Current.ConversationManager.EndConversation();
+        }
+
+        private static void RbmBars299(Mission m, out int visible, out int all)
+        {
+            visible = 0; all = 0;
+            var u = Beh299(m, "UnitStatusMissionView");
+            var vm = u != null ? RGet299(u, "_dataSource") : null;
+            var list = vm != null ? RGet299(vm, "AgentStatus") as System.Collections.IEnumerable : null;
+            if (list == null) return;
+            foreach (var x in list) { all++; if (x != null && !Equals(RGet299(x, "IsHidden"), true)) visible++; }
         }
 
         private static object EscBeh299(Mission m)
@@ -345,6 +454,10 @@ namespace Armoury
                     string k = _m299Kind + "-" + w.Name;
                     if (_m299Done.Contains(k)) continue;
                     if (w.When != null && !w.When(m)) continue;
+                    // 299r2: obserwowane tez maja Act (np. koniec - otwarcie tablicy wyniku, bo gra jej sama nie pokazuje bez Tab)
+                    string wr = null;
+                    try { wr = w.Act != null ? w.Act(m) : null; } catch (Exception e) { wr = "wyjatek " + e.GetType().Name; }
+                    if (wr != null) { SkipM299(w.Name, wr); _m299Done.Add(k); continue; }
                     _m299Watching = w; _m299Phase = 1; _m299PhaseAt = _m299Clock;
                     _m299OpenTick = Environment.TickCount; _m299OpenFrame = _frame623;
                     _m299Drawn.Reset();
@@ -353,7 +466,11 @@ namespace Armoury
             if (_m299Watching != null) { Shoot299(m, _m299Watching, true); return; }
             if (_m299I >= _m299Steps.Count) return;
             var s = _m299Steps[_m299I];
-            if (_m299Done.Contains(_m299Kind + "-" + s.Name)) { _m299I++; return; }
+            // 299r2: "zrobione wczesniej" tylko przed startem kroku (faza 0). W 299r1 sprawdzenie dzialalo tez w fazie 2 (-off): krok po swoim
+            // zdjeciu jest juz w _m299Done, wiec indeks przeskakiwal na nastepny krok i -off robilo sie pod nazwa NASTEPNEGO kroku (misja-hud ->
+            // misja-rbm-status-off, rozkazy -> tablica-off, opcje -> esc-off), nastepny krok nie byl otwierany, a Undo szlo do zlego kroku
+            // (rozkazy zostawaly otwarte) - stad brak misja-hud-off/-rozkazy-off/-opcje-off, arena-hud-off, scena-hud-off i "tablica = sam HUD"
+            if (_m299Phase == 0 && _m299Done.Contains(_m299Kind + "-" + s.Name)) { _m299I++; return; }
             switch (_m299Phase)
             {
                 case 0:
@@ -409,11 +526,30 @@ namespace Armoury
             }
             if (!take) return;
             if (watch && s.When != null && s.Name == "rozmowa" && !s.When(m)) { SkipM299(s.Name, "rozmowa skonczona przed zdjeciem"); EndStep299(m, s, watch); return; }
+            // 299r2: widok na ekranie? Raz nie - ponowne otwarcie (Act) i czekanie od nowa; drugi raz - POMINIETE (bez zdjecia samego HUD)
+            string vis = null;
+            try { vis = s.Check != null ? s.Check(m) : null; } catch (Exception e) { vis = "sprawdzenie: wyjatek " + e.GetType().Name; }
+            if (vis != null)
+            {
+                if (!s.Retried && s.Act != null)
+                {
+                    s.Retried = true;
+                    string r2 = null;
+                    try { r2 = s.Act(m); } catch (Exception e) { r2 = "wyjatek " + e.GetType().Name; }
+                    Log.Info(P299 + kind + ": widoku nie widac (" + vis + ") - ponowne otwarcie" + (r2 != null ? " nieudane: " + r2 : "") + ".");
+                    if (r2 == null) { _m299PhaseAt = _m299Clock; _m299OpenTick = Environment.TickCount; _m299OpenFrame = _frame623; _m299Drawn.Reset(); return; }
+                }
+                SkipM299(s.Name, "widoku nie widac na ekranie (" + vis + ")");
+                EndStep299(m, s, watch);
+                return;
+            }
             if (!Prime299("m|" + kind, false)) return;   // 299r1: komunikaty czyszczone tuz przed zdjeciem (w misji bez ruszania myszy - kamera)
-            Log.Info(P299 + "zdjecie " + kind + " (ekran " + TopNote299() + ", tryb misji " + m.Mode + (_m299 != null ? ", zabitych " + _m299.Kills : "") + ")" + _m299Drawn.Note + ": " + Shot(kind) + ".");
+            string note = null;
+            try { note = s.Note != null ? s.Note(m) : null; } catch { note = null; }
+            Log.Info(P299 + "zdjecie " + kind + " (ekran " + TopNote299() + ", tryb misji " + m.Mode + (_m299 != null ? ", zabitych " + _m299.Kills : "") + (note != null ? ", " + note : "") + ")" + _m299Drawn.Note + ": " + Shot(kind) + ".");
             _m299Done.Add(kind);
             // recenzja 299: -off (warstwa globalna wylaczona) takze w misji - kroki zwykle (nie Quick, nie obserwowane: okno trwa)
-            if (!watch && !s.Quick && Off299)
+            if (!watch && !s.Quick && !s.NoOff && Off299)
             {
                 GlobalSkin299(0);
                 _m299OffOn = true;
@@ -430,6 +566,10 @@ namespace Armoury
             float el = _m299Clock - _m299PhaseAt;
             string kind = _m299Kind + "-" + s.Name + "-off";
             if (el < 1.2f || !_m299Ok && el < 8f) return;
+            // 299r2: -off tylko, gdy widok kroku dalej na ekranie (para w tym samym stanie - kryt-r1 A3)
+            string vis = null;
+            try { vis = s.Check != null ? s.Check(m) : null; } catch (Exception e) { vis = "wyjatek " + e.GetType().Name; }
+            if (vis != null) { SkipM299(s.Name + "-off", "widok zamknal sie przed zdjeciem -off (" + vis + ")"); OffBack299(); EndStep299(m, s, false); return; }
             if (_m299Ok) Log.Info(P299 + "zdjecie " + kind + " (warstwa globalna wylaczona)" + _m299Drawn.Note + ": " + Shot(kind) + ".");
             else SkipM299(s.Name + "-off", "widok bez warstwy nie stanal w 8 s");
             OffBack299();

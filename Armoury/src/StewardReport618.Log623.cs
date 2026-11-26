@@ -27,15 +27,17 @@ namespace Armoury
                             _shotStage = 164; _shotAt = _shotClock + 0.2f;
                             return;
                         }
-                        InformationManager.DisplayMessage(new InformationMessage("Log test (autotest) 1/3: A raven from Riverrun - Lord Hoster Tully calls his banners."));
-                        InformationManager.DisplayMessage(new InformationMessage("Log test (autotest) 2/3: Your party has grown - 12 recruits joined you at the Twins, a long line that wraps onto a second row of the parchment.", Color.ConvertStringToColor("#4CC24CFF")));
-                        InformationManager.DisplayMessage(new InformationMessage("Log test (autotest) 3/3: Ser Jorah Mormont has been taken prisoner.", Color.ConvertStringToColor("#FF4040FF")));
+                        InformationManager.DisplayMessage(new InformationMessage("A raven from Riverrun - Lord Hoster Tully calls his banners."));
+                        InformationManager.DisplayMessage(new InformationMessage("Your party has grown - 12 recruits from the Twins have joined you under the banner of House Frey on the road north.", Color.ConvertStringToColor("#4CC24CFF")));
+                        InformationManager.DisplayMessage(new InformationMessage("Ser Jorah Mormont has been taken prisoner.", Color.ConvertStringToColor("#FF4040FF")));
                         _logIdx623 = 0;
                         MapChatLog.ParchPhotoState623(0);
                         _shotStage = 161; _shotAt = _shotClock + 1.5f;
                         return;
                     case 161:
-                        Log.Info(P + "zdjecie dziennika na pergaminie 623i (" + MapChatLog.ParchPhotoNote623() + "): " + Shot("dziennik623-" + LogShotNames623[_logIdx623]) + ".");
+                        // 299r2 (kryt-r1 A1: dziennik623-rozwiniety = -zamkniety, dziennik pusty): Shot czyscil komunikaty przed zdjeciem - kasowal 3 linie
+                        // probne; teraz Shot(.., false); linie w jezyku gry (bez "Log test (autotest)")
+                        Log.Info(P + "zdjecie dziennika na pergaminie 623i (" + MapChatLog.ParchPhotoNote623() + "): " + Shot("dziennik623-" + LogShotNames623[_logIdx623], false) + ".");
                         _logIdx623++;
                         if (_logIdx623 < LogShotNames623.Length)
                         {

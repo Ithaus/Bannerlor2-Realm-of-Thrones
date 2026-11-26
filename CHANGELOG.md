@@ -1,5 +1,17 @@
 # DZIENNIK ZMIAN
 
+### 299r2-autotest
+- **Misja: -off i kroki pod wlasciwa nazwa (kryt-r1 A3):** sprawdzenie "zrobione wczesniej" dzialalo tez w fazie -off, wiec -off dostawal nazwe nastepnego kroku, a ten krok nie byl otwierany (stad brak misja-hud-off/-rozkazy-off/-opcje-off, arena-hud-off/-opcje-off, scena-hud-off, misja-tablica = sam HUD, rozkazy zostawaly otwarte). Naprawione w StewardReport618.Mission299.cs.
+- **Misja: widok sprawdzany tuz przed zdjeciem (A1):** rozkazy, tablica, koniec, opcje, Esc, paski RBM, rozmowa - niewidoczny = 1 ponowne otwarcie, potem POMINIETE z powodem. Tablica wynikow w trybie przelacznika (_forceScoreboardToggle) na czas zdjecia; misja-koniec otwiera tablice wyniku.
+- **Rozmowa w scenie:** krok scena-rozmowa sam zaczyna rozmowe z najblizsza przyjazna postacia (zaraz po hud) i konczy ja; bez obserwowania rozmowy w bitwie i na arenie.
+- **Zdjecia bez ekranu ladowania (A1/A8):** Steady623 nie zglasza "wyrenderowane", gdy stoi ekran ladowania.
+- **Dziennik 623i i dymki 623n (A1):** Shot(nazwa, false) bez czyszczenia komunikatow dla dziennika; dymek pokazany ponownie 0,4 s przed zdjeciem, niewidoczny = POMINIETE.
+- **Napisy probne jak w grze (A7, A4):** bez "(autotest 299)" / "Log test (autotest)"; szybka informacja 3 s.
+- **Widoki kampanii:** ekw-lup otwiera sie (klucz PartyBase.MainParty), bk-kultury/-religie/-gildia w miescie, bk-krolestwo-kraina usuniete (duplikat Realm), barter bez NRE przy zamykaniu.
+- **test/sprawdz-zdjecia-299.py:** --log z lista logow (seria A+B+C naraz), porownanie obrazow (duplikaty w biegu, pary -off bez zmian), zdjecia spoza spisu zgrupowane. Na zdjeciach 26.11 znajduje: gora623p-osada = menu-ladowanie, bk-krolestwo-kraina = bk-krolestwo, ekran624-encyklopedia-szukaj = -home, ekran624-krolestwo-lenna = ekran624-krolestwo, karta5-menu-lewo-prisoner_wait = -encounter; -off bez zmian: bk-krolestwo-kariera, bk-rod-domena.
+- **wyjscie-wisi (bieg A):** nie nasza wina - natywny blad silnika po zwolnieniu wszystkich obiektow zarzadzanych (opis w test/README-zdjecia-299.md).
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane. DO SPRAWDZENIA w nastepnym biegu zdjec.
+
 ### 299r1-pasek
 - **Dolny pasek mapy: 4 style rodziny B do wyboru w MCM Map Bar Style (decyzja Jeffa):** 6 "C1 Parchment in iron" (DOMYSLNY) - pergamin w ramie czarnego zelaza z nitami, gniazda nawigacji i przyciski Army/Fleet/Ledger/Camp z zelaza, liczby, data, ikony liczb i bieg czasu ciemnym atramentem z jasnym brzegiem; 7 "B4 Dragonstone obsidian" - polerowany czarny kamien, zlota intarsja i rozety; 8 "B2 Black oak and iron" - deski czarnego debu, rama zelaza z nitami i okuciami, mosiezna listwa; 9 "Leather and black iron" = dawny styl 6 (folder przeniesiony do Pasek623/9_leather_iron). Style 1-5 bez zmian. Kazdy z 6-9 wlacza grafike B reszty UI (Ekrany624/Gora623/Card5/Raport618 6_leather_iron, warstwa globalna).
 - **Kod:** StylB299.IsB(int) / Family(int) / LastB = 9 - jedno sprawdzenie "rodzina B" zamiast "== 6": StylB299.On/Skinned/FolderOf, ScreenSkin624.StyleSwitch i ScreenSkinAssets624.Load, ChIsStyleB (postac B), MenuOverlaySkin623 (+Assets), MapBarSkin623 (przyciecie 0..9), BarSkinAssets623.Folders/Names (6_parchment_iron, 7_obsidian, 8_black_oak, 9_leather_iron), McmSettings (lista 0..9, domyslnie 6, opis), Settings (komentarz), MapChatLog.Parch623 (kolory ramki 7-9), autotest zdjec paska: pasek623-6..9. Migracja bez zmian: zapisany 1 -> 6 (raz), zapisany 6 zostaje 6 = C1.

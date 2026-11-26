@@ -38,6 +38,11 @@ namespace Armoury
             internal bool Drawn(string key)
             {
                 Spare = false;
+                // 299r2 (kryt-r1 A1/A8): ekran ladowania na wierzchu - nic nie jest "wyrenderowane" (gora623p-osada i karta5-menu-lewo-encounter /
+                // -prisoner_wait w 299r1 = ekran ladowania, piksel w piksel jak menu-ladowanie); odliczanie od nowa po zejsciu ekranu ladowania
+                bool loading = false;
+                try { loading = TaleWorlds.Engine.LoadingWindow.IsLoadingWindowActive; } catch { }
+                if (loading) { _key = null; _seen = _frame623; return false; }
                 bool gap = unchecked(_frame623 - _seen) > 2;
                 _seen = _frame623;
                 if (gap || !string.Equals(key, _key, StringComparison.Ordinal))

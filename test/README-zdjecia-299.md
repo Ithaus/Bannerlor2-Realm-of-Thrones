@@ -83,9 +83,42 @@ Pusty plik flagi = A + B + C naraz (dlugi bieg, ponad limit 18 min gry - nie pol
 ```
 python -I test/sprawdz-zdjecia-299.py --bieg A                       # najnowszy log Armoury, zdjecia od jego startu
 python -I test/sprawdz-zdjecia-299.py --bieg B --od "2026-11-26 14:00"
+python -I test/sprawdz-zdjecia-299.py --log <log A> <log C> <log B>  # 299r2: cala seria naraz (spacja albo przecinek)
 ```
 Wypisuje kazdy wpis spisu `test/zdjecia-299.txt`: OK / BRAK / POMINIETE (powod z logu), brakujace `-off`, za male pliki (dysk C zeruje),
-zdjecia spoza spisu i inne linie POMINIETE. Kod 0 - brak BRAKOW we wpisach bez warunku.
+zdjecia spoza spisu (zgrupowane po przedrostku) i inne linie POMINIETE. Kod 0 - brak BRAKOW we wpisach bez warunku.
+299r2: przy kilku logach wynik laczny - OK z ktoregokolwiek biegu, przy wpisie numer logu (1., 2., 3. w kolejnosci czasu); okno czasu od
+najwczesniejszego logu. Porownanie obrazow (wylacza `--bez-duplikatow`; 72 wiersze z kazdego BMP, ok. 2 s): "prawie takie same jak poprzednie"
+(zdjecie = wczesniejsze tej samej grupy widoku albo poprzednie w biegu - widok nie zmienil ekranu: brak zakladki, ekran ladowania itd.)
+i "pary z -off prawie takie same" (warstwa nie zgaszona albo widok bez skorki B). Prog: mniej niz 0,4% punktow zmienionych o 10+ poziomow.
+
+## Oslony zdjec (299r2)
+- **Misja - -off pod wlasciwa nazwa:** w 299r1 -off robil sie pod nazwa NASTEPNEGO kroku (misja-hud -> misja-rbm-status-off, rozkazy -> tablica-off,
+  opcje -> esc-off), nastepny krok nie byl otwierany, a rozkazy zostawaly otwarte; stad brak misja-hud-off/-rozkazy-off/-opcje-off, arena-hud-off,
+  arena-opcje-off, scena-hud-off i tablica bez tablicy. Teraz "zrobione wczesniej" sprawdzane tylko przed startem kroku.
+- **Misja - widok sprawdzany przed zdjeciem:** rozkazy (IsToggleOrderShown), tablica i koniec (ShowScoreboard), opcje, Esc, paski RBM (ile widocznych),
+  rozmowa. Widoku nie widac - jedno ponowne otwarcie, potem `POMINIETE ...: widoku nie widac na ekranie (powod)` zamiast zdjecia samego HUD.
+- **Tablica wynikow:** gra zamyka ja w nastepnej klatce bez trzymanego Tab - na czas zdjecia `_forceScoreboardToggle` = true (tryb przelacznika), potem
+  wartosc z powrotem. `misja-koniec` otwiera tablice wyniku (gra pokazuje ja dopiero po Tab).
+- **Rozmowa:** tylko w scenie (`scena-rozmowa`, zaraz po hud) - krok sam zaczyna rozmowe z najblizsza przyjazna postacia (najpierw nie-bohater), nic nie
+  wybiera, konczy ja po zdjeciu. Linie `misja-rozmowa` / `arena-rozmowa` znikaja (w bitwie i na arenie rozmow nie ma).
+- **Ekran ladowania:** zadne zdjecie "po wyrenderowaniu" (Steady623) nie powstaje, gdy ekran ladowania stoi (299r1: gora623p-osada,
+  karta5-menu-lewo-encounter / -prisoner_wait = ekran ladowania).
+- **Dziennik 623i:** zdjecia bez czyszczenia komunikatow (czyszczenie kasowalo 3 linie probne - dziennik pusty, rozwiniety = zamkniety).
+- **Dymki 623n:** dymek pokazany jeszcze raz 0,4 s przed zdjeciem; dymek nie stoi (GetIsAnyTooltipActive) - POMINIETE zamiast zdjecia mapy.
+- **Napisy probne jak w grze:** bez "(autotest 299)" w tytulach okienek, nazwach druzyn (lup: "Captives", wymiana: "Sworn Swords"), powiadomieniu,
+  szybkiej informacji (3 s zamiast 6 s - baner nie wchodzi na zapis-wczytaj), wydarzeniu ROT i dzienniku.
+- **Widoki kampanii:** ekw-lup (klucz lupu PartyBase.MainParty - z kluczem osady ekran sie nie otwieral), bk-kultury / -religie / -gildia w miescie (BK otwiera je
+  z menu osady), bk-krolestwo-kraina usuniete (bk-krolestwo to juz Realm), barter zamykany tylko raz (NRE w 299r1).
+- **ekran624-ekwipunek-styl3** to swiadomie wyglad gry (pasek w stylu 3) - nie oceniac w serii B.
+
+## Wyjscie z gry: "wyjscie-wisi" (bieg A 26.11)
+Nie nasza wina. Etap widokow skonczyl sie o 14:01 (CrashScribe wznowiony, okna zamkniete), bieg skonczyl sie miekkim limitem 24 min (doby nie dobiegly do 40 -
+opisane wyzej jako normalne), potem QuitGame: silnik zwolnil juz cala czesc zarzadzana ("There are no living managed objects") i wywrocil sie w kodzie
+natywnym (0xC0000005, TaleWorlds.Native, bez ramek zarzadzanych) - "znany blad silnika przy wyjsciu", w logach skryptu w 200 z 816 biegow od 22.10;
+26.11 takze bieg C (wynik OK) i bieg 12:49. Okno bledu silnika czeka na klikniecie, skrypt zabija proces - stad etykieta "wyjscie-wisi".
+Czysto wyszedl tylko bieg B (misja; 71 tekstur RT przy wyjsciu wobec 135-142 w biegach z ekranami kampanii) - mozliwy zwiazek z liczba tekstur
+ekranow, ale zaden obiekt zarzadzany nie zostal; zdjecia nie zostawiaja otwartego okna.
 
 ## Limity czasu (zeby bieg nie zawisl)
 - kampania: kazdy widok najwyzej Wait + 10 s na pokazanie, 8 s na `-off` i na kazdy dodatek, wjazd do osady 12 s, powrot na mape 4 proby,
