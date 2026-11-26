@@ -10,6 +10,10 @@
 - **Menu Esc kampanii (E20):** wskazowki gry na prawo od pergaminu (24 j. odstepu), nie na karcie menu osady; nazwa rodu 7 j. nizej, pismo 26 - wieniec tekstury nie wchodzi na litery.
 - **Zadania (E21):** tytul zadania w stylu B - ciemny braz #3A2A18 bez poswiaty, do lewej, pismo 24-36 dobrane do jednej linii.
 - **MCM (E23):** 36 nazw grup bez dat/nocy ("Camp and baggage (night 20/21.10)" -> "Camp and baggage" itd.); klucze ustawien bez zmian, zapisane wartosci zostaja.
+- **Poprawki po recenzji r2:** tabliczka band_title ma stala wysokosc 56 j. (atlas 112 px, ostra w 4K), nie wysokosc starego pola kartusza (lenna ok. 68 j. = 21% rozciagniecia): PlateFix624 ustawia 3 wycinki na 56 j. na srodku pola, pole nazwy krolestwa wysrodkowane na KingdomName z pomiaru; przy polu wezszym niz oba konce (2 x 48 j.) + 8 j. konce wychodza na zewnatrz (Dismiss). Party: tabliczka tylko pod imieniem (blok imie + poziom ok. 85 j. bylby rozciagniety o ok. 80%), wiersz poziomu/szczebla jasnym pismem gry.
+- **Krolestwo:** KdInset 48 tylko na Lennach; Armie, Dyplomacja, Klany, Polityka - 34 jak w r1 (blok akcji nie idzie wyzej bez zmniejszania siatek).
+- **Pieczec Done i tytul zadania:** szerokosc napisu z pisma pedzla (XAdvance + 0,5 x FontSize / Font.Size, jak gra; TextUnitsW624), nie szacunek 0,68/0,5 i 0,72; pieczec uwzglednia PositionXOffset i marginesy napisu; tytul +6% zapasu.
+- **MCM (E23 dokonczone):** 92 nazwy grup bez dat i kodow paczek ("(economy review 18.10)", "(175)", "(DS F3)", "(r4-mur)", "KS round 4", "(stage 8)" itd.); zostaly opisowe "(measure only)", "(test)", "(prototype)", "(new campaign)"; bez kolizji nazw, klucze ustawien bez zmian.
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane. DO SPRAWDZENIA na zdjeciach rundy 2.
 
 ### 299r1-pasek

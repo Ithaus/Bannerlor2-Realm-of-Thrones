@@ -280,7 +280,8 @@ namespace Armoury
                     {
                         var b = c.Own(bw);
                         if (b != null) { Scr624Ctx.Ink(b, Ink624.Text); NoHalo624(b); if (b.TextHorizontalAlignment != TextHorizontalAlignment.Center) b.TextHorizontalAlignment = TextHorizontalAlignment.Center; }
-                        c.InsertBgSibling(w, side == 0 ? "party_cart_l" : "party_cart_r", CartArt624(c), 4f);
+                        string cart = CartArt624(c);
+                        PlateFix624(c, c.InsertBgSibling(w, side == 0 ? "party_cart_l" : "party_cart_r", cart, 4f), cart);   // 299r2: 56 j., konce nie nachodza (Dismiss)
                         break;
                     }
                 case "Inventory.Tuple.Extension.StockButton":   // Upgrade / Recruit (TYLKO te przyciski panelu - wiersze nie sa w tym przegladzie)
@@ -549,8 +550,17 @@ namespace Armoury
             if (info != null)
             {
                 // 624z: kartusz 16 j. poza ListPanel (bylo 10 - poziom "29" wchodzil na dolna krawedz owalu); napisy bez czarnej poswiaty gry
-                c.InsertBgSibling(info, "party_char_cart", CartArt624(c), 16f);
-                c.InkPass(info);
+                // 299r2 (recenzja pkt 1): tabliczka 56 j. tylko pod imieniem (blok imie + poziom ma ok. 85 j. - tabliczka na calym bloku byla
+                // rozciagnieta o ok. 80%); wiersz poziomu/szczebla zostaje w jasnym pismie gry na ciemnym tle (bez atramentu)
+                string cart = CartArt624(c);
+                TextWidget nameT = null;
+                for (int i = 0; i < info.ChildCount && nameT == null; i++) { var ch = info.GetChild(i) as TextWidget; if (ch != null && !Scr624Ctx.IsOurs(ch)) nameT = ch; }
+                float dy = 0f;
+                if (cart == "band_title" && nameT != null && Geom624.Ok && Geom624.SizeY(info) >= 1f && Geom624.SizeY(nameT) >= 1f)
+                    dy = (float)Math.Round((Geom624.PosY(nameT) + Geom624.SizeY(nameT) / 2f - Geom624.PosY(info) - Geom624.SizeY(info) / 2f) * c.K);
+                PlateFix624(c, c.InsertBgSibling(info, "party_char_cart", cart, 16f), cart, dy);
+                if (cart == "band_title" && nameT != null) c.InkPass(info, w => !ReferenceEquals(w, info) && !ReferenceEquals(w, nameT) && ReferenceEquals(w.ParentWidget, info));
+                else c.InkPass(info);
                 NoHaloOurs624(c, info);
             }
             var list = PtLabelList(scr);

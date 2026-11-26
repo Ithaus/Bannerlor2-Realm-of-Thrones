@@ -89,7 +89,10 @@ namespace Armoury
         }
 
         private static bool _kdDoneLogged;
-        private const float KdInset = 48f;   // 299r2 (kryt-r1 E2: koszt 509 ok. 15 j. od linii ramy): rama arkusza (ok. 16 j.) + 24 j. odstepu + 8 j. zapasu na dol glifow
+        private const float KdInset = 34f;   // 299r1: j. od dolu panelu do dolu bloku akcji - rama arkusza (ok. 16 j.) + 16 j. odstepu (siatka 8 j.)
+        // 299r2 (kryt-r1 E2: koszt 509 ok. 15 j. od linii ramy) - tylko Lenna: rama (ok. 16 j.) + 24 j. odstepu + 8 j. zapasu na dol glifow.
+        // Recenzja r2 pkt 4: 48 dla wszystkich zakladek podnosilo blok akcji Armii/Dyplomacji o kolejne 14 j. bez zmniejszania siatek - inne 34 jak w r1.
+        private const float KdInsetFiefs = 48f;
         private static readonly List<Widget> _kdIns = new List<Widget>();
         private static readonly HashSet<string> _kdInsLogged = new HashSet<string>(StringComparer.Ordinal);
 
@@ -118,7 +121,7 @@ namespace Armoury
                 float parH = Geom624.SizeY(par);
                 if (parH < 1f || Math.Abs(Geom624.PosY(par) + parH - pb) > 3f) continue;
                 float mb0 = c.Orig(w, F624.MB);
-                float want = Math.Max(mb0, KdInset + w.PositionYOffset);
+                float want = Math.Max(mb0, (id == "FiefsPanel" ? KdInsetFiefs : KdInset) + w.PositionYOffset);
                 c.Put(w, F624.MB, want);
                 float h = Geom624.SizeY(w);
                 if (h >= 1f)
@@ -416,8 +419,20 @@ namespace Armoury
             // nazwa krolestwa na kartuszu
             var ns = c.OrigSprite(name);
             if (ns != null && ns.Name != null && ns.Name.IndexOf("tabbar_long", StringComparison.OrdinalIgnoreCase) >= 0) c.PutSpr(name, null);
-            c.InsertBg(name, "kd_cartouche", CartArt624(c), 120f, 2f, 120f, 82f);
             var kn = c.FindById(name, "KingdomName");
+            // 299r2 (recenzja pkt 1): pole tabliczki wysrodkowane na napisie (KingdomName z pomiaru), wysokosc 56 j. w PlateFix624; bez pomiaru - pole gry 2/82
+            string cart = CartArt624(c);
+            float cmt = 2f, cmb = 82f;
+            if (cart == "band_title" && kn != null && kn.IsVisible && Geom624.Ok)
+            {
+                float k = c.K, nh = Geom624.SizeY(name) * k, th = Geom624.SizeY(kn) * k;
+                if (nh > PlateH624 && th >= 1f)
+                {
+                    float cy = (Geom624.PosY(kn) - Geom624.PosY(name)) * k + th / 2f;
+                    cmt = (float)Math.Round(cy - PlateH624 / 2f); cmb = (float)Math.Round(nh - cy - PlateH624 / 2f);
+                }
+            }
+            PlateFix624(c, c.InsertBg(name, "kd_cartouche", cart, 120f, cmt, 120f, cmb), cart);
 
             // przywodca, Leave Kingdom, zakladki, przyciski ROT
             var leader = c.FindById(top, "LeaderButton") as BrushWidget;

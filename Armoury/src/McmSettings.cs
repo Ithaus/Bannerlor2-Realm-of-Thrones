@@ -1754,15 +1754,15 @@ namespace Armoury
         public bool PlayerRebuyCap { get; set; } = true;
 
         [SettingPropertyBool("Caravan Leader Haggle", HintText = "a caravan led by a hero (a companion you gave a caravan) buys and sells at better prices the better its leader's Trade and persuasion (Charm and persuasion perks, as in Player Haggle): with no skill it pays the caravan's usual trade penalty (about 3% each way in a town at peace), and the penalty shrinks to nothing at about 500 points of Trade plus persuasion (150 points: about half). It never goes below zero, so buying and selling back in the same town still does not pay. The gold comes out of the towns' purses. Caravans led by a plain caravan master are not touched. Off - every caravan trades as before", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan leaders trade by skill (139b)")]
+        [SettingPropertyGroup("Caravan leaders trade by skill")]
         public bool CaravanLeaderHaggle { get; set; } = true;
 
         [SettingPropertyBool("Caravan Leader Trade Xp", HintText = "a caravan's hero leader learns Trade from every sale to a town that makes a profit over what the goods cost, by the game's own rule for your trade screen (half a point of experience per denar of profit, before the learning rate); for goods it carries without a recorded purchase (from an older save) the cost is the most it would have paid, so the profit is never overstated. Village sales give none. The caravan's surplus paid to its owner then no longer gives the leader experience, so one profit is not counted twice. Off - the leader learns only from payouts, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan leaders trade by skill (139b)")]
+        [SettingPropertyGroup("Caravan leaders trade by skill")]
         public bool CaravanLeaderTradeXp { get; set; } = true;
 
         [SettingPropertyBool("Caravan Leader Judgement", HintText = "a caravan led by a hero judges the market by its leader's Trade (about 9% better judgement at 50 points of Trade, 23% at 150, 38% at 300): it waits less for a dearer town that may never come - past half a stack it sells where it already makes a profit unless the dearer town, after the road, would pay clearly more - and it takes a profitable town up to that much farther than its usual choice when the road still pays (works through Caravans Weigh Waiting Against Wage and Caravans Count Road Cost In Destination). It never sells below cost. Caravans led by a plain caravan master are not touched. Off - hero-led caravans decide like any other caravan", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan leaders trade by skill (139b)")]
+        [SettingPropertyGroup("Caravan leaders trade by skill")]
         public bool CaravanLeaderJudgement { get; set; } = true;
 
         [SettingPropertyInteger("Sell Cap Percent Of New Ask", 0, 40, "0", HintText = "the most a town or castle merchant pays for a weapon, a piece of armour, a saddle or ammunition, as % of what his own stall asks for a NEW one of the same kind and quality - and never more than he charges for its wreck, so buying worn gear or spoilt arrows, putting them right and selling them back in the same town never pays; carrying mended gear to a town that lacks it still pays. Horses and pack animals are not capped (0 = no cap; needs Sell Price By Condition)", RequireRestart = false)]
@@ -6110,631 +6110,631 @@ namespace Armoury
         public bool IdleCaravanDisband { get; set; } = true;
 
         [SettingPropertyBool("Crown Current Income", HintText = "the crown pays out of what comes in each day: the vassals' dues, the war subsidy, customs, its share of the castle dues and whatever else reaches the treasury that day, plus a slow release of the old hoard above Crown Reserve Gold (one part in Crown Reserve Release Days a day). Wage refunds, gifts to other crowns, reparation instalments and mercenary contracts come out of that, in this order; what is not there is not paid (no debt). The refund counts only the parties in the field, not garrisons (their pay comes back through the dues), less what the party's men spent in their own house's towns. Works only together with Clan Budget Enabled (a crown paying from its income without the houses keeping their armies within their means would ruin them). Off = the refund comes out of whatever lies in the treasury, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CrownCurrentIncome { get; set; } = true;
 
         [SettingPropertyInteger("Crown Reserve Gold", 0, 2000000, "0", HintText = "gold the treasury keeps untouched as its reserve; only the hoard above it is released, slowly, to pay the crown's dues (about two months of refunds for a common realm)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public int CrownReserveGold { get; set; } = 500000;
 
         [SettingPropertyFloatingInteger("Crown Reserve Release Days", 30.00f, 1440.00f, "0", HintText = "the hoard above the reserve is released over this many days: each day one part in this many of it is added to the day's income (450 = about a fifth of the hoard in a hundred days)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float CrownReserveReleaseDays { get; set; } = 450f;
 
         [SettingPropertyFloatingInteger("Crown Refund Own Towns Cut", 0.00f, 1.00f, "0.00", HintText = "with Crown Current Income: the share of what a party's men spent in the towns of their own house that is taken off the wages the crown repays (1 = all of it - the coin came back to the house through its town's dues; 0 = nothing taken off); with the town purse valve on, the cut follows the lord's share of the valve", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float CrownRefundOwnTownsCut { get; set; } = 1f;
 
         [SettingPropertyBool("Crown Reparations Realm", HintText = "with Crown Current Income: war reparations agreed at peace (Diplomacy) become a debt of the paying crown to the receiving crown, paid in daily instalments out of the payer's daily income; the receiving treasury gets exactly the instalment. The houses pay nothing and no house falls into debt to the crown over it; no gold is handed out from nothing to the king and the mercenaries. Off = Diplomacy's own reparations, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CrownReparationsRealm { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Crown Reparation Share", 0.00f, 1.00f, "0.00", HintText = "the largest share of the paying crown's daily income that goes to reparation instalments each day", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float CrownReparationShare { get; set; } = 0.5f;
 
         [SettingPropertyBool("Crown Customs Single Take", HintText = "with Crown Current Income: the crown's customs come from the town's toll counter alone - no second take from the town purse for the same customs", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CrownCustomsSingleTake { get; set; } = true;
 
         [SettingPropertyBool("Crown Dues From Land", HintText = "with Crown Current Income: the vassal dues are reckoned on the land part of a house's steady income (its villages, towns and castles), not on the money it gets from the crown itself (refunds, rents) - the crown takes no dues from its own payments. Needs Clan Income Book Stable D; without a measured steady income the old base is used", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CrownDuesFromLand { get; set; } = true;
 
         [SettingPropertyBool("Clan Budget Enabled", HintText = "AI houses keep only as many men as their steady income allows: each day a house's wage ceiling (its parties, garrisons and caravans together) is set from its steady income - in peace about a quarter of it, in war three fifths plus a share of its war chest above the reserve; garrisons stay full in war and are held at half their war strength in peace. A house above its ceiling for three days sends 15% of the excess home each day (garrison men above the peace target first, then hired mercenaries, then the lowest tier) - the men return to the nearest village of the house, with a share of the party's purse; the game no longer drives men off for wages over the limit. The house also pays its court into the purse of its seat, its grown members top up its head's purse, and its arms purchases and building works come out of their own shares. AI houses in a realm only, not mercenaries; you are never budgeted. Off = armies as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool ClanBudgetEnabled { get; set; } = true;
 
         [SettingPropertyBool("Ai Wage Limit Desertion Off", HintText = "with Clan Budget Enabled: the game no longer drives men of budgeted AI houses away for wages over the party limit - the budget sends the excess home instead (no one lost to the woods); desertion from an overfull party and from unpaid garrison wages stays", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool AiWageLimitDesertionOff { get; set; } = true;
 
         [SettingPropertyBool("Clan Budget Stable D", HintText = "the budget reckons on the house's steady income (land of the fiefs it holds today, crown, contract, workshops and caravans); off = the plain 28-day average of all its income", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool ClanBudgetStableD { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Peace Wage Share", 0.00f, 1.12f, "0.00", HintText = "wage ceiling in peace: this share of the steady income a day (parties, garrisons and caravans together)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float PeaceWageShare { get; set; } = 0.28f;
 
         [SettingPropertyFloatingInteger("War Wage Share", 0.00f, 2.40f, "0.00", HintText = "wage ceiling at war: this share of the steady income a day, plus the war chest below", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float WarWageShare { get; set; } = 0.6f;
 
         [SettingPropertyFloatingInteger("Peace Chest Share", 0.00f, 1.60f, "0.00", HintText = "in peace the wage ceiling also gets this share of the war chest (the house's gold above its war reserve, spent as at war): a house at peace keeps a third of its army and half its garrisons from its savings instead of sending almost everyone home; 0 = the peace ceiling from the steady income alone", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float PeaceChestShare { get; set; } = 0.4f;
 
         [SettingPropertyFloatingInteger("Household Share Peace", 0.00f, 1.40f, "0.00", HintText = "the court and the food in peace: this share of the steady income (the parties' food is bought by the parties; the rest goes into the seat's purse)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float HouseholdSharePeace { get; set; } = 0.35f;
 
         [SettingPropertyFloatingInteger("Household Share War", 0.00f, 1.00f, "0.00", HintText = "the court and the food at war", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float HouseholdShareWar { get; set; } = 0.2f;
 
         [SettingPropertyFloatingInteger("Gear Share Peace", 0.00f, 1.00f, "0.00", HintText = "arms, armour and horses bought by the lord in peace: at most this share of the steady income a day, kept up to AI Gear Days Cap days", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float GearSharePeace { get; set; } = 0.17f;
 
         [SettingPropertyFloatingInteger("Gear Share War", 0.00f, 1.00f, "0.00", HintText = "arms, armour and horses bought by the lord at war (plus a share of the war chest above the reserve)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float GearShareWar { get; set; } = 0.17f;
 
         [SettingPropertyFloatingInteger("War Chest To Wages", 0.00f, 3.20f, "0.00", HintText = "at war, this share of the house's gold above its war reserve is spent on wages over War Chest Days", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float WarChestToWages { get; set; } = 0.8f;
 
         [SettingPropertyFloatingInteger("War Chest Days", 0.00f, 180.00f, "0.00", HintText = "the war chest above the reserve is spread over this many days of war", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float WarChestDays { get; set; } = 45f;
 
         [SettingPropertyFloatingInteger("Reserve Days Peace", 0.00f, 240.00f, "0.00", HintText = "in peace a house with less than this many days of its steady income in gold cuts its shares a little (at most a tenth)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float ReserveDaysPeace { get; set; } = 60f;
 
         [SettingPropertyFloatingInteger("Reserve Cap Days", 0.00f, 480.00f, "0.00", HintText = "in peace a house with more than this many days of its steady income (plus 50 000) spends one part in 180 of the excess a day on its court and building works", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float ReserveCapDays { get; set; } = 120f;
 
         [SettingPropertyFloatingInteger("War Reserve Days", 0.00f, 80.00f, "0.00", HintText = "war reserve: this many days of steady income (at least War Reserve Floor), plus War Reserve Per Adult for every grown member - kept untouched by the war chest", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float WarReserveDays { get; set; } = 20f;
 
         [SettingPropertyFloatingInteger("War Reserve Floor", 0.00f, 80000.00f, "0.00", HintText = "the smallest war reserve of any house", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float WarReserveFloor { get; set; } = 20000f;
 
         [SettingPropertyFloatingInteger("War Reserve Per Adult", 0.00f, 20000.00f, "0.00", HintText = "war reserve added for every grown member of the house (the family's own purses)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float WarReservePerAdult { get; set; } = 5000f;
 
         [SettingPropertyFloatingInteger("Poverty Deep Share", 0.00f, 1.00f, "0.00", HintText = "at war, a house with gold under this share of its war reserve keeps only Poverty Deep Factor of its wage ceiling", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float PovertyDeepShare { get; set; } = 0.25f;
 
         [SettingPropertyFloatingInteger("Poverty Deep Factor", 0.00f, 2.00f, "0.00", HintText = "the wage ceiling of a house deep in poverty at war (share of the normal one)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float PovertyDeepFactor { get; set; } = 0.5f;
 
         [SettingPropertyFloatingInteger("Budget Hysteresis", 0.00f, 4.40f, "0.00", HintText = "a house is over its budget only when its wages pass this many times the ceiling", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float BudgetHysteresis { get; set; } = 1.1f;
 
         [SettingPropertyInteger("Budget Hysteresis Days", 0, 12, "0", HintText = "... for this many days in a row before men are sent home", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public int BudgetHysteresisDays { get; set; } = 3;
 
         [SettingPropertyFloatingInteger("Release Per Day", 0.00f, 1.00f, "0.00", HintText = "share of the excess wages sent home each day (as men; who goes first is set by Release Across Tiers)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float ReleasePerDay { get; set; } = 0.15f;
 
         [SettingPropertyBool("Release Across Tiers", HintText = "men sent home for lack of budget are drawn evenly from the whole party or garrison (every man has the same chance), not lowest tier first - for the same wages fewer men leave, and a poor house keeps more heads instead of a few veterans; tavern mercenaries still go first. Off = lowest tier first, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool ReleaseAcrossTiers { get; set; } = true;
 
         [SettingPropertyInteger("Min New Party Men", 0, 120, "0", HintText = "a house raises a new party only when its ceiling has room for this many more men (a house with no party at all may always raise one)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public int MinNewPartyMen { get; set; } = 30;
 
         [SettingPropertyFloatingInteger("Garrison Peace Share", 0.00f, 2.80f, "0.00", HintText = "in peace a garrison is held at this share of its average war strength (in wages), paid from the house's own peace ceiling; the crown pays nothing towards it. 0.5 = as before 14.10", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float GarrisonPeaceShare { get; set; } = 0.7f;
 
         [SettingPropertyBool("Border Garrisons Peace", HintText = "in peace an AI castle or town on the border (a castle or town of another realm, not an ally, within Border Garrison Radius) is held at Garrison Peace Share Border of its war garrison instead of Garrison Peace Share: fewer of its men are sent home and lords leave more men there, so it has defenders on the first day of a war. Nobody recruits into garrisons in peace, so a garrison already below this share is not filled up. The extra comes only from room left under Garrison Max Share Of Budget Peace, so fiefs deeper inland never lose. Off = every fief at Garrison Peace Share", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool BorderGarrisonsPeace { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Garrison Peace Share Border", 0.00f, 3.00f, "0.00", HintText = "in peace a border garrison is held at this share of its average war strength in wages (0 to 1; never below Garrison Peace Share)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float GarrisonPeaceShareBorder { get; set; } = 0.75f;
 
         [SettingPropertyFloatingInteger("Border Garrison Radius", 0.00f, 240.00f, "0.00", HintText = "a fief is on the border when a castle or town of another realm (not an ally) stands within this many map units in a straight line; 60 is about a day's march - on the Realm of Thrones map the nearest castle is usually 30 to 60 away", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float BorderGarrisonRadius { get; set; } = 60f;
 
         [SettingPropertyBool("Garrison War Full", HintText = "at war garrisons keep the game's own limit and are paid first; the parties get the rest of the ceiling. Off = garrisons are held at the peace target in war too", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool GarrisonWarFull { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Garrison Max Share Of Budget Peace", 0.00f, 3.20f, "0.00", HintText = "in peace all garrisons of a house together take at most this share of its wage ceiling", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float GarrisonMaxShareOfBudgetPeace { get; set; } = 0.8f;
 
         [SettingPropertyFloatingInteger("Ai Gear Days Cap", 0.00f, 120.00f, "0.00", HintText = "unspent arms shares are kept for at most this many days", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float AiGearDaysCap { get; set; } = 30f;
 
         [SettingPropertyInteger("Family Purse Floor", 0, 20000, "0", HintText = "a grown member tops up the head's purse only from what he holds above this; the court is not paid from the head's purse below it", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public int FamilyPurseFloor { get; set; } = 5000;
 
         [SettingPropertyBool("Family Tops Up Head", HintText = "the grown members of an AI house top up its head's purse to this floor or a day of the house's costs, whichever is more - one family purse (Iron Bank Family Pays still runs first, before the bank lends or marks an instalment as missed)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool FamilyTopsUpHead { get; set; } = true;
 
         [SettingPropertyBool("Watch No Releases", HintText = "the Night's Watch never sends its men home for lack of budget - peace with the Free Folk does not disband the Wall; its ceiling only stops new recruits (off = the Watch is released like any house over its ceiling)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool WatchNoReleases { get; set; } = true;
 
         [SettingPropertyBool("Unpaid Troops Cap In Men", HintText = "troops without wages (the Night's Watch) are held by the budget in men: the gold ceiling divided by the wage the men would have", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool UnpaidTroopsCapInMen { get; set; } = true;
 
         [SettingPropertyBool("Household Minimal", HintText = "each AI house pays its court into the purse of its seat (town or castle) every day - the share for the court and food less the parties' own food", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool HouseholdMinimal { get; set; } = true;
 
         [SettingPropertyBool("Household Shield", HintText = "the court's money paid into a town purse is kept out of the game's purse regulator: it leaves only with the lord's rents and the war subsidy, and never more than the purse holds above its target. Not needed and idle with Town Purse Regulator on - nothing deletes town coin any more", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool HouseholdShield { get; set; } = true;
 
         [SettingPropertyBool("War Court Yields To Wages", HintText = "at war the court gives way to the army: a house may also spend its court share (less the parties' own food) on wages, and its court gets only what the wages leave of that share. A house with room under its ceiling pays its court in full, as before. Needs Household Minimal. Off = the court takes its full share at war too", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool WarCourtYieldsToWages { get; set; } = true;
 
         [SettingPropertyBool("Court Gets Lapsed Arms Share", HintText = "arms money a lord's house has not spent within the cap of days goes to its court - the kitchens, stables and servants of its seat - instead of lying idle: each day the arms share older than AI Gear Days Cap days is paid with the court into the purse of the seat (town or castle). Only from the family's gold above the house's reserve (at war its war reserve, in peace Reserve Days Peace days of its steady income), at war only what the wages leave, half for a house in debt; the head always keeps the day's wages in his purse (and at least Family Purse Floor); none for mercenaries. Needs Household Minimal. Off = the unspent arms money stays in the head's purse, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CourtGetsLapsedArmsShare { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Court Folk Share", 0.00f, 1.00f, "0.00", HintText = "the share of the court's money that goes to the townsfolk of the seat (servants, cooks, grooms) rather than to its merchants - with Town Folk Live on (the townsfolk's purse live) it goes into their purse, at a castle into the castle folk's purse; with it off the whole court money goes into the seat's purse", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float CourtFolkShare { get; set; } = 0.2f;
 
         [SettingPropertyBool("Lapsed Gear Buys Goods", HintText = "with Court Gets Lapsed Arms Share: the arms money a house did not spend is paid to its seat only for real goods taken from the seat town's stall - linen, velvet and furs, jewels, silver, spice and pottery, never food - and only what lies above the stall's reserve, only goods not dear there, at most a quarter of a stack a day (shared with the court's own buying). What buys nothing stays in the head's purse; a castle seat has no stall, so there it all stays with the house. The townsfolk take no fifth of it - it pays for goods, not for service (off = the whole lapsed arms money goes into the seat's purse in coin, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool LapsedGearBuysGoods { get; set; } = true;
 
         [SettingPropertyBool("Own Payments Back As Own", HintText = "money a house pays into the coffers of its own town or castle (its court, garrison wages, its men's spending, arms, building wages) comes back through the dues as the house's own money for as many days as it takes, not as income from its land - so it no longer swells the house's steady income and the army it may keep (off = only one day's share counts as its own, the rest as land income, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool OwnPaymentsBackAsOwn { get; set; } = true;
 
         [SettingPropertyBool("Crown Refund Ignores Own Back", HintText = "in war, the house's own money coming back through the dues of its own castles (your gifts to its coffers, the court, arms, building wages) does not cut the crown's refund of garrison wages - only the garrison wages that came back do (off = all the castle dues cut it, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CrownRefundIgnoresOwnBack { get; set; } = true;
 
         [SettingPropertyBool("Party Limits Share Free Room", HintText = "the party wage limits of a budgeted house share out what the house has not yet spent: each party may grow by its share of the free room (the head's party 1.5, the others 1) on top of its own wages, so no party is held back while the house has room; a house over its party ceiling has every party limit cut in proportion to its wages. Off = the ceiling is split once, head 1.5 : others 1", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool PartyLimitsShareFreeRoom { get; set; } = true;
 
         [SettingPropertyBool("Merc Contract Enabled", HintText = "with Crown Current Income: an AI mercenary company is hired on a fixed contract - on the day it enters a realm's service the crown agrees to pay it Merc Contract Factor times its daily wages (wages, food and kit) for the men it brings; in peace it waits on half the money and half the men; every Merc Review Days the contract is cut (never raised) to the wages of the men it still has if those fall below Merc Review Floor of the contracted wages (half of them in peace and in the first review days of a war after peace); no review while the company is not in the field. The crown pays it out of its daily income before the wage refunds; a company left unpaid by more than half for Merc Unpaid Leave Days in a row leaves the service. The house budget holds the company to the wages of the men of its contract. Your own mercenary contract is the game's, as before. Off = the game's mercenary pay for the AI, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool MercContractEnabled { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Merc Contract Factor", 0.00f, 5.20f, "0.00", HintText = "the contract a day as a multiple of the company's daily wages on the day it is hired (wages 1.0, food about 0.15, kit about 0.15)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float MercContractFactor { get; set; } = 1.3f;
 
         [SettingPropertyFloatingInteger("Merc Peace Share", 0.00f, 2.00f, "0.00", HintText = "in peace a hired company waits on this share of its contract and of its men", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float MercPeaceShare { get; set; } = 0.5f;
 
         [SettingPropertyInteger("Merc Review Days", 0, 112, "0", HintText = "the contract is reviewed this often - only downwards", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public int MercReviewDays { get; set; } = 28;
 
         [SettingPropertyFloatingInteger("Merc Review Floor", 0.00f, 3.00f, "0.00", HintText = "at a review, a company whose wages have fallen below this share of its contracted wages (half of them in peace) has its contract, wages and men cut in proportion to what it has", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float MercReviewFloor { get; set; } = 0.75f;
 
         [SettingPropertyFloatingInteger("Merc Hire Floor Share", 0.00f, 2.00f, "0.00", HintText = "a company hired after a battle or a peace signs for at least this share of its full size (the sum of its parties' size limits), at today's wage per man - otherwise a contract made on a remnant never lets the company grow back", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float MercHireFloorShare { get; set; } = 0.5f;
 
         [SettingPropertyInteger("Merc Unpaid Leave Days", 0, 112, "0", HintText = "a company paid less than half its contract for this many days in a row leaves the service", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public int MercUnpaidLeaveDays { get; set; } = 28;
 
         [SettingPropertyBool("Merc Game Contract Ai Off", HintText = "with Merc Contract Enabled: AI companies in service get nothing from the game itself - no gold 'for their tier' from nowhere and no game contract drawn on the realm's mercenary purse (so the vassals no longer pay for the AI companies a second time); your own contract is unchanged", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool MercGameContractAiOff { get; set; } = true;
 
         [SettingPropertyBool("Merc Contract Pays Men Under Arms", HintText = "with Merc Contract Enabled: each day the crown pays a hired company Merc Contract Factor times the wages of the men it really has under arms that day, never more than its contract (half of it in peace). The contract still sets how far the company may grow, so a company signed after a defeat fills its ranks from its own purse and is paid for the new men from the next day; a company with no men in the field is paid nothing. Off = the full contract every day whatever the company's strength, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool MercContractPaysMenUnderArms { get; set; } = true;
 
         [SettingPropertyBool("Merc Bk Down Payment Ai Off", HintText = "with Merc Contract Enabled: an AI mercenary company no longer takes BannerKings' earnest-money out of the hiring king's own purse each time it changes its master - the crown's daily contract is its one pay for the service (companies changed masters every few days and drained the purses of the small kings). You still get your earnest-money when you hire out as a mercenary; when you are the king, you pay none to an AI company. Off = BannerKings pays the earnest-money, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool MercBkDownPaymentAiOff { get; set; } = true;
 
         [SettingPropertyBool("Merc Min Service", HintText = "an AI mercenary company hired by a realm at war serves at least Merc Min Service Days: it neither leaves nor changes masters before that, and the ruler does not dismiss it (Banner Kings). It may still go early if its master is at peace with every realm, if the crown leaves more than half of its contract unpaid for four weeks (Merc Unpaid Leave Days), or if the realm falls. For the same number of days after leaving a master, a company does not hire out to a realm at war with that master - a company dismissed under Banner Kings no longer goes straight over to the enemy, it is only dismissed. Only AI companies: as a mercenary yourself you decide as before, and as a king you may still dismiss companies. Off = AI companies may change masters any day, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool MercMinService { get; set; } = true;
 
         [SettingPropertyInteger("Merc Min Service Days", 1, 112, "0", HintText = "with Merc Min Service: the shortest service of an AI company with a realm at war, and how many days after leaving a master it will not serve that master's enemies (28 = four weeks)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public int MercMinServiceDays { get; set; } = 28;
 
         [SettingPropertyBool("Crown Gifts", HintText = "with Crown Current Income: the North feeds the Night's Watch and (with Gift Free Cities To Dothraki) the Free Cities pay the Dothraki - each day a share of the giver's daily income goes through the receiving crown to its houses the same day, by fixed weights (the Watch: a stronghold 1, a village a quarter, a house without a fief half; the Dothraki: equal for every house of the khalasar) - never by the number of men. It counts towards their steady income. Off = no gifts", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CrownGifts { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Gift Watch North", 0.00f, 1.00f, "0.00", HintText = "share of the North's daily income given to the Night's Watch when the Watch needs it", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float GiftWatchNorth { get; set; } = 0.05f;
 
         [SettingPropertyFloatingInteger("Gift Watch Iron Throne", 0.00f, 1.00f, "0.00", HintText = "share of the Iron Throne's (King's Landing) daily income given to the Night's Watch when the Watch needs it", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float GiftWatchIronThrone { get; set; } = 0.04f;
 
         [SettingPropertyFloatingInteger("Gift Watch Dorne", 0.00f, 1.00f, "0.00", HintText = "share of Dorne's daily income given to the Night's Watch when the Watch needs it", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float GiftWatchDorne { get; set; } = 0.03f;
 
         [SettingPropertyFloatingInteger("Gift Watch Reach", 0.00f, 1.00f, "0.00", HintText = "share of the Reach's daily income given to the Night's Watch when the Watch needs it", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float GiftWatchReach { get; set; } = 0.03f;
 
         [SettingPropertyFloatingInteger("Gift Watch Vale", 0.00f, 1.00f, "0.00", HintText = "share of the Vale's daily income given to the Night's Watch when the Watch needs it", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float GiftWatchVale { get; set; } = 0.02f;
 
         [SettingPropertyFloatingInteger("Gift Watch Stormlands", 0.00f, 1.00f, "0.00", HintText = "share of the Stormlands' daily income given to the Night's Watch when the Watch needs it", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float GiftWatchStormlands { get; set; } = 0.02f;
 
         [SettingPropertyFloatingInteger("Gift Watch Riverlands", 0.00f, 1.00f, "0.00", HintText = "share of the Riverlands' daily income given to the Night's Watch when the Watch needs it", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float GiftWatchRiverlands { get; set; } = 0.02f;
 
         [SettingPropertyFloatingInteger("Gift Watch Dragonstone", 0.00f, 1.00f, "0.00", HintText = "share of Dragonstone's daily income given to the Night's Watch when the Watch needs it", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float GiftWatchDragonstone { get; set; } = 0.01f;
 
         [SettingPropertyInteger("Gift Watch Need Days", 0, 240, "0", HintText = "the realms send their gifts only while the Watch's houses hold less gold than this many days of the Watch's costs (wages and food); 0 = always", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public int GiftWatchNeedDays { get; set; } = 60;
 
         [SettingPropertyFloatingInteger("Gift Watch Food Per Man", 0.00f, 4.00f, "0.00", HintText = "the food of one brother a day, counted into the Watch's costs for the need test", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float GiftWatchFoodPerMan { get; set; } = 1.0f;
 
         [SettingPropertyBool("Gift Free Cities To Dothraki", HintText = "the Free Cities (Braavos, Volantis, Pentos, Myr, Lys, Tyrosh, Norvos, Qohor, Lorath) pay the Dothraki a tribute: each day Gift Free Cities To Dothraki Share of every Free City's daily income goes to the houses of the khalasar, equal for every house (needs Crown Gifts). Off by default: the Dothraki live on what they take - loot, ransoms and raids - and each Free City keeps that share of its daily income for its own houses and treasury. The gifts of Westeros to the Night's Watch are not touched. Takes effect from the next day", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool GiftFreeCitiesToDothraki { get; set; } = false;
 
         [SettingPropertyFloatingInteger("Gift Free Cities To Dothraki Share", 0.00f, 1.00f, "0.00", HintText = "with Gift Free Cities To Dothraki: share of each Free City's daily income given to the Dothraki (Braavos, Volantis, Pentos, Myr, Lys, Tyrosh, Norvos, Qohor, Lorath); 0.15 since the 120-day test, where the Dothraki at war fell more than a quarter below their old numbers (0.10 before)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float GiftFreeCitiesToDothrakiShare { get; set; } = 0.15f;
 
         [SettingPropertyBool("Watch Unpaid", HintText = "the brothers of the Night's Watch take no wages: troops in the parties and garrisons of the Watch cost nothing a day; food and kit come from the gifts and the Watch's own villages, and the Watch's numbers are held by the house budget in men instead of gold (needs Clan Budget Enabled). Off = the Watch is paid like everyone else", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool WatchUnpaid { get; set; } = true;
 
         [SettingPropertyBool("Crown Rents", HintText = "with Crown Current Income: what is left of the crown's daily income after the gifts, reparations, mercenary contracts and wage refunds is shared out the same day among the houses of the realm by fixed weights of their fiefs (Crown Rent Weight Town, Castle and Village) - the king's house too, and yours - never by the size of their garrisons. A house gets its share only while it serves: every stronghold it holds keeps at least Crown Rent Garrison Share of the realm's usual garrison for its kind (the average of the last 28 days; a stronghold under siege or held for less than 28 days is not counted), and its lords spent at least Crown Rent Service Days of the realm's last 60 days of war in an army of the realm, at a siege, in battle with the enemy or on enemy land (the nearest settlement belongs to a realm at war with yours) - captivity in the war counts; a house that has seen fewer days of the realm's war needs the same share of the days it has seen. The share of a house that does not serve stays in the treasury. Rents count towards the steady income of the house (its crown part). Off = what is left stays in the treasury, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CrownRents { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Crown Rent Weight Town", 0.00f, 12.00f, "0.00", HintText = "rent weight of a town (a castle 1, a village a quarter by default); with Castle Lords Even Up while the townsfolk's purse is live, Crown Rent Weight Town With Folk is used instead", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float CrownRentWeightTown { get; set; } = 3f;
 
         [SettingPropertyFloatingInteger("Crown Rent Weight Castle", 0.00f, 4.00f, "0.00", HintText = "rent weight of a castle; with Castle Lords Even Up while the townsfolk's purse is live, Crown Rent Weight Castle With Folk is used instead", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float CrownRentWeightCastle { get; set; } = 1f;
 
         [SettingPropertyFloatingInteger("Crown Rent Weight Village", 0.00f, 1.00f, "0.00", HintText = "rent weight of a village - the same with Castle Lords Even Up", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float CrownRentWeightVillage { get; set; } = 0.25f;
 
         [SettingPropertyInteger("Crown Rent Service Days", 0, 60, "0", HintText = "days of service the crown asks of a house out of the realm's last 60 days of war (in an army of the realm, at a siege, in battle with the enemy, on enemy land or in captivity) - half of the old forty days of service", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public int CrownRentServiceDays { get; set; } = 20;
 
         [SettingPropertyFloatingInteger("Crown Rent Garrison Share", 0.00f, 1.00f, "0.00", HintText = "every stronghold of a house must keep at least this share of the realm's usual garrison for its kind (town or castle) for the house to get its rent", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float CrownRentGarrisonShare { get; set; } = 0.5f;
 
         [SettingPropertyBool("Crown Rent Garrison Norm Kingdom", HintText = "the usual garrison is the average of the realm's own towns or castles over the last 28 days; off = the average of all towns or castles in the world", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CrownRentGarrisonNormKingdom { get; set; } = true;
 
         [SettingPropertyBool("Crown Rent Service Whole Day", HintText = "service is seen over the whole day: a battle, raid or assault against the enemy counts whenever it happens, not only if it is going on at the day's tick, and so do chasing an enemy party and riding to relieve a besieged or raided settlement of the realm (defending your own land). Off = only what a party is doing at the moment of the day's tick, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CrownRentServiceWholeDay { get; set; } = true;
 
         [SettingPropertyBool("Crown Rent War Day Needs Contact", HintText = "a day of war counts towards the service only when the realm really waged the war that day - an army of the realm in the field, a siege, raid or pressing of a village between the realm and its enemy, or a battle with lords on both sides; a war with a realm nobody can reach (across the sea) asks no service while it stays out of reach. Off = every day of a declared war counts, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CrownRentWarDayNeedsContact { get; set; } = true;
 
         [SettingPropertyBool("Crown Rent Contact Only When Called", HintText = "with Crown Rent War Day Needs Contact: a day of war binds a realm to service only when the realm is truly called to it - an army of the realm is in the field, the realm besieges or is besieged, or one of its own settlements is raided, pressed or attacked that day. A battle in the open field and the raids of its own lone lords on enemy villages no longer bind the whole realm, so a war fought only by a few raiding houses asks no service of the rest. Off = any raid, pressing, assault or battle between lords of the two realms binds both realms, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CrownRentContactOnlyWhenCalled { get; set; } = true;
 
         [SettingPropertyBool("Crown Rent Service After Full Days", HintText = "the crown asks a house for service only once that house has seen as many days of real war under this crown as the crown asks days of service (Crown Rent Service Days); before that every house that keeps its garrisons draws its rent - a short clash at the start of a quiet war no longer strips the rent from every house that missed it (off = service is asked from the first day of real war, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CrownRentServiceAfterFullDays { get; set; } = true;
 
         [SettingPropertyBool("Crown Rent Service At Means", HintText = "a house whose wage ceiling cannot pay for parties big enough to be called to an army (the game calls only parties above 60% of their size) serves the crown with what it has: its days of war count as served and the crown does not ask it for more, so it keeps its rent and can raise men again; once it can afford such a party the usual service is asked. Needs Clan Budget Enabled; you are never judged this way. Off = every house must serve its days, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CrownRentServiceAtMeans { get; set; } = true;
 
         [SettingPropertyBool("Crown Rent Held To Serving", HintText = "the rent share of a house that does not serve (garrison or service days) goes to the houses of the same realm that do, by the same fief weights, instead of staying in the treasury; if no house of the realm serves, it stays in the treasury. Off = it stays in the treasury, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CrownRentHeldToServing { get; set; } = true;
 
         [SettingPropertyBool("Crown Rents By Need", HintText = "the crown pays fief rents by need, by the same rule as the wage refund: a serving house whose family gold is below its war reserve gets its full rent, a house holding more than twice its war reserve gets none, and in between the rent falls evenly the richer the house is. What a house does not get stays in the realm's treasury for wars and hard times - it is never shared out to the other houses. Judged on the house's budget of the day before; your own house the same way, in war and in peace. Houses without a budget, in debt or under seizure keep the full rent (off = every serving house gets its full rent, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CrownRentsByNeed { get; set; } = true;
 
         [SettingPropertyBool("Need Reserve Uncut", HintText = "with Crown Refund By Need or Crown Rents By Need: the war reserve by which the crown judges a house's need is reckoned from the house's steady income with the wage refund and the fief rents counted in full, as if nothing had been held back. Without it, holding back part of a middling house's refund and rents lowered its steady income, so its war reserve, so the next share again - month by month such a house slid to nothing although its gold never moved. Only this measure of need changes - the house's own budget, court, building and wage ceiling still follow what it really receives. Off = the reserve of need follows the income actually received, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool NeedReserveUncut { get; set; } = true;
 
         [SettingPropertyBool("Stable D First Day From Save", HintText = "on the first day after loading a save, a house's steady income, the income its debt instalments are measured against, its credit limit at the Iron Bank and its dues to the crown are taken from what the save remembers of the day before. Before, the first day after every load fell back on the house's raw daily income (about twice its steady income), so for that one day wage ceilings, court shares and war credit from the Bank were inflated, and the next day's refund and rents by need were judged on that. Off = the first day after loading uses the raw income, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool StableDFirstDayFromSave { get; set; } = true;
 
         [SettingPropertyBool("Need Reserve Uncut Saved", HintText = "with Need Reserve Uncut: what the crown held back from each house by need is remembered in the save, so after loading the war reserve of need goes on where it was instead of rebuilding from nothing over four weeks - the days not yet seen in this session count with the remembered average, and on the first day after loading the reserve of need is reckoned the same way. Off = after every load the reserve of need rebuilds from nothing over 28 days, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool NeedReserveUncutSaved { get; set; } = true;
 
         [SettingPropertyBool("Need Measure All", HintText = "with Crown Refund By Need or Crown Rents By Need: the houses that kept their full wage refund and fief rents because the crown had no measure of them are now judged by their own gold like everyone else. A house in debt to the Iron Bank is judged on its gold against its war reserve. The houses of the Night's Watch and the Free Folk, who pay their men no wages, are judged against a reserve of War Reserve Days of what they really spend - their court, arms and building out of their steady income and the few wages they do pay in coin - at least War Reserve Floor, plus War Reserve Per Adult for each grown member. Houses under seizure, hired companies and houses without a budget keep the full share. Your house the same way. Off = houses in debt and the houses of the Watch and the Free Folk keep the full share, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool NeedMeasureAll { get; set; } = true;
 
         [SettingPropertyBool("Crown Pays Call To War", HintText = "with Crown Current Income: the price of calling an ally into a war is paid by the calling crown out of its daily income, a day's part at a time over the ally's term of service (after the gifts, reparations and mercenary contracts, before the wage refunds) - the houses of the realm pay nothing towards it, you neither. The ally's houses get only what the crown has really paid. When the crown cannot pay a day's part, the agreement ends and the ally leaves that war (peace between the ally and the enemy). Off = the game's way: the houses pay their share and the ally is paid in full at once", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CrownPaysCallToWar { get; set; } = true;
 
         [SettingPropertyBool("Call To War Break Restores Wallet", HintText = "with Crown Pays Call To War: when a crown can no longer pay a day's part and the agreement is broken, the unpaid rest of the price is struck off the calling realm's call-to-war purse at once - nobody owes it and nobody is paid it. Before, the rest came back the next day as an 'old debt' and the treasury paid it off into nothing, a day's part at a time. A debt from before the mod is looked for only once, after loading a save made without this rule. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CallToWarBreakRestoresWallet { get; set; } = true;
 
         [SettingPropertyBool("Call To War Pays For War", HintText = "with Crown Pays Call To War: the calling crown pays an ally's daily part only for days the ally is really at war with the enemy it was called against. An ally that has not been at war with that enemy for seven days in a row (after three days' grace from the agreement) is released: the agreement ends without any peace and the rest of the price is struck off. Off = the crown pays every day's part while it can, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CallToWarPaysForWar { get; set; } = true;
 
         [SettingPropertyBool("Call To War No Break", HintText = "with Crown Pays Call To War: when the calling crown has too little of the day's income left for an ally's daily part, that part is simply lost - the agreement goes on and the ally stays in the war; it is never broken off and the ally is never forced into peace because of it. After seven days of war in a row without a part (here or under Call To War After Own Wages), the agreement ends without any peace, so the unpaid ally is free to make peace on its own. A crown that keeps missing its parts cannot call new allies until its call-to-war purse recovers. Off = the agreement is broken and the ally leaves that war, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CallToWarNoBreak { get; set; } = true;
 
         [SettingPropertyBool("Call To War After Own Wages", HintText = "with Crown Pays Call To War: the calling crown pays an ally's daily part only from what is left of the day's income after it has set aside what its own soldiers needed from the day's income yesterday - the wage refund due to its houses, the war aid pot and the wages its field companies still lacked. A day the crown cannot afford it this way, the ally gets no part, the agreement goes on and the unpaid part is not carried over; after seven such days of war in a row the agreement ends without any peace. Off = the crown pays the ally first while the day's income allows, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CallToWarAfterOwnWages { get; set; } = true;
 
         [SettingPropertyBool("Crown Borrows", HintText = "with Crown Current Income and Iron Bank Enabled: a crown at war whose day's income cannot cover the wage refunds it owes its houses borrows the missing part from the Iron Bank - only for the refunds, never for gifts or rents; no new loans in peace. The crown owes at most Crown Loan Limit Days of its average taxes and pays the Bank first each day, before any other expense: one part in Crown Loan Repay Days of its largest debt, at most Crown Loan Max Income Share of its taxes, at the Bank's usual interest (like a king: 20% a year, 30% on a running debt, 2% fee). A crown that pays less than half of its instalments over 28 days falls into arrears: the Bank lends nothing more to it or to its houses and lends more to the houses of the realms at war with it, until it has paid in full for 28 days. The debt of a realm that is destroyed is lost to the Bank. You as king borrow by the same rule. Off = no crown borrows, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public bool CrownBorrows { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Crown Loan Limit Days", 0.00f, 728.00f, "0", HintText = "a crown owes the Bank at most this many days of its average taxes (the dues, war subsidy, customs, castle share and ninths of the last 84 days - not the hoard)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float CrownLoanLimitDays { get; set; } = 180f;
 
         [SettingPropertyFloatingInteger("Crown Loan Repay Days", 30.00f, 728.00f, "0", HintText = "each day the crown repays one part in this many of the largest debt of its loan (half a year, the Bank's usual term), at most Crown Loan Max Income Share of its taxes", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float CrownLoanRepayDays { get; set; } = 182f;
 
         [SettingPropertyFloatingInteger("Crown Loan Max Income Share", 0.00f, 1.00f, "0.00", HintText = "the crown's instalment to the Bank is at most this share of its average daily taxes", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float CrownLoanMaxIncomeShare { get; set; } = 0.3f;
 
         [SettingPropertyInteger("Crown Loan Bank Floor", 0, 8000000, "0", HintText = "the Bank lends to crowns only from the capital it holds above this (the rest stays for the houses' war credit)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public int CrownLoanBankFloor { get; set; } = 2000000;
 
         [SettingPropertyFloatingInteger("Crown Loan Pool Days", 1.00f, 360.00f, "0", HintText = "each day the Bank lends to all crowns together at most one part in this many of its capital above Crown Loan Bank Floor - shared out by need when they ask for more (no sudden end of credit)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float CrownLoanPoolDays { get; set; } = 60f;
 
         [SettingPropertyFloatingInteger("Crown Arrears Enemy Credit", 1.00f, 3.00f, "0.00", HintText = "the credit limit of houses whose realm is at war with a crown in arrears to the Bank is multiplied by this (the Bank funds the enemies of those who do not pay)", RequireRestart = false)]
-        [SettingPropertyGroup("The crown's income (stage 2)")]
+        [SettingPropertyGroup("The crown's income")]
         public float CrownArrearsEnemyCredit { get; set; } = 1.5f;
 
         [SettingPropertyBool("Debt Ladder Enabled", HintText = "with Iron Bank Enabled and Clan Budget Enabled: the Bank lends only to those who can repay, and instead of bankruptcy the creditor takes income. An AI house borrows only for war (War Credit). All instalments of a house come out of its steady income: the Bank at most Iron Bank Max Instalment Share of it a day, all debts together (Bank, unpaid wages, ransoms) at most All Instalments Max Share - the Bank first, then the rest by age. A missed instalment is an arrear (the house pays what it holds above three days of wages, its credit is stopped); after three arrears in a row the creditors seize the income of the house's villages and every coin above Seize Floor Gold in its head's purse, interest frozen, until the debt is paid; only when the seizure brings nothing for Sale After Zero Seize Days or would take longer than Sale Forecast Days are the surplus arms, caravans and workshops sold, once a week. No house ever loses a fief to its creditors; a house in need may still sell land of its own will (Land Sales). No debt is forgiven: the debt of a house that dies passes to the new lords of its villages. Debtors build nothing and keep half a court. Off = the Iron Bank as before (loans for wages, bankruptcy)", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public bool DebtLadderEnabled { get; set; } = true;
 
         [SettingPropertyBool("War Credit", HintText = "at war, an AI house whose family gold is below its war reserve may spend beyond its wage ceiling on credit from the Iron Bank: its ceiling grows by up to War Credit Max Share D of its steady income a day, within the credit limit, and each day the Bank pays its head what its wages exceed the ceiling without credit. At war half of every windfall of the house (loot, ransoms, purses, its third) goes to the debt first; after the peace the house pays Iron Bank Max Instalment Share of its steady income a day and all its windfalls until the debt is cleared, and its budget sends the surplus men home. No credit to a house in arrears, to a house within Credit After Seizure Days of a seizure, or while the Bank holds less than Bank Free Capital Floor", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public bool WarCredit { get; set; } = true;
 
         [SettingPropertyFloatingInteger("War Credit Max Share D", 0.00f, 1.00f, "0.00", HintText = "the most a house may draw on war credit a day, as a share of its steady income", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public float WarCreditMaxShareD { get; set; } = 0.4f;
 
         [SettingPropertyFloatingInteger("War Credit Loot Repay Share", 0.00f, 1.00f, "0.00", HintText = "at war, this share of every windfall of an indebted house goes to the Bank first (after the peace all of it)", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public float WarCreditLootRepayShare { get; set; } = 0.5f;
 
         [SettingPropertyFloatingInteger("War Credit Loot Days", 0.00f, 120.00f, "0.00", HintText = "the credit limit counts this many days of the house's average windfalls from real payers over the last 84 days (loot sold, ransoms, purses, its third - not ships or other gold from nowhere)", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public float WarCreditLootDays { get; set; } = 30f;
 
         [SettingPropertyFloatingInteger("Debt Limit Land Days", 0.00f, 60.00f, "0.00", HintText = "the credit limit counts this many days of the land part of the house's steady income (its villages, towns and castles), plus Iron Bank Per Town and Per Castle, times the house's credit; the old Iron Bank Income Days stays for the Bank without the debt ladder", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public float DebtLimitLandDays { get; set; } = 15f;
 
         [SettingPropertyInteger("Bank Free Capital Floor", 0, 4000000, "0", HintText = "the Bank gives no war credit while its free capital is below this (armies fall back to their budgets)", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public int BankFreeCapitalFloor { get; set; } = 1000000;
 
         [SettingPropertyFloatingInteger("Iron Bank Max Instalment Share", 0.00f, 0.50f, "0.00", HintText = "the Bank's instalment a day is at most this share of the debtor's steady income", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public float IronBankMaxInstalmentShare { get; set; } = 0.1f;
 
         [SettingPropertyFloatingInteger("All Instalments Max Share", 0.00f, 0.50f, "0.00", HintText = "all instalments of a house together (Bank, unpaid wages, ransoms) are at most this share of its steady income a day - the Bank first, then the others by age", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public float AllInstalmentsMaxShare { get; set; } = 0.15f;
 
         [SettingPropertyInteger("Seize Floor Gold", 0, 152000, "0", HintText = "under seizure the creditors take every coin above this in the head's purse (about ten days of wages of a retinue of 135 men), besides all the income of the house's villages", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public int SeizeFloorGold { get; set; } = 38000;
 
         [SettingPropertyInteger("Sale Forecast Days", 0, 2912, "0", HintText = "under seizure, the surplus arms, caravans and workshops are sold once a week only if the seizure would take longer than this many days to clear the debt", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public int SaleForecastDays { get; set; } = 728;
 
         [SettingPropertyInteger("Sale After Zero Seize Days", 0, 56, "0", HintText = "... or if the seizure has brought nothing for this many days in a row", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public int SaleAfterZeroSeizeDays { get; set; } = 14;
 
         [SettingPropertyInteger("Credit After Seizure Days", 0, 728, "0", HintText = "a house that has cleared a seizure gets no war credit for this many days", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public int CreditAfterSeizureDays { get; set; } = 182;
 
         [SettingPropertyFloatingInteger("Bank Profit To Braavos Days", 0.00f, 720.00f, "0.00", HintText = "the Bank's capital above Iron Bank Capital flows into the purse of Braavos, one part in this many a day; with Iron Bank Dividends, the Bank's own capital above Iron Bank Capital joins the profit it pays out at this same pace", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public float BankProfitToBraavosDays { get; set; } = 180f;
 
         [SettingPropertyBool("Iron Bank Dividends", HintText = "every Iron Bank Dividend Days the Iron Bank pays out the profit it has really earned - the interest and fees its debtors have actually paid in, less what it lost on debts nobody will ever pay - but only as far as its vaults stay above its reserve: Bank Free Capital Floor or Crown Loan Bank Floor, whichever is higher, plus everything it lent to houses and crowns in the last Iron Bank Reserve Lend Days. The Bank's own capital is paid out only above Iron Bank Capital: one part in Bank Profit To Braavos Days of that surplus joins the profit every day. Iron Bank Dividend Town Share of each payout goes into the city of Braavos as the keyholders' household spending (a part to the townsfolk who serve them, the rest to the merchants' coffer); the rest goes to the heads of the Braavosi houses holding a town or castle of Braavos (a town counts twice), you too if you are one of them. Replaces the old daily flow of Bank Profit To Braavos Days. Off = the Bank keeps its interest and only its capital above Iron Bank Capital flows to Braavos, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public bool IronBankDividends { get; set; } = true;
 
         [SettingPropertyInteger("Iron Bank Dividend Days", 1, 364, "0", HintText = "how often the Iron Bank pays out its profit to Braavos, in days (with Iron Bank Dividends)", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public int IronBankDividendDays { get; set; } = 28;
 
         [SettingPropertyFloatingInteger("Iron Bank Dividend Town Share", 0.00f, 1.00f, "0.00", HintText = "share of each Iron Bank payout that goes into the city of Braavos (its townsfolk and merchants' coffer); the rest goes to the heads of the Braavosi houses holding a town or castle (with Iron Bank Dividends)", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public float IronBankDividendTownShare { get; set; } = 0.5f;
 
         [SettingPropertyInteger("Iron Bank Reserve Lend Days", 1, 364, "0", HintText = "the Bank's reserve counts everything it lent to houses and crowns in this many past days on top of its floors - it keeps that much for the lending to come before any profit is paid out (with Iron Bank Dividends)", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public int IronBankReserveLendDays { get; set; } = 28;
 
         [SettingPropertyBool("Wage Debt To Men", HintText = "the debt the game writes to a house for wages it could not pay (debt to the crown) becomes a debt to the men of the parties whose pay was cut: it is paid off by the same instalments into their purses (a party gone - another party of the house, then the nearest town); the game no longer drains the head's purse to pay it in one go. Old crown debts are taken into the same ledger", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public bool WageDebtToMen { get; set; } = true;
 
         [SettingPropertyBool("Game Wallets No Advance", HintText = "when a house cannot pay its share of the realm's mercenary, tribute or call-to-war purse, the share stays owed by the realm (shared out again among its houses the next day) instead of the game counting it as paid and writing it to the house as a debt - no advance from nowhere", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public bool GameWalletsNoAdvance { get; set; } = true;
 
         [SettingPropertyBool("Player Same Ladder", HintText = "you borrow, repay and fall into arrears, seizure and sale by the same rules as the AI houses (your loans are taken by hand in Braavos; at war they count as war credit; your instalments come out of your steady income in war and peace); never your own equipment or your companions'. Off = your loans run as before the debt ladder", RequireRestart = false)]
-        [SettingPropertyGroup("Debts and the war credit (stage 2)")]
+        [SettingPropertyGroup("Debts and the war credit")]
         public bool PlayerSameLadder { get; set; } = true;
 
         [SettingPropertyBool("Lord Ransom By Income", HintText = "with Debt Ladder Enabled: one rule for every ransom of a lord or lady - between AI houses, by courier, through a broker, and your own: the head of a house costs Ransom Head Years of its steady income, any other member Ransom Lord Days of it. The house pays at once at most Ransom Cash Share of what its family holds above 5000, and owes the rest to the captor as a debt paid off with its other debts (all instalments at most All Instalments Max Share of its steady income); the captive goes free as soon as the cash is paid. A house never owes more than Ransom Debt Cap Days of its steady income in ransoms - a ransom above that is smaller. The chance a captor accepts stays 10% a day, and time in captivity changes neither price nor chance. Between AI houses the gold goes from the captive's family to the captor's head (no barter from nowhere). Off = the game's and Realistic Captivity's ransoms, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public bool LordRansomByIncome { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ransom Head Years", 0.00f, 3.00f, "0.00", HintText = "the ransom of the head of a house, in years of its steady income (about 30 days; Jeff 10.10 option 1 - lords are taken captive several times a year in the game, far more often than in history)", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public float RansomHeadYears { get; set; } = 0.0824f;
 
         [SettingPropertyFloatingInteger("Ransom Lord Days", 0.00f, 40.00f, "0.00", HintText = "the ransom of any other lord or lady, in days of the house's steady income (Jeff 10.10 option 1)", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public float RansomLordDays { get; set; } = 10f;
 
         [SettingPropertyFloatingInteger("Ransom King Days", 0.00f, 80.00f, "0.00", HintText = "a captive king's ransom, in days of his crown's income, paid by the realm's treasury (Jeff 10.10 option 1)", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public float RansomKingDays { get; set; } = 20f;
 
         [SettingPropertyFloatingInteger("Ransom Cash Share", 0.00f, 1.00f, "0.00", HintText = "the house pays at once at most this share of its family's gold above 5000; the rest becomes a ransom debt", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public float RansomCashShare { get; set; } = 0.5f;
 
         [SettingPropertyBool("Ransom Queue No Block", HintText = "a new ransom debt queues behind the older ones (the same daily instalment, a longer term) - no lord stays captive because his house is already paying another ransom. Off = a house still paying a ransom gets no new ransom deal between AI houses", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public bool RansomQueueNoBlock { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ransom Debt Cap Days", 0.00f, 1456.00f, "0.00", HintText = "a house owes at most this many days of its steady income in ransoms altogether; a ransom that would go above it is cut down to it (the captor gets less)", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public float RansomDebtCapDays { get; set; } = 364f;
 
         [SettingPropertyBool("Ransom King From Treasury", HintText = "a captive king's ransom is paid by his realm's treasury, reckoned on the crown's income (Ransom Head Years of its daily income): what the treasury holds above its reserve pays the cash part, the rest is a debt of the crown paid in instalments out of its daily income, like war reparations. Off = his house pays, like any head of a house", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public bool RansomKingFromTreasury { get; set; } = true;
 
         [SettingPropertyBool("Crown Great Captives", HintText = "a captured king or heir to the throne passes to the captor's crown: the whole ransom (cash and instalments) goes to the captor's treasury, and the captor gets Crown Great Captive Reward of the ransom from the treasury at once (out of the day's income, then the hoard above the reserve; what is missing comes out of the first ransom payments). A captor without a realm keeps the ransom, as with any other captive", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public bool CrownGreatCaptives { get; set; } = true;
 
         [SettingPropertyBool("Ransom No Reward To Own King", HintText = "with Crown Great Captives: a king who takes a royal captive himself gets no reward out of his own treasury. Off = he is paid like any other captor", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public bool RansomNoRewardToOwnKing { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Crown Great Captive Reward", 0.00f, 1.00f, "0.00", HintText = "the captor's reward for a king or heir handed to his crown, as a share of the ransom", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public float CrownGreatCaptiveReward { get; set; } = 0.1f;
 
         [SettingPropertyBool("Crown Thirds", HintText = "the crown of a realm at war takes its third of a third from what its houses win: a ninth of every ransom they receive (cash and instalments, not for a king or heir), a third of a lord's third of the loot his men sold, a ninth of the loot a lord sells in town, a ninth of the coin a lord - or you - takes from the purse of a beaten caravan, village cart party or bandit band (and of what a caravan or village cart party hands you without a fight), and from you a ninth of the purses your men take; settled once a day out of the purse of who received it, like the dues", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public bool CrownThirds { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Crown Thirds Share", 0.000f, 0.500f, "0.000", HintText = "the crown's share of what the houses win (1/9 - a third of the captain's third, as in the indentures of 1415)", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public float CrownThirdsShare { get; set; } = 0.111f;
 
         [SettingPropertyBool("Crown Thirds Player Loot", HintText = "as a vassal of a realm at war you also pay the crown a ninth of the value of the loot you take from the battlefield (at the price the nearest town would pay you), the next day out of your purse", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public bool CrownThirdsPlayerLoot { get; set; } = true;
 
         [SettingPropertyBool("Ransom Repeat Cheaper", HintText = "with Lord Ransom By Income: a lord or lady ransomed again within Ransom Repeat Days of their last ransom costs less - Ransom Repeat Floor of the price right after the last ransom, rising evenly to the full price after Ransom Repeat Days. The family has just paid once, and the captor takes what it can still raise. The same for every way of ransoming (between AI houses, by courier, through a broker, from your party screen) and for a king paid by his treasury; your own ransom when you are a captive is unchanged. The coin still goes from the captive's family to the captor - only less of it. Off = every ransom at the full price, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public bool RansomRepeatCheaper { get; set; } = true;
 
         [SettingPropertyInteger("Ransom Repeat Days", 1, 364, "0", HintText = "with Ransom Repeat Cheaper: for how many days after a ransom the next ransom of the same person is cheaper (56 = eight weeks)", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public int RansomRepeatDays { get; set; } = 56;
 
         [SettingPropertyFloatingInteger("Ransom Repeat Floor", 0.00f, 1.00f, "0.00", HintText = "with Ransom Repeat Cheaper: the share of the full price a ransom costs right after the last one (0.25 = a quarter); it rises evenly to the full price over Ransom Repeat Days", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public float RansomRepeatFloor { get; set; } = 0.25f;
 
         [SettingPropertyBool("Peace Release After Day", HintText = "when two realms make peace, the lords and ladies they hold captive go free a day later instead of at once - and only if the peace still holds by then. If the war is back within that day (Realm of Thrones declares its story wars again the same day), the captives stay captive, to be ransomed, to escape or to be freed in battle as in any war. The peace of a single house (a company leaving its master, a house leaving a realm) is unchanged. You and the AI alike. Off = captives go free the moment peace is made, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public bool PeaceReleaseAfterDay { get; set; } = true;
 
         [SettingPropertyBool("Vassal Ransom Aid", HintText = "with Lord Ransom By Income: when the head of an AI house or an AI king is ransomed and the family (for a king - the treasury) cannot pay all of it in coin, the realm's other landed houses chip in - each gives its share by its fiefs (a town counts as two castles), but never more than Vassal Ransom Aid Share of what its family holds above its reserve. Their coin goes with the rest of the cash to whoever is owed the ransom (the captor, or you when you sell the captive to a ransom broker), and the ransom debt is that much smaller. Your house is never asked, and a house in debt to the bank or below its reserve gives nothing. Off = the family pays alone, the rest is a debt as before", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public bool VassalRansomAid { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Vassal Ransom Aid Share", 0.00f, 1.00f, "0.00", HintText = "with Vassal Ransom Aid: the most one vassal house gives toward one ransom, as a share of its family gold above its reserve (0.05 = 5%)", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public float VassalRansomAidShare { get; set; } = 0.05f;
 
         [SettingPropertyBool("Ai Dowry", HintText = "when two AI houses wed and the bride leaves her house for her husband's, her house pays his house a dowry in coin: the smallest of the Banner Kings dowry value for her, Ai Dowry Wealth Share of her family's gold (her own purse not counted) and Ai Dowry Income Days of its steady income - and only from what the family holds above its reserve, so a poor house gives its daughter without a dowry. Weddings of your own house are left alone. Off = AI weddings without gold, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public bool AiDowry { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ai Dowry Wealth Share", 0.00f, 1.00f, "0.00", HintText = "with Ai Dowry: the dowry is at most this share of the bride's family gold (0.25 = a quarter)", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public float AiDowryWealthShare { get; set; } = 0.25f;
 
         [SettingPropertyFloatingInteger("Ai Dowry Income Days", 0.00f, 360.00f, "0.00", HintText = "with Ai Dowry: the dowry is at most this many days of the bride's house's steady income", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public float AiDowryIncomeDays { get; set; } = 90f;
 
         [SettingPropertyBool("Ai Dowry Match Tilt", HintText = "with Ai Dowry: AI matchmaking leans a little toward money - a poor suitor (his house below its reserve) and a rich bride (her house holding over 60 days of its income) of the same realm are 1.5 times as likely to wed, the other way round (rich suitor, poor bride) 0.8 times. The number of AI weddings a year stays the same (the Crash Scribe yearly target still sets it). Off = matchmaking as before", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public bool AiDowryMatchTilt { get; set; } = true;
 
         [SettingPropertyBool("Gentry No Parties", HintText = "Banner Kings gentry - knights who hold one estate and no town or castle - no longer lead parties of their own. When the banners are called, the knight rides in his lord's party (the lord who holds the village of his estate) as a member of it; if the lord has no party or is not in an army, in the party of the realm's nearest army leader. AI knights answer when their realm is at war and an army of the realm is in the field; your own knights ride only when you call your banners. The men of the estate stay at home - the knight comes alone. When the army breaks up, in peace or if the party changes sides, he goes back to his estate. A knight's party left from before is not reinforced and Banner Kings disbands it at the estate (its men return to the estate village). Off = Banner Kings raises the knight's own party, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Knights without fiefs (stage 2)")]
+        [SettingPropertyGroup("Knights without fiefs")]
         public bool GentryNoParties { get; set; } = true;
 
         [SettingPropertyBool("Gentry Banners Need Vassal Party", HintText = "with Gentry No Parties: an AI lord calls his banners only when at least one vassal with a war party of his own can come - his estate knights ride in his own party and alone do not make an army - and only when Strategic Campaign AI would let him lead one (not too weak, not just after an army broke up). Off = Banner Kings formed such an army and broke it up the same day", RequireRestart = false)]
-        [SettingPropertyGroup("Knights without fiefs (stage 2)")]
+        [SettingPropertyGroup("Knights without fiefs")]
         public bool GentryBannersNeedVassalParty { get; set; } = true;
 
         [SettingPropertyInteger("Gentry Knight Wage", 0, 96, "0", HintText = "a knight's wage a day (two shillings, a knight's pay in the contracts of 1282-1300), paid by the head of the house whose party he rides in - counted in that house's wage ceiling and in the crown's wage refund at war, like any party wage; the brothers of the Night's Watch take none", RequireRestart = false)]
-        [SettingPropertyGroup("Knights without fiefs (stage 2)")]
+        [SettingPropertyGroup("Knights without fiefs")]
         public int GentryKnightWage { get; set; } = 24;
 
         [SettingPropertyBool("Gentry Estate Spend Cap", HintText = "with Clan Budget Enabled: the purchases of a Banner Kings estate (slaves, supplies for the village) come out of the house's arms share of its budget, and never take its head's purse below the Family Purse Floor - a knight without an army does not lose his purse faster than his income allows. Off = the estates buy as before", RequireRestart = false)]
-        [SettingPropertyGroup("Knights without fiefs (stage 2)")]
+        [SettingPropertyGroup("Knights without fiefs")]
         public bool GentryEstateSpendCap { get; set; } = true;
 
         [SettingPropertyBool("Army Clothing Enabled", HintText = "every soldier on pay wears out his shoes, clothes and linen: men in a lord's party (yours too) buy leather, felt (woollen cloth) and linen in the towns they leave - piece by piece at the market price, out of their own purse, before they spend the rest on food and drink; a town garrison takes them from its own town's market without paying, for its pay already went into that town's purse; a castle garrison has the castle purse buy them in the town its villages trade with. What cannot be had waits (Army Clothing Max Wait Days), then is only noted in the log. Banner Kings party supplies no longer buy or use up wool, linen or flax for the troops, and their 'Textiles supplies' morale penalty is gone - one rule for clothing, rags carry no penalty (off = no wear, Banner Kings textiles and their morale penalty as before)", RequireRestart = false)]
@@ -7799,119 +7799,119 @@ namespace Armoury
         public bool SaveSizeLogFile { get; set; } = true;
 
         [SettingPropertyBool("Army175 Measure", HintText = "measurement only, nothing in the game changes: a daily log line of AI horse upgrades (made, refused or cut for lack of a horse, horses into armouries, purchases, where riders come from) and a line per battle and per day on the balance of the kingdoms (battles won against the odds, assaults, fortresses taken and lost, men in the field), with csv files in the session's log folder. Takes effect at once", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public bool Army175Measure { get; set; } = true;
 
         [SettingPropertyInteger("North Home Edge Percent", 0, 25, "0", HintText = "the North is hardier at home: in auto-resolved field battles on snow (anywhere) and in the forests of the North, Northern infantry of tier 3 to 6 (village, noble and house lines) in parties of Northern houses fights this many percent stronger - it strikes harder and is struck less. Never at sieges; it only tips battles that are almost even. 0 = off. Takes effect at once", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public int NorthHomeEdgePercent { get; set; } = 10;
 
         [SettingPropertyInteger("North Hardy Weapon Bonus", 0, 50, "0", HintText = "Northern infantry of tier 3 to 6 (village, noble and house lines, 43 troop types) gets this many points of its main weapon skill on top of what its own gear demands. 0 = none: after the tier gear fix their main weapon already averages about 131, against about 122 for the infantry of tier 3 and up of the rest of the world (+7%); +10 makes it about +16%, +25 about +28%. Each man is capped one point below the next tier's requirement, so he never outgrows his tier. Works only while Army 175 Tier Gear is at work. Applied by CrashScribe, takes effect on the next load", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public int NorthHardyWeaponBonus { get; set; } = 0;
 
         [SettingPropertyInteger("North Hardy Athletics Bonus", 0, 50, "0", HintText = "the same Northern infantry of tier 3 to 6 gets this many points of Athletics on top of what its own gear demands - the men of the North are built sterner and march harder. 5 brings their average Athletics from about 129 to about 134 (the rest of the world about 118: +13% instead of +9%). With armour asking Athletics by its weight only (Armour Tier Athletics 0, the default) there is no tier cap on Athletics; with the Armour Tier Law on, each man is capped one point below the next tier's requirement. Works only while Army 175 Tier Gear is at work. 0 = off. Applied by CrashScribe, takes effect on the next load", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public int NorthHardyAthleticsBonus { get; set; } = 5;
 
         [SettingPropertyBool("Army175 Tier Gear", HintText = "every soldier type - all cultures, village and noble lines, house troops, militia, mercenaries and garrisons, never lords, companions or you - carries and wears in its pattern only weapons, shields, ammunition and armour up to its own tier: a piece above it is replaced by the same kind of piece of that tier. A man still uses only the gear his skills allow. Applied by CrashScribe, takes effect on the next load; from then on the Armoury also keeps the battle pattern of your fights within the soldier's tier", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public bool Army175TierGear { get; set; } = true;
 
         [SettingPropertyBool("Army175 Lore Armor", HintText = "Pentos and Qarth hire their wars: their infantry of tier 2 to 4 wears armour one step lighter, within its tier. Applied by CrashScribe, takes effect on the next load", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public bool Army175LoreArmor { get; set; } = true;
 
         [SettingPropertyBool("Army175 Lore Armor Extra", HintText = "Qohor, the city of armourers, gives its infantry of tier 4 and 5 the heaviest body armour of their tier, while the Dornish footmen, spearmen and guards of tier 3 and 4 wear body armour one step lighter, within their tier. Applied by CrashScribe, takes effect on the next load", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public bool Army175LoreArmorExtra { get; set; } = true;
 
         [SettingPropertyBool("Army175 Simple Javelins", HintText = "the simplest javelin of the game - the Pine Javelin, a wrought iron head on a pine shaft and the cheapest of them all - counts as tier 2 gear instead of tier 4: it needs only 35 Throwing and is priced as tier 2, so javelin men of tier 2 and 3 (Dornish, Braavosi, Sarnori, sellswords, Ironborn, Northern woodsmen and others) carry javelins in their pattern instead of throwing axes. Works only together with Army 175 Tier Gear. Applied by CrashScribe, takes effect on the next load", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public bool Army175SimpleJavelins { get; set; } = true;
 
         [SettingPropertyBool("Army175 Composition", HintText = "master switch for the troop mix of the realms below (Dothraki, Iron Islands, the North, Volantis and Norvos, the Free Folk and Dragonstone): party templates and upgrade trees as the books have them. Applied by CrashScribe, takes effect on the next load", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public bool Army175Composition { get; set; } = true;
 
         [SettingPropertyBool("Army175 Dothraki Ride", HintText = "the Dothraki fight on horseback: a village recruit still starts on foot, but his only way up is the riding line; Dothraki on foot stay in the militia and those already serving keep their place. Their parties cost more in pay, riders are paid more - this is the switch if the khalasars go bankrupt. Applied by CrashScribe, takes effect on the next load", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public bool Army175DothrakiRide { get; set; } = true;
 
         [SettingPropertyBool("Army175 Dothraki Horse Guard", HintText = "when Realm of Thrones swaps a man in a Dothraki party for a rider, he becomes a rider only if a horse is found for him - one from the baggage (or a free one in the armoury, with Ai Free Armory Horses First); with none he becomes a Dothraki on foot of the same tier (if Realm of Thrones keeps that foot troop in the house's pool). Works only while CrashScribe has the Dothraki riding since the last load (Army 175 Dothraki Ride), so switching that off ends the guard at the next load together with the riding change. Takes effect at once", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public bool Army175DothrakiHorseGuard { get; set; } = true;
 
         [SettingPropertyInteger("Dothraki Riding Bonus", 0, 50, "0", HintText = "Dothraki riders of tier 2 to 5 of the village line get this many points of Riding - they ride better than any knight. 0 = off. Applied by CrashScribe, takes effect on the next load", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public int DothrakiRidingBonus { get; set; } = 30;
 
         [SettingPropertyBool("Army175 Ironborn Foot", HintText = "the Iron Islands fight on foot and at sea: the Harlaw riders remain their only horse, other Ironborn riders give way to infantry of the same tier in lord parties, patrols and the vassal reward. Applied by CrashScribe, takes effect on the next load", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public bool Army175IronbornFoot { get; set; } = true;
 
         [SettingPropertyBool("Army175 North Foot", HintText = "the North raises more foot, fewer archers and a little more horse; the Mormonts keep their huntresses and stay archers. Applied by CrashScribe, takes effect on the next load", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public bool Army175NorthFoot { get; set; } = true;
 
         [SettingPropertyBool("Army175 Volantis Norvos", HintText = "As in the books: Volantis fields more foot and fewer archers (the tiger cloaks are foot), Norvos more axemen and fewer riders; the Volantene riders and elephants stay as they are. Applied by CrashScribe, takes effect on the next load", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public bool Army175VolantisNorvos { get; set; } = true;
 
         [SettingPropertyBool("Army175 Minor Lore", HintText = "the Free Folk with fewer horsemen, and Dragonstone, Velaryon and Celtigar with horse at about a tenth of their men. Applied by CrashScribe, takes effect on the next load", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public bool Army175MinorLore { get; set; } = true;
 
         [SettingPropertyBool("Army175 Vale Reach Knights", HintText = "As in the books, the knights of the Vale and the Reach ride and fight better: the Vale Rider (tier 3), the Vale Lancer (tier 4) and the Reach Rider (tier 4) get 20 more Riding and 20 more of their main weapon skill on top of what their own gear demands (the weapon skill stays one point below the next tier's requirement, so no man outgrows his tier), and the two Vale riders wear armour one step heavier: heavier Vale pieces of their own tier on head, legs, hands and shoulders (the Vale has no heavier breastplate at tiers 3-4, so the body armour stays; the armour part works only together with Army 175 Tier Gear). Only your own battles feel it: auto-resolve counts a soldier by his tier, not his skills, and pay does not change. Applied by CrashScribe, takes effect on the next load", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public bool Army175ValeReachKnights { get; set; } = true;
 
         [SettingPropertyBool("Army175 Frey Horse Archers", HintText = "As in the books, House Frey rides out with mounted archers: the Frey Rider (tier 4, upgraded from the Frey Cutthroat) becomes a horse archer - a short bow usable from the saddle, two quivers of arrows of his tier and one melee weapon he can use on horseback, no shield; Bow becomes his best skill and he forms up with the horse archers. The Frey Horseman (tier 5) stays a lancer. Lords buy bows and arrows for him instead of lances, ROT still recruits and upgrades Frey riders as before, and in auto-resolve he counts as a horse archer (stronger on open plains, weaker in forests and sieges). Works only together with Army 175 Tier Gear. Applied by CrashScribe, takes effect on the next load", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public bool Army175FreyHorseArchers { get; set; } = true;
 
         [SettingPropertyBool("Army Cohesion Year Scale", HintText = "An army's cohesion falls each day at the pace the game meant for its 84-day year, scaled to the long year (84 / 364 = 0.23): a lord's army of five parties holds together about 80 days instead of about 19, and about 45 days instead of 12 deep in enemy land; your own army likewise. Starving, low-morale and weak parties still drain it faster, and a commander can still spend influence to restore it. Off = the game's daily loss", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public bool ArmyCohesionYearScale { get; set; } = true;
 
         [SettingPropertyBool("Army Inactivity Long Year", HintText = "A lord's army no longer breaks up from idleness after two days: the game's limit of 48 idle hours is scaled to the long year (364 / 84, about 208 hours, 8.7 days), and hours the army stands still on purpose do not count as idle - the night camp and sleep, a day of rest, fleeing a stronger foe, sheltering in a friendly fortress while that foe is near, and up to 48 waking hours per stay in a friendly town or castle (or riding to it) to buy food, heal the wounded or recruit. Battles, sieges, raids and defending still count as activity, as in the game. A safeguard: once an army has stood still on purpose for twice the limit (about 416 hours) without any fighting, siege or raid, its idle hours count again, so a host with nothing to do always breaks up in time. Cohesion still falls each day and still ends an army in time. Off = the game's rule", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public bool ArmyInactivityLongYear { get; set; } = true;
 
         [SettingPropertyBool("Armies Merge Under King", HintText = "AI armies of one realm that meet - near each other in the field, or in the same siege camp or besieged town, with the same target or none - merge into one host under the highest-ranking commander who is not spent: the ruler first, then the marshal, then clan leaders. A commander is spent when wounded or bedridden, when his army's cohesion is below 50, when most of his parties are starving, or when his army's morale is 25 or lower - then the other lord takes command and the spent lord's parties, and the lord himself, join him. Merged cohesion is the average of both armies weighted by parties, and must stay at 50 or above and last until the target is reached; if it falls short, the commander buys the missing cohesion with influence at the game's price, or the armies do not merge. Armies with you in them, or led by you, are never merged. Off = armies never merge", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public bool ArmiesMergeUnderKing { get; set; } = true;
 
         [SettingPropertyBool("Army Rest Day", HintText = "armies keep a day of rest: after this many days of marching in a row (Army Rest Day After March Days) a lord's army halts for a whole day, and a clean day of rest after such a march gives the army cohesion and every party in its camp morale (Army Rest Day Cohesion / Morale). Your own army gets the same if you hold it still for a day after such a march - you are told when it is due. A host does not halt while besieging, raiding, fighting, riding to defend or relieve, or with a stronger foe near, and breaks the rest if danger comes. Off = armies march on, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public bool ArmyRestDay { get; set; } = true;
 
         [SettingPropertyInteger("Army Rest Day After March Days", 2, 14, "0", HintText = "days of marching in a row (4 or more hours on the move in a day) after which the next day is a day of rest (2 to 14)", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public int ArmyRestDayAfterMarchDays { get; set; } = 6;
 
         [SettingPropertyFloatingInteger("Army Rest Day Cohesion", 0.00f, 20.00f, "0.0", HintText = "cohesion an army gains for a day of rest after such a march (at the long year's slower loss about 2 days of what it loses at home, 1 deep in enemy land)", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public float ArmyRestDayCohesion { get; set; } = 2f;
 
         [SettingPropertyFloatingInteger("Army Rest Day Morale", 0.00f, 30.00f, "0.0", HintText = "morale every party in the army's camp gains for a day of rest after such a march (it fades by a tenth each day, like any lift from events)", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public float ArmyRestDayMorale { get; set; } = 5f;
 
         [SettingPropertyBool("Army Closes Ranks At Halt", HintText = "When an army halts for a rest day or a night camp, its parties' figures gather close around the commander instead of standing strung out along the road (display only). Off = they stand as the game spreads them, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public bool ArmyClosesRanksAtHalt { get; set; } = true;
 
         [SettingPropertyBool("Army175 Golden Bows", HintText = "Golden Company crossbowmen split into thirds as in the books - crossbows, recurve bows and yew longbows - and in battle each man takes the missile weapon of his drawn kit. Their lords buy, keep and train with bows and arrows for two thirds of these men and crossbows and bolts for one third (only these three Golden Company crossbow troops; every other troop counts its first kit, as before). The kits are made by CrashScribe on the next load; the Armoury part acts at once. Off: one kit of crossbows for all of them", RequireRestart = false)]
-        [SettingPropertyGroup("Armies of the realms (175)")]
+        [SettingPropertyGroup("Armies of the realms")]
         public bool Army175GoldenBows { get; set; } = true;
 
         [SettingPropertyBool("Others Steel Rule", HintText = "As in the books: the Others - the White Walkers and the Night King - take full damage only from Valyrian steel, dragonglass and dragonfire; castle-forged steel of tier 6 (the best any smith can make) deals Others Castle Steel Percent of its damage, everything else 15%. A thrown weapon counts by itself, an arrow or bolt by its own tier (the bow or crossbow does not matter); sling stones, thrown stones, boulders, fire pots, shield bashes and anything shot by a siege engine always deal 15%. Common wights still fall to anything. Works in your battles and in auto-resolved ones, both by the gear the troops carry after the Army175 Tier Gear fix (in auto-resolve a troop type counts by its best weapon, or by its best arrows or bolts if it has the bow or crossbow for them). The first time in a battle you or your men strike one of them with steel that only bites, a message says so. Nobody in the world carries dragonglass yet (the only piece, the Dragonglass Axe, has no owner). Off = the old rule on the same gear: any tier 6 weapon deals full damage (in auto-resolve tier 6 ammunition too), the rest 15% - auto-resolve still uses the gear after the Army175 Tier Gear fix, so turning this off does not bring back the old auto-resolve strength against the Others. Dragonfire burns them fully either way. Applied by CrashScribe, takes effect the next day or in the next battle", RequireRestart = false)]
-        [SettingPropertyGroup("The Others and Valyrian steel (175c)")]
+        [SettingPropertyGroup("The Others and Valyrian steel")]
         public bool OthersSteelRule { get; set; } = true;
 
         [SettingPropertyInteger("Others Castle Steel Percent", 15, 100, "0", HintText = "share of its damage that castle-forged steel of tier 6 - a tier 6 weapon, or a tier 6 arrow or bolt - deals to the White Walkers and the Night King while Others Steel Rule is on (Valyrian steel, dragonglass and dragonfire always deal full damage; any lesser weapon, stones and siege engines 15%). 100 = tier 6 counts as Valyrian steel, as before. Applied by CrashScribe, takes effect the next day or in the next battle", RequireRestart = false)]
-        [SettingPropertyGroup("The Others and Valyrian steel (175c)")]
+        [SettingPropertyGroup("The Others and Valyrian steel")]
         public int OthersCastleSteelPercent { get; set; } = 50;
 
         [SettingPropertyBool("Others Rise Only From Fallen", HintText = "As in the books, the dead rise only where the Others walk: after a battle the Others won beyond the Wall or at the Wall, the slain of the beaten side (by each host's part in the fight) and the captives the Others take rise as wights, up to the room in the host - the rest wait as bodies for new hosts; anywhere else the fallen and the captives are burnt and nobody rises. A beaten host of the Others raises nobody. Living militia of a settlement taken by the Others fall too and rise only beyond or at the Wall, and the wights of a disbanded band no longer join the outlaws. Off = Realm of Thrones as before: the healthy men of every beaten side rise wherever the battle was", RequireRestart = false)]
@@ -8427,23 +8427,23 @@ namespace Armoury
         public bool HistWorthWindowsOldCoin { get; set; } = true;
 
         [SettingPropertyBool("Bk Supply Buy By Party Stock", HintText = "Banner Kings party supplies (drink, timber, animal products, tools) are bought by what the PARTY carries, not by what the town holds: once a day while a lord's party stays in a town, castle or village, and again on entering a town or castle, its quartermaster tops each supply up to its need - at most Bk Supply Max Pieces pieces - from that settlement's stall at the stall's price, and the coin goes to that settlement's purse. Banner Kings bought nothing whenever the town held enough, and its coin left the world. On the way into a town an AI lord skips the goods the game makes him sell right there - anything that is not food, such as timber, tools and wine (off = Banner Kings as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Banner Kings coin (stage 3)")]
+        [SettingPropertyGroup("Banner Kings coin")]
         public bool BkSupplyBuyByPartyStock { get; set; } = true;
 
         [SettingPropertyBool("Bk Village Market Pays What It Has", HintText = "a village with a Banner Kings marketplace buys a surplus good from its town only while it has the coin for it, and the town gets exactly what the village paid (Banner Kings let the village pay more than it had and gave the town the full price out of nothing; off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Banner Kings coin (stage 3)")]
+        [SettingPropertyGroup("Banner Kings coin")]
         public bool BkVillageMarketPaysWhatItHas { get; set; } = true;
 
         [SettingPropertyBool("Bk Village Market No Arms", HintText = "villagers with a Banner Kings marketplace no longer buy arms, armour, shields or horse harness from their town and make them vanish - the same rule as for townsfolk (arms are not household goods); they still buy arrows, clothes and everyday goods, and the coin they would have spent stays in the village purse. Works only with Bk Village Market Pays What It Has (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Banner Kings coin (stage 3)")]
+        [SettingPropertyGroup("Banner Kings coin")]
         public bool BkVillageMarketNoArms { get; set; } = true;
 
         [SettingPropertyBool("Bk Slave Sale Paid By Town", HintText = "surplus slaves sold off by a settlement's owner (Banner Kings decision to sell surplus slaves) are paid for by the merchants of that town or castle - at most what its purse may spend - instead of with coin out of nothing; the slaves they cannot pay for stay in the settlement (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Banner Kings coin (stage 3)")]
+        [SettingPropertyGroup("Banner Kings coin")]
         public bool BkSlaveSalePaidByTown { get; set; } = true;
 
         [SettingPropertyBool("Bk Knight Kit Paid To Town", HintText = "when an AI lord raises a new household knight (Banner Kings with the ROT patch), the price of the knight's arms and armour goes to the market of the knight's village instead of vanishing (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Banner Kings coin (stage 3)")]
+        [SettingPropertyGroup("Banner Kings coin")]
         public bool BkKnightKitPaidToTown { get; set; } = true;
 
         [SettingPropertyBool("Rot Swap No Gold", HintText = "when Realm of Thrones turns an AI lord's soldier into a cheaper man of the lord's house, the lord no longer gets the difference in recruit cost out of thin air: it is the same man, and the kit he lacks is bought on the market as usual. A swap into a dearer man still costs the lord the difference, just as a troop upgrade does (off = Realm of Thrones also pays the lord the difference out of nowhere)", RequireRestart = false)]
@@ -8455,155 +8455,155 @@ namespace Armoury
         public bool RebelPurseFromTown { get; set; } = true;
 
         [SettingPropertyBool("Bk Estate Income From Sales Only", HintText = "Banner Kings estates no longer pay a daily production income out of thin air; an estate earns only its share of the harvest the village carts sell in town (paid by the town). The estate window shows the 28-day average of that share (off = Banner Kings as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Every coin has a payer (stage 3)")]
+        [SettingPropertyGroup("Every coin has a payer")]
         public bool BkEstateIncomeFromSalesOnly { get; set; } = true;
 
         [SettingPropertyBool("Caravan Wage To Purse", HintText = "the daily wages of caravan guards (notables' and lords' caravans) go to the purse of those men, who spend all of it in the next town they leave - not into thin air. A beaten party's men's purse goes to a victor with a hero as before (a third to him, the rest to his men); a victor without a hero that carries coin (bandits) takes it, otherwise the destroyer's settlement (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Every coin has a payer (stage 3)")]
+        [SettingPropertyGroup("Every coin has a payer")]
         public bool CaravanWageToPurse { get; set; } = true;
 
         [SettingPropertyBool("Bk Workshop Tax To Lord", HintText = "the Banner Kings tax on a notable's workshop is really paid by the notable to the lord of the town (the town keeps its autonomy share), instead of vanishing on one side and being created from nothing on the other. Banner Kings does not charge the tax on a lord's or your workshop in another lord's town: with Workshop Owner Pays Town Tax on, its owner pays it to the town's lord; with that off - and always for a workshop of the town lord's own house - nobody pays it and the town's lord no longer gets it from nothing either. Needs town rents (Population Rent Enabled, Rent Replaces Town Tax) - otherwise as before (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Every coin has a payer (stage 3)")]
+        [SettingPropertyGroup("Every coin has a payer")]
         public bool BkWorkshopTaxToLord { get; set; } = true;
 
         [SettingPropertyBool("Workshop Tax On Payout", HintText = "the Banner Kings workshop tax that notables and the owners of workshops in other houses' towns pay is taken once, from the profit the workshop pays out each day, at the Banner Kings rate. Banner Kings reckons it on all the profit sitting in the till - and half of that stays in the workshop and is taxed again the next day, so the owner paid about twice the rate. The price of a workshop counts the tax once too. Needs BK Workshop Tax To Lord (off = the Banner Kings sum, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Every coin has a payer (stage 3)")]
+        [SettingPropertyGroup("Every coin has a payer")]
         public bool WorkshopTaxOnPayout { get; set; } = true;
 
         [SettingPropertyBool("Bk Lord Fees Have Recipients", HintText = "gold Banner Kings takes from lords goes somewhere: title claims, grants, revocations, usurpations and dilemma levers to the realm's treasury (no realm - the nearest town), court cost changes to the seat's purse, moving the court to the new seat's purse, a new knight's endowment to the knight's new house (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Every coin has a payer (stage 3)")]
+        [SettingPropertyGroup("Every coin has a payer")]
         public bool BkLordFeesHaveRecipients { get; set; } = true;
 
         [SettingPropertyBool("Dead Hero Gold Stays", HintText = "when nobody inherits a dead hero's gold (a notable, a wanderer, the last of a house), it goes to the purse of his settlement - or the settlement he was in, or the nearest town - instead of vanishing (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Every coin has a payer (stage 3)")]
+        [SettingPropertyGroup("Every coin has a payer")]
         public bool DeadHeroGoldStays { get; set; } = true;
 
         [SettingPropertyBool("Caravan Profit In Realm Town", HintText = "a lord's caravan (Banner Kings realistic caravan income) deposits its profit above 10,000 with its owner in any town of the owner's realm, not only at his seat or his own fiefs - the same deposit, just sooner (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Every coin has a payer (stage 3)")]
+        [SettingPropertyGroup("Every coin has a payer")]
         public bool CaravanProfitInRealmTown { get; set; } = true;
 
         [SettingPropertyBool("Garrison Recruit Fee To Seller", HintText = "the fee a house pays off for the recruits its garrisons took from the notables (a fifth of what is owed each day) goes to the notable who raised each man, or to his settlement's coffers if he is gone - it no longer vanishes; only what the house really paid that day is passed on (off = the fee vanishes, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Every coin has a payer (stage 3)")]
+        [SettingPropertyGroup("Every coin has a payer")]
         public bool GarrisonRecruitFeeToSeller { get; set; } = true;
 
         [SettingPropertyBool("Defeat Morale Half", HintText = "a beaten party loses half the morale the game takes for a lost battle (10 instead of 20) and for each lost round of an auto-resolved battle (1.5 instead of 3; 0.5 instead of 1 while retreating) - the same for you and the AI. Men still desert by their tier thresholds, but a defeat now drives away about half as many (off = the game's penalty)", RequireRestart = false)]
-        [SettingPropertyGroup("Defeats and payers (D11)")]
+        [SettingPropertyGroup("Defeats and payers")]
         public bool DefeatMoraleHalf { get; set; } = true;
 
         [SettingPropertyBool("Band Join Purse To Player", HintText = "when outlaws agree to join your party, the coin they carried is handed to you - it is not a war spoil, so the crown takes no ninth of it (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Defeats and payers (D11)")]
+        [SettingPropertyGroup("Defeats and payers")]
         public bool BandJoinPurseToPlayer { get; set; } = true;
 
         [SettingPropertyBool("Workshop Owner Pays Town Tax", HintText = "a lord's or your own workshop in a town of another house pays the Banner Kings workshop tax (the sum shown as 'Taxes from' in the town's taxes) once a day from its owner's purse to the town's lord - the town keeps its autonomy share; an owner with too little coin pays what he has and owes nothing more. Needs BK Workshop Tax To Lord and town rents (off = nobody pays it and the town's lord does not get it, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Defeats and payers (D11)")]
+        [SettingPropertyGroup("Defeats and payers")]
         public bool WorkshopOwnerPaysTownTax { get; set; } = true;
 
         [SettingPropertyBool("Bk Supply From Men Purse", HintText = "the Banner Kings party supplies (drink, timber, animal products, tools) are paid for by the soldiers out of their own purse, like their clothes - after what they keep for outstanding repairs; when the purse runs short they buy only what they can afford and the lord does not top it up. The same for your party if your quartermaster buys supplies. Needs Men Purse Enabled (off = the party's leader pays, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Defeats and payers (D11)")]
+        [SettingPropertyGroup("Defeats and payers")]
         public bool BkSupplyFromMenPurse { get; set; } = true;
 
         [SettingPropertyBool("Rot Swap Pay To Purse", HintText = "when Realm of Thrones swaps an AI lord's soldier for a dearer man of the lord's house, the difference the lord pays goes to the purse of the men of that party - as with troop upgrades - so they can buy the kit of their new rank in town (bandits and the dead: the nearest town's purse). Off = it vanishes, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Defeats and payers (D11)")]
+        [SettingPropertyGroup("Defeats and payers")]
         public bool RotSwapPayToPurse { get; set; } = true;
 
         [SettingPropertyBool("Lord Purse Only To Victor", HintText = "the men's purse of a destroyed lord's party goes only to the leader of the side that beat it in that battle (as before: a third to him, the rest to his men). The game sometimes names the leader of the LOSING side as the destroyer (a party of the winning side left without men) or destroys a party outside battle - then the purse goes to the nearest town's purse instead (off = whoever the game names as destroyer takes it, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Defeats and payers (D11)")]
+        [SettingPropertyGroup("Defeats and payers")]
         public bool LordPurseOnlyToVictor { get; set; } = true;
 
         [SettingPropertyBool("Player Takes Third Of Beaten Purses", HintText = "326d: when your party destroys a beaten lord's party, you take a third of his men's purse into your own purse and your men keep the other two thirds - the same rule as for an AI lord (in war the crown takes its ninth of that purse out of your third, at dawn). Off = all of it goes to your men's purse, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Defeats and payers (D11)")]
+        [SettingPropertyGroup("Defeats and payers")]
         public bool PlayerTakesThirdOfBeatenPurses { get; set; } = true;   // 326d: Jeff 05.11 "tak"
 
         [SettingPropertyBool("Battle Plunder From Loser Only", HintText = "the coin the victors of a battle share out comes only from what the beaten really lose. A beaten lord - or you - hands over his share of it (the game's 5% of his coin, at most 10,000) even when he is taken captive or flees, and the victors never get more than the beaten pay; a beaten leader with no coin gives nothing. What a captor already took from a captive's purse when he was taken (Realistic Captivity going through your baggage) counts toward his share - he is not robbed twice. The Others take no coin (with Beaten Purse To Victor on). In war the crown takes its ninth of what a vassal wins from a beaten lord's purse, as of any plunder (Crown Thirds). The same for you and the AI. Sunk ships at sea are not changed here (off = as before: the victors get the beaten lord's share out of thin air and he keeps his coin)", RequireRestart = false)]
-        [SettingPropertyGroup("Defeats and payers (D11)")]
+        [SettingPropertyGroup("Defeats and payers")]
         public bool BattlePlunderFromLoserOnly { get; set; } = true;
 
         [SettingPropertyBool("Stragglers Rally", HintText = "of the men who flee when a lord's host is beaten (in battles where the beaten mostly flee, and in your own field battles - your host or the lords you beat), most fear being hanged as deserters and come back: 55% go back to the banner, 30% go home, 15% take to the woods (seasoned men of tier 4 and up 70% back, tier 3 55%, green levies 45%; beaten in their own land more go home, in a foreign land more stay with the banner or turn outlaw; each week of unpaid wages sends 10 points of them to the woods instead, never below 20% back; the Night's Watch 80% back, none home). Those coming back gather at the nearest castle or town of their house (else of their realm) after 3-10 days and wait there for their lord or any host of the house; when one is within reach they march to it (if their castle or town falls, they make for another one); a host takes only as many as it has room for in its size limit and its wage limit. Waiting men draw no pay. Those not taken after the waiting time scatter, half home and half to the woods. Off = as before: the men who flee go home or to the woods. Turned off during a campaign, the stragglers still waiting scatter the next morning, as if their waiting time were over.", RequireRestart = false)]
-        [SettingPropertyGroup("Defeats and payers (D11)")]
+        [SettingPropertyGroup("Defeats and payers")]
         public bool StragglersRally { get; set; } = true;
 
         [SettingPropertyInteger("Stragglers Rally Wait Days", 5, 90, "0", HintText = "days the gathered stragglers wait at their castle or town for a host of their house before they scatter (half home, half to the woods)", RequireRestart = false)]
-        [SettingPropertyGroup("Defeats and payers (D11)")]
+        [SettingPropertyGroup("Defeats and payers")]
         public int StragglersRallyWaitDays { get; set; } = 30;
 
         [SettingPropertyFloatingInteger("Stragglers Rally Reach Days", 0.50f, 15.00f, "0.0", HintText = "the gathered stragglers go to a host of their house when it is within this many days of march of the place where they gathered", RequireRestart = false)]
-        [SettingPropertyGroup("Defeats and payers (D11)")]
+        [SettingPropertyGroup("Defeats and payers")]
         public float StragglersRallyReachDays { get; set; } = 5f;
 
         [SettingPropertyBool("Player Armory Like Ai Lord", HintText = "when you are taken captive your company's armoury (Dynamic Troop Equipment) goes to your captor, as a beaten lord's armoury goes to his victors: a lord's company takes it into its own armoury, a settlement's men into their garrison's armoury or the settlement's stores, a band into its packs; the rest of what you lose is set in Realistic Captivity (Player Loses Like Ai Lord) (off = the armoury stays yours, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Defeats and payers (D11)")]
+        [SettingPropertyGroup("Defeats and payers")]
         public bool PlayerArmoryLikeAiLord { get; set; } = true;
 
         [SettingPropertyBool("War Tax From Folk", HintText = "in war the crown also taxes the townsfolk's and castle folk's earnings, on top of the war subsidy from the merchants' and villages' spare coin - up to 3%, up to 6% under the War Tax policy, raised each week while the crown has to borrow or spend its old hoard to repay the war wages, lowered when it no longer has to; the higher it is, the less the people buy and the slower prosperity grows. Labourers pay half the rate, craftsmen the full rate, patricians one and a half; a besieged town or castle pays nothing. In peace nothing is taken and the rate falls back to nothing within four weeks. Only while the townsfolk's purse is live and the crown pays from its current income. You and the AI alike. Off = no war tax on the people, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The war tax on the people (stage 5)")]
+        [SettingPropertyGroup("The war tax on the people")]
         public bool WarTaxFromFolk { get; set; } = true;
 
         [SettingPropertyFloatingInteger("War Tax Max", 0.000f, 0.100f, "0.000", HintText = "highest war tax on the people's earnings while the realm has no War Tax policy (0.03 = 3%)", RequireRestart = false)]
-        [SettingPropertyGroup("The war tax on the people (stage 5)")]
+        [SettingPropertyGroup("The war tax on the people")]
         public float WarTaxMax { get; set; } = 0.03f;
 
         [SettingPropertyFloatingInteger("War Tax Max With Policy", 0.000f, 0.200f, "0.000", HintText = "highest war tax on the people's earnings while the realm has the War Tax policy (0.06 = 6%)", RequireRestart = false)]
-        [SettingPropertyGroup("The war tax on the people (stage 5)")]
+        [SettingPropertyGroup("The war tax on the people")]
         public float WarTaxMaxWithPolicy { get; set; } = 0.06f;
 
         [SettingPropertyFloatingInteger("War Tax Step", 0.000f, 0.020f, "0.000", HintText = "how much the war tax rises, or falls, at each weekly reckoning of the crown's need (0.005 = half a point)", RequireRestart = false)]
-        [SettingPropertyGroup("The war tax on the people (stage 5)")]
+        [SettingPropertyGroup("The war tax on the people")]
         public float WarTaxStep { get; set; } = 0.005f;
 
         [SettingPropertyInteger("War Tax Reserve Days", 0, 364, "0", HintText = "the crown's war reserve is this many days of the wage refunds it has owed over the last 28 days (at least Crown Reserve Gold): a treasury below it raises the war tax, one twice above it - with no loan and no need to dip into the hoard for a week - lets it fall", RequireRestart = false)]
-        [SettingPropertyGroup("The war tax on the people (stage 5)")]
+        [SettingPropertyGroup("The war tax on the people")]
         public int WarTaxReserveDays { get; set; } = 60;
 
         [SettingPropertyBool("War Reserve By Need", HintText = "the crown's war reserve is reckoned from the wage refunds it really owes - after the refund by need (Crown Refund By Need) - not from the full refunds it would owe if every house were poor. The crown keeps untouched War Tax Reserve Days of what it actually pays (at least Crown Reserve Gold); everything above is its treasure for war. One reserve for the war tax, the war aid from the treasury, the refunds, the war grant, the treasure taken with a fallen capital and the loans from the towns. Off = the reserve is reckoned from the full refunds, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The war tax on the people (stage 5)")]
+        [SettingPropertyGroup("The war tax on the people")]
         public bool WarReserveByNeed { get; set; } = true;
 
         [SettingPropertyBool("Castle Lords Even Up", HintText = "while the townsfolk's purse is live, the crown evens up what it costs the lords of castles (the villagers then keep most of their market takings and spend them in the towns): a town's lord shares the town's daily dues half and half with the crown (Town Rent Lord Share With Folk) instead of keeping two thirds, and the crown shares out its rents by fixed fief weights that favour castles - a town 2, a castle 1.5, a village a quarter (Crown Rent Weight Town and Castle With Folk) instead of 3, 1 and a quarter. Never by the size of a garrison. You and the AI alike. Without the townsfolk's purse, or off = Town Rent Lord Share and the Crown Rent Weights, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Evening up for the castle lords (stage 5)")]
+        [SettingPropertyGroup("Evening up for the castle lords")]
         public bool CastleLordsEvenUp { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Town Rent Lord Share With Folk", 0.00f, 1.00f, "0.00", HintText = "with Castle Lords Even Up while the townsfolk's purse is live: of what a town purse gives up each day its lord keeps this share and the kingdom treasury the rest (0.5 = half and half; a town held outside any kingdom pays everything to its lord)", RequireRestart = false)]
-        [SettingPropertyGroup("Evening up for the castle lords (stage 5)")]
+        [SettingPropertyGroup("Evening up for the castle lords")]
         public float TownRentLordShareWithFolk { get; set; } = 0.5f;
 
         [SettingPropertyFloatingInteger("Crown Rent Weight Town With Folk", 0.00f, 8.00f, "0.00", HintText = "with Castle Lords Even Up while the townsfolk's purse is live: rent weight of a town (a castle Crown Rent Weight Castle With Folk, a village Crown Rent Weight Village)", RequireRestart = false)]
-        [SettingPropertyGroup("Evening up for the castle lords (stage 5)")]
+        [SettingPropertyGroup("Evening up for the castle lords")]
         public float CrownRentWeightTownWithFolk { get; set; } = 2f;
 
         [SettingPropertyFloatingInteger("Crown Rent Weight Castle With Folk", 0.00f, 6.00f, "0.00", HintText = "with Castle Lords Even Up while the townsfolk's purse is live: rent weight of a castle", RequireRestart = false)]
-        [SettingPropertyGroup("Evening up for the castle lords (stage 5)")]
+        [SettingPropertyGroup("Evening up for the castle lords")]
         public float CrownRentWeightCastleWithFolk { get; set; } = 1.5f;
 
         [SettingPropertyBool("Ships To Port", HintText = "When a party is destroyed on land or disbanded, the ships its house cannot use are sold to the nearest port of the realm with room in its shipyard (or, if the realm's ports cannot pay, to a port of a realm at peace with the house). The port pays the usual sale price (30% of the value minus repairs) out of its spare money above its merchants' reserve - the same for you and the AI. No buyer: the ships are lost. Off = the game pays the house the full worth of those ships out of thin air (you get 30%), as before", RequireRestart = false)]
-        [SettingPropertyGroup("Ships and the ports (stage 3)")]
+        [SettingPropertyGroup("Ships and the ports")]
         public bool ShipsToPort { get; set; } = true;
 
         [SettingPropertyInteger("Ship Sale Ports Tried", 0, 12, "0", HintText = "how many nearest ports (first of the realm, then of realms at peace with the house) are asked for the full price of a lost or prize ship before the port with the most spare money pays what it can (0 counts as 1)", RequireRestart = false)]
-        [SettingPropertyGroup("Ships and the ports (stage 3)")]
+        [SettingPropertyGroup("Ships and the ports")]
         public int ShipSalePortsTried { get; set; } = 3;
 
         [SettingPropertyBool("Ship Trade Through Port", HintText = "Ships bought from or sold to a port are paid into or out of the port's purse (above its merchants' reserve), and the governor's merchant-prince and shipwright bonuses come out of it too; a port without spare money buys no ship from the AI and pays you at most what it has. Off = the price of a ship bought from a port vanishes and a ship sold to a port is paid out of thin air, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Ships and the ports (stage 3)")]
+        [SettingPropertyGroup("Ships and the ports")]
         public bool ShipTradeThroughPort { get; set; } = true;
 
         [SettingPropertyBool("Ship Prizes To Port", HintText = "After a sea battle, the beaten fleet's ships the victors do not keep are sold to a port (the same choice of port and price as lost fleets) and the port's payment is shared among the victors by their part in the battle, instead of the game paying their full worth out of thin air; no buyer - the ship sinks. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Ships and the ports (stage 3)")]
+        [SettingPropertyGroup("Ships and the ports")]
         public bool ShipPrizesToPort { get; set; } = true;
 
         [SettingPropertyBool("Ship Ports Buy To Ideal", HintText = "a port buys ships only while its shipyard keeps fewer than it wants (two below its limit) - beyond that the shipyard breaks up the extra hulls the next day, so the port no longer pays for ships it will scrap: an AI captain keeps the ship he wanted to sell, the ships of a beaten or disbanded host go to another port with room or are lost, and you too cannot sell to a full port. Off = ports buy up to the shipyard's limit, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Ships and the ports (stage 3)")]
+        [SettingPropertyGroup("Ships and the ports")]
         public bool ShipPortsBuyToIdeal { get; set; } = true;
 
         [SettingPropertyBool("Ship Market For All", HintText = "Ships bought from or sold to a port, ship repairs and ship upkeep follow one market for you, the AI lords and the caravans: no more 1% price for the AI. A port asks the hull's market worth times 1.5, more when it has few ships for sale and less when it has many, never below its building cost plus a small margin, and buys back at 30% of its own price minus repairs. Trade ships are worth what they earn in a 364-day year (a knarr about 19,000, a trade cog about 26,000); warships keep their worth. Caravans and minor houses pay the port for repairs. Off = as in War Sails (the AI pays 1%, repairs for free)", RequireRestart = false)]
-        [SettingPropertyGroup("Ships and the ports (stage 3)")]
+        [SettingPropertyGroup("Ships and the ports")]
         public bool ShipMarketForAll { get; set; } = true;
 
         [SettingPropertyBool("Ship Upkeep", HintText = "a ship that is not on the open sea today (in port, on land with its host, or sailing along the coast) costs 5% of its hull's worth a year (364 days) - a dromon about 11 denars a day, a longship 3, a knarr 1 - paid by the head of the house (a caravan from its purse) to the nearest port of the house or realm ('Ship upkeep' in the gold tooltip). On the open sea the sea wear and repairs are the upkeep. Unpaid upkeep wears the hull down by as much. Yours and the AI's alike. Off = ships cost nothing to keep, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Ships and the ports (stage 3)")]
+        [SettingPropertyGroup("Ships and the ports")]
         public bool ShipUpkeep { get; set; } = true;
 
         [SettingPropertyBool("Ironborn Fleet Terms", HintText = "the Ironborn live by their ships: in the ports of the Iron Islands they buy ships at the building cost plus half the port's margin, repair at half price and build with half the shipwrights' wages, keep their ships for half the upkeep, and the island shipyards sell to outsiders only what is above half of the ships they want to keep. Off = the Ironborn pay like everyone else", RequireRestart = false)]
-        [SettingPropertyGroup("Ships and the ports (stage 3)")]
+        [SettingPropertyGroup("Ships and the ports")]
         public bool IronbornFleetTerms { get; set; } = true;
 
         [SettingPropertyInteger("Town Folk Mode", 0, 1, "0", HintText = "0 off; 1 = the townsfolk's purse is counted every day from the real flows (wages, services, the basket by the people of each town) and written to the log only - it changes nothing in the game unless Town Folk Live is on (then the purse is real coin); 0 also turns the live purse off", RequireRestart = false)]
@@ -9067,539 +9067,539 @@ namespace Armoury
         public bool FolkClothAboveReserve { get; set; } = true;
 
         [SettingPropertyBool("Stage6 Measure Log", HintText = "counts every piece of arms and every horse from where it came to where it went, and what each realm's smiths would make - written to the log only, changes nothing in the game", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool Stage6MeasureLog { get; set; } = true;
 
         [SettingPropertyBool("Arms Book Bk Village Sink", HintText = "the arms book also counts the pieces villagers buy on a Banner Kings village market (they leave the world there) - written to the log only, changes nothing in the game", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool ArmsBookBkVillageSink { get; set; } = true;
 
         [SettingPropertyBool("Workshop Craft By Realm", HintText = "each realm's smiths make the arms and armour of their own land - their own patterns first, then a kindred realm's, then those common to their region and their side of the sea, never a great house's livery from another realm and never a unique piece; what a realm cannot make, the traders bring. The realm of a town is the one of its land, not of its current lord. Your own forge is not limited (off = town workshops make anything of the town's culture and, when they have none, any foreign pattern, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool WorkshopCraftByRealm { get; set; } = true;
 
         [SettingPropertyBool("Plain Saddle Every Realm", HintText = "with Workshop Craft By Realm: the saddlers of every realm make the plain saddle that belongs to no land - a common riding harness with next to no armour for the horse - beside their own patterns, so a realm whose only own horse gear is a house caparison or an elephant's harness still has saddles for its riders (off = only the realm's nearest pattern, as before; takes effect on the next load)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool PlainSaddleEveryRealm { get; set; } = true;
 
         [SettingPropertyBool("Workshops Follow Inputs", HintText = "a town's trade workshop is the kind its own villages feed - no wine press where no grapes grow: when the game picks the trade of a workshop (at the start of a new campaign, after a bankruptcy, when you lose a workshop) a trade whose raw goods neither grow in the town's villages nor come by a materials contract is all but never chosen, unless no trade has them. Workshops already working and your own workshops are not changed (off = the game's choice, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool WorkshopsFollowInputs { get; set; } = true;
 
         [SettingPropertyBool("Sand Steeds In Dorne", HintText = "new campaign only: camels are bred only in Qarth - the desert studs of Dorne and of the Free Cities breed horses of the same kind (riding, war, pack) in their place, and the studs of Qarth breed camels in place of some of their horses; the same number of animals in all (off = the game's studs, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool SandSteedsInDorne { get; set; } = true;
 
         [SettingPropertyBool("Camels Only Qarth", HintText = "camels belong to Qarth alone: only the men of Qarth (and troops whose own kit has a camel) ride them and only the markets of Qarth keep them - Dorne rides its sand steeds; works together with Sand Steeds In Dorne in a new campaign (off, or an older campaign = Dorne may ride and sell camels too, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool CamelsOnlyQarth { get; set; } = true;
 
         [SettingPropertyBool("No Magic Mounts For Living", HintText = "unicorns are beasts of legend and nobody keeps them: they are never on sale, no army rides them, and the Skagosi riders whose kit had one ride mountain horses instead; wight horses belong to the dead alone - only the Others keep and ride them. Any that turn up on a market shelf, in a living lord's baggage or armoury, or under a living rider are gone (the unicorn runs off into the wild, the wight horse crumbles) with no pay; counted in the Armoury log (line 561). Off = they count as plain horses, as before Turning it off mid-game takes full effect only after reloading the save (troop kits and the horse classification are set at load).", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool NoMagicMountsForLiving { get; set; } = true;
 
         [SettingPropertyBool("Exotic Mounts Never Vanish", HintText = "camels, chariots, elephants and mammoths are never struck off a market shelf: merchants do not haul them to a market that does not keep them, and one that a caravan or a lord sold there is bought by the nearest market that keeps it - that market pays the price and the beast goes there by the merchants' cart - or stays on the shelf; one in a troops' armoury of men who may not ride it goes to the party's baggage as goods, and the player keeps such beasts in the bags as goods (off = struck off, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool ExoticMountsNeverVanish { get; set; } = true;
 
         [SettingPropertyBool("Chariots Stay In Essos", HintText = "Chariots were never used in Westeros: a chariot that ends up on a market shelf west of the Narrow Sea is carted to the nearest market in Essos the next day - the merchants there pay what their purse allows, the rest is the seller's loss. Which side of the sea a market lies on is decided by the land, not by who rules it now. Needs Exotic Mounts Never Vanish on. Off = chariots are handled like other exotic mounts. Counted in the Armoury log (line 425)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool ChariotsLeaveWesteros { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Chariot Price Factor", 0.25f, 1.00f, "0.00", HintText = "A chariot costs this part of the game's 22 000 d: 0.30 = 6 600 d, about two war horses and a cart. Not below 0.25, so a chariot stays out of tournament prizes. 1.00 = the game's price. Needs Historical Prices on; takes effect on the next load of a save", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public float ChariotPriceFactor { get; set; } = 0.30f;
 
         [SettingPropertyBool("Chariots Not Ridden In Westeros", HintText = "Chariots were never driven in Westeros: in a battle fought on the western side of the Narrow Sea nobody rides a chariot - not you, not a companion, not a lord of Sarnor come to raid - the driver takes the field on the best horse his Riding allows (or on foot) for that battle only; the chariot itself stays his and he drives it again in Essos. Which side of the sea a battlefield lies on is decided by the land of the nearest town or village, not by who rules it now. Off = an Essosi rider keeps his chariot anywhere, as before. Counted in the Armoury log (line 425)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool ChariotsNotRiddenInWesteros { get; set; } = true;
 
         [SettingPropertyBool("Qarth Stables Buy Camels", HintText = "a lord whose camel riders have no camel in the troops' armoury buys camels for them at a market that keeps camels (Qarth), with his own gold - no bigger share of his purse than he spends on horses at one stop, and no more head than he buys at one stop (off = camel riders get no camels from the market, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool QarthStablesBuyCamels { get; set; } = true;
 
         [SettingPropertyBool("Spare Horses Carry Footmen", HintText = "every spare horse in the baggage - also a worn or lame one from the spoils - and every free horse in the troops' armoury carries a footman on the march; the game counts such horses the same way everywhere", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool SpareHorsesCarryFootmen { get; set; } = true;
 
         [SettingPropertyBool("Fodder From Horse State", HintText = "winter fodder is eaten by the horses a party really has - in the baggage, under its riders and free in the armoury - not by riders who have lost theirs", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool FodderFromHorseState { get; set; } = true;
 
         [SettingPropertyBool("Horses Armoury Carry Footmen", HintText = "free horses in a lord's troops' armoury carry footmen in the game's own speed bonus too ('Footmen on horses (armoury)', the same +0.15 per carried share and the same wet-weather cut as the game's 'Footmen on horses'); the game counted only spare horses in the baggage, so lords' footmen never rode the horses they had (off = only baggage horses, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool HorsesArmouryCarryFootmen { get; set; } = true;
 
         [SettingPropertyBool("Horse Quality Speed", HintText = "a party's map speed depends on how good its horses are: riders on fine horses go somewhat faster, on cheap or lame ones somewhat slower, and footmen on spare horses get the best spare mounts ('Horse quality: riders' and 'Horse quality: spare horses' in the speed tooltip; the marching-column cap of an all-rider column or of footmen on spare horses moves by the same share); a hero rides his own horse, soldiers the horse they really have in the troops' armoury; pack animals do not count (off = every horse is as fast as any other, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool HorseQualitySpeed { get; set; } = true;
 
         [SettingPropertyInteger("Horse Quality Ref Speed", 30, 90, "0", HintText = "with Horse Quality Speed: the horse speed that neither speeds up nor slows down (56 = a good riding horse; cheap horses are about 44-52, noble ones 60-72)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public int HorseQualityRefSpeed { get; set; } = 56;
 
         [SettingPropertyInteger("Horse Quality Slope Percent", 0, 200, "0", HintText = "with Horse Quality Speed: how strongly horse speed turns into map speed - 60 = a horse 10% faster than the reference makes its rider 6% faster", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public int HorseQualitySlopePercent { get; set; } = 60;
 
         [SettingPropertyInteger("Horse Quality Max Bonus Percent", 0, 50, "0", HintText = "with Horse Quality Speed: the most a fine horse adds to its rider's share of the map speed, in percent", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public int HorseQualityMaxBonusPercent { get; set; } = 10;
 
         [SettingPropertyInteger("Horse Quality Max Penalty Percent", 0, 50, "0", HintText = "with Horse Quality Speed: the most a poor or lame horse takes from its rider's share of the map speed, in percent", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public int HorseQualityMaxPenaltyPercent { get; set; } = 15;
 
         [SettingPropertyBool("Riders Without Horse Walk", HintText = "with Troops Fight With Own Kit Only, a mounted soldier who has no horse in the troops' armoury is not cavalry on the map: the game's 'Cavalry' bonus is taken back for him ('Riders without horses') and the marching column counts him among the footmen - a spare horse can still carry him (off = such men march as cavalry, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool RidersWithoutHorseWalk { get; set; } = true;
 
         [SettingPropertyBool("Footmen On Spare Horses Ride Pace", HintText = "a footman on a spare riding horse rides at the riders' pace (the marching-column cap of all riders, moved by the quality of the spare horses), less a small share for men not born in the saddle - medieval mounted infantry kept up with light horse; in wet weather the gain over the old cap is cut by 30% (off = footmen on spare horses keep their own slower cap, March Foot Rider Pace)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool FootmenOnSpareHorsesRidePace { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Footmen Ride Pace Penalty", 0.00f, 0.50f, "0.00", HintText = "with Footmen On Spare Horses Ride Pace: how much slower than true riders the footmen on spare horses go (0.05 = 5% below the riding pace)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public float FootmenRidePacePenalty { get; set; } = 0.05f;
 
         [SettingPropertyBool("Ride Double Few Footmen", HintText = "a few footmen left without any horse ride double behind the riders: while there is at most one footman on foot for every four men on a riding horse (heroes count, pack animals do not carry), the column is not held to the walking pace but rides at the riding pace less a share, the horses carrying two ('Marching column: riding double' in the speed tooltip); prisoners on the rope still walk; in wet weather the gain over the walking pace is cut by 30% (off = one man on foot holds the whole column to the walking pace, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool RideDoubleFewFootmen { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ride Double Ratio", 0.00f, 1.00f, "0.00", HintText = "with Ride Double Few Footmen: the most footmen on foot for each man on a riding horse that can still ride double (0.25 = one footman for every four riders)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public float RideDoubleRatio { get; set; } = 0.25f;
 
         [SettingPropertyFloatingInteger("Ride Double Penalty", 0.00f, 0.50f, "0.00", HintText = "with Ride Double Few Footmen: how much slower the column rides while horses carry two men (0.10 = 10% below the riding pace)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public float RideDoublePenalty { get; set; } = 0.10f;
 
         [SettingPropertyBool("Hamlet Kinds In District", HintText = "the hamlets of a district shape what it sends to market: fishing hamlets land fish in place of part of the grain (the same number of loads), mills and granaries keep it grain. Needs Village Book Enabled (off = the district sends grain as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool HamletKindsInDistrict { get; set; } = true;
 
         [SettingPropertyBool("Horses Die Only Killed", HintText = "a horse dies only when it is killed: in your battles as it falls, in battles between AI lords along with its killed rider at the rate seen in real battles; a horse that lives through a lost battle is the victors' spoil", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool HorsesDieOnlyKilled { get; set; } = true;
 
         [SettingPropertyInteger("Horse Death Ratio Min Battles", 0, 200, "0", HintText = "how many of your own battles with fallen riders are needed before their rate of dead horses per dead rider is used for battles between AI lords (until then one horse for each killed rider who had one)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public int HorseDeathRatioMinBattles { get; set; } = 50;
 
         [SettingPropertyBool("Spoils Non Food To Town", HintText = "goods other than food left behind by a broken party - iron, timber, wool, hides and the like - go to the market of the nearest friendly town instead of the nearest castle, where nobody uses them and no trader calls (food, horses, harness and arms go where they went before; needs Spoils Of Broken Parties)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool SpoilsNonFoodToTown { get; set; } = true;
 
         [SettingPropertyBool("Lord Discard To Shelf", HintText = "goods a lord's party throws away because it carries more than it can - most often loot taken from a broken cart or caravan - are left at the market of the nearest friendly town instead of vanishing (food and livestock too; horses and arms are not touched). The lord loses exactly what he lost before. Off = the goods vanish, as in the base game", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool LordDiscardToShelf { get; set; } = true;
 
         [SettingPropertyBool("Spoils Of Broken Parties", HintText = "what a broken or disbanded party carried - goods and horses - goes to the victors by their share in the battle (over their carrying limit, and with no victor, to the market of the nearest friendly town or castle); it no longer vanishes", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool SpoilsOfBrokenParties { get; set; } = true;
 
         [SettingPropertyBool("Veteran Takes Kit", HintText = "a soldier who leaves service for a tavern takes his own arms and armour from his lord's armoury, as he takes his horse; a mercenary hired at that tavern brings that kit to his new master in place of what he owns at home, and the kit of a veteran who gave up and went home is left at the town's market; your own armoury is not touched (off = the kit stays in the lord's armoury and a hireling brings only his home gear, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool VeteranTakesKit { get; set; } = true;
 
         [SettingPropertyBool("Veteran Keeps Horse", HintText = "a mounted soldier who leaves service for a tavern takes his own horse along; a mounted mercenary hired there rides that horse - with no horse left in the tavern he is offered as a footman", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool VeteranKeepsHorse { get; set; } = true;
 
         [SettingPropertyBool("New Party Horses From Seat", HintText = "a new lord's party gets its first horses and food from the shelves of its seat, paid by the house - or none", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool NewPartyHorsesFromSeat { get; set; } = true;
 
         [SettingPropertyBool("Troop Swap Needs Horse", HintText = "when a realm's troop rules turn a soldier into a mounted trooper, he rides only if his party has a horse for him, as for an upgrade; otherwise he becomes a footman of the same rank from his house's list", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool TroopSwapNeedsHorse { get; set; } = true;
 
         [SettingPropertyBool("Ai Sells Spare Horses", HintText = "a lord keeps a tenth more horses of each kind than his riders need - never fewer than Ai Mount Spare Buffer - and buys up to that; the horses of his fallen riders beyond half as many again he sells at the next market. The game no longer buys or sells lords' horses itself (off = lords buy for the men waiting to be raised to horse, as before, and the game trades their horses)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool AiSellsSpareHorses { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ai Spare Horse Share", 0.00f, 1.00f, "0.00", HintText = "the spare horses an AI lord keeps of each kind, as a share of his riders of that kind (never fewer in all than Ai Mount Spare Buffer)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public float AiSpareHorseShare { get; set; } = 0.10f;
 
         [SettingPropertyBool("Garrison Horses To Lords", HintText = "an AI lord stopping at a town or castle of his own realm takes the garrison's spare horses - those beyond its own riders, the riders of its patrols and a few kept for losses - for his riders who have no horse and for his men ready to be raised to horse; from his own house's stronghold for nothing, from another house's for the market price paid to that house's head, out of the same budget as his other horses. The market is not touched (off = garrison horses stay in the garrison, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool GarrisonHorsesToLords { get; set; } = true;
 
         [SettingPropertyBool("Garrison Harness To Lords", HintText = "with Rider Needs Harness on, the same lord also takes the garrison's spare saddles and harness that fit a horse - beyond what its own mounted men use and a few kept for losses - up to what he lacks, before he buys any; same terms as the horses: free from his own house, at the market price from another house of his realm. The market is not touched (off = only the horses)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool GarrisonHarnessToLords { get; set; } = true;
 
         [SettingPropertyBool("Pack Animals From Market", HintText = "a new caravan buys its pack animals at the market of its home town with its own trade money (up to half of it) instead of getting them from nothing; what the market lacks it buys later on the road (off = the game gives a new caravan half as many pack animals as men, from nothing)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool PackAnimalsFromMarket { get; set; } = true;
 
         [SettingPropertyBool("Villager Packs From Herd", HintText = "a new villager party takes its pack animals from the village's own herd instead of getting half as many pack animals as men from nothing; what the herd lacks, the party goes without and picks up from the herd on its next trips from home - villagers who carry their whole store are not slowed by it (off = the game gives them from nothing)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool VillagerPacksFromHerd { get; set; } = true;
 
         [SettingPropertyBool("Dte Convoy Packs Stay With Convoy", HintText = "the pack animals of a supply convoy (Dynamic Troop Equipment) carry its load and leave with it - they are no longer copied into the armoury of the party it supplies, where they stayed on as horses from nothing (off = copied, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool DteConvoyPacksStayWithConvoy { get; set; } = true;
 
         [SettingPropertyBool("Dte Convoy No Free Packs", HintText = "a lord's supply convoy (Dynamic Troop Equipment) no longer sets out with pack animals made out of thin air - neither the 17 pack horses DTE gave it to carry its 17 sacks of every food nor the pack animals the game gives every new caravan; the convoy does not trade, and its few pieces of gear are carried by its men. Works together with Dte Convoy No Free Food - while that food still rides along, so do the pack animals (off = as before: the pack animals appear from nothing and vanish with the convoy when it reaches the army)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool DteConvoyNoFreePacks { get; set; } = true;
 
         [SettingPropertyInteger("Rider Horse Carry Kg", 0, 60, "0", HintText = "how many kilograms of saddlebags a horse carries under its rider - you, your companions and every mounted soldier (the game counts only spare horses in the baggage; 0 = as in the game)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public int RiderHorseCarryKg { get; set; } = 20;
 
         [SettingPropertyBool("March Pairs Hud", HintText = "on the map bar (lower row, the bar keeps its old width), each item reads have / need: Horses - men riding / men in the party, in warning colour when someone walks (no horse, no harness that fits it, or too little Riding - who and why in its tooltip); Pack - pack animals / how many you may lead before the herding penalty (men - livestock - free horses), in warning colour when over; Drill (sword) - men with a drill weapon and a piece of drill armour / all men (one of each per man, beside their battle kit - Drill Men Per Piece), in warning colour when short, the tooltip shows weapons and armour apart, the drill XP bonus and the wear (shown when Drill Stock, Drill Law and Donation Xp Off are on). Each tooltip says in its first line what the numbers mean. A man counts as riding only on a horse with a harness that fits it and that his Riding allows. Display only: party speed uses the same numbers when March Pairs Speed is on, cargo weight and carry capacity when Ridden Harness Weightless is on (off = the map bar as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool MarchPairsHud { get; set; } = true;
 
         [SettingPropertyBool("March Hud Pack Train", HintText = "the Pack item on the map bar counts what really slows the marching column: pack animals and livestock (your army's parties included) / how many ride free (March Pack Allowance per man), in warning colour when over - then the party's speed is capped at the baggage-train pace (March Train Pace). Its tooltip gives that speed ceiling (raised by scouting speed perks, higher on roads), whether it holds you back right now or something slower does, how many animals to drop to lift it, and the game's herding limit (men - livestock - free horses) as a second line. Needs March Pace Enabled (off = the Pack item shows pack animals / herding limit, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool MarchHudPackTrain { get; set; } = true;
 
         [SettingPropertyBool("March Pairs Speed", HintText = "party speed counts a man as mounted only on a pair - a horse and a harness that fits it and that his Riding allows, the same numbers as Horses on the map bar. 'Riders without harness' takes the game's Cavalry bonus back from soldiers left without such a pair (with Troops Fight With Own Kit Only); 'Footmen on horses: no harness or skill' (or 'armoury pairs') puts the game's Footmen on horses on the footmen's pairs; 'Herding: horses without riders' adds every horse nobody rides to the herd; Horse quality: spare horses and the marching column use the horses in these pairs. You and your clan's parties (off = as before: every spare horse carries a footman)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool MarchPairsSpeed { get; set; } = true;
 
         [SettingPropertyBool("Strong Walkers Only", HintText = "the game's Strong perk (Athletics, party role) speeds the party up only for the men who really walk: a footman riding a horse with a harness that fits it (from the baggage, Footmen's mounts or the troops' armoury - the same pairs as Horses on the map bar) gets the Footmen on horses bonus and no longer Strong as well, while a soldier left without a pair, who walks, gets it ('Strong: only men on foot' in party speed). Needs March Pairs Speed; you and your clan's parties - other parties as in the game (off = as in the game: every man without a horse in his troop's kit counts, riding or not)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool StrongWalkersOnly { get; set; } = true;
 
         [SettingPropertyBool("Ridden Harness Weightless", HintText = "a horse harness from your baggage that sits on a horse ridden by one of your footmen (a pair: a horse, a harness that fits it and a man whose Riding allows both - the same pairs as Horses on the map bar) no longer weighs on the baggage ('Harness on ridden horses' in the cargo weight); a harness with no horse, on a horse nobody rides, or that does not fit, weighs as before. Carry capacity follows the same pairs: a spare horse in such a pair (under a footman or a prisoner) takes saddlebags (Saddled spare horses), a spare horse with no pair carries packs (Spare Horse Carry Kg), and Ridden horses (saddlebags) counts your cavalry's pairs, heroes on their own horses and footmen on horses from the troops' armoury. The old 'Harness worn by spare horses' capacity no longer counts. On land only; you and your clan's parties (off = as before, with Harness On Spare Horses)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool RiddenHarnessWeightless { get; set; } = true;
 
         [SettingPropertyBool("Armoury Has Weight", HintText = "the troops' armoury (the stash of Dynamic Troop Equipment) weighs on your baggage like cargo - what you move from the baggage to the stash no longer leaves your carry capacity. What your men wear and ride for the next battle (the same hand-out as Review the army; the wounded count as wearing their kit) does not weigh, and is what the quartermaster hides when you open the stash. Shown in cargo weight as Troops' armoury (unused): yours and men's - the men's own spare gear weighs too - and as Drill kit: the pieces your men keep for drill (taken from the stash or given by you) weigh as well. Without Troops Fight With Own Kit Only the whole stash weighs. Your party only - lords' armouries still weigh nothing (off = as before: the stash and the drill kit weigh nothing)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool ArmouryHasWeight { get; set; } = true;
 
         [SettingPropertyBool("Footmen Mounts Stable", HintText = "your footmen's horses and harness - every horse and harness from your baggage in a pair ridden by a footman (the same pairs as Horses on the map bar) - stand apart from the baggage in Footmen's mounts (town menu and your camp menu): the baggage keeps only free horses and harness to sell, load or give away. They are moved only at safe moments - after you close an inventory or trade screen, at dawn, after a battle, when your men change - never while a screen is open; close Footmen's mounts and what you took out stays out until then. They weigh nothing, eat like the herd, give the same carry capacity (Footmen's mounts) and the same party speed as in the baggage; before the party screen and before the loot of a lost battle they go back to the baggage, so upgrades use them and a defeat loses them like the baggage. At sea they wait in the baggage. Needs March Pairs Speed, Ridden Harness Weightless and Troops Fight With Own Kit Only; your party only (off = they go back to the baggage at the next safe moment)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool FootmenMountsStable { get; set; } = true;
 
         [SettingPropertyBool("Stable Riders First", HintText = "a pair from Footmen's mounts that a cavalryman of yours rides on the march only because the troops' armoury has no horse or harness for him goes to the troops' armoury as your own piece, so he rides it into the next battle (with Troops Fight With Own Kit Only). Nothing comes back from the armoury to the footmen (off = the pair stays with the footmen)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool StableRidersFirst { get; set; } = true;
 
         [SettingPropertyInteger("Footmen Riding Waiver", 0, 100, "0", HintText = "your footmen ride a horse only on the march and fight on foot, so a horse and a harness that need up to this much Riding no longer need it from a footman; above it his own Riding counts as before. Heroes without a horse of their own count as footmen here; cavalry and wounded riders keep the Riding the item asks for. You and your clan's parties (0 = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public int FootmenRidingWaiver { get; set; } = 20;
 
         [SettingPropertyBool("Ridden By View", HintText = "the hover panel of a riding horse or a horse harness in your inventory shows who rides it on the march ('Ridden by', the other half of the pair, pieces paired but not ridden, pieces with no fitting partner) - in the stash also for the footmen's pairs from the troops' armoury; Review the army - Horses and harness ends with a 'Who rides what' page. The same pairs as Horses on the map bar. Display only: nothing is moved (off = no such lines)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool RiddenByView { get; set; } = true;
 
         [SettingPropertyBool("Harness On Spare Horses", HintText = "the old rule, used only while Ridden Harness Weightless is off: every spare horse in your baggage wears one horse harness from it (heaviest first, pack saddles aside) and that harness adds its weight to your carry capacity, and a saddled spare horse carrying one of your men on the march takes saddlebags like a rider's horse (Rider Horse Carry Kg) - you and your clan's parties. Off = every harness in the baggage is cargo, as in the game", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool HarnessOnSpareHorses { get; set; } = true;
 
         [SettingPropertyInteger("Spare Horse Carry Kg", 20, 100, "0", HintText = "how many kilograms a spare horse carries when no footman or prisoner rides it (the game gives every spare horse 20; 20 = as in the game)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public int SpareHorseCarryKg { get; set; } = 60;
 
         [SettingPropertyBool("Bloomery At Mine", HintText = "new campaigns only: the mining village smelts its ore on the spot and sends out iron blooms (15 kg) instead of 100 kg loads of ore; the bloomery burns real wood - from the woods of the district first, then bought at its market town - and without wood the mine yields less; the town forge burns only smith's charcoal, and scrap and wrecks are smelted back into blooms", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool BloomeryAtMine { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Bloomery Cart Range", 0.00f, 2400.00f, "0.00", HintText = "with Bloomery At Mine: farthest (by road) a mining village's cart goes for wood when the woods of its district and its own market town give too little - it buys only what a friendly town holds above its own needs, pays that town from the village's gold, and the wood arrives after the days the road takes (about ten days at 600); 0 = no such carts, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public float BloomeryCartRange { get; set; } = 600f;
 
         [SettingPropertyBool("Bloomery Wood Demand", HintText = "with Bloomery At Mine: a town's own need for wood (its stock target, what it will sell and the price) counts the smiths' charcoal alone plus the wood the mines' bloomeries really buy from its market, instead of the old rate measured when the ore was smelted in town (off = the old rate)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool BloomeryWoodDemand { get; set; } = true;
 
         [SettingPropertyBool("Bloomery Shelf Leaves Forges", HintText = "with Bloomery At Mine: a mine's bloomery buys wood from its market town's shelf only above one day of the town's own use (its smiths, households and craftsmen), so the town's armourers and fletchers are served first - a smith earns more on a load of wood than a bloomery; a bloomery that falls short orders wood by cart from towns with a surplus. Off = the bloomery may empty the shelf, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool BloomeryShelfLeavesForges { get; set; } = true;
 
         [SettingPropertyBool("Bloomery Coal Before Lord Share", HintText = "with Bloomery At Mine: what a mining village paid for the wood of its bloomery comes out of its cart's market takings first, and the lord takes his share only of what is left - the difference moves from the lord's tax on those takings to the village's purse when the cart comes home, so no gold is made; the owners of Banner Kings estates keep their part (needs Village Takings Whole; off = the lord's share is counted on the whole takings, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool BloomeryCoalBeforeLordShare { get; set; } = true;
 
         [SettingPropertyBool("Mine Regale", HintText = "the lord of a mining village takes, on top of his usual tax, a further share of what its carts get for iron, silver and gold at market (Mine Regale Share, after the bloomery's wood bill) - the old right of a lord to the ore under his land. It comes out of the village's own part of those takings, never from coin it had before; a mine that owes the town merchants for wood pays none of it, and otherwise pays only from what it has above a reserve of wood money for its bloomery (2 days when the merchants of its town give wood on credit, a week when they do not) (needs Village Takings Whole). Off = the lord takes the same share from ore as from grain", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool MineRegale { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Mine Regale Share", 0.000f, 0.500f, "0.000", HintText = "with Mine Regale: the lord's extra share of what a mining village's carts got for its ore (0.125 = one eighth, the king's urbura at the silver mines of Kutna Hora; medieval lords and kings took a tenth to a quarter; at most 0.5)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public float MineRegaleShare { get; set; } = 0.125f;
 
         [SettingPropertyBool("Ore Pays Only Mine Regale", HintText = "With Mine Regale: what a mining village's carts get for iron, silver and gold pays the lord only the mine regale (Mine Regale Share), not his usual village tax as well - as under the old mining law, the ore was the lord's by right of regale and the miners kept the rest. The usual tax is still taken from everything else the cart sold, and the Banner Kings estate owners still take their share of the whole takings. The gold not taken stays in the village purse. Off - as before.", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool MineOrePaysOnlyRegale { get; set; } = true;
 
         [SettingPropertyBool("Tools By Use", HintText = "a town's tool makers work only while the market holds less than thirty days of the town's demand for tools; past that the iron stays on the shelf for the armourers and fletchers (off = tools are made whenever it pays, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool ToolsByUse { get; set; } = true;
 
         [SettingPropertyBool("Ai Buys Barding", HintText = "AI lords buy horse harness for their mounted men of tier 4 and above whose kit includes one, after everything else they lack, from what is left of the day's budget (off = AI lords never buy harness)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool AiBuysBarding { get; set; } = true;
 
         [SettingPropertyBool("Arms Trade By Cart", HintText = "the arms, harness and horses traders carry between towns leave the seller's shelf when bought and reach the buyer by cart after the days the road takes (the buyer pays at purchase; a besieged town waits, after thirty days the goods go back); off = they move the same day, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool ArmsTradeByCart { get; set; } = true;
 
         [SettingPropertyBool("Workshop Recipes By Value", HintText = "the weavers' and tanners' workshops take as much wool, flax or raw hides as the worth of their goods calls for - 60% of the worth of the cloth or leather, never less than the goods weigh and never more than the craft can yield: about 3 sacks of wool for 2 bolts of woollen cloth, 6 of flax for 2 of linen, 5 hides for 2 leathers (the same rule as the town's own weavers and tanners), never less than the game's recipe; needs Historical Prices, takes effect at the next load (off = the game's recipes, one sack or hide for two pieces)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool WorkshopRecipesByValue { get; set; } = true;
 
         [SettingPropertyBool("Harvest Valve", HintText = "every four weeks a village makes less of a good the world does not use up and more of a good it does - instead of the stock rotting away on the stalls; the stock stays between one and two months of use (food is not touched, livestock for slaughter only with Animals Under Valve; off = villages make what the game says and unsold stock rots as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool HarvestValve { get; set; } = true;
 
         [SettingPropertyBool("Valve Hold While Short", HintText = "the village regulator does not cut back a raw material that more than Valve Short Towns towns have none of: so many empty stalls mean the goods are not reaching the towns, not that the villages make too much - a stock lying where nothing carries it away no longer starves the rest of the world. A good already cut back returns to its normal output step by step while the shortage lasts (never above normal). Off = the regulator counts the whole stock, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool ValveHoldWhileShort { get; set; } = true;
 
         [SettingPropertyInteger("Valve Short Towns", 0, 60, "0", HintText = "how many towns may have none of a raw material before the regulator stops cutting it back (needs Valve Hold While Short)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public int ValveShortTowns { get; set; } = 15;
 
         [SettingPropertyFloatingInteger("Village Output Step", 1.00f, 2.00f, "0.00", HintText = "the most a village can make of a good the world is short of, as a multiple of its normal output (1 = never more than normal; a cut-back good first returns to normal)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public float VillageOutputStep { get; set; } = 1.3f;
 
         [SettingPropertyInteger("Valve Stock Days Low", 7, 120, "0", HintText = "a village makes more of a good once the stock across the world falls below this many days of use", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public int ValveStockDaysLow { get; set; } = 30;
 
         [SettingPropertyInteger("Valve Stock Days High", 14, 240, "0", HintText = "a village makes less of a good once the stock across the world grows beyond this many days of use", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public int ValveStockDaysHigh { get; set; } = 60;
 
         [SettingPropertyBool("Horse Breeding By Demand", HintText = "every four weeks the stud farms breed more of a kind of horse the world is short of (up to the same step as other village goods), and while war horses are short and plain horses pile up they put up to a quarter of their plain-horse breeding to war horses; breeding below normal needs Horse Breeding Cut Live; works only with Harvest Valve on (off = stud farms breed what the game says)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool HorseBreedingByDemand { get; set; } = true;
 
         [SettingPropertyBool("Townsfolk Buy Only Work Horses", HintText = "townsfolk and castle folk no longer buy horses of every kind out of their daily basket: a town or castle keeps one work horse for every 25 people, a work horse lives about 15 years, and its people buy only the cheapest pack horse on their own market (a plain riding horse when there is none) to replace one that died; war horses and noble horses stay on the market for the armies; needs the live townsfolk purse; turn on together with Horse Breeding Cut Live (off = the people buy horses of every kind as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool TownsfolkBuyOnlyWorkHorses { get; set; } = true;
 
         [SettingPropertyBool("Horse Breeding Cut Live", HintText = "the stud farms also breed fewer horses of a kind the world does not use up (down to a tenth of normal, at most halved every four weeks) instead of only reporting it; works only with Horse Breeding By Demand and Harvest Valve on (off = breeding never falls below what the game says)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool HorseBreedingCutLive { get; set; } = true;
 
         [SettingPropertyBool("Horse Breeding Cut Over Stock", HintText = "when a kind of horse already piles up past the upper stock band, the stud farms trim its breeding as soon as the world uses fewer than they breed, not only when it uses under nine in ten (off = they trim only below nine in ten)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool HorseBreedingCutOverStock { get; set; } = true;
 
         [SettingPropertyBool("Cavalry Share By Template", HintText = "an AI lord's party grows its horse to the share of riders in the army its realm fields by the books - all riders among the Dothraki, almost none on the Iron Islands, about one in five in most realms - and upgrades men on foot once it has enough; a man bound for the saddle waits for his horse and the lord buys it. Works only with Ai Sells Spare Horses on; your own parties are not touched (off = the game picks the upgrade path, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool CavalryShareByTemplate { get; set; } = true;
 
         [SettingPropertyBool("Knight Horse From House", HintText = "a knight's horse is bought by his house - from the herds of its villages by the place where he stops first, then at the market - and goes into his own armoury; the house pays from its arms budget, and lords with men waiting for a horse no longer wait days between purchases while the game does not sell their horses. Works only with Ai Sells Spare Horses on (off = knights' horses are bought like any other)", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public bool KnightHorseFromHouse { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Knight Horse Market Share", 0.00f, 1.00f, "0.00", HintText = "the share of the horses on a town's shelf a house may buy for its knights in one visit (other horses: Ai Mount Market Share Percent); the last few always stay on the shelf", RequireRestart = false)]
-        [SettingPropertyGroup("Crafts, raw materials and horses (stage 6)")]
+        [SettingPropertyGroup("Crafts, raw materials and horses")]
         public float KnightHorseMarketShare { get; set; } = 0.5f;
 
         [SettingPropertyBool("Stage7 Measure Log", HintText = "counts wars and peaces with their cause, army members riding to the muster at night and tournaments by week of the season - written to the log only, changes nothing in the game", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool Stage7MeasureLog { get; set; } = true;
 
         [SettingPropertyBool("Sleepers Hold Orders", HintText = "a party asleep in camp takes no marching orders until dawn - the last order it was given waits and is carried out at first light; its own thinking sleeps till dawn too. Off = sleepers are only put back to bed after someone has moved them, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool SleepersHoldOrders { get; set; } = true;
 
         [SettingPropertyBool("Terrain Ease Exact", HintText = "a culture or a scout that halves the game's forest or desert penalty halves ours too - the penalty shrinks, it never turns into a bonus (off = the whole game penalty is given back, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool TerrainEaseExact { get; set; } = true;
 
         [SettingPropertyBool("Tournaments All Season", HintText = "towns hold tournaments in every week of the season, each town every third week - as often per day as in the short calendar (off = only in the first three weeks of each season, as in the game)", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool TournamentsAllSeason { get; set; } = true;
 
         [SettingPropertyBool("Diplomacy Year Long", HintText = "alliances last a year and calls to war half a year, and after a peace the lords wait about 87 days before proposing a new war on that realm - 364, 182 and 87 days of the long calendar instead of the game's 84, 42 and 20 (off = the game's days)", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool DiplomacyYearLong { get; set; } = true;
 
         [SettingPropertyBool("Raid By Settlement Enabled", HintText = "villages are raided settlement by settlement: each takes days, and the loot comes only from what the village really has", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool RaidBySettlementEnabled { get; set; } = true;
 
         [SettingPropertyInteger("Raid Detachment Men", 20, 2000, "0", HintText = "raiders split into bands of this many men, each band burning its own settlement at the same time - a lord with 112 men burns one settlement in about four and a half days, an army of 2000 burns ten together", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public int RaidDetachmentMen { get; set; } = 200;
 
         [SettingPropertyInteger("Raid Alert Max Days", 1, 60, "0", HintText = "after a raid has burned its settlements the village stays looted and does not start to mend for 1 day plus 1 for each hundredth of its district's people struck, at most this many days", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public int RaidAlertMaxDays { get; set; } = 17;
 
         [SettingPropertyBool("Raid Player Step Popup", HintText = "your raid stops after each settlement and asks: raid the next one (about N days) or end the raid (off = your raid burns one settlement and ends, as the lords' raids do)", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool RaidPlayerStepPopup { get; set; } = true;
 
         [SettingPropertyBool("Raid Keeps Step Progress", HintText = "when a raid on a village is broken off before its settlements burn, the work already done is kept: the same realm's next raid on that village within Raid Alert Max Days carries on from it instead of starting over (off = every raid starts from nothing)", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool RaidKeepsStepProgress { get; set; } = true;
 
         [SettingPropertyBool("Raid AI Continue Steps", HintText = "a lord's raid goes on settlement by settlement as yours does: after each settlement he raids the next while the countryside still burns, his wagons have room or his men need food, and no stronger enemy is near or coming (off = a lord burns one settlement and ends)", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool RaidAiContinueSteps { get; set; } = true;
 
         [SettingPropertyBool("Raid Loot By Reach", HintText = "a raid takes its share of the village purse, storehouse and herds from every settlement the raiders reach, the village itself first; villagers keep what they hide, by the raid leader's Roguery (off = only the share of the people struck)", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool RaidLootByReach { get; set; } = true;
 
         [SettingPropertyBool("Raid Food To Capacity", HintText = "after each settlement the raiders load the district's grain onto their wagons up to their free carry weight, the rest of that share burns (off = raiders take only what they eat)", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool RaidFoodToCapacity { get; set; } = true;
 
         [SettingPropertyBool("Raid When Hungry", HintText = "a lord's host short of food raids the nearest enemy village with grain instead of starving or sailing far for food, when it is no farther than the nearest market (or his purse is empty) and no stronger enemy is near; a raid begun for food goes on while the men are hungry (off = as the game: a hungry host never raids)", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool RaidWhenHungry { get; set; } = true;
 
         [SettingPropertyBool("Iron Coast Targets", HintText = "when the nearest villages of the North are already plundered, Iron Islands lords get raid targets farther along the coast within a day or two of sailing, richest first (off = only the targets the game finds)", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool IronCoastTargets { get; set; } = true;
 
         [SettingPropertyBool("Iron Port Stuck Swap", HintText = "an Iron Islands host sailing to a port for food that has not come closer in a day picks another port for three days; a band of under ten men with no food is left to the game (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool IronPortStuckSwap { get; set; } = true;
 
         [SettingPropertyBool("Player Raid Summary", HintText = "when your raid ends (a village and its settlements, or a side village), one short message says what you took: denars out of how much the village purse held and what share, goods, settlements burned, people killed, fled and driven off; inside another lord's army it says what the army took. The step window also shows the village purse and what you took so far. Off = no summary", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool PlayerRaidSummary { get; set; } = true;
 
         [SettingPropertyBool("Raid Step Card", HintText = "the step window after each settlement of your raid is a heraldic parchment card with your banner: people, loot, the village purse and the next settlement in parts that open with a click; Enter = End raid, Esc = Raid next settlement (as before), Show goods lists what came into your baggage. The game waits while the card is open. Off = the old popup", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool RaidStepCard619 { get; set; } = true;
 
         [SettingPropertyBool("Raid Final Card", HintText = "when your raid ends, a heraldic parchment card with your banner shows settlements raided, coin, goods item by item, people of the village, prisoners and recruits, relation and crime changes and your losses; Show goods lists every kind of goods, Earlier raids your last 20 raids (kept in the save). Needs Player Raid Summary. Off = the old one-line message", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool RaidFinalCard619 { get; set; } = true;
 
         [SettingPropertyBool("Raid Tribute Enabled", HintText = "instead of burning an enemy village, a lord or army may demand tribute from it: the elders pay a share of the village purse (Raid Tribute Share Low when the raiders barely outnumber the militia, up to Raid Tribute Share High at five to one) and the village is not burned - its people and crops stay. The lords weigh it against the loot of a raid: they take tribute when it pays as well as the raid less the wages of the days it would take, and raid anyway when their men are hungry, their house cannot pay its men, the tribute is less than a day's wages, the villagers would fight, or they are Ironborn or Free Folk. You get Demand tribute in the hostile action menu of an enemy village. After paying, the village is spared by that realm (its lords and you) for Raid Tribute Spare Days and does not pay it again; its lord and elders think a little less of the raider, less than after a raid. Off = villages are raided as before", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool RaidTributeEnabled { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Raid Tribute Share Low", 0.00f, 0.50f, "0.00", HintText = "with Raid Tribute Enabled: the share of the village purse paid as tribute when the raiders barely outnumber its defenders (0.10 = a tenth)", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public float RaidTributeShareLow { get; set; } = 0.10f;
 
         [SettingPropertyFloatingInteger("Raid Tribute Share High", 0.00f, 0.50f, "0.00", HintText = "with Raid Tribute Enabled: the share of the village purse paid as tribute when the raiders outnumber its defenders five to one or more (0.20 = a fifth)", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public float RaidTributeShareHigh { get; set; } = 0.20f;
 
         [SettingPropertyInteger("Raid Tribute Spare Days", 1, 364, "0", HintText = "with Raid Tribute Enabled: for how many days a village that paid tribute is spared by the realm it paid - its lords do not raid it and do not ask again, and neither can you", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public int RaidTributeSpareDays { get; set; } = 30;
 
         [SettingPropertyBool("Raid Cache By Roguery", HintText = "when you or a lord raid a village, the raiders force the villagers to give up the coin they hid: on top of the share of the people struck, the raid takes a share of the village purse that grows with the raid leader's Roguery (Raid Cache Base plus Raid Cache Per Skill for every point, at most Raid Cache Cap) - Know-How adds 5 points, Scarface makes it a quarter more (villagers reveal their hiding places), Salt the Earth a fifth more, Rogue Extraordinaire 1 point for every point of Roguery above 200. Taken once per raid, from what the village holds - nothing out of thin air; a smaller village of a district gives its part. The lords weigh it against tribute too. Off = only the share of the people struck, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool RaidCacheByRoguery { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Raid Cache Base", 0.000f, 0.500f, "0.000", HintText = "with Raid Cache By Roguery: the share of the village purse a raid leader with no Roguery forces out of the villagers (0.05 = a twentieth)", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public float RaidCacheBase { get; set; } = 0.05f;
 
         [SettingPropertyFloatingInteger("Raid Cache Per Skill", 0.0000f, 0.0100f, "0.0000", HintText = "with Raid Cache By Roguery: how much more of the village purse each point of the raid leader's Roguery forces out (0.002 = a fifth of a hundredth: Roguery 100 adds 20 points)", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public float RaidCachePerSkill { get; set; } = 0.002f;
 
         [SettingPropertyFloatingInteger("Raid Cache Cap", 0.00f, 1.00f, "0.00", HintText = "with Raid Cache By Roguery: the most of the village purse a raid can force out of the villagers, perks included (0.50 = half)", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public float RaidCacheCap { get; set; } = 0.50f;
 
         [SettingPropertyFloatingInteger("Raid Cache Xp Per Gold", 0.00f, 5.00f, "0.00", HintText = "with Raid Cache By Roguery: Roguery experience the raid leader earns for each denar of hidden coin forced out of the villagers (0.5 = as much as for goods of the same worth)", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public float RaidCacheXpPerGold { get; set; } = 0.5f;
 
         [SettingPropertyInteger("Raid Cache Xp Cap", 0, 20000, "0", HintText = "with Raid Cache By Roguery: the most Roguery experience one raid gives for hidden coin, so a very rich village does not teach a lifetime at once", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public int RaidCacheXpCap { get; set; } = 2000;
 
         [SettingPropertyFloatingInteger("Raid Cache Relation Over", 0.00f, 1.00f, "0.00", HintText = "with Raid Cache By Roguery: torturing the villagers costs the raider 1 more relation with the village's lord and each of its elders for every 10 points the forced share of the purse goes above this (0.20 = a fifth; 1 = never)", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public float RaidCacheRelationOver { get; set; } = 0.20f;
 
         [SettingPropertyBool("Village Herds As Loot", HintText = "raiders drive off a village's sheep, pigs and cattle first: its herd shrinks, and its animals, wool, cheese and butter come back only as the herd regrows - sheep and pigs about a quarter a year, cattle about an eighth. Raiders keep at most one animal for every two men", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool VillageHerdsAsLoot { get; set; } = true;
 
         [SettingPropertyBool("Tired Land Yield", HintText = "when a district grows beyond the land it farmed at the start, the newcomers sow the fallow and the soil tires: each extra farmer adds less than the last (fields, orchards and pastures; not mines, fishing or forest). Only with the start calibration applied; a district already crowded at the start keeps its yield", RequireRestart = false)]
-        [SettingPropertyGroup("Roads, camps and villages (stage 7)")]
+        [SettingPropertyGroup("Roads, camps and villages")]
         public bool TiredLandYield { get; set; } = true;
 
         [SettingPropertyBool("Twins Crossing Count", HintText = "counts the parties crossing the bridge at the Twins each day and what a toll would have brought - log only, nobody pays anything", RequireRestart = false)]
-        [SettingPropertyGroup("The map and its crossings (stage 7)")]
+        [SettingPropertyGroup("The map and its crossings")]
         public bool TwinsCrossingCount { get; set; } = true;
 
         [SettingPropertyBool("Twins Toll", HintText = "the lord of the Twins takes a toll at his bridge: 2 denars a man (prisoners too) and 1 a beast, never more than one day of that party's wages - what the long way round would cost it; merchants, village carts, lords of other realms and you pay it into his purse, while lords of his own realm, his own caravans and carts and outlaws cross free, and no toll is asked of those at war with him. Needs Twins Crossing Count (off = nobody pays, the toll is only counted)", RequireRestart = false)]
-        [SettingPropertyGroup("The map and its crossings (stage 7)")]
+        [SettingPropertyGroup("The map and its crossings")]
         public bool TwinsToll { get; set; } = true;
 
         [SettingPropertyInteger("Village Raid Messages", 0, 2, "0", HintText = "who hears that a village is burning, has been burned or plundered: 0 nobody, 1 your own fiefs (and your own raids), 2 your whole kingdom", RequireRestart = false)]
-        [SettingPropertyGroup("The map and its crossings (stage 7)")]
+        [SettingPropertyGroup("The map and its crossings")]
         public int VillageRaidMessages { get; set; } = 1;
 
         [SettingPropertyBool("Village War Memory", HintText = "a village remembers who burned or plundered it, when, and how many fled and died", RequireRestart = false)]
-        [SettingPropertyGroup("The map and its crossings (stage 7)")]
+        [SettingPropertyGroup("The map and its crossings")]
         public bool VillageWarMemory { get; set; } = true;
 
         [SettingPropertyBool("Village Tip Lore", HintText = "the village tooltip shows the lord's banner, the knight who keeps the village and its faith from Banner Kings; hold Alt for its trade, history and war memory", RequireRestart = false)]
-        [SettingPropertyGroup("The map and its crossings (stage 7)")]
+        [SettingPropertyGroup("The map and its crossings")]
         public bool VillageTipLore { get; set; } = true;
 
         [SettingPropertyBool("District Menu Enabled", HintText = "'Look over the district' in a village menu lists the villages of its district with the banners of their keepers", RequireRestart = false)]
-        [SettingPropertyGroup("The map and its crossings (stage 7)")]
+        [SettingPropertyGroup("The map and its crossings")]
         public bool DistrictMenuEnabled { get; set; } = true;
 
         [SettingPropertyBool("Village Pennants", HintText = "the lord's pennant flies over villages close to the camera", RequireRestart = false)]
-        [SettingPropertyGroup("The map and its crossings (stage 7)")]
+        [SettingPropertyGroup("The map and its crossings")]
         public bool VillagePennants { get; set; } = true;
 
         [SettingPropertyBool("Burned Village Look", HintText = "a village shrinks as its settlements empty, and a burned one stands dark", RequireRestart = false)]
-        [SettingPropertyGroup("The map and its crossings (stage 7)")]
+        [SettingPropertyGroup("The map and its crossings")]
         public bool BurnedVillageLook { get; set; } = true;
 
         [SettingPropertyBool("Burned Village Labels", HintText = "'X has been burned' over burned villages, close up only", RequireRestart = false)]
-        [SettingPropertyGroup("The map and its crossings (stage 7)")]
+        [SettingPropertyGroup("The map and its crossings")]
         public bool BurnedVillageLabels { get; set; } = true;
 
         [SettingPropertyBool("Side Village Names Under Alt", HintText = "hold the left Alt key on the map to see the names of nearby side villages, each with an icon of its main good. Off = no names, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The map and its crossings (stage 7)")]
+        [SettingPropertyGroup("The map and its crossings")]
         public bool SideVillageAltNames { get; set; } = true;
 
         [SettingPropertyBool("Side Village Goods Line", HintText = "a side village's menu and tooltip list its goods as 'Makes: wheat (main), flax, ...', the main good first; the works window shows that good's icon. Off = the craft and its goods, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The map and its crossings (stage 7)")]
+        [SettingPropertyGroup("The map and its crossings")]
         public bool SideVillageMakesLine { get; set; } = true;
 
         [SettingPropertyBool("Village Banner Per Holder", HintText = "every map village flies the banner of the house that keeps it - a knight with a Banner Kings estate there, the knight who holds the village's Banner Kings title, the village's own knight, or another house of the lord's realm - and its tooltip and 'Look over the district' name him and the lord he is sworn to. Off = every village of a district shows its lord's banner, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The map and its crossings (stage 7)")]
+        [SettingPropertyGroup("The map and its crossings")]
         public bool VillageBannerPerHolder { get; set; } = true;
 
         [SettingPropertyBool("Village Canon Houses", HintText = "the villages are kept by the houses of A Song of Ice and Fire from their own land - a house seated nearby, a house sworn to the lord, or another house of that land - each under its own arms, and 'Look over the district' tells their arms and words. Off = the village knights of the local lore, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The map and its crossings (stage 7)")]
+        [SettingPropertyGroup("The map and its crossings")]
         public bool VillageCanonHouses { get; set; } = true;
 
         [SettingPropertyBool("Village Two Pennants", HintText = "a village kept for its lord by another house flies two pennants: the keeper's and, beside it, the lord's. Off = one pennant, the keeper's", RequireRestart = false)]
-        [SettingPropertyGroup("The map and its crossings (stage 7)")]
+        [SettingPropertyGroup("The map and its crossings")]
         public bool VillageTwoPennants { get; set; } = true;
 
         [SettingPropertyBool("Village Pennant Small Texture", HintText = "village pennants use small banner textures and free the textures of pennants far from the camera, so every village keeps its own house's banner however long you travel the map without a battle. Off = large textures kept until the next battle, and after long travel some villages show their lord's banner instead, as before", RequireRestart = false)]
-        [SettingPropertyGroup("The map and its crossings (stage 7)")]
+        [SettingPropertyGroup("The map and its crossings")]
         public bool VillagePennantSmallTexture { get; set; } = true;
 
         [SettingPropertyBool("Village Layout V5", HintText = "a fifth fewer map villages, none crowded against its neighbour, and each of its own size - from about 1,500 souls in a farm by the fields to 9,000 at a crossroads; the people of a district stay the same. It takes effect when a campaign is loaded. Off = the earlier layout, 2,446 villages of about 4,000 souls each. Used only when Village Layout V6 is off", RequireRestart = false)]
-        [SettingPropertyGroup("The map and its crossings (stage 7)")]
+        [SettingPropertyGroup("The map and its crossings")]
         public bool VillageLayoutV5 { get; set; } = true;
 
         [SettingPropertyBool("Village Layout V6", HintText = "some villages of the most crowded clusters move out to the empty land of their own district as small hamlets - shepherds and goatherds in the hills and on the steppe, woodcutters and charcoal burners in the forest, trappers, fishers on a lonely shore. The people of every district stay the same. It takes effect when a campaign is loaded. Off = the layout before the hamlets. Used only when Village Layout V7 is off", RequireRestart = false)]
-        [SettingPropertyGroup("The map and its crossings (stage 7)")]
+        [SettingPropertyGroup("The map and its crossings")]
         public bool VillageLayoutV6 { get; set; } = true;
 
         [SettingPropertyBool("Village Layout V7", HintText = "map villages spread over the whole land of their district - by rivers, lakes and the sea, among their fields, at the edge of the woods and in the hills - instead of crowding along the roads, aiming at twice the old spacing. A village stays on the land of its own district or just past its border, never deep in a neighbour's land or on the land of another culture; where a crowded region has no room for twice the spacing, its villages stand as evenly as the land allows. The villages and the people of every district stay the same. It takes effect when a campaign is loaded; with Start Calibration armed or applied, switching it restarts the calibration plan. Off = the layout with hamlets", RequireRestart = false)]
-        [SettingPropertyGroup("The map and its crossings (stage 7)")]
+        [SettingPropertyGroup("The map and its crossings")]
         public bool VillageLayoutV7 { get; set; } = true;
 
         [SettingPropertyBool("Village Hamlet Ks Land", HintText = "with Start Calibration, the people of a hamlet - and of every village the newest layout moved - work the land where it stands - the sheep of the hills, the timber of the forest, the fish of the shore - by the same yields as everywhere else. Changing it after Start Calibration is applied drops the applied calibration and starts the plan again. Off = they count as working the fields of the village they came from", RequireRestart = false)]
-        [SettingPropertyGroup("The map and its crossings (stage 7)")]
+        [SettingPropertyGroup("The map and its crossings")]
         public bool VillageHamletKsLand { get; set; } = true;
 
         [SettingPropertyBool("Map Roads Probe Enabled", HintText = "TEST ONLY: unpaved roads drawn as path decals in two small map areas (around Fairmarket and Winterfell), read from the file arm_map_roads_probe.tsv in the module's ModuleData folder. Visual only - roads do not change speed or routes. Off = nothing drawn", RequireRestart = false)]
@@ -9683,131 +9683,131 @@ namespace Armoury
         public bool DayTickSmooth { get; set; } = true;
 
         [SettingPropertyBool("State Hygiene Enabled", HintText = "starting or loading a campaign clears what the mod still remembered from the previous one in the same game run (hideout search, camp, AI stable purchases, crossing guard), and a single hiccup no longer switches the long seasons or a waiting hideout search off for the whole session. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("A clean slate between campaigns (stage 8)")]
+        [SettingPropertyGroup("A clean slate between campaigns")]
         public bool StateHygieneEnabled { get; set; } = true;
 
         [SettingPropertyBool("Mid Day Load Keeps Day", HintText = "a save loaded in the middle of a day keeps what that day already paid for: the building work lords and townsfolk paid for this morning still goes up in the towns and castles that have not yet built today, and the crown still leaves out of tomorrow's wage refund the wages it already helped to pay (war aid, scutage, war levy). Off = as before: after loading, the rest of the day builds nothing that was paid for, and the next refund counts that aid a second time", RequireRestart = false)]
-        [SettingPropertyGroup("A clean slate between campaigns (stage 8)")]
+        [SettingPropertyGroup("A clean slate between campaigns")]
         public bool MidDayLoadKeepsDay { get; set; } = true;
 
         [SettingPropertyBool("Stage8 Measure Log", HintText = "Writes daily lines that measure the AI's gear for stage 8: wear and repairs of garrisons and lords' parties and why repairs wait, arrows the AI would have used up, the prices the AI pays against the worth of the piece, loot copied to victors while the beaten keep it, and the crown's workshop monopolies (diagnostics only; nothing in the game changes).", RequireRestart = false)]
-        [SettingPropertyGroup("Diagnostics (stage 8)")]
+        [SettingPropertyGroup("Diagnostics")]
         public bool Stage8MeasureLog { get; set; } = true;
 
         [SettingPropertyBool("Stage8 Profile Log", HintText = "Writes one daily line with the time each part of the mod takes (diagnostics only).", RequireRestart = false)]
-        [SettingPropertyGroup("Diagnostics (stage 8)")]
+        [SettingPropertyGroup("Diagnostics")]
         public bool Stage8ProfileLog { get; set; } = true;
 
         [SettingPropertyBool("Session Perf Log", HintText = "Writes one daily line measuring how the game runs over a long session: map frames per day, average and longest frame, real time per day, garbage collections and memory; every 30 days also the time of all hourly listeners and the size of the mod's largest lists (diagnostics only; nothing in the game changes).", RequireRestart = false)]
-        [SettingPropertyGroup("Diagnostics (stage 8)")]
+        [SettingPropertyGroup("Diagnostics")]
         public bool SessionPerfLog { get; set; } = true;
 
         [SettingPropertyBool("Stage8 World Log", HintText = "Writes daily lines that measure the world for stage 8: the village production model, caravan stays in towns, mercenary clans, sheep villages, villages without a cart (diagnostics only).", RequireRestart = false)]
-        [SettingPropertyGroup("Diagnostics (stage 8)")]
+        [SettingPropertyGroup("Diagnostics")]
         public bool Stage8WorldLog { get; set; } = true;
 
         [SettingPropertyBool("A17 Bk Party No Free Mounts", HintText = "Banner Kings parties (slave and food caravans, patrols, militia, estate retinues, free companies, travellers) no longer get spare horses and pack animals out of thin air when they set out, and the horses they do have go to the market of the settlement where they end their journey instead of vanishing with them. Off = as in Banner Kings", RequireRestart = false)]
-        [SettingPropertyGroup("Old loose ends (A17)")]
+        [SettingPropertyGroup("Old loose ends")]
         public bool A17BkPartyNoFreeMounts { get; set; } = true;
 
         [SettingPropertyBool("A17 Fish From Hands", HintText = "where the start calibration is in force, fish come only from the hands of fishing villages and fishing boats: the Night Raider governor perk no longer conjures fish into the town's villages and Banner Kings harbours no longer pull fish out of nowhere for coin that vanishes; a crew fishing at sea is booked as a catch. Off = as in the naval DLC and Banner Kings", RequireRestart = false)]
-        [SettingPropertyGroup("Old loose ends (A17)")]
+        [SettingPropertyGroup("Old loose ends")]
         public bool A17FishFromHands { get; set; } = true;
 
         [SettingPropertyBool("A17 Uniques Not Outlaw Kit", HintText = "outlaw bands no longer buy a renowned piece (Renly's armour, Lyanna's armour, a famous steed) from their fence, or take it from their own loot, to kit out a man they promote - the piece stayed lost inside the bandit for good; it now stays on the market or in the band's packs as loot. Off = bands may use renowned pieces, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Old loose ends (A17)")]
+        [SettingPropertyGroup("Old loose ends")]
         public bool A17UniquesNotOutlawKit { get; set; } = true;
 
         [SettingPropertyBool("A17 Siege Commit Rescue", HintText = "when the game stumbles while settling the outcome of a battle (seen when a besieging host is beaten in a sally or under the walls), the victors still get their experience, renown, influence, morale and gold, and the stumble is written to the log; the wounded the game failed to take are captured as before. Off = the outcome stays half-settled, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Old loose ends (A17)")]
+        [SettingPropertyGroup("Old loose ends")]
         public bool A17SiegeCommitRescue { get; set; } = true;
 
         [SettingPropertyBool("A17 Shipyard Builds From Timber", HintText = "a port's shipyard builds a new ship only while the port keeps fewer than it wants (two below its limit), only from timber on the town's market and only if the town's purse can pay the shipwrights from what it holds above the merchants' reserve - the wages go to the townsfolk; without timber or coin no ship is built. Off = shipyards make ships out of nothing up to their limit, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Old loose ends (A17)")]
+        [SettingPropertyGroup("Old loose ends")]
         public bool A17ShipyardBuildsFromTimber { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Shipyard Timber Per1000", 0.00f, 10.00f, "0.0", HintText = "logs of timber a shipyard uses for every 1,000 of a hull's worth (a plank counts as a fifth of a log) - a light boat worth 8,000 takes 8 logs, a heavy war galley worth 80,000 takes 80", RequireRestart = false)]
-        [SettingPropertyGroup("Old loose ends (A17)")]
+        [SettingPropertyGroup("Old loose ends")]
         public float ShipyardTimberPer1000 { get; set; } = 1f;
 
         [SettingPropertyFloatingInteger("Shipyard Labour Share", 0.00f, 1.00f, "0.00", HintText = "share of a hull's worth the town pays its shipwrights for building it (paid from the town's purse above the merchants' reserve to the townsfolk)", RequireRestart = false)]
-        [SettingPropertyGroup("Old loose ends (A17)")]
+        [SettingPropertyGroup("Old loose ends")]
         public float ShipyardLabourShare { get; set; } = 0.1f;
 
         [SettingPropertyBool("Shipyard Wood Above Craft Stock", HintText = "a shipyard building a ship takes timber off the town's market only above the stock the town keeps for its own smiths, bloomeries and workshops - the same rule as other building works (Build Wood Above Craft Stock); works only while Build Wood Above Craft Stock is on; planks as before. Off = the shipyard takes timber down to the last log, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Old loose ends (A17)")]
+        [SettingPropertyGroup("Old loose ends")]
         public bool ShipyardWoodAboveCraftStock { get; set; } = true;
 
         [SettingPropertyBool("Shipyard Timber Orders", HintText = "a shipyard that lacks timber for a ship orders it on the market: caravans, merchants' carts and timber contracts bring the logs the build needs above the town's craft stock to that port, the town pays for them like any other timber, and the shipyard's demand raises the local timber price until the ship is built. Off = the shipyard waits for whatever timber happens to come, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Old loose ends (A17)")]
+        [SettingPropertyGroup("Old loose ends")]
         public bool ShipyardTimberOrders { get; set; } = true;
 
         [SettingPropertyBool("A17 Port Fish Pays Folk", HintText = "outside the start calibration, the coin a Banner Kings harbour town pays for its daily catch goes to the townsfolk as the fishermen's wages instead of vanishing (works together with the fish setting above); off = the coin vanishes, as in Banner Kings", RequireRestart = false)]
-        [SettingPropertyGroup("Old loose ends (A17)")]
+        [SettingPropertyGroup("Old loose ends")]
         public bool A17PortFishPaysFolk { get; set; } = true;
 
         [SettingPropertyBool("A17 Author Lines", HintText = "with the horse and fish diagnostics: also write which game or mod behaviour adds or removes horses and fish outside the known flows (read from the call stack, at most 2,000 times a day) - written to the log only, changes nothing in the game; off = not traced", RequireRestart = false)]
-        [SettingPropertyGroup("Old loose ends (A17)")]
+        [SettingPropertyGroup("Old loose ends")]
         public bool A17AuthorLines { get; set; } = true;
 
         [SettingPropertyBool("Rbl Peace Needs Quiet", HintText = "Realistic Bannerlord's 'Extended Peace' prosperity bonus goes only to a town or castle that has seen no attack on itself or on any of its villages for 30 days (as Realistic Bannerlord means it); off = as before, when it reached almost every town and castle all through a war, because the game forgets the last attacker a day after the attack", RequireRestart = false)]
-        [SettingPropertyGroup("Signals from the long runs (A16)")]
+        [SettingPropertyGroup("Signals from the long runs")]
         public bool RblPeaceNeedsQuiet { get; set; } = true;
 
         [SettingPropertyBool("Bk Prosperity Layer Once", HintText = "Banner Kings' prosperity layer (its population, stability and food deltas and its prosperity growth multiplier) counts once instead of twice when Realistic Bannerlord's prosperity model is in play (off = as before: twice, which slows prosperity growth more than Banner Kings means) (takes effect after loading a save)", RequireRestart = false)]
-        [SettingPropertyGroup("Signals from the long runs (A16)")]
+        [SettingPropertyGroup("Signals from the long runs")]
         public bool BkProsperityLayerOnce { get; set; } = false;
 
         [SettingPropertyBool("Bk Returns To Origin Village", HintText = "A soldier of known origin who comes home - fled from a lost battle, freed, or dismissed for want of pay - goes back to the same village (or town) in Banner Kings' population that he returns to in the mod's own count of people; off = as before: in Banner Kings he joined the nearest settlement of his realm and culture to the battle, a castle or town among them, or a village of his lord's house", RequireRestart = false)]
-        [SettingPropertyGroup("Signals from the long runs (A16)")]
+        [SettingPropertyGroup("Signals from the long runs")]
         public bool BkReturnsToOriginVillage { get; set; } = true;
 
         [SettingPropertyBool("Bk Mirror Round", HintText = "Banner Kings copies each class of a settlement from Better Economy every day and cuts the fraction off (rounds down), so every village slowly loses people - about a fifth a year. On = the copy rounds to the nearest whole person instead, with no drift either way. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Signals from the long runs (A16)")]
+        [SettingPropertyGroup("Signals from the long runs")]
         public bool BkMirrorRound { get; set; } = true;
 
         [SettingPropertyBool("A16 Signals Log", HintText = "Writes daily lines that measure what drives town and castle prosperity, the births, deaths and coming of age of lords, and every change of Banner Kings' population by kind of settlement (diagnostics only)", RequireRestart = false)]
-        [SettingPropertyGroup("Signals from the long runs (A16)")]
+        [SettingPropertyGroup("Signals from the long runs")]
         public bool A16SignalsLog { get; set; } = true;
 
         [SettingPropertyBool("Valve Raise While Short", HintText = "a raw material that more than Valve Short Towns towns have none of may be raised by the village regulator above Village Output Step - step by step every four weeks, up to Valve Short Ceiling - as long as the world uses up all that is made and the stock stays low: the same villages put more of their work into it (flax for the weavers stood at the ordinary ceiling all year while nine towns in ten had no linen). Off = the ordinary ceiling holds, and a good already above it returns to it at the next decision", RequireRestart = false)]
-        [SettingPropertyGroup("Goods after the yearly run (N5)")]
+        [SettingPropertyGroup("Goods after the yearly run")]
         public bool ValveRaiseWhileShort { get; set; } = false;
 
         [SettingPropertyFloatingInteger("Valve Short Ceiling", 1.00f, 8.00f, "0.00", HintText = "the most a village can make of a raw material the towns are short of, as a multiple of its normal output (needs Valve Raise While Short)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods after the yearly run (N5)")]
+        [SettingPropertyGroup("Goods after the yearly run")]
         public float ValveShortCeiling { get; set; } = 4f;
 
         [SettingPropertyBool("Valve Step Follows Use", HintText = "a village good raised above its normal output is brought back to what the world really uses once a full eight-week window shows it is made faster than it is used - without waiting for two months of stock to pile up - and close to the lower stock limit it is raised by small steps instead of a third at once (timber piled up all year after one such step). Never below normal output: the woodcutters go back to the village's other work. Off = a raised good stays raised until the stock exceeds Valve Stock Days High, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Goods after the yearly run (N5)")]
+        [SettingPropertyGroup("Goods after the yearly run")]
         public bool ValveStepFollowsUse { get; set; } = true;
 
         [SettingPropertyBool("Animals Under Valve", HintText = "the village regulator (Harvest Valve) also looks after the hogs, cattle and sheep raised for slaughter: when the world slaughters every animal the villages raise and the herds on the market hold less than Valve Stock Days Low days of use, the villages raise more of them, up to Village Output Step - more meat for the towns and more hides for the tanners; a step that proves too large is taken back as for any other good. Horses, mules and camels are not touched (see Horse Breeding By Demand). Works only with Harvest Valve on. Off = villages raise the animals the game says, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Goods after the yearly run (N5)")]
+        [SettingPropertyGroup("Goods after the yearly run")]
         public bool AnimalsUnderValve { get; set; } = true;
 
         [SettingPropertyBool("Slaughter Keeps Hides", HintText = "the town craftsmen who slaughter a sheep or a pig for meat alone keep its hide as well, as the other butchers do: one raw hide from every animal, sold on the town's stall like the meat (about a fifth of all livestock was slaughtered with the hide thrown away while the tanners stood idle). Takes effect at the next load. Off = the game's recipes, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Goods after the yearly run (N5)")]
+        [SettingPropertyGroup("Goods after the yearly run")]
         public bool SlaughterKeepsHides { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Workshop Hands Step", 1.00f, 3.00f, "0.00", HintText = "further step of arms craftsmen on top of Workshop Hands Per 1000 People, now that ore and timber are plentiful: every town has this many times the armourers, weaponsmiths, bowyers and saddlers (and with them its weavers, tanners and fletchers) - still below medieval Europe. Needs Workshop Hands By People. 1 = off, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Goods after the yearly run (N5)")]
+        [SettingPropertyGroup("Goods after the yearly run")]
         public float WorkshopHandsStep { get; set; } = 1.3f;
 
         [SettingPropertyBool("Civil Works Away From Front", HintText = "in a kingdom at war, civil buildings are built again in towns and castles the war does not reach: no siege, no enemy lord's party, no battle between lords and no raid within Civil Works Front Range, and none of its own villages raided or burned, for Civil Works Calm Days. Near the front only walls, barracks and other military works go on, as before, and a house with a military work in hand finishes it first. The lord pays from his building allowance as always. Off = no civil building anywhere in a kingdom at war, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Goods after the yearly run (N5)")]
+        [SettingPropertyGroup("Goods after the yearly run")]
         public bool CivilWorksAwayFromFront { get; set; } = true;
 
         [SettingPropertyInteger("Civil Works Calm Days", 1, 60, "0", HintText = "days without any sign of war near a town or castle before civil building may go on there (needs Civil Works Away From Front)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods after the yearly run (N5)")]
+        [SettingPropertyGroup("Goods after the yearly run")]
         public int CivilWorksCalmDays { get; set; } = 14;
 
         [SettingPropertyFloatingInteger("Civil Works Front Range", 10.00f, 300.00f, "0", HintText = "how near (map distance) a siege, an enemy lord's party, a battle between lords or a raid must be to stop civil building in a town or castle - about a day's ride, the town's own villages and its nearest neighbours", RequireRestart = false)]
-        [SettingPropertyGroup("Goods after the yearly run (N5)")]
+        [SettingPropertyGroup("Goods after the yearly run")]
         public float CivilWorksFrontRange { get; set; } = 60f;
 
         [SettingPropertyBool("Civil Works Need Wage Room", HintText = "with Civil Works Away From Front: a lord pays for civil works in wartime only while his troops' wages stay under 95% of what his house can afford - a house that cannot pay more soldiers keeps its gold for them (your own works are yours to decide). Off = every lord away from the front builds", RequireRestart = false)]
-        [SettingPropertyGroup("Goods after the yearly run (N5)")]
+        [SettingPropertyGroup("Goods after the yearly run")]
         public bool CivilWorksNeedWageRoom { get; set; } = true;
 
         [SettingPropertyBool("Sack Measure Log", HintText = "Writes a log line each time a siege ends in mercy, pillage or devastation: what lay in the town (the merchants' coin and their reserve, the townsfolk's purses, goods and horses on the shelves), what the sack would take under each choice, how many men won it, whether their army was short of pay, and for thirty days after: the town's coin, its people's bread, the pay and camp followers' coin it received and the prisoners it bought. Log only - nothing in the game changes", RequireRestart = false)]
@@ -9951,55 +9951,55 @@ namespace Armoury
         public bool SiegeRansomPlayerBesieger { get; set; } = true;
 
         [SettingPropertyBool("People Scale Dry Run", HintText = "Writes a daily line with how many people stand behind each village, each town's market and each castle's villages compared with the average of the world (the measure the coming rules - goods follow the people - will use), every seventh day a table by kingdom and the file skale-ludzi.csv (diagnostics only; nothing in the game changes)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods follow the people (GL)")]
+        [SettingPropertyGroup("Goods follow the people")]
         public bool PeopleScaleDryRun { get; set; } = true;
 
         [SettingPropertyBool("Watch Keeps Flat Output", HintText = "The Night's Watch stands outside the rules that tie goods to the number of people: the villages of the Gift keep today's output, and Castle Black and the Watch's castles keep a market of ordinary size, although only some twenty thousand people live there - the Watch lives on the men and gifts of all Westeros. Off = the Watch's lands are measured by their people like any other", RequireRestart = false)]
-        [SettingPropertyGroup("Goods follow the people (GL)")]
+        [SettingPropertyGroup("Goods follow the people")]
         public bool WatchKeepsFlatOutput { get; set; } = true;
 
         [SettingPropertyBool("Village Output By People", HintText = "Each village on the map stands for all the villages of its district: its fields, herds, mines and woods yield by the number of people living there - a village of a crowded land brings forth several times what a village of an empty land does, while the world as a whole makes as much of every good as before (the hearth no longer sets the yield; winter, raids, war and the world's demand still do). The village tooltip shows 'People of this land' and the village's 'People of this land' window tells why it yields more or less. Off = village output follows the hearth thresholds, as before. Turned off during a campaign, villages yield by the hearth again (the regulator of village output starts measuring anew); turned back on, the measure taken at the start of the campaign is used again.", RequireRestart = false)]
-        [SettingPropertyGroup("Goods follow the people (GL)")]
+        [SettingPropertyGroup("Goods follow the people")]
         public bool VillageOutputByPeople { get; set; } = true;
 
         [SettingPropertyBool("Sarnor People Raised", HintText = "Sarnor counts a quarter of a million people instead of a hundred thousand - as thickly settled as the Iron Islands - so its villages and towns are not left almost empty once goods follow the people. Takes effect in a new campaign only (a campaign already begun keeps the people it was reckoned with). Off = a hundred thousand, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Goods follow the people (GL)")]
+        [SettingPropertyGroup("Goods follow the people")]
         public bool SarnorPeopleRaised { get; set; } = true;
 
         [SettingPropertyBool("Market By People", HintText = "A town is the market of its whole district: the number of townsfolk who buy (and their purses' needs), what they eat and use each day, the working coin its merchants keep and the hands in the notables' workshops all follow the people of the town and of the villages that trade there, compared with the average market of the world (a castle's folk follow the people of its villages). The food stores of the keep count the townsfolk's purchases as before. Off = every town buys and keeps coin as today, by its prosperity", RequireRestart = false)]
-        [SettingPropertyGroup("Goods follow the people (GL)")]
+        [SettingPropertyGroup("Goods follow the people")]
         public bool MarketByPeople { get; set; } = true;
 
         [SettingPropertyBool("Village Heads By People", HintText = "The fixed dues a village pays its lord and the salt, tools, cloth, pots and ale it buys in its market town follow the number of people of the village's district, and the folk below a castle follow the people of the castle's villages. Off = every village and castle counts its heads as today", RequireRestart = false)]
-        [SettingPropertyGroup("Goods follow the people (GL)")]
+        [SettingPropertyGroup("Goods follow the people")]
         public bool VillageHeadsByPeople { get; set; } = true;
 
         [SettingPropertyBool("Start Gold By People", HintText = "New campaigns only: once the starting gifts are handed out, the coin of the town merchants, of the townsfolk's and the villagers' purses and of the royal treasuries is moved from place to place so that each lies where the people are (the world's sum stays the same; every crown keeps at least one million). A saved game already under way is never touched. Turning it off later changes nothing: the coin already moved stays where it went.", RequireRestart = false)]
-        [SettingPropertyGroup("Goods follow the people (GL)")]
+        [SettingPropertyGroup("Goods follow the people")]
         public bool StartGoldByPeople { get; set; } = true;
 
         [SettingPropertyBool("Levy By People", HintText = "Volunteers come forward by the number of people: an empty place at a notable fills faster in a crowded land and slower in an empty one (from a tenth to three times, never above certain), and warrior peoples - the ironborn, the Free Folk and the Dothraki - send more of their men. Off by default: notables in crowded lands already have their places full, so the world got a third fewer volunteers. Off = every notable's empty places fill as before", RequireRestart = false)]
-        [SettingPropertyGroup("Goods follow the people (GL)")]
+        [SettingPropertyGroup("Goods follow the people")]
         public bool LevyByPeople { get; set; } = false;
 
         [SettingPropertyBool("Militia By People", HintText = "The militia of a village, town or castle grows, and is capped, by the number of people of its land and by how many of them bear arms - more defenders in crowded lands and among the warrior peoples, fewer in empty ones; the world keeps as many militiamen as before. Off = every settlement raises its militia as before", RequireRestart = false)]
-        [SettingPropertyGroup("Goods follow the people (GL)")]
+        [SettingPropertyGroup("Goods follow the people")]
         public bool MilitiaByPeople { get; set; } = true;
 
         [SettingPropertyBool("Goods Rates By Pattern", HintText = "Salt pans yield more than they did (three and a half times with Salt Rate Raised, twice without it), and sixteen villages of the crowded lands - cotton growers, silver miners and fishers of the Reach, Volantis, Qarth, King's Landing, Braavos and the Stormlands, where cotton and silver lie unsold and every market keeps another village that feeds it - grow flax instead (36 flax villages instead of 20), so the world has the linen its people and soldiers wear. The flax villages come with a new campaign begun with this option and stay for that whole campaign, since each village's yield is measured with them; a campaign already under way keeps its villages. Off = salt as before (and no flax villages in a new campaign). Turned off during a campaign, only the salt pans go back to their old yield; the flax villages stay.", RequireRestart = false)]
-        [SettingPropertyGroup("Goods follow the people (GL)")]
+        [SettingPropertyGroup("Goods follow the people")]
         public bool GoodsRatesByPattern { get; set; } = true;
 
         [SettingPropertyBool("Flax Villages Without Climate Fix", HintText = "in a campaign begun with Goods Rates By Pattern, the flax villages stay flax villages even when Village Climate Fix is turned off: five of them (Berrybush, Lanthas, Sagora, Shirosi, Port Yhos) were cotton growers only because of that fix, and with it off they used to fall back to cattle, sheep and woodcutting for good - while the harvest of the world was still reckoned with them growing flax. Takes effect the next time a save is loaded. Off = as before (with Village Climate Fix off those five go back to the map's trade)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods follow the people (GL)")]
+        [SettingPropertyGroup("Goods follow the people")]
         public bool FlaxVillagesWithoutClimateFix { get; set; } = true;
 
         [SettingPropertyBool("Vine Olive By Climate", HintText = "Vineyards, olive groves and date palms of the south stand where their climate and the old tales put them: two olive groves of the Reach (Dunstonbury, inland in the north where frost kills the olive, and Redwyne Bay) become vineyards - the Reach is wine country, olives come chiefly from Dorne; the date palms high in the passes of the Red Mountains (Boneway, Vulture's Roost) become Dornish vineyards, and the palms of the Free Cities give way to the vineyards of Lys (Mussum) and Volantis (Krysaro), where they press their sweet wines, and to olive groves (Asmait in Lys, Waltas in Tyrosh). 29 vineyards instead of 23, as many olive groves as before (19), 8 palm orchards instead of 14. Like the flax villages, this comes with a new campaign begun with the option and stays for that whole campaign; a campaign already under way keeps its villages. Off = the villages of the map", RequireRestart = false)]
-        [SettingPropertyGroup("Goods follow the people (GL)")]
+        [SettingPropertyGroup("Goods follow the people")]
         public bool VineOliveByClimate { get; set; } = true;
 
         [SettingPropertyBool("Folk Earn From Village Buys", HintText = "The townsfolk also earn when the merchants buy the villages' produce - unloading, measuring and storing it (a tenth of what the carts are paid, by Town Folk Labour Village Buys) - so a town whose district brings in more grain, wool and ore feeds more of its people's wages. Off = they earn only from what the merchants sell", RequireRestart = false)]
-        [SettingPropertyGroup("Goods follow the people (GL)")]
+        [SettingPropertyGroup("Goods follow the people")]
         public bool FolkEarnFromVillageBuys { get; set; } = true;
 
         [SettingPropertyBool("Reaver Iron Price", HintText = "the iron price: when the Ironborn or the Free Folk raid a village (the AI lords and you as their vassal alike), they carry off at least Reaver Iron Price Share of the village's purse and of its storehouse for a full raid of a district (a raid broken off takes its part), not only the share of the people they struck - once per raid: further steps of your own raid take the share of the people struck, from what is left. A raid from the sea (a raiding party at sea) on a village of a port also takes, once per raid, Reaver Waterfront Share of what the labourers of that port hold above their reserve for hard times (Town Folk Reserve Days of their needs). Every coin comes from the village and the waterfront - nothing from nowhere. The Dothraki are not touched. Off = the raiders take only the share of the people they struck, as before", RequireRestart = false)]
@@ -10212,24 +10212,24 @@ namespace Armoury
 
         // 514 (perki): polowki perkow BK z opisow
         [SettingPropertyBool("Bk Perk Halves Court", HintText = "Banner Kings perks of Lordship, Scholarship and Theology do what their descriptions say: Aristocratic Rites (court grace +4%, +8% as ruler; one more vassal), Rogue Connections (hired companies 10% keener to join and stay, earnest money 5% cheaper), Traditionalist and Military Administration (militarism +1 and +2 points, not a fraction of a point), Diplomatic Ties (you and foreign rulers both aim at 3 more relation with each other - Banner Kings never moves relations with the player, so for you see Diplomatic Ties Player Weekly), Peer Review (books teach twice the skill experience), Polyglot (languages learned half again as fast), Lithurgy (now and then +1 relation with a preacher of your fiefs; for AI lords the preacher later pulls it back). Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Banner Kings perks as described (514)")]
+        [SettingPropertyGroup("Banner Kings perks as described")]
         public bool BkPerkHalvesCourt { get; set; } = true;
 
         // D14 (Jeff 14.11 "D14 - tak"): DiplomaticTies gracza
         [SettingPropertyBool("Diplomatic Ties Player Weekly", HintText = "with Bk Perk Halves Court: Banner Kings never moves relations with the player, so the Diplomatic Ties perk gave you nothing. Now, once a week while you have the perk, every ruler of a foreign realm gains +1 relation with you - but only up to the relation Banner Kings aims at between him and you (the perk's +3 included), never above it. Off = the perk does nothing for you", RequireRestart = false)]
-        [SettingPropertyGroup("Banner Kings perks as described (514)")]
+        [SettingPropertyGroup("Banner Kings perks as described")]
         public bool DiplomaticTiesPlayerWeekly { get; set; } = true;
         // D15 (perki)
         [SettingPropertyBool("Lithurgy Lasting Ai", HintText = "Lithurgy works the same for every lord: when a lord of the AI gains +1 relation with a preacher of his fiefs, the preacher keeps it for good (Banner Kings no longer pulls it back), as it always stayed for you. Only with Bk Perk Halves Court. Off = for AI lords the gain fades again", RequireRestart = false)]
-        [SettingPropertyGroup("Banner Kings perks as described (514)")]
+        [SettingPropertyGroup("Banner Kings perks as described")]
         public bool LithurgyLastingAi { get; set; } = true;
 
         [SettingPropertyBool("Bk Perk Halves Lifestyle", HintText = "Banner Kings lifestyle perks on the map do what their descriptions say: Sea-Toughness (party morale +5%, food -5%), Sea Commander (party size +8, renown from victories +10%), Inspirer (halves the Kheshig morale penalty for men of other cultures), Ghazw (mounts +12%, not 10%), Honor Guard (one more recruitment level with notables), Helmsman (bad morale fades 10% faster), Pathfinder (+3% speed in forests and on beaches), Sea-Eyes (the +8% sight only at night), Tour de Calradia (double the tournament bet), Crowds' Favorite (double tournament renown). Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Banner Kings perks as described (514)")]
+        [SettingPropertyGroup("Banner Kings perks as described")]
         public bool BkPerkHalvesLifestyle { get; set; } = true;
 
         [SettingPropertyBool("Bk Perk Halves Battle", HintText = "Banner Kings lifestyle perks in battle do what their descriptions say: Shieldwall (you and the infantry of your formation deal 8% more and take 5% less melee damage), Coastal Hunter (you and the archers of your formation: bows 6% more damage, 4% more accurate), Ranger (your bow damage +8%), Shield Brother (your party's infantry in a shield wall takes 4% less melee damage), Boarding Fury (your melee damage +12% below half health). Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Banner Kings perks as described (514)")]
+        [SettingPropertyGroup("Banner Kings perks as described")]
         public bool BkPerkHalvesBattle { get; set; } = true;
 
         // 515 (perki 100/102)
@@ -10331,171 +10331,171 @@ namespace Armoury
         public bool FolkLoanBeforeGuard { get; set; } = true;
 
         [SettingPropertyBool("Village Eggs From Bk", HintText = "farming villages (wheat farms, olive groves, vineyards, date farms, flax and silk fields) lay eggs: the Banner Kings list of village goods gives them chickens and geese with their culture's weight, but no eggs, and the game counted the birds as nothing - eggs came only from cattle ranches and from fowl carried in parties, so 88 of 97 towns had none and they cost ten times their worth. The eggs follow the weight of the village's chickens and geese together, grown the way the game grows any crop (the weight times the village's size step plus one, halved, each day); an extra crop - the village's own crops stay as they were (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods for the townsfolk (part 2)")]
+        [SettingPropertyGroup("Goods for the townsfolk")]
         public bool VillageEggsFromBk { get; set; } = true;
 
         [SettingPropertyBool("No Maker Budget To Luxury", HintText = "the townsfolk's money for goods that no village or workshop in the world makes - garum, dyes, gems, ink and gold ore where none is on the stall - goes to the nearest kind of better goods that does lie on the stall in plenty: garum to the better table (meat, cheese, butter, wine), dyes to cloth and clothing, gems and gold ore to jewellery and silver, ink to household goods. Each kind takes at most half of what its stall holds beyond its own buyers. What finds no room stays in the purse, as before; the townsfolk still pay for all of it themselves (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods for the townsfolk (part 2)")]
+        [SettingPropertyGroup("Goods for the townsfolk")]
         public bool NoMakerBudgetToLuxury { get; set; } = true;
 
         [SettingPropertyBool("Village Fibre To Market", HintText = "a village cart carrying flax, wool or hides goes to the village's own market town and sells there, even below the usual price, when the village holds more than six days of its own output of that good (cart and storehouse together) - instead of a long haul to the best-paying town while the storehouse fills and the village stops working. From the market town the merchants carry it on to the weavers and tanners of other towns (off = the cart always seeks the best price, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods for the townsfolk (part 2)")]
+        [SettingPropertyGroup("Goods for the townsfolk")]
         public bool VillageFibreToMarket { get; set; } = true;
 
         [SettingPropertyBool("Town Folk Firewood", HintText = "the townsfolk buy firewood: a tenth of a load of hardwood (100 kg) a day for each thousand townsfolk in spring and autumn, half that in summer (cooking only), in the winter of Westeros more, by the same measure as every other bite of winter: about twice across most of the realm (more in the far north, less towards Dorne), about a third more in the warm south, nothing extra in the Summer Isles, and no extra at all when Winter Bite is off, taken from their own town's stall only above what the smiths and bloomeries need, and paid from the townsfolk's purse only out of money beyond tomorrow's basket (the excise to the commune, the rest to the town's merchants). In summer little wood is to spare, so they burn little; in winter, when wood piles up, they burn their fill (off = wood only in the Banner Kings basket, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods for the townsfolk (part 2)")]
+        [SettingPropertyGroup("Goods for the townsfolk")]
         public bool TownFolkFirewood { get; set; } = true;
 
         [SettingPropertyBool("Firewood Ks Season", HintText = "with Town Folk Firewood under the start calibration (the townsfolk's basket of the estates): the season counts the same way as without it - in summer the townsfolk burn half (cooking only), in winter more by the bite of winter - instead of the full winter-and-spring measure all summer long (off = summer burns as much as spring, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods for the townsfolk (part 2)")]
+        [SettingPropertyGroup("Goods for the townsfolk")]
         public bool FirewoodKsSeason { get; set; } = true;
 
         [SettingPropertyBool("Firewood Ks Supply Cap", HintText = "with Town Folk Firewood under the start calibration: the townsfolk want only as much firewood as the villages really bring to their town's market (the wood sold there by village carts and grown on the townsfolk's own fields, the last 7 days; days not yet seen after loading are filled from the plan of the districts), beyond what the town's smiths, bloomeries and workshops use each day, plus a seventh of the wood already lying on the stall above the craftsmen's stock - their wish grows only with the wood that truly comes (off = the full measure of a kilo and a half a head whether the wood comes or not, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods for the townsfolk (part 2)")]
+        [SettingPropertyGroup("Goods for the townsfolk")]
         public bool FirewoodKsSupplyCap { get; set; } = true;
 
         [SettingPropertyBool("Firewood Ks Price Demand", HintText = "with Town Folk Firewood under the start calibration: the price of wood in a town counts the townsfolk's firewood by the season - half in summer, more in winter by the bite of winter - instead of the same full measure all year; it does not follow the wood that comes, so a town short of wood still pays well for it and draws the carts (off = the full measure in the price all year, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods for the townsfolk (part 2)")]
+        [SettingPropertyGroup("Goods for the townsfolk")]
         public bool FirewoodKsPriceDemand { get; set; } = true;
 
         [SettingPropertyBool("Firewood Mine Wood Keep", HintText = "with Bloomery At Mine under the start calibration: the stock of wood a town keeps for its own craftsmen, below which neither firewood nor building works take any, counts the wood the bloomeries of the mines trading at this town need beyond the woods of their district, and not only what they managed to buy - the townsfolk's fires and the builders no longer take the mines' charcoal (off = only what the bloomeries bought, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods for the townsfolk (part 2)")]
+        [SettingPropertyGroup("Goods for the townsfolk")]
         public bool FirewoodMineWoodKeep { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Folk Guard Normal Share Max", 0.000f, 0.200f, "0.000", HintText = "with Folk Circulation Guard: when the steward of the realm's coin decides whether the hoard tax should rise or fall, the common folk's normal savings count as at most this part of all the gold in the world (0.064 = 6.4%). New goods to buy raise the folk's normal savings, and without this limit the steward grew lenient while their purses kept swelling. What each class pays is still counted above its own normal level (0 = no limit, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (part 3)")]
+        [SettingPropertyGroup("Trade pays its way")]
         public float FolkGuardNormalShareMax { get; set; } = 0.064f;
 
         [SettingPropertyFloatingInteger("Folk Guard Share Fuse", 0.000f, 0.300f, "0.000", HintText = "with Folk Circulation Guard: a safety fuse - while the common folk and the villagers together hold more than this part of all the gold in the world, the hoard tax rises a little each day (3%) even inside its usual band, up to 3.7 times the usual rate (where the steward stood before the fuse existed - an emergency tax, not a new level); the fuse never lowers the tax and does nothing while Folk Guard No Memory is on (0 = off)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (part 3)")]
+        [SettingPropertyGroup("Trade pays its way")]
         public float FolkGuardShareFuse { get; set; } = 0.09f;
 
         [SettingPropertyBool("Crown Keeps Valve Share", HintText = "emergency lever, off by default: while the realms' treasuries hold less than Folk Guard Crown Target of all the gold in the world, part of the crown's share of the town purses' surplus (five times the shortfall, at most half) is laid by in the treasury's reserve instead of being handed to the houses as rents the same day. It is taken only from what is left for the rents - never from the wage refund, the aid to houses or any other payment - and not on a day the crown borrows from the Iron Bank (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (part 3)")]
+        [SettingPropertyGroup("Trade pays its way")]
         public bool CrownKeepsValveShare { get; set; } = false;
 
         [SettingPropertyBool("Village Tribute From Sutlers", HintText = "the coin soldiers in the field spend with the sutlers of a nearby village is split the way all village takings are: the lord of the village takes his tax by his decree (the same rule as when the village cart comes home), the rest stays in the village purse; a village of the soldiers' own house keeps all of it (off = all of it to the village purse, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (part 3)")]
+        [SettingPropertyGroup("Trade pays its way")]
         public bool VillageTributeFromSutlers { get; set; } = true;
 
         [SettingPropertyBool("Town Market Toll", HintText = "a market toll: when a village cart or a caravan sells its goods to a town or a castle it pays a small part of the takings - half to the head of the house that holds the town, half to the reserve of the realm's treasury (no realm - all to the lord; no living lord - his half to the town's purse). One rule for every cart and caravan, the player's own included; caravans on a material contract are free (their dues are paid at the source), and so is a caravan selling out before it is broken up (off = no toll, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (part 3)")]
+        [SettingPropertyGroup("Trade pays its way")]
         public bool TownMarketToll { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Town Market Toll Rate", 0.000f, 0.200f, "0.000", HintText = "with Town Market Toll: the toll on a village cart's takings (0.04 = 4%)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (part 3)")]
+        [SettingPropertyGroup("Trade pays its way")]
         public float TownMarketTollRate { get; set; } = 0.04f;
 
         [SettingPropertyFloatingInteger("Town Market Toll Caravan Rate", 0.000f, 0.200f, "0.000", HintText = "with Town Market Toll: the toll on a caravan's takings (0.02 = 2%; caravans already pay duty when they buy, so their margin is thin)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (part 3)")]
+        [SettingPropertyGroup("Trade pays its way")]
         public float TownMarketTollCaravanRate { get; set; } = 0.02f;
 
         [SettingPropertyBool("Harvest Fairs", HintText = "a harvest fair: after the harvest every land holds a two-week fair in its richest town, one land after another from the south to the north (none in a year without a harvest). More buyers come, so that town pays better for trade goods and livestock (not tools or arms) - the money is the town's own, nothing is made from nothing - and every village cart and caravan selling there pays a 1% fair fee to the town's purse (off = no fairs)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (part 3)")]
+        [SettingPropertyGroup("Trade pays its way")]
         public bool HarvestFairs { get; set; } = true;
 
         [SettingPropertyBool("Town Ground Rent", HintText = "a third of the rent the working folk and the craftsmen pay for their houses goes to the head of the house that holds the town as ground rent; the other two thirds still go to the townsmen who own the houses (off = all of it to the townsmen, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (part 3)")]
+        [SettingPropertyGroup("Trade pays its way")]
         public bool TownGroundRent { get; set; } = true;
 
         [SettingPropertyBool("Caravan Sell Where Dear", HintText = "a caravan sells its trade goods where it makes a profit: entering a town it sells, a few pieces at a time and at most half of each stack, every piece whose price there is above what the caravan paid for it plus its share of the caravan's wages for the days on the road. The price counts after the market toll. Goods it carried before the game was loaded are valued at the most the merchants could have paid for them (their worth times the average price level of the realm's towns, or the price in the merchants' own trade log if higher). It sells at a loss only when it has no way out: the goods have lain in its packs for over 30 days, food is going off (over 7 days), it has no coin left for three days of wages, its packs are over their load - and then only as much as brings them under it - or it is being broken up. Unless it is being broken up or has no coin for wages, it sells at a loss only a little at a time: in one town on one day the price level of those goods may fall by at most 30% from where it stood before the first such sale, and no piece goes for less than 0.6 of its worth - the rest waits for the next town. It does not buy back at the same visit what it has just sold, the town pays only from its purse above the merchants' reserve and at most a twentieth of that in a day, and bulk raw goods, animals and horses keep their own rules (off = Banner Kings sells one or two pieces a visit, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (part 3)")]
+        [SettingPropertyGroup("Trade pays its way")]
         public bool CaravanSellWhereDear { get; set; } = true;
 
         [SettingPropertyBool("Caravan Profit To Owner", HintText = "once a day a notable's caravan without a hero at its head hands the notable all the coin it holds above what it keeps for trade: 10,000, or a month of its wages if that is more (with Caravan Clan Settlement on, the caravans of lords, of their companions and yours are settled by their house instead - see there). It works only with the Banner Kings realistic caravan income, which otherwise pays the owner only when the caravan calls at his home; a caravan being broken up or in a battle keeps its purse, and a notable's gold above his usual band still goes to his market town for influence, as before (off = the profit reaches the owner only when the caravan calls at his home, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (part 3)")]
+        [SettingPropertyGroup("Trade pays its way")]
         public bool CaravanProfitToOwner { get; set; } = true;
 
         [SettingPropertyBool("Caravan One Working Capital", HintText = "one rule for the working capital of a merchant's caravan (a caravan settled by its house under Caravan Clan Settlement already has one). The 10,000 it used to keep in coin (or a month of wages, if more) and the stock it was allowed to carry on top of that are counted together as its working capital - about 15,000 for an ordinary caravan - and it may hold it as coin or as goods, as trade demands. It buys while its goods at cost are below that capital less the coin it must keep for wages (about twice the old load), and once a day hands its owner only what its coin and goods together are worth above the capital, never dipping into the coin kept for wages (Caravan One Capital Floor Wage Days). Banner Kings' own deposit of everything above 10,000 at the owner's town is switched off for these caravans, so there is one rule. Needs Caravan Profit To Owner. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (part 3)")]
+        [SettingPropertyGroup("Trade pays its way")]
         public bool CaravanOneWorkingCapital { get; set; } = true;
 
         [SettingPropertyBool("Caravan One Capital Buys From Own Coin", HintText = "with Caravan One Working Capital: the bigger load is bought with the caravan's own kept profit. Up to its old load a caravan buys as before; beyond it, it buys only with coin it holds above the coin kept for wages, so its capital grows from what it earns over some weeks and not from its owner topping up an emptied purse. Off = it may spend its purse down on the bigger load and the owner (and behind him his town) refills it", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (part 3)")]
+        [SettingPropertyGroup("Trade pays its way")]
         public bool CaravanOneCapitalOwnCoin { get; set; } = true;
 
         [SettingPropertyInteger("Caravan One Capital Floor Wage Days", 1, 30, "0", HintText = "with Caravan One Working Capital: how many days of wages a merchant's caravan keeps in coin on top of the 5,000 below which its owner must top it up. Neither the daily profit handed to the owner nor a purchase beyond the old load takes its purse below this, so the wages of a road are paid from the caravan's own coin (1 = one day of wages)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (part 3)")]
+        [SettingPropertyGroup("Trade pays its way")]
         public int CaravanOneCapitalFloorWageDays { get; set; } = 7;
 
         [SettingPropertyBool("Caravan Clan Settlement", HintText = "once a day the caravans of lords, of their companions and yours - whose wages the house pays - send the house what they have earned: what the caravan is worth (coin plus its goods, counted at what it paid or at the market if that is lower) above what it was given to trade with (15,000 for yours, 10,000 for a lord's; more for armed and sea caravans), but never so much that its coin falls below 5,000 and a day of wages. It is paid with the house's daily income ('Caravan income' in the clan finances) and replaces the game's 10% a day and the Banner Kings deposit at the owner's home, so nothing is paid twice; notables' caravans keep their own rule (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (part 3)")]
+        [SettingPropertyGroup("Trade pays its way")]
         public bool CaravanClanSettlement { get; set; } = true;
 
         [SettingPropertyBool("Caravan Reports", HintText = "messages about your caravans: what they sent you each day, a warning when a caravan has been worth less than you put in for a week (what it sold, bought and cost you), and once a week a summary of your caravans and workshops (off = no messages; the log still has the daily report)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (part 3)")]
+        [SettingPropertyGroup("Trade pays its way")]
         public bool CaravanReports { get; set; } = true;
 
         [SettingPropertyBool("Caravan Payout After Top Ups", HintText = "A caravan's daily payout first pays back what your clan (or a lord's clan) put into its purse to keep it above 5,000. Only the rest is profit: trade skill, Great Investor renown and the profit message come from profit only. The coin your clan gets is the same. Off = all of it counts as profit, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (part 3)")]
+        [SettingPropertyGroup("Trade pays its way")]
         public bool CaravanPayoutAfterTopUps { get; set; } = true;
 
         [SettingPropertyBool("Village Cart Brings Goods", HintText = "what a village could not buy in its own market town - salt, tools, flax and linen, pots, beer - it buys when its cart sells the village's produce in another town or castle: up to seven days of the village's need from that stall, paid from the village purse (off = only the market town, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (part 3)")]
+        [SettingPropertyGroup("Trade pays its way")]
         public bool VillageCartBringsGoods { get; set; } = true;
 
         [SettingPropertyBool("Village Cloth Half Reserve", HintText = "with Village Cloth Above Reserve: where linen is cheap in the market (its price below the usual), the villagers may buy linen above half of the stock the town keeps for the army's clothing instead of only above all of it (off = above all of it, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (part 3)")]
+        [SettingPropertyGroup("Trade pays its way")]
         public bool VillageClothHalfReserve { get; set; } = true;
 
         [SettingPropertyBool("Workshop Pace By Market", HintText = "a trade workshop in a town (a notable's or a lord's) works at the pace of its market: more hands where the town has more people than the usual town (at most four times, at least a third), and a little faster where what it makes is dear in that town, slower where it is cheap (the square root of the price, between 0.7 and 1.4); the whole at most four times the usual pace. More cycles take more raw goods from the stall and pay more wages, as if more men were hired. Weapon and armour lines, lines without raw goods, the town's hidden artisans, castles and your own workshops keep the usual pace (off = the usual pace everywhere, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people")]
         public bool WorkshopPaceByMarket { get; set; } = true;
 
         [SettingPropertyBool("Workshop Retool By Price", HintText = "a notable's trade workshop that has lost money for 60 days or more changes its trade to the one that earns most at its own town's prices after wages - only a trade whose raw goods grow in the town's villages, lie on its stall or come by a materials contract, only if it earns clearly more (by 30%, and at least 10 a day; a trade the town already has counts a fifth less for each such workshop), and the owner pays the new tools to the town's craftsmen from his own purse. At most three workshops a day in the world, one a town in 30 days; a smithy may be chosen (it is the only maker of tools). When a workshop goes bankrupt or is taken from you, the new trade is the best one at the town's prices when it earns a quarter more than the game's pick. Your own workshops, smithies and mines never change by this rule (off = trades change only by bankruptcy, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people")]
         public bool WorkshopRetoolByPrice { get; set; } = true;
 
         [SettingPropertyBool("Workshop Retool Fair Score", HintText = "with Workshop Retool By Price (and No Town Mines): a trade is judged the way its workshop will really be paid - the town pays for a cycle's wares at most their raw goods and wages plus the master's margin - and only for as many cycles a day as the raw goods really made and lying in the market's region (the town and its neighbours within a few days) allow, shared among all the region's workshops that use them. Where the region already has workshops of that trade, what they really earned over at least 60 days caps the judgement, and each one already in the region counts a fifth less. The first week after loading an older save the rule only measures and changes nothing. With Workshop Retool Own Market, a notable who changes his workshop's trade judges it by his own town's market instead of the region's (off = the trade is judged by the middle price of its goods in the town, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people")]
         public bool WorkshopRetoolFairScore { get; set; } = true;
 
         [SettingPropertyBool("Workshop Retool Own Market", HintText = "with Workshop Retool Fair Score: when a notable changes his losing workshop's trade, the new trade is judged by his own town's market only - the raw goods its villages and workshops really make and its stall holds, shared among the town's workshops that use them, and what the town's workshops of that trade really earned - because a workshop works only from its own town's stall. A trade is not chosen unless a month of what the town itself makes of its raw goods (not what merely lies in the stall today) covers at least one full cycle of one of its lines. The fifth less for each workshop of that trade in the region, the gain needed, the owner's purse and the daily limits stay as they are; bankruptcies and mines keep the region's judgement (off = the region's raw goods and earnings, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people")]
         public bool WorkshopRetoolOwnMarket { get; set; } = true;
 
         [SettingPropertyBool("Village Hands Follow Price", HintText = "the villagers move their hands to what is dear: where eggs, fruit or honey fetch far more in the village's market town than its other crops, the village yields up to twice as much of them (the square root of how many times dearer, between 1 and 2), and as much less of its other crops by worth at the usual price - the same hands, the same work, at most 15% less of the other crops and at most 5% less grain; timber and ore (iron, silver, salt, clay) are never cut, a village with nothing else to give keeps its yield (off = the usual yields, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people")]
         public bool VillageHandsFollowPrice { get; set; } = true;
 
         [SettingPropertyBool("Village Hands Keep Short Goods", HintText = "with Village Hands Follow Price: villagers do not take hands off a crop the world is short of - one whose output the village regulator (Harvest Valve) has raised above its base because stocks are low, such as flax or papyrus - to make more eggs, fruit or honey. The shift then comes only out of the village's other crops, or does not happen at all. While the regulator is off or has not yet decided, nothing changes. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people")]
         public bool VillageHandsKeepShortGoods { get; set; } = true;
 
         [SettingPropertyBool("Court Buys Goods", HintText = "a lord's household living in a town lives off its market: up to 60% of what the head of the house spends on his court buys wine, beer, cheese, meat, fish, bread, fruit and oil (half), linen above the army's reserve, velvet and furs (a fifth) and jewels, silver, spice and pottery (the rest) from that town's stall at its price - only goods that are not dear there (price at most one and a half times the usual), never below the last few pieces, at most a quarter of a stack a day. The townsfolk get their fifth of what the court spends only from the part that pays for service, not for goods (off = the court pays the town in coin only, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people")]
         public bool CourtBuysGoods { get; set; } = true;
 
         [SettingPropertyBool("Crown Court Goods", HintText = "the king's household in the capital buys the same goods from the capital's stall, paid by the treasury from what is left for the rents that day (never from the wage refund or the reserve); what it does not spend goes to the rents as before (off = no royal household purchases, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people")]
         public bool CrownCourtGoods { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Crown Court Share", 0.00f, 0.50f, "0.00", HintText = "with Crown Court Goods: the part of what is left for the rents that the king's household may spend on goods each day (0.05 = 5%)", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people")]
         public float CrownCourtShare { get; set; } = 0.05f;
 
         [SettingPropertyBool("Men Upgrade Orders", HintText = "when soldiers who could carry better kit find no better piece on the stall although their rank allows one, they order it: one order a band a day for the next tier from that town's smiths, at most five pieces, the same order not again for a week (off = no orders, as before). The daily line also tells apart soldiers already at the ceiling of their rank and soldiers held back by an empty stall", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people")]
         public bool MenUpgradeOrders { get; set; } = true;
 
         [SettingPropertyBool("Build Wood Half Reserve", HintText = "with Build Wood Above Craft Stock: where timber is cheap in the town (its price below the usual), building works may buy timber down to half of the stock the smiths and bloomeries need (at least 20 loads) instead of only above all of it; where timber is dear the whole stock stays for the crafts (off = above all of it, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people")]
         public bool BuildWoodHalfReserve { get; set; } = true;
 
         [SettingPropertyBool("Town Crafts After Workshops", HintText = "the town's own fullers, weavers and tanners (Town Crafts Enabled) work up what is left on the stalls after the town's trade workshops have run their day, not before them: a notable's weavery or tannery, which pays for its flax, hides or wool, its wages and its upkeep, buys first at the morning price, and the town's craftsmen take the rest - they have hands to spare and lose nothing by waiting. The food crafts of Start Calibration keep their place. Off = the town's craftsmen take first, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people")]
         public bool TownCraftsAfterWorkshops { get; set; } = true;
 
         [SettingPropertyBool("Cloth Demand From Offtake", HintText = "the price of leather and linen in a town (Raw Price By Use) also counts what really leaves its stalls each day for the army's clothing, the smiths' repairs, the villages buying in their market town and the lords' courts (average of about two weeks, read from the goods ledger - needs Goods Ledger Enabled and the log on; with either of them off the measure stops and leather and linen prices go back to the old rule within about a week), not only what the townsfolk and the armourers use: leather and linen are dear where they are worn out, so the tanners and weavers can pay for their hides and flax. Where Start Calibration already prices the villages' basket and the courts, only the army's clothing and the repairs are added there, so nothing is counted twice. Only the price changes - the stock caravans keep and the stall reserves stay as they are. Off = only the townsfolk and the armourers count, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people")]
         public bool ClothDemandFromOfftake { get; set; } = true;
 
         [SettingPropertyBool("Build Clay For Potters", HintText = "building works (the lord's, the townsfolk's and the commons') take clay off the market only above what the town's pottery workshops use in Caravan Bulk Stock Days; below it the works buy the other materials or wait, so the potters are not left without clay. The town's own potters of Start Calibration, who work before the workshops, also take clay only above it. Off = the works and the town's potters take clay down to the last pieces, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people")]
         public bool BuildClayForPotters { get; set; } = true;
 
         [SettingPropertyBool("Cloth Export In Price", HintText = "with Cloth Demand From Offtake: the price of leather and linen in a town also counts what merchants really carry away from its stalls each day - caravans buying there (hired ones included) and the merchants' carts sent from other towns (average of about two weeks, read from the goods ledger - needs Goods Ledger Enabled and the log on). Once a week of it is measured, the town's own tanners and weavers (Town Crafts Enabled) work for what their own market pays - the merchants who carry leather and linen away pay the town's price, and that price now holds what they carry away - instead of the best price of a town short of them far away, which none of them is paid and which every tanner and weaver around counted for himself. Only the price and the craftsmen's reckoning change - no coin or goods move differently. Off (or Goods Ledger off) = tanners and weavers reckon the export price (Tanner Export Price, Weaver Export Price) and the town price does not count the merchants, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people")]
         public bool ClothExportInPrice { get; set; } = true;
 
         [SettingPropertyBool("Daily Life Measure", HintText = "Daily life (a measure only): every day the people of each village and town are reckoned by estate - slaves, peasants, labourers, craftsmen, merchants, gentry and the great houses - with their daily table in kilograms (own fields and the market) and their Livelihood: how many times over they can afford the bare survival basket of bread, pottage, salt and fuel at local prices, for each estate, village, town, district, realm and the whole world, with the income per head. Written to the log and to stany-dostatek.csv only - nothing in the game changes (no coin, goods, prices, prosperity or AI). Off = no measure, as before", RequireRestart = false)]
@@ -10531,327 +10531,327 @@ namespace Armoury
         public bool DebtSlavery { get; set; } = true;
 
         [SettingPropertyBool("Start Calibration", HintText = "Start calibration (the plan only): once a week the hands and the land of every district - the game village, its side villages and the fields of the townsfolk - are reckoned with one table of what a worker makes on his land, and who does what is chosen the way families choose it: where the work pays best after the cost of the herd, the boat or the grove. The plan itself only writes the log and ks-plan.csv; the game changes only once the calibration is started - by itself after about five weeks of survey with Start Calibration Auto Arm (on), or with Arm This Save and Confirm. On a save where the calibration was already applied, off = from the next day the villages produce as before (the state stays in the save)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool StartCalibration { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Start Calibration Map Inertia", 1.00f, 2.00f, "0.00", HintText = "with Start Calibration: how much better another work must pay before a block of land leaves the work the map gives it (1.25 = 25% better, Jeff's threshold; 1.0-2.0)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public float StartCalibrationMapInertia { get; set; } = 1.25f;
 
         [SettingPropertyBool("Start Calibration Town Fields", HintText = "with Start Calibration: the peasants of a town, half the work of its slaves and a fifth of its labourers at harvest till the fields around the stronghold (the town's own land, like the agro-towns of old); off = towns have no fields of their own", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool StartCalibrationTownFields { get; set; } = true;
 
         [SettingPropertyBool("Start Calibration Switch Rule", HintText = "with Start Calibration applied: a village part changes its work only when another work has paid at least 25% better for about 60 days, one part of a district at a time, within the land of that part and at most 5% of the region's hands a season; the village pays for the timber, tools and stone really bought at its market town's stall and for the town craftsmen who make the new gear (no coin or no material on the stall - the change waits) and the hands move over 60 days (vineyards, groves, orchards and date palms a year). Off (default for the first season) = the works stay as the calibration set them and the pressure to change is only measured in the log", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool StartCalibrationSwitchRule { get; set; } = false;
 
         [SettingPropertyBool("Start Calibration Autotest Apply", HintText = "FOR THE AUTOTEST ONLY: at the first finished plan built on 28 days of the goods ledger the calibration is applied to the running game (village output from hands and land, town fields, the switching rule, the granary floor, the people's daily basket at the market and the town food crafts). Works only while the CrashScribe autotest is running; in a normal game it does nothing", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool StartCalibrationAutotestApply { get; set; } = false;
 
         [SettingPropertyBool("Start Calibration Arm This Save", HintText = "Step 1 of 2 (Ironman safe): marks THIS save for the start calibration. The next day the save remembers it (campaign id, day, plan, land file) and this switch turns itself off again, so another save is never touched. Needs a plan built on 28 days of the goods ledger in this session, Daily Life Measure, Bk Recipe Yield By Workshop and Whale Meat From Whalers Only, and not in winter (unless Ks Land Gate is on and Ks Granary No Floor is off). Nothing in the game changes yet", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool StartCalibrationArmThisSave { get; set; } = false;
 
         [SettingPropertyBool("Start Calibration Confirm", HintText = "Step 2 of 2: on a save marked with Arm This Save (a later day, the same plan and land file) and after at least 7 days of weekly plans on it, the calibration starts the next day: for 14 days the villages move from today's output to what their hands make on their land, then the people's daily basket comes to the market over 14 days, and the stalls get their starting prices. In a campaign it also needs the famine gate (Ks Land Gate) and the hard safeguards (Ks Hard Gates); with Start Calibration Auto Arm the save starts by itself and this switch is not needed. Cannot undo goods already made and sold, nor gold that changed hands in trade. To undo later switch Start Calibration off (from the next day output and demand are as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool StartCalibrationConfirm { get; set; } = false;
 
         [SettingPropertyBool("Start Calibration Auto Arm", HintText = "with Start Calibration: the calibration arms itself on a running campaign the first time it is loaded with this version and only surveys at first - 28 days of the goods ledger, then 7 days of finished weekly plans (the survey is kept in the save from one session to the next) - and checks its safeguards (the famine gate of every land, no goods from nowhere in the ledger, the village layout, not in winter unless the old granary floor is on). When all pass it starts by itself with the usual ramp: 14 days in which the villages move to what their hands make on their land, then 14 days in which the people's daily basket comes to the markets. Nothing changes before that. Off = only Arm This Save and Confirm start it. To undo at any time switch Start Calibration off (from the next day output and demand are as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool StartCalibrationAutoArm { get; set; } = true;
 
         [SettingPropertyBool("Ks Land Gate", HintText = "with Start Calibration applied: the famine gate of every land - when a village of a land starts to run out of food because of the calibration (its granary is nearly empty and it eats a tenth less, it is not being raided, looted or besieged right now, and the old harvest rule would have fed it better), or the land's granaries fall by more than 1% of its need a day for 7 days in a row once they have lost Ks Land Gate Loss Days under the calibration or hold less than Ks Land Gate Reserve Days, that land alone - and the villages that trade in its towns - goes back to the old village output, granary, market and food carts from the next day; the rest of the realm keeps the calibration. A second try comes only by hand: switch Start Calibration off and on again (the whole realm ramps in again). Off = the calibration cannot start in a campaign (as before); once it has started in a campaign the gate keeps working - deaths from hunger cannot be undone, so only Start Calibration off stops it", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsLandGate { get; set; } = true;
 
         [SettingPropertyInteger("Ks Land Gate Reserve Days", 0, 728, "0", HintText = "with Ks Land Gate: a land whose granaries hold less than this many days of its need counts a fall from the first day (full granaries hold two years; 364 = half of them - lands already emptied by war). 0 = always - then almost every land would go back within a week, because honest granaries without the old floor fall slowly where the land cannot feed itself", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public int KsLandGateReserveDays { get; set; } = 364;
 
         [SettingPropertyInteger("Ks Land Gate Loss Days", 0, 364, "0", HintText = "with Ks Land Gate: how many days of a land's need its granaries may lose under the calibration before a fall of more than 1% a day for 7 days sends that land back - counted from the day the calibration started, only on days it fed the land less than the old harvest rule would have (granaries filling up again count back; losses to raids do not count). 91 = one season of the land's two-year store, so the winter reserve stays nearly whole. 0 = any loss (the strict rule)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public int KsLandGateLossDays { get; set; } = 91;
 
         [SettingPropertyBool("Ks Land Gate Exact Loss", HintText = "with Ks Land Gate: on days the calibration fed a land less than the old harvest rule would have, count as the land's granary loss only what the calibration itself took - in each village, the fall of its granary up to how much less the calibration fed it that day than the old harvest rule would have; spoilage, winter and poor soil that the old rule would not have covered either do not count, and the fall of more than 1% a day over 7 days uses the same measure. Off = the whole fall of the land's granaries on days the calibration fed the land less than the old rule (as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsLandGateExactLoss { get; set; } = true;
 
         [SettingPropertyBool("Ks Hard Gates", HintText = "with Start Calibration: before the calibration starts in a campaign (by itself or with Confirm) the goods ledger must show at most 2 pieces a day of any good appearing from nowhere (daily ticks of unknown origin) and of food lost with removed parties over the last 7 full days, and the free food of supply convoys and Banner Kings parties must be shut off; until then it keeps waiting and the log says why. Off = only the older checks", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsHardGates { get; set; } = true;
 
         [SettingPropertyBool("Ks No Fish From Perk", HintText = "with Start Calibration: the Night Raider perk of a town's governor (War Sails) conjures fish each day for every village trading with that town (about 100 to 150 fish a day across the world, from no boat and no fisherman). While the calibration only surveys, those fish are written in the goods ledger as a known source and the game is unchanged; once it is applied the perk no longer makes them - fish come only from fishermen's hands (in a land sent back by the famine gate the perk works as before). Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsNoFishFromPerk { get; set; } = true;
 
         [SettingPropertyBool("Start Calibration Auto Arm Autotest", HintText = "FOR THE AUTOTEST ONLY: while the CrashScribe autotest runs, the calibration takes the same self-arming path as a normal campaign (Start Calibration Auto Arm: arm on the first day, survey, safeguards, then start by itself) instead of starting at the first finished plan; the same as the file armoury-ks-auto.flag. In a normal game it does nothing", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool StartCalibrationAutoArmAutotest { get; set; } = false;
 
         [SettingPropertyBool("Ks Patrol Grain From Town", HintText = "with Start Calibration: the 15 to 30 grain the game gives every new town patrol from nothing. While the calibration only surveys, that grain is written in the goods ledger as a known source and the game is unchanged; once it is applied the grain comes out of the home town's food stocks (nothing from nothing; a town without the stock still gives it, written as such; in a land sent back by the famine gate as before). Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsPatrolGrainFromTown { get; set; } = true;
 
         [SettingPropertyBool("Ks Bk Ports In Ledger", HintText = "with Start Calibration: the fish that Banner Kings' town ports and harbours catch each day (paid from the town's gold) are written in the goods ledger under their own name instead of 'daily ticks of unknown origin', so the safeguard before the calibration starts counts only goods that truly come from nowhere. Ledger only - nothing in the game changes. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsBkPortsInLedger { get; set; } = true;
 
         [SettingPropertyBool("Ks Arm Mature From Use", HintText = "with Start Calibration Auto Arm: the 7 days of finished weekly plan the calibration waits before it starts by itself are counted from the first day that finished plan is actually in use, not from the last day of the data it was made from - so it starts at the earliest 28 + 7 days after it armed itself, as announced when it arms (off = 2 days earlier, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsArmMatureFromUse { get; set; } = true;
 
         [SettingPropertyBool("Ks Food Carts", HintText = "with the calibration applied: a town short of food buys grain, fish, meat, cheese, salt and the other foods in a town of the same market that has more than it needs, and the cart goes for as many days as the road (by sea a ship is four times faster and much cheaper than a cart). The buying town pays the selling town for every piece and the carters of the seller's villages (by sea - its dock hands) for the haul, only when the merchants gain on it, and never below half of the town merchants' reserve. Fish, meat, fruit and the other perishables go at most 7 days and lose a little on the way; off = no new food carts (carts on the road still arrive)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsFoodCarts { get; set; } = true;
 
         [SettingPropertyBool("Ks Food Carts Consign", HintText = "with Ks Food Carts: town merchants carry food on their own credit - the goods leave the selling town unpaid and the seller pays the carters or the ship's crew; on arrival the buying town pays what it has above half of its merchants' reserve at the price of its own stall, and the rest is written down as a bill it pays off day by day, oldest first. A town with a bill older than Ks Consign Overdue Days gets no new food carts until it pays; a war between the two towns cancels the bill (the merchants lose it). Gold only moves between the two towns and the carters - nothing is made or lost; off = the buying town pays everything when the cart sets out, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsFoodCartsConsign { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ks Consign Floor Share", 0.00f, 1.00f, "0.00", HintText = "with Ks Food Carts Consign: a town pays for food on arrival and pays off its food bills only from gold above this share of its merchants' reserve", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public float KsConsignFloorShare { get; set; } = 0.5f;
 
         [SettingPropertyFloatingInteger("Ks Consign Source Exposure", 0.00f, 1.00f, "0.00", HintText = "with Ks Food Carts Consign: a selling town lets out on credit (goods on the road, their haul and bills not yet paid) at most this share of its gold", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public float KsConsignSourceExposure { get; set; } = 0.5f;
 
         [SettingPropertyInteger("Ks Consign Overdue Days", 1, 364, "0", HintText = "with Ks Food Carts Consign: a town whose oldest food bill is older than this many days gets no new food carts until it has paid it", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public int KsConsignOverdueDays { get; set; } = 30;
 
         [SettingPropertyFloatingInteger("Ks Consign Rate Share", 0.00f, 0.50f, "0.00", HintText = "with Ks Food Carts Consign: a town that owes food bills pays at least this share of its merchants' daily earnings towards them every day, oldest first, even when its gold is below half of its merchants' reserve; the gold goes to the towns it owes. 0 = only from gold above that floor, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public float KsConsignRateShare { get; set; } = 0.15f;
 
         [SettingPropertyInteger("Ks Consign Rate Release Days", 0, 364, "0", HintText = "with Ks Consign Rate Share: a town that paid its full daily share today and whose food bills that share would pay off within this many days gets food carts again even with an overdue bill. 0 = an overdue bill always stops food carts, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public int KsConsignRateReleaseDays { get; set; } = 91;
 
         [SettingPropertyBool("Ks Ship By Days", HintText = "with Ks Food Carts: a food cart goes by ship whenever the ship arrives sooner in days (the sea route counted at ship speed plus a day in port), not only when the sea route is shorter; the weekly plan reads the same days; off = by ship only when the land road is much longer, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsShipByDays { get; set; } = true;
 
         [SettingPropertyBool("Ks Far Always", HintText = "with Ks Food Carts: a town short of food also asks up to 8 towns further away that have food to sell (within the days a cart may travel), not only when none of the 12 nearest can sell; off = further towns only when the nearest have nothing, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsFarAlways { get; set; } = true;
 
         [SettingPropertyBool("Ks Rel Keep", HintText = "with Ks Food Carts: when the whole market is short of a food, a selling town keeps only about as many days of it as the market's middle town has (never less than half of its target) and sells the rest of its grain and salt and two thirds of the rest of its spare food; off = it always keeps a quarter more than its target and sells half of the rest, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsRelKeep { get; set; } = true;
 
         [SettingPropertyBool("Ks Dest Value", HintText = "with Ks Food Carts: the merchants judge a cart and the buying town pays for it at one price - the stall price of the buying town as it falls with every piece put on the stall, never more than three times the starting price; off = today's stall price for every piece, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsDestValue { get; set; } = true;
 
         [SettingPropertyBool("Ks Carts Budget By Need", HintText = "with Ks Food Carts: the food every town needs most - the shortest stock in days of its target - is served first, whatever the food, so a town's purse and a seller's credit are not eaten up by grain and fish before cheese, butter, grapes, olives and salt get a turn; off = food by food in a fixed order, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsCartsBudgetByNeed { get; set; } = true;
 
         [SettingPropertyBool("Ks Famine Priority", HintText = "with Ks Food Carts: a town whose grain, fish or meat stall holds less than half of its target in days (the North and the Wall in a hard winter, a besieged land's neighbours) gets the first claim on every seller in reach, by land or by sea - still paid for in full, on credit like every other cart; off = no famine priority", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsFaminePriority { get; set; } = true;
 
         [SettingPropertyBool("Ks Corridors Credit", HintText = "with Ks Land Gradient and Ks Food Carts Consign: the weekly plan counts the land routes as the merchants run them on credit - the days from the towns that need food to the three towns with most to spare, what the buying towns can pay above half of their reserve, and what the selling towns can carry on credit; off = the gates between lands and one purse per buying land, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsCorridorsCredit { get; set; } = true;
 
         [SettingPropertyBool("Ks Lot Price Pow", HintText = "with Ks Food Carts: the price of a whole cart load is reckoned from the game's own price formula piece by piece with two price checks instead of three sampled prices (the same money, closer to the exact sum); off = three sampled prices, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsLotPricePow { get; set; } = true;
 
         [SettingPropertyBool("Ks Carts Min Lot True Demand", HintText = "with Ks Food Carts: the smallest food cart the merchants send is half a day of what the buying town really buys (at least 5), also where its stall stands empty - before, a hungry town asking for up to two and a half times its daily need for a while also refused every offer below one and a quarter days of its need, so small sellers never served the towns that lacked most; off = the smallest cart grows with the town's extra order, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsCartsMinLotTrueDemand { get; set; } = true;
 
         [SettingPropertyBool("Ks Land Gradient", HintText = "with Start Calibration: the weekly plan sees the road - where food must come from far away it is dearer by the cost of the haul, so the peasants there grow more of it and their basket costs more, and where it cannot be sold it is cheaper. It counts what people there really pay for, and one purse per land for all its imports. The work of a hand stays the same, only how many hands work at each thing changes; off = the plan prices every market as one place", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsLandGradient { get; set; } = true;
 
         [SettingPropertyBool("Ks Alpha Net", HintText = "with Start Calibration: the plan gives each village only the money it really has for its basket - its takings plus haulage pay, less the war levy, dues and taxes on its savings - and what it cannot buy and cannot grow itself it makes at home from its own staple that feeds best (grain, fish, game or dates), as much as its hands and free land really yield; eggs, honey, carrots, apples and farm animals nobody buys stay on the village's own table; off = takings only and the plan's market correction as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsAlphaNet { get; set; } = true;
 
         [SettingPropertyBool("Ks Village Paid First", HintText = "with the calibration applied: a village first buys the part of its basket the plan says it can pay for (bread and salt first, then drink, meat and the rest), and the rest only from money beyond a week of its basket and only while the stall price is low (at most 4/5 of the starting price); its old daily shopping list beyond the basket stops and the Banner Kings village market buys no food and spends only money beyond a week of the basket; off = the whole basket along the ladder and the old list, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsVillagePaidFirst { get; set; } = true;
 
         [SettingPropertyBool("Ks Village Basket At Shelf", HintText = "with Ks Village Paid First: a village buys the part of its basket the plan pays for at today's stall prices only with the money it really earns - the plan's basket money or the same reckoning made on its takings of the last four weeks (its share of the takings less the fixed dues, a twentieth kept back), whichever is less. Grain and salt are always bought in full, from savings if need be; the rest of that part is bought along the usual ladder (drink, then the cheapest meat, fish or cheese, then the rest) until that money is spent - so the last things on the ladder (yarn, cloth, leather, tools, pots) are the first to wait - and what the village could not afford stays unbought with the money in its purse. Off = the village buys the pieces the plan counted on at whatever the stall asks, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsVillageBasketAtShelf { get; set; } = true;
 
         [SettingPropertyBool("Ks Own Food First", HintText = "with the calibration applied: a village that could not buy the food the plan counted on eats from its own store waiting for the cart (grain first, at most half of each good a day) instead of sending it to market; off = it sells everything and goes without", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsOwnFoodFirst { get; set; } = true;
 
         [SettingPropertyBool("Ks Village Cheap Kcal First", HintText = "with Ks Village Basket At Shelf: after grain and salt a village buys the food the plan pays for in order of the most calories per coin at today's stall prices, so when money runs short the dearest calories wait; yarn, cloth, leather, tools and pots still come after all food. Off = drink first, then the cheapest meat, fish or cheese, then the rest, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsVillageCheapKcalFirst { get; set; } = true;
 
         [SettingPropertyBool("Ks Village Grain Spike From Surplus", HintText = "with Ks Village Basket At Shelf and Dues Medieval: when grain or salt costs more at the stall than the price the plan reckoned with, a village whose purse holds more than its rainy-day chest pays the difference from that surplus (at the pace it spends its surplus, before finer goods and communal works), so dear bread no longer eats the money for the rest of its food. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsVillageGrainSpikeFromSurplus { get; set; } = true;
 
         [SettingPropertyBool("Ks Village Own Grain First", HintText = "with Ks Village Basket At Shelf and Ks Own Food First: the grain and salt a village cannot pay for from the money it earns are first taken from its own store waiting for the cart (at most half of it a day), and only the rest is bought from its savings - a village does not sell its grain to the town to buy it back dearer. Off = the village buys all its grain and salt and eats from its store only after shopping, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsVillageOwnGrainFirst { get; set; } = true;
 
         [SettingPropertyBool("Ks Village Chest Refill", HintText = "with Ks Village Basket At Shelf and Dues Medieval: a village whose purse is below its rainy-day chest keeps back each day one part in Ds Village Chest Days of what is missing from the money for the food and things after grain and salt - at most half of that money (grain and salt are never cut) - so it slowly refills its chest and still buys the rest of its food with the other half. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsVillageChestRefill { get; set; } = true;
 
         [SettingPropertyBool("Ks Perish Reach", HintText = "with Start Calibration: fish, meat, fruit and the other goods that spoil are not counted on in a town that has none of its own and no town with plenty within 7 days by cart - its people buy other food instead; off = every town counts on every food", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsPerishReach { get; set; } = true;
 
         [SettingPropertyBool("Ks Real Offtake", HintText = "with the calibration applied: the stall price of a town counts what lords and courts really buy in that town (not a share of the whole world's armies and castles), and the town's bakers and brewers only what their hands can make; they keep 6 days of the grain and fruit people buy and make at most 4 days of bread and beer ahead; off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsRealOfftake { get; set; } = true;
 
         [SettingPropertyBool("Ks Market Control", HintText = "with the calibration applied: from two to seven weeks after the start the weekly plan sends to market what people really bought and wanted (not what they bought from their savings), so that the stalls hold their starting stock; a land whose stalls fill up and keep filling (no way out - war or no buyer) moves a tenth of that work to home work each week. After seven weeks this steering fades out over two weeks and a village changes its home work by at most 2% of its hands a week - prices and profit move the hands; off = the plan keeps its own reckoning", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsMarketControl { get; set; } = true;
 
         [SettingPropertyBool("Ks Village Buy Every2", HintText = "with the calibration applied: villages shop for their basket every second day for two days at once (half the work for the game); off = every day", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsVillageBuyEvery2 { get; set; } = true;
 
         [SettingPropertyBool("Ks Granary Release", HintText = "with the calibration applied: a village's granary floor (the old harvest formula as the least it gets) comes off after 14 days in a row in which the village bought and ate what it needed, and comes back after 3 days of short rations; the granary then counts what the village bought and ate from its store, and beer and the better table are counted the same way on both sides; off = the floor stays on, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool KsGranaryRelease { get; set; } = true;
 
         [SettingPropertyBool("Start Calibration Town Crafts", HintText = "with the calibration applied: the town's craftsmen bake bread and pies and brew beer from the grain on the stall, press wine from grapes and oil from olives, make mead from honey, pots from clay and (in Lys, Volantis, Myr, Tyrosh and Pentos) garum from fish and salt - only while the product pays for its goods and work and the stall wants it (at most a week of what the town buys); off = only the workshops do it, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration (KS)")]
+        [SettingPropertyGroup("Start calibration")]
         public bool StartCalibrationTownCrafts { get; set; } = true;
 
         [SettingPropertyBool("Ks Self Feed First", HintText = "with Start Calibration: in every land (with Ks Self Feed Everywhere; off = only the cold lands - the North, beyond the Wall, the Night's Watch lands, Skagos, the Iron Islands, Ib) a village whose people go hungry first puts its hands to the food work that feeds the most mouths per hand on its own land - barley and oats, the byre, sheep and goats, fishing, the hunt - until its own people are fed, as far as its land and hands allow; only the hands left over follow the market (furs, wool, timber). A village that buys more food with its furs than its land would grow (after its lord's and the crown's share) keeps its trappers. What is still missing comes by cart and ship, as tribute to the Wall, or not at all. Off = every hand follows the price", RequireRestart = false)]
-        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land")]
+        [SettingPropertyGroup("Feed yourself first and the yields of cold land")]
         public bool KsSelfFeedFirst { get; set; } = true;
 
         [SettingPropertyBool("Ks Self Feed Everywhere", HintText = "with Ks Self Feed First: the same rule for every village in the world, not only in the cold lands (a silk, flax or horse village that cannot buy its bread grows its own bread first); off = only the villages of the cold lands, the villages of the warm lands sell their crop and buy their bread at market", RequireRestart = false)]
-        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land")]
+        [SettingPropertyGroup("Feed yourself first and the yields of cold land")]
         public bool KsSelfFeedEverywhere { get; set; } = true;
 
         [SettingPropertyBool("Ks Self Feed Own Food Only", HintText = "with Ks Self Feed First: the rule word for word - a hungry village of the cold lands counts only the food it grows itself and puts its hands to food first, even where its furs, wool or flax would buy more grain than its fields give (in the plan: more of the Free Folk fed from their own herds, but the North, the Iron Islands and Ib a little hungrier and less meat at market); off = a village counts what its goods buy after its lord's, the church's and the crown's share, and keeps its trappers where they feed more mouths", RequireRestart = false)]
-        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land")]
+        [SettingPropertyGroup("Feed yourself first and the yields of cold land")]
         public bool KsSelfFeedOwnFoodOnly { get; set; } = false;
 
         [SettingPropertyBool("Ks Self Feed Staples", HintText = "with Ks Self Feed First: a village counts only the food its people live on - bread grain, fish, meat, cheese and butter - as feeding it; its olives, grapes, oranges, apples, honey and eggs it sells like furs, and the bread it buys is reckoned at the usual price of its land (a village of olive groves or vineyards that cannot buy its bread puts hands to grain, fish or herds, not to more olives). Off = every food counts, at the plan's price of grain", RequireRestart = false)]
-        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land")]
+        [SettingPropertyGroup("Feed yourself first and the yields of cold land")]
         public bool KsSelfFeedStaples { get; set; } = true;
 
         [SettingPropertyBool("Ks Self Feed Slow", HintText = "with Ks Self Feed First: from one weekly plan to the next the share of a village's hands that the rule moves to food grows by at most 7 in 100, and falls by at most 7 in 100 wherever those hands can stay at food without taking them from work that feeds the village better (the first plan after loading a save - without this limit), so a village does not jump from the market to its fields and back every week. Off = the full move in every plan", RequireRestart = false)]
-        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land")]
+        [SettingPropertyGroup("Feed yourself first and the yields of cold land")]
         public bool KsSelfFeedSlow { get; set; } = true;
 
         [SettingPropertyBool("Ks Plan Markets Clear", HintText = "with Start Calibration: the weekly plan settles each market - when a market as a whole has fewer hands than its townsfolk pay for and the villages have no more home work to give up, the goods it lacks grow dearer in the plan for its townsfolk (at most 7 in 100 per round of the plan, at most three times the usual price) and the plan sets the villages' hands to what is really bought. This is only the plan's reckoning: the towns' demand in the game stays what their people pay for at the usual prices, so a real shortage still shows as dear prices, empty stalls and hunger (no coin is made or lost). The plan also takes smaller price steps for a good whose price keeps swinging back and forth. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land")]
+        [SettingPropertyGroup("Feed yourself first and the yields of cold land")]
         public bool KsPlanMarketsClear { get; set; } = true;
 
         [SettingPropertyBool("Ks Plan Markets Clear Villages", HintText = "with Ks Plan Markets Clear: in the plan the villages buying at a market that lacks hands pay the same dearer price as its townsfolk, and grow more of their own food at home instead (one price for every buyer in the plan's reckoning; in the game there is always one price - the market's). Off = in the plan only the townsfolk see the dearer price; villages buy at the usual price and fall back on home work as before", RequireRestart = false)]
-        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land")]
+        [SettingPropertyGroup("Feed yourself first and the yields of cold land")]
         public bool KsPlanMarketsClearVillages { get; set; } = false;
 
         [SettingPropertyBool("Ks Plan Converge Shelf Level", HintText = "with Start Calibration: how the weekly plan reports, in the log, which goods its markets have not settled. The plan's villages make a little more than the towns buy - the stock it orders for the town stalls (before the calibration is switched on and in the first weeks after) - and that surplus spreads evenly over every good of the market, which relative prices cannot and should not remove. With this on, a good counts as settled when its supply lies between its demand and that common stall level of its market (never above what the plan ordered for the stalls); a shortage counts as before. Only the report changes - the plan, its hands, prices, coin and goods are exactly as before. Off = every good must be within 2 in 100 of its demand", RequireRestart = false)]
-        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land")]
+        [SettingPropertyGroup("Feed yourself first and the yields of cold land")]
         public bool KsPlanConvergeShelfLevel { get; set; } = true;
 
         [SettingPropertyBool("Ks Cold Land", HintText = "with Start Calibration: the one table of what a worker makes on his land gets real yields for cold land - barley and oats on snowy ground at about a third of a lowland harvest, dairy cattle kept in the byre on hay through the winter, hardy sheep and goats, rich salmon rivers and lakes - and a hunter in the cold lands needs fifteen square kilometres of wild land, because game is only as plentiful as the land (the Free Folk cannot all live by the hunt; hunters of the warm lands as before). Off = the old table", RequireRestart = false)]
-        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land")]
+        [SettingPropertyGroup("Feed yourself first and the yields of cold land")]
         public bool KsColdLand { get; set; } = true;
 
         [SettingPropertyBool("Ks Hunger Unrest", HintText = "with the calibration applied: when a town's market holds less food than its townsfolk eat in a day (any food counts - the hungry eat the cheaper food first) or the town's granary is empty, the shortfall shows as Hunger in the town's loyalty and security, in proportion to the share of the people left unfed - a starving town drifts towards revolt by the game's own rules. The game's own penalty for an empty granary is not counted twice, and the 'well fed' bonus does not apply while people go hungry. Off = only the game's own food rules", RequireRestart = false)]
-        [SettingPropertyGroup("Hunger and the town lord (KS round 4)")]
+        [SettingPropertyGroup("Hunger and the town lord")]
         public bool KsHungerUnrest { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ks Hunger Loyalty Max", 0.00f, 16.00f, "0.00", HintText = "with Ks Hunger Unrest: loyalty a town loses in a day when none of its people can eat (4 = about forty points lower in the long run, since the game draws loyalty back towards 50 by a tenth of the distance each day); less in proportion to the share left unfed", RequireRestart = false)]
-        [SettingPropertyGroup("Hunger and the town lord (KS round 4)")]
+        [SettingPropertyGroup("Hunger and the town lord")]
         public float KsHungerLoyaltyMax { get; set; } = 4f;
 
         [SettingPropertyFloatingInteger("Ks Hunger Security Max", 0.00f, 8.00f, "0.00", HintText = "with Ks Hunger Unrest: security a town loses in a day when none of its people can eat; less in proportion to the share left unfed", RequireRestart = false)]
-        [SettingPropertyGroup("Hunger and the town lord (KS round 4)")]
+        [SettingPropertyGroup("Hunger and the town lord")]
         public float KsHungerSecurityMax { get; set; } = 2f;
 
         [SettingPropertyFloatingInteger("Ks Hunger Tolerance", 0.00f, 1.00f, "0.00", HintText = "with Ks Hunger Unrest or Ks Lord Funds Food: the share of the people's food a market may lack before anyone counts as hungry (0.1 = up to a tenth missing is made up in kitchens and gardens); above it the penalty grows in proportion", RequireRestart = false)]
-        [SettingPropertyGroup("Hunger and the town lord (KS round 4)")]
+        [SettingPropertyGroup("Hunger and the town lord")]
         public float KsHungerTolerance { get; set; } = 0.1f;
 
         [SettingPropertyBool("Ks Lord Funds Food", HintText = "with the calibration applied: when a town goes hungry and its purse cannot pay the food merchants, the lord of the town pays them for the food they bring - from his gold above his war reserve and only from the part of his war chest that does not go to wages (the same pace as the bread for the poor), so he never spends faster than his war chest. The lord's coin goes only to what the merchants really deliver; the town's purse pays its own share first. Your own purse is never used. Off = the town pays alone, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Hunger and the town lord (KS round 4)")]
+        [SettingPropertyGroup("Hunger and the town lord")]
         public bool KsLordFundsFood { get; set; } = true;
 
         [SettingPropertyBool("Ks Consign Deposit", HintText = "with Ks Food Carts Consign: when a selling town has no more room to let food out on credit, the merchants of the buying town pay earnest money when the cart sets out - a share of what the load is worth at their own stall, only from gold above the floor of their reserve - and the seller carries only the rest on credit; on arrival the earnest money counts towards the price, anything paid in excess goes back (what the seller cannot repay at once becomes a bill he owes), and a cart that turns back returns it. The weekly plan counts the routes the same way. Gold only moves between the two towns - nothing is made or lost; off = the seller carries the whole load on credit or the cart does not go, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Food merchants: earnest money (KS round 5)")]
+        [SettingPropertyGroup("Food merchants: earnest money")]
         public bool KsConsignDeposit { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ks Consign Deposit Share", 0.00f, 1.00f, "0.00", HintText = "with Ks Consign Deposit: the share of what the load is worth at the buying town's stall paid as earnest money when the cart sets out (0.5 = half now, half on arrival, as in a medieval grain contract)", RequireRestart = false)]
-        [SettingPropertyGroup("Food merchants: earnest money (KS round 5)")]
+        [SettingPropertyGroup("Food merchants: earnest money")]
         public float KsConsignDepositShare { get; set; } = 0.5f;
 
         [SettingPropertyBool("Ks Corridors War Cut", HintText = "with Ks Corridors Credit: the weekly plan does not count a land route on which every town with food to spare is at war with every town that needs it - the merchants cannot trade across the war - instead of taking the nearest pair of towns of the two lands that are at peace, and it counts the sellers' credit on a route only from the towns that are at peace with the buyers; off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Food merchants: earnest money (KS round 5)")]
+        [SettingPropertyGroup("Food merchants: earnest money")]
         public bool KsCorridorsWarCut { get; set; } = true;
 
         [SettingPropertyBool("Whale Meat From Whalers Only", HintText = "slaughter in town workshops (the hidden craftsmen and the butchers) yields meat, not whale meat - until now half of all the meat in the world was whale meat cut from pigs, cows and sheep, even in towns far from any sea. Whale meat now comes only from the whalers' villages: step by step over 60 days, up to about a third of what their boats bring in is whale meat instead of fish (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1)")]
+        [SettingPropertyGroup("Goods paths")]
         public bool WhaleMeatFromWhalersOnly { get; set; } = true;
 
         [SettingPropertyBool("Bk Recipe Yield By Workshop", HintText = "the hidden craftsmen of a town brew two jugs of beer from a sack of grain, as a brewery does, instead of one - step by step over 60 days (bread stays one loaf from a sack). The second jug is bought by the town merchants at the town's price only from the coin they have to spare, otherwise it is not brewed (off = one jug from a sack, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1)")]
+        [SettingPropertyGroup("Goods paths")]
         public bool BkRecipeYieldByWorkshop { get; set; } = true;
 
         [SettingPropertyBool("Silk To Weavers", HintText = "craftsmen first: the townsfolk buy raw silk for their homes only from what lies on the stall beyond two days of work for the town's velvet weavers, so the weavers always find their silk (until now the townsfolk took about 43 of the 47 bales the world brings in each day and the weavers 3). Comes in step by step over 60 days; what lies beyond the weavers' share still goes to the homes as before, so the silk farms keep their market. The coin the townsfolk do not spend on silk stays in their purse (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1)")]
+        [SettingPropertyGroup("Goods paths")]
         public bool SilkToWeavers { get; set; } = false;
 
         [SettingPropertyBool("Velvet Town Log", HintText = "every seventh day write a line to the log with velvet town by town: whether the town has a velvet weavery, the price and how much lies on its stall, and how far the nearest weavery is - only a measure, nothing in the game changes (off = no such line)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1)")]
+        [SettingPropertyGroup("Goods paths")]
         public bool VelvetTownLog { get; set; } = true;
 
         [SettingPropertyBool("Silver Ore To Smiths", HintText = "craftsmen first: the townsfolk buy silver ore only from what lies on the stall beyond two days of work for the town's workshops that work it, so they find their ore first. Comes in step by step over 60 days. Where no workshop works silver ore (there is no mint or silversmith line yet in most towns), the townsfolk buy it as before, so the silver mines keep their market; the coin they do not spend stays in their purse (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1)")]
+        [SettingPropertyGroup("Goods paths")]
         public bool SilverOreToSmiths { get; set; } = true;
 
         [SettingPropertyBool("Planks To Building", HintText = "sawn planks go to building works: step by step over 60 days the townsfolk stop using them up at home, and the works buy planks before their other materials (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1)")]
+        [SettingPropertyGroup("Goods paths")]
         public bool PlanksToBuilding { get; set; } = true;
 
         [SettingPropertyBool("Charcoal Burners", HintText = "the woodcutters' villages burn charcoal from the wood in their own store (6.5 kg of wood for 1 kg of charcoal) whenever the charcoal from a load fetches more in their market town than the load of wood itself - when charcoal piles up it gets cheap and they stop; at most one load of wood a village a day and one village a town a day (off = nobody makes charcoal, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1)")]
+        [SettingPropertyGroup("Goods paths")]
         public bool CharcoalBurners { get; set; } = true;
 
         [SettingPropertyBool("Charcoal Burners Follow Valve", HintText = "with Charcoal Burners: when the village regulator (Harvest Valve) has cut charcoal because the world holds far more than it burns, the woodcutters heed it - the burners of a market town fire their kiln only on that share of days (cut to a tenth, one day in ten) instead of burning good timber into charcoal nobody wants wherever the local price happens to look fair. While the regulator is off or has not cut charcoal, nothing changes. Off = by the local price alone, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1)")]
+        [SettingPropertyGroup("Goods paths")]
         public bool CharcoalBurnersFollowValve { get; set; } = true;
 
         [SettingPropertyBool("Iron Ingots Off Shelf", HintText = "iron bars of every grade lying on the stall of a town or castle (sold there by you - nobody else makes them) are taken by the town's smiths once a day and worked back into iron for the forges, at the same worth; the smiths' repairs then use ore and wood instead of the bars from the stall. The bars in your own bags stay yours (off = they lie on the stall, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1)")]
+        [SettingPropertyGroup("Goods paths")]
         public bool IronIngotsOffShelf { get; set; } = true;
 
         [SettingPropertyBool("Bk Side Goods Origin", HintText = "the side goods Banner Kings gives some villages come from where they belong, step by step over 60 days: the marble of the silver mines moves to the clay and limestone pits (the world keeps as much marble), and the woodcutters make less mead only by as much mead as the towns brewed from honey the day before - in its place they bring in wild forest honey (half as much by weight, mead is honey and water). While no town brews mead, the woodcutters keep making it, so mead never runs out. Papyrus already grows only in the hot south and the gold of the West stays exhausted (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1)")]
+        [SettingPropertyGroup("Goods paths")]
         public bool BkSideGoodsOrigin { get; set; } = false;
 
         [SettingPropertyBool("Cart Price By Destination", HintText = "a village cart gets the town's going price for as much of its salt, tools, linen, pots and beer as the villages trading in that town really bought there the day before, and for as much iron bloom as the town's smiths and bloomeries use in a day; only what is beyond that sells cheaper and cheaper as the stall fills up (until now every sack was priced as if nobody would ever buy it, and a salt cart got a fraction of the town's price). Comes in step by step over 60 days (off = every piece cheaper as the stall fills, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1)")]
+        [SettingPropertyGroup("Goods paths")]
         public bool CartPriceByDestination { get; set; } = true;
 
         [SettingPropertyBool("Bulk Clay Lime Charcoal", HintText = "NEW campaign only: clay and limestone come in loads of 100 kg, like ore and timber - a load is worth ten old sacks, so their price is no longer rounded up to a whole penny (two and five times their worth); potters still take the same kilograms of clay for a pot. Charcoal keeps its lump, because smithing burns it by the lump. A campaign started without it never changes (off = sacks of 10 kg, as before). Takes effect only when a new campaign is started", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1)")]
+        [SettingPropertyGroup("Goods paths")]
         public bool BulkClayLimeCharcoal { get; set; } = true;
 
         [SettingPropertyBool("Dte Convoy No Free Food", HintText = "a lord's supply convoy (Dynamic Troop Equipment) no longer sets out with 17 sacks of every kind of food made out of thin air - convoys do not eat on the road, and the food vanished with the convoy when it reached the army (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1)")]
+        [SettingPropertyGroup("Goods paths")]
         public bool DteConvoyNoFreeFood { get; set; } = true;
 
         [SettingPropertyBool("Bk Caravan No Free Food", HintText = "Banner Kings parties that never eat on the road - slave and food caravans, militias, estates and free companies - no longer get food made out of thin air when they set out (it was never eaten and was lost with the party, or added to the granary of the town a food caravan reaches). Travellers are already handled by Travellers Real Goods; bandit chiefs eat and keep theirs (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1)")]
+        [SettingPropertyGroup("Goods paths")]
         public bool BkCaravanNoFreeFood { get; set; } = true;
 
         [SettingPropertyBool("Goods Ledger Horses", HintText = "the goods ledger in the log also counts horses, camels and pack animals as capital: one line a day by kind of horse - how many there are, who holds them, where they come from and where they go (log only, changes nothing in the game; a change takes effect after loading a save; off = not counted)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1)")]
+        [SettingPropertyGroup("Goods paths")]
         public bool GoodsLedgerHorses { get; set; } = true;
 
         [SettingPropertyBool("Ks Ledger Current Recipes", HintText = "with Start Calibration applied and Ks Real Recipes: the goods ledger in the log counts the town craftsmen's meat and ale against the recipes in force (by weight) - until now it remembered the game's old recipes and showed some 1,700 pieces a day of meat and ale 'from nothing' that were never made, so a real leak could hide in that noise (log only; off = as before)", RequireRestart = false)]
@@ -10863,251 +10863,251 @@ namespace Armoury
         public bool KsHidesByTable { get; set; } = true;
 
         [SettingPropertyBool("Dues Medieval", HintText = "the villages pay their lords and their king as they did in the Middle Ages: the lord's share, the tithe and - in war - the crown's share are taken from what the carts bring home, the moment they bring it, and a small fixed rent is paid first; nothing is taken any more as 'a share a day of whatever the village has saved' (the crown's war levy on village savings, the hoard tax, the lords' war levy from villages, the 5 percent Banner Kings village market). A village keeps three weeks of its needs and rent in its chest and spends on finer goods only what lies beyond it. The old takings fade out over Ds Ramp Days from the first day with this on (needs Town Folk Live; off by default until it is tested together with the village basket of the start calibration; off = the old rules from the next day)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
+        [SettingPropertyGroup("Medieval dues: villages")]
         public bool DuesMedieval { get; set; } = true;
 
         [SettingPropertyBool("Ds Village Cart Dues", HintText = "with Dues Medieval: the tithe (Tithe Village Share of the takings, half of it back as alms for the village poor, half to build septs) and, in war, the crown's share are taken at the cart, from the village's part of the takings, the moment the cart comes home; the crown's share is also taken from what soldiers pay a village for lodging and services. Off = the tithe is taken from the village purse once a day as before and the crown takes no share from villages", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
+        [SettingPropertyGroup("Medieval dues: villages")]
         public bool DsVillageCartDues { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ds War Share Village", 0.00f, 0.50f, "0.00", HintText = "with Dues Medieval: the crown's share of the village's part of the takings (after the tithe) for each step of war grant - one step in war (one and a half with the War Tax policy), none in peace; 0.10 = a tenth in war, as the 'ninth' of sheaves, fleeces and lambs was granted to Edward III. Nothing is taken from a village that is raided or looted, whose town or castle is besieged, or whose people go hungry", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
+        [SettingPropertyGroup("Medieval dues: villages")]
         public float DsWarShareVillage { get; set; } = 0.10f;
 
         [SettingPropertyBool("Ds Rent Arrears", HintText = "with Dues Medieval: the village's fixed rent (Village Dues Per Head Year) is paid first each day; what the purse cannot pay is written in the lord's book of arrears and paid first on the days after, instead of being lost. Off = unpaid rent is lost as before", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
+        [SettingPropertyGroup("Medieval dues: villages")]
         public bool DsRentArrears { get; set; } = true;
 
         [SettingPropertyInteger("Ds Rent Forgive Days", 0, 728, "0", HintText = "with Ds Rent Arrears: arrears older than this many days of rent are forgiven by the lord - the oldest debt goes first (0 = never forgiven)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
+        [SettingPropertyGroup("Medieval dues: villages")]
         public int DsRentForgiveDays { get; set; } = 364;
 
         [SettingPropertyBool("Ds Rent Remit Raided", HintText = "with Dues Medieval: on a day when the village's town or market town is besieged, or its people go hungry, the lord lets the day's rent go (a raided or looted village pays no rent anyway); the arrears wait. Off = the rent is due on those days too", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
+        [SettingPropertyGroup("Medieval dues: villages")]
         public bool DsRentRemitRaided { get; set; } = true;
 
         [SettingPropertyInteger("Ds Village Chest Days", 0, 90, "0", HintText = "with Dues Medieval: the village keeps this many days of its daily purchases and its rent in its chest for a black day - nothing beyond its daily needs and rent is spent below it, and the village lends to lords only from what lies above it", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
+        [SettingPropertyGroup("Medieval dues: villages")]
         public int DsVillageChestDays { get; set; } = 21;
 
         [SettingPropertyInteger("Ds Surplus Spend Days", 0, 120, "0", HintText = "with Dues Medieval: a village spends each day one part in this many of what its purse holds beyond its chest on finer goods - half on the townsfolk's list of finer goods in its market town, half at its Banner Kings village market (0 = it spends nothing beyond its daily needs)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
+        [SettingPropertyGroup("Medieval dues: villages")]
         public int DsSurplusSpendDays { get; set; } = 15;
 
         [SettingPropertyFloatingInteger("Ds Surplus Bk Share", 0.00f, 1.00f, "0.00", HintText = "with Dues Medieval: the share of a village's spending beyond its chest that goes to its Banner Kings village market; the rest goes to the finer goods in its market town (without the Banner Kings village market - all of it)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
+        [SettingPropertyGroup("Medieval dues: villages")]
         public float DsSurplusBkShare { get; set; } = 0.5f;
 
         [SettingPropertyInteger("Ds Ramp Days", 0, 112, "0", HintText = "with Dues Medieval: over how many days the old takings from village savings fade out and the crown's share at the cart and the spending beyond the chest come in, from the first day with Dues Medieval on - a running campaign (an old save) changes over step by step (0 = at once)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
+        [SettingPropertyGroup("Medieval dues: villages")]
         public int DsRampDays { get; set; } = 28;
 
         [SettingPropertyBool("Ds Communal Works", HintText = "with Dues Medieval: what a village means to spend beyond its chest but finds no goods for on the shelves of its market town is spent on communal works - the church fabric, the mill, a bridge, the roads: three quarters as wages to the masons and carpenters of the market town, a quarter as material bought from its merchants (as the septs are built from the tithe). Off = what finds no goods stays in the village purse", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
+        [SettingPropertyGroup("Medieval dues: villages")]
         public bool DsCommunalWorks { get; set; } = true;
 
         [SettingPropertyInteger("Ds Rent Arrears Pay Days", 0, 364, "0", HintText = "with Ds Rent Arrears: a village pays off its rent arrears at one part in this many a day (at least one day's rent), and only from what its purse holds beyond the day's needs - the arrears never take its bread (0 = all at once, as far as the purse goes)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
+        [SettingPropertyGroup("Medieval dues: villages")]
         public int DsRentArrearsPayDays { get; set; } = 28;
 
         [SettingPropertyBool("Ds Rent After Bread", HintText = "with Ds Rent Arrears: the village pays the day's fixed rent only from what its purse holds beyond the basket it buys that day (two days' basket on its market day with Ks Village Buy Every 2) - the rent never takes its bread, as the arrears already do; what it cannot pay goes into the lord's book of arrears (paid off later, forgiven after Ds Rent Forgive Days). Off = the day's rent is paid first from the whole purse, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
+        [SettingPropertyGroup("Medieval dues: villages")]
         public bool DsRentAfterBread { get; set; } = true;
 
         [SettingPropertyBool("Ds Lord Relief Below Chest", HintText = "with Dues Medieval: while a village's purse holds less than its chest for a black day, its lord gives it back his share of what each cart brings home - only from that cart, and only as much as the chest still lacks - and takes the fixed rent only from what the purse holds beyond the chest (the rest of the day's rent is let go, not written as arrears; arrears are paid only from what lies beyond both the day's basket and the chest). The lord pays it from his current takings, never from his savings, and the relief stops by itself once the chest is full. Off = the lord takes his share at the cart and the rent as before", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
+        [SettingPropertyGroup("Medieval dues: villages")]
         public bool DsLordReliefBelowChest { get; set; } = true;
 
         [SettingPropertyBool("Ks Bk Village Needs", HintText = "the Banner Kings village market of a village under the medieval dues or the start calibration buys what villagers really need - salt, tools (or iron for the smith), linen, woollen cloth and pots - and only as much as they use (Village Need Cover Days at most in the house); wine, spices, jewellery, velvet and furs only when the village is rich (Ks Bk Rich Chests); it pays only from what the purse holds beyond its chest for a black day, from a real daily budget that shrinks with every purchase (no longer one piece of everything the town has too much of, at 5 percent of the purse for each piece); a village buying its basket from the calibration plan buys no food and none of its basket goods there (the basket already buys them). Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4)")]
+        [SettingPropertyGroup("Village needs and the Banner Kings village market")]
         public bool KsBkVillageNeeds { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ks Bk Rich Chests", 1.00f, 20.00f, "0.0", HintText = "with Ks Bk Village Needs: a village counts as rich, and may buy wine, spices, jewellery, velvet and furs at its Banner Kings market, when its purse holds at least this many chests for a black day", RequireRestart = false)]
-        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4)")]
+        [SettingPropertyGroup("Village needs and the Banner Kings village market")]
         public float KsBkRichChests { get; set; } = 3.0f;
 
         [SettingPropertyInteger("Village Need Cover Days", 1, 91, "0", HintText = "with Ks Bk Village Needs or Ds Surplus Need Limit: a village keeps at most this many days of its salt, tools, linen, woollen cloth and pots in the house (by what its people use each day: a pinch of salt a day, a tool worn out in a year, a shirt and a pot every year or two) - it buys more of them beyond its daily shopping only when the house runs below that", RequireRestart = false)]
-        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4)")]
+        [SettingPropertyGroup("Village needs and the Banner Kings village market")]
         public int VillageNeedCoverDays { get; set; } = 7;
 
         [SettingPropertyBool("Ks Surplus Skips Basket", HintText = "with Start Calibration applied and Dues Medieval: a village that buys its daily basket from the plan at the stalls does not spend what lies beyond its chest again on the village list (salt, tools, linen, pots and ale) - its basket already buys all five as far as it needs them and at a fair price, and the extra buying stripped the stalls of salt down to five pieces at any price (one rule for one thing). What it would have spent on them stays in its purse; what finds no finer goods goes to communal works. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4)")]
+        [SettingPropertyGroup("Village needs and the Banner Kings village market")]
         public bool KsSurplusSkipsBasket { get; set; } = true;
 
         [SettingPropertyBool("Ds Surplus Need Limit", HintText = "with Dues Medieval: a village without the calibration basket spends what lies beyond its chest on salt and tools only up to what its people use (Village Need Cover Days), no longer stripping the market stall to the last five sacks at any price; the coin meant for a need already met stays in its purse (only coin for a need still open that finds no goods goes to communal works). Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4)")]
+        [SettingPropertyGroup("Village needs and the Banner Kings village market")]
         public bool DsSurplusNeedLimit { get; set; } = true;
 
         [SettingPropertyBool("Ds Surplus Ledger Frame", HintText = "with Dues Medieval: the salt and tools a village buys from what lies beyond its chest are counted in the goods ledger as bought in its market town (until now as bought 'nowhere', so the start calibration saw too little salt eaten in the markets and too much salt left over). Without the start calibration it changes the count only; with it, these purchases also count as village demand in the market town, so the calibration's merchants bring that much more. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4)")]
+        [SettingPropertyGroup("Village needs and the Banner Kings village market")]
         public bool DsSurplusLedgerFrame { get; set; } = true;
 
         [SettingPropertyBool("Ks Chest Paid Basket", HintText = "with the start calibration: a village's chest for a black day is three weeks of the basket the plan pays for (plus its rent), instead of three weeks of the old daily shopping list - the village keeps what it really has to spend each day. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4)")]
+        [SettingPropertyGroup("Village needs and the Banner Kings village market")]
         public bool KsChestPaidBasket { get; set; } = true;
 
         [SettingPropertyInteger("Ks Granary Emergency Days", 0, 364, "0", HintText = "with Ks Granary No Floor: only when a village's granary has fallen below this many days of food does it get the game's harvest formula as a floor again (food from nothing, counted in the log as an emergency) - a hungry village eats its store down first (0 = never)", RequireRestart = false)]
-        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4)")]
+        [SettingPropertyGroup("Village needs and the Banner Kings village market")]
         public int KsGranaryEmergencyDays { get; set; } = 60;
 
         [SettingPropertyBool("Ds Towns", HintText = "towns, castles and the crown pay as they did in the Middle Ages: after Ds Farm Measure Days of watching what the town and castle purses give up today, each town and castle owes its lord and its king a fixed farm (paid every week); the daily valve, the war aid from the people's savings, the hoard tax on the people and the purses, the war levy on town purses and the lords' war levy on the people stop; in war the realm grants the king a war grant each quarter (aids on sales, a tax on earnings, a tenth of movables, double customs, a larger vassal aid), and a king short of money for the wage refunds spends his treasure above the war reserve, then borrows from his burghers against the grant, and only then from the Iron Bank (needs Town Folk Live and Crown Current Income; off = the old rules from the next day)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public bool DsTowns { get; set; } = true;
 
         [SettingPropertyBool("Ks Real Recipes", HintText = "with Start Calibration applied: the workshops (and the hidden town artisans) turn food by weight, as the Plan counts it - 5 kg of olives for 1 kg of oil, 1.3 kg of grapes for 1 kg of wine, 1 kg of grain for 2.5 kg of ale or 1 kg of bread, half a beast's weight as meat - instead of the game's round numbers (1 olive -> 2 oil); off = the game's recipes", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public bool KsRealRecipes { get; set; } = true;
 
         [SettingPropertyBool("Ks Granary No Floor", HintText = "with Start Calibration applied: a village's granary gets only what its people really grow at home, buy and take from their own store - no longer the game's formula as a floor (food from nothing); a shortfall eats into the granary's store (about two years) and shows slowly, as a hungry spring; off = the old floor", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public bool KsGranaryNoFloor { get; set; } = true;
 
         [SettingPropertyInteger("Ds Farm Measure Days", 7, 91, "0", HintText = "with Ds Towns: for how many days the old valve of every town and castle (with the lord's part of the hoard tax and the lords' war levy on the people) is watched before the farms are set at what it gave on average - the farm is the old sum in a new form", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public int DsFarmMeasureDays { get; set; } = 28;
 
         [SettingPropertyInteger("Ds Farm Renew Days", 0, 728, "0", HintText = "with Ds Towns: every this many days a farm is renewed towards the same share of what the merchants of the town or castle have taken in over the last 28 days as when it was set (0 = never renewed). Used only when Ds Farm Review Days is 0", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public int DsFarmRenewDays { get; set; } = 364;
 
         [SettingPropertyFloatingInteger("Ds Farm Renew Max", 0.00f, 0.50f, "0.00", HintText = "with Ds Towns: a renewal moves a farm by at most this share up or down", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public float DsFarmRenewMax { get; set; } = 0.15f;
 
         [SettingPropertyInteger("Ds Farm Distraint Terms", 1, 8, "0", HintText = "with Ds Towns: after a town has owed part of its farm over this many quarter days in a row, its lord and king take the arrears from the commune's purse (at most two thirds of it on a farm day)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public int DsFarmDistraintTerms { get; set; } = 2;
 
         [SettingPropertyInteger("Ds Farm Forgive Weeks", 0, 156, "0", HintText = "with Ds Towns: arrears of a farm beyond this many weekly instalments are forgiven (0 = never forgiven)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public int DsFarmForgiveWeeks { get; set; } = 52;
 
         [SettingPropertyFloatingInteger("Ds Farm Floor Share", 0.00f, 1.00f, "0.00", HintText = "with Ds Towns: a town or castle pays its farm, the aids and its tenth from its purse only down to this share of the merchants' working coin; what it cannot pay is written in the book of arrears", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public float DsFarmFloorShare { get; set; } = 0.5f;
 
         [SettingPropertyInteger("Ds Merchant Draw Days", 0, 120, "0", HintText = "with Ds Towns: each day the merchants take one part in this many of what the purse holds beyond one and a half times their working coin as their own earnings (in a town 70 percent to the patricians, 30 to the craftsmen; in a castle to the castle folk) - in place of the people's share of the old valve (0 = nothing)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public int DsMerchantDrawDays { get; set; } = 28;
 
         [SettingPropertyFloatingInteger("Ds Merchant Draw P Share", 0.00f, 1.00f, "0.00", HintText = "with Ds Towns: the patricians' share of the merchants' draw in a town; the craftsmen get the rest", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public float DsMerchantDrawPShare { get; set; } = 0.7f;
 
         [SettingPropertyFloatingInteger("Ds Aides Rate", 0.000f, 0.100f, "0.000", HintText = "with Ds Towns: the war aid on sales (the aides, the alcabala) for each step of war grant - a share of what the town or castle purse sold that day", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public float DsAidesRate { get; set; } = 0.05f;
 
         [SettingPropertyFloatingInteger("Ds Aides Max", 0.00f, 0.30f, "0.00", HintText = "with Ds Towns: the highest war aid on sales", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public float DsAidesMax { get; set; } = 0.10f;
 
         [SettingPropertyFloatingInteger("Ds Tallage Rate", 0.000f, 0.100f, "0.000", HintText = "with Ds Towns: the war tax on the people's earnings for each step of war grant (labourers pay half of it, craftsmen all of it, patricians one and a half times it; castle folk all of it) - set once a quarter in place of the weekly step", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public float DsTallageRate { get; set; } = 0.05f;
 
         [SettingPropertyFloatingInteger("Ds Tallage Max", 0.00f, 0.30f, "0.00", HintText = "with Ds Towns: the highest war tax on earnings without the War Tax policy", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public float DsTallageMax { get; set; } = 0.10f;
 
         [SettingPropertyFloatingInteger("Ds Tallage Max Policy", 0.00f, 0.30f, "0.00", HintText = "with Ds Towns: the highest war tax on earnings with the War Tax policy", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public float DsTallageMaxPolicy { get; set; } = 0.15f;
 
         [SettingPropertyFloatingInteger("Ds Movables Rate", 0.00f, 0.30f, "0.00", HintText = "with Ds Towns: the tenth of movables - for each step of war grant, this share of the people's savings above their reserve days (and of the purse above one and a half times the merchants' working coin) is granted for the quarter and paid in 13 weekly instalments", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public float DsMovablesRate { get; set; } = 0.10f;
 
         [SettingPropertyFloatingInteger("Ds Customs War Multiplier", 1.00f, 6.00f, "0.0", HintText = "with Ds Towns: in war the customs are this many times heavier (the maltolt; with Crown Duty on top)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public float DsCustomsWarMultiplier { get; set; } = 2f;
 
         [SettingPropertyFloatingInteger("Ds Vassal Aid War Percent", 0.00f, 33.00f, "0.0", HintText = "with Ds Towns: the vassal aid owed to the crown in war, as a share of a house's daily income from its lands (in peace - Crown Dues Peace Percent)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public float DsVassalAidWarPercent { get; set; } = 10f;
 
         [SettingPropertyFloatingInteger("Ds Grant Max", 0.50f, 4.00f, "0.0", HintText = "with Ds Towns: the highest war grant a realm may get in a quarter", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public float DsGrantMax { get; set; } = 2f;
 
         [SettingPropertyFloatingInteger("Ds Grant Step", 0.10f, 1.00f, "0.0", HintText = "with Ds Towns: war grants are whole steps of this size, and a grant changes by at most one step from one quarter to the next (the first grant of a war is set freely)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public float DsGrantStep { get; set; } = 0.5f;
 
         [SettingPropertyFloatingInteger("Ds Grant Rents Keep", 0.00f, 1.00f, "0.00", HintText = "with Ds Towns: when the crown reckons what it will need in the quarter, it counts this share of the rents it paid its houses before the farms were set", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public float DsGrantRentsKeep { get; set; } = 0.5f;
 
         [SettingPropertyInteger("Ds Grant Session Days", 1, 91, "0", HintText = "with Ds Towns: after this many days of peace the war grant ends, and after this many days of a new war the realm grants a first war grant, without waiting for the next quarter day", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public int DsGrantSessionDays { get; set; } = 14;
 
         [SettingPropertyBool("Ds Refund Treasury First", HintText = "with Dues Medieval or Ds Towns: a crown short of money for the wage refunds first spends its treasure above the war reserve, before it borrows (debts are not taken off the treasure - only the Iron Bank instalments due in the next 28 days are kept back)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public bool DsRefundTreasuryFirst { get; set; } = true;
 
         [SettingPropertyBool("Ds War Grant Treasury First", HintText = "with Ds Towns: a king with a full treasury first pays for his war from his own treasure. What the treasury holds above its war reserve and above its debts to the Iron Bank and the towns pays the wage refunds and the war aid to the houses before the people are taxed (how it is spent - Ds War Grant Treasury To Reserve); while it does, the war grant may be nothing and the people pay no war aids, war tax on earnings or tenth that quarter (with the War Tax policy one step is still granted). Mercenary contracts, the Iron Bank's instalments, gifts, reparations and the price of allies called to war are paid from the day's income, so the people still grant what that income lacks for them (on a day the income falls short of them, see Ds War Grant Treasury Pays Dues). A grant changes by at most one step a quarter as before. When such a treasury falls to its war reserve, the realm grants a war grant the next day - unless the quarter day is no more than Ds Grant Session Days away, then on the quarter day. Off = the war grant follows the lack alone, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public bool DsWarGrantTreasuryFirst { get; set; } = true;
 
         [SettingPropertyBool("Ds War Grant Treasury To Reserve", HintText = "with Ds War Grant Treasury First: the king pays for his war from his treasure for as long as it holds more than his war reserve and his debts, and the people give no war grant until the treasury falls to that reserve. A treasure that would not last Ds Grant Session Days of what the crown lacks counts as already at the reserve. Off = the treasure above the reserve is spread over the quarter, and each quarter the people pay the part of the lack it does not cover", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public bool DsWarGrantTreasuryToReserve { get; set; } = true;
 
         [SettingPropertyBool("Ds War Grant Treasury Pays Dues", HintText = "with Ds War Grant Treasury First: while a king pays for his war from his treasure and the realm gives no war grant, what the day's income lacks for the Iron Bank's instalments, the mercenary contracts and the price of allies called to war is paid from the treasure above the war reserve and the debts, so nothing goes unpaid while the treasury has money. Off = these are paid only from the day's income, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public bool DsWarGrantTreasuryPaysDues { get; set; } = true;
 
         [SettingPropertyBool("Ds War Grant Treasury Covers Dues", HintText = "with Ds War Grant Treasury To Reserve and Ds War Grant Treasury Pays Dues: the treasure above the war reserve and the debts also carries the Iron Bank's instalments, the mercenary contracts and the price of allies called to war, so a king whose ordinary income does not cover them still asks the people for no war grant while his treasury can carry them; the war grant comes back when the treasury falls to the war reserve. Gifts and reparations are still paid only from the day's income. Off = these dues are left to the war grant whenever the ordinary income does not cover them, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public bool DsWarGrantTreasuryCoversDues { get; set; } = true;
 
         [SettingPropertyBool("Ds Anticipation Loans", HintText = "with Ds Towns: then the burghers of the realm lend the crown against the instalments of the war grant not yet paid (Crown Town Loan Rate Year a year); the loan is repaid first from those instalments, and what is left after the quarter becomes ordinary crown debt to the towns (needs Crown Town Loans)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public bool DsAnticipationLoans { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ds Crown Loan Limit Days Pledged", 0.00f, 728.00f, "0", HintText = "with Ds Towns: a crown borrowing from the Iron Bank pledges its customs - it may owe the Bank this many days of its average taxes, and while it is in arrears the Bank takes its customs until it has paid in full for 28 days (the Bank never forgives)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public float DsCrownLoanLimitDaysPledged { get; set; } = 365f;
 
         [SettingPropertyInteger("Ds Folk Surplus Spend Days", 0, 120, "0", HintText = "with Ds Towns: townsfolk spend each day one part in this many of what they hold above their reserve days (in place of Folk Surplus Spend Share), coming in over Ds Ramp Days after the farms are set (0 = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public int DsFolkSurplusSpendDays { get; set; } = 15;
 
         [SettingPropertyBool("Ds Farm Folk From Savings", HintText = "with Ds Towns: the part of a town's or castle's farm that stands for what the lord used to take from the people's savings (his part of the hoard tax and his war levy on the people) is raised from the people's savings above their reserve days, as a commune raised its farm from its burgesses (scot and lot); the merchants' purse pays only the part that stands for the old valve. Off = the merchants' purse pays the whole farm", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown")]
         public bool DsFarmFolkFromSavings { get; set; } = true;
 
         [SettingPropertyInteger("Ds Farm Review Days", 0, 364, "0", HintText = "with Ds Towns: every this many days (a quarter) each farm of a town or castle is reviewed up or down towards the same share of what its merchants have taken in over the last 28 days as when it was set, by at most Ds Farm Renew Max - a town that does well pays more, a town that does badly pays less. A town that still owes part of its farm is never raised. 0 = the old renewal every Ds Farm Renew Days", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses and food merchants (economy review 18.10)")]
+        [SettingPropertyGroup("Town purses and food merchants")]
         public int DsFarmReviewDays { get; set; } = 91;
 
         [SettingPropertyInteger("Ds Farm Arrears Review Terms", 0, 8, "0", HintText = "with Ds Farm Review Days: a town or castle that has owed part of its farm over this many quarter days in a row, and still owes it, has its farm lowered by the full Ds Farm Renew Max at its next review, whatever its merchants have taken in - or already on a quarter day, if its own review is further off and a quarter has passed since the last one. A farm never changes more than once a quarter (0 = it is reviewed like any other)", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses and food merchants (economy review 18.10)")]
+        [SettingPropertyGroup("Town purses and food merchants")]
         public int DsFarmArrearsReviewTerms { get; set; } = 2;
 
         [SettingPropertyFloatingInteger("Ks Lord Food Bills Early Share", 0.00f, 1.00f, "0.00", HintText = "with Ks Lord Funds Food and Ks Food Carts Consign: the lord of a town pays the town's food bills that are older than this share of Ks Consign Overdue Days (0.67 of 30 days = 20 days), oldest first, from his gold above his war reserve and at the same pace as before - for every town of his, not only a hungry one - so that a bill never grows old enough to stop the food carts. Your own purse is never used. 0 = he pays only a hungry town's bills once they are overdue, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses and food merchants (economy review 18.10)")]
+        [SettingPropertyGroup("Town purses and food merchants")]
         public float KsLordFoodBillsEarlyShare { get; set; } = 0.67f;
 
         [SettingPropertyBool("Ks Food Carts Return Keeps Goods", HintText = "a food merchants' cart that turns back (war, a lost town, too long on the road) puts its whole load back on the stall of the selling town; whatever of the price the selling town cannot hand back at once becomes a bill it owes the buying town, paid off day by day like any bill. A cart whose buying and selling towns are both gone unloads at the nearest town. Nothing paid for is lost. Off = the goods the selling town cannot repay are lost, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses and food merchants (economy review 18.10)")]
+        [SettingPropertyGroup("Town purses and food merchants")]
         public bool KsFoodCartsReturnKeepsGoods { get; set; } = true;
 
         [SettingPropertyBool("Ks Cheap Basket", HintText = "with Start Calibration applied: a household that cannot pay for its whole basket first buys enough of the cheapest food on its market (grain, bread, pie or fish - whichever gives the most calories for a coin and is on the stall) to feed everyone, then salt, protein (cheapest first), drink (cheapest first) and the rest; meat, wine and cheese come only from what is left. The market and the plan see the basket really bought, so prices and fields follow it. Off = the old basket ladder", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: cheaper basket and wages by hands (r4-koszyk)")]
+        [SettingPropertyGroup("Start calibration: cheaper basket and wages by hands")]
         public bool KsCheapBasket { get; set; } = true;
 
         [SettingPropertyBool("Ks Wage By Hands", HintText = "with Start Calibration applied: in a town whose employers lack hands (the region has lost its free men to war and service, or the town's food crafts work at full stretch) the townsfolk's wages rise a little each week; where hands are plentiful they drift back. The extra pay comes out of the town's coffer (the merchants and masters who hire), never from nothing. Off = wages as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: cheaper basket and wages by hands (r4-koszyk)")]
+        [SettingPropertyGroup("Start calibration: cheaper basket and wages by hands")]
         public bool KsWageByHands { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ks Wage Hands Step Percent", 0.00f, 10.00f, "0.0", HintText = "with Ks Wage By Hands: how much the town's wage level moves in a week (percent), up where hands are short and back down where they are plentiful", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: cheaper basket and wages by hands (r4-koszyk)")]
+        [SettingPropertyGroup("Start calibration: cheaper basket and wages by hands")]
         public float KsWageHandsStepPercent { get; set; } = 3f;
 
         [SettingPropertyFloatingInteger("Ks Wage Hands Max", 1.00f, 2.00f, "0.00", HintText = "with Ks Wage By Hands: the highest wage level a shortage of hands can bring (times the usual wage of the town)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: cheaper basket and wages by hands (r4-koszyk)")]
+        [SettingPropertyGroup("Start calibration: cheaper basket and wages by hands")]
         public float KsWageHandsMax { get; set; } = 1.3f;
 
         [SettingPropertyBool("Ks Wage Hands Down", HintText = "with Ks Wage By Hands: where hands are plentiful (the region's figures show many free men and the town's food crafts stand half idle) the labourers' wage level keeps falling each week by the same step below the usual wage, down to Ks Wage Hands Floor - the other side of the same rule: the merchants pay the labourers less and keep the difference. Works only together with the quarterly farm review of the towns (Ds Farm Review Days above 0, Ds Towns on and the town farms already fixed after Ds Farm Measure Days), so that what the merchants keep goes on to the lord and the crown through the farm; until then wages do not fall below the usual wage. A town without such figures is never cut. Craftsmen's pay is not cut, and labourers with less than Ks Labour Basket Low Days of their basket saved are always paid at least the usual wage; the cut comes in step by step between Ks Labour Basket Low Days and Ks Labour Basket High Days. Off = wages never fall below the usual wage", RequireRestart = false)]
@@ -11331,135 +11331,135 @@ namespace Armoury
         public bool PlayerSaleCeilFades { get; set; } = true;
 
         [SettingPropertyBool("Ransom House Fatigue", HintText = "with Lord Ransom By Income: a house that has already paid ransoms to the same captor house within Ransom House Window Days pays less for the next captive - the price is multiplied by Ransom House Step for every ransom already paid, never below Ransom House Floor; with Ransom Repeat Cheaper the lower of the two discounts counts, not both. Applies to ransoms paid to your house (see Ransom House All Captors); off = prices as before", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public bool RansomHouseFatigue { get; set; } = true;
 
         [SettingPropertyInteger("Ransom House Window Days", 28, 1456, "0", HintText = "with Ransom House Fatigue: for how many days a paid ransom is remembered against the next ones of the same house to the same captor (364 = one year)", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public int RansomHouseWindowDays { get; set; } = 364;
 
         [SettingPropertyFloatingInteger("Ransom House Step", 0.10f, 1.00f, "0.00", HintText = "with Ransom House Fatigue: the price of the next ransom is multiplied by this for every ransom the house has already paid to the same captor in the window (0.7 = 70%, 49%, 34%...)", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public float RansomHouseStep { get; set; } = 0.7f;
 
         [SettingPropertyFloatingInteger("Ransom House Floor", 0.00f, 1.00f, "0.00", HintText = "with Ransom House Fatigue: the lowest share of the usual price a house pays, however many ransoms it has paid already", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public float RansomHouseFloor { get; set; } = 0.25f;
 
         [SettingPropertyBool("Ransom House Refusal", HintText = "with Ransom House Fatigue: a house that has already paid the same captor may refuse to pay for the next captive at all - no courier comes, the ransom broker offers nothing and the captive cannot be bartered for coin until the house thinks again (Ransom House Refuse Days). The chance grows with every ransom paid, with how heavy the ransom is for the family's purses and with the head of the house's dislike of the captor; honourable and generous heads refuse less, calculating ones more, and a house refuses less for its own head, a ruler or an heir. Exchange for terms, hostages and release work as before", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public bool RansomHouseRefusal { get; set; } = true;
 
         [SettingPropertyInteger("Ransom House Refuse Percent", 0, 100, "0", HintText = "with Ransom House Refusal: the base chance in percent, for every ransom the house has already paid to the same captor in the window, that it refuses to pay for the next captive", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public int RansomHouseRefusePercent { get; set; } = 20;
 
         [SettingPropertyInteger("Ransom House Refuse Max Percent", 0, 100, "0", HintText = "with Ransom House Refusal: the chance of a refusal never goes above this percent", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public int RansomHouseRefuseMaxPercent { get; set; } = 80;
 
         [SettingPropertyInteger("Ransom House Refuse Days", 1, 364, "0", HintText = "with Ransom House Refusal: for how many days a refusal stands before the house thinks again (each later refusal in the same captivity is half as likely)", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public int RansomHouseRefuseDays { get; set; } = 28;
 
         [SettingPropertyBool("Ransom House All Captors", HintText = "with Ransom House Fatigue: the cheaper repeated ransom and the refusal also bind houses ransoming their kin from other lords' houses, not only from yours (a refusal there means no deal that day; captive lords may sit longer)", RequireRestart = false)]
-        [SettingPropertyGroup("Ransoms by wealth (stage 2)")]
+        [SettingPropertyGroup("Ransoms by wealth")]
         public bool RansomHouseAllCaptors { get; set; } = false;
 
         [SettingPropertyBool("Ks Price Restart", HintText = "with Start Calibration applied: the towns' 28-day price averages start again when the new basket demand has fully come in (two weeks after the start shelves), so the weeks after measure the new market and not the old prices; a line with today's prices is written every week; off = the averages start only at the start shelves", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration, round 4: prices and market steering")]
+        [SettingPropertyGroup("Start calibration: prices and market steering")]
         public bool KsPriceRestart { get; set; } = true;
 
         [SettingPropertyBool("Ks Gap Margin", HintText = "with Start Calibration applied (needs Ks Market Control): from the plan that switches the calibration on until four weeks after the start shelves, the plan counts up to a quarter more market demand for each food whose town stalls hold less than their starting stock, so villages take hands off home work and grow more for the market (the towns buy it) until the stalls are full; the village works themselves are not reset for it, so nothing is overgrown once the stalls are full; off = 3% more of everything", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration, round 4: prices and market steering")]
+        [SettingPropertyGroup("Start calibration: prices and market steering")]
         public bool KsGapMargin { get; set; } = true;
 
         [SettingPropertyBool("Ks Ctl Per Town", HintText = "with Start Calibration applied (needs Ks Market Control): the weekly market steering counts what the towns with nearly empty stalls wanted and could not buy, town by town (not against the whole market's stalls), and never cuts a food while a quarter of its buyers sit at nearly empty stalls - empty stalls are a carting problem, not a reason to grow less; off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration, round 4: prices and market steering")]
+        [SettingPropertyGroup("Start calibration: prices and market steering")]
         public bool KsCtlPerTown { get; set; } = true;
 
         [SettingPropertyBool("Ks Land Glut Guard", HintText = "with Start Calibration applied: a land whose stalls fill up and keep filling has its work cut only when the market's towns in the middle hold their starting stock; while half the market's towns are short, the full land is a carting problem and nothing is cut; off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration, round 4: prices and market steering")]
+        [SettingPropertyGroup("Start calibration: prices and market steering")]
         public bool KsLandGlutGuard { get; set; } = true;
 
         [SettingPropertyBool("Ks Made7 Derived", HintText = "with Start Calibration applied (needs Ks Real Offtake): the town price of grain, grapes, olives, honey, clay and beasts counts as the bakers', vintners', pressers' and butchers' input only what they really made over the last week (plus what refills their stall), not what they could make; off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration, round 4: prices and market steering")]
+        [SettingPropertyGroup("Start calibration: prices and market steering")]
         public bool KsMade7Derived { get; set; } = true;
 
         [SettingPropertyBool("Ks Ctl Own Food", HintText = "with Ks Market Control: the weekly market steering counts the food a village ate from its own store waiting for the cart (when it bought less than the plan paid for) as eaten from that market - it was grown for the market and it fed the market's buyers, it only never reached the stall; the part of a village's paid basket missing at the stall that it covered with the same food from its own store no longer counts as missing as well. Before, the plan's market supply held it but the market's use did not, so the steering cut foods the villages ate at home (Essos fish about 7%). Off = only what was bought at the stalls counts, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration, round 4: prices and market steering")]
+        [SettingPropertyGroup("Start calibration: prices and market steering")]
         public bool KsCtlOwnFood { get; set; } = true;
 
         [SettingPropertyBool("Ks Ctl Own Same Food", HintText = "with Ks Ctl Own Food: the market steering counts as eaten from the market only the food a village ate from its own store in place of the same food missing at the stall (its own fish for the fish it could not buy). Food it ate in place of another missing food (its fish because there was no grain) no longer counts as fish eaten - the missing grain already counts as missing, so the same hunger was counted twice and the steering grew more fish while fish piled up on the stalls; off = all the food a village ate from its store counts, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration, round 4: prices and market steering")]
+        [SettingPropertyGroup("Start calibration: prices and market steering")]
         public bool KsCtlOwnSameFood { get; set; } = true;
 
         [SettingPropertyBool("Ks Village Cloth Buys In Plan", HintText = "with Start Calibration: the Plan also counts the linen and felt that villages really buy in their market towns beyond the basket the Plan already pays for (the Plan took that part as woven at home, but villages buy it), so villages grow enough flax and shear enough wool for the weavers; off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration, round 4: prices and market steering")]
+        [SettingPropertyGroup("Start calibration: prices and market steering")]
         public bool KsVillageClothBuysInPlan { get; set; } = true;
 
         [SettingPropertyBool("Ks Cloth Demand", HintText = "with Start Calibration applied: the Plan counts the linen, felt and leather that army clothing, arms workshops and smiths' repairs use up, so villages grow enough flax and wool and keep enough hides for them (the town weavers' own flax and wool are already counted in the cloth); off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration, round 4: prices and market steering")]
+        [SettingPropertyGroup("Start calibration: prices and market steering")]
         public bool KsClothDemand { get; set; } = true;
 
         [SettingPropertyBool("Wall Grain Tribute", HintText = "with Start Calibration applied: the lords of the North send the Night's Watch part of their grain as a duty in kind - carts take it from the granaries of their villages (only from what lies beyond their own reserve, never from a hungry village) and bring it after the days of the road to the granaries of the Watch's villages, as much as the Watch's people lack each day; nobody pays for it, and a little spoils on the road. Off = no tribute (carts already on the road still arrive)", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger")]
         public bool WallGrainTribute { get; set; } = true;
 
         [SettingPropertyInteger("Wall Tribute Target Days", 0, 728, "0", HintText = "with Wall Grain Tribute: besides the daily shortfall the North sends enough to bring each Watch village's granary up to this many days of its people's food (over Wall Tribute Refill Days)", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger")]
         public int WallTributeTargetDays { get; set; } = 365;
 
         [SettingPropertyInteger("Wall Tribute Refill Days", 1, 364, "0", HintText = "with Wall Grain Tribute: over how many days a Watch granary below Wall Tribute Target Days is filled up again", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger")]
         public int WallTributeRefillDays { get; set; } = 60;
 
         [SettingPropertyInteger("Wall Tribute Giver Reserve Days", 0, 728, "0", HintText = "with Wall Grain Tribute: a village of the North gives only from what its granary holds beyond this many days of its own people's food", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger")]
         public int WallTributeGiverReserveDays { get; set; } = 364;
 
         [SettingPropertyFloatingInteger("Wall Tribute Giver Share Percent", 0.00f, 10.00f, "0.00", HintText = "with Wall Grain Tribute: at most this share (percent a day) of what a Northern granary holds beyond its reserve goes to the Wall; lands that cannot feed themselves give less, in proportion to how much of their food they grow", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger")]
         public float WallTributeGiverSharePercent { get; set; } = 1f;
 
         [SettingPropertyFloatingInteger("Wall Tribute Spoil Percent Per Day", 0.00f, 2.00f, "0.00", HintText = "with Wall Grain Tribute: the share of the grain on the road that spoils each day (damp, rats); the rest reaches the Wall", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger")]
         public float WallTributeSpoilPercentPerDay { get; set; } = 0.25f;
 
         [SettingPropertyBool("Free Folk Hunger Raids", HintText = "with Start Calibration applied: when the Free Folk go hungry (their fields feed only part of them and their granaries run low), more and bigger bands of hungry men leave their villages and go south across the Wall to raid the Night's Watch and the North; they are real men taken from the villages (the villages lose them), they live off what they rob, and after Free Folk Raid Days they go home with their plunder (gold to the village purse, goods to its stores) - unless they die on the way. Off = no new raids (bands already out still come home)", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger")]
         public bool FreeFolkHungerRaids { get; set; } = true;
 
         [SettingPropertyInteger("Free Folk Raid Max Parties", 0, 20, "0", HintText = "with Free Folk Hunger Raids: the most raiding bands out at the same time (a hard limit, for the map's sake)", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger")]
         public int FreeFolkRaidMaxParties { get; set; } = 6;
 
         [SettingPropertyInteger("Free Folk Raid Max Men", 1, 120, "0", HintText = "with Free Folk Hunger Raids: the most men in one raiding band (a band never takes in more men on the way)", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger")]
         public int FreeFolkRaidMaxMen { get; set; } = 40;
 
         [SettingPropertyInteger("Free Folk Raid Min Men", 1, 120, "0", HintText = "with Free Folk Hunger Raids: the fewest men a raiding band sets out with; the hungrier the land, the closer a band comes to Free Folk Raid Max Men", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger")]
         public int FreeFolkRaidMinMen { get; set; } = 12;
 
         [SettingPropertyInteger("Free Folk Raid Days", 1, 120, "0", HintText = "with Free Folk Hunger Raids: how many days a band raids in the south before it turns home (a band that lost more than half of its men turns home at once)", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger")]
         public int FreeFolkRaidDays { get; set; } = 30;
 
         [SettingPropertyFloatingInteger("Free Folk Raid Daily Chance", 0.00f, 1.00f, "0.00", HintText = "with Free Folk Hunger Raids: the chance a day that a new band sets out when the Free Folk are as hungry as they can be; it falls with their hunger (half as hungry - half the chance)", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger")]
         public float FreeFolkRaidDailyChance { get; set; } = 0.5f;
 
         [SettingPropertyBool("Wall Tribute District Room", HintText = "with Wall Grain Tribute: a Watch castle stores the tribute in whichever of its villages' granaries has room - the same way the carts unload - so a village whose own granary is full eats from it while the grain goes to its neighbours; off = each village orders only what fits in its own granary", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: fixes after the first test (fix-mur)")]
+        [SettingPropertyGroup("The Wall: fixes after the first test")]
         public bool WallTributeDistrictRoom { get; set; } = true;
 
         [SettingPropertyBool("Free Folk Raid Kin Peace", HintText = "with Free Folk Hunger Raids: the Free Folk do not attack their own hungry raiders (and the raiders leave Free Folk parties alone) on the way to the Wall - only the Night's Watch and the North stand in their way; off = the raiders are outlaws to everyone, their own lords included", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: fixes after the first test (fix-mur)")]
+        [SettingPropertyGroup("The Wall: fixes after the first test")]
         public bool FreeFolkRaidKinPeace { get; set; } = true;
 
         [SettingPropertyBool("Free Folk Raid Climb Wall", HintText = "with Free Folk Hunger Raids: a raiding band climbs the Wall away from the manned towers, as in the books - while it crosses the belt under the Wall near a Night's Watch castle no other party spots it; below the Wall, in the Gift, the Watch and the North can catch it again; off = the band walks past the Watch's gates in plain sight", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: fixes after the first test (fix-mur)")]
+        [SettingPropertyGroup("The Wall: fixes after the first test")]
         public bool FreeFolkRaidClimbWall { get; set; } = true;
 
         [SettingPropertyBool("Ds Hoard Due", HintText = "with Ds Towns: once the farms are set, the lord again takes a share each day of what the townsfolk and the castle folk hold above their normal level (three times their reserve days) - a tallage on movables, paid in peace and in war, as medieval lords tallaged their burgesses. What the people already paid that day (the tenth of movables, the war aid) and the part of the town's farm raised from their savings count as paid, so the same savings are never taken twice; two thirds go to the lord, the rest to the town or castle purse, nothing to the crown. Without it the labourers' purses only grew (off = no hoard tax once the farms are set, as before)", RequireRestart = false)]
@@ -11815,115 +11815,115 @@ namespace Armoury
         public bool SideVillageWalk { get; set; } = true;
 
         [SettingPropertyBool("Land Sales", HintText = "houses in need may sell you land of their own will: ask a clan leader 'I hear your house needs coin. Would you sell me land?' (or use the offer option in a side village or main village menu). The price is the holding's real worth - what it truly earns its lord a year, net of its costs, times 14 to 20 years of it by how well the seller thinks of you (Land Years Of Purchase for a close friend, Land Years Worst when he only just will sell) - never a token price; a house deep in debt may take somewhat less. The coin goes to the seller's head and his creditors take their due from it first. Off = no land is for sale", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public bool LandSales { get; set; } = true;
 
         [SettingPropertyBool("Land Sales Side Villages", HintText = "with Land Sales: side villages can be bought from the lord who takes their tax. Bought villages fly your banner, pay you their share of the tax every day and can be ridden into like your first one. Off = no side villages for sale", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public bool LandSalesSideVillages { get; set; } = true;
 
         [SettingPropertyBool("Land Sales Lordships", HintText = "with Land Sales: the Banner Kings lordship title of a main village can be bought from the lord who holds it (only as a vassal of the same realm; the village stays bound to its castle, its rent and people stay with the castle lord - you get its tax). Off = no lordships for sale", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public bool LandSalesLordships { get; set; } = true;
 
         [SettingPropertyBool("Land Sales Castles", HintText = "with Land Sales: a castle can be bought - rarely, and dearly: only from a house deep in debt that keeps another seat, never a clan's only seat or a king's, with a large premium for a family seat. Off = no castles for sale", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public bool LandSalesCastles { get; set; } = true;
 
         [SettingPropertyBool("Land Sales Sell Back", HintText = "with Land Sales: a side village you bought can be offered back to the lord who takes its tax, at its real worth, once you have held it Land Resale Days and he can spare the coin. Off = bought villages cannot be sold back", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public bool LandSalesSellBack { get; set; } = true;
 
         [SettingPropertyInteger("Land Years Of Purchase", 1, 40, "0", HintText = "with Land Sales: the best price - the years of the holding's net income a lord asks of a close friend (your relation at least Land Years Relation Span above the least relation he needs to sell that kind of land). Medieval land sold at about 10 to 20 years' purchase", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public int LandYearsOfPurchase { get; set; } = 14;
 
         [SettingPropertyInteger("Land Years Worst", 1, 40, "0", HintText = "with Land Sales: the years of income a lord asks when he only just thinks well enough of you to sell (your relation at the least relation for that kind of land; below it nobody sells). The price falls evenly to Land Years Of Purchase as your relation rises. Selling a village back works the other way: a lord who barely likes you pays Land Years Of Purchase, a close friend up to this", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public int LandYearsWorst { get; set; } = 20;
 
         [SettingPropertyInteger("Land Years Relation Span", 1, 200, "0", HintText = "with Land Sales: how many points of relation above the least relation bring the price from Land Years Worst down to Land Years Of Purchase (side village -10 to 50, lordship 0 to 60, castle 10 to 70)", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public int LandYearsRelationSpan { get; set; } = 60;
 
         [SettingPropertyFloatingInteger("Land Years At War", 0.30f, 1.00f, "0.00", HintText = "with Land Sales: while the holding's realm is at war with a major kingdom, the years of purchase are multiplied by this (land at war is riskier and sells for less)", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public float LandYearsAtWar { get; set; } = 0.85f;
 
         [SettingPropertyInteger("Land Years Floor", 1, 40, "0", HintText = "with Land Sales: however deep the seller's debts and however long the war, the price never falls below this many years of the holding's income", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public int LandYearsFloor { get; set; } = 10;
 
         [SettingPropertyFloatingInteger("Land Debt Discount Max", 0.00f, 0.50f, "0.00", HintText = "with Land Sales: a seller deep in debt takes at most this share less than the real worth", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public float LandDebtDiscountMax { get; set; } = 0.15f;
 
         [SettingPropertyFloatingInteger("Land Debt Ratio From", 0.00f, 2.00f, "0.00", HintText = "with Land Sales: the debt discount starts when what the seller owes reaches this share of his means (gold plus 91 days of income) ...", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public float LandDebtRatioFrom { get; set; } = 0.5f;
 
         [SettingPropertyFloatingInteger("Land Debt Ratio Full", 0.00f, 8.00f, "0.00", HintText = "... and reaches Land Debt Discount Max when it reaches this many times his means", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public float LandDebtRatioFull { get; set; } = 2.0f;
 
         [SettingPropertyFloatingInteger("Land Castle Premium", 0.00f, 6.00f, "0.00", HintText = "with Land Sales Castles: a castle costs its income times the years of purchase times this premium (lords hardly ever sell a fortress)", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public float LandCastlePremium { get; set; } = 1.5f;
 
         [SettingPropertyFloatingInteger("Land Seat Premium", 0.00f, 8.00f, "0.00", HintText = "with Land Sales Castles: a castle that is the seat of its house (its home, or its seat in the books) costs this premium instead", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public float LandSeatPremium { get; set; } = 2.0f;
 
         [SettingPropertyFloatingInteger("Land Castle Guard Share", 0.00f, 1.00f, "0.00", HintText = "with Land Sales Castles: the castle's net income counts the wages of this share of a normal garrison of the realm as its cost", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public float LandCastleGuardShare { get; set; } = 0.5f;
 
         [SettingPropertyInteger("Land Deep Debt Days", 0, 364, "0", HintText = "with Land Sales Castles: a house sells a castle only when it is seized for debt, or owes at least this many days of its income", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public int LandDeepDebtDays { get; set; } = 91;
 
         [SettingPropertyInteger("Land Seller Cooldown Days", 0, 112, "0", HintText = "with Land Sales: a house sells at most one holding in this many days", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public int LandSellerCooldownDays { get; set; } = 28;
 
         [SettingPropertyInteger("Land Castle Cooldown Days", 0, 1456, "0", HintText = "with Land Sales Castles: a house sells at most one castle in this many days", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public int LandCastleCooldownDays { get; set; } = 364;
 
         [SettingPropertyInteger("Land Resale Days", 0, 728, "0", HintText = "with Land Sales Sell Back: days you must hold a bought side village before you can offer it back", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public int LandResaleDays { get; set; } = 182;
 
         [SettingPropertyInteger("Land Relation Side Village", -100, 100, "0", HintText = "with Land Sales: the least relation a lord must have with you to sell you a side village; at it he asks Land Years Worst, and less the better he thinks of you", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public int LandRelationSideVillage { get; set; } = -10;
 
         [SettingPropertyInteger("Land Relation Lordship", -100, 100, "0", HintText = "with Land Sales Lordships: the least relation to sell you a lordship; at it he asks Land Years Worst, and less the better he thinks of you", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public int LandRelationLordship { get; set; } = 0;
 
         [SettingPropertyInteger("Land Relation Castle", -100, 100, "0", HintText = "with Land Sales Castles: the least relation to sell you a castle; at it he asks Land Years Worst, and less the better he thinks of you", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public int LandRelationCastle { get; set; } = 10;
 
         [SettingPropertyBool("Land Price Not Windfall", HintText = "with Land Sales: the price a house gets for its land is not counted as income - its steady income, its war credit limit and its Iron Bank limit do not grow from selling land. Off = the price counts like any other one-off income", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public bool LandPriceNotWindfall { get; set; } = true;
 
         [SettingPropertyBool("Side Village Payer Is Tax Holder", HintText = "with a side village of your own: its share of the tax is paid by the lord who takes the district's tax (Banner Kings lordship holder of the main village, else the castle lord) - first from the district's tax counter, then from his purse. Off = always the castle lord, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public bool SideVillagePayerIsTaxHolder { get; set; } = true;
 
         [SettingPropertyBool("Side Village Income Seizable", HintText = "with Player Same Ladder: if your house is ever seized for debt, the creditors take the income of your side villages too, like any village income. Off = side villages are not counted as village income", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public bool SideVillageIncomeSeizable { get; set; } = true;
 
         [SettingPropertyBool("Side Village Dues In Lord D", HintText = "with a side village of your own: what its lord pays you from his purse is taken off his steady income in the books (his budget, his credit and his dues see the smaller income). Off = his books do not see it", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public bool SideVillageDuesInLordD { get; set; } = true;
 
         [SettingPropertyBool("Side Village Income Real Sales", HintText = "with a side village of your own: its daily income follows what the district's carts really sold (the last 4 weeks of takings, your village's part of them, taxed at the lord's rate) - a winter with little sold pays little or nothing. Off = the old reckoning, which never counted the district as selling less than a fifth of what it makes", RequireRestart = false)]
-        [SettingPropertyGroup("Land sales (m113)")]
+        [SettingPropertyGroup("Land sales")]
         public bool SideVillageIncomeRealSales { get; set; } = true;
 
         [SettingPropertyBool("Side Village Craft Neutral Goods", HintText = "with Side Village Crafts: on the first day the balance that keeps every good's world output unchanged is worked out on the goods themselves - each village's own output with its buildings, perks, people, hands and prices, and what each side village adds in its own district - instead of on head counts alone (head counts missed up to a quarter on raw silk). Off = by head counts, as before", RequireRestart = false)]
@@ -12063,235 +12063,235 @@ namespace Armoury
         public bool KsRampMineralTimes { get; set; } = true;
 
         [SettingPropertyBool("Caravans Hold Only What They Sell", HintText = "caravans keep at most as much iron as they really sell to towns in ten days (their own sales over the last two weeks) - above that they stop buying it and unload it into every town they enter, up to that town's surplus mark, paid from the town's spare coin as any sale. Until now they kept buying while all of them carried less than six times what all towns lacked - a mark never reached, so about a quarter of the world's iron rode in caravan packs while many towns had none. Only iron; other bulk goods are measured in the log only. Needs three days of measured sales first (a new or older save uses the old mark until then). Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Iron ore flow between towns (282)")]
+        [SettingPropertyGroup("Iron ore flow between towns")]
         public bool CaravanBulkFlowGate { get; set; } = true;
 
         [SettingPropertyBool("Material Orders - Neediest Town First", HintText = "a town's raw material orders are served in order of how many days its stall and goods on the way would last, the emptiest first (until now in no particular order, so the first orders of the day took the few sources), and a source is chosen by profit per day of the carts' journey, not profit per kilogram alone (a cheap source eight days away no longer beats a dearer one two days away when the margin is about the same). Only the order and the choice of source change, not the amounts. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Iron ore flow between towns (282)")]
+        [SettingPropertyGroup("Iron ore flow between towns")]
         public bool TownMaterialOrderNeediestFirst { get; set; } = true;
 
         [SettingPropertyBool("Iron Sources Sell Down To Reorder Point", HintText = "a town sells iron to another town's order down to its own reorder point (what it would order itself: the journey plus two days of its use) instead of the larger caravan surplus mark, which over all towns came to more than all their stalls held, so almost no town counted as a source - and never so much that it is left with fewer days of iron than the buyer gets. Only iron, only for town orders (the caravans', the people's and the bloomeries' marks are as before). Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Iron ore flow between towns (282)")]
+        [SettingPropertyGroup("Iron ore flow between towns")]
         public bool TownMaterialOrderOreEqualCover { get; set; } = true;
 
         [SettingPropertyBool("Ks Iron Hands Count Iron On The Road", HintText = "with Ks Iron Hands Follow Market: the weekly step counts the iron already on its way to the towns of the market (merchant carts and caravan contracts) together with the stalls - mines get more hands only while stalls and the goods on the road are below the smiths' stock, as with food. Hands still only move between the work of a district part; nothing is made from nothing. Off = stalls alone, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Iron ore flow between towns (282)")]
+        [SettingPropertyGroup("Iron ore flow between towns")]
         public bool KsIronHandsCountTransit { get; set; } = true;
 
         [SettingPropertyBool("Caravans Remember What They Paid", HintText = "what each caravan paid for the goods in its packs is kept in the save; until now it was forgotten on every load and guessed from the average price (too high), so the first sales after a load counted as losses and old stock was never seen as old. A save without it: the guess now uses what Banner Kings' own log says was paid, or the most Banner Kings would have paid there. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Merchant trade and raw materials (284)")]
+        [SettingPropertyGroup("Merchant trade and raw materials")]
         public bool CaravanCostBookSave { get; set; } = true;
 
         [SettingPropertyBool("Caravans Sell Without Counting Spent Wages", HintText = "a caravan sells a good once the price after the market toll is above what it paid - the wages already spent on the road no longer raise the price it asks (they are spent either way; asking for them only kept goods in the packs until they spoiled or the purse ran dry). The forced sales (disbanding, no coin for three days of wages, packs over their load, food older than 7 days, goods older than 30 days) are as before. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Merchant trade and raw materials (284)")]
+        [SettingPropertyGroup("Merchant trade and raw materials")]
         public bool CaravanSellNoSunkWage { get; set; } = true;
 
         [SettingPropertyBool("Caravans Never Sell Below Cost", HintText = "Banner Kings' own selling and the bulk raw-material selling never sell a unit for less than the caravan paid for it (after the market toll) - only as many units as still earn are sold, the rest waits for a better town; the forced sales above still go through. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Merchant trade and raw materials (284)")]
+        [SettingPropertyGroup("Merchant trade and raw materials")]
         public bool CaravanBkSellAtCost { get; set; } = true;
 
         [SettingPropertyBool("Caravans Hold Only What They Sell - All Goods", HintText = "caravans stop buying a trade good once all of them together carry more of it than they really sell to towns in ten days (seven for food), measured over the last two weeks - the same rule as iron (282) for every good. Needs three days of measured sales first. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Merchant trade and raw materials (284)")]
+        [SettingPropertyGroup("Merchant trade and raw materials")]
         public bool CaravanBuyByFlow { get; set; } = true;
 
         [SettingPropertyBool("Caravans Buy Within Working Capital", HintText = "a caravan buys only while the goods in its packs (at what it paid) are below its trading capital minus the coin it must keep (the same capital and floor the clan settlement uses), and keeps three days of wages in the purse - its profit stays in coin and can be paid out to the owner instead of being turned into more stock. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Merchant trade and raw materials (284)")]
+        [SettingPropertyGroup("Merchant trade and raw materials")]
         public bool CaravanBuyWorkingCapital { get; set; } = true;
 
         [SettingPropertyBool("Caravans Buy Only With Reachable Profit", HintText = "a caravan buys a good only when the towns that pay above the average for it pay more than its price here after the trade penalty, the market toll and the wages of the days the good will ride in the packs (from how fast caravans sell it); food that would ride more than 7 days is not bought. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Merchant trade and raw materials (284)")]
+        [SettingPropertyGroup("Merchant trade and raw materials")]
         public bool CaravanBuyProfitCheck { get; set; } = true;
 
         [SettingPropertyBool("Caravans Hold Only What They Sell - All Raw Materials", HintText = "with Caravans Hold Only What They Sell: the same rule for wood, hides, leather, flax, linen and wool, not only iron - caravans keep at most what they sell to towns in ten days and unload the rest. Off = iron only, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Merchant trade and raw materials (284)")]
+        [SettingPropertyGroup("Merchant trade and raw materials")]
         public bool CaravanBulkFlowGateAll { get; set; } = true;
 
         [SettingPropertyBool("All Material Sources Sell Down To Reorder Point", HintText = "with Iron Sources Sell Down To Reorder Point: the same rule for wood, leather, linen, flax, hides and wool - a source town sells down to its own reorder point and never so much that it keeps fewer days than the buyer gets. Off = iron only, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Merchant trade and raw materials (284)")]
+        [SettingPropertyGroup("Merchant trade and raw materials")]
         public bool TownMaterialOrderEqualCoverAll { get; set; } = true;
 
         [SettingPropertyBool("Material Orders For Goods Workshops", HintText = "a goods workshop (tannery, weavery, smithy, wood workshop) that stops for lack of hides, flax, wool, iron or wood makes its town order that material like the armour workshops do, and its use counts in the town's measured use. Silver, cotton, clay and food inputs are only measured in the log. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Merchant trade and raw materials (284)")]
+        [SettingPropertyGroup("Merchant trade and raw materials")]
         public bool TownMaterialOrderWorkshopInputs { get; set; } = true;
 
         [SettingPropertyBool("Caravan Guards By Trade Earnings", HintText = "a caravan whose trade earned less per day over the last two weeks than its wages cost hires no more guards (only after a week of measured trade). Off = measured in the log only", RequireRestart = false)]
-        [SettingPropertyGroup("Merchant trade and raw materials (284)")]
+        [SettingPropertyGroup("Merchant trade and raw materials")]
         public bool CaravanSizeByTrade { get; set; } = false;
 
         [SettingPropertyBool("Caravan Guards By Road And Cargo", HintText = "a caravan hires guards only up to what its road and cargo need: the smallest escort its culture's caravans set out with, more when a strong bandit band roams within a day's road of this town or its next one (enough men to match the strongest band), scaled by how much coin and goods it carries against its trading capital; guards above that are paid off in town and go home like any discharged soldier. Off = measured in the log only", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan guards, silver and iron flow (285)")]
+        [SettingPropertyGroup("Caravan guards, silver and iron flow")]
         public bool CaravanGuardByRisk { get; set; } = true;
 
         [SettingPropertyBool("Material Orders - Silver, Silk And Clay", HintText = "silver, raw silk and clay join the raw materials towns order: a town whose silversmith, silk weaver or potter stops for lack of them (or whose stock falls below its reorder point) orders them from towns with a surplus, by merchant cart or a caravan that already carries them", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan guards, silver and iron flow (285)")]
+        [SettingPropertyGroup("Caravan guards, silver and iron flow")]
         public bool TownMaterialOrderLuxuryInputs { get; set; } = true;
 
         [SettingPropertyBool("Hoarded Caravan Goods To Towns Short Of Them", HintText = "a good caravans already hoard (they stopped buying it - more in their packs than ten days of sales) may be sold below what the caravan paid, but only as much as the town is short of it for its own workshops - the loss was made when it was bought, the empty workshop is real", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan guards, silver and iron flow (285)")]
+        [SettingPropertyGroup("Caravan guards, silver and iron flow")]
         public bool CaravanGlutToShortTown { get; set; } = true;
 
         [SettingPropertyBool("Caravans Bring Silver To Silversmiths", HintText = "a caravan carrying silver ore heads for a nearby town whose silversmith is short of it and sells it there at that town's market price, paid from the town's own treasury and never below what the caravan paid for it (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan guards, silver and iron flow (285)")]
+        [SettingPropertyGroup("Caravan guards, silver and iron flow")]
         public bool CaravanSilverToSmiths { get; set; } = true;
 
         [SettingPropertyBool("Silversmiths Pay Silver Delivery Fee", HintText = "with Caravans Bring Silver To Silversmiths: the silversmiths of a town short of silver ore pay a delivery fee to the caravan for the pieces the town's market price no longer covers, so the caravan still earns a tenth over what it paid; the fee comes from the workshops' own capital above half of their starting capital and is at most the ore's value per piece; the town still pays only its market price (off = the caravan sells only what the market price alone covers)", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan guards, silver and iron flow (285)")]
+        [SettingPropertyGroup("Caravan guards, silver and iron flow")]
         public bool CaravanSilverSmithPays { get; set; } = true;
 
         [SettingPropertyBool("Ks Iron Market Full Counts Iron On The Road", HintText = "with Ks Iron Hands Count Iron On The Road: the weekly step also counts the iron on its way to the towns when it decides the market is full (until now only when it decided it was short)", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan guards, silver and iron flow (285)")]
+        [SettingPropertyGroup("Caravan guards, silver and iron flow")]
         public bool KsIronFullCountsTransit { get; set; } = true;
 
         [SettingPropertyBool("Ks Iron Hands Follow Growing Stock", HintText = "with Ks Iron Hands Follow Market: when the market is neither short nor full but its iron (stalls, carts on the road and caravan packs) grew since the last weekly step, the mines get fewer hands - the mines follow what is really used", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan guards, silver and iron flow (285)")]
+        [SettingPropertyGroup("Caravan guards, silver and iron flow")]
         public bool KsIronStockTrend { get; set; } = true;
 
         [SettingPropertyBool("Caravan Guards By Road Strength", HintText = "with Caravan Guards By Road And Cargo: a caravan keeps as much fighting strength as the strongest bandit band within a day of its whole road to the next town (bandits attack only when stronger), hires from the tavern only what that needs, and when it can spare men it pays off first those who cost the most for the strength they bring (veterans and tavern mercenaries before its own armed traders). Off = the 285 rule (bands near the two towns, scaled by cargo)", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan guards by road strength, old surplus goods, iron mines by their own town (286)")]
+        [SettingPropertyGroup("Caravan guards by road strength, old surplus goods, iron mines by their own town")]
         public bool CaravanGuardByRoadStrength { get; set; } = true;
 
         [SettingPropertyBool("Player Caravans Follow Road Guard Rule", HintText = "your own caravans follow the same road guard rule, starting the day after a message tells you (once per session); every pay-off is announced. Off = your caravans only hire up to the need and never pay anyone off", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan guards by road strength, old surplus goods, iron mines by their own town (286)")]
+        [SettingPropertyGroup("Caravan guards by road strength, old surplus goods, iron mines by their own town")]
         public bool CaravanGuardPlayerAfterNotice { get; set; } = true;
 
         [SettingPropertyBool("Old Hoarded Caravan Goods Sell At Market Price", HintText = "a good caravans hoard (they stopped buying it - more in their packs than ten days of sales) that has lain in a pack for over 30 days no longer waits for a town that pays above cost: it goes at the day's price in small portions, like any good with no market", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan guards by road strength, old surplus goods, iron mines by their own town (286)")]
+        [SettingPropertyGroup("Caravan guards by road strength, old surplus goods, iron mines by their own town")]
         public bool CaravanAgedGlutSells { get; set; } = true;
 
         [SettingPropertyBool("Ks Iron Mines Follow Their Own Town", HintText = "with Ks Iron Hands Follow Market: a mine whose own market town is already full of iron (stalls and iron on the road above twice the crafts' stock) loses hands at the weekly step even when the market as a whole is short - the shortage is filled by mines near empty towns and by carts from the full ones", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan guards by road strength, old surplus goods, iron mines by their own town (286)")]
+        [SettingPropertyGroup("Caravan guards by road strength, old surplus goods, iron mines by their own town")]
         public bool KsIronLocalGlut { get; set; } = true;
 
         [SettingPropertyBool("Old Hoarded Goods Not Below Book Worth", HintText = "with Old Hoarded Caravan Goods Sell At Market Price: only a good piling up for more than 30 days of the world's sales skips the wait, and an old piece of it goes only where it fetches at least what the caravan's books count it worth (the lower of its cost and the average town price) - it moves to towns that pay more than most, a caravan does not lose capital on the sale. Off = the 286 rule (any good caravans stopped buying, at the day's price)", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan guards by road strength, old surplus goods, iron mines by their own town (286)")]
+        [SettingPropertyGroup("Caravan guards by road strength, old surplus goods, iron mines by their own town")]
         public bool CaravanAgedGlutAtBookWorth { get; set; } = true;
 
         [SettingPropertyBool("Ks Iron Own Town Full Only Beyond A Week", HintText = "with Ks Iron Mines Follow Their Own Town: a town counts as full of iron only when its stalls and iron on the road exceed twice the crafts' stock by more than a week of its own mines' output; while the market as a whole is short those mines only keep their hands (never fewer); in a market neither short nor full the mines of a town that falls below the crafts' stock grow back like in a shortage. Off = the 286 rule", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan guards by road strength, old surplus goods, iron mines by their own town (286)")]
+        [SettingPropertyGroup("Caravan guards by road strength, old surplus goods, iron mines by their own town")]
         public bool KsIronLocalGlutBand { get; set; } = true;
 
         [SettingPropertyBool("Caravans Measure Sales By Town Demand", HintText = "with Caravans Buy By Their Sales: what the markets take is measured by the towns' own daily demand for the good (the game's market demand turned into pieces at today's price, summed over all towns), not only by what caravans themselves sold - caravans stop buying a good only when all of them together carry more than ten days (food seven) of what the towns buy. Until now the measure was the caravans' own sales, which fell as they stopped buying, so buying stopped for almost every good for months. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans buy by what the markets take, iron mines by their own town when the market is full (287)")]
+        [SettingPropertyGroup("Caravans buy by what the markets take, iron mines by their own town when the market is full")]
         public bool CaravanFlowByMarketDemand { get; set; } = true;
 
         [SettingPropertyBool("Ks Iron Full Market Cuts Only Full Towns Mines", HintText = "with Ks Iron Own Town Full Only Beyond A Week: when an iron market as a whole is full, only the mines whose own market town is itself full lose hands at the weekly step; mines whose own town is not full keep their hands - a glut far away does not stop a mine whose own town still needs ore. Off = as before (every mine of the market loses hands)", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans buy by what the markets take, iron mines by their own town when the market is full (287)")]
+        [SettingPropertyGroup("Caravans buy by what the markets take, iron mines by their own town when the market is full")]
         public bool KsIronFullOnlyOwnTown { get; set; } = true;
 
         [SettingPropertyBool("Caravan Wage Half", HintText = "caravans pay their escort half the wage: every caravan in the world - of notables, of lords and yours - pays its armed merchants, guards, veterans and the sellswords it hires half the daily wage (about 3, 4 and 6 denars a man instead of 5, 8 and 12); the wage tooltip shows it as Merchant escort wage. The guards still pay their own bed and food in towns from that wage. Off = full wages, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan escort half pay and road food (288)")]
+        [SettingPropertyGroup("Caravan escort half pay and road food")]
         public bool CaravanWageHalf { get; set; } = true;
 
         [SettingPropertyBool("Caravan Road Food", HintText = "caravans feed their escort on the road: each day away from a town a caravan eats one load of food for every twenty men, as an army does, from its packs (its own food goods count); when it leaves a town it buys at the market price, with its own purse, the food it lacks for the road to its next stop. In town the men eat and sleep at the inn from their own wages, as before. A caravan with no food left goes hungry (counted in the log only). Off = caravans eat nothing, as in the game", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan escort half pay and road food (288)")]
+        [SettingPropertyGroup("Caravan escort half pay and road food")]
         public bool CaravanRoadFood { get; set; } = true;
 
         [SettingPropertyBool("Efficient Campaigner Always", HintText = "the Steward perk Efficient Campaigner (the party's quartermaster has it) cuts the party's troop wages by 25% all the time, not only while the party is part of an army - for your party and for every lord whose quartermaster has the perk. Off = as in the game, only in an army", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan escort half pay and road food (288)")]
+        [SettingPropertyGroup("Caravan escort half pay and road food")]
         public bool EfficientCampaignerAlways { get; set; } = true;
 
         [SettingPropertyBool("Ks Iron Hands Follow World Iron Stock", HintText = "with Ks Iron Hands Follow Market: the weekly step moves hands at iron mines by what the whole iron stock of the market did in the last week (town stalls, iron on the road, caravan packs, villages, villager carts and castles) - a full market loses hands only while its iron still grows, a market short of ore gains hands until its iron grows, and in between hands follow the stock up and down; production follows what is really used. Off = as before (full market always loses hands)", RequireRestart = false)]
-        [SettingPropertyGroup("Iron mines follow the world's iron, caravans buy only the food they can sell before it spoils (290)")]
+        [SettingPropertyGroup("Iron mines follow the world's iron, caravans buy only the food they can sell before it spoils")]
         public bool KsIronWorldFlow { get; set; } = true;
 
         [SettingPropertyBool("Caravans Buy Food By Their Own Sales", HintText = "with Caravans Measure Sales By Town Demand: food (it spoils in a caravan's packs after a week) is bought only up to a week of what caravans themselves sell to towns, not up to a week of the towns' whole demand - caravans stop buying bread and fish they would have to dump at a loss. Off = as before (food measured by town demand)", RequireRestart = false)]
-        [SettingPropertyGroup("Iron mines follow the world's iron, caravans buy only the food they can sell before it spoils (290)")]
+        [SettingPropertyGroup("Iron mines follow the world's iron, caravans buy only the food they can sell before it spoils")]
         public bool CaravanFoodBuyOwnSales { get; set; } = true;
 
         [SettingPropertyBool("Caravan Food Spoils By Kind", HintText = "in a caravan's packs only food that really goes bad is treated as spoiling: fish, meat, eggs, butter, fruit, carrots, bread and pies. After a week in the packs the caravan may sell them below cost, but never by more than 1.5% of their cost for each day they have been carried (the same rate the food merchants' carts lose on the road) - the rest waits for the next town; grain, cheese, olives, beer, honey and other food that keeps is treated like any other goods (sold at a loss only after 30 days with no town paying a profit). Off = as before (all food sold at a loss after 7 days)", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans pay their way, food that keeps does not spoil (294)")]
+        [SettingPropertyGroup("Caravans pay their way, food that keeps does not spoil")]
         public bool CaravanFoodKeepsByKind { get; set; } = true;
 
         [SettingPropertyBool("Losing Caravans Are Wound Up", HintText = "a merchant or lord does not keep a caravan that does not earn its wages: when an AI caravan watched for at least 28 days has made less from trade (sales minus tolls minus what the goods cost) than its wages for 14 days in a row, its owner stops buying new goods and the caravan sells off what it carries in the next towns at the usual prices; once little is left (or after 28 days) it is wound up in a town - the rest of its goods are sold to the town, its coin goes to the owner, its men go home. Your clan's caravans, caravans led by a hero, quest caravans, troop convoys and ships are never wound up. The record of each caravan's trade is kept in the save. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans pay their way, food that keeps does not spoil (294)")]
+        [SettingPropertyGroup("Caravans pay their way, food that keeps does not spoil")]
         public bool CaravanLosingWoundUp { get; set; } = false;
 
         [SettingPropertyBool("New Caravans Only When Trade Pays", HintText = "a merchant or a Banner Kings lord sends out a new caravan only while at least 6 in 10 caravans earn their wages after it is added (a new caravan has not proven anything yet); an owner whose caravan was wound up waits 28 days. Until half the caravans have a trade record (a new game, or a save from before this option) caravans start as before. The coin stays with the merchant or lord. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans pay their way, food that keeps does not spoil (294)")]
+        [SettingPropertyGroup("Caravans pay their way, food that keeps does not spoil")]
         public bool CaravanEntryWhenTradePays { get; set; } = false;
 
         [SettingPropertyBool("Caravans Price The Unit The Market Will Take", HintText = "with Caravans Buy Only With Reachable Profit: a caravan buys a good only if the unit it would bring still sells for at least 3% more than it pays here in a typical dearer town - priced after the shelf there fills up with what this caravan and its share of all other caravans' stock of that good would put on it, less what that town eats while the caravan is on the road (the same price drop the game applies unit by unit). The same price tells a caravan whether goods older than 30 days are worth carrying further; if not, they are sold off in portions as before. Off = as before (buy and wait by the dearer towns' price index alone)", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans trade what the market will take (294b)")]
+        [SettingPropertyGroup("Caravans trade what the market will take")]
         public bool CaravanBuyByMarketDepth { get; set; } = true;
 
         [SettingPropertyBool("Caravan Food Gate Counts Trade Stock Only", HintText = "with Caravans Buy Food By Their Own Sales: the food a caravan keeps for its own escort (about ten days of rations, which it never sells) is not counted as food waiting to be sold, so caravans can buy food to trade again; food that spoils is held to a week of sales (at least what one average town buys a day), food that keeps (grain, cheese, olives, beer, honey...) is treated like any other goods. Off = as before (the escort's rations block food buying)", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans trade what the market will take (294b)")]
+        [SettingPropertyGroup("Caravans trade what the market will take")]
         public bool CaravanFoodGateTradeStock { get; set; } = true;
 
         [SettingPropertyBool("Caravan Road Food For The Measured Leg", HintText = "with Caravan Road Food: a caravan leaving a town buys food for the longer of the straight-line trip to its next stop and the average leg caravans really take between towns (caravans of the world divided by town departures, last 7 days); with no known next stop it buys for that average leg. Off = as before (straight-line trip, or to the nearest town)", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans trade what the market will take (294b)")]
+        [SettingPropertyGroup("Caravans trade what the market will take")]
         public bool CaravanRoadFoodMeasuredLeg { get; set; } = true;
 
         [SettingPropertyBool("Caravans Head Where Their Cargo Sells", HintText = "a Banner Kings caravan picks its next town by what it can really sell there: each good counts only for the units the town will still pay at least the caravan's floor for (its cost; old or spoiling goods by the same floors as in town), after the goods other caravans are already bringing to that town (less what the town uses while this caravan is on the road), within the town's purse and, for raw goods, the town's own shortage. The escort's food does not count as cargo. Player caravans with Banner Kings orders, quest caravans and contract carriers are left as they are. Off = as before (Banner Kings scores towns by the price index alone)", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans head where their cargo sells (294c)")]
+        [SettingPropertyGroup("Caravans head where their cargo sells")]
         public bool CaravanRouteBySale { get; set; } = false;
 
         [SettingPropertyBool("Caravans Skip Towns Where Our Rules Block Buying", HintText = "a Banner Kings caravan does not head for a town to buy a good that our buying rules would stop it from buying there anyway (the flow gate of the world's caravan stock, the caravan's working capital, the price the unit would fetch in a typical dearer town, spoiling food over a week of sales; raw goods by their own flow gate and profit). If no town scores at all, the caravan picks as before. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans head where their cargo sells (294c)")]
+        [SettingPropertyGroup("Caravans head where their cargo sells")]
         public bool CaravanRouteByBuyRules { get; set; } = false;
 
         [SettingPropertyBool("Caravan Raw Goods Gate By Short Towns", HintText = "the caravans' flow gate for iron ore (and, with the all-goods gate, the other raw goods) lets them carry at least ten days of what the towns short of that good use, not only ten days of what caravans themselves sold - so ore that never reached a short town no longer keeps the gate shut. Off = as before (ten days of the caravans' own sales)", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans head where their cargo sells (294c)")]
+        [SettingPropertyGroup("Caravans head where their cargo sells")]
         public bool CaravanOreGateByShortTowns { get; set; } = true;
 
         [SettingPropertyBool("Ks Iron Full Market Cuts Own Full Towns Only", HintText = "with Ks Iron Hands Follow World Iron Stock: when an iron market is full, the weekly step cuts mine hands only while the market's iron still grows by more than one step's worth, and (with Ks Iron Full Only Own Town) only at mines whose own market town is itself full; mines of towns without a surplus keep their hands. Off = as before (a full market cuts on any rise, at every mine except those of short towns)", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans head where their cargo sells (294c)")]
+        [SettingPropertyGroup("Caravans head where their cargo sells")]
         public bool KsIronWorldFlowOwnTownCut { get; set; } = true;
 
         [SettingPropertyBool("Escort Food Kept On Every Sale", HintText = "a caravan never sells the food its escort needs (about ten days of rations) - in Banner Kings' and the game's own sales too, not only in ours. Off = as before (only our sale keeps it)", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans head where their cargo sells (294c)")]
+        [SettingPropertyGroup("Caravans head where their cargo sells")]
         public bool CaravanPantryAllSales { get; set; } = true;
 
         [SettingPropertyBool("Caravans Stock Escort Food Where Towns Are Not Hungry", HintText = "with Caravan Road Food: a caravan leaving a town that is not hungry tops its escort food up to the ten days of rations it keeps, paid from its purse to the town; in a hungry town it buys only for the next leg. Off = as before (food for the next leg only)", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans head where their cargo sells (294c)")]
+        [SettingPropertyGroup("Caravans head where their cargo sells")]
         public bool CaravanRoadFoodTopUp { get; set; } = true;
 
         [SettingPropertyBool("Caravan Escort Food For The Measured Leg", HintText = "298: the escort food a caravan keeps (never sold, topped up on leaving a town) covers its measured road leg plus two days, not ten days of rations - the rest is trade goods. Off = ten days as before", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans head where their cargo sells (294c)")]
+        [SettingPropertyGroup("Caravans head where their cargo sells")]
         public bool CaravanPantryLegDays { get; set; } = true;
 
         [SettingPropertyBool("Caravan Food Gate By Towns That Pay", HintText = "with Caravans Measure Sales By Town Demand, Caravans Buy Food By Their Own Sales, Caravan Food Gate Counts Trade Stock Only, Caravans Price The Unit The Market Will Take and Caravans Buy Only With Reachable Profit: all caravans together may carry as much food that spoils as the towns paying at least the average price for it eat during one measured caravan leg (instead of a week of what one average town buys) - the same amount at which the market-depth price test starts to see a queue of other caravans' food ahead of a new unit, so the two rules no longer contradict each other. Each caravan still buys a unit only while the market-depth price says it sells at a profit. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans carry food for the towns that pay (298)")]
+        [SettingPropertyGroup("Caravans carry food for the towns that pay")]
         public bool CaravanFoodGateByPayingTowns { get; set; } = true;
 
         [SettingPropertyBool("Caravans Weigh Waiting Against Wage", HintText = "139: waiting for a dearer town costs the caravan its wages. Entering a town, a caravan may sell more than half of a stack, but only pieces that still make a profit and fetch here at least what a typical dearer town would pay for them after its toll, less this piece's share of the caravan's daily wages and escort food over the measured road leg. It never sells below cost this way, and goods that would go at a loss are still kept to half a stack. A caravan that has sold nothing for a week may also head for a nearer town that pays its cost plus the road, within the measured leg (with Caravans Count Road Cost In Destination). Off = at most half of each stack, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans weigh waiting, lot cap and road cost (139)")]
+        [SettingPropertyGroup("Caravans weigh waiting, lot cap and road cost")]
         public bool CaravanWaitCostsWage { get; set; } = true;
 
         [SettingPropertyBool("BK Caravan Lot Cap In Item Coin", HintText = "139: the most a Banner Kings caravan spends on one kind of goods in one visit (1 500) is counted in the goods' own coin: for goods whose price rose in the new coin (cotton, velvet, jewelry, wool, fur, eggs, papyrus and others) the cap rises by the same ratio, so a caravan can buy a few pieces of a luxury and not none. What it would have bought within the old 1 500 is bought as before; every piece above that must still pass our buying rules one by one: the price that piece will fetch in a typical dearer town after the goods already on their way, the caravan's working capital and the world's flow gate. Off = 1 500 per kind of goods for everything, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans weigh waiting, lot cap and road cost (139)")]
+        [SettingPropertyGroup("Caravans weigh waiting, lot cap and road cost")]
         public bool CaravanBkLotInItemCoin { get; set; } = true;
 
         [SettingPropertyBool("Caravans Count Road Cost In Destination", HintText = "139: a Banner Kings caravan carrying a full load (its goods at cost are worth at least its purse, or its working capital is full) may pick, instead of Banner Kings' choice, a town no farther than that choice where the profit of its sale, after the caravan's wages and escort food for the days on the road, is higher per day of road. The sale is reckoned by the same rules as in town: our own sale with the town's reserve and a twentieth of its purse, then Banner Kings' sale from the whole purse, never below cost, after the goods other caravans are already bringing there. When Banner Kings sends the caravan to its home town or to a town where its owner's clan holds a stake, that choice stays. Banner Kings' scores are not changed. Off = Banner Kings' choice, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans weigh waiting, lot cap and road cost (139)")]
+        [SettingPropertyGroup("Caravans weigh waiting, lot cap and road cost")]
         public bool CaravanRouteRoadCost { get; set; } = true;
 
         [SettingPropertyBool("Caravans Price Road Risk", HintText = "with Caravans Count Road Cost In Destination: a caravan weaker than the strongest bandit band near the road to a town counts the risk of that road as a cost - its purse and goods times the chance of losing them (Caravan Route Risk Per Day Percent for each day of road, scaled by how much weaker it is). A caravan at least as strong as the band counts nothing. Dangerous towns are visited less. Off = roads are weighed by wages and food only, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans weigh waiting, lot cap and road cost (139)")]
+        [SettingPropertyGroup("Caravans weigh waiting, lot cap and road cost")]
         public bool CaravanRouteRisk { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Caravan Route Risk Per Day Percent", 0.00f, 20.00f, "0.00", HintText = "with Caravans Price Road Risk: the chance in percent, for each day of road, that a caravan with no strength at all beside the band of that road loses everything (a caravan half as strong as the band counts half of it)", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans weigh waiting, lot cap and road cost (139)")]
+        [SettingPropertyGroup("Caravans weigh waiting, lot cap and road cost")]
         public float CaravanRouteRiskPerDayPercent { get; set; } = 2f;
 
         [SettingPropertyBool("Caravan Leg Counts Moving Caravans", HintText = "140: the measured caravan leg (the road days between towns used for the escort food a caravan keeps, the road-to-straight ratio of every road-day reckoning and the cost of carrying goods on) leaves out caravans standing in a castle or a village - they travel no leg and leave no town. A stay in a town stays part of the leg, as before. Off = every caravan counts, as in 139", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan leg and stuck caravans (140)")]
+        [SettingPropertyGroup("Caravan leg and stuck caravans")]
         public bool CaravanLegMovingOnly { get; set; } = true;
 
         [SettingPropertyBool("Stuck Caravans Seek A Paying Town", HintText = "140: with Caravans Weigh Waiting Against Wage and Caravans Count Road Cost In Destination, a caravan that has sold nothing for seven days while carrying trade goods looks for a paying town among all towns Banner Kings would allow (not besieged, not at war, not the last or current town, reachable by land), not only among those Banner Kings scored. When Banner Kings finds no town within its usual distance, the stuck caravan takes the town within its measured leg (longer for a skilled leader) where its sale pays most per day of road after wages and escort food, instead of a far town; its home town no longer holds it when selling there would not pay. The same sale rules and the same profit test as before; it only changes where the caravan goes. Caravans with ships are not touched. Off = as in 139", RequireRestart = false)]
-        [SettingPropertyGroup("Caravan leg and stuck caravans (140)")]
+        [SettingPropertyGroup("Caravan leg and stuck caravans")]
         public bool CaravanStuckSeekPayingTown { get; set; } = true;
 
         [SettingPropertyBool("Bk Retinue From Village", HintText = "with People Origin and Levy From Villages: Banner Kings retinues are made of real people - the retinue of a village manor, the retinue of an estate and the Castle Retinue of a castle garrison: a man who joins (and every man of a newly raised retinue) leaves the people of the retinue's village (a castle: its villages), and if they have no one to spare he does not join; a man a manor retinue sends away goes back home instead of vanishing; when an estate's lord calls up his retinue, its men keep their origin in his party. The retinues' sizes and their one-man-a-day pace stay as Banner Kings sets them. Off = as before (retinue men appear from nothing and vanish)", RequireRestart = false)]
-        [SettingPropertyGroup("Banner Kings manor retinues from the village's own people (295)")]
+        [SettingPropertyGroup("Banner Kings manor retinues from the village's own people")]
         public bool BkRetinueFromVillage { get; set; } = true;
 
         [SettingPropertyBool("Winter Spares Mines And Timber Felling", HintText = "winter cuts what grows, not what is dug or felled: iron ore, silver ore and gold ore from the mines and hardwood from the woodcutters keep their output through the winter (in villages under the start calibration, in villages under the game's rules and in side-village works alike) - the mine and the forest are worked by hands, and winter was the season for felling timber and hauling it by sledge. Crops, fruit, herds, fish, salt pans, clay pits and quarries are cut by winter as before. Off = as before (winter cuts every village good)", RequireRestart = false)]
-        [SettingPropertyGroup("Winter spares mines and timber felling (297)")]
+        [SettingPropertyGroup("Winter spares mines and timber felling")]
         public bool WinterSparesMinesAndFelling { get; set; } = true;
 
         [SettingPropertyBool("Village Cart Militia Escort", HintText = "with Village Cart Flee Unload: when bands roam around a village so that its cart would only flee back in, the village sends men of its own militia with the cart (the same men, in the militia's own mix of troops) - just as many men as the game's own judgement of danger needs so the cart no longer flees and is at least as strong as the band - and the cart takes its goods to market; the militia men ride the whole journey and go back into the village militia when the cart is home and no longer needs them (the wounded come back wounded; men killed or taken on the road are lost, as any militia). With too few militia the village waits as before. No men are made: the same men leave the militia and come back. Off = as before (the village waits until the bands move off)", RequireRestart = false)]
-        [SettingPropertyGroup("Village carts ride out with the village militia past roaming bands (297b)")]
+        [SettingPropertyGroup("Village carts ride out with the village militia past roaming bands")]
         public bool VillageCartMilitiaEscort { get; set; } = true;
 
         [SettingPropertyBool("Ks Food Hands Follow Market", HintText = "under the start calibration, from 49 days after the end of its supply ramp: once a week the hands of a village part follow the food of the whole market (Westeros or Essos) - a work whose food the market's stalls lack today (below half of the stock they should hold, even counting food on the merchants' carts) takes up to 5% more hands, a work whose food lies on the stalls at more than twice that stock gives up to 5%, the other works of the same land give or take the difference; salt pits, sea salt and date groves get 5% more or fewer hands the same way. Hands move only between works the part's land allows, never more than 5% of a work's hands a week; no gold is paid or made. In winter the hands stay where they are (a winter shortage is the season, not the market). The 28-day price rule of salt and dates stops then (one rule). Only while the work-switch rule is off (Start Calibration Switch Rule, Ks Switch Signal Rule): with it on, that rule alone moves the works. Off = as before", RequireRestart = false)]
@@ -12591,63 +12591,63 @@ namespace Armoury
         public bool NoticeBoardLeanSave { get; set; } = true;
 
         [SettingPropertyBool("Prologue Enabled", HintText = "when you start a new campaign, choose between 'Prologue 298 - the King rides north' (the campaign begins 188 days before the story of Realm of Thrones, as King Robert leaves King's Landing for Winterfell; Robert and Eddard Stark live and the realms keep the King's peace) and 'Classic start 299' (as Realm of Thrones begins). Off = always the classic start, without asking. Only new campaigns", RequireRestart = false)]
-        [SettingPropertyGroup("Prologue 298 (new campaign)")]
+        [SettingPropertyGroup("Prologue (new campaign)")]
         public bool PrologueEnabled { get; set; } = true;
 
         [SettingPropertyBool("Prologue Peace", HintText = "in a Prologue 298 campaign, until the story of Realm of Thrones begins no realm of Westeros declares war on another (the Night's Watch still fights the Free Folk, and Free Folk raids go on); wars you start yourself are not stopped. Off = the AI may declare wars in the prologue", RequireRestart = false)]
-        [SettingPropertyGroup("Prologue 298 (new campaign)")]
+        [SettingPropertyGroup("Prologue (new campaign)")]
         public bool ProloguePeace { get; set; } = true;
 
         [SettingPropertyBool("Prologue Pacts", HintText = "in a Prologue 298 campaign every realm of Westeros but the Night's Watch and the Free Folk stands with King Robert's realm: the North, the Stormlands and the Riverlands as allies, the Vale, Dragonstone, the Reach, Dorne, the Iron Islands and Skagos by non-aggression pacts (Diplomacy). They hold until the King dies. Off = no pacts", RequireRestart = false)]
-        [SettingPropertyGroup("Prologue 298 (new campaign)")]
+        [SettingPropertyGroup("Prologue (new campaign)")]
         public bool ProloguePacts { get; set; } = true;
 
         [SettingPropertyBool("Prologue Kings", HintText = "in a new Prologue 298 campaign King Robert Baratheon and Lord Eddard Stark are alive: Robert rules the crown's realm and House Baratheon of King's Landing, Ned rules the North and House Stark. On day 186 the King dies of wounds from a boar hunt, Joffrey takes the throne and Ned is thrown into the dungeons of King's Landing; his execution opens the story of Realm of Thrones. Off = both stay dead as in Realm of Thrones. Only new campaigns", RequireRestart = false)]
-        [SettingPropertyGroup("Prologue 298 (new campaign)")]
+        [SettingPropertyGroup("Prologue (new campaign)")]
         public bool PrologueKings { get; set; } = true;
 
         [SettingPropertyBool("Prologue Scenes", HintText = "in a Prologue 298 campaign the events of the half year before the War of the Five Kings are told in story windows like those of Realm of Thrones (23 scenes from A Game of Thrones, from the death of Jon Arryn to the arrest of Lord Eddard), each on its day while you are on the map; a scene missed in battle or captivity comes afterwards. Your own pictures: Modules/Armoury/Images/Prolog/prolog_01.png to prolog_23.png. Off = no story windows (the world changes the same)", RequireRestart = false)]
-        [SettingPropertyGroup("Prologue 298 (new campaign)")]
+        [SettingPropertyGroup("Prologue (new campaign)")]
         public bool PrologueScenes { get; set; } = true;
 
         [SettingPropertyBool("Prologue Royal Progress", HintText = "in a Prologue 298 campaign King Robert rides the Kingsroad to Winterfell with his household (days 0 to about 33) and back to King's Landing with Lord Eddard (days 55 to about 93): Jaime and Tyrion Lannister and later Ned ride beside him with their own men, the queen, the Hound and other grown members of the king's house ride in his party; the bands and lords of the realm leave the column alone (you may still attack it). On day 55 Tyrion rides north to the Wall and comes back south to the crossroads inn. At the end of each road the parties go back to their own business. Off = everyone keeps to his own business", RequireRestart = false)]
-        [SettingPropertyGroup("Prologue 298 (new campaign)")]
+        [SettingPropertyGroup("Prologue (new campaign)")]
         public bool PrologueRoyalProgress { get; set; } = true;
 
         [SettingPropertyBool("Prologue Hand Tourney", HintText = "in a Prologue 298 campaign King Robert holds the Tourney of the Hand at King's Landing (Grand Tourney): proclaimed on day 121, the lists open on day 125 and the tourney is decided by day 127; Ser Gregor Clegane, Ser Loras Tyrell, Sandor Clegane and Ser Jaime Lannister ride to the city and take their places in the lists first, and you may ride too. Off = no royal tourney", RequireRestart = false)]
-        [SettingPropertyGroup("Prologue 298 (new campaign)")]
+        [SettingPropertyGroup("Prologue (new campaign)")]
         public bool PrologueHandTourney { get; set; } = true;
 
         [SettingPropertyBool("Prologue Tyrion Held", HintText = "in a Prologue 298 campaign Tyrion Lannister, seized by Lady Catelyn on day 110, stays in the dungeon of the Eyrie until his trial by combat on day 132: no escape, ransom, release at peace or release by his captors (only what you do yourself, his death or the fall of the Eyrie can end it sooner). The guard holds only in the dungeon of the Eyrie, and never while the Eyrie is yours. Needs Canon Companions Follow Story. Off = he may escape or be ransomed like any captive", RequireRestart = false)]
-        [SettingPropertyGroup("Prologue 298 (new campaign)")]
+        [SettingPropertyGroup("Prologue (new campaign)")]
         public bool PrologueTyrionHeld { get; set; } = true;
 
         [SettingPropertyBool("Prologue Jaime At Riverrun", HintText = "in a Prologue 298 campaign Jaime Lannister, taken by Robb Stark's host when the war begins, is held at Riverrun until Lady Catelyn frees him (the canon table, after the Battle of the Blackwater; if that never comes, at most 150 days past the time the Blackwater is due in the story): no escape, ransom, release at peace or release by his captors (only what you do yourself, his death or the fall of Riverrun can end it sooner). The guard holds only in the dungeon of Riverrun, and never while Riverrun is yours. Needs Canon Companions Follow Story. Off = he is still taken to Riverrun, but may escape or be ransomed like any captive", RequireRestart = false)]
-        [SettingPropertyGroup("Prologue 298 (new campaign)")]
+        [SettingPropertyGroup("Prologue (new campaign)")]
         public bool PrologueJaimeAtRiverrun { get; set; } = true;
 
         [SettingPropertyBool("Prologue Ned No Ransom", HintText = "in a Prologue 298 campaign Lord Eddard Stark, seized for treason when King Robert dies, cannot be ransomed, freed at peace or escape from the black cells of King's Landing before his execution, as in the books. Off = he may be ransomed like any captive", RequireRestart = false)]
-        [SettingPropertyGroup("Prologue 298 (new campaign)")]
+        [SettingPropertyGroup("Prologue (new campaign)")]
         public bool PrologueNedNoRansom { get; set; } = true;
 
         [SettingPropertyBool("Prologue Ned Ransom Refund", HintText = "once, in the campaign where it happened: the crown gives back to the North the 292,902 denars paid for Lord Eddard's freedom, a freedom King Joffrey never granted. Off = no refund", RequireRestart = false)]
-        [SettingPropertyGroup("Prologue 298 (new campaign)")]
+        [SettingPropertyGroup("Prologue (new campaign)")]
         public bool PrologueNedRansomRefund { get; set; } = true;
 
         [SettingPropertyBool("Prologue Hill Clans", HintText = "in a Prologue 298 campaign from day 118 the clans of the Mountains of the Moon (Painted Dogs, Burned Men, Milk Snakes, Black Ears) come down on the roads of the Vale: up to four bands of hill tribesmen around the Eyrie and the Bloody Gate, raised from the outlaws and the poor of the Vale (no one out of nothing), who prey on travellers like any band; after the prologue they stay as ordinary bands. Off = no clan bands", RequireRestart = false)]
-        [SettingPropertyGroup("Prologue 298 (new campaign)")]
+        [SettingPropertyGroup("Prologue (new campaign)")]
         public bool PrologueHillClans { get; set; } = true;
 
         [SettingPropertyBool("Prologue Mountain Raiders", HintText = "in a Prologue 298 campaign from day 155 two bands of the Mountain's Men flying no banners, raised around Harrenhal (no one out of nothing), burn the villages of the Riverlands one after another (the game's raids - the losses go into the books like any raid), without a war between the realms; the lords and bands of the realm the Cleganes serve leave them alone (the river lords, Lord Beric and you may fight them); at the end of the prologue they go back to the woods and villages they came from. Off = no raiders", RequireRestart = false)]
-        [SettingPropertyGroup("Prologue 298 (new campaign)")]
+        [SettingPropertyGroup("Prologue (new campaign)")]
         public bool PrologueMountainRaiders { get; set; } = true;
 
         [SettingPropertyBool("Prologue Beric Hunt", HintText = "in a Prologue 298 campaign, once the Mountain's Men burn their first village (not before day 160, and on day 168 at the latest even if no village has burned), Lord Beric Dondarrion (or, without him, the head of House Dondarrion) rides with his men after the Mountain's Men until they are broken or the prologue ends; the lords and bands of the realm leave him alone on the way. Off = no hunt", RequireRestart = false)]
-        [SettingPropertyGroup("Prologue 298 (new campaign)")]
+        [SettingPropertyGroup("Prologue (new campaign)")]
         public bool PrologueBericHunt { get; set; } = true;
 
         [SettingPropertyBool("Prologue Essos Wars Calendar", HintText = "in a Prologue 298 campaign the storyline wars of Realm of Thrones fought between two realms of Essos (Braavos and Lorath, Tyrosh and Lys, Pentos and Myr, Norvos and Qohor, Volantis and Aegon, Sarnor and Ibben) count their days from the start of the campaign, so Essos is already at war during the prologue. Daenerys' wars and every war of Westeros still wait for the story. Off = every storyline war waits for the story", RequireRestart = false)]
-        [SettingPropertyGroup("Prologue 298 (new campaign)")]
+        [SettingPropertyGroup("Prologue (new campaign)")]
         public bool PrologueEssosWarsCalendar { get; set; } = true;
 
         [SettingPropertyBool("Canon Reach Joins Crown", HintText = "after Renly's death the Reach of House Tyrell makes peace with Dorne and allies with the crown, as in the books; a non-aggression pact keeps the peace between the Reach and Dorne (Diplomacy). Held until Daenerys invades Westeros; never if you rule either realm. Only in Prologue 298 campaigns and in campaigns started after this update. Off = the Reach keeps its own wars and alliances", RequireRestart = false)]
@@ -13551,95 +13551,95 @@ namespace Armoury
         public bool BannermenCallToLord597 { get; set; } = true;
 
         [SettingPropertyBool("Player Arms As Firm", HintText = "your workshop's weapon and armour lines that take iron, wood or hides work as a real business, by the same rule as a notable's: the shop buys the iron, wood, leather and linen from the town's market out of its till, pays its hands, and the town buys each finished piece - the profit stays in the till and is paid out to you as workshop income. Lines with no input stay idle. Off = as before: the game makes those weapons from the town's iron for free and your workshop earns nothing on them", RequireRestart = false)]
-        [SettingPropertyGroup("Your workshops (305b)")]
+        [SettingPropertyGroup("Your workshops")]
         public bool PlayerArmsAsFirm { get; set; } = true;
 
         [SettingPropertyBool("Workshop Retool Settles Capital", HintText = "when you change what your workshop produces, its working capital is settled at once: coin in the till above what the new trade needs comes back to your purse as returned capital (not as profit, so no workshop tax on it), and if the new trade needs more, it is added from your purse (what you cannot cover the shop rebuilds from its own takings before it pays you again). The confirmation shows the tools and the capital. Off = as before: only the target changes and the gold stays in the till", RequireRestart = false)]
-        [SettingPropertyGroup("Your workshops (305b)")]
+        [SettingPropertyGroup("Your workshops")]
         public bool WorkshopRetoolSettlesCapital { get; set; } = true;
 
         [SettingPropertyBool("Workshop Trade Buyer Memory", HintText = "the price you pay for a workshop is reckoned from half its last month's and half its last year's profit (not the better of the two), today's market prices count in full only while the shop has less than Workshop Buyer Short History Days of records (after that at most half), a shop whose weapon lines would earn you nothing (Player Arms As Firm off) is priced by its trade lines only, and a notable buying it back pays by the same measure times Workshop Trade Resale Share. The offer shows the last month's and the last year's profit. Off = as before: the better of the two memories and today's prices", RequireRestart = false)]
-        [SettingPropertyGroup("Your workshops (305b)")]
+        [SettingPropertyGroup("Your workshops")]
         public bool WorkshopTradeBuyerMemory { get; set; } = true;
 
         [SettingPropertyInteger("Workshop Buyer Short History Days", 0, 240, "0", HintText = "with Workshop Trade Buyer Memory: below this many days of records the price still counts what today's market prices promise in full", RequireRestart = false)]
-        [SettingPropertyGroup("Your workshops (305b)")]
+        [SettingPropertyGroup("Your workshops")]
         public int WorkshopBuyerShortHistoryDays { get; set; } = 60;
 
         [SettingPropertyBool("Workshop Buyer Pace Correction", HintText = "with Workshop Trade Buyer Memory: a shop of trade lines only, bought from a notable whose lines ran faster or slower with the town's market (Workshop Pace By Market - your own workshops run at the game's pace), is priced by what it will earn at your pace. Off = by the notable's record as it is", RequireRestart = false)]
-        [SettingPropertyGroup("Your workshops (305b)")]
+        [SettingPropertyGroup("Your workshops")]
         public bool WorkshopBuyerPaceCorrection { get; set; } = true;
 
         [SettingPropertyBool("Workshop Ledger Capital Split", HintText = "the workshop report and the weekly message keep your own working capital coming back out of the shop apart from its profit, so a payout of your own coin is not shown as earnings. Off = as before: all payouts together", RequireRestart = false)]
-        [SettingPropertyGroup("Your workshops (305b)")]
+        [SettingPropertyGroup("Your workshops")]
         public bool WorkshopLedgerCapitalSplit { get; set; } = true;
 
         [SettingPropertyBool("Workshop Quote Steady", HintText = "the price you pay for a workshop no longer follows one day's market jump: today's market prices count only up to Workshop Quote Market Cap times the larger of the shop's own record and what shops of the same trade across the world earned over their last month (median), a shop with short records is priced partly by that same trade median instead of by today's market, and the profit the price is reckoned from may rise above the shop's own record (or, without one, above the trade median) at most Workshop Quote Day Step times from one day to the next, unless the shop changed its trade or its owner; it is never held above the shop's own record when the market falls. The price is still Workshop Trade Price Years of yearly profit after your tax plus the capital in the till. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Your workshops (305b)")]
+        [SettingPropertyGroup("Your workshops")]
         public bool WorkshopQuoteSteady { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Workshop Quote Day Step", 1.00f, 4.00f, "0.00", HintText = "with Workshop Quote Steady: the most the profit behind a workshop's price may rise from one day to the next above the shop's own record or the trade median (1.5 = by half)", RequireRestart = false)]
-        [SettingPropertyGroup("Your workshops (305b)")]
+        [SettingPropertyGroup("Your workshops")]
         public float WorkshopQuoteDayStep { get; set; } = 1.5f;
 
         [SettingPropertyFloatingInteger("Workshop Quote Market Cap", 1.00f, 10.00f, "0.00", HintText = "with Workshop Quote Steady: today's market prices count only up to this many times the larger of the shop's own record and the median of its trade", RequireRestart = false)]
-        [SettingPropertyGroup("Your workshops (305b)")]
+        [SettingPropertyGroup("Your workshops")]
         public float WorkshopQuoteMarketCap { get; set; } = 1.5f;
 
         [SettingPropertyBool("Workshop Ranking Log", HintText = "the mod log gets a line with the 10 best and the 10 worst workshops of the world (town and trade) by what they really earned a day over their last month, with today's price for you and the yearly return on that price after your tax, so you can see where to invest. Log only. Off = no line", RequireRestart = false)]
-        [SettingPropertyGroup("Your workshops (305b)")]
+        [SettingPropertyGroup("Your workshops")]
         public bool WorkshopRankingLog { get; set; } = true;
 
         [SettingPropertyBool("Caravan Wages Separate Line", HintText = "In the daily gold tooltip, the wages of your caravans are shown as their own line, Caravan wages, instead of inside Garrison and Party Expense. The Banner Kings top-up of a caravan purse below 5 000 is added only when the day is settled, so the tooltip never shows it; it is paid within Garrison and Party Expense. Only the display changes: the daily total and the gold paid stay exactly the same. Off = one line, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Player caravans: wages line, caravan diary and caravan loss (305a)")]
+        [SettingPropertyGroup("Player caravans: wages line, caravan diary and caravan loss")]
         public bool CaravanWagesSeparateLine { get; set; } = true;
 
         [SettingPropertyBool("Caravan Player Diary", HintText = "The mod log records every purchase and sale of your caravans (goods, town, pieces, price per piece, the town price after the deal, base value and price index of the goods) and once a day where each caravan is, where it is heading, what it is doing and how many days ago it was last in a town. Log only, nothing in the game changes. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Player caravans: wages line, caravan diary and caravan loss (305a)")]
+        [SettingPropertyGroup("Player caravans: wages line, caravan diary and caravan loss")]
         public bool CaravanPlayerDiary { get; set; } = true;
 
         [SettingPropertyBool("Caravan Loss Notice", HintText = "When one of your caravans is destroyed you get a message saying who destroyed it, near which settlement and how much coin and goods it carried at its last count; when it is gone without a battle, whether its purse came back to your clan. The mod log records the same. Off = no message, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Player caravans: wages line, caravan diary and caravan loss (305a)")]
+        [SettingPropertyGroup("Player caravans: wages line, caravan diary and caravan loss")]
         public bool CaravanLossNotice { get; set; } = true;
 
         [SettingPropertyBool("Player Caravan Ships From Surplus", HintText = "Your caravans buy a ship only with coin above their trading capital, or when they have no ship at all. Without this, a sea caravan with a large purse could spend half of it on a ship as soon as it reached a port. Ships count toward a caravan's worth at the price a port would pay for them. AI caravans are not affected. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Player caravans: wages line, caravan diary and caravan loss (305a)")]
+        [SettingPropertyGroup("Player caravans: wages line, caravan diary and caravan loss")]
         public bool PlayerCaravanShipsFromSurplus { get; set; } = true;
 
         [SettingPropertyBool("Player Caravan Horses Need Profit", HintText = "Your caravans keep cheap horses and cattle bought on leaving a town only if some town pays more after toll and travel; the rest is refunded. With Caravans Never Sell Below Cost on, horses are not sold below cost (except when short of coin, disbanding or stuck 30+ days). Pack animals and AI caravans unaffected. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Player caravans: wages line, caravan diary and caravan loss (305a)")]
+        [SettingPropertyGroup("Player caravans: wages line, caravan diary and caravan loss")]
         public bool PlayerCaravanHorsesNeedProfit { get; set; } = true;
 
         [SettingPropertyBool("Player Caravan Horses Reachable", HintText = "Only towns your caravan can actually reach soon count (ports by sea for ship caravans, towns by road for others). Horses are kept only up to their share of what towns buy; extra horses and horses carried over 30 days are sold at a small loss (about 3%). With no reachable market they are kept. Needs Player Caravan Horses Need Profit. Off = any town counts, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Player caravans: wages line, caravan diary and caravan loss (305a)")]
+        [SettingPropertyGroup("Player caravans: wages line, caravan diary and caravan loss")]
         public bool PlayerCaravanHorsesReachable { get; set; } = true;
 
         [SettingPropertyBool("Banner Loss Break Ignores Morale", HintText = "with Banner Companies: a company that has lost a third of its men (half the base chance) and again when it has lost half (full chance) rolls to break even when its men's morale is still high - losses frighten men whatever the game's morale says. Veterans still hold far longer (the chance is divided by the morale resistance of their tier, and high morale keeps it at its lowest). Off = no roll at a third, and the roll at half is skipped while morale is 50 or more, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: fighting for life (305c)")]
+        [SettingPropertyGroup("Battle: fighting for life")]
         public bool BannerLossBreakIgnoresMorale { get; set; } = true;
 
         [SettingPropertyBool("Cavalry Pursuit Near Victim", HintText = "with AI Cavalry Pursues: a pursuing rider leaves a fleeing man alone only if that man is within 40 m of an unbroken enemy formation, and turns back himself once he would reach 15 m of its edge within the next second of riding (checked four times a second, measured from the full width of the line), so he does not ride into the spears. Off = no pursuit while the rider or the fleeing man is within 80 m of any unbroken enemy formation, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: fighting for life (305c)")]
+        [SettingPropertyGroup("Battle: fighting for life")]
         public bool CavalryPursuitNearVictim { get; set; } = true;
 
         [SettingPropertyBool("Cavalry Slows For Own Foot", HintText = "an AI rider whose path is blocked by a man of his own side on foot - within 3 m of the horse's head, more at a gallop (up to 8 m) - reins in to a walk until the way is clear, unless an enemy stands closer in his path. Only in field battles; your own horse is never touched. Off = AI riders ride through their own infantry, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: fighting for life (305c)")]
+        [SettingPropertyGroup("Battle: fighting for life")]
         public bool CavalrySlowsForOwnFoot { get; set; } = true;
 
         [SettingPropertyBool("Infantry Leash Lookahead", HintText = "infantry sent after a harasser turns back before it runs past its 50 m leash: the leash is checked at every steering step and with the distance it will cover until the next check. Off = the leash is checked once a second at the current distance, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: fighting for life (305c)")]
+        [SettingPropertyGroup("Battle: fighting for life")]
         public bool InfantryLeashLookahead { get; set; } = true;
 
         [SettingPropertyBool("Smith Xp Round Fix", HintText = "Smithing XP of a forged weapon, a smelted item, a crafting order and refining is counted straight from the item's value before the historical price change (the game's own rates: 2% of the value for forging and smelting, 10% for an order, 30% of the output for refining). Off = the game's XP from the new low price is scaled up afterwards, so a cheap blade or a smelted item gives 1 XP", RequireRestart = false)]
-        [SettingPropertyGroup("Smithing XP (305d)")]
+        [SettingPropertyGroup("Smithing XP")]
         public bool SmithXpRoundFix { get; set; } = true;
 
         [SettingPropertyBool("Smith Xp One Rule", HintText = "One rule for Smithing XP from work at the forge: XP = stamina spent x Smith XP Per Stamina Tier x the item's tier x your learning (full up to the item's difficulty plus the full-credit margin, then less). It holds for bows, crossbows, ammunition, armour from the CRAFT tab, weapons you design and crafting orders (an order adds a quarter of that when its demands are met, as the game does). A bow, a sword or a cuirass of the same tier then teach the same per point of stamina. Off = bows pay by forge days, weapons and armour by their price", RequireRestart = false)]
-        [SettingPropertyGroup("Smithing XP (305d)")]
+        [SettingPropertyGroup("Smithing XP")]
         public bool SmithXpOneRule { get; set; } = true;
 
         [SettingPropertyInteger("Smith Xp Per Stamina Tier", 0, 28, "0", HintText = "With Smith XP One Rule: Smithing XP per point of stamina per tier of the item (7 keeps bows where they were: 238, 546 and 980 XP for tier 2, 3 and 4)", RequireRestart = false)]
-        [SettingPropertyGroup("Smithing XP (305d)")]
+        [SettingPropertyGroup("Smithing XP")]
         public int SmithXpPerStaminaTier { get; set; } = 7;
 
         [SettingPropertyBool("Works Paid Since Buy", HintText = "Your village works' income in the clan screen (Finance box, gold tooltip, Fiefs tab) is averaged over the days since you paid for the works when that is shorter than the last 28 days, and a total below 1 a day is shown as 1 instead of 0. Display only - the coin still comes when the district's carts return. Off = always averaged over the days of history kept (at least 7), rounded to even", RequireRestart = false)]
@@ -13655,963 +13655,963 @@ namespace Armoury
         public bool A17NightRaiderBlockAllKs { get; set; } = true;
 
         [SettingPropertyBool("Price Band By Carriage", HintText = "A trade good (not food) costs in any town between 1/k and k times its normal price, where k is what a merchant needs to carry it from the cheapest market to the dearest: his margin times the cost of the haul by cart against the price of a kilogram. Light, precious goods (velvet, jewelry, spice, fur) then differ between towns about 2-4 times at most, bulky cheap goods (salt, timber, clay, stone) keep the game's own range of 0.1-10. Food keeps the game's range (it spoils and is priced by local plenty or famine), and so do animals - horses, cattle, sheep, pigs and poultry walk to market on their own feet. Only prices change, for you and the AI alike - no coin is made or lost. Off = the game's range 0.1-10 for every trade good, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Market prices: band between towns by cost of carriage (306a)")]
+        [SettingPropertyGroup("Market prices: band between towns by cost of carriage")]
         public bool PriceBandByCarriage { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Price Band Merchant Margin", 0.25f, 9.00f, "0.00", HintText = "With Price Band By Carriage: the long-distance merchant's share for risk, tolls, time and profit (2.0 = he wants three times what he paid, so velvet ranges about 0.33-3 times its price; 9 = the game's range). 142b: 1.0 halved the caravans' trade (142a: caravans paying their wages 0.58 -> 0.44)", RequireRestart = false)]
-        [SettingPropertyGroup("Market prices: band between towns by cost of carriage (306a)")]
+        [SettingPropertyGroup("Market prices: band between towns by cost of carriage")]
         public float PriceBandMerchantMargin { get; set; } = 2.0f;
 
         [SettingPropertyInteger("Price Band Haul Km", 100, 6000, "0", HintText = "With Price Band By Carriage: the longest land haul a merchant prices in, km (carriage 1.5 pence per ton per mile, 14th-century England): the longer, the wider the band of cheap heavy goods", RequireRestart = false)]
-        [SettingPropertyGroup("Market prices: band between towns by cost of carriage (306a)")]
+        [SettingPropertyGroup("Market prices: band between towns by cost of carriage")]
         public int PriceBandHaulKm { get; set; } = 2000;
 
         [SettingPropertyBool("Autotest306 Probes", HintText = "Test runs only: lets the automatic test check smithing XP, give the player a caravan and change the trade of one of the player's workshops, when the test's own flag files are present. In a normal game it does nothing. Off = those checks never run, even with the flag files", RequireRestart = false)]
-        [SettingPropertyGroup("Autotest probes (306b)")]
+        [SettingPropertyGroup("Autotest probes")]
         public bool Autotest306Probes { get; set; } = true;
 
         [SettingPropertyBool("Caravan Sponge To Book", HintText = "What a caravan buys cheap on its way out of a town (Banner Kings' bargain buying, horses included) goes into its books at what it paid, like any other purchase, so its worth and its trade log are true. Off = those purchases stay off the books, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Player and world caravans: every purchase on the books, sea voyages kept (307a)")]
+        [SettingPropertyGroup("Player and world caravans: every purchase on the books, sea voyages kept")]
         public bool CaravanSpongeToBook { get; set; } = true;
 
         [SettingPropertyBool("Caravan Worth Trade Animals", HintText = "A caravan's worth counts the horses and other animals it carries for sale, even ones it did not buy through the market, at the lower of their value and the market (pack animals it needs to carry its load are not counted). Off = only animals it bought are counted, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Player and world caravans: every purchase on the books, sea voyages kept (307a)")]
+        [SettingPropertyGroup("Player and world caravans: every purchase on the books, sea voyages kept")]
         public bool CaravanWorthTradeAnimals { get; set; } = true;
 
         [SettingPropertyBool("Caravan Catch At Zero Cost", HintText = "Fish a caravan's crew catches at sea goes into its books at no cost: it adds nothing to the caravan's worth until it is sold, so no profit is paid out for goods not yet sold. Off = the catch is valued like bought goods, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Player and world caravans: every purchase on the books, sea voyages kept (307a)")]
+        [SettingPropertyGroup("Player and world caravans: every purchase on the books, sea voyages kept")]
         public bool CaravanCatchAtZeroCost { get; set; } = true;
 
         [SettingPropertyBool("Caravan Sea Hold Target", HintText = "A caravan at sea keeps sailing to the port it chose until it gets there, unless that town is at war with it, under siege, or the voyage takes far longer than planned. Off = it may change its mind at sea on a whim, as before (a player's caravan rarely reached a far port)", RequireRestart = false)]
-        [SettingPropertyGroup("Player and world caravans: every purchase on the books, sea voyages kept (307a)")]
+        [SettingPropertyGroup("Player and world caravans: every purchase on the books, sea voyages kept")]
         public bool CaravanSeaHoldTarget { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Caravan Sea Hold Factor", 0.00f, 12.00f, "0.00", HintText = "With Caravan Sea Hold Target: how many times the planned days of the voyage a caravan keeps its port before it may choose again", RequireRestart = false)]
-        [SettingPropertyGroup("Player and world caravans: every purchase on the books, sea voyages kept (307a)")]
+        [SettingPropertyGroup("Player and world caravans: every purchase on the books, sea voyages kept")]
         public float CaravanSeaHoldFactor { get; set; } = 3.0f;
 
         [SettingPropertyInteger("Caravan Sea Hold Min Days", 0, 24, "0", HintText = "With Caravan Sea Hold Target: the shortest a caravan keeps its port at sea, days", RequireRestart = false)]
-        [SettingPropertyGroup("Player and world caravans: every purchase on the books, sea voyages kept (307a)")]
+        [SettingPropertyGroup("Player and world caravans: every purchase on the books, sea voyages kept")]
         public int CaravanSeaHoldMinDays { get; set; } = 6;
 
         [SettingPropertyInteger("Caravan Sea Hold Max Days", 0, 120, "0", HintText = "With Caravan Sea Hold Target: the longest a caravan keeps its port at sea, days", RequireRestart = false)]
-        [SettingPropertyGroup("Player and world caravans: every purchase on the books, sea voyages kept (307a)")]
+        [SettingPropertyGroup("Player and world caravans: every purchase on the books, sea voyages kept")]
         public int CaravanSeaHoldMaxDays { get; set; } = 30;
 
         [SettingPropertyBool("Caravan Week From First Day", HintText = "The weekly note on a player caravan below its capital counts its trade from the day it was formed, so the first day's purchases are not left out. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Player and world caravans: every purchase on the books, sea voyages kept (307a)")]
+        [SettingPropertyGroup("Player and world caravans: every purchase on the books, sea voyages kept")]
         public bool CaravanWeekFromFirstDay { get; set; } = true;
 
         [SettingPropertyBool("Panic Flee Hold Course", HintText = "A man who has broken and runs keeps the course he took - toward a gap, his own rear or the edge of the field - and turns only when an enemy who is not fleeing himself stands in his way - within 12 m and within 60 degrees either side of his course. Off = his course is chosen again every few seconds and he turns whenever the best direction changes by more than 45 degrees, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: flight, breaking and friendly blows (307b)")]
+        [SettingPropertyGroup("Battle: flight, breaking and friendly blows")]
         public bool PanicFleeHoldCourse { get; set; } = true;
 
         [SettingPropertyBool("Banner Loss Break By Share", HintText = "With Banner Companies: a company rolls to break each time it has lost another sixth of its men, from a third on (a third: half the base chance; half, two thirds, five sixths: the full chance), and the share lost - not the game's morale - sets how frightened it is (a third x0.67, half x1.0, two thirds x1.33, five sixths x1.6). Veterans still hold far longer: the chance is divided by the morale resistance of their tier. Off = the rolls at a third and at half only, weighed by the men's morale", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: flight, breaking and friendly blows (307b)")]
+        [SettingPropertyGroup("Battle: flight, breaking and friendly blows")]
         public bool BannerLossBreakByShare { get; set; } = true;
 
         [SettingPropertyBool("Friendly Fire Melee By Skill", HintText = "With Friendly Fire: when an AI fighter's blow would land on a man of his own side, it goes through only with a chance set by his skill with the weapon in his hand (skill 0: 50%, 100: 25%, 180 or more: 5%); otherwise he checks the blow as the game does. A green recruit sometimes cuts a comrade, a veteran almost never. Your own blows are never checked - you aim yourself. Off = every AI blow on a comrade goes through, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: flight, breaking and friendly blows (307b)")]
+        [SettingPropertyGroup("Battle: flight, breaking and friendly blows")]
         public bool FriendlyFireMeleeBySkill { get; set; } = true;
 
         [SettingPropertyBool("Wounded Back Step Facing Foe", HintText = "With Wounded Withdraw With Arms: a wounded man with an enemy within 6 m (on foot or mounted) - or with no safe place to go - steps back facing the enemy, still defending himself, to a point 4 m behind his own front rank, and turns his back to walk to the rear only once no enemy on foot is within 10 m. Off = he turns and walks to the rear at once, or stays in the line when there is no safe place, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: flight, breaking and friendly blows (307b)")]
+        [SettingPropertyGroup("Battle: flight, breaking and friendly blows")]
         public bool WoundedBackStepFacingFoe { get; set; } = false;
 
         [SettingPropertyBool("Wounded Withdraw Rear From Center", HintText = "With Wounded Withdraw With Arms: the rear of a wounded man's formation is measured from the middle of its depth, so he walks to a spot behind its last rank, and 'back in the fight' means the front half of the formation. Off = it is measured from the front rank as if that were the middle, as before - in a deep formation the spot lies inside its own ranks", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: flight, breaking and friendly blows (307b)")]
+        [SettingPropertyGroup("Battle: flight, breaking and friendly blows")]
         public bool WoundedWithdrawRearFromCenter { get; set; } = true;
 
         [SettingPropertyBool("Siege Sane Assault Odds", HintText = "When an AI lord storms without waiting for engines still being built, his chance is reckoned with the walls never counting in his favour: the game's own sum lets the walls' weight fall below zero after a long siege, so the walls seemed to help the attackers and every hour's roll became certain. Off = the game's sum, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges, workshop prices, estates (307c)")]
+        [SettingPropertyGroup("Sieges, workshop prices, estates")]
         public bool SiegeSaneAssaultOdds { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Siege Game Time Term Floor", 0.00f, 0.80f, "0.00", HintText = "With Siege Sane Assault Odds: the least weight the walls keep in that sum however long the siege (0 = the walls count for nothing, never against the defenders)", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges, workshop prices, estates (307c)")]
+        [SettingPropertyGroup("Sieges, workshop prices, estates")]
         public float SiegeGameTimeTermFloor { get; set; } = 0f;
 
         [SettingPropertyBool("Siege Repel Learn", HintText = "An AI commander thrown back from the same walls does not send his men up them again unchanged: each repelled assault lengthens the next wait, and after a few he storms again only with a breach in the walls or a crushing edge in men. Off = the same wait after every repulse and no such condition, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges, workshop prices, estates (307c)")]
+        [SettingPropertyGroup("Sieges, workshop prices, estates")]
         public bool SiegeRepelLearn { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Siege Repel Pause Growth", 0.00f, 2.00f, "0.00", HintText = "With Siege Repel Learn: the wait after a repulse grows by this share for every earlier repulse in the same siege (0.5: second repulse x1.5, third x2), still no longer than four times the base wait", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges, workshop prices, estates (307c)")]
+        [SettingPropertyGroup("Sieges, workshop prices, estates")]
         public float SiegeRepelPauseGrowth { get; set; } = 0.5f;
 
         [SettingPropertyInteger("Siege Repel Retry After", 1, 10, "0", HintText = "With Siege Repel Learn: after this many repulses in one siege the next assault needs a breach or the edge below", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges, workshop prices, estates (307c)")]
+        [SettingPropertyGroup("Sieges, workshop prices, estates")]
         public int SiegeRepelRetryAfter { get; set; } = 2;
 
         [SettingPropertyFloatingInteger("Siege Repel Retry Min Ratio", 2.00f, 20.00f, "0.0", HintText = "With Siege Repel Learn: besiegers' strength against the full defence needed to storm unbroken walls again after those repulses", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges, workshop prices, estates (307c)")]
+        [SettingPropertyGroup("Sieges, workshop prices, estates")]
         public float SiegeRepelRetryMinRatio { get; set; } = 6f;
 
         [SettingPropertyBool("Workshop Price Stock Pace", HintText = "The price a workshop asks of you counts a trade line's expected profit only as far as the market holds its materials, shared among the workshops of that kind in the town: a line whose stock feeds it for a day or two is priced as working a day or two in a week, not every day. Off = full profit whenever one batch of materials is on the market, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges, workshop prices, estates (307c)")]
+        [SettingPropertyGroup("Sieges, workshop prices, estates")]
         public bool WorkshopPriceStockPace { get; set; } = true;
 
         [SettingPropertyInteger("Workshop Price Stock Days", 1, 28, "0", HintText = "With Workshop Price Stock Pace: days of work the market stock must cover for a line to count in full", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges, workshop prices, estates (307c)")]
+        [SettingPropertyGroup("Sieges, workshop prices, estates")]
         public int WorkshopPriceStockDays { get; set; } = 7;
 
         [SettingPropertyBool("Bk Estate Share No Workforce", HintText = "Banner Kings estates take no share of a village's trade tax when the village has no workforce at all (Banner Kings divided by zero there: the share came out as nothing-at-all or as the whole tax). Off = as in Banner Kings", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges, workshop prices, estates (307c)")]
+        [SettingPropertyGroup("Sieges, workshop prices, estates")]
         public bool BkEstateShareNoWorkforce { get; set; } = true;
 
         [SettingPropertyBool("Siege Mb Same Roll", HintText = "An AI lord who storms without waiting for engines still being built has the same second thought as any other assault: his walls-and-men odds are weighed against the attempt, as for the game's own decision. Off = only the bare walls test, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges, workshop prices, estates (307c)")]
+        [SettingPropertyGroup("Sieges, workshop prices, estates")]
         public bool SiegeMbSameRoll { get; set; } = true;
 
         [SettingPropertyBool("Siege Repel Hold Ransom", HintText = "With Siege Repel Learn: a commander held back from storming the same walls again can still offer terms - ransom or surrender talks go on while the assault waits. Off = no talks either while he waits, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges, workshop prices, estates (307c)")]
+        [SettingPropertyGroup("Sieges, workshop prices, estates")]
         public bool SiegeRepelHoldRansom { get; set; } = true;
 
         [SettingPropertyBool("Bk Estate Share Cap Sum", HintText = "Banner Kings estates in one village never take more of its trade tax together than the whole tax: when the village's workforce is smaller than the estates' own people, each share is reckoned against those people instead. Off = each estate's share capped alone, as in Banner Kings", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges, workshop prices, estates (307c)")]
+        [SettingPropertyGroup("Sieges, workshop prices, estates")]
         public bool BkEstateShareCapSum { get; set; } = true;
 
         [SettingPropertyBool("Bk Estate Land Price", HintText = "Banner Kings counts the land of an estate in its price, as Banner Kings meant to: price per acre (from the village's hearths and its town's prosperity) times fields, half of pasture and 15% of woodland. Banner Kings already lists this land in the price window but left it out of the total. Estates tied to a Better Economy plot are unchanged. Off = price without land, as in Banner Kings", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges, workshop prices, estates (307c)")]
+        [SettingPropertyGroup("Sieges, workshop prices, estates")]
         public bool BkEstateLandPrice { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Routed Winners Return Share", 0.00f, 1.00f, "0.00", HintText = "Men who fled the field return to their own party after the battle when their side won it; this share of them comes back at once, the rest go home or to the woods as fled men always have. Men of a beaten side are untouched (they gather under their lord's banner or scatter, as before). 0 = none return, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: the fled, a stalled field, companies that see the day won (307e)")]
+        [SettingPropertyGroup("Battle: the fled, a stalled field, companies that see the day won")]
         public float RoutedWinnersReturnShare { get; set; } = 0.9f;
 
         [SettingPropertyBool("Banner Break Battle State", HintText = "With Banner Companies: how the battle stands weighs on whether a shaken company breaks - the chance is multiplied by the strength still fighting against it divided by its own side's (no less than x0.3, no more than x1.25), so a company that sees the day being won rarely runs and one facing a stronger foe breaks sooner. The same rule for both sides", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: the fled, a stalled field, companies that see the day won (307e)")]
+        [SettingPropertyGroup("Battle: the fled, a stalled field, companies that see the day won")]
         public bool BannerBreakBattleState { get; set; } = true;
 
         [SettingPropertyBool("Battle Stall Break", HintText = "In a field battle where no blow has landed and no shot has been loosed for a while after the lines first met, every man who has nothing left to fight with - no hand weapon and no ammunition - leaves the field, so the battle can end instead of standing still. A short report of who is left goes to the log", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: the fled, a stalled field, companies that see the day won (307e)")]
+        [SettingPropertyGroup("Battle: the fled, a stalled field, companies that see the day won")]
         public bool BattleStallBreak { get; set; } = true;
 
         [SettingPropertyInteger("Battle Stall Seconds", 20, 300, "0", HintText = "With Battle Stall Break: seconds of battle time without a blow or a shot (after the first blow) before men with nothing to fight with leave the field", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: the fled, a stalled field, companies that see the day won (307e)")]
+        [SettingPropertyGroup("Battle: the fled, a stalled field, companies that see the day won")]
         public int BattleStallSeconds { get; set; } = 60;
 
         [SettingPropertyBool("Siege Mission Log", HintText = "log only, nothing changes on the field: in a siege assault the Armoury log gets a report after deployment, every 30 seconds and at the end - each side's tactic, every formation's men, behaviour, order and distance to its target and to the enemy, and how many men work the ram, the siege towers and the ladders; at the end of an assault also how many defenders fled, against the game's own count that sends the fight on into the lord's hall when you storm a fortress. Off = no report", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: the fled, a stalled field, companies that see the day won (307e)")]
+        [SettingPropertyGroup("Battle: the fled, a stalled field, companies that see the day won")]
         public bool SiegeMissionLog { get; set; } = true;
 
         [SettingPropertyBool("Siege Assault Break", HintText = "An assault on walls breaks the way assaults really broke: only an assault party goes in (Siege Assault Party Share of the besiegers), and when it has lost its breaking share (Siege Assault Repel Loss, more or less with the commander's Leadership, Tactics and Valor) the stormers fall back to their camp and the siege goes on - the next assault comes after a few days (Siege Repel Pause Min / Mid / Max Days), or after one to two weeks when the ram or a siege tower was lost and must be built again (Siege Repel Rebuild Min / Max Days). Off = losses counted against the whole army and the old pause (Siege Repel Pause Days)", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public bool SiegeAssaultBreak { get; set; } = true;
 
         [SettingPropertyBool("Siege Assault Break Mission", HintText = "With Siege Assault Break: also in an assault on a fortress you defend yourself - when the enemy's assault party has lost its breaking share, the enemy stops sending reinforcements and its men fall back from the walls; the battle ends with the enemy in retreat and the siege goes on. Off = the enemy keeps coming until all its men in the battle are down, as in the game", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public bool SiegeAssaultBreakMission { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Siege Assault Party Share", 0.05f, 1.00f, "0.00", HintText = "With Siege Assault Break: the share of the besiegers' healthy men that goes into an assault - the rest stay in the camp, at the engines and in reserve. Real assaults went in with columns and a first wave, about a quarter of the army. Never fewer than Siege Assault Party Min Vs Defenders times the defenders, never more than the whole army", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public float SiegeAssaultPartyShare { get; set; } = 0.25f;
 
         [SettingPropertyFloatingInteger("Siege Assault Party Min Vs Defenders", 0.00f, 10.00f, "0.0", HintText = "With Siege Assault Break: the assault party is never smaller than this many times the defenders - a small army goes in whole", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public float SiegeAssaultPartyMinVsDefenders { get; set; } = 1.5f;
 
         [SettingPropertyBool("Siege Assault Break Commander", HintText = "With Siege Assault Break: the commander of the stormers matters - his Leadership, Tactics and Valor move the breaking point (from x0.8 to x1.3), and in a battle you fight, the fall of the enemy commander or the loss of all its rams and siege towers lowers it (Siege Assault Break Shock Factor). Off = the breaking point alone", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public bool SiegeAssaultBreakCommander { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Siege Assault Break Shock Factor", 0.10f, 1.00f, "0.00", HintText = "With Siege Assault Break Commander: in a battle you fight, the breaking point of the enemy assault party is multiplied by this when the enemy commander falls, and again when all its rams and siege towers are destroyed", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public float SiegeAssaultBreakShockFactor { get; set; } = 0.5f;
 
         [SettingPropertyFloatingInteger("Siege Assault Break End Seconds", 10.00f, 300.00f, "0", HintText = "With Siege Assault Break Mission: seconds after the assault breaks before the battle is ended with the enemy in retreat, if not all its men have left the walls by then", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public float SiegeAssaultBreakEndSeconds { get; set; } = 45f;
 
         [SettingPropertyBool("Siege Assault Break Exchange", HintText = "With Siege Assault Break Mission: whether an assault breaks also depends on the trade of losses - the stormers' losses against the losses they have dealt the defenders. Once the assault party has lost its breaking share, it falls back only when it has paid more per fallen defender than its numbers allow (Siege Assault Break Exchange Slope and Max); an assault that loses fewer men than it kills never breaks. Off = the breaking share alone, with broken gates only raising it", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public bool SiegeAssaultBreakExchange { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Siege Assault Break Exchange Slope", 0.00f, 2.00f, "0.00", HintText = "With Siege Assault Break Exchange: how much more the stormers will pay per fallen defender for each step of numbers - the highest bearable trade is 1 + this x the natural logarithm of how many times the attackers outnumber the defenders (even numbers: 1 to 1; five to one: about 1.7 to 1; twenty-five to one: about 2.5 to 1)", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public float SiegeAssaultBreakExchangeSlope { get; set; } = 0.45f;
 
         [SettingPropertyFloatingInteger("Siege Assault Break Exchange Max", 1.00f, 10.00f, "0.0", HintText = "With Siege Assault Break Exchange: the highest trade of losses any assault will bear, however great its numbers - the old rule of three attackers for one defender", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public float SiegeAssaultBreakExchangeMax { get; set; } = 3.0f;
 
         [SettingPropertyFloatingInteger("Siege Assault Break Gate Factor", 1.00f, 3.00f, "0.00", HintText = "With Siege Assault Break Mission: when all the gates are broken, the stormers' breaking share is multiplied by this - an open way in is worth more blood, but broken gates alone no longer stop an assault from breaking", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public float SiegeAssaultBreakGateFactor { get; set; } = 1.5f;
 
         [SettingPropertyFloatingInteger("Siege Assault Break Gate Exchange Factor", 1.00f, 2.00f, "0.00", HintText = "With Siege Assault Break Exchange: when all the gates are broken, the highest bearable trade of losses is multiplied by this, but never above the Exchange Max", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public float SiegeAssaultBreakGateExchangeFactor { get; set; } = 1.2f;
 
         [SettingPropertyFloatingInteger("Siege Assault Break Hard Cap", 1.00f, 5.00f, "0.0", HintText = "With Siege Assault Break Exchange: once the assault party has lost this many times its breaking share, numbers and broken gates no longer count - it falls back as soon as it has lost more men than it has killed", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public float SiegeAssaultBreakHardCap { get; set; } = 2.0f;
 
         [SettingPropertyFloatingInteger("Siege Assault Break Taken Share", 0.00f, 0.50f, "0.00", HintText = "With Siege Assault Break Mission: an assault never breaks while the defenders still standing and still to come are fewer than this share of all the defenders of the battle - the place is being taken", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public float SiegeAssaultBreakTakenShare { get; set; } = 0.15f;
 
         [SettingPropertyBool("Assault Party Fights, Not The Whole Army", HintText = "With Siege Assault Break: in a simulated assault between lords of the world (not a battle you are in), only the assault party (Siege Assault Party Share of the army) strikes in the gate and the breach - the rest waits in the camp and only fills the gaps. A great host no longer overwhelms a small garrison in one go: the assault party breaks, falls back and the siege goes on. Off = the whole army strikes, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public bool SiegeAssaultPartyStrikes { get; set; } = true;
 
         [SettingPropertyInteger("Assault Party Fights Until Repels", 0, 10, "0", HintText = "With Assault Party Fights, Not The Whole Army: after this many broken assaults in the same siege the whole army goes in, so a siege cannot last for ever. 0 = no limit", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public int SiegeAssaultPartyStrikesRepels { get; set; } = 2;
 
         [SettingPropertyFloatingInteger("Siege Repel Pause Min Days", 0.25f, 28.00f, "0.0", HintText = "With Siege Assault Break: the shortest pause in days before the besiegers try again after a broken assault when their rams and siege towers still stand", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public float SiegeRepelPauseMinDays { get; set; } = 1f;
 
         [SettingPropertyFloatingInteger("Siege Repel Pause Mid Days", 0.25f, 28.00f, "0.0", HintText = "With Siege Assault Break: the usual pause in days before the next assault when the rams and siege towers still stand - longer when the besiegers' morale is low, when few of them are left against the defenders and when the place is worth little against the army's pay; shorter otherwise, between Siege Repel Pause Min Days and Siege Repel Pause Max Days", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public float SiegeRepelPauseMidDays { get; set; } = 2f;
 
         [SettingPropertyFloatingInteger("Siege Repel Pause Max Days", 0.25f, 28.00f, "0.0", HintText = "With Siege Assault Break: the longest pause in days before the next assault when the rams and siege towers still stand", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public float SiegeRepelPauseMaxDays { get; set; } = 5f;
 
         [SettingPropertyFloatingInteger("Siege Repel Rebuild Min Days", 0.25f, 56.00f, "0.0", HintText = "With Siege Assault Break: the shortest pause in days before the next assault when a ram or a siege tower was lost in the assault and must be built again (with the same morale, men and worth factors)", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public float SiegeRepelRebuildMinDays { get; set; } = 7f;
 
         [SettingPropertyFloatingInteger("Siege Repel Rebuild Max Days", 0.25f, 56.00f, "0.0", HintText = "With Siege Assault Break: the longest pause in days before the next assault when a ram or a siege tower must be built again", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public float SiegeRepelRebuildMaxDays { get; set; } = 14f;
 
         [SettingPropertyBool("Siege Sim Repel Long Pause", HintText = "With Siege Assault Break: after a beaten-off assault between lords of the world fought without a battle scene, the besiegers wait as long as when a ram or a siege tower must be built again (Siege Repel Rebuild Min Days to Siege Repel Rebuild Max Days) - they gather their wounded, rebuild and bring up more men before the next try. Assaults with a battle scene are not changed. Off = the short pause (Siege Repel Pause Min Days to Max Days) unless a ram or tower was lost, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public bool SiegeSimRepelLongPause { get; set; } = true;
 
         [SettingPropertyInteger("Siege Assault Time Limit Minutes", 0, 180, "0", HintText = "In an assault on walls: the time limit in minutes of battle time, counted from the end of deployment and over all the rounds of the same battle. When the enemy storms a fortress you defend (with Siege Assault Break Mission) and has not taken it in this time, its stormers fall back from the walls the same way as when the assault breaks, and the next assault comes after the usual pause - unless the place is being taken (Siege Assault Break Taken Share). When you storm a fortress yourself, you only get a warning 5 minutes before and when the time is up - falling back is your call - unless Siege Player Assault Breaks is on: then your men fall back too. 0 = no limit", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public int SiegeAssaultTimeLimitMinutes { get; set; } = 30;
 
         [SettingPropertyBool("Siege Defender Engineering Xp", HintText = "When you defend a fortress and its defenders finish a siege engine, but nobody inside has any Engineering (the game then gives the engine's experience to no one), your party's engineer gets the Engineering experience the game gives for a built engine. Only the experience - who leads the engine work, perks and building speed are unchanged. Off = as in the game", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: defenders' engineers (377)")]
+        [SettingPropertyGroup("Sieges: defenders' engineers")]
         public bool SiegeDefenderEngineeringXp { get; set; } = true;
 
         [SettingPropertyBool("Siege Assault Hold Retreat", HintText = "With Siege Assault Break Mission, in an assault on a fortress you defend yourself: the enemy's stormers do not give up and fall back on their own while their assault party still holds - only the breaking point of Siege Assault Break decides when they fall back, and then they really leave the walls. Off = the enemy may also call a retreat on its own, as in the game (its men then often stand below the walls without leaving)", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: stormers hold on and raise their ladders (372)")]
+        [SettingPropertyGroup("Sieges: stormers hold on and raise their ladders")]
         public bool SiegeAssaultHoldRetreat { get; set; } = true;
 
         [SettingPropertyInteger("Siege Ladder Wait Seconds", 0, 600, "0", HintText = "In an assault on walls, the stormers with ladders wait for their ram and siege towers at most this many seconds after the assault begins, or until all rams and siege towers are lost - then they raise the ladders and climb instead of standing below the walls. 0 = they wait until a ram or a tower reaches the walls, as in the game", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: stormers hold on and raise their ladders (372)")]
+        [SettingPropertyGroup("Sieges: stormers hold on and raise their ladders")]
         public int SiegeLadderWaitSeconds { get; set; } = 60;
 
         [SettingPropertyBool("Siege Main Effort", HintText = "In an assault on walls led by the AI (enemy or allied), the stormers no longer spread their men evenly over the ladders, the siege towers and the gate: once, right after deployment and before anyone reaches the walls, about 60% of the men of the assault formations go to one main point - a breach, a siege tower or the gate, picked at random - and the rest are split over the other points (two points: 60 and 40). Until the main point reaches the walls the game no longer takes men back from it to even out the points. A new assault in the same siege picks another main point when it can. Men at the ram or the siege towers stay where they are, and no point is ever left empty. Formations you command yourself are never touched. Off = men spread evenly, as in the game. Counted in the Armoury log in each siege assault (line 451).", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: stormers hold on and raise their ladders (372)")]
+        [SettingPropertyGroup("Sieges: stormers hold on and raise their ladders")]
         public bool SiegeMainEffort { get; set; } = true;
 
         [SettingPropertyBool("Siege Abandon Dead Lane", HintText = "In an assault on walls led by the AI (enemy or allied), a point of attack where the stormers are being slaughtered without getting a foothold is given up: once at least 25 men of the formation at that ladder, siege tower, gate or breach have fallen - 60% of it or more - while fewer than 5 of its men stand on the wall, none are inside and none work a siege engine, and its siege tower or ram is not still on its way, for 15 seconds, after the first 90 seconds of the assault, the AI stops sending men there and the survivors join the other points. A point with your men on the wall or inside is never given up, at least one point is always kept, the last points are never all given up, and a given-up point does not come back in that assault. The AI's decision to call off the whole assault is counted as before. Formations you command yourself are never touched. Off = the AI keeps feeding every point, as in the game. Counted in the Armoury log in each siege assault (line 452).", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: stormers hold on and raise their ladders (372)")]
+        [SettingPropertyGroup("Sieges: stormers hold on and raise their ladders")]
         public bool SiegeAbandonDeadLane { get; set; } = true;
 
         [SettingPropertyBool("Siege Waves Reinforce Success", HintText = "In an assault on walls led by the AI (enemy or allied), fresh reinforcements no longer go to the point of attack that has lost the most men: while the stormers hold a foothold at one ladder, siege tower, gate or breach - at least 15 of them at that point and fewer than 15 defenders, for 5 seconds - newly arrived men who were put into the formation of another point are sent to the foothold instead (to the smallest such formation if there are several). A point with its men on the wall or inside never gives up its new men, a formation of the main point (Siege Main Effort) keeps them while it is protected, and every other point keeps at least 15 men. Heroes, mounted men, standard bearers and men at siege engines stay where they are. Formations you command yourself are never touched. Off = reinforcements go where the game puts them. Counted in the Armoury log in each siege assault (line 453).", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: stormers hold on and raise their ladders (372)")]
+        [SettingPropertyGroup("Sieges: stormers hold on and raise their ladders")]
         public bool SiegeWavesReinforceSuccess { get; set; } = true;
 
         [SettingPropertyBool("Wall Defence Reserve", HintText = "In an assault on walls, when the AI defends the fortress (you attack, or you fight on the attacking side): once, while the stormers are still approaching - before any of them reach the walls - up to a fifth of the foot soldiers of each formation holding a wall point (each keeps at least 20) are pulled back into a reserve that waits behind the gate. Archers and crossbowmen, heroes, standard bearers and men at siege engines stay where they are, and a reserve of fewer than 10 men is not formed. The reserve goes in only once, all together: when the stormers really hold a foothold on the wall (the game's own 'point lost' state - at least 15 of them at a point and fewer than 15 defenders), when 15 or more stormers are inside the walls, or when the defence gives up holding the walls - it joins the men fighting for that point, or the men fighting the enemy inside. A ladder or a siege tower alone does not call it out. When you defend yourself your formations are never touched. Off = every defender stands at the walls from the start, as in the game. Counted in the Armoury log in each siege assault (line 454).", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: stormers hold on and raise their ladders (372)")]
+        [SettingPropertyGroup("Sieges: stormers hold on and raise their ladders")]
         public bool WallDefenceReserve { get; set; } = true;
 
         [SettingPropertyBool("Defender Fire Follows Assault", HintText = "In an assault on walls, when the AI defends the fortress (you attack, or you fight on the attacking side): the defenders' archers and crossbowmen on the walls are no longer spread over their shooting posts only by the size of each post - a post next to the point of attack where the stormers press hardest (most stormers approaching it, and twice as much for those already at the wall) gets up to twice its usual share, so the fire follows the assault. A post far from the fighting keeps at least half of its usual share, and men are moved only when a post is short by more than a tenth of all archers, as in the game. When you defend yourself your formations are never touched. Off = the archers are spread by the size of the posts only, as in the game. Counted in the Armoury log in each siege assault (line 455).", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: stormers hold on and raise their ladders (372)")]
+        [SettingPropertyGroup("Sieges: stormers hold on and raise their ladders")]
         public bool DefenderFireFollowsAssault { get; set; } = true;
 
         [SettingPropertyBool("Siege Archers Fall Back", HintText = "In an assault on walls led by the AI (enemy or allied): the stormers' archers and crossbowmen no longer stand at their posts in the open field to the last man. When a formation of them loses the exchange of fire - at least 4 of its men killed or knocked out by arrows, bolts or stones in 30 seconds, and at least twice as many as its own men brought down with missiles - it falls back about 30 metres further from the walls for 45 seconds, then returns to its post. It does not fall back where there is no ground for it or when it already stands that far. Formations you command yourself are never touched. Off = the archers hold their posts in front of the walls, as in the game. Counted in the Armoury log in each siege assault (line 455).", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: stormers hold on and raise their ladders (372)")]
+        [SettingPropertyGroup("Sieges: stormers hold on and raise their ladders")]
         public bool SiegeArchersFallBack { get; set; } = true;
 
         [SettingPropertyBool("Siege Defender Archers To Walls", HintText = "When you defend a fortress and command your side yourself: at the end of deployment, once, your archers and crossbowmen (not heroes, not standard bearers, not men at siege engines) are moved out of your other formations into your formations that shoot from the wall posts, spread evenly; if none stands at a wall post, empty formations are sent to free posts. Afterwards you command as usual. Off = your formations stay as you deployed them", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: stormers hold on and raise their ladders (372)")]
+        [SettingPropertyGroup("Sieges: stormers hold on and raise their ladders")]
         public bool SiegeDefenderArchersToWalls { get; set; } = true;
 
         [SettingPropertyBool("Siege Wounded Taken Prisoner", HintText = "With Siege Assault Break Mission, in an assault on a fortress you defend yourself: when the assault breaks and the enemy falls back, its wounded who lie inside the fortress or close beneath the walls cannot be carried away - they are taken prisoner into the fortress dungeon, lords among them - but a lord who leads a party stays with his men. Wounded lying farther out go back with their army. Off = all the enemy's wounded go back with their army, as in the game", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: wounded beneath the walls (373)")]
+        [SettingPropertyGroup("Sieges: wounded beneath the walls")]
         public bool SiegeWoundedTakenPrisoner { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Siege Wounded Wall Distance", 0f, 100f, "0", HintText = "With Siege Wounded Taken Prisoner: how close to a gate, a wall section, a ladder or the target of a ram or siege tower (in metres) a fallen attacker must lie to be taken prisoner. 0 = only those who fell inside the fortress", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: wounded beneath the walls (373)")]
+        [SettingPropertyGroup("Sieges: wounded beneath the walls")]
         public float SiegeWoundedWallDistance { get; set; } = 35f;
 
         [SettingPropertyBool("Siege Wounded Dungeon Limit", HintText = "With Siege Wounded Taken Prisoner, in an assault on a fortress you defend yourself: the ordinary wounded attackers taken prisoner beneath the walls are never more than the room left in the fortress dungeon and never more men than the defenders still standing - the same share from every enemy party; the rest of their wounded are left to die beneath the walls (Siege Wounded Left To Die; off = they go back with their army, as in the game). Lords are taken without any limit. Off = all the wounded lying inside or close beneath the walls are taken, however many", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: wounded beneath the walls (373)")]
+        [SettingPropertyGroup("Sieges: wounded beneath the walls")]
         public bool SiegeWoundedDungeonLimit { get; set; } = true;
 
         [SettingPropertyBool("Siege Wounded Player Side", HintText = "When an assault on a fortress in which you fight on the attackers' side is beaten back (it breaks, or - with Siege Wounded Player On Retreat - you call the retreat or fall), your own and your allies' wounded who lie inside the fortress or close beneath its walls cannot be carried away: they are taken prisoner into the fortress dungeon - never more than the room left in the dungeon and never more men than the defenders still standing. You yourself are never taken this way. Only while the fight is for the walls and only when the battle ends without a winner. Needs Siege Wounded Taken Prisoner and Siege Assault Break with Siege Assault Break Mission (with those off nothing is counted in the battle, the retreat part included). Off = all your wounded come back with you, as in the game", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: wounded beneath the walls (373)")]
+        [SettingPropertyGroup("Sieges: wounded beneath the walls")]
         public bool SiegeWoundedPlayerSide { get; set; } = true;
 
         [SettingPropertyBool("Siege Wounded Player Companions", HintText = "With Siege Wounded Player Side: companions and members of your clan who are struck down senseless in the fight inside the fortress or within Siege Wounded Wall Distance of its walls - the same ground that decides for your ordinary soldiers - and do not lead a party are taken prisoner too, into the fortress dungeon, without any limit; those who fell farther out are carried back. You yourself are never taken this way, and neither is a guest who merely rides with your party. You get them back as any captive: ransom, escape or talks. Off = your own heroes are always carried back; only ordinary soldiers and other lords' heroes are left behind", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: wounded beneath the walls (373)")]
+        [SettingPropertyGroup("Sieges: wounded beneath the walls")]
         public bool SiegeWoundedPlayerCompanions { get; set; } = true;
 
         [SettingPropertyBool("Siege Wounded Player On Retreat", HintText = "With Siege Wounded Player Side: the wounded beneath the walls are also lost when you end the fight yourself - you call the retreat, or you fall and leave the field - not only when the assault breaks. Off = only a broken assault (Siege Player Assault Breaks, or Siege Army Assault Breaks when an AI commander leads) leaves them behind; leaving the field in time saves them all", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: wounded beneath the walls (373)")]
+        [SettingPropertyGroup("Sieges: wounded beneath the walls")]
         public bool SiegeWoundedPlayerOnRetreat { get; set; } = true;
 
         [SettingPropertyBool("Siege Wounded Simulated", HintText = "When an assault on a fortress fought without you (lords against lords, your own fortresses too while you are away) is beaten back from the walls, a share of the attackers wounded in that assault cannot be carried away either: they are taken prisoner into the fortress dungeon - the ordinary soldiers never more than the room left in the dungeon and never more men than the defenders still standing; lords among them only if they do not lead a party (never heroes of your own clan or your companions), each by the same share roll, but taken first and without any limit of room. Needs Siege Wounded Taken Prisoner. Off = as in the game: all their wounded go back to camp", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: wounded beneath the walls (373)")]
+        [SettingPropertyGroup("Sieges: wounded beneath the walls")]
         public bool SiegeWoundedSimulated { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Siege Wounded Simulated Share", 0f, 1f, "0.00", HintText = "With Siege Wounded Simulated: the share of the attackers wounded in a beaten-back assault fought without you who lie too close to the walls to be carried away (in an assault you fight yourself their place on the field decides instead). 0 = none", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: wounded beneath the walls (373)")]
+        [SettingPropertyGroup("Sieges: wounded beneath the walls")]
         public float SiegeWoundedSimulatedShare { get; set; } = 0.5f;
 
         [SettingPropertyBool("Siege Wounded Player Takes Overflow", HintText = "With Siege Wounded Dungeon Limit (an assault you fight yourself) or Siege Wounded Simulated (you stand inside while an assault fought without you is beaten back), when you are among the defenders of a fortress and its dungeon is full: the wounded attackers lying beneath the walls whom the dungeon cannot hold are bound and taken along by your own party, up to your party's prisoner limit - still never more men in all than the defenders left standing. They go straight to your prisoners (not through the aftermath window). Off = only the dungeon takes them", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: wounded beneath the walls (373)")]
+        [SettingPropertyGroup("Sieges: wounded beneath the walls")]
         public bool SiegeWoundedPlayerTakesOverflow { get; set; } = true;
 
         [SettingPropertyBool("Siege Wounded Left To Die", HintText = "The wounded lying beneath the walls whom nobody takes prisoner (no room left in the dungeon or in your party, too few defenders left standing) are not carried back to their army any more: they are left where they fell and die of their wounds, and the defenders strip their gear (in an assault you fight yourself that gear is already part of the spoils of the field; after an assault fought without you it goes to the garrison's armoury). This holds for attackers beaten back from a fortress you defend, for assaults fought without you, and for your own and your allies' wounded when your assault is beaten back (Siege Wounded Player Side). Lords and companions never die this way, and a party without a leader always keeps one man. Off = they go back with their army, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: wounded beneath the walls (373)")]
+        [SettingPropertyGroup("Sieges: wounded beneath the walls")]
         public bool SiegeWoundedLeftToDie { get; set; } = true;
 
         [SettingPropertyBool("Siege Held Spoils Window", HintText = "When you defend a fortress and the assault breaks and the enemy falls back (Siege Assault Break Mission), the game shows no aftermath: now, back on the siege menu, you get the prisoners window (the wounded attackers taken beneath the walls - take as many as you want into your party - in a fortress of another clan only your share by strength among its defenders - the rest stay in the dungeon) and then the loot window with your share of the gear from the field. What you leave goes to the nearest friendly market with Spoils Remnants Home. Off = as before: no windows, your share of the field goes back to the army stores", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: wounded beneath the walls (373)")]
+        [SettingPropertyGroup("Sieges: wounded beneath the walls")]
         public bool SiegeHeldSpoilsWindow { get; set; } = true;
 
         [SettingPropertyBool("Siege Engine Accuracy By Skill", HintText = "Siege engines (catapults, trebuchets, ballistas) shoot less true, the more so the less Engineering their operator has: every shot gets a random error to the side, in height and in range (Siege Engine Spread and Range Spread at 0 and at 300 skill, in between in a straight line). The operator's skill counts in full; ordinary soldiers have none, so the crew counts a share (Siege Engine Side Engineer Share) of the skill of the best engineer of its side in the battle. AI engines also aim at a random man of the enemy formation instead of always the nearest one, and after each shot choose at random among targets of similar worth (Siege Engine Similar Target Share). Off = as in the game", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: siege engine aim by Engineering (379)")]
+        [SettingPropertyGroup("Sieges: siege engine aim by Engineering")]
         public bool SiegeEngineAccuracyBySkill { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Siege Engine Spread Throwers At 0", 0.00f, 20.00f, "0.0", HintText = "With Siege Engine Accuracy By Skill: about the largest aiming error in degrees of a catapult (mangonel) or trebuchet shot when the operator's Engineering is 0. Only what is above the engine's own error in the game is added, to the side in full and in height at 0.4 (a low arc turns an error in height into a much longer miss in range); the game's error and the added one together can reach a little more than this", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: siege engine aim by Engineering (379)")]
+        [SettingPropertyGroup("Sieges: siege engine aim by Engineering")]
         public float SiegeEngineSpreadThrowersAt0 { get; set; } = 6f;
 
         [SettingPropertyFloatingInteger("Siege Engine Spread Throwers At 300", 0.00f, 20.00f, "0.0", HintText = "With Siege Engine Accuracy By Skill: the largest aiming error in degrees of a catapult (mangonel) or trebuchet shot when the operator's Engineering is 300 (the game's own error is 1.5 for a mangonel and 1.0 for a trebuchet; the engine never shoots truer than that)", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: siege engine aim by Engineering (379)")]
+        [SettingPropertyGroup("Sieges: siege engine aim by Engineering")]
         public float SiegeEngineSpreadThrowersAt300 { get; set; } = 1.5f;
 
         [SettingPropertyFloatingInteger("Siege Engine Spread Ballista At 0", 0.00f, 20.00f, "0.0", HintText = "With Siege Engine Accuracy By Skill: about the largest aiming error in degrees of a ballista shot (a direct shot, so less than a throwing engine) when the operator's Engineering is 0. Only what is above the engine's own error in the game is added", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: siege engine aim by Engineering (379)")]
+        [SettingPropertyGroup("Sieges: siege engine aim by Engineering")]
         public float SiegeEngineSpreadBallistaAt0 { get; set; } = 3f;
 
         [SettingPropertyFloatingInteger("Siege Engine Spread Ballista At 300", 0.00f, 20.00f, "0.0", HintText = "With Siege Engine Accuracy By Skill: the largest aiming error in degrees of a ballista shot when the operator's Engineering is 300 (the game's own error is 0.5; the engine never shoots truer than that)", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: siege engine aim by Engineering (379)")]
+        [SettingPropertyGroup("Sieges: siege engine aim by Engineering")]
         public float SiegeEngineSpreadBallistaAt300 { get; set; } = 0.5f;
 
         [SettingPropertyFloatingInteger("Siege Engine Range Spread At 0", 0.00f, 0.30f, "0.00", HintText = "With Siege Engine Accuracy By Skill: the largest change of a shot's speed (0.03 = up to 3% faster or slower) when the operator's Engineering is 0 - shots then fall short or long, not only to the sides. The range changes about twice as much as the speed", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: siege engine aim by Engineering (379)")]
+        [SettingPropertyGroup("Sieges: siege engine aim by Engineering")]
         public float SiegeEngineRangeSpreadAt0 { get; set; } = 0.03f;
 
         [SettingPropertyFloatingInteger("Siege Engine Range Spread At 300", 0.00f, 0.30f, "0.00", HintText = "With Siege Engine Accuracy By Skill: the largest change of a shot's speed when the operator's Engineering is 300", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: siege engine aim by Engineering (379)")]
+        [SettingPropertyGroup("Sieges: siege engine aim by Engineering")]
         public float SiegeEngineRangeSpreadAt300 { get; set; } = 0.01f;
 
         [SettingPropertyFloatingInteger("Siege Engine Side Engineer Share", 0.00f, 1.00f, "0.00", HintText = "With Siege Engine Accuracy By Skill: what share of the Engineering of the best engineer of its side in the battle (the engineer of a party, or the leader when it has none; the governor for a garrison without a leader) the crew of a siege engine aims with, when the operator's own skill is lower (1.0 = in full, 0 = only the operator's own skill)", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: siege engine aim by Engineering (379)")]
+        [SettingPropertyGroup("Sieges: siege engine aim by Engineering")]
         public float SiegeEngineSideEngineerShare { get; set; } = 0.8f;
 
         [SettingPropertyFloatingInteger("Siege Engine Similar Target Share", 0.00f, 1.00f, "0.00", HintText = "With Siege Engine Accuracy By Skill: after each shot an AI engine chooses at random among all targets worth at least this share of the best one (0.8 = 80%), instead of keeping to its last target, and aims at a random man of an enemy formation instead of the nearest one. Targets the scene marks as ones to attack first stay first. 0 = targets chosen as in the game", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: siege engine aim by Engineering (379)")]
+        [SettingPropertyGroup("Sieges: siege engine aim by Engineering")]
         public float SiegeEngineSimilarTargetShare { get; set; } = 0.8f;
 
         [SettingPropertyBool("Siege Attacker Lords Stay Back", HintText = "When the enemy storms a fortress you defend (or one your allies defend while you fight with them): the attacking lords - the army commander and the lords leading their parties - do not climb the ladders or run at the gate with their men. After deployment they gather in a formation of their own at the start of the attack, pulled back out of bowshot of the walls (150 m from the nearest defender where the ground allows), and lead from there; lords coming with reinforcements join them. They still fall back with their men when the assault breaks, and leave the field when nobody else of theirs is left to fight. Arrows, siege engines or a sally can still reach them. When you storm a fortress yourself, nothing changes. Off = the lords storm the walls with their men, as in the game", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: attacking lords lead from behind (381)")]
+        [SettingPropertyGroup("Sieges: attacking lords lead from behind")]
         public bool SiegeAttackerLordsStayBack { get; set; } = true;
 
         [SettingPropertyBool("Siege Player Assault Breaks", HintText = "When you lead an assault on walls yourself (you command the besiegers): your men break by the same rule as the enemy's (Siege Assault Break Mission - the breaking share of the assault party, moved by your own Leadership, Tactics and Valor, the trade of losses, broken gates, and never while the place is being taken) and by the time limit (Siege Assault Time Limit Minutes). You get a warning when losses reach three quarters of the breaking share. When the assault breaks, your men fall back to the siege lines and no more go in - you are not carried out and may be left alone on the walls; fall back yourself, or the battle ends as lost after Siege Assault Break End Seconds. The siege goes on: choose Continue siege preparations, and you cannot lead or send another assault for the usual pause (Siege Repel Pause Min / Mid / Max Days, or Siege Repel Rebuild Min / Max Days when your ram or a siege tower was lost). Off = as in the game: your assault never breaks and the time limit only warns", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public bool SiegePlayerAssaultBreaks { get; set; } = true;
 
         [SettingPropertyBool("Siege Player Retreat Counts As Break", HintText = "With Siege Player Assault Breaks: falling back from an assault you lead before it breaks no longer lets you storm again at once. When you leave the battle without taking the walls, your men need a part of the usual pause before the next assault - as large a part as the assault was close to breaking: your losses against the breaking share (or the time fought against Siege Assault Time Limit Minutes, whichever is closer). From the full breaking share on it is the whole pause, as after a broken assault. Below a quarter there is no pause at all, so a look at the walls or a mistake costs nothing - but such small losses add up over two days of the same siege. Off = only a broken assault gives a pause; falling back yourself in time gives none", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public bool SiegePlayerRetreatCountsAsBreak { get; set; } = true;
 
         [SettingPropertyBool("Siege Army Assault Breaks", HintText = "When you fight in an assault on walls led by an AI commander (you ride in his army and do not command; for joining his siege on your own, without an army, see Siege Joined Assault Breaks): his assault breaks by the same rule as an enemy assault on you (Siege Assault Break Mission - the breaking share of the assault party, moved by the commander's Leadership, Tactics and Valor, the trade of losses, broken gates, the time limit, and never while the place is being taken). The men of your side fall back to the siege lines, yours among them - you are not carried out; fall back yourself, or the battle ends after Siege Assault Break End Seconds. The battle then ends without a winner, the siege goes on, and the commander waits the usual pause before the next assault (Siege Repel Pause Min / Mid / Max Days, or Siege Repel Rebuild Min / Max Days). Off = as in the game: the assault never breaks and you can only attack again and again, or abandon the army", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public bool SiegeArmyAssaultBreaks { get; set; } = true;
 
         [SettingPropertyBool("Siege Joined Assault Breaks", HintText = "With Siege Army Assault Breaks: also when you join an AI commander's siege on your own, without being in his army. The game then gives you command of your own men only (his host fights beside you under his own orders), and the siege and the battle are still his. His assault breaks by the same rule (the breaking share moved by his Leadership, Tactics and Valor, the trade of losses, broken gates, the time limit; the shock of a fallen commander counts when he falls, not you). You get the same warning, the men fall back to the siege lines, the battle ends without a winner, you are back in the siege camp and the commander waits the usual pause before the next assault. Does not apply while you serve as an enlisted soldier in a lord's party. Off = as before: such an assault never breaks and you can attack again and again or leave", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault (371)")]
+        [SettingPropertyGroup("Sieges: assault party, breaking and the next assault")]
         public bool SiegeJoinedAssaultBreaks { get; set; } = true;
 
         [SettingPropertyBool("Siege Ally Lords Stay Back", HintText = "With Siege Attacker Lords Stay Back: also when you fight in an assault on walls that an AI lord commands (you ride in his army or joined his siege) - the lords of your side, the army commander among them, stay back out of bowshot of the walls in a formation of their own, as enemy lords do when you defend. Members of your own clan and formations under your command are left alone. When you command the assault yourself, nothing changes. Off = allied lords storm the walls with their men, as in the game", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: attacking lords lead from behind (381)")]
+        [SettingPropertyGroup("Sieges: attacking lords lead from behind")]
         public bool SiegeAllyLordsStayBack { get; set; } = true;
 
         [SettingPropertyBool("Siege Defenders Use Stones", HintText = "When you defend a fortress (or fight on its defenders' side), your own and allied defenders drop the stones piled above the gate and on the walls onto attackers who come beneath them: as soon as stormers stand below a stone pile, men from the nearest defending formation go to it, one to each throwing place, and leave it when the stones run out, when the attackers have gone or when an enemy is within a few steps. The game does this only for formations under AI command, so the formations you command as general never used the stones. Your formations keep their orders; only the few men at the pile are taken out. Formations falling back are not used. Off = as in the game", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: defenders drop stones from the walls (383)")]
+        [SettingPropertyGroup("Sieges: defenders drop stones from the walls")]
         public bool SiegeDefendersUseStones { get; set; } = true;
 
         [SettingPropertyBool("Defenders Push Ladders", HintText = "In an assault on walls, defenders under AI command push ladders off the wall with long polearms as well: a defender who carries a spear, pike, halberd or another polearm at least 150 long (not on a horse, not a standard bearer) may take the pushing place of a ladder that has just been set against the wall without first fetching the pushing fork lying next to it - he draws his polearm on the way and pushes as soon as he stands there. Only one man goes to each ladder: while someone is going to its pushing place, nobody is sent for the fork. The ladder can still only be pushed while no stormer has climbed past 55% of its height, as in the game - the rule only shortens the way. Your own formations and you yourself are not changed. Off = only a defender holding the pushing fork can push a ladder, as in the game. Counted in the Armoury log in each siege assault (line 468).", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: defenders drop stones from the walls (383)")]
+        [SettingPropertyGroup("Sieges: defenders drop stones from the walls")]
         public bool SiegeDefendersPushLadders { get; set; } = true;
 
         [SettingPropertyBool("Story Guard", HintText = "Story Guard: characters the Realm of Thrones storyline still needs cannot die before their event. Once the event has happened, or can never happen, they are as mortal as anyone. Off = no protection.", RequireRestart = false)]
-        [SettingPropertyGroup("Story Guard: Realm of Thrones story characters live until their event (396)")]
+        [SettingPropertyGroup("Story Guard: Realm of Thrones story characters live until their event")]
         public bool StoryGuard { get; set; } = true;
 
         [SettingPropertyBool("Story Guard Battle And Age", HintText = "With Story Guard: story characters cannot die in battle, of wounds, of old age or in childbirth before their event - they fall wounded and can be captured instead.", RequireRestart = false)]
-        [SettingPropertyGroup("Story Guard: Realm of Thrones story characters live until their event (396)")]
+        [SettingPropertyGroup("Story Guard: Realm of Thrones story characters live until their event")]
         public bool StoryGuardBattleAndAge { get; set; } = true;
 
         [SettingPropertyBool("Story Guard Executions", HintText = "With Story Guard: story characters cannot be executed or murdered before their event, except by the event that is meant to kill them. Your own headsman is refused as well.", RequireRestart = false)]
-        [SettingPropertyGroup("Story Guard: Realm of Thrones story characters live until their event (396)")]
+        [SettingPropertyGroup("Story Guard: Realm of Thrones story characters live until their event")]
         public bool StoryGuardExecutions { get; set; } = true;
 
         [SettingPropertyInteger("Story Guard Grace Days", 0, 3640, "0", HintText = "With Story Guard: days after an event's planned date before its characters are released anyway. 0 = they wait for the event forever.", RequireRestart = false)]
-        [SettingPropertyGroup("Story Guard: Realm of Thrones story characters live until their event (396)")]
+        [SettingPropertyGroup("Story Guard: Realm of Thrones story characters live until their event")]
         public int StoryGuardGraceDays { get; set; } = 364;
 
         [SettingPropertyBool("Story Guard Roose Survives Red Wedding", HintText = "With Story Guard: Roose Bolton survives the Red Wedding, so the later Bolton events can still happen. Off = Realm of Thrones kills him there, as it does without this mod.", RequireRestart = false)]
-        [SettingPropertyGroup("Story Guard: Realm of Thrones story characters live until their event (396)")]
+        [SettingPropertyGroup("Story Guard: Realm of Thrones story characters live until their event")]
         public bool StoryGuardRooseSurvivesRedWedding { get; set; } = true;
 
         [SettingPropertyBool("Hero Wounds Enabled", HintText = "A lord, a companion or you yourself wounded in battle may take more than a scratch. Most wounds are light and heal as before. A serious wound (Hero Wounds Serious Percent) or a grave wound (Hero Wounds Grave Percent) keeps the hero abed for weeks: his health does not rise above the wounded mark until the days of rest are over, so he does not fight - he can still ride with his party, and a beaten party's wounded lord is always taken prisoner, as in the game. Characters the Realm of Thrones story still needs never take a grave wound and are up a week before their event. A grave wound may kill or mark for life at its crisis (Hero Wounds Death Enabled, Hero Wounds Maim Percent). Off = wounds heal in a day or two, as before, and heroes already abed are held down no longer", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed (401)")]
+        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed")]
         public bool HeroWoundsEnabled { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Hero Wounds Serious Percent", 0.00f, 100.00f, "0.0", HintText = "With Hero Wounds Enabled: chance in percent that a wound taken in battle is serious (abed for Hero Wounds Serious Days)", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed (401)")]
+        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed")]
         public float HeroWoundsSeriousPercent { get; set; } = 20f;
 
         [SettingPropertyFloatingInteger("Hero Wounds Grave Percent", 0.00f, 100.00f, "0.0", HintText = "With Hero Wounds Enabled: chance in percent that a wound taken in battle is grave (abed for Hero Wounds Grave Days). Every year of age above 50 adds 0.4, up to 20 in all", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed (401)")]
+        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed")]
         public float HeroWoundsGravePercent { get; set; } = 8f;
 
         [SettingPropertyBool("Hero Wounds By Blow", HintText = "With Hero Wounds Enabled: in a battle you fight on the field, how bad a hero's wound is depends on the blow that gave it, not on a plain roll. A grave wound is likelier from a blade or a point than from a blunt blow, likelier from a blow to the head or neck than to the body, and rare from a blow to an arm or a leg; a heavy blow - one worth much of the hero's full health, or one that went far beyond the health he had left - is worse than one that barely felled him. A blunt blow or a blow to the leg more often means a serious wound instead - broken bones rather than death. Taken over many battles the share of grave and serious wounds stays close to Hero Wounds Grave Percent and Hero Wounds Serious Percent. A lasting injury follows the place of the wound: head or neck - a scarred face or a lost eye, arm - a maimed hand, leg - a lame leg. Battles resolved without fighting keep the plain roll. The same rule for you and for the AI. Off = the plain roll and the old table of injuries, as before this change. Counted in the daily wounds line of the Armoury log (part 422).", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed (401)")]
+        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed")]
         public bool HeroWoundsByBlowEnabled { get; set; } = true;
 
         [SettingPropertyInteger("Hero Wounds Serious Days", 1, 364, "0", HintText = "With Hero Wounds Enabled: days of rest a serious wound takes, a third more or less by chance", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed (401)")]
+        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed")]
         public int HeroWoundsSeriousDays { get; set; } = 21;
 
         [SettingPropertyInteger("Hero Wounds Grave Days", 1, 728, "0", HintText = "With Hero Wounds Enabled: days of rest a grave wound takes, a third more or less by chance", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed (401)")]
+        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed")]
         public int HeroWoundsGraveDays { get; set; } = 63;
 
         [SettingPropertyBool("Hero Wounds Fortress Rest Double", HintText = "With Hero Wounds Enabled: a day spent inside a castle or town that is not under siege counts as two days of rest. A prisoner's day always counts as one. Off = a day is a day everywhere", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed (401)")]
+        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed")]
         public bool HeroWoundsFortressRestDouble { get; set; } = true;
 
         [SettingPropertyBool("Hero Wounds Player", HintText = "With Hero Wounds Enabled: you can take serious and grave wounds too. While abed you can ride and lead your party on the map, but you cannot fight in person. Off = your own wounds heal as before (a sickbed you already lie on ends within a day)", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed (401)")]
+        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed")]
         public bool HeroWoundsPlayer { get; set; } = true;
 
         [SettingPropertyInteger("Hero Wounds Player Bed Percent", 0, 100, "0", HintText = "With Hero Wounds Player: length of your own days of rest in percent of what a lord would get for the same wound. 0 = your wounds are always light", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed (401)")]
+        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed")]
         public int HeroWoundsPlayerBedPercent { get; set; } = 50;
 
         [SettingPropertyBool("Hero Wounds Companions", HintText = "With Hero Wounds Enabled: your companions and the members of your clan can take serious and grave wounds. Off = their wounds heal as before", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed (401)")]
+        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed")]
         public bool HeroWoundsCompanions { get; set; } = true;
 
         [SettingPropertyBool("Hero Wounds Replace Rb Critical", HintText = "With Hero Wounds Enabled: the 'critical wound' of the RealisticBannerlord mod (15% on every wound, health drains outside settlements) is no longer rolled, so one wound is judged by one rule. Critical wounds it has already given run out by themselves. Off = both rules work side by side", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed (401)")]
+        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed")]
         public bool HeroWoundsReplaceRbCritical { get; set; } = true;
 
         [SettingPropertyBool("Hero Wounds Log", HintText = "Writes every battle wound of a lord, companion or yourself and every hero who rises from the sickbed to Armoury.log. The daily summary line is written either way", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed (401)")]
+        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed")]
         public bool HeroWoundsLog { get; set; } = true;
 
         [SettingPropertyBool("Hero Wounds Death Enabled", HintText = "With Hero Wounds Enabled: a grave wound comes to its crisis three to ten days after the battle, and the hero may die of it then (Hero Wounds Death Base Percent, more with age; less inside a castle or town and with a skilled surgeon in the party, more for a prisoner). Characters the Realm of Thrones story still needs, children, rulers (Hero Fate Rulers Can Die) and the last grown lord of a house (Hero Fate Spare Last Of House) do not die this way, and no more than Hero Wounds Max Deaths Per Year die in one year. Lasting injuries are a separate matter (Hero Wounds Maim Percent). Nobody dies this way while the campaign option for death in battle is at its easiest. Off = nobody dies of wounds after the battle", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the crisis, death of wounds and lasting injuries (403)")]
+        [SettingPropertyGroup("Hero wounds: the crisis, death of wounds and lasting injuries")]
         public bool HeroWoundsDeathEnabled { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Hero Wounds Death Base Percent", 0.00f, 100.00f, "0.0", HintText = "With Hero Wounds Death Enabled: chance in percent that a hero of forty or younger dies at the crisis of a grave wound", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the crisis, death of wounds and lasting injuries (403)")]
+        [SettingPropertyGroup("Hero wounds: the crisis, death of wounds and lasting injuries")]
         public float HeroWoundsDeathBasePercent { get; set; } = 6f;
 
         [SettingPropertyFloatingInteger("Hero Wounds Death Per Year Over40", 0.00f, 10.00f, "0.00", HintText = "With Hero Wounds Death Enabled: added to the chance of death for every year of age above forty, up to 40 percent in all before the place, the surgeon and captivity are counted", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the crisis, death of wounds and lasting injuries (403)")]
+        [SettingPropertyGroup("Hero wounds: the crisis, death of wounds and lasting injuries")]
         public float HeroWoundsDeathPerYearOver40 { get; set; } = 1f;
 
         [SettingPropertyBool("Hero Wounds Player Can Die", HintText = "With Hero Wounds Death Enabled and Hero Wounds Player: you yourself can die at the crisis of a grave wound (the game then lets you choose an heir). Not tested with this mod list. Your companions and family follow the rules for lords either way (Hero Wounds Companions), and a lasting injury can still mark you (Hero Wounds Maim Percent). Off = your grave wounds never kill you", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the crisis, death of wounds and lasting injuries (403)")]
+        [SettingPropertyGroup("Hero wounds: the crisis, death of wounds and lasting injuries")]
         public bool HeroWoundsPlayerCanDie { get; set; } = false;
 
         [SettingPropertyInteger("Hero Wounds Max Deaths Per Year", 0, 200, "0", HintText = "With Hero Wounds Death Enabled: the most heroes in the whole world who may die of wounds in one calendar year. Once it is reached the wounded live. 0 = nobody dies of wounds", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the crisis, death of wounds and lasting injuries (403)")]
+        [SettingPropertyGroup("Hero wounds: the crisis, death of wounds and lasting injuries")]
         public int HeroWoundsMaxDeathsPerYear { get; set; } = 10;
 
         [SettingPropertyInteger("Lord Deaths Max Per Year", 0, 400, "0", HintText = "The most heroes in the whole world who may die in one calendar year by the rules of this mod taken together (wounds, and later dungeon fever). Deaths in battle, of old age, by execution and in the Realm of Thrones story are not counted and not limited. The year is the calendar year in use (364 days with the long year of this mod, 84 without it). 0 = nobody dies by these rules", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the crisis, death of wounds and lasting injuries (403)")]
+        [SettingPropertyGroup("Hero wounds: the crisis, death of wounds and lasting injuries")]
         public int LordDeathsMaxPerYear { get; set; } = 20;
 
         [SettingPropertyFloatingInteger("Hero Wounds Maim Percent", 0.00f, 100.00f, "0.0", HintText = "With Hero Wounds Enabled: chance in percent that a hero who lives through the crisis of a grave wound is marked for life - a scarred face (Charm -10), a lame leg (Athletics -60, Riding -20, Endurance -1), a lost eye (Bow -40, Crossbow -40, Throwing -30, Scouting -20) or a maimed hand (Two Handed -60, Bow -60, Polearm -30, Vigor -1). At most two such injuries for one hero, never the same twice, never for characters the story still needs. The skills can be trained again. 0 = no lasting injuries", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the crisis, death of wounds and lasting injuries (403)")]
+        [SettingPropertyGroup("Hero wounds: the crisis, death of wounds and lasting injuries")]
         public float HeroWoundsMaimPercent { get; set; } = 20f;
 
         [SettingPropertyBool("Hero Fate Rulers Can Die", HintText = "The ruler of a kingdom can die of wounds after a battle (and later of dungeon fever), which brings the election of a new ruler. Off = rulers die only in battle, of old age, under the axe and in the story", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the crisis, death of wounds and lasting injuries (403)")]
+        [SettingPropertyGroup("Hero wounds: the crisis, death of wounds and lasting injuries")]
         public bool HeroFateRulersCanDie { get; set; } = false;
 
         [SettingPropertyBool("Hero Fate Spare Last Of House", HintText = "The last grown lord of a house never dies of wounds after a battle (or later of dungeon fever), so a house is not wiped from the map by these rules. Off = he can die and his house ends with him", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the crisis, death of wounds and lasting injuries (403)")]
+        [SettingPropertyGroup("Hero wounds: the crisis, death of wounds and lasting injuries")]
         public bool HeroFateSpareLastOfHouse { get; set; } = true;
 
         [SettingPropertyBool("Hero Wounds Lords Rest", HintText = "With Hero Wounds Enabled: an AI lord who lies abed with a serious or grave wound takes his party to rest behind walls. He plans no battle (no siege, raid, pursuit or call to arms; he still defends a threatened holding of his own house, and may still fall on a weaker enemy that crosses his path) and rides to the nearest castle or town of his house that is not under siege, or of his realm when his house holds none, and stays there. He rides to a castle only with food for twelve days or more - with less he buys food first. Not for a lord in an army, in battle, at a siege, at sea or starving, nor for a commander of a Realm of Thrones story siege or a character whose story event is less than 14 days away. No gold or food is given. Off = wounded lords go on campaigning as before", RequireRestart = false)]
-        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed (401)")]
+        [SettingPropertyGroup("Hero wounds: the book of wounds and the sickbed")]
         public bool HeroWoundsLordsRest { get; set; } = true;
 
         [SettingPropertyBool("Dungeon Sickness", HintText = "A dungeon of your own castle or town that holds more prisoners than Dungeon Crowding From of its room breeds fever. Common prisoners sicken every day (Dungeon Regular Sick Percent): one in ten of the sick dies (Siege Sickness Death Share), the rest lie wounded. Captive lords may fall ill (Dungeon Hero Sick Chance Percent) for Dungeon Sick Days, and with Dungeon Hero Deaths some of them die of it. Winter, a siege with camp fever and the unburied dead within the walls make it worse; a governor skilled in medicine helps. Spreading prisoners over several fortresses ends it. Dungeons of other lords are only counted. Off = dungeons are as in the game", RequireRestart = false)]
-        [SettingPropertyGroup("Dungeons: crowding and fever in your own dungeons (402)")]
+        [SettingPropertyGroup("Dungeons: crowding and fever in your own dungeons")]
         public bool DungeonSickness { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Dungeon Crowding From", 0.05f, 0.99f, "0.00", HintText = "With Dungeon Sickness: share of the dungeon's room (0.75 = three quarters full) above which fever begins. The pressure grows from 0 at this share to 1 at a full dungeon. It can reach 2 only in a dungeon holding more captive lords than it has room for, because the common prisoners above its room are sold off every day. You are warned a tenth below this share, before the fever begins", RequireRestart = false)]
-        [SettingPropertyGroup("Dungeons: crowding and fever in your own dungeons (402)")]
+        [SettingPropertyGroup("Dungeons: crowding and fever in your own dungeons")]
         public float DungeonCrowdingFrom { get; set; } = 0.75f;
 
         [SettingPropertyFloatingInteger("Dungeon Regular Sick Percent", 0.00f, 100.00f, "0.0", HintText = "With Dungeon Sickness: percent of the common prisoners who sicken each day in a full dungeon (multiplied by the pressure, winter and the dead within besieged walls; reduced by the governor's medicine). One in ten of the sick dies, so 5 means about half a percent of the prisoners dead a day", RequireRestart = false)]
-        [SettingPropertyGroup("Dungeons: crowding and fever in your own dungeons (402)")]
+        [SettingPropertyGroup("Dungeons: crowding and fever in your own dungeons")]
         public float DungeonRegularSickPercent { get; set; } = 5f;
 
         [SettingPropertyFloatingInteger("Dungeon Hero Sick Chance Percent", 0.00f, 100.00f, "0.0", HintText = "With Dungeon Sickness: chance in percent a day that a captive lord falls ill in a full dungeon (multiplied by the pressure, winter and the dead within besieged walls; half as much again from the age of 50). Members and companions of your clan, hostages held under guard and gravely wounded lords are left out", RequireRestart = false)]
-        [SettingPropertyGroup("Dungeons: crowding and fever in your own dungeons (402)")]
+        [SettingPropertyGroup("Dungeons: crowding and fever in your own dungeons")]
         public float DungeonHeroSickChancePercent { get; set; } = 1f;
 
         [SettingPropertyInteger("Dungeon Sick Days", 1, 364, "0", HintText = "With Dungeon Sickness: days a captive lord's fever lasts. He recovers sooner when the dungeon stays below Dungeon Crowding From for three days, or when he is released or moved. After a fever he cannot fall ill again for 30 days", RequireRestart = false)]
-        [SettingPropertyGroup("Dungeons: crowding and fever in your own dungeons (402)")]
+        [SettingPropertyGroup("Dungeons: crowding and fever in your own dungeons")]
         public int DungeonSickDays { get; set; } = 10;
 
         [SettingPropertyBool("Dungeon Warnings", HintText = "With Dungeon Sickness: messages about your dungeons - a crowded dungeon, fever breaking out, common prisoners dead of fever (at most once a week for each dungeon), a lord fallen ill or recovered. Off = only Armoury.log", RequireRestart = false)]
-        [SettingPropertyGroup("Dungeons: crowding and fever in your own dungeons (402)")]
+        [SettingPropertyGroup("Dungeons: crowding and fever in your own dungeons")]
         public bool DungeonWarnings { get; set; } = true;
 
         [SettingPropertyBool("Dungeon Hero Deaths", HintText = "With Dungeon Sickness: a captive lord whose fever has run its course may die of it (Dungeon Hero Death Share Percent). Never a character the Realm of Thrones story still needs, a child, the last grown lord of a house (Hero Fate Spare Last Of House) or a ruler (Hero Fate Rulers Can Die); never more than Dungeon Hero Deaths Per Week in one dungeon or Lord Deaths Max Per Year in the world; never while Story Guard is off or cannot see the story. A lord who is spared lies gravely ill five more days and then recovers. When a captive lord dies in your cells the head of the house thinks much worse of you (-30) and its ruler a little worse (-5). The Others do not take the fever. Off = lords fall ill and always recover", RequireRestart = false)]
-        [SettingPropertyGroup("Dungeons: lords dying of fever and ransom couriers turned away (404)")]
+        [SettingPropertyGroup("Dungeons: lords dying of fever and ransom couriers turned away")]
         public bool DungeonHeroDeaths { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Dungeon Hero Death Share Percent", 0.00f, 100.00f, "0.0", HintText = "With Dungeon Hero Deaths: chance in percent that a captive lord dies when his fever has run its course (twice as much from the age of 60; reduced by the governor's medicine). 10 means about one sick lord in ten", RequireRestart = false)]
-        [SettingPropertyGroup("Dungeons: lords dying of fever and ransom couriers turned away (404)")]
+        [SettingPropertyGroup("Dungeons: lords dying of fever and ransom couriers turned away")]
         public float DungeonHeroDeathSharePercent { get; set; } = 10f;
 
         [SettingPropertyInteger("Dungeon Hero Deaths Per Week", 0, 50, "0", HintText = "With Dungeon Hero Deaths: the most captive lords who may die of fever in one dungeon within seven days. The others whose time has come lie gravely ill and recover. 0 = nobody dies", RequireRestart = false)]
-        [SettingPropertyGroup("Dungeons: lords dying of fever and ransom couriers turned away (404)")]
+        [SettingPropertyGroup("Dungeons: lords dying of fever and ransom couriers turned away")]
         public int DungeonHeroDeathsPerWeek { get; set; } = 1;
 
         [SettingPropertyBool("Ransom Courier Standing Refusal", HintText = "Adds a switch to the dungeon menu of your own castles and towns: Ransom couriers: received / turned away. While couriers are turned away, no ransom offers come for the lords held in that dungeon (prisoners of your own clan are never affected). The switch is kept for each fortress and is cleared when you lose it. Off = the switch is hidden and couriers always come, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Dungeons: lords dying of fever and ransom couriers turned away (404)")]
+        [SettingPropertyGroup("Dungeons: lords dying of fever and ransom couriers turned away")]
         public bool RansomCourierStandingRefusal { get; set; } = true;
 
         [SettingPropertyBool("Captive Fate", HintText = "Adds a line to the talk with a captive lord you hold (in your party or in a dungeon of your clan): I have decided what is to be done with you. From there you may free the head of a house on his house's word (Captive Fate Parole) or have the captive put to death (Captive Fate Execution). Never offered for a ruler or an heir (they have their own terms of release), a hostage, a child or a lord of your own realm. The sentence is carried out on the map once you have parted. Off = the line is hidden and sentences still waiting are dropped", RequireRestart = false)]
-        [SettingPropertyGroup("Captives: the player's sentence - a house's word or the block (409)")]
+        [SettingPropertyGroup("Captives: the player's sentence - a house's word or the block")]
         public bool CaptiveFate { get; set; } = true;
 
         [SettingPropertyBool("Captive Fate Parole", HintText = "With Captive Fate: the captive head of a house at war with you may swear peace between his house and you for Prisoner Exchange Pact Days and go free, with no gold changing hands. He agrees more readily the longer he has been held, when he lies sick in your dungeon, when he likes you and when he is honourable; a valorous lord resists. A refusal bars the question for 7 days. The oath binds both sides exactly like the pact of the prisoner exchange: his house leaves your lands and your party alone, and if you attack his house you pay the price of a broken oath. A dishonourable lord may break his word. Needs Prisoner Exchange For Terms", RequireRestart = false)]
-        [SettingPropertyGroup("Captives: the player's sentence - a house's word or the block (409)")]
+        [SettingPropertyGroup("Captives: the player's sentence - a house's word or the block")]
         public bool CaptiveFateParole { get; set; } = true;
 
         [SettingPropertyBool("Captive Fate Execution", HintText = "With Captive Fate: you may sentence a captive lord to death from the talk, also one held in your dungeon. There is no scene: he dies once you have left, with all the usual consequences of an execution (relations, honour, a house without a grown lord ends). The house of the dead will never again give you its word; if it had sworn peace with you, putting its lord to death breaks your own oath (the price of a broken oath) and the peace is void. Never a character the Realm of Thrones story still needs (Story Guard)", RequireRestart = false)]
-        [SettingPropertyGroup("Captives: the player's sentence - a house's word or the block (409)")]
+        [SettingPropertyGroup("Captives: the player's sentence - a house's word or the block")]
         public bool CaptiveFateExecution { get; set; } = true;
 
         [SettingPropertyBool("Funerals", HintText = "When the head of a great house dies (a noble clan of tier 4 or more, or a ruling house), the house buries him at its seat: the funeral lasts Funeral Days, word of it reaches you, and you may attend. With Funeral Truce nobody besieges the seat while the funeral lasts. The lords of the house who have no war on their hands ride to the seat and stay for the rites (Funeral Travel Range). Never for your own clan, bandits, minor or rebel clans, the Night's Watch, the Free Folk or the Others. Off = no funerals", RequireRestart = false)]
-        [SettingPropertyGroup("Funerals: a great house buries its dead lord (405)")]
+        [SettingPropertyGroup("Funerals: a great house buries its dead lord")]
         public bool Funerals { get; set; } = true;
 
         [SettingPropertyInteger("Funeral Days", 2, 14, "0", HintText = "With Funerals: days a funeral lasts, counted from the day of death. The rites are held on the last day but one; the day after, the funeral is over", RequireRestart = false)]
-        [SettingPropertyGroup("Funerals: a great house buries its dead lord (405)")]
+        [SettingPropertyGroup("Funerals: a great house buries its dead lord")]
         public int FuneralDays { get; set; } = 5;
 
         [SettingPropertyInteger("Funeral Max Active", 1, 10, "0", HintText = "With Funerals: the most full funerals in the world at one time, and never more than one in a kingdom (a ruler's funeral takes the place of a lesser one begun the same day). Further deaths are buried quietly: only word of them reaches you", RequireRestart = false)]
-        [SettingPropertyGroup("Funerals: a great house buries its dead lord (405)")]
+        [SettingPropertyGroup("Funerals: a great house buries its dead lord")]
         public int FuneralMaxActive { get; set; } = 3;
 
         [SettingPropertyBool("Funeral Player Attend", HintText = "With Funerals: word of a funeral reaches you when you belong to that kingdom, when the dead lord or his heir thought well of you (relation 10 or more), or when you are near the seat. In the town or castle menu of the seat you may attend a full funeral (the heir +3, every lord of the house who is there +1) and give Funeral Gift Gold for the rites. Off = no word and no menu options", RequireRestart = false)]
-        [SettingPropertyGroup("Funerals: a great house buries its dead lord (405)")]
+        [SettingPropertyGroup("Funerals: a great house buries its dead lord")]
         public bool FuneralPlayerAttend { get; set; } = true;
 
         [SettingPropertyInteger("Funeral Gift Gold", 0, 10000, "0", HintText = "With Funeral Player Attend: denars you may give the heir for the rites, once for each funeral (the heir +2). The denars go from your purse to his. 0 = no gift", RequireRestart = false)]
-        [SettingPropertyGroup("Funerals: a great house buries its dead lord (405)")]
+        [SettingPropertyGroup("Funerals: a great house buries its dead lord")]
         public int FuneralGiftGold { get; set; } = 1000;
 
         [SettingPropertyBool("Funeral Canon Quiet", HintText = "With Funerals, in a campaign that follows the Realm of Thrones story: funerals are quiet (only word of the death reaches you) until the Red Wedding is over, and in the North and for its allies until the Battle of the Bastards. Off = full funerals from the first day", RequireRestart = false)]
-        [SettingPropertyGroup("Funerals: a great house buries its dead lord (405)")]
+        [SettingPropertyGroup("Funerals: a great house buries its dead lord")]
         public bool FuneralCanonQuiet { get; set; } = true;
 
         [SettingPropertyBool("Funeral Log", HintText = "With Funerals: writes every death of a head of house, the funeral and its end to Armoury.log", RequireRestart = false)]
-        [SettingPropertyGroup("Funerals: a great house buries its dead lord (405)")]
+        [SettingPropertyGroup("Funerals: a great house buries its dead lord")]
         public bool FuneralLog { get; set; } = true;
 
         [SettingPropertyBool("Funeral Truce", HintText = "With Funerals: for the days of a full funeral no AI party picks the seat of the mourning house as a target to besiege, nor its villages to raid, armies are not called against it, and you cannot lay siege to it yourself. A siege or raid already under way is not lifted. Never for a quiet funeral, and never for a stronghold the Realm of Thrones story still needs for its own siege. Off = a funeral protects nobody", RequireRestart = false)]
-        [SettingPropertyGroup("Funerals: a great house buries its dead lord (405)")]
+        [SettingPropertyGroup("Funerals: a great house buries its dead lord")]
         public bool FuneralTruce { get; set; } = true;
 
         [SettingPropertyInteger("Funeral Travel Range", 0, 400, "0", HintText = "With Funerals: for a full funeral the lords of the dead lord's own house ride to the seat and stay there until the funeral is over, when they are no farther than this many map units (120 is about two days' ride). Only a party whose best choice of the hour is peaceful (a patrol or a visit to a town) goes: never one in an army, in battle, at a siege, starving, short of food (two days for a town; for a castle enough to last the funeral and two days more) or at sea, never while the seat or a stronghold of the house or the realm near the party is besieged, never across the Wall, and never a lord the Realm of Thrones story still needs. 0 = nobody rides to a funeral", RequireRestart = false)]
-        [SettingPropertyGroup("Funerals: a great house buries its dead lord (405)")]
+        [SettingPropertyGroup("Funerals: a great house buries its dead lord")]
         public int FuneralTravelRange { get; set; } = 120;
 
         [SettingPropertyInteger("Funeral Min Escort", 0, 200, "0", HintText = "With Funeral Travel Range: while the realm of the house is at war with another realm, a lord rides to the funeral only with at least this many healthy men in his party. 0 = no such rule", RequireRestart = false)]
-        [SettingPropertyGroup("Funerals: a great house buries its dead lord (405)")]
+        [SettingPropertyGroup("Funerals: a great house buries its dead lord")]
         public int FuneralMinEscort { get; set; } = 15;
 
         [SettingPropertyBool("Succession Disputes", HintText = "With Funerals: when the head of a great house dies, a close kinsman may refuse to bow to the heir - a brother of about the same age, a grown uncle of an heir under 21, or the one who stood first in line and was passed over. Only a rival who is free, leads his own party, is no friend of the heir and is not an honourable man, and then only by Succession Dispute Chance. The two fall out (relation -20); when the funeral ends they either make their peace or the grudge lasts 91 days. No gold changes hands, no house breaks apart and no realm changes. Never your own house, a house with a character the Realm of Thrones story still needs, a head named by a story event, the Night's Watch, the Free Folk or a republic. Off = no disputes; a dispute already open is dropped at the next dawn with nothing more happening", RequireRestart = false)]
-        [SettingPropertyGroup("Funerals: a great house buries its dead lord (405)")]
+        [SettingPropertyGroup("Funerals: a great house buries its dead lord")]
         public bool SuccessionDisputes { get; set; } = true;
 
         [SettingPropertyInteger("Succession Max Age Gap", 0, 15, "0", HintText = "With Succession Disputes: two sons, or two brothers, of the dead lord dispute the succession only when the rival is older than the heir, or younger by no more than this many years", RequireRestart = false)]
-        [SettingPropertyGroup("Funerals: a great house buries its dead lord (405)")]
+        [SettingPropertyGroup("Funerals: a great house buries its dead lord")]
         public int SuccessionMaxAgeGap { get; set; } = 3;
 
         [SettingPropertyInteger("Succession Dispute Chance", 0, 100, "0", HintText = "With Succession Disputes: chance in percent that a rival who meets every condition really disputes the succession", RequireRestart = false)]
-        [SettingPropertyGroup("Funerals: a great house buries its dead lord (405)")]
+        [SettingPropertyGroup("Funerals: a great house buries its dead lord")]
         public int SuccessionDisputeChance { get; set; } = 35;
 
         [SettingPropertyBool("Succession Player Support", HintText = "With Succession Disputes and Funeral Player Attend: when you attend the funeral of a house divided over the succession you are asked once whom you stand with. The one you back +8, the other -8; backing the heir makes it more likely the house makes its peace (70 in 100 instead of 50), backing the rival less likely (30 in 100). Off = you are never asked", RequireRestart = false)]
-        [SettingPropertyGroup("Funerals: a great house buries its dead lord (405)")]
+        [SettingPropertyGroup("Funerals: a great house buries its dead lord")]
         public bool SuccessionPlayerSupport { get; set; } = true;
 
         [SettingPropertyBool("Iron Throne Mourning", HintText = "With Funerals and Ambition for the Iron Throne: a realm whose ruler died less than Funeral Days ago is in mourning and feels no ambition for the throne - it does not go to war for it until the mourning is over. Only the ambition is stilled: wars the story brings and wars Banner Kings judges for other reasons go on. Off = the ambition for the throne takes no notice of a ruler's death", RequireRestart = false)]
-        [SettingPropertyGroup("Funerals: a great house buries its dead lord (405)")]
+        [SettingPropertyGroup("Funerals: a great house buries its dead lord")]
         public bool IronThroneMourning { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Iron Throne Contested Bonus", 0.00f, 1.00f, "0.00", HintText = "With Funerals and Ambition for the Iron Throne: a realm whose ruling house is divided over the succession is a more tempting target - the ambition against it is raised by this share (0.25 = a quarter more), under all the usual limits, for as long as the quarrel lasts (until the house makes its peace, or for 91 days when it does not). Needs Succession Disputes. 0 = no bonus", RequireRestart = false)]
-        [SettingPropertyGroup("Funerals: a great house buries its dead lord (405)")]
+        [SettingPropertyGroup("Funerals: a great house buries its dead lord")]
         public float IronThroneContestedBonus { get; set; } = 0.25f;
 
         [SettingPropertyBool("Caravan Sea True Distance", HintText = "A caravan with ships weighs the ports it could sail to by the real length of the sea voyage, not by the road it cannot take, takes a voyage longer than Caravan Sea Near Days only when it pays more per day than the best port within reach, and takes a merchant's order for materials only when the profit covers its wages and food for the days of the trip. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans with ships: destination by profit per day of the real sea voyage (308a)")]
+        [SettingPropertyGroup("Caravans with ships: destination by profit per day of the real sea voyage")]
         public bool CaravanSeaTrueDistance { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Caravan Sea Near Days", 0.00f, 48.00f, "0.00", HintText = "With Caravan Sea True Distance: days of sailing within which a caravan with goods to sell looks for a better port before it takes a longer voyage", RequireRestart = false)]
-        [SettingPropertyGroup("Caravans with ships: destination by profit per day of the real sea voyage (308a)")]
+        [SettingPropertyGroup("Caravans with ships: destination by profit per day of the real sea voyage")]
         public float CaravanSeaNearDays { get; set; } = 12f;
 
         [SettingPropertyBool("Banner Break Early", HintText = "With Banner Companies: a company first rolls to break after losing a sixth of its men (half the chance), not a third, and veterans' steadiness counts half as much as before (tier 4 divides the chance by 2, not 3; with Banner Tier Steadiness the tier table is used instead). Men who have already fled, men pushed back in a rout and wounded men walking to the rear no longer count as standing in the ranks. Real companies broke after losing a tenth to a fifth of their men; most of the dead then fell in the flight. Off = from a third on, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle of armies: companies break sooner, cavalry rides down the fled (309)")]
+        [SettingPropertyGroup("Battle of armies: companies break sooner, cavalry rides down the fled")]
         public bool BannerBreakEarly { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Banner Break Early Chance", 0.00f, 3.20f, "0.00", HintText = "With Banner Break Early: base chance a company breaks when it rolls for its losses (without Banner Tier Steadiness and Banner Leader Hold: a tier 4 company that has lost half its men breaks about 6 times in 10 by then, if the battle stands even)", RequireRestart = false)]
-        [SettingPropertyGroup("Battle of armies: companies break sooner, cavalry rides down the fled (309)")]
+        [SettingPropertyGroup("Battle of armies: companies break sooner, cavalry rides down the fled")]
         public float BannerBreakEarlyChance { get; set; } = 0.8f;
 
         [SettingPropertyBool("Banner First Roll Needs Melee", HintText = "With Banner Break Early: a company does not roll to break at its first sixth of losses while a lord leads it (its own commander, or a lord in its formation or within 60 m) or before it has come to blows - arrows alone do not break a lord's host. The roll waits, it is not lost; from a third of losses on, as before. Off = the first roll at a sixth, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle of armies: companies break sooner, cavalry rides down the fled (309)")]
+        [SettingPropertyGroup("Battle of armies: companies break sooner, cavalry rides down the fled")]
         public bool BannerFirstRollNeedsMelee { get; set; } = true;
 
         [SettingPropertyBool("Banner Missile Half Roll", HintText = "With Banner First Roll Needs Melee: while a lord leads a company or before it has come to blows, men struck down by arrows and bolts do not count towards its rolls to break - arrows alone do not break a lord's host. But once arrows have killed or wounded half of the company, it rolls once for panic, as at half its men lost. Losses in melee count as before. Off = every loss counts from a third of losses on, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle of armies: companies break sooner, cavalry rides down the fled (309)")]
+        [SettingPropertyGroup("Battle of armies: companies break sooner, cavalry rides down the fled")]
         public bool BannerMissileHalfRoll { get; set; } = true;
 
         [SettingPropertyBool("Banner Event Roll By Loss", HintText = "With Banner Companies: when a company's standard or its commander falls, its men weigh how many of them have already fallen, not the game's morale - the roll is no longer skipped while morale stays above 50. How the battle stands still counts, so a winning company rarely breaks. Off = the roll only below morale 50, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle of armies: companies break sooner, cavalry rides down the fled (309)")]
+        [SettingPropertyGroup("Battle of armies: companies break sooner, cavalry rides down the fled")]
         public bool BannerEventRollByLoss { get; set; } = true;
 
         [SettingPropertyBool("Pursuit Delegated Formations", HintText = "With AI Cavalry Pursues: your own horsemen ride down fleeing enemies when you have handed command of your formations to the AI, or when you have fallen; formations you command yourself are never touched. Off = none of your party's formations pursue while you are the general, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle of armies: companies break sooner, cavalry rides down the fled (309)")]
+        [SettingPropertyGroup("Battle of armies: companies break sooner, cavalry rides down the fled")]
         public bool PursuitDelegatedFormations { get; set; } = true;
 
         [SettingPropertyBool("Pursuit Start Near Victims", HintText = "With AI Cavalry Pursues: a cavalry formation begins a pursuit when there are fleeing enemies within reach who are not sheltering by an unbroken enemy formation, instead of holding back whenever any enemy formation stands within 80 m of it; a formation with no rider free to send does not begin one. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle of armies: companies break sooner, cavalry rides down the fled (309)")]
+        [SettingPropertyGroup("Battle of armies: companies break sooner, cavalry rides down the fled")]
         public bool PursuitStartNearVictims { get; set; } = true;
 
         [SettingPropertyBool("Field Craft Swing On Change", HintText = "Performance: the slower swing of a tired or wounded man is sent to the game only when it changes, not five times a second for every wounded man. The penalty itself is the same. Off = sent every time, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle of armies: companies break sooner, cavalry rides down the fled (309)")]
+        [SettingPropertyGroup("Battle of armies: companies break sooner, cavalry rides down the fled")]
         public bool FieldCraftSwingOnChange { get; set; } = true;
 
         [SettingPropertyBool("Archers Avoid Own Men", HintText = "An AI archer or crossbowman who sees his own men fighting around his mark - or standing in his line when he shoots flat at close range - picks a clear mark instead: the rear ranks of the same enemy formation, their archers or another formation within his reach; when none is clear he holds his shot for a few seconds. An enemy close to him, an empty quiver or a charge order frees him at once to fight as he would. Both sides alike, your own men too when the AI commands them; you aim yourself. No change to damage. Off = he shoots at whatever the game picked, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: archers spare their own men, shields up wherever the arrows fall, a rout that does not stall the game (310)")]
+        [SettingPropertyGroup("Battle: archers spare their own men, shields up wherever the arrows fall, a rout that does not stall the game")]
         public bool ArchersAvoidOwnMen { get; set; } = true;
 
         [SettingPropertyBool("Archers Hold Fire Out Of Range", HintText = "An AI archer or crossbowman on foot never shoots at an enemy beyond the fighting range of his own weapon, instead of loosing at the longest reach of the game, where most arrows fall short in the field before the enemy. The range is worked out from how fast his arrow or bolt really flies with Realistic Battle Mod - from the draw weight of his bow or crossbow, its quality and the weight of his arrows - so a strong war bow reaches farther than a hunting bow: 85% of the farthest the arrow can carry against the air, measured to the man he aims at (or to the edge of the nearest enemy formation), uphill shorter and downhill longer. He looses as soon as the enemy comes within that range; an enemy close to him, an empty quiver, a melee weapon, panic or a horse frees him at once. Each man waits by his own weapon, so the men with the longer reach start first. When a body of AI archers on foot has held its fire for 15 seconds and the enemy comes no closer, the whole formation walks forward until about seven in ten of its archers have the nearest enemy foot within their own range - those who reach farther loose as it goes - but its front never goes more than 5 m ahead of the front of its own infantry, and it does not move while enemy horsemen are within 80 m: then it stays where it is and still holds its fire. This applies to formations led by the Realistic Battle Mod archer skirmish orders; field battles only, sieges are not touched. Formations told to hold fire stay as ordered. Horse archers are left as they are; archers and crossbowmen placed in an infantry formation hold their fire the same way, but the infantry formation is never moved for them. Both sides alike, your own men too when the AI commands them; formations under your own orders follow Player Archers Hold Fire Out Of Range, and you yourself shoot as you like. No change to arrow speed or damage. Counted in the Armoury log after each field battle (line 469). Off = they shoot whenever the game lets them, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: archers spare their own men, shields up wherever the arrows fall, a rout that does not stall the game (310)")]
+        [SettingPropertyGroup("Battle: archers spare their own men, shields up wherever the arrows fall, a rout that does not stall the game")]
         public bool ArchersHoldFireOutOfRange { get; set; } = true;
 
         [SettingPropertyBool("Historical Bow And Crossbow Range", HintText = "With Archers Hold Fire Out Of Range: the range at which an archer or crossbowman starts to shoot also follows what such weapons reached in history, by kind and draw weight - a hunting bow under 70 lb looses from 100 m, a bow of 70-110 lb from 150 m, 110-150 lb from 180 m, a stronger war bow from 200 m; a longbow under 110 lb from 130 m, 110-150 lb from 170 m, a heavier one from 200 m; a light quick-loading crossbow from 110 m, a crossbow under 250 lb from 140 m, a heavier one from 170 m (draw weights as Realistic Battle Mod gives them). The flight of the arrow still decides when it is shorter, so uphill he waits longer. Arrow speed and damage stay as Realistic Battle Mod makes them. Needs Realistic Battle Mod for the draw weight. Off = only the flight of the arrow decides (85% of the farthest it can carry)", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: archers spare their own men, shields up wherever the arrows fall, a rout that does not stall the game (310)")]
+        [SettingPropertyGroup("Battle: archers spare their own men, shields up wherever the arrows fall, a rout that does not stall the game")]
         public bool HistoricalBowAndCrossbowRange { get; set; } = true;
 
         [SettingPropertyBool("Player Archers Hold Fire Out Of Range", HintText = "With Archers Hold Fire Out Of Range: the archers and crossbowmen of the formations under your own orders also hold their fire while the enemy is beyond the fighting range of their own weapon, each man by his own bow or crossbow, and loose as soon as the enemy comes within it - so the men with the longer reach start first. While they wait the game puts a melee weapon in their hands, so when the enemy comes within range they first take up the bow or crossbow again and their first volley comes a moment later. Your formations are never moved for this, a hold fire order you give stays as you gave it, and you yourself shoot as you like. Off = the men of your formations shoot whenever the game lets them, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: archers spare their own men, shields up wherever the arrows fall, a rout that does not stall the game (310)")]
+        [SettingPropertyGroup("Battle: archers spare their own men, shields up wherever the arrows fall, a rout that does not stall the game")]
         public bool PlayerArchersHoldFireOutOfRange { get; set; } = true;
 
         [SettingPropertyBool("Shield Wall Under Fire Any Order", HintText = "With AI Formations Under Fire: every AI infantry formation of 8 men or more that stands under arrows before it closes - holding a hill, guarding a flank, regrouping or defending, or a company under 30 on the move - closes into a shield wall when six in ten hold a shield (open order when fewer do), and keeps the wall while the shooting lasts instead of being pulled back into a line. An advancing or charging formation whose side has already lost two men to missiles goes in open order instead and runs (Outshot Rush With Shields). A body of 30 or more advancing or charging is left to the RBM decision as before. Formations under your command are never touched. Off = only formations RBM itself asks about, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: archers spare their own men, shields up wherever the arrows fall, a rout that does not stall the game (310)")]
+        [SettingPropertyGroup("Battle: archers spare their own men, shields up wherever the arrows fall, a rout that does not stall the game")]
         public bool ShieldWallUnderFireAnyOrder { get; set; } = true;
 
         [SettingPropertyBool("Rout Keeper Time Budget", HintText = "Performance: when a whole company breaks at once, the search for each fleeing man's way off the field is spread over the next moments (at most about a millisecond of searching per frame) and the men of one wave look again at their course at slightly different times. Where they run is unchanged. Off = up to 20 searches in a single frame, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: archers spare their own men, shields up wherever the arrows fall, a rout that does not stall the game (310)")]
+        [SettingPropertyGroup("Battle: archers spare their own men, shields up wherever the arrows fall, a rout that does not stall the game")]
         public bool RoutKeeperTimeBudget { get; set; } = true;
 
         [SettingPropertyBool("Rout Keeper Course First", HintText = "Performance: a fleeing man who keeps his course first checks whether an enemy blocks his way and only then weighs a new direction - he turns exactly as before, without the needless search when the way is clear. Off = the new direction is weighed every time, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: archers spare their own men, shields up wherever the arrows fall, a rout that does not stall the game (310)")]
+        [SettingPropertyGroup("Battle: archers spare their own men, shields up wherever the arrows fall, a rout that does not stall the game")]
         public bool RoutKeeperCourseFirst { get; set; } = true;
 
         [SettingPropertyBool("Ai Flank Hidden Shooter", HintText = "With AI Formations Answer Harassers: when a lone enemy shooter on foot - you above all - has hit their men and then ducks behind a tree, a rock or a rise, the AI men near him do not stand and wait for him to show again. Once they have lost sight of him for a few seconds their archers split into two halves and walk round to the left and the right of his cover to a spot from which they can see him, stop there and shoot; their men with melee weapons (archers with a side weapon when there are few of them) close in on him from both sides, if they outnumber him and his men nearby three to one. Heroes and standard bearers are never sent, your own formations never move. Both sides alike. Off = as before (the answer ends a few seconds after his last shot)", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: a lone shooter behind cover is flanked, not waited for (311a)")]
+        [SettingPropertyGroup("Battle: a lone shooter behind cover is flanked, not waited for")]
         public bool AiFlankHiddenShooter { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Cover Hold Seconds", 10.00f, 120.00f, "0", HintText = "With AI Flank Hidden Shooter: for how many seconds after a lone shooter last hit one of their men the AI keeps hunting him behind his cover. Lower = they give up sooner and return to their formation", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: a lone shooter behind cover is flanked, not waited for (311a)")]
+        [SettingPropertyGroup("Battle: a lone shooter behind cover is flanked, not waited for")]
         public float CoverHoldSeconds { get; set; } = 45f;
 
         [SettingPropertyFloatingInteger("Cover Hidden Seconds", 1.00f, 10.00f, "0.0", HintText = "With AI Flank Hidden Shooter: how many seconds the shooter must stay out of their sight before the AI men start to go round his cover", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: a lone shooter behind cover is flanked, not waited for (311a)")]
+        [SettingPropertyGroup("Battle: a lone shooter behind cover is flanked, not waited for")]
         public float CoverHiddenSeconds { get; set; } = 2.5f;
 
         [SettingPropertyBool("Banner Tier Steadiness", HintText = "With Banner Companies: how steady a company is depends on its average tier by one table - tier 1 x0.8, tier 2 x0.67, tier 3 x0.55, tier 4 x0.35, tier 5 x0.18, tier 6 x0.06, tier 7 x0.04 of the chance to break - so elite companies almost never run. Off = the chance is divided by the morale resistance of the tier, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: living commanders and veteran troops hold a shaken company (318c)")]
+        [SettingPropertyGroup("Battle: living commanders and veteran troops hold a shaken company")]
         public bool BannerTierSteadiness { get; set; } = true;
 
         [SettingPropertyBool("Banner Leader Hold", HintText = "With Banner Companies: a living lord keeps his men in the ranks. A company led by its own lord breaks half as often (x0.5), one with a lord of its side in the same formation or within 60 m x0.65, one whose side still has a lord fighting elsewhere x0.8; a lord who is down, fleeing or carried wounded to the rear leads no one. A company whose standard has fallen and not been raised again breaks x1.3 more easily. When an army's commander or the last lord of a side falls, every company still standing is shaken and rolls to break once. Both sides alike, your own companies too. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: living commanders and veteran troops hold a shaken company (318c)")]
+        [SettingPropertyGroup("Battle: living commanders and veteran troops hold a shaken company")]
         public bool BannerLeaderHold { get; set; } = true;
 
         [SettingPropertyBool("Banner Ranks Ignore Knockback", HintText = "With Banner Break Early: a man thrown back for a moment by a cavalry charge still counts as standing in his company's ranks, so a company does not roll to break for losses it has not suffered. Men who flee, broken men and wounded men walking to the rear still count as lost. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: living commanders and veteran troops hold a shaken company (318c)")]
+        [SettingPropertyGroup("Battle: living commanders and veteran troops hold a shaken company")]
         public bool BannerRanksIgnoreKnockback { get; set; } = true;
 
         [SettingPropertyBool("Pain Break Tier Steadiness", HintText = "With Pain Break By Chance: a wounded soldier below AI Flee Below Percent breaks from pain by the same tier table as the companies (tier 1 x0.8 ... tier 6 x0.06), so veterans almost never run from their wounds. Lords are not changed. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: living commanders and veteran troops hold a shaken company (318c)")]
+        [SettingPropertyGroup("Battle: living commanders and veteran troops hold a shaken company")]
         public bool PainBreakTierSteadiness { get; set; } = true;
 
         [SettingPropertyBool("Rear And Flank Hits Break Companies", HintText = "With Banner Companies: men struck from behind or from the side lose heart faster than men struck from the front, and a company also wavers when the company beside it breaks. Whether a blow came from behind or the side is judged by where each man was looking when he was hit and where his company as a whole was facing (the milder of the two counts - a man turned towards another foe of the same enemy line is not struck from the side), not by the formation's facing, so a square or a turned line is judged rightly; a rider's blow counts from the way his horse came. A company rolls to break once enough blows have come from behind (about 3) or from the side (about 5) within a few seconds (more in a company of more than 20 men, so a big company is judged by the share of its men struck, not the count of blows), dealt by at least two different enemies - a single rider passing through the ranks is not enough; arrows and blows from riders count half, and riders struck from the side are not counted. A company within 25 m of one that breaks, or whose men stand within 8 m of its men, rolls once a second later; a company broken this way shakes its own neighbours only at half the chance, and theirs not at all, so one break cannot run down the whole line. When Banner Event Roll By Loss or Banner Loss Break By Share is off, the other rolls already weigh the game's morale, which drops by itself when a neighbour flees, so the neighbour roll is skipped. Each such roll weighs at least as heavily as a company that has lost half its men; tier, living lords and how the battle stands still count as in every other roll, and the same company rolls again for the same cause only after 15 seconds. Both sides alike, your own companies too. Off = exactly as before. Counted in the Armoury log at the end of each field battle (line 448).", RequireRestart = false)]
-        [SettingPropertyGroup("Battle: blows from behind and the side break a company (448)")]
+        [SettingPropertyGroup("Battle: blows from behind and the side break a company")]
         public bool RearAndFlankHitsBreakCompanies { get; set; } = true;
 
         [SettingPropertyBool("Naval Realms", HintText = "Each realm keeps the fleet it has in the books: the Iron Islands twice the usual number of ships, Dragonstone, Braavos, Volantis and the Summer Isles half again as many, the crown, the Reach and most Free Cities the usual number, the Stormlands and the Vale fewer, Dorne half, the Riverlands and the Night's Watch very few, and the North none at all except House Manderly of White Harbor. Lords no longer buy ships beyond their realm's number, and ships they have beyond it are sold to ports one a day, up to three a day in a realm with no fleet (paid from the port's own purse; if no port can pay for ten days - three in a realm with no fleet - the ship is laid up in port for nothing). A lord stranded on an island keeps his ships until he is back on the mainland, and may buy one to get home. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Fleets of the realms and the conquests of the North (326)")]
+        [SettingPropertyGroup("Fleets of the realms and the conquests of the North")]
         public bool NavalRealms { get; set; } = true;
 
         [SettingPropertyBool("North Conquest Return", HintText = "As in the books, the King in the North wins battles but does not keep the castles he takes beyond his own lands. Until the end of the North's story (after the Battle of the Bastards), every castle or town the North holds that belonged at the start of the campaign to a house outside the North goes back to that house, or to the king of its realm if the house is gone: once after loading, and a day after each new conquest, when no battle is near (at most three a day). For 60 days after, the North does not besiege it or raid its villages again. The North keeps the plunder; its garrison marches to its own lords and its noble captives go to its nearest stronghold. Harrenhal stays with the Boltons; Skagos and the lands beyond the Wall are not affected. Not if you rule the North, the castle is yours or the rightful realm is yours. Off (default) = the North keeps what it takes", RequireRestart = false)]
-        [SettingPropertyGroup("Fleets of the realms and the conquests of the North (326)")]
+        [SettingPropertyGroup("Fleets of the realms and the conquests of the North")]
         public bool NorthConquestReturn { get; set; } = false;   // 466: domyslnie NIE (Jeff 12.11: "jak zdobyli to maja")
 
         [SettingPropertyBool("Buildings338", HintText = "Buildings do what their description says: barracks, the castellan's office, warehouses, granaries, masons, tax offices, marketplaces, roads, the Banner Kings village workshops, cultural assimilation, castle ports and warhorse studs had effects that never worked under Banner Kings and the economy of this mod. On = each of them works as its description says (each part has its own switch below). Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338 { get; set; } = true;
 
         [SettingPropertyBool("Buildings338 Wage", HintText = "With Buildings338: barracks (town 5/10/15%, castle 10/20/30%), the castellan's office (10/20/30%) and the Slacken Garrison project (5%) lower the garrison's wages as their description says. The AI lords' garrison gold limit is lowered by the same share, so their garrisons keep the same number of men and the lord keeps the saving. Your own limit is not changed. Off = the buildings do nothing to wages, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338Wage { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Buildings338 Wage Cap", 0.00f, 1.00f, "0.00", HintText = "With Buildings338 Wage: the barracks, the castellan's office and the Slacken Garrison project together lower a garrison's wages by at most this share (0.50 = half; a castle with all three at full level would otherwise pay 35% of its wages). 1 = no limit, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public float Buildings338WageCap { get; set; } = 0.50f;
 
         [SettingPropertyBool("Buildings338 Auto Recruit", HintText = "With Buildings338: the castellan's office (+1/+2/+3), the Train Militia project (+1) and the Raise Troops project (+2) let the garrison take more volunteers a day, as their description says - on top of the game's one a day and the Armoury daily bonus. Gold, room in the garrison and volunteers still limit it; not in lands without free hands. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338AutoRecruit { get; set; } = true;
 
         [SettingPropertyBool("Buildings338 Food Stock", HintText = "With Buildings338: the town warehouse raises the food store by 1000/3000/5000 and the castle granary by 1000/2000/3000 (the game's numbers at the Banner Kings scale, with the Battlements and Contractors perks). Off = under Banner Kings the warehouse adds no food store, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338FoodStock { get; set; } = true;
 
         [SettingPropertyBool("Buildings338 Food Double", HintText = "With Buildings338 and Buildings338FoodStock: castle farmlands and the town warehouse lose Banner Kings' extra +30-50% per level to the food grown by the people. Off (default, 338c) = the Banner Kings bonus stays - it is how Banner Kings balanced its food (a 30-day test without it left 172 of 219 towns and castles short of food); farmlands keep their +6/12/18 food a day either way", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338FoodDouble { get; set; } = false;
 
         [SettingPropertyBool("Buildings338 Mason", HintText = "With Buildings338: where the lord pays for the building work, the mason makes the paid builders work faster - his points (town 3/6/9, castle 2/4/6) raise the work done for the same money, at most double; with nothing paid he adds nothing. With Buildings338 Mason Cheaper on, the mason lowers the price of a point instead (see below). Off = the mason does nothing to paid building work, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338Mason { get; set; } = true;
 
         [SettingPropertyBool("Buildings338 Mason Cheaper", HintText = "With Buildings338 and Buildings338 Mason: the mason makes every point of paid building work cheaper instead of adding free points - a point of works costs 10/20/30% less at mason level 1/2/3 (Buildings338 Mason Price Cut per level), for the lord, the townsfolk and gold paid to the craftsmen, so the same money builds more (walls still rise no faster than Wall Min Years). Off = the mason adds his points (town 3/6/9, castle 2/4/6) to the paid work for nothing, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338MasonCheaper { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Buildings338 Mason Price Cut", 0.00f, 0.30f, "0.00", HintText = "With Buildings338 Mason Cheaper: how much cheaper a point of building work is per level of the mason (0.10 = 10/20/30% at level 1/2/3; at most 0.30)", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public float Buildings338MasonPriceCut { get; set; } = 0.10f;
 
         [SettingPropertyBool("Buildings338 AI Skips Armory And Court House", HintText = "With Buildings338: lords run by the game no longer start the Banner Kings Armory or Court House in their towns, and drop them from their building queue (progress made so far is kept on the building; levels already built stay and keep working). You can still build them in your own fiefs. Off = the lords build them as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338AiSkipArmoryCourt { get; set; } = true;
 
         [SettingPropertyBool("Buildings338 Tax Office", HintText = "With Buildings338: the town tax office raises what the lord and the crown take from the town's purse each week by 5/10/15%, as its description says - paid only from the town's money above its reserve, like the rest of the payment. Off = the tax office does nothing, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338TaxOffice { get; set; } = true;
 
         [SettingPropertyBool("Buildings338 Caravans", HintText = "With Buildings338: the marketplace draws more caravans, as its description says - a town with a marketplace scores 2/4/6% higher when caravans choose where to go. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338Caravans { get; set; } = true;
 
         [SettingPropertyBool("Buildings338 Assimilation", HintText = "With Buildings338: the Banner Kings Cultural Assimilation project of a town or castle really increases the presence of the lord's culture there (+15 culture weight, like a level 3 theater) while it is the current project. Off = the project does nothing, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338Assimilation { get; set; } = true;
 
         [SettingPropertyBool("Buildings338 Roads", HintText = "With Buildings338: roads and paths of a town or castle raise the production of its villages by 5/10/15% also where the villages produce by the hands and land of their district (start calibration), as their description says. Off = only outside the calibration, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338Roads { get; set; } = true;
 
         [SettingPropertyBool("Buildings338 Ports", HintText = "With Buildings338: Banner Kings ports and harbours catch fish every day as their description says - castles too (castles never had the daily building tick) and also in lands under the start calibration (the catch is the work of the town's tenants and craftsmen, the town pays the fishermen, and the calibration plan counts this fish). Off = castle ports catch nothing and ports under the calibration stay idle, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338Ports { get; set; } = true;
 
         [SettingPropertyBool("Buildings338 Village Prod", HintText = "With Buildings338: the Banner Kings village buildings (farming, mining, animal housing, sawmill, fish farm) raise the production of their kind by 5/10/15% and the daily Production project by 15% (that one also under Buildings338 Village Project), as their description says (Banner Kings' own production model is not active with Better Economy). Off = they do nothing, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338VillageProd { get; set; } = true;
 
         [SettingPropertyBool("Buildings338 Village Project", HintText = "With Buildings338 and Buildings338 Village Prod: the daily Production project of Banner Kings villages (the default project of every village that builds nothing) raises all its goods by 15%, as its description says. Off = only the village buildings count", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338VillageProject { get; set; } = true;
 
         [SettingPropertyBool("Buildings338 Village Goods", HintText = "With Buildings338: Banner Kings village workshops make what their description says, from the village's own work: the bakery (with the mill) turns part of the village grain into bread, the fur tannery part of its hides and furs into leather, the mines dig ore from the local deposits with hands taken from the village's other work (at most 15% of other goods, 5% of grain and fish); bee skeps add honey. Off = as before (none of them produce)", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338VillageGoods { get; set; } = true;
 
         [SettingPropertyBool("Buildings338 Studs", HintText = "With Buildings338: castle warhorse studs breed warhorses into the castle stash (chance 2% a day, up to pastures / 10000 + 2 per level) - each from an ordinary horse of the castle or bought from its villages, never from nothing, and always a real warhorse of the castle's culture or the nearest one. Off = studs never breed, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338Studs { get; set; } = true;
 
         [SettingPropertyBool("Buildings338 Works Need Local Resources", HintText = "With Buildings338: a mine (town Mines, Castle Mines) works only where the villages around have a deposit (iron, silver, salt, clay, limestone, marble, gold) and digs only those minerals (a castle mine filters each mineral; a town mine runs while at least one mineral of its own lode is found in the villages around); warhorse studs breed only where the villages around keep horses or the pastures are wide, and each studs level adds 2% to the daily chance of a foal. Lords run by the game do not start these buildings where the land has nothing for them. Off = mines and studs as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338Works { get; set; } = true;
 
         [SettingPropertyBool("Buildings338 Castle Craftsmen", HintText = "With Buildings338: the Craftsmen's Quarters of a castle put the craftsmen of the castle to work - each day they buy raw goods that the castle's own villages produce (wool, flax, hides, hardwood, iron) from the shelf of the district's market town and sell back cloth, linen, leather, planks or tools, up to 2 pieces per level. The castle pays for the raw goods and the town pays for the wares; 60% of the margin is the craftsmen's pay, the rest is the lord's tax. Off = the building gives nothing, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338CastleCraftsmen { get; set; } = true;
 
         [SettingPropertyBool("Buildings338 Temples And Worship", HintText = "With Buildings338: the Banner Kings Theater is called Temple (loyalty and the lord's culture as before); the game's Courthouse keeps its influence and loyalty (+0.3/0.6/1 a day, as in the game); the Banner Kings Court House slot becomes a Place of Worship - a sept, godswood, hall of the Drowned God or temple of R'hllor after the lord's faith: the lord's faith gains weight in the town (+10 per level) and, while it is the faith of the town, loyalty rises by 0.25 a day per level. Lords run by the game build it only where their faith does not hold the town or loyalty is below 60. Off = names and effects as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338Worship { get; set; } = true;
 
         [SettingPropertyBool("Buildings338 Village Tax Office", HintText = "With Buildings338 and the medieval dues: a village Tax Office (Banner Kings) no longer makes gold out of nothing - its clerks collect the rent the village already owes: arrears are forgiven only after 1.5 / 2 / 2.5 times as many days (level 1 / 2 / 3) and are paid back faster, still only from what the village has beyond its daily basket. Off = the building gives nothing, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338VillageTaxOffice { get; set; } = true;
 
         [SettingPropertyBool("Buildings338 Farmlands Corvee", HintText = "With Buildings338: castle Farmlands become the lord's demesne fields worked by the peasants' corvee - they make no food out of nothing any more: the castle takes 20 / 25 / 30% (level 1 / 2 / 3) of what its people grow instead of 15% plus the Banner Kings bonus of +50% per level and the game's +6 / 12 / 18, and the heavier labour costs 0.1 loyalty a day per level. Town warehouses are not touched. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338FarmlandsCorvee { get; set; } = true;
 
         [SettingPropertyBool("Buildings338 AI Builds By Need", HintText = "With Buildings338: lords run by the game no longer pick their next building at random - each building still has a chance, but one that answers the settlement need weighs six times more: a granary, warehouse, fields or waterworks when food runs short, barracks or the castellan office for a large garrison, walls, siege workshop or guard house near the front, a mine where the land has ore; studs by pastures and roads weigh three times more. Off = random, as in the game", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338AiByNeed { get; set; } = true;
 
         [SettingPropertyBool("Buildings338 Castle Mines", HintText = "With Buildings338: castle mines dig ore from the castle's deposits as their description says (castles never had the daily building tick) - only with the castle's free hands (people not needed on its fields and pastures). When the castle can pay the market price it pays the miners and the ore goes to the castle market, otherwise the ore goes to the castle stash. Off = castle mines dig nothing, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Buildings do what their description says (338)")]
+        [SettingPropertyGroup("Buildings do what their description says")]
         public bool Buildings338CastleMines { get; set; } = true;
 
         [SettingPropertyBool("Gold Forecast Real", HintText = "Your daily gold tooltip and the clan screen's Finance box show what really reaches your purse in a day: village taxes that Banner Kings pays to a village's title holder instead of you are taken off, workshops and village taxes show the whole day's payout (average of the last days) instead of the profit so far, and the daily dues and payments outside the daily settlement (taxes from your people, workshop tax, dues to the crown, council, rents, bank, debts ...) get their own lines, each the average of the last days. Display only - what you get does not change. Off = the game's own numbers", RequireRestart = false)]
-        [SettingPropertyGroup("Expected gold shows what really comes (345)")]
+        [SettingPropertyGroup("Expected gold shows what really comes")]
         public bool GoldForecastReal { get; set; } = true;
 
         [SettingPropertyBool("Gold Daily Summary", HintText = "Right after the game's 'Daily Gold Change' message (which shows only the daily payout of your clan), a second message adds it all up: the daily payout, the daily dues and duties, the village works (carts and district works), and how much your purse really changed since the last payout (the rest is trade, loot, ransoms and other). Display only. Off = no message", RequireRestart = false)]
-        [SettingPropertyGroup("Expected gold shows what really comes (345)")]
+        [SettingPropertyGroup("Expected gold shows what really comes")]
         public bool GoldDailySummary { get; set; } = true;
 
         [SettingPropertyBool("Land Dues Follow Title Holder", HintText = "The crown dues, the soldiers' pay caps and the land price of a clan count a village's tax for the clan that really gets it: when Banner Kings pays the tax to the village's title holder in another clan, it counts for that clan; a title with no living holder counts for nobody (Banner Kings burns that tax). Off = the tax counts for the village's holder as before", RequireRestart = false)]
-        [SettingPropertyGroup("Expected gold shows what really comes (345)")]
+        [SettingPropertyGroup("Expected gold shows what really comes")]
         public bool LandDuesFollowTitleHolder { get; set; } = true;
 
         [SettingPropertyBool("Village Tax To Land Holder", HintText = "Village tax goes to whoever holds the land, not to a title holder from another realm. When a castle or town changes hands, the old lord keeps the Banner Kings titles of its villages, and Banner Kings kept paying him their whole tax - even when he is your enemy at war. Now a title holder who is not in the village's realm (alive or dead) gets nothing: the tax goes to the lord who holds the land, like the tax of his other villages. A title with no holder no longer burns the tax. The same rule holds for every lord, AI included. Holders in the village's own realm (knights, bought lordships) are paid as before; if such a holder has died and Banner Kings keeps the title on him, that village's tax still goes to nobody, as before. Off = as Banner Kings pays", RequireRestart = false)]
-        [SettingPropertyGroup("Expected gold shows what really comes (345)")]
+        [SettingPropertyGroup("Expected gold shows what really comes")]
         public bool VillageTaxToLandHolder { get; set; } = true;
 
         [SettingPropertyBool("Captive Terms", HintText = "On a captive king or heir to the throne you hold (in your party or your dungeon), you can talk terms: his crown pays a doubled ransom, or he confirms your conquests - the Banner Kings titles he or his house holds to the castles, towns and villages you hold pass to you - and goes free. Whether he agrees depends on your Charm and Lordship, his regard for you, his honour, valour and cunning, how long he has been held and how the war goes; a hint tells you how he leans. If he is your liege's captive, freeing him for your conquests costs your liege his ransom: pay it yourself or face his anger. A refusal waits 7 days. Off = no such talk", RequireRestart = false)]
-        [SettingPropertyGroup("Terms with a captive king (366)")]
+        [SettingPropertyGroup("Terms with a captive king")]
         public bool CaptiveTerms { get; set; } = true;
 
         [SettingPropertyBool("Captive Terms Vassal Titles", HintText = "When you ask a captive king to confirm your conquests, he also puts it to the lords of his realm who hold Banner Kings titles to the castles and villages you hold. Each names his price to give up his claim - a steep one: several years of the land's income, more for the seat of his house, less with your Charm, his regard for you and his king, and when his house is in need. A proud lord may refuse gold, but give up his claim if you (or an unwed man of your house) marry his daughter - or, for less gold, another unwed woman of his house. You pay each lord yourself; the king's own titles still cost nothing. Off = the king confirms only his own titles", RequireRestart = false)]
-        [SettingPropertyGroup("Terms with a captive king (366)")]
+        [SettingPropertyGroup("Terms with a captive king")]
         public bool CaptiveTermsVassalTitles { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Captive Title Claim Years", 1.00f, 20.00f, "0.0", HintText = "with Captive Terms Vassal Titles: how many years of a holding's income a lord asks to give up his title to it (before the castle and seat premiums of Land Sales and the other factors). A full sale of land costs 14 to 20 years; giving up a claim to land already lost costs less", RequireRestart = false)]
-        [SettingPropertyGroup("Terms with a captive king (366)")]
+        [SettingPropertyGroup("Terms with a captive king")]
         public float CaptiveTitleClaimYears { get; set; } = 5f;
 
         [SettingPropertyBool("Captive Grudge", HintText = "A king or heir you free on your terms remembers the humiliation - most of all when he had to seal away his own lands, less for a doubled ransom, a little for an ordinary ransom you took. How hard he takes it and how long he remembers depend on his mercy, valour, generosity and pride; his house, his kin and his lords think less of you too. When it runs deep, he makes war on you once his hands are free and he feels strong enough - an honourable king keeps the word he swore for his freedom, a dishonourable one breaks it, and his honourable lords think less of him for it. Never against a truce or the course of the story. His grudge dies with him; an heir of his blood may keep part of it. Off = kings bear no grudge", RequireRestart = false)]
-        [SettingPropertyGroup("Terms with a captive king (366)")]
+        [SettingPropertyGroup("Terms with a captive king")]
         public bool CaptiveGrudge { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Captive Grudge War At", 10.00f, 200.00f, "0", HintText = "with Captive Grudge: how deep a grudge must run before he makes war on you (Joffrey sealing away a castle and two villages after 20 days is about 107; an ordinary ransom of him about 32)", RequireRestart = false)]
-        [SettingPropertyGroup("Terms with a captive king (366)")]
+        [SettingPropertyGroup("Terms with a captive king")]
         public float CaptiveGrudgeWarAt { get; set; } = 50f;
 
         [SettingPropertyFloatingInteger("Captive Grudge Oath Years", 0.00f, 10.00f, "0.0", HintText = "with Captive Grudge: how many years a king of some honour (Honour 1) keeps the word he swore for his freedom before his grudge may turn to war. Honour 2 keeps it for life, Honour 0 one year, a dishonourable king not at all", RequireRestart = false)]
-        [SettingPropertyGroup("Terms with a captive king (366)")]
+        [SettingPropertyGroup("Terms with a captive king")]
         public float CaptiveGrudgeOathYears { get; set; } = 2f;
 
         [SettingPropertyFloatingInteger("Captive Grudge Heir Share", 0.00f, 1.00f, "0.00", HintText = "with Captive Grudge: how much of a dead king's grudge his heir of the same blood takes on (before the heir's own regard for him and temper)", RequireRestart = false)]
-        [SettingPropertyGroup("Terms with a captive king (366)")]
+        [SettingPropertyGroup("Terms with a captive king")]
         public float CaptiveGrudgeHeirShare { get; set; } = 0.5f;
 
         [SettingPropertyBool("Captive Grudge Ransom", HintText = "with Captive Grudge: an ordinary ransom you take for a captive king or heir also leaves a small grudge - not enough for war alone, but twice may be", RequireRestart = false)]
-        [SettingPropertyGroup("Terms with a captive king (366)")]
+        [SettingPropertyGroup("Terms with a captive king")]
         public bool CaptiveGrudgeRansom { get; set; } = true;
 
         [SettingPropertyBool("Captive Terms Bend The Knee", HintText = "On a captive king you hold, you may offer to bend the knee: he goes free, and your house leaves its crown and is sworn to his for a year, keeping all its fiefs. His lords may still hold Banner Kings titles to your lands: pay them (at a quarter less), seal it with a marriage, or let the titles wait - then your villages' dues go to their holders. Your old crown loses his ransom and every reward it still owes you; its ruler and lords will not forgive it. The game frees without ransom the captives you hold from realms at peace with your new crown, ends your influence and takes your workshops in the towns of your new enemies. A house that serves no crown joins his crown instead: its war with him ends, it keeps its influence and owes nothing to anyone. Only when you serve no crown, or your crowns are at war and you serve as a vassal (not a ruler or mercenary), and your house is not in battle, siege or an army, and none of your holdings is under siege. Off = no such offer", RequireRestart = false)]
-        [SettingPropertyGroup("Terms with a captive king (366)")]
+        [SettingPropertyGroup("Terms with a captive king")]
         public bool CaptiveTermsBendKnee { get; set; } = true;
 
         [SettingPropertyBool("Small Castles Start With Level 1 Walls", HintText = "When a new campaign starts, the lesser castles - those of houses of tier 3 or lower, not the great fortresses (Casterly Rock, the Red Keep) - begin with walls of level 1 instead of 2, so they fall sooner than the seats of the great houses. Only a new campaign; a saved game keeps its walls. Off = all castles begin with the walls of the map", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public bool SiegeSmallCastlesWalls1 { get; set; } = true;
 
         [SettingPropertyBool("Siege Camp Attrition By Medicine", HintText = "A siege camp loses a share of its men every day to hardship - from Siege Camp Attrition Low Medicine Percent with no surgeon to Siege Camp Attrition High Medicine Percent when the best surgeon of the camp has 200 Medicine - instead of the Realistic Bannerlord losses counted per party. The camp fever no longer runs without end: every day after the clean days there is a chance (Siege Camp Outbreak Chance Percent, smaller the better the camp's best surgeon) that sickness breaks out in the camp and runs for 5 to 9 days. The defenders behind the walls are not changed. Off = Realistic Bannerlord losses and the endless camp fever, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public bool SiegeCampAttritionByMedicine { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Siege Camp Attrition Low Medicine Percent", 0.00f, 5.00f, "0.00", HintText = "With Siege Camp Attrition By Medicine: the daily share of the camp's men lost when nobody in the camp knows any Medicine", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public float SiegeCampAttritionLowMedicinePercent { get; set; } = 0.5f;
 
         [SettingPropertyFloatingInteger("Siege Camp Attrition High Medicine Percent", 0.00f, 5.00f, "0.00", HintText = "With Siege Camp Attrition By Medicine: the daily share of the camp's men lost when the best surgeon of the camp has 200 Medicine or more (in between - in proportion)", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public float SiegeCampAttritionHighMedicinePercent { get; set; } = 0.1f;
 
         [SettingPropertyFloatingInteger("Siege Camp Outbreak Chance Percent", 0.00f, 50.00f, "0.0", HintText = "With Siege Camp Attrition By Medicine: the daily chance that sickness breaks out in a siege camp whose best surgeon has no Medicine; a surgeon with 200 Medicine cuts it to a quarter. 0 = the camp never sickens", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public float SiegeCampOutbreakChancePercent { get; set; } = 4f;
 
         [SettingPropertyBool("Camp Disease Real Causes", HintText = "With Siege Camp Attrition By Medicine: camp sickness comes from its true causes, not from the surgeon alone - the daily loss and the chance of an outbreak grow with the crowd of the camp (a lord's retinue of two hundred hardly sickens, a host of seven thousand is half again a common camp of three thousand), with the time the camp stands in one place (nothing in the first week, the full rate after three weeks, half again after four), with the cold of winter where the camp stands (only where snow lies on the map by the castle or town: the far north the most, the warm south less, isles and coasts without snow not at all; the outbreak chance leaves the cold to the camp fever) and with hunger in the camp (a starving company pays for its hunger by starving, its sickness grows only for the fed men beside it). The best surgeon still cuts it as before. AI lords and you alike. Off = the daily loss by Medicine alone, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public bool CampDiseaseRealCauses { get; set; } = true;
 
         [SettingPropertyBool("Camp Sickness Refund 612b", HintText = "Once per campaign, on the first hour on the map after loading: the men of your party who died of camp sickness in your last siege before the fix of camp sickness (and since) rejoin your party, healthy, of the same kinds as your party now (at most 60). Off = the refund waits until you turn it on", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public bool CampSicknessRefund612b { get; set; } = true;
 
         [SettingPropertyBool("Siege Camp Forages The Villages", HintText = "A besieging host of the lords of the world (not you) that runs low on food takes grain from the granaries of the besieged place's villages without paying - each piece is taken from a village's granary, the village goes hungry sooner, and the lord who takes it loses one point of relation with the village's notables for each day his men rob it (at most 20 per siege). Off = the camp lives on what it carries, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public bool SiegeCampForage { get; set; } = true;
 
         [SettingPropertyBool("Siege Foragers Raid The Countryside", HintText = "With Siege Camp Forages The Villages: a besieging host of the lords of the world (not you) with less food than the game asks of a siege (12 days) sends foragers for a day to the enemy villages within half a day's march, the besieged place's own first - as many men as can carry the grain it lacks, never so many that the camp left behind is too weak to hold the siege. They plunder like a raid: grain up to the need, herds, goods they can carry and the village purse go to the camp, people die or flee and a burned-out village is looted. A stronger enemy near a village spares it; a militia stronger than the foragers drives them off with losses. Iron Islands lords with ships also forage the coast by sea. Off = the camp takes only grain from the granaries of the besieged place's villages, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public bool SiegeForageV2 { get; set; } = true;
 
         [SettingPropertyBool("Send Foragers In Siege Menu", HintText = "With Siege Foragers Raid The Countryside: when you besiege a place, the siege menu offers Send foragers - the same reckoning the lords of the world use: they raid enemy villages within half a day's march for the food your camp lacks below 12 days, plus herds, goods and coin, and the men are away (counted as wounded) for a day. Village notables resent you. Lords' camps also forage when you defend the place or march in their army. Off = no foraging for you, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public bool SiegeForagePlayerMenu { get; set; } = true;
 
         [SettingPropertyBool("Your Siege Camp Forages By Itself", HintText = "With Send Foragers In Siege Menu: your siege camp sends foragers by itself once a day when its food falls below 12 days, exactly as the lords of the world do. Off = only when you order it from the siege menu", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public bool SiegeForagePlayerAuto { get; set; } = false;
 
         [SettingPropertyBool("Siege Time By Factors", HintText = "Sieges between lords of the world (not yours) last as long as the place can hold: every siege gets a term set by the garrison's food, the walls, the odds and the defenders' morale - small castle 20-40 days, castle 40-90, town and great fortress 60-150; a relief army on its way stops the clock. When the term runs out with no relief in sight, or the garrison has starved for a week, the place yields: the garrison and the lords inside march out under arms to their own side and the besiegers take the place without a fight. No assault before the lower bound of the term unless the walls are empty or the defenders starve; a castle, town or great fortress is then stormed only through a breach. With Siege No Time Limit off, a siege that drags past Siege Time Limit Factor times the upper bound ends: the place yields if the besiegers are stronger, otherwise they give up and leave it alone for 30 days. Off = sieges end as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public bool SiegeTimeByFactors { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Siege Time Limit Factor", 1.00f, 3.00f, "0.00", HintText = "With Siege Time By Factors and Siege No Time Limit off: a siege older than this many times the upper bound of its term (small castle 40, castle 90, town 150 days) ends - the place yields to a stronger host, a weaker host leaves", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public float SiegeTimeLimitFactor { get; set; } = 1.5f;
 
         [SettingPropertyBool("Siege Near Relief Only", HintText = "With Siege Time By Factors: a besieging AI army gives up a siege for a relief army only when that relief would actually arrive within about 3 days, and the siege clock stops only while a relief at least as strong as the camp is within about 3 days, for at most 30 days in one siege. Off = any relief on its way made the army leave and stopped the clock, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public bool SiegeNearReliefOnly { get; set; } = true;
 
         [SettingPropertyBool("Siege Yield Only Starving", HintText = "With Siege Time By Factors: a place no longer yields only because its term has run out - while it has food and beats off the assaults it holds. It yields only after a week of hunger (or falls to an assault); with Siege No Time Limit off, when a siege drags past Siege Time Limit Factor times the upper bound of its term, the besiegers give up and leave it alone for 30 days, unless the defenders are starving and about to yield. Off = the place yields when its term runs out and at the limit to a stronger host, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public bool SiegeYieldOnlyStarving { get; set; } = true;
 
         [SettingPropertyBool("Siege No Minimum Days Gate", HintText = "With Siege Time By Factors: the lords of the world assault a besieged town or castle whenever they have a real chance (the breach, the siege engines and the odds of the storm decide, with the usual pause after a repulse), not only after the lower bound of the term (small castle 20, castle 40, town 60 days) and not only through a breach. Waiting for a starving garrison to yield stays. Off = no assault before the lower bound and bigger places only through a breach, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public bool SiegeNoMinDaysGate { get; set; } = true;
 
         [SettingPropertyBool("Siege Camp Holds To The End", HintText = "With Siege AI Holds Fresh Siege and Siege Time By Factors: an AI host keeps its siege until the place falls instead of only for the first ten days - it leaves only when its food runs out, a stronger relief army comes, its own stronghold needs defending, peace or a truce ends the war, or (with Siege No Time Limit off) the siege drags past Siege Time Limit Factor times the upper bound of its term. Sieges with you, the Others or the story keep the old hold. Off = the hold ends after ten days (two without Siege Hold Ten Days), as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public bool SiegeCampHoldsToEnd { get; set; } = true;
 
         [SettingPropertyBool("Siege Hold Only Stronger", HintText = "With Siege Camp Holds To The End: an AI host keeps its siege past the first ten days only while it has more healthy men than the defenders (garrison, militia and lords on the walls); a weaker host is no longer held and decides like in the plain game. Off = every host is held to the end", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public bool SiegeHoldOnlyStronger { get; set; } = true;
 
         [SettingPropertyBool("Siege No Time Limit", HintText = "With Siege Time By Factors: a siege of the lords of the world has no time limit - it ends only when the place falls (assault or breach), the garrison yields after a week of hunger, the besiegers run out of food, a stronger relief army comes, their own stronghold needs defending, or peace or a truce ends the war; Siege Time Limit Factor is then not used. Off = a siege that drags past Siege Time Limit Factor times the upper bound of its term ends (the besiegers leave for 30 days, or the place yields), as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public bool SiegeNoTimeLimit { get; set; } = true;
 
         [SettingPropertyBool("Siege Abandon Grace", HintText = "with Siege Near Relief Only: for the first 2 days of a siege the besieging AI army leaves for a relief only if the enemy is stronger by the same measure the army used when it chose to start the siege (enemies in the field within reach) - the start and the first judgement no longer disagree and the army does not walk away a few hours after arriving. Off = the judgement of a running siege applies from the first hour, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public bool SiegeAbandonGrace { get; set; } = true;
 
         [SettingPropertyBool("Siege Abandon Start Measure", HintText = "with Siege Abandon Grace: through the whole siege, not only its first two days, the besieging AI army leaves for a relief only if the enemy is also stronger by the measure it used to start the siege (enemies in the field within reach); a relief that only one count sees no longer drives it off. Off = only the first two days, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public bool SiegeAbandonStartMeasure { get; set; } = true;
 
         [SettingPropertyBool("Siege Time Rules For Your Fortresses", HintText = "The fortresses of your own house besieged by the lords of the world (while you are not inside or in the camp) follow the same siege rules as everyone else's: with Siege Time By Factors - no assault before the lower bound of the term, they yield with honours when the term runs out with no relief in sight or after a week of hunger (the garrison marches out to your nearest fortress that is not besieged, or to your own party; failing both, to the lords of your realm); with Siege Camp Forages The Villages - the besiegers forage your villages. You get a message when that happens. Off = your own fortresses keep only the old rules (assault, the old hunger, no foraging)", RequireRestart = false)]
-        [SettingPropertyGroup("Sieges: length, supplies and yielding (471)")]
+        [SettingPropertyGroup("Sieges: length, supplies and yielding")]
         public bool SiegeTimeRulesPlayerHoldings { get; set; } = true;
 
         public void ApplyTo(Settings s)
