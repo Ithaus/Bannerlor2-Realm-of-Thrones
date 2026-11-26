@@ -1,5 +1,11 @@
 # DZIENNIK ZMIAN
 
+### 299r2-postac (po recenzji)
+- **Okno atrybutu "+":** znak "+" byl wpieczony w obrazek gry plus_button, a krazek B plus/plus_h jest gladki - na srodku krazka 64 j. nasza ikona "+" gry z przycisku Focus (add_focus_button_circle, 32 j., kolor BIconLight); nieaktywny przycisk - znak i krazek przygaszone (0,55). Brak ikony gry - przycisk zostaje w pedzlu gry.
+- **Liczba poziomu bez igly na tabliczce:** przesuwana cala lista wskaznika (liczba + igla, PY gry -97 -> ok. -49), igla krotsza o to samo przesuniecie (SH 240 -> ok. 192) - grot w tym samym miejscu planszy, tabliczka "136" nad igla.
+- **Przyciski w pasie:** prog wneki 538 + 10 j. (bylo + 22); kontrola kolizji w poziomie wzgledem wneki (koniec nawigacji .. panel liczb B W-730) - "KOLIZJA 624: postac/przyciski w pasie" w logu, gdy rzad wyjdzie poza wneke. Komentarz lewej krawedzi poprawiony. Przyczyna 1851 (BarRects624 mierzy prawa czesc z ikona armii MapGatherArmyButton) - do zespolu paska.
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
 ### 299r2-postac
 - **P1 Done/Reset niewidoczne (sam czerwony Cancel):** pomiar prawej czesci paska dawal 1851/1926 j. (InfoBarWidget gry zwiniety / poza ekranem), wneka liczona do prawej krawedzi ekranu, Done i Reset wchodzily pod panel liczb stylu B. Prawa krawedz wneki = min(pomiar, W-730) - Cancel | Done | Reset w pasie miedzy nawigacja i panelem liczb jak na makiecie (ok. x 637..1175). Kontrola kolizji przyciskow tylko gdy stoja nad linia (w pasie to celowe polozenie - koniec falszywych "KOLIZJA postac/przyciski zamkniecia").
 - **P4 tarcze perkow gry zamiast B:** okno BK EducationInspectPopup ma tez Id "PerksList" (3 perki) i wygrywalo jako ostatnie trafienie skanu - tarcze B, stany, preciki par i log szly do ukrytego okna. Lista perkow (i perki do zdjecia dymka) tylko spod PerkSelectionBarWidget. Skutek: tarcze wg stanu (mosiadz / zelazo z rantem / tloczenie), preciki miedzy parami, dymek perka przy perku planszy.
