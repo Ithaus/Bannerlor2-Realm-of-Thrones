@@ -1147,6 +1147,7 @@ namespace Armoury
         {
             _rodF.Clear();
             _rodTxt.Clear();
+            _rodModelX.Clear();
             _clanModel = null;
             _clanHdrLists.Clear();
         }
@@ -1184,6 +1185,15 @@ namespace Armoury
                     {
                         float ml = (bw - mw) * 0.5f - 9f, mt = (bh - mh) * 0.5f - 9f;
                         c.InsertBg(bb, "rod_banner", "rod/banner_frame", ml, mt, ml, mt, 1f, bb.ChildCount);
+                    }
+                    // 299r3 (recenzja 1): medaliony przy nazwie rodu - klon PRAWDZIWEGO herbu (ta sama tekstura gry), nie stale godlo
+                    if (name != null)
+                    {
+                        for (int s = 0; s < 2; s++)
+                        {
+                            var md = c.FindById(name, Scr624Ctx.OurPrefix + (s == 0 ? "rod_herb_l" : "rod_herb_r"));
+                            if (md != null) c.RodBannerClone(md, s == 0 ? "rod_herb_cl" : "rod_herb_cr", w, 28f, 34f);
+                        }
                     }
                     continue;
                 }
@@ -1299,15 +1309,22 @@ namespace Armoury
             // nisza lukowa za postacia (Members, Parties Naval): w widzecie modelu, od 16 j. za lista do 16 j. przed karta danych
             if (model != null && model.ParentWidget != null && !(model.ParentWidget is ListPanel) && !ReferenceEquals(host, d))
             {
+                // recenzja 3: nisza na cala szerokosc miedzy lista a karta (6 j. od kazdej), a model przesuniety na jej srodek (PositionXOffset) -
+                // ramiona postaci nie wychodza na rame (tableau byl wysrodkowany na calym panelu, ktorego prawa czesc przykrywa karta)
+                const float nl = 6f;
                 var mp = model.ParentWidget;
-                float mr = mp.SuggestedWidth > 1f ? mp.SuggestedWidth - c.Orig(host, F624.ML) + 16f : 181f;
+                float mr = mp.SuggestedWidth > 1f ? mp.SuggestedWidth - c.Orig(host, F624.ML) + 6f : 181f;
                 if (c.IntroDone && Geom624.Ok && Geom624.SizeX(mp) > 1f && Geom624.SizeX(host) > 1f)
                 {
                     float k = c.K;
-                    float right = (Geom624.PosX(mp) + Geom624.SizeX(mp) - Geom624.PosX(host)) * k + 16f;
-                    if (right > 0f && right < Geom624.SizeX(mp) * k - 120f) mr = (float)Math.Round(right);
+                    float right = (Geom624.PosX(mp) + Geom624.SizeX(mp) - Geom624.PosX(host)) * k + 6f;
+                    if (right > 0f && right < Geom624.SizeX(mp) * k - 120f)
+                    {
+                        mr = (float)Math.Round(right);
+                        RodCenterModel(c, model, mp, nl, mr);
+                    }
                 }
-                c.InsertBg(mp, "rod_niche" + idx, "rod/niche", 16f, -4f, Math.Max(0f, mr), 0f, 1f, 0);
+                c.InsertBg(mp, "rod_niche" + idx, "rod/niche", nl, -4f, Math.Max(0f, mr), 0f, 1f, 0);
             }
             var all = c.All(host);
             _clanW.Clear();
@@ -1317,7 +1334,7 @@ namespace Armoury
             {
                 var w = _clanW[i];
                 if (Scr624Ctx.IsOurs(w)) continue;
-                if (w.Id == "SkillGrid") { RodSkills(c, w); continue; }
+                if (w.Id == "SkillGrid") { RodSkills(c, w, idx); continue; }
                 if (w.Id == "LastSeenLocationParent") { RodHideEmpty(c, w); continue; }
                 if (w.Id == "SelectionToggle") { RodSlot(c, w); continue; }
                 if (w.Id == "DropdownButton" && w is BrushWidget) { RodDropdown(c, (BrushWidget)w); continue; }
@@ -1399,8 +1416,33 @@ namespace Armoury
             }
         }
 
-        /// <summary>Siatka umiejetnosci 6x4: komorka 90x96 j., ikona na srodku, nazwa kapitalikami 11 j. pod ikona, wartosc pod nazwa.</summary>
-        private static void RodSkills(Scr624Ctx c, Widget grid)
+        private static readonly Dictionary<Widget, float> _rodModelX = new Dictionary<Widget, float>();
+
+        /// <summary>Model 3D na srodku niszy: srodek tableau zmierzony RAZ przy przesunieciu gry (GlobalPosition zawiera PositionXOffset - bez
+        /// sprzezenia zwrotnego), przesuniecie = srodek niszy - ten srodek. Widzet z VisualDefinition (animacja gry) - bez zmian.</summary>
+        private static void RodCenterModel(Scr624Ctx c, Widget model, Widget mp, float ml, float mr)
+        {
+            if (model.VisualDefinition != null || Geom624.SizeX(model) < 2f) return;
+            float k = c.K;
+            if (k <= 0f) return;
+            float org = c.Orig(model, F624.PX);
+            float baseX;
+            if (!_rodModelX.TryGetValue(model, out baseX))
+            {
+                if (Math.Abs(model.PositionXOffset - org) > 0.5f) return;   // przesuniecie nie z naszej reki - nie mierzyc
+                baseX = Geom624.PosX(model) + Geom624.SizeX(model) * 0.5f;
+                _rodModelX[model] = baseX;
+            }
+            float ncx = Geom624.PosX(mp) + (ml + (Geom624.SizeX(mp) * k - ml - mr) * 0.5f) / k;
+            float d = (float)Math.Round((ncx - baseX) * k);
+            if (Math.Abs(d) < 2f) d = 0f;
+            if (Math.Abs(d) > 400f) return;
+            c.Put(model, F624.PX, org + d);
+        }
+
+        /// <summary>Klucz napisu = karta + miejsce w siatce (stala liczba wpisow; po odtworzeniu wierszy ten sam klucz przenosi napis).
+        /// Siatka umiejetnosci 6x4: komorka 90x96 j., ikona na srodku, nazwa kapitalikami 11 j. pod ikona, wartosc pod nazwa.</summary>
+        private static void RodSkills(Scr624Ctx c, Widget grid, int idx)
         {
             const float cw = 90f, ch = 96f;
             c.PutMember(grid, "DefaultCellWidth", cw);
@@ -1419,7 +1461,7 @@ namespace Armoury
                 string id = RodSkillId(ic);
                 if (id == null) continue;
                 var gb = c.GameBrush(val);
-                var nt = c.RodText(ic, "rod_sk_" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(ic).ToString("X"), gb, 11, RodHead,
+                var nt = c.RodText(ic, "rod_sk_" + idx + "_" + i, gb, 11, RodHead,
                     -(cw - iw) * 0.5f, iw + 2f, -(cw - iw) * 0.5f, 14f);
                 if (nt != null) { string sn = RodSkillName(id); if (nt.Text != sn) nt.Text = sn; }
             }
@@ -1474,8 +1516,10 @@ namespace Armoury
         {
             var s = c.A.Get(art);
             if (s == null) return;
+            // recenzja 5: stany najechania/wylaczenia z wariantow "_h"/"_d" (pole wyboru rod/chk), brak wariantu - ten sam obrazek
+            Sprite h = c.A.Get(art + "_h") ?? s, d = c.A.Get(art + "_d") ?? s;
             var b = c.Own(w);
-            if (b != null) ClanPlateBrush(b, kind, s, s, s, s, s);
+            if (b != null) ClanPlateBrush(b, kind, s, h, h, s, d);
         }
 
         /// <summary>Lista rozwijana (Store Outputs, wybory BK Court): pole pergaminu w mosiadzu, wybrana wartosc atramentem.</summary>
@@ -1645,6 +1689,50 @@ namespace Armoury
     {
         /// <summary>299r3: nasz napis (TextWidget bez myszy) w rodzicu (nie ListPanel): klon pedzla src, rozmiar i kolor, bez cienia/poswiaty, srodek;
         /// szerokosc z marginesami (StretchToParent), wysokosc h od gory (mt). Ten sam klucz - ten sam widzet. Tekst ustawia wolajacy.</summary>
+        private static readonly string[] _rodBannerProps = { "TextureProviderName", "ImageId", "AdditionalArgs", "IsBig", "OverlayTextureScale" };
+
+        /// <summary>299r3: klon herbu (MaskedTextureWidget gry) w naszym widzecie: ten sam typ, pedzel (maska) i tekstura (TextureProviderName, ImageId,
+        /// AdditionalArgs - kopiowane co przeglad, gdy gra zmieni herb), staly rozmiar w srodku, bez myszy. Ten sam klucz - ten sam widzet; wylaczenie
+        /// wygladu odpina go razem z innymi tlami (_bgs).</summary>
+        internal Widget RodBannerClone(Widget parent, string key, Widget src, float w, float h)
+        {
+            var sb = src as BrushWidget;
+            if (parent == null || sb == null || parent is ListPanel) return null;
+            Bg b;
+            Widget t;
+            if (_bgs.TryGetValue(key, out b) && b.W != null && b.W.GetType() == src.GetType() && ReferenceEquals(b.W.ParentWidget, parent) && !b.Sibling) t = b.W;
+            else
+            {
+                if (b != null) Detach(b.W);
+                try { t = Activator.CreateInstance(src.GetType(), parent.Context) as Widget; } catch { t = null; }
+                var tb = t as BrushWidget;
+                if (tb == null) { Miss("klon herbu '" + key + "'"); _bgs.Remove(key); return null; }
+                tb.Id = OurPrefix + key;
+                tb.DoNotAcceptEvents = true; tb.DoNotPassEventsToChildren = true;
+                tb.Brush = GameBrush(sb);
+                tb.WidthSizePolicy = SizePolicy.Fixed; tb.HeightSizePolicy = SizePolicy.Fixed;
+                tb.HorizontalAlignment = HorizontalAlignment.Center; tb.VerticalAlignment = VerticalAlignment.Center;
+                parent.AddChild(tb);
+                _bgs[key] = new Bg { W = tb, Parent = parent };
+                Changes++;
+            }
+            if (t.SuggestedWidth != w) t.SuggestedWidth = w;
+            if (t.SuggestedHeight != h) t.SuggestedHeight = h;
+            var ty = src.GetType();
+            for (int i = 0; i < _rodBannerProps.Length; i++)
+            {
+                try
+                {
+                    var pi = ty.GetProperty(_rodBannerProps[i], BindingFlags.Public | BindingFlags.Instance);
+                    if (pi == null || !pi.CanRead || !pi.CanWrite) continue;
+                    object v = pi.GetValue(src, null), cur = pi.GetValue(t, null);
+                    if (!Equals(v, cur)) pi.SetValue(t, v, null);
+                }
+                catch { }
+            }
+            return t;
+        }
+
         internal TextWidget RodText(Widget parent, string key, Brush src, int size, Color col, float ml, float mt, float mr, float h)
         {
             if (parent == null || src == null || parent is ListPanel) return null;

@@ -493,7 +493,7 @@ namespace Armoury
                         break;
                     case "Crafting.Checkbox.Empty.Button":
                     case "SPOptions.Checkbox.Empty.Button":
-                        if (_fgB) FgBtn(c, bw, "rod/chk", "rod/chk", "rod/chk", "rod/chk", "rod/chk");   // 299r3: filtry poziomow - pole B zamiast czarnego
+                        if (_fgB) FgBtn(c, bw, "rod/chk", "rod/chk_h", "rod/chk_h", "rod/chk", "rod/chk_d");   // 299r3: filtry poziomow - pole B zamiast czarnego
                         break;
                     case "Crafting.Checkbox.Full.Button":
                     case "SPOptions.Checkbox.Full.Button":
@@ -874,6 +874,7 @@ namespace Armoury
         {
             _fgDarkW.Clear(); _fgCards.Clear(); _fgResRows.Clear(); _fgTabsB.Clear(); _fgPopTmp.Clear();
             _fgSelB = -1;
+            _rodTxt.Clear();   // recenzja 6: zapisy napisow kuzni (glowny przycisk, nazwy 1 linii) - nie trzymac widzetow zamknietego ekranu
         }
 
         /// <summary>Zakladki 10 j. od gory ekranu; lista zakladek do pilnowania zmiany (napis glownego przycisku).</summary>
@@ -910,7 +911,28 @@ namespace Armoury
             string tab = RodFull(tt);
             if (string.IsNullOrEmpty(tab)) return;
             string full = RodFull(mt);
-            if (!string.Equals(full, tab, StringComparison.OrdinalIgnoreCase) || _rodTxt.ContainsKey(mt)) RodPut(c, mt, full, tab);
+            // recenzja 2: podmiana TYLKO gdy napis gry to napis INNEJ (niewybranej) zakladki - BK: CRAFT z "REFINE" z trybu gry; inne napisy gry
+            // (tryb zlecen, "Smelt" przy "Smelting" itd.) zostaja bez zmian
+            bool stale = false;
+            if (!string.Equals(full, tab, StringComparison.OrdinalIgnoreCase) && !FgSameWord(full, tab))
+                for (int i = 0; i < _fgTabsB.Count && !stale; i++)
+                {
+                    if (i == _fgSelB) continue;
+                    var ot = FgFirstText(_fgTabsB[i], 0);
+                    if (ot != null && FgSameWord(full, RodFull(ot))) stale = true;
+                }
+            string ours = stale ? tab : full;
+            if (ours != full || _rodTxt.ContainsKey(mt)) RodPut(c, mt, full, ours);
+        }
+
+        /// <summary>Ten sam rdzen slowa (pierwsze 5 liter bez wielkosci): "REFINE" ~ "Refining", "Smelt" ~ "Smelting".</summary>
+        private static bool FgSameWord(string a, string b)
+        {
+            if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b)) return false;
+            a = a.Trim(); b = b.Trim();
+            int n = Math.Min(5, Math.Min(a.Length, b.Length));
+            if (n < 3) return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+            return string.Compare(a, 0, b, 0, n, StringComparison.OrdinalIgnoreCase) == 0;
         }
 
         /// <summary>Prawy panel: tresc 14 j. nizej (pod gorna krawedzia arkusza 16 j.), rzad glownego przycisku 24 j. nad dolem ekranu.</summary>
@@ -941,6 +963,10 @@ namespace Armoury
                 if (sp == null) continue;
                 if (sp.Name == "BlankWhiteSquare_9" && FgGreenish(w.Color)) c.PutCol(w, FgDiffB);
                 else if (sp.Name == "crafting_difficulty_top_9") c.Put(w, F624.Alpha, 0.5f);
+                // recenzja 5 (R2-46): pasek w ramce kutego zelaza - loze rod/bar_well (otwor 6 j. od krawedzi = pole paska gry 40 j. od krawedzi
+                // widzetu 108x507), zlota rama gry nad paskiem schowana
+                else if (sp.Name == "Crafting\\progress_bar_bed") { c.PutSpr(w, null); c.InsertBg(w, "fg_diffbed", "rod/bar_well", 34f, 34f, 34f, 34f, 1f, 0); }
+                else if (sp.Name == "Crafting\\progress_bar_frame") c.PutSpr(w, null);
             }
             _fgPopTmp.Clear();
         }
@@ -997,13 +1023,12 @@ namespace Armoury
 
         // ------------------------------------------------------------ okienka B
 
-        private static string FgKey(Widget w) { return System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(w).ToString("X"); }
-
         private static void FgPopB(Scr624Ctx c, string key, Widget pop)
         {
             var all = c.All(pop);
             _fgPopTmp.Clear();
             for (int i = 0; i < all.Count; i++) _fgPopTmp.Add(all[i]);
+            int nWell = 0, nCard = 0;   // recenzja 6: klucze wedlug kolejnosci (stala liczba wpisow tla), nie wedlug skrotu widzetu
             for (int i = 0; i < _fgPopTmp.Count; i++)
             {
                 var w = _fgPopTmp[i];
@@ -1021,7 +1046,7 @@ namespace Armoury
                     if (sn == "scrollable_field_9" || sn == "SPGeneral\\SPRecruitment\\portrait_cart")
                     {
                         _fgDarkW.Add(w);   // przed PutSpr: FgIsDark rozpoznawal studnie po sprite'cie
-                        c.InsertBg(w, key + "_well" + FgKey(w), "rod/well", 0f, 0f, 0f, 0f, 1f, 0);
+                        c.InsertBg(w, key + "_well" + (nWell++), "rod/well", 0f, 0f, 0f, 0f, 1f, 0);
                         c.PutSpr(w, null);
                     }
                     else if (sn == "scrollable_field_gradient_9") c.Put(w, F624.Alpha, 0f);
@@ -1036,13 +1061,13 @@ namespace Armoury
                         {
                             var b = c.Own(bw);
                             if (b != null) Scr624Ctx.HideLayers(b);
-                            string k = key + "_card" + FgKey(w);
+                            string k = key + "_card" + (nCard++);
                             c.InsertBg(w, k, "rod/card", 0f, 0f, 0f, 0f, 1f, 0);
                             var ov = c.InsertBg(w, k + "s", "rod/card_s", 0f, 0f, 0f, 0f, 1f, 1);
                             if (ov != null)
                             {
                                 bool found = false;
-                                for (int q = 0; q < _fgCards.Count; q++) if (ReferenceEquals(_fgCards[q].Key, w)) { found = true; break; }
+                                for (int q = 0; q < _fgCards.Count; q++) if (ReferenceEquals(_fgCards[q].Key, w)) { found = true; if (!ReferenceEquals(_fgCards[q].Value, ov)) _fgCards[q] = new KeyValuePair<Widget, Widget>(w, ov); break; }
                                 if (!found) _fgCards.Add(new KeyValuePair<Widget, Widget>(w, ov));
                                 FgCardState(w, ov);
                             }
@@ -1163,10 +1188,10 @@ namespace Armoury
 
         private static void FgBTick(Scr624Ctx c)
         {
-            for (int i = 0; i < _fgCards.Count; i++)
+            for (int i = _fgCards.Count - 1; i >= 0; i--)
             {
                 var kv = _fgCards[i];
-                if (kv.Value == null || kv.Value.ParentWidget == null) continue;
+                if (kv.Key == null || kv.Value == null || kv.Key.ParentWidget == null || kv.Value.ParentWidget == null) { _fgCards.RemoveAt(i); continue; }   // recenzja 6
                 FgCardState(kv.Key, kv.Value);
             }
             for (int i = _fgResRows.Count - 1; i >= 0; i--)

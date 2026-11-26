@@ -185,6 +185,28 @@
    "game_h": 40,
    "game_w": 40
   },
+  "chk_d": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 572,
+    "y": 574
+   },
+   "desc": "pole wyboru B - nieaktywne",
+   "game_h": 40,
+   "game_w": 40
+  },
+  "chk_h": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 654,
+    "y": 574
+   },
+   "desc": "pole wyboru B - najechane",
+   "game_h": 40,
+   "game_w": 40
+  },
   "dot": {
    "atlas": {
     "h": 16,
@@ -260,7 +282,7 @@
    "atlas": {
     "h": 72,
     "w": 120,
-    "x": 654,
+    "x": 818,
     "y": 574
    },
    "desc": "pole listy rozwijanej B",
@@ -277,7 +299,7 @@
    "atlas": {
     "h": 72,
     "w": 120,
-    "x": 776,
+    "x": 940,
     "y": 574
    },
    "desc": "pole listy rozwijanej B - hover",
@@ -368,7 +390,7 @@
     "x": 566,
     "y": 0
    },
-   "desc": "medalion herbu przy nazwie rodu",
+   "desc": "medalion herbu przy nazwie rodu - pusta ciemna emalia, herb rodu klonem z gry (kod)",
    "game_h": 56,
    "game_w": 56
   },
@@ -470,7 +492,7 @@
    "atlas": {
     "h": 80,
     "w": 80,
-    "x": 572,
+    "x": 736,
     "y": 574
    },
    "desc": "znacznik pola wyboru (atrament)",

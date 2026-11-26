@@ -140,7 +140,7 @@ def hl_row(seed):
     W, H = 96, 64
     c = Canvas(W, H)
     A = m_rect(W, H, 0, 0, W, H, 2)
-    c.paint(tex_parch(W, H, seed, '#a8875a', 0.5), A * 0.92)
+    c.paint(tex_parch(W, H, seed, '#97784c', 0.5), A * 0.82)   # recenzja: przygaszone (bylo #a8875a 0.92 - za jasne)
     bar = m_rect(W, H, 0, 0, 6, H, 0)
     brass_obj(c, bar, seed + 1, 2)
     rim = np.clip(A - m_rect(W, H, 1, 1, W - 1, H - 1, 1), 0, 1)
@@ -180,16 +180,21 @@ def slot_rim(seed):
     return c
 
 
-def chk(seed):
+def chk(seed, st='n'):
+    """Pole wyboru: pergamin w mosieznej obreczy. st: n zwykle, h najechane (cieplejszy pergamin, jasniejsza obrecz), d nieaktywne (szare)."""
     S = 80
     c = Canvas(S, S)
     A = m_rect(S, S, 6, 6, S - 6, S - 6, 4)
     shadow(c, A, 0, 2, 2, 0.5)
     ring = np.clip(A - m_rect(S, S, 11, 11, S - 11, S - 11, 2), 0, 1)
     brass_obj(c, ring, seed, 2)
+    if st == 'h':
+        c.paint('#ffe7a0', ring * 0.30)
     well = m_rect(S, S, 11, 11, S - 11, S - 11, 2)
-    c.paint(tex_parch(S, S, seed + 1, '#c4a36c', 0.5), well)
+    c.paint(tex_parch(S, S, seed + 1, {'n': '#c4a36c', 'h': '#d8b97c', 'd': '#9a8f7c'}[st], 0.5), well)
     c.paint('#2a1a0c', blur(np.clip(1 - well, 0, 1), 3) * well * 0.55)
+    if st == 'd':
+        c.paint('#5a5248', A * 0.35)
     return c
 
 
@@ -383,7 +388,7 @@ def main():
     add('plate', P.plate_from_src(), (200, 34), 'mosiezna tabliczka (CLAN TIER, LEADER, tytuly paneli)', {'left': 40, 'right': 40})
     add('title', P.plate_from_src(104), (306, 52), 'mosiezna tabliczka nazwy rodu', {'left': 62, 'right': 62})
     add('medal', medal(64, 203), (32, 32), 'medalion poziomu rodu (mosiadz + czerwony lak)')
-    add('medal_herb', medal(112, 204, emblem='shield'), (56, 56), 'medalion herbu przy nazwie rodu')
+    add('medal_herb', medal(112, 204, enamel='#3a1410'), (56, 56), 'medalion herbu przy nazwie rodu - pusta ciemna emalia, herb rodu klonem z gry (kod)')
     add('medal_s', medal_iron(48, 205), (24, 24), 'maly medalion pod korone (Assignees, lider partii)')
     add('groove', groove(206), (240, 14), 'loze paska renomy (zelazo, wglebienie)', {'left': 16, 'right': 16})
     add('fill', P.fill_brass(64, 20, 207), (32, 10), 'wypelnienie paska renomy - mosiadz')
@@ -392,6 +397,8 @@ def main():
     add('slot', slot(210), (32, 32), 'slot Assignees - pergamin wglebiony', n9(12))
     add('slot_rim', slot_rim(211), (32, 32), 'slot Assignees - rama mosiezna 2 j.', n9(12))
     add('chk', chk(212), (40, 40), 'pole wyboru B (pergamin w mosiadzu)')
+    add('chk_h', chk(212, 'h'), (40, 40), 'pole wyboru B - najechane')
+    add('chk_d', chk(212, 'd'), (40, 40), 'pole wyboru B - nieaktywne')
     add('tick', tick(213), (40, 40), 'znacznik pola wyboru (atrament)')
     add('field', field(214), (60, 36), 'pole listy rozwijanej B', n9(20))
     add('field_h', field(214, True), (60, 36), 'pole listy rozwijanej B - hover', n9(20))
