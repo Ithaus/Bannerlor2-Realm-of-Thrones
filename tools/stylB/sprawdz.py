@@ -24,6 +24,10 @@ INFO = []
 MAX_SIDE = 8192
 
 
+# 299r3: swiadome odstepstwa od wzoru (glob-uklad R2-13): tlo portretu przezroczyste, top_right z wlasnym 9-slice
+CELOWO_PRZEZROCZYSTE = {'Gora623/6_leather_iron/portrait_bg'}
+DOZWOLONE_ROZNICE = {'Gora623/6_leather_iron/top_right': ('nine_slice', 'note_299r3')}
+
 def err(msg):
     ERR.append(msg)
 
@@ -88,7 +92,7 @@ def check_png(path, size=None):
     if size is not None and tuple(im.size) != tuple(size):
         err('%s: wymiary %dx%d, wzor %dx%d' % (path, im.size[0], im.size[1], size[0], size[1]))
     a = np.asarray(im.convert('RGBA'))
-    if a[..., 3].max() == 0:
+    if a[..., 3].max() == 0 and not any(path.replace(chr(92), '/').endswith(c.split('/', 1)[0] + '/' + c.split('/', 1)[1] + '.png') for c in CELOWO_PRZEZROCZYSTE):
         err('%s: calkiem przezroczysty' % path)
     return a
 
@@ -139,12 +143,15 @@ def compare_set(root, sub='', folder=None, free=()):
     extraF = ('fill_fallback', 'fill_inset')
     for k in sorted(set(i1) & set(iB)):
         e1, eB = i1[k], iB[k]
-        if set(e1) != set(eB) - set(extraF):
+        dozw = DOZWOLONE_ROZNICE.get(name + '/' + k, ())   # 299r3: swiadome odstepstwa od wzoru
+        if set(e1) - set(dozw) != set(eB) - set(extraF) - set(dozw):
             err('%s/%s: klucze %s != %s' % (name, k, sorted(eB), sorted(e1)))
         if 'fill_inset' in eB or 'fill_fallback' in eB:
             if eB.get('fill') not in onlyB or 'crop' not in iB.get(eB.get('fill'), {}) or eB.get('fill_fallback') not in i1 or not (0 < eB.get('fill_inset', 0) < min(eB['nine_slice'].values() or [1]) + 1):
                 err('%s/%s: zle fill/fill_fallback/fill_inset %s/%s/%s' % (name, k, eB.get('fill'), eB.get('fill_fallback'), eB.get('fill_inset')))
         for f in ('atlas', 'game_w', 'game_h', 'nine_slice', 'fill', 'file', 'w', 'h'):
+            if f in dozw:
+                continue
             if k in free and f in ('game_w', 'nine_slice', 'w'):
                 if f == 'game_w' and eB.get('w') != 2 * eB.get('game_w', 0):
                     err('%s/%s: game_w %s nie jest polowa w %s' % (name, k, eB.get('game_w'), eB.get('w')))
@@ -180,7 +187,7 @@ def compare_set(root, sub='', folder=None, free=()):
         if 'atlas' in e and atlas is not None:
             r = e['atlas']
             cut = atlas[r['y']:r['y'] + r['h'], r['x']:r['x'] + r['w']]
-            if cut[..., 3].max() == 0:
+            if cut[..., 3].max() == 0 and (name + '/' + k) not in CELOWO_PRZEZROCZYSTE:
                 err('%s/%s: wycinek atlasu pusty' % (name, k))
     INFO.append('%s: %d obrazkow w manifescie, %d plikow, atlas %s - porownane z %s' % (name, len(iB), n, 'TAK' if atlas is not None else '-', A1))
     return mB
