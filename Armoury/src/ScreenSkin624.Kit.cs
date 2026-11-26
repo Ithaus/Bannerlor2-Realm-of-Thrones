@@ -598,6 +598,15 @@ namespace Armoury
             return _members.TryGetValue(key, out m) && ReferenceEquals(m.Target, w) ? m.Orig : null;
         }
 
+        /// <summary>299r1b: nowa wartosc gry dla juz zapisanego pola (np. pedzel rodzica tarczy perka - gra zmienia go z kazdym stanem perka,
+        /// przywrocenie ma dac pedzel gry BIEZACEGO stanu). Brak zapisu - nic.</summary>
+        internal void MemberOrig(Widget w, string member, object orig)
+        {
+            Member m;
+            string key = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(w) + "|" + member;
+            if (_members.TryGetValue(key, out m) && ReferenceEquals(m.Target, w)) m.Orig = orig;
+        }
+
         private static object Get(MemberInfo mi, object o)
         {
             var p = mi as PropertyInfo;

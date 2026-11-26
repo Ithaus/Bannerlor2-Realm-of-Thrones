@@ -23,6 +23,7 @@ namespace Armoury
         static partial void ScrOpenCharacter624(ref string why)
         {
             _chAct624 = 0;   // why bez zmiany - otwarcie bazy (CharacterDeveloperState)
+            ScreenSkin624.CharacterCursorAway();   // 299r1: kursor z planszy perkow (dymek na zdjeciu bazy)
         }
 
         static partial void ScrExtraCharacter624(int step, ref string shot, ref float wait)
@@ -35,6 +36,7 @@ namespace Armoury
                 try
                 {
                     ScreenSkin624.CharacterCloseB624();   // recenzja 299: dymek perka / lista nie zostaja na zdjeciach edukacji, wiary i atrybutu
+                    ScreenSkin624.CharacterCursorAway();  // 299r1: kursor w rog (krytyka A1 - dymek perka zaslanial ekran)
                     switch (name)
                     {
                         case "towarzysz": s = ScreenSkin624.CharacterPhoto624(0, out why); break;

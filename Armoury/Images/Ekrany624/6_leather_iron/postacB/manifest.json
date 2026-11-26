@@ -323,7 +323,7 @@
    "atlas": {
     "h": 56,
     "w": 56,
-    "x": 1510,
+    "x": 1528,
     "y": 1358
    },
    "desc": "oczko Focus puste",
@@ -334,7 +334,7 @@
    "atlas": {
     "h": 56,
     "w": 56,
-    "x": 1568,
+    "x": 1586,
     "y": 1358
    },
    "desc": "oczko Focus pelne",
@@ -461,11 +461,47 @@
     "right": 54
    }
   },
+  "parch_center": {
+   "desc": "pergamin srodka 4K (srodek #c9aa74, winieta brzegow, wlokna i ziarno)",
+   "file": "parch_center.png",
+   "game_h": 802,
+   "game_w": 848
+  },
   "parch_fill": {
-   "desc": "pergamin p02 (srodek #c9aa74, kontrast 55%) pod rama arkusza",
-   "file": "parch_fill.png",
-   "game_h": 800,
-   "game_w": 800
+   "desc": "pergamin okien (domyslny, gdy brak pomiaru) = plik Education",
+   "file": "parch_pop_e.png",
+   "game_h": 820,
+   "game_w": 760
+  },
+  "parch_left": {
+   "desc": "pergamin lewej karty 4K (srodek #c9aa74, winieta brzegow, wlokna i ziarno)",
+   "file": "parch_left.png",
+   "game_h": 882,
+   "game_w": 592
+  },
+  "parch_pop_a": {
+   "desc": "pergamin okna atrybutu (gorny panel) 4K",
+   "file": "parch_pop_a.png",
+   "game_h": 480,
+   "game_w": 540
+  },
+  "parch_pop_e": {
+   "desc": "pergamin okna Education (BK) 4K",
+   "file": "parch_pop_e.png",
+   "game_h": 820,
+   "game_w": 760
+  },
+  "parch_pop_f": {
+   "desc": "pergamin okna Faith (BK) 4K",
+   "file": "parch_pop_f.png",
+   "game_h": 720,
+   "game_w": 1060
+  },
+  "parch_pop_w": {
+   "desc": "pergamin niskiego panelu okna atrybutu 4K",
+   "file": "parch_pop_w.png",
+   "game_h": 160,
+   "game_w": 540
   },
   "perk_bed": {
    "atlas": {
@@ -543,6 +579,17 @@
    "desc": "postep na planszy perkow: mosiezna linia u gory",
    "game_h": 186,
    "game_w": 16
+  },
+  "perk_rod": {
+   "atlas": {
+    "h": 64,
+    "w": 16,
+    "x": 1510,
+    "y": 1358
+   },
+   "desc": "precik pary perkow (zelazo, mosiezne swiatlo) - rozciagany w pionie",
+   "game_h": 32,
+   "game_w": 8
   },
   "pip_e": {
    "atlas": {
