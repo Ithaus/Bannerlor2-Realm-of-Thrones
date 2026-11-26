@@ -55402,3 +55402,12 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **R3-33 wydarzenie ROT:** kartusz ze smokami (ROTDragonHeader) zdjety - tytul 30 j. ciemnym grawerem na kartuszu B (szerokosc z dlugosci tytulu); rama zewnetrzna ev_iron (zelazo + mosiadz, kute rogi) na scianie skory; pole tekstu = zmierzona wysokosc tekstu (bez 140 j. pustki nad Continue).
 - **Grafika:** tools/stylB/nowe/nowe.py --r4 (nowe_r4.py) - tylko sw_row_on.png i jego wpis w manifescie Nowe299.
 - **Status:** build Release 0 bledow; symulacje na zdjeciach r2/r3 (rozmowa, barter, wojny, wydarzenie); gry nie uruchamialem, nic nie wgrane.
+
+## 299r4-nowe-skorki - poprawki po recenzji
+- **Rozmowa (pkt 1):** panele kwestii i odpowiedzi tej samej wysokosci - DimensionSyncWidget panelu kwestii z PaddingAmount 2 x 16 j. (panel kwestii zawsze o odstep wyzszy od listy), panel odpowiedzi w ConvFrame dostaje wysokosc panelu kwestii (odstep gora/dol = polowa roznicy, min. 16 j.); przy 1 odpowiedzi juz nie stoja obok siebie panele 192 i 88 j.
+- **Wydarzenie ROT (pkt 2):** zapas pola tekstu 12 j. (bylo 4); EvTextChanged co klatke porownuje zmierzona wysokosc tekstu z uzyta i wymusza przeglad w nastepnej klatce (najwyzej 8 razy na okno) - bez 0,5 s ze 140 j. i bez ucinania ostatniej linii.
+- **Wojny (pkt 3):** rama ev_iron wstawiana tuz za schowana frame_9 gry, nie na koniec okna; przestawiana tylko, gdy trafi przed frame_9 (bez przepychanki z warstwa globalna co 0,5 s; X zamykania jest rodzenstwem okna i rysuje sie nad rama).
+- **Wojny (pkt 4):** SwFit: 20 j. -> 17 j. -> bez "House " -> 15 j. -> wielokropek na granicy slowa bez wiszacego "of/the/and" ("House Baratheon of King's Landing" -> "Baratheon of King's..."); szerokosc znaku 0,54 wysokosci (pomiar ze zdjecia).
+- **Barter (pkt 5):** napis pustej kolumny "None" z tlumaczeniem gry ({=koX9okuG}) zamiast polskiego "Brak".
+- **Symulacje (pkt 6):** sim-wars2.jpg (wiersze sw_row_on bez czerwonej listwy, nazwy wedlug SwFit w 1 linii, daty 15 j. w kolumnach, tytul na kartuszu, rama) i sim-bt2.jpg (pigulka schowana bez jasnego prostokata, "None") w scratchpad b299/r4-nowe-skorki.
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.

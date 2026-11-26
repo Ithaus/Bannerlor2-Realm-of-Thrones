@@ -20,7 +20,7 @@ namespace Armoury
     ///     gladkiej ciemnej skory B w ramie zelazo+mosiadz (conv_panel) - bez pikowania i nitow pod pustym miejscem.
     /// Kategorie (R2-1 - paski kryjace liste) naprawia warstwa globalna (glob-sprite). Dane, przeciaganie, przyciski i VM bez zmian.
     /// 299r4-nowe-skorki (kryt-r3 R3-30): tabliczki stron 16 j. od gory ekranu (imie 22 j. - dwie linie mieszcza sie w tabliczce); pasek postepu
-    /// oferty (pusta czarna pigulka) schowany, gdy na stole nic nie ma; pusta kolumna oferty - napis "Brak" (#6b5535) i znak wodny (tron, alfa 0,12);
+    /// oferty (pusta czarna pigulka) schowany, gdy na stole nic nie ma; pusta kolumna oferty - napis "None" (tlumaczenie gry, #6b5535) i znak wodny (tron, alfa 0,12);
     /// gradient przewijania gry (ciemna smuga na pergaminie) schowany; Gift/Offer - glowny przycisk B (mosiezna tabliczka z grawerem), nieaktywny -
     /// pergamin z blado-brazowym napisem; Cancel - bordowa skora B. Stan pigulki i napisow co klatke (BarterFrame).
     /// </summary>
@@ -253,7 +253,7 @@ namespace Armoury
                 {
                     var t = c.BText(clip, "bt_none" + k, _btSrc, 24, BtEmpty, 0f, 40f, HorizontalAlignment.Center, VerticalAlignment.Center,
                                     0f, 200f, 0f, 0f, TextHorizontalAlignment.Center, false, true);   // srodek 100 j. pod srodkiem pola - pod znakiem wodnym
-                    Scr624Ctx.BSetText(t, "Brak");
+                    Scr624Ctx.BSetText(t, new TaleWorlds.Localization.TextObject("{=koX9okuG}None").ToString());   // popr. (recenzja pkt 5): "None" z tlumaczeniem gry, nie polskie "Brak"
                     _btNone[k] = t;
                 }
             }

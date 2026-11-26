@@ -343,23 +343,36 @@ namespace Armoury
             return sb.ToString().Trim();
         }
 
-        /// <summary>Nazwa w 1 linii 182 j.: szerokosc znaku pisma gry ok. 0,5 wysokosci (zmierzone na zdjeciu 1080p: "House Baratheon" 20 j. =
-        /// 162 px / 15 znakow); 20 j. gdy sie miesci, inaczej 17 j.; dalej za dlugo - bez "House ", potem ucieta na granicy slowa z "...".</summary>
+        /// <summary>Nazwa w 1 linii 182 j. (pismo 20/17/15 j., potem wielokropek) - szczegoly w komentarzu ponizej; pomiar zdjecia 1080p: "House Baratheon" 20 j. =
+        /// 162 px / 15 znakow.</summary>
         private static string SwFit(string s, out int size)
         {
-            const float room = SwNameW - 8f;
+            // popr. (recenzja pkt 4): szerokosc znaku 0,54 wysokosci (zmierzone: "House Baratheon" 20 j. = 162 px / 15 znakow; szacunek, nie pomiar
+            // tekstu); kolejnosc: 20 j. -> 17 j. -> bez "House " 17 j. -> 15 j. (jak daty) -> wielokropek na granicy slowa przy 15 j., bez wiszacego
+            // "of"/"the"/"and" na koncu ("House Baratheon of King's Landing" -> "Baratheon of King's..." zamiast "House Baratheon...")
+            const float cw = 0.54f;
+            float room = SwNameW - 8f;
             size = 20;
-            if (s.Length * 0.5f * 20f <= room) return s;
+            if (s.Length * cw * 20f <= room) return s;
             size = 17;
-            int max = (int)Math.Floor(room / (0.5f * 17f));
+            if (s.Length * cw * 17f <= room) return s;
+            if (s.StartsWith("House ", StringComparison.OrdinalIgnoreCase)) s = s.Substring(6).TrimStart();
+            if (s.Length * cw * 17f <= room) return s;
+            size = 15;
+            room = SwNameW - 2f;
+            int max = (int)Math.Floor(room / (cw * 15f));
             if (s.Length <= max) return s;
-            if (s.StartsWith("House ", StringComparison.OrdinalIgnoreCase) && s.Length - 6 <= max) return s.Substring(6);
             int cut = Math.Max(4, max - 3);
             string head = s.Substring(0, Math.Min(cut, s.Length));
             int sp = head.LastIndexOf(' ');
-            if (sp >= cut / 2) head = head.Substring(0, sp);
-            return head.TrimEnd(' ', ',', '-') + "...";
+            if (sp >= cut / 2 && cut < s.Length && s[cut] != ' ') head = head.Substring(0, sp);   // nie urywac slowa w polowie
+            head = head.TrimEnd(' ', ',', '-');
+            foreach (var w in SwTail)
+                if (head.EndsWith(w, StringComparison.OrdinalIgnoreCase) && head.Length > w.Length + 3) { head = head.Substring(0, head.Length - w.Length).TrimEnd(' ', ','); break; }
+            return head + "...";
         }
+
+        private static readonly string[] SwTail = { " of", " the", " and" };
 
         /// <summary>Tytul na kartuszu B (cartouche: 3 wycinki, 68 j.) pod lista (rodzenstwo listy w oknie 800 x 645 j. - lista ma uklad od dolu,
         /// wiec kartusz jako dziecko okna przed lista, nie w liscie) i rama okna B (ev_iron) w miejsce frame_9 z narozami 623.</summary>
@@ -394,8 +407,12 @@ namespace Armoury
             }
             if (frame == null) { c.Miss("rama okna wojen (frame_9)"); return; }
             c.PutVis(frame, false);
-            var fr = NineBg(_wars, box, "sw_frame", "ev_iron", 32f, -14f, -14f, -14f, -14f, box.ChildCount);
-            if (fr != null && box.GetChildIndex(fr) != box.ChildCount - 1) fr.SetSiblingIndex(box.ChildCount - 1);
+            // popr. (recenzja pkt 3): rama tuz za schowana frame_9 gry (jej miejsce w kolejnosci rysowania), nie na sam koniec okna - przycisk X jest
+            // rodzenstwem okna (rysuje sie pozniej), a widzety dopiete na koniec przez inne skorki (warstwa globalna) zostaja nad rama bez przestawiania
+            // co przeglad; przestawiamy tylko, gdy rama trafila PRZED frame_9 (np. po wstawieniu przez gre/inna skorke nowego dziecka)
+            int at = box.GetChildIndex(frame) + 1;
+            var fr = NineBg(_wars, box, "sw_frame", "ev_iron", 32f, -14f, -14f, -14f, -14f, at);
+            if (fr != null && box.GetChildIndex(fr) < box.GetChildIndex(frame)) fr.SetSiblingIndex(box.GetChildIndex(frame) + 1);
         }
 
         private const float SwTitleCartTop = 5f;

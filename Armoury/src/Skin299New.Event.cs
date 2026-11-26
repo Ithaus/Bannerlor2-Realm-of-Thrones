@@ -202,6 +202,29 @@ namespace Armoury
         private const int EvRotFont = 20;             // recenzja 299r3: krytyka 17-18 px - pismo 20 j. (wersaliki ok. 14 px, linia ok. 18 px w 1080p)
         private const float EvImgMinH = 360f;         // obraz wydarzenia najmniej 360 j. wysokosci przy dlugim tekscie
 
+        // popr. (recenzja pkt 2): teksty okna ROT i wysokosc grupy uzyta w ostatnim przegladzie - pomiar co klatke (EvTextChanged)
+        private static RichTextWidget _evUp, _evLo;
+        private static float _evGroup = -1f;
+        private static int _evRe;
+        private const int EvReMax = 8;                  // najwyzej 8 wymuszonych przegladow na jedno okno (zabezpieczenie przed hustawka)
+
+        /// <summary>Co klatke: wysokosc tekstow okna ROT inna niz uzyta w ostatnim przegladzie (tekst zmierzony dopiero po pierwszym ukladzie
+        /// albo zmieniony) - true wymusza przeglad skorki w tej klatce. Tanie: dwa odczyty rozmiaru.</summary>
+        private static bool EvTextChanged()
+        {
+            var c = _event.C;
+            if (c.Dead || !c.HasTree || _evRe >= EvReMax || !Geom624.Ok) return false;
+            var up = _evUp; var lo = _evLo;
+            if (up == null && lo == null) return false;
+            if ((up != null && !c.Alive(up)) || (lo != null && !c.Alive(lo))) { _evUp = null; _evLo = null; return false; }
+            float upH = up != null ? MeasureH(c, up) : 0f, loH = lo != null ? MeasureH(c, lo) : 0f;
+            float gap = upH > 0f && loH > 0f ? EvTextGap : 0f;
+            float group = upH + gap + loH;
+            if (Math.Abs(group - _evGroup) <= 0.5f) return false;
+            _evRe++;
+            return true;
+        }
+
         private const string EvDragonSprite = "ROTDragonHeader";
         private const float EvTitleH = 68f;             // kartusz B (cartouche 3 wycinki, 68 j.)
         private const int EvTitleFont = 30;
@@ -343,8 +366,12 @@ namespace Armoury
             if (lower != null) { EvTextTop(c, lower); loH = MeasureH(c, lower); }
             float gap = upH > 0f && loH > 0f ? EvTextGap : 0f;
             float group = upH + gap + loH;
-            // 299r4 (R3-33): wysokosc pola z tresci (przed pierwszym ukladem tekst niezmierzony - 140 j., kolejny przeglad po 0,5 s poprawia)
-            float textH = group > 0f ? Math.Max(48f, group + 4f) : 140f;
+            // 299r4 (R3-33): wysokosc pola z tresci (przed pierwszym ukladem tekst niezmierzony - 140 j.); popr. (recenzja pkt 2): zapas 12 j.
+            // (bylo 4 - ryzyko uciecia ostatniej linii), a EvTextChanged co klatke porownuje zmierzona wysokosc z ta tutaj i wymusza przeglad
+            // w nastepnej klatce (nie po 0,5 s), az wynik jest staly
+            float textH = group > 0f ? Math.Max(48f, group + 12f) : 140f;
+            if (!ReferenceEquals(_evUp, upper) || !ReferenceEquals(_evLo, lower)) _evRe = 0;
+            _evUp = upper; _evLo = lower; _evGroup = group;
 
             // recenzja 299r3 (pkt 1): najpierw tekst, potem obraz - gdy calosc nie miesci sie w ekranie, obraz zmniejszany proporcjonalnie do wolnego
             // miejsca (najmniej EvImgMinH j. wysokosci); dopiero gdy i to za malo, pole tekstu skraca sie (tekst nadal nie wchodzi na Continue - przyciski

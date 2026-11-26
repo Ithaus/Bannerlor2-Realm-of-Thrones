@@ -96,6 +96,13 @@ namespace Armoury
                 var b = c.Own(rt);
                 if (b != null) { InkOnLeather(b); FontAll(b, CvFont); }
             }
+            // 299r4 popr. (recenzja pkt 1): DimensionSyncWidget panelu kwestii kopiuje wysokosc AnswerListContainer - + 2 x CvPad, wiec panel kwestii
+            // jest zawsze o odstep wyzszy od listy odpowiedzi; panel odpowiedzi dostaje w ConvFrame dokladnie wysokosc panelu kwestii (oba rowne).
+            for (int i = 0; i < dlg.ChildCount; i++)
+            {
+                var ds = dlg.GetChild(i);
+                if (ds != null && !Scr624Ctx.IsOurs(ds) && ds.GetType().Name == "DimensionSyncWidget") c.PutMember(ds, "PaddingAmount", (int)(2f * CvPad));
+            }
 
             // ---- imie na tabliczce z herbem, 16 j. nad panelem
             var nameC = c.FindById(root, "CharacterNameContainer");
@@ -314,7 +321,20 @@ namespace Armoury
                 var bg = _cvAnsBg;
                 if (bg != null && bg.IsVisible != (vis > 0)) bg.IsVisible = vis > 0;
                 // 299r4 (R3-29): wysokosc paneli z tresci gry (bez naszych tel) - panel tylko tak wysoki jak kwestia/odpowiedzi
-                if (bg != null && _cvAnsC != null && c.Alive(_cvAnsC)) FitBg(bg, _cvAnsC, CvPad, CvPad, 0f);
+                // popr. (recenzja pkt 1): panel odpowiedzi = wysokosc panelu kwestii. Oba kontenery stoja w poziomym BottomPanelsContainer: kwestia
+                // od gory (wysokosc = rodzic), odpowiedzi wysrodkowane - odstep gora/dol = polowa roznicy (najmniej CvPad).
+                if (bg != null && _cvAnsC != null && c.Alive(_cvAnsC))
+                {
+                    float pad = CvPad;
+                    if (_cvDlg != null && c.Alive(_cvDlg))
+                    {
+                        float sc = _cvAnsC.Context != null ? _cvAnsC.Context.CustomScale : 1f;
+                        if (sc <= 0.01f) sc = 1f;
+                        float dH = Geom624.SizeY(_cvDlg) / sc, aH = Geom624.SizeY(_cvAnsC) / sc;
+                        if (dH > 1f && aH > 1f) pad = Math.Max(CvPad, (float)Math.Floor((dH - aH) / 2f));
+                    }
+                    FitBg(bg, _cvAnsC, pad, pad, 0f);
+                }
                 if (_cvDlgBg != null && _cvDlg != null && c.Alive(_cvDlg)) FitBg(_cvDlgBg, _cvDlg, 0f, 0f, _cvDlg.MinHeight);
             }
             catch (Exception e) { c.Stumble("ConvFrame", e); }
