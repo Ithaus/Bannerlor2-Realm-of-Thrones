@@ -142,6 +142,7 @@ namespace Armoury
                 case 55:
                     why = MapBarLaunch619.PhotoReady();
                     if (why != null) { Log.Info(P + "przyciski paska (619e) - zdjecie POMINIETE: " + why + "."); _shotStage = 99; return; }
+                    if (!Calm299("karta5-pasek", true)) { _shotAt = _shotClock + 0.1f; return; }   // 299r4 (R3-80): kursor w neutralnym miejscu, bez dymka osady
                     Log.Info(P + "zdjecie paska mapy z przyciskami (" + MapBarLaunch619.PhotoNote() + "): " + Shot("karta5-pasek") + ".");
                     _shotStage = 51; _shotAt = _shotClock + 0.5f;
                     return;

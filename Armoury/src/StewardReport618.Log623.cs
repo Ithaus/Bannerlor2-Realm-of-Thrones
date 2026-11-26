@@ -37,6 +37,8 @@ namespace Armoury
                         _shotStage = 161; _shotAt = _shotClock + 1.5f;
                         return;
                     case 161:
+                        // 299r4 (R3-80): kursor w neutralnym miejscu, dymek osady zgaszony (komunikaty zostaja - linie probne dziennika)
+                        if (!Calm299("log|" + _logIdx623, false)) { _shotAt = _shotClock + 0.1f; return; }
                         // 299r2 (kryt-r1 A1: dziennik623-rozwiniety = -zamkniety, dziennik pusty): Shot czyscil komunikaty przed zdjeciem - kasowal 3 linie
                         // probne; teraz Shot(.., false); linie w jezyku gry (bez "Log test (autotest)")
                         Log.Info(P + "zdjecie dziennika na pergaminie 623i (" + MapChatLog.ParchPhotoNote623() + "): " + Shot("dziennik623-" + LogShotNames623[_logIdx623], false) + ".");

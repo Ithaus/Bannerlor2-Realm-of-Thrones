@@ -47,6 +47,15 @@ namespace Armoury
                     }
                 }
                 catch (System.Exception e) { why = e.GetType().Name + ": " + e.Message; }
+                // 299r4 (R3-83 "brak -edukacja / -wiara: przycisk BK nieaktywny"): zakladki BK w ukladzie 624 nie sa przyciskami - polecenie
+                // OpenEducation / OpenFaith przez VM ekranu (mixin UIExtenderEx), z nacisnieciem jak prawdziwe (okno Education zamyka sie, gdy
+                // LatestMouseUpWidget inny niz przy otwarciu)
+                if (s == null && (name == "edukacja" || name == "wiara") && why != null && why.IndexOf("wylaczona", System.StringComparison.Ordinal) < 0)
+                {
+                    string w2 = ChBkCommand624(name == "edukacja" ? "OpenEducation" : "OpenFaith");
+                    if (w2 == null) { Log.Info(P + "ekran postac (624): -" + name + " przez polecenie VM (przycisk: " + why + ")."); s = name; }
+                    else why += "; polecenie VM: " + w2;
+                }
                 if (s != null)
                 {
                     // 299r3 (R2-69): "wejscie" tylko jako klatka ustalona - zdjecie po ustaniu animacji pod nazwa -wejscie (dawne -wejscie-po);
@@ -59,6 +68,35 @@ namespace Armoury
                 }
                 Log.Info(P + "ekran postac (624): zdjecie -" + name + " POMINIETE (" + (why ?? "?") + ").");
             }
+        }
+
+        /// <summary>299r4: okno Banner Kings ekranu postaci przez polecenie VM (CloseEducation/CloseFaith, potem cmd), z LatestMouseDown/UpWidget
+        /// ustawionymi na ten sam widzet (korzen warstwy) - okno Education nie zamyka sie w nastepnej klatce. null - wyslane; inaczej powod.</summary>
+        private static string ChBkCommand624(string cmd)
+        {
+            var vm = ScreenVm299();
+            if (vm == null) return "brak VM ekranu postaci";
+            try
+            {
+                var down = typeof(TaleWorlds.GauntletUI.EventManager).GetProperty("LatestMouseDownWidget", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+                var up = typeof(TaleWorlds.GauntletUI.EventManager).GetProperty("LatestMouseUpWidget", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+                foreach (var r in Roots299())
+                {
+                    var em = r.EventManager;
+                    if (em == null || down == null || up == null) continue;
+                    var sd = down.GetSetMethod(true); var su = up.GetSetMethod(true);
+                    if (sd != null) sd.Invoke(em, new object[] { r });
+                    if (su != null) su.Invoke(em, new object[] { r });
+                }
+            }
+            catch (System.Exception e) { Log.Info(P + "postac (624): nacisniecie przed " + cmd + " - " + e.GetType().Name + "."); }
+            try
+            {
+                try { vm.ExecuteCommand("CloseEducation", new object[0]); vm.ExecuteCommand("CloseFaith", new object[0]); } catch { }
+                vm.ExecuteCommand(cmd, new object[0]);
+            }
+            catch (System.Exception e) { return "polecenie " + cmd + ": " + e.GetType().Name; }
+            return null;
         }
 
         /// <summary>299: zdjecie animacji wejscia ekranu postaci (0,2 s po otwarciu) - wolane z ScreenSkin624 (TickCharacter624), poza krokami bazy.</summary>

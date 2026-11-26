@@ -29,7 +29,52 @@ namespace Armoury
         private static Hero _v299Lord;
         private static object _v299Obj;      // okno cudzego moda otwarte do zdjecia (Diplomacy, ROT)
         private static object _v299Notice;   // probne powiadomienie mapy
-        private static int _v299NoticeTries;
+        private static int _v299NoticeTries, _v299NoticeFocus;
+        private static List<InformationData> _v299NoticeSaved;
+
+        /// <summary>299r4: VM kolumny powiadomien mapy (MapNotificationVM z widoku mapy) albo null.</summary>
+        private static object NoticeVm299()
+        {
+            var ms = MapScreen.Instance;
+            var views = ms != null ? RGet299(RGet299(ms, "_mapViewsContainer"), "MapViews") as System.Collections.IEnumerable : null;
+            if (views == null) return null;
+            foreach (var mv in views)
+            {
+                var ds = mv != null ? RGet299(mv, "_dataSource") : null;
+                if (ds != null && RGet299(ds, "NotificationItems") is System.Collections.IEnumerable) return ds;
+            }
+            return null;
+        }
+
+        /// <summary>299r4: inne powiadomienia mapy zdjete (dane zapamietane) - w kolumnie tylko probne.</summary>
+        private static void NoticeSave299()
+        {
+            _v299NoticeSaved = new List<InformationData>();
+            try
+            {
+                var ds = NoticeVm299();
+                var items = ds != null ? RGet299(ds, "NotificationItems") as System.Collections.IEnumerable : null;
+                if (items == null) return;
+                foreach (var it in items) { var d = RGet299(it, "Data") as InformationData; if (d != null) _v299NoticeSaved.Add(d); }
+                if (_v299NoticeSaved.Count > 0 && RCallOk299(ds, "RemoveAllNotifications"))
+                    Log.Info(P299 + "kampania-powiadomienie: " + _v299NoticeSaved.Count + " innych powiadomien zdjete na czas zdjecia (wroca po nim).");
+            }
+            catch (Exception e) { Stumble("NoticeSave299", e); }
+        }
+
+        private static void NoticeRestore299()
+        {
+            var l = _v299NoticeSaved;
+            _v299NoticeSaved = null;
+            if (l == null || l.Count == 0 || Campaign.Current == null) return;
+            int ok = 0;
+            foreach (var d in l)
+            {
+                try { Campaign.Current.CampaignInformationManager.NewMapNoticeAdded(d); ok++; }
+                catch (Exception e) { Stumble("NoticeRestore299", e); }
+            }
+            Log.Info(P299 + "kampania-powiadomienie: powiadomienia mapy z powrotem (" + ok + " z " + l.Count + ").");
+        }
 
         /// <summary>299r3: pozycja probnego powiadomienia w kolumnie powiadomien mapy (MapNotificationVM.NotificationItems, Data == nasze); null - jeszcze nie ma.</summary>
         private static object NoticeItem299()
@@ -301,6 +346,29 @@ namespace Armoury
         }
 
         private static double _bee299Day = -1;
+        private static int _bee299Tab;
+        private static readonly string[] Bee299Tabs = { "cities", "castles", "caravans", "villages", "lords", "treasury", "development", "tradelog" };
+
+        /// <summary>299r4 (R3-83): biezaca zakladka ksiegi BEE bez wierszy - wybor nastepnej (LedgerVM.SelectTab); false - czekamy na odswiezenie.</summary>
+        private static bool BeeTab299(object vm)
+        {
+            if (vm == null || _bee299Tab >= Bee299Tabs.Length - 1) return false;
+            var tabs = RGet299(vm, "Tabs") as System.Collections.IEnumerable;
+            if (tabs == null) return false;
+            while (++_bee299Tab < Bee299Tabs.Length)
+            {
+                string key = Bee299Tabs[_bee299Tab];
+                foreach (var tab in tabs)
+                {
+                    if (!string.Equals(RGet299(tab, "Key") as string, key, StringComparison.Ordinal)) continue;
+                    bool ok;
+                    try { RCall299(vm, "SelectTab", out ok, tab); } catch (Exception e) { Stumble("BeeTab299", e); ok = false; }
+                    Log.Info(P299 + "bee-ksiega: zakladka " + Bee299Tabs[_bee299Tab - 1] + " bez wierszy - zakladka " + key + (ok ? "" : " (SelectTab niedostepne)") + ".");
+                    return false;
+                }
+            }
+            return false;
+        }
 
         /// <summary>299r3: miasta sledzone przez BetterEconomy (EconomySaveBehavior.Instance.AllPopulation - wpisy miast); -1 - brak moda.</summary>
         private static int BeeTowns299()
@@ -328,6 +396,12 @@ namespace Armoury
             if (_bee299Day < 0) _bee299Day = now;
             int towns = BeeTowns299();
             if (towns < 0) return true;   // brak moda - Open powie
+            // 299r4 (R3-83): przy Banner Kings lista miast BetterEconomy zostaje pusta na zawsze - bez czekania 75 s (zakladka z wierszami w Ready)
+            if (towns == 0 && RType299("BannerKings.UI.UIManager") != null)
+            {
+                Log.Info(P299 + "bee-ksiega: Banner Kings - BetterEconomy nie sledzi miast (ludnosc z BK), ksiega bez czekania, zakladka z wierszami.");
+                return true;
+            }
             if (towns > 0 && now - _bee299Day >= 1.0) { Log.Info(P299 + "bee-ksiega: sledzonych miast " + towns + ", doba gry minela - otwarcie."); return true; }
             try
             {
@@ -402,9 +476,13 @@ namespace Armoury
                 var a = OtherKingdom299(false) ?? OtherKingdom299(true);
                 var b = Clan.PlayerClan != null && Clan.PlayerClan.Kingdom != null ? (IFaction)Clan.PlayerClan.Kingdom : OtherKingdom299(true);
                 if (a == null || b == null || a == b) return "brak dwoch krolestw do probnego powiadomienia";
+                // 299r4 (R3-80 "kampania-powiadomienie bez powiadomienia"): kolumna pokazuje najwyzej 5 pozycji ("+3") - nasze probne bywalo poza nimi.
+                // Inne powiadomienia zdjete na czas zdjecia (dane zapamietane, po zdjeciu dodane z powrotem), kolumna widoczna (NoticeShow299)
+                NoticeShow299 = true; NoticesBack299();
+                NoticeSave299();
                 var n = new TaleWorlds.CampaignSystem.MapNotificationTypes.PeaceMapNotification(a, b, new TextObject("{=!}Envoys speak of peace."));
                 _v299Notice = n;
-                _v299NoticeTries = 0;
+                _v299NoticeTries = 0; _v299NoticeFocus = 0;
                 Campaign.Current.CampaignInformationManager.NewMapNoticeAdded(n);
                 return null;
             }, () =>
@@ -414,14 +492,18 @@ namespace Armoury
                 var n = _v299Notice as InformationData;
                 _v299Notice = null;
                 if (n != null) MBInformationManager.MapNoticeRemoved(n);
+                NoticeRestore299();
+                NoticeShow299 = false;
             }, 2.5f, () =>
             {
-                // 299r3 (R2-69 "kampania-powiadomienie bez powiadomienia"): zdjecie dopiero, gdy probne powiadomienie jest w kolumnie (MapNotificationVM)
-                // i jest wskazane (opis widoczny jak po najechaniu - ExecuteSetFocused)
+                // 299r3/299r4: zdjecie dopiero, gdy probne powiadomienie jest w kolumnie i wskazane (opis widoczny jak po najechaniu) od 1,2 s
+                // (wjazd i rozwiniecie opisu); bez tego widok nie staje i jest POMINIETY (dawniej zdjecie mimo to po 8 probach = zle zdjecie)
                 var it = NoticeItem299();
-                if (it == null) return false;
-                if (!Equals(RGet299(it, "IsFocused"), true)) RCallOk299(it, "ExecuteSetFocused");
-                return Equals(RGet299(it, "IsFocused"), true) || _v299NoticeTries++ > 8;
+                if (it == null) { _v299NoticeFocus = 0; return false; }
+                if (!Equals(RGet299(it, "IsFocused"), true)) { RCallOk299(it, "ExecuteSetFocused"); _v299NoticeFocus = 0; return false; }
+                int now = Environment.TickCount;
+                if (_v299NoticeFocus == 0) _v299NoticeFocus = now == 0 ? 1 : now;
+                return unchecked(now - _v299NoticeFocus) >= 1200;
             }));
 
             // okienka gry - autotest CrashScribe odpowiada na nie po 1 s, wiec zdjecie szybkie (Quick)
@@ -720,15 +802,19 @@ namespace Armoury
             {
                 var t = RType299("BetterEconomy.UI.Gauntlet.LedgerScreen");
                 if (t == null) return "brak BetterEconomy (LedgerScreen)";
-                if (BeeTowns299() == 0) return "BetterEconomy nie sledzi jeszcze zadnego miasta (0 towns tracked) mimo doby gry";
+                // 299r4 (R3-83): przy Banner Kings BetterEconomy bierze ludnosc miast z BK (BannerKingsAdapter) i nie wypelnia wlasnej listy -
+                // zakladka Cities ma zawsze 0 wierszy; ksiega otwierana mimo to, zakladka z wierszami wybierana w Ready (BeeTab299)
+                _bee299Tab = 0;
                 return RCallOk299(t, "Open") ? null : "brak LedgerScreen.Open";
             }, () => { var t = RType299("BetterEconomy.UI.Gauntlet.LedgerScreen"); if (t != null && Equals(RGet299(t, "IsOpen"), true)) RCallOk299(t, "Close"); },
                 2.5f, () =>
                 {
                     var t = RType299("BetterEconomy.UI.Gauntlet.LedgerScreen");
                     if (t == null || !Equals(RGet299(t, "IsOpen"), true)) return false;
-                    var rows = RGet299(RGet299(t, "_vm"), "_allRows") as System.Collections.ICollection;
-                    return rows == null || rows.Count > 0;   // 299r3 (R2-72): ksiega z wierszami miast
+                    var vm = RGet299(t, "_vm");
+                    var rows = RGet299(vm, "_allRows") as System.Collections.ICollection;
+                    if (rows == null || rows.Count > 0) return true;   // 299r3 (R2-72): ksiega z wierszami
+                    return BeeTab299(vm);   // 299r4: zakladka bez wierszy - nastepna
                 });
             // 299r3 (R2-72 "bee-ksiega: 0 towns tracked"): ksiega po co najmniej 1 dobie gry ze sledzonymi miastami - przed otwarciem czas plynie (druzyna stoi),
             // az BetterEconomy ma ludnosc miast i minela doba od startu widokow (najwyzej 75 s)
@@ -861,7 +947,8 @@ namespace Armoury
             // 299r3 (R2-69 "bk-gildia = bk-populacja"): BK nie ma osobnego okna gildii - "guild" (opcja menu Manage guild) laduje PopulationWindow
             // (BannerKingsMapView.GetVM: default). Gildia, merkantylizm i dochody cechow sa na zakladce Economy tego okna - zdjecie z ta zakladka
             // (PopulationVM.SetSelectedCategory(1)), gdy IsEconomySelected
-            l.Add(V299("bk", "gildia", "town", () =>
+            // 299r4 (R3-83 "bk-gildia = Economy"): nazwa zgodna z trescia - bk-ekonomia (zakladka Economy okna ludnosci BK)
+            l.Add(V299("bk", "ekonomia", "town", () =>
             {
                 string r = BkWindow299("guild");
                 if (r != null) return r;

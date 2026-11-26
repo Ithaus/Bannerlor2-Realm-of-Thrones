@@ -34,7 +34,8 @@ namespace Armoury
         private static string _primeWhy299;
         private static bool _cursor299Hidden;
         private static int _cursor299Frame, _cursor299Back = -1, _cursor299At;
-        private static int _primeLast299;                     // 299r3 recenzja (2): czas ostatniego wolania bramki
+        private static int _primeLast299;
+        private static int _primeTip299;                      // 299r4 (R3-80): powroty dymka w bramce - obrot punktu kursora                     // 299r3 recenzja (2): czas ostatniego wolania bramki
         private static int _imgPend299 = -1, _imgPendAt299;   // 299r3 recenzja (5): wynik ImagesPending299 pamietany 100 ms
         private static readonly Dictionary<Type, System.Reflection.PropertyInfo> _imgProp299 = new Dictionary<Type, System.Reflection.PropertyInfo>();
         internal static bool KeepQuick299;   // widok szybkiej informacji - zwoj zostaje
@@ -59,7 +60,7 @@ namespace Armoury
         private static void CleanFrame299()
         {
             CleanHook299();
-            if (_shotDone && (_kit299Old != null || _partyExtra624.Count > 0) && TaleWorlds.MountAndBlade.Mission.Current == null) ShotKitBack299("koniec zdjec (klatka)");
+            if (_shotDone && !_kitOk299 && (_kit299Old != null || _partyExtra624.Count > 0) && TaleWorlds.MountAndBlade.Mission.Current == null) ShotKitBack299("koniec zdjec (klatka)");
             if (_goraCs623) GoraCsCheck623(MenuOverlaySkin623.Kind);   // 299r3: wstrzymanie CrashScribe dla nakladki spotkania zwolnione takze bez ticku nakladki
             if (!_cursor299Hidden) return;
             bool back = _cursor299Back >= 0 ? unchecked(_frame623 - _cursor299Back) >= 3 : unchecked(Environment.TickCount - _cursor299At) > PrimeCapMs299 + 500;
@@ -122,6 +123,7 @@ namespace Armoury
                 _prime299 = key;
                 _primeAt299 = now; _primeFrame299 = _frame623; _primeMsg299 = _msg299Count; _primeWhy299 = null;
                 _primePend299 = -1; _primePendAt299 = now;
+                _primeTip299 = 0;
                 ClearMsgs299();
                 _primeQuickShut299 = false;
                 if (!KeepQuick299 && unchecked(now - _quick299Tick) < 12000)
@@ -156,8 +158,15 @@ namespace Armoury
             {
                 bool tip = false;
                 try { tip = InformationManager.GetIsAnyTooltipActive(); } catch { }
-                if (tip) { try { InformationManager.HideTooltip(); } catch { } _primeFrame299 = _frame623; why = why ?? "dymek"; }
+                if (tip)
+                {
+                    try { InformationManager.HideTooltip(); } catch { }
+                    _primeFrame299 = _frame623; why = why ?? "dymek";
+                    // 299r4 (R3-80): dymek wraca (kursor nad osada / druzyna na mapie) - kursor w nastepny neutralny punkt
+                    if (mouse && ++_primeTip299 % 3 == 0) MouseSpot299(_primeTip299 / 3);
+                }
             }
+            if (!ReshadeOk299()) why = why ?? "napis ReShade (start procesu albo napis na poprzednim zdjeciu)";   // 299r4 (R3-84)
             if (!KeepQuick299 && unchecked(now - _quick299Tick) < 12000)
             {
                 if (!_primeQuickShut299 || unchecked(_quick299Tick - _primeQuickAt299) > 0)
@@ -175,7 +184,7 @@ namespace Armoury
             bool calm = unchecked(_frame623 - _primeFrame299) >= 4 && ms >= 250;
             if (why == null && calm) { _prime299 = null; return true; }
             _primeWhy299 = why ?? _primeWhy299;
-            if (ms < PrimeCapMs299) return false;
+            if (ms < PrimeCapMs299 || (!ReshadeOk299() && ms < 13000)) return false;   // 299r4 (R3-84): napis ReShade - do 13 s
             Log.Info(P299 + "czysta klatka " + key + ": zapas " + (PrimeCapMs299 / 1000) + " s - zdjecie mimo to (" + (_primeWhy299 ?? "klatki niespokojne") + ").");
             _prime299 = null;
             return true;
