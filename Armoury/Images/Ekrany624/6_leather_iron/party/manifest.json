@@ -1,0 +1,215 @@
+{
+ "atlas": {
+  "file": "atlas.png",
+  "h": 1024,
+  "w": 2048
+ },
+ "images": {
+  "arrow": {
+   "atlas": {
+    "h": 64,
+    "w": 64,
+    "x": 888,
+    "y": 796
+   },
+   "desc": "strzalka transferu kuta, grot w lewo (pedzel gry obraca)",
+   "game_h": 32.0,
+   "game_w": 32.0
+  },
+  "arrow2": {
+   "atlas": {
+    "h": 64,
+    "w": 64,
+    "x": 956,
+    "y": 796
+   },
+   "desc": "podwojna strzalka \"wszystko\", grot w lewo",
+   "game_h": 32.0,
+   "game_w": 32.0
+  },
+  "badge": {
+   "atlas": {
+    "h": 44,
+    "w": 96,
+    "x": 1528,
+    "y": 796
+   },
+   "desc": "plakietka tieru/pancerza: mosiadz z ciemnym grawerem (9 wycinkow)",
+   "game_h": 22.0,
+   "game_w": 48.0,
+   "nine_slice": {
+    "bottom": 14,
+    "left": 16,
+    "right": 16,
+    "top": 14
+   }
+  },
+  "boss": {
+   "atlas": {
+    "h": 96,
+    "w": 96,
+    "x": 584,
+    "y": 796
+   },
+   "desc": "okragla tarczka pod ikona umiejetnosci (ekwipunek)",
+   "game_h": 48.0,
+   "game_w": 48.0
+  },
+  "hdr": {
+   "atlas": {
+    "h": 132,
+    "w": 1254,
+    "x": 0,
+    "y": 524
+   },
+   "desc": "naglowek sekcji/kolumn: skora z mosiezna listwa (627x66 j., rozciagany w poziomie)",
+   "game_h": 66.0,
+   "game_w": 627.0
+  },
+  "hdr_hover": {
+   "atlas": {
+    "h": 132,
+    "w": 1254,
+    "x": 0,
+    "y": 660
+   },
+   "desc": "naglowek najechany",
+   "game_h": 66.0,
+   "game_w": 627.0
+  },
+  "hp_frame": {
+   "atlas": {
+    "h": 46,
+    "w": 256,
+    "x": 1268,
+    "y": 796
+   },
+   "desc": "rama zelaza paska zdrowia 128x23 j. (wnetrze przezroczyste)",
+   "game_h": 23.0,
+   "game_w": 128.0
+  },
+  "lock_off": {
+   "atlas": {
+    "h": 40,
+    "w": 40,
+    "x": 1628,
+    "y": 796
+   },
+   "desc": "lock_off",
+   "game_h": 20.0,
+   "game_w": 20.0
+  },
+  "lock_on": {
+   "atlas": {
+    "h": 40,
+    "w": 40,
+    "x": 1672,
+    "y": 796
+   },
+   "desc": "lock_on",
+   "game_h": 20.0,
+   "game_w": 20.0
+  },
+  "port_discard": {
+   "atlas": {
+    "h": 112,
+    "w": 580,
+    "x": 0,
+    "y": 796
+   },
+   "desc": "Discard statku: przycisk niszczacy - matowy wosk 290x56 j.",
+   "game_h": 56.0,
+   "game_w": 290.0
+  },
+  "port_roster": {
+   "atlas": {
+    "h": 182,
+    "w": 956,
+    "x": 1088,
+    "y": 0
+   },
+   "desc": "tabliczka floty 478x91 j. (gorne 21 j. przezroczyste), kotwice zamiast pieczeci",
+   "game_h": 91.0,
+   "game_w": 478.0
+  },
+  "sack": {
+   "atlas": {
+    "h": 64,
+    "w": 240,
+    "x": 1024,
+    "y": 796
+   },
+   "desc": "plakietka wagi postaci z sakwa",
+   "game_h": 32.0,
+   "game_w": 120.0
+  },
+  "slot": {
+   "atlas": {
+    "h": 120,
+    "w": 120,
+    "x": 1522,
+    "y": 660
+   },
+   "desc": "slot ekwipunku: skora + 1 j. mosiadzu (9 wycinkow, nad przyciemnionym obrazkiem gry)",
+   "game_h": 60.0,
+   "game_w": 60.0,
+   "nine_slice": {
+    "bottom": 14,
+    "left": 14,
+    "right": 14,
+    "top": 14
+   }
+  },
+  "thumb": {
+   "atlas": {
+    "h": 126,
+    "w": 260,
+    "x": 1258,
+    "y": 660
+   },
+   "desc": "miniatura w ramce: ciemna skora + mosiadz 1,5 j.",
+   "game_h": 63.0,
+   "game_w": 130.0
+  },
+  "wax": {
+   "atlas": {
+    "h": 72,
+    "w": 200,
+    "x": 684,
+    "y": 796
+   },
+   "desc": "plakietka ostrzezenia: wosk matowy #8a2a1e w mosieznej obwodce (9 wycinkow)",
+   "game_h": 36.0,
+   "game_w": 100.0,
+   "nine_slice": {
+    "bottom": 20,
+    "left": 22,
+    "right": 22,
+    "top": 20
+   }
+  },
+  "wm_brak": {
+   "atlas": {
+    "h": 400,
+    "w": 520,
+    "x": 564,
+    "y": 0
+   },
+   "desc": "znak wodny pustej listy: herb + 'Brak' #6b5535",
+   "game_h": 200.0,
+   "game_w": 260.0
+  },
+  "wm_discard": {
+   "atlas": {
+    "h": 520,
+    "w": 560,
+    "x": 0,
+    "y": 0
+   },
+   "desc": "pusty Discard: koksownik + podpis",
+   "game_h": 260.0,
+   "game_w": 280.0
+  }
+ },
+ "version": "299r3-party-B"
+}
