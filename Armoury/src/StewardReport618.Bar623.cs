@@ -2,8 +2,8 @@ namespace Armoury
 {
     /// <summary>
     /// 623c - zdjecia dolnego paska mapy w kazdym stylu pod ta sama flaga co 618/619/622 (CrashScribe\armoury-raport618.flag, autotest LogGate 1/2), etapy 150-152,
-    /// PIERWSZE po 30 s na czystej mapie (przed oknem 618): styl wymuszony na chwile (MapBarSkin623.PhotoStyle) 1, 2, 3, 4, 5 i Off, po 2 s zdjecie
-    /// raport618-pasek623-1 .. -5 i raport618-pasek623-off; potem z powrotem ustawienie gracza (klucz MapBarStyle623 w MCM nietkniety). Nic poza wygladem paska.
+    /// PIERWSZE po 30 s na czystej mapie (przed oknem 618): styl wymuszony na chwile (MapBarSkin623.PhotoStyle) 1-5, 6-9 (299r1: rodzina B) i Off, po 2 s zdjecie
+    /// raport618-pasek623-1 .. -9 i raport618-pasek623-off; potem z powrotem ustawienie gracza (klucz MapBarStyle623 w MCM nietkniety). Nic poza wygladem paska.
     /// 623m: potem styl 1 z kazda opcja ozdobnikow (raport618-pasek623-1-orn0 .. -orn3: brak, sam sznur, arras i sznur, arras, sznur i choragwie); klucz
     /// MapBarOrnaments623 tez nietkniety - po zdjeciach styl i ozdobniki wedlug ustawien gracza.
     /// </summary>
@@ -40,7 +40,7 @@ namespace Armoury
                     }
                 default:
                     MapBarSkin623.PhotoStyle(-1);
-                    Log.Info(P + "zdjecia paska mapy 623c gotowe (raport618-pasek623-1..5, -off, -1-orn0..3); styl i ozdobniki wedlug MCM; dalej dziennik na pergaminie 623i.");
+                    Log.Info(P + "zdjecia paska mapy 623c gotowe (raport618-pasek623-1..9, -off, -1-orn0..3); styl i ozdobniki wedlug MCM; dalej dziennik na pergaminie 623i.");
                     _shotStage = 160; _shotAt = _shotClock + 1.0f;   // 623i: dziennik na pergaminie w trzech stanach, dalej na tej samej czystej mapie
                     return;
             }

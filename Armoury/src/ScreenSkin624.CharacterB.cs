@@ -384,8 +384,8 @@ namespace Armoury
     }
 
     /// <summary>
-    /// 299 - EKRAN POSTACI W STYLU B (nowy uklad z makiety ozdoby291/makieta-postac.jpg, plan b299/postac.md). Dziala, gdy pasek mapy jest w stylu 6
-    /// (MapBarSkin623.Wanted == 6 - ChIsStyleB; styl 6 i wlaczenie wygladu ekranow w tym stylu dodaje baza/inny zespol); styl 1 dalej rysuje
+    /// 299 - EKRAN POSTACI W STYLU B (nowy uklad z makiety ozdoby291/makieta-postac.jpg, plan b299/postac.md). Dziala, gdy pasek mapy jest w rodzinie B
+    /// (styl 6-9: StylB299.IsB(MapBarSkin623.Wanted) - ChIsStyleB); styl 1 dalej rysuje
     /// ScreenSkin624.Character.cs (290). Tylko zmiany w czasie dzialania z zapisem (Put/PutSpr/PutMember/Own - Scr624Ctx), nasze widzety-tla i napisy
     /// z Id ArmScr624_; RestoreAll = wyglad gry. Wspolrzedne w j. 1920x1080 (makieta), liczone wzgledem rodzicow jak w 290:
     ///  - tlo: Backdrop bazy (skora B z folderu stylu - baza), komnata (tlo sceny + ostroluk + cokol) w korzeniu prefabu POD modelem, rama komnaty

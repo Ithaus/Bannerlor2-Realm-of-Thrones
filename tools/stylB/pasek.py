@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
-# 299: Pasek623/9_leather_iron (299r1: dawny styl 6, teraz styl paska 9; nowe 6-8 - pasek_rodzina.py) - dolny pasek mapy w stylu B (125 obrazkow: te same nazwy, wymiary, polozenia w atlasie i klucze co 1_parchment).
+# 299: Pasek623/9_leather_iron (299r1: dawny styl 6, teraz styl paska 9; nowe 6-8 - pasek_rodzina.py) - dolny pasek mapy w stylu B (125 obrazkow: te same nazwy, polozenia w atlasie i klucze co 1_parchment; panele szersze - nizej).
 # Panele: ksztalt (sylwetka alfy) paneli stylu 1, pole ciemnej skory, rama czarnego zelaza z mosiezna listwa; napisy jasne (#ead6a2, manifest).
 # Ikony: nasze rysunki stylu 1 (alfa + rysunek wewnetrzny jako grawer) w mosiadzu; gniazda nawigacji z zelaza, aktywne w mosieznej ramce.
+# 299r1 (recenzja): panele w rozmiarze ekranu 4K jak w pasek_rodzina.py (lewy 1240, srodek 944, prawy 1440 px; marginesy 32/72/48) - sylwetka
+# stylu 1 poszerzona tylko w srodkowej (i tak rozciaganej) czesci, rogi bez zmian; tekstura skory generowana w docelowym rozmiarze (bez powiekszania).
 # Uruchom z korzenia repo: python -I tools/stylB/pasek.py
 import os, sys
 import numpy as np
@@ -103,18 +105,34 @@ def dial_parts(Z):
     return ring, full
 
 
+# rozmiar paneli w px PNG (= px ekranu 4K) i marginesy rogow - jak pasek_rodzina.PANELS
+PANELS = {'panel_left': (1240, 124, 32, 48), 'panel_centre': (944, 172, 72, 72), 'panel_right': (1440, 200, 48, 32)}
+
+
+def widen(A, W, L0, R0):
+    """Sylwetka alfy o szerokosci W: lewe L0 i prawe R0 kolumn bez zmian, srodek (jednolity w poziomie - nine_slice) rozciagniety."""
+    h, w = A.shape
+    mid = A[:, L0:w - R0]
+    xs = np.linspace(0, mid.shape[1] - 1, W - L0 - R0)
+    x0 = np.floor(xs).astype(int)
+    x1 = np.minimum(x0 + 1, mid.shape[1] - 1)
+    t = (xs - x0)[None, :].astype(np.float32)
+    m = mid[:, x0] * (1 - t) + mid[:, x1] * t
+    return np.concatenate([A[:, :L0], m, A[:, w - R0:]], axis=1).astype(np.float32)
+
+
 def build():
     Z = C.Zestaw(SRC)
     I = {}
     for k in ('panel_left', 'panel_centre', 'panel_right'):
         src = Z.cut(k)
-        A = src[..., 3]
+        e0 = Z.imgs[k]['nine_slice']
+        W, H, L, R = PANELS[k]
+        A = widen(src[..., 3], W, e0['left'], e0['right'])
         h0, w0 = A.shape
         pnl = C.framed_silhouette(A, seed=len(k) * 7, fw=16, brass_w=4, field=C.leather_flat(h0, w0, len(k)) * 0.78)
-        e = Z.imgs[k]['nine_slice']
         h, w = A.shape
         # nity w rogach (w nierozciaganych wycinkach)
-        L, R = e['left'], e['right']
         for x in (min(L - 10, 14), w - min(R - 10, 14)):
             for y in (h - 14,):
                 if A[int(y), int(x)] > 0.5:
@@ -165,6 +183,12 @@ def build():
     ring, full = dial_parts(Z)
     I['dial_ring'] = ring
     I['dial_full'] = full
+    # wzor (styl 1) ma mniejsze panele: rozmiar, game_w i marginesy paneli wedlug PANELS (kod czyta je z manifestu)
+    for k, (W, H, L, R) in PANELS.items():
+        e = Z.imgs[k]
+        e['w'], e['h'], e['game_w'], e['game_h'] = W, H, W // 2, H // 2
+        e['nine_slice'] = dict(e['nine_slice'], left=L, right=R)
+        e['note'] = e.get('note', '') + ' (299r1: size of the panel on a 4K screen, the stretched middle is not enlarged)'
     Z.write(OUT, I, colours=dict(COLOURS), extra={'name': 'Leather and black iron (B, former 6)', 'style': 9})
     return I
 

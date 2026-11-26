@@ -16,7 +16,7 @@ import stylB_core as C
 
 B = C.STYLE_DIR
 A1 = '1_parchment'
-# 299r1: pasek mapy - rodzina B 6..9 (9 = dawny styl 6); w 6-8 panele maja rozmiar ekranu 4K (inne w, game_w, nine_slice niz wzor)
+# 299r1: pasek mapy - rodzina B 6..9 (9 = dawny styl 6); w 6-9 panele maja rozmiar ekranu 4K (inne w, game_w, nine_slice niz wzor)
 PASEK_B = ['6_parchment_iron', '7_obsidian', '8_black_oak', '9_leather_iron']
 PANELS = ('panel_left', 'panel_centre', 'panel_right')
 ERR = []
@@ -311,7 +311,7 @@ def main():
     compare_set('Ekrany624', 'port')
     mP = {}
     for fd in PASEK_B:
-        mx = compare_set('Pasek623', folder=fd, free=PANELS if fd != '9_leather_iron' else ())
+        mx = compare_set('Pasek623', folder=fd, free=PANELS)
         if mx is not None:
             mP[fd] = mx
     mG = compare_set('Gora623')

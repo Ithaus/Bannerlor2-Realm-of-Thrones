@@ -1404,7 +1404,7 @@
   "panel_centre": {
    "file": "panel_centre.png",
    "game_h": 86,
-   "game_w": 520,
+   "game_w": 472,
    "h": 172,
    "nine_slice": {
     "bottom": 24,
@@ -1412,36 +1412,36 @@
     "right": 72,
     "top": 64
    },
-   "note": "centre time panel (style 3 battlements, style 5 cut corners inside the corner slices)",
-   "w": 1040
+   "note": "centre time panel (style 3 battlements, style 5 cut corners inside the corner slices) (299r1: size of the panel on a 4K screen, the stretched middle is not enlarged)",
+   "w": 944
   },
   "panel_left": {
    "file": "panel_left.png",
    "game_h": 62,
-   "game_w": 500,
+   "game_w": 620,
    "h": 124,
    "nine_slice": {
     "bottom": 24,
-    "left": 24,
+    "left": 32,
     "right": 48,
     "top": 44
    },
-   "note": "left nav panel; stretch to MapBar ListPanel",
-   "w": 1000
+   "note": "left nav panel; stretch to MapBar ListPanel (299r1: size of the panel on a 4K screen, the stretched middle is not enlarged)",
+   "w": 1240
   },
   "panel_right": {
    "file": "panel_right.png",
    "game_h": 100,
-   "game_w": 540,
+   "game_w": 720,
    "h": 200,
    "nine_slice": {
     "bottom": 24,
     "left": 48,
-    "right": 24,
+    "right": 32,
     "top": 44
    },
-   "note": "right info panel; mirror of left",
-   "w": 1080
+   "note": "right info panel; mirror of left (299r1: size of the panel on a 4K screen, the stretched middle is not enlarged)",
+   "w": 1440
   },
   "rosette": {
    "atlas": {

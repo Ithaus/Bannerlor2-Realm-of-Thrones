@@ -3,7 +3,7 @@
 #   6 = "C1 Pergamin w zelazie" (domyslny)  -> Pasek623/6_parchment_iron   (makieta C1, skrypt _c/paskiC.py)
 #   7 = "B4 Obsydian Smoczej Skaly"          -> Pasek623/7_obsidian         (makieta B4, skrypt _b/pasekB.py)
 #   8 = "B2 Czarny dab i zelazo"             -> Pasek623/8_black_oak        (makieta B2, skrypt _b/pasekB.py)
-#   9 = dawny styl 6 "Skora i czarne zelazo" -> Pasek623/9_leather_iron     (pasek.py, bez zmian)
+#   9 = dawny styl 6 "Skora i czarne zelazo" -> Pasek623/9_leather_iron     (pasek.py; panele jak tu - PANELS)
 # Te same nazwy, klucze manifestu, polozenia w atlasie co 9_leather_iron / 1_parchment. Inne niz wzor sa TYLKO szerokosci paneli (w, game_w,
 # nine_slice): panele maja rozmiar, w jakim kod je rysuje na ekranie 4K (2 px PNG = 1 j. gry = 1 px ekranu 3840x2160 przy skali 2), zeby srodek
 # panelu nie byl powiekszany (skarga Jeffa: "brzydkie piksele/plamy" pergaminu = mala tekstura rozciagnieta). Lewy 1240 px (nawigacja ok. 620 j.),
@@ -172,7 +172,9 @@ def obsidian(h, w, seed, ox=0):
     vein *= np.clip(0.35 + 0.7 * fnoise(h, w, 110, seed + 4, 70), 0, 1)
     cloud = np.clip(fnoise(h, w, 45, seed + 6, 30), 0, None) * 0.05
     vein = gblur(vein, 1.6) + cloud
-    return col + vein[..., None] * hexc('#7a7680') * 0.55
+    # recenzja 299r1: zylki w grze prawie niewidoczne (pole za plaskie) - mocniejsze i jasniejsze niz makieta (x1.9, kontrast przez potege)
+    vein = np.clip(vein, 0, None) ** 0.85
+    return col + vein[..., None] * hexc('#8a8692') * 1.05
 
 
 def oak(h, w, seed, plank=44, off=0, dark=1.0):
@@ -188,9 +190,9 @@ def oak(h, w, seed, plank=44, off=0, dark=1.0):
     g = np.sin(ph) * 0.6 + np.sin(ph * 2.3 + 1.0) * 0.4
     fib = fnoise(h, w, 30, seed + 2, 0.9)
     fine = fnoise(h, w, 1.2, seed + 3, 0.8)
-    t = 0.45 + 0.09 * g + 0.06 * fib + 0.03 * fine + 0.06 * pv[idx]
+    t = 0.47 + 0.11 * g + 0.06 * fib   # recenzja 299r1: sloje jasniejsze i wyrazniejsze (bylo 0.45 + 0.09) + 0.03 * fine + 0.06 * pv[idx]
     t += np.clip(fnoise(h, w, 9, seed + 4, 0.8) - 1.9, 0, None) * 0.25
-    col = ramp(['#0b0806', '#17110c', '#231a12', '#33261a'], np.clip(t, 0, 1)) * dark
+    col = ramp(['#0b0806', '#17110c', '#231a12', '#33261a'], np.clip(t, 0, 1)) * dark * 1.13
     fy = yyo % plank
     seam = np.exp(-(fy / 1.3) ** 2) + np.exp(-((fy - plank) / 1.3) ** 2)
     bump = 0.25 * g + 0.5 * fib + 0.08 * fine + np.clip(np.minimum(fy, plank - fy) / 4.0, 0, 1) * 4.0
@@ -579,7 +581,9 @@ def write(style, m9, I):
             assert img.shape[:2] == (H, W), (k, img.shape)
             e['w'], e['h'], e['game_w'], e['game_h'] = W, H, W // 2, H // 2
             e['nine_slice'] = dict(e['nine_slice'], left=L, right=R)
-            e['note'] = e.get('note', '') + ' (299r1: size of the panel on a 4K screen, the stretched middle is not enlarged)'
+            nt = ' (299r1: size of the panel on a 4K screen, the stretched middle is not enlarged)'
+            if nt not in e.get('note', ''):   # wzor 9 ma juz ten dopisek
+                e['note'] = e.get('note', '') + nt
         else:
             r = e['atlas']
             assert img.shape[:2] == (r['h'], r['w']), (k, img.shape, r)
