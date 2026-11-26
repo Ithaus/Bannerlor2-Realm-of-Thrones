@@ -55188,3 +55188,15 @@ z AppTick po starcie misji): paski ukryte bez linii widzenia i w scenach cywilny
 Klucz: NewSkins299 + styl B; Off/koniec misji = zapisy z powrotem.
 **Ryzyko / co sprawdzic:** test bitwy (bieg-bitwa -Battles) - nie uruchamiany w tej paczce (zakaz uruchamiania gry). Log "Misja B (299r3)".
 **Status:** NIE WGRANE (galaz w-toku/b299r3-misja)
+
+### 299r3-misja b: poprawki po recenzji (HUD i ekrany bitwy)
+**Mod:** Armoury | **Pliki:** `src/Skin299Mission*.cs`, `tools/stylB/misja/misja.py`, `Images/Misja299/6_leather_iron` (przegenerowane).
+**Zmiana:** gorny pasek sil i herby 16 j. od gory (PositionYOffset z zapisem), tresc tablicy/konca bitwy (MainContents) 8 j. pod paskiem sil
+z herbami (MarginTop 56, dol 16), paski wroga RBM od 52 j.; nazwa strony ML 58 / szerokosc do 270 j., czcionka 30, przyciecie (nie wchodzi na
+liczby); herb w medalionie 28 j. na ciemnym polu (rogi nie wystaja); arkusz i tabliczki stron 9-slice (manifest "nine_u" w jednostkach);
+nity na ramach (arkusz, plyta HUD, pas zbroi, karty formacji, tabliczki), tloczona skora arkusza; paski RBM: rama pustego widoczna (#5a5048),
+wypelnienie wewnatrz ramy; Off ikon zbroi wraca do ostatniego koloru RBM; IsHidden przez skompilowane delegaty, czas misji zamiast
+TickCount, po 8 potknieciach paski RBM z powrotem (RbmOff); szyk co 0,4 s z tanim odrzuceniem widzetow, BrushName bez refleksji, FrameAll bez
+alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorze) - do akceptacji Jeffa (spec #8e2a1a / #3f6b2a).
+**Ryzyko / co sprawdzic:** test bitwy (bieg-bitwa -Battles) dalej nie uruchamiany (zakaz uruchamiania gry w paczce).
+**Status:** NIE WGRANE (galaz w-toku/b299r3-misja)
