@@ -442,6 +442,10 @@ def row(w, h, state='normal', seed=61, band=False, tone=1.0):
         fc = leather_plain(H, W, seed, base='#7a5826')      # 299r3 (R2-4): zaznaczenie ochra (jasny tekst > 4:1)
     elif state == 'mcmsel':
         fc = leather_plain(H, W, seed, base='#6a4a2a')      # 299r3 (R2-7): wybrany mod - jasna skora ochry
+    elif state == 'mcmparch':
+        # 299r3b (recenzja pkt 6): wybrany mod MCM - jasny pergamin B (ciemny napis daje GlobalSkin299.Ink, styl Selected)
+        fc = parchment_b(H, W, seed) * 0.92
+        fc = fc * (1 + 0.03 * fnoise(H, W, 0.8 * SS, seed + 3))[..., None]
     elif state == 'locked':
         fc = leather_plain(H, W, seed, base='#241812')
         g = fc.mean(-1, keepdims=True)
@@ -452,7 +456,7 @@ def row(w, h, state='normal', seed=61, band=False, tone=1.0):
         fc = leather_plain(H, W, seed, base=LEATHER_ROW)
     t = (yy / max(1, H - 1))[..., None]
     fc = fc * (1.06 - 0.12 * t) * tone
-    A = np.ones((H, W), np.float32) * (0.96 if state not in ('selected', 'mcmsel', 'ochre') else 1.0)
+    A = np.ones((H, W), np.float32) * (0.96 if state not in ('selected', 'mcmsel', 'mcmparch', 'ochre') else 1.0)
     # linia 1 px u dolu wygaszana na koncach (separator wiersza)
     fade = np.clip(np.minimum(xx, W - 1 - xx) / (W * 0.12), 0, 1)
     line = band01(H - 1 - yy, 0.5 * SS, 1.5 * SS) * fade
@@ -461,7 +465,10 @@ def row(w, h, state='normal', seed=61, band=False, tone=1.0):
     if band:
         # naglowek grupy: mosiezna listwa dolna + cien od gory
         fc = fc * (1 - 0.25 * np.clip(1 - yy / (6 * SS), 0, 1))[..., None]
-    if state in ('selected', 'mcmsel'):
+    if state == 'mcmparch':
+        # cien wewnetrzny u gory (pergamin wsuniety pod listwe)
+        fc = fc * (1 - 0.18 * np.clip(1 - yy / (5 * SS), 0, 1))[..., None]
+    if state in ('selected', 'mcmsel', 'mcmparch'):
         br = brass(H, W, seed + 4, 1.05)
         bar = (xx < 6 * SS)
         fc = np.where(bar[..., None], bevel_rim(br, 6 * SS - xx, -1 + 0 * xx, 0 * xx, 0.4 * SS, 1.5 * SS), fc)
@@ -978,7 +985,7 @@ def shadow_band(w, h, seed=221, a=0.45):
     return _fin(rgba(col, fx * fy * a))
 
 
-def arch_plate(w, h, seed=231, bottom_arc=0.22):
+def arch_plate(w, h, seed=231, bottom_arc=0.22, cart=None):
     """R2-7: luk nad tytulem (StdAssets tabbar_long - Options, MCM, zapis; odwrocony = belka statystyk zapisu): ciemna skora B
     w ramie zelazo+mosiadz, dolna krawedz lekko wypukla, mosiezne romby przy koncach; bez kamienia i zawijasow."""
     W, H = w * SS, h * SS
@@ -1013,7 +1020,15 @@ def arch_plate(w, h, seed=231, bottom_arc=0.22):
         y0 = int(H * 0.40 - D / 2)
         for x in (int(c + iw + lw + 10 * SS), int(W - c - iw - lw - 10 * SS - D)):
             img = put(img, rh, x, y0)
-    return _fin(drop_shadow(img, 0, 2 * SS, 3 * SS, 0.5))
+    out = _fin(drop_shadow(img, 0, 2 * SS, 3 * SS, 0.5))
+    if cart:
+        # 299r3b (recenzja pkt 6): kartusz za tabliczka tytulu (tabbar_long_namebox 434x47 lezy na nim) - widac wklesle konce z rombami
+        # i mosiezna rame wokol napisu; cart = (x, y, szer, wys) jako ulamki regionu
+        fx, fy, fw, fh = cart
+        cw, ch = int(round(w * fw)), int(round(h * fh))
+        ct = drop_shadow(cartouche(cw, ch, seed=seed + 9, ends=True, ears=True, notch=0.7, rhomb_gap=6), K, 2 * K, 3 * K, 0.5)
+        out = put(out, ct, int(round(w * fx * K - ct.shape[1] / 2.0)), int(round(h * fy * K)))
+    return out
 
 
 def top_band(w, h, seed=241, rail_y=0.84):
@@ -1084,3 +1099,43 @@ def tip_bar(w, h, seed=91):
         for x in (int(2 * SS), int(W - 2 * SS - D)):
             img = put(img, rivet(D, 'brass', seed), x, int((H - D) / 2))
     return _fin(img)
+
+
+def esc_plate(w, h, seed=16, frame_px=38, stitch_px=30):
+    """299r3b (recenzja pkt 4, R2-2): plyta menu Esc (SPGeneral EscapeMenu escape_panel 544x731, region 2x): gladka ciemna skora
+    z lekkim swiatlem od gory, rama zelazo 10 px + mosiezna listwa 3 px z kutymi narozami, przeszycie nicia 1 px wzdluz ramy
+    i mosiezny kartusz na gornej krawedzi (tabliczka nad przyciskami - napis daje kod menu). Przyciski zaczynaja sie 100 px od gory."""
+    base = canvas(w, h, seed=seed, cell_px=168, vign=0.30, band=0)
+    W, H = w * SS, h * SS
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    # swiatlo od gory (plyta nie plaska) i przeszycie
+    t = np.clip(1 - yy / (H * 0.55), 0, 1) ** 2
+    lightm = rgba(np.broadcast_to(hexc('#6a4a2c'), (H, W, 3)).astype(np.float32), t * 0.16)
+    d, nx, ny = sdf_rrect(W, H, 3 * SS)
+    g = stitch_px * SS
+    horiz = np.minimum(yy, H - 1 - yy) < np.minimum(xx, W - 1 - xx)
+    run = np.where(horiz, xx, yy)
+    dash = (np.mod(run, 9.0 * SS) < 5.5 * SS).astype(np.float32)
+    th = band01(np.abs(d - g), -0.5, 0.75 * SS) * dash
+    holes = band01(np.abs(d - g), -0.5, 1.1 * SS) * (1 - dash) * 0.6
+    st = np.zeros((H, W, 4), np.float32)
+    st = over(st, rgba(np.broadcast_to(hexc('#0a0604'), (H, W, 3)).astype(np.float32), holes))
+    st = over(st, rgba(np.broadcast_to(hexc('#8a6a3e'), (H, W, 3)).astype(np.float32), th * 0.85))
+    out = over(base, _fin(over(lightm, st)))
+    out = over(out, frame(w, h, frame_px, 'iron', seed=seed + 3))
+    cw, ch = int(round(w * 0.40)), int(round(32 * w / 544.0))
+    ct = drop_shadow(cartouche(cw, ch, seed=seed + 5, ends=True, ears=True, notch=0.7, rhomb_gap=6), K, 2 * K, 4 * K, 0.6)
+    # ozdoba kartusza (nie pusta szczelina): mosiezna podzialka z rombem srodkowym i dwoma malymi
+    OW, OH = int(cw * 0.62) * SS, ch * SS
+    oy, ox = np.mgrid[0:OH, 0:OW].astype(np.float32) + 0.5
+    cy, cx = OH / 2.0, OW / 2.0
+    fade = np.clip(1 - np.abs(ox - cx) / (OW / 2.0), 0, 1) ** 0.7
+    m = band01(np.abs(oy - cy), -0.5, 0.9 * SS * (w / 544.0)) * fade
+    for (rx, rr) in ((cx, OH * 0.26), (cx - OW * 0.22, OH * 0.12), (cx + OW * 0.22, OH * 0.12)):
+        m = np.maximum(m, np.clip(rr - (np.abs(ox - rx) + np.abs(oy - cy)) + 0.5, 0, 1))
+    orn = drop_shadow(emboss_glyph(np.zeros((OH, OW, 4), np.float32), m, depth=SS), SS, SS, SS, 0.6)
+    orn = _fin(orn)
+    py = int(round(4 * w / 544.0 * K)) + (ct.shape[0] - orn.shape[0]) // 2 - int(K)
+    out = put(out, ct, int(round((w * K - ct.shape[1]) / 2.0)), int(round(4 * w / 544.0 * K)))
+    out = put(out, orn, int(round((w * K - orn.shape[1]) / 2.0)), py)
+    return out

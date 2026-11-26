@@ -85,17 +85,17 @@ namespace Armoury
             var bf = UIResourceManager.BrushFactory;
             if (!on || bf == null || _assets == null || _recs.Count == 0)
             {
-                if (_layerRecs.Count > 0 || _inkRecs.Count > 0 || _fixRecs.Count > 0) InkRestore(on ? "brak warstwy G0" : "Off");
+                if (_layerRecs.Count > 0 || _inkRecs.Count > 0 || _fixRecs.Count > 0 || _addedStyles.Count > 0) InkRestore(on ? "brak warstwy G0" : "Off");
                 return;
             }
             if (ReferenceEquals(bf, _inkFactory) && _inkGen == _recsGen) return;
             if (!ReferenceEquals(bf, _inkFactory) && _inkFactory != null)
             {
                 // nowy BrushFactory (Refresh) - stare pedzle nieuzywane, zapis zapominamy
-                _layerRecs.Clear(); _inkRecs.Clear(); _fixRecs.Clear();
+                _layerRecs.Clear(); _inkRecs.Clear(); _fixRecs.Clear(); _addedStyles.Clear();
                 Log.Info(P + "BrushFactory przeladowany - tony i kolory nakladane od nowa.");
             }
-            else if (_layerRecs.Count > 0 || _inkRecs.Count > 0 || _fixRecs.Count > 0) InkRestore("zmiana fal", true);
+            else if (_layerRecs.Count > 0 || _inkRecs.Count > 0 || _fixRecs.Count > 0 || _addedStyles.Count > 0) InkRestore("zmiana fal", true);
             _inkFactory = bf;
             _inkGen = _recsGen;
             var ours = new HashSet<Sprite>();
@@ -175,7 +175,7 @@ namespace Armoury
             try { fixes = FixBrushes(bf); } catch (Exception e) { Log.Error("GlobalSkin299.FixBrushes", e); }
             Log.Info(P + "pedzle: " + layers + " warstw z sprite'ami B bez gaszenia (nasycenie/jasnosc ROT; " + styles + " stanow przesunietych; przyciski neutralne"
                      + " z barwa 0 i kolorem bialym: " + tinted + "), " + inks + " kolorow tytulow/przyciskow (G1), " + fixes + " poprawek warstw 299r3"
-                     + " (sprite'y B w miejsce wykluczonych z nazwy, zwoj powiadomien bez przyciemnienia).");
+                     + " (sprite'y B w miejsce wykluczonych z nazwy bez nakladki kamienia, MCM: wybrany mod na pergaminie z ciemnym napisem, zwoj powiadomien bez przyciemnienia).");
         }
 
         // ------------------------------------------------------------ 299r3: poprawki warstw pedzli (z zapisem i cofaniem)
@@ -196,12 +196,18 @@ namespace Armoury
             internal StyleLayer Style;
             internal Sprite Sprite;
             internal float ColorFactor, Sat;
+            internal Color Col;
             internal BrushOverlayMethod Overlay;
             internal bool[] Flags;
         }
 
+        // 299r3b (recenzja pkt 6): style dodane do pedzli (MCM.Item.Name "Selected") - przy cofaniu usuwane
+        private sealed class AddedStyle { internal Brush Brush; internal string Name; }
+        private static readonly List<AddedStyle> _addedStyles = new List<AddedStyle>();
+        private static readonly Color McmSelInk = Color.ConvertStringToColor("#2A1A0CFF");
+
         private static readonly List<FixRec> _fixRecs = new List<FixRec>();
-        private static readonly string[] FixFlagNames = { "_isSpriteChanged", "_isColorFactorChanged", "_isSaturationFactorChanged", "_isOverlayMethodChanged" };
+        private static readonly string[] FixFlagNames = { "_isSpriteChanged", "_isColorFactorChanged", "_isSaturationFactorChanged", "_isOverlayMethodChanged", "_isColorChanged" };
         private static System.Reflection.FieldInfo[] _fixFlagFields;
 
         private static bool[] FixFlags(StyleLayer sl)
@@ -235,13 +241,16 @@ namespace Armoury
                     string dst;
                     if (own != null && L.Sprite != null && L.Sprite.Name != null && SpriteRemap.TryGetValue(L.Sprite.Name, out dst) && own.TryGetValue(dst, out to))
                     {
-                        _fixRecs.Add(new FixRec { Layer = L, Sprite = L.Sprite, ColorFactor = L.ColorFactor, Sat = L.SaturationFactor, Overlay = L.OverlayMethod });
+                        _fixRecs.Add(new FixRec { Layer = L, Sprite = L.Sprite, ColorFactor = L.ColorFactor, Sat = L.SaturationFactor, Col = L.Color, Overlay = L.OverlayMethod });
                         L.Sprite = to;
+                        // 299r3b (recenzja pkt 1): Collapsible.ButtonBrush ma OverlayMethod CoverWithTexture + stone_texture_continuous -
+                        // bez wylaczenia kamien zostaje na naszej plycie B
+                        L.OverlayMethod = BrushOverlayMethod.None;
                         n++;
                     }
                     if (scroll && b.Name == "GameNotification" && L.Sprite != null && L.Sprite.Name == "notification_popup_9")
                     {
-                        _fixRecs.Add(new FixRec { Layer = L, Sprite = L.Sprite, ColorFactor = L.ColorFactor, Sat = L.SaturationFactor, Overlay = L.OverlayMethod });
+                        _fixRecs.Add(new FixRec { Layer = L, Sprite = L.Sprite, ColorFactor = L.ColorFactor, Sat = L.SaturationFactor, Col = L.Color, Overlay = L.OverlayMethod });
                         L.OverlayMethod = BrushOverlayMethod.None;
                         L.ColorFactor = 1f;
                         L.SaturationFactor = 0f;
@@ -253,10 +262,59 @@ namespace Armoury
                         var sl = st != null ? st.GetLayer(L.Name) : null;
                         if (sl == null || sl.Sprite == null || sl.Sprite.Name == null) continue;
                         if (!SpriteRemap.TryGetValue(sl.Sprite.Name, out dst) || !own.TryGetValue(dst, out to)) continue;
-                        _fixRecs.Add(new FixRec { Style = sl, Sprite = sl.Sprite, ColorFactor = sl.ColorFactor, Sat = sl.SaturationFactor, Overlay = sl.OverlayMethod, Flags = FixFlags(sl) });
+                        _fixRecs.Add(new FixRec { Style = sl, Sprite = sl.Sprite, ColorFactor = sl.ColorFactor, Sat = sl.SaturationFactor, Col = sl.Color, Overlay = sl.OverlayMethod, Flags = FixFlags(sl) });
                         sl.Sprite = to;
+                        if (sl.OverlayMethod != BrushOverlayMethod.None) sl.OverlayMethod = BrushOverlayMethod.None;   // styl z wlasna nakladka kamienia
                         n++;
                     }
+                }
+            }
+            if (_recs.ContainsKey("mcm_entry_selected")) n += FixMcm(bf);
+            return n;
+        }
+
+        /// <summary>299r3b (recenzja pkt 6, R2-7): wybrany mod MCM - pergamin B bez pomaranczowej barwy pedzla (styl Selected: Color #FFC349,
+        /// ColorFactor 1.3 -> bialy, 1) i ciemny napis (MCM.Item.Name nie ma stylu Selected - dodajemy kopie Default z ciemnym kolorem;
+        /// ButtonWidget z UpdateChildrenStates przekazuje stan Selected napisowi).</summary>
+        private static int FixMcm(BrushFactory bf)
+        {
+            int n = 0;
+            Brush b;
+            try { b = bf.GetBrush("MCM.Setting.Item"); } catch { b = null; }
+            if (b != null && b.Name == "MCM.Setting.Item")
+            {
+                var st = b.GetStyle("Selected");
+                foreach (var L in b.Layers)
+                {
+                    var sl = st != null && L != null ? st.GetLayer(L.Name) : null;
+                    if (sl == null || sl.Sprite == null || sl.Sprite.Name != "mcm_entry_selected") continue;
+                    _fixRecs.Add(new FixRec { Style = sl, Sprite = sl.Sprite, ColorFactor = sl.ColorFactor, Sat = sl.SaturationFactor, Col = sl.Color, Overlay = sl.OverlayMethod, Flags = FixFlags(sl) });
+                    sl.Color = new Color(1f, 1f, 1f, sl.Color.Alpha);
+                    sl.ColorFactor = 1f;
+                    n++;
+                }
+            }
+            Brush t;
+            try { t = bf.GetBrush("MCM.Item.Name"); } catch { t = null; }
+            if (t != null && t.Name == "MCM.Item.Name" && t.DefaultStyle != null)
+            {
+                var sel = t.GetStyle("Selected");
+                if (sel == null)
+                {
+                    sel = new Style(t.Layers);
+                    sel.DefaultStyle = t.DefaultStyle;
+                    sel.FillFrom(t.DefaultStyle);
+                    sel.Name = "Selected";
+                    sel.FontColor = new Color(McmSelInk.Red, McmSelInk.Green, McmSelInk.Blue, t.DefaultStyle.FontColor.Alpha);
+                    t.AddStyle(sel);
+                    _addedStyles.Add(new AddedStyle { Brush = t, Name = "Selected" });
+                    n++;
+                }
+                else
+                {
+                    _inkRecs.Add(new InkRec { Style = sel, Color = sel.FontColor });
+                    sel.FontColor = new Color(McmSelInk.Red, McmSelInk.Green, McmSelInk.Blue, sel.FontColor.Alpha);
+                    n++;
                 }
             }
             return n;
@@ -273,10 +331,12 @@ namespace Armoury
                     if (r.Layer != null)
                     {
                         r.Layer.Sprite = r.Sprite; r.Layer.ColorFactor = r.ColorFactor; r.Layer.SaturationFactor = r.Sat; r.Layer.OverlayMethod = r.Overlay;
+                        r.Layer.Color = r.Col;
                     }
                     else if (r.Style != null)
                     {
-                        r.Style.Sprite = r.Sprite;
+                        // wartosci sprzed zmiany (settery stawiaja flagi nadpisania - przywracane nizej)
+                        r.Style.Sprite = r.Sprite; r.Style.ColorFactor = r.ColorFactor; r.Style.Color = r.Col; r.Style.OverlayMethod = r.Overlay;
                         if (r.Flags != null && _fixFlagFields != null)
                             for (int k = 0; k < r.Flags.Length && k < _fixFlagFields.Length; k++)
                                 if (_fixFlagFields[k] != null) _fixFlagFields[k].SetValue(r.Style, r.Flags[k]);
@@ -286,6 +346,11 @@ namespace Armoury
                 catch (Exception e) { Log.Error("GlobalSkin299.FixRestore", e); }
             }
             _fixRecs.Clear();
+            for (int i = _addedStyles.Count - 1; i >= 0; i--)
+            {
+                try { _addedStyles[i].Brush.RemoveStyle(_addedStyles[i].Name); n++; } catch (Exception e) { Log.Error("GlobalSkin299.FixRestore styl", e); }
+            }
+            _addedStyles.Clear();
             return n;
         }
 
@@ -332,7 +397,7 @@ namespace Armoury
 
         internal static void InkRestore(string why, bool quiet = false)
         {
-            if (_layerRecs.Count == 0 && _inkRecs.Count == 0 && _fixRecs.Count == 0) return;
+            if (_layerRecs.Count == 0 && _inkRecs.Count == 0 && _fixRecs.Count == 0 && _addedStyles.Count == 0) return;
             bool sameFactory = ReferenceEquals(UIResourceManager.BrushFactory, _inkFactory);
             int n = 0;
             if (sameFactory)
@@ -361,7 +426,7 @@ namespace Armoury
                 }
                 n += FixRestore();
             }
-            _layerRecs.Clear(); _inkRecs.Clear(); _fixRecs.Clear();
+            _layerRecs.Clear(); _inkRecs.Clear(); _fixRecs.Clear(); _addedStyles.Clear();
             _inkFactory = null; _inkGen = -1;
             if (!quiet) Log.Info(P + "pedzle przywrocone (" + n + " zmian, " + why + ").");
         }

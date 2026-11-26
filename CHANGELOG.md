@@ -55187,3 +55187,15 @@ Ekran rekrutacji ma byc pelny.
 - **R2-8:** zwoj powiadomien notification_popup_9 = pergamin B z mosiezna listwa (Ink wylacza nakladke paper_texture_tile i ColorFactor 0.45 pedzla GameNotification, z cofaniem); belka dymka tooltip_frame = zelazo z mosiezna listwa i nitami.
 **Ryzyko / co sprawdzic:** zdjecia on/off: barter (lista cala), Esc misji, opcje/MCM/zapis (luk, pas, Delete), Banner Builder (lista Background, kafle, probki), zwoj powiadomien. Pamiec atlasow ok. 136 MB (bylo ok. 114 MB, 161 sprite'ow; top_header 2x we wlasnym pliku, skrzynki werbunku 1x). Log: "poprawek warstw 299r3".
 **Status:** NIE WGRANE (runda 3, do scalenia)
+
+## 299r3-glob-sprite (poprawki po recenzji c263096c) - Armoury (tools/stylB/globalna: spec.py, rysuj.py, gen_globalna.py; Images/Global299; GlobalSkin299.Ink.cs)
+- **Banner Builder (R2-6, pkt 1):** remap Collapsible.ButtonBrush wylacza nakladke kamienia (OverlayMethod None na warstwie i stylach z wlasna nakladka), z cofaniem (FixRec zapisuje teraz tez Color; styl przywracany w calosci + flagi).
+- **Rozmyte srodki 9-slice (pkt 2-3):** notification_popup_9 srodek 460 px (byl 16; pelne 1185 w 2x nie miesci sie w arkuszu 2048 - zwoj 600-1020 px nie jest juz rozciagany), panel_background_9 srodek 360, panel_dent_9 300, esc_menu_frame_canvas_9 360x160 (gen_globalna: c=(szer, wys)). Bez slojow na gladkiej skorze.
+- **Plyta Esc (R2-2, pkt 4):** nowa R.esc_plate - rama zelazo 10 px + mosiadz 3 px z kutymi narozami, przeszycie nicia, swiatlo od gory, mosiezny kartusz z ozdoba na gornej krawedzi. Napisu tytulu NIE ma (tekst daje kod menu - poza zakresem paczki). Brak przyciskow w Esc misji nadal bez dowodu - potrzebne zdjecie misja-esc / -off z autotestu (R2-69).
+- **Hierarchia przyciskow (R2-3, pkt 5):** glowny: pole czarnego zelaza x1.42, mosiadz x1.62 - mediana 52/39/28 (Cancel 43/26/16; bylo 37/27/19 ciemniej niz Cancel).
+- **MCM (R2-7, pkt 6):** wybrany mod = jasny pergamin B + mosiezna listwa z lewej; Ink zeruje barwe stylu Selected pedzla MCM.Setting.Item (Color bialy, ColorFactor 1) i dodaje styl Selected pedzla MCM.Item.Name z ciemnym napisem #2A1A0C (usuwany przy cofaniu). Luk Opcji/MCM/zapisu (tabbar_long) z kartuszem za tabliczka tytulu (wklesle konce z rombami i uszy).
+- **Barter (R2-1, pkt 7):** box naglowka kategorii symetryczny 29/34/29/33 (ten sam sprite odbity w prawym panelu - tylko symetria daje ten sam obrys w obu): odchylka 5 px z kazdej strony zamiast 10 z lewej.
+- **Ostrosc 4K (pkt 8):** SPRecruitment left_dent / right_dent i SPScoreboard tournament_canvas jako wlasny 9-slice (24 px) w 2x - mosiezna listwa ostra (gen_globalna: tryb nine dla sprite'a gry bez 9-slice z nine_px).
+- Atlas: 210 sprite'ow, 15 arkuszy, md5 pliku i pikseli zgodne; pamiec RGBA ok. 151 MB (bylo 136 - wieksze srodki 2x).
+**Ryzyko:** frame_small_9 (cienka obwodka pola edycji) uzywaja tez ramki herbow 55x55 w Krolestwie/Klanach/Dyplomacji (s624-krol-encyk); panel_background_9 / panel_dent_9 tez poza Banner Builderem. Ink.cs korzysta z _assets.Own, _recs, _recsGen z GlobalSkin299.cs (glob-uklad).
+**Status:** NIE WGRANE (runda 3, do scalenia)

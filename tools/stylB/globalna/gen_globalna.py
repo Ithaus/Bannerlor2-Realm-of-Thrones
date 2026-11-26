@@ -101,7 +101,10 @@ def region_of(e, gw, gh, gnine):
     m = e['mode']
     if m == 'nine':
         if gnine is None:
-            raise ValueError(e['name'] + ': tryb nine, a gra nie ma 9-slice')
+            # 299r3b (recenzja pkt 8): sprite gry bez 9-slice dostaje wlasny 9-slice (nine_px) - brzegi 2x ostre, srodek rozciagany
+            if not e.get('nine_px'):
+                raise ValueError(e['name'] + ': tryb nine, a gra nie ma 9-slice')
+            gnine = tuple(e['nine_px'])
         l, r, t, b = gnine
         if e.get('nine_px'):
             # 299r2 (recenzja pkt 6): wlasny 9-slice szerszy niz gry - grubszy obrys zelaza w nierozciaganych brzegach (C# wpisuje nine z manifestu)
@@ -110,6 +113,9 @@ def region_of(e, gw, gh, gnine):
         if c == 'full':
             # srodek w pelnym rozmiarze gry (plotno z krata - rozciaganie rozmyloby wzor)
             return gw, gh, [l, r, t, b]
+        if isinstance(c, (tuple, list)):
+            # 299r3b (recenzja pkt 3): srodek (szer, wys) w px gry - gladka skora rozciagana blisko 1:1 (bez slojow)
+            return l + r + int(c[0]), t + b + int(c[1]), [l, r, t, b]
         cw = c
         ch = c if c <= 64 else int(round(c * max(1, gh - t - b) / max(1, gw - l - r)))
         rw, rh = min(gw, l + r + cw) if c <= 64 else l + r + cw, min(gh, t + b + ch) if c <= 64 else t + b + ch
