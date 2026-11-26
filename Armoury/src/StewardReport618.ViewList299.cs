@@ -130,6 +130,9 @@ namespace Armoury
             return null;
         }
 
+        /// <summary>Recenzja 299: okno Diplomacy pokazane (GenericInterface._isShown) - bez tego zdjecie samej mapy po 2 s.</summary>
+        private static bool DiploShown299() { return _v299Obj != null && Equals(RGet299(_v299Obj, "_isShown"), true); }
+
         private static void DiploClose299()
         {
             var o = _v299Obj;
@@ -448,6 +451,57 @@ namespace Armoury
             });
             l.Add(v);
 
+            // BK - zakladki Banner Kings w ekranie rodu (ClanManagementMixin: SelectCourt, SelectDemesne)
+            v = V299("bk", "rod", null, () =>
+            {
+                if (RType299("BannerKings.UI.UIManager") == null) return "brak BannerKings";
+                return PushState299<ClanState>();
+            }, () => PopIf299("ClanState"), 2.5f, () => ActiveName299() == "ClanState" && ClanVm624() != null);
+            foreach (var t in new[] { new[] { "dwor", "SelectCourt" }, new[] { "domena", "SelectDemesne" } })
+            {
+                string cmd = t[1];
+                v.Extras.Add(new Extra299
+                {
+                    Name = t[0], Wait = 1.5f, Act = () =>
+                    {
+                        var vm = ClanVm624() as ViewModel;
+                        if (vm == null || ActiveName299() != "ClanState") return "brak VM ekranu rodu";
+                        vm.ExecuteCommand(cmd, new object[0]);
+                        return null;
+                    }
+                });
+            }
+            l.Add(v);
+            // BK - przyciski Banner Kings w ekranie postaci (CharacterDeveloperMixin: OpenEducation, OpenFaith; zamkniecie CloseEducation/CloseFaith)
+            v = V299("bk", "postac", null, () =>
+            {
+                if (RType299("BannerKings.UI.UIManager") == null) return "brak BannerKings";
+                return PushState299<CharacterDeveloperState>();
+            }, () =>
+            {
+                var vm = ClanVm624() as ViewModel;
+                if (vm != null && ActiveName299() == "CharacterDeveloperState")
+                {
+                    try { vm.ExecuteCommand("CloseEducation", new object[0]); vm.ExecuteCommand("CloseFaith", new object[0]); } catch (Exception e) { Stumble("Views299 bk-postac zamkniecie", e); }
+                }
+                PopIf299("CharacterDeveloperState");
+            }, 2.5f, () => ActiveName299() == "CharacterDeveloperState" && ClanVm624() != null);
+            foreach (var t in new[] { new[] { "edukacja", "OpenEducation" }, new[] { "wiara", "OpenFaith" } })
+            {
+                string cmd = t[1];
+                v.Extras.Add(new Extra299
+                {
+                    Name = t[0], Wait = 1.5f, Act = () =>
+                    {
+                        var vm = ClanVm624() as ViewModel;
+                        if (vm == null || ActiveName299() != "CharacterDeveloperState") return "brak VM ekranu postaci";
+                        vm.ExecuteCommand(cmd, new object[0]);
+                        return null;
+                    }
+                });
+            }
+            l.Add(v);
+
             // BK okna bez osady
             foreach (var t in new[] { new[] { "kultury", "cultures" }, new[] { "religie", "religions" }, new[] { "gildia", "guild" }, new[] { "start-kampanii", "campaignStart" }, new[] { "start-religii", "religionStart" } })
             {
@@ -464,7 +518,7 @@ namespace Armoury
                 if (c == null && _v299Lord != null) c = _v299Lord.Clan;
                 if (c == null) { var lord = Lord299(); c = lord != null ? lord.Clan : null; }
                 return Diplo299("DonateGoldInterface", "ShowInterface", c);
-            }, DiploClose299, 2.0f));
+            }, DiploClose299, 2.0f, DiploShown299));
             l.Add(V299("dipl", "nadanie-lenna", null, () =>
             {
                 Hero h = null;
@@ -472,18 +526,18 @@ namespace Armoury
                 if (k != null) foreach (var x in k.Clans) if (x != null && x != Clan.PlayerClan && x.Leader != null && x.Leader.IsAlive) { h = x.Leader; break; }
                 if (h == null) h = _v299Lord ?? Lord299();
                 return Diplo299("GrantFiefInterface", "ShowFiefInterface", h);
-            }, DiploClose299, 2.0f));
+            }, DiploClose299, 2.0f, DiploShown299));
             l.Add(V299("dipl", "buntownicy", null, () =>
             {
                 var k = Clan.PlayerClan != null && Clan.PlayerClan.Kingdom != null ? Clan.PlayerClan.Kingdom : OtherKingdom299(false) ?? OtherKingdom299(true);
                 return Diplo299("RebelFactionsInterface", "ShowInterface", k);
-            }, DiploClose299, 2.0f));
+            }, DiploClose299, 2.0f, DiploShown299));
             l.Add(V299("dipl", "wojna", null, () =>
             {
                 var k = OtherKingdom299(true);
                 if (k == null) return "brak krolestwa w wojnie z graczem";
                 return Diplo299("DetailWarViewInterface", "ShowInterface", k);
-            }, DiploClose299, 2.0f));
+            }, DiploClose299, 2.0f, DiploShown299));
 
             // BetterEconomy - ksiega gospodarki (to samo co skrot Ctrl+Shift+M)
             l.Add(V299("bee", "ksiega", null, () =>
@@ -590,6 +644,12 @@ namespace Armoury
                 PartyScreenHelper.OpenScreenAsLoot(LootTroops299(), TroopRoster.CreateDummyTroopRoster(), new TextObject("{=!}Captured on the road (autotest 299)"), 100);
                 return null;
             }, () => { if (ActiveName299() == "PartyState") PartyScreenHelper.CloseScreen(false, true); }, 2.5f, () => ActiveName299() == "PartyState"));
+            l.Add(V299("druzyna", "wymiana", "town", () =>
+            {
+                PartyScreenHelper.OpenScreenWithDummyRosterWithMainParty(LootTroops299(), TroopRoster.CreateDummyTroopRoster(), new TextObject("{=!}Companions' warband (autotest 299)"), 100,
+                    (lm, lp, rm, rp, ll, rl) => new Tuple<bool, TextObject>(true, null), (lo, lm, lp, ro, rm, rp, fc) => { }, (ch, ty, sd, lo) => true);
+                return null;
+            }, () => { if (ActiveName299() == "PartyState") PartyScreenHelper.CloseScreen(false, true); }, 2.5f, () => ActiveName299() == "PartyState"));
             l.Add(V299("druzyna", "zaloga", "town", () =>
             {
                 var st = Settlement.CurrentSettlement;
@@ -618,9 +678,29 @@ namespace Armoury
                 PortStateHelper.OpenAsTrade(st.Town);
                 return null;
             }, () => PopIf299("PortState"), 3.0f, () => ActiveName299() == "PortState"));
+            l.Add(V299("port", "flota", "town", () =>
+            {
+                var st = Settlement.CurrentSettlement;
+                if (st == null || !Equals(RGet299(st, "HasPort"), true)) return "miasto bez portu albo brak NavalDLC";
+                var ships = PartyBase.MainParty != null ? PartyBase.MainParty.Ships : null;
+                if (ships == null || ships.Count == 0) return "druzyna gracza bez statkow (flota pusta)";
+                PortStateHelper.OpenAsManageFleet(new MBList<TaleWorlds.CampaignSystem.Naval.Ship>());
+                return null;
+            }, () => PopIf299("PortState"), 3.0f, () => ActiveName299() == "PortState"));
+            l.Add(V299("osada", "port-menu", "town", () => Go624("port_menu") ? null : "menu port_menu nie weszlo (miasto bez portu albo brak NavalDLC; teraz " + (Cur624() ?? "-") + ")", () => Go624("town"), 2.0f));
+            l.Add(V299("osada", "lochy", "town", () => Go624("town_keep_dungeon") ? null : "menu town_keep_dungeon nie weszlo (teraz " + (Cur624() ?? "-") + ")", () => Go624("town"), 2.0f));
 
             // ============================================================ ZAMEK, WIES, KRYJOWKA
             l.Add(V299("osada", "zamek", "castle", () => Go624("castle") ? null : "menu castle nie weszlo", null, 2.0f));
+            l.Add(V299("osada", "zamek-lochy", "castle", () => Go624("castle_dungeon") ? null : "menu castle_dungeon nie weszlo (teraz " + (Cur624() ?? "-") + ")", () => Go624("castle"), 2.0f));
+            l.Add(V299("osada", "zamek-werbunek", "castle", () =>
+            {
+                var mc = Campaign.Current.CurrentMenuContext;
+                if (mc == null) return "brak MenuContext";
+                mc.OpenRecruitVolunteers();
+                return null;
+            }, () => { var c = MenuViewContext299(); if (c != null && RGet299(c, "_menuRecruitVolunteers") != null) RCallOk299(c, "CloseRecruitVolunteers"); },
+                2.0f, () => { var c = MenuViewContext299(); return c != null && RGet299(c, "_menuRecruitVolunteers") != null; }));
             l.Add(V299("osada", "wies", "village", () => Go624("village") ? null : "menu village nie weszlo", null, 2.0f));
             l.Add(V299("bk", "majatki", "village", () => BkWindow299("estates"), () => CloseBk624(), 2.5f));
             l.Add(V299("bk", "projekt-wsi", "village", () => BkWindow299("vilage_project"), () => CloseBk624(), 2.5f));

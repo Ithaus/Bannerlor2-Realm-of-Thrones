@@ -69,7 +69,7 @@ namespace Armoury
         private static List<MStep299> _m299Steps, _m299Watch;
         private static int _m299I, _m299Phase, _m299OpenTick, _m299OpenFrame;
         private static float _m299Clock, _m299Acc, _m299At, _m299PhaseAt, _m299Start;
-        private static bool _m299Ok;
+        private static bool _m299Ok, _m299RbmToggled, _m299OffOn;
         private static MStep299 _m299Watching;
         private static readonly Steady623 _m299Drawn = new Steady623();
         private static readonly HashSet<string> _m299Done = new HashSet<string>();
@@ -94,6 +94,7 @@ namespace Armoury
         private static void MissionEnd299(ShotMission299 b, string why)
         {
             if (_m299 == null || !ReferenceEquals(b, _m299)) return;
+            OffBack299();
             if (_m299Steps != null)
             {
                 for (int i = _m299I; i < _m299Steps.Count; i++)
@@ -114,6 +115,8 @@ namespace Armoury
 
         private static void MissionGameEnd299()
         {
+            OffBack299();
+            MenuOffBack299();
             _m299 = null; _m299Steps = null; _m299Watch = null; _m299Watching = null;
         }
 
@@ -152,7 +155,8 @@ namespace Armoury
             if (battle)
                 l.Add(new MStep299
                 {
-                    Name = "szyk", Wait = 0.6f, Limit = 45f,
+                    // recenzja 299: Quick - okno ma ok. 2 s, a "spokojne klatki" w bitwie 4K zwykle nie przechodza (zapas 5 s) - zdjecie po 5 klatkach / 250 ms, najpozniej 850 ms
+                    Name = "szyk", Quick = true, Limit = 45f,
                     When = m =>
                     {
                         if (m.IsDeploymentFinished) return true;   // Act powie, ze za pozno
@@ -173,6 +177,29 @@ namespace Armoury
                     foreach (var b in m.MissionBehaviors) if (b != null && (b.GetType().Namespace ?? "").StartsWith("RBM", StringComparison.Ordinal)) rbm.Add(b.GetType().Name);
                     Log.Info(P299 + _m299Kind + ": widoki RBM w misji (" + rbm.Count + "): " + (rbm.Count > 0 ? string.Join(", ", rbm.ToArray()) : "brak") + ".");
                     return null;
+                }
+            });
+            // RBM: pasek stanu oddzialow (UnitStatusMissionView, wlaczany Ctrl+H) - jedyny przelaczany widok RBM; pancerz i statystyki RBM sa stale w HUD
+            l.Add(new MStep299
+            {
+                Name = "rbm-status", Wait = 1.2f, Limit = 20f,
+                When = m => m.IsDeploymentFinished || Beh299(m, "DeploymentMissionController") == null,
+                Act = m =>
+                {
+                    var u = Beh299(m, "UnitStatusMissionView");
+                    var vm = u != null ? RGet299(u, "_dataSource") : null;
+                    if (vm == null) return "brak RBM UnitStatusMissionView (pasek stanu oddzialow)";
+                    if (!RCallOk299(vm, "ToggleVisibility")) return "brak UnitStatusVM.ToggleVisibility";
+                    _m299RbmToggled = true;
+                    return null;
+                },
+                Undo = m =>
+                {
+                    if (!_m299RbmToggled) return;
+                    _m299RbmToggled = false;
+                    var u = Beh299(m, "UnitStatusMissionView");
+                    var vm = u != null ? RGet299(u, "_dataSource") : null;
+                    if (vm != null) RCallOk299(vm, "ToggleVisibility");
                 }
             });
             if (battle)
@@ -247,8 +274,9 @@ namespace Armoury
 
         private static object EscBeh299(Mission m)
         {
+            // recenzja 299: tylko menu Esc (MissionEscapeMenuView) - te sama prywatna metode maja opcje w misji (otwiera opcje i pauzuje) i BoundaryCrossingView
             foreach (var b in m.MissionBehaviors)
-                if (b != null && RMethod299(b.GetType(), "OnEscapeMenuToggled", 1) != null) return b;
+                if (b is TaleWorlds.MountAndBlade.View.MissionViews.MissionEscapeMenuView && RMethod299(b.GetType(), "OnEscapeMenuToggled", 1) != null) return b;
             return null;
         }
 
@@ -289,6 +317,7 @@ namespace Armoury
             catch (Exception e)
             {
                 Stumble("MissionStep299", e);
+                OffBack299();
                 var s = _m299Watching ?? (_m299Steps != null && _m299I < _m299Steps.Count ? _m299Steps[_m299I] : null);
                 if (s != null) { SkipM299(s.Name, "wyjatek " + e.GetType().Name); try { if (s.Undo != null) s.Undo(m); } catch { } }
                 if (_m299Watching != null) _m299Watching = null; else _m299I++;
@@ -340,6 +369,9 @@ namespace Armoury
                     _m299OpenTick = Environment.TickCount; _m299OpenFrame = _frame623;
                     _m299Drawn.Reset();
                     return;
+                case 2:
+                    ShootOff299(m, s);
+                    return;
                 default:
                     Shoot299(m, s, false);
                     return;
@@ -371,7 +403,35 @@ namespace Armoury
             if (watch && s.When != null && s.Name == "rozmowa" && !s.When(m)) { SkipM299(s.Name, "rozmowa skonczona przed zdjeciem"); EndStep299(m, s, watch); return; }
             Log.Info(P299 + "zdjecie " + kind + " (ekran " + TopNote299() + ", tryb misji " + m.Mode + (_m299 != null ? ", zabitych " + _m299.Kills : "") + ")" + _m299Drawn.Note + ": " + Shot(kind) + ".");
             _m299Done.Add(kind);
+            // recenzja 299: -off (warstwa globalna wylaczona) takze w misji - kroki zwykle (nie Quick, nie obserwowane: okno trwa)
+            if (!watch && !s.Quick && Off299)
+            {
+                GlobalSkin299(0);
+                _m299OffOn = true;
+                _m299Phase = 2; _m299PhaseAt = _m299Clock;
+                _m299Drawn.Reset();
+                return;
+            }
             EndStep299(m, s, watch);
+        }
+
+        /// <summary>Faza 2 kroku: zdjecie -off po wyrenderowaniu bez warstwy globalnej (najwyzej 8 s), potem warstwa jak w MCM i koniec kroku.</summary>
+        private static void ShootOff299(Mission m, MStep299 s)
+        {
+            float el = _m299Clock - _m299PhaseAt;
+            string kind = _m299Kind + "-" + s.Name + "-off";
+            if (el < 1.2f || !_m299Ok && el < 8f) return;
+            if (_m299Ok) Log.Info(P299 + "zdjecie " + kind + " (warstwa globalna wylaczona)" + _m299Drawn.Note + ": " + Shot(kind) + ".");
+            else SkipM299(s.Name + "-off", "widok bez warstwy nie stanal w 8 s");
+            OffBack299();
+            EndStep299(m, s, false);
+        }
+
+        private static void OffBack299()
+        {
+            if (!_m299OffOn) return;
+            _m299OffOn = false;
+            GlobalSkin299(-1);
         }
 
         private static void EndStep299(Mission m, MStep299 s, bool watch)
@@ -430,17 +490,38 @@ namespace Armoury
 
         // ------------------------------------------------------------ menu glowne i ekran ladowania (slowo menu299)
 
-        private static bool _menu299Done, _load299Done;
-        private static float _menu299Since = -1f, _load299Since = -1f;
+        private static bool _menu299Done, _load299Done, _menu299Off;
+        private static int _menu299OffStep;   // 0 - jeszcze nie, 1 - warstwa wylaczona (czekamy), 2 - zrobione / pominiete
+        private static float _menu299Since = -1f, _load299Since = -1f, _menu299OffAt;
         private static readonly Steady623 _menu299Drawn = new Steady623();
 
         /// <summary>Z AppTick poza kampania: zdjecie menu glownego (3 s po wejsciu, przed wczytaniem zapisu przez autotest po 8 s) i ekranu ladowania.</summary>
         private static void MenuTick299(float dt)
         {
-            if (_menu299Done && _load299Done) return;
+            if (_menu299Done && _load299Done && _menu299OffStep != 1) return;
             if (!Flag299On || !Want299("menu299")) return;
             var gsm = GameStateManager.Current;
             var st = gsm != null ? gsm.ActiveState : null;
+            // recenzja 299: menu-glowne-off - 1,2 s po zdjeciu w stylu warstwa globalna wylaczona, zdjecie, warstwa z powrotem; przed 7,5 s od wejscia
+            // (autotest wczytuje zapis po 8 s); ladowanie albo wyjscie z menu - cofniecie i POMINIETE
+            if (_menu299OffStep == 1)
+            {
+                bool inMenu = st is InitialState && Game.Current == null;
+                bool drawn = inMenu && _menu299Drawn.Drawn("menu-off|" + TopNote299());
+                if (!inMenu || _m299Clock - _menu299Since > 7.5f)
+                {
+                    MenuOffBack299();
+                    _menu299OffStep = 2;
+                    SkipK299("menu-glowne-off", inMenu ? "menu bez warstwy nie stanelo przed 7,5 s" : "menu glowne zamkniete przed zdjeciem -off");
+                }
+                else if (drawn && _m299Clock - _menu299OffAt >= 1.2f)
+                {
+                    Log.Info(P299 + "zdjecie menu-glowne-off (warstwa globalna wylaczona)" + _menu299Drawn.Note + ": " + Shot("menu-glowne-off") + ".");
+                    MenuOffBack299();
+                    _menu299OffStep = 2;
+                }
+                if (_menu299Done && _load299Done && _menu299OffStep != 1) return;
+            }
             if (!_menu299Done)
             {
                 if (st is InitialState && Game.Current == null)
@@ -451,6 +532,14 @@ namespace Armoury
                     {
                         _menu299Done = true;
                         Log.Info(P299 + "zdjecie menu-glowne (po " + (int)(_m299Clock - _menu299Since) + " s, ekran " + TopNote299() + ")" + _menu299Drawn.Note + ": " + Shot("menu-glowne") + ".");
+                        if (_menu299OffStep == 0 && Off299 && _m299Clock - _menu299Since < 5.5f)
+                        {
+                            GlobalSkin299(0);
+                            _menu299Off = true;
+                            _menu299OffStep = 1;
+                            _menu299OffAt = _m299Clock;
+                            _menu299Drawn.Reset();
+                        }
                     }
                     else if (_m299Clock - _menu299Since > 7f)
                     {
@@ -466,6 +555,7 @@ namespace Armoury
                 try { loading = TaleWorlds.Engine.LoadingWindow.IsLoadingWindowActive; } catch { }
                 if (loading)
                 {
+                    if (_menu299OffStep == 1) { MenuOffBack299(); _menu299OffStep = 2; SkipK299("menu-glowne-off", "ladowanie zaczelo sie przed zdjeciem -off"); }
                     if (_load299Since < 0f) _load299Since = _m299Clock;
                     if (_m299Clock - _load299Since >= 1.0f)
                     {
@@ -475,6 +565,13 @@ namespace Armoury
                 }
                 else _load299Since = -1f;
             }
+        }
+
+        private static void MenuOffBack299()
+        {
+            if (!_menu299Off) return;
+            _menu299Off = false;
+            GlobalSkin299(-1);
         }
     }
 }

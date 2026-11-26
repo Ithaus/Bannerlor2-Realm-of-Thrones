@@ -33,6 +33,8 @@ namespace Armoury
             {
                 if (_flag299Ok >= 0) return _flag299Ok == 1;
                 if (_flag299 != null && !_flag299File) return false;   // brak pliku - bez sprawdzania trybu co klatke
+                // recenzja 299: poza kampania (menu glowne) wynik bez pamieci - tryb LogGate (odbicie) najwyzej co 2 s, nie co klatke
+                if (_flag299 != null && unchecked(Environment.TickCount - _flag299MenuTick) < 2000 && TaleWorlds.CampaignSystem.Campaign.Current == null) return _flag299MenuOk;
                 if (_flag299 == null)
                 {
                     // plik czytany raz na proces (kladzie go skrypt przed startem gry)
@@ -53,6 +55,7 @@ namespace Armoury
                 var words = _flag299;
                 // tryb LogGate pewny dopiero w kampanii - poza kampania (menu glowne) wynik bez pamieci
                 if (TaleWorlds.CampaignSystem.Campaign.Current != null) _flag299Ok = ok ? 1 : 0;
+                _flag299MenuTick = Environment.TickCount; _flag299MenuOk = ok;
                 if (ok && !_flag299Logged)
                 {
                     _flag299Logged = true;
@@ -64,7 +67,8 @@ namespace Armoury
             }
         }
 
-        private static bool _flag299Logged, _flag299File;
+        private static bool _flag299Logged, _flag299File, _flag299MenuOk;
+        private static int _flag299MenuTick;
 
         private static readonly string[] Known299 = { "stare", "kampania299", "misja299", "menu299" };
 
@@ -82,15 +86,16 @@ namespace Armoury
 
         // ------------------------------------------------------------ warstwa globalna GlobalSkin299 (zdjecia -off)
 
-        private static int _gs299Kind = -1;    // -1 nie szukano, 0 brak, 1 metoda PhotoSkin(int), 2 pole/wlasciwosc PhotoMode (int), 3 klucz Settings.GlobalSkin299 (bool)
+        // Recenzja 299: zespol globalna wystawia GlobalSkin299.Photo(int): -1 = klucz gracza (MCM), 0..4 = poziom chwilowo (klucze MCM nietkniete,
+        // zmiana od nastepnego odczytu kluczy). Klucz Settings.GlobalSkin299 (int) nadpisuje Dropdown MCM co sekunde - zapas przez Settings bez sensu, usuniety.
+        private static int _gs299Kind = -1;    // -1 nie szukano, 0 brak, 1 metoda Photo(int) / PhotoSkin(int), 2 pole/wlasciwosc PhotoMode (int)
         private static MethodInfo _gs299Method;
         private static MemberInfo _gs299Member;
-        private static object _gs299Saved;
         private static bool _gs299Changed;
         private static string _gs299Note = "";
 
         /// <summary>Opis przelacznika warstwy globalnej (do logu); null - nie ma (zdjecia -off pomijane).</summary>
-        private static string GlobalSkin299Find()
+        internal static string GlobalSkin299Find()
         {
             if (_gs299Kind < 0)
             {
@@ -102,67 +107,66 @@ namespace Armoury
                     {
                         var t = asm.GetType(tn, false);
                         if (t == null) continue;
-                        var mi = t.GetMethod("PhotoSkin", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, null, new[] { typeof(int) }, null);
-                        if (mi != null) { _gs299Kind = 1; _gs299Method = mi; _gs299Note = tn + ".PhotoSkin(int)"; break; }
+                        foreach (var mn in new[] { "Photo", "PhotoSkin" })
+                        {
+                            var mi = t.GetMethod(mn, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, null, new[] { typeof(int) }, null);
+                            if (mi != null) { _gs299Kind = 1; _gs299Method = mi; _gs299Note = tn + "." + mn + "(int)"; break; }
+                        }
+                        if (_gs299Kind > 0) break;
                         var pi = t.GetProperty("PhotoMode", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
                         if (pi != null && pi.PropertyType == typeof(int) && pi.CanWrite) { _gs299Kind = 2; _gs299Member = pi; _gs299Note = tn + ".PhotoMode"; break; }
                         var fi = t.GetField("PhotoMode", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
                         if (fi != null && fi.FieldType == typeof(int)) { _gs299Kind = 2; _gs299Member = fi; _gs299Note = tn + ".PhotoMode"; break; }
                     }
-                    if (_gs299Kind == 0)
-                    {
-                        var st = typeof(Settings);
-                        var f = st.GetField("GlobalSkin299", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                        if (f != null && f.FieldType == typeof(bool)) { _gs299Kind = 3; _gs299Member = f; _gs299Note = "Settings.GlobalSkin299 (pole)"; }
-                        else
-                        {
-                            var p = st.GetProperty("GlobalSkin299", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                            if (p != null && p.PropertyType == typeof(bool) && p.CanWrite) { _gs299Kind = 3; _gs299Member = p; _gs299Note = "Settings.GlobalSkin299 (wlasciwosc)"; }
-                        }
-                    }
                 }
                 catch (Exception e) { Stumble("GlobalSkin299Find", e); _gs299Kind = 0; }
-                Log.Info(P299 + "przelacznik warstwy globalnej: " + (_gs299Kind > 0 ? _gs299Note : "BRAK (ani GlobalSkin299.PhotoSkin/PhotoMode, ani klucza Settings.GlobalSkin299) - zdjecia -off pomijane") + ".");
+                Log.Info(P299 + "przelacznik warstwy globalnej: " + (_gs299Kind > 0 ? _gs299Note : "BRAK (ani GlobalSkin299.Photo(int), ani PhotoSkin/PhotoMode) - zdjecia -off pomijane") + ".");
             }
             return _gs299Kind > 0 ? _gs299Note : null;
         }
 
-        /// <summary>Warstwa globalna na zdjecie: 0 - wylaczona, -1 - jak w MCM (cofniecie). Klucz MCM zmieniany tylko w pamieci i zawsze cofany.</summary>
-        private static void GlobalSkin299(int mode)
+        /// <summary>Zdjecia -off w tym biegu: przelacznik jest i nie ma slowa "bezoff".</summary>
+        internal static bool Off299 { get { return !Want299("bezoff") && GlobalSkin299Find() != null; } }
+
+        /// <summary>Warstwa globalna na zdjecie: 0 - wylaczona, -1 - jak w MCM (cofniecie). Klucze MCM nietkniete.</summary>
+        internal static void GlobalSkin299(int mode)
         {
             if (GlobalSkin299Find() == null) return;
+            if (mode < 0 && !_gs299Changed) return;
             try
             {
-                switch (_gs299Kind)
-                {
-                    case 1:
-                        _gs299Method.Invoke(null, new object[] { mode < 0 ? -1 : 0 });
-                        _gs299Changed = mode >= 0;
-                        return;
-                    case 2:
-                        if (_gs299Member is PropertyInfo pp) pp.SetValue(null, mode < 0 ? -1 : 0, null);
-                        else ((FieldInfo)_gs299Member).SetValue(null, mode < 0 ? -1 : 0);
-                        _gs299Changed = mode >= 0;
-                        return;
-                    case 3:
-                        {
-                            var s = Settings.Current;
-                            if (s == null) return;
-                            if (mode >= 0)
-                            {
-                                if (!_gs299Changed) { _gs299Saved = RMember299(_gs299Member, s); _gs299Changed = true; }
-                                RMemberSet299(_gs299Member, s, false);
-                            }
-                            else if (_gs299Changed)
-                            {
-                                RMemberSet299(_gs299Member, s, _gs299Saved is bool b ? b : true);
-                                _gs299Changed = false;
-                            }
-                            return;
-                        }
-                }
+                int v = mode < 0 ? -1 : 0;
+                if (_gs299Kind == 1) _gs299Method.Invoke(null, new object[] { v });
+                else if (_gs299Member is PropertyInfo pp) pp.SetValue(null, v, null);
+                else ((FieldInfo)_gs299Member).SetValue(null, v);
+                _gs299Changed = mode >= 0;
+                Log.Info(P299 + "warstwa globalna " + (mode >= 0 ? "WYLACZONA na zdjecie -off" : "z powrotem jak w MCM") + " (" + _gs299Note + ").");
             }
             catch (Exception e) { Stumble("GlobalSkin299", e); }
+        }
+
+        // ------------------------------------------------------------ miekki limit biegu CrashScribe
+
+        /// <summary>Sekundy do miekkiego limitu biegu autotestu (CrashScribe.Autotest.LimitS, liczony od startu procesu gry - jak Autotest.SecondsLeft);
+        /// bez autotestu albo bez limitu - float.MaxValue.</summary>
+        internal static float LimitLeft299()
+        {
+            try
+            {
+                foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    if (asm.GetName().Name != "CrashScribe") continue;
+                    var t = asm.GetType("CrashScribe.Autotest", false);
+                    var f = t != null ? t.GetField("LimitS", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic) : null;
+                    if (f == null || f.FieldType != typeof(int)) return float.MaxValue;
+                    int lim = (int)f.GetValue(null);
+                    if (lim <= 0) return float.MaxValue;
+                    double up = (DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalSeconds;
+                    return (float)(lim - up);
+                }
+            }
+            catch (Exception e) { Stumble("LimitLeft299", e); }
+            return float.MaxValue;
         }
 
         // ------------------------------------------------------------ odbicie
@@ -172,12 +176,6 @@ namespace Armoury
             if (m is FieldInfo f) return f.GetValue(o);
             if (m is PropertyInfo p) return p.GetValue(o, null);
             return null;
-        }
-
-        private static void RMemberSet299(MemberInfo m, object o, object v)
-        {
-            if (m is FieldInfo f) f.SetValue(o, v);
-            else if (m is PropertyInfo p) p.SetValue(o, v, null);
         }
 
         /// <summary>Pole albo wlasciwosc (takze prywatne, z klas bazowych). o moze byc Type - wtedy statyczne. null - brak.</summary>

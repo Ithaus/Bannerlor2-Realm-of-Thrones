@@ -16,41 +16,55 @@ Plik flagi moze byc pusty (= wszystko naraz, jak dotad plus nowe) albo zawierac 
 | `misja299` | zdjecia w misjach (bitwa, oblezenie, turniej, arena, scena) + "przy okazji" po bitwie (lup, jency, scena) |
 | `menu299` | menu glowne (3 s po wejsciu, przed wczytaniem zapisu - autotest wczytuje po 8 s) i ekran ladowania |
 | `bezoff` | bez zdjec `-off` (warstwa globalna GlobalSkin299 wylaczona) - krotszy bieg |
+| `pol1` / `pol2` | razem z `kampania299`: tylko pierwsza / druga polowa spisu kampanii (dwa krotsze biegi A1 i A2) |
 
-Zdjecia `-off` powstaja tylko, gdy w Armoury jest przelacznik warstwy globalnej (inny zespol paczki 299): typ `Armoury.GlobalSkin299`
-z `PhotoSkin(int)` albo `PhotoMode`, albo klucz `Settings.GlobalSkin299` (bool, zmieniany tylko w pamieci na czas zdjecia i zawsze cofany).
-Bez niego linia `przelacznik warstwy globalnej: BRAK` i brak `-off`.
+Zdjecia `-off` powstaja tylko, gdy w Armoury jest przelacznik warstwy globalnej (zespol globalna paczki 299): `Armoury.GlobalSkin299.Photo(int)`
+(0 = warstwa wylaczona na zdjecie, -1 = z powrotem klucz gracza; klucze MCM nietkniete), szukany po nazwie (bez zaleznosci przy kompilacji).
+W logu linia `przelacznik warstwy globalnej: Armoury.GlobalSkin299.Photo(int)`; bez niego `BRAK` i brak `-off`.
+`-off` sa w kampanii (widoki zwykle), w misji (kroki zwykle: hud, rbm-status, rozkazy, tablica, opcje) i w menu glownym (`menu-glowne-off`).
 
 ## Biegi (skrypt `C:\Users\GAME\bannerlord-autotest\test\bieg-bitwa-335.ps1`)
 
 Zawsze na kopii zapisu autotestu (`-LoadSave autotest-przekierowany-<zapis>`), NIGDY przy wlaczonej grze Jeffa; po serii sprzatac plik flagi
 i kopie zapisow (zasady jak przy kazdym autotescie zdjec).
 
+### Limit czasu biegu - WAZNE
+`autotest-bitwa-335.ps1` liczy limit z `-Days` (`dni x 25 s + 10 min`, miekki limit w grze o 3 min krotszy, przy bitwach o 8 min), a `bieg-bitwa-335.ps1`
+nie przekazuje `-TimeoutMin`. Przy `-Days 2` limit to 11 min - bieg A zostalby zabity w polowie. Dlatego biegi A i C: `-Days 40` (limit 27 min).
+Etap widokow sam liczy swoj budzet od miekkiego limitu CrashScribe (`Autotest.LimitS`; najwyzej 15 min, zapas 4 min na wyjazd, zapis i wyjscie) -
+linia `budzet etapu widokow: N s`. Doby po etapie zwykle nie dobiegna do 40 - koniec "miekki limit" (kod 1) jest wtedy normalny; liczy sie spis zdjec.
+Za malo czasu (widoki z powodem `limit N s etapu widokow`) - dwa biegi: slowa `kampania299 pol1`, potem `kampania299 pol2`.
+Czas kampanii w etapie prawie stoi (ekrany, menu osad): co 25 s postoju etap pcha czas na 1,5 s (mapa: Play; osada: menu czekania jak "Wait here") -
+inaczej CrashScribe po 60 s klika wyjscie z menu osady, a po 10 min postoju konczy bieg. W logu `czas kampanii pchniety`.
+
 ### Bieg A - kampania (ok. 15-20 min)
 ```
 Set-Content -Encoding ascii "$env:USERPROFILE\Documents\Mount and Blade II Bannerlord\CrashScribe\armoury-raport618.flag" "kampania299 menu299"
 & C:\Users\GAME\bannerlord-autotest\test\bieg-bitwa-335.ps1 -DllDir <katalog z Armoury.dll> -CsAt C:\Users\GAME\bannerlord-autotest\cs\CrashScribe-at-n393-hs.dll `
-  -Tree <worktree> -Out C:\Users\GAME\bannerlord-autotest\test\at-299a.out.txt -Days 2 -LoadSave autotest-przekierowany-<zapis>
+  -Tree <worktree> -Out C:\Users\GAME\bannerlord-autotest\test\at-299a.out.txt -Days 40 -LoadSave autotest-przekierowany-<zapis>
 ```
-Widoki: ok. 70 wpisow spisu (z `-off` ok. 130 zdjec). Najlepszy zapis: gracz w krolestwie, z wlasnym miastem (zarzadzanie, zaloga, lochy),
+Widoki: ok. 85 wpisow spisu (z `-off` ok. 150 zdjec). Najlepszy zapis: gracz w krolestwie, z wlasnym miastem (zarzadzanie, zaloga, lochy),
 dzieckiem 2-17 lat (edukacja), na czystej mapie (nie w oblezeniu - zapis Jeffa z 20.11 stal w oblezeniu). Czego zapis nie ma - linia POMINIETE z powodem.
 
 ### Bieg B - misja (ok. 20 min)
 ```
-Set-Content -Encoding ascii "...\CrashScribe\armoury-raport618.flag" "misja299 menu299 bezoff"
+Set-Content -Encoding ascii "...\CrashScribe\armoury-raport618.flag" "misja299 menu299"
 & ...\bieg-bitwa-335.ps1 -DllDir ... -CsAt ...\CrashScribe-at-n393-hs.dll -Tree ... -Out ...\at-299b.out.txt -Days 1 `
   -Battles 3 -BattleSec 150 -LordBattles 1 -Tournament -LoadSave autotest-przekierowany-<zapis>
 ```
 Kolejnosc w autotescie: turniej (-Tournament) -> arena (bez -NoArena) -> bitwy w polu (mocna, odwrot, slaba) -> bitwy z lordem.
 Kazdy krok misji raz na bieg i rodzaj misji (kolejna bitwa robi tylko brakujace). Szyk przed bitwa: autotest konczy rozstawienie 2 s
-po gotowosci - zdjecie po 0,6 s (moze sie nie udac przy dlugich klatkach - wtedy POMINIETE z powodem).
+po gotowosci - zdjecie szybkie (5 klatek i 250 ms, najpozniej 0,85 s; bez -off). Menu Esc: tylko zachowanie MissionEscapeMenuView
+(nie opcje w misji ani BoundaryCrossingView). RBM: pasek stanu oddzialow (UnitStatusMissionView) wlaczany na zdjecie i wylaczany.
 
 ### Bieg C - dawny lancuch (ok. 20 min)
 ```
 Set-Content -Encoding ascii "...\CrashScribe\armoury-raport618.flag" "stare"
-& ...\bieg-bitwa-335.ps1 ... -Days 2 -LoadSave autotest-przekierowany-<zapis>
+& ...\bieg-bitwa-335.ps1 ... -Days 40 -LoadSave autotest-przekierowany-<zapis>
 ```
-To samo co przed 299 (pasek, karty, menu osad, 9 ekranow 624) plus kuznia `-historia` i `-szablon`.
+To samo co przed 299 (pasek, karty, menu osad, 9 ekranow 624) plus kuznia `-historia` i `-szablon`. Spis C obejmuje tez zakladki BK
+rodu (`ekran624-rod-dwor`, `-domena`) i postaci (`ekran624-postac-edukacja`, `-wiara` - plik postaci robi zespol postac); te same zakladki
+sa tez w biegu A (`bk-rod-*`, `bk-postac-*`). Skrypt sprawdzajacy czyta takze linie POMINIETE dawnego lancucha 624.
 Pusty plik flagi = A + B + C naraz (dlugi bieg, ponad limit 18 min gry - nie polecane).
 
 ## Sprawdzenie po biegu
@@ -63,6 +77,6 @@ zdjecia spoza spisu i inne linie POMINIETE. Kod 0 - brak BRAKOW we wpisach bez w
 
 ## Limity czasu (zeby bieg nie zawisl)
 - kampania: kazdy widok najwyzej Wait + 10 s na pokazanie, 8 s na `-off` i na kazdy dodatek, wjazd do osady 12 s, powrot na mape 4 proby,
-  caly etap 240-247 najwyzej 15 min (reszta POMINIETA); misja w trakcie - etap czeka (limit 15 min dalej liczy);
+  caly etap 240-247 najwyzej 15 min albo mniej - do miekkiego limitu biegu bez 4 min (reszta POMINIETA); misja w trakcie - etap czeka (limit dalej liczy);
 - misja: warunek kroku najwyzej 20-90 s, wyrenderowanie 8 s, koniec misji - reszta krokow POMINIETA;
-- menu glowne: najwyzej 7 s (potem POMINIETE - autotest wczytuje zapis po 8 s).
+- menu glowne: najwyzej 7 s, `-off` do 7,5 s od wejscia (potem POMINIETE - autotest wczytuje zapis po 8 s; ladowanie zawsze cofa warstwe).

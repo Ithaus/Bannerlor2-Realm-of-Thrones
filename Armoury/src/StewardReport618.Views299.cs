@@ -24,7 +24,8 @@ namespace Armoury
     ///  244 dodatkowe zdjecia widoku (Extras: akcja, zdjecie raport618-&lt;grupa&gt;-&lt;widok&gt;-&lt;dodatek&gt;; limit 8 s kazde);
     ///  245 zamkniecie (Close), 246 kontrola: mapa na wierzchu (PopScreen / PopState do 4 razy) albo menu osady z powrotem; 247 koniec: wyjazd z osady,
     ///      druzyna z powrotem na miejsce sprzed testu, linia podsumowania, dalej lancuch (etap 99).
-    /// Kazdy krok w try (wyjatek = POMINIETE z nazwa wyjatku, dalej nastepny widok); caly etap 240-247 najwyzej 15 min (potem reszta POMINIETA).
+    /// Kazdy krok w try (wyjatek = POMINIETE z nazwa wyjatku, dalej nastepny widok); caly etap 240-247 najwyzej 15 min albo do miekkiego limitu biegu bez 4 min (potem reszta POMINIETA);
+    /// co 25 s postoju czasu kampanii pchniecie na 1,5 s (NudgeTime299 - CrashScribe nie wyrzuca z osady i nie konczy biegu).
     /// Wyglad gry nie jest zmieniany poza chwilowym wylaczeniem warstwy globalnej na zdjecie -off (zawsze cofane, takze przy wyjatku i koncu kampanii).
     /// </summary>
     internal static partial class StewardReport618
@@ -49,14 +50,19 @@ namespace Armoury
             public float Wait = 1.2f;
         }
 
-        private static bool _v299Shots, _v299Run, _v299Ok, _v299OffOn, _v299ExtraDone;
+        private static bool _v299Shots, _v299Run, _v299Ok, _v299OffOn, _v299ExtraDone, _v299CurShot;
         private static List<View299> _v299List;
-        private static int _v299I = -1, _v299Wait, _v299Extra, _v299Pop, _v299Shot, _v299Skip, _v299OpenTick, _v299OpenFrame;
-        private static float _v299At, _v299Begin;
+        private static int _v299I = -1, _v299Wait, _v299Extra, _v299Pop, _v299Shot, _v299Skip, _v299OpenTick, _v299OpenFrame, _v299Nudge;
+        private static float _v299At, _v299Begin, _v299TimeAt;
+        private static double _v299Ticks;
         private static string _v299Place;
         private static readonly HashSet<string> _v299PlaceBad = new HashSet<string>();
         private static readonly Steady623 _v299Drawn = new Steady623();
-        private const float V299Budget = 900f;   // 15 min na caly etap
+        // recenzja 299: budzet etapu liczony od miekkiego limitu biegu CrashScribe (Autotest.LimitS, Refl299.cs LimitLeft299) - najwyzej 15 min,
+        // zapas 4 min na wyjazd z osady, zapis i wyjscie; bez limitu (bieg bez autotestu) 15 min
+        private const float V299BudgetMax = 900f;
+        private static float _v299Budget = V299BudgetMax;
+        private const float V299StillMax = 25f;   // czas kampanii stoi tyle s - pchniecie (CrashScribe po 60 s postoju klika wyjscie z menu, po 10 min konczy bieg)
 
         private static View299 V299(string group, string name, string place, Func<string> open, Action close, float wait = 1.5f, Func<bool> ready = null, bool quick = false)
         {
@@ -67,6 +73,7 @@ namespace Armoury
         {
             if (_v299OffOn) GlobalSkin299(-1);
             _v299OffOn = false;
+            _v299Nudge = 0;
             _v299Shots = false; _v299Run = false; _v299Ok = false; _v299List = null; _v299I = -1; _v299Place = null; _v299PlaceBad.Clear();
             _v299Shot = 0; _v299Skip = 0;
             _v299Drawn.Reset();
@@ -100,11 +107,15 @@ namespace Armoury
             _v299Place = null;
             _v299PlaceBad.Clear();
             _v299Begin = _shotClock;
+            _v299Nudge = 0; _v299TimeAt = _shotClock; _v299Ticks = -1;
+            float left = LimitLeft299();
+            _v299Budget = Math.Max(60f, Math.Min(V299BudgetMax, left - 240f));
+            Log.Info(P299 + "budzet etapu widokow: " + (int)_v299Budget + " s (do miekkiego limitu biegu " + (left >= float.MaxValue / 2 ? "brak limitu" : (int)left + " s") + ", zapas 240 s).");
             GlobalSkin299Find();
             _shotStage = 240; _shotAt = _shotClock + 1.0f;
         }
 
-        private static void Skip299(View299 v, string why) { SkipK299(v != null ? v.Kind : "?", why); }
+        private static void Skip299(View299 v, string why) { if (v != null && _v299List != null && _v299I >= 0 && _v299I < _v299List.Count && ReferenceEquals(v, _v299List[_v299I])) _v299CurShot = true; SkipK299(v != null ? v.Kind : "?", why); }
 
         /// <summary>Linia "POMINIETE &lt;nazwa&gt;: powod" - nazwa jak w nazwie zdjecia (bez raport618-), czyta ja test/sprawdz-zdjecia-299.py.</summary>
         internal static void SkipK299(string kind, string why)
@@ -132,13 +143,21 @@ namespace Armoury
             {
                 try { _v299List = Views299(); }
                 catch (Exception e) { Stumble("Views299", e); _v299List = new List<View299>(); }
+                // slowa "pol1" / "pol2" - pierwsza albo druga polowa spisu (dwa krotsze biegi A1/A2, gdy jeden nie miesci sie w limicie)
+                bool p1 = Want299("pol1"), p2 = Want299("pol2");
+                if (p1 != p2 && _v299List.Count > 1)
+                {
+                    int half = _v299List.Count / 2;
+                    _v299List = p1 ? _v299List.GetRange(0, half) : _v299List.GetRange(half, _v299List.Count - half);
+                    Log.Info(P299 + "slowo " + (p1 ? "pol1" : "pol2") + " - tylko " + (p1 ? "pierwsza" : "druga") + " polowa spisu (" + _v299List.Count + " widokow, od " + _v299List[0].Kind + ").");
+                }
                 Log.Info(P299 + "start widokow kampanii (etapy 240-247): " + _v299List.Count + " widokow, warstwa globalna " + (GlobalSkin299Find() ?? "BRAK") + (Want299("bezoff") ? " (bezoff)" : "") + ".");
             }
             View299 v = _v299I >= 0 && _v299I < _v299List.Count ? _v299List[_v299I] : null;
             if (Mission.Current != null)
             {
                 // misja w srodku etapu (np. scena) - czekamy, limit calego etapu i tak pilnuje
-                if (_shotClock - _v299Begin > V299Budget) { FinishViews299("limit 15 min (misja w toku)"); return; }
+                if (_shotClock - _v299Begin > _v299Budget) { FinishViews299("limit " + (int)_v299Budget + " s (misja w toku)", _v299CurShot ? _v299I + 1 : _v299I); return; }
                 _shotAt = _shotClock + 1.0f;
                 return;
             }
@@ -159,7 +178,7 @@ namespace Armoury
                         _shotStage = 246; _shotAt = _shotClock + 1.0f;
                         return;
                     case 246: Verify299(gsm, v); return;
-                    default: FinishViews299(null); return;
+                    default: FinishViews299(null, 0); return;
                 }
             }
             catch (Exception e)
@@ -175,11 +194,13 @@ namespace Armoury
 
         private static void Next299(GameStateManager gsm)
         {
-            if (_shotClock - _v299Begin > V299Budget) { FinishViews299("limit 15 min"); return; }
+            // biezacy widok (_v299I) juz zrobiony albo pominiety - limit pomija od nastepnego
+            if (_shotClock - _v299Begin > _v299Budget) { FinishViews299("limit " + (int)_v299Budget + " s etapu widokow", _v299I + 1); return; }
+            if (NudgeTime299(gsm)) return;
             _v299I++;
-            if (_v299I >= _v299List.Count) { FinishViews299(null); return; }
+            if (_v299I >= _v299List.Count) { FinishViews299(null, 0); return; }
             var v = _v299List[_v299I];
-            _v299Wait = 0; _v299Extra = 0; _v299ExtraDone = false;
+            _v299Wait = 0; _v299Extra = 0; _v299ExtraDone = false; _v299CurShot = false;
             _v299Drawn.Reset();
             // osada: wyjazd z innej, wjazd do potrzebnej
             if (v.Place != _v299Place)
@@ -320,6 +341,7 @@ namespace Armoury
                 if ((frames < DrawnFrames623 || ms < DrawnMinMs623) && ms < 850) { _shotAt = _shotClock + 0.05f; return; }
                 Log.Info(P299 + "zdjecie " + v.Kind + " (po " + ms + " ms, " + frames + " klatek od otwarcia, ekran " + TopNote299() + "): " + Shot(v.Kind) + ".");
                 _v299Shot++;
+                _v299CurShot = true;
                 _shotStage = 244; _v299Extra = 0; _v299ExtraDone = false; _shotAt = _shotClock + 0.3f;
                 return;
             }
@@ -333,7 +355,8 @@ namespace Armoury
             }
             Log.Info(P299 + "zdjecie " + v.Kind + _v299Drawn.Note + " (ekran " + TopNote299() + "): " + Shot(v.Kind) + ".");
             _v299Shot++;
-            if (!v.NoOff && !Want299("bezoff") && GlobalSkin299Find() != null)
+            _v299CurShot = true;
+            if (!v.NoOff && Off299)
             {
                 GlobalSkin299(0);
                 _v299OffOn = true;
@@ -415,6 +438,62 @@ namespace Armoury
             _shotStage = 240; _shotAt = _shotClock + 0.8f;
         }
 
+        /// <summary>Recenzja 299: czas kampanii w etapie widokow prawie stoi (ekrany, menu osady bez czekania). CrashScribe po 60 s postoju klika
+        /// wyjscie z menu osady (wyrzucilby nas z miasta), a po 10 min konczy bieg. Miedzy widokami: gdy czas stoi V299StillMax s - pchniecie na ok. 1,5 s
+        /// (mapa: TimeControlMode StoppablePlay; osada: menu czekania osady i StartWait, jak "Wait here"), potem Stop i menu osady z powrotem.
+        /// true - krok zajety (Next299 wraca pozniej do tego samego miejsca).</summary>
+        private static bool NudgeTime299(GameStateManager gsm)
+        {
+            var c = Campaign.Current;
+            if (c == null) return false;
+            if (_v299Nudge == 1)
+            {
+                NudgeStop299();
+                Log.Info(P299 + "czas kampanii pchniety (" + (_v299Place ?? "mapa") + ", " + CampaignTime.Now + ").");
+                _shotAt = _shotClock + 0.8f;
+                return true;
+            }
+            double now = CampaignTime.Now.ToMilliseconds;
+            if (now != _v299Ticks) { _v299Ticks = now; _v299TimeAt = _shotClock; return false; }
+            if (_shotClock - _v299TimeAt < V299StillMax) return false;
+            _v299TimeAt = _shotClock;   // jedna proba na V299StillMax s, takze gdy pchniecie nic nie da
+            try
+            {
+                if (_v299Place == null)
+                {
+                    if (gsm == null || !(gsm.ActiveState is MapState) || !(ScreenManager.TopScreen is SandBox.View.Map.MapScreen)) return false;
+                    if (MobileParty.MainParty != null) MobileParty.MainParty.SetMoveModeHold();   // druzyna stoi - czas plynie bez marszu
+                    c.TimeControlMode = CampaignTimeControlMode.StoppablePlay;
+                }
+                else
+                {
+                    string wait = _v299Place == "town" ? "town_wait_menus" : _v299Place == "castle" ? "castle_wait_menus" : _v299Place == "village" ? "village_wait_menus" : null;
+                    if (wait == null || c.GameMenuManager.GetGameMenu(wait) == null || !Go624(wait)) return false;
+                    var mc = c.CurrentMenuContext;
+                    if (mc != null && mc.GameMenu != null && mc.GameMenu.IsWaitMenu && !mc.GameMenu.IsWaitActive) mc.GameMenu.StartWait();
+                    c.TimeControlMode = CampaignTimeControlMode.StoppablePlay;
+                }
+            }
+            catch (Exception e) { Stumble("Views299 pchniecie czasu", e); return false; }
+            _v299Nudge = 1;
+            _shotAt = _shotClock + 1.5f;
+            return true;
+        }
+
+        private static void NudgeStop299()
+        {
+            if (_v299Nudge == 0) return;
+            _v299Nudge = 0;
+            try
+            {
+                var c = Campaign.Current;
+                if (c != null) c.TimeControlMode = CampaignTimeControlMode.Stop;
+                if (_v299Place != null) { string menu = PlaceMenu299(_v299Place); if (Cur624() != menu) Go624(menu); }
+            }
+            catch (Exception e) { Stumble("Views299 koniec pchniecia", e); }
+            _v299Ticks = -1;
+        }
+
         /// <summary>Jeden krok powrotu: ekran wypchniety na stan mapy (PopScreen) albo stan nad mapa (PopState).</summary>
         private static void PopToMap299(GameStateManager gsm)
         {
@@ -431,11 +510,13 @@ namespace Armoury
             catch (Exception e) { Stumble("PopToMap299", e); }
         }
 
-        private static void FinishViews299(string why)
+        /// <summary>Koniec etapu: why != null - widoki od indeksu "from" (jeszcze nie zrobione) POMINIETE z tym powodem.</summary>
+        private static void FinishViews299(string why, int from)
         {
             if (_v299OffOn) { GlobalSkin299(-1); _v299OffOn = false; }
+            NudgeStop299();
             if (why != null && _v299List != null)
-                for (int i = Math.Max(0, _v299I); i < _v299List.Count; i++) Skip299(_v299List[i], why);
+                for (int i = Math.Max(0, from); i < _v299List.Count; i++) SkipK299(_v299List[i].Kind, why);
             try { CloseCards624(); } catch { }
             if (_v299Place != null) { Leave624(); _v299Place = null; }
             if (_s624Moved)

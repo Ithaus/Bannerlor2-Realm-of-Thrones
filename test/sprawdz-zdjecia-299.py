@@ -25,6 +25,11 @@ import sys
 GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord"
 SHOT_RE = re.compile(r"^raport618-(.+)-(\d{6})\.png$", re.IGNORECASE)
 SKIP_RE = re.compile(r"zdjecia 299: POMINIETE (\S+): (.*?)\.?\s*$")
+# recenzja 299: dawny lancuch 624 (bieg C) pisze POMINIETE innymi slowami - nazwa zdjecia z linii
+SKIP624_EXTRA_RE = re.compile(r"(?:kuznia|ekran (\S+)) \(624\): zdjecie -(\S+) POMINIETE \((.*)\)\.?\s*$")
+SKIP624_SCREEN_RE = re.compile(r"zdjecia ekranu (\S+) \(624\) POMINIETE \((.*)\)\.?\s*$")
+SKIP624_ROD_RE = re.compile(r"ekran rod \(624\): (Select\w+) bez skutku (.*?)\s*-\s*zdjecie pominiete")
+ROD624 = {"SelectCourt": "dwor", "SelectDemesne": "domena"}
 LOGNAME_RE = re.compile(r"Armoury-(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})-(\d{2})\.log$", re.IGNORECASE)
 
 
@@ -73,6 +78,20 @@ def read_skips(path):
             m = SKIP_RE.search(ln)
             if m:
                 skips.setdefault(m.group(1), m.group(2))
+                continue
+            m = SKIP624_EXTRA_RE.search(ln)
+            if m:
+                scr = m.group(1) or "kuznia"
+                skips.setdefault("ekran624-" + scr + "-" + m.group(2), m.group(3))
+                continue
+            m = SKIP624_SCREEN_RE.search(ln)
+            if m:
+                skips.setdefault("ekran624-" + m.group(1), m.group(2))
+                skips.setdefault("ekran624-" + m.group(1) + "-*", m.group(2))   # caly ekran pominiety - takze jego dodatkowe zdjecia
+                continue
+            m = SKIP624_ROD_RE.search(ln)
+            if m and m.group(1) in ROD624:
+                skips.setdefault("ekran624-rod-" + ROD624[m.group(1)], m.group(2) or "bez skutku")
     return skips
 
 
@@ -137,10 +156,10 @@ def main():
             for (_, size, fn) in shots[n]:
                 if size < 100000:
                     empty.append(fn + " (" + str(size) + " B)")
-        elif n in skips:
+        elif n in skips or (n.startswith("ekran624-") and n.count("-") >= 2 and (n.rsplit("-", 1)[0] + "-*") in skips):
             pom += 1
             st = "POMINIETE"
-            info = skips[n]
+            info = skips[n] if n in skips else "caly ekran: " + skips[n.rsplit("-", 1)[0] + "-*"]
         else:
             if r["cond"] == "-":
                 brak += 1
@@ -152,6 +171,11 @@ def main():
         print("%-34s %-11s %s" % (n, st, info))
         if r["off"] and n in shots and (n + "-off") not in shots:
             off_missing.append(n + "-off" + (" (" + skips[n + "-off"] + ")" if (n + "-off") in skips else ""))
+        # recenzja 299: rozmiar takze dla zdjec -off (dysk C zeruje pliki)
+        if r["off"] and (n + "-off") in shots:
+            for (_, size, fn) in shots[n + "-off"]:
+                if size < 100000:
+                    empty.append(fn + " (" + str(size) + " B)")
 
     known = set(r["name"] for r in rows) | set(r["name"] + "-off" for r in rows)
     extra = sorted(k for k in shots if k not in known and bieg == "ALL")
@@ -166,7 +190,7 @@ def main():
             print("  " + x)
     if extra:
         print("Zdjecia spoza spisu (" + str(len(extra)) + ", np. dawny lancuch, dodatkowe kroki misji): " + ", ".join(extra[:60]) + (" ..." if len(extra) > 60 else ""))
-    other_skips = sorted(k for k in skips if k not in known)
+    other_skips = sorted(k for k in skips if k not in known and not k.endswith("-*"))
     if other_skips:
         print("Inne linie POMINIETE z logu (" + str(len(other_skips)) + "):")
         for k in other_skips[:80]:

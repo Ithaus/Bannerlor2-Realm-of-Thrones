@@ -3,10 +3,10 @@
 # Kolumny (tabulator): nazwa | widok | bieg | off | warunek
 #   bieg: A = kampania (slowa "kampania299 menu299"), B = misja (slowa "misja299 menu299" + -Battles/-LordBattles/-Tournament),
 #         C = dawny lancuch (slowo "stare"; tu tylko nowe zdjecia 299 w dawnym lancuchu); AB = w kazdym z biegow A i B
-#   off: tak = oczekiwane takze <nazwa>-off (warstwa globalna wylaczona; tylko gdy jest klucz GlobalSkin299 i bez slowa "bezoff")
+#   off: tak = oczekiwane takze <nazwa>-off (warstwa globalna wylaczona przez GlobalSkin299.Photo(0); bez przelacznika albo przy slowie "bezoff" - brak -off)
 #   warunek: - = zawsze; inaczej kiedy widok jest dostepny (bez warunku linia "POMINIETE <nazwa>: powod" w logu Armoury)
 # Sprawdzenie: python -I test/sprawdz-zdjecia-299.py --bieg A (opis w test/README-zdjecia-299.md)
-menu-glowne	Menu glowne gry (ROT InitialScreen) przed wczytaniem zapisu	AB	nie	-
+menu-glowne	Menu glowne gry (ROT InitialScreen) przed wczytaniem zapisu	AB	tak	-
 menu-ladowanie	Ekran ladowania (wczytanie zapisu)	AB	nie	-
 kampania-rozmowa	Rozmowa na mapie z lordem (MapConversation)	A	tak	-
 kampania-rozmowa-barter	Barter w rozmowie (BarterScreen)	A	nie	lord bez blokady barteru
@@ -37,6 +37,12 @@ bk-krolestwo-prawa	BK krolestwo - Laws	A	nie	jw.
 bk-krolestwo-grupy	BK krolestwo - Groups	A	nie	jw.
 bk-krolestwo-kariera	BK krolestwo - Career	A	nie	jw.
 kampania-krolestwo-armia	Zbiorka armii z ekranu krolestwa (ArmyManagement w KingdomManagement)	A	tak	gracz w krolestwie
+bk-rod	BK - ekran rodu z przyciskami Banner Kings (ClanManagement)	A	tak	BannerKings
+bk-rod-dwor	BK rod - Court (ClanManagementMixin.SelectCourt)	A	nie	BannerKings
+bk-rod-domena	BK rod - Demesne (ClanManagementMixin.SelectDemesne)	A	nie	BannerKings
+bk-postac	BK - ekran postaci z przyciskami Banner Kings (CharacterDeveloper)	A	tak	BannerKings
+bk-postac-edukacja	BK postac - Education (CharacterDeveloperMixin.OpenEducation)	A	nie	BannerKings
+bk-postac-wiara	BK postac - Faith (CharacterDeveloperMixin.OpenFaith)	A	nie	BannerKings, religie wlaczone
 bk-kultury	BK okno kultur i innowacji (CultureTabWindow)	A	tak	BannerKings
 bk-religie	BK okno religii (ReligionPopup)	A	tak	BannerKings
 bk-gildia	BK okno gildii (guild - BK pokazuje PopulationWindow)	A	tak	BannerKings
@@ -63,43 +69,57 @@ ekw-schowek	Schowek (Inventory - tryb Stash)	A	tak	miasto
 ekw-lup	Lup (Inventory - tryb Loot, probne przedmioty)	A	tak	miasto
 druzyna-okup	Druzyna - sprzedaz jencow (Ransom)	A	tak	miasto
 druzyna-lup	Druzyna - lup jencow/zolnierzy (Loot, probny sklad)	A	tak	miasto
+druzyna-wymiana	Druzyna - wymiana oddzialow z druga partia (TroopsManage, probny sklad)	A	tak	miasto
 druzyna-zaloga	Druzyna - oddanie zalogi (DonateGarrison)	A	tak	miasto gracza
 druzyna-jency	Druzyna - lochy (ManagePrisoners)	A	tak	miasto gracza
 bk-populacja	BK okno lenna (PopulationWindow)	A	tak	BannerKings, miasto
 bk-tytuly	BK okno tytulow (TitlesWindow)	A	tak	BannerKings, miasto
 port-handel	Port - handel statkami (PortScreen tryb Trade)	A	tak	NavalDLC, miasto z portem
+port-flota	Port - zarzadzanie flota (PortScreen tryb Manage)	A	tak	NavalDLC, miasto z portem, gracz ze statkami
+osada-port-menu	Menu portu (port_menu)	A	tak	NavalDLC, miasto z portem
+osada-lochy	Menu lochu twierdzy miasta (town_keep_dungeon)	A	tak	miasto (lochy dostepne)
 osada-zamek	Menu zamku (castle)	A	tak	zamek bez wojny
+osada-zamek-lochy	Menu lochu zamku (castle_dungeon)	A	tak	zamek bez wojny
+osada-zamek-werbunek	Werbunek w zamku (RecruitmentPopup)	A	tak	jw.
 osada-wies	Menu wsi (village)	A	tak	wies bez wojny
 bk-majatki	BK okno majatkow wsi (EstatesWindow)	A	tak	BannerKings, wies
 bk-projekt-wsi	BK projekty wsi (VillageProjectWindow)	A	tak	BannerKings, wies
 osada-kryjowka	Menu kryjowki (hideout_place)	A	tak	zasiedlona kryjowka
 ekran624-kuznia-historia	Kuznia - okno historii projektow (CraftingHistoryPopup)	C	nie	miasto, kuznia wolna
 ekran624-kuznia-szablon	Kuznia - wybor szablonu broni (CraftingTemplateSelectionPopup)	C	nie	jw.
-misja-szyk	Szyk przed bitwa (OrderOfBattle / rozstawienie)	B	nie	bitwa z rozstawieniem (okno 2 s)
-misja-hud	HUD bitwy (zdrowie, kompas, RBM)	B	nie	bitwa w polu
-misja-rozkazy	Rozkazy - pasek albo kolo (OrderBar / OrderRadial)	B	nie	bitwa w polu
-misja-tablica	Tablica wynikow (SPScoreboard)	B	nie	bitwa w polu
-misja-opcje	Opcje z misji (Options w misji)	B	nie	bitwa w polu
+ekran624-rod-dwor	Rod (ekran 624) - zakladka BK Court	C	nie	BannerKings
+ekran624-rod-domena	Rod (ekran 624) - zakladka BK Demesne	C	nie	BannerKings
+ekran624-postac-edukacja	Postac (ekran 624) - okno BK Education	C	nie	BannerKings
+ekran624-postac-wiara	Postac (ekran 624) - okno BK Faith	C	nie	BannerKings, religie wlaczone
+misja-szyk	Szyk przed bitwa (OrderOfBattle / rozstawienie)	B	nie	bitwa z rozstawieniem (okno 2 s, zdjecie szybkie do 0,85 s)
+misja-hud	HUD bitwy (zdrowie, kompas, RBM)	B	tak	bitwa w polu
+misja-rbm-status	RBM - pasek stanu oddzialow (UnitStatusMissionView, Ctrl+H)	B	tak	RBM
+misja-rozkazy	Rozkazy - pasek albo kolo (OrderBar / OrderRadial)	B	tak	bitwa w polu
+misja-tablica	Tablica wynikow (SPScoreboard)	B	tak	bitwa w polu
+misja-opcje	Opcje z misji (Options w misji)	B	tak	bitwa w polu
 misja-esc	Menu Esc misji (ROT EscapeMenu)	B	nie	bitwa w polu
 misja-zabici	Lista zabitych (SingleplayerKillfeed)	B	nie	bitwa w polu
 misja-koniec	Koniec bitwy - tablica wyniku	B	nie	bitwa w polu rozstrzygnieta
-arena-hud	HUD walki cwiczebnej na arenie (ArenaPracticeFight)	B	nie	arena (bez -NoArena)
-arena-opcje	Opcje w misji areny	B	nie	jw.
+arena-hud	HUD walki cwiczebnej na arenie (ArenaPracticeFight)	B	tak	arena (bez -NoArena)
+arena-rbm-status	RBM - pasek stanu na arenie	B	tak	RBM, arena
+arena-opcje	Opcje w misji areny	B	tak	jw.
 arena-esc	Menu Esc w misji areny	B	nie	jw.
 arena-zabici	Lista powalonych na arenie	B	nie	jw.
-turniej-drabinka	Turniej - drabinka (Tournament)	B	nie	-Tournament
-turniej-hud	Turniej - HUD walki	B	nie	-Tournament
-turniej-tablica	Turniej - tablica wynikow	B	nie	-Tournament
-turniej-opcje	Turniej - opcje w misji	B	nie	-Tournament
+turniej-drabinka	Turniej - drabinka (Tournament)	B	tak	-Tournament
+turniej-hud	Turniej - HUD walki	B	tak	-Tournament
+turniej-rbm-status	RBM - pasek stanu w turnieju	B	tak	RBM, -Tournament
+turniej-tablica	Turniej - tablica wynikow	B	tak	-Tournament
+turniej-opcje	Turniej - opcje w misji	B	tak	-Tournament
 turniej-esc	Turniej - menu Esc	B	nie	-Tournament
 turniej-zabici	Turniej - lista powalonych	B	nie	-Tournament
 turniej-koniec	Turniej - koniec meczu	B	nie	-Tournament
-scena-hud	Scena (miasto, karczma, kryjowka) - HUD	B	nie	misja sceny w biegu
-scena-opcje	Scena - opcje w misji	B	nie	jw.
+scena-hud	Scena (miasto, karczma, kryjowka) - HUD	B	tak	misja sceny w biegu
+scena-rbm-status	RBM - pasek stanu w scenie	B	tak	RBM, scena
+scena-opcje	Scena - opcje w misji	B	tak	jw.
 scena-esc	Scena - menu Esc	B	nie	jw.
 scena-rozmowa	Rozmowa w scenie (SPConversation)	B	nie	rozmowa w scenie (np. mistrz areny)
 oblezenie-szyk	Oblezenie - szyk przed szturmem	B	nie	szturm w biegu (autotest dzis nie robi)
-oblezenie-hud	Oblezenie - HUD	B	nie	jw.
+oblezenie-hud	Oblezenie - HUD	B	tak	jw.
 okazja-ekwipunek-loot	Po bitwie - lup w ekwipunku (Inventory tryb Loot)	B	nie	wygrana bitwa z lupem
 okazja-druzyna-loot	Po bitwie - jency i wyzwoleni (PartyScreen tryb Loot)	B	nie	wygrana bitwa z jencami
 okazja-scena	Scena pelnoekranowa (SceneNotification)	AB	nie	gdy gra ja pokaze
