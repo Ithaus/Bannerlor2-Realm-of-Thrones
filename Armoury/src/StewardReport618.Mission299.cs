@@ -1,0 +1,577 @@
+using System;
+using System.Collections.Generic;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.GameState;
+using TaleWorlds.Core;
+using TaleWorlds.MountAndBlade;
+using TaleWorlds.ScreenSystem;
+
+namespace Armoury
+{
+    /// <summary>
+    /// 299 - ZDJECIA W MISJI (slowo "misja299" w pliku flagi, autotest LogGate 1/2). Zachowanie ShotMission299 dodawane w OnMissionBehaviorInitialize tylko pod
+    /// flaga - samo nic nie zmienia w bitwie (liczy zabitych i zapamietuje wynik). Zdjecia robi AppTick (dziala takze przy pauzie menu Esc misji):
+    ///  rodzaj misji: "misja" (bitwa w polu), "oblezenie", "turniej", "arena" (walka cwiczebna), "scena" (miasto, karczma, kryjowka, inne);
+    ///  kolejno (kazdy krok raz na proces i rodzaj - kolejna bitwa robi tylko brakujace): szyk (rozstawienie - autotest konczy je 2 s po gotowosci, wiec
+    ///  zdjecie po 0,6 s), hud (pasek zdrowia, kompas, RBM), rozkazy (MissionOrderVM.OpenToggleOrder - pasek albo kolo wg opcji gry), tablica (tablica wynikow,
+    ///  ToggleScoreboard), opcje (opcje z misji), esc (menu Esc misji - zdjecie najpozniej po 0,85 s: autotest zamyka je po 1 s); obserwowane przez cala misje:
+    ///  zabici (lista zabitych - do 1,2 s po zabiciu), koniec (wynik bitwy - tablica na koniec), rozmowa (rozmowa w scenie).
+    ///  Kazdy krok: limit czasu (czekanie na warunek najwyzej 60 s, na wyrenderowanie 8 s), potem "POMINIETE nazwa: powod" i dalej; koniec misji - reszta POMINIETA.
+    ///  Nazwy: raport618-&lt;rodzaj&gt;-&lt;krok&gt;. Po misji (kampania, slowo misja299 albo kampania299): "przy okazji" ekrany lupu / okupu / sceny -
+    ///  raport618-okazja-ekwipunek-&lt;tryb&gt;, -okazja-druzyna-&lt;tryb&gt;, -okazja-scena (raz na proces kazda).
+    /// </summary>
+    internal static partial class StewardReport618
+    {
+        internal sealed class ShotMission299 : MissionLogic
+        {
+            internal float LastKill = -1f;
+            internal int Kills;
+            internal bool Result;
+
+            public override void AfterStart()
+            {
+                base.AfterStart();
+                MissionStart299(this);
+            }
+
+            public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
+            {
+                base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow);
+                if (affectedAgent != null && affectedAgent.IsHuman && (agentState == AgentState.Killed || agentState == AgentState.Unconscious)) { Kills++; LastKill = _m299Clock; }
+            }
+
+            protected override void OnEndMission()
+            {
+                base.OnEndMission();
+                MissionEnd299(this, "koniec misji");
+            }
+
+            public override void OnMissionResultReady(MissionResult missionResult)
+            {
+                base.OnMissionResultReady(missionResult);
+                Result = true;
+            }
+        }
+
+        private sealed class MStep299
+        {
+            public string Name;
+            public Func<Mission, bool> When;        // warunek startu (null - od razu)
+            public Func<Mission, string> Act;       // null - zrobione; inaczej powod
+            public Action<Mission> Undo;
+            public float Wait = 1.0f;
+            public bool Quick;
+            public float Limit = 60f;               // czekanie na warunek
+        }
+
+        private static ShotMission299 _m299;
+        private static string _m299Kind;
+        private static List<MStep299> _m299Steps, _m299Watch;
+        private static int _m299I, _m299Phase, _m299OpenTick, _m299OpenFrame;
+        private static float _m299Clock, _m299Acc, _m299At, _m299PhaseAt, _m299Start;
+        private static bool _m299Ok, _m299RbmToggled, _m299OffOn;
+        private static MStep299 _m299Watching;
+        private static readonly Steady623 _m299Drawn = new Steady623();
+        private static readonly HashSet<string> _m299Done = new HashSet<string>();
+
+        /// <summary>SubModuleMain.OnMissionBehaviorInitialize: zachowanie zdjec tylko pod flaga (misja299).</summary>
+        internal static void MissionInit299(Mission mission)
+        {
+            try
+            {
+                if (mission == null || !Flag299On || !Want299("misja299")) return;
+                mission.AddMissionBehavior(new ShotMission299());
+            }
+            catch (Exception e) { Stumble("MissionInit299", e); }
+        }
+
+        private static void MissionStart299(ShotMission299 b)
+        {
+            _m299 = b; _m299Kind = null; _m299Steps = null; _m299Watch = null; _m299I = 0; _m299Phase = 0; _m299Start = _m299Clock; _m299Watching = null; _m299At = 0f;
+            _m299Drawn.Reset();
+        }
+
+        private static void MissionEnd299(ShotMission299 b, string why)
+        {
+            if (_m299 == null || !ReferenceEquals(b, _m299)) return;
+            OffBack299();
+            if (_m299Steps != null)
+            {
+                for (int i = _m299I; i < _m299Steps.Count; i++)
+                    if (!_m299Done.Contains(_m299Kind + "-" + _m299Steps[i].Name)) SkipM299(_m299Steps[i].Name, why);
+                foreach (var w in _m299Watch)
+                    if (!_m299Done.Contains(_m299Kind + "-" + w.Name) && !_m299Tried.Contains(_m299Kind + "-" + w.Name)) SkipM299(w.Name, why + " (nie wystapilo w tej misji)");
+            }
+            _m299 = null; _m299Steps = null; _m299Watch = null; _m299Watching = null;
+        }
+
+        private static readonly HashSet<string> _m299Tried = new HashSet<string>();
+
+        private static void SkipM299(string step, string why)
+        {
+            _m299Tried.Add(_m299Kind + "-" + step);
+            Log.Info(P299 + "POMINIETE " + (_m299Kind ?? "misja") + "-" + step + ": " + why + ".");
+        }
+
+        private static void MissionGameEnd299()
+        {
+            OffBack299();
+            MenuOffBack299();
+            _m299 = null; _m299Steps = null; _m299Watch = null; _m299Watching = null;
+        }
+
+        private static object Beh299(Mission m, string typePart)
+        {
+            foreach (var b in m.MissionBehaviors)
+                if (b != null && b.GetType().Name.IndexOf(typePart, StringComparison.Ordinal) >= 0) return b;
+            return null;
+        }
+
+        private static string Kind299(Mission m)
+        {
+            if (Beh299(m, "TournamentBehavior") != null || Beh299(m, "TournamentFightMissionController") != null) return "turniej";
+            if (Beh299(m, "ArenaPracticeFightMissionController") != null) return "arena";
+            if (m.IsSiegeBattle) return "oblezenie";
+            if (m.IsFieldBattle) return "misja";
+            return "scena";
+        }
+
+        private static object OrderVm299(Mission m)
+        {
+            foreach (var b in m.MissionBehaviors)
+            {
+                if (b == null) continue;
+                var ds = RGet299(b, "_dataSource");
+                if (ds != null && RMethod299(ds.GetType(), "OpenToggleOrder", 1) != null) return ds;
+            }
+            return null;
+        }
+
+        private static List<MStep299> MissionSteps299(string kind, out List<MStep299> watch)
+        {
+            var l = new List<MStep299>();
+            watch = new List<MStep299>();
+            bool battle = kind == "misja" || kind == "oblezenie";
+            if (battle)
+                l.Add(new MStep299
+                {
+                    // recenzja 299: Quick - okno ma ok. 2 s, a "spokojne klatki" w bitwie 4K zwykle nie przechodza (zapas 5 s) - zdjecie po 5 klatkach / 250 ms, najpozniej 850 ms
+                    Name = "szyk", Quick = true, Limit = 45f,
+                    When = m =>
+                    {
+                        if (m.IsDeploymentFinished) return true;   // Act powie, ze za pozno
+                        var dmc = Beh299(m, "DeploymentMissionController");
+                        if (dmc == null) return _m299Clock - _m299Start > 4f;
+                        return Equals(RGet299(dmc, "TeamSetupOver"), true);
+                    },
+                    Act = m => m.IsDeploymentFinished ? "rozstawienie skonczone przed zdjeciem (autotest konczy je 2 s po gotowosci)"
+                               : Beh299(m, "DeploymentMissionController") == null ? "misja bez fazy rozstawienia" : null
+                });
+            l.Add(new MStep299
+            {
+                Name = "hud", Wait = 2.5f, Limit = 90f,
+                When = m => (m.IsDeploymentFinished || Beh299(m, "DeploymentMissionController") == null) && Agent.Main != null && _m299Clock - _m299Start > 3f,
+                Act = m =>
+                {
+                    var rbm = new List<string>();
+                    foreach (var b in m.MissionBehaviors) if (b != null && (b.GetType().Namespace ?? "").StartsWith("RBM", StringComparison.Ordinal)) rbm.Add(b.GetType().Name);
+                    Log.Info(P299 + _m299Kind + ": widoki RBM w misji (" + rbm.Count + "): " + (rbm.Count > 0 ? string.Join(", ", rbm.ToArray()) : "brak") + ".");
+                    return null;
+                }
+            });
+            // RBM: pasek stanu oddzialow (UnitStatusMissionView, wlaczany Ctrl+H) - jedyny przelaczany widok RBM; pancerz i statystyki RBM sa stale w HUD
+            l.Add(new MStep299
+            {
+                Name = "rbm-status", Wait = 1.2f, Limit = 20f,
+                When = m => m.IsDeploymentFinished || Beh299(m, "DeploymentMissionController") == null,
+                Act = m =>
+                {
+                    var u = Beh299(m, "UnitStatusMissionView");
+                    var vm = u != null ? RGet299(u, "_dataSource") : null;
+                    if (vm == null) return "brak RBM UnitStatusMissionView (pasek stanu oddzialow)";
+                    if (!RCallOk299(vm, "ToggleVisibility")) return "brak UnitStatusVM.ToggleVisibility";
+                    _m299RbmToggled = true;
+                    return null;
+                },
+                Undo = m =>
+                {
+                    if (!_m299RbmToggled) return;
+                    _m299RbmToggled = false;
+                    var u = Beh299(m, "UnitStatusMissionView");
+                    var vm = u != null ? RGet299(u, "_dataSource") : null;
+                    if (vm != null) RCallOk299(vm, "ToggleVisibility");
+                }
+            });
+            if (battle)
+                l.Add(new MStep299
+                {
+                    Name = "rozkazy", Wait = 1.0f, Limit = 20f,
+                    When = m => m.IsDeploymentFinished,
+                    Act = m =>
+                    {
+                        var vm = OrderVm299(m);
+                        if (vm == null) return "brak MissionOrderVM (widok rozkazow)";
+                        bool ok;
+                        RCall299(vm, "OpenToggleOrder", out ok, false);
+                        if (!ok) return "brak OpenToggleOrder";
+                        Log.Info(P299 + _m299Kind + ": rozkazy otwarte (typ wg opcji gry: " + (BannerlordConfig.OrderType == 0 ? "pasek" : "kolo") + ").");
+                        return null;
+                    },
+                    Undo = m => { var vm = OrderVm299(m); if (vm != null) RCallOk299(vm, "TryCloseToggleOrder", false); }
+                });
+            if (battle || kind == "turniej")
+                l.Add(new MStep299
+                {
+                    Name = "tablica", Wait = 1.2f, Limit = 20f,
+                    When = m => m.IsDeploymentFinished,
+                    Act = m =>
+                    {
+                        var sb = Beh299(m, "MissionGauntletBattleScore");
+                        if (sb == null) return "brak MissionGauntletBattleScore";
+                        return RCallOk299(sb, "ToggleScoreboard", true) ? null : "brak ToggleScoreboard";
+                    },
+                    Undo = m => { var sb = Beh299(m, "MissionGauntletBattleScore"); if (sb != null) RCallOk299(sb, "ToggleScoreboard", false); }
+                });
+            l.Add(new MStep299
+            {
+                Name = "opcje", Wait = 2.0f, Limit = 20f,
+                When = m => m.IsDeploymentFinished || Beh299(m, "DeploymentMissionController") == null,
+                Act = m =>
+                {
+                    var o = Beh299(m, "MissionGauntletOptionsUIHandler");
+                    if (o == null) return "brak MissionGauntletOptionsUIHandler";
+                    return RCallOk299(o, "OnShowOptions") ? null : "brak OnShowOptions";
+                },
+                Undo = m => { var o = Beh299(m, "MissionGauntletOptionsUIHandler"); if (o != null && RGet299(o, "_dataSource") != null) RCallOk299(o, "OnCloseOptions"); }
+            });
+            l.Add(new MStep299
+            {
+                Name = "esc", Quick = true, Limit = 20f,
+                When = m => m.IsDeploymentFinished || Beh299(m, "DeploymentMissionController") == null,
+                Act = m =>
+                {
+                    var e = EscBeh299(m);
+                    if (e == null) return "brak menu Esc misji (MissionGauntletEscapeMenuBase)";
+                    return RCallOk299(e, "OnEscapeMenuToggled", true) ? null : "brak OnEscapeMenuToggled";
+                },
+                Undo = m => { var e = EscBeh299(m); if (e != null && Equals(RGet299(e, "IsActive"), true)) RCallOk299(e, "OnEscapeMenuToggled", false); }
+            });
+            if (kind == "turniej")
+                l.Insert(0, new MStep299 { Name = "drabinka", Wait = 2.0f, Limit = 30f, When = m => _m299Clock - _m299Start > 2f, Act = m => null });
+            // obserwowane przez cala misje
+            if (battle || kind == "turniej" || kind == "arena")
+                watch.Add(new MStep299 { Name = "zabici", Wait = 0.3f, When = m => _m299 != null && _m299.LastKill >= 0f && _m299Clock - _m299.LastKill < 1.2f, Act = m => null });
+            if (battle || kind == "turniej")
+                watch.Add(new MStep299 { Name = "koniec", Wait = 1.0f, When = m => _m299 != null && _m299.Result, Act = m => null });
+            watch.Add(new MStep299
+            {
+                Name = "rozmowa", Quick = true,
+                When = m => Campaign.Current != null && Campaign.Current.ConversationManager != null && Campaign.Current.ConversationManager.IsConversationInProgress,
+                Act = m => null
+            });
+            return l;
+        }
+
+        private static object EscBeh299(Mission m)
+        {
+            // recenzja 299: tylko menu Esc (MissionEscapeMenuView) - te sama prywatna metode maja opcje w misji (otwiera opcje i pauzuje) i BoundaryCrossingView
+            foreach (var b in m.MissionBehaviors)
+                if (b is TaleWorlds.MountAndBlade.View.MissionViews.MissionEscapeMenuView && RMethod299(b.GetType(), "OnEscapeMenuToggled", 1) != null) return b;
+            return null;
+        }
+
+        /// <summary>299: wejscie z StewardReport618.AppTick co klatke - zegar, klatki widokow kampanii, misja, przy okazji, menu glowne. Bez pliku flagi -
+        /// jedno porownanie (Flag299On pamieta brak pliku).</summary>
+        private static void Tick299(float dt)
+        {
+            _m299Clock += dt;
+            if (!Flag299On) return;
+            try
+            {
+                ViewFrame299();
+                MenuTick299(dt);
+                if (Campaign.Current == null) return;
+                MissionTick299(dt);
+                if (Mission.Current == null && (Want299("misja299") || Want299("kampania299"))) OkazjaTick299(dt);
+            }
+            catch (Exception e) { Stumble("Tick299", e); }
+        }
+
+        /// <summary>Z Tick299 co klatke.</summary>
+        private static void MissionTick299(float dt)
+        {
+            var b = _m299;
+            if (b == null) return;
+            var m = Mission.Current;
+            if (m == null || !ReferenceEquals(m, b.Mission)) { MissionEnd299(b, "misja zamknieta"); return; }
+            try
+            {
+                string key = _m299Kind + "|" + _m299I + "|" + _m299Phase + "|" + TopNote299() + "|" + m.Mode + "|" + m.IsDeploymentFinished;
+                _m299Ok = _m299Drawn.Drawn(key);
+            }
+            catch { _m299Ok = false; }
+            _m299Acc += dt;
+            if (_m299Acc < 0.1f) return;
+            _m299Acc = 0f;
+            try { MissionStep299(m); }
+            catch (Exception e)
+            {
+                Stumble("MissionStep299", e);
+                OffBack299();
+                var s = _m299Watching ?? (_m299Steps != null && _m299I < _m299Steps.Count ? _m299Steps[_m299I] : null);
+                if (s != null) { SkipM299(s.Name, "wyjatek " + e.GetType().Name); try { if (s.Undo != null) s.Undo(m); } catch { } }
+                if (_m299Watching != null) _m299Watching = null; else _m299I++;
+                _m299Phase = 0;
+            }
+        }
+
+        private static void MissionStep299(Mission m)
+        {
+            if (m.CurrentState != Mission.State.Continuing) return;
+            if (_m299Steps == null)
+            {
+                _m299Kind = Kind299(m);
+                _m299Steps = MissionSteps299(_m299Kind, out _m299Watch);
+                _m299I = 0; _m299Phase = 0;
+                Log.Info(P299 + "misja " + m.SceneName + " - rodzaj " + _m299Kind + ", krokow " + _m299Steps.Count + " + obserwowane " + _m299Watch.Count + " (zrobione wczesniej pomijane).");
+            }
+            // obserwowane: zdjecie w biegu (miedzy krokami - gdy zaden krok nie ma otwartego okna)
+            if (_m299Watching == null && _m299Phase == 0)
+                foreach (var w in _m299Watch)
+                {
+                    string k = _m299Kind + "-" + w.Name;
+                    if (_m299Done.Contains(k)) continue;
+                    if (w.When != null && !w.When(m)) continue;
+                    _m299Watching = w; _m299Phase = 1; _m299PhaseAt = _m299Clock;
+                    _m299OpenTick = Environment.TickCount; _m299OpenFrame = _frame623;
+                    _m299Drawn.Reset();
+                    break;
+                }
+            if (_m299Watching != null) { Shoot299(m, _m299Watching, true); return; }
+            if (_m299I >= _m299Steps.Count) return;
+            var s = _m299Steps[_m299I];
+            if (_m299Done.Contains(_m299Kind + "-" + s.Name)) { _m299I++; return; }
+            switch (_m299Phase)
+            {
+                case 0:
+                    if (_m299At <= 0f) _m299At = _m299Clock;
+                    if (s.When != null && !s.When(m))
+                    {
+                        if (_m299Clock - _m299At < s.Limit) return;
+                        SkipM299(s.Name, "warunek nie wystapil w " + (int)s.Limit + " s");
+                        _m299I++; _m299At = 0f;
+                        return;
+                    }
+                    string r = s.Act != null ? s.Act(m) : null;
+                    _m299At = 0f;
+                    if (r != null) { SkipM299(s.Name, r); _m299I++; return; }
+                    _m299Phase = 1; _m299PhaseAt = _m299Clock;
+                    _m299OpenTick = Environment.TickCount; _m299OpenFrame = _frame623;
+                    _m299Drawn.Reset();
+                    return;
+                case 2:
+                    ShootOff299(m, s);
+                    return;
+                default:
+                    Shoot299(m, s, false);
+                    return;
+            }
+        }
+
+        private static void Shoot299(Mission m, MStep299 s, bool watch)
+        {
+            float el = _m299Clock - _m299PhaseAt;
+            string kind = _m299Kind + "-" + s.Name;
+            bool take;
+            if (s.Quick)
+            {
+                int ms = unchecked(Environment.TickCount - _m299OpenTick);
+                int frames = unchecked(_frame623 - _m299OpenFrame);
+                take = (frames >= DrawnFrames623 && ms >= DrawnMinMs623) || ms >= 850;
+            }
+            else
+            {
+                take = el >= s.Wait && _m299Ok;
+                if (!take && el >= s.Wait + 8f)
+                {
+                    SkipM299(s.Name, "stan nie wyrenderowany w " + (int)(s.Wait + 8f) + " s");
+                    EndStep299(m, s, watch);
+                    return;
+                }
+            }
+            if (!take) return;
+            if (watch && s.When != null && s.Name == "rozmowa" && !s.When(m)) { SkipM299(s.Name, "rozmowa skonczona przed zdjeciem"); EndStep299(m, s, watch); return; }
+            Log.Info(P299 + "zdjecie " + kind + " (ekran " + TopNote299() + ", tryb misji " + m.Mode + (_m299 != null ? ", zabitych " + _m299.Kills : "") + ")" + _m299Drawn.Note + ": " + Shot(kind) + ".");
+            _m299Done.Add(kind);
+            // recenzja 299: -off (warstwa globalna wylaczona) takze w misji - kroki zwykle (nie Quick, nie obserwowane: okno trwa)
+            if (!watch && !s.Quick && Off299)
+            {
+                GlobalSkin299(0);
+                _m299OffOn = true;
+                _m299Phase = 2; _m299PhaseAt = _m299Clock;
+                _m299Drawn.Reset();
+                return;
+            }
+            EndStep299(m, s, watch);
+        }
+
+        /// <summary>Faza 2 kroku: zdjecie -off po wyrenderowaniu bez warstwy globalnej (najwyzej 8 s), potem warstwa jak w MCM i koniec kroku.</summary>
+        private static void ShootOff299(Mission m, MStep299 s)
+        {
+            float el = _m299Clock - _m299PhaseAt;
+            string kind = _m299Kind + "-" + s.Name + "-off";
+            if (el < 1.2f || !_m299Ok && el < 8f) return;
+            if (_m299Ok) Log.Info(P299 + "zdjecie " + kind + " (warstwa globalna wylaczona)" + _m299Drawn.Note + ": " + Shot(kind) + ".");
+            else SkipM299(s.Name + "-off", "widok bez warstwy nie stanal w 8 s");
+            OffBack299();
+            EndStep299(m, s, false);
+        }
+
+        private static void OffBack299()
+        {
+            if (!_m299OffOn) return;
+            _m299OffOn = false;
+            GlobalSkin299(-1);
+        }
+
+        private static void EndStep299(Mission m, MStep299 s, bool watch)
+        {
+            try { if (s.Undo != null) s.Undo(m); } catch (Exception e) { Stumble("Mission299 Undo " + s.Name, e); }
+            if (watch) { _m299Done.Add(_m299Kind + "-" + s.Name); _m299Watching = null; }   // obserwowane raz (pominiete tez)
+            else _m299I++;
+            _m299Phase = 0;
+        }
+
+        // ------------------------------------------------------------ przy okazji: ekrany po bitwie (lup, okup, jency) i sceny
+
+        private static readonly HashSet<string> _ok299Done = new HashSet<string>();
+        private static readonly Steady623 _ok299Drawn = new Steady623();
+        private static string _ok299Key;
+        private static float _ok299Since;
+        private static int _ok299Tick;
+
+        private static void OkazjaGameEnd299() { _ok299Key = null; _ok299Drawn.Reset(); }
+
+        /// <summary>Z AppTick w kampanii: ekran lupu / druzyny w trybie innym niz zwykly albo scena (SceneNotification) otwarte przez gre - zdjecie raz na tryb.</summary>
+        private static void OkazjaTick299(float dt)
+        {
+            if (_v299Run || _scrRun624 || _shotRun || _shotStage >= 200 && _shotStage < 210) { _ok299Key = null; return; }   // nasze wlasne otwarcia - nie "przy okazji"
+            var gsm = Game.Current != null ? Game.Current.GameStateManager : null;
+            if (gsm == null || gsm.ActiveState == null) return;
+            string kind = null;
+            try
+            {
+                var st = gsm.ActiveState;
+                if (st is InventoryState)
+                {
+                    string mode = Convert.ToString(RGet299(st, "InventoryMode")) ?? "";
+                    if (mode.Length > 0 && mode != "Default") kind = "okazja-ekwipunek-" + mode.ToLowerInvariant();
+                }
+                else if (st is PartyState)
+                {
+                    var logic = RGet299(st, "PartyScreenLogic");
+                    string mode = Convert.ToString(RGet299(st, "PartyScreenMode") ?? (logic != null ? RGet299(logic, "PartyScreenMode") : null)) ?? "";
+                    if (mode.Length > 0 && mode != "Normal") kind = "okazja-druzyna-" + mode.ToLowerInvariant();
+                }
+                if (kind == null && MBInformationManager.GetIsAnySceneNotificationActive() == true) kind = "okazja-scena";
+            }
+            catch { kind = null; }
+            if (kind == null || _ok299Done.Contains(kind)) { _ok299Key = null; return; }
+            if (kind != _ok299Key) { _ok299Key = kind; _ok299Since = _m299Clock; _ok299Tick = Environment.TickCount; _ok299Drawn.Reset(); }
+            bool drawn = _ok299Drawn.Drawn(kind + "|" + TopNote299());
+            int ms = unchecked(Environment.TickCount - _ok299Tick);
+            bool quick = kind == "okazja-scena";   // scene zamyka autotest po 1 s
+            if (quick ? (drawn || ms >= 700) : (drawn && _m299Clock - _ok299Since >= 0.6f))
+            {
+                _ok299Done.Add(kind);
+                Log.Info(P299 + "zdjecie przy okazji " + kind + " (ekran " + TopNote299() + "): " + Shot(kind) + ".");
+            }
+        }
+
+        // ------------------------------------------------------------ menu glowne i ekran ladowania (slowo menu299)
+
+        private static bool _menu299Done, _load299Done, _menu299Off;
+        private static int _menu299OffStep;   // 0 - jeszcze nie, 1 - warstwa wylaczona (czekamy), 2 - zrobione / pominiete
+        private static float _menu299Since = -1f, _load299Since = -1f, _menu299OffAt;
+        private static readonly Steady623 _menu299Drawn = new Steady623();
+
+        /// <summary>Z AppTick poza kampania: zdjecie menu glownego (3 s po wejsciu, przed wczytaniem zapisu przez autotest po 8 s) i ekranu ladowania.</summary>
+        private static void MenuTick299(float dt)
+        {
+            if (_menu299Done && _load299Done && _menu299OffStep != 1) return;
+            if (!Flag299On || !Want299("menu299")) return;
+            var gsm = GameStateManager.Current;
+            var st = gsm != null ? gsm.ActiveState : null;
+            // recenzja 299: menu-glowne-off - 1,2 s po zdjeciu w stylu warstwa globalna wylaczona, zdjecie, warstwa z powrotem; przed 7,5 s od wejscia
+            // (autotest wczytuje zapis po 8 s); ladowanie albo wyjscie z menu - cofniecie i POMINIETE
+            if (_menu299OffStep == 1)
+            {
+                bool inMenu = st is InitialState && Game.Current == null;
+                bool drawn = inMenu && _menu299Drawn.Drawn("menu-off|" + TopNote299());
+                if (!inMenu || _m299Clock - _menu299Since > 7.5f)
+                {
+                    MenuOffBack299();
+                    _menu299OffStep = 2;
+                    SkipK299("menu-glowne-off", inMenu ? "menu bez warstwy nie stanelo przed 7,5 s" : "menu glowne zamkniete przed zdjeciem -off");
+                }
+                else if (drawn && _m299Clock - _menu299OffAt >= 1.2f)
+                {
+                    Log.Info(P299 + "zdjecie menu-glowne-off (warstwa globalna wylaczona)" + _menu299Drawn.Note + ": " + Shot("menu-glowne-off") + ".");
+                    MenuOffBack299();
+                    _menu299OffStep = 2;
+                }
+                if (_menu299Done && _load299Done && _menu299OffStep != 1) return;
+            }
+            if (!_menu299Done)
+            {
+                if (st is InitialState && Game.Current == null)
+                {
+                    if (_menu299Since < 0f) { _menu299Since = _m299Clock; _menu299Drawn.Reset(); }
+                    bool drawn = _menu299Drawn.Drawn("menu|" + TopNote299());
+                    if (_m299Clock - _menu299Since >= 3f && drawn)
+                    {
+                        _menu299Done = true;
+                        Log.Info(P299 + "zdjecie menu-glowne (po " + (int)(_m299Clock - _menu299Since) + " s, ekran " + TopNote299() + ")" + _menu299Drawn.Note + ": " + Shot("menu-glowne") + ".");
+                        if (_menu299OffStep == 0 && Off299 && _m299Clock - _menu299Since < 5.5f)
+                        {
+                            GlobalSkin299(0);
+                            _menu299Off = true;
+                            _menu299OffStep = 1;
+                            _menu299OffAt = _m299Clock;
+                            _menu299Drawn.Reset();
+                        }
+                    }
+                    else if (_m299Clock - _menu299Since > 7f)
+                    {
+                        _menu299Done = true;
+                        SkipK299("menu-glowne", "menu glowne nie stanelo przed 7 s (autotest wczytuje zapis po 8 s)");
+                    }
+                }
+                else _menu299Since = -1f;
+            }
+            if (!_load299Done)
+            {
+                bool loading = false;
+                try { loading = TaleWorlds.Engine.LoadingWindow.IsLoadingWindowActive; } catch { }
+                if (loading)
+                {
+                    if (_menu299OffStep == 1) { MenuOffBack299(); _menu299OffStep = 2; SkipK299("menu-glowne-off", "ladowanie zaczelo sie przed zdjeciem -off"); }
+                    if (_load299Since < 0f) _load299Since = _m299Clock;
+                    if (_m299Clock - _load299Since >= 1.0f)
+                    {
+                        _load299Done = true;
+                        Log.Info(P299 + "zdjecie menu-ladowanie (ekran ladowania " + (int)(_m299Clock - _load299Since) + " s): " + Shot("menu-ladowanie") + ".");
+                    }
+                }
+                else _load299Since = -1f;
+            }
+        }
+
+        private static void MenuOffBack299()
+        {
+            if (!_menu299Off) return;
+            _menu299Off = false;
+            GlobalSkin299(-1);
+        }
+    }
+}

@@ -1,0 +1,125 @@
+# Spis oczekiwanych zdjec paczki 299 (autotest zdjec, plik CrashScribe\armoury-raport618.flag).
+# Plik zdjecia: CrashScribe\zdjecia\raport618\raport618-<nazwa>-HHmmss.png (BMP mimo rozszerzenia).
+# Kolumny (tabulator): nazwa | widok | bieg | off | warunek
+#   bieg: A = kampania (slowa "kampania299 menu299"), B = misja (slowa "misja299 menu299" + -Battles/-LordBattles/-Tournament),
+#         C = dawny lancuch (slowo "stare"; tu tylko nowe zdjecia 299 w dawnym lancuchu); AB = w kazdym z biegow A i B
+#   off: tak = oczekiwane takze <nazwa>-off (warstwa globalna wylaczona przez GlobalSkin299.Photo(0); bez przelacznika albo przy slowie "bezoff" - brak -off)
+#   warunek: - = zawsze; inaczej kiedy widok jest dostepny (bez warunku linia "POMINIETE <nazwa>: powod" w logu Armoury)
+# Sprawdzenie: python -I test/sprawdz-zdjecia-299.py --bieg A (opis w test/README-zdjecia-299.md)
+menu-glowne	Menu glowne gry (ROT InitialScreen) przed wczytaniem zapisu	AB	tak	-
+menu-ladowanie	Ekran ladowania (wczytanie zapisu)	AB	nie	-
+kampania-rozmowa	Rozmowa na mapie z lordem (MapConversation)	A	tak	-
+kampania-rozmowa-barter	Barter w rozmowie (BarterScreen)	A	nie	lord bez blokady barteru
+kampania-rozmowa-bk-malzenstwo	BK okno umowy malzenskiej (MarriageProposalWindow)	A	nie	BannerKings
+kampania-szybkie-info	Szybka informacja z portretem u gory (GameNotificationUI)	A	nie	-
+kampania-powiadomienie	Powiadomienie mapy po prawej (MapNotificationUI, probny pokoj)	A	tak	dwa krolestwa
+okienko-tak-nie	Okienko gry tak/nie (SingleQueryPopup ROT)	A	nie	-
+okienko-lista	Okienko wyboru z listy (MultiSelectionQueryPopup ROT)	A	nie	-
+okienko-tekst	Okienko wpisania tekstu (TextQueryPopup ROT)	A	nie	-
+kampania-zapis-wczytaj	Zapis/wczytanie - lista zapisow (SaveLoadScreen)	A	tak	-
+kampania-zapis-jako	Zapisz jako (SaveLoadScreen w trybie zapisu)	A	tak	-
+kampania-opcje	Opcje gry (Options)	A	tak	-
+kampania-opcje-kampanii	Opcje kampanii (CampaignOptions)	A	tak	-
+mcm-lista	MCM Mod Options - ekran	A	tak	MCM
+mcm-lista-armoury	MCM - strona Armoury	A	nie	MCM
+mcm-lista-inny-mod	MCM - strona innego moda (Banner Kings albo pierwsza inna)	A	nie	MCM
+kampania-edukacja	Edukacja dziecka (EducationScreen)	A	tak	dziecko 2-17 lat w rodzie
+kampania-wyglad	Edytor wygladu postaci (fryzjer / FaceGen ROT)	A	tak	IsFaceGenEnabled
+kampania-herb-studio	Heraldry Studio - kreator herbu (BannerBuilderScreen)	A	tak	-
+kampania-herb-edytor	Edytor herbu gry/ROT (BannerEditor)	A	tak	IsBannerEditorEnabled
+kampania-armia-zbiorka	Zbiorka armii z paska mapy (ArmyManagement)	A	tak	gracz w krolestwie
+kampania-nakladka-armii	Nakladka armii nad paskiem (ArmyOverlay)	A	tak	gracz w armii
+kampania-glosowanie	Glosowanie krolestwa (KingdomDecision)	A	tak	nierozstrzygnieta decyzja krolestwa
+bk-krolestwo	BK zakladka Banner Kings w ekranie krolestwa	A	tak	BannerKings, gracz w krolestwie
+bk-krolestwo-dwor	BK krolestwo - Court	A	nie	jw.
+bk-krolestwo-kraina	BK krolestwo - Realm	A	nie	jw.
+bk-krolestwo-prawa	BK krolestwo - Laws	A	nie	jw.
+bk-krolestwo-grupy	BK krolestwo - Groups	A	nie	jw.
+bk-krolestwo-kariera	BK krolestwo - Career	A	nie	jw.
+kampania-krolestwo-armia	Zbiorka armii z ekranu krolestwa (ArmyManagement w KingdomManagement)	A	tak	gracz w krolestwie
+bk-rod	BK - ekran rodu z przyciskami Banner Kings (ClanManagement)	A	tak	BannerKings
+bk-rod-dwor	BK rod - Court (ClanManagementMixin.SelectCourt)	A	nie	BannerKings
+bk-rod-domena	BK rod - Demesne (ClanManagementMixin.SelectDemesne)	A	nie	BannerKings
+bk-postac	BK - ekran postaci z przyciskami Banner Kings (CharacterDeveloper)	A	tak	BannerKings
+bk-postac-edukacja	BK postac - Education (CharacterDeveloperMixin.OpenEducation)	A	nie	BannerKings
+bk-postac-wiara	BK postac - Faith (CharacterDeveloperMixin.OpenFaith)	A	nie	BannerKings, religie wlaczone
+bk-kultury	BK okno kultur i innowacji (CultureTabWindow)	A	tak	BannerKings
+bk-religie	BK okno religii (ReligionPopup)	A	tak	BannerKings
+bk-gildia	BK okno gildii (guild - BK pokazuje PopulationWindow)	A	tak	BannerKings
+bk-start-kampanii	BK wybor startu kampanii (CampaignStartPopup)	A	tak	BannerKings
+bk-start-religii	BK wybor religii na starcie (ReligionStartPopup)	A	tak	BannerKings
+dipl-darowizna	Diplomacy - darowizna zlota (DonateGold)	A	tak	Diplomacy
+dipl-nadanie-lenna	Diplomacy - nadanie lenna (GrantFief)	A	tak	Diplomacy
+dipl-buntownicy	Diplomacy - frakcje buntownikow (RebelFactions)	A	tak	Diplomacy
+dipl-wojna	Diplomacy - szczegoly wojny (DetailWarView)	A	tak	Diplomacy, krolestwo w wojnie z graczem
+bee-ksiega	BetterEconomy - ksiega gospodarki (BetterEconomyLedger)	A	tak	BetterEconomy
+rot-wojny-fabularne	ROT - lista wojen fabularnych (StorylineWarsPopup)	A	tak	ROT
+rot-wydarzenie	ROT - okno wydarzenia (EventScreen / EventXml) przez StoryWindow	A	nie	ROT
+osada-miasto	Menu miasta (town)	A	tak	miasto bez wojny
+osada-arena	Menu areny (town_arena)	A	tak	jw.
+osada-zaulki	Menu zaulkow / karczmy (town_backstreet)	A	tak	jw.
+osada-twierdza	Menu twierdzy (town_keep)	A	tak	jw.
+osada-czekanie	Menu czekania w miescie (town_wait_menus)	A	tak	jw.
+osada-werbunek	Werbunek ochotnikow (RecruitmentPopup ROT + BK)	A	tak	jw.
+osada-zarzadzanie	Zarzadzanie miastem (TownManagement + BK)	A	tak	miasto gracza
+osada-ranking-turniejow	Ranking turniejow (GameMenuTournamentLeaderboard)	A	tak	miasto
+osada-wybor-oddzialu	Wybor oddzialu (GameMenuTroopSelection)	A	tak	miasto
+ekw-handel	Handel z miastem (Inventory - tryb Trade)	A	tak	miasto
+ekw-schowek	Schowek (Inventory - tryb Stash)	A	tak	miasto
+ekw-lup	Lup (Inventory - tryb Loot, probne przedmioty)	A	tak	miasto
+druzyna-okup	Druzyna - sprzedaz jencow (Ransom)	A	tak	miasto
+druzyna-lup	Druzyna - lup jencow/zolnierzy (Loot, probny sklad)	A	tak	miasto
+druzyna-wymiana	Druzyna - wymiana oddzialow z druga partia (TroopsManage, probny sklad)	A	tak	miasto
+druzyna-zaloga	Druzyna - oddanie zalogi (DonateGarrison)	A	tak	miasto gracza
+druzyna-jency	Druzyna - lochy (ManagePrisoners)	A	tak	miasto gracza
+bk-populacja	BK okno lenna (PopulationWindow)	A	tak	BannerKings, miasto
+bk-tytuly	BK okno tytulow (TitlesWindow)	A	tak	BannerKings, miasto
+port-handel	Port - handel statkami (PortScreen tryb Trade)	A	tak	NavalDLC, miasto z portem
+port-flota	Port - zarzadzanie flota (PortScreen tryb Manage)	A	tak	NavalDLC, miasto z portem, gracz ze statkami
+osada-port-menu	Menu portu (port_menu)	A	tak	NavalDLC, miasto z portem
+osada-lochy	Menu lochu twierdzy miasta (town_keep_dungeon)	A	tak	miasto (lochy dostepne)
+osada-zamek	Menu zamku (castle)	A	tak	zamek bez wojny
+osada-zamek-lochy	Menu lochu zamku (castle_dungeon)	A	tak	zamek bez wojny
+osada-zamek-werbunek	Werbunek w zamku (RecruitmentPopup)	A	tak	jw.
+osada-wies	Menu wsi (village)	A	tak	wies bez wojny
+bk-majatki	BK okno majatkow wsi (EstatesWindow)	A	tak	BannerKings, wies
+bk-projekt-wsi	BK projekty wsi (VillageProjectWindow)	A	tak	BannerKings, wies
+osada-kryjowka	Menu kryjowki (hideout_place)	A	tak	zasiedlona kryjowka
+ekran624-kuznia-historia	Kuznia - okno historii projektow (CraftingHistoryPopup)	C	nie	miasto, kuznia wolna
+ekran624-kuznia-szablon	Kuznia - wybor szablonu broni (CraftingTemplateSelectionPopup)	C	nie	jw.
+ekran624-rod-dwor	Rod (ekran 624) - zakladka BK Court	C	nie	BannerKings
+ekran624-rod-domena	Rod (ekran 624) - zakladka BK Demesne	C	nie	BannerKings
+ekran624-postac-edukacja	Postac (ekran 624) - okno BK Education	C	nie	BannerKings
+ekran624-postac-wiara	Postac (ekran 624) - okno BK Faith	C	nie	BannerKings, religie wlaczone
+misja-szyk	Szyk przed bitwa (OrderOfBattle / rozstawienie)	B	nie	bitwa z rozstawieniem (okno 2 s, zdjecie szybkie do 0,85 s)
+misja-hud	HUD bitwy (zdrowie, kompas, RBM)	B	tak	bitwa w polu
+misja-rbm-status	RBM - pasek stanu oddzialow (UnitStatusMissionView, Ctrl+H)	B	tak	RBM
+misja-rozkazy	Rozkazy - pasek albo kolo (OrderBar / OrderRadial)	B	tak	bitwa w polu
+misja-tablica	Tablica wynikow (SPScoreboard)	B	tak	bitwa w polu
+misja-opcje	Opcje z misji (Options w misji)	B	tak	bitwa w polu
+misja-esc	Menu Esc misji (ROT EscapeMenu)	B	nie	bitwa w polu
+misja-zabici	Lista zabitych (SingleplayerKillfeed)	B	nie	bitwa w polu
+misja-koniec	Koniec bitwy - tablica wyniku	B	nie	bitwa w polu rozstrzygnieta
+arena-hud	HUD walki cwiczebnej na arenie (ArenaPracticeFight)	B	tak	arena (bez -NoArena)
+arena-rbm-status	RBM - pasek stanu na arenie	B	tak	RBM, arena
+arena-opcje	Opcje w misji areny	B	tak	jw.
+arena-esc	Menu Esc w misji areny	B	nie	jw.
+arena-zabici	Lista powalonych na arenie	B	nie	jw.
+turniej-drabinka	Turniej - drabinka (Tournament)	B	tak	-Tournament
+turniej-hud	Turniej - HUD walki	B	tak	-Tournament
+turniej-rbm-status	RBM - pasek stanu w turnieju	B	tak	RBM, -Tournament
+turniej-tablica	Turniej - tablica wynikow	B	tak	-Tournament
+turniej-opcje	Turniej - opcje w misji	B	tak	-Tournament
+turniej-esc	Turniej - menu Esc	B	nie	-Tournament
+turniej-zabici	Turniej - lista powalonych	B	nie	-Tournament
+turniej-koniec	Turniej - koniec meczu	B	nie	-Tournament
+scena-hud	Scena (miasto, karczma, kryjowka) - HUD	B	tak	misja sceny w biegu
+scena-rbm-status	RBM - pasek stanu w scenie	B	tak	RBM, scena
+scena-opcje	Scena - opcje w misji	B	tak	jw.
+scena-esc	Scena - menu Esc	B	nie	jw.
+scena-rozmowa	Rozmowa w scenie (SPConversation)	B	nie	rozmowa w scenie (np. mistrz areny)
+oblezenie-szyk	Oblezenie - szyk przed szturmem	B	nie	szturm w biegu (autotest dzis nie robi)
+oblezenie-hud	Oblezenie - HUD	B	tak	jw.
+okazja-ekwipunek-loot	Po bitwie - lup w ekwipunku (Inventory tryb Loot)	B	nie	wygrana bitwa z lupem
+okazja-druzyna-loot	Po bitwie - jency i wyzwoleni (PartyScreen tryb Loot)	B	nie	wygrana bitwa z jencami
+okazja-scena	Scena pelnoekranowa (SceneNotification)	AB	nie	gdy gra ja pokaze
