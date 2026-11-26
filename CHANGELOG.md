@@ -55568,4 +55568,29 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **R3-61:** tabliczka z imieniem/partia przeliczana od razu po zmianie tekstu (TickClan624), nie po 0,5 s.
 - **R3-62:** tabliczka Difficulty najwyzej 200 j. (zwezana do srodka tresci).
 - **R3-63:** kolo ladowania BK widoczne do pojawienia sie tekstury modelu (najdluzej 4 s), nie schowane na stale; ikony zastepcze: drzewcowe (Spear/Polearm/Glaive/Halberd...) TwoHandedPolearm, dwureczny buzdygan TwoHandedMace.
+### 299r4-s624-party-inv-port (runda 4: Druzyna, Ekwipunek, Port 624 - krytyka R3-42..R3-48)
+
+- **R3-42 (regresja, ekwipunek):** bordowa plyta na srodku (740x830 j. nad postacia i slotami, w biegu A 720x170 j. pod pasem) to plakietka ostrzezenia `party/wax` wstawiona jako dziecko StretchToParent w ramke ostrzezenia z CoverChildren - rozpychala ja do calego rodzica. Teraz rodzenstwo pod ramka o jej zmierzonym rozmiarze (InsertBgSibling), pusty napis = plakietka niewidoczna. Nowy waski proporzec z makiety (`party/pennant`, 72x430 j.) po lewej za postacia, w drzewie tuz przed MainLayout (nad komnata 3D, pod slotami).
+- **R3-43 (regresja):** gora Druzyny i Ekwipunku: panele boczne w stylu B 58 j. nizej (gra 25 -> 83 j.), wstega imienia bohatera ekwipunku 16 j. nizej - wiersz 0-16 bez tekstu.
+- **R3-44 (Druzyna):** strzalki transferu przerysowane (rysunek 24 j. w polu 32, grawer, ciemny obrys); miniatury w ramce zelazo + mosiadz NAD portretem (`party/thumb_rim`, 9 wycinkow); wolna klodka bez szarego kolka (pusty obrazek, pierscien po najechaniu); chip Custom = przycisk wtorny B (`party/btn_sec`, napis jasny); naglowki Troops/Prisoners wersalikami w Galahad (bez ozdobnego O, pelny tekst w zapisie); pusta sekcja przy niepustym panelu - '- Brak -' (`party/wm_line`) pod jej naglowkiem; okno listy = pelna liczba wierszy, przewijanie dosuwane do granicy wiersza po zatrzymaniu (PtSnapTick).
+- **R3-45 (Ekwipunek):** kolumna Name konczy sie 12 j. przed # (z ukladu wiersza gry), za dluga nazwa przy 18 pkt - wielokropek (pelna nazwa w zapisie PutMember); pelne wiersze i dosuwanie przewijania jak w Druzynie; herb bez napisu pod krotka lista (`party/wm_crest`); pole Search B (`party/search_b`); suwak ilosci na torze zelaza z ochra, +/- jako mosiezne medaliony; ramka nad miniatura przedmiotu.
+- **R3-46 (Port):** nazwa statku cala - MaxWidth do kolumny, pismo zmniejszane do szerokosci (ponizej 18 pkt Galahad), szerokosc z ActualText (ScrollingTextWidget trzyma w Text wersje skrocona); pioro 16 j. od nazwy; Discard = przycisk niszczacy B (btn_b_cancel, jak Cancel pasa akcji); klawisze W/A/S/D w ciemniejszym mosiadzu; ramka zelazo + mosiadz nad miniaturami statkow; tabela statystyk 10 j. wezej z obu stron, kolumny 55/45 z odstepem; tabliczki flot zsuniete tak, by gorna krawedz byla 16 j. pod krawedzia ekranu (pas skory rosnie razem, najwyzej +14 j.); panel czesci do szerokosci siatki czesci (pas tla gry 300 j. -> siatka - 16).
+- **R3-47 (dymek czesci):** rama B (`frame_b_plain`) zamiast papieru bez ramy (rama gry ukryta, wstega koloru poziomu zostaje 6 j. nad rama), obraz czesci na wglebionej skorze (`party/img_well`) w ramce; dymek co klatke 12 j. pod dolem TopPanel (nie nachodzi na karuzele).
+- **R3-48 (popup Upgrade/Recruit):** rama do wierszy (min. 3) - nadmiar okna listy po polowie z gory i dolu (Done jedzie z dolem ramy); suwak B (`party/sb_track`, `party/sb_handle`); Done = przycisk glowny B (btn_b_main); tytul wersalikami w Galahad.
+- Pasa akcji ekranow nie rysuje (wspolny komponent - r4-s624-postac-kit); paczka nie miala wlasnych pasow do usuniecia.
+- **Grafika:** tools/stylB/ekrany_party.py - 15 nowych obrazkow, atlas party 2048x2048 (sprawdzony: nie wyzerowany).
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+#### 299r4-s624-party-inv-port - poprawki po recenzji (86b32878)
+
+- **Tekst gry nietkniety w modelu:** skrocona nazwa przedmiotu (InvFit) i wersaliki naglowkow Druzyny (PtUpper) ustawiane w polu `_text`/`_richText` widzetu bez OnPropertyChanged (RawText) - wiazanie "@Text" nie odsyla ich do modelu gry (wyszukiwanie, sortowanie po Name, dymek przedmiotu na pelnej nazwie). Wylaczenie wygladu przy zywej warstwie przywraca pelny tekst w ForgetInventory624/ForgetParty624.
+- **Wersaliki bez migniecia:** etykiety odswiezone przez gre (Troops przy przenoszeniu) poprawiane w tej samej klatce (PtUpperTick, najwyzej 32 napisy).
+- **Proporzec ekwipunku:** 60x430 j. (bylo 72), 745..805 j. (bylo 736..808), alfa 0,85 - mniej zaslania rece i bron po obrocie postaci.
+- **R3-43 boki:** panele boczne Ekwipunku 10 j. od boku ekranu dalej (rama ok. 16 j. od krawedzi).
+- **Grafiki bez znieksztalcen:** `party/btn_sec` w rozmiarze chipa gry 140x30 j.; `party/slider_track` (profil tylko w pionie) i `party/sb_track` (profil tylko w poziomie) rozciagaja sie bez rozmazanych koncow.
+- **Popup Upgrade/Recruit:** wysokosc okna listy gry mierzona raz, po 2. klatce widocznego popupu, przy niezmniejszonej ramie (bez podwojnego zmniejszenia przy pierwszym otwarciu).
+- **Przewijanie:** dosuwanie do wiersza pominiete, gdy gracz trzyma galke albo lozysko suwaka.
+- **Klodka:** zablokowana pod mysza dalej klodka (DominantSelectedState, z zapisem).
+- **Port:** dymek czesci z mosieznymi kotwicami w gornych rogach (`party/tip_anchor`), dol dymku najwyzej 8 j. nad linia dolnego paska; klawisze W/A/S/D z mosiezna obwodka (`party/thumb_rim`) na krawedzi klawisza.
+- **Znak wodny herbu:** rycina zamiast plaskiej plamy - pole tarczy szrafowane, zbrocza mieczy, slepy tlok.
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
