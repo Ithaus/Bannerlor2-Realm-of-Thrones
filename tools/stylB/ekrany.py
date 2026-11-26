@@ -313,7 +313,7 @@ def build_shared():
     Z = C.Zestaw(SRC)
     I = {}
     I['sheet'] = sheet()
-    I['sheet_fill'] = C.rgba(C.parchment(512, 512, 3, wrap=True))
+    I['sheet_fill'] = C.rgba(C.parchment(512, 512, 3, wrap=True, blob=0.5))   # 299r1b: zapas (brak pliku 4K) - plamy w skali kafla
     I['sheet_plain'] = sheet(120, 120, fw=12, border=28, corners=False, seed=5)
     fill4k = C.rgba(C.parchment(FILL4K[0], FILL4K[1], 3))
     I['band_title'] = band_plate(640, 112, 31, 'hex', end_boss=False)

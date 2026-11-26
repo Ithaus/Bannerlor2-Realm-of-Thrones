@@ -18,6 +18,8 @@ pergamin arkuszy = osobny plik Ekrany624/6_leather_iron/sheet_fill4k.png 3840x21
 arkusza (ArmCropWidget624), bez rozciagania; boki 9-slice "sheet"/"sheet_plain" to rama + przezroczysta winieta (fill_inset, fill_fallback);
 screen_linen 3840x2160 (2x pikseli, te same game_w/h), skora z DELIKATNYM tloczeniem (leather_emboss, bez pikowania i koron); karty Card5/Raport618
 zapisywane w 2 px/j. (bylo 1,5), zamiast proporcow mosiezny laur. sprawdz.py dopuszcza te roznice wzgledem 1_parchment.
+299r1b: pasek.py rysuje pergamin parchment_p02 (stan sprzed 299r1) - zmiany parchment() nie zmieniaja paska mapy; parchment(blob) i limit
+plamy do 1/4 krotszego boku; karty - galezie czardrzewa (weirwood) zamiast lauru; Gora - rama 18 px + kute naroza (panel(..., corners, D)).
 
 Pliki:
     stylB_core.py  - materialy z makiet 291-298 (runda 298 = zrodlo prawdy): mosiadz (brass_tex298/brass298), czarne zelazo (forged294 +

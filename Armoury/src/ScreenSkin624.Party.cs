@@ -411,9 +411,10 @@ namespace Armoury
         private static void PtRowsCheck(Scr624Ctx c, Widget list, int ri)
         {
             var fill = c.A.Get("sheet_fill");
+            bool crop = c.A.Crop("sheet_fill4k") != null;   // 299r1b: wiersze na pergaminie 4K (osobny sprite na wiersz)
             var light = c.A.Get("row_light");
             var alt = c.A.Get("row_alt");
-            if (fill == null && (light == null || alt == null)) return;   // brak grafiki - wiersze jak w grze (inaczej styl co przeglad bez skutku)
+            if (!crop && fill == null && (light == null || alt == null)) return;   // brak grafiki - wiersze jak w grze (inaczej styl co przeglad bez skutku)
             int n = list.ChildCount;
             for (int i = 0; i < n; i++)
             {
@@ -423,12 +424,33 @@ namespace Armoury
                 if (main == null) continue;
                 var b = main.ReadOnlyBrush;
                 var l = b != null ? b.GetLayer("Default") : null;
-                if (l != null && c.Ours(b) && (fill != null
-                        ? ReferenceEquals(l.Sprite, fill) && l.Color == ((i & 1) == 0 ? Color.White : PtRowAlt)
+                if (l != null && c.Ours(b) && (crop || fill != null
+                        ? ReferenceEquals(l.Sprite, PtRowFill(c, list, main, i, false)) && l.Color == ((i & 1) == 0 ? Color.White : PtRowAlt)
                         : ReferenceEquals(l.Sprite, (i & 1) == 0 ? light : alt))) continue;
                 try { PtStyleRow(c, row, i); }
                 catch (Exception e) { c.Stumble("wiersz " + PtRowKeys[ri], e); return; }
             }
+        }
+
+        /// <summary>299r1b: tlo wiersza - pergamin 4K 1:1 (wycinek o rozmiarze wiersza, kolejne wiersze listy jeden pod drugim, lista lewa/prawa
+        /// z innego miejsca), bez rozciagania kafla 512 px; brak pliku 4K - kafel sheet_fill jak dotad. fit=false - tylko odczyt sprite'a (przeglad).</summary>
+        private static Sprite PtRowFill(Scr624Ctx c, Widget list, Widget main, int index, bool fit)
+        {
+            float gw = 0f, gh = 0f, ux = 0f;
+            if (fit && main != null)
+            {
+                var ctx = main.Context;
+                float sc = ctx != null && ctx.Scale > 0.01f ? ctx.Scale : 0f;
+                if (sc > 0f)
+                {
+                    gw = Geom624.SizeX(main) / sc; gh = Geom624.SizeY(main) / sc;
+                    if (gw < 8f || gh < 8f) gw = gh = 0f;
+                    else if (list != null) ux = Geom624.PosX(list) / sc;
+                }
+            }
+            int id = list != null ? System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(list) : 0;
+            Sprite s = c.A.RowFill("sheet_fill4k", id, index, gw, gh, ux);
+            return s ?? c.A.Get("sheet_fill");
         }
 
         /// <summary>Wiersz (PartyTroopTuple/PartyTroopTupleLeft): tlo Id Main jako klon w widzecie (wszystkie stany), napisy atramentem, strzalka transferu
@@ -447,7 +469,7 @@ namespace Armoury
                     // (Extension: 58 j., MarginTop 5, ciemny tuple_extension z liczba 42 pt, ikonami ulepszen i dymkiem rozmowy) - w grze zaslania je
                     // nieprzezroczysty button_right; polprzezroczyste row_light/row_alt (alfa 89/15) pokazywaly je jako ciemne paski pod nazwami.
                     // Najechany/wcisniety/wybrany - nasze washe NAD tlem (osobne warstwy); w stylu Pressed gra chowa Default - tu zostaje widoczny.
-                    var fill = c.A.Get("sheet_fill");
+                    var fill = PtRowFill(c, row.ParentWidget, main, index, true);
                     var sel = c.A.Get("row_sel");
                     if (fill != null)
                     {

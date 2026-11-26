@@ -261,6 +261,23 @@ namespace Armoury
             return c;
         }
 
+        private readonly Dictionary<long, ArmCropSprite624> _rowFill = new Dictionary<long, ArmCropSprite624>();
+
+        /// <summary>299r1b: pergamin 4K dla tla wiersza listy (pedzel gry - nie nasz widzet): osobny sprite na (lista, indeks), wycinek 1:1 o
+        /// rozmiarze wiersza z miejsca (ux, indeks * wysokosc) - wiersze listy to ciagly arkusz, listy obok siebie maja rozne plamy. null - brak
+        /// pliku 4K (wolajacy bierze kafel sheet_fill). gw/gh &lt;= 0 - rozmiar jeszcze nieznany (wiersz gry Party 627 x 66 j.).</summary>
+        internal ArmCropSprite624 RowFill(string name, int list, int index, float gw, float gh, float ux)
+        {
+            var tpl = Crop(name);
+            if (tpl == null) return null;
+            long key = ((long)list << 20) ^ (index & 0xFFFFF);
+            ArmCropSprite624 s;
+            if (!_rowFill.TryGetValue(key, out s)) { s = tpl.Copy(); _rowFill[key] = s; }
+            if (gw <= 0f || gh <= 0f) { if (s.Fitted) return s; gw = 627f; gh = 66f; }
+            s.Fit(gw, gh, ux, 37f + index * gh);
+            return s;
+        }
+
         /// <summary>Prostokat obrazka w teksturze (atlas albo osobny plik - plik wczytany przy pierwszym uzyciu).</summary>
         private bool Rect(string name, out UiTex tex, out int tw, out int th, out double x, out double y, out double w, out double h, out double gw, out double gh)
         {
@@ -309,7 +326,7 @@ namespace Armoury
         internal void Release()
         {
             _bag.Release();
-            _s.Clear(); _cut.Clear(); _cutSize.Clear(); _atlases.Clear(); _crops.Clear(); _inset.Clear();
+            _s.Clear(); _cut.Clear(); _cutSize.Clear(); _atlases.Clear(); _crops.Clear(); _inset.Clear(); _rowFill.Clear();
         }
     }
 
@@ -324,7 +341,7 @@ namespace Armoury
         private readonly int _tw, _th;
         private readonly float _ppu;
         private Vec2 _min, _max;
-        private float _gw = -1f, _gh = -1f;
+        private float _gw = -1f, _gh = -1f, _ux, _uy;
 
         internal ArmCropSprite624(string name, UiTex tex, int tw, int th, float ppu)
             : base(name, Math.Max(1, (int)(tw / (ppu > 0 ? ppu : 2f))), Math.Max(1, (int)(th / (ppu > 0 ? ppu : 2f))), SpriteNinePatchParameters.Empty)
@@ -339,18 +356,33 @@ namespace Armoury
         public override Vec2 GetMinUvs() { return _min; }
         public override Vec2 GetMaxUvs() { return _max; }
 
-        /// <summary>Wycinek ze srodka tekstury dla widzetu gw x gh jednostek gry (liczony tylko przy zmianie rozmiaru).</summary>
-        internal void Fit(float gw, float gh)
+        /// <summary>299r1b: wycinek dla widzetu gw x gh jednostek gry z miejsca (ux, uy) w jednostkach - polozenie widzetu na ekranie, wiec arkusze
+        /// obok siebie to jeden pergamin ekranu (rozne plamy), a nie ten sam srodek tekstury. Poza tekstura - zawiniete/przyciete do brzegu.
+        /// Liczony tylko przy zmianie rozmiaru albo miejsca (wolajacy decyduje, kiedy kotwiczyc).</summary>
+        internal void Fit(float gw, float gh, float ux, float uy)
         {
-            if (gw <= 0f || gh <= 0f || (Math.Abs(gw - _gw) < 0.25f && Math.Abs(gh - _gh) < 0.25f)) return;
-            _gw = gw; _gh = gh;
+            if (gw <= 0f || gh <= 0f) return;
+            if (Math.Abs(gw - _gw) < 0.25f && Math.Abs(gh - _gh) < 0.25f && Math.Abs(ux - _ux) < 0.5f && Math.Abs(uy - _uy) < 0.5f) return;
+            _gw = gw; _gh = gh; _ux = ux; _uy = uy;
             float pw = gw * _ppu, ph = gh * _ppu;
             float k = Math.Max(1f, Math.Max(pw / _tw, ph / _th));
             pw /= k; ph /= k;
-            float x0 = (_tw - pw) * 0.5f, y0 = (_th - ph) * 0.5f;
+            float x0 = Wrap(ux * _ppu, _tw - pw), y0 = Wrap(uy * _ppu, _th - ph);
             _min = new Vec2((x0 + 0.5f) / _tw, (y0 + 0.5f) / _th);
             _max = new Vec2((x0 + pw - 0.5f) / _tw, (y0 + ph - 0.5f) / _th);
         }
+
+        /// <summary>Polozenie w zakresie 0..span: w teksturze bez zmian, poza nia odbite (ping-pong) - ciagle przy przesuwaniu, bez skoku.</summary>
+        private static float Wrap(float v, float span)
+        {
+            if (span <= 0.5f) return Math.Max(0f, span * 0.5f);
+            float p = 2f * span;
+            v %= p;
+            if (v < 0f) v += p;
+            return v > span ? p - v : v;
+        }
+
+        internal bool Fitted { get { return _gw > 0f; } }
     }
 
     /// <summary>299r1: widzet z pergaminem 4K przycinanym 1:1 (ArmCropSprite624) - przed rysowaniem dopasowuje wycinek do swojego rozmiaru.</summary>
@@ -364,12 +396,25 @@ namespace Armoury
             Sprite = _own;
         }
 
+        private float _ax = float.NaN, _ay, _aw, _ah;
+
         protected override void OnRender(TwoDimensionContext twoDimensionContext, TwoDimensionDrawContext drawContext)
         {
             try
             {
                 float sc = _scaleToUse;
-                if (sc > 0f) _own.Fit(Geom624.SizeX(this) / sc, Geom624.SizeY(this) / sc);   // Size (Vector2) przez Geom624 - bez referencji System.Numerics
+                if (sc > 0f)
+                {
+                    // 299r1b: kotwica = miejsce widzetu na ekranie przy pierwszym rysowaniu i przy kazdej zmianie rozmiaru (Size i GlobalPosition
+                    // przez Geom624 - bez referencji System.Numerics). Przesuwanie bez zmiany rozmiaru (wysuwana karta, przewijanie) - wzor jedzie
+                    // z arkuszem (nie "plywa" pod rama).
+                    float gw = Geom624.SizeX(this) / sc, gh = Geom624.SizeY(this) / sc;
+                    if (float.IsNaN(_ax) || Math.Abs(gw - _aw) >= 0.25f || Math.Abs(gh - _ah) >= 0.25f)
+                    {
+                        _ax = Geom624.PosX(this) / sc; _ay = Geom624.PosY(this) / sc; _aw = gw; _ah = gh;
+                    }
+                    _own.Fit(gw, gh, _ax, _ay);
+                }
             }
             catch { }
             base.OnRender(twoDimensionContext, drawContext);

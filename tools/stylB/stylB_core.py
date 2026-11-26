@@ -747,7 +747,7 @@ def _fibers_native(h, w, seed, S, wrap=False):
     return out
 
 
-def parchment(w, h, seed=3, base=PARCH, amp=0.55, scale=2.0, calm_inset=None, wrap=False, specks=True, stains=True):
+def parchment(w, h, seed=3, base=PARCH, amp=0.55, scale=2.0, calm_inset=None, wrap=False, specks=True, stains=True, blob=1.0):
     """299r1: pergamin B generowany W PELNEJ rozdzielczosci (bez powiekszania tekstury): przepis parchment296 z makiety B (plamy w 2 duzych
     skalach, ziarno, wlokna kierunkowe, odcien) + ostre wlokna 1 px i plamki w natywnych pikselach. scale = px PNG na px makiety 1080p
     (2 = 4K / 2 px na jednostke gry). amp - sila faktury (0,55 = projekt 291). Srednia = base. wrap - kafel bez szwu (bez swiatla i zaciekow)."""
@@ -755,7 +755,10 @@ def parchment(w, h, seed=3, base=PARCH, amp=0.55, scale=2.0, calm_inset=None, wr
     k = amp / 0.55
     b = hexc(base)
     nz = lambda s, sd, sy=None: _wn(h, w, s, sd, sy, wrap)
-    big = 0.046 * nz(110 * Sx, seed + 1) + 0.026 * nz(36 * Sx, seed + 2)   # 299r1: plamy duzej skali wyrazniej (makieta B)
+    # 299r1: plamy duzej skali wyrazniej (makieta B); 299r1b: blob < 1 - plamy mniejsze dla niskich pasow (Gora623, kafel 512 px),
+    # zeby przy wysokosci obrazka mniejszej niz plama nie wychodzily pionowe pasy
+    cap = 0.25 * min(w, h)   # plama nie wieksza niz 1/4 krotszego boku (inaczej pasy wzdluz dluzszego boku)
+    big = 0.046 * nz(min(110 * Sx * blob, cap), seed + 1) + 0.026 * nz(min(36 * Sx * blob, cap * 0.33), seed + 2)
     if not wrap:
         if calm_inset is None:
             calm_inset = 70 * Sx
@@ -774,7 +777,7 @@ def parchment(w, h, seed=3, base=PARCH, amp=0.55, scale=2.0, calm_inset=None, wr
     fib = gblur(fib / (2 * T + 1), 0.5)
     fib = fib / max(1e-3, np.abs(fib).std() * 2.5)
     fd, fl = _fibers_native(h, w, seed + 7, Sx, wrap)
-    hue = nz(70 * Sx, seed + 8)
+    hue = nz(min(70 * Sx, cap), seed + 8)
     f = 1 + k * (big + mid + grain + 0.012 * np.clip(fib, -1, 1))
     col = b[None, None] * f[..., None]
     col = col * (1 - k * 0.050 * fd)[..., None] + (hexc('#f2e2bc') - col) * (k * 0.055 * fl)[..., None]
@@ -1252,12 +1255,19 @@ def leather_emboss(w, h, S=2.0, seed=111, grid=(960.0 % 108.0, 40.0, 216.0, 144.
         d.ellipse([x - q, y - q, x + q, y + q], fill=int(r.uniform(90, 200)))
     pores = gblur(F(im) / 255.0, 0.45)
     del im
-    col = col * (1 - 0.16 * pores[..., None])
+    col = col * (1 - 0.24 * pores[..., None])   # 299r1b: pory wyrazniej
     # bardzo lekka wypuklosc rombu (2-3%) i rozne odcienie rombow (skora z kawalkow)
     iu, iv = np.floor(u), np.floor(v)
     h1 = (np.sin(iu * 12.9898 + iv * 78.233) * 43758.5453) % 1
     dome = np.clip((1 - (2 * fu) ** 2) * (1 - (2 * fv) ** 2), 0, 1)
     f = 1 + 0.025 * (dome - 0.5) + 0.035 * (h1 - 0.5)
+    # 299r1b (recenzja: plaski "winyl"): delikatna poduszka rombu - srodek jasniej o ok. 7%, przy szwie ciemniej (miekki spadek 16 j.),
+    # swiatlo z gory/lewej po stronie rombu, bez glebokich kopulek
+    e = np.clip(dist / (16 * S), 0, 1)
+    f = f * (0.90 + 0.10 * e ** 0.6)
+    f = f * (1 + 0.035 * np.clip(-2 * fu, -1, 1) * np.sqrt(dome))
+    # zmarszczki skory: wydluzony szum w poprzek poduszki (natywne px)
+    f = f * (1 + 0.020 * _wn(h, w, 0.7, seed + 41, 3.0) * (1 - 0.5 * e))
     # rowek tloczenia: plytki (ciemniej o 30% w osi), jasny rant po stronie swiatla, ciemny po drugiej
     gw_ = 0.75 * S
     f = f * (1 - 0.38 * np.exp(-(dist / gw_) ** 2))
@@ -1276,7 +1286,7 @@ def leather_emboss(w, h, S=2.0, seed=111, grid=(960.0 % 108.0, 40.0, 216.0, 144.
     along = np.where(du < dv, v, u) * Ls
     st = 9 * S
     dots = np.exp(-(((along % st) - st / 2) / (1.0 * S)) ** 2) * np.exp(-((dist - 4.2 * S) / (0.6 * S)) ** 2)
-    col = mixc(col, '#5a4030', dots * 0.45)
+    col = mixc(col, '#5e4432', dots * 0.60)   # 299r1b: przeszycia widoczne (makieta B)
     return col
 
 

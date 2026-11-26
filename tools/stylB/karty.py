@@ -6,7 +6,7 @@
 # Material: pergamin p02 (wyciszony 55%, srodek #c9aa74), rama czarnego zelaza z mosiezna listwa, kute naroza z nitami, mosiezny drazek pod herb
 # gracza (herb rysuje gra), w wariancie _wolf - zelazna tarcza z mosieznym lbem wilka (nasz rysunek z rysuj_raport618.py, bez Heraldry Studio).
 # 299r1: rysowane i ZAPISYWANE w 2 px/j. (ostre w 4K; prefab ma staly rozmiar w jednostkach, obrazek jest rozciagany - wymiar pliku nie zmienia
-# ukladu), pergamin generowany w natywnej rozdzielczosci, rama mocniejsza z kutym guzem w rogu, zamiast proporcow - mosiezne galazki laurowe.
+# ukladu), pergamin generowany w natywnej rozdzielczosci, rama mocniejsza z kutym guzem w rogu, zamiast proporcow - galezie czardrzewa (299r1b, bylo: mosiezny laur).
 # Uruchom z korzenia repo: python -I tools/stylB/karty.py
 import os, sys, math
 import numpy as np
@@ -207,6 +207,97 @@ def laurel(out, cx, cy, R, side, seed=91, a0=168.0, a1=52.0, n=7):
     return C.over(out, br)
 
 
+def weirwood(out, cx, cy, R, side, seed=91, a0=172.0, a1=62.0, n=6):
+    """299r1b (M3, recenzja: laur = rzymski, nie GoT): galaz czardrzewa wokol herbu - koscianobiala, sekata kora z ciemnymi slojami
+    i czerwone liscie o 5 klapach (jak drzewo serca bogow Polnocy). Galaz po luku R j. od srodka herbu (cx, cy), od a0 (dol) do a1 (gora),
+    gruba u nasady, cienka na koncu; liscie na krotkich galazkach naprzemian, malejace ku koncowi. side -1 lewa, 1 prawa."""
+    W, H = out.shape[1], out.shape[0]
+    r = np.random.default_rng(seed)
+
+    def P(t):
+        th = math.radians(a0 + (a1 - a0) * t)
+        rr = R * (1 + 0.035 * math.sin(t * 9.0 + seed))   # lekko krecona
+        return cx + side * rr * math.sin(th), cy - rr * math.cos(th)
+
+    twigs, leaves = [], []
+    for i in range(n):
+        t = 0.14 + 0.80 * i / max(1, n - 1)
+        x, y = P(t)
+        x2, y2 = P(min(1.0, t + 0.01))
+        ang = math.atan2(y2 - y, x2 - x)
+        sg = 1 if i % 2 == 0 else -1
+        a = ang + sg * math.radians(48 + r.uniform(-8, 8))
+        tl = R * (0.13 - 0.04 * t)
+        ex, ey = x + math.cos(a) * tl, y + math.sin(a) * tl
+        twigs.append(((x, y), (ex, ey), 2.2 - 0.8 * t))
+        leaves.append((ex + math.cos(a) * R * 0.08, ey + math.sin(a) * R * 0.08, R * (0.19 - 0.06 * t), a + r.uniform(-0.3, 0.3)))
+    xe, ye = P(1.0)
+    leaves.append((xe, ye, R * 0.10, math.atan2(ye - P(0.97)[1], xe - P(0.97)[0])))
+
+    def fn_b(d, s_):
+        pts = [P(i / 48) for i in range(49)]
+        for i in range(48):
+            t = i / 48
+            wd = 6.0 - 4.2 * t
+            d.line([(u(pts[i][0]) * s_, u(pts[i][1]) * s_), (u(pts[i + 1][0]) * s_, u(pts[i + 1][1]) * s_)], fill=255,
+                   width=max(1, int(round(u(wd) * s_))))
+            q = u(wd) * s_ / 2
+            d.ellipse([u(pts[i][0]) * s_ - q, u(pts[i][1]) * s_ - q, u(pts[i][0]) * s_ + q, u(pts[i][1]) * s_ + q], fill=255)
+        for (a_, b_, wd) in twigs:
+            d.line([(u(a_[0]) * s_, u(a_[1]) * s_), (u(b_[0]) * s_, u(b_[1]) * s_)], fill=255, width=max(1, int(round(u(wd) * s_))))
+
+    def fn_l(d, s_):
+        for (lx, ly, L, a) in leaves:
+            poly = []
+            for k in range(60):
+                q = 2 * math.pi * k / 60
+                # 5 klap z ostrymi koncami (klon/czardrzewo), dolna klapa krotsza
+                z = 2.5 * q / math.pi
+                lobe = 1 - 2 * abs(z - round(z))   # ostry szczyt klapy, prosty brzeg (lisc klonu)
+                rad = L * (0.48 + 0.52 * lobe ** 1.6) * (1 - 0.30 * max(0.0, math.cos(q - math.pi)) ** 3)
+                px, py = math.cos(q) * rad, math.sin(q) * rad
+                poly.append((u(lx + px * math.cos(a + math.pi / 2) - py * math.sin(a + math.pi / 2)) * s_,
+                             u(ly + px * math.sin(a + math.pi / 2) + py * math.cos(a + math.pi / 2)) * s_))
+            d.polygon(poly, fill=255)
+    mb = C.mk(W, H, fn_b)
+    ml = C.mk(W, H, fn_l)
+    # kora: koscianobiala, sloje wzdluz galezi (szum wydluzony), sinawe cienie, ciemne seki
+    hb = C.gblur(mb, u(1.6))
+    gy, gx = np.gradient(hb)
+    g = np.sqrt(gx * gx + gy * gy) + 1e-6
+    lit = C.litf(-gx / g, -gy / g) * np.clip(g * u(3), 0, 1)
+    bark = C.hexc('#d9d2c2')[None, None] * np.ones((H, W, 1), np.float32)
+    grain = C.fnoise(H, W, 0.8, seed + 1, 4.0) * 0.5 + C.fnoise(H, W, 4.0, seed + 2, 0.8) * 0.5
+    bark = bark * (1 + 0.10 * grain)[..., None]
+    bark = C.mixc(bark, '#8a8478', np.clip(-lit, 0, 1) * 0.65)
+    bark = C.mixc(bark, '#f4efe4', np.clip(lit, 0, 1) * 0.45)
+    knots = np.clip(C.fnoise(H, W, u(1.2), seed + 3) - 1.6, 0, 1)
+    bark = C.mixc(bark, '#4a3a2a', knots * 0.8)
+    edge = np.clip(mb - C.erode(mb, 3), 0, 1)
+    bark = C.mixc(bark, '#3a3028', edge * 0.75)
+    br = C.rgba(bark, mb)
+    # liscie: karmazyn czardrzewa, jasniejsze od swiatla, ciemne zylki od srodka do klap, ciemny brzeg
+    hl = C.gblur(ml, u(1.2))
+    gy, gx = np.gradient(hl)
+    g = np.sqrt(gx * gx + gy * gy) + 1e-6
+    lit2 = C.litf(-gx / g, -gy / g) * np.clip(g * u(3), 0, 1)
+    leaf = C.hexc('#9e1a12')[None, None] * (1 + 0.10 * C.fnoise(H, W, 1.5, seed + 4))[..., None]
+    leaf = C.mixc(leaf, '#d0402a', np.clip(lit2, 0, 1) * 0.55)
+    leaf = C.mixc(leaf, '#3e0806', np.clip(-lit2, 0, 1) * 0.6)
+    vm = C.mk(W, H, lambda d, s_: [d.line([(u(lx) * s_, u(ly) * s_), (u(lx + math.cos(a + math.pi / 2 + 2 * math.pi * k / 5) * L * 0.8) * s_,
+                                                                       u(ly + math.sin(a + math.pi / 2 + 2 * math.pi * k / 5) * L * 0.8) * s_)],
+                                          fill=255, width=max(1, int(round(u(0.6) * s_)))) for (lx, ly, L, a) in leaves for k in range(5)])
+    leaf = C.mixc(leaf, '#4a0a06', vm * ml * 0.55)
+    le = np.clip(ml - C.erode(ml, 3), 0, 1)
+    leaf = C.mixc(leaf, '#2a0604', le * 0.8)
+    lv = C.rgba(leaf, ml)
+    m = np.clip(mb + ml, 0, 1)
+    sh = C.gblur(C.shift(m, u(2), u(3)), u(2.5)) * (1 - m) * 0.45
+    out = C.over(out, C.rgba_col(C.hexc('#1a0e06'), sh))
+    out = C.over(out, br)
+    return C.over(out, lv)
+
+
 def inset_box(out, x0, y0, x1, y1):
     w, h = u(x1 - x0), u(y1 - y0)
     sdf = C.sdf_poly(w, h, C.plate_pts(w, h, 'oct', u(10)))
@@ -229,7 +320,7 @@ def heraldic(wolf, card5, out_dir):
     UW, UH = 900, 1040
     img = card_base(UW, UH, 16, 18, 884, 1022, 6185 if wolf else 6186, fw=16, corner=64)
     for sd in (-1, 1):
-        img = laurel(img, 450, 122, 78, sd, seed=91 + sd)
+        img = weirwood(img, 450, 122, 80, sd, seed=91 + sd)
     if wolf:
         img = wolf_shield(img, 450, 58, 116, 132)
     else:
@@ -246,7 +337,7 @@ def heraldic_tall(wolf, out_dir):
     UW, UH = 500, 880
     img = card_base(UW, UH, 10, 12, 490, 868, 6235 if wolf else 6236, fw=13, corner=50, shadow=(5, 7, 7))
     for sd in (-1, 1):
-        img = laurel(img, 250, 92, 56, sd, seed=93 + sd)
+        img = weirwood(img, 250, 92, 58, sd, seed=93 + sd)
     if wolf:
         img = wolf_shield(img, 250, 46, 80, 92)
     else:
