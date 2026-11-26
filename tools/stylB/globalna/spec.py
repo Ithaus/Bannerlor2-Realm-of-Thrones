@@ -42,10 +42,12 @@ add('frame_9', 1, 'okna', 'nine', (R.frame, dict(border=18, style='iron', seed=1
 add('frame_small_9', 1, 'okna', 'nine', (R.input_frame, dict(seed=2)), c=16)
 # 299r1 (uwaga Jeffa: ostro w 4K): plotna 'full' w 2x - gra 3840x2160 przy skali UI 2, region = docelowe piksele 4K, ziarno i krata
 # generowane w pelnej rozdzielczosci (cell_px x2 - ta sama wielkosc na ekranie); duze we wlasnych plikach (solo)
-add('StdAssets\\standart_popup', 1, 'okna', 'full', (R.canvas, dict(seed=11, cell_px=168, vign=0.40)), scale=2.0, solo=True)
-add('StdAssets\\Popup\\canvas', 1, 'okna', 'full', (R.canvas, dict(seed=12, cell_px=168, vign=0.35)), scale=2.0, solo=True)
+# 299r4 (R3-12): band=0 - gladka skora pod trescia; plotna 'full' sa rozciagane z widgetem (Army Management 3x), wiec pas pikowki
+# rozlewal sie pod listy. Krate niesie rama (frame_9 / Frame1_frame), nie plotno.
+add('StdAssets\\standart_popup', 1, 'okna', 'full', (R.canvas, dict(seed=11, cell_px=168, vign=0.40, band=0)), scale=2.0, solo=True)
+add('StdAssets\\Popup\\canvas', 1, 'okna', 'full', (R.canvas, dict(seed=12, cell_px=168, vign=0.35, band=0)), scale=2.0, solo=True)
 add('Frame1_frame', 1, 'okna', 'nine', (R.frame, dict(border=18, style='iron', seed=3)), c=24, box=(18, 18, 19, 20), nine_px=(36, 36, 37, 38))
-add('Frame1_canvas', 1, 'okna', 'nine', (R.canvas, dict(seed=14, cell_px=84, vign=0.30)), c='full', solo=True)   # 299r1b: 2x, wlasny plik
+add('Frame1_canvas', 1, 'okna', 'nine', (R.canvas, dict(seed=14, cell_px=84, vign=0.30, band=0)), c='full', solo=True)   # 299r1b: 2x, wlasny plik
 add('Encyclopedia\\canvas', 1, 'okna', 'full', None, share='StdAssets\\standart_popup')
 # 299r3 (R2-2): plyta Esc (kampania i misja) - gladka ciemna skora bez pikowki (band=0), rama zelazo+mosiadz ok. 11 px
 # 299r3b (recenzja pkt 4): plyta Esc - rama zelazo 10 px + mosiadz 3 px (frame_px w px regionu 2x), przeszycie, kartusz na gornej krawedzi
@@ -53,14 +55,14 @@ add('SPGeneral\\EscapeMenu\\escape_panel', 1, 'okna', 'full', (R.esc_plate, dict
 # 299r3 (R2-2): ramka Game Tips (EscapeMenu.GameTip, Extend 16) - czarny prostokat gry -> gladka skora w ramie zelazo+mosiadz z kutymi narozami
 # 299r3b (recenzja pkt 3): srodek Game Tips ok. 360x160 px (pole 400 x 150-230 z Extend 16) - gladka skora prawie 1:1, bez slojow
 add('esc_menu_frame_canvas_9', 1, 'okna', 'nine', (R.panel_framed, dict(border=16, seed=17)), c=(360, 160), optional=True)
-add('SPGeneral\\GameMenu\\panel_frame', 1, 'okna', 'full', (R.canvas, dict(seed=17, cell_px=168, vign=0.35, frame_px=26)), scale=2.0, solo=True)
+add('SPGeneral\\GameMenu\\panel_frame', 1, 'okna', 'full', (R.canvas, dict(seed=17, cell_px=168, vign=0.35, frame_px=26, band=0)), scale=2.0, solo=True)
 add('StdAssets\\game_menu_hinges', 1, 'okna', 'full', (R.hinge, dict(seed=18)), scale=1.0)
 add('General\\TooltipHint\\tooltip_frame', 1, 'dymki', 'full', (R.tip_bar, dict(seed=19)), scale=1.0)
 add('General\\TooltipHint\\tooltip_title_base', 1, 'dymki', 'hnine', (R.header_plate, dict(seed=20)), nine=[10, 10, 0, 0])
 add('General\\TooltipHint\\tooltip_divider_simple', 1, 'dymki', 'full', (R.divider_h, dict(kind='single', seed=21)), scale=1.0)
 add('General\\TooltipHint\\tooltip_divider_abovestats', 1, 'dymki', 'full', (R.divider_h, dict(kind='double', seed=22)), scale=1.0)
 add('StdAssets\\Popup\\divider', 1, 'okna', 'full', (R.divider_h, dict(kind='double', seed=23, center=True)), scale=1.0)
-add('SPGeneral\\dent_leftlist', 1, 'okna', 'full', (R.canvas, dict(seed=24, cell_px=168, vign=0.25, recess=True, scale=2.0)), scale=2.0, solo=True)
+add('SPGeneral\\dent_leftlist', 1, 'okna', 'full', (R.canvas, dict(seed=24, cell_px=168, vign=0.25, recess=True, scale=2.0, band=0)), scale=2.0, solo=True)
 add('stone_texture_overlay', 1, 'faktura', 'full', (R.overlay_grain, dict(seed=25)), scale=0.5, solo=True)
 add('stone_texture_continuous', 1, 'faktura', 'full', (R.overlay_grain, dict(seed=26)), scale=0.5, solo=True)
 add('gold_frame_9', 1, 'okna', 'nine', (R.frame, dict(border=11, style='brass', seed=27)), c=16, box=(6, 6, 6, 7), nine_px=(17, 17, 17, 18))
@@ -74,7 +76,7 @@ add('rounded_canvas_9', 1, 'neutralne', 'nine', (R.neutral_round, dict(border=8,
 # bez szczeliny; w MCM (odbity) panel konczy sie ok. x 562 jak oryginal (~565). Bez wneki w grafice (inny uklad MCM - patrz cc_panel).
 add('General\\CharacterCreation\\character_creation_panel', 1, 'okna', 'full', (R.cc_panel, dict(seed=32)), scale=2.0, solo=True,
     box=(36, 0, 0, 0))
-add('text_box_9', 1, 'okna', 'nine', (R.input_well, dict(seed=33, rim='brass')), c=32)
+add('text_box_9', 1, 'okna', 'nine', (R.input_well, dict(seed=33, rim='brass', rim_px=1.0, base='#2a1a0e')), c=32)
 add('General\\CharacterCreation\\name_input_area', 1, 'okna', 'hnine', (R.input_well, dict(seed=34, rim='brass')), nine=[8, 8, 0, 0])
 add('CharacterDeveloper\\SkillBackgrounds\\skill_card', 1, 'karty', 'full', (R.card, dict(seed=35)), scale=2.0)
 add('CharacterDeveloper\\SkillBackgrounds\\skill_card_selection', 1, 'karty', 'full', (R.card, dict(state='selected', seed=36)), scale=2.0)
@@ -91,8 +93,10 @@ add('CharacterDeveloper\\SkillBackgrounds\\skill_card_selection', 1, 'karty', 'f
 # Cancel wszedzie DRUGORZEDNY (skora), wosk tylko Delete/Leave
 # 299r3 (R2-3): glowny na czarnym zelazie z cieplym odcieniem (szare pole Done wygladalo na wylaczone), mosiadz 3 px
 # 299r3b (recenzja pkt 5): glowny byl ciemniejszy niz Cancel (mediany 37/27/19 vs 43/26/16) - jasniejsze pole czarnego zelaza i rant mosiadzu
-PRI = dict(field='blackiron', rim_level=1.62, rim_px=3.0, inner_line=True, field_level=1.42)
-SEC = dict(field='dark', rim='bronze')
+# 299r4 (R3-10): Yes/No, Cancel/Done wygladaly tak samo (oba brazowe pola) - teraz rozny MATERIAL: glowny kute zelazo + jasny mosiadz
+# 3 px (#ead6a2) z grawerowana linia; wtorny gladka skora + mosiadz 2 px (ciemniejszy); niszczacy matowy wosk #8a1a14.
+PRI = dict(field='forged', rim='pale', rim_px=3.0, inner_line=True)
+SEC = dict(field='leather', rim='brass', rim_px=2.0, rim_level=0.80, field_level=0.80)
 # 299r3 (R2-3): niszczacy - Popup.Button.Base mnozy ColorFactor 1.1, rant ciemnego zelaza bez jasnej fazy (bialy kontur na zdjeciu)
 DES = dict(field='wax', rim='darkiron', nail=False, level=0.78, rim_px=2.0)
 
@@ -225,8 +229,8 @@ add('SPGeneral\\SPOptions\\standart_slider_knob_hover', 4, 'suwaki', 'full', (R.
 # mosiezne na zelaznym klinie; oryginaly z przezroczystym marginesem (pole 331x65 widoczne ok. 15..316 x 14..51)
 for nm, sd, wd in (('standart_dropdown_with_arrows_mid', 191, 331), ('standart_dropdown_with_arrows_mid_hover', 191, 331),
                    ('standart_dropdown_with_arrows_mid_small', 192, 220), ('standart_dropdown_with_arrows_mid_hover_small', 192, 220)):
-    add('SPGeneral\\SPOptions\\' + nm, 4, 'selektory', 'hnine', (R.input_well, dict(seed=sd, rim='brass')), nine=[24, 24, 0, 0],
-        box=(14, 14, 14, 14), optional=True)
+    add('SPGeneral\\SPOptions\\' + nm, 4, 'selektory', 'hnine', (R.dropdown_plate, dict(seed=sd, state='hover' if 'hover' in nm else 'normal')),
+        nine=[24, 24, 0, 0], box=(14, 14, 14, 14), optional=True)
 for nm, gl, st in (('standart_dropdown_with_arrows_left', 'left', 'normal'), ('standart_dropdown_with_arrows_left_hover', 'left', 'hover'),
                    ('standart_dropdown_with_arrows_right', 'right', 'normal'), ('standart_dropdown_with_arrows_right_hover', 'right', 'hover')):
     add('SPGeneral\\SPOptions\\' + nm, 4, 'selektory', 'full', (R.arrow_plate, dict(glyph=gl, state=st, seed=193)), scale=2.0,
@@ -234,8 +238,8 @@ for nm, gl, st in (('standart_dropdown_with_arrows_left', 'left', 'normal'), ('s
 # 299r3 (R2-4): zaznaczenie w liscie rozwijanej ochra (jasny tekst gry czytelny, kontrast > 4:1)
 add('StdAssets\\dropdown_hover_flat', 4, 'selektory', 'hnine', (R.row, dict(state='ochre', seed=194)), nine=[8, 8, 0, 0], optional=True)
 add('SPGeneral\\SPOptions\\standart_dropdown_extension', 4, 'selektory', 'full', (R.panel_framed, dict(border=10, seed=195)), scale=2.0, optional=True)
-add('Crafting\\dropdown', 4, 'selektory', 'hnine', (R.input_well, dict(seed=196, rim='brass')), nine=[16, 16, 0, 0], optional=True)
-add('role_selection_dropdown_canvas_9', 4, 'selektory', 'hnine', (R.input_well, dict(seed=197, rim='brass')), nine=[17, 17, 0, 0], optional=True)
+add('Crafting\\dropdown', 4, 'selektory', 'hnine', (R.dropdown_plate, dict(seed=196)), nine=[16, 16, 0, 0], optional=True)
+add('role_selection_dropdown_canvas_9', 4, 'selektory', 'hnine', (R.dropdown_plate, dict(seed=197)), nine=[17, 17, 0, 0], optional=True)
 add('StdAssets\\simple_dropdown_arrow_left', 4, 'selektory', 'full', (R.arrow_plate, dict(glyph='left', seed=198)), scale=2.0, box=(14, 16, 14, 16), optional=True)
 add('StdAssets\\filters_checkbox', 2, 'przyciski', 'full', (R.check_box, dict(full=False, seed=199)), scale=3.0, optional=True)
 add('StdAssets\\filters_checkbox_full', 2, 'przyciski', 'full', (R.check_box, dict(full=True, seed=199)), scale=3.0, optional=True)
@@ -263,11 +267,11 @@ add('SaveLoad\\load_collapser', 5, 'wiersze', 'hnine', None, share='Clan\\clan_c
 add('StdAssets\\Popup\\tuple', 5, 'wiersze', 'hnine', (R.row, dict(seed=198)), nine=[10, 10, 0, 0], box=(2, 1, 2, 1), optional=True)
 add('StdAssets\\Popup\\tuple_selected', 5, 'wiersze', 'hnine', (R.row, dict(state='selected', seed=198)), nine=[10, 10, 0, 0], box=(2, 1, 2, 1), optional=True)
 # 299r2 (GL8): zwykla lista rozwijana Opcji (standart_dropdown 400x65, ten sam profil co rama suwaka i ArrowSelector) - wglebienie B
-add('SPGeneral\\SPOptions\\standart_dropdown', 4, 'selektory', 'hnine', (R.input_well, dict(seed=199, rim='brass')), nine=[24, 24, 0, 0],
+add('SPGeneral\\SPOptions\\standart_dropdown', 4, 'selektory', 'hnine', (R.dropdown_plate, dict(seed=199)), nine=[24, 24, 0, 0],
     box=(14, 14, 14, 14), optional=True)
-add('SPGeneral\\SPOptions\\standart_dropdown_hover', 4, 'selektory', 'hnine', (R.input_well, dict(seed=199, rim='brass')), nine=[24, 24, 0, 0],
+add('SPGeneral\\SPOptions\\standart_dropdown_hover', 4, 'selektory', 'hnine', (R.dropdown_plate, dict(seed=199, state='hover')), nine=[24, 24, 0, 0],
     box=(14, 14, 14, 14), optional=True)
-add('scrollable_field_9', 5, 'wiersze', 'nine', (R.input_well, dict(seed=197)), c=32, optional=True)
+add('scrollable_field_9', 5, 'wiersze', 'nine', (R.input_well, dict(seed=197, rim='brass', rim_px=1.0, base='#24170e')), c=32, optional=True)
 add('slider_thin_vertical_9', 4, 'suwaki', 'nine', (R.knob, dict(seed=85, rivet=False)), c=24)
 add('scrollbar_9', 4, 'suwaki', 'nine', (R.groove, dict(seed=86)), c=16)
 add('scroll_button_9', 4, 'suwaki', 'nine', (R.knob, dict(seed=87, rivet=False)), c=16)
@@ -329,7 +333,9 @@ add('SPGeneral\\SPScoreboard\\tournament_canvas', 1, 'okna', 'nine', (R.canvas, 
     nine_px=(24, 24, 24, 24), c=380, optional=True)
 # R2-7: kamienny luk z zawijasami za tabliczka tytulu (Options, MCM, zapis; odwrocony = belka statystyk zapisu) i pas naglowka
 # 299r3b (recenzja pkt 6): kartusz za tabliczka tytulu (namebox 434x47 w wierszach ok. 32-79 luku, srodek x) - wklesle konce z rombami po bokach napisu
-add('StdAssets\\tabbar_long', 3, 'naglowki', 'full', (R.arch_plate, dict(seed=264, cart=(0.5, 0.17, 0.70, 0.50))), scale=2.0, box=(40, 0, 40, 40), optional=True)
+# 299r4 (R3-14): luk (skosne boki, lukowaty dol) zastapiony prostym kartuszem B - skora w ramie zelazo + mosiadz, wklesle konce
+# z rombami i uszami; tabliczka napisu gry (tabbar_long_namebox 434x47, wiersze ok. 32-79) lezy na srodku kartusza
+add('StdAssets\\tabbar_long', 3, 'naglowki', 'full', (R.title_band, dict(seed=264)), scale=2.0, box=(70, 14, 70, 44), optional=True)
 add('StdAssets\\top_header', 3, 'naglowki', 'full', (R.top_band, dict(seed=265)), scale=2.0, solo=True, optional=True)
 # R2-8: zwoj powiadomien (GameNotification) - pergamin B z mosiezna listwa; GlobalSkin299.Ink wylacza nakladke papieru i przyciemnienie 0.45
 # 299r3b (recenzja pkt 2): srodek 460 px (byl 16) - zwoj 600-1020 px szeroki ma srodek 40-460 px, czyli sciskany albo 1:1, nigdy
@@ -339,7 +345,9 @@ add('notification_popup_9', 1, 'dymki', 'nine', (R.scroll_parch, dict(seed=266))
 add('panel_background_9', 1, 'okna', 'nine', (R.panel_framed, dict(border=22, seed=267, fill_level=1.55)), c=360, optional=True)   # 299r3b: srodek 360 (byl 64 - sloje)
 add('panel_dent_9', 1, 'okna', 'nine', (R.well_framed, dict(seed=268, rim='brass', fill='leather', fill_level=1.5)), c=300, optional=True)
 add('General\\CharacterCreation\\facegen_card', 5, 'karty', 'full', (R.well_framed, dict(seed=269, rim='brass')), scale=2.0, box=(10, 10, 10, 10), optional=True)
-add('General\\CharacterCreation\\facegen_card_selected', 5, 'karty', 'full', (R.well_framed, dict(seed=270, rim='brass', rim_px=3.5, glow=True)), scale=2.0, box=(14, 14, 14, 14), optional=True)
+# 299r4 (R3-13): zaznaczona warstwa / karta - pergamin + listwa mosiezna 4 px (GlobalSkin299.Ink zeruje barwienie pedzla FaceGen.Card)
+add('General\\CharacterCreation\\facegen_card_selected', 5, 'karty', 'full', (R.well_framed, dict(seed=270, rim='brass', rim_px=4.0, glow=True)), scale=2.0, box=(14, 14, 14, 14), optional=True)
+add('General\\CharacterCreation\\character_creation_panel_extension', 1, 'okna', 'full', (R.ext_strip, dict(seed=321)), scale=2.0, optional=True)
 add('General\\CharacterCreation\\color_box', 5, 'karty', 'full', (R.swatch, dict(seed=271)), scale=2.0, optional=True)
 add('General\\CharacterCreation\\color_box_selection', 5, 'karty', 'full', (R.ring_frame, dict(seed=272, rim='brass', px=3.0, level=1.1)), scale=2.0, box=(2, 2, 2, 2), optional=True)
 # lista rozwijana 'Background' Banner Buildera: sprite'y gry z 'banner' w nazwie sa wykluczone w G0 - nasze wersje 'own',
@@ -347,6 +355,27 @@ add('General\\CharacterCreation\\color_box_selection', 5, 'karty', 'full', (R.ri
 add('Arm299\\collapsible_expanded', 4, 'selektory', 'hnine', (R.plate, dict(field='dark', rim='brass', shape='rrect', seed=273, nail=False, rim_px=2.0, corner=4)), nine=[25, 25, 0, 0], own=(92, 53, (25, 25, 0, 0)))
 add('Arm299\\collapsible_collapsed', 4, 'selektory', 'hnine', (R.plate, dict(field='dark', rim='bronze', shape='rrect', seed=273, nail=False, rim_px=2.0, corner=4)), nine=[25, 25, 0, 0], own=(92, 53, (25, 25, 0, 0)))
 add('Arm299\\collapsible_pressed', 4, 'selektory', 'hnine', (R.plate, dict(field='dark', rim='brass', shape='rrect', state='pressed', seed=273, nail=False, rim_px=2.0, corner=4)), nine=[30, 30, 0, 0], own=(92, 53, (30, 30, 0, 0)))
+
+# ---------------------------------------------------------------- 299r4: NAZWANE sprite'y B dla innych paczek (R3-10, R3-11, R3-15)
+# GlobalSkin299.Ink wpisuje je do SpriteData pod tymi nazwami (zawsze - przy Off wskazuja oryginal gry) i sklada z nich pedzle
+# Arm299.Button.Primary / .Secondary / .Destructive / .Disabled, Arm299.Button.Text, Arm299.Field, Arm299.Dropdown, Arm299.Checkbox(.Full),
+# Arm299.Scrollbar.Handle / .Bed, Arm299.Bubble, Arm299.Scroll (opis w CHANGELOG).
+for nm, kind, st in (('btn_primary', 'P', 'normal'), ('btn_primary_hover', 'P', 'hover'), ('btn_primary_pressed', 'P', 'pressed'),
+                     ('btn_secondary', 'S', 'normal'), ('btn_secondary_hover', 'S', 'hover'), ('btn_secondary_pressed', 'S', 'pressed'),
+                     ('btn_destructive', 'D', 'normal'), ('btn_destructive_hover', 'D', 'hover'), ('btn_destructive_pressed', 'D', 'pressed'),
+                     ('btn_disabled', 'S', 'disabled')):
+    d = dict({'P': PRI, 'S': SEC, 'D': DES}[kind])
+    d.update(seed=401 + ('PSD'.index(kind)), state=st)
+    add('Arm299\\' + nm, 2, 'nazwane', 'hnine', (R.plate, d), nine=[40, 40, 0, 0], own=(300, 64, (40, 40, 0, 0)))
+add('Arm299\\field', 1, 'nazwane', 'nine', (R.input_well, dict(seed=411, rim='brass', rim_px=1.0, base='#2a1a0e')), c=32, own=(48, 48, (8, 8, 8, 8)), nine_px=(8, 8, 8, 8))
+add('Arm299\\dropdown', 4, 'nazwane', 'hnine', (R.dropdown_plate, dict(seed=412)), nine=[16, 16, 0, 0], own=(240, 40, (16, 16, 0, 0)))
+add('Arm299\\dropdown_hover', 4, 'nazwane', 'hnine', (R.dropdown_plate, dict(seed=412, state='hover')), nine=[16, 16, 0, 0], own=(240, 40, (16, 16, 0, 0)))
+add('Arm299\\check_empty', 2, 'nazwane', 'full', (R.check_box, dict(full=False, seed=413)), scale=2.0, own=(24, 24, ()))
+add('Arm299\\check_full', 2, 'nazwane', 'full', (R.check_box, dict(full=True, seed=413)), scale=2.0, own=(24, 24, ()))
+add('Arm299\\scroll_handle', 4, 'nazwane', 'nine', (R.scroll_handle, dict(seed=414)), c=8, own=(12, 24, (5, 5, 8, 8)), nine_px=(5, 5, 8, 8))
+add('Arm299\\scroll_bed', 4, 'nazwane', 'nine', (R.scroll_bed, dict(seed=415)), c=8, own=(10, 24, (4, 4, 8, 8)), nine_px=(4, 4, 8, 8))
+add('Arm299\\bubble', 1, 'nazwane', 'nine', (R.bubble, dict(seed=416)), c=24, own=(64, 64, (20, 20, 20, 20)), nine_px=(20, 20, 20, 20))
+add('Arm299\\scroll', 1, 'nazwane', 'nine', (R.scroll_parch, dict(seed=417)), c=(200, 14), own=(400, 100, (100, 100, 43, 43)), nine_px=(100, 100, 43, 43))
 
 # ---------------------------------------------------------------- nasze (spoza SpriteData gry) - regula G2 tla paneli BlankWhiteSquare_9
 add('Arm299\\panel_leather', 6, 'regula G2', 'nine', (R.panel_leather, dict(border=24, seed=131)), c=64, own=(160, 160, (24, 24, 24, 24)))

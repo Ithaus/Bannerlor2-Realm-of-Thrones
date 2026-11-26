@@ -225,6 +225,18 @@ def plate(w, h, field='leather', shape='oct', state='normal', seed=21, rim_px=3.
         fc = mixc(fc, '#2a1c10', np.full((H, W), 0.30, np.float32))
         t = (np.arange(H, dtype=np.float32) / max(1, H - 1))[:, None, None]
         fc = fc * (1.16 - 0.30 * t)
+    elif field == 'forged':
+        # 299r4 (R3-10): glowny - kute zelazo (chlodna czern z cieplym blikiem u gory), mosiadz #ead6a2 robi hierarchie;
+        # wtorny = gladka skora (brazowa) - roznica materialu widoczna nawet bez czytania napisu
+        fc = iron_grade(iron(H, W, seed, base='#262422', S=SS * 0.8))
+        g = fc.mean(-1, keepdims=True)
+        fc = g + (fc - g) * 0.5                          # mniej plam (zelazo, nie kamien)
+        fc = fc * (1 + 0.025 * fnoise(H, W, 0.6 * SS, seed + 9, sy=6 * SS))[..., None]   # szczotkowanie poziome
+        fc = mixc(fc, '#2a1c10', np.full((H, W), 0.18, np.float32))
+        t = (np.arange(H, dtype=np.float32) / max(1, H - 1))[:, None, None]
+        fc = fc * (1.22 - 0.40 * t)
+        sheen = np.exp(-((np.arange(H, dtype=np.float32) / max(1, H - 1) - 0.22) / 0.10) ** 2)[:, None]
+        fc = mixc(fc, '#6a5a44', np.broadcast_to(sheen, (H, W)) * 0.22)
     elif field == 'red':
         fc = lacquer(H, W, seed) * level         # Cancel: ciemna czerwien (level < 1)
     elif field == 'wax':
@@ -250,6 +262,9 @@ def plate(w, h, field='leather', shape='oct', state='normal', seed=21, rim_px=3.
         br = iron_grade(iron(H, W, seed + 3, base='#1c1a18', S=SS * 0.8)) * lv * 0.8
     elif rim == 'bronze':
         br = brass(H, W, seed=seed + 3, level=0.68 * lv)
+    elif rim == 'pale':
+        # 299r4 (R3-10): jasny mosiadz glownego - srodek pasa ok. #ead6a2
+        br = mixc(brass(H, W, seed=seed + 3, level=1.18 * lv), '#ead6a2', np.full((H, W), 0.42, np.float32))
     else:
         br = brass(H, W, seed=seed + 3, level=lv)
     if state == 'disabled':
@@ -361,14 +376,17 @@ def glyph_only(w, h, glyph, state='normal', seed=5):
 
 
 def check_box(w, h, full, seed=41):
+    """299r4 (R3-11): pole wyboru B - mosiezna ramka 2.5 px (jasna faza), wglebiona skora srednia (nie czarny kwadrat: na pergaminie
+    i na ciemnej skorze widac obrys), ptaszek z mosiadzu z ciemnym cieniem."""
     W, H = w * SS, h * SS
     d, nx, ny = sdf_rrect(W, H, 3 * SS, inset=2 * SS)
     A = np.clip(d + 0.5, 0, 1)
     rw = 2.5 * SS
-    fc = leather_plain(H, W, seed, base='#22150c')
+    fc = leather_plain(H, W, seed, base='#4a301c')
     fc = fc * (1 - 0.45 * np.clip(1 - (d - rw) / (5 * SS), 0, 1) * np.clip(-ny - nx * 0.5, 0, 1))[..., None]
-    rimc = bevel_rim(brass(H, W, seed=seed), d, -nx, -ny, 0.6 * SS, rw - 0.6 * SS, rim='brass')
+    rimc = bevel_rim(brass(H, W, seed=seed, level=1.15), d, nx, ny, 0.6 * SS, rw - 0.6 * SS, rim='brass')
     col = np.where((d < rw)[..., None], rimc, fc)
+    col = mixc(col, '#0e0804', band01(d, rw, rw + 1.0 * SS) * 0.8)
     img = rgba(col, A)
     if full:
         gm = glyph_mask('check', int(min(W, H) * 0.78))
@@ -662,13 +680,14 @@ def hinge(w, h, seed=109):
     return _fin(img)
 
 
-def input_well(w, h, seed=111, rim='iron'):
-    """Pole wpisu / wneka: ciemne wglebienie z cieniem wewnetrznym, cienka obwodka."""
+def input_well(w, h, seed=111, rim='iron', rim_px=2.0, base='#1c110a'):
+    """Pole wpisu / wneka: ciemne wglebienie z cieniem wewnetrznym, cienka obwodka. 299r4 (R3-11): pole = wglebiona skora
+    (base jasniejsza) + 1 px mosiadzu (rim_px=1)."""
     W, H = w * SS, h * SS
     d, nx, ny = sdf_rrect(W, H, 3 * SS, inset=1 * SS)
     A = np.clip(d + 0.5, 0, 1)
-    rw = 2.0 * SS
-    fc = leather_plain(H, W, seed, base='#1c110a')
+    rw = rim_px * SS
+    fc = leather_plain(H, W, seed, base=base)
     sh = np.clip(1 - (d - rw) / (6 * SS), 0, 1) * np.clip(-ny - nx * 0.6, 0, 1)
     fc = fc * (1 - 0.5 * sh)[..., None]
     if rim == 'brass':
@@ -677,6 +696,97 @@ def input_well(w, h, seed=111, rim='iron'):
         rimc = bevel_rim(iron_grade(iron(H, W, seed + 1, S=SS * 0.8)), d, -nx, -ny, 0.5 * SS, rw - 0.5 * SS, rim='iron')
     col = np.where((d < rw)[..., None], rimc, fc)
     return _fin(rgba(col, A))
+
+
+def dropdown_plate(w, h, seed=191, state='normal'):
+    """299r4 (R3-11): lista rozwijana / selektor B - gladka skora (jasniejsza u gory, nie czarna belka) w mosieznej ramie 2 px
+    z ciemnym rowkiem do srodka; jasny tekst gry czytelny (pole ok. #3a2416)."""
+    W, H = w * SS, h * SS
+    d, nx, ny = sdf_rrect(W, H, 3 * SS, inset=1 * SS)
+    A = np.clip(d + 0.5, 0, 1)
+    rw = 2.0 * SS
+    fc = leather_plain(H, W, seed, base='#45291a')
+    t = (np.arange(H, dtype=np.float32) / max(1, H - 1))[:, None, None]
+    fc = _state_tone(fc * (1.12 - 0.30 * t), state)
+    sh = np.clip(1 - (d - rw) / (4 * SS), 0, 1) * (d >= rw) * np.clip(-ny, 0, 1)
+    fc = fc * (1 - 0.35 * sh)[..., None]
+    br = brass(H, W, seed + 1, 1.08 if state == 'hover' else 0.98)
+    rimc = bevel_rim(br, d, nx, ny, 0.5 * SS, rw - 0.5 * SS, rim='brass', hi=0.5, lo=0.7)
+    col = np.where((d < rw)[..., None], rimc, fc)
+    col = mixc(col, '#120a04', band01(d, rw, rw + 1.0 * SS) * 0.85)
+    return _fin(rgba(col, A))
+
+
+def scroll_handle(w, h, seed=301, state='normal'):
+    """299r4 (R3-11): uchwyt paska przewijania (pedzle *Scrollbar.Handle na BlankWhiteSquare_9 - MCM, BK, Diplomacy, encyklopedia):
+    waski kuty pret zelaza z mosiezna obwodka 1 px i jasniejszym srodkiem; 9-slice [4,4,6,6] - dziala pionowo i poziomo."""
+    W, H = w * SS, h * SS
+    d, nx, ny = sdf_rrect(W, H, min(W, H) * 0.45, inset=0.5 * SS)
+    A = np.clip(d + 0.5, 0, 1)
+    fc = iron_grade(iron(H, W, seed, base='#3a3632', S=SS * 0.6))
+    xx = np.mgrid[0:H, 0:W][1].astype(np.float32)
+    fc = fc * (0.85 + 0.35 * np.exp(-((xx / max(1, W - 1) - 0.38) / 0.22) ** 2))[..., None]
+    fc = _state_tone(fc, state)
+    br = brass(H, W, seed + 1, 1.05)
+    col = np.where((d < 1.0 * SS)[..., None], br, fc)
+    col = mixc(col, '#0c0806', band01(d, 1.0 * SS, 1.6 * SS) * 0.6)
+    return _fin(rgba(col, A))
+
+
+def scroll_bed(w, h, seed=303):
+    """299r4 (R3-11): tor paska przewijania - waski wglebiony rowek ciemnej skory z mosiezna warga 1 px (9-slice [3,3,6,6])."""
+    W, H = w * SS, h * SS
+    d, nx, ny = sdf_rrect(W, H, min(W, H) * 0.45, inset=0.5 * SS)
+    A = np.clip(d + 0.5, 0, 1) * 0.9
+    fc = leather_plain(H, W, seed, base='#140c07')
+    sh = np.clip(1 - d / (2.5 * SS), 0, 1) * np.clip(-nx - ny * 0.3, 0, 1)
+    fc = fc * (1 - 0.5 * sh)[..., None]
+    fc = mixc(fc, '#8a6a3a', band01(d, 0, 0.8 * SS) * np.clip(nx + ny, 0, 1) * 0.7)
+    return _fin(rgba(fc, A))
+
+
+def bubble(w, h, seed=311):
+    """299r4 (R3-15): dymek B (nazwany sprite Arm299 bubble dla innych paczek): rama zelazo 3 px + mosiadz 3 px, cien do srodka,
+    pergamin; 9-slice 20 px - padding tresci 16 px ustawia prefab (Margin) na brzegu 9-slice."""
+    W, H = w * SS, h * SS
+    d, nx, ny = sdf_rrect(W, H, 3 * SS, inset=4 * SS)
+    A = np.clip(d + 0.5, 0, 1)
+    fc = parchment_b(H, W, seed)
+    fc = fc * (1 + 0.04 * fnoise(H, W, 0.8 * SS, seed + 1))[..., None]
+    iw, lw = 3.0 * SS, 3.0 * SS
+    ir = iron_grade(iron(H, W, seed + 2, base='#2c2c30', S=SS * 0.8))
+    ir = bevel_rim(ir, d, nx, ny, 0.6 * SS, 1.2 * SS, rim='iron', hi=0.7, lo=0.9)
+    br = bevel_rim(brass(H, W, seed + 3, 1.0), d - iw, -nx, -ny, 0.4 * SS, 1.0 * SS, rim='brass', hi=0.45, lo=0.6)
+    col = np.where((d < iw)[..., None], ir, np.where((d < iw + lw)[..., None], br, fc))
+    col = mixc(col, '#120c06', band01(d, iw - 0.5 * SS, iw + 0.5 * SS) * 0.8)
+    sh = np.clip(1 - (d - iw - lw) / (6 * SS), 0, 1) * (d >= iw + lw)
+    col = mixc(col, '#3a2810', sh ** 1.5 * 0.5)
+    img = rgba(col, A)
+    return _fin(drop_shadow(img, SS, 2 * SS, 2.5 * SS, 0.55))
+
+
+def ext_strip(w, h, seed=321):
+    """299r4 (R3-13): pasek narzedzi FaceGen (character_creation_panel_extension 83x516) - pionowa plyta gladkiej skory w ramie
+    zelazo + mosiadz z kutymi narozami (zamiast szarego kamienia); przyciski gry (skora B) i ikony leza na niej."""
+    W, H = w * SS, h * SS
+    d, nx, ny = sdf_rrect(W, H, 3 * SS, inset=1 * SS)
+    A = np.clip(d + 0.5, 0, 1)
+    fc = leather_plain(H, W, seed, base='#2e1c10')
+    fc = fc * (1 + 0.04 * fnoise(H, W, 6.0 * SS, seed + 1))[..., None]
+    out = _fin(rgba(fc, A))
+    fr = frame(w, h, 9, 'iron', seed=seed + 2, caps=True)
+    return over(out, fr)
+
+
+def title_band(w, h, seed=264):
+    """299r4 (R3-14): zamiast kamiennego luku (StdAssets tabbar_long - Options, MCM, zapis) kartusz B: prosty pas skory w ramie
+    zelazo + mosiadz z wkleslymi koncami, uszami i rombami (bez skosnych bokow i lukowatego dolu); tabliczka napisu gry
+    (tabbar_long_namebox) lezy na srodku."""
+    hh = int(round(h * 0.86))
+    ct = cartouche(w, hh, seed=seed, ends=True, ears=True, notch=0.55, rhomb_gap=10)
+    ct = drop_shadow(ct, 0, 2 * K, 3 * K, 0.55)
+    out = np.zeros((h * K, w * K, 4), np.float32)
+    return put(out, ct, 0, int(2 * K))
 
 
 def neutral_round(w, h, border, seed=121, ring=False, fill=0.86):
@@ -1061,6 +1171,11 @@ def scroll_parch(w, h, seed=251, inset=(10, 6, 10, 6)):
     di, nx, ny = sdf_rrect(W - l - r, H - t_ - b, 4 * SS, inset=0.5 * SS)
     d = np.full((H, W), -10.0, np.float32)
     d[t_:t_ + di.shape[0], l:l + di.shape[1]] = di
+    nxf = np.zeros((H, W), np.float32)
+    nyf = np.zeros((H, W), np.float32)
+    nxf[t_:t_ + di.shape[0], l:l + di.shape[1]] = nx
+    nyf[t_:t_ + di.shape[0], l:l + di.shape[1]] = ny
+    nx, ny = nxf, nyf
     A = np.clip(d + 0.5, 0, 1)
     fc = parchment_b(H, W, seed)
     fc = fc * (1 + 0.05 * fnoise(H, W, 0.7 * SS, seed + 4) + 0.04 * fnoise(H, W, 6 * SS, seed + 5))[..., None]
@@ -1072,10 +1187,29 @@ def scroll_parch(w, h, seed=251, inset=(10, 6, 10, 6)):
     rim = 2.5 * SS
     ey = np.minimum(yy - t_, H - b - yy)
     br = brass(H, W, seed + 7, 0.95)
-    col = np.where(((ey < rim) & (d >= 0))[..., None], br, fc)
-    col = mixc(col, '#3a2810', band01(d, 0, 1.0 * SS) * 0.9)
-    col = mixc(col, '#5a4020', band01(ey, rim, rim + 1.0 * SS) * 0.6)
+    col = np.where(((ey < rim + 2.0 * SS) & (d >= 0))[..., None], br, fc)
+    col = mixc(col, '#5a4020', band01(ey, rim + 2.0 * SS, rim + 3.0 * SS) * 0.6)
+    # 299r4 (R3-15): rama zelaza 2 px wokol pergaminu (mosiezna listwa u gory i dolu lezy wewnatrz ramy)
+    ir = iron_grade(iron(H, W, seed + 8, base='#2c2c30', S=SS * 0.8))
+    ir = bevel_rim(ir, d, nx, ny, 0.5 * SS, 1.0 * SS, rim='iron', hi=0.7, lo=0.9)
+    col = np.where((d < 2.0 * SS)[..., None], ir, col)
+    col = mixc(col, '#120c06', band01(d, 1.5 * SS, 2.5 * SS) * 0.8)
     img = rgba(col, A)
+    # kute konce: pionowe zelazne okucia (pret zwoju) z dwoma mosieznymi nitami, wystaja 4 px nad i pod pergamin
+    cw = int(12 * SS)
+    ch = int(min(H - 2 * SS, H - t_ - b + 8 * SS))
+    cd, cnx, cny = sdf_rrect(cw, ch, 4 * SS, inset=0.5 * SS)
+    cc = iron_grade(iron(ch, cw, seed + 11, base='#34343a', S=SS * 0.8))
+    cc = cc * (0.85 + 0.3 * np.exp(-((np.arange(cw, dtype=np.float32) / max(1, cw - 1) - 0.35) / 0.25) ** 2))[None, :, None]
+    cc = bevel_rim(cc, cd, cnx, cny, 0.6 * SS, 1.6 * SS, rim='iron', hi=0.8, lo=0.9)
+    cap = rgba(cc, np.clip(cd + 0.5, 0, 1))
+    D = int(5 * SS)
+    for fy in (0.22, 0.78):
+        cap = put(cap, rivet(D, 'brass', seed), (cw - D) // 2, int(ch * fy - D / 2))
+    cap = drop_shadow(cap, SS, SS, 1.5 * SS, 0.6)
+    cy0 = int((H - cap.shape[0]) / 2)
+    img = put(img, cap, int(l - cw * 0.55), cy0)
+    img = put(img, cap, int(W - r - cw * 0.45 - (cap.shape[1] - cw)), cy0)
     return _fin(drop_shadow(img, SS, 2 * SS, 3 * SS, 0.45))
 
 
@@ -1086,9 +1220,10 @@ def tip_bar(w, h, seed=91):
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     col = iron_grade(iron(H, W, seed, base='#2c2a28', S=SS * 0.8))
     col = col * (1.10 - 0.25 * (yy / max(1, H - 1)))[..., None]
-    y0 = H * 0.5 - 0.75 * SS
-    br = brass(H, W, seed + 1, 1.0)
-    bm = (yy >= y0) & (yy < y0 + 1.5 * SS)
+    # 299r4 (R3-15): listwa mosiezna 3 px (dymek: rama zelazo + mosiadz 3 px)
+    y0 = H * 0.5 - 1.5 * SS
+    br = brass(H, W, seed + 1, 1.05)
+    bm = (yy >= y0) & (yy < y0 + 3.0 * SS)
     col = np.where(bm[..., None], br, col)
     col = mixc(col, '#0a0806', band01(np.abs(yy - y0), -0.5, 0.6 * SS) * 0.7)
     col = mixc(col, '#8a8e94', band01(yy, 0, 0.8 * SS) * 0.35)
