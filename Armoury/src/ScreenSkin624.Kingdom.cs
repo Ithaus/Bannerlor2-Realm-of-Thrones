@@ -79,8 +79,22 @@ namespace Armoury
             {
                 var p = c.FindById(root, KdPanelIds[i]);
                 if (p == null || !p.IsVisible) continue;
-                if (c.Skin) KdActionsInset(c, p, KdPanelIds[i]);   // 299r1: przyciski akcji i koszty nad rama arkusza (Propose/508, Disband, Make Peace)
-                if (i == 1) { KdFiefsBind(c, p); if (c.Skin) KdFiefsText(c, p); KdFiefsFit(c); }
+                // 299r3 (R2-34): lenna w ukladzie makiety B (dwie kolumny, sekcje, propozycja i wlasciciel w prawej kolumnie) - wtedy bez
+                // dawnego dopasowania obrazu/propozycji (KdFiefsText/KdFiefsFit/KdActionsInset lenn)
+                bool fiefsB = false;
+                // recenzja r3 pkt 1: o trybie B decyduje grafika (krolestwo/name_plate + rule), nie wynik ukladu - przed koncem animacji wejscia
+                // stary uklad (KdActionsInset/KdFiefsText/KdFiefsFit) nie rusza, bo jego zapisy zostawaly pod ukladem B (skok po intro);
+                // po intro stary uklad tylko, gdy KdFiefsB odrzuci prefab (inny uklad gry)
+                if (i == 1)
+                {
+                    KdFiefsBind(c, p);
+                    bool wantB = c.Skin && KdS(c, "name_plate") != null && KdS(c, "rule") != null;
+                    fiefsB = wantB && (!c.IntroDone || !Geom624.Ok || KdFiefsB(c, p));
+                    _kdFfB = fiefsB;
+                }
+                if (c.Skin && !fiefsB) KdActionsInset(c, p, KdPanelIds[i]);   // 299r1: przyciski akcji i koszty nad rama arkusza (Propose/508, Disband, Make Peace)
+                if (i == 1 && !fiefsB) { if (c.Skin) KdFiefsText(c, p); KdFiefsFit(c); }
+                if (c.Skin) KdRoomB(c, p, KdPanelIds[i]);
                 var ab = c.FindById(p, "ActionButtonsContainer");
                 if (ab != null && ab.IsVisible) c.WatchClear(KdPanelIds[i] + "/ActionButtonsContainer", ab);
                 ab = c.FindById(p, "ActionButtons");
@@ -147,6 +161,7 @@ namespace Armoury
                     float h0 = c.Orig(sp, F624.SH);
                     float over = (Geom624.PosY(sp) + sh - blockTop) * k + 16f;   // j.; dodatnie - siatka siega bloku akcji
                     float want = (float)Math.Floor(Math.Max(h0 * 0.5f, Math.Min(h0, sp.SuggestedHeight - over)));
+                    want = KdSnapRows(c, sp, want);   // 299r3 (R2-36): siatka partii armii - pelne wiersze
                     if (Math.Abs(want - sp.SuggestedHeight) <= 4f) continue;
                     c.Put(sp, F624.SH, want);
                 }
@@ -338,7 +353,8 @@ namespace Armoury
         static partial void TickKingdom624(Scr624Ctx c)
         {
             // 289: lenna - podpisy wsi nad propozycja co klatke (takze bez wygladu, jak RoomKingdom624; po animacji wejscia - wtedy baza podnosi panel)
-            if (_kdFfPanel != null && _kdFfPanel.IsVisible && c.Room && c.IntroDone) KdFiefsFit(c);   // recenzja 289: tylko z kluczem miejsca (jak RoomKingdom624)
+            if (_kdFfPanel != null && _kdFfPanel.IsVisible && c.Room && c.IntroDone && !_kdFfB) KdFiefsFit(c);   // recenzja 289: tylko z kluczem miejsca (jak RoomKingdom624)
+            if (c.SkinApplied) KdTickB(c);   // 299r3: grawer herbu za wybranym lennem/klanem, nazwa osady
             // zmiana zakladki (widocznosc paneli) - przeglad w nastepnej klatce (styl nowego panelu bez czekania 0,5 s); bez alokacji
             if (!c.SkinApplied || _kdVisMask < 0) return;
             int mask = 0;
@@ -355,6 +371,7 @@ namespace Armoury
             _kdInsLogged.Clear();
             _kdFfPanel = _kdFfImg = _kdFfGrid = _kdFfAb = _kdFfStats = null;
             _kdFfLogged = _kdFfShortLogged = _kdFtLogged = false;
+            KdForgetB();
             KdRestoreFrames();
         }
 
@@ -422,17 +439,22 @@ namespace Armoury
             var kn = c.FindById(name, "KingdomName");
             // 299r2 (recenzja pkt 1): pole tabliczki wysrodkowane na napisie (KingdomName z pomiaru), wysokosc 56 j. w PlateFix624; bez pomiaru - pole gry 2/82
             string cart = CartArt624(c);
+            // 299r3 (kryt-r2 R2-34, makieta-B-krolestwo): tytul krolestwa na KARTUSZU B (mosiadz z woskowymi pieczeciami na koncach), nie na
+            // tabliczce 623 - obrazek "cartouche" stylu B (68 j.), pole wysrodkowane na napisie jak tabliczka
+            bool cartB = c.A.Style == StylB299.Style && c.A.Get("cartouche") != null;
+            if (cartB) cart = "cartouche";
+            float plateH = cartB ? KdCartH : PlateH624;
             float cmt = 2f, cmb = 82f;
-            if (cart == "band_title" && kn != null && kn.IsVisible && Geom624.Ok)
+            if ((cart == "band_title" || cartB) && kn != null && kn.IsVisible && Geom624.Ok)
             {
                 float k = c.K, nh = Geom624.SizeY(name) * k, th = Geom624.SizeY(kn) * k;
-                if (nh > PlateH624 && th >= 1f)
+                if (nh > plateH && th >= 1f)
                 {
                     float cy = (Geom624.PosY(kn) - Geom624.PosY(name)) * k + th / 2f;
-                    cmt = (float)Math.Round(cy - PlateH624 / 2f); cmb = (float)Math.Round(nh - cy - PlateH624 / 2f);
+                    cmt = (float)Math.Round(cy - plateH / 2f); cmb = (float)Math.Round(nh - cy - plateH / 2f);
                 }
             }
-            PlateFix624(c, c.InsertBg(name, "kd_cartouche", cart, 120f, cmt, 120f, cmb), cart);
+            PlateFix624(c, c.InsertBg(name, "kd_cartouche", cart, cartB ? 90f : 120f, cmt, cartB ? 90f : 120f, cmb), cart);
 
             // przywodca, Leave Kingdom, zakladki, przyciski ROT
             var leader = c.FindById(top, "LeaderButton") as BrushWidget;
@@ -452,7 +474,7 @@ namespace Armoury
                 {
                     var t = tabs.GetChild(i) as ButtonWidget;
                     if (t == null || Scr624Ctx.IsOurs(t)) continue;
-                    KdTab(c, a, t);
+                    KdTab(c, a, t, true);
                 }
             }
             else c.Miss("KingdomTabControlListPanel");
@@ -460,13 +482,27 @@ namespace Armoury
             if (abd != null)
             {
                 var red = a.Get("btn_wax_red");
+                // 299r3 (R2-34): Leave Kingdom = przycisk NISZCZACY w stylu B - matowy wosk w mosieznej obwodce (krolestwo/btn_kill*), 260 x 52 j.,
+                // zamiast jaskrawej czerwieni; bez grafiki (styl 1) - pieczec jak dotad
+                var kill = KdS(c, "btn_kill");
                 for (int i = 0; i < abd.ChildCount; i++)
                 {
                     var bw = abd.GetChild(i) as ButtonWidget;
                     if (bw == null) continue;
                     var b = c.Own(bw);
-                    KdPlate(b, red, red, red, red, red, null);
-                    KdGreyDisabled(b);   // recenzja 624k: nieaktywny - szary wosk (jasny napis gry czytelny), nie pergamin z jasnym napisem
+                    if (kill != null)
+                    {
+                        KdPlate(b, kill, KdS(c, "btn_kill_h"), KdS(c, "btn_kill_p"), KdS(c, "btn_kill_h"), KdS(c, "btn_kill_d"), null);
+                        if (bw.WidthSizePolicy == SizePolicy.Fixed) c.Put(bw, F624.SW, 260f);
+                        if (bw.HeightSizePolicy == SizePolicy.Fixed) c.Put(bw, F624.SH, 52f);
+                        KdLightText(c, bw, 20);
+                        KdTextInset(c, bw, 48f, 0f);   // recenzja r3: napis obok pieczeci (lewy koniec 52 j.), nie na niej
+                    }
+                    else
+                    {
+                        KdPlate(b, red, red, red, red, red, null);
+                        KdGreyDisabled(b);   // recenzja 624k: nieaktywny - szary wosk (jasny napis gry czytelny), nie pergamin z jasnym napisem
+                    }
                 }
             }
 
@@ -490,6 +526,7 @@ namespace Armoury
         }
 
         private static readonly List<Widget> _kdTmp = new List<Widget>();
+        private static readonly List<Widget> _kdTop = new List<Widget>();
 
         private static void KdNameAndExtras(Scr624Ctx c, ScreenSkinAssets624 a, Widget top, Widget name, Widget kn, Widget leader, Widget abd, Widget tabs)
         {
@@ -508,10 +545,30 @@ namespace Armoury
                 if (bn == "Kingdom.Name.Edit.Button") { Scr624Ctx.HideLayers(c.Own(bw)); continue; }
                 if (!(w is ButtonWidget) || ReferenceEquals(w, leader)) continue;
                 if ((kn != null && Under(w, kn)) || (abd != null && Under(w, abd)) || (tabs != null && Under(w, tabs))) continue;
+                // recenzja r3 (R2-34, makieta B): Storyline Wars i inne obce przyciski gory - przycisk B na skorze (mosiezna obwodka, medalion),
+                // kapitaliki jasnym pismem 18 j.; bez grafiki B - tabliczka pergaminu jak dotad
+                var dk = KdS(c, "btn_dark");
+                if (dk != null)
+                {
+                    KdPlate(c.Own(bw), dk, KdS(c, "btn_dark_h"), KdS(c, "btn_dark_p"), KdS(c, "btn_dark_h"), KdS(c, "btn_dark_d"), null);
+                    _kdTop.Add(w);
+                    continue;
+                }
                 KdButton(c, a, (ButtonWidget)w);
                 PzInk(c, w, null, true);
             }
             _kdTmp.Clear();
+            for (int i = 0; i < _kdTop.Count; i++)
+            {
+                var w = _kdTop[i];
+                KdLightText(c, w, 18);
+                KdSub(w);
+                for (int j = 1; j < _kdDfs.Count; j++) if (_kdDfs[j] is TextWidget) _kdUpperQ.Add(_kdDfs[j]);
+                _kdDfs.Clear();
+                for (int j = 0; j < _kdUpperQ.Count; j++) { KdUpper(c, _kdUpperQ[j]); c.Put(_kdUpperQ[j], F624.ML, Math.Max(c.Orig(_kdUpperQ[j], F624.ML), 44f)); }
+                _kdUpperQ.Clear();
+            }
+            _kdTop.Clear();
         }
 
         /// <summary>Styl Disabled plakietki woskowej: obrazek szary (nasycenie -100, ciemniej) - jasny napis gry na nim czytelny.</summary>
@@ -524,16 +581,39 @@ namespace Armoury
             if (l.ValueFactor != -25f) l.ValueFactor = -25f;
         }
 
-        private static void KdTab(Scr624Ctx c, ScreenSkinAssets624 a, ButtonWidget t)
+        private static void KdTab(Scr624Ctx c, ScreenSkinAssets624 a, ButtonWidget t, bool top = false)
         {
             var b = c.Own(t);
-            if (b != null) KdPlate(b, a.Get("tab_normal"), a.Get("tab_hover"), a.Get("tab_selected"), a.Get("tab_selected"), a.Get("tab_normal"), null);
+            // 299r3 (R2-34): zakladki gory krolestwa 44 j. - ciemna skora z jasnymi kapitalikami 17 j., aktywna jasny mosiadz z ciemnym napisem
+            // i trojkatem 12 j. pod spodem (warstwa stylu Selected z ExtendBottom 12); podzakladki BK i styl 1 jak dotad
+            Sprite tn = top ? KdS(c, "tab") : null, th = top ? KdS(c, "tab_h") : null, ts = top ? KdS(c, "tab_s") : null;
+            bool tb44 = tn != null && th != null && ts != null;
+            if (b != null)
+            {
+                if (tb44) { KdPlate(b, tn, th, ts, ts, tn, null); KdExtendSel(b, KdTabTri); }
+                else KdPlate(b, a.Get("tab_normal"), a.Get("tab_hover"), a.Get("tab_selected"), a.Get("tab_selected"), a.Get("tab_normal"), null);
+            }
+            if (tb44 && t.HeightSizePolicy == SizePolicy.Fixed) c.Put(t, F624.SH, KdTabH);
             for (int k = 0; k < t.ChildCount; k++)
             {
                 var tw = t.GetChild(k) as BrushWidget;
                 if (tw == null || !(tw is TextWidget || tw is RichTextWidget)) continue;
                 var tb = c.Own(tw);
                 if (tb == null) continue;
+                if (tb44)
+                {
+                    foreach (var st in tb.Styles)
+                    {
+                        if (st == null) continue;
+                        var col = st.Name == "Selected" ? KdInkB : st.Name == "Hovered" || st.Name == "Pressed" ? KdLightHoverB : KdLightB;
+                        if (st.FontColor != col) st.FontColor = col;
+                        if (st.FontSize != KdTabFont) st.FontSize = KdTabFont;
+                        if (st.TextAlphaFactor < 1f) st.TextAlphaFactor = 1f;
+                    }
+                    PzStrip(tb);
+                    KdUpper(c, tw);   // kapitaliki: wersaliki napisu gry (wartosc gry z zapisu)
+                    continue;
+                }
                 Scr624Ctx.Ink(tb, Ink624.Text);
                 PzStrip(tb);   // 624z: atrament bez obrysu gry
                 var sel = tb.GetStyle("Selected");
@@ -543,7 +623,24 @@ namespace Armoury
 
         private static void KdButton(Scr624Ctx c, ScreenSkinAssets624 a, ButtonWidget w)
         {
-            KdPlate(c.Own(w), a.Get("btn_parch_normal"), a.Get("btn_parch_hover"), a.Get("btn_parch_pressed"), a.Get("btn_parch_hover"), a.Get("btn_parch_disabled"), null);
+            // 299r3 (R2-35: Make Peace/Propose nieaktywne niewidoczne - btn_parch_disabled ma alfe 0,55, pergamin przeswituje pod jasnym napisem):
+            // w stylu B nieaktywny = pelna skora przyciemniona i odbarwiona (napis PlatePass "plate_faded" czytelny na ciemnym)
+            bool b6 = a.Style == StylB299.Style;
+            if (b6 && ReferenceEquals(w, _kdPropBtn) && _kdFfB) return;   // recenzja r3: Propose w wosku (KdProposal)
+            var b = c.Own(w);
+            KdPlate(b, a.Get("btn_parch_normal"), a.Get("btn_parch_hover"), a.Get("btn_parch_pressed"), a.Get("btn_parch_hover"),
+                    b6 ? a.Get("btn_parch_normal") : a.Get("btn_parch_disabled"), null);
+            if (b6) KdDimDisabled(b);
+        }
+
+        /// <summary>299r3: styl Disabled plakietki - ten sam obrazek, ciemniej o 35 i bez 60% nasycenia (pelne krycie, bez przeswitu pergaminu).</summary>
+        private static void KdDimDisabled(Brush b)
+        {
+            var st = b != null ? b.GetStyle("Disabled") : null;
+            var l = st != null ? st.GetLayer("Default") : null;
+            if (l == null) return;
+            if (l.SaturationFactor != -60f) l.SaturationFactor = -60f;
+            if (l.ValueFactor != -35f) l.ValueFactor = -35f;
         }
 
         private static void KdDone(Scr624Ctx c, ScreenSkinAssets624 a, Widget root)
@@ -571,7 +668,7 @@ namespace Armoury
                 var blp = w as BrushListPanel;
                 if (blp != null)
                 {
-                    if (Scr624Ctx.BaseName(blp.ReadOnlyBrush) == "Frame1Brush" || KdOursFrame(blp)) KdHideFrame(blp);
+                    if (Scr624Ctx.BaseName(blp.ReadOnlyBrush) == "Frame1Brush" || KdOursFrame(blp)) { KdHideFrame(blp); _kdLefts.Add(blp); }
                     continue;
                 }
                 var bw = w as BrushWidget;
@@ -609,6 +706,13 @@ namespace Armoury
                 if (l != null) c.Rows("kd_" + id + "_" + KdListIds[i], l, _kdRow);
             }
             PzInk(c, p, _kdExcept, true);   // 624z: zielen/czerwien znaczeniowa, linki rubryka, bez obrysu gry
+            // 299r3 (R2-34..R2-37): zakladki w stylu B wg makiety; lewe listy 16 j. od linii ramy, pelne wiersze (po petli All - lista wspolna)
+            if (KdS(c, "rule") != null)
+            {
+                for (int i = 0; i < _kdLefts.Count; i++) KdLeftList(c, p, _kdLefts[i]);
+                KdPanelB(c, a, p, id);
+            }
+            _kdLefts.Clear();
             // 299r2 (kryt-r1 E6): naglowek listy ("Diplomacy" nad wojnami, "Active/Other Policies") stoi na ciemnym pasie - byl ciemny na ciemnym; kosc #E8D9B0
             var all2 = c.All(p);
             for (int i = 0; i < all2.Count; i++)
@@ -687,6 +791,7 @@ namespace Armoury
             KdPlate(c.Own(bw), a.Get((index & 1) == 0 ? "row_light" : "row_alt"), a.Get("row_hover"), a.Get("row_hover"), a.Get("row_sel"), a.Get("row_alt"),
                     war ? (Color?)KdWarTint : null);
             PzInk(c, row, _kdExcept, true);
+            if (row.ParentWidget != null && row.ParentWidget.Id == "ArmiesList" && KdS(c, "rule") != null) KdArmyRow(c, row);   // 299r3 (R2-36)
         }
 
         /// <summary>InkPass: poddrzewa na ciemnym tle zostaja jasne (lista rozwijana Diplomacy, przycisk mapy armii).</summary>
@@ -718,6 +823,1112 @@ namespace Armoury
             var col = w.Color;
             if (col == KdWash) return;   // juz nasz (kolor gry w zapisie PutCol)
             if (Ink624.Lum(col) < 0.2f && col.Alpha >= 0.2f) c.PutCol(w, KdWash);
+        }
+
+        // ------------------------------------------------------------ 299r3: styl B wg makiety-B-krolestwo (kryt-r2 R2-34..R2-37)
+
+        private static readonly Color KdInkB = Color.ConvertStringToColor("#24180CFF");        // atrament (grawer na mosiadzu, napisy sekcji)
+        private static readonly Color KdLightB = Color.ConvertStringToColor("#EAD6A2FF");      // jasne pismo na skorze
+        private static readonly Color KdLightHoverB = Color.ConvertStringToColor("#FFF0C8FF");
+        private static readonly Color KdFadedB = Color.ConvertStringToColor("#A8987AFF");
+        private const float KdCartH = 68f;      // kartusz B tytulu krolestwa (j.)
+        private const float KdTabH = 44f;       // zakladki gory (j.)
+        private const float KdTabTri = 12f;     // trojkat aktywnej zakladki pod spodem (j.)
+        private const int KdTabFont = 17;
+        private const float KdFrameIn = 22f;    // wewnetrzna linia ramy arkusza od brzegu panelu: InsertBg 8 j. + rama 14 j.
+        private const float KdEdge = 16f;       // najmniejszy odstep tresci od linii ramy
+        private const float KdPad = 40f;        // margines tresci prawej czesci (linia ramy + 18 j.)
+        private const float KdRowH = 70f;       // wiersz statystyki lenna
+        private const float KdSecH = 30f;       // naglowek sekcji
+        private const float KdColGap = 40f;
+        private const float KdArmyNameExtra = 60f;   // R2-36: kolumna nazwy armii szersza o tyle
+        private static bool _kdFfB;
+        private static readonly List<Widget> _kdLefts = new List<Widget>();
+        private static readonly List<Widget> _kdDfs = new List<Widget>();
+        private static readonly List<KeyValuePair<MaskedTextureWidget, MaskedTextureWidget>> _kdEng = new List<KeyValuePair<MaskedTextureWidget, MaskedTextureWidget>>();
+        private static readonly HashSet<string> _kdBLogged = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>Obrazek podfolderu krolestwo/ stylu B (tools/stylB/ekrany_krol.py); styl 1 albo brak pliku - null (element jak w r2).</summary>
+        internal static Sprite KdS(Scr624Ctx c, string n)
+        {
+            var a = c != null ? c.A : null;
+            return a != null && a.Style == StylB299.Style ? a.Get("krolestwo/" + n) : null;
+        }
+
+        private static void KdForgetB()
+        {
+            _kdFfB = false;
+            _kdPropBtn = null;
+            _kdLefts.Clear(); _kdDfs.Clear(); _kdEng.Clear(); _kdBLogged.Clear(); _kdArmyTxt.Clear();
+            KdWheelOff();
+        }
+
+        private static void KdLogB(string key, string msg)
+        {
+            if (_kdBLogged.Add(key)) Log.Info(P + "krolestwo: " + msg + " (299r3).");
+        }
+
+        /// <summary>Warstwa stylu Selected wystaje w dol o ext j. (trojkat aktywnej zakladki) - po KdPlate (ten zeruje przesuniecia).</summary>
+        private static void KdExtendSel(Brush b, float ext)
+        {
+            var st = b != null ? b.GetStyle("Selected") : null;
+            var l = st != null ? st.GetLayer("Default") : null;
+            if (l != null && l.ExtendBottom != ext) l.ExtendBottom = ext;
+        }
+
+        /// <summary>Wersaliki napisu gry (kapitaliki zakladek) przez PutMember - wylaczenie oddaje napis gry, chyba ze gra zmienila go w miedzyczasie.</summary>
+        private static void KdUpper(Scr624Ctx c, Widget tw)
+        {
+            var t = tw as TextWidget;
+            if (t == null) return;
+            string s = t.Text;
+            if (string.IsNullOrEmpty(s)) return;
+            string up = s.ToUpperInvariant();
+            if (!string.Equals(up, s, StringComparison.Ordinal)) c.PutMember(t, "Text", up);
+        }
+
+        /// <summary>Jasne pismo (#ead6a2, najechane #fff0c8, nieaktywne #a8987a) we wszystkich napisach pod w - napis na ciemnym przycisku B.</summary>
+        private static void KdLightText(Scr624Ctx c, Widget w, int size)
+        {
+            KdSub(w);
+            for (int i = 0; i < _kdDfs.Count; i++)
+            {
+                var t = _kdDfs[i] as BrushWidget;
+                if (t == null || !(t is TextWidget || t is RichTextWidget)) continue;
+                var b = c.Own(t);
+                if (b == null) continue;
+                foreach (var st in b.Styles)
+                {
+                    if (st == null) continue;
+                    var col = st.Name == "Disabled" ? KdFadedB : st.Name == "Hovered" || st.Name == "Pressed" ? KdLightHoverB : KdLightB;
+                    if (st.FontColor != col) st.FontColor = col;
+                    if (size > 0 && st.FontSize != size) st.FontSize = size;
+                    if (st.TextAlphaFactor < 1f) st.TextAlphaFactor = 1f;
+                }
+                PzStrip(b);
+            }
+            _kdDfs.Clear();
+        }
+
+        /// <summary>Poddrzewo w do _kdDfs (bez naszych widzetow, najwyzej 3000) - wlasna lista, bez wspolnej c.All (wolane takze z petli po All).</summary>
+        private static void KdSub(Widget w)
+        {
+            _kdDfs.Clear();
+            if (w == null) return;
+            _kdDfs.Add(w);
+            for (int i = 0; i < _kdDfs.Count && _kdDfs.Count < 3000; i++)
+            {
+                var x = _kdDfs[i];
+                for (int k = 0; k < x.ChildCount; k++) { var ch = x.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) _kdDfs.Add(ch); }
+            }
+        }
+
+        private static Widget KdFirst(Widget root, Func<Widget, bool> pred)
+        {
+            KdSub(root);
+            Widget r = null;
+            for (int i = 1; i < _kdDfs.Count && r == null; i++) if (pred(_kdDfs[i])) r = _kdDfs[i];
+            _kdDfs.Clear();
+            return r;
+        }
+
+        private static bool KdUnder(Widget w, Widget anc)
+        {
+            for (var x = w; x != null; x = x.ParentWidget) if (ReferenceEquals(x, anc)) return true;
+            return false;
+        }
+
+        private static string KdBrushName(Scr624Ctx c, Widget w)
+        {
+            var bw = w as BrushWidget;
+            return bw != null ? Scr624Ctx.BaseName(c.GameBrush(bw)) : null;
+        }
+
+        /// <summary>Prawa czesc panelu zakladki: przodek w (nie ListPanel), ktorego rodzic to ListPanel bezposrednio (albo o jeden poziom) pod panelem p.</summary>
+        private static Widget KdRightOf(Widget p, Widget w)
+        {
+            for (var x = w; x != null && !ReferenceEquals(x, p); x = x.ParentWidget)
+            {
+                var par = x.ParentWidget;
+                if (par == null) return null;
+                if (par is ListPanel && !(x is ListPanel) && (ReferenceEquals(par.ParentWidget, p) || (par.ParentWidget != null && ReferenceEquals(par.ParentWidget.ParentWidget, p))))
+                    return x;
+            }
+            return null;
+        }
+
+        // ---- lewe listy: 16 j. od linii ramy, pelne wiersze
+
+        /// <summary>R2-34: lewa lista zakladki (BrushListPanel z Frame1Brush) stala przy x=0 i na dolnej linii - brzeg 16 j. od wewnetrznej linii ramy
+        /// arkusza z kazdej strony (pomiar po animacji wejscia; margines = obecny + roznica, wiec stabilny), a obszar przewijania ma wysokosc z pelnych
+        /// wierszy (reszta jako margines dolny ScrollablePanel - zaden wiersz nie jest uciety przy pierwszym widoku).</summary>
+        private static void KdLeftList(Scr624Ctx c, Widget p, Widget blp)
+        {
+            if (!c.IntroDone || !Geom624.Ok || !(blp.ParentWidget is ListPanel)) return;
+            float k = c.K;
+            float pw = Geom624.SizeX(p) * k, ph = Geom624.SizeY(p) * k;
+            float x = (Geom624.PosX(blp) - Geom624.PosX(p)) * k, y = (Geom624.PosY(blp) - Geom624.PosY(p)) * k, h = Geom624.SizeY(blp) * k;
+            if (pw < 200f || ph < 200f || h < 50f || x > pw * 0.25f) return;   // tylko lista przy lewym brzegu panelu
+            // recenzja r3 (R2-34, makieta B): lista w WLASNEJ ramie (krolestwo/list_frame, 8 j.) 16 j. od linii ramy arkusza - tresc listy 8 j. dalej
+            bool framed = KdS(c, "list_frame") != null && !(p is ListPanel);
+            float want = KdFrameIn + KdEdge + (framed ? KdListFrame : 0f);
+            if (Math.Abs(x - want) > 1f) c.Put(blp, F624.ML, (float)Math.Round(blp.MarginLeft + want - x));
+            if (y < want - 1f) c.Put(blp, F624.MT, (float)Math.Round(blp.MarginTop + want - y));
+            float bot = ph - y - h;
+            if (bot < want - 1f && blp.VerticalAlignment != VerticalAlignment.Center) c.Put(blp, F624.MB, (float)Math.Round(blp.MarginBottom + want - bot));
+            var sp = KdFirst(blp, w => w is ScrollablePanel) as ScrollablePanel;
+            if (sp != null) KdFullRows(c, sp);
+            if (!framed) return;
+            string key = "kd_lf_" + (p.Id ?? "p");
+            float w0 = Geom624.SizeX(blp) * k, f = KdListFrame;
+            // rama nad lista (srodek przezroczysty), pomiar z tego przegladu - po zmianie marginesow wyrownuje sie w nastepnym (0,5 s)
+            c.InsertBg(p, key, "krolestwo/list_frame", (float)Math.Round(x - f), (float)Math.Round(y - f), (float)Math.Round(pw - x - w0 - f),
+                       (float)Math.Round(ph - y - h - f), 1f, p.ChildCount);
+            KdLeftHeader(c, p, blp, key + "_h", pw, ph);
+        }
+
+        private const float KdListFrame = 8f;   // rama lewej listy (list_frame) - tresc listy tyle od wewnetrznej strony ramy
+
+        /// <summary>R2-34 (makieta B): naglowki kolumn lewej listy (przyciski sortowania Kingdom.*.Sort.*) na jednej listwie skory w mosieznej obwodce
+        /// (krolestwo/hdr_strip) pod nimi - nasze tlo w panelu p tuz przed galezia z lista (rysowane pod naglowkami); plakietki sort_bar
+        /// przyciskow w stanie spoczynku przezroczyste (najechany/wybrany - jak dotad); napisy kapitalikami 15 j. jasnym pismem.</summary>
+        private static void KdLeftHeader(Scr624Ctx c, Widget p, Widget blp, string key, float pw, float ph)
+        {
+            float k = c.K, px = Geom624.PosX(p), py = Geom624.PosY(p);
+            float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+            KdSub(blp);
+            _kdTmp.Clear();
+            for (int i = 1; i < _kdDfs.Count; i++)
+            {
+                var w = _kdDfs[i];
+                if (!w.IsVisible || !(w is ButtonWidget)) continue;
+                string bn = KdBrushName(c, w);
+                if (bn == null || !bn.StartsWith("Kingdom.", StringComparison.Ordinal) || bn.IndexOf(".Sort.", StringComparison.Ordinal) < 0) continue;
+                float wx = (Geom624.PosX(w) - px) * k, wy = (Geom624.PosY(w) - py) * k, ww = Geom624.SizeX(w) * k, wh = Geom624.SizeY(w) * k;
+                if (ww < 1f || wh < 1f || wh > 80f) continue;
+                x0 = Math.Min(x0, wx); y0 = Math.Min(y0, wy); x1 = Math.Max(x1, wx + ww); y1 = Math.Max(y1, wy + wh);
+                _kdTmp.Add(w);
+            }
+            _kdDfs.Clear();
+            if (_kdTmp.Count < 2) { _kdTmp.Clear(); return; }
+            for (int i = 0; i < _kdTmp.Count; i++)
+            {
+                var b = c.Own((BrushWidget)_kdTmp[i]);
+                if (b != null)
+                    foreach (var st in b.Styles)
+                    {
+                        if (st == null || st.Name == "Hovered" || st.Name == "Pressed" || st.Name == "Selected") continue;
+                        var l = st.GetLayer("Default");
+                        if (l != null && l.AlphaFactor != 0f) l.AlphaFactor = 0f;
+                    }
+                KdLightText(c, _kdTmp[i], 15);
+                KdSub(_kdTmp[i]);
+                for (int j = 1; j < _kdDfs.Count; j++) if (_kdDfs[j] is TextWidget) _kdUpperQ.Add(_kdDfs[j]);
+                _kdDfs.Clear();
+            }
+            _kdTmp.Clear();
+            for (int i = 0; i < _kdUpperQ.Count; i++) KdUpper(c, _kdUpperQ[i]);
+            _kdUpperQ.Clear();
+            // galaz panelu p z lista (bezposrednie dziecko p) - listwa wstawiona przed nia
+            Widget anc = blp;
+            while (anc != null && !ReferenceEquals(anc.ParentWidget, p)) anc = anc.ParentWidget;
+            int idx = anc != null ? p.GetChildIndex(anc) : 0;
+            c.InsertBg(p, key, "krolestwo/hdr_strip", (float)Math.Round(x0 - 4f), (float)Math.Round(y0 - 2f), (float)Math.Round(pw - x1 - 4f),
+                       (float)Math.Round(ph - y1 - 2f), 1f, Math.Max(0, idx));
+        }
+
+        private static readonly List<Widget> _kdUpperQ = new List<Widget>();
+
+        /// <summary>Napisy pod w odsuniete od lewego/prawego konca przycisku (pieczec, wneka kosztu): MarginLeft/Right = max(gra, ml/mr).</summary>
+        private static void KdTextInset(Scr624Ctx c, Widget w, float ml, float mr)
+        {
+            KdSub(w);
+            for (int i = 1; i < _kdDfs.Count; i++)
+            {
+                var t = _kdDfs[i];
+                if (!(t is TextWidget || t is RichTextWidget)) continue;
+                if (ml > 0f) c.Put(t, F624.ML, Math.Max(c.Orig(t, F624.ML), ml));
+                if (mr > 0f) c.Put(t, F624.MR, Math.Max(c.Orig(t, F624.MR), mr));
+            }
+            _kdDfs.Clear();
+        }
+
+        /// <summary>Obszar przewijania z pelnych wierszy: wysokosc wiersza z dwoch pierwszych widocznych wierszy listy (rowne), reszta wysokosci okna
+        /// jako margines dolny (z zapisu gry - bez narastania). Listy z naglowkami i wierszami roznej wysokosci - bez zmian.</summary>
+        private static void KdFullRows(Scr624Ctx c, ScrollablePanel sp)
+        {
+            var clip = sp.ClipRect;
+            var inner = sp.InnerPanel;
+            if (clip == null || inner == null || sp.HeightSizePolicy != SizePolicy.StretchToParent) return;
+            float k = c.K, rh = 0f;
+            int seen = 0;
+            for (int i = 0; i < inner.ChildCount && seen < 2; i++)
+            {
+                var r = inner.GetChild(i);
+                if (r == null || !r.IsVisible || Scr624Ctx.IsOurs(r)) continue;
+                float h = Geom624.SizeY(r) * k;
+                if (h < 30f || h > 220f) return;
+                if (seen == 1 && Math.Abs(h - rh) > 1f) return;
+                rh = h; seen++;
+            }
+            if (seen < 2) return;
+            if (k > 0f) KdWheelOn(c, sp, rh / k);   // recenzja r3 (R2-36): kolko myszy przewija o pelny wiersz
+            float mb0 = c.Orig(sp, F624.MB);
+            float nat = Geom624.SizeY(clip) * k + (sp.MarginBottom - mb0);
+            if (nat < rh) return;
+            float rest = nat - (float)Math.Floor(nat / rh) * rh;
+            if (rest > rh - 2f) rest = 0f;
+            float want = (float)Math.Round(mb0 + rest);
+            if (Math.Abs(sp.MarginBottom - want) > 1f) c.Put(sp, F624.MB, want);
+        }
+
+        // ---- kolko myszy pelnymi wierszami (R2-36)
+
+        private static FieldInfo _kdVelF;
+        private static bool _kdVelTried;
+        private static Scr624Ctx _kdWheelCtx;
+        private static readonly Dictionary<ScrollablePanel, Action<float>> _kdWheel = new Dictionary<ScrollablePanel, Action<float>>();
+        private static readonly Dictionary<ScrollablePanel, float> _kdWheelRow = new Dictionary<ScrollablePanel, float>();
+        private static readonly Dictionary<ScrollablePanel, float> _kdWheelTgt = new Dictionary<ScrollablePanel, float>();
+
+        /// <summary>Kolko myszy nad lista przewija o pelny wiersz (rowPx - wysokosc wiersza w px ekranu): obsluga zdarzenia OnScroll panelu gry
+        /// zeruje predkosc gry (_verticalScrollVelocity, wygaszana bezwladnosc) i ustawia cel przewijania na granice wiersza (SetVerticalScrollTarget,
+        /// 0,12 s). Bez wygladu (Off) obsluga nic nie robi - przewijanie gry; zamkniecie ekranu odpina obsluge (KdWheelOff).</summary>
+        private static void KdWheelOn(Scr624Ctx c, ScrollablePanel sp, float rowPx)
+        {
+            if (sp == null || rowPx < 4f) return;
+            _kdWheelCtx = c;
+            _kdWheelRow[sp] = rowPx;
+            if (_kdWheel.ContainsKey(sp)) return;
+            if (!_kdVelTried)
+            {
+                _kdVelTried = true;
+                _kdVelF = typeof(ScrollablePanel).GetField("_verticalScrollVelocity", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (_kdVelF == null) c.Miss("ScrollablePanel._verticalScrollVelocity (kolko pelnymi wierszami wylaczone)");
+            }
+            if (_kdVelF == null) return;
+            Action<float> h = d => KdWheel(sp, d);
+            sp.OnScroll += h;
+            _kdWheel[sp] = h;
+        }
+
+        private static void KdWheel(ScrollablePanel sp, float num)
+        {
+            try
+            {
+                var c = _kdWheelCtx;
+                if (c == null || !c.Skin || !c.SkinApplied || _kdVelF == null || Math.Abs(num) < 1e-4f) return;
+                var sb = sp.VerticalScrollbar;
+                float row;
+                if (sb == null || !sp.IsVisible || !_kdWheelRow.TryGetValue(sp, out row) || row < 4f) return;
+                float max = sb.MaxValue, cur = sb.ValueFloat;
+                if (max <= 1f) return;
+                _kdVelF.SetValue(sp, 0f);
+                float tgt;
+                if (!_kdWheelTgt.TryGetValue(sp, out tgt) || Math.Abs(tgt - cur) > row * 1.5f) tgt = (float)Math.Round(cur / row) * row;
+                tgt += num > 0f ? -row : row;   // num > 0 - kolko w gore (gra: predkosc dodatnia = tresc w dol)
+                tgt = Math.Max(0f, Math.Min(max, tgt));
+                _kdWheelTgt[sp] = tgt;
+                sp.SetVerticalScrollTarget(tgt, 0.12f);
+            }
+            catch { }
+        }
+
+        private static void KdWheelOff()
+        {
+            foreach (var kv in _kdWheel) { try { if (kv.Key != null) kv.Key.OnScroll -= kv.Value; } catch { } }
+            _kdWheel.Clear(); _kdWheelRow.Clear(); _kdWheelTgt.Clear();
+            _kdWheelCtx = null;
+        }
+
+        /// <summary>R2-36: wysokosc przewijanej siatki partii armii (PartiesGrid, ramka okna 2 x 15 j.) w pelnych wierszach komorek.</summary>
+        private static float KdSnapRows(Scr624Ctx c, Widget sp, float h)
+        {
+            var s = sp as ScrollablePanel;
+            var g = s != null ? s.InnerPanel as GridWidget : null;
+            if (g == null || g.Id != "PartiesGrid" || KdS(c, "rule") == null) return h;
+            float cell = g.DefaultCellHeight;
+            if (cell < 40f) return h;
+            int rows = (int)Math.Floor((h - 30f) / cell);
+            return rows >= 1 ? rows * cell + 30f : h;
+        }
+
+        // ---- napisy, sekcje, grawer (nasze widzety)
+
+        /// <summary>Naglowek sekcji makiety: "* MILITARY *" - wersaliki atramentem 18 j. na srodku, romby i linie 1 j. po bokach; nasz widzet w parent
+        /// (nie ListPanel) w miejscu x, y (j. od lewego gornego rogu parent), szerokosc w.</summary>
+        private static Widget KdSec(Scr624Ctx c, Widget parent, string key, string text, Brush src, float x, float y, float w, bool vis = true)
+        {
+            var box = c.KBox(parent, key);
+            if (box == null) return null;
+            Scr624Ctx.KPlace(box, x, y, w, KdSecH);
+            if (box.IsVisible != vis) box.IsVisible = vis;
+            var t = c.KText(box, key + "_t", src, 18, KdInkB);
+            if (t == null) return box;
+            string up = (text ?? "").ToUpperInvariant();
+            if (!string.Equals(t.Text, up, StringComparison.Ordinal)) t.Text = up;
+            float tw = TextUnitsW624(t, up) + 12f;
+            float side = (float)Math.Floor(Math.Max(0f, (w - tw) / 2f - 22f));
+            var rule = KdS(c, "rule");
+            var dia = KdS(c, "diamond");
+            Scr624Ctx.KPlace(c.KSpr(box, key + "_l", rule), 0f, KdSecH / 2f, side, 1f);
+            Scr624Ctx.KPlace(c.KSpr(box, key + "_r", rule), w - side, KdSecH / 2f, side, 1f);
+            Scr624Ctx.KPlace(c.KSpr(box, key + "_dl", dia), side + 4f, KdSecH / 2f - 5f, 10f, 10f);
+            Scr624Ctx.KPlace(c.KSpr(box, key + "_dr", dia), w - side - 14f, KdSecH / 2f - 5f, 10f, 10f);
+            return box;
+        }
+
+        /// <summary>Grawer herbu (R2-34: "grawer herbu wlasciciela alfa 20% w pustym polu"): nasz MaskedTextureWidget z tym samym herbem co src
+        /// (dostawca tekstury, ImageId, AdditionalArgs, pedzel maski), odbarwiony i przyciemniony, alfa a; bez myszy. ImageId sledzony co klatke (KdTickB).</summary>
+        private static Widget KdEngrave(Scr624Ctx c, Widget parent, string key, MaskedTextureWidget src, float x, float y, float w, float h, float a)
+        {
+            if (parent == null || src == null || parent is ListPanel) return null;
+            var mine = c.OurBg(key) as MaskedTextureWidget;
+            if (mine == null || !ReferenceEquals(mine.ParentWidget, parent))
+            {
+                mine = new MaskedTextureWidget(parent.Context) { DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
+                try
+                {
+                    var gb = src.ReadOnlyBrush;
+                    if (gb != null) mine.Brush = gb.Clone();
+                    mine.TextureProviderName = src.TextureProviderName;
+                    mine.IsBig = true;
+                    mine.OverlayTextureScale = src.OverlayTextureScale;
+                    mine.AdditionalArgs = src.AdditionalArgs;
+                    mine.ImageId = src.ImageId;
+                }
+                catch (Exception e) { c.Stumble("grawer " + key, e); return null; }
+                if (!c.KAdopt(parent, key, mine, 0)) return null;
+                for (int i = _kdEng.Count - 1; i >= 0; i--) if (_kdEng[i].Key == null || _kdEng[i].Key.ParentWidget == null) _kdEng.RemoveAt(i);
+                _kdEng.Add(new KeyValuePair<MaskedTextureWidget, MaskedTextureWidget>(mine, src));
+            }
+            else
+            {
+                for (int i = 0; i < _kdEng.Count; i++)
+                    if (ReferenceEquals(_kdEng[i].Key, mine) && !ReferenceEquals(_kdEng[i].Value, src))
+                        _kdEng[i] = new KeyValuePair<MaskedTextureWidget, MaskedTextureWidget>(mine, src);
+            }
+            Scr624Ctx.KPlace(mine, x, y, w, h);
+            if (mine.AlphaFactor != a) mine.AlphaFactor = a;
+            if (mine.SaturationFactor != -100f) mine.SaturationFactor = -100f;
+            if (mine.ValueFactor != 0f) mine.ValueFactor = 0f;   // recenzja r3 pkt 3: bez przyciemniania (przy -45 i alfie 0,2 ledwo widoczny)
+            return mine;
+        }
+
+        /// <summary>Co klatke: grawer ma herb zrodla (wybrane lenno/klan zmienia ImageId tego samego widzetu gry) i jego widocznosc.</summary>
+        private static void KdTickB(Scr624Ctx c)
+        {
+            for (int i = 0; i < _kdEng.Count; i++)
+            {
+                var m = _kdEng[i].Key; var s = _kdEng[i].Value;
+                if (m == null || s == null || m.ParentWidget == null) continue;
+                try
+                {
+                    if (!string.Equals(m.TextureProviderName, s.TextureProviderName, StringComparison.Ordinal)) m.TextureProviderName = s.TextureProviderName;
+                    if (!string.Equals(m.AdditionalArgs, s.AdditionalArgs, StringComparison.Ordinal)) m.AdditionalArgs = s.AdditionalArgs;
+                    if (!string.Equals(m.ImageId, s.ImageId, StringComparison.Ordinal)) m.ImageId = s.ImageId;
+                    bool vis = s.IsVisible && !string.IsNullOrEmpty(s.ImageId) && c.Alive(s);
+                    if (m.IsVisible != vis) m.IsVisible = vis;
+                }
+                catch { }
+            }
+        }
+
+        private static PropertyInfo _kdImgId;
+        private static Type _kdImgIdT;
+
+        /// <summary>ImageIdentifierWidget.ImageId (typ z Widgets - bez referencji w projekcie).</summary>
+        private static string KdImageId(Widget w)
+        {
+            var t = w.GetType();
+            if (!ReferenceEquals(t, _kdImgIdT)) { _kdImgIdT = t; _kdImgId = t.GetProperty("ImageId", BindingFlags.Instance | BindingFlags.Public); }
+            try { return _kdImgId != null ? _kdImgId.GetValue(w, null) as string : "?"; } catch { return "?"; }
+        }
+
+        private static MaskedTextureWidget KdBigBanner(Widget root, Widget skip, float minArea)
+        {
+            KdSub(root);
+            MaskedTextureWidget best = null;
+            float ba = minArea;
+            for (int i = 1; i < _kdDfs.Count; i++)
+            {
+                var m = _kdDfs[i] as MaskedTextureWidget;
+                if (m == null || !m.IsVisible || (skip != null && KdUnder(m, skip))) continue;
+                float ar = Geom624.SizeX(m) * Geom624.SizeY(m);
+                if (ar > ba) { ba = ar; best = m; }
+            }
+            _kdDfs.Clear();
+            return best;
+        }
+
+        // ---- zakladki (wyglad w przegladzie)
+
+        /// <summary>Wyglad zakladek w stylu B (przeglad): Polityka (pasek poparcia, EFFECTS), Armie (nazwy, siatka), Dyplomacja (podpisy, sekcje).</summary>
+        private static void KdPanelB(Scr624Ctx c, ScreenSkinAssets624 a, Widget p, string id)
+        {
+            try
+            {
+                switch (id)
+                {
+                    case "PoliciesPanel": KdPoliciesB(c, p); break;
+                    case "ArmiesPanel": KdArmiesB(c, p); break;
+                    case "DiplomacyPanel": KdDiplomacyB(c, p); break;
+                }
+            }
+            catch (Exception e) { c.Stumble("krolestwo B " + id, e); }
+        }
+
+        /// <summary>Uklad zakladek w stylu B (co przeglad, po animacji wejscia, z pomiaru ukladu): grawery, sekcje, okno przewijania dyplomacji.</summary>
+        private static void KdRoomB(Scr624Ctx c, Widget p, string id)
+        {
+            if (!c.IntroDone || !Geom624.Ok || KdS(c, "rule") == null) return;
+            try
+            {
+                switch (id)
+                {
+                    case "ClansPanel": KdClansRoomB(c, p); break;
+                    case "PoliciesPanel": KdPoliciesRoomB(c, p); break;
+                    case "ArmiesPanel": KdArmiesRoomB(c, p); break;
+                    case "DiplomacyPanel": KdDiplomacyRoomB(c, p); break;
+                }
+            }
+            catch (Exception e) { c.Stumble("krolestwo B uklad " + id, e); }
+        }
+
+        // ---- LENNA (R2-34)
+
+        /// <summary>R2-34: lenna 1:1 z makieta B. Prawa czesc (R, dziecko glownego ListPanelu panelu): tabliczka nazwy osady (mosiadz 400 x 48 j. na
+        /// gornej linii ramy, grawer atramentem), obraz osady 40 j. od lewej w ramie B (zelazo + listwa), obok dwie kolumny po ok. 415 j.: MILITARY
+        /// (Walls, Garrison, Militia, Security...) i ECONOMY (Food, Prosperity, Loyalty) - wiersze 70 j. ikona-nazwa-wartosc-(zmiana) z linia 1 j.;
+        /// pod MILITARY sekcja VILLAGES z kaflami wsi (komorki z kolumny, podpisy 2 linie), pod ECONOMY sekcja PROPOSAL (tekst, przycisk z kosztem
+        /// W SRODKU) i OWNER (portret wlasciciela + grawer jego herbu alfa 20%). Elementy gry nie zmieniaja rodzica: kolumny i sekcje to przesuniecia
+        /// PositionX/YOffset z pomiaru (natural = pozycja - obecne przesuniecie, wiec stabilne), wlasciciel na koniec rzedu (PutSibling), naglowki sekcji
+        /// i grawer to nasze widzety w R. Wszystko z zapisem (Off/zamkniecie - uklad gry). false - inny uklad prefabu (dawne dopasowanie 289/299r2).</summary>
+        private static bool KdFiefsB(Scr624Ctx c, Widget p)
+        {
+            if (!c.IntroDone || !Geom624.Ok) return false;
+            var plate = KdS(c, "name_plate");
+            if (plate == null || KdS(c, "rule") == null) return false;
+            var img = _kdFfImg; var stats = _kdFfStats; var grid = _kdFfGrid; var ab = _kdFfAb;
+            if (img == null || stats == null || grid == null || ab == null) return false;
+            var hl = img.ParentWidget;
+            var cl = hl != null ? hl.ParentWidget : null;
+            var r = cl != null ? cl.ParentWidget : null;
+            var bottom = ab.ParentWidget;
+            if (!(hl is ListPanel) || !(cl is ListPanel) || r == null || r is ListPanel || bottom == null || !ReferenceEquals(bottom.ParentWidget, r)) return false;
+            if (!ReferenceEquals(stats.ParentWidget, hl)) return false;
+            Widget name = null, div = null;
+            for (int i = 0; i < cl.ChildCount; i++)
+            {
+                var ch = cl.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                if (name == null && ch is TextWidget) name = ch;
+                else if (ch is ListPanel && !ReferenceEquals(ch, hl) && KdUnder(grid, ch)) div = ch;
+            }
+            if (div == null || name == null) return false;
+            float k = c.K;
+            float rx = Geom624.PosX(r), ry = Geom624.PosY(r), rw = Geom624.SizeX(r) * k, rh = Geom624.SizeY(r) * k;
+            if (rw < 600f || rh < 400f) return false;
+            float hlTop = (Geom624.PosY(hl) - ry) * k;
+            float ih = (float)Math.Floor(Math.Max(240f, Math.Min(620f, rh - hlTop - 8f - KdPad)));
+            float iw = (float)Math.Floor(ih * 212f / 400f);
+            float sx0 = KdPad + iw + KdColGap;
+            float colW = (float)Math.Floor((rw - sx0 - KdPad - KdColGap) / 2f);
+            if (colW < 240f) { KdLogB("ff_narrow", "lenna - prawa czesc za waska na 2 kolumny (" + rw.ToString("0") + " j.), uklad r2"); return false; }
+            bool show = cl.IsVisible;
+
+            // nazwa osady na tabliczce (na gornej linii ramy), pismo dobrane do 360 j.
+            var nb = name as BrushWidget;
+            c.PutWP(name, SizePolicy.Fixed); c.Put(name, F624.SW, 400f);
+            c.PutHP(name, SizePolicy.Fixed); c.Put(name, F624.SH, 48f);
+            c.Put(name, F624.PY, -cl.MarginTop - 2f);
+            var own = c.Own(nb);
+            if (own != null)
+            {
+                KdPlate(own, plate, plate, plate, plate, plate, null);
+                var g = c.GameBrush(nb);
+                int fs = 26;
+                string nt = ((TextWidget)name).Text;
+                if (!string.IsNullOrEmpty(nt))
+                {
+                    float est = TextUnitsW624(nb, nt) * fs / Math.Max(1f, own.FontSize);
+                    if (est > 350f) fs = Math.Max(18, (int)Math.Floor(fs * 350f / est));
+                }
+                Scr624Ctx.Ink(own, KdInkB, fs);
+                PzStrip(own);
+                if (own.TextHorizontalAlignment != TextHorizontalAlignment.Center) own.TextHorizontalAlignment = TextHorizontalAlignment.Center;
+                if (own.TextVerticalAlignment != TextVerticalAlignment.Center) own.TextVerticalAlignment = TextVerticalAlignment.Center;
+            }
+            var src = nb != null ? c.GameBrush(nb) : null;
+
+            // obraz osady w ramie B
+            c.Put(img, F624.ML, KdPad); c.Put(img, F624.MT, 8f); c.Put(img, F624.SW, iw); c.Put(img, F624.SH, ih);
+            c.InsertBg(img, "kd_ff_frame", "krolestwo/frame_b", -8f, -8f, -8f, -8f);
+
+            // wlasciciel na koniec rzedu (bez miejsca przed obrazem), przesuniety ponizej do sekcji OWNER
+            var owner = c.FindById(hl, "OwnerButton");
+            if (owner != null && ReferenceEquals(owner.ParentWidget, hl))
+            {
+                c.PutSibling(owner, hl.ChildCount - 1);
+                c.Put(owner, F624.ML, 0f);
+            }
+
+            // statystyki: dwie kolumny, wiersze 70 j.
+            c.Put(stats, F624.ML, KdColGap); c.Put(stats, F624.MT, KdSecH + 14f);
+            int n = 0, mil = 0, eco = 0;
+            for (int i = 0; i < stats.ChildCount; i++)
+            {
+                var item = stats.GetChild(i);
+                if (item == null || Scr624Ctx.IsOurs(item) || !item.IsVisible) continue;
+                bool econ = KdEcon(item, n);
+                int row = econ ? eco++ : mil++;
+                KdStatRow(c, item, n, econ, row, colW);
+                n++;
+            }
+            float sxm = (Geom624.PosX(stats) - rx) * k, sym = (Geom624.PosY(stats) - ry) * k;
+            if (sxm < 1f) sxm = sx0;
+            float ex = sxm + colW + KdColGap;
+            KdSec(c, r, "kd_ff_s_mil", "Military", src, sxm, sym - KdSecH - 10f, colW, show);
+            KdSec(c, r, "kd_ff_s_eco", "Economy", src, ex, sym - KdSecH - 10f, colW, show);
+
+            // wsie pod MILITARY
+            Widget vTitle = null;
+            for (int i = 0; i < div.ChildCount && vTitle == null; i++) { var ch = div.GetChild(i); if (ch is ListPanel && !KdUnder(grid, ch)) vTitle = ch; }
+            string vt = "Villages";
+            if (vTitle != null)
+            {
+                var tw = KdFirst(vTitle, w => w is TextWidget) as TextWidget;
+                if (tw != null && !string.IsNullOrEmpty(tw.Text)) vt = tw.Text;
+                c.PutVis(vTitle, false);
+            }
+            float vy = sym + mil * KdRowH + 24f;
+            int nv = 0;
+            for (int i = 0; i < grid.ChildCount; i++) { var t = grid.GetChild(i); if (t != null && t.IsVisible && !Scr624Ctx.IsOurs(t)) nv++; }
+            KdSec(c, r, "kd_ff_s_vil", vt, src, sxm, vy, colW, show && nv > 0);
+            float divTop = (Geom624.PosY(div) - ry) * k - div.PositionYOffset;
+            c.Put(div, F624.PY, (float)Math.Round(vy + KdSecH + 12f - divTop));
+            float divX = (Geom624.PosX(div) - rx) * k;
+            c.PutHA(grid, HorizontalAlignment.Left);
+            c.Put(grid, F624.ML, (float)Math.Round(sxm - divX));
+            float cell = nv <= 3 ? Math.Min(140f, (float)Math.Floor(colW / 3f)) : (float)Math.Floor(colW / nv);
+            float tile = Math.Min(120f, cell - 12f);
+            c.PutMember(grid, "DefaultCellWidth", cell);
+            c.PutMember(grid, "DefaultCellHeight", tile + 52f);
+            c.PutMember(grid, "ColumnCount", Math.Max(1, (int)Math.Floor(colW / cell)));
+            for (int i = 0; i < grid.ChildCount; i++)
+            {
+                var t = grid.GetChild(i);
+                if (t == null || Scr624Ctx.IsOurs(t)) continue;
+                if (t.HeightSizePolicy == SizePolicy.Fixed) { c.Put(t, F624.SW, tile); c.Put(t, F624.SH, tile); }
+                for (int j = 0; j < t.ChildCount; j++)
+                {
+                    var ch = t.GetChild(j);
+                    if (ch == null) continue;
+                    if (ch is RichTextWidget || ch is TextWidget) c.Put(ch, F624.PY, tile + 6f);   // podpis 6 j. pod kaflem
+                    else if (!(ch is BrushWidget) && ch.WidthSizePolicy == SizePolicy.Fixed && ch.SuggestedWidth >= 60f) { c.Put(ch, F624.SW, tile - 20f); c.Put(ch, F624.SH, tile - 20f); }
+                }
+            }
+
+            // PROPOSAL pod ECONOMY: blok akcji gry przeniesiony (wyrownanie do lewej gory prawej czesci), koszt w srodku przycisku
+            float py = sym + eco * KdRowH + 24f;
+            KdSec(c, r, "kd_ff_s_pro", "Proposal", src, ex, py, colW, show && bottom.IsVisible);
+            c.PutHA(bottom, HorizontalAlignment.Left); c.PutVA(bottom, VerticalAlignment.Top);
+            c.Put(bottom, F624.ML, (float)Math.Round(ex)); c.Put(bottom, F624.MT, (float)Math.Round(py + KdSecH + 10f));
+            c.Put(bottom, F624.MB, 0f); c.Put(bottom, F624.PY, 0f);
+            KdProposal(c, r, ab, colW);
+            float abH = Geom624.SizeY(ab) * k;
+
+            // OWNER: naglowek, portret wlasciciela (przesuniecie), grawer herbu
+            float oy = rh - KdPad - 128f;
+            float ohy = oy - KdSecH - 10f;
+            float propEnd = py + KdSecH + 10f + abH + 12f;
+            if (ohy < propEnd) { ohy = propEnd; oy = ohy + KdSecH + 10f; }
+            KdSec(c, r, "kd_ff_s_own", "Owner", src, ex, ohy, colW, show && owner != null && owner.IsVisible);
+            // recenzja r3 pkt 3 (makieta B): grawer herbu wlasciciela DUZY i czytelny (alfa 0,3) miedzy PROPOSAL a OWNER, na srodku kolumny;
+            // za malo miejsca (< 120 j.) - mniejszy obok portretu jak dotad
+            float egap = ohy - propEnd;
+            if (owner != null)
+            {
+                float ox = (Geom624.PosX(owner) - rx) * k - owner.PositionXOffset, oyy = (Geom624.PosY(owner) - ry) * k - owner.PositionYOffset;
+                c.Put(owner, F624.PX, (float)Math.Round(ex + 24f - ox));
+                c.Put(owner, F624.PY, (float)Math.Round(oy - oyy));
+                var ban = KdFirst(owner, w => w is MaskedTextureWidget) as MaskedTextureWidget;
+                Widget eng;
+                if (egap >= 120f)
+                {
+                    float eh = (float)Math.Floor(Math.Min(220f, egap - 16f)), ew = (float)Math.Floor(eh * 0.82f);
+                    eng = KdEngrave(c, r, "kd_ff_eng", ban, (float)Math.Round(ex + (colW - ew) / 2f), (float)Math.Round(propEnd + (egap - eh) / 2f), ew, eh, 0.3f);
+                }
+                else
+                {
+                    float ey = ohy + KdSecH + 4f, eh = Math.Min(196f, rh - KdFrameIn - 8f - ey), ew = (float)Math.Floor(eh * 0.82f);
+                    eng = eh >= 80f ? KdEngrave(c, r, "kd_ff_eng", ban, ex + colW - ew - 24f, ey, ew, eh, 0.3f) : null;
+                }
+                if (eng != null && !show && eng.IsVisible) eng.IsVisible = false;
+            }
+            KdLogB("ff", "lenna wg makiety B - obraz " + iw.ToString("0") + "x" + ih.ToString("0") + " j., kolumny 2 x " + colW.ToString("0") + " j., wiersze "
+                         + KdRowH.ToString("0") + " j., statystyk " + n + " (wojsko " + mil + ", gospodarka " + eco + "), wsi " + nv);
+            return true;
+        }
+
+        private static PropertyInfo _kdStatType;
+        private static Type _kdStatTypeT;
+
+        /// <summary>Statystyka gospodarcza (Food, Prosperity, Loyalty) - z typu FiefStatTypeVisualBrushWidget.Type; bez niego wedlug kolejnosci gry (3..5).</summary>
+        private static bool KdEcon(Widget item, int idx)
+        {
+            var icon = KdFirst(item, w => Scr624Ctx.IsType(w.GetType(), "FiefStatTypeVisualBrushWidget"));
+            if (icon != null)
+            {
+                var t = icon.GetType();
+                if (!ReferenceEquals(t, _kdStatTypeT)) { _kdStatTypeT = t; _kdStatType = t.GetProperty("Type", BindingFlags.Instance | BindingFlags.Public); }
+                // stan pedzla = nazwa typu (style Clan.Fief.Stat.Type.Image: None, Wall, Garrison, Militia, Prosperity, Food, Loyalty, Security, Shipyard...)
+                string st = icon.CurrentState;
+                if (!string.IsNullOrEmpty(st) && st != "Default")
+                    return st == "Food" || st == "Prosperity" || st == "Loyalty";
+                object v = null;
+                try { v = _kdStatType != null ? _kdStatType.GetValue(icon, null) : null; } catch { v = null; }
+                if (v is int) { int n = (int)v; return n >= 4 && n <= 6; }   // Type to int (kolejnosc stylow pedzla jak wyzej)
+            }
+            return idx >= 3 && idx <= 5;
+        }
+
+        /// <summary>Wiersz statystyki (StatItem gry): kolumna colW, wysokosc 70 j., ikona 36 j., nazwa do lewej, wartosc w kolumnie 96 j. do prawej,
+        /// zmiana obok, dwukropek ukryty, linia 1 j. u dolu; kolumna/wiersz przez przesuniecie od miejsca w liscie gry.</summary>
+        private static void KdStatRow(Scr624Ctx c, Widget item, int idx, bool econ, int row, float colW)
+        {
+            c.PutWP(item, SizePolicy.Fixed); c.Put(item, F624.SW, colW);
+            c.Put(item, F624.PX, econ ? colW + KdColGap : 0f);
+            c.Put(item, F624.PY, (row - idx) * KdRowH);
+            Widget swp = null;
+            for (int i = 0; i < item.ChildCount && swp == null; i++) { var ch = item.GetChild(i); if (ch != null && !Scr624Ctx.IsOurs(ch) && !(ch is ListPanel)) swp = ch; }
+            if (swp == null) return;
+            c.PutWP(swp, SizePolicy.StretchToParent);
+            if (swp.HeightSizePolicy == SizePolicy.Fixed) c.Put(swp, F624.SH, KdRowH);
+            var line = c.InsertBg(swp, "kd_ff_rl" + idx, "krolestwo/rule", 0f, 0f, 0f, 0f, 0.9f, 0);
+            if (line != null)
+            {
+                if (line.HeightSizePolicy != SizePolicy.Fixed) line.HeightSizePolicy = SizePolicy.Fixed;
+                if (line.SuggestedHeight != 1f) line.SuggestedHeight = 1f;
+                if (line.VerticalAlignment != VerticalAlignment.Bottom) line.VerticalAlignment = VerticalAlignment.Bottom;
+            }
+            ListPanel lp = null;
+            for (int i = 0; i < swp.ChildCount && lp == null; i++) lp = swp.GetChild(i) as ListPanel;
+            if (lp == null) return;
+            c.PutWP(lp, SizePolicy.StretchToParent);
+            float nameW = Math.Max(120f, colW - 36f - 14f - 96f - 12f - 70f);
+            int ti = 0;
+            for (int i = 0; i < lp.ChildCount; i++)
+            {
+                var ch = lp.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                if (!(ch is TextWidget || ch is RichTextWidget))
+                {
+                    if (ti == 0 && ch is BrushWidget)   // ikona typu
+                    {
+                        c.Put(ch, F624.SW, 36f); c.Put(ch, F624.MR, 14f);
+                        c.PutHP(ch, SizePolicy.Fixed); c.Put(ch, F624.SH, 36f); c.PutVA(ch, VerticalAlignment.Center);
+                    }
+                    continue;
+                }
+                var bw = (BrushWidget)ch;
+                switch (ti++)
+                {
+                    case 0:   // nazwa
+                        c.PutWP(ch, SizePolicy.Fixed); c.Put(ch, F624.SW, nameW); c.PutMember(ch, "MaxWidth", nameW);
+                        KdStatText(c, bw, TextHorizontalAlignment.Left);
+                        break;
+                    case 1:   // dwukropek
+                        c.PutVis(ch, false);
+                        break;
+                    case 2:   // wartosc
+                        c.PutWP(ch, SizePolicy.Fixed); c.Put(ch, F624.SW, 96f); c.PutMember(ch, "MaxWidth", 96f);
+                        KdStatText(c, bw, TextHorizontalAlignment.Right);
+                        break;
+                    default:  // zmiana (+14) - kolor znaczeniowy z PzInk
+                        c.Put(ch, F624.ML, 12f);
+                        break;
+                }
+            }
+        }
+
+        private static void KdStatText(Scr624Ctx c, BrushWidget t, TextHorizontalAlignment ha)
+        {
+            var b = c.Own(t);
+            if (b == null) return;
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                if (Ink624.Lum(st.FontColor) > 0.45f && !(st.FontColor.Red > st.FontColor.Green + 0.25f)) st.FontColor = KdInkB;   // ostrzezenie (czerwien) zostaje dla PzInk
+                if (st.FontSize != 22) st.FontSize = 22;
+            }
+            PzStrip(b);
+            if (b.TextHorizontalAlignment != ha) b.TextHorizontalAlignment = ha;
+            if (b.TextVerticalAlignment != TextVerticalAlignment.Center) b.TextVerticalAlignment = TextVerticalAlignment.Center;
+        }
+
+        /// <summary>Blok propozycji (ActionButtonsContainer): tekst na szerokosc kolumny, przycisk 300 x 48 j., koszt z ikona wplywu W SRODKU przycisku przy
+        /// prawym brzegu (przesuniecie z pomiaru), napis przycisku przesuniety w lewo o szerokosc kosztu; koszt jasnym pismem na skorze.</summary>
+        private static void KdProposal(Scr624Ctx c, Widget r, Widget ab, float colW)
+        {
+            Widget btnBox = null, cost = null;
+            for (int i = 0; i < ab.ChildCount; i++)
+            {
+                var ch = ab.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                if (ch is TextWidget && ch.WidthSizePolicy == SizePolicy.Fixed) { c.Put(ch, F624.SW, colW); continue; }
+                if (ch is ListPanel) { cost = ch; continue; }
+                if (btnBox == null && !(ch is BrushWidget) && KdHasButton(ch)) btnBox = ch;
+            }
+            if (btnBox == null) return;
+            if (btnBox.WidthSizePolicy == SizePolicy.Fixed) c.Put(btnBox, F624.SW, 300f);
+            if (btnBox.HeightSizePolicy == SizePolicy.Fixed) c.Put(btnBox, F624.SH, 48f);
+            // recenzja r3 (makieta B): Propose = czerwony wosk z pieczecia i ciemna wneka kosztu (krolestwo/btn_prop*, 300 x 48 j., wneka x 214..286)
+            var btn = KdFirst(btnBox, w => w is ButtonWidget) as ButtonWidget;
+            var pr = KdS(c, "btn_prop");
+            bool wax = pr != null && btn != null;
+            _kdPropBtn = wax ? btn : null;
+            if (wax)
+            {
+                KdPlate(c.Own(btn), pr, KdS(c, "btn_prop_h"), KdS(c, "btn_prop_p"), KdS(c, "btn_prop_h"), KdS(c, "btn_prop_d"), null);
+                KdLightText(c, btn, 0);
+            }
+            var label = btn != null ? KdFirst(btn, w => w is TextWidget) : null;
+            if (cost == null || !cost.IsVisible)
+            {
+                if (wax && label != null && label.WidthSizePolicy == SizePolicy.StretchToParent) { c.Put(label, F624.ML, 52f); c.Put(label, F624.MR, 90f); }
+                return;
+            }
+            float k = c.K;
+            float cw = Geom624.SizeX(cost) * k, chh = Geom624.SizeY(cost) * k;
+            float bx = Geom624.PosX(btnBox) * k, by = Geom624.PosY(btnBox) * k, bwid = Geom624.SizeX(btnBox) * k, bh = Geom624.SizeY(btnBox) * k;
+            if (cw < 1f || bwid < 1f) return;
+            float nx = Geom624.PosX(cost) * k - cost.PositionXOffset, ny = Geom624.PosY(cost) * k - cost.PositionYOffset;
+            // z woskiem: koszt na srodku wneki (srodek 50 j. od prawego konca); bez - 18 j. od prawego konca jak dotad
+            float cx = wax ? bx + bwid - 50f - cw / 2f : bx + bwid - 18f - cw;
+            c.Put(cost, F624.PX, (float)Math.Round(cx - nx));
+            c.Put(cost, F624.PY, (float)Math.Round(by + (bh - chh) / 2f - ny));
+            KdLightText(c, cost, 0);
+            if (label != null && label.WidthSizePolicy == SizePolicy.StretchToParent)
+            {
+                if (wax) { c.Put(label, F624.ML, 52f); c.Put(label, F624.MR, 90f); }
+                else c.Put(label, F624.MR, (float)Math.Round(cw + 24f));
+            }
+        }
+
+        private static ButtonWidget _kdPropBtn;   // Propose lenn w wosku B - KdButton (przeglad panelu) go nie nadpisuje
+
+        // ---- KLANY (R2-34: pustka y 520-820)
+
+        /// <summary>Grawer herbu wybranego klanu (najwiekszy herb prawej czesci) alfa 20% w pustym polu miedzy czlonkami/lennami a blokiem akcji.</summary>
+        private static void KdClansRoomB(Scr624Ctx c, Widget p)
+        {
+            var ban = KdBigBanner(p, null, 0f);
+            if (ban == null) return;
+            var r = KdRightOf(p, ban);
+            if (r == null || r is ListPanel) return;
+            float k = c.K, rw = Geom624.SizeX(r) * k, rh = Geom624.SizeY(r) * k;
+            if (rw < 400f || rh < 400f) return;
+            // pole puste: od dolu tresci (czlonkowie, lenna) do gory blokow akcji (wyrownanie do dolu)
+            float top = 0f, bot = rh;
+            KdSub(r);
+            float ry = Geom624.PosY(r);
+            for (int i = 1; i < _kdDfs.Count; i++)
+            {
+                var w = _kdDfs[i];
+                if (!w.IsVisible || !(w is TextWidget || w is RichTextWidget || w is ButtonWidget || w is TextureWidget)) continue;
+                float y0 = (Geom624.PosY(w) - ry) * k, y1 = y0 + Geom624.SizeY(w) * k;
+                if (y1 <= 0f || y0 >= rh) continue;
+                if (y0 < rh * 0.55f) top = Math.Max(top, y1); else bot = Math.Min(bot, y0);
+            }
+            _kdDfs.Clear();
+            float gap = bot - top;
+            if (gap < 180f) return;
+            float h = Math.Min(320f, gap - 40f), w0 = (float)Math.Floor(h * 0.8f);
+            var eng = KdEngrave(c, r, "kd_cl_eng", ban, (float)Math.Round((rw - w0) / 2f), (float)Math.Round(top + (gap - h) / 2f), w0, h, 0.3f);
+            if (eng != null) KdLogB("cl", "klany - grawer herbu klanu " + w0.ToString("0") + "x" + h.ToString("0") + " j. w pustym polu " + gap.ToString("0") + " j.");
+        }
+
+        // ---- POLITYKA (R2-37)
+
+        private static Widget _kdPoSlider, _kdPoPct, _kdPoSp;
+
+        /// <summary>R2-37: pasek poparcia - wypelnienie matowe wosk -> ochra -> ziel (krolestwo/support_fill), rama zelazna z kanalem (bar_frame) zamiast
+        /// jaskrawego gradientu bez ramy; procent poparcia 8 j. NAD paskiem (byl pod uchwytem, na tekscie "Consider..."), pasek 36 j. nizej od tytulu.</summary>
+        private static void KdPoliciesB(Scr624Ctx c, Widget p)
+        {
+            _kdPoSlider = _kdPoPct = _kdPoSp = null;
+            KdSub(p);
+            for (int i = 1; i < _kdDfs.Count; i++)
+            {
+                var w = _kdDfs[i];
+                string bn = KdBrushName(c, w);
+                if (bn == "Kingdom.Support.Fill" && _kdPoSlider == null) _kdPoSlider = w;
+                else if (bn == "Kingdom.Support.Handle")
+                    for (int j = 0; j < w.ChildCount; j++) { var t = w.GetChild(j); if (t is TextWidget) _kdPoPct = t; }
+                else if (w.Id == "PolicyContent")
+                    for (var x = w.ParentWidget; x != null && !ReferenceEquals(x, p); x = x.ParentWidget) if (x is ScrollablePanel) { _kdPoSp = x; break; }
+            }
+            _kdDfs.Clear();
+            var fill = KdS(c, "support_fill");
+            var frame = KdS(c, "bar_frame");
+            if (_kdPoSlider != null && fill != null)
+            {
+                KdPlate(c.Own((BrushWidget)_kdPoSlider), fill, fill, fill, fill, fill, null);
+                c.Put(_kdPoSlider, F624.MT, c.Orig(_kdPoSlider, F624.MT) + 30f);
+                for (int j = 0; j < _kdPoSlider.ChildCount; j++)
+                {
+                    var f = _kdPoSlider.GetChild(j);
+                    var s = f != null ? c.OrigSprite(f) : null;
+                    if (s != null && s.Name != null && s.Name.EndsWith("progress_bar_frame", StringComparison.Ordinal) && frame != null) c.PutSpr(f, frame);
+                }
+            }
+            if (_kdPoPct != null)
+            {
+                c.Put(_kdPoPct, F624.MT, 0f);
+                c.Put(_kdPoPct, F624.PY, -10f);   // uchwyt 75 j. na suwaku 65 j. (gora -5 j.): napis ok. -15..7 j., kanal paska od 22 j. - 8 j. nad zelazna listwa (14 j.)
+                var b = c.Own((BrushWidget)_kdPoPct);
+                if (b != null) { Scr624Ctx.Ink(b, KdInkB, 20); PzStrip(b); }
+            }
+            if (_kdPoSp != null) c.Put(_kdPoSp, F624.MT, c.Orig(_kdPoSp, F624.MT) + 40f);
+        }
+
+        /// <summary>R2-37: sekcja "* EFFECTS *" nad lista skutkow (w kontenerze opisu, na dawnym miejscu gory listy) i grawer herbu krolestwa alfa 16%
+        /// w pustym polu pod skutkami (pustka 450-700 j.).</summary>
+        private static void KdPoliciesRoomB(Scr624Ctx c, Widget p)
+        {
+            var sp = _kdPoSp;
+            if (sp == null || sp.ParentWidget == null || sp.ParentWidget is ListPanel) return;
+            var box = sp.ParentWidget;
+            float k = c.K, bw = Geom624.SizeX(box) * k;
+            if (bw < 300f) return;
+            float w = Math.Min(640f, bw - 80f);
+            var title = KdFirst(box, x => x is TextWidget) as BrushWidget;
+            KdSec(c, box, "kd_po_eff", "Effects", title != null ? c.GameBrush(title) : null, (float)Math.Round((bw - w) / 2f), c.Orig(sp, F624.MT) - 4f, w, box.IsVisible);
+            var r = KdRightOf(p, box);
+            var nameP = c.FindById(c.Root, "KingdomNamePanel");
+            var top = nameP != null ? nameP.ParentWidget : null;
+            MaskedTextureWidget kb = null;
+            if (top != null) for (int i = 0; i < top.ChildCount && kb == null; i++) kb = top.GetChild(i) as MaskedTextureWidget;
+            if (r == null || r is ListPanel || kb == null) return;
+            float rw = Geom624.SizeX(r) * k, rh = Geom624.SizeY(r) * k;
+            if (rw < 400f || rh < 500f) return;
+            KdEngrave(c, r, "kd_po_eng", kb, (float)Math.Round((rw - 200f) / 2f), (float)Math.Round(rh * 0.36f), 200f, 240f, 0.24f);
+        }
+
+        // ---- ARMIE (R2-36)
+
+        /// <summary>R2-36: naglowek kolumny nazwy szerszy o 60 j.; siatka partii: komorka +24 j. (podpis), podpisy min. 15 j., puste sylwetki ukryte;
+        /// pusta ikona oka (ShowOnMap bez opisu polozenia) ukryta.</summary>
+        private static void KdArmiesB(Scr624Ctx c, Widget p)
+        {
+            KdSub(p);
+            Widget grid = null;
+            for (int i = 1; i < _kdDfs.Count; i++)
+            {
+                var w = _kdDfs[i];
+                string bn = KdBrushName(c, w);
+                if (bn == "Kingdom.Armies.Sort.1" && w.WidthSizePolicy == SizePolicy.Fixed) c.Put(w, F624.SW, c.Orig(w, F624.SW) + KdArmyNameExtra);
+                else if (w.Id == "PartiesGrid") grid = w;
+                else if (w.Id == "ShowOnMapButton")
+                {
+                    var par = w.ParentWidget;
+                    bool empty = true;
+                    if (par != null)
+                        for (int j = 0; j < par.ChildCount; j++) { var t = par.GetChild(j) as RichTextWidget; if (t != null && !string.IsNullOrEmpty(t.Text)) empty = false; }
+                    c.PutVis(w, !empty);
+                }
+            }
+            _kdDfs.Clear();
+            var g = grid as GridWidget;
+            if (g == null) return;
+            float ch0 = (float)(c.OrigMember(g, "DefaultCellHeight") ?? g.DefaultCellHeight);
+            c.PutMember(g, "DefaultCellHeight", ch0 + 24f);
+            for (int i = 0; i < g.ChildCount; i++)
+            {
+                var tile = g.GetChild(i);
+                if (tile == null || Scr624Ctx.IsOurs(tile)) continue;
+                for (int j = 0; j < tile.ChildCount; j++)
+                {
+                    var ch = tile.GetChild(j);
+                    if (ch is TextWidget)
+                    {
+                        c.Put(ch, F624.SW, 118f);
+                        c.PutMember(ch, "MaxHeight", 56f);
+                        var b = c.Own((BrushWidget)ch);
+                        if (b != null) foreach (var st in b.Styles) if (st != null && st.FontSize < 15) st.FontSize = 15;
+                    }
+                    else if (Scr624Ctx.IsType(ch.GetType(), "ImageIdentifierWidget"))
+                        c.PutVis(ch, !string.IsNullOrEmpty(KdImageId(ch)));   // pusta sylwetka (partia bez obrazka) - ukryta
+                }
+            }
+        }
+
+        /// <summary>R2-36: wiersz armii - kolumna nazwy szersza o 60 j. (wiersz tez), napis 16 j. od krawedzi, przyciety (ClipContents), najwyzej 2 linie
+        /// pisma 19 j. z wielokropkiem (tekst gry przez PutMember - wylaczenie oddaje pelna nazwe).</summary>
+        private static void KdArmyRow(Scr624Ctx c, Widget row)
+        {
+            if (row.WidthSizePolicy == SizePolicy.Fixed) c.Put(row, F624.SW, c.Orig(row, F624.SW) + KdArmyNameExtra);
+            ListPanel lp = null;
+            for (int i = 0; i < row.ChildCount && lp == null; i++) lp = row.GetChild(i) as ListPanel;
+            if (lp == null) return;
+            Widget nameBox = null;
+            for (int i = 0; i < lp.ChildCount && nameBox == null; i++) { var ch = lp.GetChild(i); if (ch != null && !Scr624Ctx.IsOurs(ch)) nameBox = ch; }
+            if (nameBox == null || nameBox.WidthSizePolicy != SizePolicy.Fixed) return;
+            float w = c.Orig(nameBox, F624.SW) + KdArmyNameExtra;
+            c.Put(nameBox, F624.SW, w);
+            c.PutMember(nameBox, "ClipContents", true);
+            TextWidget t = null;
+            for (int i = 0; i < nameBox.ChildCount && t == null; i++) t = nameBox.GetChild(i) as TextWidget;
+            if (t == null) return;
+            c.Put(t, F624.ML, 16f); c.Put(t, F624.MR, 6f);
+            var b = c.Own(t);
+            if (b != null)
+            {
+                foreach (var st in b.Styles) if (st != null && st.FontSize != 19) st.FontSize = 19;
+                if (b.TextHorizontalAlignment != TextHorizontalAlignment.Left) b.TextHorizontalAlignment = TextHorizontalAlignment.Left;
+            }
+            // recenzja r3 pkt 2: gra zmienila nazwe armii (nowy wodz itp.) - napis w widzecie inny niz ostatnio przez nas wpisany: to nowy oryginal
+            // (zapis PutMember dostaje nazwe gry - wylaczenie oddaje biezaca, nie stara)
+            var orig = c.OrigMember(t, "Text") as string;
+            string ours;
+            if (orig != null && _kdArmyTxt.TryGetValue(t, out ours) && !string.Equals(t.Text, ours, StringComparison.Ordinal))
+            {
+                orig = t.Text;
+                c.MemberOrig(t, "Text", orig);
+            }
+            if (orig == null) orig = t.Text;
+            if (string.IsNullOrEmpty(orig)) return;
+            KdArmyPut(c, t, orig, w);
+        }
+
+        private static readonly Dictionary<TextWidget, string> _kdArmyTxt = new Dictionary<TextWidget, string>();
+
+        private static void KdArmyPut(Scr624Ctx c, TextWidget t, string orig, float w)
+        {
+            string put = KdArmyCut(t, orig, w);
+            if (!string.Equals(t.Text, put, StringComparison.Ordinal) || c.OrigMember(t, "Text") != null) c.PutMember(t, "Text", put);
+            if (c.OrigMember(t, "Text") != null) _kdArmyTxt[t] = put;
+        }
+
+        private static string KdArmyCut(TextWidget t, string orig, float w)
+        {
+            float avail = (w - 22f) * 2f * 0.92f;   // 2 linie z zapasem na lamanie slow
+            if (TextUnitsW624(t, orig) <= avail) return orig;
+            int lo = 1, hi = orig.Length;
+            while (lo < hi)
+            {
+                int mid = (lo + hi + 1) / 2;
+                if (TextUnitsW624(t, orig.Substring(0, mid).TrimEnd() + "...") <= avail) lo = mid; else hi = mid - 1;
+            }
+            return orig.Substring(0, lo).TrimEnd(' ', ',') + "...";
+        }
+
+        /// <summary>R2-36: okno siatki partii w pelnych wierszach (gdy KdActionsInset go nie zmienial w tym przegladzie).</summary>
+        private static void KdArmiesRoomB(Scr624Ctx c, Widget p)
+        {
+            var g = c.FindById(p, "PartiesGrid") as GridWidget;
+            if (g == null) return;
+            ScrollablePanel sp = null;
+            for (var x = g.ParentWidget; x != null && !ReferenceEquals(x, p) && sp == null; x = x.ParentWidget) sp = x as ScrollablePanel;
+            if (sp == null || sp.HeightSizePolicy != SizePolicy.Fixed) return;
+            float want = KdSnapRows(c, sp, sp.SuggestedHeight);
+            if (Math.Abs(want - sp.SuggestedHeight) > 1f) c.Put(sp, F624.SH, want);
+            if (Geom624.Ok && c.K > 0f && g.DefaultCellHeight >= 40f) KdWheelOn(c, sp, g.DefaultCellHeight / c.K);   // kolko o wiersz komorek
+        }
+
+        // ---- DYPLOMACJA (R2-35)
+
+        /// <summary>R2-35: podpis kafla 6 j. pod ramka (Relationship Diplomacy: MarginTop 5), sekcje Wars/Alliances/Pacts co 24 j. (MarginTop 20).</summary>
+        private static void KdDiplomacyB(Scr624Ctx c, Widget p)
+        {
+            KdSub(p);
+            for (int i = 1; i < _kdDfs.Count; i++)
+            {
+                var w = _kdDfs[i];
+                string bn = KdBrushName(c, w);
+                if (bn == "Encyclopedia.SubPage.Element.Name.Text" && w.ParentWidget is ListPanel)
+                {
+                    var par = w.ParentWidget;
+                    int at = par.GetChildIndex(w);
+                    if (at > 0 && par.GetChild(at - 1) is ButtonWidget) c.Put(w, F624.MT, 6f);
+                }
+                else if (bn == "Kingdom.Wars.Stat.Name.Text")
+                {
+                    var box = w.ParentWidget;
+                    if (box != null && !(box is ListPanel) && Math.Abs(c.Orig(box, F624.MT) - 20f) < 0.5f) c.Put(box, F624.MT, 24f);
+                }
+            }
+            _kdDfs.Clear();
+        }
+
+        /// <summary>R2-35: okno Overview/Stats (Diplomacy: ScrollContainer 550 j.) konczy sie 16 j. NAD blokami akcji (opisy propozycji staly na herbach
+        /// i podpisach) - tresc przewija sie w oknie; tytul frakcji co najmniej 16 j. od ikony skrzyzowanych mieczy (pismo mniejsze, gdy trzeba).</summary>
+        private static void KdDiplomacyRoomB(Scr624Ctx c, Widget p)
+        {
+            float k = c.K;
+            var sc = c.FindById(p, "ScrollContainer");
+            if (sc != null && sc.IsVisible && sc.HeightSizePolicy == SizePolicy.Fixed)
+            {
+                var r = KdRightOf(p, sc);
+                float blockTop = float.MaxValue;
+                if (r != null)
+                    for (int i = 0; i < r.ChildCount; i++)
+                    {
+                        var ch = r.GetChild(i);
+                        if (ch == null || !ch.IsVisible || Scr624Ctx.IsOurs(ch) || ch.VerticalAlignment != VerticalAlignment.Bottom || KdUnder(sc, ch) || !KdHasButton(ch)) continue;
+                        float h = Geom624.SizeY(ch);
+                        if (h < 1f) continue;
+                        blockTop = Math.Min(blockTop, Geom624.PosY(ch));
+                    }
+                if (blockTop < float.MaxValue)
+                {
+                    float h0 = c.Orig(sc, F624.SH);
+                    float want = (float)Math.Floor((blockTop - Geom624.PosY(sc)) * k - KdEdge);
+                    want = Math.Max(160f, Math.Min(h0, want));
+                    if (Math.Abs(want - sc.SuggestedHeight) > 2f) c.Put(sc, F624.SH, want);
+                }
+            }
+            // tytuly frakcji a ikona mieczy
+            Widget icon = null;
+            float pcx = Geom624.PosX(p) + Geom624.SizeX(p) * 0.5f, bestD = float.MaxValue;
+            KdSub(p);
+            for (int i = 1; i < _kdDfs.Count; i++)
+            {
+                var w = _kdDfs[i];
+                if (w is BrushWidget || !w.IsVisible) continue;
+                var s = c.OrigSprite(w);
+                string sn = s != null ? s.Name : null;
+                if (sn == null || sn.IndexOf("Diplomacy", StringComparison.OrdinalIgnoreCase) < 0 || (sn.IndexOf("war", StringComparison.OrdinalIgnoreCase) < 0 && sn.IndexOf("sword", StringComparison.OrdinalIgnoreCase) < 0)) continue;
+                float d = Math.Abs(Geom624.PosX(w) + Geom624.SizeX(w) * 0.5f - pcx);
+                if (d < bestD) { bestD = d; icon = w; }
+            }
+            var titles = new List<Widget>(2);
+            for (int i = 1; i < _kdDfs.Count; i++)
+            {
+                var w = _kdDfs[i];
+                if (w.Id != "NameAndDividerContainer") continue;
+                for (int j = 0; j < w.ChildCount; j++) { var t = w.GetChild(j); if (t is TextWidget) { titles.Add(t); break; } }
+            }
+            _kdDfs.Clear();
+            if (icon == null || titles.Count == 0) return;
+            float il = Geom624.PosX(icon) * k - KdEdge, ir = (Geom624.PosX(icon) + Geom624.SizeX(icon)) * k + KdEdge;
+            float it = Geom624.PosY(icon) * k, ib = it + Geom624.SizeY(icon) * k;
+            for (int i = 0; i < titles.Count; i++)
+            {
+                var t = (BrushWidget)titles[i];
+                float tl = Geom624.PosX(t) * k, tw = Geom624.SizeX(t) * k, tt = Geom624.PosY(t) * k, th = Geom624.SizeY(t) * k;
+                if (tw < 1f || tt > ib || tt + th < it) continue;
+                var g = c.GameBrush(t);
+                int gs = g != null && g.FontSize > 0 ? g.FontSize : 30;
+                var b = c.Own(t);
+                if (b == null) continue;
+                float cur = b.FontSize > 0 ? b.FontSize : gs;
+                float wg = tw * gs / cur;   // szerokosc przy pismie gry
+                float avail = tl + tw * 0.5f < (il + ir) * 0.5f ? il - tl : (tl + tw) - ir;
+                int fs = wg > avail && avail > 40f ? Math.Max(18, (int)Math.Floor(gs * avail / wg)) : gs;
+                foreach (var st in b.Styles) if (st != null && st.FontSize != fs) st.FontSize = fs;
+            }
         }
 
         // ------------------------------------------------------------ pedzle
@@ -835,6 +2046,94 @@ namespace Armoury
         internal void Unwatch(Widget w)
         {
             for (int i = _watches.Count - 1; i >= 0; i--) if (ReferenceEquals(_watches[i].W, w)) _watches.RemoveAt(i);
+        }
+
+        // ------------------------------------------------------------ 299r3 (paczka s624-krol-encyk): nasze widzety bez obrazka - pojemnik, napis, sprite
+
+        /// <summary>Pusty nasz widzet (pojemnik naglowka sekcji) w parent (nie ListPanel), na koncu dzieci albo pod index; ten sam klucz - ten sam widzet.
+        /// Zarejestrowany jak tla (znika przy przywroceniu wygladu gry).</summary>
+        internal Widget KBox(Widget parent, string key, int index = -1)
+        {
+            if (parent == null || A == null) return null;
+            if (parent is ListPanel) { Miss("pojemnik '" + key + "' w ListPanel " + (parent.Id ?? "-")); return null; }
+            Bg b;
+            if (_bgs.TryGetValue(key, out b) && b.W != null && ReferenceEquals(b.W.ParentWidget, parent) && !b.Sibling) return b.W;
+            if (b != null) Detach(b.W);
+            var w = new Widget(parent.Context) { DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
+            w.Id = OurPrefix + key;
+            if (index < 0 || index >= parent.ChildCount) parent.AddChild(w); else parent.AddChildAtIndex(w, index);
+            _bgs[key] = new Bg { W = w, Parent = parent };
+            Changes++;
+            return w;
+        }
+
+        /// <summary>Gotowy nasz widzet (np. grawer MaskedTextureWidget) wstawiony w parent pod index i zarejestrowany jak tlo.</summary>
+        internal bool KAdopt(Widget parent, string key, Widget w, int index)
+        {
+            if (parent == null || w == null || parent is ListPanel) return false;
+            Bg b;
+            if (_bgs.TryGetValue(key, out b) && b != null) Detach(b.W);
+            w.Id = OurPrefix + key;
+            parent.AddChildAtIndex(w, Math.Max(0, Math.Min(index, parent.ChildCount)));
+            _bgs[key] = new Bg { W = w, Parent = parent };
+            Changes++;
+            return true;
+        }
+
+        /// <summary>Uklad naszego widzetu: lewy gorny rog (x, y) w j. od rodzica, staly rozmiar; zmiana tylko przy roznicy &gt; 0,25 j.</summary>
+        internal static void KPlace(Widget w, float x, float y, float wd, float h)
+        {
+            if (w == null) return;
+            if (w.WidthSizePolicy != SizePolicy.Fixed) w.WidthSizePolicy = SizePolicy.Fixed;
+            if (w.HeightSizePolicy != SizePolicy.Fixed) w.HeightSizePolicy = SizePolicy.Fixed;
+            if (w.HorizontalAlignment != HorizontalAlignment.Left) w.HorizontalAlignment = HorizontalAlignment.Left;
+            if (w.VerticalAlignment != VerticalAlignment.Top) w.VerticalAlignment = VerticalAlignment.Top;
+            if (Math.Abs(w.MarginLeft - x) > 0.25f) w.MarginLeft = x;
+            if (Math.Abs(w.MarginTop - y) > 0.25f) w.MarginTop = y;
+            if (Math.Abs(w.SuggestedWidth - wd) > 0.25f) w.SuggestedWidth = wd;
+            if (Math.Abs(w.SuggestedHeight - h) > 0.25f) w.SuggestedHeight = h;
+        }
+
+        /// <summary>Nasz napis (TextWidget bez myszy) w naszym pojemniku box: klon pedzla src (pismo gry), rozmiar size, kolor col, srodek, bez obrysu
+        /// i poswiaty; rozciagniety na pojemnik. src null - napis bez pisma (pominiety).</summary>
+        internal TextWidget KText(Widget box, string id, Brush src, int size, Color col)
+        {
+            if (box == null || src == null) return null;
+            string wid = OurPrefix + id;
+            for (int i = 0; i < box.ChildCount; i++) { var t0 = box.GetChild(i) as TextWidget; if (t0 != null && t0.Id == wid) return t0; }
+            var t = new TextWidget(box.Context) { DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
+            t.Id = wid;
+            var br = src.Clone();
+            _mine.Add(br);
+            br.TextHorizontalAlignment = TextHorizontalAlignment.Center;
+            br.TextVerticalAlignment = TextVerticalAlignment.Center;
+            foreach (var st in br.Styles)
+            {
+                if (st == null) continue;
+                st.FontSize = size;
+                st.FontColor = col;
+                st.TextGlowRadius = 0f; st.TextBlur = 0f; st.TextShadowOffset = 0f; st.TextOutlineAmount = 0f;
+                st.TextAlphaFactor = 1f;
+            }
+            t.Brush = br;
+            t.WidthSizePolicy = SizePolicy.StretchToParent;
+            t.HeightSizePolicy = SizePolicy.StretchToParent;
+            box.AddChild(t);
+            Changes++;
+            return t;
+        }
+
+        /// <summary>Nasz widzet z obrazkiem s w pojemniku box (romb, linia sekcji); s null - null.</summary>
+        internal Widget KSpr(Widget box, string id, Sprite s)
+        {
+            if (box == null || s == null) return null;
+            string wid = OurPrefix + id;
+            for (int i = 0; i < box.ChildCount; i++) { var w0 = box.GetChild(i); if (w0 != null && w0.Id == wid) { if (!ReferenceEquals(w0.Sprite, s)) w0.Sprite = s; return w0; } }
+            var w = new Widget(box.Context) { DoNotAcceptEvents = true, DoNotPassEventsToChildren = true, Sprite = s };
+            w.Id = wid;
+            box.AddChild(w);
+            Changes++;
+            return w;
         }
     }
 }

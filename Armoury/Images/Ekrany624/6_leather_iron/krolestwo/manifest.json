@@ -1,0 +1,505 @@
+{
+ "atlas": {
+  "file": "atlas.png",
+  "h": 2048,
+  "w": 2048
+ },
+ "colours": {},
+ "images": {
+  "bar_frame": {
+   "atlas": {
+    "h": 130,
+    "w": 800,
+    "x": 568,
+    "y": 0
+   },
+   "desc": "rama paska poparcia (kanal x 25..375, y 22..43)",
+   "game_h": 65,
+   "game_w": 400
+  },
+  "brass_frame": {
+   "atlas": {
+    "h": 128,
+    "w": 128,
+    "x": 836,
+    "y": 484
+   },
+   "desc": "mosiezna ramka z pergaminem (okienko zleceniodawcy)",
+   "game_h": 64,
+   "game_w": 64,
+   "nine_slice": {
+    "bottom": 20,
+    "left": 20,
+    "right": 20,
+    "top": 20
+   }
+  },
+  "btn_dark": {
+   "atlas": {
+    "h": 104,
+    "w": 480,
+    "x": 524,
+    "y": 726
+   },
+   "desc": "przycisk B na skorze gory (Storyline Wars): medalion po lewej",
+   "game_h": 52,
+   "game_w": 240,
+   "nine_slice": {
+    "left": 76,
+    "right": 32
+   }
+  },
+  "btn_dark_d": {
+   "atlas": {
+    "h": 104,
+    "w": 480,
+    "x": 0,
+    "y": 834
+   },
+   "desc": "przycisk B na skorze: nieaktywny",
+   "game_h": 52,
+   "game_w": 240,
+   "nine_slice": {
+    "left": 76,
+    "right": 32
+   }
+  },
+  "btn_dark_h": {
+   "atlas": {
+    "h": 104,
+    "w": 480,
+    "x": 1008,
+    "y": 726
+   },
+   "desc": "przycisk B na skorze: najechany",
+   "game_h": 52,
+   "game_w": 240,
+   "nine_slice": {
+    "left": 76,
+    "right": 32
+   }
+  },
+  "btn_dark_p": {
+   "atlas": {
+    "h": 104,
+    "w": 480,
+    "x": 1492,
+    "y": 726
+   },
+   "desc": "przycisk B na skorze: wcisniety",
+   "game_h": 52,
+   "game_w": 240,
+   "nine_slice": {
+    "left": 76,
+    "right": 32
+   }
+  },
+  "btn_kill": {
+   "atlas": {
+    "h": 104,
+    "w": 520,
+    "x": 0,
+    "y": 618
+   },
+   "desc": "przycisk niszczacy: czerwony wosk z pieczecia (makieta B)",
+   "game_h": 52,
+   "game_w": 260,
+   "nine_slice": {
+    "left": 112,
+    "right": 40
+   }
+  },
+  "btn_kill_d": {
+   "atlas": {
+    "h": 104,
+    "w": 520,
+    "x": 0,
+    "y": 726
+   },
+   "desc": "przycisk niszczacy: nieaktywny (szary wosk)",
+   "game_h": 52,
+   "game_w": 260,
+   "nine_slice": {
+    "left": 112,
+    "right": 40
+   }
+  },
+  "btn_kill_h": {
+   "atlas": {
+    "h": 104,
+    "w": 520,
+    "x": 524,
+    "y": 618
+   },
+   "desc": "przycisk niszczacy: najechany",
+   "game_h": 52,
+   "game_w": 260,
+   "nine_slice": {
+    "left": 112,
+    "right": 40
+   }
+  },
+  "btn_kill_p": {
+   "atlas": {
+    "h": 104,
+    "w": 520,
+    "x": 1048,
+    "y": 618
+   },
+   "desc": "przycisk niszczacy: wcisniety",
+   "game_h": 52,
+   "game_w": 260,
+   "nine_slice": {
+    "left": 112,
+    "right": 40
+   }
+  },
+  "btn_prop": {
+   "atlas": {
+    "h": 96,
+    "w": 600,
+    "x": 1288,
+    "y": 834
+   },
+   "desc": "Propose: czerwony wosk z pieczecia, wneka kosztu x 214..286 j.",
+   "game_h": 48,
+   "game_w": 300,
+   "nine_slice": {
+    "left": 104,
+    "right": 180
+   }
+  },
+  "btn_prop_d": {
+   "atlas": {
+    "h": 96,
+    "w": 600,
+    "x": 1208,
+    "y": 942
+   },
+   "desc": "Propose: nieaktywny (szary wosk)",
+   "game_h": 48,
+   "game_w": 300,
+   "nine_slice": {
+    "left": 104,
+    "right": 180
+   }
+  },
+  "btn_prop_h": {
+   "atlas": {
+    "h": 96,
+    "w": 600,
+    "x": 0,
+    "y": 942
+   },
+   "desc": "Propose: najechany",
+   "game_h": 48,
+   "game_w": 300,
+   "nine_slice": {
+    "left": 104,
+    "right": 180
+   }
+  },
+  "btn_prop_p": {
+   "atlas": {
+    "h": 96,
+    "w": 600,
+    "x": 604,
+    "y": 942
+   },
+   "desc": "Propose: wcisniety",
+   "game_h": 48,
+   "game_w": 300,
+   "nine_slice": {
+    "left": 104,
+    "right": 180
+   }
+  },
+  "castle_tile": {
+   "atlas": {
+    "h": 160,
+    "w": 160,
+    "x": 404,
+    "y": 0
+   },
+   "desc": "kafel osady bez obrazka: drzeworyt zamku",
+   "game_h": 80,
+   "game_w": 80
+  },
+  "chk_box": {
+   "atlas": {
+    "h": 64,
+    "w": 64,
+    "x": 944,
+    "y": 1142
+   },
+   "desc": "pole wyboru B",
+   "game_h": 32,
+   "game_w": 32
+  },
+  "chk_mark": {
+   "atlas": {
+    "h": 64,
+    "w": 64,
+    "x": 1012,
+    "y": 1142
+   },
+   "desc": "znacznik pola wyboru (mosiezny ptaszek)",
+   "game_h": 32,
+   "game_w": 32
+  },
+  "dark_plate": {
+   "atlas": {
+    "h": 104,
+    "w": 480,
+    "x": 1404,
+    "y": 484
+   },
+   "desc": "ciemna tabliczka tytulu ekranu (jasne pismo), 3 wycinki",
+   "game_h": 52,
+   "game_w": 240,
+   "nine_slice": {
+    "left": 44,
+    "right": 44
+   }
+  },
+  "diamond": {
+   "atlas": {
+    "h": 24,
+    "w": 24,
+    "x": 1080,
+    "y": 1142
+   },
+   "desc": "romb naglowka sekcji",
+   "game_h": 12,
+   "game_w": 12
+  },
+  "drop_b": {
+   "atlas": {
+    "h": 80,
+    "w": 400,
+    "x": 0,
+    "y": 1142
+   },
+   "desc": "lista rozwijana B",
+   "game_h": 40,
+   "game_w": 200,
+   "nine_slice": {
+    "left": 24,
+    "right": 64
+   }
+  },
+  "drop_b_h": {
+   "atlas": {
+    "h": 80,
+    "w": 400,
+    "x": 404,
+    "y": 1142
+   },
+   "desc": "lista rozwijana B: najechana",
+   "game_h": 40,
+   "game_w": 200,
+   "nine_slice": {
+    "left": 24,
+    "right": 64
+   }
+  },
+  "eng_crest": {
+   "atlas": {
+    "h": 480,
+    "w": 400,
+    "x": 0,
+    "y": 0
+   },
+   "desc": "grawer atramentem: tarcza, miecze, korona (puste pole karty zadania)",
+   "game_h": 240,
+   "game_w": 200
+  },
+  "footer": {
+   "atlas": {
+    "h": 96,
+    "w": 400,
+    "x": 0,
+    "y": 1042
+   },
+   "desc": "stopka 48 j. encyklopedii",
+   "game_h": 48,
+   "game_w": 200,
+   "nine_slice": {
+    "left": 24,
+    "right": 24
+   }
+  },
+  "frame_b": {
+   "atlas": {
+    "h": 128,
+    "w": 128,
+    "x": 704,
+    "y": 484
+   },
+   "desc": "rama B obrazu osady (srodek przezroczysty)",
+   "game_h": 64,
+   "game_w": 64,
+   "nine_slice": {
+    "bottom": 28,
+    "left": 28,
+    "right": 28,
+    "top": 28
+   }
+  },
+  "hdr_strip": {
+   "atlas": {
+    "h": 80,
+    "w": 400,
+    "x": 1012,
+    "y": 1042
+   },
+   "desc": "listwa skory pod naglowkami kolumn listy",
+   "game_h": 40,
+   "game_w": 200,
+   "nine_slice": {
+    "bottom": 8,
+    "left": 16,
+    "right": 16,
+    "top": 8
+   }
+  },
+  "list_frame": {
+   "atlas": {
+    "h": 128,
+    "w": 128,
+    "x": 968,
+    "y": 484
+   },
+   "desc": "rama lewej listy zakladki (srodek przezroczysty)",
+   "game_h": 64,
+   "game_w": 64,
+   "nine_slice": {
+    "bottom": 24,
+    "left": 24,
+    "right": 24,
+    "top": 24
+   }
+  },
+  "name_plate": {
+   "atlas": {
+    "h": 96,
+    "w": 800,
+    "x": 484,
+    "y": 834
+   },
+   "desc": "tabliczka nazwy osady (mosiadz, grawer ciemnym pismem)",
+   "game_h": 48,
+   "game_w": 400
+  },
+  "prog_frame": {
+   "atlas": {
+    "h": 96,
+    "w": 96,
+    "x": 1812,
+    "y": 942
+   },
+   "desc": "rama paska postepu zadania",
+   "game_h": 48,
+   "game_w": 48,
+   "nine_slice": {
+    "bottom": 20,
+    "left": 20,
+    "right": 20,
+    "top": 20
+   }
+  },
+  "rule": {
+   "atlas": {
+    "h": 2,
+    "w": 16,
+    "x": 1108,
+    "y": 1142
+   },
+   "desc": "linia 1 j. atramentu (sekcje, wiersze)",
+   "game_h": 1,
+   "game_w": 8
+  },
+  "search_well": {
+   "atlas": {
+    "h": 80,
+    "w": 400,
+    "x": 1416,
+    "y": 1042
+   },
+   "desc": "pole szukania: wglebiona skora, 1 j. mosiadzu",
+   "game_h": 40,
+   "game_w": 200,
+   "nine_slice": {
+    "left": 24,
+    "right": 24
+   }
+  },
+  "stone_empty": {
+   "atlas": {
+    "h": 64,
+    "w": 64,
+    "x": 876,
+    "y": 1142
+   },
+   "desc": "kamien paska postepu: brak",
+   "game_h": 32,
+   "game_w": 32
+  },
+  "stone_full": {
+   "atlas": {
+    "h": 64,
+    "w": 64,
+    "x": 808,
+    "y": 1142
+   },
+   "desc": "kamien paska postepu: osiagniety",
+   "game_h": 32,
+   "game_w": 32
+  },
+  "support_fill": {
+   "atlas": {
+    "h": 130,
+    "w": 700,
+    "x": 0,
+    "y": 484
+   },
+   "desc": "wypelnienie paska poparcia: wosk -> ochra -> ziel, matowe",
+   "game_h": 65,
+   "game_w": 350
+  },
+  "tab": {
+   "atlas": {
+    "h": 88,
+    "w": 300,
+    "x": 404,
+    "y": 1042
+   },
+   "desc": "zakladka 44 j. nieaktywna (ciemna skora, jasny napis)",
+   "game_h": 44,
+   "game_w": 150
+  },
+  "tab_h": {
+   "atlas": {
+    "h": 88,
+    "w": 300,
+    "x": 708,
+    "y": 1042
+   },
+   "desc": "zakladka najechana",
+   "game_h": 44,
+   "game_w": 150
+  },
+  "tab_s": {
+   "atlas": {
+    "h": 112,
+    "w": 300,
+    "x": 1100,
+    "y": 484
+   },
+   "desc": "zakladka aktywna: jasny mosiadz + trojkat 12 j. pod spodem (ExtendBottom 12)",
+   "game_h": 56,
+   "game_w": 150
+  }
+ },
+ "version": 1
+}
