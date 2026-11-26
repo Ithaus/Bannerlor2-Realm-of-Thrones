@@ -5,7 +5,7 @@ z makiety ozdoby291/makieta-postac.jpg (runda 298, plan b299/postac.md). Wlasne 
 z faza swiatla z lewej gory, pergamin p02 wyciszony do srodka #c9aa74, skora, wosk. Zrodla w src/ (kopie zasobow rundy 291-298):
 p02-lannister.png (pergamin bez szwu), mosiadz_tekstura.png, tabliczka_mosiezna_9slice.png (pusta tabliczka 200x34 j.), tarcza_cechy.png.
 
-Wynik: Armoury/Images/Ekrany624/6_leather_iron/postacB/  atlas.png + manifest.json (+ osobne pliki parch_fill.png, chamber_bg.png,
+Wynik: Armoury/Images/Ekrany624/6_leather_iron/postacB/  atlas.png + manifest.json (+ osobne pliki parch_left.png, parch_center.png (pergamin 4K, 299r1), chamber_bg.png,
 chamber_arch.png) - ten sam ksztalt manifestu co Ekrany624/1_parchment/postac (atlas {x,y,w,h}, game_w/game_h, nine_slice {left,right[,top,bottom]}
 w px PNG, "file" - osobny plik). PNG = 2x jednostek gry (gra w 4K, skala UI 2). Kod: ScreenSkin624.CharacterB.cs (wlasny wczytywacz ChAssetsB).
 
@@ -180,18 +180,57 @@ _P02 = None
 _BRASS = None
 
 
+def fnoise(h, w, s, seed):
+    """Szum bialy rozmyty do skali s px, odchylenie 1 (jak fnoise makiet 291_core)."""
+    n = rng(seed).standard_normal((h, w)).astype(np.float32)
+    if s > 0.3:
+        n = blur(n, s)
+    return n / (n.std() + 1e-6)
+
+
 def tex_parch(w, h, seed, mid=PARCH_MID, amp=0.55, ox=0, oy=0):
-    """Pergamin p02 bez szwu: wycinek z kafla (zawijany), srednia przesunieta do mid, kontrast amp."""
-    global _P02
-    if _P02 is None:
-        _P02 = load('p02-lannister.png')[..., :3]
-    t = _P02
-    th, tw = t.shape[:2]
-    ys = (np.arange(h) + oy + seed * 131) % th
-    xs = (np.arange(w) + ox + seed * 197) % tw
-    p = t[ys][:, xs]
-    m = p.reshape(-1, 3).mean(0)
-    return np.clip(hexc(mid) + (p - m) * amp, 0, 1)
+    """299r1: pergamin B jak na makiecie (makiety297.parchment296) generowany w PELNEJ rozdzielczosci 4K (PNG = 2x jednostek): plamy
+    wyciszone (duze 3,4% + 1,8%), wlokna (krotkie poziome z lekkim skosem) i ziarno z bialego szumu w pikselach docelowych - bez
+    powiekszania malego kafla (uwaga Jeffa: p02 rozciagniety dawal brzydkie piksele i plamy). amp/0.55 - sila faktury (kafle 0.5)."""
+    k = amp / 0.55
+    b = hexc(mid)
+    big = 0.034 * fnoise(h, w, 220, seed + 1) + 0.018 * fnoise(h, w, 72, seed + 2)
+    midn = 0.008 * fnoise(h, w, 16, seed + 3) + 0.005 * fnoise(h, w, 5.2, seed + 4)
+    r = rng(seed + 6)
+    wn = r.standard_normal((h, w)).astype(np.float32)
+    fib = np.zeros_like(wn)
+    for t in range(-6, 7):
+        fib += np.roll(wn, (int(round(t * 0.35)), t), axis=(0, 1))
+        fib += np.roll(wn, (t, int(round(t * 0.5))), axis=(0, 1)) * 0.6
+    fib = blur(fib / 21.0, 1.2)
+    fib = fib / max(1e-3, float(np.abs(fib).std()) * 2.5)
+    grain = blur(r.standard_normal((h, w)).astype(np.float32), 0.6)
+    grain = grain / (grain.std() + 1e-6)
+    hue = fnoise(h, w, 140, seed + 8)
+    v = 1 + (big + midn) * k + 0.014 * np.clip(fib, -1, 1) * k + 0.006 * np.clip(grain, -2.5, 2.5)
+    col = b[None, None] * v[..., None]
+    col = col * np.stack([1 + 0.015 * hue, np.ones_like(hue), 1 - 0.022 * hue], -1)
+    return np.clip(col, 0, 1)
+
+
+def sheet_age(col, frame, burn=0.22, burn_w=52, seed=7):
+    """299r1: winieta arkusza jak makieta (makiety297.sheet_edge296, skala 2): brzegi do ok. 26% ciemniejsze, dol i prawa mocniej
+    (swiatlo z lewej gory), przypalony braz przy krawedzi, ciemna linia cienia ramy; lekki spadek jasnosci ku prawemu dolowi."""
+    h, w = col.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    dl, dr, dt, db = xx - frame, (w - 1 - frame) - xx, yy - frame, (h - 1 - frame) - yy
+    n = fnoise(h, w, 28, seed) * 10
+    ev = (0.55 * np.exp(-np.clip(dt + n, 0, None) / 60) + 0.55 * np.exp(-np.clip(dl + n, 0, None) / 60) +
+          1.00 * np.exp(-np.clip(db + n, 0, None) / 92) + 0.95 * np.exp(-np.clip(dr + n, 0, None) / 92))
+    ev = np.clip(ev, 0, 1.3)
+    burnt = hexc('#9a7040')
+    kk = burn * 0.85 * ev
+    col = col * (1 - kk)[..., None] * (1 - 0.16 * ev[..., None]) + col * burnt * (0.16 * ev[..., None])
+    lin = lambda q, L: np.clip(1 - np.clip(q, 0, None) / L, 0, 1)
+    a = np.maximum(np.maximum(0.45 * lin(dt, 12), 0.42 * lin(dl, 12)), np.maximum(0.22 * lin(db, 8), 0.22 * lin(dr, 8)))
+    col = col * (1 - a[..., None]) + hexc('#3a2410') * a[..., None]
+    g = 1.03 - 0.06 * (0.55 * xx / max(w, 1) + 0.45 * yy / max(h, 1))
+    return np.clip(col * g[..., None], 0, 1)
 
 
 def tex_brass(w, h, seed, scale=1.0):
@@ -344,12 +383,12 @@ def frame(corners, seed):
     return c
 
 
-def parch_fill():
-    W = H = 1600
-    t = tex_parch(W, H, 0, PARCH_MID, 0.55)
-    # lekka winieta plam (bez szwu - pelny obrazek rozciagany na arkusz)
-    v = noise(H, W, 260, 77, 3)
-    t = np.clip(t * (1 + v[..., None] * 0.025), 0, 1)
+def parch_sheet(gw, gh, seed):
+    """299r1: pergamin jednego arkusza w natywnej 4K (gw x gh jednostek -> 2x px) z winieta wpieczona wzgledem brzegow tego arkusza
+    (rama zachodzi ok. 9 j. na pergamin) - rozciaganie tylko o roznice wysokosci ekranu (kilka %), bez kafla."""
+    W, H = int(gw * 2), int(gh * 2)
+    t = tex_parch(W, H, seed, PARCH_MID, 0.55)
+    t = sheet_age(t, 18, 0.22, 52, seed + 5)
     c = Canvas(W, H)
     c.paint(t, 1.0)
     return c
@@ -439,35 +478,57 @@ def fill_brass(w, h, seed):
     return c
 
 
+def metal_obj(c, A, metal, seed, width=2):
+    if metal == 'iron':
+        iron_obj(c, A, seed, width, base='#4a4642', rim=False)
+    elif metal == 'brass':
+        brass_obj(c, A, seed, width, dim=1.12)
+    else:
+        base = {'silver': '#c4c9cf', 'copper': '#b8683a', 'steel': '#6e747c', 'bronze': '#9c7a3c'}[metal]
+        t = lit(np.ones((c.h, c.w, 3), np.float32) * hexc(base), A, width, 1.0, 0.6, 0.55)
+        c.paint(t, A)
+
+
 def chain(seed, flip=False):
+    """299r1: lancuch maestera jak na makiecie - cienkie owalne ogniwa z siedmiu metali (zloto, srebro, miedz, zelazo, stal, braz),
+    na przemian front (owal) i bok (waska belka), cien na skore; od strony obudowy (prawy koniec) ogniwo wchodzi pod obudowe."""
     W, H = 260, 48
     c = Canvas(W, H)
-    metals = ['iron', 'brass', 'silver']
-    x = 4
+    metals = ['brass', 'copper', 'steel', 'silver', 'brass', 'iron', 'bronze']
+    cy = H / 2
+    x = 6
     k = 0
-    while x < W - 36:
-        lw = 38 if k % 2 == 0 else 28
-        lh = 32 if k % 2 == 0 else 16
-        ring = m_ellipse(W, H, x, H / 2 - lh / 2, x + lw, H / 2 + lh / 2)
-        ii = min(8, lh / 2 - 4)
-        hole = m_ellipse(W, H, x + ii, H / 2 - lh / 2 + ii, x + lw - ii, H / 2 + lh / 2 - ii)
-        R = np.clip(ring - hole, 0, 1)
-        out = np.clip(blur(R, 1.2) * 2.2, 0, 1)
-        c.paint('#0a0806', np.clip(out - R, 0, 1) * 0.8)
-        shadow(c, R, 1, 2, 1.5, 0.6)
-        m = metals[k % 3]
-        if m == 'iron':
-            iron_obj(c, R, seed + k, 2, base='#3b3835', rim=False)
-        elif m == 'brass':
-            brass_obj(c, R, seed + k, 2, dim=1.1)
+    while x < W - 10:
+        front = k % 2 == 0
+        if front:
+            lw, lh, th = 46, 24, 4.5
+            A = m_ellipse(W, H, x, cy - lh / 2, x + lw, cy + lh / 2)
+            hole = m_ellipse(W, H, x + th, cy - lh / 2 + th, x + lw - th, cy + lh / 2 - th)
+            R = np.clip(A - hole, 0, 1)
+            step = lw - 10
         else:
-            t = lit(np.ones((H, W, 3), np.float32) * hexc('#b4bac2'), R, 2, 1.0, 0.6, 0.5)
-            c.paint(t, R)
-        x += lw - 8
+            lw, lh = 34, 7
+            R = m_rect(W, H, x, cy - lh / 2, x + lw, cy + lh / 2, 3.5)
+            step = lw - 8
+        shadow(c, R, 1, 3, 2, 0.65)
+        metal_obj(c, R, metals[k % len(metals)], seed + k, 1.6)
+        x += step
         k += 1
     if flip:
         c.rgb = c.rgb[:, ::-1].copy()
         c.a = c.a[:, ::-1].copy()
+    return c
+
+
+def perk_rod(seed):
+    """299r1: precik laczacy pare perkow (gora-dol) - kute zelazo z mosiezna linia swiatla, rozciagany w pionie (jednolity wzdluz)."""
+    W, H = 16, 64
+    c = Canvas(W, H)
+    A = m_rect(W, H, 4, 0, 12, H, 0)
+    shadow(c, A, 1, 0, 1.5, 0.55)
+    iron_obj(c, A, seed, 2, base='#2c2824', rim=False, vertical=True)
+    hl = m_rect(W, H, 6, 0, 8, H, 0)
+    c.paint(BRASS_HI, hl * 0.55)
     return c
 
 
@@ -567,13 +628,17 @@ def icon_frame(seed):
 
 
 def perk_bed(w, h, seed):
+    """Loze planszy perkow: pergamin wglebiony, rama kutego zelaza 4 j. z mosiezna listwa 1 j. po wewnetrznej (299r1: plansza w ramie
+    jak na makiecie, nie cienka linia)."""
     c = Canvas(w, h)
     A = np.ones((h, w), np.float32)
-    c.paint(tex_parch(w, h, seed, '#b89764', 0.5), A)
-    ins = blur(np.clip(1 - m_rect(w, h, 6, 6, w - 6, h - 6, 0), 0, 1), 8)
-    c.paint('#2e1c0c', ins * 0.55)
-    rim = np.clip(A - m_rect(w, h, 6, 6, w - 6, h - 6, 0), 0, 1)
-    iron_obj(c, rim, seed + 1, 2, base='#2a2622', rim=False)
+    c.paint(tex_parch(w, h, seed, '#bd9c68', 0.5), A)
+    ins = blur(np.clip(1 - m_rect(w, h, 10, 10, w - 10, h - 10, 0), 0, 1), 10)
+    c.paint('#2e1c0c', ins * 0.6)
+    rim = np.clip(A - m_rect(w, h, 8, 8, w - 8, h - 8, 0), 0, 1)
+    iron_obj(c, rim, seed + 1, 3, base='#26221e', rim=True)
+    strip = np.clip(m_rect(w, h, 8, 8, w - 8, h - 8, 0) - m_rect(w, h, 10, 10, w - 10, h - 10, 0), 0, 1)
+    brass_obj(c, strip, seed + 2, 1, dim=0.9)
     return c
 
 
@@ -917,7 +982,11 @@ def main():
 
     n9 = {'left': FR_NS, 'right': FR_NS, 'top': FR_NS, 'bottom': FR_NS}
     add('frame_all', frame(('tl', 'tr', 'bl', 'br'), 309), (FR_S // 2, FR_S // 2), 'rama arkusza B (cien 6 j., zelazo 15, listwa 2), kute naroza z rozeta w kazdym rogu', n9)
-    add_file('parch_fill', parch_fill(), (800, 800), 'pergamin p02 (srodek #c9aa74, kontrast 55%) pod rama arkusza')
+    # 299r1: pergamin arkuszy w natywnej 4K (lewa karta 592x882 j., srodek 848x802 j.); parch_fill (okna atrybutu/Education/Faith) = ten sam
+    # plik co srodek (jedna tekstura w pamieci)
+    add_file('parch_left', parch_sheet(592, 882, 101), (592, 882), 'pergamin lewej karty 4K (srodek #c9aa74, winieta brzegow, wlokna i ziarno)')
+    add_file('parch_center', parch_sheet(848, 802, 102), (848, 802), 'pergamin srodka 4K (srodek #c9aa74, winieta brzegow, wlokna i ziarno)')
+    meta['parch_fill'] = {'file': 'parch_center.png', 'game_w': 848, 'game_h': 802, 'desc': 'pergamin okien = plik srodka'}
     add('plate', plate_from_src(), (200, 34), 'mosiezna tabliczka (tytul, SKILLS, PARTY ROLE, liczba poziomu)', {'left': 40, 'right': 40})
     add('plate_dim', plate_from_src(dim=0.72), (200, 34), 'tabliczka ciemniejsza (limit nauki, nieaktywna)', {'left': 40, 'right': 40})
     add('name_plate', plate_from_src(92), (270.5, 46), 'tabliczka imienia 46 j.', {'left': 54, 'right': 54})
@@ -944,6 +1013,7 @@ def main():
     add('icon_frame', icon_frame(25), (152, 152), 'rama zelazna 6 j. z gwozdziami wokol ikony umiejetnosci')
     add('perk_bed', perk_bed(1624, 372, 26), (812, 186), 'loze planszy perkow (pergamin wglebiony, rama 3 j.)')
     add('perk_line', perk_line(32, 372, 27), (16, 186), 'postep na planszy perkow: mosiezna linia u gory')
+    add('perk_rod', perk_rod(44), (8, 32), 'precik pary perkow (zelazo, mosiezne swiatlo) - rozciagany w pionie')
     add('stick', stick(28), (31, 240), 'igla poziomu umiejetnosci (kuty grot z mosiezna glowka)')
     add('limit', limit_ind(29), (40, 70), 'grot limitu nauki (w gore)')
     for k, d in (('iron', 'zdobyty do wyboru: ciemne zelazo z mosieznym rantem'), ('brass', 'wybrany: mosiezna tarcza'),
