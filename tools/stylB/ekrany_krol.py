@@ -344,25 +344,70 @@ def drop_b(state='normal', w=200, h=40):
 
 
 def chk_box(n=32):
-    """Pole wyboru B: wneka ciemnej skory w mosieznym kwadracie (2 j.)."""
+    """299r4 (kryt-r3 R3-56: filtry byly czarnymi kwadratami): pole wyboru B - jasna wneka pergaminu (ciemniejsza niz arkusz o ok. 12%),
+    obwodka atramentu 2 j. z blikiem mosiadzu od dolu, cien wewnetrzny od gory/lewej. W grze 20 j. (PNG 64 px - ostre w 4K)."""
     W = n * S
-    col = C.leather_flat(4 * W, 4 * W, seed=141, base='#4a3020', grad=False)[:W, :W]
-    out = C.rgba(col)
     yy, xx = np.mgrid[0:W, 0:W].astype(np.float32)
+    base = C.hexc('#b89c66')[None, None] * (1 + 0.05 * C.fnoise(W, W, 3, 147))[..., None]
     d = np.minimum(np.minimum(yy, W - 1 - yy), np.minimum(xx, W - 1 - xx))
-    ish = np.exp(-np.clip(d - 2.5 * S, 0, None) / (2 * S)) * 0.35 * (d >= 2.5 * S)
-    out[..., :3] *= (1 - ish[..., None])
-    return C.over(out, thin_rim(W, W, int(2.5 * S), 143))
+    rim = 2.0 * S
+    # cien wewnetrzny od gory i lewej (wglebienie)
+    ish = np.clip(1 - (np.minimum(yy, xx) - rim) / (3.0 * S), 0, 1) * 0.30 * (d >= rim)
+    col = base * (1 - ish[..., None])
+    # obwodka: atrament, dolna/prawa krawedz z waskim blikiem mosiadzu
+    lo = (np.maximum(yy, xx) >= W - 1 - rim) & (np.minimum(yy, xx) > 1)
+    edge = np.where(lo[..., None], C.hexc('#8a6a32'), C.hexc('#2b1d12'))
+    col = np.where((d < rim)[..., None], edge, col)
+    col = np.where((d < 1)[..., None], C.hexc('#1a1008'), col)
+    return C.rgba(col)
 
 
 def chk_mark(n=32):
-    """Znacznik pola wyboru: mosiezny ptaszek."""
+    """299r4 (R3-56): znacznik pola wyboru - ptaszek atramentem (na jasnej wnece; mosiadz byl nieczytelny)."""
     W = n * S
-    pts = [(0.22, 0.52), (0.40, 0.70), (0.78, 0.28)]
-    A = C.mk(W, W, lambda d, s: d.line([(x * W * s, y * W * s) for x, y in pts], fill=255, width=int(4.2 * S * s), joint='curve'))
-    m = C.brass(W, W, 'rect', seed=145, level='hi', line=False)
-    m[..., 3] = A
-    return C.contact(m, 1, 2, 2, 0.5)
+    pts = [(0.22, 0.52), (0.42, 0.72), (0.80, 0.26)]
+    A = C.mk(W, W, lambda d, s: d.line([(x * W * s, y * W * s) for x, y in pts], fill=255, width=int(4.6 * S * s), joint='curve'))
+    m = C.rgba_col(C.hexc('#24180c'), A.astype(np.float32) if A.dtype != np.float32 else A)
+    return m
+
+
+def cartouche_med():
+    """299r4 (kryt-r3 R3-52: tytul krolestwa miedzy czerwonymi pieczeciami): kartusz tytulu B (wspolny 'cartouche' stylu 6, 300 x 68 j.) z
+    MEDALIONAMI zamiast woskowych pieczeci - mosiezny pierscien (r 25 j.) z wneka ciemnej skory (r 17 j.); w srodku medalionu kod gry
+    kladzie herb krolestwa (24 x 28 j.). Srodek medalionu 27 j. od konca, konce 3 wycinkow 56 j. (caly medalion poza czescia rozciagana)."""
+    src = os.path.join(C.IMAGES, 'Ekrany624', C.STYLE_DIR)
+    m = json.load(open(os.path.join(src, 'manifest.json'), encoding='utf-8'))
+    e = m['images']['cartouche']['atlas']
+    at = np.asarray(Image.open(os.path.join(src, m['atlas']['file'])).convert('RGBA')).astype(np.float32) / 255.0
+    img = at[e['y']:e['y'] + e['h'], e['x']:e['x'] + e['w']].copy()
+    H, W = img.shape[:2]
+    cy = H / 2.0
+    # wosk pieczeci (czerwien z kroplami poza pierscieniem) -> mosiadz z tego samego wiersza srodka kartusza (pasy fazy biegna poziomo)
+    rgb = img[..., :3]
+    wax = (rgb[..., 0] > 0.12) & (rgb[..., 0] > rgb[..., 1] * 1.25) & (img[..., 3] > 0.3)
+    wax = C.dilate(wax.astype(np.float32), 5) > 0.5
+    yy, xx = np.nonzero(wax)
+    for y, x in zip(yy, xx):
+        sx = x + 200 if x < W // 2 else x - 200
+        img[y, x] = img[y, sx]
+    for cx in (27.0 * S, W - 27.0 * S):
+        R, r = 25.0 * S, 17.0 * S
+        # plyta pod medalionem: srodkowy pas kartusza (bez pieczeci) - zakrywa wosk wychodzacy poza pierscien
+        d, nx, ny = C.sdf_circle(W, H, cx, cy, R + 1.0 * S)
+        ring = C.brass(W, H, 'rect', seed=211 + int(cx) % 7, level='hi', sdf=(d, nx, ny))
+        img = C.over(img, C.contact(ring, 1, 2, 3, 0.45))
+        d2, nx2, ny2 = C.sdf_circle(W, H, cx, cy, r)
+        lea = C.leather_flat(H, W, seed=219, base='#3a2416', grad=False)
+        A = np.clip(d2 + 0.5, 0, 1)
+        # wneka: cien wewnetrzny od gory
+        sh = np.clip(1 - (d2 / (5.0 * S)), 0, 1) * np.clip(-ny2 * 0.6 + 0.5, 0, 1) * 0.55
+        lcol = lea * (1 - sh[..., None]) if lea.ndim == 3 and lea.shape[2] == 3 else lea
+        inner = C.rgba(lcol if lcol.max() > 1.5 else lcol * 255.0, A)
+        img = C.over(img, inner)
+        # cienka ciemna krawedz wneki
+        edge = C.band01(d2, 0, 1.2 * S)
+        img = C.over(img, C.rgba_col(C.hexc('#1e1208'), (edge * 0.8).astype(np.float32)))
+    return img
 
 
 def castle_tile(n=80):
@@ -460,8 +505,9 @@ def build():
         ('search_well', search_well(), 200, 40, {'left': 24, 'right': 24}, 'pole szukania: wglebiona skora, 1 j. mosiadzu'),
         ('drop_b', drop_b('normal'), 200, 40, {'left': 24, 'right': 64}, 'lista rozwijana B'),
         ('drop_b_h', drop_b('hover'), 200, 40, {'left': 24, 'right': 64}, 'lista rozwijana B: najechana'),
-        ('chk_box', chk_box(), 32, 32, None, 'pole wyboru B'),
-        ('chk_mark', chk_mark(), 32, 32, None, 'znacznik pola wyboru (mosiezny ptaszek)'),
+        ('chk_box', chk_box(), 32, 32, None, 'pole wyboru B: jasna wneka pergaminu, obwodka atramentu (299r4)'),
+        ('chk_mark', chk_mark(), 32, 32, None, 'znacznik pola wyboru: ptaszek atramentem (299r4)'),
+        ('cartouche_med', cartouche_med(), 300, 68, {'left': 112, 'right': 112}, 'kartusz tytulu krolestwa z medalionami herbu zamiast pieczeci (299r4)'),
         ('castle_tile', castle_tile(), 80, 80, None, 'kafel osady bez obrazka: drzeworyt zamku'),
         ('footer', footer(), 200, 48, {'left': 24, 'right': 24}, 'stopka 48 j. encyklopedii'),
     ]
