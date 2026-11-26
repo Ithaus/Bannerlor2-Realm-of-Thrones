@@ -90,21 +90,48 @@ def corner_leaf(D=CORNER, which='tl', seed=21):
     return np.ascontiguousarray(C.contact(out, 2, 3, 4, 0.60))
 
 
+def bevel_band(n, fw=FW, brass_w=BRASS, seed=7):
+    """Recenzja 299r4 pkt 7 (rama 'plaska, bez fazy'): pas ramy z PROFILU wysokosci oswietlonego z lewej gory (nie z plaskiej tekstury):
+    zelazo - faza zewnetrzna 0-20% (wznosi sie), korona lekko wypukla, faza wewnetrzna 80-100% (opada do mosiadzu); mosiadz - polwalek.
+    Normalna z nachylenia profilu wzdluz normalnej najblizszego boku; swiatlo L = (-0,55, -0,70, 0,45); blik zelaza I^14, mosiadzu I^10."""
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    dT, dB, dL, dR = yy, n - 1 - yy, xx, n - 1 - xx
+    d = np.minimum(np.minimum(dT, dB), np.minimum(dL, dR))
+    # zewnetrzna normalna najblizszego boku
+    side = np.argmin(np.stack([dT, dL, dB, dR]), 0)
+    ox = np.select([side == 1, side == 3], [-1.0, 1.0], 0.0).astype(np.float32)
+    oy = np.select([side == 0, side == 2], [-1.0, 1.0], 0.0).astype(np.float32)
+    ib = fw - brass_w
+    p = np.clip(d / ib, 0, 1)
+    # nachylenie profilu zelaza (dh/dd): + na fazie zewnetrznej, wypuklosc na koronie, - na fazie wewnetrznej
+    g = np.where(p < 0.22, 1.35, np.where(p < 0.78, 0.75 * (0.5 - (p - 0.22) / 0.56), -1.35)).astype(np.float32)
+    q = np.clip((d - ib) / max(1.0, brass_w), 0, 1)
+    gb = (0.5 - q) * 3.2
+    g = np.where(d >= ib, gb, g)
+    L = np.array([-0.55, -0.70, 0.45], np.float32)
+    L /= np.linalg.norm(L)
+    nx, ny, nz = ox * g, oy * g, np.ones_like(g)
+    nn = np.sqrt(nx * nx + ny * ny + nz * nz)
+    I = np.clip((nx * L[0] + ny * L[1] + nz * L[2]) / nn, 0, 1)
+    horiz = (side == 0) | (side == 2)
+    alb = C.iron_fill(n, n, seed, horiz=horiz, base_c='#4a443d')
+    alb = C.iron_grade(alb) * 0.45 + alb * 0.55
+    iron = alb * (0.46 + 0.95 * I)[..., None] + C.hexc('#cfc6b4') * (I ** 14 * 0.55)[..., None]
+    bs = C.brass_surface(n, n, seed + 5)
+    brs = bs * (0.32 + 1.0 * I)[..., None] + C.hexc('#fff1c6') * (I ** 10 * 0.65)[..., None]
+    col = np.where((d >= ib)[..., None], brs, iron)
+    # ciemny brzeg zewnetrzny 1 px i rowek miedzy zelazem a mosiadzem
+    col = np.where((d < 1.0)[..., None], C.hexc('#0e0c0a'), col)
+    gr = np.exp(-((d - ib + 0.5) / 0.9) ** 2)
+    col = col * (1 - 0.55 * gr)[..., None]
+    A = (d < fw).astype(np.float32)
+    return np.dstack([np.clip(col / 255, 0, 1), A]).astype(np.float32)
+
+
 def card_frame(n=FRAME_N):
-    """Rama karty B: przezroczysty srodek, cien ramy na pergaminie, zelazo cieple-ciemne z faza i wyraznym blikiem, mosiadz jasny."""
+    """Rama karty B: przezroczysty srodek, cien ramy na pergaminie, zelazo z faza (profil oswietlony), mosiezny polwalek, kute naroza."""
     sh = C.sheet_overlay(n, n, FW, 1, top=0.0, left=0.0, bottom=0.0, right=0.0, shadow=0.55, shadow_w=14, col='#1e1208')
-    fr = C.frame_iron(n, n, FW, 7, brass_w=BRASS)
-    dd = C.edge_dist_box(n, n)
-    ib = FW - BRASS
-    ir = dd < ib
-    pp = np.clip(dd / max(1.0, ib - 1), 0, 1)
-    # profil walcowy (blik 1/3 od zewnatrz) - zelazo 0,80 jasnosci frame_iron (nie srebrne, nie czarne)
-    cyl = 0.66 + 0.48 * np.clip(np.sin(np.pi * np.clip(pp * 1.05, 0, 1)), 0, 1) ** 0.8 + 0.34 * np.exp(-((pp - 0.30) / 0.10) ** 2)
-    warm = np.array([1.04, 1.0, 0.93], np.float32)
-    fr[..., :3] = np.where(ir[..., None], np.clip(fr[..., :3] * 0.80 * cyl[..., None] * warm, 0, 1), fr[..., :3])
-    # mosiadz cieplejszy i jasniejszy (w grze wygladal jak nitka)
-    br = (dd >= ib) & (dd < FW)
-    fr[..., :3] = np.where(br[..., None], np.clip(fr[..., :3] * np.array([1.10, 1.02, 0.86], np.float32), 0, 1), fr[..., :3])
+    fr = bevel_band(n, FW, BRASS, 7)
     img = C.over(sh, fr)
     D = CORNER
     for wh, (x, y) in (('tl', (0, 0)), ('tr', (n - D, 0)), ('bl', (0, n - D)), ('br', (n - D, n - D))):
@@ -359,6 +386,12 @@ def tree(p, x, base, h):
 
 
 def engraving(kind):
+    """Recenzja 299r4 pkt 1: ryciny rysuje karty_engr (kreska miedziorytu, atrament z alfa bez papieru i winiety); stara wersja - engraving_r4a."""
+    import karty_engr
+    return karty_engr.engraving(kind)
+
+
+def engraving_r4a(kind):
     p = Pen()
     w, h = GW, GH
     cx = w / 2
@@ -541,7 +574,7 @@ def build():
     for k in ('bank', 'qohor', 'crown'):
         add('emblem_' + k, emblem(k), 55, 67, None, 'R3-69: znak w kartuszu - ' + k)
     for k in ENGR:
-        add('engr_' + k, engraving(k), GW / PPU, GH / PPU, None, 'R3-76: rycina sepia - ' + k)
+        add('engr_' + k, engraving(k), GW / PPU, GH / PPU, None, 'R3-76 (recenzja r4): rycina miedziorytu - atrament z alfa na pergamin karty - ' + k)
     add('esc_arrow', esc_arrow(), 12, 16, None, 'R3-78: mosiezny grot strzalki Esc')
     mp = os.path.join(OUT, 'manifest.json')
     with open(mp, 'w', encoding='utf-8', newline='\n') as f:

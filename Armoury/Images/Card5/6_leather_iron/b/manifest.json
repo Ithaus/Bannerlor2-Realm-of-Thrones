@@ -6,7 +6,7 @@
    "game_h": 144.0,
    "game_w": 144.0,
    "h": 288,
-   "md5": "9ed630da22eba2b1406c24c73728f7c5",
+   "md5": "f227620bb2650614200907347f37cfbc",
    "nine": [
     112,
     112,
@@ -58,93 +58,93 @@
    "w": 220
   },
   "engr_arena": {
-   "desc": "R3-76: rycina sepia - arena",
+   "desc": "R3-76 (recenzja r4): rycina miedziorytu - atrament z alfa na pergamin karty - arena",
    "file": "engr_arena.png",
    "game_h": 96.0,
    "game_w": 388.0,
    "h": 192,
-   "md5": "759efb7b768356f5e88115466fbe4474",
+   "md5": "ecfa0020b14fff7fae6ca174f102da41",
    "w": 776
   },
   "engr_camp": {
-   "desc": "R3-76: rycina sepia - camp",
+   "desc": "R3-76 (recenzja r4): rycina miedziorytu - atrament z alfa na pergamin karty - camp",
    "file": "engr_camp.png",
    "game_h": 96.0,
    "game_w": 388.0,
    "h": 192,
-   "md5": "cf35b2990f6cb0b7c6704884d2159996",
+   "md5": "23c6cc9a0bbd4435f4ea84650cdf5142",
    "w": 776
   },
   "engr_castle": {
-   "desc": "R3-76: rycina sepia - castle",
+   "desc": "R3-76 (recenzja r4): rycina miedziorytu - atrament z alfa na pergamin karty - castle",
    "file": "engr_castle.png",
    "game_h": 96.0,
    "game_w": 388.0,
    "h": 192,
-   "md5": "85fc08495aecdb4c69f3351aa3c43379",
+   "md5": "0b764a2441296737b8b679f828ef33cf",
    "w": 776
   },
   "engr_dungeon": {
-   "desc": "R3-76: rycina sepia - dungeon",
+   "desc": "R3-76 (recenzja r4): rycina miedziorytu - atrament z alfa na pergamin karty - dungeon",
    "file": "engr_dungeon.png",
    "game_h": 96.0,
    "game_w": 388.0,
    "h": 192,
-   "md5": "fe933c1b15eada7b1654f2daa656bb57",
+   "md5": "bf3a46280af3addfd2580efe01b68d7b",
    "w": 776
   },
   "engr_hideout": {
-   "desc": "R3-76: rycina sepia - hideout",
+   "desc": "R3-76 (recenzja r4): rycina miedziorytu - atrament z alfa na pergamin karty - hideout",
    "file": "engr_hideout.png",
    "game_h": 96.0,
    "game_w": 388.0,
    "h": 192,
-   "md5": "b6355ebc127ac4f0b2e9c4268e69064d",
+   "md5": "85488dc51d583e2e6060ff335e28d83f",
    "w": 776
   },
   "engr_keep": {
-   "desc": "R3-76: rycina sepia - keep",
+   "desc": "R3-76 (recenzja r4): rycina miedziorytu - atrament z alfa na pergamin karty - keep",
    "file": "engr_keep.png",
    "game_h": 96.0,
    "game_w": 388.0,
    "h": 192,
-   "md5": "343b014d0ad1b22f84d97e7de0f98e33",
+   "md5": "8967e4a9e1fdc0a47d6cd13db88b74a4",
    "w": 776
   },
   "engr_port": {
-   "desc": "R3-76: rycina sepia - port",
+   "desc": "R3-76 (recenzja r4): rycina miedziorytu - atrament z alfa na pergamin karty - port",
    "file": "engr_port.png",
    "game_h": 96.0,
    "game_w": 388.0,
    "h": 192,
-   "md5": "5278a055245b28b432109221d826c7cb",
+   "md5": "011825c6ab58e5c7b618cfe0ae93ecde",
    "w": 776
   },
   "engr_tavern": {
-   "desc": "R3-76: rycina sepia - tavern",
+   "desc": "R3-76 (recenzja r4): rycina miedziorytu - atrament z alfa na pergamin karty - tavern",
    "file": "engr_tavern.png",
    "game_h": 96.0,
    "game_w": 388.0,
    "h": 192,
-   "md5": "7b8ee666770f49309b00478aab77f2fb",
+   "md5": "074c638a6efc4e283e81564137d991d8",
    "w": 776
   },
   "engr_town": {
-   "desc": "R3-76: rycina sepia - town",
+   "desc": "R3-76 (recenzja r4): rycina miedziorytu - atrament z alfa na pergamin karty - town",
    "file": "engr_town.png",
    "game_h": 96.0,
    "game_w": 388.0,
    "h": 192,
-   "md5": "c9f321bff792e63f3061aca4e150aa2f",
+   "md5": "c95cd0386e6ea5612792894de6d5064f",
    "w": 776
   },
   "engr_village": {
-   "desc": "R3-76: rycina sepia - village",
+   "desc": "R3-76 (recenzja r4): rycina miedziorytu - atrament z alfa na pergamin karty - village",
    "file": "engr_village.png",
    "game_h": 96.0,
    "game_w": 388.0,
    "h": 192,
-   "md5": "8191ad536f9b5ee886b3176ce1e8c1d2",
+   "md5": "65eff683e2fb48c2f1ecb9babc594588",
    "w": 776
   },
   "esc_arrow": {

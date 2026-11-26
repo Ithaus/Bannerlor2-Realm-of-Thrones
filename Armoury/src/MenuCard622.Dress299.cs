@@ -288,6 +288,7 @@ namespace Armoury
         /// bez godla i krolestwa - null (wolajacy stawia znak korony emblem_crown). null - brak herbu.</summary>
         internal static Banner ContextBanner(out string why)
         {
+            if (!On) return ContextBannerR3(out why);   // recenzja 299r4 pkt 3: poza B herb jak w 299r3
             why = "gracz";
             Banner b = null;
             try
@@ -320,6 +321,36 @@ namespace Armoury
                 why = "gracz";
                 b = PlayerBanner();
             }
+            return Usable(b) ? b : null;
+        }
+
+        /// <summary>Herb z kontekstu 299r3 (styl inny niz B - wylacznik przywraca stary wyglad): osada (wlasciciel), niewola (porywacze), spotkanie
+        /// (przywodca partii), brak - herb rodu gracza.</summary>
+        private static Banner ContextBannerR3(out string why)
+        {
+            why = "gracz";
+            Banner b = null;
+            try
+            {
+                var s = Settlement.CurrentSettlement;
+                if (s != null)
+                {
+                    var oc = s.OwnerClan;
+                    if (oc != null && oc.Banner != null) { b = oc.Banner; why = "wlasciciel osady " + s.Name; }
+                }
+                if (b == null && PlayerCaptivity.IsCaptive && PlayerCaptivity.CaptorParty != null)
+                {
+                    b = PartyBanner(PlayerCaptivity.CaptorParty);
+                    if (b != null) why = "porywacze";
+                }
+                if (b == null && PlayerEncounter.Current != null && PlayerEncounter.EncounteredParty != null)
+                {
+                    b = PartyBanner(PlayerEncounter.EncounteredParty);
+                    if (b != null) why = "przywodca spotkanej partii";
+                }
+            }
+            catch (Exception e) { Log.Error("CardDress299.ContextBannerR3", e); b = null; }
+            if (b == null) { why = "gracz"; b = Clan.PlayerClan != null ? Clan.PlayerClan.Banner : null; }
             return Usable(b) ? b : null;
         }
 
@@ -382,7 +413,7 @@ namespace Armoury
             var lh = p.LeaderHero;
             if (lh != null && lh.Clan != null && Usable(lh.Clan.Banner))
             {
-                if (HasSigil(lh.Clan.Banner) || lh.Clan.Kingdom == null || !HasSigil(lh.Clan.Kingdom.Banner)) return lh.Clan.Banner;
+                if (!On || HasSigil(lh.Clan.Banner) || lh.Clan.Kingdom == null || !HasSigil(lh.Clan.Kingdom.Banner)) return lh.Clan.Banner;
                 return lh.Clan.Kingdom.Banner;
             }
             var f = p.MapFaction;   // bandyci, Inni, frakcje bez przywodcy - herb frakcji (klan bandytow ma herb kultury)

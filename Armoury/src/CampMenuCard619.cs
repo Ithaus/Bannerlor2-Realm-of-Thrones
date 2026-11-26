@@ -831,7 +831,7 @@ namespace Armoury
         [DataSourceProperty] public bool ShowFade299 { get { return _fade299; } }
 
         private static readonly string[] BProps = { "IsB", "NotB", "ShowCrest", "CrestTop", "DividerTop", "PicShiftY", "ShowEngrPort", "ShowEngrArena",
-                                                    "ShowEmblemCrown", "ShowEngr", "ShowPicture", "PicH", "PicEngrH", "MenuTextC", "MenuTextL", "ShowWaitCaption" };
+                                                    "ShowEmblemCrown", "ShowEngr", "ShowPicture", "PicH", "PicEngrH", "MenuTextC", "MenuTextL", "ShowWaitCaption", "MenuText" };
 
         // ------------------------------------------------------------ 299r4 (kryt-r3 R3-69, R3-71, R3-74, R3-75, R3-76)
 
@@ -867,7 +867,7 @@ namespace Armoury
             if (has("backstreet") || has("tavern") || has("_inn")) return "tavern";
             if (has("keep") || has("lords_hall") || has("lordshall")) return "keep";
             if (has("hideout")) return "hideout";
-            if (has("camp") || has("sleep") || has("drill")) return "camp";
+            if (has("camp") || has("sleep") || has("drill") || has("night")) return "camp";
             try
             {
                 var s = Settlement.CurrentSettlement;
@@ -880,7 +880,7 @@ namespace Armoury
                 }
             }
             catch { }
-            return "camp";
+            return null;   // recenzja pkt 1: spotkanie z partia / menu bez osady - bez ryciny (nie oboz)
         }
         [DataSourceProperty] public bool ShowEngr { get { return _engr != null; } }
         /// <summary>R3-71: obraz 72 j. przy wiecej niz 6 opcjach (lista ma miejsce), inaczej 104 j.</summary>
@@ -895,8 +895,35 @@ namespace Armoury
             {
                 string t = "";
                 try { t = _menu != null ? (_menu.ContextText ?? "") : ""; } catch { t = ""; }
-                return CleanText(t);
+                t = CleanText(t);
+                // R3-71 (recenzja pkt 6): w B przy dlugiej liscie opcji (> 6) opis najwyzej 4 linie - do konca zdania, ktore sie miesci
+                if (_b && _tall && _options.Count > 6) t = Lines4(t, _bodyW - 34f, 18f);
+                return t;
             }
+        }
+
+        /// <summary>Opis menu przyciety do 4 linii pismem font w polu w: ostatnie pelne zdanie, ktore sie miesci (inaczej slowa + "..."). Tekst z linkami
+        /// (&lt;a ...&gt;) zostaje caly - ciecie rozerwaloby znacznik.</summary>
+        internal static string Lines4(string t, float w, float font)
+        {
+            if (string.IsNullOrEmpty(t) || t.IndexOf('<') >= 0 || Card5.Lines(t, w, font) <= 4) return t;
+            int best = -1;
+            for (int i = 0; i < t.Length; i++)
+            {
+                char c = t[i];
+                if ((c == '.' || c == '!' || c == '?') && (i + 1 == t.Length || t[i + 1] == ' ' || t[i + 1] == '\n'))
+                {
+                    if (Card5.Lines(t.Substring(0, i + 1), w, font) <= 4) best = i + 1; else break;
+                }
+            }
+            if (best > 20) return t.Substring(0, best);
+            string cut = t;
+            while (cut.Length > 20 && Card5.Lines(cut + "...", w, font) > 4)
+            {
+                int sp = cut.LastIndexOf(' ');
+                cut = sp > 10 ? cut.Substring(0, sp) : cut.Substring(0, cut.Length - 10);
+            }
+            return cut.TrimEnd(',', ';', ':', ' ') + "...";
         }
         internal static string CleanText(string t)
         {
@@ -919,27 +946,53 @@ namespace Armoury
 
         // R3-74: pasek menu oczekiwania - podpis z tej samej wartosci co pasek (Progress), zegar karty co takt
         private string _waitCaption = "";
-        private int _hourSeen = -1;
+        private int _hourSeen = -1, _pctSeen = -1;
+        private string _progSeen;
         [DataSourceProperty] public string WaitCaption { get { return _waitCaption; } }
         [DataSourceProperty] public bool ShowWaitCaption { get { return _b && _waitCaption.Length > 0; } }
+        /// <summary>R3-74 / recenzja 299r4 pkt 5: co klatke tylko liczba calkowita procentu i odczyt napisu gry (bez nowych napisow); podpis budowany
+        /// przy zmianie: "40% - 3 h left" (godziny z napisu paska gry - pierwsza liczba), bez liczby - sam procent.</summary>
         internal bool WaitTick299()
         {
             bool refreshed = false;
             try
             {
                 var pl = _menu != null ? _menu.ProgressItemList : null;
-                string cap = "";
                 if (pl != null && pl.Count > 0 && pl[0] != null)
                 {
-                    float v = Math.Max(0f, Math.Min(100f, pl[0].Progress));
-                    cap = v.ToString("0", CultureInfo.InvariantCulture) + "% done";
+                    var it = pl[0];
+                    int pct = (int)Math.Round(Math.Max(0f, Math.Min(100f, it.Progress)));
+                    string pt = null;
+                    try { pt = it.ProgressText; } catch { pt = null; }
+                    if (pct != _pctSeen || !ReferenceEquals(pt, _progSeen))
+                    {
+                        _pctSeen = pct; _progSeen = pt;
+                        string cap = pct.ToString(CultureInfo.InvariantCulture) + "%";
+                        int hrs = FirstNumber(pt);
+                        if (hrs >= 0) cap += " - " + hrs.ToString(CultureInfo.InvariantCulture) + " h left";
+                        if (cap != _waitCaption) { _waitCaption = cap; OnPropertyChanged("WaitCaption"); OnPropertyChanged("ShowWaitCaption"); }
+                    }
                     int h = CampaignTime.Now.GetHourOfDay;
                     if (h != _hourSeen) { if (_hourSeen >= 0) { RefreshFacts(); refreshed = true; } _hourSeen = h; }
                 }
-                if (cap != _waitCaption) { _waitCaption = cap; OnPropertyChanged("WaitCaption"); OnPropertyChanged("ShowWaitCaption"); }
+                else if (_waitCaption.Length > 0) { _waitCaption = ""; _pctSeen = -1; _progSeen = null; OnPropertyChanged("WaitCaption"); OnPropertyChanged("ShowWaitCaption"); }
             }
             catch { }
             return refreshed;
+        }
+
+        /// <summary>Pierwsza liczba calkowita w napisie (np. "3 hours left" - 3); -1 - brak.</summary>
+        private static int FirstNumber(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return -1;
+            int v = -1;
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (c >= '0' && c <= '9') { v = (v < 0 ? 0 : v * 10) + (c - '0'); if (v > 100000) return -1; }
+                else if (v >= 0) break;
+            }
+            return v;
         }
 
         /// <summary>R3-74: tytul kart oczekiwania (dotad pusty pas 60 j.): musztra, noc (w osadzie - jej nazwa), pusty tytul - nazwa osady albo oboz.</summary>
@@ -1130,7 +1183,7 @@ namespace Armoury
                         return;
                 }
                 if (_options.Count != src.Count) Rebuild();
-                OnPropertyChanged("PicH"); OnPropertyChanged("PicShiftY");   // 299r4 (R3-71): obraz nizszy przy dlugiej liscie
+                OnPropertyChanged("PicH"); OnPropertyChanged("PicShiftY"); OnPropertyChanged("MenuText");   // 299r4 (R3-71): obraz nizszy i opis krotszy przy dlugiej liscie
             }
             catch (Exception ex) { Log.Error("CampCard5VM.OnItems", ex); }
         }
@@ -1177,7 +1230,10 @@ namespace Armoury
             }
             try { _bg = _menu != null ? (_menu.Background ?? "") : ""; } catch { _bg = ""; }
             _bgReady = _entry != null && _entry.Picture && SpriteReady(_bg);
-            _engr = _b && _tall && CardArt299.Engraving(EngrFor()) != null ? EngrFor() : null;   // 299r4 (R3-76)
+            // 299r4 (R3-76) / recenzja pkt 1: rycina tylko gdy menu nie ma wlasnego obrazu (albo wies - obraz gry to samo niebo); spotkanie bez osady - bez ryciny
+            string ek = _b && _tall ? EngrFor() : null;
+            if (ek != null && _bgReady && ek != "village") ek = null;
+            _engr = ek != null && CardArt299.Engraving(ek) != null ? ek : null;
             CardDress299.EngrKind = _engr;
             OnPropertyChanged("ShowEngr"); OnPropertyChanged("PicH");
             OnPropertyChanged("Subtitle"); OnPropertyChanged("Title"); OnPropertyChanged("MenuBackground"); OnPropertyChanged("ShowPicture");
@@ -1196,10 +1252,19 @@ namespace Armoury
             else if (Card5.Lines(s, w, 16f) == 1) _subSize = 16;
             else
             {
-                // 299r4 (R3-75): podtytul nie mniejszy niz 16 - "Before the hideout - Year ..." bez daty (data jest na pasku mapy)
-                int k = s.IndexOf(" - ", StringComparison.Ordinal);
-                if (k > 0 && Card5.Lines(s.Substring(0, k), w, 16f) == 1) { s = s.Substring(0, k); _subSize = 16; }
-                else { _subSize = 16; s = Fit(s, (int)(w / 8f * 0.92f)); }
+                // 299r4 (R3-75): podtytul nie mniejszy niz 16. Recenzja pkt 8: data zostaje - skracane jest miejsce ("Before the hid... - Summer 12, 301");
+                // dopiero gdy na miejsce zostaje < 8 znakow - samo miejsce (data jest tez na pasku mapy)
+                _subSize = 16;
+                int k = s.LastIndexOf(" - ", StringComparison.Ordinal);
+                int total = (int)(w / 8f * 0.92f);
+                if (k > 0)
+                {
+                    string place = s.Substring(0, k), date = s.Substring(k + 3);
+                    int room = total - date.Length - 3;
+                    if (room >= 8) s = Fit(place, room) + " - " + date;
+                    else s = Fit(place, total);
+                }
+                else s = Fit(s, total);
             }
             OnPropertyChanged("SubL"); OnPropertyChanged("SubM"); OnPropertyChanged("SubS");
             return s;
@@ -1219,7 +1284,7 @@ namespace Armoury
         [DataSourceProperty] public BannerImageIdentifierVM Banner { get { return _banner; } }
         [DataSourceProperty] public string Title { get { return _title; } }
         [DataSourceProperty] public string MenuBackground { get { return _bg; } }
-        [DataSourceProperty] public bool ShowPicture { get { return _bgReady && _engr == null; } }
+        [DataSourceProperty] public bool ShowPicture { get { return _bgReady && _engr == null; } }   // wies: rycina zamiast nieba (reszta - obraz menu)
         [DataSourceProperty] public bool IsB { get { return _b; } }
         [DataSourceProperty] public bool NotB { get { return !_b; } }
         [DataSourceProperty] public bool ShowCrest { get { return _b && _tall; } }   // 299r4 (R3-69): herb albo znak korony - nigdy pusty kartusz

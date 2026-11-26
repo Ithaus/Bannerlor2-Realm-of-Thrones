@@ -126,12 +126,16 @@
                     <Widget Id="A299:key_plate" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" />
                     <!-- 299r4 (R3-78): mosiezny grot (Card5/b esc_arrow) zamiast czarnego znaku -->
                     <Widget Id="A299:esc_arrow" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="12" SuggestedHeight="16" HorizontalAlignment="Center" VerticalAlignment="Center" HorizontalFlip="true" DoNotAcceptEvents="true" />
+                    <!-- recenzja 299r4 pkt 3: poza B znak jak dotad (A299off - schowany w B) -->
+                    <TextWidget Id="A299off" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#EAD6A2FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Center" Text="&lt;" />
                   </Children>
                 </ButtonWidget>
                 <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="36" SuggestedHeight="36" HorizontalAlignment="Right" VerticalAlignment="Center" DoNotPassEventsToChildren="true" Command.Click="ExecuteNextTip" IsVisible="@NavigationButtonsEnabled">
                   <Children>
                     <Widget Id="A299:key_plate" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" />
                     <Widget Id="A299:esc_arrow" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="12" SuggestedHeight="16" HorizontalAlignment="Center" VerticalAlignment="Center" DoNotAcceptEvents="true" />
+                    <!-- recenzja 299r4 pkt 3: poza B znak jak dotad (A299off - schowany w B) -->
+                    <TextWidget Id="A299off" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#EAD6A2FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Center" Text="&gt;" />
                   </Children>
                 </ButtonWidget>
               </Children>

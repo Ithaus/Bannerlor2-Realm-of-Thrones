@@ -66,8 +66,36 @@ namespace Armoury
 
         internal const float LeftX = 27f;           // menu gry: GameMenuParent MarginLeft 27
         internal const float LeftW = 500f;          // szerokosc karty po lewej (27 + 500 <= 560 - dziennik MapChatLog obok menu)
-        internal const float LeftDesignH = 880f;
-        internal const float BarTopB = 1015f;      // 299r4: gora dolnego paska mapy (j. ekranu 1080) - zdjecia foto-r3a/c    // wysokosc pergaminu w jednostkach projektu (tools/raport618 style_heraldic_tall)
+        internal const float LeftDesignH = 880f;    // wysokosc pergaminu w jednostkach projektu (tools/raport618 style_heraldic_tall)
+        internal const float BarTopFallback = 1015f;   // 299r4: gora dolnego paska mapy (j. ekranu 1080) bez pomiaru - pasek stylu 6 na zdjeciach foto-r3a/c
+
+        private static float _barTop = -1f;
+        private static int _barTopAt = Environment.TickCount - 100000;
+
+        /// <summary>Recenzja 299r4 pkt 6: gora lewej czesci dolnego paska mapy (j. ekranu 1080) z ukladu poprzedniej klatki (MapBarSkin623.BarRects624 -
+        /// kazdy z 4 stylow paska ma inna wysokosc), odswiezana najczesciej co 0,5 s; brak pomiaru (pierwsza klatka, pasek schowany) - ostatni pomiar,
+        /// a bez niego 1015.</summary>
+        internal static float BarTopB
+        {
+            get
+            {
+                if (_barTop < 0f || unchecked(Environment.TickCount - _barTopAt) >= 500)
+                {
+                    _barTopAt = Environment.TickCount;
+                    try
+                    {
+                        float lt, rt, lr, rl, sh;
+                        if (MapBarSkin623.BarRects624(out lt, out rt, out lr, out rl, out sh) && sh > 1f && lt > 1f)
+                        {
+                            float top = 1080f - lt * 1080f / sh;
+                            if (top > 860f && top < 1080f) _barTop = top;
+                        }
+                    }
+                    catch { }
+                }
+                return _barTop > 0f ? _barTop : BarTopFallback;
+            }
+        }
 
         private static readonly string[] SkipPrefixes623 =
         {

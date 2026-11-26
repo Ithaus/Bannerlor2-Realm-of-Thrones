@@ -61,14 +61,25 @@ namespace Armoury
 
         internal static string N(long v) { return v.ToString("N0", Inv); }
 
-        private static readonly string[] DangerWords = { "attack", "assault", "raid", "burn", "execute", "kill", "destroy", "abandon", "disband", "storm",
-                                                         "pillage", "plunder", "sack", "betray", "torch", "slaughter", "hang ", "behead", "declare war", "loot the" };
-        /// <summary>299r4 (R3-73): opcja niszczaca (czerwien tylko dla nich): atak, rabunek, egzekucja, porzucenie... Wyjscie i powrot - nie.</summary>
+        // recenzja 299r4 pkt 2: cale slowa (\b) - "skill", "afraid", "change", "Stormlands" juz nie czerwone; nazwy wlasne zdjete przed testem
+        private static readonly System.Text.RegularExpressions.Regex DangerRx = new System.Text.RegularExpressions.Regex(
+            @"\b(attack|assault|raid|burn|execute|kill|destroy|abandon|disband|storm|pillage|plunder|sack|betray|torch|slaughter|hang|behead|declare\s+war|loot)\b",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        private static readonly System.Text.RegularExpressions.Regex ProperRx = new System.Text.RegularExpressions.Regex(
+            @"\bStorm['’]s\s+End\b|\bStorm\s+(King|Lord|Dancer|God)s?\b|\bKingslayer\b|\bSack\s+of\s+King['’]s\s+Landing\b|<[^>]*>",
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        private static readonly Dictionary<string, bool> _danger = new Dictionary<string, bool>(StringComparer.Ordinal);
+        /// <summary>299r4 (R3-73): opcja niszczaca (czerwien tylko dla nich): atak, rabunek, egzekucja, porzucenie... Wyjscie i powrot - nie.
+        /// Cale slowa; nazwy wlasne (Storm's End, Storm King...) i znaczniki napisu zdjete przed testem; wynik zapamietany (getter wolany przy kazdej zmianie wiersza).</summary>
         internal static bool Destructive(string text)
         {
             if (string.IsNullOrEmpty(text)) return false;
-            foreach (var w in DangerWords) if (text.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0) return true;
-            return false;
+            bool r;
+            if (_danger.TryGetValue(text, out r)) return r;
+            try { r = DangerRx.IsMatch(ProperRx.Replace(text, " ")); } catch { r = false; }
+            if (_danger.Count > 512) _danger.Clear();
+            _danger[text] = r;
+            return r;
         }
 
         /// <summary>623o: waski wysoki pergamin (ten sam co karta menu po lewej, 500 x 891 / 825) - wszystkie karty stylu 5 na srodku ekranu.</summary>
@@ -119,7 +130,8 @@ namespace Armoury
         {
             try
             {
-                var b = CardDress299.PlayerBanner();   // 299r4 (R3-69/78): herb z godlem (rod, potem krolestwo); bez - null (znak korony / wilk)
+                // 299r4 (R3-69/78): w B herb z godlem (rod, potem krolestwo; bez - znak korony); poza B herb rodu jak dotad (recenzja pkt 3)
+                var b = CardDress299.On ? CardDress299.PlayerBanner() : (Clan.PlayerClan != null ? Clan.PlayerClan.Banner : null);
                 if (b == null || string.IsNullOrEmpty(b.BannerCode)) return null;
                 return new BannerImageIdentifierVM(b, true);
             }
@@ -155,9 +167,12 @@ namespace Armoury
                 if (why != null) return why;
                 // 299r4 (R3-69): znak instytucji (Bank, Qohor) albo herb osady karty (rada miasta, pozyczka), kryjowki (bandyci) albo z kontekstu
                 // (wlasciciel osady / przywodca partii / porywacze / gracz); herb bez godla i bez krolestwa - znak korony
-                string emblem = vm.CrestKind ?? CardDress299.EmblemFor(key);
+                // recenzja pkt 3: znaki i herby z klucza tylko w B (znak widac tylko w kartuszu B) - poza B herb z kontekstu jak w 299r3
+                bool dressB = CardDress299.On;
+                string emblem = dressB ? (vm.CrestKind ?? CardDress299.EmblemFor(key)) : null;
                 BannerImageIdentifierVM bvm = null;
-                if (emblem == null)
+                if (!dressB) bvm = CardDress299.ContextBannerVM();
+                else if (emblem == null)
                 {
                     var pb = vm.CrestPlace != null ? CardDress299.PlaceBanner(vm.CrestPlace) : CardDress299.BannerFor(key);
                     bvm = pb != null ? CardDress299.BannerVM(pb) : CardDress299.ContextBannerVM();
@@ -251,6 +266,7 @@ namespace Armoury
             {
                 bool b = CardDress299.Dress(root);
                 if (b != vm.IsB) vm.SetB299(b);
+                else vm.SyncChoices299();   // recenzja pkt 4: karta wypelniona od nowa juz w B
             }
             if (!vm.IsB) return;
             if (_c5Box == null) _c5Box = root.FindChild("ArmCard5Box", true);
@@ -573,7 +589,10 @@ namespace Armoury
         [DataSourceProperty] public string Title { get { return _title; } }
         [DataSourceProperty] public string Value { get { return _value; } }
         /// <summary>623o: naglowek sekcji waskiej karty - tytul 216 pismem 24, wartosc 146 pismem 20; rosnie z zawinietym tekstem.</summary>
-        [DataSourceProperty] public float HeadHeight { get { return Math.Max(CardDress299.On ? 50f : 38f, Math.Max(Card5.Lines(_title, 192f, 24f) * 30f, Card5.Lines(_value, 170f, 20f) * 24f) + (CardDress299.On ? 20f : 8f)); } }
+        [DataSourceProperty] public float HeadHeight { get { bool b = CardDress299.On; return Math.Max(b ? 50f : 38f, Math.Max(Card5.Lines(_title, b ? 192f : 216f, 24f) * 30f, Card5.Lines(_value, b ? 170f : 146f, 20f) * 24f) + (b ? 20f : 8f)); } }
+        /// <summary>299r4 (R3-77): kolumny naglowka sekcji - w B wartosc 170 j. (tytul do 174 j. od prawej), poza B 146 / 150 jak w 623o (recenzja pkt 3).</summary>
+        [DataSourceProperty] public float HeadValW { get { return CardDress299.On ? 170f : 146f; } }
+        [DataSourceProperty] public float HeadTitleR { get { return CardDress299.On ? 174f : 150f; } }
         [DataSourceProperty] public bool IsGain { get { return _tone == Card5RowVM.Gain; } }
         [DataSourceProperty] public bool IsLoss { get { return _tone == Card5RowVM.Loss; } }
         [DataSourceProperty] public bool IsPlain { get { return _tone != Card5RowVM.Gain && _tone != Card5RowVM.Loss; } }
@@ -707,7 +726,9 @@ namespace Armoury
             Resized();
         }
         private static readonly string[] BProps = { "IsB", "NotB", "BMain", "BCancel", "BSec", "BOff", "BDark", "BLight", "BBulletOn", "BBulletOff", "BHover",
-                                                    "BHoverMain", "BHoverCancel", "BHoverSec", "TextTop" };
+                                                    "BHoverMain", "BHoverCancel", "BHoverSec", "TextTop", "BtnW" };
+        /// <summary>299r4: szerokosc przycisku w pasie - 200 j. w B, 190 j. jak dotad (recenzja pkt 3).</summary>
+        [DataSourceProperty] public float BtnW { get { return _b ? 200f : 190f; } }
         [DataSourceProperty] public bool IsB { get { return _b; } }
         [DataSourceProperty] public bool NotB { get { return !_b; } }
         [DataSourceProperty] public bool BMain { get { return _b && _enabled && _role == 1 && !_hover; } }
@@ -810,7 +831,7 @@ namespace Armoury
         {
             if (b == _b) return;
             _b = b; _fitBody = -1f;
-            if (b) ChoicesToBar299();
+            SyncChoices299();
             RoleAll();
             FitHead();
             Relayout();
@@ -851,6 +872,37 @@ namespace Armoury
         [DataSourceProperty] public bool ShowFade299 { get { return _fade299; } }
 
         private string _choiceNotes = "";
+        private readonly List<Card5ButtonVM> _barChoices = new List<Card5ButtonVM>();   // wybory przeniesione do pasa (do cofniecia)
+
+        /// <summary>Recenzja 299r4 pkt 4: przeksztalcenie wyborow w przyciski B w obie strony - wolane przy zmianie stylu, po wypelnieniu karty
+        /// (Card5.Open, odswiezenie ShopCards622) i co kilka klatek (Dress299Tick). Styl inny niz B albo dopisane wybory/przyciski - wybory wracaja do wierszy.</summary>
+        internal void SyncChoices299()
+        {
+            try
+            {
+                if (_barChoices.Count > 0 && (!_b || _choices.Count > 0 || _buttons.Count != _barChoices.Count)) BarToChoices299();
+                if (_b && _barChoices.Count == 0) ChoicesToBar299();
+            }
+            catch (Exception e) { Card5.Stumble("SyncChoices299", e); }
+        }
+
+        private void BarToChoices299()
+        {
+            int at = 0;
+            foreach (var c in _barChoices)
+            {
+                if (!_buttons.Contains(c)) continue;   // zwolniony z przyciskami (ClearButtons)
+                _buttons.Remove(c); _row1.Remove(c); _row2.Remove(c);
+                _choices.Insert(Math.Min(at++, _choices.Count), c);
+                c.KeyHintText = ReferenceEquals(c, DefaultButton) ? "Enter" : ReferenceEquals(c, CancelButton) ? "Esc" : "";
+                c.SetB(_b, 0);
+            }
+            _barChoices.Clear();
+            _choiceNotes = "";
+            OnPropertyChanged("HasChoices"); OnPropertyChanged("ChoiceNotes"); OnPropertyChanged("HasChoiceNotes"); OnPropertyChanged("HasRow1");
+            Relayout();
+        }
+
         /// <summary>299r4 (R3-73): karta decyzji z dwoma wyborami (Pay / Refuse, Continue / Not now) i bez przyciskow - w B wybory staja jako dwa
         /// przyciski B w pasie na dole karty (jak inne karty), a ich opisy (skutki) - jako akapit w tresci nad nimi. Wiecej wyborow - wiersze jak dotad.</summary>
         private void ChoicesToBar299()
@@ -872,11 +924,14 @@ namespace Armoury
                 c.KeyHintText = "";
                 _buttons.Add(c);
                 _row1.Add(c);
+                _barChoices.Add(c);
                 c.Changed = Relayout;
             }
             DefaultButton = def; CancelButton = can;
             _choiceNotes = sb.ToString();
-            OnPropertyChanged("HasChoices"); OnPropertyChanged("ChoiceNotes"); OnPropertyChanged("HasChoiceNotes");
+            OnPropertyChanged("HasChoices"); OnPropertyChanged("ChoiceNotes"); OnPropertyChanged("HasChoiceNotes"); OnPropertyChanged("HasRow1");
+            RoleAll();
+            Relayout();
         }
         [DataSourceProperty] public string ChoiceNotes { get { return _choiceNotes; } }
         [DataSourceProperty] public bool HasChoiceNotes { get { return _choiceNotes.Length > 0; } }
@@ -981,6 +1036,7 @@ namespace Armoury
             _row1.Clear(); _row2.Clear();
             foreach (var b in _buttons) { try { b.Changed = null; b.OnFinalize(); } catch { } }
             _buttons.Clear();
+            _barChoices.Clear();   // recenzja pkt 4: wybory z pasa zwolnione razem z przyciskami
             DefaultButton = null; CancelButton = null;
             Relayout();
         }
@@ -1015,6 +1071,8 @@ namespace Armoury
             _facts.Clear();
             SetOther(null, "");
             BodyTextValue = ""; FooterText = ""; IntroText = "";
+            _choiceNotes = "";   // recenzja pkt 4: skutki wyborow poprzedniej tresci nie zostaja
+            OnPropertyChanged("ChoiceNotes"); OnPropertyChanged("HasChoiceNotes");
             OnPropertyChanged("HasChoices"); OnPropertyChanged("HasItems"); OnPropertyChanged("HasFacts");
             Relayout();
         }

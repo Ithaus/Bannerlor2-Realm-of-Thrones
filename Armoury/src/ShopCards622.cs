@@ -278,6 +278,7 @@ namespace Armoury
             {
                 vm.ClearContent();
                 s.Fill(vm, s);
+                vm.SyncChoices299();   // recenzja 299r4 pkt 4: w B dwa wybory znowu jako przyciski pasa (karta juz ubrana)
                 return true;
             }
             catch (Exception e)

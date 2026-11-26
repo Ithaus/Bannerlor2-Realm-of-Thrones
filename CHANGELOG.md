@@ -55407,3 +55407,15 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **R3-77:** kolumny etykieta/wartosc w B 60/40 (wartosc do 45%), naglowek sekcji z wartoscia 170 j. (bez zawijania "2 days within the walls"). Dopisek 'Prototype' rachunku zostaje (StewardReport618.Card619.cs - paczka autotest; liczby rachunku to wciaz atrapa).
 - **R3-78 Esc:** wylaczona pozycja wyraznie przygaszona (napis #8C7C62 z IsDisabled gry), herb gracza albo korona, mosiezne groty strzalek wskazowek (esc_arrow).
 - **Status:** build Release 0 bledow, sprawdz.py 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+## 299r4-karty - poprawki po recenzji (a82ed53b)
+
+- **Ryciny (pkt 1):** narysowane od nowa (tools/stylB/karty_engr.py): kreska miedziorytu - szraf, ktorego linie grubieja w cieniu i gina w swietle, szraf krzyzowy w najciemniejszych miejscach, kontury o zmiennej grubosci, zaslanianie ksztaltow, swiatlo z lewej gory, jedna perspektywa (karczma frontem, lochy w jednym punkcie zbiegu, arena - arkady widowni). Sam atrament z alfa (bez papieru i winiety, brzegi zanikaja) - lezy wprost na pergaminie karty, bez ramki obrazu. Rycina tylko, gdy menu nie ma wlasnego obrazu, albo dla wsi; spotkanie z partia bez osady - bez ryciny (bylo: oboz).
+- **Czerwien opcji (pkt 2):** Card5.Destructive - cale slowa (\b), "skill"/"afraid"/"change"/"Stormlands" juz nie czerwone; nazwy wlasne (Storm's End, Storm King, Kingslayer) i znaczniki napisu zdjete przed testem; wynik zapamietany.
+- **Wylacznik (pkt 3):** poza B wszystko jak w 299r3: herb z kontekstu po staremu (ContextBannerR3, PartyBanner bez zamiany na herb krolestwa), Bank/Qohor/kryjowka/rada z herbem (znaki tylko w B), MakeBanner - herb rodu gracza; przyciski pasa 190 j. (200 tylko w B - BtnW), naglowek sekcji 146/150 i HeadHeight 216/146 poza B (HeadValW, HeadTitleR); strzalki wskazowek Esc poza B znowu "<" ">" (A299off).
+- **Decyzje (pkt 4):** Card5VM.SyncChoices299 w obie strony - wylaczenie B (albo dopisane wybory) cofa przyciski do wierszy decyzji (z podpowiedzia Enter/Esc); ClearContent zeruje skutki wyborow; przeksztalcenie po kazdym wypelnieniu (Open, odswiezenie ShopCards622, co 3 klatki).
+- **Menu oczekiwania (pkt 5):** co klatke tylko liczba calkowita procentu i odczyt napisu gry; podpis budowany przy zmianie: "40% - 3 h left" (godziny z napisu paska gry).
+- **Lista opcji (pkt 6):** gora dolnego paska mierzona (MapBarSkin623.BarRects624, co 0,5 s; 4 style paska) zamiast stalej 1015 (zostaje zapasem); opis menu w B przy > 6 opcjach najwyzej 4 linie (do konca zdania); komentarz LeftDesignH na miejscu. Wysokosc karty z tresci (Fit299) bez zmian.
+- **Rama (pkt 7):** card_frame z profilu oswietlonego (bevel_band): faza zewnetrzna i wewnetrzna zelaza, wypukla korona, mosiezny polwalek z blikiem, ciemny rowek; naroza bez zmian.
+- **Podtytul kryjowki (pkt 8):** data zostaje - skracane jest miejsce ("Before the hid... - data"), pismo 16.
+- **Status:** build Release 0 bledow, sprawdz.py 0 bledow; gry nie uruchamialem, nic nie wgrane.

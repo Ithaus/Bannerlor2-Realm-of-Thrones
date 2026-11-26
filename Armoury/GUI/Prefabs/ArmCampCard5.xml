@@ -79,7 +79,7 @@
                               </Children>
                             </Widget>
                             <!-- 299r4 (R3-76): rycina sepia jednej kreski wedlug rodzaju miejsca (wies, zamek, miasto, lochy, zaulek, twierdza, oboz, kryjowka,
-                                 arena, port) - slot obrazu zawsze obecny; rycina 388 x 96 w proporcji, kadrowana do PicH (72 j. przy dlugiej liscie opcji) -->
+                                 arena, port) tylko gdy menu nie ma obrazu (wies - zawsze); recenzja 299r4: atrament z alfa wprost na pergaminie karty, bez ramy i winiety -->
                             <Widget WidthSizePolicy="Fixed" SuggestedWidth="@PicW" HeightSizePolicy="Fixed" SuggestedHeight="@PicH" HorizontalAlignment="Center" MarginBottom="10" IsVisible="@ShowEngr">
                               <Children>
                                 <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true" DoNotAcceptEvents="true">
@@ -87,7 +87,6 @@
                                     <Widget Id="A299e:menu" WidthSizePolicy="Fixed" SuggestedWidth="@PicW" HeightSizePolicy="Fixed" SuggestedHeight="@PicEngrH" HorizontalAlignment="Center" VerticalAlignment="Center" DoNotAcceptEvents="true" />
                                   </Children>
                                 </Widget>
-                                <Widget Id="A299s9:pic_frame" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" />
                               </Children>
                             </Widget>
 
