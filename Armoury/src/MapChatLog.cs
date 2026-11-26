@@ -163,7 +163,8 @@ namespace Armoury
                      + (_viewOk ? "TAK" : "BRAK") + ", pola MPChatVM " + (_vmOk ? "TAK" : "BRAK") + ".");
         }
 
-        /// <summary>299r3 (R2-12): poczatki wiadomosci technicznych innych modow (diagnostyka, nie wiesci gry) - nie na ekran, tylko do logu Armoury.</summary>
+        /// <summary>299r3 (R2-12): poczatki wiadomosci technicznych innych modow (diagnostyka, nie wiesci gry) - nie na ekran, tylko do logu Armoury.
+        /// Wylacznik: warstwa globalna 299 na Off (Settings.GlobalSkin299 = 0) - filtr przepuszcza wszystko.</summary>
         internal static readonly string[] ModLogTags = { "[ROT Atmosphere]", "[ROTBattleAtmosphere]", "[RBM", "[Diplomacy]", "[DismembermentPlus", "[Dismemberment]", "[DynamicReinforcements" };
         private static int _modLogN;
 
@@ -173,6 +174,9 @@ namespace Armoury
             {
                 string t = message != null ? message.Information : null;
                 if (string.IsNullOrEmpty(t) || t[0] != '[') return true;
+                // recenzja p. 6: tylko przy wlaczonej warstwie globalnej 299 (MCM "Global ... B", poziom > 0); Off - wszystkie wiadomosci jak w grze
+                var cs = Settings.Current;
+                if (cs == null || cs.GlobalSkin299 <= 0) return true;
                 foreach (var tag in ModLogTags)
                     if (t.StartsWith(tag, StringComparison.OrdinalIgnoreCase))
                     {

@@ -63,22 +63,21 @@ def panel(Z, key, seed, base=C.PARCH, fw=18, corners=('tl', 'tr', 'bl', 'br'), D
 
 
 def brass_slot(w, h, t=4, seed=17):
-    """299r3: ramka mosiezna t px (2 j. gry przy 2x), ciemna linia 1 px od srodka i miekki cien 6 px do srodka; srodek przezroczysty."""
+    """299r3: ramka mosiezna t px (2 j. gry przy 2x): plaski szczotkowany mosiadz, 1 px ciemny rant na zewnatrz, 1 px jasna faza od srodka,
+    pod nia 1 px ciemna linia i miekki cien 4 px do srodka; srodek przezroczysty (kolory 0..1 - hexc daje 0..255, dzielimy)."""
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     d = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy))
-    plate = C.brass(w, h, 'rect', seed, line=False)
+    ring_col = np.clip(C.brass_surface(h, w, seed) / 255.0, 0, 1)
+    ring_col = np.where((d < 1)[..., None], C.hexc('#2a1c0a')[None, None] / 255.0, ring_col)                       # rant zewnetrzny
+    ring_col = np.where(((d >= t - 1) & (d < t))[..., None], C.hexc('#e6cc8c')[None, None] / 255.0 * 0.92, ring_col)  # faza od srodka
     out = np.zeros((h, w, 4), np.float32)
-    ring = (d < t).astype(np.float32)
-    out[..., :3] = plate[..., :3]
-    out[..., 3] = ring
-    dark = ((d >= t) & (d < t + 1)).astype(np.float32)
-    sh = np.clip(1.0 - (d - t - 1) / 6.0, 0, 1) * (d >= t + 1)
-    col = C.hexc('#1a1008')
-    a2 = np.maximum(dark * 0.85, sh * 0.28)
-    for c in range(3):
-        out[..., c] = np.where(ring > 0, out[..., c], col[c])
-    out[..., 3] = np.maximum(out[..., 3], a2)
-    return out
+    ring = (d < t)
+    dark = (d >= t) & (d < t + 1)
+    sh = np.clip(1.0 - (d - t - 1) / 4.0, 0, 1) * (d >= t + 1)
+    col = C.hexc('#1a1008') / 255.0
+    out[..., :3] = np.where(ring[..., None], ring_col, col[None, None])
+    out[..., 3] = np.where(ring, 1.0, np.maximum(dark * 0.70, sh * 0.22))
+    return out.astype(np.float32)
 
 
 def bottom_band(img, seed, band=20, shadow=12):
@@ -102,15 +101,15 @@ def bottom_band(img, seed, band=20, shadow=12):
     m = colmask[None, :, None]
     seg[..., :3] = seg[..., :3] * (1 - m) + iron[:yb - y0] * m
     # mosiezna listwa 3 px na gornej krawedzi pasa i 1 px ciemna pod nia
-    br = C.brass(w, 4, 'rect', seed, line=False)[..., :3]
+    br = np.clip(C.brass_surface(4, w, seed) / 255.0, 0, 1)   # plaski mosiadz (brass() przy 4 px to sam ciemny rant)
     seg[:3, :, :3] = seg[:3, :, :3] * (1 - m[:1]) + br[:3] * m[:1]
-    seg[3:4, :, :3] = seg[3:4, :, :3] * (1 - m[:1]) + C.hexc('#120c06')[None, None] * m[:1]
+    seg[3:4, :, :3] = seg[3:4, :, :3] * (1 - m[:1]) + (C.hexc('#120c06') / 255.0)[None, None] * m[:1]
     out[y0:yb] = seg
     for i in range(min(shadow, h - yb)):
         a = 0.40 * (1 - i / float(shadow)) ** 1.5
         row = out[yb + i]
         na = row[..., 3] + (1 - row[..., 3]) * a * colmask
-        row[..., :3] = np.where(row[..., 3:4] > 0, row[..., :3], C.hexc('#0a0604')[None])
+        row[..., :3] = np.where(row[..., 3:4] > 0, row[..., :3], (C.hexc('#0a0604') / 255.0)[None])
         row[..., 3] = na
     return out
 

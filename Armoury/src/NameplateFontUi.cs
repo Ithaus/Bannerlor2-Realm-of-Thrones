@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
@@ -147,8 +148,8 @@ namespace Armoury
             _at = Environment.TickCount;
             _rects.Clear();
             _on = false; _card = false;
-            if (Campaign.Current == null || !StylB299.IsB(MapBarSkin623.Wanted)) return;
-            if (Settings.Current != null && Settings.Current.GlobalSkin299 == 0) return;
+            if (Campaign.Current == null || !StylB299.IsB(MapBarSkin623.Wanted)) { ReleaseAll(); return; }
+            if (Settings.Current != null && Settings.Current.GlobalSkin299 == 0) { ReleaseAll(); return; }
             var ms = MapScreen.Instance;
             if (ms == null || !ReferenceEquals(TaleWorlds.ScreenSystem.ScreenManager.TopScreen, ms)) return;
             _on = true;
@@ -185,9 +186,9 @@ namespace Armoury
             try
             {
                 Refresh();
-                if (!_on) return;
                 var w = __instance as Widget;
-                if (w == null || !w.IsVisible) return;
+                if (w == null) return;
+                if (!_on || !w.IsVisible) { Release(w); return; }
                 float x, y, r, b;
                 if (!GlobalSkin299.RectOf(w, out x, out y, out r, out b)) return;
                 float cap = _card ? 0.5f : 1f;
@@ -196,8 +197,15 @@ namespace Armoury
                     var q = _rects[i];
                     if (x < q[2] && r > q[0] && y < q[3] && b > q[1]) { cap = 0f; break; }
                 }
-                if (cap >= 1f) return;
-                Cap(w, cap, 0);
+                if (cap >= 1f) { Release(w); return; }
+                List<Held> held;
+                if (!_held.TryGetValue(w, out held))
+                {
+                    if (_held.Count > 3000) _held.Clear();   // zabezpieczenie pamieci (tabliczki zyja z mapa)
+                    held = new List<Held>();
+                    _held[w] = held;
+                }
+                Cap(w, cap, 0, held);
             }
             catch (Exception e)
             {
@@ -207,17 +215,66 @@ namespace Armoury
             }
         }
 
-        private static void Cap(Widget w, float cap, int depth)
+        /// <summary>299r3 (recenzja): zapis alfy sprzed ograniczenia. Widzety, ktore gra co klatke liczy od biezacej wartosci (Lerp), wracaja same; pozostale
+        /// (alfa ustawiana przez gre rzadko albo wcale) - przy zdjeciu ograniczenia (tabliczka poza UI, karta zamknieta, inny styl paska, warstwa Off)
+        /// dostaja zapisana wartosc z powrotem, o ile od naszego zapisu nikt jej nie zmienil (biezaca = nasza).</summary>
+        private sealed class Held { internal Widget W; internal bool Brush; internal float Orig, Ours; }
+
+        private static readonly Dictionary<Widget, List<Held>> _held = new Dictionary<Widget, List<Held>>();
+
+        private static void Release(Widget plate)
+        {
+            List<Held> held;
+            if (_held.Count == 0 || !_held.TryGetValue(plate, out held)) return;
+            _held.Remove(plate);
+            foreach (var h in held)
+            {
+                try
+                {
+                    if (h.Brush)
+                    {
+                        var bw = (BrushWidget)h.W;
+                        var rb = bw.ReadOnlyBrush;
+                        if (rb != null && Math.Abs(rb.GlobalAlphaFactor - h.Ours) < 0.0001f) bw.Brush.GlobalAlphaFactor = h.Orig;
+                    }
+                    else if (Math.Abs(h.W.AlphaFactor - h.Ours) < 0.0001f) h.W.AlphaFactor = h.Orig;
+                }
+                catch { }
+            }
+        }
+
+        /// <summary>Wszystkie ograniczenia zdjete naraz (wylaczenie: poziom Off, inny styl paska) - z Refresh.</summary>
+        private static void ReleaseAll()
+        {
+            if (_held.Count == 0) return;
+            var keys = new List<Widget>(_held.Keys);
+            foreach (var k in keys) Release(k);
+            _held.Clear();
+        }
+
+        private static void Cap(Widget w, float cap, int depth, List<Held> held)
         {
             if (w == null || depth > 8) return;
             var bw = w as BrushWidget;
             if (bw != null)
             {
                 var rb = bw.ReadOnlyBrush;
-                if (rb != null && rb.GlobalAlphaFactor > cap) bw.Brush.GlobalAlphaFactor = cap;
+                if (rb != null && rb.GlobalAlphaFactor > cap) { Hold(held, w, true, rb.GlobalAlphaFactor, cap); bw.Brush.GlobalAlphaFactor = cap; }
             }
-            else if (w.AlphaFactor > cap) w.AlphaFactor = cap;
-            for (int i = 0; i < w.ChildCount; i++) Cap(w.GetChild(i), cap, depth + 1);
+            else if (w.AlphaFactor > cap) { Hold(held, w, false, w.AlphaFactor, cap); w.AlphaFactor = cap; }
+            for (int i = 0; i < w.ChildCount; i++) Cap(w.GetChild(i), cap, depth + 1, held);
+        }
+
+        private static void Hold(List<Held> held, Widget w, bool brush, float cur, float cap)
+        {
+            for (int i = 0; i < held.Count; i++)
+                if (ReferenceEquals(held[i].W, w) && held[i].Brush == brush)
+                {
+                    // gra zmienila wartosc po naszym ograniczeniu (np. Lerp w gore) - nowy oryginal = to, co gra chce teraz
+                    held[i].Orig = cur; held[i].Ours = cap;
+                    return;
+                }
+            held.Add(new Held { W = w, Brush = brush, Orig = cur, Ours = cap });
         }
     }
 }

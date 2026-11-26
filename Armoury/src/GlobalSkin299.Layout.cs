@@ -208,6 +208,51 @@ namespace Armoury
             if (_globalMovies.Count > 500) _globalMovies.Clear();
         }
 
+        // ------------------------------------------------------------ filmy poza ukladem (scalanie z innymi zespolami)
+        private static readonly HashSet<Widget> _skipMovies = new HashSet<Widget>();
+
+        /// <summary>299r3 (recenzja p. 7): skorka innego zespolu (bk-dipl, nowe-skorki, misja...) zglasza film, ktory uklada sama - pas akcji, arkusz
+        /// i tytuly go nie ruszaja (wywolanie w dowolnej chwili; juz przesuniety film - zmiany cofniete). Bez wywolania: film z widzetem o Id "Arm..."
+        /// albo z naszym sprite'em (kategoria arm*) tez pomijany.</summary>
+        internal static void SkipLayout(Widget movie)
+        {
+            if (movie == null) return;
+            _skipMovies.Add(movie);
+            if (_skipMovies.Count > 500) _skipMovies.Clear();
+            bool had = false;
+            for (int i = _lay.Count - 1; i >= 0; i--)
+            {
+                var r = _lay[i];
+                bool inside = false;
+                for (Widget p = r.W; p != null && !inside; p = p.ParentWidget) inside = ReferenceEquals(p, movie);
+                if (!inside) continue;
+                had = true;
+                try
+                {
+                    switch (r.Kind)
+                    {
+                        case 1: r.W.PositionXOffset = r.PX; r.W.PositionYOffset = r.PY; break;
+                        case 2: r.W.ExtendBottom = r.EB; break;
+                        case 3: foreach (var kv in r.Layers) kv.Key.ExtendBottom = kv.Value; break;
+                        case 4: if (r.W.ParentWidget != null) r.W.ParentWidget.RemoveChild(r.W); break;
+                    }
+                }
+                catch (Exception e) { Log.Error("GlobalSkin299.SkipLayout", e); }
+                _lay.RemoveAt(i);
+            }
+            if (had) Log.Info(P + "uklad: film " + MovieName(movie) + " zgloszony przez skorke ekranu - zmiany ukladu cofniete.");
+        }
+
+        /// <summary>Typy widzetow ustawianych co klatke wedlug pozycji w swiecie (tabliczki, znaczniki, celowniki) - film z nimi poza ukladem.</summary>
+        private static readonly string[] WorldPinned = { "Nameplate", "Marker", "Tracker", "Crosshair", "Indicator", "Compass", "Reticle" };
+
+        private static bool HudScreen()
+        {
+            var scr = ScreenManager.TopScreen;
+            string sn = scr != null ? scr.GetType().Name : "";
+            return sn.IndexOf("MapScreen", StringComparison.Ordinal) >= 0 || sn.IndexOf("Mission", StringComparison.Ordinal) >= 0;
+        }
+
         // ------------------------------------------------------------ (a) pas akcji, (c) tytuly i X, (b) arkusz
         private static readonly string[] ActionWords =
         {
@@ -277,8 +322,11 @@ namespace Armoury
             if (!Geo()) return;
             var a624 = ScreenSkin624.Active;
             if (a624 != Scr624.None && ScreenSkin624.SkinOn(a624)) return;
+            if (_skipMovies.Contains(movie)) return;
             var root = movie.ParentWidget;
             if (root == null) return;
+            bool global = _globalMovies.Contains(movie);
+            bool hud = !global && HudScreen();   // mapa i misja: tylko pas akcji i X (bez tytulow i arkusza); filmy z tabliczkami/znacznikami - wcale
             var ctx = movie.Context;
             float sc = ctx != null && ctx.Scale > 0.01f ? ctx.Scale : 1f;
             float SW = _sx(root), SH = _sy(root);
@@ -288,6 +336,8 @@ namespace Armoury
             var btns = new List<Box>();
             var closes = new List<Box>();
             var texts = new List<Box>();
+            var scrolls = new List<Box>();
+            Widget backdrop = null;
             var stack = new Stack<Widget>();
             stack.Push(movie);
             int n = 0;
@@ -298,6 +348,11 @@ namespace Armoury
                 n++;
                 var s = w.Sprite;
                 if (s != null && OurArt(s)) return;   // film z naszymi grafikami (karty, skorki per ekran) - uklad ich
+                if (!string.IsNullOrEmpty(w.Id) && w.Id.StartsWith("Arm", StringComparison.Ordinal)) return;   // prefab/widzet innego zespolu (Arm624Bk..., ArmParch...)
+                string tn = w.GetType().Name;
+                foreach (var wp in WorldPinned) if (tn.IndexOf(wp, StringComparison.Ordinal) >= 0) return;   // tabliczki, znaczniki - pozycja z ekranu
+                if (backdrop == null && tn == "ScreenBackgroundBrushWidget") backdrop = w;
+                if (tn.IndexOf("ScrollablePanel", StringComparison.Ordinal) >= 0) { var sb = BoxOf(w); if (sb.Wd > 100f * sc && sb.H > 100f * sc) scrolls.Add(sb); }
                 var bw = w as BrushWidget;
                 if (bw != null && !(w is TextWidget))
                 {
@@ -318,15 +373,16 @@ namespace Armoury
                     string tx = tw != null ? tw.Text : rt.Text;
                     if (!string.IsNullOrEmpty(tx)) texts.Add(bx);
                 }
-                else if (bx.Wd >= 150f * sc && bx.H >= 80f * sc && bx.Wd * bx.H < 0.85f * screenA && Drawn(w)) frames.Add(bx);
+                else if (bx.Wd >= 150f * sc && bx.H >= 80f * sc && bx.Wd * bx.H < 0.85f * screenA && bx.B < SH - 8f * sc && Drawn(w)) frames.Add(bx);
+                // ^ recenzja p. 4: oprawa dochodzaca do dolu ekranu (pas gradientu opcji 1920x150) to nie rama okna - przyciski jak na ekranie pelnym
                 for (int i = w.ChildCount - 1; i >= 0; i--) stack.Push(w.GetChild(i));
             }
             int moved = 0, ext = 0, titles = 0, xs = 0;
             ActionRows(btns, frames, sc, SH, ref moved, ref ext);
             Closes(closes, frames, sc, ref xs);
-            bool full = !_globalMovies.Contains(movie) && BoxOf(movie).Wd * BoxOf(movie).H >= 0.85f * screenA;
+            bool full = !global && !hud && BoxOf(movie).Wd * BoxOf(movie).H >= 0.85f * screenA;
             if (full) titles = Titles(texts, frames, sc, SW);
-            bool sheet = full && Sheet(movie, texts, sc, SW, SH);
+            bool sheet = full && Sheet(movie, backdrop, scrolls, texts, sc, SW, SH);
             if (moved + ext + titles + xs > 0 || sheet)
             {
                 _layLogs++;
@@ -433,36 +489,51 @@ namespace Armoury
             return k;
         }
 
-        /// <summary>(b) Ekrany opcji (gra, misja, scena) i MCM: arkusz skory B pod trescia (prostokat napisow + 32 px, najwyzej do 16 px od brzegow).</summary>
-        private static bool Sheet(Widget movie, List<Box> texts, float sc, float SW, float SH)
+        /// <summary>(b) Ekrany opcji (gra, misja, scena) i MCM: arkusz skory B pod trescia. Prostokat = panele przewijane (ScrollablePanel - lista opcji,
+        /// lista modow i opcje MCM) + 32 px, najwyzej do 16 px od brzegow; bez paneli przewijanych - napisy srodka ekranu (bez pasa tytulu/zakladek u gory
+        /// i pasa przyciskow u dolu). Arkusz wstawiony ZARAZ ZA tlem ekranu (ScreenBackgroundBrushWidget - nieprzezroczyste Standard.Background), w tym samym
+        /// rodzicu; bez tla - pierwsze dziecko filmu (recenzja p. 1: arkusz jako dziecko 0 filmu lezal pod tlem i byl niewidoczny).</summary>
+        private static bool Sheet(Widget movie, Widget backdrop, List<Box> scrolls, List<Box> texts, float sc, float SW, float SH)
         {
             var scr = ScreenManager.TopScreen;
             string sn = scr != null ? scr.GetType().Name : "";
             string mn = MovieName(movie);
             bool opt = sn.IndexOf("Option", StringComparison.OrdinalIgnoreCase) >= 0 || mn.IndexOf("Option", StringComparison.OrdinalIgnoreCase) >= 0;
-            if (!opt || texts.Count < 4 || _assets == null) return false;
+            if (!opt || _assets == null) return false;
             SpriteGeneric panel;
             if (!_assets.Own.TryGetValue(PanelSprite, out panel) || panel == null) return false;
-            for (int i = 0; i < movie.ChildCount; i++) { var c = movie.GetChild(i); if (c != null && c.Id == "Arm299Sheet") return false; }
+            var host = backdrop != null && backdrop.ParentWidget != null ? backdrop.ParentWidget : movie;
+            for (int i = 0; i < host.ChildCount; i++) { var c = host.GetChild(i); if (c != null && c.Id == "Arm299Sheet") return false; }
             float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
-            foreach (var t in texts)
+            foreach (var t in scrolls)
             {
-                if (t.Y < 0.08f * SH) continue;   // tytul i zakladki u gory - poza arkuszem
+                if (t.Wd * t.H > 0.92f * SW * SH) continue;   // panel przewijany calego ekranu - nie tresc
                 x0 = Math.Min(x0, t.X); y0 = Math.Min(y0, t.Y); x1 = Math.Max(x1, t.R); y1 = Math.Max(y1, t.B);
+            }
+            if (x0 >= x1 || y0 >= y1)
+            {
+                if (texts.Count < 4) return false;
+                foreach (var t in texts)
+                {
+                    if (t.Y < 0.10f * SH || t.B > 0.90f * SH) continue;   // tytul i zakladki u gory, przyciski i wersja u dolu - poza arkuszem
+                    x0 = Math.Min(x0, t.X); y0 = Math.Min(y0, t.Y); x1 = Math.Max(x1, t.R); y1 = Math.Max(y1, t.B);
+                }
             }
             if (x0 >= x1 || y0 >= y1) return false;
             float pad = 32f * sc, edge = 16f * sc;
             x0 = Math.Max(edge, x0 - pad); y0 = Math.Max(edge, y0 - pad); x1 = Math.Min(SW - edge, x1 + pad); y1 = Math.Min(SH - edge, y1 + pad);
-            var mb = BoxOf(movie);
+            if ((x1 - x0) * (y1 - y0) > 0.90f * SW * SH) return false;   // pokrylby caly ekran - bez arkusza
+            var hb = BoxOf(host);
             var sheet = new Widget(movie.Context)
             {
                 Id = "Arm299Sheet", DoNotAcceptEvents = true, Sprite = panel, Color = new Color(1f, 1f, 1f, 0.94f),
                 WidthSizePolicy = SizePolicy.Fixed, HeightSizePolicy = SizePolicy.Fixed,
                 SuggestedWidth = (x1 - x0) / sc, SuggestedHeight = (y1 - y0) / sc,
                 HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
-                MarginLeft = (x0 - mb.X) / sc, MarginTop = (y0 - mb.Y) / sc,
+                MarginLeft = (x0 - hb.X) / sc, MarginTop = (y0 - hb.Y) / sc,
             };
-            movie.AddChildAtIndex(sheet, 0);
+            int at = backdrop != null && ReferenceEquals(backdrop.ParentWidget, host) ? host.GetChildIndex(backdrop) + 1 : 0;
+            host.AddChildAtIndex(sheet, Math.Max(0, Math.Min(at, host.ChildCount)));
             _lay.Add(new LayRec { W = sheet, Kind = 4 });
             return true;
         }

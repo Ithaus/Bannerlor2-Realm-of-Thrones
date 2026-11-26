@@ -128,8 +128,8 @@ namespace Armoury
                         try { ApplyRules(m); } catch (Exception e) { Stumble("ApplyRules", e); }
                     }
                 }
-                // 299r3: uklad (pas akcji, arkusz, tytuly) po regule - ok. 0.45 s, uklad filmu policzony
-                if (_rulesOn && age >= 450 && !_laidMovies.Contains(m))
+                // 299r3: uklad (pas akcji, arkusz, tytuly) po regule - ok. 0.7 s (uklad filmu policzony, skorki innych zespolow zdazyly sie zalozyc)
+                if (_rulesOn && age >= 700 && !_laidMovies.Contains(m))
                 {
                     _laidMovies.Add(m);
                     try { ApplyLayout(m); } catch (Exception e) { Stumble("ApplyLayout", e); }

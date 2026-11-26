@@ -799,8 +799,43 @@ namespace Armoury
                 var s = Save(w, MCol);
                 var want = idx < n ? s.Col : new Color(s.Col.Red, s.Col.Green, s.Col.Blue, 0f);
                 if (w.Color != want) w.Color = want;
+                if ((list.Id == "AttackerPartyList" || list.Id == "DefenderArmyList") && !_centreRows.ContainsKey(row)) _centreRows[row] = new KeyValuePair<Widget, int>(list, n);
             }
             _slotTmp.Clear();
+            foreach (var kv in _centreRows) { try { CentreRow(kv.Key, kv.Value.Key, kv.Value.Value); } catch (Exception e) { Stumble("CentreRow", e); } }
+            _centreRows.Clear();
+        }
+
+        private static readonly Dictionary<Widget, KeyValuePair<Widget, int>> _centreRows = new Dictionary<Widget, KeyValuePair<Widget, int>>();
+
+        /// <summary>299r3 (R2-14, recenzja): spotkanie - widoczne ramki (pierwsze n slotow) i portrety listy wysrodkowane w rzedzie ramek: rzad i lista
+        /// przesuniete o (srodek rzedu - srodek n slotow) (PositionXOffset z zapisu; pomiar z ukladu poprzedniej klatki, roznica nie zalezy od przesuniecia
+        /// rzedu). n = 0 albo wszystkie - bez przesuniecia. Off - zapis oddaje polozenie gry.</summary>
+        private static void CentreRow(Widget row, Widget list, int n)
+        {
+            if (row == null || list == null) return;
+            int total = 0;
+            float sx0 = float.MaxValue, sx1 = float.MinValue;
+            for (int i = 0; i < row.ChildCount; i++)
+            {
+                var c = row.GetChild(i);
+                if (c == null) continue;
+                total++;
+                float x, y, r, b;
+                if (i < n && GlobalSkin299.RectOf(c, out x, out y, out r, out b)) { sx0 = Math.Min(sx0, x); sx1 = Math.Max(sx1, r); }
+            }
+            var rs = Save(row, MPos);
+            var ls = Save(list, MPos);
+            float dx = 0f;
+            float rx, ry, rr, rb;
+            if (n > 0 && n < total && sx1 > sx0 && GlobalSkin299.RectOf(row, out rx, out ry, out rr, out rb) && rr - rx > 1f)
+            {
+                float sc = row.Context != null && row.Context.Scale > 0.01f ? row.Context.Scale : 1f;
+                dx = (float)Math.Round(((rx + rr) * 0.5f - (sx0 + sx1) * 0.5f) / sc);
+            }
+            float rp = rs.PX + dx, lp = ls.PX + dx;
+            if (Math.Abs(row.PositionXOffset - rp) > 0.5f) row.PositionXOffset = rp;
+            if (Math.Abs(list.PositionXOffset - lp) > 0.5f) list.PositionXOffset = lp;
         }
 
         private const string SprSlot = "SPGeneral\\MapOverlay\\army_bar_portrait_slot";
@@ -1195,7 +1230,14 @@ namespace Armoury
             string cur = tw.Text ?? "";
             string[] rec;
             if (_names.TryGetValue(tw, out rec) && cur == rec[1]) return;
-            string shown = cur.Length > NameMaxChars ? cur.Substring(0, NameMaxChars - 2).TrimEnd() + "..." : cur;
+            // 299r3 (recenzja): limit znakow z szerokosci napisu (pomiar z ukladu, jednostki gry) i czcionki (sredni znak ok. 0,5 wysokosci czcionki)
+            int max = NameMaxChars;
+            float x, y, r, b;
+            var rb = tw.ReadOnlyBrush;
+            float fs = rb != null && rb.FontSize > 4 ? rb.FontSize : 16f;
+            float sc = tw.Context != null && tw.Context.Scale > 0.01f ? tw.Context.Scale : 1f;
+            if (tw.WidthSizePolicy != SizePolicy.CoverChildren && GlobalSkin299.RectOf(tw, out x, out y, out r, out b) && r - x > 20f * sc) max = Math.Max(6, (int)((r - x) / sc / (fs * 0.5f)));
+            string shown = cur.Length > max ? cur.Substring(0, max - 2).TrimEnd() + "..." : cur;
             _names[tw] = new[] { cur, shown };
             if (shown != cur) tw.Text = shown;
         }
