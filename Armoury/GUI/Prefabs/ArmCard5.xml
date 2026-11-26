@@ -36,6 +36,11 @@
               </Children>
             </Widget>
 
+            <!-- 299r4 (R3-69): znak instytucji w kartuszu (Card5/b emblem_*): Zelazny Bank, Qohor, korona (gracz bez herbu z godlem) -->
+            <Widget Id="A299:emblem_bank" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@BannerW" SuggestedHeight="@BannerH" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@BannerTop" DoNotAcceptEvents="true" IsVisible="@ShowEmblemBank" />
+            <Widget Id="A299:emblem_qohor" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@BannerW" SuggestedHeight="@BannerH" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@BannerTop" DoNotAcceptEvents="true" IsVisible="@ShowEmblemQohor" />
+            <Widget Id="A299:emblem_crown" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@BannerW" SuggestedHeight="@BannerH" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@BannerTop" DoNotAcceptEvents="true" IsVisible="@ShowEmblemCrown" />
+
             <!-- 622b: herb drugiej strony decyzji (Card5Ask karta decyzji) - prawy gorny rog pod wezlem, miedzy proporcem a brzegiem (podpis w tresci) -->
             <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="46" SuggestedHeight="52" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="50" MarginTop="@OtherTop" IsVisible="@ShowOther">
               <Children>
@@ -198,10 +203,10 @@
                                             <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="Fixed" SuggestedHeight="8" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF" IsVisible="@ShowPlusBar" />
                                           </Children>
                                         </Widget>
-                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="28" MarginRight="150" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="24" Brush.TextHorizontalAlignment="Left" Text="@Title" />
-                                        <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="146" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsPlain" />
-                                        <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="146" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#3F5F24FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsGain" />
-                                        <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="146" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#8A1A14FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsLoss" />
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="28" MarginRight="174" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="24" Brush.TextHorizontalAlignment="Left" Text="@Title" />
+                                        <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="170" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsPlain" />
+                                        <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="170" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#3F5F24FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsGain" />
+                                        <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="170" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#8A1A14FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Right" Text="@Value" IsVisible="@IsLoss" />
                                         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E1888" />
                                       </Children>
                                     </ButtonWidget>
@@ -264,6 +269,9 @@
                               </ItemTemplate>
                             </ListPanel>
 
+                            <!-- 299r4 (R3-73): skutki dwoch wyborow decyzji (wybory jako przyciski B na dole karty) -->
+                            <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="8" MarginBottom="6" MarginLeft="4" MarginRight="4" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A3A26FF" Brush.FontSize="17" Brush.TextHorizontalAlignment="Left" Text="@ChoiceNotes" IsVisible="@HasChoiceNotes" />
+
                             <!-- 623o: stopka dluzsza niz 3 linie - na koncu tresci -->
                             <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="10" MarginBottom="6" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@Footer" IsVisible="@FooterInBody" />
 
@@ -274,13 +282,13 @@
                   </Children>
                 </ScrollablePanel>
                 <!-- recenzja 299r3 (R2-64): maska zaniku 20 j. u dolu pola tresci, gdy tresc dluzsza niz pole (po przewinieciu bez ostrej krawedzi wiersza) -->
-                <Widget Id="A299:fade_b" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="20" VerticalAlignment="Bottom" MarginRight="22" DoNotAcceptEvents="true" IsVisible="@ShowFade299" />
+                <Widget Id="A299:fade_b" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="24" VerticalAlignment="Bottom" MarginRight="22" DoNotAcceptEvents="true" IsVisible="@ShowFade299" />
 
                 <ScrollbarWidget Id="VerticalScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="10" HorizontalAlignment="Right" VerticalAlignment="Top" AlignmentAxis="Vertical" Handle="VerticalScrollbarHandle" MaxValue="100" MinValue="0">
                   <Children>
                     <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="2" HorizontalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#4A2E1860" IsVisible="@NotB" />
                     <!-- 299r3 (R2-64): suwak B - skorzany tor i zelazna galka z nitem -->
-                    <Widget Id="A299:scroll_track" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="8" HorizontalAlignment="Center" DoNotAcceptEvents="true" IsVisible="@IsB" />
+                    <Widget Id="A299s9:scroll_track" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="10" HorizontalAlignment="Center" DoNotAcceptEvents="true" IsVisible="@IsB" />
                     <Widget Id="VerticalScrollbarHandle" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="8" SuggestedHeight="24" HorizontalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#4A2E18C0">
                       <Children>
                         <Widget Id="A299:scroll_knob" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="-4" MarginRight="-4" MarginTop="-4" MarginBottom="-4" DoNotAcceptEvents="true" />

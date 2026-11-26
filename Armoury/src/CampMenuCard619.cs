@@ -10,6 +10,7 @@ using TaleWorlds.CampaignSystem.Encounters;
 using TaleWorlds.CampaignSystem.GameMenus;
 using TaleWorlds.CampaignSystem.GameState;
 using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Siege;
 using TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu;
 using TaleWorlds.CampaignSystem.ViewModelCollection.Quests;
@@ -196,6 +197,7 @@ namespace Armoury
                 Sync(__instance);
                 bool mine = _vm != null && ReferenceEquals(_owner, __instance);
                 if (mine) { PlacementTick(__instance); FitLog623(__instance); Dress299Tick(__instance); }
+                if (mine && _vm != null && _vm.WaitTick299()) { _factsAt = Environment.TickCount; _dirty = false; }   // 299r4 (R3-74): zegar i pasek co takt
                 if (mine && _vm != null) MenuCard622.PausedText623(!_vm.IsLeft);   // 623s3: napis PAUSED gry nie na dolnych opcjach karty na srodku
                 // 622e: liczby po opcji/odswiezeniu najczesciej raz na sekunde (menu oczekiwania odswieza sie czesto) - nigdy co klatke
                 if (_dirty && mine && unchecked(Environment.TickCount - _factsAt) >= 1000)
@@ -608,7 +610,7 @@ namespace Armoury
             {
                 var now = CampaignTime.Now;
                 int h = now.GetHourOfDay;
-                bool night = now.IsNightTime;
+                bool night = MenuCard622.Night299(now, h);   // 299r4 (R3-74): ta sama noc co sen i musztra (21:00 to juz noc)
                 list.Add(new Card5RowVM("Hour", h.ToString("00", Inv) + ":00, " + (night ? "night" : "day"), Card5RowVM.Plain,
                     "The hour of the day. While you stay in camp time stands still - it moves only when you sleep, train or walk the camp."));
             }
@@ -778,6 +780,7 @@ namespace Armoury
         [DataSourceProperty] public Card5RowVM Right { get { return _r; } }
         [DataSourceProperty] public bool HasRight { get { return !string.IsNullOrEmpty(_r.Label); } }
         [DataSourceProperty] public float GapW { get { return 12f * _s; } }
+        [DataSourceProperty] public float CampRowH { get { return Card5RowVM.CampRowHeight; } }
     }
 
     internal sealed class CampCard5VM : ViewModel
@@ -827,7 +830,131 @@ namespace Armoury
         /// <summary>Recenzja 299r3 (R2-64): tresc dluzsza niz pole - maska zaniku 20 j. u dolu pola (fade_b), po przewinieciu wiersz nie konczy sie ostra krawedzia.</summary>
         [DataSourceProperty] public bool ShowFade299 { get { return _fade299; } }
 
-        private static readonly string[] BProps = { "IsB", "NotB", "ShowCrest", "CrestTop", "DividerTop", "PicShiftY", "ShowEngrPort", "ShowEngrArena" };
+        private static readonly string[] BProps = { "IsB", "NotB", "ShowCrest", "CrestTop", "DividerTop", "PicShiftY", "ShowEngrPort", "ShowEngrArena",
+                                                    "ShowEmblemCrown", "ShowEngr", "ShowPicture", "PicH", "PicEngrH", "MenuTextC", "MenuTextL", "ShowWaitCaption" };
+
+        // ------------------------------------------------------------ 299r4 (kryt-r3 R3-69, R3-71, R3-74, R3-75, R3-76)
+
+        private string _bannerCode;
+        /// <summary>R3-69: herb kartusza liczony od nowa przy kazdej zmianie liczb (zmiana menu w tym samym widoku: miasto -> port, oboz -> sen) -
+        /// dotad zostawal herb z chwili wczytania karty (Hook/Sweetport z herbem poprzedniej osady). Gracz bez herbu z godlem - znak korony.</summary>
+        private void RefreshCrest()
+        {
+            if (!_b || !_tall) return;
+            Banner nb = null;
+            try { string why; nb = CardDress299.ContextBanner(out why); } catch { nb = null; }
+            string code = nb != null ? nb.BannerCode : "";
+            if (_bannerCode != null && code == _bannerCode) return;
+            if (_bannerCode == null && _banner == null && code.Length == 0) { _bannerCode = ""; return; }
+            var old = _banner;
+            _banner = nb != null ? CardDress299.BannerVM(nb) : null;
+            _bannerCode = code;
+            try { if (old != null && !ReferenceEquals(old, _banner)) old.OnFinalize(); } catch { }
+            OnPropertyChanged("Banner"); OnPropertyChanged("ShowBanner"); OnPropertyChanged("ShowCrest"); OnPropertyChanged("ShowEmblemCrown");
+        }
+        [DataSourceProperty] public bool ShowEmblemCrown { get { return _b && _tall && _banner == null; } }
+
+        private string _engr;
+        /// <summary>R3-76: rycina sepia slotu obrazu wedlug rodzaju miejsca (arena, port, lochy, zaulek/karczma, twierdza, kryjowka, oboz; inaczej rodzaj
+        /// osady). Slot obrazu zawsze obecny - bez osady i bez obrazu menu rycina obozu.</summary>
+        private string EngrFor()
+        {
+            string m = _menuId ?? "";
+            Func<string, bool> has = delegate (string x) { return m.IndexOf(x, StringComparison.OrdinalIgnoreCase) >= 0; };
+            if (has("arena") || has("tournament")) return "arena";
+            if (has("dungeon") || has("prison")) return "dungeon";
+            if (m.StartsWith("port", StringComparison.OrdinalIgnoreCase) || has("_port") || has("harbour") || has("shipyard")) return "port";
+            if (has("backstreet") || has("tavern") || has("_inn")) return "tavern";
+            if (has("keep") || has("lords_hall") || has("lordshall")) return "keep";
+            if (has("hideout")) return "hideout";
+            if (has("camp") || has("sleep") || has("drill")) return "camp";
+            try
+            {
+                var s = Settlement.CurrentSettlement;
+                if (s != null)
+                {
+                    if (s.IsHideout) return "hideout";
+                    if (s.IsVillage) return "village";
+                    if (s.IsCastle) return "castle";
+                    if (s.IsTown) return "town";
+                }
+            }
+            catch { }
+            return "camp";
+        }
+        [DataSourceProperty] public bool ShowEngr { get { return _engr != null; } }
+        /// <summary>R3-71: obraz 72 j. przy wiecej niz 6 opcjach (lista ma miejsce), inaczej 104 j.</summary>
+        [DataSourceProperty] public float PicH { get { return _b && _tall ? (_options.Count > 6 ? 72f : 104f) : _picH; } }
+        /// <summary>Rycina 388 x 96 j. w proporcji, kadrowana do PicH.</summary>
+        [DataSourceProperty] public float PicEngrH { get { return _picW * 96f / 388f; } }
+
+        // R3-75: opis menu bez "(Undefined hideout type)"; R3-71: w B wyrownany do lewej
+        [DataSourceProperty] public string MenuText
+        {
+            get
+            {
+                string t = "";
+                try { t = _menu != null ? (_menu.ContextText ?? "") : ""; } catch { t = ""; }
+                return CleanText(t);
+            }
+        }
+        internal static string CleanText(string t)
+        {
+            if (string.IsNullOrEmpty(t)) return "";
+            int i = t.IndexOf("(Undefined", StringComparison.OrdinalIgnoreCase);
+            if (i >= 0)
+            {
+                int j = t.IndexOf(')', i);
+                if (j > i) t = (t.Substring(0, i) + t.Substring(j + 1)).Trim();
+            }
+            return t;
+        }
+        [DataSourceProperty] public bool MenuTextC { get { return !_b; } }
+        [DataSourceProperty] public bool MenuTextL { get { return _b; } }
+        public void ExecuteLink(string link) { try { if (_menu != null) _menu.ExecuteLink(link); } catch (Exception e) { Log.Error("CampCard5VM.ExecuteLink", e); } }
+        private void OnMenuProp(object s, PropertyChangedEventArgs e)
+        {
+            if (e != null && e.PropertyName == "ContextText") OnPropertyChanged("MenuText");
+        }
+
+        // R3-74: pasek menu oczekiwania - podpis z tej samej wartosci co pasek (Progress), zegar karty co takt
+        private string _waitCaption = "";
+        private int _hourSeen = -1;
+        [DataSourceProperty] public string WaitCaption { get { return _waitCaption; } }
+        [DataSourceProperty] public bool ShowWaitCaption { get { return _b && _waitCaption.Length > 0; } }
+        internal bool WaitTick299()
+        {
+            bool refreshed = false;
+            try
+            {
+                var pl = _menu != null ? _menu.ProgressItemList : null;
+                string cap = "";
+                if (pl != null && pl.Count > 0 && pl[0] != null)
+                {
+                    float v = Math.Max(0f, Math.Min(100f, pl[0].Progress));
+                    cap = v.ToString("0", CultureInfo.InvariantCulture) + "% done";
+                    int h = CampaignTime.Now.GetHourOfDay;
+                    if (h != _hourSeen) { if (_hourSeen >= 0) { RefreshFacts(); refreshed = true; } _hourSeen = h; }
+                }
+                if (cap != _waitCaption) { _waitCaption = cap; OnPropertyChanged("WaitCaption"); OnPropertyChanged("ShowWaitCaption"); }
+            }
+            catch { }
+            return refreshed;
+        }
+
+        /// <summary>R3-74: tytul kart oczekiwania (dotad pusty pas 60 j.): musztra, noc (w osadzie - jej nazwa), pusty tytul - nazwa osady albo oboz.</summary>
+        private string WaitTitle(string t)
+        {
+            try
+            {
+                var s = Settlement.CurrentSettlement;
+                if (_menuId == "arm_camp_drill_wait") return "Camp - Drill";
+                if (_menuId == "arm_sleep_wait") return (s != null && s.Name != null ? s.Name.ToString() : "Camp") + " - Night";
+                if (string.IsNullOrEmpty(t)) return s != null && s.Name != null ? s.Name.ToString() : (PartyWords.NoTroops ? "Your Camp" : "The Camp");
+            }
+            catch { }
+            return t;
+        }
 
         private CampOptionRowVM Row(GameMenuItemVM it)
         {
@@ -841,6 +968,7 @@ namespace Armoury
             _menu = menu; _sprite = sprite ?? ""; _banner = banner; _entry = entry; _menuId = menuId; _left = left; _tall = tall || left;
             Rebuild();
             if (_menu != null && _menu.ItemList != null) { _menu.ItemList.ListChanged += OnItems; _hooked = true; }
+            if (_menu != null) { try { _menu.PropertyChanged += OnMenuProp; } catch { } }
             Relayout();
             RefreshFacts();
         }
@@ -1002,6 +1130,7 @@ namespace Armoury
                         return;
                 }
                 if (_options.Count != src.Count) Rebuild();
+                OnPropertyChanged("PicH"); OnPropertyChanged("PicShiftY");   // 299r4 (R3-71): obraz nizszy przy dlugiej liscie
             }
             catch (Exception ex) { Log.Error("CampCard5VM.OnItems", ex); }
         }
@@ -1029,6 +1158,8 @@ namespace Armoury
             else for (int i = 0; i < _facts.Count; i += 2) _factPairs.Add(new CampFactPairVM(_facts[i], i + 1 < _facts.Count ? _facts[i + 1] : null, _s));
             try { _subtitle = _entry != null && _entry.Subtitle != null ? (_entry.Subtitle(_menuId, _menu) ?? "") : CampMenuCard619.DateText(); } catch { _subtitle = ""; }
             try { _title = _entry != null && _entry.Title != null ? (_entry.Title(_menuId, _menu) ?? "") : (PartyWords.NoTroops ? "Your Camp" : "The Camp"); } catch { _title = ""; }
+            if (_b && _tall) _title = WaitTitle(_title);   // 299r4 (R3-74)
+            RefreshCrest();                                 // 299r4 (R3-69)
             if (_tall && _b)
             {
                 _title = Fit(_title.ToUpperInvariant(), (int)(_titleW / 18f));   // 299r3 (R2-63): tytul wersalikami (szersze o ok. 20%)
@@ -1046,6 +1177,9 @@ namespace Armoury
             }
             try { _bg = _menu != null ? (_menu.Background ?? "") : ""; } catch { _bg = ""; }
             _bgReady = _entry != null && _entry.Picture && SpriteReady(_bg);
+            _engr = _b && _tall && CardArt299.Engraving(EngrFor()) != null ? EngrFor() : null;   // 299r4 (R3-76)
+            CardDress299.EngrKind = _engr;
+            OnPropertyChanged("ShowEngr"); OnPropertyChanged("PicH");
             OnPropertyChanged("Subtitle"); OnPropertyChanged("Title"); OnPropertyChanged("MenuBackground"); OnPropertyChanged("ShowPicture");
             OnPropertyChanged("ShowEngrPort"); OnPropertyChanged("ShowEngrArena"); OnPropertyChanged("PicShiftY");
             OnPropertyChanged("SubL"); OnPropertyChanged("SubM"); OnPropertyChanged("SubS"); OnPropertyChanged("ShowCrest");
@@ -1060,7 +1194,13 @@ namespace Armoury
             s = (s ?? "").Replace('\n', ' ');
             if (Card5.Lines(s, w, 18f) == 1) _subSize = 18;
             else if (Card5.Lines(s, w, 16f) == 1) _subSize = 16;
-            else { _subSize = 14; s = Fit(s, (int)(w / 7f * 0.92f)); }
+            else
+            {
+                // 299r4 (R3-75): podtytul nie mniejszy niz 16 - "Before the hideout - Year ..." bez daty (data jest na pasku mapy)
+                int k = s.IndexOf(" - ", StringComparison.Ordinal);
+                if (k > 0 && Card5.Lines(s.Substring(0, k), w, 16f) == 1) { s = s.Substring(0, k); _subSize = 16; }
+                else { _subSize = 16; s = Fit(s, (int)(w / 8f * 0.92f)); }
+            }
             OnPropertyChanged("SubL"); OnPropertyChanged("SubM"); OnPropertyChanged("SubS");
             return s;
         }
@@ -1079,15 +1219,15 @@ namespace Armoury
         [DataSourceProperty] public BannerImageIdentifierVM Banner { get { return _banner; } }
         [DataSourceProperty] public string Title { get { return _title; } }
         [DataSourceProperty] public string MenuBackground { get { return _bg; } }
-        [DataSourceProperty] public bool ShowPicture { get { return _bgReady; } }
+        [DataSourceProperty] public bool ShowPicture { get { return _bgReady && _engr == null; } }
         [DataSourceProperty] public bool IsB { get { return _b; } }
         [DataSourceProperty] public bool NotB { get { return !_b; } }
-        [DataSourceProperty] public bool ShowCrest { get { return _b && _tall && _banner != null; } }
+        [DataSourceProperty] public bool ShowCrest { get { return _b && _tall; } }   // 299r4 (R3-69): herb albo znak korony - nigdy pusty kartusz
         [DataSourceProperty] public float CrestTop { get { return 22f; } }
         [DataSourceProperty] public float DividerTop { get { return 210f; } }
         /// <summary>299r3 (R2-66): kadr obrazu menu do punktu ok. 62% wysokosci (nie srodek - wies to bylo niebo, zamek ciemna sciana): obraz w pasku
         /// przesuniety w gore o 12% nadmiaru.</summary>
-        [DataSourceProperty] public float PicShiftY { get { return _b ? -(PicInnerH - _picH) * 0.12f : 0f; } }
+        [DataSourceProperty] public float PicShiftY { get { return _b ? -(PicInnerH - PicH) * 0.12f : 0f; } }
         /// <summary>299r3 (R2-66): brak obrazu menu - rycina sepia (port: kotwica, arena: szranki) zamiast dziury.</summary>
         [DataSourceProperty] public bool ShowEngrPort { get { return _b && _tall && !_bgReady && _menuId != null && _menuId.IndexOf("port", StringComparison.OrdinalIgnoreCase) >= 0; } }
         [DataSourceProperty] public bool ShowEngrArena { get { return _b && _tall && !_bgReady && _menuId != null && _menuId.IndexOf("arena", StringComparison.OrdinalIgnoreCase) >= 0; } }
@@ -1122,7 +1262,6 @@ namespace Armoury
         [DataSourceProperty] public float GridW { get { return _gridW; } }
         [DataSourceProperty] public float CellW { get { return _cellW; } }
         [DataSourceProperty] public float PicW { get { return _picW; } }
-        [DataSourceProperty] public float PicH { get { return _picH; } }
         [DataSourceProperty] public float PicInnerH { get { return _picW * 891f / 493f; } }
         /// <summary>623a: uklad po lewej (mniejsze pismo tytulu i opcji, siatka lupu 6 kolumn, bez przyciemnienia mapy) albo na srodku (622).</summary>
         [DataSourceProperty] public bool IsLeft { get { return _left; } }
@@ -1146,6 +1285,8 @@ namespace Armoury
             foreach (var f in _facts) { try { f.OnFinalize(); } catch { } }
             try { if (_banner != null) _banner.OnFinalize(); } catch { }
             _banner = null;
+            try { if (_menu != null) _menu.PropertyChanged -= OnMenuProp; } catch { }
+            if (CardDress299.EngrKind == _engr) CardDress299.EngrKind = null;
         }
     }
 
@@ -1254,12 +1395,15 @@ namespace Armoury
         private void BChanged()
         {
             OnPropertyChanged("BPlain"); OnPropertyChanged("BLeave"); OnPropertyChanged("BHover"); OnPropertyChanged("BOff");
-            OnPropertyChanged("BBulletOn"); OnPropertyChanged("BBulletOff");
+            OnPropertyChanged("BBulletOn"); OnPropertyChanged("BBulletOff"); OnPropertyChanged("RowH");
         }
         [DataSourceProperty] public bool IsB { get { return _b; } }
         [DataSourceProperty] public bool NotB { get { return !_b; } }
-        [DataSourceProperty] public bool BPlain { get { return _b && ShowPlain && !_hover; } }
-        [DataSourceProperty] public bool BLeave { get { return _b && ShowLeave && !_hover; } }
+        // 299r4 (R3-73): czerwien tylko dla opcji niszczacych (atak, rabunek, egzekucja...) - wyjscie/powrot ("Stop waiting", "Back to town") zwykla czernia
+        [DataSourceProperty] public bool BPlain { get { return _b && En && !_hover && !Card5.Destructive(Text); } }
+        [DataSourceProperty] public bool BLeave { get { return _b && En && !_hover && Card5.Destructive(Text); } }
+        /// <summary>R3-73: wiersz B z tresci - 44 j. na jedna linie, +22 j. na kazda nastepna (punktor przy pierwszej linii, napis od gory).</summary>
+        [DataSourceProperty] public float RowH { get { return _b ? 44f + (Card5.Lines(Text, 290f, 18f) - 1) * 22f : 46f; } }
         [DataSourceProperty] public bool BHover { get { return _b && En && _hover; } }
         [DataSourceProperty] public bool BOff { get { return _b && !En; } }
         [DataSourceProperty] public bool BBulletOn { get { return _b && En; } }

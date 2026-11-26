@@ -66,7 +66,8 @@ namespace Armoury
 
         internal const float LeftX = 27f;           // menu gry: GameMenuParent MarginLeft 27
         internal const float LeftW = 500f;          // szerokosc karty po lewej (27 + 500 <= 560 - dziennik MapChatLog obok menu)
-        internal const float LeftDesignH = 880f;    // wysokosc pergaminu w jednostkach projektu (tools/raport618 style_heraldic_tall)
+        internal const float LeftDesignH = 880f;
+        internal const float BarTopB = 1015f;      // 299r4: gora dolnego paska mapy (j. ekranu 1080) - zdjecia foto-r3a/c    // wysokosc pergaminu w jednostkach projektu (tools/raport618 style_heraldic_tall)
 
         private static readonly string[] SkipPrefixes623 =
         {
@@ -134,6 +135,8 @@ namespace Armoury
             float top;
             if (ov == GameMenu.MenuOverlayType.Encounter) { h = 825f; top = 180.5f; }
             else { h = 891f; top = 114.5f; }
+            // 299r4 (R3-71): karta B po lewej konczy sie 24 j. nad gora dolnego paska mapy (ok. 1015 j. przy 1080) - dlugie listy maja zanik i suwak B
+            if (CardDress299.On) h = Math.Min(h, BarTopB - 24f - top);
             y = top - (1080f - h) / 2f;
         }
 

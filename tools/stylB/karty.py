@@ -402,6 +402,8 @@ def build(only=None):
         done.append(heraldic_tall(False, OUT_CARD))
         done.append(heraldic_tall(True, OUT_CARD))
         done.append(tip_paper(OUT_CARD))
+        import karty_b4   # 299r4 (R3-69/70/71/76/78): rama, cien, suwak, znaki i ryciny kart B w Card5/6_leather_iron/b
+        done += karty_b4.build()
     if not only or 'raport' in only:
         done.append(heraldic(False, False, OUT_REP))
         done.append(heraldic(True, False, OUT_REP))

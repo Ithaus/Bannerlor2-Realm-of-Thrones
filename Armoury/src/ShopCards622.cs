@@ -52,6 +52,7 @@ namespace Armoury
             public object Sel;               // wybrany wiersz (jeniec, kompania)
             public bool Ledger;              // 622d: karta pod kluczem LedgerCards622 (inaczej ShopCards622)
             public Action OnGone;            // 622d: karta zamknieta nie przyciskiem (zmiana menu, ekranu, ustapienie) - np. lektor plotek milknie
+            public TaleWorlds.CampaignSystem.Settlements.Settlement CrestPlace;   // 299r4 (R3-69): herb tej osady w kartuszu (rada miasta, pozyczka)
         }
 
         internal static bool KeyOn(Spec s) { return s != null && (s.Ledger ? LedgerOn : On); }
@@ -238,6 +239,7 @@ namespace Armoury
                 string date = "";
                 try { date = CampMenuCard619.DateText(); } catch { }
                 vm = new Card5VM(s.Title ?? "", s.Subtitle ?? date);
+                vm.CrestPlace = s.CrestPlace;   // 299r4 (R3-69)
                 if (s.Tabs != null && s.Tabs.Count > 0)
                 {
                     var spec = s;

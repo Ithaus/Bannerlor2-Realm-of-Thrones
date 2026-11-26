@@ -1,0 +1,186 @@
+{
+ "images": {
+  "card_frame": {
+   "desc": "R3-70: rama karty - zelazo 11 j. + mosiadz 3 j., kute naroza-liscie 56 j.; srodek przezroczysty (pergamin sheet_fill4k pod rama, inset 8 j.)",
+   "file": "card_frame.png",
+   "game_h": 144.0,
+   "game_w": 144.0,
+   "h": 288,
+   "md5": "9ed630da22eba2b1406c24c73728f7c5",
+   "nine": [
+    112,
+    112,
+    112,
+    112
+   ],
+   "w": 288
+  },
+  "card_shadow": {
+   "desc": "R3-70: cien karty 0/6 j., blur 18 j., alfa 0,55; pad 36 j.",
+   "file": "card_shadow.png",
+   "game_h": 104.0,
+   "game_w": 104.0,
+   "h": 208,
+   "md5": "9635c6280f8429515e6b09219b466f3a",
+   "nine": [
+    104,
+    104,
+    104,
+    104
+   ],
+   "w": 208
+  },
+  "emblem_bank": {
+   "desc": "R3-69: znak w kartuszu - bank",
+   "file": "emblem_bank.png",
+   "game_h": 67,
+   "game_w": 55,
+   "h": 268,
+   "md5": "a031b8e00c0395066be50a23d13a8097",
+   "w": 220
+  },
+  "emblem_crown": {
+   "desc": "R3-69: znak w kartuszu - crown",
+   "file": "emblem_crown.png",
+   "game_h": 67,
+   "game_w": 55,
+   "h": 268,
+   "md5": "eae0b1694c0afb2e7f9c387ab3f8b98c",
+   "w": 220
+  },
+  "emblem_qohor": {
+   "desc": "R3-69: znak w kartuszu - qohor",
+   "file": "emblem_qohor.png",
+   "game_h": 67,
+   "game_w": 55,
+   "h": 268,
+   "md5": "cc614076356c26677ff3e4c2200e3d64",
+   "w": 220
+  },
+  "engr_arena": {
+   "desc": "R3-76: rycina sepia - arena",
+   "file": "engr_arena.png",
+   "game_h": 96.0,
+   "game_w": 388.0,
+   "h": 192,
+   "md5": "759efb7b768356f5e88115466fbe4474",
+   "w": 776
+  },
+  "engr_camp": {
+   "desc": "R3-76: rycina sepia - camp",
+   "file": "engr_camp.png",
+   "game_h": 96.0,
+   "game_w": 388.0,
+   "h": 192,
+   "md5": "cf35b2990f6cb0b7c6704884d2159996",
+   "w": 776
+  },
+  "engr_castle": {
+   "desc": "R3-76: rycina sepia - castle",
+   "file": "engr_castle.png",
+   "game_h": 96.0,
+   "game_w": 388.0,
+   "h": 192,
+   "md5": "85fc08495aecdb4c69f3351aa3c43379",
+   "w": 776
+  },
+  "engr_dungeon": {
+   "desc": "R3-76: rycina sepia - dungeon",
+   "file": "engr_dungeon.png",
+   "game_h": 96.0,
+   "game_w": 388.0,
+   "h": 192,
+   "md5": "fe933c1b15eada7b1654f2daa656bb57",
+   "w": 776
+  },
+  "engr_hideout": {
+   "desc": "R3-76: rycina sepia - hideout",
+   "file": "engr_hideout.png",
+   "game_h": 96.0,
+   "game_w": 388.0,
+   "h": 192,
+   "md5": "b6355ebc127ac4f0b2e9c4268e69064d",
+   "w": 776
+  },
+  "engr_keep": {
+   "desc": "R3-76: rycina sepia - keep",
+   "file": "engr_keep.png",
+   "game_h": 96.0,
+   "game_w": 388.0,
+   "h": 192,
+   "md5": "343b014d0ad1b22f84d97e7de0f98e33",
+   "w": 776
+  },
+  "engr_port": {
+   "desc": "R3-76: rycina sepia - port",
+   "file": "engr_port.png",
+   "game_h": 96.0,
+   "game_w": 388.0,
+   "h": 192,
+   "md5": "5278a055245b28b432109221d826c7cb",
+   "w": 776
+  },
+  "engr_tavern": {
+   "desc": "R3-76: rycina sepia - tavern",
+   "file": "engr_tavern.png",
+   "game_h": 96.0,
+   "game_w": 388.0,
+   "h": 192,
+   "md5": "7b8ee666770f49309b00478aab77f2fb",
+   "w": 776
+  },
+  "engr_town": {
+   "desc": "R3-76: rycina sepia - town",
+   "file": "engr_town.png",
+   "game_h": 96.0,
+   "game_w": 388.0,
+   "h": 192,
+   "md5": "c9f321bff792e63f3061aca4e150aa2f",
+   "w": 776
+  },
+  "engr_village": {
+   "desc": "R3-76: rycina sepia - village",
+   "file": "engr_village.png",
+   "game_h": 96.0,
+   "game_w": 388.0,
+   "h": 192,
+   "md5": "8191ad536f9b5ee886b3176ce1e8c1d2",
+   "w": 776
+  },
+  "esc_arrow": {
+   "desc": "R3-78: mosiezny grot strzalki Esc",
+   "file": "esc_arrow.png",
+   "game_h": 16,
+   "game_w": 12,
+   "h": 32,
+   "md5": "238325baa0517dfe4bfc7e64067a7735",
+   "w": 24
+  },
+  "scroll_knob": {
+   "desc": "R3-71: mosiezna galka suwaka",
+   "file": "scroll_knob.png",
+   "game_h": 32,
+   "game_w": 16,
+   "h": 64,
+   "md5": "dd6e01e794f81d848519981998123b72",
+   "w": 32
+  },
+  "scroll_track": {
+   "desc": "R3-71: suwak B - zelazny rowek z mosieznymi okuciami (9-slice pionowy)",
+   "file": "scroll_track.png",
+   "game_h": 80,
+   "game_w": 10,
+   "h": 160,
+   "md5": "9795befa08556e14f8d5eabd1e806b96",
+   "nine": [
+    0,
+    0,
+    18,
+    18
+   ],
+   "w": 20
+  }
+ },
+ "ppu": 2,
+ "version": 1
+}

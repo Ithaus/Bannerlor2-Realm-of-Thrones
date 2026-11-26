@@ -40,6 +40,7 @@ namespace Armoury
             return new ShopCards622.Spec
             {
                 Key = ShopCards622.KeyPrefix + "dlugi-rady", Title = "The council's debts", Subtitle = st != null ? NameOf(st) : null, Pause = true,
+                CrestPlace = st,   // 299r4 (R3-69): herb miasta, ktorego rada jest winna (nie osady, w ktorej stoisz)
                 Fill = delegate (Card5VM vm, ShopCards622.Spec s) { FillDebt622(vm, s, st); }
             };
         }

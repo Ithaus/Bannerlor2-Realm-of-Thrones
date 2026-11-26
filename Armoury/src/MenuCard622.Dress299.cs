@@ -66,8 +66,13 @@ namespace Armoury
             }
         }
 
+        private static bool _ownFrameLogged;
+        /// <summary>299r4 (R3-76): rodzaj ryciny karty menu (village, castle, ...) - jedna karta menu naraz.</summary>
+        internal static string EngrKind;
+
         internal static void GameEnd()
         {
+            CardArt299.GameEnd();
             _orig = new ConditionalWeakTable<Widget, Sprite>();
             if (_a != null) { try { _a.Drop(); } catch { } _a = null; }
             _state = 0;
@@ -101,12 +106,19 @@ namespace Armoury
             // widzety bez wiazania IsVisible: A299off - wyglad 623 (schowany w B), A299on - tylko w B
             if (id == "A299off") { if (w.IsVisible != (a == null)) w.IsVisible = a == null; return; }
             if (id == "A299on") { if (w.IsVisible != (a != null)) w.IsVisible = a != null; return; }
+            // 299r4 (R3-76): slot ryciny karty menu - obrazek wedlug rodzaju miejsca (EngrKind ustawia CampCard5VM)
+            if (id == "A299e:menu")
+            {
+                Sprite e = a != null ? CardArt299.Engraving(EngrKind) : null;
+                if (!ReferenceEquals(w.Sprite, e)) w.Sprite = e;
+                return;
+            }
             int c = id.IndexOf(':');
             if (c < 0) return;
             string kind = id.Substring(0, c), art = id.Substring(c + 1);
             if (kind == "A299")
             {
-                Sprite s = a != null ? a.Get(art) : null;
+                Sprite s = a != null ? (CardArt299.Get(art) ?? a.Get(art)) : null;   // 299r4: grafika kart B (Card5/b) przed Ekrany624
                 if (!ReferenceEquals(w.Sprite, s)) w.Sprite = s;
                 return;
             }
@@ -151,7 +163,8 @@ namespace Armoury
             if (fr != null && sh != null) return;
             if (sh == null)
             {
-                sh = Build(a, box.Context, "frame_b_shadow");
+                // 299r4 (R3-70): cien karty 0/6 j., blur 18 j., alfa 0,55 z Card5/b (zapas: frame_b_shadow Ekrany624)
+                sh = CardArt299.Build9(box.Context, "card_shadow", null, -1f) ?? Build(a, box.Context, "frame_b_shadow");
                 if (sh != null)
                 {
                     sh.Id = Ours + "shadow";
@@ -162,7 +175,11 @@ namespace Armoury
             }
             if (fr == null)
             {
-                fr = Build(a, box.Context, "frame_b");
+                // 299r4 (R3-70): rama karty card_frame (zelazo 11 j. + mosiadz 3 j., kute naroza-liscie 56 j.) z tym samym pergaminem 4K
+                // (sheet_fill4k Ekrany624 - jeden plik pergaminu dla kart i ekranow); brak pliku - rama frame_b z 299r3
+                fr = CardArt299.Build9(box.Context, "card_frame", a.Crop("sheet_fill4k"), CardArt299.FrameInset);
+                if (fr != null) { if (!_ownFrameLogged) { _ownFrameLogged = true; Log.Info(P + "299r4: rama card_frame (Card5/b) z pergaminem sheet_fill4k i cieniem card_shadow."); } }
+                else fr = Build(a, box.Context, "frame_b");
                 if (fr == null) { Log.Info(P + "brak obrazka frame_b - karta bez ramy B."); return; }
                 fr.Id = Ours + "frame";
                 fr.WidthSizePolicy = SizePolicy.StretchToParent; fr.HeightSizePolicy = SizePolicy.StretchToParent;
@@ -183,6 +200,8 @@ namespace Armoury
         internal static Widget Build(ScreenSkinAssets624 a, UIContext ctx, string art)
         {
             if (a == null || ctx == null) return null;
+            var own = CardArt299.Build9(ctx, art, null, -1f);   // 299r4: suwak B i inne 9-slice kart z Card5/b
+            if (own != null) return own;
             float l, r, t, b;
             var n9 = a.Nine(art, out l, out r, out t, out b);
             Widget w = null;
@@ -263,24 +282,31 @@ namespace Armoury
 
         // ------------------------------------------------------------ R2-63: herb w kartuszu
 
-        /// <summary>R2-63: herb do kartusza karty z kontekstu: osada (wlasciciel), spotkanie (przywodca partii; bandyci - herb ich frakcji/kultury), niewola
-        /// (porywacze), brak - gracz. null - brak herbu (wtedy pergamin z wilkiem).</summary>
+        /// <summary>R2-63 / 299r4 (R3-69): herb do kartusza karty z kontekstu. Kolejnosc: niewola (porywacze), osada (biezaca albo osada spotkania:
+        /// kryjowka - herb bandytow jej kultury, inna - Settlement.OwnerClan.Banner), spotkana partia (przywodca; bandyci - herb frakcji), gracz
+        /// (oboz, sen, widoki paska). Herb bez godla (sam kolor tla - "pusty bordowy proporzec" biegu A) zastapiony herbem krolestwa tego rodu;
+        /// bez godla i krolestwa - null (wolajacy stawia znak korony emblem_crown). null - brak herbu.</summary>
         internal static Banner ContextBanner(out string why)
         {
             why = "gracz";
             Banner b = null;
             try
             {
-                var s = Settlement.CurrentSettlement;
-                if (s != null)
-                {
-                    var oc = s.OwnerClan;
-                    if (oc != null && oc.Banner != null) { b = oc.Banner; why = "wlasciciel osady " + s.Name; }
-                }
-                if (b == null && PlayerCaptivity.IsCaptive && PlayerCaptivity.CaptorParty != null)
+                if (PlayerCaptivity.IsCaptive && PlayerCaptivity.CaptorParty != null)
                 {
                     b = PartyBanner(PlayerCaptivity.CaptorParty);
                     if (b != null) why = "porywacze";
+                }
+                Settlement s = null;
+                if (b == null)
+                {
+                    s = Settlement.CurrentSettlement;
+                    if (s == null && PlayerEncounter.Current != null) { try { s = PlayerEncounter.EncounterSettlement; } catch { s = null; } }
+                }
+                if (s != null)
+                {
+                    b = PlaceBanner(s);
+                    if (b != null) why = (s.IsHideout ? "bandyci kryjowki " : "wlasciciel osady ") + s.Name;
                 }
                 if (b == null && PlayerEncounter.Current != null && PlayerEncounter.EncounteredParty != null)
                 {
@@ -292,18 +318,75 @@ namespace Armoury
             if (b == null)
             {
                 why = "gracz";
-                b = Clan.PlayerClan != null ? Clan.PlayerClan.Banner : null;
+                b = PlayerBanner();
             }
-            return b != null && !string.IsNullOrEmpty(b.BannerCode) ? b : null;
+            return Usable(b) ? b : null;
+        }
+
+        /// <summary>299r4: herb osady - kryjowka: herb bandytow jej kultury (inaczej pierwszych bandytow z herbem); osada: herb wlasciciela,
+        /// a gdy bez godla - herb jego krolestwa.</summary>
+        internal static Banner PlaceBanner(Settlement s)
+        {
+            if (s == null) return null;
+            try
+            {
+                if (s.IsHideout)
+                {
+                    Banner any = null;
+                    foreach (var k in Clan.BanditFactions)
+                    {
+                        if (k == null || !Usable(k.Banner)) continue;
+                        if (any == null) any = k.Banner;
+                        if (s.Culture != null && k.Culture == s.Culture) return k.Banner;
+                    }
+                    return any;
+                }
+                var oc = s.OwnerClan;
+                if (oc == null) return null;
+                if (HasSigil(oc.Banner)) return oc.Banner;
+                var kd = oc.Kingdom;
+                if (kd != null && HasSigil(kd.Banner)) return kd.Banner;
+                return Usable(oc.Banner) ? oc.Banner : null;
+            }
+            catch (Exception e) { Log.Error("CardDress299.PlaceBanner", e); return null; }
+        }
+
+        /// <summary>299r4: herb gracza z godlem (rod, potem krolestwo); null - rod bez godla i bez krolestwa z godlem (karta stawia znak korony).</summary>
+        internal static Banner PlayerBanner()
+        {
+            try
+            {
+                var c = Clan.PlayerClan;
+                if (c == null) return null;
+                if (HasSigil(c.Banner)) return c.Banner;
+                var kd = c.Kingdom;
+                if (kd != null && HasSigil(kd.Banner)) return kd.Banner;
+            }
+            catch (Exception e) { Log.Error("CardDress299.PlayerBanner", e); }
+            return null;
+        }
+
+        private static bool Usable(Banner b) { return b != null && !string.IsNullOrEmpty(b.BannerCode); }
+
+        /// <summary>299r4 (R3-69): herb ma godlo (poza tlem co najmniej jedna warstwa) - sam kolor tla w kartuszu to "pusty proporzec".</summary>
+        internal static bool HasSigil(Banner b)
+        {
+            if (!Usable(b)) return false;
+            try { var l = b.BannerDataList; return l != null && l.Count > 1; }
+            catch { return true; }
         }
 
         private static Banner PartyBanner(PartyBase p)
         {
             if (p == null) return null;
             var lh = p.LeaderHero;
-            if (lh != null && lh.Clan != null && lh.Clan.Banner != null) return lh.Clan.Banner;
+            if (lh != null && lh.Clan != null && Usable(lh.Clan.Banner))
+            {
+                if (HasSigil(lh.Clan.Banner) || lh.Clan.Kingdom == null || !HasSigil(lh.Clan.Kingdom.Banner)) return lh.Clan.Banner;
+                return lh.Clan.Kingdom.Banner;
+            }
             var f = p.MapFaction;   // bandyci, Inni, frakcje bez przywodcy - herb frakcji (klan bandytow ma herb kultury)
-            if (f != null && f.Banner != null) return f.Banner;
+            if (f != null && Usable(f.Banner)) return f.Banner;
             return null;
         }
 
@@ -316,6 +399,38 @@ namespace Armoury
                 return b != null ? new BannerImageIdentifierVM(b, true) : null;
             }
             catch (Exception e) { Log.Error("CardDress299.ContextBannerVM", e); return null; }
+        }
+
+        internal static BannerImageIdentifierVM BannerVM(Banner b)
+        {
+            try { return Usable(b) ? new BannerImageIdentifierVM(b, true) : null; }
+            catch (Exception e) { Log.Error("CardDress299.BannerVM", e); return null; }
+        }
+
+        /// <summary>299r4 (R3-69): znak instytucji karty z klucza (Card5.Open): Zelazny Bank - "bank", Mistrzowie z Qohoru - "qohor"; kryjowka
+        /// i rada miasta maja herb (BannerFor / Card5VM.CrestPlace), nie znak. null - herb z kontekstu.</summary>
+        internal static string EmblemFor(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return null;
+            if (key.IndexOf("bank", StringComparison.OrdinalIgnoreCase) >= 0) return "bank";
+            if (key.IndexOf("qohor", StringComparison.OrdinalIgnoreCase) >= 0) return "qohor";
+            return null;
+        }
+
+        /// <summary>299r4 (R3-69): herb karty z klucza, gdy nie z kontekstu: kryjowka - bandyci (osada kryjowki: biezaca albo spotkania;
+        /// inaczej herb pierwszych bandytow z godlem). null - herb z kontekstu.</summary>
+        internal static Banner BannerFor(string key)
+        {
+            if (string.IsNullOrEmpty(key) || key.IndexOf("kryjowka", StringComparison.OrdinalIgnoreCase) < 0) return null;
+            try
+            {
+                Settlement s = Settlement.CurrentSettlement;
+                if ((s == null || !s.IsHideout) && PlayerEncounter.Current != null) { try { s = PlayerEncounter.EncounterSettlement; } catch { s = null; } }
+                if (s != null && s.IsHideout) return PlaceBanner(s);
+                foreach (var k in Clan.BanditFactions) if (k != null && HasSigil(k.Banner)) return k.Banner;
+            }
+            catch (Exception e) { Log.Error("CardDress299.BannerFor", e); }
+            return null;
         }
     }
 }

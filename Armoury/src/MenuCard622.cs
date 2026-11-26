@@ -312,8 +312,15 @@ namespace Armoury
             Add(list, "Hour", delegate
             {
                 var now = CampaignTime.Now;
-                return new Card5RowVM("Hour", now.GetHourOfDay.ToString("00", Inv) + ":00, " + (now.IsNightTime ? "night" : "day"), Card5RowVM.Plain, "The hour of the day.");
+                return new Card5RowVM("Hour", now.GetHourOfDay.ToString("00", Inv) + ":00, " + (Night299(now, now.GetHourOfDay) ? "night" : "day"), Card5RowVM.Plain, "The hour of the day.");
             });
+        }
+
+        /// <summary>299r4 (R3-74: "Hour 21:00, day" przy menu snu): noc = noc gry (CampaignTime.IsNightTime) albo godzina snu moda (NightRest/CampDrill -
+        /// od zmierzchu 21:00 do switu), zeby karta nie przeczyla tekstowi menu.</summary>
+        internal static bool Night299(CampaignTime now, int h)
+        {
+            try { return now.IsNightTime || !CampDrill.DayHour(h); } catch { return now.IsNightTime; }
         }
 
         private static void PartyRows(List<Card5RowVM> list, bool food)

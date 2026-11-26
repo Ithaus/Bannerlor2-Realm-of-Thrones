@@ -10,7 +10,7 @@
     <!-- 299r3 (R2-65): w stylu B przyciski z zestawu B (CardDress299 - grafika Ekrany624/6_leather_iron): glowny (Enter) - mosiezna tabliczka z ciemnym
          grawerem, Cancel (Esc) - bordowa skora w mosiadzu, wtorny - skora w mosiadzu (jasny napis), wylaczony - przygaszona skora; hover - jasniejszy wariant.
          Styl inny niz B - wyglad 623 (grupy NotB). -->
-    <ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="190" HeightSizePolicy="Fixed" SuggestedHeight="@BarHeight" MarginLeft="6" MarginRight="6" DoNotPassEventsToChildren="true" Command.Click="ExecuteClick" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd">
+    <ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="200" HeightSizePolicy="Fixed" SuggestedHeight="@BarHeight" MarginLeft="6" MarginRight="6" DoNotPassEventsToChildren="true" Command.Click="ExecuteClick" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd">
       <Children>
         <Widget Id="A299s3:btn_b_main_normal" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@BMain" />
         <Widget Id="A299s3:btn_b_main_hover" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@BHoverMain" />

@@ -25,6 +25,8 @@
             <Widget Id="A299:crest_mount" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="84" SuggestedHeight="101" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="22" DoNotAcceptEvents="true" IsVisible="@ShowCrest" />
             <Widget Id="A299:divider_ink" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="240" SuggestedHeight="12" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="204" DoNotAcceptEvents="true" IsVisible="@IsB" />
 
+            <!-- 299r4 (R3-78): gracz bez herbu z godlem - znak korony w kartuszu -->
+            <Widget Id="A299:emblem_crown" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="55" SuggestedHeight="67" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@BannerTop" DoNotAcceptEvents="true" IsVisible="@ShowEmblemCrown" />
             <!-- herb rodu gracza pod drazkiem tekstury (B: w kartuszu) -->
             <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="55" SuggestedHeight="67" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@BannerTop" IsVisible="@ShowBanner">
               <Children>
@@ -54,7 +56,13 @@
                                          A299off - wyglad 623 schowany kodem (CardDress299), A299on - pokazany tylko w B -->
                                     <Widget Id="A299s3:btn_parch_normal" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsHidden="@IsDisabled" />
                                     <Widget Id="A299s3:btn_parch_disabled" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="@IsDisabled" />
-                                    <TextWidget Id="A299on" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="24" MarginRight="24" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#EAD6A2FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Center" Text="@ActionText" IsVisible="false" />
+                                    <!-- 299r4 (R3-78): napis B - wlaczony jasny, wylaczony (IsDisabled gry) wyraznie przygaszony; aktywne pozycje maja pelna skore -->
+                                    <Widget Id="A299on" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="false">
+                                      <Children>
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="24" MarginRight="24" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#F0DDAAFF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Center" Text="@ActionText" IsHidden="@IsDisabled" />
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="24" MarginRight="24" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#8C7C62B0" Brush.FontSize="22" Brush.TextHorizontalAlignment="Center" Text="@ActionText" IsVisible="@IsDisabled" />
+                                      </Children>
+                                    </Widget>
                                     <BrushWidget Id="A299off" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Top" Brush="ArmEsc623.Frame" />
                                     <BrushWidget Id="A299off" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Bottom" Brush="ArmEsc623.Frame" />
                                     <BrushWidget Id="A299off" WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Brush="ArmEsc623.Frame" />
@@ -116,13 +124,14 @@
                 <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="36" SuggestedHeight="36" HorizontalAlignment="Left" VerticalAlignment="Center" DoNotPassEventsToChildren="true" Command.Click="ExecutePreviousTip" IsVisible="@NavigationButtonsEnabled">
                   <Children>
                     <Widget Id="A299:key_plate" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" />
-                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#EAD6A2FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Center" Text="&lt;" />
+                    <!-- 299r4 (R3-78): mosiezny grot (Card5/b esc_arrow) zamiast czarnego znaku -->
+                    <Widget Id="A299:esc_arrow" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="12" SuggestedHeight="16" HorizontalAlignment="Center" VerticalAlignment="Center" HorizontalFlip="true" DoNotAcceptEvents="true" />
                   </Children>
                 </ButtonWidget>
                 <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="36" SuggestedHeight="36" HorizontalAlignment="Right" VerticalAlignment="Center" DoNotPassEventsToChildren="true" Command.Click="ExecuteNextTip" IsVisible="@NavigationButtonsEnabled">
                   <Children>
                     <Widget Id="A299:key_plate" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" />
-                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#EAD6A2FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Center" Text="&gt;" />
+                    <Widget Id="A299:esc_arrow" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="12" SuggestedHeight="16" HorizontalAlignment="Center" VerticalAlignment="Center" DoNotAcceptEvents="true" />
                   </Children>
                 </ButtonWidget>
               </Children>

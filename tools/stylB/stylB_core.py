@@ -1508,3 +1508,24 @@ def pic_frame(n=96, iron=4, brass_w=4, inner=8, seed=9):
     a = np.clip(1 - np.clip(d, 0, None) / inner, 0, 1) ** 1.8 * 0.60 * (d >= 0)
     sh = rgba_col(hexc('#0a0604'), a.astype(np.float32))
     return over(sh, fr)
+
+
+# ---------------------------------------------------------------- 299r4 (kryt-r3 R3-70): JEDEN PERGAMIN
+# Karty B (Card5/b card_frame), ekrany 624 i arkusze biora pergamin z jednego pliku Ekrany624/6_leather_iron/sheet_fill4k.png = parchment(3840, 2160, 3)
+# (ekrany.py FILL4K). Generatory nakladek (gora.py, pasek_rodzina.py) moga wziac TEN SAM pergamin wycinkiem: pergamin_wspolny(w, h, x0, y0) -
+# kawalek 4K od (x0, y0) px (zawijany), bez nowego ziarna; wynik RGB 0..255 jak parchment().
+_PERG4K = None
+
+
+def pergamin_wspolny(w, h, x0=0, y0=0):
+    global _PERG4K
+    if _PERG4K is None:
+        p = os.path.join(IMAGES, 'Ekrany624', STYLE_DIR, 'sheet_fill4k.png')
+        if os.path.exists(p):
+            _PERG4K = F(Image.open(p).convert('RGB'))
+        else:
+            _PERG4K = parchment(3840, 2160, 3)
+    H, W = _PERG4K.shape[:2]
+    yy = (np.arange(h) + y0) % H
+    xx = (np.arange(w) + x0) % W
+    return _PERG4K[yy][:, xx].astype(np.float32)

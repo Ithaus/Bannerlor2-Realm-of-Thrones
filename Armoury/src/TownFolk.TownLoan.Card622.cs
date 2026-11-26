@@ -33,7 +33,9 @@ namespace Armoury
         internal static ShopCards622.Spec TlLedgerSpec622(Settlement st, int tab)
         {
             string title = st != null ? TlWho(st) : "Town loan";
-            return ShopCards622.Ledger("pozyczka-miasta", title, tab, delegate { return TlLedger622(st); }, null, null, true);
+            var sp = ShopCards622.Ledger("pozyczka-miasta", title, tab, delegate { return TlLedger622(st); }, null, null, true);
+            sp.CrestPlace = st;   // 299r4 (R3-69): herb miasta/zamku pozyczki
+            return sp;
         }
 
         /// <summary>Osada do zdjecia autotestu: wlasne miasto/zamek gracza z kiesa ludu albo osada, ktorej gracz jest winien (null - brak).</summary>
