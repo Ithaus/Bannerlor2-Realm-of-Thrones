@@ -246,9 +246,21 @@ namespace Armoury
                     {
                         var b = r.OwnBrush(bw);
                         if (b == null) break;
-                        Scr624Ctx.LayerSprite(b, "Default", Spr("order_tile_sel"), true);
+                        // r4b: obrazek w proporcjach karty (137x229 j. z Extend 3 j.) - kwadrat order_tile_sel rozciagniety dawal grubsza rame u gory i dolu
+                        Scr624Ctx.LayerSprite(b, "Default", Spr("card_hl") ?? Spr("order_tile_sel"), true);
                         foreach (var st in b.Styles)
                             foreach (var l in st.GetLayers()) if (l != null) { l.ColorFactor = 1f; l.AlphaFactor = 0.9f; l.Color = Color.White; }
+                        break;
+                    }
+                    case "Order.Transfer.Card.Background":
+                    {
+                        // r4b: karta okna przenoszenia wojska - ciemna skora (podpisy w kosci jak poza karta), wybrana - mosiezna obwodka
+                        var b = r.OwnBrush(bw);
+                        if (b == null) break;
+                        Scr624Ctx.LayerSprite(b, "Default", Spr("troop_card_off"), true);
+                        Scr624Ctx.LayerSprite(b, "Selected", Spr("troop_card_off_sel") ?? Spr("troop_card_off"), true);
+                        Scr624Ctx.LayerSprite(b, "Disabled", Spr("troop_card_off"), true);
+                        Opaque(b);
                         break;
                     }
                     case "Order.Card.Captain.Frame":

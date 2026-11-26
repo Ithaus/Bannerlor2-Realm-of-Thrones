@@ -205,7 +205,7 @@ namespace Armoury
                 v.Mark = null; v.Layer = null; v.Logged = false;
             }
             ForgetHud(); ForgetBoard(); ForgetDeploy(); ForgetOrder();
-            _kind.Clear();
+            _kind.Clear(); _noneUntil.Clear();
             try { RbmOff(why); } catch (Exception e) { Log.Error("Skin299Mission.RbmOff", e); }
         }
 
@@ -214,6 +214,10 @@ namespace Armoury
         // 299r4 R3-24: rodzaje korzeni prefabow (klasyfikacja raz na korzen - zestaw dzieci filmu staly)
         private const int KNone = 0, KHud = 1, KArmor = 2, KFeed = 3, KBoard = 4, KDeploy = 5, KOrder = 6, KCount = 7;
         private static readonly Dictionary<Widget, int> _kind = new Dictionary<Widget, int>();
+        // r4b (recenzja: KNone zapamietane na cala misje): korzen bez rozpoznanego widoku sprawdzany ponownie co 2 s (listy panelu rozkazow
+        // i innych filmow wypelniaja sie po utworzeniu filmu); tu czas misji, po ktorym wolno znow klasyfikowac
+        private static readonly Dictionary<Widget, float> _noneUntil = new Dictionary<Widget, float>();
+        private const float NoneRecheck = 2f;
         private static readonly Widget[] _found = new Widget[KCount];
         private static readonly GauntletLayer[] _foundLayer = new GauntletLayer[KCount];
         private static readonly List<Widget> _cls = new List<Widget>();
@@ -228,7 +232,7 @@ namespace Armoury
         private static void Discover(ScreenBase top)
         {
             for (int i = 0; i < KCount; i++) { _found[i] = null; _foundLayer[i] = null; }
-            if (_kind.Count > 256) _kind.Clear();
+            if (_kind.Count > 256) { _kind.Clear(); _noneUntil.Clear(); }
             var ls = top != null ? top.Layers : null;
             if (ls != null)
                 for (int i = 0; i < ls.Count; i++)
@@ -280,7 +284,13 @@ namespace Armoury
         private static void Found(Widget w, GauntletLayer g)
         {
             int k;
-            if (!_kind.TryGetValue(w, out k)) { k = Classify(w); _kind[w] = k; }
+            float until;
+            if (!_kind.TryGetValue(w, out k) || (k == KNone && _noneUntil.TryGetValue(w, out until) && _missionAge >= until))
+            {
+                k = Classify(w);
+                _kind[w] = k;
+                if (k == KNone) _noneUntil[w] = _missionAge + NoneRecheck; else _noneUntil.Remove(w);
+            }
             if (k != KNone && _found[k] == null) { _found[k] = w; _foundLayer[k] = g; }
         }
 

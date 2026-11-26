@@ -324,6 +324,22 @@
    "game_h": 223,
    "desc": "299r4: karta formacji panelu rozkazow bez wojska: skora"
   },
+  "troop_card_off_sel": {
+   "file": "troop_card_off_sel.png",
+   "w": 262,
+   "h": 446,
+   "game_w": 131,
+   "game_h": 223,
+   "desc": "299r4b: karta skora wybrana (okno przenoszenia wojska): mosiezna obwodka"
+  },
+  "card_hl": {
+   "file": "card_hl.png",
+   "w": 274,
+   "h": 458,
+   "game_w": 137,
+   "game_h": 229,
+   "desc": "299r4b: podswietlenie karty formacji 137x229 j.: mosiezna obwodka w proporcjach karty"
+  },
   "unit_empty9": {
    "file": "unit_empty9.png",
    "w": 4,
