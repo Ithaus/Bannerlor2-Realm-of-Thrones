@@ -39,6 +39,11 @@ namespace Armoury
             public float Wait = 1.5f;
             public bool Quick, NoOff;
             public Action Close;
+            // 299r3: Before - warunek otwarcia (np. ksiega BEE po dobie gry), czekanie najwyzej BeforeMax s, potem otwarcie mimo to;
+            // NoShot - widok bez wlasnego zdjecia (misja otwarta przez widok - zdjecia robi Mission299 pod nazwami <rodzaj>-<krok>)
+            public Func<bool> Before;
+            public float BeforeMax = 60f;
+            public bool NoShot;
             public readonly List<Extra299> Extras = new List<Extra299>();
             internal string Kind { get { return Group + "-" + Name; } }
         }
@@ -58,6 +63,17 @@ namespace Armoury
         private static float _v299At, _v299Begin, _v299TimeAt;
         private static double _v299Ticks;
         private static string _v299Place;
+        // 299r3 (R2-69): misja otwarta przez widok (arena - walka cwiczebna, karczma) - autotest CrashScribe dalej wstrzymany, misje konczy etap widokow
+        internal static bool _v299MisWant;
+        private static string _v299Mis;
+        private static bool _v299MisEnd, _v299MisSeen;
+        private static float _v299MisAt, _v299MisEndAt;
+        private static int _v299MisEndTries;
+        // 299r3 recenzja (6): z 110 s - misje areny i karczmy (kroki: hud, rbm-status, esc, opcje z -off) mieszcza sie w ok. 40 s, a 2 x 110 s
+        // wypychaly z budzetu etapu inne widoki
+        private const float V299MisMax = 80f;
+        private static int _v299BeforeFor = -1;
+        private static float _v299BeforeAt;
         private static readonly HashSet<string> _v299PlaceBad = new HashSet<string>();
         private static readonly Steady623 _v299Drawn = new Steady623();
         // recenzja 299: budzet etapu liczony od miekkiego limitu biegu CrashScribe (Autotest.LimitS, Refl299.cs LimitLeft299) - najwyzej 15 min,
@@ -76,6 +92,12 @@ namespace Armoury
         {
             if (_v299OffOn) GlobalSkin299(-1);
             _v299OffOn = false; _v299QuickOff = false; _v299ExtraOff = false;
+            KeepQuick299 = false;
+            GlobalSkin299Reset();   // 299r3: licznik wlascicieli warstwy globalnej od zera
+            _v299Mis = null; _v299MisEnd = false; _v299MisWant = false; _bee299Day = -1;
+            CursorShow299();                 // 299r3: kursor ukryty na zdjecie - zawsze z powrotem
+            Kit299Back("koniec gry");        // 299r3 (R2-73): ekwipunek bohatera sprzed zdjec
+            PartyExtraBack624("koniec gry"); // 299r3: dolozone na zdjecie oddzialy zdjete
             if (_v299Run) HangDone299();
             CsRelease299("koniec gry");
             _v299Nudge = 0;
@@ -119,6 +141,7 @@ namespace Armoury
             GlobalSkin299Find();
             HangLoad299();
             CsHold299();
+            Kit299Apply("widoki 299");   // 299r3 (R2-73): bohater w pelnym ekwipunku bojowym (druzyna, ekwipunek, BK postac)
             _v299QuickOff = false; _v299ExtraOff = false;
             _shotStage = 240; _shotAt = _shotClock + 1.0f;
         }
@@ -137,6 +160,7 @@ namespace Armoury
             switch (place)
             {
                 case "town": return "town";
+                case "town-arena": return "town";
                 case "castle": return "castle";
                 case "village": return "village";
                 case "hideout": return "hideout_place";
@@ -162,6 +186,11 @@ namespace Armoury
                 Log.Info(P299 + "start widokow kampanii (etapy 240-247): " + _v299List.Count + " widokow, warstwa globalna " + (GlobalSkin299Find() ?? "BRAK") + (Want299("bezoff") ? " (bezoff)" : "") + ".");
             }
             View299 v = _v299I >= 0 && _v299I < _v299List.Count ? _v299List[_v299I] : null;
+            if (Mission.Current != null && _v299Mis != null)
+            {
+                OwnMission299();
+                return;
+            }
             if (Mission.Current != null)
             {
                 // misja w srodku etapu (np. scena) - czekamy, limit calego etapu i tak pilnuje; misje prowadzi CrashScribe (wznowiony do jej konca)
@@ -184,6 +213,8 @@ namespace Armoury
                         try { if (v != null && v.Close != null) v.Close(); }
                         catch (Exception e) { Stumble("Views299 zamkniecie " + (v != null ? v.Kind : "?"), e); }
                         _v299Pop = 0; _v299QuickOff = false; _v299ExtraOff = false;
+                        KeepQuick299 = false;
+                        _v299Mis = null; _v299MisWant = false;
                         _shotStage = 246; _shotAt = _shotClock + 0.5f;   // 299r1: krocej (Verify i tak ponawia powrot)
                         return;
                     case 246: Verify299(gsm, v); return;
@@ -266,6 +297,18 @@ namespace Armoury
                 }
             }
             _v299Pop = 0;
+            // 299r3: warunek otwarcia (np. ksiega BEE po dobie gry ze sledzonymi miastami) - czekanie najwyzej BeforeMax s
+            if (v.Before != null)
+            {
+                if (_v299BeforeFor != _v299I) { _v299BeforeFor = _v299I; _v299BeforeAt = _shotClock; }
+                bool go = false;
+                try { go = v.Before(); } catch (Exception e) { Stumble("Views299 warunek otwarcia " + v.Kind, e); go = true; }
+                if (!go && _shotClock - _v299BeforeAt < v.BeforeMax) { _v299I--; _shotAt = _shotClock + 0.5f; return; }
+                Log.Info(P299 + v.Kind + ": warunek otwarcia " + (go ? "spelniony" : "NIE spelniony w " + (int)v.BeforeMax + " s - otwarcie mimo to") + " po " + (int)(_shotClock - _v299BeforeAt) + " s.");
+                StopTime299();
+            }
+            // 299r3 (R2-70): zwoj szybkiej informacji zostaje tylko na zdjeciu samej szybkiej informacji
+            KeepQuick299 = v.Name == "szybkie-info";
             // 299r1: kursor poza okna (dymki), czyste komunikaty, znacznik zawieszenia
             MouseAway299();
             ClearMsgs299();
@@ -279,11 +322,100 @@ namespace Armoury
             _shotStage = 242; _shotAt = _shotClock + (v.Quick ? 0.1f : 0.5f);
         }
 
+        private static string _v299MisKind;
+
+        /// <summary>299r3: start misji z widoku (arena, karczma): misja ma zachowanie zdjec (MissionInit299 - _v299MisWant), etap widokow czeka na nia.</summary>
+        private static void MisStart299(string kind)
+        {
+            _v299MisWant = true;
+            _v299Mis = kind;
+            _v299MisKind = kind;
+            _v299MisEnd = false; _v299MisSeen = false;
+            _v299MisAt = _shotClock; _v299MisEndTries = 0;
+        }
+
+        /// <summary>299r3: misja otwarta przez widok - autotest CrashScribe zostaje wstrzymany (w biegu B scena konczyla sie po 3-7 s, zanim
+        /// powstaly scena-esc / scena-hud-off), zdjecia robi Mission299; gdy kroki misji skonczone (albo V299MisMax s) - koniec misji jak gracz:
+        /// rozmowa zamknieta, na arenie w walce "Give up" (Mission.OnEndMissionResult), inaczej Mission.EndMission.</summary>
+        private static void OwnMission299()
+        {
+            var m = Mission.Current;
+            _v299MisSeen = true;
+            _shotAt = _shotClock + 0.5f;
+            if (_shotClock - _v299Begin > _v299Budget + 60f) { if (!_v299MisEnd) { _v299MisEnd = true; MisEnd299(m, "limit etapu widokow"); } else MisEndAgain299(m); return; }
+            if (_v299MisEnd) { MisEndAgain299(m); return; }
+            bool steps = _m299 != null && _m299Steps != null && _m299I >= _m299Steps.Count && _m299Phase == 0 && _m299Watching == null;
+            bool noShots = _m299 == null && _shotClock - _v299MisAt > 40f;
+            bool late = _shotClock - _v299MisAt > V299MisMax;
+            if (!steps && !noShots && !late) return;
+            _v299MisEnd = true;
+            MisEnd299(m, steps ? "kroki zdjec skonczone" : noShots ? "misja bez zachowania zdjec w 40 s" : "limit " + (int)V299MisMax + " s");
+        }
+
+        /// <summary>299r3 recenzja (3): misja nie wyszla 10 s po koncu (np. "Give up" na arenie konczy walke, ale nie misje) - EndMission jeszcze raz,
+        /// najwyzej 3 razy co 10 s.</summary>
+        private static void MisEndAgain299(Mission m)
+        {
+            if (m == null || _shotClock - _v299MisEndAt < 10f || _v299MisEndTries >= 3) return;
+            _v299MisEndTries++;
+            _v299MisEndAt = _shotClock;
+            try
+            {
+                Log.Info(P299 + "misja widoku " + _v299Mis + " (" + m.SceneName + ") nie wyszla 10 s po koncu - EndMission ponownie (" + _v299MisEndTries + "/3).");
+                if (Campaign.Current != null && Campaign.Current.ConversationManager != null && Campaign.Current.ConversationManager.IsConversationInProgress)
+                    Campaign.Current.ConversationManager.EndConversation();
+                m.EndMission();
+            }
+            catch (Exception e) { Stumble("Views299 ponowny koniec misji widoku", e); }
+        }
+
+        private static void MisEnd299(Mission m, string why)
+        {
+            _v299MisEndAt = _shotClock;
+            try
+            {
+                if (m == null) return;
+                if (Campaign.Current != null && Campaign.Current.ConversationManager != null && Campaign.Current.ConversationManager.IsConversationInProgress)
+                    Campaign.Current.ConversationManager.EndConversation();
+                object ctrl = null;
+                foreach (var b in m.MissionBehaviors) if (b != null && b.GetType().Name == "ArenaPracticeFightMissionController") { ctrl = b; break; }
+                bool practice = ctrl != null && Equals(RGet299(ctrl, "IsPlayerPracticing"), true);
+                Log.Info(P299 + "misja widoku " + _v299Mis + " (" + m.SceneName + ") konczona: " + why + (practice ? " - walka cwiczebna trwa: poddanie (OnEndMissionResult)" : " - wyjscie (EndMission)") + ".");
+                if (practice) m.OnEndMissionResult(); else m.EndMission();
+            }
+            catch (Exception e) { Stumble("Views299 koniec misji widoku", e); }
+        }
+
+        /// <summary>299r3: opcja menu gry kliknieta jak przez gracza (warunek i dostepnosc jak w menu) - null; inaczej powod z lista opcji.</summary>
+        internal static string ClickOption299(string optionId)
+        {
+            var c = Campaign.Current;
+            var ctx = c != null ? c.CurrentMenuContext : null;
+            if (ctx == null || ctx.GameMenu == null) return "brak menu";
+            var gm = c.GameMenuManager;
+            int n = gm.GetVirtualMenuOptionAmount(ctx);
+            var seen = new List<string>();
+            for (int i = 0; i < n; i++)
+            {
+                var o = gm.GetVirtualGameMenuOption(ctx, i);
+                if (o == null) continue;
+                bool hold = gm.GetVirtualMenuOptionConditionsHold(ctx, i), en = hold && gm.GetVirtualMenuOptionIsEnabled(ctx, i);
+                seen.Add(o.IdString + (en ? "" : "(-)"));
+                if (o.IdString != optionId) continue;
+                if (!en) return "opcja " + optionId + " niedostepna w menu " + ctx.GameMenu.StringId;
+                ctx.InvokeConsequence(i);
+                return null;
+            }
+            return "brak opcji " + optionId + " w menu " + ctx.GameMenu.StringId + " (opcje " + string.Join(", ", seen.ToArray()) + ")";
+        }
+
         private static string EnterPlace299(string place)
         {
             switch (place)
             {
                 case "town": return Enter624(s => s.IsTown, "town");
+                // 299r3 (R2-69): miasto bez turnieju (w biegu B 26.11 "Practice fight" niedostepne - w Qarth trwal turniej)
+                case "town-arena": return Enter624(s => s.IsTown && s.Town != null && !s.Town.HasTournament, "town");
                 case "castle": return Enter624(s => s.IsCastle, "castle");
                 case "village": return Enter624(s => s.IsVillage, "village");
                 case "hideout": return EnterHideout299();
@@ -366,7 +498,7 @@ namespace Armoury
                     return;
                 }
                 if ((frames < DrawnFrames623 || ms < DrawnMinMs623) && ms < 850) { _shotAt = _shotClock + 0.05f; return; }
-                if (!Prime299("q|" + qk)) { _shotAt = _shotClock + 0.05f; return; }   // 299r1: komunikaty i kursor tuz przed zdjeciem, zdjecie w nastepnym kroku
+                if (!Prime299("q|" + qk, true, true)) { _shotAt = _shotClock + 0.05f; return; }   // 299r1: komunikaty i kursor tuz przed zdjeciem, zdjecie w nastepnym kroku
                 Log.Info(P299 + "zdjecie " + qk + " (po " + ms + " ms, " + frames + " klatek od otwarcia, ekran " + TopNote299() + (_v299QuickOff ? ", warstwa globalna wylaczona" : "") + "): " + Shot(qk) + ".");
                 _v299Shot++;
                 _v299CurShot = true;
@@ -387,13 +519,21 @@ namespace Armoury
             // 299r1: widok z warunkiem gotowosci (Ready) - zdjecie juz po 2 s, gdy warunek i 5 spokojnych klatek (dotad pelne Wait 1,5-4 s);
             // recenzja (5): nie 1 s - okna BK i ekrany z portretami / herbami / animacja wejscia potrzebuja co najmniej 2 s (Steady623 mierzy klatki, nie tresc)
             float need = v.Ready != null && v.Wait <= 2.5f ? Math.Min(v.Wait, 2.0f) : v.Wait;   // sceny 3D (rozmowa 3 s, wyglad 4 s) - pelne Wait
-            bool ready = el >= need && (v.Ready == null || v.Ready()) && _v299Ok;
+            bool ready = el >= need && (v.Ready == null || v.Ready()) && _v299Ok && _menuOff623 == null && _goraOffKind623 == null;   // 299r3: nie w trakcie -off karty menu / nakladki
             if (!ready)
             {
                 if (el < v.Wait + 10f) { _shotAt = _shotClock + 0.25f; return; }
                 bool rd = v.Ready == null || v.Ready();
                 Skip299(v, "widok nie stanal w " + (int)(v.Wait + 10f) + " s (gotowy " + (rd ? "TAK" : "NIE" + (_bk299Why != null && v.Group == "bk" ? ": " + _bk299Why : "")) + ", klatki " + (_v299Ok ? "TAK" : "NIE") + ", ekran " + TopNote299() + ")");
                 _shotStage = 245; _shotAt = _shotClock + 0.25f;
+                return;
+            }
+            if (v.NoShot)
+            {
+                // 299r3: widok misji - zdjecia zrobila Mission299 (raport618-<rodzaj>-<krok>); tu tylko koniec widoku
+                Log.Info(P299 + v.Kind + ": misja skonczona po " + (int)el + " s - zdjecia w misji pod nazwami " + (_v299MisKind ?? "?") + "-*.");
+                _v299CurShot = true;
+                _shotStage = 245; _shotAt = _shotClock + 0.3f;
                 return;
             }
             // 299r1 recenzja (8): komunikaty z otwarcia (np. bledy UIExtenderEx) czyszczone, gdy widok gotowy - zdjecie w nastepnym kroku
@@ -581,7 +721,7 @@ namespace Armoury
                 }
                 else
                 {
-                    string wait = _v299Place == "town" ? "town_wait_menus" : _v299Place == "castle" ? "castle_wait_menus" : _v299Place == "village" ? "village_wait_menus" : null;
+                    string wait = _v299Place == "town" || _v299Place == "town-arena" ? "town_wait_menus" : _v299Place == "castle" ? "castle_wait_menus" : _v299Place == "village" ? "village_wait_menus" : null;
                     if (wait == null || c.GameMenuManager.GetGameMenu(wait) == null || !Go624(wait)) return false;
                     var mc = c.CurrentMenuContext;
                     if (mc != null && mc.GameMenu != null && mc.GameMenu.IsWaitMenu && !mc.GameMenu.IsWaitActive) mc.GameMenu.StartWait();
@@ -645,6 +785,9 @@ namespace Armoury
                 _s624Moved = false;
             }
             HangDone299();
+            KeepQuick299 = false;
+            _v299Mis = null; _v299MisWant = false;
+            Kit299Back("koniec widokow 299");   // 299r3 (R2-73): ekwipunek bohatera jak przed zdjeciami, zanim CrashScribe wznowi bieg
             CsRelease299(why ?? "wszystkie widoki");
             Log.Info(P299 + "widoki kampanii gotowe w " + (int)(_shotClock - _v299Begin) + " s: zdjec " + _v299Shot + ", pominietych " + _v299Skip + " (CrashScribe\\zdjecia\\raport618: raport618-<grupa>-<widok>[-<dodatek>][-off]; spis test/zdjecia-299.txt).");
             _v299Run = false;

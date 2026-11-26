@@ -52,8 +52,14 @@ namespace Armoury
                             break;
                         }
                     case 5: em.GoToLink("Home", "-1"); shot = "home"; return;
-                    case 6: EncSearch624("sta"); shot = "szukaj"; return;
-                    default: EncSearch624(""); return;   // koniec dodatkowych zdjec
+                    case 6:
+                        // 299r3 (R2-69): lista wynikow pokazuje sie dopiero, gdy pole szukania jest "klikniete" (EncyclopediaSearchBarBrushWidget.OnLateUpdate:
+                        // ShowResults = ostatni MouseDown/MouseUp na pasku szukania i tekst >= 3 znaki) - pole dostaje fokus i znacznik klikniecia,
+                        // zdjecie dopiero, gdy panel wynikow widoczny i ma wiersze
+                        EncSearch624("sta"); EncResults624(true); shot = "szukaj"; wait = 1.2f;
+                        _scrReady624 = () => { EncResults624(true); return EncResultsShown624(); };
+                        return;
+                    default: EncResults624(false); EncSearch624(""); return;   // koniec dodatkowych zdjec
                 }
                 if (!string.IsNullOrEmpty(link) && link.IndexOf('-') > 0) { em.GoToLink(link); shot = name; }
                 else
@@ -72,7 +78,50 @@ namespace Armoury
 
         static partial void ScrCloseEncyclopedia624(ref bool done)
         {
+            EncResults624(false);
             EncSearch624("");   // zamkniecie robi baza (CloseEncyclopedia)
+        }
+
+        /// <summary>299r3: pole szukania encyklopedii "klikniete" (fokus + ostatni MouseDown/MouseUp na polu) albo z powrotem (false).</summary>
+        private static void EncResults624(bool on)
+        {
+            try
+            {
+                foreach (var r in Roots299())
+                {
+                    var w = FindId299(r, "SearchInputWidget");
+                    if (w == null) continue;
+                    var em = w.EventManager;
+                    if (em == null) continue;
+                    if (on)
+                    {
+                        if (!ReferenceEquals(RGet299(em, "_latestMouseUpWidget"), w)) { RSet299(em, "_latestMouseDownWidget", w); RSet299(em, "_latestMouseUpWidget", w); }
+                        if (!ReferenceEquals(em.FocusedWidget, w)) em.FocusedWidget = w;
+                    }
+                    else
+                    {
+                        if (ReferenceEquals(RGet299(em, "_latestMouseUpWidget"), w)) { RSet299(em, "_latestMouseDownWidget", null); RSet299(em, "_latestMouseUpWidget", null); }
+                        if (ReferenceEquals(em.FocusedWidget, w)) em.ClearFocus();
+                    }
+                    return;
+                }
+                if (on) Log.Info(P + "encyklopedia (624): brak pola SearchInputWidget na ekranie - lista wynikow moze sie nie pokazac.");
+            }
+            catch (Exception e) { Stumble("EncResults624", e); }
+        }
+
+        /// <summary>299r3: panel wynikow szukania widoczny i z wierszami (SearchResultListScrollablePanel, VM SearchResults).</summary>
+        private static bool EncResultsShown624()
+        {
+            foreach (var r in Roots299())
+            {
+                var p = FindId299(r, "SearchResultListScrollablePanel");
+                if (p == null) continue;
+                if (!p.IsVisible) return false;
+                var list = FindId299(p, "SearchResultList");
+                return list != null && list.ChildCount > 0;
+            }
+            return false;
         }
 
         private static FieldInfo _encNav624;

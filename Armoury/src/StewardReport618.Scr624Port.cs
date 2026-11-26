@@ -63,6 +63,7 @@ namespace Armoury
                     Log.Info(P + "ekran port (624): dymek bez widzetu czesci (PortPieceInspectionWidget/PortInspectionParentWidget) - zdjecie -dymek moze byc bez dymku.");
                 shot = "dymek";
                 wait = 1.0f;
+                _scrTips624 = true;   // 299r3: dymek czesci to tresc zdjecia - bramka bez gaszenia dymka i ruszania kursora
             }
             catch (Exception e) { Log.Info(P + "ekran port (624): krok " + step + " nie powiodl sie (" + e.GetType().Name + ": " + e.Message + ")."); PortUndo624(); }
         }

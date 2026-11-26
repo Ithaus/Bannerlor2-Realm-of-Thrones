@@ -7,13 +7,16 @@
 #        299r1: -off takze dla dodatkow widoku (np. bk-rod-dwor-off) i okien szybkich (okienka, wydarzenie ROT - ponowne otwarcie z warstwa wylaczona)
 #   warunek: - = zawsze; inaczej kiedy widok jest dostepny (bez warunku linia "POMINIETE <nazwa>: powod" w logu Armoury)
 # Sprawdzenie: python -I test/sprawdz-zdjecia-299.py --bieg A (opis w test/README-zdjecia-299.md)
+# 299r3 (kryt-r2 R2-69..R2-73): -off takze dla menu Esc misji (ponowne otwarcie) i dla kart menu (raport618-karta5-menu-<lewo|srodek>-<id>-off,
+#   pierwszy uklad, warstwa globalna wylaczona - dawny lancuch, bieg C); ekran624-ekwipunek-styl3 usuniety z serii (styl paska 3 nieaktualny);
+#   ekran624-postac-wejscie tylko z klatki ustalonej (dawne -wejscie-po); ekran624-druzyna-przewinieta usuwane, gdy obraz jak -druzyna.
 menu-glowne	Menu glowne gry (ROT InitialScreen) przed wczytaniem zapisu	AB	tak	-
 menu-ladowanie	Ekran ladowania (wczytanie zapisu)	AB	nie	-
 kampania-rozmowa	Rozmowa na mapie z lordem (MapConversation)	A	tak	-
 kampania-rozmowa-barter	Barter w rozmowie (BarterScreen)	A	tak	lord bez blokady barteru
 kampania-rozmowa-bk-malzenstwo	BK okno umowy malzenskiej (MarriageProposalWindow)	A	tak	BannerKings
 kampania-szybkie-info	Szybka informacja z portretem u gory (GameNotificationUI)	A	tak	-
-kampania-powiadomienie	Powiadomienie mapy po prawej (MapNotificationUI, probny pokoj)	A	tak	dwa krolestwa
+kampania-powiadomienie	Powiadomienie mapy po prawej (MapNotificationUI, probny pokoj; 299r3: zdjecie, gdy pozycja w kolumnie i wskazana)	A	tak	dwa krolestwa
 okienko-tak-nie	Okienko gry tak/nie (SingleQueryPopup ROT)	A	tak	-
 okienko-lista	Okienko wyboru z listy (MultiSelectionQueryPopup ROT)	A	tak	-
 okienko-tekst	Okienko wpisania tekstu (TextQueryPopup ROT)	A	tak	-
@@ -39,20 +42,20 @@ bk-krolestwo-kariera	BK krolestwo - Career	A	tak	jw.
 kampania-krolestwo-armia	Zbiorka armii z ekranu krolestwa (ArmyManagement w KingdomManagement)	A	tak	gracz w krolestwie
 bk-rod	BK - ekran rodu z przyciskami Banner Kings (ClanManagement)	A	tak	BannerKings
 bk-rod-dwor	BK rod - Court (ClanManagementMixin.SelectCourt)	A	tak	BannerKings
-bk-rod-domena	BK rod - Demesne (ClanManagementMixin.SelectDemesne)	A	tak	BannerKings
+bk-rod-domena	BK rod - domena: zakladka Fiefs z wierszami lenn (299r3: SetSelectedCategory(2); BK Demesne bez przycisku)	A	tak	BannerKings, rod z lennami
 bk-postac	BK - ekran postaci z przyciskami Banner Kings (CharacterDeveloper)	A	tak	BannerKings
 bk-postac-edukacja	BK postac - Education (CharacterDeveloperMixin.OpenEducation)	A	tak	BannerKings
 bk-postac-wiara	BK postac - Faith (CharacterDeveloperMixin.OpenFaith)	A	tak	BannerKings, religie wlaczone
 bk-kultury	BK okno kultur i innowacji (CultureTabWindow; 299r2 w miescie - BK otwiera je z menu osady)	A	tak	BannerKings, miasto
 bk-religie	BK okno religii (ReligionPopup; 299r2 w miescie)	A	tak	BannerKings, miasto, religie wlaczone w BK
-bk-gildia	BK okno gildii (guild - BK pokazuje PopulationWindow; 299r2 w miescie)	A	tak	BannerKings, miasto
+bk-gildia	BK gildia - okno ludnosci BK na zakladce Economy (299r3: BK nie ma osobnego okna gildii)	A	tak	BannerKings, miasto
 bk-start-kampanii	BK wybor startu kampanii (CampaignStartPopup)	A	tak	BannerKings
 bk-start-religii	BK wybor religii na starcie (ReligionStartPopup)	A	tak	BannerKings
 dipl-darowizna	Diplomacy - darowizna zlota (DonateGold)	A	tak	Diplomacy
 dipl-nadanie-lenna	Diplomacy - nadanie lenna (GrantFief)	A	tak	Diplomacy
 dipl-buntownicy	Diplomacy - frakcje buntownikow (RebelFactions)	A	tak	Diplomacy
 dipl-wojna	Diplomacy - szczegoly wojny (DetailWarView)	A	tak	Diplomacy, krolestwo w wojnie z graczem
-bee-ksiega	BetterEconomy - ksiega gospodarki (BetterEconomyLedger)	A	tak	BetterEconomy
+bee-ksiega	BetterEconomy - ksiega gospodarki (299r3: po dobie gry, gdy sledzone miasta - wiersze)	A	tak	BetterEconomy
 rot-wojny-fabularne	ROT - lista wojen fabularnych (StorylineWarsPopup)	A	tak	ROT
 rot-wydarzenie	ROT - okno wydarzenia (EventScreen / EventXml) przez StoryWindow	A	tak	ROT
 osada-miasto	Menu miasta (town)	A	tak	miasto bez wojny
@@ -97,27 +100,27 @@ misja-rbm-status	RBM - pasek stanu oddzialow (UnitStatusMissionView, Ctrl+H)	B	t
 misja-rozkazy	Rozkazy - pasek albo kolo (OrderBar / OrderRadial)	B	tak	bitwa w polu
 misja-tablica	Tablica wynikow (SPScoreboard)	B	tak	bitwa w polu
 misja-opcje	Opcje z misji (Options w misji)	B	tak	bitwa w polu
-misja-esc	Menu Esc misji (ROT EscapeMenu)	B	nie	bitwa w polu
+misja-esc	Menu Esc misji (ROT EscapeMenu; 299r3: >= 3 przyciski w pelni widoczne, -off przez ponowne otwarcie)	B	tak	bitwa w polu
 misja-zabici	Lista zabitych (SingleplayerKillfeed)	B	nie	bitwa w polu
 misja-koniec	Koniec bitwy - tablica wyniku	B	nie	bitwa w polu rozstrzygnieta
-arena-hud	HUD walki cwiczebnej na arenie (ArenaPracticeFight)	B	tak	arena (bez -NoArena)
-arena-rbm-status	RBM - pasek stanu na arenie	B	tak	RBM, arena
-arena-opcje	Opcje w misji areny	B	tak	jw.
-arena-esc	Menu Esc w misji areny	B	nie	jw.
-arena-zabici	Lista powalonych na arenie	B	nie	jw.
+arena-hud	HUD walki cwiczebnej na arenie (ArenaPracticeFight)	AB	tak	arena (bez -NoArena); 299r3: w biegu A misja otwarta przez widok (miasto bez turnieju: Practice fight / Visit the tavern)
+arena-rbm-status	RBM - pasek stanu na arenie	AB	tak	RBM, arena; 299r3: w biegu A misja otwarta przez widok (miasto bez turnieju: Practice fight / Visit the tavern)
+arena-opcje	Opcje w misji areny	AB	tak	jw.
+arena-esc	Menu Esc w misji areny	AB	tak	jw.
+arena-zabici	Lista powalonych na arenie	AB	nie	jw.
 turniej-drabinka	Turniej - drabinka (Tournament)	B	tak	-Tournament
 turniej-hud	Turniej - HUD walki	B	tak	-Tournament
 turniej-rbm-status	RBM - pasek stanu w turnieju	B	tak	RBM, -Tournament
 turniej-tablica	Turniej - tablica wynikow	B	tak	-Tournament
 turniej-opcje	Turniej - opcje w misji	B	tak	-Tournament
-turniej-esc	Turniej - menu Esc	B	nie	-Tournament
+turniej-esc	Turniej - menu Esc	B	tak	-Tournament
 turniej-zabici	Turniej - lista powalonych	B	nie	-Tournament
 turniej-koniec	Turniej - koniec meczu	B	nie	-Tournament
-scena-hud	Scena (miasto, karczma, kryjowka) - HUD	B	tak	misja sceny w biegu
-scena-rbm-status	RBM - pasek stanu w scenie	B	tak	RBM, scena
-scena-opcje	Scena - opcje w misji	B	tak	jw.
-scena-esc	Scena - menu Esc	B	nie	jw.
-scena-rozmowa	Rozmowa w scenie (SPConversation; 299r2: krok sam zaczyna rozmowe z najblizsza postacia)	B	nie	scena z rozmowami (MissionConversationLogic)
+scena-hud	Scena (miasto, karczma, kryjowka) - HUD	AB	tak	misja sceny w biegu; 299r3: w biegu A misja otwarta przez widok (miasto bez turnieju: Practice fight / Visit the tavern)
+scena-rbm-status	RBM - pasek stanu w scenie	AB	tak	RBM, scena; 299r3: w biegu A misja otwarta przez widok (miasto bez turnieju: Practice fight / Visit the tavern)
+scena-opcje	Scena - opcje w misji	AB	tak	jw.
+scena-esc	Scena - menu Esc	AB	tak	jw.
+scena-rozmowa	Rozmowa w scenie (SPConversation; 299r2: krok sam zaczyna rozmowe z najblizsza postacia)	AB	nie	scena z rozmowami (MissionConversationLogic); 299r3: w biegu A misja otwarta przez widok (miasto bez turnieju: Practice fight / Visit the tavern)
 oblezenie-szyk	Oblezenie - szyk przed szturmem	B	nie	szturm w biegu (autotest dzis nie robi)
 oblezenie-hud	Oblezenie - HUD	B	tak	jw.
 okazja-ekwipunek-loot	Po bitwie - lup w ekwipunku (Inventory tryb Loot)	B	nie	wygrana bitwa z lupem

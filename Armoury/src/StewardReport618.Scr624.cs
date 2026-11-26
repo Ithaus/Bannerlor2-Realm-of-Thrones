@@ -24,6 +24,8 @@ namespace Armoury
         private static bool _scrShots624, _scrRun624, _scrOk624;
         private static int _scrIdx624, _scrStep624, _scrWait624, _scrPop624, _scrShotsDone624, _scrSkipped624;
         private static string _scrShot624;
+        private static Func<bool> _scrReady624;   // 299r3: warunek zdjecia dodatku (ustawia ScrExtra<Ekran>624; null - czas i klatki)
+        private static bool _scrTips624;          // 299r3: zdjecie dymka (perk, port-dymek) - bramka bez gaszenia dymka i ruszania kursora
         private static readonly Steady623 _scrDrawn624 = new Steady623();
         private const string ScrDefault624 = "\u0001";
         private const string ScrNotInPack624 = "brak w tej paczce";
@@ -182,6 +184,9 @@ namespace Armoury
                                      + " (CrashScribe\\zdjecia\\raport618: raport618-ekran624-<ekran>, -<ekran>-off i dodatkowe ekranow).");
                             _scrRun624 = false;
                             ScreenSkin624.PhotoSkin(-1);
+                            PartyExtraBack624("koniec ekranow 624");
+                            // 299r3 (R2-73): zestaw bojowy zostaje na widoki 299 (druzyna, ekwipunek, BK postac); bez nich - z powrotem teraz
+                            if (_v299Shots || !Want299("kampania299")) Kit299Back("koniec ekranow 624");
                             _shotStage = 99; _shotAt = _shotClock + 1.0f;
                             return;
                         }
@@ -193,6 +198,7 @@ namespace Armoury
                             return;
                         }
                         _scrPop624 = 0;
+                        PartyExtraBack624("ekran druzyny zamkniety");   // 299r3: oddzialy dolozone na zdjecie listy - zdjete po zamknieciu ekranu
                         _scrIdx624++;
                         s = (Scr624)_scrIdx624;
                         nm = ScreenSkin624.Names[_scrIdx624];
@@ -228,6 +234,7 @@ namespace Armoury
                             _shotStage = 215; _shotAt = _shotClock + 0.25f;
                             return;
                         }
+                        if (!Prime299("s|" + nm)) { _shotAt = _shotClock + 0.1f; return; }   // 299r3 (R2-70): czysta klatka - logi, zwoje, dymki, kursor, portrety
                         Log.Info(P + "zdjecie ekranu 624 (" + ScreenSkin624.PhotoNote() + ")" + _scrDrawn624.Note + ": " + Shot("ekran624-" + nm) + ".");
                         _scrShotsDone624++;
                         int bad = c.CheckAll(true);
@@ -242,6 +249,7 @@ namespace Armoury
                     {
                         bool ready = ScreenSkin624.Active == s && c != null && c.HasTree && !c.SkinApplied && _scrOk624;
                         if (!ready && ++_scrWait624 < 32) { _shotAt = _shotClock + 0.25f; return; }
+                        if (ready && !Prime299("so|" + nm)) { _shotAt = _shotClock + 0.1f; return; }
                         if (ready)
                         {
                             Log.Info(P + "zdjecie ekranu 624 BEZ wygladu (" + ScreenSkin624.PhotoNote() + ")" + _scrDrawn624.Note + ": " + Shot("ekran624-" + nm + "-off") + ".");
@@ -259,6 +267,7 @@ namespace Armoury
                         string shot = null;
                         float wait = 1.0f;
                         MouseAway299(); ClearMsgs299();   // 299r1: przed akcja dodatku (klik, przewiniecie) kursor w rogu
+                        _scrReady624 = null; _scrTips624 = false;
                         if (ScreenSkin624.Active == s) ScrExtra624(s, _scrStep624, ref shot, ref wait);
                         if (shot == null) { _shotStage = 215; _shotAt = _shotClock + 0.25f; return; }
                         _scrShot624 = shot;
@@ -271,7 +280,17 @@ namespace Armoury
                 case 214:
                     {
                         bool ready = c != null && c.HasTree && _scrOk624;
-                        if (!ready && ++_scrWait624 < 32) { _shotAt = _shotClock + 0.25f; return; }
+                        // 299r3 (R2-69): warunek dodatku (lista wynikow szukania, przewiniecie) - bez niego zdjecie samego ekranu
+                        bool cond = true;
+                        if (ready && _scrReady624 != null) { try { cond = _scrReady624(); } catch (Exception e) { Stumble("Scr624 warunek " + _scrShot624, e); cond = false; } }
+                        if ((!ready || !cond) && ++_scrWait624 < 32) { _shotAt = _shotClock + 0.25f; return; }
+                        if (ready && !cond)
+                        {
+                            Log.Info(P + "ekran " + nm + " (624): zdjecie -" + _scrShot624 + " POMINIETE (warunek widoku nie spelniony w 8 s).");
+                            _shotStage = 213; _shotAt = _shotClock + 0.25f;
+                            return;
+                        }
+                        if (ready && !Prime299("sx|" + nm + "|" + _scrShot624, !_scrTips624, false, _scrTips624)) { _shotAt = _shotClock + 0.1f; return; }
                         if (ready)
                         {
                             Log.Info(P + "zdjecie ekranu 624 " + nm + "-" + _scrShot624 + " (" + ScreenSkin624.PhotoNote() + ")" + _scrDrawn624.Note + ": " + Shot("ekran624-" + nm + "-" + _scrShot624) + ".");
@@ -315,6 +334,7 @@ namespace Armoury
         /// <summary>Wejscie z lancucha StewardReport618 (po 623p): start petli ekranow 624.</summary>
         private static void ScrShotsBegin624()
         {
+            Kit299Apply("ekrany 624");   // 299r3 (R2-73): bohater w pelnym ekwipunku bojowym na zdjeciach druzyny, ekwipunku, rodu i postaci
             _scrShots624 = true;
             _scrIdx624 = 0;
             _scrShotsDone624 = 0;

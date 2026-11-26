@@ -377,6 +377,9 @@ namespace Armoury
             if (_shotAcc < 0.25f) return;
             float step = _shotAcc;
             _shotAcc = 0f;
+            // 299r3 (R2-70): w trakcie lancucha zdjec (poza dziennikiem 623i - linie probne - i widokami 299 z wlasna bramka) logi modow i zwoje
+            // czyszczone co krok (0,25 s) - nie dorastaja do zdjec kart, ktore nie maja bramki czystej klatki
+            if (_shotStage > 0 && _shotStage != 99 && !(_shotStage >= 160 && _shotStage < 170) && !(_shotStage >= 240 && _shotStage < 250) && Mission.Current == null) ClearMsgs299();
             try { ShotStep(step); }
             catch (Exception e)
             {
@@ -385,6 +388,7 @@ namespace Armoury
                 _shotRun = false;
                 Log.Info(P + "autotest zdjec przerwany wyjatkiem " + e.GetType().Name + ".");
                 _shotDone = true;
+                ShotKitBack299("wyjatek ShotStep");   // 299r3 recenzja (1): zbroja bohatera i dolozone oddzialy z powrotem takze po wyjatku
             }
         }
 
@@ -395,6 +399,8 @@ namespace Armoury
             string name = "raport618-" + kind + "-" + DateTime.Now.ToString("HHmmss", Inv) + ".png";
             if (clearMsgs) ClearMsgs299();   // 299r2: bez czyszczenia dla zdjec dziennika (623i) - czyszczenie kasowalo linie probne, dziennik byl pusty; 299r1 recenzja (7, A4): komunikaty (logi modow, kampanii) nie na zdjeciu - takze lancuch 624, karty, 623p, karta5
             TaleWorlds.Engine.Utilities.TakeScreenshot(Path.Combine(dir, name).Replace('\\', '/'));
+            ShotPath299(kind, Path.Combine(dir, name));   // 299r3: pelna sciezka do porownania zdjec (druzyna-przewinieta)
+            CursorAfterShot299();                         // 299r3 (R2-70): kursor ukryty na czas zdjecia wraca 3 klatki pozniej
             return "zdjecia\\raport618\\" + name;
         }
 
@@ -573,6 +579,7 @@ namespace Armoury
                              + " -karta5-armia-ludzie/-choragwie/-konie/-zapasy/-marsz/-zold/-sprzet/-wiesci/-bitwa, -karta5-rachunek, -karta5-rachunek-rozwiniety (619e, zamiast -scroll/-heraldic),"
                              + " -karta5-pasek, -karta5-pasek-armia, -karta5-pasek-oboz, -karta5-okienko-lista/-strona/-wiele (622a), -karta5-sklep-* (622c: wozownia, markietani, kuznia, naprawy, bank, pozyczka-miasta, dlugi-rady, jency, musztra; 622d: karczma, zajazd, tablica, plotki, wioska-poboczna, wioska-wrogo, wioska-wlasna, wioska-przeglad, dom-wioska, ksiega-wsi, qohor, kryjowka, dom-rodzinny), -karta5-menu-[id menu] (622e/622f: przy wejsciu w menu z rejestru), -karta5-raport-bitwy, -karta5-zbiorka-armii (622g), -karta5-ksiega-rodu, -karta5-ksiega-floty, -karta5-decyzja-kronika-wybor (622h), -dymek625-legendary-smith, -karta5-qohor625-wiesc/-nauka/-nauka-bez-perku/-nauka-zdana (625a), -karta5-decyzja-* (622b: okup-obronca, okup-oblegajacy, rody-do-korony, unia-polnocy, reach-do-korony, sukcesja, poslaniec, ziemia-lista, ziemia-oferta, pozyczka-korony, twierdza-374, przejscie-384); BMP mimo rozszerzenia .png).");
                     _shotDone = true;
+                    ShotKitBack299("koniec zdjec");   // 299r3 recenzja (1)
                     return;
             }
         }

@@ -49,7 +49,10 @@ namespace Armoury
                 catch (System.Exception e) { why = e.GetType().Name + ": " + e.Message; }
                 if (s != null)
                 {
-                    shot = s;
+                    // 299r3 (R2-69): "wejscie" tylko jako klatka ustalona - zdjecie po ustaniu animacji pod nazwa -wejscie (dawne -wejscie-po);
+                    // klatka 0,2 s po otwarciu (w trakcie animacji) juz nie powstaje (ChIntroShot624)
+                    shot = s == "wejscie-po" ? "wejscie" : s;
+                    _scrTips624 = name == "perk";   // 299r3: dymek perka to tresc zdjecia - bramka bez gaszenia dymka
                     // role/cechy: czas na szukanie postaci (co 4 klatki nastepna, do 20 - ok. 1,4 s przy 60 FPS, 2,7 s przy 30); wejscie: nowe drzewo i animacja 0,45 s
                     wait = name == "towarzysz" ? 1.5f : name == "role" || name == "cechy" ? 4.5f : name == "wejscie" ? 2.5f : name == "lista" || name == "perk" ? 1.2f : 2.0f;
                     return;
@@ -61,7 +64,8 @@ namespace Armoury
         /// <summary>299: zdjecie animacji wejscia ekranu postaci (0,2 s po otwarciu) - wolane z ScreenSkin624 (TickCharacter624), poza krokami bazy.</summary>
         internal static void ChIntroShot624()
         {
-            Log.Info(P + "zdjecie ekranu 624 postac-wejscie (0,2 s po otwarciu; " + ScreenSkin624.PhotoNote() + "): " + Shot("ekran624-postac-wejscie") + ".");
+            // 299r3 (R2-69 "postac-wejscie klatka nieustalona"): bez zdjecia w trakcie animacji wejscia - -wejscie robi krok dodatku po ustaniu animacji
+            Log.Info(P + "ekran postac (624): klatka 0,2 s po otwarciu (animacja wejscia) - bez zdjecia; -wejscie z klatki ustalonej (krok dodatku).");
         }
     }
 }
