@@ -1,0 +1,62 @@
+{
+ "style": "6_leather_iron",
+ "scale_px_per_unit": 2,
+ "images": {
+  "menu_strip": {
+   "file": "menu_strip.png",
+   "w": 890,
+   "h": 2160,
+   "game_w": 445,
+   "game_h": 1080,
+   "desc": "lewy pas menu glownego ROT: pikowana skora B, szyna zelaza z mosiezna listwa i nitami"
+  },
+  "menu_shadow": {
+   "file": "menu_shadow.png",
+   "w": 32,
+   "h": 2160,
+   "game_w": 16,
+   "game_h": 1080,
+   "desc": "cien szyny pasa na scenie"
+  },
+  "menu_hover": {
+   "file": "menu_hover.png",
+   "w": 92,
+   "h": 40,
+   "game_w": 46,
+   "game_h": 20,
+   "desc": "znacznik najechania opcji menu: mosiezny grot z rombem"
+  },
+  "menu_rule": {
+   "file": "menu_rule.png",
+   "w": 720,
+   "h": 28,
+   "game_w": 360,
+   "game_h": 14,
+   "desc": "mosiezna kreska z rombem pod herbem gry"
+  },
+  "card_normal": {
+   "file": "card_normal.png",
+   "w": 400,
+   "h": 1000,
+   "game_w": 200,
+   "game_h": 500,
+   "desc": "karta startu BK: skora w mosieznej obwodce"
+  },
+  "card_hover": {
+   "file": "card_hover.png",
+   "w": 400,
+   "h": 1000,
+   "game_w": 200,
+   "game_h": 500,
+   "desc": "karta startu BK: najechana"
+  },
+  "card_selected": {
+   "file": "card_selected.png",
+   "w": 400,
+   "h": 1000,
+   "game_w": 200,
+   "game_h": 500,
+   "desc": "karta startu BK: wybrana - szersza obwodka i poswiata mosiadzu"
+  }
+ }
+}

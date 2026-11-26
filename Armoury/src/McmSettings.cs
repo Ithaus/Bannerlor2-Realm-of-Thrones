@@ -3657,6 +3657,10 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool EscapeMenuParchment623 { get; set; } = true;
 
+        [SettingPropertyBool("Look B For Main Menu, Banner Kings Windows And Log", HintText = "The look B also for the views that had none: the main menu (a tooled leather strip with a black iron rail, ivory options without the orange glow, brass marks on hover; the ROT emblem stays), the Banner Kings windows (demesne, titles, estates, culture: a black iron and brass frame on parchment, leather tabs and buttons; the campaign start cards in leather with a brass rim) and the campaign log (parchment in an iron frame, a leather header, the closed Log as a leather plaque). The windows and the log only with the map bar in look B. Texts, data and clicks stay as they are. Changes at once. Off = their previous look.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool NewSkins299 { get; set; } = true;
+
         [SettingPropertyBool("Encounter And Hideout Menus As Parchment Card", HintText = "Meeting a party, an army or a battle on the road, and the hideout menus (before the hideout, waiting for nightfall, sending your men in, after the fight) are the heraldic parchment card with your banner: at the top whom you face, their men, how their leader regards you, your men fit to fight, food and morale (at a hideout the hour, the bandits inside and how many men you may lead in); below every choice of the menu - attack, send troops, talk, leave - also those other mods add. The game's strip of both sides and the balance of strength stay visible above the card; choosing your men stays the game's window. Never at a siege. Off = the old menu on the left.", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool MenuCardEncounter622 { get; set; } = true;
@@ -15524,6 +15528,7 @@ namespace Armoury
             s.GlobalInk299 = GlobalInk299;
             s.GlobalSweep299 = GlobalSweep299 != null && GlobalSweep299.SelectedIndex >= 0 && GlobalSweep299.SelectedIndex <= 1 ? GlobalSweep299.SelectedIndex : 1;
             s.EscapeMenuParchment623 = EscapeMenuParchment623;
+            s.NewSkins299 = NewSkins299;
             s.ParchmentLog623 = ParchmentLog623;
             s.MenuCardEncounter622 = MenuCardEncounter622;
             s.MenuCardCaptivity622 = MenuCardCaptivity622;
