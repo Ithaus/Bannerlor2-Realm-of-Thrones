@@ -49,6 +49,7 @@ namespace Armoury
         private static readonly Color ValueInk = Color.ConvertStringToColor("#4F3A12FF");
         private static readonly Color PlusInk = Color.ConvertStringToColor("#3F6B2AFF");
         private static readonly Color MinusInk = Color.ConvertStringToColor("#8E2A1AFF");
+        private static readonly Color TitleInk = Color.ConvertStringToColor("#3A2A18FF");
         // rozmiary przyciskow akcji w Nowe299 (tools/stylB/nowe/nowe.py BK_BUTTONS)
         private static readonly int[][] BkSizes = { new[] { 280, 48 }, new[] { 240, 48 }, new[] { 200, 48 }, new[] { 150, 60 }, new[] { 120, 40 }, new[] { 360, 40 } };
 
@@ -166,6 +167,8 @@ namespace Armoury
                 else if (bw is TextWidget || bw is RichTextWidget)
                 {
                     Color? want = NamedAny(game, BkValue) ? ValueInk : NamedAny(game, BkPositive) ? PlusInk : NamedAny(game, BkNegative) ? MinusInk : (Color?)null;
+                    // 299r2-nowe (kryt-r1 N5): pomaranczowe tytuly kopii Arm624Bk na pergaminie ("Kingdom of ...", "Demesne Information") - ciemny braz
+                    if (!want.HasValue && OrangeOnParch(game) && !InButton(bw)) want = TitleInk;
                     if (want.HasValue)
                     {
                         var tb = c.Own(bw);
@@ -238,6 +241,27 @@ namespace Armoury
                 else if (!(x is BrushWidget) && Near(x.Color, TabLine)) c.PutCol(x, Brass);
             }
             _bkSub.Clear();
+        }
+
+        /// <summary>299r2-nowe: pedzel kopii Arm624Bk (nazwa w lancuchu klonow zaczyna sie od "Arm624Bk.") z pomaranczowym pismem w stylu Default
+        /// (nasycony, jasny: R &gt; 0,6, B &lt; 0,45, R - B &gt; 0,35) - tytuly okien BK, nieczytelne na pergaminie B.</summary>
+        private static bool OrangeOnParch(Brush b)
+        {
+            bool ours = false;
+            var x = b;
+            for (int i = 0; i < 12 && x != null && !ours; i++, x = x.ClonedFrom) ours = x.Name != null && x.Name.StartsWith("Arm624Bk.", StringComparison.Ordinal);
+            var st = b != null ? b.DefaultStyle : null;
+            if (!ours || st == null) return false;
+            var f = st.FontColor;
+            return f.Red > 0.6f && f.Blue < 0.45f && f.Red - f.Blue > 0.35f && f.Green > 0.3f && f.Green < 0.85f;
+        }
+
+        /// <summary>Napis w przycisku (do 6 poziomow w gore) - jego kolor ustawia BkButtonSkin (skora, jasny napis).</summary>
+        private static bool InButton(Widget w)
+        {
+            var p = w != null ? w.ParentWidget : null;
+            for (int i = 0; i < 6 && p != null; i++, p = p.ParentWidget) if (p is ButtonWidget) return true;
+            return false;
         }
 
         /// <summary>Kolor widzetu = kolor z prefabu (tolerancja 2/255) - kolory, ktore juz podmienilismy, nie lapia sie drugi raz.</summary>

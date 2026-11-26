@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 # 299r1-nowe: grafika NOWYCH skorek stylu B (Skin299New*.cs) - menu glowne ROT, karty startu kampanii BK.
+# 299r2-nowe: naroza, separatory i rycina menu (N9), wiersze i pola herbow wojen fabularnych ROT (N3).
 # Wynik: Armoury/Images/Nowe299/6_leather_iron/*.png + manifest.json ("images": file, game_w/game_h w jednostkach 1080p).
 # BEZ 9-slice silnika (brzeg 9-slice silnik rysuje w px tekstury razy skala - przy teksturze 2x bylby 2x grubszy i rozmyty): kazdy obrazek
 # ma rozmiar docelowy widzetu (karta BK 200 x 500 j. ~ 196 x 501 j. w oknie startu = ok. 1:1 w 4K).
 # Wszystko rysowane W PELNEJ ROZDZIELCZOSCI 4K (2 px = 1 j. gry; gra 3840x2160 ze skala UI 2) - szum i ziarno liczone w docelowych pikselach,
 # zadnego powiekszania. Materialy z stylB_core (zrodlo prawdy: makiety 298). Ziarna stale - ten sam wynik.
 # Uruchomienie z korzenia repo: python -I tools/stylB/nowe/nowe.py
-import os, sys, json
+import os, sys, json, math
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -191,6 +192,131 @@ def card(state, w=400, h=1000, seed=21):
     return img
 
 
+# ---------------------------------------------------------------- 299r2-nowe: menu (N9), wojny fabularne ROT (N3)
+
+def menu_corner(which, D=96, seed=17):
+    """Kute naroze pasa menu (48 x 48 j.; kryt-r1 N9: brak narozy) - plyta L czarnego zelaza z faza i mosieznymi nitami (corner_plate)."""
+    return C.corner_plate(D, seed=seed, which=which, rivets=3)
+
+
+def menu_sep(w=600, h=4):
+    """Separator opcji menu (300 x 2 j.): mosiezna kreska 1 j. z ciemnym cieniem pod spodem, wygaszona ku koncom."""
+    img = np.zeros((h, w, 4), np.float32)
+    bs = C.brass_surface(h, w, 13) / 255.0
+    img[:2, :, :3] = np.clip(bs[:2] * 0.95, 0, 1)
+    img[2:, :, :3] = C.hexc('#120c06') / 255.0
+    x = (np.arange(w, dtype=np.float32) - (w - 1) / 2.0) / (w / 2.0)
+    fade = np.exp(-(x / 0.55) ** 4)
+    img[:2, :, 3] = (0.70 * fade)[None, :]
+    img[2:, :, 3] = (0.45 * fade)[None, :]
+    return img
+
+
+def _deboss(mask, depth=1.0, blur=2.0, lit_a=0.30, dark_a=0.55, floor_a=0.22):
+    """Tloczenie w skorze jako nakladka RGBA (bez wlasnego tla - lezy na skorze): dno ciemniejsze, sciana od swiatla (lewa-gora)
+    w cieniu, sciana od cienia jasna - sepia, bez mosiadzu."""
+    A = np.clip(mask, 0, 1)
+    b = C.gblur(A, blur)
+    gy, gx = np.gradient(b)
+    g = np.sqrt(gx * gx + gy * gy) + 1e-6
+    l = C.litf(-gx / g, -gy / g)
+    edge = np.clip(g * 3.0, 0, 1) * depth
+    dark = np.clip(A * floor_a + edge * np.clip(l, 0, 1) * dark_a, 0, 1)
+    light = np.clip(edge * np.clip(-l, 0, 1) * lit_a, 0, 1)
+    out = C.rgba_col(C.hexc('#0e0805'), dark)
+    out = C.over(out, C.rgba_col(C.hexc('#e8c890'), light))
+    return out
+
+
+def _ring(w, h, cx, cy, r0, r1):
+    def fn(d, s):
+        d.ellipse([(cx - r1) * s, (cy - r1) * s, (cx + r1) * s, (cy + r1) * s], fill=255)
+        d.ellipse([(cx - r0) * s, (cy - r0) * s, (cx + r0) * s, (cy + r0) * s], fill=0)
+    return C.mk(w, h, fn)
+
+
+def _star(w, h, cx, cy, ro, ri, n=7):
+    pts = []
+    for i in range(2 * n):
+        a = -math.pi / 2 + i * math.pi / n
+        r = ro if i % 2 == 0 else ri
+        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return C.mk(w, h, lambda d, s: d.polygon([(x * s, y * s) for x, y in pts], fill=255))
+
+
+def menu_emblem(w=480, h=480):
+    """Rycina w dolnej pustce pasa menu (240 x 240 j.; kryt-r1 N9): medalion wytloczony w skorze (sepia) - podwojny pierscien, korona
+    i siedmioramienna gwiazda pod nia; cienki mosiezny pierscien zewnetrzny (polowa krycia). Nakladka z alfa - skora pasa przeswituje."""
+    cx, cy = w / 2.0, h / 2.0
+    R = w * 0.46
+    m = np.clip(_ring(w, h, cx, cy, R * 0.86, R * 0.90) + _ring(w, h, cx, cy, R * 0.74, R * 0.76), 0, 1)
+    m = np.clip(m + C.crown_mask(w, h, cx, cy - R * 0.16, R * 0.86), 0, 1)
+    m = np.clip(m + _star(w, h, cx, cy + R * 0.40, R * 0.17, R * 0.075), 0, 1)
+    out = _deboss(m, 1.0, 2.2)
+    br = _ring(w, h, cx, cy, R * 0.985, R)
+    bs = C.brass_surface(h, w, 29) / 255.0
+    out = C.over(out, np.dstack([np.clip(bs * 0.9, 0, 1), br * 0.55]).astype(np.float32))
+    return out
+
+
+def _edges(w, h):
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    d = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy))
+    lit = (np.minimum(xx, yy) <= np.minimum(w - 1 - xx, h - 1 - yy))
+    return d, lit
+
+
+def sw_row(state, w=1494, h=130, seed=71):
+    """Wiersz listy wojen fabularnych ROT (747 x 65 j., Popup.SelectionElement.Tuple; kryt-r1 N3): ciemna skora B w cienkiej ramie
+    zelaza z mosiezna listwa 1 j. Wybrany (wojna wlaczona) - waska emaliowana listwa wojny 6 j. z lewej i jasniejsza obwodka;
+    hover - jasniejsza skora; zwykly (wojna wylaczona) - bez listwy, ciemniej."""
+    base = {'normal': '#2c1c14', 'hover': '#3d271b', 'selected': '#38241a'}[state]
+    col = C.leather_flat(h, w, seed=seed, base=base, S=S)
+    lo = np.dstack([C.gblur(col[..., i], 20.0) for i in range(3)])
+    mean = lo.reshape(-1, 3).mean(0)[None, None]
+    col = (col - lo) + mean + (lo - mean) * 0.35
+    d, lit = _edges(w, h)
+    col = col * (1 - np.exp(-np.clip(d - 6, 0, None) / 10.0) * 0.40)[..., None]
+    img = C.rgba(col)
+    img[..., :3] = np.where((d < 2)[..., None], np.where(lit[..., None], C.hexc('#4a4e56') / 255, C.hexc('#0b0c0e') / 255), img[..., :3])
+    bs = C.brass_surface(h, w, seed + 3) / 255.0 * (1.10 if state != 'normal' else 0.80)
+    band = (d >= 2) & (d < 4)
+    img[..., :3] = np.where(band[..., None], np.clip(bs * np.where(lit, 1.06, 0.78)[..., None], 0, 1), img[..., :3])
+    img[..., :3] = np.where(((d >= 4) & (d < 5))[..., None], img[..., :3] * 0.45, img[..., :3])
+    if state == 'selected':
+        x0, x1 = 8, 20
+        pw, ph = x1 - x0, h - 16
+        pl = np.zeros((ph, pw, 4), np.float32)
+        pl[..., 3] = 1.0
+        sd = C.sdf_poly(pw, ph, C.plate_pts(pw, ph, 'rect'))
+        en = C.enamel_fill(pl, sd, seed + 9, inset=1)
+        img = C.place(img, en, x0, 8)
+        img[8:h - 8, x1:x1 + 2, :3] *= 0.45
+        img = C.inner_glow(img, d, 5, '#f0d78a', 0.14, 10.0)
+    elif state == 'hover':
+        img = C.inner_glow(img, d, 5, '#f0d78a', 0.20, 10.0)
+    img[..., 3] = 1.0
+    return img
+
+
+def sw_slot(w=172, h=126, seed=73):
+    """Pole herbu/portretu w wierszu wojen (86 x 63 j., tuple_portrait_slot gry; kryt-r1 N3: czarne puste kwadraty): wglebiona
+    ciemna skora w mosieznej obwodce 1 j. z wytloczona pusta tarcza - portret/herb gry (gdy jest) rysuje sie na niej."""
+    col = C.leather_flat(h, w, seed=seed, base='#24170f', S=S)
+    d, lit = _edges(w, h)
+    col = col * (1 - np.exp(-np.clip(d - 3, 0, None) / 8.0) * 0.55)[..., None]
+    img = C.rgba(col)
+    bs = C.brass_surface(h, w, seed + 1) / 255.0
+    img[..., :3] = np.where((d < 2)[..., None], np.clip(bs * np.where(lit, 0.70, 1.05)[..., None], 0, 1), img[..., :3])
+    cx, cy, sw_, sh_ = w / 2.0, h / 2.0, h * 0.50, h * 0.62
+    pts = [(cx - sw_ / 2, cy - sh_ / 2), (cx + sw_ / 2, cy - sh_ / 2), (cx + sw_ / 2, cy + sh_ * 0.05),
+           (cx, cy + sh_ / 2), (cx - sw_ / 2, cy + sh_ * 0.05)]
+    A = C.mk(w, h, lambda dd, s: dd.polygon([(x * s, y * s) for x, y in pts], fill=255))
+    img = C.over(img, _deboss(np.clip(A - C.erode(A, 5), 0, 1), 1.0, 1.2, 0.22, 0.50, 0.10))
+    img[..., 3] = 1.0
+    return img
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     items = {
@@ -213,6 +339,14 @@ def main():
         items[k] = (v, None, 'belka naglowka dziennika (3 czesci: konce 16 j., srodek rozciagany ok. 1:1)')
     for k, v in bar_piece_set('log_plaque', log_plaque(), 40, 40).items():
         items[k] = (v, None, 'plakietka zamknietego dziennika (3 czesci: konce 20 j.)')
+    # 299r2-nowe: menu (N9) i wojny fabularne ROT (N3)
+    for wc in ('tl', 'tr', 'bl', 'br'):
+        items['menu_corner_' + wc] = (menu_corner(wc), None, 'kute naroze pasa menu 48x48 j.: ' + wc)
+    items['menu_sep'] = (menu_sep(), None, 'separator opcji menu: mosiezna kreska 1 j. wygaszona ku koncom, 300x2 j.')
+    items['menu_emblem'] = (menu_emblem(), None, 'rycina w dolnej pustce pasa menu: medalion tloczony w skorze (sepia), korona i gwiazda, 240x240 j.')
+    for st in ('normal', 'hover', 'selected'):
+        items['sw_row_' + st] = (sw_row(st), None, 'wiersz wojen fabularnych ROT 747x65 j.: ' + st)
+    items['sw_slot'] = (sw_slot(), None, 'pole herbu w wierszu wojen fabularnych 86x63 j.: wglebiona skora, mosiezna obwodka, tloczona tarcza')
     man = {'style': C.STYLE_DIR, 'scale_px_per_unit': S, 'images': {}}
     for name, (img, nine, desc) in items.items():
         h, w = img.shape[:2]
