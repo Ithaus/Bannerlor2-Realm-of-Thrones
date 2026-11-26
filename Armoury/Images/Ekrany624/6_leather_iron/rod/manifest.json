@@ -1,7 +1,7 @@
 {
  "atlas": {
   "file": "atlas.png",
-  "h": 832,
+  "h": 1152,
   "w": 1280
  },
  "colours": {
@@ -16,8 +16,8 @@
    "atlas": {
     "h": 104,
     "w": 580,
-    "x": 680,
-    "y": 0
+    "x": 0,
+    "y": 362
    },
    "desc": "glowny przycisk kuzni / Done n",
    "game_h": 52,
@@ -31,7 +31,7 @@
    "atlas": {
     "h": 104,
     "w": 580,
-    "x": 0,
+    "x": 582,
     "y": 362
    },
    "desc": "glowny przycisk kuzni / Done d",
@@ -46,8 +46,8 @@
    "atlas": {
     "h": 104,
     "w": 580,
-    "x": 582,
-    "y": 362
+    "x": 0,
+    "y": 468
    },
    "desc": "glowny przycisk kuzni / Done h",
    "game_h": 52,
@@ -61,7 +61,7 @@
    "atlas": {
     "h": 104,
     "w": 580,
-    "x": 0,
+    "x": 582,
     "y": 468
    },
    "desc": "glowny przycisk kuzni / Done p",
@@ -93,7 +93,7 @@
    "atlas": {
     "h": 128,
     "w": 64,
-    "x": 500,
+    "x": 956,
     "y": 0
    },
    "desc": "loze paska trudnosci kuzni (matowe zelazo)",
@@ -110,8 +110,8 @@
    "atlas": {
     "h": 48,
     "w": 48,
-    "x": 538,
-    "y": 742
+    "x": 858,
+    "y": 1040
    },
    "desc": "ramka atramentu Stags/Expected",
    "game_h": 24,
@@ -127,8 +127,8 @@
    "atlas": {
     "h": 96,
     "w": 96,
-    "x": 0,
-    "y": 574
+    "x": 614,
+    "y": 786
    },
    "desc": "karta okienka kuzni n",
    "game_h": 48,
@@ -144,8 +144,8 @@
    "atlas": {
     "h": 96,
     "w": 96,
-    "x": 98,
-    "y": 574
+    "x": 712,
+    "y": 786
    },
    "desc": "karta okienka kuzni h",
    "game_h": 48,
@@ -161,8 +161,8 @@
    "atlas": {
     "h": 96,
     "w": 96,
-    "x": 196,
-    "y": 574
+    "x": 810,
+    "y": 786
    },
    "desc": "karta okienka kuzni s",
    "game_h": 48,
@@ -178,8 +178,8 @@
    "atlas": {
     "h": 80,
     "w": 80,
-    "x": 490,
-    "y": 574
+    "x": 1104,
+    "y": 786
    },
    "desc": "pole wyboru B (pergamin w mosiadzu)",
    "game_h": 40,
@@ -189,8 +189,8 @@
    "atlas": {
     "h": 80,
     "w": 80,
-    "x": 572,
-    "y": 574
+    "x": 1186,
+    "y": 786
    },
    "desc": "pole wyboru B - nieaktywne",
    "game_h": 40,
@@ -200,8 +200,8 @@
    "atlas": {
     "h": 80,
     "w": 80,
-    "x": 654,
-    "y": 574
+    "x": 0,
+    "y": 892
    },
    "desc": "pole wyboru B - najechane",
    "game_h": 40,
@@ -211,8 +211,8 @@
    "atlas": {
     "h": 16,
     "w": 16,
-    "x": 66,
-    "y": 808
+    "x": 664,
+    "y": 1106
    },
    "desc": "punktor mosiezny",
    "game_h": 8,
@@ -222,8 +222,8 @@
    "atlas": {
     "h": 64,
     "w": 240,
-    "x": 402,
-    "y": 672
+    "x": 810,
+    "y": 892
    },
    "desc": "przycisk kuzni (mosiadz) n",
    "game_h": 32,
@@ -237,8 +237,8 @@
    "atlas": {
     "h": 64,
     "w": 240,
-    "x": 644,
-    "y": 672
+    "x": 0,
+    "y": 974
    },
    "desc": "przycisk kuzni (mosiadz) d",
    "game_h": 32,
@@ -252,8 +252,8 @@
    "atlas": {
     "h": 64,
     "w": 240,
-    "x": 886,
-    "y": 672
+    "x": 242,
+    "y": 974
    },
    "desc": "przycisk kuzni (mosiadz) h",
    "game_h": 32,
@@ -267,8 +267,8 @@
    "atlas": {
     "h": 64,
     "w": 240,
-    "x": 0,
-    "y": 742
+    "x": 484,
+    "y": 974
    },
    "desc": "przycisk kuzni (mosiadz) p",
    "game_h": 32,
@@ -282,8 +282,8 @@
    "atlas": {
     "h": 72,
     "w": 120,
-    "x": 818,
-    "y": 574
+    "x": 164,
+    "y": 892
    },
    "desc": "pole listy rozwijanej B",
    "game_h": 36,
@@ -299,8 +299,8 @@
    "atlas": {
     "h": 72,
     "w": 120,
-    "x": 940,
-    "y": 574
+    "x": 286,
+    "y": 892
    },
    "desc": "pole listy rozwijanej B - hover",
    "game_h": 36,
@@ -316,8 +316,8 @@
    "atlas": {
     "h": 20,
     "w": 64,
-    "x": 0,
-    "y": 808
+    "x": 598,
+    "y": 1106
    },
    "desc": "wypelnienie paska renomy - mosiadz",
    "game_h": 10,
@@ -327,8 +327,8 @@
    "atlas": {
     "h": 28,
     "w": 480,
-    "x": 638,
-    "y": 742
+    "x": 0,
+    "y": 1106
    },
    "desc": "loze paska renomy (zelazo, wglebienie)",
    "game_h": 14,
@@ -342,8 +342,8 @@
    "atlas": {
     "h": 64,
     "w": 96,
-    "x": 242,
-    "y": 742
+    "x": 726,
+    "y": 974
    },
    "desc": "wyrozniony wiersz Finance (Daily Change)",
    "game_h": 32,
@@ -359,8 +359,8 @@
    "atlas": {
     "h": 96,
     "w": 96,
-    "x": 294,
-    "y": 574
+    "x": 908,
+    "y": 786
    },
    "desc": "karta na pergaminie (Village works)",
    "game_h": 48,
@@ -372,12 +372,72 @@
     "top": 24
    }
   },
+  "main": {
+   "atlas": {
+    "h": 104,
+    "w": 580,
+    "x": 0,
+    "y": 574
+   },
+   "desc": "299r4: przycisk glowny B (zelazo + mosiezny rant 3 j.) n",
+   "game_h": 52,
+   "game_w": 290,
+   "nine_slice": {
+    "left": 48,
+    "right": 48
+   }
+  },
+  "main_d": {
+   "atlas": {
+    "h": 104,
+    "w": 580,
+    "x": 582,
+    "y": 574
+   },
+   "desc": "299r4: przycisk glowny B (zelazo + mosiezny rant 3 j.) d",
+   "game_h": 52,
+   "game_w": 290,
+   "nine_slice": {
+    "left": 48,
+    "right": 48
+   }
+  },
+  "main_h": {
+   "atlas": {
+    "h": 104,
+    "w": 580,
+    "x": 0,
+    "y": 680
+   },
+   "desc": "299r4: przycisk glowny B (zelazo + mosiezny rant 3 j.) h",
+   "game_h": 52,
+   "game_w": 290,
+   "nine_slice": {
+    "left": 48,
+    "right": 48
+   }
+  },
+  "main_p": {
+   "atlas": {
+    "h": 104,
+    "w": 580,
+    "x": 582,
+    "y": 680
+   },
+   "desc": "299r4: przycisk glowny B (zelazo + mosiezny rant 3 j.) p",
+   "game_h": 52,
+   "game_w": 290,
+   "nine_slice": {
+    "left": 48,
+    "right": 48
+   }
+  },
   "medal": {
    "atlas": {
     "h": 64,
     "w": 64,
-    "x": 340,
-    "y": 742
+    "x": 824,
+    "y": 974
    },
    "desc": "medalion poziomu rodu (mosiadz + czerwony lak)",
    "game_h": 32,
@@ -387,7 +447,7 @@
    "atlas": {
     "h": 112,
     "w": 112,
-    "x": 566,
+    "x": 1022,
     "y": 0
    },
    "desc": "medalion herbu przy nazwie rodu - pusta ciemna emalia, herb rodu klonem z gry (kod)",
@@ -398,8 +458,8 @@
    "atlas": {
     "h": 48,
     "w": 48,
-    "x": 588,
-    "y": 742
+    "x": 908,
+    "y": 1040
    },
    "desc": "maly medalion pod korone (Assignees, lider partii)",
    "game_h": 24,
@@ -421,8 +481,8 @@
    "atlas": {
     "h": 24,
     "w": 56,
-    "x": 1120,
-    "y": 742
+    "x": 482,
+    "y": 1106
    },
    "desc": "ornament naglowka: mosiezny romb z kreska (lewy; prawy = odbicie w kodzie przez orn_r)",
    "game_h": 12,
@@ -432,8 +492,8 @@
    "atlas": {
     "h": 24,
     "w": 56,
-    "x": 1178,
-    "y": 742
+    "x": 540,
+    "y": 1106
    },
    "desc": "ornament naglowka prawy",
    "game_h": 12,
@@ -443,8 +503,8 @@
    "atlas": {
     "h": 68,
     "w": 400,
-    "x": 0,
-    "y": 672
+    "x": 408,
+    "y": 892
    },
    "desc": "mosiezna tabliczka (CLAN TIER, LEADER, tytuly paneli)",
    "game_h": 34,
@@ -454,12 +514,94 @@
     "right": 40
    }
   },
+  "sec": {
+   "atlas": {
+    "h": 64,
+    "w": 240,
+    "x": 890,
+    "y": 974
+   },
+   "desc": "299r4: przycisk wtorny B (ciemna skora + mosiezny rant 2 j.) n",
+   "game_h": 32,
+   "game_w": 120,
+   "nine_slice": {
+    "left": 36,
+    "right": 36
+   }
+  },
+  "sec_d": {
+   "atlas": {
+    "h": 64,
+    "w": 240,
+    "x": 0,
+    "y": 1040
+   },
+   "desc": "299r4: przycisk wtorny B (ciemna skora + mosiezny rant 2 j.) d",
+   "game_h": 32,
+   "game_w": 120,
+   "nine_slice": {
+    "left": 36,
+    "right": 36
+   }
+  },
+  "sec_h": {
+   "atlas": {
+    "h": 64,
+    "w": 240,
+    "x": 242,
+    "y": 1040
+   },
+   "desc": "299r4: przycisk wtorny B (ciemna skora + mosiezny rant 2 j.) h",
+   "game_h": 32,
+   "game_w": 120,
+   "nine_slice": {
+    "left": 36,
+    "right": 36
+   }
+  },
+  "sec_p": {
+   "atlas": {
+    "h": 64,
+    "w": 240,
+    "x": 484,
+    "y": 1040
+   },
+   "desc": "299r4: przycisk wtorny B (ciemna skora + mosiezny rant 2 j.) p",
+   "game_h": 32,
+   "game_w": 120,
+   "nine_slice": {
+    "left": 36,
+    "right": 36
+   }
+  },
+  "shield": {
+   "atlas": {
+    "h": 252,
+    "w": 210,
+    "x": 744,
+    "y": 0
+   },
+   "desc": "299r4: maska herbu rodu - tarcza (warstwa Default pedzla MaskedTextureWidget)",
+   "game_h": 126,
+   "game_w": 105
+  },
+  "shield_frame": {
+   "atlas": {
+    "h": 284,
+    "w": 242,
+    "x": 242,
+    "y": 0
+   },
+   "desc": "299r4: rama tarczy herbu (zelazo, mosiezna listwa, nity)",
+   "game_h": 142,
+   "game_w": 121
+  },
   "slot": {
    "atlas": {
     "h": 64,
     "w": 64,
-    "x": 406,
-    "y": 742
+    "x": 726,
+    "y": 1040
    },
    "desc": "slot Assignees - pergamin wglebiony",
    "game_h": 32,
@@ -475,8 +617,8 @@
    "atlas": {
     "h": 64,
     "w": 64,
-    "x": 472,
-    "y": 742
+    "x": 792,
+    "y": 1040
    },
    "desc": "slot Assignees - rama mosiezna 2 j.",
    "game_h": 32,
@@ -492,8 +634,8 @@
    "atlas": {
     "h": 80,
     "w": 80,
-    "x": 736,
-    "y": 574
+    "x": 82,
+    "y": 892
    },
    "desc": "znacznik pola wyboru (atrament)",
    "game_h": 40,
@@ -503,8 +645,8 @@
    "atlas": {
     "h": 104,
     "w": 612,
-    "x": 582,
-    "y": 468
+    "x": 0,
+    "y": 786
    },
    "desc": "mosiezna tabliczka nazwy rodu",
    "game_h": 52,
@@ -518,7 +660,7 @@
    "atlas": {
     "h": 256,
     "w": 256,
-    "x": 242,
+    "x": 486,
     "y": 0
    },
    "desc": "okno podgladu broni: tlo z winieta w ramie",
@@ -535,8 +677,8 @@
    "atlas": {
     "h": 96,
     "w": 96,
-    "x": 392,
-    "y": 574
+    "x": 1006,
+    "y": 786
    },
    "desc": "studnia listy okienka kuzni",
    "game_h": 48,
@@ -549,5 +691,5 @@
    }
   }
  },
- "version": "299r3-rod"
+ "version": "299r4-rod"
 }
