@@ -292,35 +292,35 @@
   },
   "menu_corner_tl": {
    "file": "menu_corner_tl.png",
-   "w": 96,
-   "h": 96,
-   "game_w": 48,
-   "game_h": 48,
-   "desc": "kute naroze pasa menu 48x48 j.: tl"
+   "w": 128,
+   "h": 128,
+   "game_w": 64,
+   "game_h": 64,
+   "desc": "kute naroze pasa menu 64x64 j.: tl"
   },
   "menu_corner_tr": {
    "file": "menu_corner_tr.png",
-   "w": 96,
-   "h": 96,
-   "game_w": 48,
-   "game_h": 48,
-   "desc": "kute naroze pasa menu 48x48 j.: tr"
+   "w": 128,
+   "h": 128,
+   "game_w": 64,
+   "game_h": 64,
+   "desc": "kute naroze pasa menu 64x64 j.: tr"
   },
   "menu_corner_bl": {
    "file": "menu_corner_bl.png",
-   "w": 96,
-   "h": 96,
-   "game_w": 48,
-   "game_h": 48,
-   "desc": "kute naroze pasa menu 48x48 j.: bl"
+   "w": 128,
+   "h": 128,
+   "game_w": 64,
+   "game_h": 64,
+   "desc": "kute naroze pasa menu 64x64 j.: bl"
   },
   "menu_corner_br": {
    "file": "menu_corner_br.png",
-   "w": 96,
-   "h": 96,
-   "game_w": 48,
-   "game_h": 48,
-   "desc": "kute naroze pasa menu 48x48 j.: br"
+   "w": 128,
+   "h": 128,
+   "game_w": 64,
+   "game_h": 64,
+   "desc": "kute naroze pasa menu 64x64 j.: br"
   },
   "menu_sep": {
    "file": "menu_sep.png",
@@ -417,6 +417,158 @@
    "game_w": 140,
    "game_h": 40,
    "desc": "przycisk 140x40 j. (Close ksiegi Living Economy): pressed"
+  },
+  "conv_panel_tl": {
+   "file": "conv_panel_tl.png",
+   "w": 64,
+   "h": 64,
+   "game_w": 32,
+   "game_h": 32,
+   "desc": "panel skory B w ramie zelazo+mosiadz (9 wycinkow, rogi 32 j.): rozmowa, okno wydarzenia, barter"
+  },
+  "conv_panel_t": {
+   "file": "conv_panel_t.png",
+   "w": 672,
+   "h": 64,
+   "game_w": 336,
+   "game_h": 32,
+   "desc": "panel skory B w ramie zelazo+mosiadz (9 wycinkow, rogi 32 j.): rozmowa, okno wydarzenia, barter"
+  },
+  "conv_panel_tr": {
+   "file": "conv_panel_tr.png",
+   "w": 64,
+   "h": 64,
+   "game_w": 32,
+   "game_h": 32,
+   "desc": "panel skory B w ramie zelazo+mosiadz (9 wycinkow, rogi 32 j.): rozmowa, okno wydarzenia, barter"
+  },
+  "conv_panel_l": {
+   "file": "conv_panel_l.png",
+   "w": 64,
+   "h": 272,
+   "game_w": 32,
+   "game_h": 136,
+   "desc": "panel skory B w ramie zelazo+mosiadz (9 wycinkow, rogi 32 j.): rozmowa, okno wydarzenia, barter"
+  },
+  "conv_panel_c": {
+   "file": "conv_panel_c.png",
+   "w": 672,
+   "h": 272,
+   "game_w": 336,
+   "game_h": 136,
+   "desc": "panel skory B w ramie zelazo+mosiadz (9 wycinkow, rogi 32 j.): rozmowa, okno wydarzenia, barter"
+  },
+  "conv_panel_r": {
+   "file": "conv_panel_r.png",
+   "w": 64,
+   "h": 272,
+   "game_w": 32,
+   "game_h": 136,
+   "desc": "panel skory B w ramie zelazo+mosiadz (9 wycinkow, rogi 32 j.): rozmowa, okno wydarzenia, barter"
+  },
+  "conv_panel_bl": {
+   "file": "conv_panel_bl.png",
+   "w": 64,
+   "h": 64,
+   "game_w": 32,
+   "game_h": 32,
+   "desc": "panel skory B w ramie zelazo+mosiadz (9 wycinkow, rogi 32 j.): rozmowa, okno wydarzenia, barter"
+  },
+  "conv_panel_b": {
+   "file": "conv_panel_b.png",
+   "w": 672,
+   "h": 64,
+   "game_w": 336,
+   "game_h": 32,
+   "desc": "panel skory B w ramie zelazo+mosiadz (9 wycinkow, rogi 32 j.): rozmowa, okno wydarzenia, barter"
+  },
+  "conv_panel_br": {
+   "file": "conv_panel_br.png",
+   "w": 64,
+   "h": 64,
+   "game_w": 32,
+   "game_h": 32,
+   "desc": "panel skory B w ramie zelazo+mosiadz (9 wycinkow, rogi 32 j.): rozmowa, okno wydarzenia, barter"
+  },
+  "conv_row_normal": {
+   "file": "conv_row_normal.png",
+   "w": 1500,
+   "h": 80,
+   "game_w": 750,
+   "game_h": 40,
+   "desc": "wiersz odpowiedzi rozmowy 750x40 j.: normal"
+  },
+  "conv_row_hover": {
+   "file": "conv_row_hover.png",
+   "w": 1500,
+   "h": 80,
+   "game_w": 750,
+   "game_h": 40,
+   "desc": "wiersz odpowiedzi rozmowy 750x40 j.: hover"
+  },
+  "conv_row_pressed": {
+   "file": "conv_row_pressed.png",
+   "w": 1500,
+   "h": 80,
+   "game_w": 750,
+   "game_h": 40,
+   "desc": "wiersz odpowiedzi rozmowy 750x40 j.: pressed"
+  },
+  "conv_gold": {
+   "file": "conv_gold.png",
+   "w": 380,
+   "h": 104,
+   "game_w": 190,
+   "game_h": 52,
+   "desc": "zloto gracza w medalionie 190x52 j."
+  },
+  "ev_rycina": {
+   "file": "ev_rycina.png",
+   "w": 1120,
+   "h": 630,
+   "game_w": 560,
+   "game_h": 315,
+   "desc": "rycina sepia okna wydarzenia bez obrazu 560x315 j."
+  },
+  "sw_slot70": {
+   "file": "sw_slot70.png",
+   "w": 140,
+   "h": 126,
+   "game_w": 70,
+   "game_h": 63,
+   "desc": "pole herbu wojen fabularnych 70x63 j."
+  },
+  "sw_search_l": {
+   "file": "sw_search_l.png",
+   "w": 48,
+   "h": 80,
+   "game_w": 24,
+   "game_h": 40,
+   "desc": "pole Search wojen fabularnych: wglebiona skora (3 czesci, konce 24 j.)"
+  },
+  "sw_search_m": {
+   "file": "sw_search_m.png",
+   "w": 704,
+   "h": 80,
+   "game_w": 352,
+   "game_h": 40,
+   "desc": "pole Search wojen fabularnych: wglebiona skora (3 czesci, konce 24 j.)"
+  },
+  "sw_search_r": {
+   "file": "sw_search_r.png",
+   "w": 48,
+   "h": 80,
+   "game_w": 24,
+   "game_h": 40,
+   "desc": "pole Search wojen fabularnych: wglebiona skora (3 czesci, konce 24 j.)"
+  },
+  "menu_hbar": {
+   "file": "menu_hbar.png",
+   "w": 680,
+   "h": 80,
+   "game_w": 340,
+   "game_h": 40,
+   "desc": "najechanie opcji menu: mosiezna listwa 340x40 j."
   }
  }
 }

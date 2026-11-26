@@ -23,6 +23,11 @@ namespace Armoury
     /// zwykly test warstw ekranu nie dziala: przebieg bez niego (RunGlobal), a Scr624Ctx.GlobalTree - LayerLive = ten sam korzen warstwy globalnej
     /// (recenzja 299r2: wylaczenie stylu przy otwartym oknie przywraca wyglad gry od razu; po zamknieciu okna zapisy porzucane z drzewem). Rama i tlo okna, Search, Done, X -
     /// warstwa globalna GlobalSkin299.
+    /// 299r3 (kryt-r2 R2-24): tlo okna (StdAssets\Popup\canvas - pikowana skora z nitami pod trescia) -> gladka skora B (bk_leather), tlo listy
+    /// (scrollable_field_9) zdjete; pola herbow wezsze (86 -> 70 j., sw_slot70), w polu herb frakcji z gry (Kingdom/Clan o nazwie z wiersza,
+    /// ImageIdentifierWidget z BannerImageTextureProvider) - tylko gdy gra nie ma portretu wodza; srodkowa kolumna 175 -> 206 j.: daty 13 j.
+    /// w stalych kolumnach (Start Day 64 j., liczba 30 j., ikona 26 j., End Day 52 j., liczba 30 j.); nazwy frakcji 184 j. w 1 linii (pismo 20/17/15 j.
+    /// wedlug dlugosci); Search - wglebiona skora B (sw_search, 3 czesci), 22 j. od bokow (16 j. od ramy), napis kosc.
     /// </summary>
     internal sealed partial class Scr624Ctx
     {
@@ -39,7 +44,13 @@ namespace Armoury
         private static readonly string[] SwSearch = { "SaveLoad.Search.Button" };
         private const string SwSlotSprite = "StdAssets\\Popup\\tuple_portrait_slot";
         private const string SwGradient = "StdAssets\\Popup\\scrollable_field_gradient";
-        private const float SwMidW = 175f;         // srodkowa kolumna wiersza (daty, ikona, opis)
+        private const float SwMidW = 175f;         // srodkowa kolumna wiersza (daty, ikona, opis) - w grze
+        private const float SwMidW3 = 206f;        // 299r3: srodkowa kolumna po zwezeniu pol herbow
+        private const float SwSlotW = 70f;         // 299r3: pole herbu (gra 86 j.)
+        private const float SwNameW = 184f;        // 299r3: nazwa frakcji (gra 180 j.)
+        private const string SwCanvas = "StdAssets\\Popup\\canvas";
+        private static readonly float[] SwDateW = { 64f, 30f, 26f, 26f, 52f, 30f };   // Start Day, liczba, ikona pokoju, ikona wojny, End Day, liczba
+        private static readonly Dictionary<string, string> _swBanner = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private static readonly List<Widget> _swWalk = new List<Widget>();
         private static FieldInfo _fGlobalLayers;
         private static bool _fGlobalTried;
@@ -172,11 +183,37 @@ namespace Armoury
                 c.Put(title, F624.MT, 14f);
             }
             else c.Miss("tytul listy wojen (Popup.Title.Text)");
-            if (search != null) c.Put(search, F624.MB, 84f);
-            if (field != null) c.Put(field, F624.MB, 10f);
+            if (search != null)
+            {
+                c.Put(search, F624.MB, 84f);
+                // 299r3: wglebiona skora B 16 j. od ramy (gra 10 j. od brzegu plotna = 4 j. od ramy)
+                c.Put(search, F624.ML, 22f);
+                c.Put(search, F624.MR, 22f);
+                var sb = c.Own(search as BrushWidget);
+                if (sb != null) Scr624Ctx.HideLayers(sb);
+                OwnThree(_wars, search, "sw_search", "sw_search", 24f, 24f, 0);
+                for (int i = 0; i < search.ChildCount; i++)
+                {
+                    var et = search.GetChild(i) as BrushWidget;
+                    if (et == null || Scr624Ctx.IsOurs(et)) continue;
+                    var eb = c.Own(et);
+                    if (eb != null) { InkOnLeather(eb); FontAll(eb, 18); }
+                }
+            }
+            if (field != null) { c.Put(field, F624.MB, 10f); c.PutSpr(field, null); }
+            // 299r3: plotno okna bez pikowania i nitow pod trescia - gladka skora B
+            var box = list.ParentWidget;
+            var leather = art.Get("bk_leather");
+            for (int i = 0; box != null && leather != null && i < box.ChildCount; i++)
+            {
+                var ch = box.GetChild(i);
+                if (ch == null || ch is BrushWidget || Scr624Ctx.IsOurs(ch)) continue;
+                var os = c.OrigSprite(ch);
+                if (os != null && string.Equals(os.Name, SwCanvas, StringComparison.Ordinal)) c.PutSpr(ch, leather);
+            }
 
             if (field == null) { c.Miss("lista wojen (ListPanel)"); return; }
-            Sprite rn = art.Get("sw_row_normal"), rh = art.Get("sw_row_hover"), rs = art.Get("sw_row_selected"), slot = art.Get("sw_slot");
+            Sprite rn = art.Get("sw_row_normal"), rh = art.Get("sw_row_hover"), rs = art.Get("sw_row_selected"), slot = art.Get("sw_slot70") ?? art.Get("sw_slot");
             Walk(field, _swWalk, 4000);
             for (int i = 1; i < _swWalk.Count; i++)
             {
@@ -187,12 +224,33 @@ namespace Armoury
                     // recenzja 299r2 (nit): opis wojny (@FlavorText, CoverChildren w kolumnie 175 j.) wylewal sie na nazwy frakcji - szerokosc kolumny,
                     // zawijanie, srodek
                     var par = bw.ParentWidget as ListPanel;
-                    if (bw is RichTextWidget && par != null && par.WidthSizePolicy == SizePolicy.Fixed && Math.Abs(par.SuggestedWidth - SwMidW) < 1f)
+                    if (bw is RichTextWidget && par != null && par.WidthSizePolicy == SizePolicy.Fixed && Math.Abs(c.Orig(par, F624.SW) - SwMidW) < 1f)
                     {
+                        c.Put(par, F624.SW, SwMidW3);
                         c.PutWP(bw, SizePolicy.Fixed);
-                        c.Put(bw, F624.SW, SwMidW);
+                        c.Put(bw, F624.SW, SwMidW3);
                         var fb = c.Own(bw);
                         if (fb != null && fb.TextHorizontalAlignment != TextHorizontalAlignment.Center) fb.TextHorizontalAlignment = TextHorizontalAlignment.Center;
+                        continue;
+                    }
+                    // 299r3: daty w stalych kolumnach 13 j. (ListPanel poziomy w srodkowej kolumnie)
+                    var dl = bw.ParentWidget as ListPanel;
+                    var mid = dl != null ? dl.ParentWidget as ListPanel : null;
+                    if (bw is RichTextWidget && mid != null && Math.Abs(c.Orig(mid, F624.SW) - SwMidW) < 1f)
+                    {
+                        int k = dl.GetChildIndex(bw);
+                        if (k >= 0 && k < SwDateW.Length) c.Put(bw, F624.SW, SwDateW[k]);
+                        var db = c.Own(bw);
+                        if (db != null) FontAll(db, 13);
+                        continue;
+                    }
+                    // 299r3: nazwa frakcji w 1 linii - szerokosc 184 j., pismo wedlug dlugosci
+                    if (bw is RichTextWidget && par != null && Math.Abs(c.Orig(bw, F624.SW) - 180f) < 1f)
+                    {
+                        c.Put(bw, F624.SW, SwNameW);
+                        var nb = c.Own(bw);
+                        string tx = ((RichTextWidget)bw).Text ?? "";
+                        if (nb != null) FontAll(nb, tx.Length <= 18 ? 20 : tx.Length <= 26 ? 17 : 15);
                         continue;
                     }
                     if (rn == null || !NamedAny(c.GameBrush(bw), SwTuple)) continue;
@@ -207,11 +265,124 @@ namespace Armoury
                     else Scr624Ctx.HideLayers(b);
                     continue;
                 }
-                string sn = SpriteName(w);
-                if (slot != null && string.Equals(sn, SwSlotSprite, StringComparison.Ordinal)) c.PutSpr(w, slot);
+                var osn = c.OrigSprite(w);
+                string sn = osn != null ? osn.Name : null;
+                if (slot != null && string.Equals(sn, SwSlotSprite, StringComparison.Ordinal))
+                {
+                    c.PutSpr(w, slot);
+                    c.Put(w, F624.SW, SwSlotW);
+                    SwBanner(w);
+                }
                 else if (string.Equals(sn, SwGradient, StringComparison.Ordinal)) c.PutVis(w, false);
+                else if (w is ListPanel && w.WidthSizePolicy == SizePolicy.Fixed && Math.Abs(c.Orig(w, F624.SW) - SwMidW) < 1f) c.Put(w, F624.SW, SwMidW3);
             }
             _swWalk.Clear();
+        }
+
+        // ------------------------------------------------------------ 299r3: herb frakcji w polu wiersza
+
+        /// <summary>Kod herbu frakcji o tej nazwie: krolestwo, potem rod (nazwy z wiersza ROT, np. "The North", "House Targaryen"). null - brak.
+        /// Wynik (takze brak) zapamietany na sesje okna.</summary>
+        private static string SwBannerCode(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            string code;
+            if (_swBanner.TryGetValue(name, out code)) return code;
+            code = null;
+            try
+            {
+                foreach (var k in TaleWorlds.CampaignSystem.Kingdom.All)
+                    if (k != null && k.Banner != null && string.Equals(k.Name != null ? k.Name.ToString() : null, name, StringComparison.OrdinalIgnoreCase)) { code = k.Banner.BannerCode; break; }
+                if (code == null)
+                    foreach (var cl in TaleWorlds.CampaignSystem.Clan.All)
+                        if (cl != null && cl.Banner != null && string.Equals(cl.Name != null ? cl.Name.ToString() : null, name, StringComparison.OrdinalIgnoreCase)) { code = cl.Banner.BannerCode; break; }
+            }
+            catch (Exception e) { Log.Error("Skin299New.SwBannerCode", e); code = null; }
+            _swBanner[name] = code;
+            return code;
+        }
+
+        // ImageIdentifierWidget (TaleWorlds.MountAndBlade.GauntletUI.Widgets - bez referencji): typ i wlasnosci z odbicia, raz na sesje
+        private static Type _iiType;
+        private static System.Reflection.PropertyInfo _iiId, _iiArgs, _iiProv;
+        private static bool _iiTried;
+
+        private static bool IiReady()
+        {
+            if (_iiTried) return _iiType != null;
+            _iiTried = true;
+            try
+            {
+                foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    var t = asm.GetType("TaleWorlds.MountAndBlade.GauntletUI.Widgets.ImageIdentifierWidget", false);
+                    if (t != null) { _iiType = t; break; }
+                }
+                if (_iiType != null)
+                {
+                    _iiId = _iiType.GetProperty("ImageId");
+                    _iiArgs = _iiType.GetProperty("AdditionalArgs");
+                    _iiProv = _iiType.GetProperty("TextureProviderName");
+                    if (_iiId == null || _iiArgs == null || _iiProv == null) _iiType = null;
+                }
+            }
+            catch (Exception e) { Log.Error("Skin299New.IiReady", e); _iiType = null; }
+            if (_iiType == null) Log.Info(P + "typ ImageIdentifierWidget niedostepny - wojny fabularne bez herbow frakcji.");
+            return _iiType != null;
+        }
+
+        private static string IiGet(Widget w)
+        {
+            if (!IiReady() || w == null || !_iiType.IsInstanceOfType(w)) return null;
+            try { return _iiId.GetValue(w, null) as string; } catch { return null; }
+        }
+
+        private static Widget IiNew(UIContext ctx)
+        {
+            if (!IiReady()) return null;
+            try { return Activator.CreateInstance(_iiType, ctx) as Widget; }
+            catch (Exception e) { Log.Error("Skin299New.IiNew", e); _iiType = null; return null; }
+        }
+
+        /// <summary>Herb frakcji w polu wiersza (tarcza sw_slot70): nasz ImageIdentifierWidget 40 x 40 j. na srodku pola - tylko gdy gra nie pokazuje
+        /// portretu wodza (ImageIdentifier gry pusty). Nazwa frakcji z wiersza: pole po lewej - nazwa 1, po prawej - nazwa 2.</summary>
+        private static void SwBanner(Widget slot)
+        {
+            var row = slot.ParentWidget as ListPanel;
+            if (row == null) return;
+            int idx = row.GetChildIndex(slot);
+            var nameW = row.ChildCount > 4 ? row.GetChild(idx < 3 ? 2 : 4) as RichTextWidget : null;
+            string code = nameW != null ? SwBannerCode(nameW.Text) : null;
+            bool gamePic = false;
+            Widget ours = null;
+            string id = OurId + "sw_ban";
+            for (int i = 0; i < slot.ChildCount; i++)
+            {
+                var ch = slot.GetChild(i);
+                if (ch == null) continue;
+                if (ch.Id == id) { ours = ch; continue; }
+                if (ch.GetType().Name == "ImageIdentifierWidget" && !string.IsNullOrEmpty(IiGet(ch))) gamePic = true;
+            }
+            if (code == null || gamePic)
+            {
+                if (ours != null && ours.IsVisible) ours.IsVisible = false;
+                return;
+            }
+            var iw = ours;
+            if (iw == null)
+            {
+                iw = IiNew(slot.Context);
+                if (iw == null) return;
+                iw.Id = id; iw.DoNotAcceptEvents = true; iw.DoNotPassEventsToChildren = true;
+                iw.WidthSizePolicy = SizePolicy.Fixed; iw.HeightSizePolicy = SizePolicy.Fixed; iw.SuggestedWidth = 40f; iw.SuggestedHeight = 40f;
+                iw.HorizontalAlignment = HorizontalAlignment.Center; iw.VerticalAlignment = VerticalAlignment.Center;
+                _iiProv.SetValue(iw, "BannerImageTextureProvider", null);
+                _iiArgs.SetValue(iw, "", null);
+                slot.AddChild(iw);
+                _wars.Own.Add(iw);
+            }
+            if (!iw.IsVisible) iw.IsVisible = true;
+            if (!string.Equals(IiGet(iw), code, StringComparison.Ordinal)) _iiId.SetValue(iw, code, null);
         }
     }
 }

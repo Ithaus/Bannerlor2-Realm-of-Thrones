@@ -19,6 +19,7 @@ namespace Armoury
     /// pod drugim wg zmierzonej wysokosci (gra: jedno pole z przesunieciem -55/+95 j. - nachodzily od ok. 5 linii), grupa na srodku pola tekstu;
     /// obrazek "event-bg" korzenia Standard.Window zgaszony (wystawal 18 j. nad arkuszem po bokach kartusza tytulu).
     /// Tresc, przyciski (wyglad z warstwy globalnej), lektor i klikniecia bez zmian.
+    /// 299r3 (kryt-r2 R2-23): w grze dziala prefab ROT-Content (Standard.ROTPanel, pedzel ROTPanelBrush) - ApplyEventRot ponizej; droga ROT-Core zostaje.
     /// </summary>
     internal static partial class Skin299New
     {
@@ -43,7 +44,7 @@ namespace Armoury
             if (layer != null)
             {
                 if (c.HasTree && c.Mark != null && ReferenceEquals(c.Layer, layer) && c.LayerLive() && c.Alive(c.Mark)) mark = c.Mark;
-                else mark = EventMark(layer);
+                else mark = EventMark(layer) ?? EventMarkRot(layer);   // 299r3: ROT-Content (Standard.ROTPanel) nadpisuje EventXml ROT-Core
             }
             if (mark != null && B() == null) mark = null;
             Run(v, top, layer, mark, _b, ApplyEvent);
@@ -70,6 +71,7 @@ namespace Armoury
 
         private static void ApplyEvent(Scr624Ctx c)
         {
+            if (c.Mark is BrushWidget) { ApplyEventRot(c); return; }   // 299r3: znacznik ROT-Content to pedzel ROTPanelBrush
             var pic = c.Mark;
             var content = pic != null ? pic.ParentWidget : null;                 // LogicalChildrenLocation Standard.Window (MarginTop 60)
             var frameBw = content != null ? content.ParentWidget as BrushWidget : null;   // pedzel Frame1Brush (kamien ROT)
@@ -182,6 +184,151 @@ namespace Armoury
         {
             if (!Geom624.Ok || !w.IsVisible) return 0f;
             return (float)Math.Ceiling(Geom624.SizeY(w) * c.K);
+        }
+
+        // ------------------------------------------------------------ 299r3: prefab ROT-Content (Standard.ROTPanel)
+
+        private static readonly string[] EvRotFrame = { "ROTPanelBrush" };
+        private const float EvRotPanelW = 1300f;      // Standard.ROTPanel 1300 x 1000 j. na srodku ekranu
+        private const float EvRotImgTop = 120f;       // gora bloku obrazu od gory panelu (gra 65 j. - kartusz tytulu ze smokami do 105 j. zaslanial gore obrazu)
+        private const float EvRotContentTop = 90f;    // gora tresci (LogicalChildrenLocation) od gory panelu
+        private const float EvRycW = 560f, EvRycH = 315f;
+        private const float EvEdge = 16f;             // panel od krawedzi ekranu (gora/dol) - Continue min. 40 j. od dolu ekranu
+        private const float EvBandGap = 44f;          // Continue 44 j. nad dolem panelu = 32 j. nad brzegiem arkusza, 16 j. nad rama
+        private const int EvRotFont = 24;             // pismo ok. 17-18 px wysokosci wersalikow w 1080p
+
+        /// <summary>Okno ROT-Content: pedzel ROTPanelBrush (kamienna plyta) w korzeniu Standard.ROTPanel.</summary>
+        private static Widget EventMarkRot(GauntletLayer layer)
+        {
+            var root = layer != null && layer.UIContext != null ? layer.UIContext.Root : null;
+            if (root == null) return null;
+            Walk(root, _evWalk, 1500);
+            Widget m = null;
+            for (int i = 0; i < _evWalk.Count && m == null; i++)
+            {
+                var bw = _evWalk[i] as BrushWidget;
+                if (bw != null && bw.GetType() == typeof(BrushWidget) && NamedAny(bw.ReadOnlyBrush, EvRotFrame) && bw.ParentWidget != null) m = bw;
+            }
+            _evWalk.Clear();
+            return m;
+        }
+
+        /// <summary>299r3 (kryt-r2 R2-23): okno wydarzenia prefabu ROT-Content (EventXml z Standard.ROTPanel nadpisuje prefab ROT-Core - skorka r2
+        /// nie znajdowala znacznika i okno zostawalo kamienne). Kamienna plyta przezroczysta; pod trescia sciana ciemnej skory B w ramie zelazo+mosiadz
+        /// (conv_panel), na niej arkusz B (pergamin w ramie czarnego zelaza) 28 j. od brzegu sciany. Obraz wydarzenia w minirami zelaza B (frame_cord,
+        /// kamienne ramki frame_9 zdjete); bez obrazu - rycina sepia 560 x 315 j. (ev_rycina: Zelazny Tron na wachlarzu mieczy) zamiast pustego pola
+        /// 1024 x 576 j. Tekst gorny i dolny atramentem 24 j., jeden pod drugim (zmierzone wysokosci), od obrazu +16 j. Wysokosc panelu z tresci
+        /// (najwyzej ekran - 2 x 16 j.), Continue 44 j. nad dolem panelu = 16 j. nad rama arkusza (min. 60 j. od dolu ekranu); blok obrazu 15 j. pod kartuszem tytulu. Kartusz tytulu ze smokami (ROTDragonHeader) - bez zmian.</summary>
+        private static void ApplyEventRot(Scr624Ctx c)
+        {
+            var frameBw = c.Mark as BrushWidget;
+            var panel = frameBw != null ? frameBw.ParentWidget : null;
+            Widget content = null;
+            for (int i = 0; frameBw != null && i < frameBw.ChildCount && content == null; i++)
+            {
+                var ch = frameBw.GetChild(i);
+                if (ch != null && !Scr624Ctx.IsOurs(ch)) content = ch;
+            }
+            var overlay = panel != null ? panel.ParentWidget : null;
+            if (panel == null || content == null || overlay == null) { c.Miss("uklad Standard.ROTPanel okna wydarzenia"); return; }
+
+            var fb = c.Own(frameBw);
+            if (fb != null) Scr624Ctx.HideLayers(fb);
+            NineBg(_event, panel, "ev_wall", "conv_panel", 32f, -10f, 20f, -10f, -6f, 0);
+            if (c.InsertBg(frameBw, "n299_ev_sheet", "sheet", 18f, 18f, 18f, 12f, 1f, 0) == null) c.Miss("arkusz 'sheet' grafiki ekranow B");
+
+            // blok obrazu: zewnetrzny i wewnetrzny frame_9 (CoverChildren), obraz (BrushWidget 1024 x 576, marginesy 18) i ramka nakladana 1060 x 612
+            Widget imgOuter = null, imgInner = null, overlayFrame = null, textBox = null;
+            BrushWidget hdr = null;
+            for (int i = 0; i < content.ChildCount; i++)
+            {
+                var ch = content.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                var os = c.OrigSprite(ch);
+                if (imgOuter == null && !(ch is BrushWidget) && os != null && string.Equals(os.Name, "frame_9", StringComparison.Ordinal)) imgOuter = ch;
+                else if (textBox == null && ch.ChildCount > 0 && ch.GetChild(0) is RichTextWidget) textBox = ch;
+            }
+            for (int i = 0; imgOuter != null && i < imgOuter.ChildCount && imgInner == null; i++)
+            {
+                var ch = imgOuter.GetChild(i);
+                if (ch != null && !Scr624Ctx.IsOurs(ch)) imgInner = ch;
+            }
+            for (int i = 0; imgInner != null && i < imgInner.ChildCount; i++)
+            {
+                var ch = imgInner.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                if (hdr == null && ch is BrushWidget) hdr = (BrushWidget)ch;
+                else if (overlayFrame == null && !(ch is BrushWidget)) overlayFrame = ch;
+            }
+            if (imgOuter == null || imgInner == null || hdr == null) { c.Miss("blok obrazu okna wydarzenia (frame_9)"); return; }
+            bool hasPic = hdr.Sprite != null;
+            c.PutSpr(imgOuter, null);
+            c.PutSpr(imgInner, null);
+            c.Put(imgOuter, F624.PY, EvRotImgTop - EvRotContentTop);   // blok obrazu 15 j. pod kartuszem tytulu
+            float imgW = hasPic ? c.Orig(hdr, F624.SW) : EvRycW, imgH = hasPic ? c.Orig(hdr, F624.SH) : EvRycH;
+            c.Put(hdr, F624.SW, imgW);
+            c.Put(hdr, F624.SH, imgH);
+            var ryc = Art() != null ? Art().Get("ev_rycina") : null;
+            var rw = OwnImg(_event, hdr, "ev_ryc", ryc);
+            if (rw != null && rw.IsVisible == hasPic) rw.IsVisible = !hasPic;
+            if (overlayFrame != null)
+            {
+                c.PutSpr(overlayFrame, null);
+                c.Put(overlayFrame, F624.SW, imgW + 36f);
+                c.Put(overlayFrame, F624.SH, imgH + 36f);
+                c.InsertBg(overlayFrame, "ev_frame", "frame_cord", 10f, 10f, 10f, 10f, 1f, 0);
+            }
+            float blockH = imgH + 36f;
+
+            // przyciski: ListPanel Standard.DialogCloseButtons (rodzenstwo panelu)
+            Widget buttons = null;
+            for (int i = 0; i < overlay.ChildCount && buttons == null; i++)
+            {
+                var ch = overlay.GetChild(i);
+                if (ch is ListPanel && !ReferenceEquals(ch, panel)) buttons = ch;
+            }
+            float btnH = buttons != null ? MeasureH(c, buttons) : 0f;
+            if (btnH <= 0f) btnH = 64f;
+            float band = EvBandGap + btnH + 16f;
+
+            // tekst: dwa RichTextWidget jeden pod drugim, wysokosc zmierzona
+            RichTextWidget upper = null, lower = null;
+            for (int i = 0; textBox != null && i < textBox.ChildCount; i++)
+            {
+                var tw = textBox.GetChild(i) as RichTextWidget;
+                if (tw == null) continue;
+                if (upper == null) upper = tw; else if (lower == null) lower = tw;
+                var tb = c.Own(tw);
+                if (tb == null) continue;
+                Scr624Ctx.Ink(tb, Ink624.Text, EvRotFont);
+                foreach (var st in tb.Styles) { if (st == null) continue; st.TextGlowColor = Clear; st.TextOutlineAmount = 0f; }
+            }
+            float upH = 0f, loH = 0f;
+            if (upper != null) { EvTextTop(c, upper); upH = MeasureH(c, upper); }
+            if (lower != null) { EvTextTop(c, lower); loH = MeasureH(c, lower); }
+            float gap = upH > 0f && loH > 0f ? EvTextGap : 0f;
+            float group = upH + gap + loH;
+            float textH = Math.Max(140f, group + 16f);
+
+            float H = c.ScreenHU;
+            float textTop = EvRotImgTop + blockH + 16f;                // od gory panelu
+            float panelH = (float)Math.Ceiling(textTop + textH + 16f + band);
+            float maxH = H - 2f * EvEdge;
+            if (maxH < 400f) return;                                   // ekran za niski - uklad gry
+            if (panelH > maxH) { panelH = maxH; textH = Math.Max(80f, panelH - band - 16f - textTop); }
+            c.Put(panel, F624.SH, panelH);
+            c.PutVA(panel, VerticalAlignment.Center);
+            float bottomGap = (float)Math.Floor((H - panelH) / 2f);
+            if (buttons != null) c.Put(buttons, F624.MB, bottomGap + EvBandGap);
+
+            if (textBox == null) { c.Miss("pole tekstu okna wydarzenia"); return; }
+            c.PutVA(textBox, VerticalAlignment.Top);
+            c.Put(textBox, F624.MB, 0f);
+            c.Put(textBox, F624.MT, textTop - EvRotContentTop);
+            c.Put(textBox, F624.SH, textH);
+            float y0 = group > 0f && group < textH ? (float)Math.Floor((textH - group) / 2f) : 0f;
+            if (upper != null) c.Put(upper, F624.MT, y0);
+            if (lower != null) c.Put(lower, F624.MT, y0 + upH + gap);
         }
     }
 }

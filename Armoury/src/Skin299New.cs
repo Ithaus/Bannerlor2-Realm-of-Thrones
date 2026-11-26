@@ -23,6 +23,9 @@ namespace Armoury
     ///       krotsze; (5) lista wojen fabularnych ROT (warstwa globalna) - tytul na gorze, wiersze w skorze B z listwa wojny, pola herbu;
     ///       (6) ksiega Living Economy (BEE_Ledger) - arkusz B, zakladki i Close w skorze, tabela atramentem; menu - logo w kartuszu, naroza,
     ///       separatory opcji, rycina w dolnej pustce.
+    ///   299r3-nowe-skorki (kryt-r2 R2-21..R2-26): (7) okno rozmowy na mapie i w scenie (Skin299New.Conv.cs), (8) barter (Skin299New.Barter.cs);
+    ///       okno wydarzenia ROT-Content (Standard.ROTPanel - prefab ROT-Core byl nadpisany, skorka r2 nie dzialala), wojny fabularne (herby frakcji,
+    ///       daty, Search), ksiega Living Economy (kartusz, zakladka wybrana, naglowki, Close B), menu glowne (log startowy, listwa najechania).
     ///   (3) dziennik kampanii (ArmParchLog623, warstwa "ArmParchLog623"): arkusz B bez narozy, naglowek na skorzanej belce z jasnym napisem, kute
     ///       (mosiezne) ikony zwin/zamknij, zamkniety "Log" jako plakietka skory z mosiezna obwodka. Skin299New.Log.cs.
     /// DROGA jak ScreenSkin624: tylko zmiany w czasie dzialania na zywym drzewie widzetow z zapisem (Scr624Ctx: Sprite, Color, IsVisible, rozmiar,
@@ -119,20 +122,26 @@ namespace Armoury
                 // okno BK / dziennik: nowe drzewo widac co klatke (tani test warstw ekranu) - skorka od razu, bez blysku wygladu gry
                 var top = ScreenManager.TopScreen;
                 bool fresh = _lastOn && (Fresh(_bk, top, BkLayer) || Fresh(_log, top, LogLayer) || Fresh(_event, top, EventLayer)
-                                         || Fresh(_ledger, top, LedgerLayer) || WarsFresh() || LedgerFresh());
+                                         || Fresh(_ledger, top, LedgerLayer) || WarsFresh() || LedgerFresh()
+                                         || Fresh(_conv, top, ConvLayer) || BarterFresh(top));
                 if (_log.C.HasTree && !_log.C.Dead) _log.C.Frame();   // 299r2: arkusz dziennika (rodzenstwo panelu) za panelem co klatke - zwin/rozwin bez opoznienia
+                // 299r3: rozmowa (tabliczka imienia, wiersze odpowiedzi - gra ustawia pedzel wiersza w pierwszej klatce) i listwa najechania menu co klatke
+                if (_lastOn) { ConvFrame(); MenuFrame(); }
                 if (_acc < 0.5f && !fresh) return;
                 _acc = 0f;
                 bool on = Key();
                 if (on != _lastOn) { Log.Info(P + (on ? "wlaczone." : "wylaczone - wyglad gry.")); _lastOn = on; }
                 if (!on) { DropAll("Off"); return; }
                 MenuTick(top);
+                MenuChatLog(top);
                 bool b = StyleB();
                 BkTick(top, b);
                 LogTick(top, b);
                 EventTick(top, b);
                 WarsTick(b);
                 LedgerTick(top, b);
+                ConvTick(top, b);
+                BarterTick(top, b);
             }
             catch (Exception e) { Stumble("AppTick", e); }
         }
@@ -152,6 +161,9 @@ namespace Armoury
             Drop(_event, why);
             Drop(_wars, why);
             Drop(_ledger, why);
+            Drop(_conv, why);
+            Drop(_barter, why);
+            ChatLogRestore();
         }
 
         private static void Drop(View v, string why)
@@ -371,5 +383,104 @@ namespace Armoury
             var s = w != null ? w.Sprite : null;
             return s != null ? s.Name : null;
         }
+
+        // ------------------------------------------------------------ 299r3: wspolne pomocnicze
+
+        private static readonly string[] States5 = { "Hovered", "Pressed", "Selected", "Disabled" };
+
+        /// <summary>Brakujace style stanow (Hovered/Pressed/Selected/Disabled) jako kopie Default w NASZYM klonie pedzla - stan widzetu bez stylu
+        /// rysuje sie jak Default (299r3: zakladka wybrana ksiegi nie miala stylu Selected w Encyclopedia.FilterListButton - wygladala jak zwykla).</summary>
+        internal static void EnsureStyles(Brush b)
+        {
+            if (b == null || b.DefaultStyle == null) return;
+            foreach (var n in States5)
+            {
+                if (b.GetStyle(n) != null) continue;
+                var st = new Style(b.Layers);
+                st.DefaultStyle = b.DefaultStyle;
+                st.FillFrom(b.DefaultStyle);
+                st.Name = n;
+                b.AddStyle(st);
+            }
+        }
+
+        /// <summary>Rozmiar pisma we wszystkich stylach pedzla.</summary>
+        internal static void FontAll(Brush b, int size)
+        {
+            if (b == null || size <= 0) return;
+            foreach (var st in b.Styles) if (st != null && st.FontSize != size) st.FontSize = size;
+        }
+
+        /// <summary>Nasz panel z 9 wycinkow Nowe299 (art_tl.._br, rogi corner j.) jako dziecko parent na pozycji index, StretchToParent z marginesami
+        /// (ujemne - wystaje), bez myszy. Ten sam klucz - ten sam widzet (marginesy odswiezane). Zdjecie z widokiem (DetachOwn).</summary>
+        private static Widget NineBg(View v, Widget parent, string key, string art, float corner, float ml, float mt, float mr, float mb, int index = 0)
+        {
+            if (parent == null) return null;
+            string id = OurId + key;
+            Widget box = null;
+            for (int i = 0; i < parent.ChildCount && box == null; i++)
+            {
+                var ch = parent.GetChild(i);
+                if (ch != null && ch.Id == id) box = ch;
+            }
+            if (box == null)
+            {
+                var a = Art();
+                if (a == null) return null;
+                var parts = new[] { "tl", "t", "tr", "l", "c", "r", "bl", "b", "br" };
+                var spr = new Sprite[9];
+                for (int i = 0; i < 9; i++) { spr[i] = a.Get(art + "_" + parts[i]); if (spr[i] == null) return null; }
+                box = Scr624Ctx.Slices9(parent.Context, spr, corner, corner, corner, corner);
+                box.Id = id;
+                box.WidthSizePolicy = SizePolicy.StretchToParent;
+                box.HeightSizePolicy = SizePolicy.StretchToParent;
+                parent.AddChildAtIndex(box, Math.Max(0, Math.Min(index, parent.ChildCount)));
+                v.Own.Add(box);
+            }
+            if (box.MarginLeft != ml) box.MarginLeft = ml;
+            if (box.MarginTop != mt) box.MarginTop = mt;
+            if (box.MarginRight != mr) box.MarginRight = mr;
+            if (box.MarginBottom != mb) box.MarginBottom = mb;
+            return box;
+        }
+
+        /// <summary>Nasz obrazek Nowe299 (cala tekstura) jako dziecko parent, StretchToParent z marginesami, bez myszy; ten sam klucz - ten sam widzet.</summary>
+        private static Widget OwnImg(View v, Widget parent, string key, Sprite s, float ml = 0f, float mt = 0f, float mr = 0f, float mb = 0f, int index = 0)
+        {
+            if (parent == null || s == null) return null;
+            string id = OurId + key;
+            Widget x = null;
+            for (int i = 0; i < parent.ChildCount && x == null; i++)
+            {
+                var ch = parent.GetChild(i);
+                if (ch != null && ch.Id == id) x = ch;
+            }
+            if (x == null)
+            {
+                x = new Widget(parent.Context)
+                {
+                    Id = id, Sprite = s, DoNotAcceptEvents = true, DoNotPassEventsToChildren = true,
+                    WidthSizePolicy = SizePolicy.StretchToParent, HeightSizePolicy = SizePolicy.StretchToParent,
+                };
+                parent.AddChildAtIndex(x, Math.Max(0, Math.Min(index, parent.ChildCount)));
+                v.Own.Add(x);
+            }
+            if (x.MarginLeft != ml) x.MarginLeft = ml;
+            if (x.MarginTop != mt) x.MarginTop = mt;
+            if (x.MarginRight != mr) x.MarginRight = mr;
+            if (x.MarginBottom != mb) x.MarginBottom = mb;
+            return x;
+        }
+
+        /// <summary>Pierwszy widzet o nazwie typu (typy gry bez referencji, np. ConversationItemImageWidget). null - brak.</summary>
+        internal static Widget ChildOfType(Widget root, string typeName, List<Widget> buf, int max = 400)
+        {
+            Walk(root, buf, max);
+            Widget r = null;
+            for (int i = 0; i < buf.Count && r == null; i++) if (buf[i].GetType().Name == typeName) r = buf[i];
+            buf.Clear();
+            return r;
+        }
     }
 }
+

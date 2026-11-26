@@ -13,6 +13,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, HERE)   # 299r3: nowe_r3.py obok
 import stylB_core as C  # noqa: E402
 import ekrany as E  # noqa: E402  (przyciski i zakladki B - te same funkcje co wspolna grafika ekranow)
 
@@ -51,6 +52,19 @@ def menu_strip(w=890, h=2160):
     img[:, x0 - bw - 1, :3] *= 0.35
     for y in range(120 * S, h - 60 * S, 120 * S):
         img = C.put_rivet(img, x0 + rail / 2.0, y, 14, 'brass')
+    # 299r3 (kryt-r2 R2-26: nity tylko z prawej): lustrzana szyna zelaza z mosiezna listwa i nitami po LEWEJ - pas ma w grze MarginLeft -10 j.,
+    # wiec szyna od 10 j. (20 px) od lewej krawedzi obrazka; cien szyny na skorze w prawo
+    lx0 = 10 * S
+    dist = np.clip(xx - (lx0 + rail + 6), 0, None)
+    shl = 0.50 * np.exp(-dist / (12.0 * S)) * (xx >= lx0 + rail)
+    img[..., :3] *= (1 - shl)[..., None]
+    barl = C.iron_plate(rail, h, 'rect', 8, bw=4, vertical=True)
+    img = C.place(img, barl, lx0, 0)
+    img[:, :lx0, :3] = img[:, :lx0, :3] * 0.6
+    img[:, lx0 + rail:lx0 + rail + bw, :3] = np.clip(bs * lit[:, ::-1], 0, 1)
+    img[:, lx0 + rail + bw, :3] *= 0.35
+    for y in range(120 * S, h - 60 * S, 120 * S):
+        img = C.put_rivet(img, lx0 + rail / 2.0, y, 14, 'brass')
     img[..., 3] = 1.0
     return img
 
@@ -195,8 +209,8 @@ def card(state, w=400, h=1000, seed=21):
 
 # ---------------------------------------------------------------- 299r2-nowe: menu (N9), wojny fabularne ROT (N3)
 
-def menu_corner(which, D=96, seed=17):
-    """Kute naroze pasa menu (48 x 48 j.; kryt-r1 N9: brak narozy) - plyta L czarnego zelaza z faza i mosieznymi nitami (corner_plate)."""
+def menu_corner(which, D=128, seed=17):
+    """Kute naroze pasa menu (299r3: 64 x 64 j., bylo 48; kryt-r1 N9: brak narozy) - plyta L czarnego zelaza z faza i mosieznymi nitami (corner_plate)."""
     return C.corner_plate(D, seed=seed, which=which, rivets=3)
 
 
@@ -253,7 +267,7 @@ def _poly(w, h, pts):
     return C.mk(w, h, lambda dd, s: dd.polygon([(x * s, y * s) for x, y in pts], fill=255))
 
 
-def menu_emblem(w=480, h=480):
+def menu_emblem(w=480, h=480, ret_h=False):
     """Rycina w dolnej pustce pasa menu (do 240 x 240 j.; recenzja 299r2: korona z clipartu = zaslepka): medalion w PRAWDZIWYM reliefie -
     Zelazny Tron (siedzisko ze schodami i oparciem) na wachlarzu 13 mieczy (klingi z grzbietem, jelce), w zaglebionym polu, w toczonym
     pierscieniu z 24 nitami. Mapa wysokosci -> normalne -> swiatlo z lewej-gory, cien w zaglebieniach, przetarte zloto na wypuklosciach.
@@ -351,6 +365,8 @@ def menu_emblem(w=480, h=480):
     ring_m = np.clip((1.0 * R - r) / 1.5, 0, 1)
     oshadow = np.clip(C.gblur(C.shift(ring_m, 4, 5), 4.0) - ring_m, 0, 1) * 0.55
     out = C.over(C.rgba_col(C.hexc('#050302'), oshadow), out)
+    if ret_h:
+        return out.astype(np.float32), Hm   # 299r3: mapa wysokosci dla ryciny sepia okna wydarzenia
     return out.astype(np.float32)
 
 
@@ -455,7 +471,7 @@ def main():
         items[k] = (v, None, 'plakietka zamknietego dziennika (3 czesci: konce 20 j.)')
     # 299r2-nowe: menu (N9) i wojny fabularne ROT (N3)
     for wc in ('tl', 'tr', 'bl', 'br'):
-        items['menu_corner_' + wc] = (menu_corner(wc), None, 'kute naroze pasa menu 48x48 j.: ' + wc)
+        items['menu_corner_' + wc] = (menu_corner(wc), None, 'kute naroze pasa menu 64x64 j.: ' + wc)
     items['menu_sep'] = (menu_sep(), None, 'separator opcji menu: mosiezna kreska 1 j. wygaszona ku koncom, 300x2 j.')
     items['menu_emblem'] = (menu_emblem(), None, 'rycina w dolnej pustce pasa menu: medalion w reliefie - Zelazny Tron na wachlarzu mieczy, pierscien z nitami, do 240x240 j.')
     for st in ('normal', 'hover', 'selected'):
@@ -466,6 +482,9 @@ def main():
         items['bee_tab_145x40_' + st] = (bee_tab(st), None, 'zakladka ksiegi Living Economy 145x40 j.: ' + st)
     for st in ('normal', 'hover', 'pressed'):
         items['bk_btn_140x40_' + st] = (bk_button(280, 80, st), None, 'przycisk 140x40 j. (Close ksiegi Living Economy): ' + st)
+    # 299r3-nowe-skorki (kryt-r2 R2-21..R2-26): rozmowa, barter, okno wydarzenia, wojny fabularne, menu
+    import nowe_r3
+    items.update(nowe_r3.build(sys.modules[__name__]))
     man = {'style': C.STYLE_DIR, 'scale_px_per_unit': S, 'images': {}}
     for name, (img, nine, desc) in items.items():
         h, w = img.shape[:2]
