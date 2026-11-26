@@ -416,8 +416,9 @@ namespace Armoury
         private static bool _fBlpTried;
         private static int _invScan, _invKeySeq;
 
-        private static readonly Color InvCantUse = Mix(Color.White, Ink624.Rubric, 0.25f);
-        private static readonly Color InvStolen = Mix(Color.White, Ink624.Gold, 0.35f);
+        // 299 recenzja: wlasciwosci (nie static readonly) - Ink624 zmienia sie z manifestem stylu (1 / 6), pole liczone raz mialoby zawsze styl 1
+        private static Color InvCantUse { get { return Mix(Color.White, Ink624.Rubric, 0.25f); } }
+        private static Color InvStolen { get { return Mix(Color.White, Ink624.Gold, 0.35f); } }
         private static readonly Color InvGoldDarkDef = Color.ConvertStringToColor("#7A5A0EFF");
         private static Color InvGoldDark { get { return Ink624.Pal("inv_gold_dark", InvGoldDarkDef); } }   // 299: z manifestu stylu ekranow
         private static readonly Color InvLegend = Color.ConvertStringToColor("#5B2A6EFF");

@@ -138,17 +138,19 @@ def mock_screen(out_path):
         dr.text((150, 262 + i * 88 + 26), n, font=f, fill=cols['ink'])
         dr.text((500, 262 + i * 88 + 26), str(2185 + i * 311), font=f, fill=cols['ink'])
     y = 420
-    for k in ('ink', 'ink_desc', 'faded', 'rubric', 'green', 'ochre', 'gold'):
+    for k in ('ink', 'ink_desc', 'faded', 'rubric', 'green'):   # ochre/gold to akcenty (paski, suwaki), nie tekst
         dr.text((1080, y), 'Walls  2185 (+14)  %s %s' % (k, cols[k]), font=f, fill=cols[k])
         y += 32
     dr.text((1560, 618), 'PROPOSE', font=f, fill=cols['light'])
-    dr.text((1560, 688), 'GOVERNOR', font=f, fill=cols['ink'])
+    dr.text((1560, 688), 'GOVERNOR', font=f, fill=cols['plate'])   # 299 recenzja: skora - jasny napis (PlatePass)
     dr.text((915, 1012), 'DONE', font=f, fill=cols['light'])
-    dr.text((350, 122), 'CLANS', font=f, fill=cols['ink'])
+    dr.text((350, 122), 'CLANS', font=f, fill=cols['plate'])
+    dr.text((718, 122), 'BANNERKINGS', font=f, fill=cols['plate_hover'])
+    dr.text((902, 122), 'FACTIONS', font=f, fill=cols['plate'])
     dr.text((534, 116), 'FIEFS', font=f, fill=cols['ink'])
     dr.text((860, 60), 'HOUSE BARATHEON', font=f, fill=cols['ink'])
     dr.text((1200, 188), 'CRAKEHALL', font=f, fill=cols['ink'])
-    dr.text((60, 224), 'TYPE   NAME          OWNER   PROSP.', font=font(18), fill=cols['ink'])
+    dr.text((60, 226), 'TYPE   NAME          OWNER   PROSP.', font=font(18), fill=cols['plate'])
     im.save(out_path, quality=90)
     return out_path
 

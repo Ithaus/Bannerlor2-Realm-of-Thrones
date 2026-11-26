@@ -490,6 +490,7 @@ namespace Armoury
                 if (skin)
                 {
                     CallApply(c);
+                    if (a.Style == StylB299.Style) c.PlatePass();   // 299 recenzja: jasne napisy na klikalnej skorze B (po ekranie)
                     c.SkinApplied = true;
                 }
                 c.EndSweep();

@@ -34,16 +34,24 @@ namespace Armoury
             }
         }
 
-        private static bool _subMissLogged;
+        // 299 recenzja: wynik szukania pliku zapamietany na pare (zestaw, stem) - dymki i karty bez Directory/File.Exists przy kazdym otwarciu;
+        // brak pliku B logowany raz NA PLIK (wczesniej jeden log na wszystkie braki).
+        private static readonly System.Collections.Generic.Dictionary<string, bool> _subHas = new System.Collections.Generic.Dictionary<string, bool>(StringComparer.Ordinal);
 
         /// <summary>Podkatalog obrazkow kart (Card5, Raport618): przy stylu B "set\6_leather_iron", gdy jest w nim plik stem; inaczej "set" (styl 1).</summary>
         internal static string Sub(string set, string stem)
         {
             if (!On) return set;
             string sub = Path.Combine(set, Folder);
-            if (StoryPictures.FindFile(sub, stem) != null) return sub;
-            if (!_subMissLogged) { _subMissLogged = true; Log.Info(P + "brak " + set + "/" + Folder + "/" + stem + " - karta w stylu 1 (log raz)."); }
-            return set;
+            string k = set + "|" + stem;
+            bool has;
+            if (!_subHas.TryGetValue(k, out has))
+            {
+                has = StoryPictures.FindFile(sub, stem) != null;
+                _subHas[k] = has;
+                if (!has) Log.Info(P + "brak " + set + "/" + Folder + "/" + stem + " - ten obrazek w stylu 1 (log raz na plik).");
+            }
+            return has ? sub : set;
         }
 
         // ------------------------------------------------------------ migracja 1 -> 6 (raz)
@@ -64,6 +72,13 @@ namespace Armoury
             _migrateDone = true;
             try
             {
+                int mode = LogGate.Mode;
+                if (mode == 1 || mode == 2)
+                {
+                    // 299 recenzja: autotest pracuje na prawdziwych Documents gracza - bez zapisu MCM i flagi (styl testu ustawia PhotoStyle)
+                    Log.Info(P + "autotest - migracja 1 -> 6 pominieta (bez zapisu ustawien i flagi).");
+                    return;
+                }
                 string flag = FlagPath();
                 if (File.Exists(flag)) return;
                 var d = i.MapBarStyle623;

@@ -310,6 +310,15 @@ def state_variant(img, state, shift_px=2):
     return img
 
 
+def inner_glow(img, d, rim, col='#f0d78a', a=0.30, width=6.0):
+    """299 recenzja (stany): wpieczona poswiata wzdluz wewnetrznej krawedzi obwodki (d - odleglosc od brzegu ksztaltu, rim - grubosc obwodki)."""
+    di = np.clip(d - rim, 0, None)
+    g = np.exp(-di / width) * (d >= rim) * a
+    out = img.copy()
+    out[..., :3] = out[..., :3] * (1 - g[..., None]) + (hexc(col) / 255)[None, None] * g[..., None]
+    return out
+
+
 # ---------------------------------------------------------------- mosiadz (runda 298)
 _BTEX = {}
 
@@ -420,6 +429,10 @@ def brass(w, h, shape='rect', seed=0, level='hi', S=2, line=True, c=None, sdf=No
     if level == 'mid':
         g = col.mean(-1, keepdims=True)
         col = (col * 0.93 + g * 0.07) * 0.90
+    elif level == 'plate':
+        # 299 recenzja: tabliczka z grawerowanym (ciemnym) napisem - mosiadz sredni (projekt: -14%), przygaszony o 18% nasycenia, bez zoltej sztaby
+        g = col.mean(-1, keepdims=True)
+        col = (col * 0.82 + g * 0.18) * (1 + 0.06 * inner)[..., None]
     elif level == 'text':
         # 299: tabliczka z ciemnym napisem gry (atrament) - pole jasniejsze o 30% (kontrast >= 4,5:1, sprawdz.py), faza i rant bez zmian
         col = col * (1 + 0.30 * inner)[..., None]

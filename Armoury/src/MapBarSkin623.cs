@@ -93,7 +93,7 @@ namespace Armoury
             if (e != null) o = e.SelectedIndex;
         }
 
-        /// <summary>Autotest zdjec: styl wymuszony na chwile (0..5), -1 = z powrotem ustawienie gracza. 623m: orn - ozdobniki stylu 1 (0..3, -1 = gracza).</summary>
+        /// <summary>Autotest zdjec: styl wymuszony na chwile (0..6; 6 = styl B, 299), -1 = z powrotem ustawienie gracza. 623m: orn - ozdobniki stylu 1 (0..3, -1 = gracza).</summary>
         internal static void PhotoStyle(int style, int orn = -1) { _photo = style; _photoOrn = style < 0 ? -1 : orn; _acc = 1f; }
 
         // ------------------------------------------------------------ stan

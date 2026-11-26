@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 # 299: Ekrany624/6_leather_iron (+ postac/, port/) - te same nazwy, wymiary, polozenia w atlasie i klucze manifestu co 1_parchment.
-# Zasada wyboru materialu: gdzie gra/kod pisze CIEMNYM atramentem (Ink624, pedzle prefabow) - jasna powierzchnia (pergamin p02 albo mosiadz);
-# skora i zelazo tylko pod jasnym napisem (btn_wax_green = Done z czarnego zelaza, napis jasny jak na wosku) albo bez napisu (ramy, tlo, belka).
+# Zasada wyboru materialu (projekt-291 pkt 8-9, recenzja 299): klikalne (przyciski zwykle, zakladki nieaktywne, naglowki kolumn, przycisk imienia
+# postaci, port/btn_side) = ciemna skora w mosieznej obwodce z JASNYM napisem (kod: Scr624Ctx.PlatePass przy stylu 6, kolory "plate*" manifestu);
+# tabliczki tytulu (band_title, cartouche, roster) = mosiadz sredni z grawerowanym ciemnym napisem; tresc na pergaminie p02; Done = czarne zelazo.
 # Uruchom z korzenia repo: python -I tools/stylB/ekrany.py
 import os, sys
 import numpy as np
@@ -18,8 +19,8 @@ COLOURS = {
     'faded': '#4f3c26',
     'rubric': '#5e160e',
     'green': '#1f3a17',
-    'ochre': '#4f3a12',
-    'gold': '#4f3a12',
+    'ochre': '#c9a04e',      # akcent (wypelnienie paska XP/konformizmu), nie tekst
+    'gold': '#d0a850',       # akcent: suwak slotow portu na ciemnym torze (PortTrack), nie tekst
     'light': '#ead6a2',
     # kolory ekranow (Ink624.Pal) - klucze jak w 1_parchment
     'enc_faded': '#4f3c26',
@@ -29,7 +30,13 @@ COLOURS = {
     'inv_worn': '#4a2e22',
     'inv_bad': '#5e2a0c',
     'inv_very_good': '#1f3a17',
-    'port_brass': '#4f3a12',
+    'port_brass': '#7e5e24',  # akcent na pergaminie: ramki slotow statku, podkreslenie nazwy statku
+    # napisy na klikalnych tabliczkach skory (PlatePass, tylko styl 6) - kontrast >= 4,5:1 na skorze liczy sprawdz.py
+    'plate': '#ead6a2',
+    'plate_hover': '#fff0c8',
+    'plate_faded': '#a8987a',
+    'plate_rubric': '#f0a088',
+    'plate_green': '#b4d89a',
     'port_ochre': '#8a6a2ecc',
 }
 
@@ -51,11 +58,13 @@ def sheet(w=272, h=272, fw=24, corners=True, seed=3, fill_seed=3):
 
 
 def band_plate(w, h, seed, shape='hex', end_boss=False):
-    pl = C.brass(w, h, shape, seed, level='text', line=True)
+    """Tabliczka tytulu: mosiadz sredni z grawerowanym napisem (ciemnym); end_boss - na koncach pieczecie z czerwonego wosku z korona
+    (recenzja 299: zelazne krazki z nitem wygladaly jak oczy/przyciski)."""
+    pl = C.brass(w, h, shape, seed, level='plate', line=True)
     if end_boss:
-        D = int(h * 0.86)
-        for cx in (D // 2 + 4, w - D // 2 - 4):
-            pl = C.place(pl, boss(D, seed + cx), int(cx - D / 2), int((h - D) / 2))
+        D = int(h * 0.80)
+        for cx in (D // 2 + 6, w - D // 2 - 6):
+            pl = C.place(pl, C.wax_seal(D, seed + cx, blank=False), int(cx - D / 2), int((h - D) / 2))
     return pl
 
 
@@ -75,7 +84,37 @@ def boss(D, seed=5, field='iron'):
     return C.contact(out, 2, 3, 3, 0.5)
 
 
+def leather_plate(w, h, state='normal', seed=60, shape='oct', rim=6, rivets=True, ns=40):
+    """Klikalna tabliczka B (projekt pkt 8): ciemna skora w mosieznej obwodce z faza, jasny napis gry. Stany: hover - skora +17%, jasniejsza
+    obwodka i wpieczona poswiata #f0d78a; pressed - ciemniej i ciemniejsza obwodka; disabled - -60% nasycenia, alfa 0,55."""
+    c = min(h * 0.28, 18)
+    sdf = C.sdf_poly(w, h, C.plate_pts(w, h, shape, c))
+    d = sdf[0]
+    pl = C.brass(w, h, shape, seed, level='hi' if state == 'hover' else 'mid', line=False, c=c, sdf=sdf)
+    rk = {'hover': 1.12, 'pressed': 0.82}.get(state, 1.0)
+    pl[..., :3] = np.clip(pl[..., :3] * rk, 0, 1)
+    inner = np.clip(d - rim + 0.5, 0, 1)
+    lk = {'hover': 0.98, 'pressed': 0.70}.get(state, 0.84)
+    col = C.leather_flat(h, w, seed + 3) * lk
+    out = C.over(pl, C.rgba(col, inner))
+    di = np.clip(d - rim, 0, None)
+    out[..., :3] = out[..., :3] * (1 - np.exp(-di / 3.0) * inner * 0.45)[..., None]
+    if state == 'hover':
+        out = C.inner_glow(out, d, rim, a=0.32, width=7.0)
+    if rivets and w > 2.5 * h:
+        for ex in (ns * 0.55, w - ns * 0.55):
+            out = C.put_rivet(out, ex, h / 2, 12, 'brass')
+    if state == 'disabled':
+        out = C.state_variant(out, 'disabled')
+    return out
+
+
 def button(w, h, kind, state='normal', seed=60, ns=40):
+    if kind == 'leather':
+        b = leather_plate(w - 4, h - 6, state, seed, ns=ns)
+        out = np.zeros((h, w, 4), np.float32)
+        out = C.place(out, b, 2, 1)
+        return C.contact(out, 1, 2, 2, 0.45)
     b = C.framed_button(w - 4, h - 6, kind, seed=seed, rivets=False)
     if kind in ('iron', 'brass'):
         D = 12
@@ -104,12 +143,20 @@ def tab(w, h, state, seed=300):
         out = C.over(pl, C.rgba(par, inner))
         # dol otwarty (wpuszczony w arkusz): bez dolnej fazy
         return out
-    pl = C.brass(w, h, 'rect', seed, level='hi', line=False, sdf=sdf)
-    inner = np.clip(sdf[0] - 6 + 0.5, 0, 1)
-    f = C.brass(w, h, 'rect', seed + 1, level='text', line=False, sdf=(sdf[0] - 6, sdf[1], sdf[2]))
-    f[..., :3] = np.clip(f[..., :3] * (1.14 if state == 'hover' else 1.04), 0, 1)
-    f[..., 3] *= inner
-    out = C.over(pl, f)
+    # nieaktywna (projekt pkt 8 / runda 293): ciemna skora, obwodka ciemnego brazu, jasny napis; hover - jasniejsza obwodka i poswiata
+    rim = 5
+    pl = C.brass(w, h, 'rect', seed, level='hi' if state == 'hover' else 'mid', line=False, sdf=sdf)
+    pl[..., :3] = np.clip(pl[..., :3] * (1.05 if state == 'hover' else 0.72), 0, 1)
+    inner = np.clip(sdf[0] - rim + 0.5, 0, 1)
+    col = C.leather_flat(h, w, seed + 1) * (0.98 if state == 'hover' else 0.80)
+    out = C.over(pl, C.rgba(col, inner))
+    di = np.clip(sdf[0] - rim, 0, None)
+    out[..., :3] = out[..., :3] * (1 - np.exp(-di / 3.0) * inner * 0.45)[..., None]
+    if state == 'hover':
+        out = C.inner_glow(out, sdf[0], rim, a=0.34, width=7.0)
+    # okucia scietych rogow z nitem (runda 293 pkt 30)
+    for cx in (c * 0.75 + 3, w - c * 0.75 - 3):
+        out = C.put_rivet(out, cx, c * 0.75 + 3, 9, 'brass')
     return out
 
 
@@ -130,14 +177,16 @@ def rows():
 
 
 def sort_bar(w=64, h=60, seed=21):
-    yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
-    d = np.minimum(yy + 0.5, h - 0.5 - yy)
-    ny = np.where(yy < h / 2, -1.0, 1.0).astype(np.float32)
-    nx = np.zeros_like(ny)
-    pl = C.brass(w, h, 'rect', seed, level='text', line=False, sdf=(d, nx, ny))
-    pl[..., :3] = np.clip(pl[..., :3] * 1.04, 0, 1)
-    pl[h - 3:, :, :3] *= 0.45
-    return pl
+    """Naglowek kolumn (projekt pkt 9): jeden pas skory z mosiezna listwa u gory i u dolu, bez szwow (kafel poziomy), jasny napis."""
+    col = C.leather_flat(h, w, seed, grad=False) * 0.80
+    yy = np.arange(h, dtype=np.float32)[:, None]
+    col = col * (1.06 - 0.12 * yy / (h - 1))[..., None]
+    img = C.rgba(col)
+    bs = C.brass_surface(4, w, seed + 1) / 255
+    img[0:4, :, :3] = np.clip(bs * np.array([1.25, 1.0, 0.85, 0.6], np.float32)[:, None, None], 0, 1)
+    img[h - 4:, :, :3] = np.clip(bs * np.array([1.1, 0.95, 0.8, 0.45], np.float32)[:, None, None], 0, 1)
+    img[4:7, :, :3] *= np.array([0.55, 0.75, 0.9], np.float32)[:, None, None]
+    return img
 
 
 def line_rule(w, h, diamond_x=None, fade=True, seed=4):
@@ -256,7 +305,7 @@ def build_shared():
         I['band_title'] = C.put_rivet(I['band_title'], x, 56, 14, 'brass')
     I['cartouche'] = band_plate(600, 136, 33, 'oct', end_boss=True)
     for st in ('normal', 'hover', 'pressed', 'disabled'):
-        I['btn_parch_' + st] = button(360, 104, 'brass', st, seed=61)
+        I['btn_parch_' + st] = button(360, 104, 'leather', st, seed=61)
     I['btn_wax_green'] = button(360, 104, 'iron', 'normal', seed=62)
     I['btn_wax_red'] = button(360, 104, 'red', 'normal', seed=66)
     I['tab_normal'] = tab(300, 104, 'normal')
@@ -309,21 +358,23 @@ def build_shared():
         'sheet': 'arkusz B: pergamin p02, rama czarnego zelaza z mosiezna listwa, kute naroza z nitami (9 wycinkow + sheet_fill)',
         'sheet_fill': 'srodek arkusza: p02 wyciszony 55%, srodek #c9aa74',
         'sheet_plain': 'arkusz B bez narozy (rama zelazo + mosiadz)',
-        'band_title': 'tabliczka mosiezna tytulu (3 wycinki), napis ciemny',
-        'cartouche': 'kartusz: tabliczka mosiezna z medalionami zelaza na koncach (3 wycinki)',
+        'band_title': 'tabliczka tytulu: mosiadz sredni, grawerowany ciemny napis (3 wycinki)',
+        'cartouche': 'kartusz: tabliczka z mosiadzu sredniego, na koncach pieczecie z czerwonego wosku z korona (3 wycinki)',
+        'tab_normal': 'zakladka nieaktywna: skora w obwodce ciemnego brazu, okucia z nitem, jasny napis (PlatePass)',
+        'tab_hover': 'zakladka najechana: jasniejsza skora, jasna obwodka, poswiata #f0d78a',
         'btn_wax_green': 'Done: czarne zelazo w mosieznej obwodce, nity (napis jasny)',
         'btn_wax_red': 'akcja glowna: czerwona emalia w mosieznej obwodce (napis jasny)',
         'tab_selected': 'zakladka aktywna: pergamin p02 w mosieznej obwodce',
         'screen_linen': 'tlo ekranu B: pikowana skora z tloczona korona (romby 216x144 j.), winieta',
         'top_arras': 'belka 150 j. u gory: skora, mosiezna listwa, dolna listwa czarnego zelaza z nitami (3 wycinki)',
         'row_sel': 'wiersz wybrany: jasniejszy pergamin + mosiezne linie u gory i u dolu',
-        'sort_bar': 'pas naglowkow: mosiadz (ciemny napis), ciemna krawedz u dolu',
+        'sort_bar': 'pas naglowkow: skora z mosiezna listwa u gory i u dolu (jasny napis - PlatePass)',
         'frame_cord': 'minirama zelazna (srodek przezroczysty)',
         'seal_round': 'pieczec woskowa z korona', 'seal_wax_number': 'pieczec woskowa bez motywu (cyfra gry)',
     }
     for k in I:
         if k.startswith('btn_parch_'):
-            desc[k] = 'przycisk zwykly: mosiadz w mosieznej obwodce (napis ciemny), ' + k[10:]
+            desc[k] = 'przycisk zwykly: skora w mosieznej obwodce (napis jasny - PlatePass), ' + k[10:]
     Z.write(OUT, I, colours=dict(COLOURS), extra={'version': '624-B'}, desc=desc)
     return I
 
@@ -333,16 +384,34 @@ def build_postac():
     I = {}
 
     def card(w, h, state, seed):
+        """Kafel pergaminu. Stany (recenzja 299 - wyraznie rozne): zwykly - rant zelaza 3 px; hover - pergamin +7%, rant jasnego mosiadzu 4 px
+        i poswiata; wybrany - mosiezny rant 3 px + pas czerwonej emalii 6 px (jak czerwona ramka zaznaczenia stylu 1)."""
         col = C.parchment(w, h, seed, base='#c4a46c', wrap=True)
         if state == 'hover':
             col = col * 1.07
         col = C.sheet_edge(col, 4, burn=0.10, seed=seed, vig=0.12, vig_d=30)
         img = C.rgba(col)
         sdf = C.sdf_poly(w, h, C.plate_pts(w, h, 'oct', 8))
-        img[..., 3] = np.clip(sdf[0] + 0.5, 0, 1)
-        rim = C.brass(w, h, 'rect', seed, line=False, sdf=sdf) if state == 'sel' else C.iron_plate(w, h, 'rect', seed, bw=2, sdf=sdf)
-        rim[..., 3] *= np.clip(1 - (sdf[0] - (10 if state == 'sel' else 3)), 0, 1)
-        img = C.over(img, rim)
+        d = sdf[0]
+        img[..., 3] = np.clip(d + 0.5, 0, 1)
+        if state == 'sel':
+            red = C.enamel_fill(np.zeros((h, w, 4), np.float32), sdf, seed, inset=3)
+            red[..., 3] = np.clip(d - 3 + 0.5, 0, 1) * np.clip(9 - d + 0.5, 0, 1)
+            img = C.over(img, red)
+            rim = C.brass(w, h, 'rect', seed, level='hi', line=False, sdf=sdf)
+            rim[..., 3] *= np.clip(3 - d + 0.5, 0, 1)
+            img = C.over(img, rim)
+            img[..., :3] *= (1 - 0.35 * np.exp(-np.clip(d - 9, 0, None) / 2.5) * (d >= 9))[..., None]
+        elif state == 'hover':
+            rim = C.brass(w, h, 'rect', seed, level='hi', line=False, sdf=sdf)
+            rim[..., :3] = np.clip(rim[..., :3] * 1.15, 0, 1)
+            rim[..., 3] *= np.clip(4 - d + 0.5, 0, 1)
+            img = C.over(img, rim)
+            img = C.inner_glow(img, d, 4, a=0.30, width=6.0)
+        else:
+            rim = C.iron_plate(w, h, 'rect', seed, bw=2, sdf=sdf)
+            rim[..., 3] *= np.clip(1 - (d - 3), 0, 1)
+            img = C.over(img, rim)
         return img
     for key, (w, h) in (('tile', (356, 274)), ('tile_s', (356, 235))):
         I[key] = card(w, h, 'normal', 71)
@@ -354,7 +423,7 @@ def build_postac():
             a = C.put_rivet(a, 60, y, 12, 'brass')
         I[k] = a
     for st, k in (('normal', 'name_btn'), ('hover', 'name_btn_hover'), ('pressed', 'name_btn_pressed')):
-        I[k] = C.state_variant(band_plate(868, 94, 75, 'hex'), st, shift_px=0)
+        I[k] = button(868, 94, 'leather', st, seed=75, ns=48)   # przycisk listy postaci: skora, jasne imie (PlatePass)
     pe = C.parchment(1000, 186, 77, wrap=True)
     pe = C.rgba(pe * 0.97)
     bs = C.brass_surface(6, 1000, 3) / 255
@@ -374,7 +443,7 @@ def build_port():
     I['roster'] = ro
     I['btn_buy'] = button(580, 112, 'iron', seed=82, ns=56)
     I['btn_sell'] = button(580, 112, 'red', seed=83, ns=56)
-    I['btn_side'] = button(498, 112, 'brass', seed=84, ns=56)
+    I['btn_side'] = button(498, 112, 'leather', seed=84, ns=56)
     Z.write(os.path.join(OUT, 'port'), I, extra={'version': '624-port-B'})
     return I
 

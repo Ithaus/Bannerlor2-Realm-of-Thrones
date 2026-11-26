@@ -7,7 +7,7 @@
  "colours": {
   "enc_faded": "#4f3c26",
   "faded": "#4f3c26",
-  "gold": "#4f3a12",
+  "gold": "#d0a850",
   "green": "#1f3a17",
   "ink": "#24180c",
   "ink_desc": "#3a2a16",
@@ -17,8 +17,13 @@
   "inv_worn": "#4a2e22",
   "light": "#ead6a2",
   "link_hover": "#5e160e",
-  "ochre": "#4f3a12",
-  "port_brass": "#4f3a12",
+  "ochre": "#c9a04e",
+  "plate": "#ead6a2",
+  "plate_faded": "#a8987a",
+  "plate_green": "#b4d89a",
+  "plate_hover": "#fff0c8",
+  "plate_rubric": "#f0a088",
+  "port_brass": "#7e5e24",
   "port_ochre": "#8a6a2ecc",
   "quest_old": "#4f3c26",
   "rubric": "#5e160e"
@@ -31,7 +36,7 @@
     "x": 756,
     "y": 514
    },
-   "desc": "tabliczka mosiezna tytulu (3 wycinki), napis ciemny",
+   "desc": "tabliczka tytulu: mosiadz sredni, grawerowany ciemny napis (3 wycinki)",
    "game_h": 56.0,
    "game_w": 320.0,
    "nine_slice": {
@@ -57,7 +62,7 @@
     "x": 1398,
     "y": 514
    },
-   "desc": "przycisk zwykly: mosiadz w mosieznej obwodce (napis ciemny), disabled",
+   "desc": "przycisk zwykly: skora w mosieznej obwodce (napis jasny - PlatePass), disabled",
    "game_h": 52.0,
    "game_w": 180.0,
    "nine_slice": {
@@ -72,7 +77,7 @@
     "x": 0,
     "y": 652
    },
-   "desc": "przycisk zwykly: mosiadz w mosieznej obwodce (napis ciemny), hover",
+   "desc": "przycisk zwykly: skora w mosieznej obwodce (napis jasny - PlatePass), hover",
    "game_h": 52.0,
    "game_w": 180.0,
    "nine_slice": {
@@ -87,7 +92,7 @@
     "x": 362,
     "y": 652
    },
-   "desc": "przycisk zwykly: mosiadz w mosieznej obwodce (napis ciemny), normal",
+   "desc": "przycisk zwykly: skora w mosieznej obwodce (napis jasny - PlatePass), normal",
    "game_h": 52.0,
    "game_w": 180.0,
    "nine_slice": {
@@ -102,7 +107,7 @@
     "x": 724,
     "y": 652
    },
-   "desc": "przycisk zwykly: mosiadz w mosieznej obwodce (napis ciemny), pressed",
+   "desc": "przycisk zwykly: skora w mosieznej obwodce (napis jasny - PlatePass), pressed",
    "game_h": 52.0,
    "game_w": 180.0,
    "nine_slice": {
@@ -147,7 +152,7 @@
     "x": 0,
     "y": 514
    },
-   "desc": "kartusz: tabliczka mosiezna z medalionami zelaza na koncach (3 wycinki)",
+   "desc": "kartusz: tabliczka z mosiadzu sredniego, na koncach pieczecie z czerwonego wosku z korona (3 wycinki)",
    "game_h": 68.0,
    "game_w": 300.0,
    "nine_slice": {
@@ -627,7 +632,7 @@
     "x": 848,
     "y": 864
    },
-   "desc": "pas naglowkow: mosiadz (ciemny napis), ciemna krawedz u dolu",
+   "desc": "pas naglowkow: skora z mosiezna listwa u gory i u dolu (jasny napis - PlatePass)",
    "game_h": 30.0,
    "game_w": 32.0
   },
@@ -638,7 +643,7 @@
     "x": 0,
     "y": 758
    },
-   "desc": "zakladka - najechana",
+   "desc": "zakladka najechana: jasniejsza skora, jasna obwodka, poswiata #f0d78a",
    "game_h": 52.0,
    "game_w": 150.0
   },
@@ -649,7 +654,7 @@
     "x": 302,
     "y": 758
    },
-   "desc": "zakladka",
+   "desc": "zakladka nieaktywna: skora w obwodce ciemnego brazu, okucia z nitem, jasny napis (PlatePass)",
    "game_h": 52.0,
    "game_w": 150.0
   },

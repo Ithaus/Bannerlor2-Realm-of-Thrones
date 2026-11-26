@@ -5,7 +5,8 @@
 #  2. Card5 i Raport618: kazdy PNG stylu 1 ma odpowiednik o tej samej nazwie i wymiarach w 6_leather_iron.
 #  3. Kazdy PNG B: walidacja jak StoryPictures.Validate w grze (sygnatura, bloki, CRC, IHDR RGBA typ 6, IDAT, IEND, nie same zera),
 #     otwiera sie w PIL, nie jest calkiem przezroczysty.
-#  4. Kontrast (WCAG) kolorow z "colours" na srednim kolorze tla, na ktorym stoja (zmierzonym w obrazkach B): min. 4,5:1.
+#  4. Kontrast (WCAG) kolorow TEKSTU z "colours" na srednim kolorze tla, na ktorym stoja (zmierzonym w obrazkach B): min. 4,5:1;
+#     akcenty (ochre, gold, port_brass) min. 1,5:1 na lozysku paska; plate_faded (napis wylaczony) min. 3:1.
 # Uruchom z korzenia repo: python -I tools/stylB/sprawdz.py   (kod wyjscia 0 = 0 bledow)
 import os, sys, json, struct, zlib
 import numpy as np
@@ -208,8 +209,9 @@ def contrast_checks(mE, mP, mG):
     cE = mE['colours']
     parch = mean_of(at, atlas_rect=im['sheet_fill']['atlas'])
     INFO.append('tlo: srodek pergaminu B (sheet_fill) = %s (projekt %s)' % (parch, C.PARCH))
-    ink_keys = ['ink', 'ink_desc', 'faded', 'rubric', 'green', 'ochre', 'gold', 'enc_faded', 'quest_old', 'link_hover', 'inv_gold_dark', 'inv_worn',
-                'inv_bad', 'inv_very_good', 'port_brass']
+    # 299 recenzja: tylko kolory TEKSTU (ochre, gold, port_brass to akcenty - pasek XP, suwak, ramki slotow; osobny prog nizej)
+    ink_keys = ['ink', 'ink_desc', 'faded', 'rubric', 'green', 'enc_faded', 'quest_old', 'link_hover', 'inv_gold_dark', 'inv_worn',
+                'inv_bad', 'inv_very_good']
     for k in ink_keys:
         need(cE[k], parch, 'Ekrany %s na pergaminie' % k)
         need(cE[k], C.PARCH, 'Ekrany %s na #c9aa74 (projekt)' % k)
@@ -222,10 +224,20 @@ def contrast_checks(mE, mP, mG):
         bg = over_hex(fg, a, parch)
         for k in ('ink', 'ink_desc', 'rubric', 'green'):
             need(cE[k], bg, 'Ekrany %s na %s' % (k, rk))
-    # ciemny atrament na mosiadzu (przyciski zwykle, zakladki, naglowki, tabliczki) i na zakladce aktywnej
-    for k in ('btn_parch_normal', 'btn_parch_hover', 'btn_parch_pressed', 'tab_normal', 'tab_hover', 'tab_selected', 'sort_bar', 'band_title', 'cartouche', 'search_field'):
+    # akcenty (nie tekst): widoczne na pergaminie i na lozysku paska (PtBarBack #2B1D12 alfa 0x66) - min. 1,5:1
+    need(cE['ochre'], over_hex('#2b1d12', 0x66 / 255.0, parch), 'akcent ochre na lozysku paska XP (PtBarBack)', 1.5)
+    need(cE['gold'], over_hex('#2b1d12', 0x80 / 255.0, parch), 'akcent gold (suwak) na torze PortTrack', 1.5)
+    need(cE['port_brass'], parch, 'akcent port_brass (ramki, podkreslenie) na pergaminie', 2.0)
+    # ciemny atrament na tabliczkach z grawerem (mosiadz sredni) i na zakladce aktywnej (pergamin)
+    for k in ('tab_selected', 'band_title', 'cartouche', 'search_field'):
         bg = mean_of(at, box=(0.35, 0.65, 0.35, 0.65), atlas_rect=im[k]['atlas'])
         need(cE['ink'], bg, 'Ekrany ink na %s' % k)
+    # jasny napis (PlatePass, kolory plate*) na klikalnej skorze: przyciski zwykle, zakladki nieaktywne, naglowki kolumn
+    for k in ('btn_parch_normal', 'btn_parch_hover', 'btn_parch_pressed', 'tab_normal', 'tab_hover', 'sort_bar'):
+        bg = mean_of(at, box=(0.35, 0.65, 0.35, 0.65), atlas_rect=im[k]['atlas'])
+        for pk in ('plate', 'plate_hover', 'plate_rubric', 'plate_green'):
+            need(cE[pk], bg, 'Ekrany %s na %s' % (pk, k))
+        need(cE['plate_faded'], bg, 'Ekrany plate_faded na %s' % k, 3.0)
     # jasny napis na Done (zelazo) i akcji glownej (emalia)
     for k in ('btn_wax_green', 'btn_wax_red'):
         bg = mean_of(at, box=(0.35, 0.65, 0.35, 0.65), atlas_rect=im[k]['atlas'])
@@ -235,7 +247,10 @@ def contrast_checks(mE, mP, mG):
     dPo = os.path.join(dE, 'postac')
     mPo = json.load(open(os.path.join(dPo, 'manifest.json'), encoding='utf-8'))
     atPo = np.asarray(Image.open(os.path.join(dPo, 'atlas.png')).convert('RGBA'))
-    for k in ('tile', 'tile_hover', 'tile_sel', 'attr', 'attr_sel', 'name_btn', 'name_btn_hover', 'perk_empty'):
+    for k in ('name_btn', 'name_btn_hover', 'name_btn_pressed'):
+        bg = mean_of(atPo, box=(0.3, 0.7, 0.3, 0.7), atlas_rect=mPo['images'][k]['atlas'])
+        need(cE['plate'], bg, 'postac plate (imie) na %s' % k)
+    for k in ('tile', 'tile_hover', 'tile_sel', 'attr', 'attr_sel', 'perk_empty'):
         bg = mean_of(atPo, box=(0.3, 0.7, 0.3, 0.7), atlas_rect=mPo['images'][k]['atlas'])
         need(cE['ink'], bg, 'postac ink na %s' % k)
         if k.startswith('attr'):
@@ -244,7 +259,7 @@ def contrast_checks(mE, mP, mG):
     dPt = os.path.join(dE, 'port')
     mPt = json.load(open(os.path.join(dPt, 'manifest.json'), encoding='utf-8'))
     atPt = np.asarray(Image.open(os.path.join(dPt, 'atlas.png')).convert('RGBA'))
-    need(cE['ink'], mean_of(atPt, box=(0.35, 0.65, 0.35, 0.65), atlas_rect=mPt['images']['btn_side']['atlas']), 'port ink na btn_side')
+    need(cE['plate'], mean_of(atPt, box=(0.35, 0.65, 0.35, 0.65), atlas_rect=mPt['images']['btn_side']['atlas']), 'port plate na btn_side')
     need(cE['ink'], mean_of(atPt, box=(0.3, 0.7, 0.55, 0.8), atlas_rect=mPt['images']['roster']['atlas']), 'port ink na roster (kartusz)')
     need('#f6ebd3', mean_of(atPt, box=(0.35, 0.65, 0.35, 0.65), atlas_rect=mPt['images']['btn_buy']['atlas']), 'napis na btn_buy')
     need('#f6ebd3', mean_of(atPt, box=(0.35, 0.65, 0.35, 0.65), atlas_rect=mPt['images']['btn_sell']['atlas']), 'napis na btn_sell')

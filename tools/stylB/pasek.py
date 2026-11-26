@@ -39,11 +39,12 @@ def icon(Z, key, light=1.0, metal=None):
 
 
 def well(w, h, state, seed=0, rim=4):
-    """Gniazdo / przycisk paska: zelazo wpuszczone w mosiezna obwodke; hover jasniej, pressed (aktywny) - skora i jasniejszy mosiadz."""
+    """Gniazdo / przycisk paska: zelazo wpuszczone w mosiezna obwodke; hover - jasny mosiadz obwodki, zelazo +35% i wpieczona poswiata
+    #f0d78a (recenzja 299: hover byl nie do odroznienia), pressed (aktywny) - skora i jasniejszy mosiadz."""
     sdf = C.sdf_poly(w, h, C.plate_pts(w, h, 'oct', min(8, h * 0.18)))
-    pl = C.brass(w, h, 'rect', seed, level='hi' if state == 'pressed' else 'mid', line=False, sdf=sdf)
-    if state == 'pressed':
-        pl[..., :3] = np.clip(pl[..., :3] * 1.12, 0, 1)
+    pl = C.brass(w, h, 'rect', seed, level='hi' if state in ('pressed', 'hover') else 'mid', line=False, sdf=sdf)
+    if state in ('pressed', 'hover'):
+        pl[..., :3] = np.clip(pl[..., :3] * (1.12 if state == 'pressed' else 1.20), 0, 1)
     d = sdf[0]
     inner = np.clip(d - rim + 0.5, 0, 1)
     if state == 'pressed':
@@ -52,11 +53,13 @@ def well(w, h, state, seed=0, rim=4):
     else:
         f = C.iron_plate(w, h, 'rect', seed + 3, bw=2, sdf=(d - rim, sdf[1], sdf[2]))
         if state == 'hover':
-            f[..., :3] = np.clip(f[..., :3] * 1.18, 0, 1)
+            f[..., :3] = np.clip(f[..., :3] * 1.35, 0, 1)
         f[..., 3] *= inner
     out = C.over(pl, f)
     di = np.clip(d - rim, 0, None)
     out[..., :3] *= (1 - np.exp(-di / 3.0) * inner * 0.5)[..., None]
+    if state == 'hover':
+        out = C.inner_glow(out, d, rim, a=0.38, width=max(3.0, min(w, h) * 0.10))
     return out
 
 

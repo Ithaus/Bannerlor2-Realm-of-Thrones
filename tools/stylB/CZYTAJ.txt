@@ -23,7 +23,8 @@ Pliki:
     karty.py       - Card5/6_leather_iron i Raport618/6_leather_iron (polozenia herbu/ozdobnika/kartuszy jak tools/raport618).
     zrodla/p02-lannister.png - jedyny zasob zrodlowy (tekstura proceduralna z makiet 291, tex.py).
 
-Zasady (projekt-291.md pkt 1-9 + rundy 293-298): jasny tylko pergamin z trescia; skora i zelazo pod jasnym napisem albo bez napisu.
-Gdzie kod/prefaby pisza CIEMNYM atramentem (przyciski zwykle, zakladki, naglowki, tabliczki) - mosiadz rozjasniony (kontrast liczony),
-Done (btn_wax_green) = czarne zelazo z nitami (napis jasny jak na wosku), akcja glowna = czerwona emalia. Bez Zelaznego Tronu, bez znakow
-wodnych, bez arrasu i sznura. Bez rysunkow Heraldry Studio (licencja) - ikony to nasze rysunki stylu 1 w mosiadzu, wilk z rysuj_raport618.py.
+Zasady (projekt-291.md pkt 1-9 + rundy 293-298, recenzja 299): jasny tylko pergamin z trescia. Klikalne (przyciski zwykle, zakladki nieaktywne,
+naglowki kolumn, przycisk imienia postaci, port/btn_side) = ciemna skora w mosieznej obwodce z JASNYM napisem - kod przelacza kolory napisow
+(Scr624Ctx.PlatePass, kolory plate* manifestu, tylko styl 6). Tabliczki tytulu = mosiadz sredni z ciemnym grawerem, kartusz z pieczeciami woskowymi.
+Done (btn_wax_green) = czarne zelazo z nitami, akcja glowna = czerwona emalia. gold/ochre/port_brass to akcenty (nie tekst). Bez Zelaznego Tronu,
+bez znakow wodnych, bez arrasu i sznura. Bez rysunkow Heraldry Studio (licencja) - ikony to nasze rysunki stylu 1 w mosiadzu, wilk z rysuj_raport618.py.

@@ -354,7 +354,7 @@ namespace Armoury
             }
             else c.Miss("NameTextWidget (nazwa statku)");
             var ul = c.FindByBrush(right, "Port.Ship.Name.Underline") as BrushWidget;
-            if (ul != null) { var b = c.Own(ul); if (b != null) Scr624Ctx.LayerColor(b, "Default", Ink624.Gold); }
+            if (ul != null) { var b = c.Own(ul); if (b != null) Scr624Ctx.LayerColor(b, "Default", c.A != null && c.A.Style == StylB299.Style ? PortBrass : Ink624.Gold); }   // 299 recenzja: B - mosiadz na pergaminie (Gold B = jasny akcent suwaka na torze); styl 1 jak dotad
             var ed = c.FindByBrush(right, "Kingdom.Name.Edit.Icon") as BrushWidget;
             if (ed != null) { var b = c.Own(ed); if (b != null) Scr624Ctx.LayerColor(b, "Default", Ink624.Desc); }
 

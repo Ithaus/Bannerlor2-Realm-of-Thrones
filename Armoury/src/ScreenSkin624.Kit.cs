@@ -31,6 +31,8 @@ namespace Armoury
         internal static Color Ochre = DOchre;
         internal static Color Gold = DGold;
         internal static Color Light = DLight;
+        // 299 recenzja: napisy na klikalnej skorze stylu B (przyciski zwykle, zakladki nieaktywne, naglowki kolumn) - Scr624Ctx.PlatePass, tylko styl 6
+        internal static Color Plate = DLight, PlateHover = DLight, PlateFaded = DFaded, PlateRubric = DRubric, PlateGreen = DGreen;
         private static ScreenSkinAssets624 _pal;
 
         /// <summary>299: paleta z manifestu wczytanej grafiki ekranow (null - stale stylu 1).</summary>
@@ -45,6 +47,11 @@ namespace Armoury
             Ochre = a != null ? a.Col("ochre", DOchre) : DOchre;
             Gold = a != null ? a.Col("gold", DGold) : DGold;
             Light = a != null ? a.Col("light", DLight) : DLight;
+            Plate = a != null ? a.Col("plate", Light) : Light;
+            PlateHover = a != null ? a.Col("plate_hover", Plate) : Plate;
+            PlateFaded = a != null ? a.Col("plate_faded", Faded) : Faded;
+            PlateRubric = a != null ? a.Col("plate_rubric", Rubric) : Rubric;
+            PlateGreen = a != null ? a.Col("plate_green", Green) : Green;
         }
 
         /// <summary>299: kolor ekranu z manifestu stylu (klucz "colours"), brak - def (stala z kodu ekranu).</summary>
@@ -947,6 +954,155 @@ namespace Armoury
             }
             _inkWalk.Clear();
             return n;
+        }
+
+        // ------------------------------------------------------------ 299 recenzja: PlatePass - jasny napis na klikalnej skorze stylu B
+
+        private sealed class PlateRec { public Widget Rect, Scope; public BrushWidget Host; }
+        private readonly List<PlateRec> _plates = new List<PlateRec>();
+        private readonly List<Widget> _plWalk = new List<Widget>();
+        private readonly List<Widget> _plSub = new List<Widget>();
+
+        /// <summary>Rodzaj obrazka: 1 - klikalna skora B (jasny napis), 2 - inny nasz obrazek (pergamin, mosiadz z grawerem - napis zostaje ciemny), 0 - nie nasz.
+        /// Po nazwie sprite'a ScreenSkinAssets624 ("arm624_" + klucz, wycinki z przyrostkiem) - bez wczytywania obrazkow.</summary>
+        private static int PlateKind(Sprite s)
+        {
+            string n = s != null ? s.Name : null;
+            if (n == null || !n.StartsWith("arm624_", StringComparison.Ordinal)) return 0;
+            if (n.StartsWith("arm624_btn_parch_", StringComparison.Ordinal) || n.StartsWith("arm624_tab_normal", StringComparison.Ordinal)
+                || n.StartsWith("arm624_tab_hover", StringComparison.Ordinal) || n.StartsWith("arm624_sort_bar", StringComparison.Ordinal)
+                || n.StartsWith("arm624_port/btn_side", StringComparison.Ordinal) || n.StartsWith("arm624_postac/name_btn", StringComparison.Ordinal)) return 1;
+            return 2;
+        }
+
+        private static int StyleKind(Brush b, string style)
+        {
+            if (b == null) return 0;
+            var st = style != null ? b.GetStyle(style) : null;
+            if (st != null) foreach (var l in st.GetLayers()) { int k = l != null ? PlateKind(l.Sprite) : 0; if (k != 0) return k; }
+            var d = b.DefaultStyle;
+            if (d != null && !ReferenceEquals(d, st)) foreach (var l in d.GetLayers()) { int k = l != null ? PlateKind(l.Sprite) : 0; if (k != 0) return k; }
+            foreach (var l in b.Layers) { int k = l != null ? PlateKind(l.Sprite) : 0; if (k != 0) return k; }
+            return 0;
+        }
+
+        private static bool AnyPlate(Brush b)
+        {
+            if (b == null) return false;
+            foreach (var l in b.Layers) if (l != null && PlateKind(l.Sprite) == 1) return true;
+            foreach (var st in b.Styles) { if (st == null) continue; foreach (var l in st.GetLayers()) if (l != null && PlateKind(l.Sprite) == 1) return true; }
+            return false;
+        }
+
+        /// <summary>Ciemny atrament ekranu -&gt; odpowiednik jasny na skorze (alfa zostaje); jasne kolory bez zmian.</summary>
+        private static Color PlateCol(Color c, string style)
+        {
+            if (Ink624.Lum(c) > 0.6f) return c;
+            Color to;
+            if (style == "Disabled" || c == Ink624.Faded) to = Ink624.PlateFaded;
+            else if (c == Ink624.Rubric || (c.Red > c.Green * 1.5f && c.Red > c.Blue * 1.5f && c.Red > 0.2f)) to = Ink624.PlateRubric;
+            else if (c == Ink624.Green || (c.Green > c.Red * 1.2f && c.Green > c.Blue * 1.2f && c.Green > 0.2f)) to = Ink624.PlateGreen;
+            else to = style == "Hovered" ? Ink624.PlateHover : Ink624.Plate;
+            return new Color(to.Red, to.Green, to.Blue, c.Alpha);
+        }
+
+        private static bool Inside(Widget w, Widget rect)
+        {
+            float cx = Geom624.PosX(w) + Geom624.SizeX(w) * 0.5f, cy = Geom624.PosY(w) + Geom624.SizeY(w) * 0.5f;
+            float x = Geom624.PosX(rect), y = Geom624.PosY(rect), sx = Geom624.SizeX(rect), sy = Geom624.SizeY(rect);
+            return sx > 1f && sy > 1f && cx >= x && cx <= x + sx && cy >= y && cy <= y + sy;
+        }
+
+        /// <summary>Styl B (6): napisy i ikony w atramencie na klikalnej skorze (btn_parch_*, tab_normal/hover, sort_bar, port/btn_side,
+        /// postac/name_btn*) dostaja jasne kolory "plate*" manifestu - we WLASNYCH klonach pedzli (Own/PutCol, z zapisem: zmiana stylu i Off
+        /// przywracaja gre). Wola Sweep PO ekranie (nadpisuje Ink/InkPass ekranu w tym samym przegladzie). Tabliczka z pedzla (przycisk) - napisy
+        /// w jej poddrzewie, stan po stanie (stan z tab_selected = pergamin - zostaje ciemny); nasze tlo (InsertBg sort_bar) - napisy rodzica,
+        /// ktorych srodek lezy w tle. Zwraca liczbe zmienionych napisow.</summary>
+        internal int PlatePass()
+        {
+            if (Root == null || A == null || A.Style != StylB299.Style) return 0;
+            _plates.Clear();
+            _plWalk.Clear();
+            _plWalk.Add(Root);
+            for (int i = 0; i < _plWalk.Count && _plWalk.Count < 8000; i++)
+            {
+                var w = _plWalk[i];
+                for (int k = 0; k < w.ChildCount; k++)
+                {
+                    var ch = w.GetChild(k);
+                    if (ch == null) continue;
+                    if (IsOurs(ch))
+                    {
+                        int kind = PlateKind(ch.Sprite);
+                        if (kind == 0 && ch.ChildCount > 0) kind = PlateKind(ch.GetChild(0).Sprite);
+                        if (kind == 1 && Geom624.Ok) _plates.Add(new PlateRec { Rect = ch, Scope = w });
+                        continue;
+                    }
+                    _plWalk.Add(ch);
+                }
+                var bw = w as BrushWidget;
+                if (bw != null && !(w is TextWidget) && !(w is RichTextWidget) && AnyPlate(bw.Brush)) _plates.Add(new PlateRec { Rect = w, Scope = w, Host = bw });
+            }
+            _plWalk.Clear();
+            int n = 0;
+            foreach (var p in _plates)
+            {
+                _plSub.Clear();
+                _plSub.Add(p.Scope);
+                for (int i = 0; i < _plSub.Count && _plSub.Count < 400; i++)
+                {
+                    var w = _plSub[i];
+                    for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !IsOurs(ch)) _plSub.Add(ch); }
+                    if (ReferenceEquals(w, p.Host) || ReferenceEquals(w, p.Scope) && p.Host == null) continue;
+                    if (p.Host == null && !Inside(w, p.Rect)) continue;
+                    if (w is TextWidget || w is RichTextWidget)
+                    {
+                        var cur = ((BrushWidget)w).Brush;
+                        if (cur == null || !NeedsPlate(cur, p.Host)) continue;
+                        var b = Own((BrushWidget)w);
+                        if (b == null) continue;
+                        bool changed = false;
+                        foreach (var st in b.Styles)
+                        {
+                            if (st == null) continue;
+                            if (p.Host != null && StyleKind(p.Host.Brush, st.Name) != 1) continue;
+                            var to = PlateCol(st.FontColor, st.Name);
+                            if (st.FontColor != to) { st.FontColor = to; changed = true; }
+                        }
+                        if (changed) n++;
+                    }
+                    else if (w.Color == Ink624.Text || w.Color == Ink624.Desc) PutCol(w, Ink624.Plate);   // strzalki/ikony atramentem (kolor widzetu)
+                    else
+                    {
+                        var ib = w as BrushWidget;
+                        if (ib == null || ib.Brush == null || !InkLayers(ib.Brush)) continue;
+                        var b = Own(ib);
+                        if (b == null) continue;
+                        foreach (var l in b.Layers) if (l != null && (l.Color == Ink624.Text || l.Color == Ink624.Desc)) l.Color = Ink624.Plate;
+                        foreach (var st in b.Styles) { if (st == null) continue; foreach (var l in st.GetLayers()) if (l != null && (l.Color == Ink624.Text || l.Color == Ink624.Desc)) l.Color = Ink624.Plate; }
+                    }
+                }
+            }
+            _plSub.Clear();
+            _plates.Clear();
+            return n;
+        }
+
+        private static bool NeedsPlate(Brush b, BrushWidget host)
+        {
+            foreach (var st in b.Styles)
+            {
+                if (st == null || Ink624.Lum(st.FontColor) > 0.6f) continue;
+                if (host == null || StyleKind(host.Brush, st.Name) == 1) return true;
+            }
+            return false;
+        }
+
+        private static bool InkLayers(Brush b)
+        {
+            foreach (var l in b.Layers) if (l != null && (l.Color == Ink624.Text || l.Color == Ink624.Desc)) return true;
+            foreach (var st in b.Styles) { if (st == null) continue; foreach (var l in st.GetLayers()) if (l != null && (l.Color == Ink624.Text || l.Color == Ink624.Desc)) return true; }
+            return false;
         }
 
         private static bool AnyLight(Brush b)

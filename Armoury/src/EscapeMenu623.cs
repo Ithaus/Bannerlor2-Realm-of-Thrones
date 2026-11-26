@@ -270,6 +270,29 @@ namespace Armoury
         private static readonly Dictionary<string, Tex> _tex = new Dictionary<string, Tex>(StringComparer.Ordinal);
         private static readonly HashSet<string> _texBad = new HashSet<string>(StringComparer.Ordinal);
 
+        /// <summary>299 recenzja: pergaminy drugiego stylu (klucze z/bez "_b299") zwolnione przy otwarciu menu w nowym stylu - widzety starego
+        /// menu juz nie istnieja (nowy film przy kazdym otwarciu); wpis w SpriteData usuniety, tekstura zwolniona.</summary>
+        private static void DropOtherStyle(TaleWorlds.TwoDimension.SpriteData data, bool b)
+        {
+            List<string> drop = null;
+            foreach (var kv in _tex) if (kv.Key.EndsWith("_b299", StringComparison.Ordinal) != b) (drop ?? (drop = new List<string>())).Add(kv.Key);
+            if (drop == null) return;
+            foreach (var key in drop)
+            {
+                var t = _tex[key];
+                _tex.Remove(key);
+                try
+                {
+                    TaleWorlds.TwoDimension.Sprite cur;
+                    string nm = "arm_esc623_" + key;
+                    if (data.Sprites.TryGetValue(nm, out cur) && ReferenceEquals(cur, t.Sprite)) data.Sprites.Remove(nm);
+                    if (t.Ui != null && (object)t.Engine != null && !t.Engine.IsReleased) t.Ui.PlatformTexture.Release();
+                }
+                catch { }
+                Log.Info(P + "pergamin " + key + " zwolniony (zmiana stylu, 299).");
+            }
+        }
+
         private static string Parchment(string stem, out string why)
         {
             why = null;
@@ -278,6 +301,7 @@ namespace Armoury
             string sub = StylB299.Sub(Card5.Dir, stem);   // 299: styl B - Card5/6_leather_iron (osobny sprite i tekstura)
             string key = sub == Card5.Dir ? stem : stem + "_b299";
             string name = "arm_esc623_" + key;
+            DropOtherStyle(data, key.EndsWith("_b299", StringComparison.Ordinal));
             Tex t;
             if (!_tex.TryGetValue(key, out t))
             {

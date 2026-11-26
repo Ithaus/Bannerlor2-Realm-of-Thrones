@@ -115,10 +115,11 @@ def wolf_shield(out, cx, top, w, h, seed=81):
 
 
 def pennants(out, cx, y_base, y_top, spread, length, hgt):
-    """Dwa proporce (karmazyn, granat) na drzewcach w ksztalcie V za herbem - sukno, nie ozdoba z innej rodziny."""
+    """Dwa proporce (karmazyn, granat) na drzewcach skrzyzowanych za herbem (skos, nie V - recenzja 299), sukno z faldami w swietle,
+    cien na pergaminie, mosiezne grociki i obszycie. Skrzyzowanie lezy pod herbem (herb gracza rysuje gra, wilk - nasz)."""
     W, H = out.shape[1], out.shape[0]
     for sx, colr in ((-1, ('#8a2219', '#4e0e0a')), (1, ('#2e3e5e', '#18223a'))):
-        ax, ay = cx + sx * 18, y_base
+        ax, ay = cx - sx * spread * 0.40, y_base
         bx, by = cx + sx * spread, y_top
         dx, dy = bx - ax, by - ay
         ln = math.hypot(dx, dy)
@@ -126,7 +127,13 @@ def pennants(out, cx, y_base, y_top, spread, length, hgt):
         pw = 3.2
         pole = [(ax + nx * pw, ay + ny * pw), (bx + nx * pw, by + ny * pw), (bx - nx * pw, by - ny * pw), (ax - nx * pw, ay - ny * pw)]
         pm = poly_mask(W, H, [(u(x), u(y)) for x, y in pole])
-        out = C.over(out, C.contact(C.rgba(C.brass_surface(H, W, 9) * 0.8, pm), 1, 2, 2, 0.5))
+        pole_col = C.iron_fill(H, W, 9, vertical=False) * 1.1
+        out = C.over(out, C.contact(C.rgba(C.iron_grade(pole_col), pm), u(2), u(3), u(3), 0.55))
+        # grot drzewca (mosiadz) za proporcem
+        tip = [(bx + dx / ln * 2, by + dy / ln * 2), (bx + dx / ln * 14 + nx * 4.5, by + dy / ln * 14 + ny * 4.5),
+               (bx + dx / ln * 24, by + dy / ln * 24), (bx + dx / ln * 14 - nx * 4.5, by + dy / ln * 14 - ny * 4.5)]
+        tm = poly_mask(W, H, [(u(x), u(y)) for x, y in tip])
+        out = C.over(out, C.contact(C.rgba(C.brass_surface(H, W, 12) * 1.1, tm), u(1), u(2), u(2), 0.5))
         upper, lower = [], []
         top0 = (bx - dx / ln * 10, by - dy / ln * 10)
         for i in range(31):
@@ -141,12 +148,19 @@ def pennants(out, cx, y_base, y_top, spread, length, hgt):
         yy = np.mgrid[0:H, 0:W][0].astype(np.float32)
         xx = np.mgrid[0:H, 0:W][1].astype(np.float32)
         tt = np.clip((xx - u(top0[0])) * sx / u(length), 0, 1)
-        fold = 1 + 0.18 * np.sin(tt * math.pi * 2.0 + 0.3 + math.pi / 2)
-        cloth = (C.hexc(colr[0]) * fold[..., None]) * (1 + 0.04 * C.fnoise(H, W, 1.2, 5))[..., None]
+        # faldy: swiatlo z pochodnej fali (lewa-gora), glebsze cienie w dolinach, ciemniejszy dolny brzeg i koniec
+        fold = 1 + 0.38 * np.cos(tt * math.pi * 2.0 + 0.3) * np.clip(tt * 3, 0, 1)
+        vy = np.clip((yy - u(top0[1])) / u(hgt + 16), 0, 1)
+        shade_ = fold * (1.08 - 0.30 * vy) * (1 - 0.25 * tt)
+        cloth = (C.hexc(colr[0]) * shade_[..., None]) * (1 + 0.05 * C.fnoise(H, W, 1.2, 5))[..., None]
         cl = C.rgba(cloth, m)
         edge = np.clip(m - C.erode(m, 5), 0, 1)
-        cl = C.over(cl, C.rgba_col(C.hexc(colr[1]), edge * 0.8))
-        out = C.over(out, C.contact(cl, 2, 3, 3, 0.45))
+        cl = C.over(cl, C.rgba_col(C.hexc(colr[1]), edge * 0.85))
+        hem = np.clip(C.erode(m, 5) - C.erode(m, 9), 0, 1) * np.clip(1 - tt * 4, 0, 1)
+        cl = C.over(cl, C.rgba(C.brass_surface(H, W, 14), hem * 0.9))
+        sh = C.gblur(C.shift(m, u(5), u(7)), u(5)) * (1 - m) * 0.45
+        out = C.over(out, C.rgba_col(C.hexc('#1a0e06'), sh))
+        out = C.over(out, C.contact(cl, 1, 2, 2, 0.35))
     return out
 
 

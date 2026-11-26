@@ -183,12 +183,29 @@ namespace Armoury
         private static readonly ArmFileSprite[] _paperSprite = new ArmFileSprite[2];
         private static readonly bool[] _paperTried = new bool[2];
 
+        private static int _paperLast = -1;
+        private static int _paperSwitchAt;
+
+        /// <summary>299 recenzja: papier drugiego stylu zwolniony 10 s po przelaczeniu stylu (dymki rysowane starym papierem zdaza zniknac);
+        /// _paperTried drugiego stylu kasowane - powrot do niego wczyta papier od nowa.</summary>
+        private static void PaperDropOther(int k)
+        {
+            if (k != _paperLast) { _paperLast = k; _paperSwitchAt = Environment.TickCount | 1; return; }
+            int o = 1 - k;
+            if (_paperSprite[o] == null || _paperSwitchAt == 0 || unchecked(Environment.TickCount - _paperSwitchAt) < 10000) return;
+            _paperSwitchAt = 0;
+            try { if (_paperUi[o] != null && (object)_paperEngine[o] != null && !_paperEngine[o].IsReleased) _paperUi[o].PlatformTexture.Release(); } catch { }
+            _paperSprite[o] = null; _paperUi[o] = null; _paperEngine[o] = null; _paperTried[o] = false;
+            Log.Info("Dymek pergaminowy (623k): papier stylu " + (o == 0 ? "1" : "B") + " zwolniony po zmianie stylu (299).");
+        }
+
         internal static string Paper()
         {
             var data = UIResourceManager.SpriteData;
             if (data == null) return "";
             string sub = StylB299.Sub("Card5", PaperStem);
             int k = sub == "Card5" ? 0 : 1;
+            PaperDropOther(k);
             if (_paperSprite[k] == null)
             {
                 if (_paperTried[k]) return "";
