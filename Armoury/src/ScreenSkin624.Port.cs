@@ -181,7 +181,7 @@ namespace Armoury
                 if (t != null)
                 {
                     if (t.HeightSizePolicy != SizePolicy.Fixed) t.HeightSizePolicy = SizePolicy.Fixed;
-                    float th = b3 ? PortArrasB : Scr624Ctx.TopBand;   // 299r3 (R2-59): pas skory konczy sie nad miniaturami statkow - nie ucina nieba
+                    float th = b3 ? PortArrasB + Math.Min(14f, _portRosterDy) : Scr624Ctx.TopBand;   // 299r3 (R2-59): pas skory konczy sie nad miniaturami statkow; 299r4: + zejscie tabliczek
                     if (t.SuggestedHeight != th) t.SuggestedHeight = th;
                     if (t.VerticalAlignment != VerticalAlignment.Top) t.VerticalAlignment = VerticalAlignment.Top;
                 }
@@ -241,6 +241,8 @@ namespace Armoury
                 c.FindAllByBrush(mab, "Port.Sell.Button", _portList);
                 for (int i = 0; i < _portList.Count; i++)
                 {
+                    // 299r4 (R3-46): Discard = przycisk niszczacy B - ta sama bordowa skora w mosieznej obwodce co Cancel pasa akcji (r3: jaskrawy wosk)
+                    if (b3 && PortDestroyB(c, _portList[i] as BrushWidget)) continue;
                     PortButton(c, _portList[i] as BrushWidget, b3 ? "party/port_discard" : "port/btn_sell", false);   // R2-59: Discard = przycisk niszczacy (matowy wosk)
                     if (!b3) continue;
                     // recenzja r3 pkt 8: matowy wosk bez rozjasnien gry (najechany 1,3 x - nasycona czerwien): spokojne stany
@@ -297,9 +299,78 @@ namespace Armoury
                     else if (n != null && n.StartsWith("Port.Roster.Button.", StringComparison.Ordinal) && n.EndsWith(".Text", StringComparison.Ordinal)) PortText(c, w, Ink624.Text, 0);
                 }
                 _portSub.Clear();
-                if (PtB(c)) PortRosterOneLineB(c, btn);
+                if (PtB(c)) { PortRosterOneLineB(c, btn); PortRosterDownB(c, btn); }
             }
             _portList.Clear();
+        }
+
+        /// <summary>299r4 (R3-46): gorna krawedz widocznej tabliczki floty (obrazek: gorne 21 z 91 j. przezroczyste) 16 j. pod krawedzia ekranu
+        /// (r3: przycieta u gory). Przesuniecie z ukladu bez naszego (MarginTop gry z zapisu), najwyzej 60 j.; pas skory pod tabliczkami rosnie razem.</summary>
+        private static void PortRosterDownB(Scr624Ctx c, Widget btn)
+        {
+            if (!Geom624.Ok || Geom624.SizeY(btn) < 1f) return;
+            float k = c.K, h = Geom624.SizeY(btn) * k;
+            float top0 = Geom624.PosY(btn) * k - (btn.MarginTop - c.Orig(btn, F624.MT)) + h * (21f / 91f);
+            float dy = (float)Math.Ceiling(Math.Min(60f, Math.Max(0f, PortRosterTop - top0)));
+            c.Put(btn, F624.MT, c.Orig(btn, F624.MT) + dy);
+            if (dy > _portRosterDy) _portRosterDy = dy;
+        }
+
+        private const float PortRosterTop = 16f, PortPenGap = 16f, PortStatIn = 10f;
+        private static float _portRosterDy;
+
+        /// <summary>299r4 (R3-46): nazwa statku cala - pismo ROT kapitalikami zmniejszane do szerokosci kolumny (MaxWidth gry 225 j. -> kolumna minus
+        /// pioro); ponizej 18 pkt - wezsze pismo Galahad. ScrollingTextWidget gry ucinal 'CRIMSON FA..' i przewijal tylko po najechaniu.</summary>
+        private static void PortNameFitB(Scr624Ctx c, BrushWidget name, Brush b)
+        {
+            var tw = name as TextWidget;
+            if (tw == null) return;
+            // ScrollingTextWidget trzyma w Text wersje skrocona ('CRIMSON FA...') - pelna nazwa w ActualText
+            string full = tw.Text;
+            try { var pa = name.GetType().GetProperty("ActualText"); var v = pa != null ? pa.GetValue(name, null) as string : null; if (!string.IsNullOrEmpty(v)) full = v; } catch { }
+            if (string.IsNullOrEmpty(full)) return;
+            float avail = PortColW - 2f * PortStatIn - 29f - PortPenGap - 8f;   // kolumna - marginesy - pioro (29 j.) - odstep
+            c.PutMember(name, "MaxWidth", avail);
+            float bfs = b.FontSize > 0 ? b.FontSize : 26f;
+            float fit = avail * 0.94f;   // zapas na odstepy liter (gra mierzy slowa z 0,25 odstepu)
+            float w1 = TextUnitsW624(name, full) / bfs;
+            if (w1 <= 0f) return;
+            int fs = (int)Math.Floor(Math.Min(26f, fit / w1));
+            if (fs < 18)
+            {
+                var g = PortFont();
+                if (g != null)
+                {
+                    foreach (var st in b.Styles) if (st != null && !ReferenceEquals(st.Font, g)) st.Font = g;
+                    w1 = TextUnitsW624(name, full) / bfs;
+                    if (w1 > 0f) fs = (int)Math.Floor(Math.Min(26f, fit / w1));
+                }
+                if (fs < 14) fs = 14;
+            }
+            foreach (var st in b.Styles) if (st != null && st.FontSize != fs) st.FontSize = fs;
+        }
+
+        /// <summary>299r4 (R3-46): przycisk niszczacy B (btn_b_cancel_*: bordowa skora, mosiezna obwodka, jasny napis); false - brak grafiki.</summary>
+        private static bool PortDestroyB(Scr624Ctx c, BrushWidget bw)
+        {
+            TaleWorlds.TwoDimension.Sprite n = c.A.Get("btn_b_cancel_normal");
+            if (bw == null || n == null) return false;
+            TaleWorlds.TwoDimension.Sprite h = c.A.Get("btn_b_cancel_hover") ?? n, p = c.A.Get("btn_b_cancel_pressed") ?? n, dis = c.A.Get("btn_parch_disabled") ?? n;
+            var b = c.Own(bw);
+            if (b == null) return false;
+            Scr624Ctx.HideLayers(b, "Frame");
+            Scr624Ctx.StyleStates(b, "Default", n, h, p, h, dis);
+            foreach (var st in b.Styles) { var l = st != null ? st.GetLayer("Default") : null; if (l == null) continue; if (l.ColorFactor != 1f) l.ColorFactor = 1f; if (l.SaturationFactor != 0f) l.SaturationFactor = 0f; if (l.HueFactor != 0f) l.HueFactor = 0f; if (l.ValueFactor != 0f) l.ValueFactor = 0f; }
+            _portSub.Clear();
+            _portSub.AddRange(c.All(bw));
+            for (int i = 0; i < _portSub.Count; i++)
+            {
+                var w = _portSub[i] as BrushWidget;
+                if (w == null || ReferenceEquals(w, bw) || !(w is TextWidget || w is RichTextWidget)) continue;
+                PortText(c, w, Ink624.Light, 0);
+            }
+            _portSub.Clear();
+            return true;
         }
 
         /// <summary>Recenzja r3 (R2-59): tabliczka floty bez wlasciciela (Discard / 0 ships) - nazwa i liczba statkow w JEDNEJ linii, dol linii 16 j.
@@ -356,7 +427,15 @@ namespace Armoury
                     var ch = ubg.GetChild(i);
                     if (ch == null || ch is BrushWidget || Scr624Ctx.IsOurs(ch)) continue;
                     var s = c.OrigSprite(ch);
-                    if (s != null && s.Name == "horizontal_gradient_divider_9") c.PutCol(ch, PortWash);
+                    if (s != null && s.Name == "horizontal_gradient_divider_9")
+                    {
+                        c.PutCol(ch, PortWash);
+                        // 299r4 (R3-46): panel czesci do zawartosci - pas tla gry ma staly 300 j. (r3: ok. 100 j. pustki z prawej przy 3 kolumnach czesci);
+                        // szerokosc pasa = szerokosc siatki czesci - 16 j. (kontener tla: strzalka 30 + kreska 2 + pas), z pomiaru
+                        var ui = PtB(c) ? c.FindById(left, "UpgradesInnerPanel") : null;
+                        float iw = ui != null && Geom624.Ok ? Geom624.SizeX(ui) * c.K : 0f;
+                        if (iw > 60f && iw < 900f) c.Put(ch, F624.SW, Math.Min(c.Orig(ch, F624.SW), (float)Math.Round(iw - 16f)));
+                    }
                     else if (s != null && s.Name == "BlankWhiteSquare_9") c.PutCol(ch, PortOchre);           // pionowa kreska
                     else if (ch.ChildCount > 0)                                                               // strzalka (romb)
                     {
@@ -396,6 +475,7 @@ namespace Armoury
                 {
                     var f = gotB ? (PortFontB() ?? PortFont()) : PortFont();
                     if (f != null) foreach (var st in b.Styles) if (st != null && !ReferenceEquals(st.Font, f)) st.Font = f;
+                    if (gotB) PortNameFitB(c, name, b);
                 }
             }
             else c.Miss("NameTextWidget (nazwa statku)");
@@ -403,9 +483,16 @@ namespace Armoury
             if (ul != null) { var b = c.Own(ul); if (b != null) Scr624Ctx.LayerColor(b, "Default", c.A != null && c.A.Style == StylB299.Style ? PortBrass : Ink624.Gold); }   // 299 recenzja: B - mosiadz na pergaminie (Gold B = jasny akcent suwaka na torze); styl 1 jak dotad
             var ed = c.FindByBrush(right, "Kingdom.Name.Edit.Icon") as BrushWidget;
             if (ed != null) { var b = c.Own(ed); if (b != null) Scr624Ctx.LayerColor(b, "Default", Ink624.Desc); }
+            // 299r4 (R3-46): pioro osobno, 16 j. od konca nazwy (gra: MarginLeft 5 - r3 nachodzilo na ostatnia litere)
+            if (ed != null && PtB(c) && ed.ParentWidget != null) c.Put(ed.ParentWidget, F624.ML, Math.Max(c.Orig(ed.ParentWidget, F624.ML), PortPenGap));
 
             var stats = c.FindById(right, "ShipStats");
-            if (stats != null) c.Rows("port_stats", stats, _portStatRow ?? (_portStatRow = PortStatRow));
+            if (stats != null)
+            {
+                // 299r4 (R3-46): tabela 24 j. od ramy (r3: 15 j.) - wiersze o PortStatIn wezej z obu stron
+                if (PtB(c)) { c.Put(stats, F624.ML, Math.Max(c.Orig(stats, F624.ML), PortStatIn)); c.Put(stats, F624.MR, Math.Max(c.Orig(stats, F624.MR), PortStatIn)); }
+                c.Rows("port_stats", stats, _portStatRow ?? (_portStatRow = PortStatRow));
+            }
             else c.Miss("ShipStats");
 
             var ab = c.FindById(right, "ActionButtons");
@@ -437,8 +524,10 @@ namespace Armoury
                 var w = row.GetChild(k) as BrushWidget;
                 if (w == null || !(w is TextWidget)) continue;
                 string n = Scr624Ctx.BaseName(c.GameBrush(w));
-                if (n == "Port.Ship.Stat.Name.Text") { PortText(c, w, Ink624.Desc, 22); c.Put(w, F624.SW, 180f); }
-                else if (n == "Port.Ship.Stat.Value.Text") PortText(c, w, Ink624.Text, 22);
+                bool tb = c.A != null && c.A.Get("party/hdr") != null && c.A.Style == StylB299.Style;
+                // 299r4 (R3-46): kolumny 55/45 szerokosci tabeli (kolumna 340 - 2 x PortStatIn), odstep 12 j. miedzy nazwa a wartoscia
+                if (n == "Port.Ship.Stat.Name.Text") { PortText(c, w, Ink624.Desc, 22); c.Put(w, F624.SW, tb ? (float)Math.Round((PortColW - 2f * PortStatIn) * 0.55f) - 6f : 180f); }
+                else if (n == "Port.Ship.Stat.Value.Text") { PortText(c, w, Ink624.Text, 22); if (tb) c.Put(w, F624.ML, Math.Max(c.Orig(w, F624.ML), 6f)); }
                 else if (n == "Port.Ship.Stat.BonusValue.Text")
                 {
                     var b = c.Own(w);
@@ -463,8 +552,43 @@ namespace Armoury
             if (insp == null) { c.Miss("InspectionPanel (dymek czesci)"); return; }
             var fds = c.FindById(insp, "FrameDimensionSyncWidget");
             // alfa = biezaca alfa dymku (PortPieceInspectionWidget co klatke SetGlobalAlphaRecursively; 1 przy ukrytym dymku = papier mignalby sam)
-            if (fds != null && !(fds is ListPanel)) c.InsertBg(fds, "port_tip", "tip_paper", 0f, 6f, 0f, 0f, insp.AlphaFactor, 1);
+            bool tipB = PtB(c) && c.A.Get("party/img_well") != null;
+            if (fds != null && !(fds is ListPanel))
+            {
+                // 299r4 (R3-47): w stylu B rama B (zelazo + mosiadz, pergamin w srodku) zamiast papieru bez ramy; rama gry ukryta
+                c.RemoveBg(tipB ? "port_tip" : "port_tip_b");
+                // (wstega koloru poziomu czesci - tlo gry - zostaje 6 j. nad rama, jak dotad nad papierem)
+                c.InsertBg(fds, tipB ? "port_tip_b" : "port_tip", tipB ? "frame_b_plain" : "tip_paper", 0f, 6f, 0f, 0f, insp.AlphaFactor, 1);
+                if (tipB)
+                {
+                    _portList.Clear();
+                    c.FindAllByBrush(fds, "Port.ShipPiece.Tooltip.Frame", _portList);
+                    c.FindAllByBrush(fds, "Port.ShipPiece.Tooltip.Frame.Bottom", _portList);
+                    for (int i = 0; i < _portList.Count; i++) { var fb = c.Own(_portList[i] as BrushWidget); if (fb != null) Scr624Ctx.HideLayers(fb); }
+                    _portList.Clear();
+                }
+            }
             else c.Miss("FrameDimensionSyncWidget dymku czesci");
+            if (tipB)
+            {
+                // obraz czesci na wglebionej skorze (gra: jasnoniebieskie tlo miniatury) w ramce mosieznej; szara ramka gry ukryta
+                var thb = c.FindByBrush(insp, "Port.ShipPiece.Tooltip.Thumbnail.Background") as BrushWidget;
+                if (thb != null)
+                {
+                    var tb = c.Own(thb);
+                    if (tb != null) Scr624Ctx.HideLayers(tb);
+                    c.InsertBg(thb, "port_tip_well", "party/img_well", 0f, 0f, 0f, 0f, 1f, 0);
+                    for (int i = 0; i < thb.ChildCount; i++)
+                    {
+                        var ch = thb.GetChild(i);
+                        if (ch == null || ch is BrushWidget || Scr624Ctx.IsOurs(ch)) continue;
+                        var sp = c.OrigSprite(ch);
+                        if (sp != null && sp.Name == "rounded_frame_9") c.PutVis(ch, false);
+                    }
+                    c.InsertBg(thb, "port_tip_rim", "party/thumb_rim", 0f, 0f, 0f, 0f, 1f, thb.ChildCount);
+                }
+                _portInsp = insp;
+            }
             _portList.Clear();
             c.FindAllByBrush(insp, "Port.ShipPiece.Stat.Header.Text", _portList);
             for (int i = 0; i < _portList.Count; i++) PortText(c, _portList[i] as BrushWidget, Ink624.Text, 0);
@@ -574,6 +698,7 @@ namespace Armoury
                 if (cl.MarginBottom < _portCloseMB - 0.5f) cl.MarginBottom = _portCloseMB;
                 if (cl.PositionYOffset > _portClosePY + 0.5f) cl.PositionYOffset = _portClosePY;   // recenzja r3 pkt 2: takze przesuniecie w dol
             }
+            PortTipBelowB(c);
             var up = _portUpg;
             bool uv = up != null && up.IsVisible;
             if (up != null && uv != _portUpgVis) { _portUpgVis = uv; c.Resweep = true; }   // lewy panel rozwiniety/zwiniety - wysokosc paska od razu
@@ -693,8 +818,13 @@ namespace Armoury
             c.FindAllByBrush(scr, "Port.Ship.Image.Frame.FullHealth", _portList);
             for (int i = 0; i < _portList.Count; i++)
             {
-                var b = c.Own(_portList[i] as BrushWidget);
+                var fw = _portList[i] as BrushWidget;
+                var b = c.Own(fw);
                 if (b == null) continue;
+                // 299r4 (R3-46): ramka zelazo + mosiadz (9 wycinkow) NAD ramka gry - ramka gry zostaje pod spodem jako poswiata stanu (najechany/wybrany)
+                string rk;
+                if (!_portRimKeys.TryGetValue(fw, out rk)) { rk = "port_rim" + (++_portRimSeq); _portRimKeys[fw] = rk; }
+                c.InsertBg(fw, rk, "party/thumb_rim", 0f, 0f, 0f, 0f, 1f, fw.ChildCount);
                 foreach (var l in b.Layers) if (l != null) l.Color = PortFrameN;
                 foreach (var st in b.Styles)
                 {
@@ -708,10 +838,16 @@ namespace Armoury
             if (cam == null) return;
             _portSub.Clear();
             _portSub.AddRange(c.All(cam));
+            // 299r4 (R3-46): klawisze W/A/S/D mosiezne - obrazek klawisza gry (jasny z ciemna litera) razy mosiadz srednio-ciemny (r3: #D9B464 dawal
+            // prawie biale plakietki); litera zostaje ciemna
             for (int i = 0; i < _portSub.Count; i++)
-                if (Scr624Ctx.IsType(_portSub[i].GetType(), "InputKeyVisualWidget")) c.PutCol(_portSub[i], PtBrassTint);
+                if (Scr624Ctx.IsType(_portSub[i].GetType(), "InputKeyVisualWidget")) c.PutCol(_portSub[i], PortKeyBrass);
             _portSub.Clear();
         }
+
+        private static readonly Color PortKeyBrass = Color.ConvertStringToColor("#B08A3EFF");
+        private static readonly Dictionary<Widget, string> _portRimKeys = new Dictionary<Widget, string>();
+        private static int _portRimSeq;
 
         /// <summary>R2-59: nazwa statku kapitalikami - pismo ROT "Game of Thrones" (same wersaliki), atrament #24180c bez konturu.</summary>
         private static TaleWorlds.TwoDimension.Font PortFontB()
@@ -724,8 +860,27 @@ namespace Armoury
             return _portFontB;
         }
 
+        /// <summary>299r4 (R3-47): dymek czesci nie nachodzi na karuzele statkow - gorna krawedz co najmniej 12 j. pod dolem TopPanel (MarginTop
+        /// dymku z zapisem; gra ustawia jego polozenie przesunieciami, margines dodaje sie do nich). Co klatke, tylko gdy dymek widoczny.</summary>
+        private static void PortTipBelowB(Scr624Ctx c)
+        {
+            var insp = _portInsp;
+            var top = _portTop;
+            if (insp == null || top == null || insp.ParentWidget == null || !Geom624.Ok || !insp.IsVisible || insp.AlphaFactor < 0.01f) return;
+            if (Geom624.SizeY(top) < 1f || Geom624.SizeY(insp) < 1f) return;
+            float k = c.K;
+            float limit = (Geom624.PosY(top) + Geom624.SizeY(top)) * k + 12f;
+            float cur = insp.MarginTop - c.Orig(insp, F624.MT);
+            float top0 = Geom624.PosY(insp) * k - cur;
+            float want = (float)Math.Ceiling(Math.Max(0f, limit - top0));
+            if (Math.Abs(want - cur) > 0.5f) c.Put(insp, F624.MT, c.Orig(insp, F624.MT) + want);
+        }
+
+        private static Widget _portInsp;
+
         static partial void ForgetPort624(Scr624Ctx c)
         {
+            _portInsp = null; _portRosterDy = 0f; _portRimKeys.Clear();
             // wartosci stanow VisualDefinition klawiszy kamery z powrotem (i biezacy MarginBottom wedlug stanu, gdy widzet zyje)
             if (_portCamMB.Count > 0)
             {

@@ -71,23 +71,39 @@ def header(w=1254, h=132, seed=301, hover=False):
 
 
 # ------------------------------------------------------------------ strzalki kute (R2-54, R2-55) - grot w lewo (pedzle gry obracaja HorizontalFlip)
+# 299r4 (R3-44): rysunek ok. 24 j. w polu 32 j. (margines 4 j.), grawer - ciemna bruzda wzdluz krawedzi grotu i osi trzonu z jasna warga
+# pod nia, ciemny obrys z relief_from_alpha: czytelna na skorze naglowka i na pergaminie wiersza, nie plaska pomaranczowa plama.
 def arrow(D=64, double=False, seed=311):
     S = 4
-    im = Image.new('L', (D * S, D * S), 0)
+    u = D * S
+    im = Image.new('L', (u, u), 0)
+    gr = Image.new('L', (u, u), 0)
     dr = ImageDraw.Draw(im)
+    dg = ImageDraw.Draw(gr)
+    lo, hi = 0.13, 0.87          # rysunek w 74% pola (24 j. z 32)
+
+    def X(t):
+        return u * (lo + (hi - lo) * t)
+
     def head(x0):
-        pts = [(x0, D * S * 0.5), (x0 + D * S * 0.36, D * S * 0.16), (x0 + D * S * 0.36, D * S * 0.34),
-               (x0 + D * S * 0.30, D * S * 0.5), (x0 + D * S * 0.36, D * S * 0.66), (x0 + D * S * 0.36, D * S * 0.84)]
+        pts = [(X(x0), u * 0.5), (X(x0 + 0.40), u * 0.17), (X(x0 + 0.40), u * 0.35),
+               (X(x0 + 0.33), u * 0.5), (X(x0 + 0.40), u * 0.65), (X(x0 + 0.40), u * 0.83)]
         dr.polygon(pts, fill=255)
+        dg.line([(X(x0 + 0.08), u * 0.5), (X(x0 + 0.34), u * 0.27)], fill=255, width=int(u * 0.035))
+        dg.line([(X(x0 + 0.08), u * 0.5), (X(x0 + 0.34), u * 0.73)], fill=255, width=int(u * 0.035))
     if double:
-        head(D * S * 0.10)
-        head(D * S * 0.46)
+        head(0.02)
+        head(0.46)
     else:
-        head(D * S * 0.16)
-        dr.rectangle([D * S * 0.44, D * S * 0.40, D * S * 0.86, D * S * 0.60], fill=255)
-        dr.polygon([(D * S * 0.86, D * S * 0.34), (D * S * 0.92, D * S * 0.5), (D * S * 0.86, D * S * 0.66)], fill=255)
+        head(0.0)
+        dr.rectangle([X(0.36), u * 0.41, X(0.92), u * 0.59], fill=255)
+        dr.polygon([(X(0.92), u * 0.34), (X(1.0), u * 0.5), (X(0.92), u * 0.66)], fill=255)
+        dg.line([(X(0.40), u * 0.5), (X(0.90), u * 0.5)], fill=255, width=int(u * 0.035))
     m = np.asarray(im.resize((D, D), Image.LANCZOS), np.float32) / 255
-    return C.relief_from_alpha(m, 'brass', seed, light=1.08)
+    g = np.asarray(gr.resize((D, D), Image.LANCZOS), np.float32) / 255 * m
+    out = C.relief_from_alpha(m, 'brass', seed, light=1.12)
+    out = C.over(out, C.rgba_col(C.hexc('#f4e0a8'), np.clip(C.shift(g, 0, 1) - g, 0, 1) * 0.55))
+    return C.over(out, C.rgba_col(C.hexc('#2a1606'), g * 0.80))
 
 
 # ------------------------------------------------------------------ pasek zdrowia: rama zelaza (wypelnienie ochra/wosk daje kod)
@@ -320,6 +336,178 @@ def port_discard(w=580, h=112, seed=401):
     return C.contact(wax_plate(w, h, seed, True, 18), 2, 3, 3, 0.45)
 
 
+# ------------------------------------------------------------------ 299r4: nowe elementy (krytyka R3-42..R3-48)
+def blank(D=8):
+    return np.zeros((D, D, 4), np.float32)
+
+
+def watermark_crest_only(w=520, h=300):
+    """R3-45: znak wodny pod krotka lista - herb bez napisu (lista nie jest pusta)."""
+    return watermark_crest(w, 400)[:h].copy()
+
+
+def watermark_line(w=400, h=80, text='Brak'):
+    """R3-44: pusta sekcja (Troops/Prisoners bez wierszy): kursywa atramentem #6b5535 miedzy dwiema kreskami z rombem."""
+    t = Image.new('L', (w * 2, h * 2), 0)
+    dr = ImageDraw.Draw(t)
+    f = None
+    for n in ('georgiai.ttf', 'timesi.ttf', 'georgia.ttf'):
+        pth = os.path.join(os.environ.get('WINDIR', 'C:/Windows'), 'Fonts', n)
+        if os.path.exists(pth):
+            f = ImageFont.truetype(pth, 60)
+            break
+    f = f or font(60)
+    tw = dr.textlength(text, font=f)
+    cx, cy = w, h
+    dr.text((cx - tw / 2, cy - 38), text, font=f, fill=255)
+    for sgn in (-1, 1):
+        xa = cx + sgn * (tw / 2 + 26)
+        xb = cx + sgn * (tw / 2 + 170)
+        dr.line([(min(xa, xb), cy + 4), (max(xa, xb), cy + 4)], fill=190, width=4)
+        xd = xb + sgn * 14
+        dr.polygon([(xd - 10, cy + 4), (xd, cy - 6), (xd + 10, cy + 4), (xd, cy + 14)], fill=190)
+    m = np.asarray(t.resize((w, h), Image.LANCZOS), np.float32) / 255
+    return C.rgba_col(C.hexc(INK_WM), m * 0.85)
+
+
+def pennant(w=168, h=1000, seed=421):
+    """R3-42: waski proporzec za postacia (makieta-ekwipunek): poprzeczka zelaza z mosieznymi guzami, sukno ciemnej czerwieni
+    z faldami, obszycie mosiezne, haftowany romb z korona, jaskolczy ogon; 84x500 j. (2 px = 1 j.)."""
+    out = np.zeros((h, w, 4), np.float32)
+    S = 2
+    top, tail = 46, 120
+    x0, x1 = 18, w - 18
+    im = Image.new('L', (w * S, h * S), 0)
+    ImageDraw.Draw(im).polygon([(x0 * S, top * S), (x1 * S, top * S), (x1 * S, (h - 8) * S), ((w / 2) * S, (h - 8 - tail) * S),
+                                (x0 * S, (h - 8) * S)], fill=255)
+    m = np.asarray(im.resize((w, h), Image.LANCZOS), np.float32) / 255
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    fold = 0.5 + 0.5 * np.sin((xx - x0) / (x1 - x0) * math.pi * 3.0 + 0.6)
+    sh = (0.70 + 0.34 * fold) * (1.0 - 0.22 * (yy / h)) * (1.0 - 0.35 * np.exp(-((yy - top) / 26.0) ** 2))
+    n = 0.05 * C.fnoise(h, w, 6, seed) + 0.04 * C.fnoise(h, w, 1.2, seed + 1)
+    col = C.hexc('#6e1a14')[None, None] * np.ones((h, w, 1), np.float32) * (sh * (1 + n))[..., None]
+    cloth = np.dstack([np.clip(col / 255, 0, 1), m * 0.96]).astype(np.float32)
+    br = C.brass_surface(h, w, seed + 3) / 255.0
+    trim = np.clip(C.erode(m, 11) - C.erode(m, 19), 0, 1)
+    cloth = C.over(cloth, np.dstack([np.clip(br * (0.75 + 0.35 * fold[..., None]), 0, 1), trim * 0.9]).astype(np.float32))
+    em = Image.new('L', (w * 4, h * 4), 0)
+    de = ImageDraw.Draw(em)
+    cx, cy, R, k = w * 2, int(h * 0.36) * 4, 46 * 4, 22 * 4
+    de.polygon([(cx, cy - R), (cx + R * 0.72, cy), (cx, cy + R), (cx - R * 0.72, cy)], outline=255, width=16)
+    de.polygon([(cx - k, cy + k * 0.55), (cx - k, cy - k * 0.25), (cx - k * 0.5, cy + k * 0.15), (cx, cy - k * 0.6),
+                (cx + k * 0.5, cy + k * 0.15), (cx + k, cy - k * 0.25), (cx + k, cy + k * 0.55)], fill=255)
+    em = np.asarray(em.resize((w, h), Image.LANCZOS), np.float32) / 255
+    cloth = C.over(cloth, np.dstack([np.clip(br * 0.95, 0, 1), em * 0.85]).astype(np.float32))
+    out = C.over(out, cloth)
+    cord = Image.new('L', (w * 4, 60 * 4), 0)
+    ImageDraw.Draw(cord).line([(10 * 4, 54 * 4), (w * 2, 12 * 4), ((w - 10) * 4, 54 * 4)], fill=255, width=12)
+    cm = np.asarray(cord.resize((w, 60), Image.LANCZOS), np.float32) / 255
+    out = C.place(out, C.rgba_col(C.hexc('#7a5a26'), cm), 0, -16)
+    out = C.place(out, C.iron_plate(w - 8, 12, 'rect', seed + 5, bw=2), 4, top - 12)
+    for x in (10, w - 10):
+        out = C.put_rivet(out, x, top - 6, 16, 'brass')
+    out = C.put_rivet(out, w / 2, 12, 18, 'brass')
+    return C.contact(out, 2, 3, 3, 0.35)
+
+
+def btn_secondary(w=240, h=60, seed=431, hover=False):
+    """R3-44: przycisk wtorny B (chip Custom): ciemna skora w mosieznej obwodce 1,5 j. (napis jasny daje kod)."""
+    sdf = C.sdf_poly(w, h, C.plate_pts(w, h, 'oct', 10))
+    d = sdf[0]
+    inner = leather(w, h, seed, base='#5c3a24' if hover else '#4a2e1c')
+    yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
+    inner[..., :3] = np.clip(inner[..., :3] * (1.08 - 0.22 * yy / h)[..., None], 0, 1)
+    inner[..., 3] = np.clip(d + 0.5, 0, 1)
+    rim, _ = brass_rim(w, h, 3.0, seed + 1, 'oct', 10)
+    out = inner_shadow(C.over(inner, rim), d, 3.0, 0.45, 4.0)
+    return C.contact(out, 1, 2, 2, 0.4)
+
+
+def search_b(w=400, h=80, seed=441):
+    """R3-45: pole Search B - wglebiony pergamin (ciemniejszy od arkusza) w obwodce zelaza 1 j. z mosiezna nitka, cien wewnetrzny."""
+    yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
+    col = C.mixc(C.hexc('#b8955c')[None, None] * np.ones((h, w, 1), np.float32), '#8c6c3c', 0.25)
+    n = 0.05 * C.fnoise(h, w, 10, seed) + 0.03 * C.fnoise(h, w, 2, seed + 1)
+    col = col * (1 + n)[..., None]
+    img = np.dstack([np.clip(col / 255, 0, 1), np.ones((h, w), np.float32)]).astype(np.float32)
+    d = C.sdf_poly(w, h, C.plate_pts(w, h, 'rect'))[0]
+    k = np.exp(-np.clip(d - 3, 0, None) / 7.0) * np.where(yy > h / 2, 0.6, 1.0)
+    img[..., :3] *= (1 - 0.45 * k)[..., None]
+    fr = C.iron_plate(w, h, 'rect', seed + 2, bw=1)
+    fr[..., 3] *= np.clip(2.5 - d + 0.5, 0, 1)
+    img = C.over(img, fr)
+    rim, _ = brass_rim(w, h, 4.0, seed + 3)
+    rim[..., 3] *= np.clip(d - 2.5 + 0.5, 0, 1)
+    return C.over(img, rim)
+
+
+def thumb_rim(D=64, seed=451):
+    """R3-44/R3-46: ramka miniatury NAD obrazkiem - zelazo 1 j. + mosiadz 1,5 j., srodek przezroczysty (9 wycinkow 12 px)."""
+    d = C.sdf_poly(D, D, C.plate_pts(D, D, 'rect'))[0]
+    fr = C.iron_plate(D, D, 'rect', seed, bw=1)
+    fr[..., 3] *= np.clip(2.0 - d + 0.5, 0, 1)
+    rim, _ = brass_rim(D, D, 5.0, seed + 1)
+    rim[..., 3] *= np.clip(d - 2.0 + 0.5, 0, 1)
+    out = C.over(fr, rim)
+    sh = np.exp(-np.clip(d - 5, 0, None) / 3.0) * (d >= 5) * 0.45
+    return C.over(out, C.rgba_col(C.hexc('#120a04'), sh))
+
+
+def sb_track(w=16, h=128, seed=461):
+    """R3-48: lozysko suwaka B - wglebiony rowek zelaza (rozciagany w pionie)."""
+    fr = C.iron_plate(w, h, 'rect', seed, bw=2, vertical=True)
+    xx = np.mgrid[0:h, 0:w][1].astype(np.float32)
+    fr[..., :3] *= (0.55 + 0.25 * np.abs((xx - w / 2) / (w / 2)))[..., None]
+    return fr
+
+
+def sb_handle(w=16, h=64, seed=471):
+    """R3-48: galka suwaka B - mosiezna listwa z faza."""
+    return C.brass(w, h, 'rect', seed, level='hi', line=False)
+
+
+def pm_button(D=70, plus=True, seed=481):
+    """R3-45: przyciski +/- ilosci - mosiezny medalion z grawerem znaku (35 j.)."""
+    sdf = C.sdf_circle(D, D, D / 2, D / 2, D / 2 - 2)
+    b = C.brass(D, D, 'rect', seed, level='hi', line=False, sdf=sdf)
+    S = 4
+    im = Image.new('L', (D * S, D * S), 0)
+    dr = ImageDraw.Draw(im)
+    c, L, T = D * S / 2, D * S * 0.22, D * S * 0.055
+    dr.rectangle([c - L, c - T, c + L, c + T], fill=255)
+    if plus:
+        dr.rectangle([c - T, c - L, c + T, c + L], fill=255)
+    g = np.asarray(im.resize((D, D), Image.LANCZOS), np.float32) / 255
+    b = C.over(b, C.rgba_col(C.hexc('#f4e0a8'), np.clip(C.shift(g, 0, 1) - g, 0, 1) * 0.5))
+    b = C.over(b, C.rgba_col(C.hexc('#24140a'), g * 0.9))
+    return C.contact(b, 1, 2, 2, 0.45)
+
+
+def slider_track(w=256, h=42, seed=491):
+    """R3-45: tor suwaka ilosci - rowek zelaza z mosiezna nitka (rozciagany w poziomie)."""
+    fr = C.iron_plate(w, h, 'rect', seed, bw=3)
+    yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
+    fr[..., :3] *= (0.62 + 0.30 * (yy / h))[..., None]
+    rim, _ = brass_rim(w, h, 1.6, seed + 1)
+    return C.over(fr, rim)
+
+
+def slider_fill(w=64, h=42, seed=501):
+    """R3-45: wypelnienie suwaka - ochra matowa."""
+    yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
+    col = C.hexc('#a8742a')[None, None] * np.ones((h, w, 1), np.float32) * (1.10 - 0.30 * yy / h)[..., None]
+    return np.dstack([np.clip(col / 255, 0, 1), np.full((h, w), 0.92, np.float32)]).astype(np.float32)
+
+
+def img_well(D=96, seed=511):
+    """R3-47: wglebiona skora pod obrazkiem czesci w dymku portu (9 wycinkow 24 px)."""
+    inner = leather(D, D, seed, base='#3a2416')
+    d = C.sdf_poly(D, D, C.plate_pts(D, D, 'rect'))[0]
+    out = inner_shadow(inner, d, 0.0, 0.65, 8.0)
+    rim, _ = brass_rim(D, D, 2.0, seed + 1)
+    return C.over(out, rim)
+
+
 # ------------------------------------------------------------------ pakowanie
 def pack(items, width=2048, gap=4):
     x = y = rowh = 0
@@ -359,10 +547,29 @@ def build():
     I['boss'] = boss(); DESC['boss'] = 'okragla tarczka pod ikona umiejetnosci (ekwipunek)'
     I['port_roster'] = port_roster(); DESC['port_roster'] = 'tabliczka floty 478x91 j. (gorne 21 j. przezroczyste), kotwice zamiast pieczeci'
     I['port_discard'] = port_discard(); DESC['port_discard'] = 'Discard statku: przycisk niszczacy - matowy wosk 290x56 j.'
+    # 299r4 (R3-42..R3-48)
+    I['blank'] = blank(); DESC['blank'] = 'pusty obrazek - wolna klodka wiersza bez szarego kolka (R3-44)'
+    I['pennant'] = pennant(); DESC['pennant'] = 'R3-42: proporzec za postacia ekwipunku 84x500 j.'
+    I['wm_crest'] = watermark_crest_only(); DESC['wm_crest'] = 'R3-45: znak wodny pod krotka lista (herb bez napisu)'
+    I['wm_line'] = watermark_line(); DESC['wm_line'] = 'R3-44: pusta sekcja - Brak miedzy kreskami 200x40 j.'
+    I['btn_sec'] = btn_secondary(); DESC['btn_sec'] = 'R3-44: przycisk wtorny B (Custom) - skora w mosieznej obwodce'
+    I['btn_sec_hover'] = btn_secondary(hover=True); DESC['btn_sec_hover'] = 'przycisk wtorny B najechany'
+    I['search_b'] = search_b(); NS['search_b'] = {'left': 16, 'right': 16, 'top': 16, 'bottom': 16}
+    DESC['search_b'] = 'R3-45: pole Search B (wglebiony pergamin, zelazo + mosiadz, 9 wycinkow)'
+    I['thumb_rim'] = thumb_rim(); NS['thumb_rim'] = {'left': 12, 'right': 12, 'top': 12, 'bottom': 12}
+    DESC['thumb_rim'] = 'R3-44/46: ramka miniatury nad obrazkiem (srodek przezroczysty, 9 wycinkow)'
+    I['sb_track'] = sb_track(); DESC['sb_track'] = 'R3-48: lozysko suwaka B'
+    I['sb_handle'] = sb_handle(); DESC['sb_handle'] = 'R3-48: galka suwaka B'
+    I['pm_plus'] = pm_button(plus=True); DESC['pm_plus'] = 'R3-45: przycisk + (mosiezny medalion)'
+    I['pm_minus'] = pm_button(plus=False); DESC['pm_minus'] = 'R3-45: przycisk - (mosiezny medalion)'
+    I['slider_track'] = slider_track(); DESC['slider_track'] = 'R3-45: tor suwaka ilosci (zelazo + mosiadz)'
+    I['slider_fill'] = slider_fill(); DESC['slider_fill'] = 'R3-45: wypelnienie suwaka (ochra)'
+    I['img_well'] = img_well(); NS['img_well'] = {'left': 24, 'right': 24, 'top': 24, 'bottom': 24}
+    DESC['img_well'] = 'R3-47: wglebiona skora pod obrazkiem czesci (9 wycinkow)'
 
     pos, H = pack(I)
     atlas = np.zeros((H, 2048, 4), np.float32)
-    man = {'version': '299r3-party-B', 'atlas': {'file': 'atlas.png', 'w': 2048, 'h': H}, 'images': {}}
+    man = {'version': '299r4-party-B', 'atlas': {'file': 'atlas.png', 'w': 2048, 'h': H}, 'images': {}}
     for k, img in I.items():
         x, y = pos[k]
         atlas[y:y + img.shape[0], x:x + img.shape[1]] = img
