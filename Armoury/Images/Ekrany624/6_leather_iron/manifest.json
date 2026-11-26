@@ -55,6 +55,90 @@
    "game_h": 12.0,
    "game_w": 32.0
   },
+  "btn_b_cancel_hover": {
+   "b_only": true,
+   "desc": "R2-62/65: Cancel B - bordowa skora w mosieznej obwodce (jasny napis), hover",
+   "file": "b_btn_b_cancel_hover.png",
+   "game_h": 52.0,
+   "game_w": 180.0,
+   "h": 104,
+   "md5": "2ce7fb824ae29887840d9c6a3fb21a77",
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   },
+   "w": 360
+  },
+  "btn_b_cancel_normal": {
+   "b_only": true,
+   "desc": "R2-62/65: Cancel B - bordowa skora w mosieznej obwodce (jasny napis), normal",
+   "file": "b_btn_b_cancel_normal.png",
+   "game_h": 52.0,
+   "game_w": 180.0,
+   "h": 104,
+   "md5": "f8c832fb79163b022cf30d1452ff7bd4",
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   },
+   "w": 360
+  },
+  "btn_b_cancel_pressed": {
+   "b_only": true,
+   "desc": "R2-62/65: Cancel B - bordowa skora w mosieznej obwodce (jasny napis), pressed",
+   "file": "b_btn_b_cancel_pressed.png",
+   "game_h": 52.0,
+   "game_w": 180.0,
+   "h": 104,
+   "md5": "2f16fce95b1389d96ab8653f29ecae1f",
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   },
+   "w": 360
+  },
+  "btn_b_main_hover": {
+   "b_only": true,
+   "desc": "R2-62/65: przycisk glowny B - mosiezna tabliczka z grawerem (ciemny napis), hover",
+   "file": "b_btn_b_main_hover.png",
+   "game_h": 52.0,
+   "game_w": 180.0,
+   "h": 104,
+   "md5": "c28a70afd61c64ee5853c539a9d6657c",
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   },
+   "w": 360
+  },
+  "btn_b_main_normal": {
+   "b_only": true,
+   "desc": "R2-62/65: przycisk glowny B - mosiezna tabliczka z grawerem (ciemny napis), normal",
+   "file": "b_btn_b_main_normal.png",
+   "game_h": 52.0,
+   "game_w": 180.0,
+   "h": 104,
+   "md5": "0ed445ef6e2a3a892910aa2549dcb5e4",
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   },
+   "w": 360
+  },
+  "btn_b_main_pressed": {
+   "b_only": true,
+   "desc": "R2-62/65: przycisk glowny B - mosiezna tabliczka z grawerem (ciemny napis), pressed",
+   "file": "b_btn_b_main_pressed.png",
+   "game_h": 52.0,
+   "game_w": 180.0,
+   "h": 104,
+   "md5": "48ca64fe674b5a2ab445414b9e8389df",
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   },
+   "w": 360
+  },
   "btn_parch_disabled": {
    "atlas": {
     "h": 104,
@@ -160,6 +244,16 @@
     "right": 72
    }
   },
+  "crest_mount": {
+   "b_only": true,
+   "desc": "R2-63: oprawa herbu karty (mosiezny rant tarczy, skora, wieszak z kolkiem)",
+   "file": "b_crest_mount.png",
+   "game_h": 120.0,
+   "game_w": 100.0,
+   "h": 240,
+   "md5": "9d4d9d19cadd80c771dd684d1ca7cfdb",
+   "w": 200
+  },
   "divider_ink": {
    "atlas": {
     "h": 24,
@@ -170,6 +264,42 @@
    "desc": "kreska z rombem",
    "game_h": 12.0,
    "game_w": 240.0
+  },
+  "emboss_b": {
+   "b_only": true,
+   "desc": "R2-61: delikatne tloczenie pod sekcja (9-slice)",
+   "file": "b_emboss_b.png",
+   "game_h": 48.0,
+   "game_w": 128.0,
+   "h": 96,
+   "md5": "007a8a1e8ae568a7627b4f48e92d30c6",
+   "nine_slice": {
+    "bottom": 24,
+    "left": 24,
+    "right": 24,
+    "top": 24
+   },
+   "w": 256
+  },
+  "engr_arena": {
+   "b_only": true,
+   "desc": "R2-66: rycina sepia - szranki (arena bez obrazu)",
+   "file": "b_engr_arena.png",
+   "game_h": 120.0,
+   "game_w": 320.0,
+   "h": 240,
+   "md5": "2356feb04f4827e19eb8eac30910f9f9",
+   "w": 640
+  },
+  "engr_port": {
+   "b_only": true,
+   "desc": "R2-66: rycina sepia - kotwica (port bez obrazu)",
+   "file": "b_engr_port.png",
+   "game_h": 120.0,
+   "game_w": 320.0,
+   "h": 240,
+   "md5": "ebad37a6102748b4102e7fdee7809881",
+   "w": 640
   },
   "extend_arrow": {
    "atlas": {
@@ -214,6 +344,61 @@
    "desc": "pasek: czerwien Bayeux",
    "game_h": 12.0,
    "game_w": 32.0
+  },
+  "frame_b": {
+   "b_only": true,
+   "desc": "R2-60: wspolna rama B (zelazo 9 j. z faza + mosiadz 3 j., kute naroza 52 j., cien ramy) - srodek przezroczysty; pergamin spod ramy",
+   "file": "b_frame_b.png",
+   "fill": "sheet_fill4k",
+   "fill_fallback": "sheet_fill",
+   "fill_inset": 12,
+   "game_h": 128.0,
+   "game_w": 128.0,
+   "h": 256,
+   "md5": "29dd1f0a07cfa274a626d0ea0100a019",
+   "nine_slice": {
+    "bottom": 104,
+    "left": 104,
+    "right": 104,
+    "top": 104
+   },
+   "w": 256
+  },
+  "frame_b_plain": {
+   "b_only": true,
+   "desc": "R2-60: rama B bez narozy (male okienka)",
+   "file": "b_frame_b_plain.png",
+   "fill": "sheet_fill4k",
+   "fill_fallback": "sheet_fill",
+   "fill_inset": 12,
+   "game_h": 48.0,
+   "game_w": 48.0,
+   "h": 96,
+   "md5": "fbc02ec5038fe619371429b5260e5e2b",
+   "nine_slice": {
+    "bottom": 36,
+    "left": 36,
+    "right": 36,
+    "top": 36
+   },
+   "w": 96
+  },
+  "frame_b_shadow": {
+   "b_only": true,
+   "desc": "R2-60: cien arkusza 0/6 j., blur 18 j., alfa 0,55 (pod arkuszem, margines -36 j.)",
+   "file": "b_frame_b_shadow.png",
+   "game_h": 112.0,
+   "game_w": 112.0,
+   "h": 224,
+   "md5": "aaee4298c46bd2c9574ab54c62971192",
+   "nine_slice": {
+    "bottom": 108,
+    "left": 108,
+    "right": 108,
+    "top": 108
+   },
+   "pad": 36,
+   "w": 224
   },
   "frame_cord": {
    "atlas": {
@@ -342,6 +527,16 @@
    "game_h": 40,
    "game_w": 40
   },
+  "key_plate": {
+   "b_only": true,
+   "desc": "R2-68: plakietka klawisza (mosiadz, ciemne pole)",
+   "file": "b_key_plate.png",
+   "game_h": 36.0,
+   "game_w": 36.0,
+   "h": 72,
+   "md5": "c98f373aff4806d74664d9399fb0267d",
+   "w": 72
+  },
   "medallion_normal": {
    "atlas": {
     "h": 96,
@@ -352,6 +547,16 @@
    "desc": "filtry, cechy",
    "game_h": 48.0,
    "game_w": 48.0
+  },
+  "medallion_reset": {
+   "b_only": true,
+   "desc": "R2-62: reset - kuty medalion (zelazo, mosiezny rant, nit)",
+   "file": "b_medallion_reset.png",
+   "game_h": 48.0,
+   "game_w": 48.0,
+   "h": 96,
+   "md5": "870754d766b87f17d59e6a93a824f697",
+   "w": 96
   },
   "medallion_selected": {
    "atlas": {
@@ -364,6 +569,26 @@
    "game_h": 48.0,
    "game_w": 48.0
   },
+  "opt_bullet": {
+   "b_only": true,
+   "desc": "R2-65: punktor-medalion opcji aktywnej",
+   "file": "b_opt_bullet.png",
+   "game_h": 16.0,
+   "game_w": 16.0,
+   "h": 32,
+   "md5": "3b35d8c564a4a5ded76c24f2dded9b93",
+   "w": 32
+  },
+  "opt_bullet_off": {
+   "b_only": true,
+   "desc": "R2-65: punktor opcji wylaczonej",
+   "file": "b_opt_bullet_off.png",
+   "game_h": 16.0,
+   "game_w": 16.0,
+   "h": 32,
+   "md5": "f0357edeab9ec47fdd19efca379b7406",
+   "w": 32
+  },
   "page_arrow": {
    "atlas": {
     "h": 98,
@@ -374,6 +599,22 @@
    "desc": "z Gora623/1_parchment",
    "game_h": 49,
    "game_w": 39
+  },
+  "pic_frame": {
+   "b_only": true,
+   "desc": "R2-66: ramka obrazu - zelazo 2 j. + mosiadz 2 j. + cien wewnetrzny",
+   "file": "b_pic_frame.png",
+   "game_h": 48.0,
+   "game_w": 48.0,
+   "h": 96,
+   "md5": "7a6ab155e48e4f0ff707f684c013de14",
+   "nine_slice": {
+    "bottom": 24,
+    "left": 24,
+    "right": 24,
+    "top": 24
+   },
+   "w": 96
   },
   "portrait_bg": {
    "atlas": {
@@ -545,6 +786,16 @@
     "right": 8
    }
   },
+  "sel_bar": {
+   "b_only": true,
+   "desc": "R2-65: mosiezna listwa 4 j. zaznaczonego wiersza",
+   "file": "b_sel_bar.png",
+   "game_h": 32.0,
+   "game_w": 4.0,
+   "h": 64,
+   "md5": "f6606c1be4bc0f439bda541769eacf8b",
+   "w": 8
+  },
   "sep_h": {
    "atlas": {
     "h": 12,
@@ -577,7 +828,7 @@
    "desc": "arkusz B: rama czarnego zelaza z mosiezna listwa, kute naroza z guzem, winieta i cien ramy (przezroczyste); pergamin sheet_fill4k spod ramy",
    "fill": "sheet_fill4k",
    "fill_fallback": "sheet_fill",
-   "fill_inset": 28,
+   "fill_inset": 24,
    "game_h": 136.0,
    "game_w": 136.0,
    "nine_slice": {
@@ -617,7 +868,7 @@
    "desc": "arkusz B bez narozy (rama zelazo + mosiadz, winieta); pergamin sheet_fill4k spod ramy",
    "fill": "sheet_fill4k",
    "fill_fallback": "sheet_fill",
-   "fill_inset": 14,
+   "fill_inset": 20,
    "game_h": 60.0,
    "game_w": 60.0,
    "nine_slice": {
@@ -704,6 +955,22 @@
     "right": 64
    },
    "w": 3840
+  },
+  "vignette_b": {
+   "b_only": true,
+   "desc": "R2-61: winieta brzegow pergaminu -25% (osobny 9-slice, nad pergaminem, pod rama)",
+   "file": "b_vignette_b.png",
+   "game_h": 256.0,
+   "game_w": 256.0,
+   "h": 512,
+   "md5": "eb31ef4064184091bd6d1d6138968c88",
+   "nine_slice": {
+    "bottom": 240,
+    "left": 240,
+    "right": 240,
+    "top": 240
+   },
+   "w": 512
   }
  },
  "version": "624-B"

@@ -1,0 +1,311 @@
+using System;
+using System.Collections.Generic;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Encounters;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.Core;
+using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
+using TaleWorlds.GauntletUI;
+using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.TwoDimension;
+
+namespace Armoury
+{
+    /// <summary>
+    /// 299r3 (kryt-r2 R2-60..R2-66) - WSPOLNY MATERIAL KART STYLU B: karta Card5 (ArmCard5.xml), karta menu osady/obozu (ArmCampCard5.xml) i Esc mapy
+    /// (ArmEscapeMenu623.xml) w stylu B nie rozciagaja juz jednego obrazka karty (card5_heraldic_tall - rogi i rama rozjezdzaly sie przy innej wysokosci),
+    /// tylko skladaja ja z grafiki Ekrany624/6_leather_iron (ta sama co ekrany 624): cien arkusza (frame_b_shadow, pod karta, -36 j.), pergamin 4K 1:1
+    /// (sheet_fill4k przez ArmCropWidget624), winieta -25% (vignette_b) i wspolna rama B (frame_b: zelazo 9 j. + mosiadz 3 j., kute naroza 52 j.
+    /// nierozciagane). Przy tym wysokosc karty moze isc za trescia (Card5VM/CampCard5VM.Fit299) - rama zostaje ta sama.
+    /// ZNACZNIKI W PREFABACH (Id widzetu): "A299frame" - pudlo karty (Sprite pergaminu zdjety, nasze tla jako pierwsze dzieci); "A299:nazwa" - Sprite =
+    /// obrazek z grafiki (np. A299:crest_mount, A299:opt_bullet); "A299s3:nazwa" / "A299s9:nazwa" - 3 albo 9 wycinkow jako pierwsze dziecko.
+    /// Elementy tylko B / tylko styl 1 przelacza VM (IsB / NotB) - bez grafiki B znaczniki zostaja puste (nic nie rysuja).
+    /// Wylacznik: styl paska MCM 1 (albo inny niz 6..9) - Undress: nasze dzieci zdjete, pergamin z pliku wraca. Brak/zly plik grafiki - log raz, karta jak w 299r2.
+    /// </summary>
+    internal static class CardDress299
+    {
+        internal const string P = "Karty B (299r3): ";
+        private const string Ours = "A299x_";
+        internal const float ShadowPad = 36f;   // frame_b_shadow: "pad" w manifescie (j.)
+        internal const float FrameInset = 12f;  // grubosc ramy B (j.) - tresc nie wchodzi pod rame
+        internal const float BottomPad = 36f;   // R2-64: rama 12 j. + 24 j. pod ostatnim wierszem/przyciskiem
+        internal const float MinH = 420f;       // R2-64: najnizsza karta
+
+        private static ScreenSkinAssets624 _a;
+        private static int _state;               // 0 - nie probowano, 1 - zle pliki (do konca kampanii), 2 - wczytane
+        private static readonly Dictionary<Widget, Sprite> _orig = new Dictionary<Widget, Sprite>();
+
+        /// <summary>Grafika B kart wczytana i styl B wlaczony (VM-y kart licza IsB raz przy budowie).</summary>
+        internal static bool On { get { return Assets != null; } }
+
+        internal static ScreenSkinAssets624 Assets
+        {
+            get
+            {
+                if (!StylB299.On || _state == 1) return null;
+                if (_a != null) return _a;
+                try
+                {
+                    string why;
+                    var a = ScreenSkinAssets624.Load(StylB299.Style, out why);
+                    if (a == null || a.Style != StylB299.Style || a.Get("frame_b") == null || a.Get("crest_mount") == null)
+                    {
+                        _state = 1;
+                        Log.Info(P + "grafika B kart NIE wczytana (" + (why ?? (a != null ? a.Note : "?")) + ") - karty z pergaminem z pliku jak w 299r2.");
+                        if (a != null) a.Release();
+                        return null;
+                    }
+                    _a = a; _state = 2;
+                    Log.Info(P + "grafika kart: " + a.Note + " - rama frame_b, pergamin 4K 1:1, winieta, cien arkusza.");
+                }
+                catch (Exception e) { _state = 1; Log.Error("CardDress299.Assets", e); }
+                return _a;
+            }
+        }
+
+        internal static void GameEnd()
+        {
+            _orig.Clear();
+            if (_a != null) { try { _a.Release(); } catch { } _a = null; }
+            _state = 0;
+        }
+
+        // ------------------------------------------------------------ znaczniki
+
+        /// <summary>Przeglad drzewa karty: znaczniki A299* dostaja grafike (styl B) albo ja traca (styl inny). Tanio - wolane po LoadMovie i co kilka klatek
+        /// (nowe wiersze list). true - karta ubrana w B.</summary>
+        internal static bool Dress(Widget root)
+        {
+            if (root == null) return false;
+            var a = Assets;
+            try { Walk(root, a, 0); }
+            catch (Exception e) { Log.Error("CardDress299.Dress", e); return false; }
+            return a != null;
+        }
+
+        private static void Walk(Widget w, ScreenSkinAssets624 a, int depth)
+        {
+            if (w == null || depth > 60) return;
+            string id = w.Id;
+            if (id != null && id.StartsWith(Ours, StringComparison.Ordinal)) return;
+            if (id != null && id.Length > 4 && id.StartsWith("A299", StringComparison.Ordinal)) Apply(w, id, a);
+            for (int i = 0; i < w.ChildCount; i++) Walk(w.GetChild(i), a, depth + 1);
+        }
+
+        private static void Apply(Widget w, string id, ScreenSkinAssets624 a)
+        {
+            if (id == "A299frame") { if (w.ParentWidget != null) Frame(w.ParentWidget, a); return; }   // znacznik = pierwsze dziecko pudla karty
+            // widzety bez wiazania IsVisible: A299off - wyglad 623 (schowany w B), A299on - tylko w B
+            if (id == "A299off") { if (w.IsVisible != (a == null)) w.IsVisible = a == null; return; }
+            if (id == "A299on") { if (w.IsVisible != (a != null)) w.IsVisible = a != null; return; }
+            int c = id.IndexOf(':');
+            if (c < 0) return;
+            string kind = id.Substring(0, c), art = id.Substring(c + 1);
+            if (kind == "A299")
+            {
+                Sprite s = a != null ? a.Get(art) : null;
+                if (!ReferenceEquals(w.Sprite, s)) w.Sprite = s;
+                return;
+            }
+            if (kind == "A299s3" || kind == "A299s9")
+            {
+                var have = OurChild(w, "s");
+                if (a == null) { if (have != null) w.RemoveChild(have); return; }
+                if (have != null) return;
+                var b = Build(a, w.Context, art);
+                if (b == null) return;
+                b.Id = Ours + "s";
+                b.WidthSizePolicy = SizePolicy.StretchToParent; b.HeightSizePolicy = SizePolicy.StretchToParent;
+                w.AddChildAtIndex(b, 0);
+            }
+        }
+
+        private static Widget OurChild(Widget w, string tag)
+        {
+            for (int i = 0; i < w.ChildCount; i++)
+            {
+                var ch = w.GetChild(i);
+                if (ch != null && ch.Id == Ours + tag) return ch;
+            }
+            return null;
+        }
+
+        /// <summary>R2-60/R2-61: pudlo karty - cien (pod spodem, -ShadowPad), pergamin 4K + winieta + rama B (StretchToParent). Sprite pergaminu z pliku zdjety
+        /// (zapamietany - styl inny niz B przywraca go).</summary>
+        private static void Frame(Widget box, ScreenSkinAssets624 a)
+        {
+            var sh = OurChild(box, "shadow");
+            var fr = OurChild(box, "frame");
+            if (a == null)
+            {
+                if (sh != null) box.RemoveChild(sh);
+                if (fr != null) box.RemoveChild(fr);
+                Sprite o;
+                if (_orig.TryGetValue(box, out o)) { if (box.Sprite == null) box.Sprite = o; _orig.Remove(box); }
+                return;
+            }
+            if (box.Sprite != null) { if (!_orig.ContainsKey(box)) _orig[box] = box.Sprite; box.Sprite = null; }
+            if (fr != null && sh != null) return;
+            if (sh == null)
+            {
+                sh = Build(a, box.Context, "frame_b_shadow");
+                if (sh != null)
+                {
+                    sh.Id = Ours + "shadow";
+                    sh.WidthSizePolicy = SizePolicy.StretchToParent; sh.HeightSizePolicy = SizePolicy.StretchToParent;
+                    sh.MarginLeft = -ShadowPad; sh.MarginRight = -ShadowPad; sh.MarginTop = -ShadowPad; sh.MarginBottom = -ShadowPad;
+                    box.AddChildAtIndex(sh, 0);
+                }
+            }
+            if (fr == null)
+            {
+                fr = Build(a, box.Context, "frame_b");
+                if (fr == null) { Log.Info(P + "brak obrazka frame_b - karta bez ramy B."); return; }
+                fr.Id = Ours + "frame";
+                fr.WidthSizePolicy = SizePolicy.StretchToParent; fr.HeightSizePolicy = SizePolicy.StretchToParent;
+                // winieta brzegow -25% (osobny 9-slice) tuz nad pergaminem (pierwsze dziecko ramy), pod bokami ramy
+                var vig = Build(a, box.Context, "vignette_b");
+                if (vig != null)
+                {
+                    vig.WidthSizePolicy = SizePolicy.StretchToParent; vig.HeightSizePolicy = SizePolicy.StretchToParent;
+                    vig.MarginLeft = vig.MarginRight = vig.MarginTop = vig.MarginBottom = FrameInset - 6f;
+                    fr.AddChildAtIndex(vig, Math.Min(1, fr.ChildCount));
+                }
+                int at = OurChild(box, "shadow") != null ? 1 : 0;
+                box.AddChildAtIndex(fr, at);
+            }
+        }
+
+        /// <summary>Widzet z obrazka: 9 wycinkow (z pergaminem spod ramy, gdy "fill"), 3 wycinki albo jeden obrazek (jak Scr624Ctx.Build).</summary>
+        internal static Widget Build(ScreenSkinAssets624 a, UIContext ctx, string art)
+        {
+            if (a == null || ctx == null) return null;
+            float l, r, t, b;
+            var n9 = a.Nine(art, out l, out r, out t, out b);
+            Widget w = null;
+            if (n9 != null) w = Scr624Ctx.Slices9(ctx, n9, l, r, t, b, a.FillInset(art));
+            else
+            {
+                var n3 = a.Three(art, out l, out r);
+                if (n3 != null) w = Scr624Ctx.Slices3(ctx, n3, l, r);
+                else
+                {
+                    var one = a.Get(art);
+                    if (one != null) w = new Widget(ctx) { Sprite = one };
+                }
+            }
+            if (w != null) { w.DoNotAcceptEvents = true; w.DoNotPassEventsToChildren = true; }
+            return w;
+        }
+
+        // ------------------------------------------------------------ R2-64: wysokosc z tresci, przewijanie pelnymi wierszami
+
+        private static readonly List<float> _tops = new List<float>(), _bots = new List<float>();
+
+        /// <summary>Wysokosc tresci przewijanej (ListPanel "Content") w j. i widoczna wysokosc pola tresci przy limicie avail: cala tresc, gdy sie miesci;
+        /// inaczej najwieksza krawedz wiersza &lt;= avail, ktorej nie przecina zaden wiersz ani akapit (dol pola nigdy nie tnie liter - R2-64).
+        /// false - brak ukladu (pierwsza klatka) albo brak pomiaru.</summary>
+        internal static bool Measure(Widget content, float avail, out float contentU, out float visibleU)
+        {
+            contentU = visibleU = 0f;
+            if (content == null || !Geom624.Ok || content.Context == null) return false;
+            float k = content.Context.CustomInverseScale > 0f ? content.Context.CustomInverseScale : 1f;
+            float h = Geom624.SizeY(content) * k;
+            if (h < 1f) return false;
+            contentU = h;
+            if (h <= avail + 0.5f) { visibleU = h; return true; }
+            _tops.Clear(); _bots.Clear();
+            float top = Geom624.PosY(content);
+            Spans(content, top, k, 0);
+            float best = 0f;
+            for (int i = 0; i < _bots.Count; i++)
+            {
+                float e = _bots[i];
+                if (e > avail + 0.25f || e <= best) continue;
+                bool ok = true;
+                for (int j = 0; j < _tops.Count && ok; j++) if (_tops[j] < e - 0.75f && _bots[j] > e + 0.75f) ok = false;
+                if (ok) best = e;
+            }
+            visibleU = best >= avail * 0.5f ? best : avail;   // krawedz za wysoko (jeden ogromny wiersz) - pole jak bylo
+            return true;
+        }
+
+        private static void Spans(Widget w, float top, float k, int depth)
+        {
+            if (depth > 40) return;
+            for (int i = 0; i < w.ChildCount; i++)
+            {
+                var c = w.GetChild(i);
+                if (c == null || !c.IsVisible) continue;
+                float sy = Geom624.SizeY(c) * k;
+                if (sy < 0.5f) continue;
+                bool leaf = c.ChildCount == 0 || c is ButtonWidget || c is TextWidget || c is RichTextWidget;
+                if (leaf)
+                {
+                    float t = (Geom624.PosY(c) - top) * k;
+                    _tops.Add(t); _bots.Add(t + sy);
+                    if (c is ButtonWidget && sy > 120f) Spans(c, top, k, depth + 1);   // wysoki wiersz z rozwinieciem - jego wnetrze tez
+                }
+                else Spans(c, top, k, depth + 1);
+            }
+        }
+
+        // ------------------------------------------------------------ R2-63: herb w kartuszu
+
+        /// <summary>R2-63: herb do kartusza karty z kontekstu: osada (wlasciciel), spotkanie (przywodca partii; bandyci - herb ich frakcji/kultury), niewola
+        /// (porywacze), brak - gracz. null - brak herbu (wtedy pergamin z wilkiem).</summary>
+        internal static Banner ContextBanner(out string why)
+        {
+            why = "gracz";
+            Banner b = null;
+            try
+            {
+                var s = Settlement.CurrentSettlement;
+                if (s != null)
+                {
+                    var oc = s.OwnerClan;
+                    if (oc != null && oc.Banner != null) { b = oc.Banner; why = "wlasciciel osady " + s.Name; }
+                }
+                if (b == null && PlayerCaptivity.IsCaptive && PlayerCaptivity.CaptorParty != null)
+                {
+                    b = PartyBanner(PlayerCaptivity.CaptorParty);
+                    if (b != null) why = "porywacze";
+                }
+                if (b == null && PlayerEncounter.Current != null && PlayerEncounter.EncounteredParty != null)
+                {
+                    b = PartyBanner(PlayerEncounter.EncounteredParty);
+                    if (b != null) why = "przywodca spotkanej partii";
+                }
+            }
+            catch (Exception e) { Log.Error("CardDress299.ContextBanner", e); b = null; }
+            if (b == null)
+            {
+                why = "gracz";
+                b = Clan.PlayerClan != null ? Clan.PlayerClan.Banner : null;
+            }
+            return b != null && !string.IsNullOrEmpty(b.BannerCode) ? b : null;
+        }
+
+        private static Banner PartyBanner(PartyBase p)
+        {
+            if (p == null) return null;
+            var lh = p.LeaderHero;
+            if (lh != null && lh.Clan != null && lh.Clan.Banner != null) return lh.Clan.Banner;
+            var f = p.MapFaction;   // bandyci, Inni, frakcje bez przywodcy - herb frakcji (klan bandytow ma herb kultury)
+            if (f != null && f.Banner != null) return f.Banner;
+            return null;
+        }
+
+        internal static BannerImageIdentifierVM ContextBannerVM()
+        {
+            try
+            {
+                string why;
+                var b = ContextBanner(out why);
+                return b != null ? new BannerImageIdentifierVM(b, true) : null;
+            }
+            catch (Exception e) { Log.Error("CardDress299.ContextBannerVM", e); return null; }
+        }
+    }
+}

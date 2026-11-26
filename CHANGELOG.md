@@ -55174,3 +55174,18 @@ Ekran rekrutacji ma byc pelny.
 - **Spis notabli** przy wejsciu do osady (`WarReport.cs`).
 **Status:** WGRANE
 
+## 2026-11-26 — 299r3 material-karty: rama B, pergamin 4K 1:1, karty z wysokoscia z tresci (kryt-r2 R2-60..R2-68)
+**Mod:** Armoury | **Pliki:** `tools/stylB/stylB_core.py` (rama_b, corner_forged, rama_b_shadow, vignette_b, emboss_b, pic_frame), `ekrany.py` (build_r3 - obrazki b_*.png tylko w B), `karty.py`, `sprawdz.py` (wpisy "b_only"), `Images/Ekrany624/6_leather_iron` (atlas, manifest, b_*.png), `Images/Card5/6_leather_iron`, `Images/Raport618/6_leather_iron`, nowy `src/MenuCard622.Dress299.cs` (CardDress299), `src/Card5.cs`, `src/CampMenuCard619.cs`, `src/EscapeMenu623.cs`, `src/ScreenSkin624.cs`, `src/ScreenSkin624.Kit.cs`, `GUI/Prefabs/ArmCard5.xml`, `ArmCard5Button623.xml`, `ArmCard5Choice623.xml`, `ArmCampCard5.xml`, `ArmEscapeMenu623.xml`
+**Zmiana:**
+- R2-60: jedna rama B `stylB_core.rama_b` (zelazo 9 j. z profilem walcowym + mosiezna listwa 3 j., kute naroza 52 j. z guzem, cien ramy) - arkusze 624 (`sheet`, `sheet_plain`), karty, Raport618; nowe 9-slice `frame_b`, `frame_b_plain`, `frame_b_shadow` (cien 0/6 j., blur 18, alfa 0,55). `gora.py` (paczka glob-uklad) moze wolac `C.rama_b(w, h, open_sides=...)`.
+- R2-61: karta Card5, karta menu osady (lewo/srodek) i Esc w stylu B skladane w kodzie (CardDress299): pergamin `sheet_fill4k` 1:1 (ArmCropWidget624), winieta -25% `vignette_b` (osobny 9-slice), rama `frame_b`, cien - bez rozciagania obrazka karty.
+- R2-62: jeden pas akcji ekranow 624 (`ScreenSkin624.ActionBarB`, takze Postac/Krolestwo/Kuznia - po ich wlasnej obsludze): Done mosiezna tabliczka, Cancel bordowa skora, Reset kuty medalion, bez pieczeci; dol min. 16 j. nad krawedzia. Na pelnych ekranach 624 w B warstwa paska mapy gry schowana (`BarHide624`), wraca po zejsciu.
+- R2-63: herb z kontekstu (`CardDress299.ContextBanner`: wlasciciel osady, przywodca partii / frakcja bandytow, porywacze, gracz); w B kartusz `crest_mount`, herb decyzji w kartuszu (maly herb w rogu schowany), tytul wersalikami (silnik nie ma rozstrzelenia liter).
+- R2-64: wysokosc karty z tresci (pomiar po ukladzie, min. 420, max pudlo, srodek min. 24 j. nad paskiem), dol pola tresci na krawedzi pelnego wiersza (`CardDress299.Measure`), kolumny wartosci 40-62% z dlugosci napisu, podtytul 18/16/14 zamiast "Wi...", suwak B.
+- R2-65: przyciski kart z zestawu B (glowny/Cancel/wtorny/wylaczony, hover), wiersze decyzji i opcje menu: punktor-medalion, ciemny napis 18, hover skora + mosiezna listwa 4 j., wylaczone przygaszone, wiersz 46 j.; zaznaczony wiersz listy z listwa `sel_bar`.
+- R2-66: obraz menu kadrowany ok. 62% wysokosci, rama `pic_frame` (zelazo + mosiadz + cien wewnetrzny), brak obrazu portu/areny - ryciny sepia `engr_port`/`engr_arena`.
+- R2-68: Esc mapy w B - rama B, kartusz, karta tak wysoka jak przyciski, przyciski skora B (Return bez zieleni), Game Tips w ramie B z tabliczka tytulu i plakietkami klawiszy.
+- R2-67 NIE: dopisek "Prototype..." jest w `StewardReport618.cs` (zakres paczki autotest).
+**Wylacznik:** styl paska MCM inny niz 6..9 albo wyglad ekranow 624 Off - karty z obrazka jak w 299r2, pasek mapy widoczny. Brak plikow b_*.png - log raz, wyglad 299r2.
+**Ryzyko / co sprawdzic:** zdjecia karta5-*, menu624-*, osada-*, menu623x-esc, ekran624-*: rama przy 100% jak makieta-B-krolestwo, brak pustego proporca, brak pustego pergaminu > 48 j. pod opcjami, zaden wiersz uciety; pasek mapy na ekranach 624 schowany i wraca na mapie.
+**Status:** w-toku/b299r3-material-karty (bez wgrania)

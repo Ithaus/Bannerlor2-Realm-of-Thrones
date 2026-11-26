@@ -40,6 +40,29 @@ namespace Armoury
             _paperTint = string.IsNullOrEmpty(paper) ? Color.FromUint(0xFFEFE3C2u) : new Color(1f, 1f, 1f, 1f);
         }
 
+        // 299r3 (R2-68): menu Esc w stylu B (CardDress299 po CreateLayout) - rama B, kartusz herbu, karta tak wysoka jak przyciski (bez 70 j. pustki
+        // pod Exit), przyciski ze skory B, Game Tips w ramie B z tabliczka tytulu i plakietkami klawiszy.
+        private bool _b;
+        internal void SetB299(bool b)
+        {
+            if (b == _b) return;
+            _b = b;
+            foreach (var n in new[] { "IsB", "NotB", "CardH", "BodyH", "CardTop", "ShowCrest", "TitleTop", "DateTop", "BannerTop", "ClanNameShown" }) OnPropertyChanged(n);
+        }
+        private int Items { get { try { return MenuItems != null ? MenuItems.Count : 9; } catch { return 9; } } }
+        [DataSourceProperty] public bool IsB { get { return _b; } }
+        [DataSourceProperty] public bool NotB { get { return !_b; } }
+        /// <summary>Karta B: naglowek 224 j. + przyciski po 58 j. + 36 j. (rama 12 + 24 pod ostatnim przyciskiem); najwyzej 800 (dalej przewijanie).</summary>
+        [DataSourceProperty] public float CardH { get { return _b ? Math.Min(800f, 250f + Items * 58f) : 800f; } }
+        [DataSourceProperty] public float BodyH { get { return _b ? CardH - 224f - 26f : 498f; } }
+        /// <summary>Gora karty jak dotad (y ok. 170 pod imionami notabli): przy nizszej karcie przesuniecie srodka o polowe roznicy.</summary>
+        [DataSourceProperty] public float CardTop { get { return 60f - (800f - CardH); } }
+        [DataSourceProperty] public bool ShowCrest { get { return _b && _banner != null; } }
+        [DataSourceProperty] public float BannerTop { get { return _b ? 44f : 45f; } }
+        [DataSourceProperty] public float TitleTop { get { return _b ? 140f : 133f; } }
+        [DataSourceProperty] public float DateTop { get { return _b ? 178f : 166f; } }
+        [DataSourceProperty] public string ClanNameShown { get { return _b ? (_clan ?? "").ToUpperInvariant() : _clan; } }
+
         [DataSourceProperty] public string ParchmentSprite { get { return _sprite; } }
         [DataSourceProperty] public bool ShowBanner { get { return _banner != null; } }
         [DataSourceProperty] public BannerImageIdentifierVM Banner { get { return _banner; } }
@@ -128,6 +151,7 @@ namespace Armoury
                     return;
                 }
                 if (fin != null) h.Patch(fin, postfix: new HarmonyMethod(typeof(EscapeMenu623), nameof(FinPost)));
+                h.Patch(m, postfix: new HarmonyMethod(typeof(EscapeMenu623), nameof(CreatePost)));   // 299r3: rama B po LoadMovie
                 _status = "wpieta";
                 Log.Info(P + "transpiler GauntletMapEscapeMenuView.CreateLayout wpiety (VM i film " + Movie623 + " przy kluczu EscapeMenuParchment623; menu Esc w misjach bez zmian).");
             }
@@ -216,6 +240,23 @@ namespace Armoury
             _fallbacks++;
             if (why != _lastWhy) Log.Info(P + "menu gry zamiast pergaminu - " + why + ".");
             _lastWhy = why;
+        }
+
+        /// <summary>299r3 (R2-68): po CreateLayout (film juz zaladowany) - znaczniki A299* menu Esc (rama B, kartusz, przyciski B, Game Tips w ramie).</summary>
+        private static void CreatePost(object __instance)
+        {
+            try
+            {
+                var vm = _live;
+                if (vm == null || !_lastOurs || __instance == null) return;
+                GauntletLayer gl = null;
+                for (var t = __instance.GetType(); t != null && gl == null; t = t.BaseType)
+                    foreach (var f in t.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly))
+                        if (typeof(GauntletLayer).IsAssignableFrom(f.FieldType)) { gl = f.GetValue(__instance) as GauntletLayer; if (gl != null) break; }
+                var root = gl != null && gl.UIContext != null ? gl.UIContext.Root : null;
+                vm.SetB299(CardDress299.Dress(root));
+            }
+            catch (Exception e) { Stumble("CreatePost", e); }
         }
 
         private static void FinPost()

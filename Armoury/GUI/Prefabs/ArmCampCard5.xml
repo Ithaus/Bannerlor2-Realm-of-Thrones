@@ -25,6 +25,11 @@
         <Widget Id="GameMenuParent" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@CardW" SuggestedHeight="@CardH" HorizontalAlignment="Center" VerticalAlignment="Center" PositionYOffset="@CardY" Sprite="@ParchmentSprite">
           <Children>
 
+            <!-- 299r3 (R2-60/61/63): znacznik ramy B (CardDress299: cien, pergamin 4K, winieta, rama 9-slice), kartusz herbu, ozdobnik pod podtytulem -->
+            <Widget Id="A299frame" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="0" SuggestedHeight="0" DoNotAcceptEvents="true" />
+            <Widget Id="A299:crest_mount" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="84" SuggestedHeight="101" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@CrestTop" DoNotAcceptEvents="true" IsVisible="@ShowCrest" />
+            <Widget Id="A299:divider_ink" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="240" SuggestedHeight="12" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@DividerTop" DoNotAcceptEvents="true" IsVisible="@IsB" />
+
             <!-- herb gracza pod drazkiem tekstury -->
             <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@BannerW" SuggestedHeight="@BannerH" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@BannerTop" IsVisible="@ShowBanner">
               <Children>
@@ -36,7 +41,9 @@
             <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="50" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@TitleTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="40" Brush.TextHorizontalAlignment="Center" Text="@Title" IsVisible="@IsBig" />
             <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@TitleTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="30" Brush.TextHorizontalAlignment="Center" Text="@Title" IsVisible="@IsTall" />
             <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="34" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@SubTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="21" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" IsVisible="@IsBig" />
-            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="26" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@SubTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" IsVisible="@IsTall" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="26" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@SubTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" IsVisible="@SubL" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="26" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@SubTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="16" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" IsVisible="@SubM" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="@TitleW" HeightSizePolicy="Fixed" SuggestedHeight="26" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@SubTop" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="14" Brush.TextHorizontalAlignment="Center" Text="@Subtitle" IsVisible="@SubS" />
 
             <!-- tresc przewijana: obrazek menu, liczby, tekst menu, pasek postepu, opcje, lup -->
             <Widget WidthSizePolicy="Fixed" SuggestedWidth="@BodyW" HeightSizePolicy="Fixed" SuggestedHeight="@BodyH" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@BodyTop" PositionXOffset="@BodyX">
@@ -53,13 +60,32 @@
                               <Children>
                                 <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true" DoNotAcceptEvents="true">
                                   <Children>
-                                    <Widget WidthSizePolicy="Fixed" SuggestedWidth="@PicW" HeightSizePolicy="Fixed" SuggestedHeight="@PicInnerH" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="@MenuBackground" DoNotAcceptEvents="true" />
+                                    <Widget WidthSizePolicy="Fixed" SuggestedWidth="@PicW" HeightSizePolicy="Fixed" SuggestedHeight="@PicInnerH" HorizontalAlignment="Center" VerticalAlignment="Center" PositionYOffset="@PicShiftY" Sprite="@MenuBackground" DoNotAcceptEvents="true" />
                                   </Children>
                                 </Widget>
+                                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="@NotB">
+                                  <Children>
                                 <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Top" Sprite="BlankWhiteSquare_9" Color="#4A2E18C0" DoNotAcceptEvents="true" />
                                 <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#4A2E18C0" DoNotAcceptEvents="true" />
                                 <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#4A2E18C0" DoNotAcceptEvents="true" />
                                 <Widget WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" Sprite="BlankWhiteSquare_9" Color="#4A2E18C0" DoNotAcceptEvents="true" />
+                                  </Children>
+                                </Widget>
+                                <!-- 299r3 (R2-66): rama obrazu B - zelazo 2 j. + mosiadz 2 j. z cieniem wewnetrznym (nad obrazem) -->
+                                <Widget Id="A299s9:pic_frame" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="@IsB" />
+                              </Children>
+                            </Widget>
+                            <!-- 299r3 (R2-66): brak obrazu menu - rycina sepia zamiast dziury (port: kotwica, arena: szranki) -->
+                            <Widget WidthSizePolicy="Fixed" SuggestedWidth="@PicW" HeightSizePolicy="Fixed" SuggestedHeight="@PicH" HorizontalAlignment="Center" MarginBottom="10" IsVisible="@ShowEngrPort">
+                              <Children>
+                                <Widget Id="A299:engr_port" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" />
+                                <Widget Id="A299s9:pic_frame" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" />
+                              </Children>
+                            </Widget>
+                            <Widget WidthSizePolicy="Fixed" SuggestedWidth="@PicW" HeightSizePolicy="Fixed" SuggestedHeight="@PicH" HorizontalAlignment="Center" MarginBottom="10" IsVisible="@ShowEngrArena">
+                              <Children>
+                                <Widget Id="A299:engr_arena" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" />
+                                <Widget Id="A299s9:pic_frame" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" />
                               </Children>
                             </Widget>
 
@@ -143,6 +169,17 @@
                               <ItemTemplate>
                                 <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="46" MarginBottom="2" DoNotPassEventsToChildren="true" Command.Click="ExecuteClick" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd">
                                   <Children>
+                                    <!-- 299r3 (R2-65) styl B: punktor-medalion 16 j., ciemny napis 18, hover - skora z jasnym napisem i mosiezna listwa 4 j., wylaczona przygaszona -->
+                                    <Widget Id="A299s3:btn_parch_normal" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="@BHover" />
+                                    <Widget Id="A299:sel_bar" WidthSizePolicy="Fixed" SuggestedWidth="4" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" MarginTop="5" MarginBottom="5" DoNotAcceptEvents="true" IsVisible="@BHover" />
+                                    <Widget Id="A299:opt_bullet" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="16" SuggestedHeight="16" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="12" DoNotAcceptEvents="true" IsVisible="@BBulletOn" />
+                                    <Widget Id="A299:opt_bullet_off" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="16" SuggestedHeight="16" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="12" DoNotAcceptEvents="true" IsVisible="@BBulletOff" />
+                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="38" MarginRight="58" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#24180CFF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@BPlain" />
+                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="38" MarginRight="58" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5E160EFF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@BLeave" />
+                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="38" MarginRight="58" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#EAD6A2FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@BHover" />
+                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="38" MarginRight="58" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#6A5A44FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@BOff" />
+                                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="@NotB">
+                                      <Children>
                                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#4A2E181C" IsVisible="@IsHover" />
                                     <Widget WidthSizePolicy="Fixed" SuggestedWidth="3" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" IsVisible="@IsHover" />
                                     <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="8" SuggestedHeight="8" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="16" Sprite="BlankWhiteSquare_9" Color="#4A2E18C0" IsVisible="@IsEnabled" />
@@ -154,6 +191,8 @@
                                     <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="32" MarginRight="58" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@TxtPlainL" />
                                     <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="32" MarginRight="58" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#7A2E1EFF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@TxtLeaveL" />
                                     <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="32" MarginRight="58" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#76624CFF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Left" Text="@Text" IsVisible="@TxtOffL" />
+                                      </Children>
+                                    </Widget>
                                     <ListPanel DataSource="{Quests}" DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="44" StackLayout.LayoutMethod="HorizontalLeftToRight">
                                           <ItemTemplate>
                                             <QuestMarkerBrushWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="30" SuggestedHeight="30" QuestMarkerType="@QuestMarkerType" VerticalAlignment="Center" Brush="GameMenu.QuestMarker" />
@@ -203,8 +242,13 @@
 
                 <ScrollbarWidget Id="VerticalScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="10" HorizontalAlignment="Right" VerticalAlignment="Top" AlignmentAxis="Vertical" Handle="VerticalScrollbarHandle" MaxValue="100" MinValue="0">
                   <Children>
-                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="2" HorizontalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#4A2E1860" />
-                    <Widget Id="VerticalScrollbarHandle" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="8" SuggestedHeight="24" HorizontalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#4A2E18C0" />
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="2" HorizontalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#4A2E1860" IsVisible="@NotB" />
+                    <Widget Id="A299:scroll_track" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="8" HorizontalAlignment="Center" DoNotAcceptEvents="true" IsVisible="@IsB" />
+                    <Widget Id="VerticalScrollbarHandle" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="8" SuggestedHeight="24" HorizontalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#4A2E18C0">
+                      <Children>
+                        <Widget Id="A299:scroll_knob" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="-4" MarginRight="-4" MarginTop="-4" MarginBottom="-4" DoNotAcceptEvents="true" />
+                      </Children>
+                    </Widget>
                   </Children>
                 </ScrollbarWidget>
               </Children>

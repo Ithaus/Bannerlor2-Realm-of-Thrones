@@ -52,13 +52,8 @@ def card_base(UW, UH, x0, y0, x1, y1, seed, fw=14, corner=60, shadow=(6, 9, 9)):
     col = C.parchment(w, h, seed)
     col = C.sheet_edge(col, u(fw), burn=0.18, seed=seed, vig=0.26)
     sheet = C.rgba(col)
-    sheet = C.over(sheet, C.frame_iron(w, h, u(fw), seed, brass_w=max(4, int(round(u(fw) * 0.25)))))
-    D = u(corner)
-    for wh, (x, y) in (('tl', (0, 0)), ('tr', (w - D, 0)), ('bl', (0, h - D)), ('br', (w - D, h - D))):
-        sheet = C.place(sheet, C.corner_plate(D, seed=seed + len(wh), which=wh, rivets=2), x, y)
-    Bs = int(round(D * 0.55))   # 299r2b: guz zelazny z mosieznym rantem i piramidka (makieta B), ramiona okucia wystaja spod guza
-    for (x, y) in ((1, 1), (w - Bs - 1, 1), (1, h - Bs - 1), (w - Bs - 1, h - Bs - 1)):
-        sheet = C.place(sheet, C.boss_pyramid(Bs, seed + x % 7 + y % 5), x, y)
+    # 299r3 (R2-60): wspolna rama B (stylB_core.rama_b) - zelazo 12 j. z faza + mosiadz 3 j., kute naroza 52 j. (karta bez CardDress299)
+    sheet = C.over(sheet, C.rama_b(w, h, fw=C.RAMA_FW, brass_w=C.RAMA_BRASS, corner=C.RAMA_CORNER, seed=seed))
     out = np.zeros((H, W, 4), np.float32)
     A = np.zeros((H, W), np.float32)
     A[u(y0):u(y0) + h, u(x0):u(x0) + w] = 1

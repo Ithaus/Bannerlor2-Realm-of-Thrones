@@ -4,8 +4,9 @@
 # postaci, port/btn_side) = ciemna skora w mosieznej obwodce z JASNYM napisem (kod: Scr624Ctx.PlatePass przy stylu 6, kolory "plate*" manifestu);
 # tabliczki tytulu (band_title, cartouche, roster) = mosiadz sredni z grawerowanym ciemnym napisem; tresc na pergaminie p02; Done = czarne zelazo.
 # Uruchom z korzenia repo: python -I tools/stylB/ekrany.py
-import os, sys
+import os, sys, math
 import numpy as np
+from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import stylB_core as C
 
@@ -45,7 +46,7 @@ def solid(w, h, col, a=1.0):
     return C.rgba_col(C.hexc(col), np.full((h, w), a, np.float32))
 
 
-SHEET_FW = 28           # 299r2 (krytyka R1 M2: rama cienka): 14 j. = ok. 10,5 j. zelaza + 3,5 j. mosieznej listwy (bylo 26)
+SHEET_FW = C.RAMA_FW    # 299r3 (R2-60): wspolna rama B 12 j. = zelazo 9 j. z faza + mosiezna listwa 3 j. (299r2: 28 px)
 FILL4K = (3840, 2160)   # 299r1: pergamin pod arkuszami: pelny ekran 4K (1920 x 1080 j. przy 2 px/j.), kod przycina go 1:1 do rozmiaru arkusza
 
 
@@ -60,16 +61,9 @@ def sheet(w=272, h=272, fw=SHEET_FW, border=104, corners=True, seed=3, fill_seed
     img = ov.copy()   # boki: sama winieta (kolor ciemny, alfa) - C.over na przezroczystym tle mieszalby kolor z pustym pergaminem
     inner = C.over(C.rgba(par), ov)
     img[A > 0] = inner[A > 0]
-    img = C.over(img, C.frame_iron(w, h, fw, seed, brass_w=max(4, int(round(fw * 0.25)))))
-    if corners:
-        D = 104   # 299r2: cala strefa rogu 9-slice (nierozciagana)
-        for wh, (x, y) in (('tl', (0, 0)), ('tr', (w - D, 0)), ('bl', (0, h - D)), ('br', (w - D, h - D))):
-            img = C.place(img, C.corner_plate(D, seed=11 + len(wh), which=wh, rivets=2), x, y)
-        # kuty guz na samym rogu, nierozciagany. 299r2b (recenzja: makieta = zelazny guz z mosieznym rantem i piramidka ok. 38 j.):
-        # 68 px = 34 j. - wiecej sie nie miesci, zeby ramiona okucia (do 102 px) wystawaly spod guza w strefie rogu 104 px
-        B = 68
-        for (x, y) in ((1, 1), (w - B - 1, 1), (1, h - B - 1), (w - B - 1, h - B - 1)):
-            img = C.place(img, C.boss_pyramid(B, 51 + x + y), x, y)
+    # 299r3 (R2-60): wspolna rama B (stylB_core.rama_b) - ta sama dla arkuszy 624, kart, menu i gornej nakladki
+    img = C.over(img, C.rama_b(w, h, fw=fw, brass_w=max(4, int(round(fw * 0.25))), corner=104, corners=corners, seed=seed,
+                               inner_shadow=12 if fw >= 20 else 4))
     return img
 
 
@@ -320,12 +314,236 @@ def top_beam(w=3840, h=300, seed=5):
     return img
 
 
+# ---------------------------------------------------------------- 299r3: obrazki tylko w B (kryt-r2 R2-60..R2-68) - osobne pliki "b_only"
+# (sprawdz.py: wpis z "b_only" i "file" nie musi byc w 1_parchment). Kod: CardDress299 (MenuCard622.Dress299.cs) i ScreenSkin624 (pas akcji).
+def shield_pts(w, h, top=0.0):
+    """Tarcza herbowa (heater): gora prosta, boki do 45%, luk do ostrza."""
+    pts = [(0, top), (w, top)]
+    hw = w / 2
+    for i in range(0, 21):
+        t = i / 20
+        pts.append((hw + hw * (1 - t ** 2.0) ** 0.9 if t < 1 else hw, top + (h - top) * 0.45 + (h - top) * 0.55 * t))
+    for i in range(19, -1, -1):
+        t = i / 20
+        pts.append((hw - hw * (1 - t ** 2.0) ** 0.9, top + (h - top) * 0.45 + (h - top) * 0.55 * t))
+    return pts
+
+
+def crest_mount(w=200, h=240, seed=71):
+    """R2-63: oprawa herbu karty - mosiezny rant 7 px (3,5 j.) w ksztalcie tarczy, pole ciemnej skory pod herbem gry, mosiezny wieszak z kolkiem
+    u gory (herb wisi, nie lezy). Obrazek 100 x 120 j.; herb gry 66 x 80 j. na srodku tarczy (kod: 17 j. od boku, 24 j. od gory)."""
+    top = 28
+    sdf = C.sdf_poly(w, h, shield_pts(w, h, top))
+    rim = C.brass(w, h, 'rect', seed, level='hi', line=False, sdf=sdf)
+    d = sdf[0]
+    inner = np.clip(d - 7 + 0.5, 0, 1)
+    col = C.leather_flat(h, w, seed + 3) * 0.55
+    out = C.over(rim, C.rgba(col, inner))
+    di = np.clip(d - 7, 0, None)
+    out[..., :3] = out[..., :3] * (1 - np.exp(-di / 4.0) * inner * 0.55)[..., None]
+    # wieszak: drazek mosiezny z dwoma nitami nad tarcza i kolko w srodku
+    bar = C.brass(w - 24, 14, 'oct', seed + 5, level='hi', line=False, c=5)
+    out = C.place(out, C.contact(bar, 1, 2, 2, 0.5), 12, top - 12)
+    for x in (22, w - 22):
+        out = C.put_rivet(out, x, top - 5, 12, 'brass')
+    ring = C.sdf_circle(36, 36, 18, 18, 15)
+    ring2 = C.sdf_circle(36, 36, 18, 18, 9)
+    rg = C.brass(36, 36, 'rect', seed + 7, line=False, sdf=ring)
+    rg[..., 3] *= 1 - np.clip(ring2[0] + 0.5, 0, 1)
+    out = C.place(out, C.contact(rg, 1, 2, 2, 0.5), w // 2 - 18, 0)
+    return C.contact(out, 2, 3, 4, 0.5)
+
+
+def opt_bullet(D=32, seed=5, state='on'):
+    """R2-65: punktor-medalion opcji (16 j.): mosiezny romb z faza i zelaznym srodkiem; 'off' - przygaszony (wylaczona opcja)."""
+    sdf = C.sdf_poly(D, D, [(D / 2, 1), (D - 1, D / 2), (D / 2, D - 1), (1, D / 2)])
+    pl = C.brass(D, D, 'rect', seed, level='hi', line=False, sdf=sdf)
+    d = sdf[0]
+    inner = np.clip(d - 5 + 0.5, 0, 1)
+    col = C.iron_fill(D, D, seed + 1, vertical=False, base_c='#2f2b27')
+    out = C.over(pl, C.rgba(col, inner))
+    out = C.contact(out, 1, 1, 1, 0.45)
+    if state == 'off':
+        out = C.state_variant(out, 'disabled')
+    return out
+
+
+def sel_bar(w=8, h=64, seed=17):
+    """R2-65: mosiezna listwa 4 j. przy zaznaczonym wierszu (pion, 3 wycinki w pionie niepotrzebne - jednolity przekroj)."""
+    bs = C.brass_surface(h, w, seed) / 255
+    img = np.zeros((h, w, 4), np.float32)
+    prof = np.array([0.45, 1.25, 1.10, 1.0, 0.95, 0.85, 0.70, 0.40], np.float32)[:w]
+    img[..., :3] = np.clip(bs * prof[None, :, None], 0, 1)
+    img[..., 3] = 1.0
+    return img
+
+
+def bordeaux_plate(w, h, seed=64, state='normal'):
+    """R2-62/R2-65: Cancel - bordowa skora w mosieznej obwodce (jasny napis)."""
+    c = min(h * 0.28, 18)
+    sdf = C.sdf_poly(w, h, C.plate_pts(w, h, 'oct', c))
+    d = sdf[0]
+    rim = 6
+    pl = C.brass(w, h, 'oct', seed, level='hi' if state == 'hover' else 'mid', line=False, c=c, sdf=sdf)
+    inner = np.clip(d - rim + 0.5, 0, 1)
+    k = {'hover': 1.18, 'pressed': 0.80}.get(state, 1.0) * 0.78   # bordo, nie czerwien lakieru
+    col = C.leather_flat(h, w, seed + 3, base='#5c1914') * k
+    out = C.over(pl, C.rgba(col, inner))
+    di = np.clip(d - rim, 0, None)
+    out[..., :3] = out[..., :3] * (1 - np.exp(-di / 3.0) * inner * 0.45)[..., None]
+    if state == 'hover':
+        out = C.inner_glow(out, d, rim, a=0.30, width=7.0)
+    return out
+
+
+def brass_tablet(w, h, seed=65, state='normal'):
+    """R2-62/R2-65: Done (akcja glowna) - mosiezna tabliczka z grawerem (ciemny napis), nity na koncach; hover jasniej."""
+    b = C.framed_button(w, h, 'brass', seed=seed, rivets=False)
+    if state == 'hover':
+        b[..., :3] = np.clip(b[..., :3] * 1.10, 0, 1)
+    elif state == 'pressed':
+        b[..., :3] = b[..., :3] * 0.85
+    for ex in (40 * 0.55, w - 40 * 0.55):
+        b = C.put_rivet(b, ex, h / 2, 12, 'brass')
+    return b
+
+
+def plate_canvas(img, w, h):
+    out = np.zeros((h, w, 4), np.float32)
+    out = C.place(out, img, 2, 1)
+    return C.contact(out, 1, 2, 2, 0.45)
+
+
+def medallion_reset(D=96, seed=45):
+    """R2-62: reset jako kuty medalion - zelazny krazek z mosieznym rantem i nitem (jak guz ramy, bez piramidki)."""
+    return boss(D, seed, 'iron')
+
+
+def engraving(kind, w=640, h=240, seed=5):
+    """R2-66: rycina sepia w miejsce brakujacego obrazu (port - kotwica z lina, arena - szranki z kopiami i proporcami): papier sepia,
+    kreska stalorytu (szrafowanie rownolegle), winieta. Obrazek 320 x 120 j."""
+    par = C.parchment(w, h, seed + 40, base='#c9a56c', amp=0.45, wrap=False)
+    S = 4
+    im = Image.new('L', (w * S, h * S), 0)
+    dr = ImageDraw.Draw(im)
+    ink = 255
+
+    def L(pts, wd=3):
+        dr.line([(x * S, y * S) for x, y in pts], fill=ink, width=int(wd * S), joint='curve')
+
+    cx, cy = w / 2, h / 2
+    if kind == 'port':
+        # morze: poziome kreski falujace
+        for k in range(10):
+            y = h * 0.70 + k * 6
+            pts = [(x, y + 2.2 * math.sin(x / 17.0 + k)) for x in range(20, w - 20, 6)]
+            L(pts, 1.1)
+        # kotwica
+        top = 30
+        L([(cx, top + 26), (cx, h - 40)], 9)
+        dr.ellipse([(cx - 16) * S, (top) * S, (cx + 16) * S, (top + 32) * S], outline=ink, width=int(7 * S))
+        L([(cx - 46, top + 50), (cx + 46, top + 50)], 8)
+        for sgn in (-1, 1):
+            pts = [(cx, h - 40)] + [(cx + sgn * 62 * math.sin(t), (h - 40) - 50 * (1 - math.cos(t))) for t in np.linspace(0.05, 1.25, 14)]
+            L(pts, 8)
+            ex, ey = pts[-1]
+            dr.polygon([((ex + sgn * 2) * S, (ey - 2) * S), ((ex - sgn * 18) * S, (ey - 6) * S), ((ex + sgn * 6) * S, (ey + 20) * S)], fill=ink)
+        # lina
+        pts = [(cx + 14 + 60 * t, top + 16 + 90 * t * t + 10 * math.sin(t * 9)) for t in np.linspace(0, 1, 30)]
+        L(pts, 2.2)
+        # szraf cienia z prawej strony trzonu
+        for k in range(14):
+            y = top + 60 + k * 8
+            L([(cx + 6, y), (cx + 14, y + 4)], 1.0)
+    else:
+        # szranki: bariera (tilt) z ukosnym szrafem, dwie skrzyzowane kopie, proporce
+        y0 = h * 0.66
+        L([(40, y0), (w - 40, y0)], 6)
+        L([(40, y0 + 22), (w - 40, y0 + 22)], 4)
+        for x in range(60, w - 40, 70):
+            L([(x, y0 - 4), (x, y0 + 40)], 5)
+        for x in range(50, w - 50, 12):
+            L([(x, y0 + 4), (x + 9, y0 + 18)], 1.0)
+        for sgn in (-1, 1):
+            L([(cx - sgn * 150, h - 30), (cx + sgn * 120, 24)], 6)
+            tx, ty = cx + sgn * 120, 24
+            dr.polygon([(tx * S, ty * S), ((tx - sgn * 14) * S, (ty + 4) * S), ((tx - sgn * 8) * S, (ty + 16) * S)], fill=ink)
+            # proporzec przy kopii
+            ax, ay = cx + sgn * 95, 40
+            dr.polygon([(ax * S, ay * S), ((ax + sgn * 46) * S, (ay + 12) * S), ((ax + sgn * 8) * S, (ay + 26) * S)], outline=ink, width=int(2.5 * S))
+            for k in range(5):
+                L([(ax + sgn * (6 + k * 7), ay + 4 + k * 1.5), (ax + sgn * (4 + k * 6), ay + 18 - k * 1.2)], 1.0)
+        dr.ellipse([(cx - 22) * S, (y0 - 70) * S, (cx + 22) * S, (y0 - 26) * S], outline=ink, width=int(4 * S))
+    m = C.F(im.resize((w, h), Image.LANCZOS)) / 255.0
+    col = par * (1 - 0.78 * m[..., None]) + C.hexc('#3a2410') * 0.78 * m[..., None]
+    col = col * (1 - C.vignette(w, h, 0.45))[..., None]
+    return C.rgba(col)
+
+
+def key_plate(w=72, h=72, seed=33):
+    """R2-68: plakietka klawisza (36 j.) - mosiezna kostka z faza i ciemnym polem pod litera gry (napis jasny)."""
+    sdf = C.sdf_poly(w, h, C.plate_pts(w, h, 'oct', 12))
+    pl = C.brass(w, h, 'oct', seed, level='hi', line=False, c=12, sdf=sdf)
+    d = sdf[0]
+    inner = np.clip(d - 6 + 0.5, 0, 1)
+    col = C.leather_flat(h, w, seed + 3) * 0.75
+    out = C.over(pl, C.rgba(col, inner))
+    di = np.clip(d - 6, 0, None)
+    out[..., :3] = out[..., :3] * (1 - np.exp(-di / 3.0) * inner * 0.45)[..., None]
+    return C.contact(out, 1, 2, 2, 0.5)
+
+
+def build_r3():
+    """299r3: obrazki B-only (pliki) i ich wpisy manifestu."""
+    R = {}
+
+    def add(k, img, gw, gh, desc, nine=None, **kw):
+        e = {'game_w': float(gw), 'game_h': float(gh), 'b_only': True, 'desc': desc}
+        if nine:
+            e['nine_slice'] = nine
+        e.update(kw)
+        R[k] = (img, e)
+
+    fr = C.rama_b(256, 256, corners=True, seed=3)
+    add('frame_b', fr, 128, 128, 'R2-60: wspolna rama B (zelazo 9 j. z faza + mosiadz 3 j., kute naroza 52 j., cien ramy) - srodek przezroczysty; pergamin spod ramy',
+        {'left': 104, 'right': 104, 'top': 104, 'bottom': 104}, fill='sheet_fill4k', fill_fallback='sheet_fill', fill_inset=12)
+    add('frame_b_plain', C.rama_b(96, 96, corners=False, seed=5), 48, 48, 'R2-60: rama B bez narozy (male okienka)',
+        {'left': 36, 'right': 36, 'top': 36, 'bottom': 36}, fill='sheet_fill4k', fill_fallback='sheet_fill', fill_inset=12)
+    add('frame_b_shadow', C.rama_b_shadow(80, 72, 12, 18, 0.55), 112, 112, 'R2-60: cien arkusza 0/6 j., blur 18 j., alfa 0,55 (pod arkuszem, margines -36 j.)',
+        {'left': 108, 'right': 108, 'top': 108, 'bottom': 108}, pad=36)
+    add('vignette_b', C.vignette_b(512, 240, 0.25), 256, 256, 'R2-61: winieta brzegow pergaminu -25% (osobny 9-slice, nad pergaminem, pod rama)',
+        {'left': 240, 'right': 240, 'top': 240, 'bottom': 240})
+    add('emboss_b', C.emboss_b(256, 96, 10, 0.10), 128, 48, 'R2-61: delikatne tloczenie pod sekcja (9-slice)',
+        {'left': 24, 'right': 24, 'top': 24, 'bottom': 24})
+    add('pic_frame', C.pic_frame(96, 4, 4, 10), 48, 48, 'R2-66: ramka obrazu - zelazo 2 j. + mosiadz 2 j. + cien wewnetrzny',
+        {'left': 24, 'right': 24, 'top': 24, 'bottom': 24})
+    add('crest_mount', crest_mount(), 100, 120, 'R2-63: oprawa herbu karty (mosiezny rant tarczy, skora, wieszak z kolkiem)')
+    add('opt_bullet', opt_bullet(32, 5, 'on'), 16, 16, 'R2-65: punktor-medalion opcji aktywnej')
+    add('opt_bullet_off', opt_bullet(32, 5, 'off'), 16, 16, 'R2-65: punktor opcji wylaczonej')
+    add('sel_bar', sel_bar(8, 64), 4, 32, 'R2-65: mosiezna listwa 4 j. zaznaczonego wiersza')
+    for st in ('normal', 'hover', 'pressed'):
+        add('btn_b_main_' + st, plate_canvas(brass_tablet(356, 98, 65, st), 360, 104), 180, 52,
+            'R2-62/65: przycisk glowny B - mosiezna tabliczka z grawerem (ciemny napis), ' + st, {'left': 40, 'right': 40})
+        add('btn_b_cancel_' + st, plate_canvas(bordeaux_plate(356, 98, 64, st), 360, 104), 180, 52,
+            'R2-62/65: Cancel B - bordowa skora w mosieznej obwodce (jasny napis), ' + st, {'left': 40, 'right': 40})
+    add('medallion_reset', medallion_reset(96, 45), 48, 48, 'R2-62: reset - kuty medalion (zelazo, mosiezny rant, nit)')
+    add('engr_port', engraving('port', 640, 240, 5), 320, 120, 'R2-66: rycina sepia - kotwica (port bez obrazu)')
+    add('engr_arena', engraving('arena', 640, 240, 6), 320, 120, 'R2-66: rycina sepia - szranki (arena bez obrazu)')
+    add('key_plate', key_plate(), 36, 36, 'R2-68: plakietka klawisza (mosiadz, ciemne pole)')
+    out = {}
+    for k, (img, e) in R.items():
+        e = dict(e)
+        e['file'] = 'b_' + k + '.png'
+        out[k] = (img, e)
+    return out
+
+
 def build_shared():
     Z = C.Zestaw(SRC)
     I = {}
     I['sheet'] = sheet()
     I['sheet_fill'] = C.rgba(C.parchment(512, 512, 3, wrap=True, blob=0.5))   # 299r1b: zapas (brak pliku 4K) - plamy w skali kafla
-    I['sheet_plain'] = sheet(120, 120, fw=14, border=28, corners=False, seed=5)   # 299r2: rama 7 j. (bylo 6)
+    I['sheet_plain'] = sheet(120, 120, fw=20, border=28, corners=False, seed=5)   # 299r3: rama 10 j. (R2-60: 10-12 j.; boki 9-slice 28 px)
     fill4k = C.rgba(C.parchment(FILL4K[0], FILL4K[1], 3))
     I['band_title'] = band_plate(640, 112, 31, 'hex', end_boss=False)
     for x in (52, 640 - 52):
@@ -402,12 +620,31 @@ def build_shared():
     for k in I:
         if k.startswith('btn_parch_'):
             desc[k] = 'przycisk zwykly: skora w mosieznej obwodce (napis jasny - PlatePass), ' + k[10:]
-    ex = {'sheet_fill4k': (fill4k, {'game_w': FILL4K[0] / 2, 'game_h': FILL4K[1] / 2, 'crop': 2,
-                                     'desc': 'pergamin B w natywnym 4K (1920 x 1080 j.): kod przycina 1:1 do rozmiaru arkusza (bez rozciagania)'})}
+    ex = dict(build_r3())   # 299r3: obrazki tylko w B (R2-60..R2-68)
+    ex['sheet_fill4k'] = (fill4k, {'game_w': FILL4K[0] / 2, 'game_h': FILL4K[1] / 2, 'crop': 2,
+                                     'desc': 'pergamin B w natywnym 4K (1920 x 1080 j.): kod przycina 1:1 do rozmiaru arkusza (bez rozciagania)'})
     ov = {'sheet': {'fill': 'sheet_fill4k', 'fill_fallback': 'sheet_fill', 'fill_inset': SHEET_FW},
-          'sheet_plain': {'fill': 'sheet_fill4k', 'fill_fallback': 'sheet_fill', 'fill_inset': 14}}
+          'sheet_plain': {'fill': 'sheet_fill4k', 'fill_fallback': 'sheet_fill', 'fill_inset': 20}}
     Z.write(OUT, I, colours=dict(COLOURS), extra={'version': '624-B'}, desc=desc, hires=('screen_linen',), extra_images=ex, override=ov)
+    md5_b_only(OUT)
     return I
+
+
+def md5_b_only(out_dir):
+    """299r3: md5 pliku przy kazdym wpisie "b_only" (kontrola po zapisie - dysk C bywa, ze zeruje pliki; plik pusty/zerowy = blad)."""
+    import json, hashlib
+    p = os.path.join(out_dir, 'manifest.json')
+    m = json.load(open(p, encoding='utf-8'))
+    for k, e in m['images'].items():
+        if not e.get('b_only'):
+            continue
+        b = open(os.path.join(out_dir, e['file']), 'rb').read()
+        if len(b) < 64 or not any(b[8:]):
+            raise RuntimeError('%s: plik %s pusty/wyzerowany po zapisie' % (out_dir, e['file']))
+        e['md5'] = hashlib.md5(b).hexdigest()
+    with open(p, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(m, f, ensure_ascii=True, indent=1, sort_keys=True)
+        f.write('\n')
 
 
 def build_postac():

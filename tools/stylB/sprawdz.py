@@ -116,10 +116,24 @@ def compare_set(root, sub='', folder=None, free=()):
     # 299r1: dozwolone tylko w B - osobne pliki 4K przycinane 1:1 ("crop" = px PNG na jednostke gry) i pola pergaminu spod ramy
     # (fill = obrazek "crop" z tego zestawu, fill_fallback = obrazek wzoru, fill_inset w px), pliki "file" w 2x pikseli wzoru
     onlyB = sorted(k for k in set(iB) - set(i1) if 'crop' in iB[k] and 'file' in iB[k])
+    # 299r3 (R2-60..R2-68): obrazki tylko w B ("b_only" + osobny plik): rama B, cien, winieta, tloczenie, oprawa herbu, przyciski B, ryciny
+    bOnly = sorted(k for k in set(iB) - set(i1) - set(onlyB) if iB[k].get('b_only') and 'file' in iB[k])
+    for k in bOnly:
+        e = iB[k]
+        if abs(e['w'] - 2 * e['game_w']) > 0.5 or abs(e['h'] - 2 * e['game_h']) > 0.5:
+            err('%s/%s: b_only %sx%s px nie jest 2 px/j. (game %sx%s)' % (name, k, e['w'], e['h'], e['game_w'], e['game_h']))
+        ns = e.get('nine_slice')
+        if ns and (ns.get('left', 0) + ns.get('right', 0) >= e['w'] or ns.get('top', 0) + ns.get('bottom', 0) >= max(e['h'], 1) + (0 if 'top' in ns else 10 ** 6)):
+            err('%s/%s: b_only nine_slice %s nie miesci sie w %sx%s' % (name, k, ns, e['w'], e['h']))
+        if 'fill' in e and (e['fill'] not in onlyB or e.get('fill_fallback') not in i1):
+            err('%s/%s: b_only zle fill/fill_fallback %s/%s' % (name, k, e.get('fill'), e.get('fill_fallback')))
+    onlyB = sorted(set(onlyB) | set(bOnly))
     if set(i1) != set(iB) - set(onlyB):
         err('%s: obrazki - brak %s, nadmiar %s' % (name, sorted(set(i1) - set(iB)), sorted(set(iB) - set(i1) - set(onlyB))))
     for k in onlyB:
         e = iB[k]
+        if 'crop' not in e:
+            continue
         if abs(e['w'] - e['game_w'] * e['crop']) > 0.5 or abs(e['h'] - e['game_h'] * e['crop']) > 0.5:
             err('%s/%s: crop %s nie zgadza sie z w/h %sx%s i game %sx%s' % (name, k, e['crop'], e['w'], e['h'], e['game_w'], e['game_h']))
     extraF = ('fill_fallback', 'fill_inset')
@@ -128,7 +142,7 @@ def compare_set(root, sub='', folder=None, free=()):
         if set(e1) != set(eB) - set(extraF):
             err('%s/%s: klucze %s != %s' % (name, k, sorted(eB), sorted(e1)))
         if 'fill_inset' in eB or 'fill_fallback' in eB:
-            if eB.get('fill') not in onlyB or eB.get('fill_fallback') not in i1 or not (0 < eB.get('fill_inset', 0) < min(eB['nine_slice'].values() or [1]) + 1):
+            if eB.get('fill') not in onlyB or 'crop' not in iB.get(eB.get('fill'), {}) or eB.get('fill_fallback') not in i1 or not (0 < eB.get('fill_inset', 0) < min(eB['nine_slice'].values() or [1]) + 1):
                 err('%s/%s: zle fill/fill_fallback/fill_inset %s/%s/%s' % (name, k, eB.get('fill'), eB.get('fill_fallback'), eB.get('fill_inset')))
         for f in ('atlas', 'game_w', 'game_h', 'nine_slice', 'fill', 'file', 'w', 'h'):
             if k in free and f in ('game_w', 'nine_slice', 'w'):

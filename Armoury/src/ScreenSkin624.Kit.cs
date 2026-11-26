@@ -995,7 +995,8 @@ namespace Armoury
             if (n == null || !n.StartsWith("arm624_", StringComparison.Ordinal)) return 0;
             if (n.StartsWith("arm624_btn_parch_", StringComparison.Ordinal) || n.StartsWith("arm624_tab_normal", StringComparison.Ordinal)
                 || n.StartsWith("arm624_tab_hover", StringComparison.Ordinal) || n.StartsWith("arm624_sort_bar", StringComparison.Ordinal)
-                || n.StartsWith("arm624_port/btn_side", StringComparison.Ordinal) || n.StartsWith("arm624_postac/name_btn", StringComparison.Ordinal)) return 1;
+                || n.StartsWith("arm624_port/btn_side", StringComparison.Ordinal) || n.StartsWith("arm624_postac/name_btn", StringComparison.Ordinal)
+                || n.StartsWith("arm624_btn_b_cancel", StringComparison.Ordinal)) return 1;   // 299r3: Cancel B - bordowa skora (jasny napis); btn_b_main - mosiadz (ciemny)
             return 2;
         }
 

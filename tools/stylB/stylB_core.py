@@ -1358,3 +1358,153 @@ def sheet_overlay(w, h, fw, fade, top=0.28, left=0.28, bottom=0.40, right=0.38, 
                     np.maximum(shadow * 0.5 * lin(db, shadow_w * 0.6), shadow * 0.5 * lin(dr, shadow_w * 0.6)))
     a = 1 - (1 - a) * (1 - sh)
     return rgba_col(hexc(col), a.astype(np.float32))
+
+
+# ---------------------------------------------------------------- 299r3: WSPOLNA RAMA B i PERGAMIN (kryt-r2 R2-60, R2-61)
+# Jedna rama dla ekranow 624, kart Card5, menu 624, lewego panelu osady, Esc mapy i gornej nakladki (gora.py - paczka glob-uklad):
+# 9-slice 4K (2 px = 1 j. 1080p): fw 24 px = 12 j. (zelazo 9 j. z faza + mosiezna listwa 3 j.), kute naroza 104 px = 52 j. nierozciagane
+# (okucie L z grotami + guz z piramidka), wewnatrz cien ramy na pergaminie. Cien arkusza (0/6 px, blur 18, alfa 0,55) to osobny 9-slice
+# rama_b_shadow (rysowany POD arkuszem, z marginesem pad). Pergamin: parchment() 4K 1:1 (sheet_fill4k) + winieta brzegow -25% jako
+# osobny 9-slice (vignette_b) + delikatne tloczenie pod sekcjami (emboss_b).
+RAMA_FW = 24        # px PNG (12 j.)
+RAMA_BRASS = 6      # px PNG (3 j.)
+RAMA_CORNER = 104   # px PNG (52 j.) - strefa rogu 9-slice
+IRON_DARK = '#2f2b27'   # 299r3: zelazo ramy ciemniejsze niz IRON_MID (w grze rama wygladala srebrnoszaro) - faza i blik robia kontrast
+
+
+def corner_forged(D=104, seed=11, which='tl', rivets=3):
+    """299r3 (R2-60): kute naroze - okucie L z grotami na koncach ramion (kowalskie, nie schodkowy jezyk), grubosc 0,30 D, faza 4 px,
+    zelazo IRON_DARK. Odbite PRZED cieniowaniem (blik zawsze z lewej-gory). rivets: 2 = nity na ramionach, 3 = + nit w rogu."""
+    T = D * 0.34
+    P = 2
+    e = D - P
+    tip = D * 0.17
+
+    def fn(d, s):
+        h1 = [(P, P), (e - tip, P), (e - tip * 0.55, P - 0.0 + T * 0.10), (e, P + T / 2), (e - tip * 0.55, P + T * 0.90),
+              (e - tip, P + T), (P + T + T * 0.35, P + T), (P + T, P + T + T * 0.35),
+              (P + T, e - tip), (P + T * 0.90, e - tip * 0.55), (P + T / 2, e), (P + T * 0.10, e - tip * 0.55), (P, e - tip)]
+        d.polygon([(x * s, y * s) for x, y in h1], fill=255)
+    A = mk(D, D, fn)
+    fx, fy = which[1] == 'r', which[0] == 'b'
+    if fx:
+        A = A[:, ::-1]
+    if fy:
+        A = A[::-1, :]
+    A = np.ascontiguousarray(A)
+    col = iron_fill(D, D, seed, vertical=False, base_c=IRON_DARK)
+    b = gblur(A, 1.6)
+    gy, gx = np.gradient(b)
+    g = np.sqrt(gx * gx + gy * gy) + 1e-6
+    l = litf(-gx / g, -gy / g)
+    band = np.clip((1 - np.clip((gblur(A, 2.6) - 0.5) * 2, 0, 1)) * A * 1.8, 0, 1)
+    colb = np.where((l > 0)[..., None], mixc(col, '#9a9284', np.clip(l, 0, 1)), mixc(col, '#0a0908', np.clip(-l, 0, 1)))
+    col = col * (1 - band[..., None]) + colb * band[..., None]
+    # grzbiet kucia wzdluz ramion (jasna linia 1/3 grubosci) - ramie wyglada na kute, nie wyciete z blachy
+    ridge = np.clip(gblur(A, T * 0.22) * 1.6 - 0.9, 0, 1) * A
+    col = mixc(col, '#6d665b', ridge * 0.35)
+    col = iron_grade(col, 1.06 if which[0] == 't' else 0.92) * 0.6 + col * 0.4
+    out = np.dstack([np.clip(col / 255, 0, 1), A]).astype(np.float32)
+    rd = max(8, int(D * 0.11))
+    pos = [(e - tip - rd * 0.9, P + T / 2), (P + T / 2, e - tip - rd * 0.9), (P + T / 2, P + T / 2)][:rivets]
+    for (x, y) in pos:
+        x = D - x if fx else x
+        y = D - y if fy else y
+        out = put_rivet(out, x, y, rd, 'brass')
+    return np.ascontiguousarray(contact(out, 2, 3, 3, 0.55))
+
+
+def rama_b(w, h, fw=RAMA_FW, brass_w=RAMA_BRASS, corner=RAMA_CORNER, corners=True, seed=3, open_sides='', inner_shadow=12):
+    """299r3 (R2-60): WSPOLNA rama B (RGBA, przezroczysty srodek): zelazo IRON_DARK z faza (blik gora-lewo, cien dol-prawo), rowek,
+    mosiezna listwa brass_w px, cien ramy na pergaminie inner_shadow px (przezroczysty, 9-slice bez smug), kute naroza corner px z guzem.
+    Rozmiar obrazka dowolny (9-slice: boki = 1 px przekroju). Dla arkuszy 624, kart, menu i gornej nakladki (gora.py)."""
+    sh = sheet_overlay(w, h, fw, 1, top=0.0, left=0.0, bottom=0.0, right=0.0, shadow=0.50, shadow_w=inner_shadow, col='#1e1208')
+    fr = frame_iron(w, h, fw, seed, brass_w=brass_w, open_sides=open_sides)
+    # 299r3: zelazo ciemniejsze (w grze srebrnoszare): przyciemnienie czesci zelaznej o 22%, faza zostaje
+    # profil walcowy jak makieta B (zaokraglony pret: blik na 1/3 od zewnatrz, ciemne brzegi), zelazo o 22% ciemniejsze
+    dd = edge_dist_box(w, h, open_sides)
+    ib = fw - brass_w
+    ir = dd < ib
+    pp = np.clip(dd / max(1.0, ib - 1), 0, 1)
+    cyl = 0.62 + 0.55 * np.clip(np.sin(np.pi * np.clip(pp * 1.05, 0, 1)), 0, 1) ** 0.8 + 0.30 * np.exp(-((pp - 0.33) / 0.10) ** 2)
+    fr[..., :3] = np.where(ir[..., None], np.clip(fr[..., :3] * 0.70 * cyl[..., None], 0, 1), fr[..., :3])
+    img = over(sh, fr)
+    if corners:
+        D = corner
+        for wh, (x, y) in (('tl', (0, 0)), ('tr', (w - D, 0)), ('bl', (0, h - D)), ('br', (w - D, h - D))):
+            if (wh[0] == 't' and 't' in open_sides) or (wh[0] == 'b' and 'b' in open_sides) or \
+               (wh[1] == 'l' and 'l' in open_sides) or (wh[1] == 'r' and 'r' in open_sides):
+                continue
+            img = place(img, corner_forged(D, seed=11 + len(wh) + seed, which=wh, rivets=2), x, y)
+        B = int(round(D * 0.68))   # guz ok. 35 j. (makieta B 38-40 j.) - ramiona okucia wystaja spod guza
+        for wh, (x, y) in (('tl', (0, 0)), ('tr', (w - B - 7, 0)), ('bl', (0, h - B - 7)), ('br', (w - B - 7, h - B - 7))):
+            if (wh[0] == 't' and 't' in open_sides) or (wh[0] == 'b' and 'b' in open_sides) or \
+               (wh[1] == 'l' and 'l' in open_sides) or (wh[1] == 'r' and 'r' in open_sides):
+                continue
+            img = place(img, boss_pyramid(B, 51 + x + y), x, y)
+    return img
+
+
+def edge_dist_box(w, h, open_sides=''):
+    """Odleglosc (px) od najblizszego boku prostokata w x h (boki z open_sides pominiete)."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    big = 1e6
+    dT = yy + (big if 't' in open_sides else 0)
+    dB = h - 1 - yy + (big if 'b' in open_sides else 0)
+    dL = xx + (big if 'l' in open_sides else 0)
+    dR = w - 1 - xx + (big if 'r' in open_sides else 0)
+    return np.minimum(np.minimum(dT, dB), np.minimum(dL, dR))
+
+
+def rama_b_shadow(core=64, pad=72, dy=12, blur=18, alpha=0.55):
+    """299r3 (R2-60): cien arkusza 0/6 j., blur 18 j. 1080p (sigma ok. 9 j. = 18 px PNG), alfa 0,55 jako 9-slice: obrazek (core + 2 pad)^2,
+    prostokat arkusza od pad do pad+core; kod rysuje go POD arkuszem z marginesem -pad/2 j. (pad px PNG). nine_slice = pad + core/2."""
+    n = core + 2 * pad
+    # profil analityczny (tanh ~ rozmyta krawedz) w kazdym kierunku - prostokat przesuniety o dy w dol
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    def prof(t, sig):
+        return 0.5 * (1 + np.tanh(t / (sig * 0.85)))
+    cx = np.minimum(xx - pad, (pad + core - 1) - xx)
+    cy_t = yy - (pad + dy)
+    cy_b = (pad + core - 1 + dy) - yy
+    a = prof(cx, blur) * prof(cy_t, blur) * prof(cy_b, blur)
+    a = np.clip(a * alpha, 0, 1).astype(np.float32)
+    return rgba_col(hexc('#0a0604'), a)
+
+
+def vignette_b(n=512, border=240, k=0.25, seed=5):
+    """299r3 (R2-61): winieta brzegow pergaminu -25% jako OSOBNY 9-slice (przezroczysty srodek): przyciemnienie przy brzegu do k (cieple),
+    lekkie przypalenie (szum), zanik na border px. Rysowana nad pergaminem, pod rama."""
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    d = np.minimum(np.minimum(xx, n - 1 - xx), np.minimum(yy, n - 1 - yy))
+    t = np.clip(d / float(border), 0, 1)
+    a = k * (1 - t * t * (3 - 2 * t)) ** 1.6
+    a = a * (1 + 0.20 * fnoise(n, n, 18, seed))
+    return rgba_col(hexc('#3a2208'), np.clip(a, 0, 1).astype(np.float32))
+
+
+def emboss_b(w=256, h=96, r=10, depth=0.10, seed=7):
+    """299r3 (R2-61): delikatne tloczenie pod sekcja (9-slice): wglebiony prostokat - cien u gory i z lewej, blik u dolu i z prawej
+    (swiatlo z lewej-gory), srodek przezroczysty. depth - sila (0,10 = ledwie widoczne)."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    dT, dB, dL, dR = yy, h - 1 - yy, xx, w - 1 - xx
+    f = lambda q: np.exp(-np.clip(q, 0, None) / 3.0)
+    dark = np.maximum(f(dT), f(dL)) * (np.minimum(dT, dL) < r)
+    lite = np.maximum(f(dB), f(dR)) * (np.minimum(dB, dR) < r)
+    out = np.zeros((h, w, 4), np.float32)
+    col = np.where((dark >= lite)[..., None], hexc('#2a1a0a') / 255.0, hexc('#fff4d8') / 255.0)
+    out[..., :3] = col
+    out[..., 3] = np.clip(np.maximum(dark * depth * 2.2, lite * depth * 1.6), 0, 1)
+    return out
+
+
+def pic_frame(n=96, iron=4, brass_w=4, inner=8, seed=9):
+    """299r3 (R2-66): ramka obrazu w karcie - zelazo iron px + mosiadz brass_w px + cien wewnetrzny inner px (przezroczysty srodek, 9-slice)."""
+    fr = frame_iron(n, n, iron + brass_w, seed, brass_w=brass_w)
+    fr[..., :3] = fr[..., :3] * 0.85
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    fw = iron + brass_w
+    d = np.minimum(np.minimum(xx, n - 1 - xx), np.minimum(yy, n - 1 - yy)) - fw
+    a = np.clip(1 - np.clip(d, 0, None) / inner, 0, 1) ** 1.8 * 0.60 * (d >= 0)
+    sh = rgba_col(hexc('#0a0604'), a.astype(np.float32))
+    return over(sh, fr)

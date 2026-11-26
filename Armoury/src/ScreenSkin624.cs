@@ -271,6 +271,7 @@ namespace Armoury
                 }
                 if (s == Scr624.None)
                 {
+                    BarHide624(false);
                     OffDrop(false);
                     StewardReport618.ScrPhotoTick624(Scr624.None, null);
                     return;
@@ -281,6 +282,7 @@ namespace Armoury
                 if (skin) StyleSwitch(MapBarSkin623.Wanted);   // 299: styl 1 <-> 6 - wyglad gry z powrotem, grafika drugiego stylu przy nastepnym przegladzie
                 int key = (skin ? 2 : 0) + (room ? 1 : 0) + (int)s * 4 + _assetStyle * 1000;
                 _acc += dt;
+                BarHide624(skin && _assets != null && _assets.Style == StylB299.Style);   // 299r3 (R2-62): pelny ekran B bez paska mapy i dolnej nawigacji
                 if (!skin && !room)
                 {
                     if (c.HasRecords) c.RestoreAll("klucze Off");
@@ -319,6 +321,8 @@ namespace Armoury
 
         internal static void GameEnd()
         {
+            try { BarHide624(false); } catch { }
+            _barRoot = null;
             try { RestoreAll("koniec gry"); } catch (Exception e) { Stumble("GameEnd", e); }
             _photo = -1;
             _active = Scr624.None; _activeScreen = null;
@@ -511,12 +515,13 @@ namespace Armoury
         /// Tylko wlasne klony pedzli (Own) - Off/zmiana stylu przywraca gre.</summary>
         private static void CloseButtonsB(Scr624Ctx c)
         {
-            if (c.Screen == Scr624.Kingdom || c.Screen == Scr624.Forge || c.Screen == Scr624.Character) return;
             var a = c.A;
             var root = c.Root;
             if (a == null || root == null) return;
             var close = FindCloseButtons(c, root);
             if (close == null) return;
+            if (ActionBarB(c, a, close)) return;   // 299r3 (R2-62): jeden pas akcji dla wszystkich ekranow 624
+            if (c.Screen == Scr624.Kingdom || c.Screen == Scr624.Forge || c.Screen == Scr624.Character) return;
             var iron = a.Get("btn_wax_green");
             if (iron == null) return;
             _closeB.Clear();
@@ -538,6 +543,152 @@ namespace Armoury
                 DoneSealB(c, bw, i);
             }
             _closeB.Clear();
+        }
+
+        // ------------------------------------------------------------ 299r3 (kryt-r2 R2-62): JEDEN PAS AKCJI ekranow 624
+
+        private static readonly List<Widget> _barB = new List<Widget>();
+
+        /// <summary>299r3 (R2-62): przyciski zamkniecia KAZDEGO ekranu 624 (Postac, Druzyna, Ekwipunek, Port, Zadania, Krolestwo, Rod, Kuznia, Encyklopedia -
+        /// Standard.DialogCloseButtons / TripleDialogCloseButtons) w jednym wygladzie B, po wlasnej obsludze ekranu (nadpisuje ja): Done/Confirm - mosiezna
+        /// tabliczka z ciemnym grawerem (btn_b_main), Cancel - bordowa skora w mosieznej obwodce z jasnym napisem (btn_b_cancel), Reset - kuty medalion
+        /// (medallion_reset); wylaczony - przygaszona skora. Bez pieczeci przyklejonej do napisu (dawne done_seal zdjete). Dol pasa min. 16 j. nad krawedzia
+        /// ekranu (CloseLiftB), gdy rodzic siega dolu ekranu. false - brak grafiki r3 (zostaje stary wyglad 299r2).</summary>
+        private static bool ActionBarB(Scr624Ctx c, ScreenSkinAssets624 a, Widget close)
+        {
+            Sprite mainN = a.Get("btn_b_main_normal"), canN = a.Get("btn_b_cancel_normal");
+            if (mainN == null || canN == null) return false;
+            Sprite mainH = a.Get("btn_b_main_hover"), mainP = a.Get("btn_b_main_pressed");
+            Sprite canH = a.Get("btn_b_cancel_hover"), canP = a.Get("btn_b_cancel_pressed");
+            Sprite dis = a.Get("btn_parch_disabled"), med = a.Get("medallion_reset");
+            _barB.Clear();
+            var all = c.All(close);
+            for (int i = 0; i < all.Count; i++) _barB.Add(all[i]);
+            for (int i = 0; i < _barB.Count; i++)
+            {
+                var bw = _barB[i] as ButtonWidget;
+                if (bw == null) continue;
+                string bn = Scr624Ctx.BaseName(c.GameBrush(bw)) ?? "";
+                string id = bw.Id ?? "";
+                bool done = bn.EndsWith("DoneButton", StringComparison.Ordinal) || bn.EndsWith("ConfirmButton", StringComparison.Ordinal) || id == "ConfirmButton" || id == "DoneButton";
+                bool cancel = !done && (bn.EndsWith("CancelButton", StringComparison.Ordinal) || id == "CancelButton");
+                bool reset = !done && !cancel && (bn.IndexOf("Reset", StringComparison.Ordinal) >= 0 || id == "ResetButton");
+                if (!done && !cancel && !reset) continue;
+                var b = c.Own(bw);
+                if (b == null) continue;
+                if (done) BarPlate(b, mainN, mainH, mainP, dis);
+                else if (cancel) BarPlate(b, canN, canH, canP, dis);
+                else if (med != null) BarPlate(b, med, med, med, med);
+                for (int k = 0; k < bw.ChildCount; k++)
+                {
+                    var tw = bw.GetChild(k) as BrushWidget;
+                    if (tw == null || !(tw is TextWidget || tw is RichTextWidget)) continue;
+                    var tb = c.Own(tw);
+                    if (tb == null) continue;
+                    Scr624Ctx.Ink(tb, done ? Ink624.Text : Ink624.Light);   // grawer na mosiadzu / jasny napis na skorze
+                }
+                c.RemoveBg("done_seal" + i);   // 299r2 - pieczec przy Done (R2-62: bez pieczeci przyklejonej do tekstu)
+            }
+            _barB.Clear();
+            if (c.ParentAtBottom(close) && c.Orig(close, F624.MB) < CloseLiftB) c.Put(close, F624.MB, Math.Max(close.MarginBottom, CloseLiftB));
+            return true;
+        }
+
+        /// <summary>Plakietka pasa akcji: warstwa "Default" z obrazkiem wedlug stanu, inne warstwy gry ukryte (jak plakietki krolestwa); tylko WLASNY klon.</summary>
+        private static void BarPlate(Brush b, Sprite n, Sprite h, Sprite p, Sprite dis)
+        {
+            if (b == null || n == null) return;
+            foreach (var l in b.Layers) BarLayer(l, l != null && l.Name == "Default", n);
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                Sprite s = n;
+                switch (st.Name)
+                {
+                    case "Hovered": s = h ?? n; break;
+                    case "Pressed": s = p ?? n; break;
+                    case "Selected": s = h ?? n; break;
+                    case "Disabled": s = dis ?? n; break;
+                }
+                foreach (var l in st.GetLayers()) BarLayer(l, l != null && l.Name == "Default", s);
+            }
+            Scr624Ctx.ZeroOffsets(b);
+        }
+
+        private static void BarLayer(IBrushLayerData l, bool keep, Sprite s)
+        {
+            if (l == null) return;
+            if (!keep)
+            {
+                if (!l.IsHidden) l.IsHidden = true;
+                if (l.AlphaFactor != 0f) l.AlphaFactor = 0f;
+                return;
+            }
+            if (!ReferenceEquals(l.Sprite, s)) l.Sprite = s;
+            if (l.IsHidden) l.IsHidden = false;
+            if (l.AlphaFactor != 1f) l.AlphaFactor = 1f;
+            if (l.ColorFactor != 1f) l.ColorFactor = 1f;
+            if (l.SaturationFactor != 0f) l.SaturationFactor = 0f;
+            if (l.ValueFactor != 0f) l.ValueFactor = 0f;
+            if (l.HueFactor != 0f) l.HueFactor = 0f;
+            if (l.Color != TaleWorlds.Library.Color.White) l.Color = TaleWorlds.Library.Color.White;
+        }
+
+        // ------------------------------------------------------------ 299r3 (R2-62): pasek mapy schowany na pelnych ekranach 624 w stylu B
+
+        private static Widget _barRoot;
+        private static bool _barHidden, _barHideLogged;
+        private static System.Reflection.FieldInfo _fGlobal624;
+        private static bool _globalTried624;
+
+        /// <summary>299r3 (R2-62: pod ekranami pelnymi widac dolna nawigacje 623 ucieta przy x=0 i stary pasek liczb): na ekranach 624 w stylu B warstwa
+        /// paska mapy gry (GauntletMapBarGlobalLayer - nawigacja, zegar, panel liczb) schowana (korzen IsVisible), po zejsciu z ekranu / Off / koncu gry -
+        /// z powrotem. Ekrany przelacza sie klawiszami (I, C, P, L, K, J, N) jak dotad. Wylacznik: wyglad ekranow 624 Off albo styl paska inny niz B.</summary>
+        private static void BarHide624(bool hide)
+        {
+            try
+            {
+                if (!hide)
+                {
+                    if (_barHidden && _barRoot != null && !_barRoot.IsVisible) _barRoot.IsVisible = true;
+                    _barHidden = false;
+                    return;
+                }
+                var r = BarRoot624();
+                if (r == null) return;
+                if (!ReferenceEquals(r, _barRoot))
+                {
+                    if (_barHidden && _barRoot != null && !_barRoot.IsVisible) _barRoot.IsVisible = true;
+                    _barRoot = r;
+                }
+                if (r.IsVisible) r.IsVisible = false;
+                _barHidden = true;
+                if (!_barHideLogged) { _barHideLogged = true; Log.Info(P + "299r3: pelny ekran w stylu B - pasek mapy gry schowany (nawigacja, zegar, liczby), wraca po zejsciu z ekranu."); }
+            }
+            catch (Exception e) { Stumble("BarHide624", e); }
+        }
+
+        private static Widget BarRoot624()
+        {
+            if (!_globalTried624)
+            {
+                _globalTried624 = true;
+                _fGlobal624 = typeof(ScreenManager).GetField("_globalLayers", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            }
+            if (_fGlobal624 == null) return null;
+            var list = _fGlobal624.GetValue(null) as System.Collections.IEnumerable;
+            if (list == null) return null;
+            foreach (var o in list)
+            {
+                var gl = o as GlobalLayer;
+                if (gl == null) continue;
+                bool bar = false;
+                for (var t = gl.GetType(); t != null && !bar; t = t.BaseType) bar = t.Name == "GauntletMapBarGlobalLayer";
+                if (!bar) continue;
+                var layer = gl.Layer as GauntletLayer;
+                return layer != null && layer.UIContext != null ? layer.UIContext.Root : null;
+            }
+            return null;
         }
 
         internal const float CloseLiftB = 16f;   // 299r1: Done B min. 16 j. nad dolna krawedzia ekranu (gra: przycisk dotyka krawedzi, na zdjeciu uciety)
