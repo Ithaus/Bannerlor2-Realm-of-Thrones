@@ -27,6 +27,10 @@ namespace Armoury
         private static bool _pairFirstLeft623;
         private static int _pairAt623, _pairWait623;
         private static readonly Steady623 _menuDrawn623 = new Steady623();   // 623u: zdjecie po wyrenderowaniu ukladu karty
+        // 299r3 (R2-71 "brak -off dla karta5-menu-*"): trzecie zdjecie pary - pierwszy uklad, warstwa globalna wylaczona (GlobalSkin299(0))
+        internal static string _menuOff623;
+        private static bool _menuOffLeft623;
+        private static int _menuOffAt623;
 
         /// <summary>623u: klucz stanu ekranu dla zdjecia karty menu - menu, uklad, polozenie, karta nad menu, nakladka chwilowo bez stylu (zdjecie 623p -off).</summary>
         private static string MenuShotKey623(string menu, bool left, bool ready)
@@ -44,6 +48,7 @@ namespace Armoury
             {
                 if (string.IsNullOrEmpty(menu) || menu == CampMenuCard619.MenuId) return;
                 if (!ShotWanted()) return;
+                if (_menuOff623 != null) { MenuOffStep623(menu); return; }
                 if (_pairMenu623 != null) { PairStep623(menu); return; }
                 if (_menuShot622.Contains(menu)) return;
                 if (!string.Equals(_menuSeen622, menu, StringComparison.Ordinal)) { _menuSeen622 = menu; _menuSeenAt622 = Environment.TickCount; return; }
@@ -55,6 +60,8 @@ namespace Armoury
                 if (Card5.IsOpen || Card5Ask.AnyActive()) return;   // inna karta nad menu - zdjecie pozniej
                 if (_goraOffKind623 != null) return;   // 623u: nakladka chwilowo bez stylu (zdjecie 623p -off) - zdjecie karty po powrocie stylu
                 if (!ready || !drawn) return;
+                if (_gs299Owners > 0) return;   // 299r3: warstwa globalna chwilowo wylaczona przez inne zdjecie (widok 299) - zdjecie w stylu pozniej
+                if (!Prime299("k|" + menu)) return;   // 299r3 (R2-70): czysta klatka - kursor, dymki gry nad karta, logi, zwoje
                 _menuShot622.Add(menu);
                 Log.Info(P + "zdjecie karty menu (623a, uklad " + Placement623(left) + ")" + _menuDrawn623.Note + " - " + menu + ": " + Shot("karta5-menu-" + Placement623(left) + "-" + menu) + ".");
                 _pairMenu623 = menu; _pairFirstLeft623 = left; _pairAt623 = Environment.TickCount;
@@ -87,8 +94,48 @@ namespace Armoury
                 if (el > 9000) { Log.Info(P + "karta menu (623a) - " + menu + ": drugi uklad nie narysowany w 9 s (karta nad menu, zdjecie nakladki albo dlugie klatki) - bez drugiego zdjecia."); EndPair623(); }
                 return;
             }
+            if (_gs299Owners > 0) return;
+            if (!Prime299("kp|" + menu)) return;   // 299r3 (R2-70): czysta klatka
             Log.Info(P + "zdjecie karty menu (623a, uklad " + Placement623(left) + ")" + _menuDrawn623.Note + " - " + menu + ": " + Shot("karta5-menu-" + Placement623(left) + "-" + menu) + ".");
             EndPair623();
+            // 299r3 (R2-71): -off w pierwszym ukladzie (uklad z klucza wraca po EndPair623), ten sam stan menu
+            if (Off299)
+            {
+                _menuOff623 = menu; _menuOffLeft623 = _pairFirstLeft623; _menuOffAt623 = Environment.TickCount;
+                _menuDrawn623.Reset();
+                GlobalSkin299(0);
+            }
+        }
+
+        /// <summary>299r3: zdjecie -off karty menu - pierwszy uklad, warstwa globalna wylaczona; po 1,2 s, wyrenderowaniu i czystej klatce; zmiana menu
+        /// albo 9 s bez tego - bez zdjecia (linia w logu), warstwa jak w MCM.</summary>
+        private static void MenuOffStep623(string menu)
+        {
+            int el = unchecked(Environment.TickCount - _menuOffAt623);
+            if (!string.Equals(menu, _menuOff623, StringComparison.Ordinal))
+            {
+                Log.Info(P + "karta menu (299r3) - " + _menuOff623 + ": zdjecie -off przepadlo (menu zmienione na " + menu + ").");
+                EndMenuOff623();
+                return;
+            }
+            bool ready;
+            bool left = CampMenuCard619.PlacedLeft(out ready);
+            bool drawn = _menuDrawn623.Drawn(MenuShotKey623(menu, left, ready) + "|off");
+            if (!ready || left != _menuOffLeft623 || el < 1200 || !drawn || Card5.IsOpen || Card5Ask.AnyActive() || _goraOffKind623 != null)
+            {
+                if (el > 9000) { Log.Info(P + "karta menu (299r3) - " + menu + ": stan -off nie stanal w 9 s - bez zdjecia -off."); EndMenuOff623(); }
+                return;
+            }
+            if (!Prime299("ko|" + menu)) return;
+            Log.Info(P + "zdjecie karty menu -off (299r3, uklad " + Placement623(left) + ", warstwa globalna wylaczona)" + _menuDrawn623.Note + " - " + menu + ": " + Shot("karta5-menu-" + Placement623(left) + "-" + menu + "-off") + ".");
+            EndMenuOff623();
+        }
+
+        private static void EndMenuOff623()
+        {
+            if (_menuOff623 == null) return;
+            _menuOff623 = null;
+            GlobalSkin299(-1);
         }
 
         private static void EndPair623()
@@ -100,6 +147,7 @@ namespace Armoury
         /// <summary>623a: karta zdjeta w trakcie pary zdjec (CampMenuCard619.Drop) - uklad juz wrocil do klucza, para przepada.</summary>
         internal static void MenuCardGone623()
         {
+            if (_menuOff623 != null) { Log.Info(P + "karta menu (299r3) - " + _menuOff623 + ": karta zdjeta przed zdjeciem -off."); EndMenuOff623(); }
             if (_pairMenu623 == null) return;
             Log.Info(P + "karta menu (623a) - " + _pairMenu623 + ": karta zdjeta przed drugim zdjeciem.");
             _pairMenu623 = null;
@@ -111,7 +159,8 @@ namespace Armoury
             if (_shotStage == 121)
             {
                 // 623a: czekamy na pare zdjec z ticku widoku menu (recenzja 623u: najwyzej 20 s - zdjecie -off nakladki do 9 s, potem para do 2 x 9 s)
-                if ((_pairMenu623 != null || (menu != null && !_menuShot622.Contains(menu))) && ++_pairWait623 < 40) { _shotAt = _shotClock + 0.5f; return; }
+                if ((_pairMenu623 != null || _menuOff623 != null || (menu != null && !_menuShot622.Contains(menu))) && ++_pairWait623 < 40) { _shotAt = _shotClock + 0.5f; return; }
+                EndMenuOff623();
                 if (_pairMenu623 != null) { Log.Info(P + "karta menu (623a) - para zdjec nie skonczona w 20 s."); EndPair623(); }
                 _shotStage = 99; _shotAt = _shotClock + 1.0f;
                 return;

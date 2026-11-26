@@ -21,7 +21,9 @@ namespace Armoury
         static partial void ScrExtraInventory624(int step, ref string shot, ref float wait)
         {
             if (step == 0) _invStep624 = 0;
-            while (_invStep624 < 3)
+            // 299r3 (R2-69): -styl3 wylaczone z serii - pasek stylu 3 to stary wyglad (warstwa B na nim nie dziala, zdjecie bez wartosci);
+            // style paska do wyboru to 6-9 (zdjecia pasek623-6..9)
+            while (_invStep624 < 2)
             {
                 int s = _invStep624++;
                 if (s == 0)

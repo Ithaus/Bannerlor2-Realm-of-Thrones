@@ -92,6 +92,7 @@ namespace Armoury
         private static MethodInfo _gs299Method;
         private static MemberInfo _gs299Member;
         private static bool _gs299Changed;
+        private static int _gs299Owners;
         private static string _gs299Note = "";
 
         /// <summary>Opis przelacznika warstwy globalnej (do logu); null - nie ma (zdjecia -off pomijane).</summary>
@@ -132,6 +133,13 @@ namespace Armoury
         internal static void GlobalSkin299(int mode)
         {
             if (GlobalSkin299Find() == null) return;
+            // 299r3 (R2-71): licznik wlascicieli - para -off karty menu (Menu622) i widoku/misji nie cofaja sobie nawzajem warstwy w trakcie zdjecia
+            if (mode >= 0) { if (++_gs299Owners > 1) return; }
+            else
+            {
+                if (_gs299Owners > 0) _gs299Owners--;
+                if (_gs299Owners > 0) return;
+            }
             if (mode < 0 && !_gs299Changed) return;
             try
             {
@@ -143,6 +151,15 @@ namespace Armoury
                 Log.Info(P299 + "warstwa globalna " + (mode >= 0 ? "WYLACZONA na zdjecie -off" : "z powrotem jak w MCM") + " (" + _gs299Note + ").");
             }
             catch (Exception e) { Stumble("GlobalSkin299", e); }
+        }
+
+        /// <summary>299r3: koniec gry - licznik wlascicieli od zera i warstwa jak w MCM (gdy byla zmieniona).</summary>
+        internal static void GlobalSkin299Reset()
+        {
+            if (_gs299Owners <= 0 && !_gs299Changed) return;
+            _gs299Owners = 1;
+            GlobalSkin299(-1);
+            _gs299Owners = 0;
         }
 
         // ------------------------------------------------------------ miekki limit biegu CrashScribe

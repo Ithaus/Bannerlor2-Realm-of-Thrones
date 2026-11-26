@@ -29,6 +29,25 @@ namespace Armoury
         private static Hero _v299Lord;
         private static object _v299Obj;      // okno cudzego moda otwarte do zdjecia (Diplomacy, ROT)
         private static object _v299Notice;   // probne powiadomienie mapy
+        private static int _v299NoticeTries;
+
+        /// <summary>299r3: pozycja probnego powiadomienia w kolumnie powiadomien mapy (MapNotificationVM.NotificationItems, Data == nasze); null - jeszcze nie ma.</summary>
+        private static object NoticeItem299()
+        {
+            var n = _v299Notice;
+            var ms = MapScreen.Instance;
+            if (n == null || ms == null) return null;
+            var views = RGet299(RGet299(ms, "_mapViewsContainer"), "MapViews") as System.Collections.IEnumerable;
+            if (views == null) return null;
+            foreach (var mv in views)
+            {
+                var ds = mv != null ? RGet299(mv, "_dataSource") : null;
+                var items = ds != null ? RGet299(ds, "NotificationItems") as System.Collections.IEnumerable : null;
+                if (items == null) continue;
+                foreach (var it in items) if (it != null && ReferenceEquals(RGet299(it, "Data"), n)) return it;
+            }
+            return null;
+        }
         private static int _v299Step;
 
         private static GameStateManager Gsm299 { get { return Game.Current != null ? Game.Current.GameStateManager : null; } }
@@ -141,7 +160,16 @@ namespace Armoury
             return true;
         }
 
-        private static string _bk299Why;   // powod "nie gotowe" ostatniego BkShown299 (do linii POMINIETE)
+        private static string _bk299Why;
+
+        /// <summary>299r3: ViewModel otwartego okna BK (UIManager.Instance.mapView.VM).</summary>
+        private static object BkVm299()
+        {
+            var t = RType299("BannerKings.UI.UIManager");
+            var inst = t != null ? RGet299(t, "Instance") : null;
+            var mv = inst != null ? RGet299(inst, "mapView") : null;
+            return mv != null ? RGet299(mv, "VM") : null;
+        }   // powod "nie gotowe" ostatniego BkShown299 (do linii POMINIETE)
         private static bool _v299Barter;   // 299r2: barter otwarty przez widok rozmowy (Close tylko wtedy)
 
         /// <summary>299r2: BK z EnableReligion = false laduje ReligionPopup bez VM (pusty) - wtedy POMINIETE z powodem zamiast "nie stanal".</summary>
@@ -272,6 +300,54 @@ namespace Armoury
             return r;
         }
 
+        private static double _bee299Day = -1;
+
+        /// <summary>299r3: miasta sledzone przez BetterEconomy (EconomySaveBehavior.Instance.AllPopulation - wpisy miast); -1 - brak moda.</summary>
+        private static int BeeTowns299()
+        {
+            var t = RType299("BetterEconomy.Behaviors.EconomySaveBehavior");
+            var inst = t != null ? RGet299(t, "Instance") : null;
+            if (inst == null) return -1;
+            bool ok;
+            var all = RCall299(inst, "AllPopulation", out ok) as System.Collections.IEnumerable;
+            if (all == null) return 0;
+            int n = 0;
+            foreach (var kv in all)
+            {
+                var id = RGet299(kv, "Key") as string;
+                var st = id != null ? Settlement.Find(id) : null;
+                if (st != null && st.IsTown) n++;
+            }
+            return n;
+        }
+
+        /// <summary>299r3: warunek otwarcia ksiegi BEE - doba gry od pierwszego sprawdzenia i sledzone miasta; do tego czas plynie (mapa, druzyna stoi).</summary>
+        private static bool BeeReady299()
+        {
+            double now = CampaignTime.Now.ToDays;
+            if (_bee299Day < 0) _bee299Day = now;
+            int towns = BeeTowns299();
+            if (towns < 0) return true;   // brak moda - Open powie
+            if (towns > 0 && now - _bee299Day >= 1.0) { Log.Info(P299 + "bee-ksiega: sledzonych miast " + towns + ", doba gry minela - otwarcie."); return true; }
+            try
+            {
+                var mp = MobileParty.MainParty;
+                // spotkanie albo bitwa w trakcie czekania - czas STOP i otwarcie od razu (Open/Ready powiedza, czy ksiega ma wiersze)
+                if (mp == null || mp.MapEvent != null || mp.SiegeEvent != null || TaleWorlds.CampaignSystem.Encounters.PlayerEncounter.Current != null)
+                {
+                    StopTime299();
+                    Log.Info(P299 + "bee-ksiega: spotkanie albo bitwa w trakcie czekania na dobe - czas STOP, otwarcie teraz.");
+                    return true;
+                }
+                if (mp.CurrentSettlement == null) mp.SetMoveModeHold();
+                var gsm = Gsm299;
+                if (gsm != null && gsm.ActiveState is MapState && Campaign.Current.TimeControlMode != CampaignTimeControlMode.UnstoppableFastForward)
+                    Campaign.Current.TimeControlMode = CampaignTimeControlMode.UnstoppableFastForward;
+            }
+            catch (Exception e) { Stumble("BeeReady299 czas", e); }
+            return false;
+        }
+
         // ------------------------------------------------------------ spis
 
         private static List<View299> Views299()
@@ -327,15 +403,26 @@ namespace Armoury
                 var b = Clan.PlayerClan != null && Clan.PlayerClan.Kingdom != null ? (IFaction)Clan.PlayerClan.Kingdom : OtherKingdom299(true);
                 if (a == null || b == null || a == b) return "brak dwoch krolestw do probnego powiadomienia";
                 var n = new TaleWorlds.CampaignSystem.MapNotificationTypes.PeaceMapNotification(a, b, new TextObject("{=!}Envoys speak of peace."));
-                Campaign.Current.CampaignInformationManager.NewMapNoticeAdded(n);
                 _v299Notice = n;
+                _v299NoticeTries = 0;
+                Campaign.Current.CampaignInformationManager.NewMapNoticeAdded(n);
                 return null;
             }, () =>
             {
+                var it = NoticeItem299();
+                if (it != null) RCallOk299(it, "ExecuteSetUnfocused");
                 var n = _v299Notice as InformationData;
                 _v299Notice = null;
                 if (n != null) MBInformationManager.MapNoticeRemoved(n);
-            }, 2.0f));
+            }, 2.5f, () =>
+            {
+                // 299r3 (R2-69 "kampania-powiadomienie bez powiadomienia"): zdjecie dopiero, gdy probne powiadomienie jest w kolumnie (MapNotificationVM)
+                // i jest wskazane (opis widoczny jak po najechaniu - ExecuteSetFocused)
+                var it = NoticeItem299();
+                if (it == null) return false;
+                if (!Equals(RGet299(it, "IsFocused"), true)) RCallOk299(it, "ExecuteSetFocused");
+                return Equals(RGet299(it, "IsFocused"), true) || _v299NoticeTries++ > 8;
+            }));
 
             // okienka gry - autotest CrashScribe odpowiada na nie po 1 s, wiec zdjecie szybkie (Quick)
             l.Add(V299("okienko", "tak-nie", null, () =>
@@ -526,20 +613,37 @@ namespace Armoury
                 if (RType299("BannerKings.UI.UIManager") == null) return "brak BannerKings";
                 return PushState299<ClanState>();
             }, () => PopIf299("ClanState"), 2.5f, () => ActiveName299() == "ClanState" && ClanVm624() != null);
-            foreach (var t in new[] { new[] { "dwor", "SelectCourt", "CourtSelected" }, new[] { "domena", "SelectDemesne", "DemesneSelected" } })
+            v.Extras.Add(new Extra299
             {
-                string cmd = t[1], prop = t[2];
-                v.Extras.Add(new Extra299
+                Name = "dwor", Wait = 1.5f, Act = () =>
                 {
-                    Name = t[0], Wait = 1.5f, Act = () =>
-                    {
-                        var vm = ScreenVm299();
-                        if (vm == null || ActiveName299() != "ClanState") return "brak VM ekranu rodu";
-                        vm.ExecuteCommand(cmd, new object[0]);
-                        return null;
-                    }, Ready = () => VmFlag299(ScreenVm299(), prop) != false
-                });
-            }
+                    var vm = ScreenVm299();
+                    if (vm == null || ActiveName299() != "ClanState") return "brak VM ekranu rodu";
+                    vm.ExecuteCommand("SelectCourt", new object[0]);
+                    return null;
+                }, Ready = () => VmFlag299(ScreenVm299(), "CourtSelected") != false
+            });
+            // 299r3 (R2-72 "bk-rod-domena: zadna zakladka nie wybrana"): zakladka BK Demesne w tej wersji BK nie ma przycisku (SelectDemesne zostawia
+            // pusty ekran) - domena rodu to zakladka Fiefs (SetSelectedCategory(2), jak klikniecie); zdjecie, gdy lista lenn ma wiersze
+            v.Extras.Add(new Extra299
+            {
+                Name = "domena", Wait = 1.5f, Act = () =>
+                {
+                    var vm = ClanVm624();
+                    if (vm == null || ActiveName299() != "ClanState") return "brak VM ekranu rodu";
+                    var pc = Clan.PlayerClan;
+                    if (pc == null || pc.Fiefs == null || pc.Fiefs.Count == 0) return "rod gracza bez lenn (zakladka Fiefs pusta)";
+                    return ClanCategory624(vm, 2) ? null : "brak ClanManagementVM.SetSelectedCategory";
+                }, Ready = () =>
+                {
+                    var vm = ClanVm624();
+                    if (vm == null || !Equals(RGet299(vm, "IsFiefsSelected"), true)) return false;
+                    var f = RGet299(vm, "ClanFiefs");
+                    int rows = 0;
+                    foreach (var ln in new[] { "Settlements", "Castles" }) { var c = f != null ? RGet299(f, ln) as System.Collections.ICollection : null; if (c != null) rows += c.Count; }
+                    return rows > 0;
+                }
+            });
             l.Add(v);
             // BK - przyciski Banner Kings w ekranie postaci (CharacterDeveloperMixin: OpenEducation, OpenFaith; zamkniecie CloseEducation/CloseFaith)
             v = V299("bk", "postac", null, () =>
@@ -612,13 +716,25 @@ namespace Armoury
             }, DiploClose299, 2.0f, DiploShown299));
 
             // BetterEconomy - ksiega gospodarki (to samo co skrot Ctrl+Shift+M)
-            l.Add(V299("bee", "ksiega", null, () =>
+            v = V299("bee", "ksiega", null, () =>
             {
                 var t = RType299("BetterEconomy.UI.Gauntlet.LedgerScreen");
                 if (t == null) return "brak BetterEconomy (LedgerScreen)";
+                if (BeeTowns299() == 0) return "BetterEconomy nie sledzi jeszcze zadnego miasta (0 towns tracked) mimo doby gry";
                 return RCallOk299(t, "Open") ? null : "brak LedgerScreen.Open";
             }, () => { var t = RType299("BetterEconomy.UI.Gauntlet.LedgerScreen"); if (t != null && Equals(RGet299(t, "IsOpen"), true)) RCallOk299(t, "Close"); },
-                2.5f, () => { var t = RType299("BetterEconomy.UI.Gauntlet.LedgerScreen"); return t != null && Equals(RGet299(t, "IsOpen"), true); }));
+                2.5f, () =>
+                {
+                    var t = RType299("BetterEconomy.UI.Gauntlet.LedgerScreen");
+                    if (t == null || !Equals(RGet299(t, "IsOpen"), true)) return false;
+                    var rows = RGet299(RGet299(t, "_vm"), "_allRows") as System.Collections.ICollection;
+                    return rows == null || rows.Count > 0;   // 299r3 (R2-72): ksiega z wierszami miast
+                });
+            // 299r3 (R2-72 "bee-ksiega: 0 towns tracked"): ksiega po co najmniej 1 dobie gry ze sledzonymi miastami - przed otwarciem czas plynie (druzyna stoi),
+            // az BetterEconomy ma ludnosc miast i minela doba od startu widokow (najwyzej 75 s)
+            v.Before = BeeReady299;
+            v.BeforeMax = 75f;
+            l.Add(v);
 
             // ROT - lista wojen fabularnych (wlasna warstwa ROT, autotest jej nie zamyka) i okno wydarzenia ROT (EventScreen; autotest klika po 1,5 s - Quick)
             l.Add(V299("rot", "wojny-fabularne", null, () =>
@@ -737,11 +853,22 @@ namespace Armoury
                 return null;
             }, () => { if (ActiveName299() == "PartyState") PartyScreenHelper.CloseScreen(false, true); }, 2.5f, () => ActiveName299() == "PartyState"));
 
-            foreach (var t in new[] { new[] { "populacja", "population" }, new[] { "tytuly", "titles" }, new[] { "kultury", "cultures" }, new[] { "religie", "religions" }, new[] { "gildia", "guild" } })
+            foreach (var t in new[] { new[] { "populacja", "population" }, new[] { "tytuly", "titles" }, new[] { "kultury", "cultures" }, new[] { "religie", "religions" } })
             {
                 string id = t[1];
                 l.Add(V299("bk", t[0], "town", () => id == "religions" && BkReligionOff299() ? "religie wylaczone w opcjach Banner Kings (EnableReligion)" : BkWindow299(id), () => CloseBk624(), 2.5f, BkShown299));
             }
+            // 299r3 (R2-69 "bk-gildia = bk-populacja"): BK nie ma osobnego okna gildii - "guild" (opcja menu Manage guild) laduje PopulationWindow
+            // (BannerKingsMapView.GetVM: default). Gildia, merkantylizm i dochody cechow sa na zakladce Economy tego okna - zdjecie z ta zakladka
+            // (PopulationVM.SetSelectedCategory(1)), gdy IsEconomySelected
+            l.Add(V299("bk", "gildia", "town", () =>
+            {
+                string r = BkWindow299("guild");
+                if (r != null) return r;
+                var vm = BkVm299();
+                if (vm == null) return "brak VM okna BK";
+                return RCallOk299(vm, "SetSelectedCategory", 1) ? null : "brak PopulationVM.SetSelectedCategory (okno inne niz ludnosc)";
+            }, () => CloseBk624(), 2.5f, () => BkShown299() && Equals(RGet299(BkVm299(), "IsEconomySelected"), true)));
             l.Add(V299("port", "handel", "town", () =>
             {
                 var st = Settlement.CurrentSettlement;
@@ -761,6 +888,32 @@ namespace Armoury
             }, () => PopIf299("PortState"), 3.0f, () => ActiveName299() == "PortState"));
             l.Add(V299("osada", "port-menu", "town", () => Go624("port_menu") ? null : "menu port_menu nie weszlo (miasto bez portu albo brak NavalDLC; teraz " + (Cur624() ?? "-") + ")", () => Go624("town"), 2.0f));
             l.Add(V299("osada", "lochy", "town", () => Go624("town_keep_dungeon") ? null : "menu town_keep_dungeon nie weszlo (teraz " + (Cur624() ?? "-") + ")", () => Go624("town"), 2.0f));
+
+            // 299r3 (R2-69 "arena-hud/-opcje brak kroku", "scena-esc / scena-hud-off pominiete"): misje otwierane przez widok - town_arena -> Practice fight
+            // i town_backstreet -> Visit the tavern w miescie bez turnieju; autotest CrashScribe zostaje wstrzymany, zdjecia robi Mission299
+            // (arena-hud, -rbm-status, -esc, -opcje, -zabici; scena-rozmowa, -hud, -rbm-status, -esc, -opcje - z parami -off), potem wyjscie z misji
+            v = V299("misja", "arena", "town-arena", () =>
+            {
+                if (Mission.Current != null) return "inna misja w toku";
+                if (!Go624("town_arena")) return "menu town_arena nie weszlo (teraz " + (Cur624() ?? "-") + ")";
+                MisStart299("arena");
+                string r = ClickOption299("mno_enter_practice_fight");
+                if (r != null) { _v299Mis = null; _v299MisWant = false; }
+                return r;
+            }, () => Go624("town"), 25f, () => _v299MisSeen && Mission.Current == null);
+            v.NoShot = true; v.NoOff = true;
+            l.Add(v);
+            v = V299("misja", "karczma", "town-arena", () =>
+            {
+                if (Mission.Current != null) return "inna misja w toku";
+                if (!Go624("town_backstreet")) return "menu town_backstreet nie weszlo (teraz " + (Cur624() ?? "-") + ")";
+                MisStart299("scena");
+                string r = ClickOption299("town_tavern");
+                if (r != null) { _v299Mis = null; _v299MisWant = false; }
+                return r;
+            }, () => Go624("town"), 25f, () => _v299MisSeen && Mission.Current == null);
+            v.NoShot = true; v.NoOff = true;
+            l.Add(v);
 
             // ============================================================ ZAMEK, WIES, KRYJOWKA
             l.Add(V299("osada", "zamek", "castle", () => Go624("castle") ? null : "menu castle nie weszlo", null, 2.0f));

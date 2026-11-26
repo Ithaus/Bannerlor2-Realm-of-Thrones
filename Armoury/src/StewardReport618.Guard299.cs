@@ -377,14 +377,10 @@ namespace Armoury
 
         /// <summary>299r1 recenzja (8): przygotowanie zdjecia - komunikaty wyczyszczone, kursor w rogu, dymek zgaszony, a zdjecie w NASTEPNYM kroku.
         /// true - przygotowane wczesniej dla tego klucza (rob zdjecie teraz); false - wlasnie przygotowane (wolajacy wraca za 0,1 s).</summary>
-        internal static bool Prime299(string key, bool mouse = true)
+        internal static bool Prime299(string key, bool mouse = true, bool quick = false, bool tips = false)
         {
-            if (_prime299 == key) { _prime299 = null; return true; }
-            _prime299 = key;
-            ClearMsgs299();
-            if (mouse) MouseAway299();
-            else { try { InformationManager.HideTooltip(); } catch { } }
-            return false;
+            // 299r3 (R2-70): bramka czystej klatki (StewardReport618.Clean299.cs) - komunikaty, zwoje, dymki i portrety sprawdzane do skutku (zapas 3 s)
+            return Clean299(key, mouse, quick, tips);
         }
         private static string _prime299;
 
@@ -392,6 +388,8 @@ namespace Armoury
         internal static void ClearMsgs299()
         {
             try { InformationManager.ClearAllMessages(); } catch (Exception e) { Stumble("ClearMsgs299", e); }
+            // 299r3 (R2-70): takze zwoj szybkiej informacji (poza zdjeciem samej szybkiej informacji)
+            if (!KeepQuick299) { try { TaleWorlds.Core.MBInformationManager.ClearQuickInformations(); } catch { } }
         }
 
         /// <summary>ViewModel ekranu na wierzchu: pole/wlasciwosc _dataSource albo DataSource (ekran krolestwa gry ma DataSource).</summary>

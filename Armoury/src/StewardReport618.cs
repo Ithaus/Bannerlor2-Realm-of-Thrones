@@ -377,6 +377,9 @@ namespace Armoury
             if (_shotAcc < 0.25f) return;
             float step = _shotAcc;
             _shotAcc = 0f;
+            // 299r3 (R2-70): w trakcie lancucha zdjec (poza dziennikiem 623i - linie probne - i widokami 299 z wlasna bramka) logi modow i zwoje
+            // czyszczone co krok (0,25 s) - nie dorastaja do zdjec kart, ktore nie maja bramki czystej klatki
+            if (_shotStage > 0 && _shotStage != 99 && !(_shotStage >= 160 && _shotStage < 170) && !(_shotStage >= 240 && _shotStage < 250) && Mission.Current == null) ClearMsgs299();
             try { ShotStep(step); }
             catch (Exception e)
             {
@@ -395,6 +398,8 @@ namespace Armoury
             string name = "raport618-" + kind + "-" + DateTime.Now.ToString("HHmmss", Inv) + ".png";
             if (clearMsgs) ClearMsgs299();   // 299r2: bez czyszczenia dla zdjec dziennika (623i) - czyszczenie kasowalo linie probne, dziennik byl pusty; 299r1 recenzja (7, A4): komunikaty (logi modow, kampanii) nie na zdjeciu - takze lancuch 624, karty, 623p, karta5
             TaleWorlds.Engine.Utilities.TakeScreenshot(Path.Combine(dir, name).Replace('\\', '/'));
+            ShotPath299(kind, Path.Combine(dir, name));   // 299r3: pelna sciezka do porownania zdjec (druzyna-przewinieta)
+            CursorAfterShot299();                         // 299r3 (R2-70): kursor ukryty na czas zdjecia wraca 3 klatki pozniej
             return "zdjecia\\raport618\\" + name;
         }
 
