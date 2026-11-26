@@ -70,24 +70,39 @@ namespace Armoury
             }
         }
 
+        // 299r4 recenzja (11): poprzednie LatestMouseDown/UpWidget menedzerow zdarzen - z powrotem, gdy ekran postaci zamkniety (inne VM) albo po 20 s
+        private sealed class ChBkPrev624 { public object Em, Down, Up, Root; }
+        private static readonly System.Collections.Generic.List<ChBkPrev624> _chBkPrev624 = new System.Collections.Generic.List<ChBkPrev624>();
+        private static object _chBkVm624;
+        private static long _chBkAt624;
+        private static System.Reflection.PropertyInfo _chBkDown624, _chBkUp624;
+
         /// <summary>299r4: okno Banner Kings ekranu postaci przez polecenie VM (CloseEducation/CloseFaith, potem cmd), z LatestMouseDown/UpWidget
-        /// ustawionymi na ten sam widzet (korzen warstwy) - okno Education nie zamyka sie w nastepnej klatce. null - wyslane; inaczej powod.</summary>
+        /// ustawionymi na ten sam widzet (korzen warstwy) - okno Education nie zamyka sie w nastepnej klatce. Poprzednie wartosci wracaja po zamknieciu
+        /// ekranu postaci (ChBkRestoreFrame624). null - wyslane; inaczej powod.</summary>
         private static string ChBkCommand624(string cmd)
         {
             var vm = ScreenVm299();
             if (vm == null) return "brak VM ekranu postaci";
             try
             {
-                var down = typeof(TaleWorlds.GauntletUI.EventManager).GetProperty("LatestMouseDownWidget", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
-                var up = typeof(TaleWorlds.GauntletUI.EventManager).GetProperty("LatestMouseUpWidget", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+                const System.Reflection.BindingFlags bf = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+                if (_chBkDown624 == null) _chBkDown624 = typeof(TaleWorlds.GauntletUI.EventManager).GetProperty("LatestMouseDownWidget", bf);
+                if (_chBkUp624 == null) _chBkUp624 = typeof(TaleWorlds.GauntletUI.EventManager).GetProperty("LatestMouseUpWidget", bf);
+                var down = _chBkDown624; var up = _chBkUp624;
                 foreach (var r in Roots299())
                 {
                     var em = r.EventManager;
                     if (em == null || down == null || up == null) continue;
                     var sd = down.GetSetMethod(true); var su = up.GetSetMethod(true);
-                    if (sd != null) sd.Invoke(em, new object[] { r });
-                    if (su != null) su.Invoke(em, new object[] { r });
+                    if (sd == null || su == null) continue;
+                    bool known = false;
+                    foreach (var p in _chBkPrev624) if (ReferenceEquals(p.Em, em)) { known = true; break; }
+                    if (!known) _chBkPrev624.Add(new ChBkPrev624 { Em = em, Down = down.GetValue(em, null), Up = up.GetValue(em, null), Root = r });
+                    sd.Invoke(em, new object[] { r });
+                    su.Invoke(em, new object[] { r });
                 }
+                _chBkVm624 = vm; _chBkAt624 = Ms299();
             }
             catch (System.Exception e) { Log.Info(P + "postac (624): nacisniecie przed " + cmd + " - " + e.GetType().Name + "."); }
             try
@@ -97,6 +112,27 @@ namespace Armoury
             }
             catch (System.Exception e) { return "polecenie " + cmd + ": " + e.GetType().Name; }
             return null;
+        }
+
+        /// <summary>Z CleanFrame299: ekran postaci zamkniety (inne VM) albo 20 s od polecenia - LatestMouseDown/UpWidget jak przed poleceniem
+        /// (tylko gdy nadal stoi nasz korzen - nowsze klikniecia gracza zostaja).</summary>
+        private static void ChBkRestoreFrame624()
+        {
+            if (_chBkPrev624.Count == 0) return;
+            object cur = null;
+            try { cur = ScreenVm299(); } catch { }
+            if (ReferenceEquals(cur, _chBkVm624) && Ms299() - _chBkAt624 < 20000) return;
+            try
+            {
+                foreach (var p in _chBkPrev624)
+                {
+                    if (_chBkDown624 != null && ReferenceEquals(_chBkDown624.GetValue(p.Em, null), p.Root)) _chBkDown624.GetSetMethod(true).Invoke(p.Em, new[] { p.Down });
+                    if (_chBkUp624 != null && ReferenceEquals(_chBkUp624.GetValue(p.Em, null), p.Root)) _chBkUp624.GetSetMethod(true).Invoke(p.Em, new[] { p.Up });
+                }
+            }
+            catch (System.Exception e) { Stumble("ChBkRestoreFrame624", e); }
+            _chBkPrev624.Clear();
+            _chBkVm624 = null;
         }
 
         /// <summary>299: zdjecie animacji wejscia ekranu postaci (0,2 s po otwarciu) - wolane z ScreenSkin624 (TickCharacter624), poza krokami bazy.</summary>

@@ -346,27 +346,38 @@ namespace Armoury
         }
 
         private static double _bee299Day = -1;
-        private static int _bee299Tab;
-        private static readonly string[] Bee299Tabs = { "cities", "castles", "caravans", "villages", "lords", "treasury", "development", "tradelog" };
+        private static int _bee299Tab;          // 299r4 recenzja (9): indeks w LedgerVM.Tabs (kolejnosc moda), -1 - zakladka domyslna
+        private static long _bee299TabAt;
+        private static readonly HashSet<string> _bee299Tried = new HashSet<string>(StringComparer.Ordinal);
 
-        /// <summary>299r4 (R3-83): biezaca zakladka ksiegi BEE bez wierszy - wybor nastepnej (LedgerVM.SelectTab); false - czekamy na odswiezenie.</summary>
+        /// <summary>299r4 (R3-83): biezaca zakladka ksiegi BEE bez wierszy - wybor nastepnej z listy moda (LedgerVM.Tabs, klucze z TabVM.Key - bez
+        /// zgadywania nazw), po 0,6 s od poprzedniego wyboru; false - czekamy na odswiezenie albo nie ma juz zakladek.</summary>
         private static bool BeeTab299(object vm)
         {
-            if (vm == null || _bee299Tab >= Bee299Tabs.Length - 1) return false;
-            var tabs = RGet299(vm, "Tabs") as System.Collections.IEnumerable;
-            if (tabs == null) return false;
-            while (++_bee299Tab < Bee299Tabs.Length)
+            if (vm == null) return false;
+            if (_bee299TabAt != 0 && Ms299() - _bee299TabAt < 600) return false;
+            var en = RGet299(vm, "Tabs") as System.Collections.IEnumerable;
+            if (en == null) return false;
+            var tabs = new List<object>();
+            foreach (var t in en) if (t != null) tabs.Add(t);
+            int cur = -1;
+            for (int i = 0; i < tabs.Count; i++) if (Equals(RGet299(tabs[i], "IsSelected"), true)) { cur = i; break; }
+            if (cur < 0) cur = _bee299Tab;
+            string curKey = cur >= 0 && cur < tabs.Count ? (RGet299(tabs[cur], "Key") as string ?? "#" + cur) : "domyslna";
+            _bee299Tried.Add(curKey);
+            for (int i = cur + 1; i < tabs.Count; i++)
             {
-                string key = Bee299Tabs[_bee299Tab];
-                foreach (var tab in tabs)
-                {
-                    if (!string.Equals(RGet299(tab, "Key") as string, key, StringComparison.Ordinal)) continue;
-                    bool ok;
-                    try { RCall299(vm, "SelectTab", out ok, tab); } catch (Exception e) { Stumble("BeeTab299", e); ok = false; }
-                    Log.Info(P299 + "bee-ksiega: zakladka " + Bee299Tabs[_bee299Tab - 1] + " bez wierszy - zakladka " + key + (ok ? "" : " (SelectTab niedostepne)") + ".");
-                    return false;
-                }
+                string key = RGet299(tabs[i], "Key") as string ?? "#" + i;
+                if (_bee299Tried.Contains(key)) continue;
+                bool ok;
+                try { RCall299(vm, "SelectTab", out ok, tabs[i]); } catch (Exception e) { Stumble("BeeTab299", e); ok = false; }
+                _bee299Tab = i; _bee299TabAt = Ms299();
+                _bee299Tried.Add(key);
+                Log.Info(P299 + "bee-ksiega: zakladka " + curKey + " bez wierszy - zakladka " + key + " (" + (i + 1) + "/" + tabs.Count + ")" + (ok ? "" : " (SelectTab niedostepne)") + ".");
+                return false;
             }
+            if (_bee299TabAt >= 0) Log.Info(P299 + "bee-ksiega: zadna z " + tabs.Count + " zakladek nie ma wierszy (sprawdzone: " + string.Join(", ", new List<string>(_bee299Tried).ToArray()) + ").");
+            _bee299TabAt = -1;   // bez kolejnych linii; Ready czeka do limitu widoku
             return false;
         }
 
@@ -804,7 +815,7 @@ namespace Armoury
                 if (t == null) return "brak BetterEconomy (LedgerScreen)";
                 // 299r4 (R3-83): przy Banner Kings BetterEconomy bierze ludnosc miast z BK (BannerKingsAdapter) i nie wypelnia wlasnej listy -
                 // zakladka Cities ma zawsze 0 wierszy; ksiega otwierana mimo to, zakladka z wierszami wybierana w Ready (BeeTab299)
-                _bee299Tab = 0;
+                _bee299Tab = -1; _bee299TabAt = 0; _bee299Tried.Clear();
                 return RCallOk299(t, "Open") ? null : "brak LedgerScreen.Open";
             }, () => { var t = RType299("BetterEconomy.UI.Gauntlet.LedgerScreen"); if (t != null && Equals(RGet299(t, "IsOpen"), true)) RCallOk299(t, "Close"); },
                 2.5f, () =>

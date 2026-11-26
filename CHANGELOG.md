@@ -55404,3 +55404,16 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **R3-83:** menu Esc misji - czekanie do 5 s na 3 przyciski (CrashScribe nie zamyka menu: latka AutotestUi.HandleMissionEscMenu), bez tego bez zdjecia i linia BLAD; scena/arena w biegu B - CrashScribe wstrzymany na kroki zdjec (najwyzej 60 s); scena-rbm-status z dopiskiem; bee-ksiega przy BK bez czekania, zakladka z wierszami (BK = 0 miast w BetterEconomy na zawsze); ekran624-postac-edukacja/-wiara przez polecenie VM z nacisnieciem; zadania-stare - inne zadanie niz na zdjeciu bazy (sprawdzone); bk-gildia -> bk-ekonomia (spis test/zdjecia-299.txt).
 - **R3-85:** okazja-druzyna-loot - bohater w zestawie bojowym na ekrany po bitwie (biegi misja299), zestaw wraca po zamknieciu ekranow.
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+### 299r4-autotest - poprawki po recenzji
+- **Zegar:** wstrzymania CrashScribe (Attack, Esc), okno napisu ReShade, czysta klatka Calm299 i zwoj szybkiej informacji na zegarze Stopwatch (long) / flagach - bez przekrecenia int.MinValue/2 po 12,4 doby pracy komputera (dotad: kazde zdjecie czekaloby 13 s, CrashScribe moglby nigdy nie kliknac Attack).
+- **ReShade (R3-84):** zdjecie widoku 299 z napisem ReShade (przy dobrym ReShade.ini) odrzucane (plik .reshade-odrzucone) i robione jeszcze raz po zniknieciu napisu. Pusty ReShade.ini w katalogu gry nadal do przywrocenia recznie (decyzja Jeffa).
+- **Kontrola (a):** pergamin (cieply jasny kolor) > 60% - alarm tylko bez pary -off albo 15 pp ponad -off; inne kolory jak dotad. Pary -on/-off oceniane niezaleznie od kolejnosci watkow, kolejka par bez kasowania (wylatuje najstarszy), zalegle -on bez -off w podsumowaniu. Pas gorny: 0-16 (alarm) i 0-60 (liczby w logu). Ten sam prog w tools/raport618/kontrola_zdjec.py (zdjecia R3: 48 -> 28 alarmow [a]).
+- **Wstrzymanie Attack:** osobny wpis nakladki 623p i karty menu (zwolnienie jednego nie zwalnia drugiego), limit 30 s liczony od nowa po wygasnieciu.
+- **Czas kampanii:** zatrzymanie czasu na pare 623p / karty menu zapamietuje tryb i oddaje go po parze (zapas 20 s).
+- **Scena/arena:** koniec wstrzymania CrashScribe (do 60 s) zeruje zegary postoju (jak po widokach) - bez falszywej diagnozy zawieszenia.
+- **R3-85:** zestaw bojowy trzymany do konca spotkania (PlayerEncounter) albo do zdjecia okazja-druzyna-loot (zapas 180 s).
+- **Calm299:** bez "zdjecia mimo to" - pasek / dziennik / karta5-pasek POMINIETE z linia BLAD, gdy czysta klatka nie stanie.
+- **bee-ksiega:** zakladki z listy moda (LedgerVM.Tabs, IsSelected) zamiast zgadywanych kluczy; log z prawdziwa nazwa poprzedniej zakladki.
+- **Postac BK:** LatestMouseDown/UpWidget wracaja po zamknieciu ekranu postaci (albo po 20 s).
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.

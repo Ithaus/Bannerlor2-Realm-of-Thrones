@@ -28,7 +28,7 @@ namespace Armoury
                         int st = BarStyles623[_barIdx623], orn = BarOrns623[_barIdx623];
                         string nm = "pasek623-" + (st == 0 ? "off" : st.ToString()) + (orn >= 0 ? "-orn" + orn : "");
                         if (!Calm299("bar|" + nm, true)) { _shotAt = _shotClock + 0.1f; return; }   // 299r4 (R3-80): kursor w neutralnym miejscu, dymek osady zgaszony
-                        Log.Info(P + "zdjecie paska mapy 623c (" + MapBarSkin623.PhotoNote() + "): " + Shot(nm) + ".");
+                        if (CalmSkip299 == null) Log.Info(P + "zdjecie paska mapy 623c (" + MapBarSkin623.PhotoNote() + "): " + Shot(nm) + ".");   // 299r4 recenzja (8): bez spokoju - POMINIETE (linia BLAD w Calm299)
                         _barIdx623++;
                         if (_barIdx623 < BarStyles623.Length)
                         {

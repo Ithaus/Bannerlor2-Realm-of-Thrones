@@ -75,7 +75,8 @@ namespace Armoury
         {
             _goraOffKind623 = null;
             MenuOverlaySkin623.PhotoSkin(-1);
-            CsAttackFree299();   // 299r4: para zrobiona albo przepadla - CrashScribe moze klikac Attack
+            CsAttackFree299("gora623");   // 299r4: para zrobiona albo przepadla - CrashScribe moze klikac Attack (wpis nakladki)
+            PairThaw299("gora623");      // 299r4 recenzja (7): tryb czasu sprzed pary z powrotem
         }
 
         /// <summary>Z MenuOverlaySkin623.AppTick co klatke: kind - rodzaj nakladki (null - brak), applied - nakladka w stylu. Bez flagi - jedno porownanie.</summary>
@@ -124,7 +125,7 @@ namespace Armoury
                     _goraSeen623 = kind; _goraMenu623 = menuNow; _goraSeenAt623 = Environment.TickCount;
                     // 299r3 recenzja (R2-69): spotkanie - CrashScribe wstrzymany na czas pary (bramka 1,5 s + render + czysta klatka, potem -off)
                     if (kind == "spotkanie" && !_goraCs623 && CsHoldShort299()) { _goraCs623 = true; _goraCsAt623 = Environment.TickCount; }
-                    else if (kind == "spotkanie" && !_goraCs623) CsAttackHold299(15000);   // 299r4: etap Battle - krok Attack wstrzymany od razu
+                    else if (kind == "spotkanie" && !_goraCs623) CsAttackHold299("gora623", 15000);   // 299r4: etap Battle - krok Attack wstrzymany od razu
                     return;
                 }
                 bool drawn = _goraDrawn623.Drawn(GoraShotKey623(kind, applied));   // 623u: styl na zdjeciu dopiero po wyrenderowaniu
@@ -139,8 +140,8 @@ namespace Armoury
                 if (_menuOff623 != null || _gs299Owners > 0) return;   // 299r3: karta menu albo widok chwilowo bez warstwy globalnej
                 // 299r4 (R3-82 "gora623p-osada: -off z inna kamera"; R3-83 "brak gora623p-spotkanie"): czas STOP, kamera stoi od 0,6 s; w menu spotkania
                 // CrashScribe (etap Battle - bez wstrzymania krokow) nie klika Attack do konca pary
-                PairFreeze299();
-                if (kind == "spotkanie" && !_goraCs623) CsAttackHold299(15000);
+                PairFreeze299("gora623");
+                if (kind == "spotkanie" && !_goraCs623) CsAttackHold299("gora623", 15000);
                 if (!CamStill299()) return;
                 if (!Prime299("g|" + kind)) return;   // 299r3 (R2-70/71): czysta klatka - logi, zwoje, dymki (Food in the stores), kursor, portrety notabli
                 _goraDone623.Add(kind);
@@ -154,6 +155,7 @@ namespace Armoury
                     _goraDrawn623.Reset();
                     MenuOverlaySkin623.PhotoSkin(0);   // chwilowo wyglad gry (klucz MCM bez zmian)
                 }
+                else { CsAttackFree299("gora623"); PairThaw299("gora623"); }   // 299r4 recenzja (4, 7): bez -off - wstrzymanie i czas od razu wracaja
             }
             catch (Exception e)
             {

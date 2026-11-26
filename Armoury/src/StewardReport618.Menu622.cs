@@ -54,7 +54,7 @@ namespace Armoury
                 if (!string.Equals(_menuSeen622, menu, StringComparison.Ordinal))
                 {
                     _menuSeen622 = menu; _menuSeenAt622 = Environment.TickCount;
-                    if (menu == "encounter") CsAttackHold299(12000);   // 299r4 (R3-82): od pierwszej klatki menu spotkania - CrashScribe klika Attack po 1 s
+                    if (menu == "encounter") CsAttackHold299("menu622", 12000);   // 299r4 (R3-82): od pierwszej klatki menu spotkania - CrashScribe klika Attack po 1 s
                     return;
                 }
                 if (unchecked(Environment.TickCount - _menuSeenAt622) < 1500) return;
@@ -67,8 +67,8 @@ namespace Armoury
                 if (!ready || !drawn) return;
                 if (_gs299Owners > 0) return;   // 299r3: warstwa globalna chwilowo wylaczona przez inne zdjecie (widok 299) - zdjecie w stylu pozniej
                 // 299r4 (R3-82 "-off w innym stanie: liczebnosc, kamera"): czas STOP, CrashScribe nie klika Attack w menu spotkania, kamera stoi
-                PairFreeze299();
-                if (menu == "encounter") CsAttackHold299(12000);
+                PairFreeze299("menu622");
+                if (menu == "encounter") CsAttackHold299("menu622", 12000);
                 if (!CamStill299()) return;
                 if (!Prime299("k|" + menu)) return;   // 299r3 (R2-70): czysta klatka - kursor, dymki gry nad karta, logi, zwoje
                 _menuShot622.Add(menu);
@@ -158,14 +158,15 @@ namespace Armoury
             bool then = _menuOffThenPair623;
             _menuOffThenPair623 = false;
             if (then && pair) MenuPairStart623(menu, _menuOffLeft623);   // 299r4: drugi uklad po -off
-            else CsAttackFree299();
+            else { CsAttackFree299("menu622"); PairThaw299("menu622"); }
         }
 
         private static void EndPair623()
         {
             _pairMenu623 = null;
             CampMenuCard619.PhotoPlacement623(0);
-            CsAttackFree299();   // 299r4: CrashScribe moze klikac Attack
+            CsAttackFree299("menu622");   // 299r4: CrashScribe moze klikac Attack (wpis karty menu)
+            PairThaw299("menu622");      // 299r4 recenzja (7): tryb czasu sprzed pary z powrotem
         }
 
         /// <summary>623a: karta zdjeta w trakcie pary zdjec (CampMenuCard619.Drop) - uklad juz wrocil do klucza, para przepada.</summary>

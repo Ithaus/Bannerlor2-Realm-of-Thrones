@@ -109,7 +109,7 @@ namespace Armoury
             // 299r4: podsumowanie kontroli pikselowej, kolumna powiadomien i latki CrashScribe z powrotem
             PixSummary299("koniec gry");
             NoticeShow299 = false; NoticesBack299();
-            CsAttackFree299(); CsEscFree299();
+            CsAttackFreeAll299(); CsEscFree299(); PairThawAll299("koniec gry");
         }
 
         /// <summary>Co klatke z AppTick: stan widoku do zdjecia (5 spokojnych klatek od ostatniej zmiany).</summary>
@@ -252,6 +252,7 @@ namespace Armoury
             if (_v299I >= _v299List.Count) { FinishViews299(null, 0); return; }
             var v = _v299List[_v299I];
             _v299Wait = 0; _v299Extra = 0; _v299ExtraDone = false; _v299CurShot = false; _v299QuickOff = false; _v299ExtraOff = false;
+            _v299RsKind = null; _v299RsRedo = false;
             _v299Drawn.Reset();
             _prime299 = null;
             // 299r1: widok, na ktorym gra zawisla w poprzednim biegu (armoury-zdjecia299-pomijane.txt) - pominiety bez otwierania
@@ -522,6 +523,29 @@ namespace Armoury
                 _shotStage = 244; _v299Extra = 0; _v299ExtraDone = false; _shotAt = _shotClock + 0.3f;
                 return;
             }
+            // 299r4 recenzja (2, R3-84): po zdjeciu -on czekamy (do 4 s) na kontrole pikselowa; napis ReShade przy dobrym ReShade.ini - plik odrzucony
+            // (".reshade-odrzucone") i TO SAMO zdjecie jeszcze raz (raz), gdy napis zniknie (bramka Prime299 czeka na ReshadeOk299)
+            if (_v299RsKind != null)
+            {
+                int st = PixRsState299(_v299RsKind);
+                if (st == 0 && _shotClock - _v299RsAt < 4f) { _shotAt = _shotClock + 0.2f; return; }
+                string rk = _v299RsKind;
+                _v299RsKind = null;
+                if (st == 2 && PixRsRetake299 && !_v299RsRedo)
+                {
+                    _v299RsRedo = true;
+                    _v299Shot--;
+                    string bad = ShotFull299(rk);
+                    try { if (bad != null && System.IO.File.Exists(bad)) System.IO.File.Move(bad, bad + ".reshade-odrzucone"); } catch (Exception e) { Stumble("Views299 odrzucenie zdjecia z napisem ReShade", e); }
+                    Log.Info(P299 + "zdjecie " + rk + " z napisem ReShade - odrzucone, powtorka po zniknieciu napisu (R3-84).");
+                    _prime299 = null;
+                    _shotAt = _shotClock + 0.25f;
+                    return;
+                }
+                if (st == 0) Log.Info(P299 + "kontrola zdjecia " + rk + " nie skonczyla sie w 4 s - bez czekania na wynik ReShade.");
+                Take299After(v);
+                return;
+            }
             // 299r1: widok z warunkiem gotowosci (Ready) - zdjecie juz po 2 s, gdy warunek i 5 spokojnych klatek (dotad pelne Wait 1,5-4 s);
             // recenzja (5): nie 1 s - okna BK i ekrany z portretami / herbami / animacja wejscia potrzebuja co najmniej 2 s (Steady623 mierzy klatki, nie tresc)
             float need = v.Ready != null && v.Wait <= 2.5f ? Math.Min(v.Wait, 2.0f) : v.Wait;   // sceny 3D (rozmowa 3 s, wyglad 4 s) - pelne Wait
@@ -551,6 +575,17 @@ namespace Armoury
             Log.Info(P299 + "zdjecie " + v.Kind + _v299Drawn.Note + " (ekran " + TopNote299() + "): " + Shot(v.Kind) + ".");
             _v299Shot++;
             _v299CurShot = true;
+            _v299RsKind = v.Kind; _v299RsAt = _shotClock;   // 299r4 recenzja (2): wynik ReShade tego zdjecia przed -off
+            _shotAt = _shotClock + 0.2f;
+        }
+
+        private static string _v299RsKind;
+        private static float _v299RsAt;
+        private static bool _v299RsRedo;
+
+        /// <summary>Po zdjeciu -on widoku (i jego kontroli ReShade): para -off albo dodatki.</summary>
+        private static void Take299After(View299 v)
+        {
             if (!v.NoOff && Off299)
             {
                 GlobalSkin299(0);

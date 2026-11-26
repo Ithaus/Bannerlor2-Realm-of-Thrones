@@ -87,7 +87,7 @@ namespace Armoury
         private static bool _m299CsHold;          // 299r4 (R3-83): CrashScribe wstrzymany na czas krokow sceny / areny (bieg B)
         internal static bool _kitOk299;           // 299r4 (R3-85): zestaw bojowy na ekrany po bitwie (okazja-*)
         private static bool _kitPend299;
-        private static float _kitOkQuiet299 = -1f;
+        private static float _kitOkQuiet299 = -1f, _kitOkStart299;
         private static readonly Steady623 _m299Drawn = new Steady623();
         private static readonly HashSet<string> _m299Done = new HashSet<string>();
 
@@ -135,7 +135,7 @@ namespace Armoury
                     if (!_m299Done.Contains(_m299Kind + "-" + w.Name) && !_m299Tried.Contains(_m299Kind + "-" + w.Name)) SkipM299(w.Name, why + " (nie wystapilo w tej misji)");
             }
             _m299 = null; _m299Steps = null; _m299Watch = null; _m299Watching = null;
-            if (_m299CsHold) { _m299CsHold = false; CsFreeShort299("koniec misji (" + why + ")"); }
+            if (_m299CsHold) { _m299CsHold = false; CsRelease299("koniec misji (" + why + ")"); }   // 299r4 recenzja (5): do 60 s - zegary postoju CrashScribe od nowa
             CsEscFree299();
             // 299r4 (R3-85 "okazja-druzyna-loot: postac naga"): po bitwie w polu (bieg misja299) bohater w zestawie bojowym na ekrany lupu / jencow -
             // zestaw zakladany w pierwszej klatce bez misji (OkazjaTick299; nie w trakcie konca misji - mody zuzycia broni pisza wtedy ekwipunek),
@@ -539,7 +539,7 @@ namespace Armoury
             if (_m299CsHold && (_m299I >= _m299Steps.Count || _m299Clock - _m299Start > 60f))
             {
                 _m299CsHold = false;
-                CsFreeShort299(_m299I >= _m299Steps.Count ? "kroki zdjec " + _m299Kind + " skonczone" : "kroki zdjec " + _m299Kind + " - limit 60 s");
+                CsRelease299(_m299I >= _m299Steps.Count ? "kroki zdjec " + _m299Kind + " skonczone" : "kroki zdjec " + _m299Kind + " - limit 60 s");
             }
             // obserwowane: zdjecie w biegu (miedzy krokami - gdy zaden krok nie ma otwartego okna)
             if (_m299Watching == null && _m299Phase == 0)
@@ -860,7 +860,8 @@ namespace Armoury
 
         private static void OkazjaGameEnd299() { _ok299Key = null; _ok299Drawn.Reset(); }
 
-        /// <summary>299r4 (R3-85): zestaw bojowy z ekranow po bitwie zdjety, gdy mapa na wierzchu bez ekranu lupu / druzyny od 4 s.</summary>
+        /// <summary>299r4 (R3-85): zestaw bojowy z ekranow po bitwie zdjety, gdy mapa na wierzchu bez ekranu lupu / druzyny od 4 s i spotkanie
+        /// (PlayerEncounter - menu po bitwie przed lupem) skonczone albo zdjecie okazja-druzyna-loot juz jest (recenzja (6)); zapas 180 s.</summary>
         private static void OkazjaKitBack299()
         {
             if (_kitPend299 && Mission.Current == null)
@@ -869,9 +870,12 @@ namespace Armoury
                 var gs = Game.Current != null ? Game.Current.GameStateManager : null;
                 string top = gs != null && gs.ActiveState != null ? gs.ActiveState.GetType().Name : "-";
                 Kit299Apply("ekrany po bitwie (okazja), stan " + top);
-                if (_kit299Old != null) { _kitOk299 = true; _kitOkQuiet299 = -1f; }
+                if (_kit299Old != null) { _kitOk299 = true; _kitOkQuiet299 = -1f; _kitOkStart299 = _m299Clock; }
             }
             if (!_kitOk299) return;
+            bool enc = false;
+            try { enc = TaleWorlds.CampaignSystem.Encounters.PlayerEncounter.Current != null; } catch { }
+            if (enc && !_ok299Done.Contains("okazja-druzyna-loot") && _m299Clock - _kitOkStart299 < 180f) { _kitOkQuiet299 = -1f; return; }
             var gsm = Game.Current != null ? Game.Current.GameStateManager : null;
             var st = gsm != null ? gsm.ActiveState : null;
             if (!(st is MapState) || Mission.Current != null) { _kitOkQuiet299 = -1f; return; }

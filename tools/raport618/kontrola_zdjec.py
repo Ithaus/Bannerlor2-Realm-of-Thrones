@@ -4,7 +4,8 @@
 Te same kontrole co w grze (Armoury/src/StewardReport618.Pix299.cs), liczone na folderze zdjec
 (raport618-*.png z CrashScribe - BMP mimo rozszerzenia - albo jpg po zmniejszeniu do 1080p):
   (a) srodek - srodek ekranu (25-75%): bloki 8x8 bez faktury jednego koloru (kosze 16, +-1) w > 60% = alarm; ciemne tlo gry
-      (opcje, zapis) albo swiat gry (mapa, scena, menu osady - lista WORLD) - tylko uwaga;
+      (opcje, zapis) albo swiat gry (mapa, scena, menu osady - lista WORLD) - tylko uwaga; pergamin (cieply jasny kolor) - alarm
+      tylko bez pary -off albo gdy srodek o 15 pp i wiecej wiekszy niz w -off;
   (b) gora  - pas y 0-16 px (1080p): gestosc krawedzi wieksza niz w -off (2x + 0,01) = alarm (tekst/rama ucieta u gory);
       przy napisie ReShade bez lewych 30% szerokosci;
   (c) tekst - encyklopedia i zadania: kreski tekstu (ciemny piksel przy krawedzi) w obszarze tresci < 0,8% albo < 0,6 x -off = alarm
@@ -34,12 +35,19 @@ TOP_PX = 16          # w 1080p
 TEXT_DARK_MIN = 0.05   # ciemne piksele (opis krytyki) - tylko w raporcie
 TEXT_STROKE_MIN = 0.008  # kreski tekstu - alarm ponizej
 TEXT_EDGE_MIN = 0.6  # x -off
+PARCH_PP = 0.15      # (a) pergamin: alarm tylko bez -off albo 15 pp ponad -off (299r4 recenzja (3))
 EDGE_STEP = 40       # roznica jasnosci sasiadow = krawedz
 # widoki, w ktorych srodek ekranu to swiat gry (mapa, scena, misja) - jednolity srodek to tylko uwaga (morze, sniag, noc)
 WORLD = ('karta5-menu-', 'gora623p-', 'pasek623', 'dziennik623', 'dymek623n-', 'misja-hud', 'misja-szyk', 'misja-zabici', 'misja-rozkazy',
          'arena-hud', 'arena-zabici', 'scena-hud', 'kampania-powiadomienie', 'kampania-szybkie-info', 'kampania-nakladka-armii',
          'osada-miasto', 'osada-czekanie', 'osada-wies', 'osada-zamek', 'osada-kryjowka', 'osada-arena', 'osada-zaulki', 'osada-lochy',
          'osada-twierdza', 'osada-port-menu', 'karta5-pasek')
+
+
+def parch(rgb):
+    # 299r4 recenzja (3): kolor pergaminu - jak PixParch299 w grze
+    r, g, b = rgb
+    return r >= 150 and r >= g >= b and r - b >= 40
 
 
 def world(k):
@@ -188,7 +196,13 @@ def main(argv):
         if s['center'] > CENTER_MAX and not k.endswith('-off'):
             txt = 'srodek ekranu %.0f%% jednym kolorem rgb%s (> %.0f%%)%s' % (s['center'] * 100, s['rgb'], CENTER_MAX * 100,
                   '' if off is None else ', -off %.0f%%' % (off['center'] * 100))
-            (notes if s['dark_bg'] or world(k) else alarms).append((k, 'a', txt + (' - ciemne tlo gry' if s['dark_bg'] else ' - swiat gry' if world(k) else '')))
+            if s['dark_bg'] or world(k):
+                notes.append((k, 'a', txt + (' - ciemne tlo gry' if s['dark_bg'] else ' - swiat gry')))
+            elif parch(s['rgb']) and off is not None and s['center'] - off['center'] < PARCH_PP:
+                notes.append((k, 'a', txt + ' - pergamin, nie wiecej niz gra (< 15 pp)'))
+            else:
+                alarms.append((k, 'a', txt + (' - pergamin o 15 pp i wiecej ponad gre' if parch(s['rgb']) and off is not None
+                                              else ' - pergamin bez pary -off' if parch(s['rgb']) else '')))
         if off is not None and (s['reshade'] or off['reshade']):
             s['top'] = top_band(s['img'], True)
             off['top'] = top_band(off['img'], True)

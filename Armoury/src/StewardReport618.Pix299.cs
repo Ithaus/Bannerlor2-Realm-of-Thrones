@@ -53,6 +53,9 @@ namespace Armoury
             public int R, G, B;
             public bool DarkBg;
             public double Top, TopNoLeft;
+            public double Top60, Top60NoLeft;   // 299r4 recenzja (12): pas y 0-60 (jak kryt-r3) obok pasa 0-16
+            public bool PendA;                   // 299r4 recenzja (3): srodek > 60% pergaminem - ocena dopiero przy parze -off
+            public long At;                      // czas oceny (Ms299) - zalegle -on bez -off
             public double RsDark, RsBright;
             public bool Reshade;
             public double TextDark = -1, TextStroke = -1;
@@ -74,12 +77,20 @@ namespace Armoury
         private static readonly List<PixJob299> _pixJobs299 = new List<PixJob299>();
         private static readonly List<PixRes299> _pixDone299 = new List<PixRes299>();
         private static readonly object _pixLock299 = new object();
+        // 299r4 recenzja (10): -on czekajace na -off (kolejnosc dodania - przy przepelnieniu usuwany najstarszy) i -off, ktore przyszly przed -on (2 watki)
         private static readonly Dictionary<string, PixRes299> _pixOn299 = new Dictionary<string, PixRes299>(StringComparer.Ordinal);
+        private static readonly List<string> _pixOnOrder299 = new List<string>();
+        private static readonly Dictionary<string, PixRes299> _pixOffEarly299 = new Dictionary<string, PixRes299>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, bool> _pixRs299 = new Dictionary<string, bool>(StringComparer.Ordinal);   // rodzaj -> napis ReShade (wynik ostatniego zdjecia)
         private static readonly List<string> _pixAlarmList299 = new List<string>();
         private static int _pixShots299, _pixBusy299, _pixPumpAt299;
         private static bool _pixHeader299;
-        private static int _reshadeSeenAt299 = int.MinValue / 2;
+        // 299r4 recenzja (1): czasy w ms z Stopwatch (long) - bez przekrecenia int TickCount po 12,4 doby pracy komputera
+        private static long _reshadeSeenAt299 = -1;
         private static bool _reshadeIniChecked299, _reshadeIniBad299;
+
+        /// <summary>Milisekundy monotoniczne (Stopwatch, long) - do wstrzyman i okien czasu liczonych od zdarzen sprzed dlugiego czasu.</summary>
+        internal static long Ms299() { return System.Diagnostics.Stopwatch.GetTimestamp() / Math.Max(1L, System.Diagnostics.Stopwatch.Frequency / 1000L); }
 
         private static bool PixWorldKind299(string k)
         {
@@ -100,10 +111,22 @@ namespace Armoury
             {
                 ReshadeIniCheck299();
                 lock (_pixLock299) _pixJobs299.Add(new PixJob299 { Kind = kind, Path = full, At = Environment.TickCount });
+                _pixRs299.Remove(kind);
                 _pixShots299++;
             }
             catch (Exception e) { Stumble("PixQueue299", e); }
         }
+
+        /// <summary>299r4 recenzja (2): wynik kontroli ReShade ostatniego zdjecia rodzaju - 0 jeszcze nie ma, 1 bez napisu (albo bez kontroli), 2 napis ReShade.</summary>
+        internal static int PixRsState299(string kind)
+        {
+            bool rs;
+            if (!_pixRs299.TryGetValue(kind, out rs)) return 0;
+            return rs ? 2 : 1;
+        }
+
+        /// <summary>299r4 recenzja (2): napis ReShade wykryty przy dobrym ReShade.ini - zdjecie warto powtorzyc (przy pustym ini napis stoi stale).</summary>
+        internal static bool PixRsRetake299 { get { return !_reshadeIniBad299; } }
 
         /// <summary>Co klatke z AppTick (co 200 ms): pliki gotowe - do watku w tle; wyniki - ocena, log i raport.</summary>
         private static void PixPump299()
@@ -189,6 +212,9 @@ namespace Armoury
                 int ty = Math.Max(1, 16 * sh / 1080);
                 r.Top = PixEdges299(L, sw, 0, ty, 0, sw);
                 r.TopNoLeft = PixEdges299(L, sw, 0, ty, sw * 30 / 100, sw);
+                int t60 = Math.Max(1, 60 * sh / 1080);
+                r.Top60 = PixEdges299(L, sw, 0, t60, 0, sw);
+                r.Top60NoLeft = PixEdges299(L, sw, 0, t60, sw * 30 / 100, sw);
                 PixReshade299(r, rgb, L, sw, sh);
                 int cw = sw * 27 / 100, ch = Math.Max(1, sh * 54 / 1000);
                 r.Corner = new byte[cw * ch]; r.CornerW = cw; r.CornerH = ch;
@@ -291,7 +317,8 @@ namespace Armoury
 
         private static string Pct299(double v) { return (v * 100).ToString("0", Inv) + "%"; }
 
-        /// <summary>Ocena wyniku (watek gry): alarmy wlasne zdjecia od razu, alarmy pary (b, c wzgledem -off, rog ReShade) przy zdjeciu -off.</summary>
+        /// <summary>Ocena wyniku (watek gry): alarmy wlasne zdjecia od razu, alarmy pary (a pergamin, b, c wzgledem -off, rog ReShade) przy parze
+        /// -on/-off (299r4 recenzja (10): -off moze przyjsc przed -on - czeka na nie).</summary>
         private static void PixJudge299(PixRes299 r)
         {
             var alarms = new List<string>();
@@ -299,24 +326,28 @@ namespace Armoury
             string k = r.Kind;
             bool isOff = k.EndsWith("-off", StringComparison.Ordinal);
             string line;
+            r.At = Ms299();
             if (r.Err != null)
             {
+                _pixRs299[k] = false;
                 line = "KONTROLA " + k + ": bez kontroli (" + r.Err + ")";
                 Log.Info(P299 + line + ".");
                 PixReport299(k + "\tBLAD\t" + r.Err);
                 return;
             }
+            _pixRs299[k] = r.Reshade;
             if (r.Reshade)
             {
                 alarms.Add("[r] napis ReShade w lewym gornym rogu (ciemne " + Pct299(r.RsDark) + ", jasne " + Pct299(r.RsBright) + ") - zdjecie do powtorzenia"
                            + (_reshadeIniBad299 ? " (ReShade.ini pusty - napis stoi stale)" : ""));
-                if (!_reshadeIniBad299) _reshadeSeenAt299 = Environment.TickCount;
+                if (!_reshadeIniBad299) _reshadeSeenAt299 = Ms299();
             }
             if (!isOff && r.Center > PixCenterMax299)
             {
                 string t = "[a] srodek ekranu " + Pct299(r.Center) + " jednym kolorem rgb(" + r.R + "," + r.G + "," + r.B + ") (> 60%)";
                 if (r.DarkBg) notes.Add(t + " - ciemne tlo gry");
                 else if (PixWorldKind299(k)) notes.Add(t + " - swiat gry (mapa, scena)");
+                else if (PixParch299(r.R, r.G, r.B)) { r.PendA = true; notes.Add(t + " - pergamin, ocena przy parze -off"); }   // 299r4 recenzja (3)
                 else alarms.Add(t);
             }
             if (!isOff && r.TextStroke >= 0 && r.TextStroke < PixStrokeMin299)
@@ -326,37 +357,79 @@ namespace Armoury
             {
                 string bk = k.Substring(0, k.Length - 4);
                 PixRes299 on;
-                if (_pixOn299.TryGetValue(bk, out on))
+                if (_pixOn299.TryGetValue(bk, out on)) { PixOnDrop299(bk); pairKind = bk; PixPair299(bk, on, r); }
+                else
                 {
-                    _pixOn299.Remove(bk);
-                    pairKind = bk;
-                    var pa = new List<string>();
-                    bool rs = on.Reshade || r.Reshade;
-                    double tOn = rs ? on.TopNoLeft : on.Top, tOff = rs ? r.TopNoLeft : r.Top;
-                    if (tOn > tOff * 2 + 0.01) pa.Add("[b] pas y 0-16: krawedzi " + tOn.ToString("0.000", Inv) + ", -off " + tOff.ToString("0.000", Inv) + " - tekst/rama ucieta u gory");
-                    double cd = PixCorner299(on, r);
-                    if (cd > 20 && on.Reshade != r.Reshade) pa.Add("[r] lewy gorny rog rozny od -off (" + cd.ToString("0", Inv) + ") - napis ReShade tylko na " + (on.Reshade ? "-on" : "-off"));
-                    if (on.TextStroke >= 0 && r.TextStroke > 0 && on.TextStroke < r.TextStroke * PixStrokeOff299)
-                        pa.Add("[c] tresc: kresek tekstu " + (on.TextStroke * 100).ToString("0.00", Inv) + "%, -off " + (r.TextStroke * 100).ToString("0.00", Inv) + "% - mniej tresci niz w grze");
-                    foreach (var a in pa) PixAlarm299(bk, a);
-                    if (pa.Count == 0) Log.Info(P299 + "KONTROLA para " + bk + " / -off: bez alarmow (gora " + tOn.ToString("0.000", Inv) + " / " + tOff.ToString("0.000", Inv) + ", rog " + cd.ToString("0", Inv) + ").");
+                    _pixOffEarly299[bk] = r;   // -on jeszcze w watku w tle - para przy jego ocenie
+                    if (_pixOffEarly299.Count > 64) _pixOffEarly299.Clear();
                 }
             }
             else
             {
-                // -on czeka na -off (rog, pas gorny, tekst)
-                _pixOn299[k] = r;
-                if (_pixOn299.Count > 64) _pixOn299.Clear();   // zabezpieczenie pamieci (pary bez -off)
+                PixRes299 off;
+                if (_pixOffEarly299.TryGetValue(k, out off)) { _pixOffEarly299.Remove(k); pairKind = k; PixPair299(k, r, off); }
+                else
+                {
+                    // -on czeka na -off (rog, pas gorny, tekst, pergamin srodka); przepelnienie - najstarszy wpis wylatuje (zalegly alarm [a])
+                    _pixOn299[k] = r;
+                    _pixOnOrder299.Remove(k);
+                    _pixOnOrder299.Add(k);
+                    while (_pixOnOrder299.Count > 64) PixOnFlush299(_pixOnOrder299[0], "przepelnienie kolejki par");
+                }
             }
             line = "KONTROLA " + k + ": srodek " + Pct299(r.Center) + " rgb(" + r.R + "," + r.G + "," + r.B + ")" + (r.DarkBg ? " ciemne tlo" : "")
-                   + ", gora " + r.Top.ToString("0.000", Inv) + ", ReShade " + (r.Reshade ? "TAK" : "NIE")
+                   + ", gora 0-16 " + r.Top.ToString("0.000", Inv) + " / 0-60 " + r.Top60.ToString("0.000", Inv) + ", ReShade " + (r.Reshade ? "TAK" : "NIE")
                    + (r.TextStroke >= 0 ? ", tekst: kreski " + (r.TextStroke * 100).ToString("0.00", Inv) + "% ciemne " + Pct299(r.TextDark) : "")
                    + " (" + r.W + "x" + r.H + ")" + (alarms.Count > 0 ? " - ALARMOW " + alarms.Count : "") + (notes.Count > 0 ? "; uwagi: " + string.Join("; ", notes.ToArray()) : "");
             Log.Info(P299 + line + ".");
             foreach (var a in alarms) PixAlarm299(k, a);
-            PixReport299(k + "\t" + Pct299(r.Center) + "\trgb(" + r.R + "," + r.G + "," + r.B + ")\t" + r.Top.ToString("0.000", Inv) + "\t" + (r.Reshade ? "ReShade" : "-")
+            PixReport299(k + "\t" + Pct299(r.Center) + "\trgb(" + r.R + "," + r.G + "," + r.B + ")\t" + r.Top.ToString("0.000", Inv) + "/" + r.Top60.ToString("0.000", Inv) + "\t" + (r.Reshade ? "ReShade" : "-")
                          + "\t" + (r.TextStroke >= 0 ? (r.TextStroke * 100).ToString("0.00", Inv) + "%" : "-") + "\t" + (alarms.Count > 0 ? "ALARM " + string.Join(" | ", alarms.ToArray()) : "ok")
                          + (notes.Count > 0 ? "\tuwagi: " + string.Join(" | ", notes.ToArray()) : "") + (pairKind != null ? "\tpara " + pairKind : ""));
+        }
+
+        /// <summary>299r4 recenzja (3): kolor pergaminu (cieply jasny: r &gt;= 150, r &gt;= g &gt;= b, r - b &gt;= 40) - duzy plaski srodek to zwykla strona.</summary>
+        private static bool PixParch299(int r, int g, int b) { return r >= 150 && r >= g && g >= b && r - b >= 40; }
+
+        private static void PixOnDrop299(string k) { _pixOn299.Remove(k); _pixOnOrder299.Remove(k); }
+
+        /// <summary>-on bez pary -off (przepelnienie albo koniec biegu): srodek pergaminem &gt; 60% bez porownania z gra - alarm [a].</summary>
+        private static void PixOnFlush299(string k, string why)
+        {
+            PixRes299 on;
+            if (_pixOn299.TryGetValue(k, out on) && on.PendA)
+                PixAlarm299(k, "[a] srodek ekranu " + Pct299(on.Center) + " jednym kolorem rgb(" + on.R + "," + on.G + "," + on.B + ") (> 60%) - pergamin bez pary -off (" + why + ")");
+            PixOnDrop299(k);
+        }
+
+        /// <summary>Koniec etapu: -on bez -off starsze niz 60 s - zalegle alarmy [a] (widoki bez pary -off: NoOff, Off299 wylaczone).</summary>
+        private static void PixOnFlushOld299(string why)
+        {
+            long now = Ms299();
+            foreach (var k in new List<string>(_pixOnOrder299))
+            {
+                PixRes299 on;
+                if (_pixOn299.TryGetValue(k, out on) && now - on.At > 60000) PixOnFlush299(k, why);
+            }
+        }
+
+        /// <summary>Alarmy pary -on / -off: (a) pergamin srodka o 15 pp ponad gre, (b) pas 0-16 (liczby 0-60 w logu), (c) tresc wzgledem gry, (r) rog.</summary>
+        private static void PixPair299(string bk, PixRes299 on, PixRes299 r)
+        {
+            var pa = new List<string>();
+            if (on.PendA && on.Center - r.Center >= 0.15)
+                pa.Add("[a] srodek ekranu " + Pct299(on.Center) + " jednym kolorem rgb(" + on.R + "," + on.G + "," + on.B + ") (> 60%), -off " + Pct299(r.Center) + " - o 15 pp i wiecej ponad gre");
+            bool rs = on.Reshade || r.Reshade;
+            double tOn = rs ? on.TopNoLeft : on.Top, tOff = rs ? r.TopNoLeft : r.Top;
+            double sOn = rs ? on.Top60NoLeft : on.Top60, sOff = rs ? r.Top60NoLeft : r.Top60;
+            if (tOn > tOff * 2 + 0.01) pa.Add("[b] pas y 0-16: krawedzi " + tOn.ToString("0.000", Inv) + ", -off " + tOff.ToString("0.000", Inv) + " (pas 0-60: " + sOn.ToString("0.000", Inv) + " / " + sOff.ToString("0.000", Inv) + ") - tekst/rama ucieta u gory");
+            double cd = PixCorner299(on, r);
+            if (cd > 20 && on.Reshade != r.Reshade) pa.Add("[r] lewy gorny rog rozny od -off (" + cd.ToString("0", Inv) + ") - napis ReShade tylko na " + (on.Reshade ? "-on" : "-off"));
+            if (on.TextStroke >= 0 && r.TextStroke > 0 && on.TextStroke < r.TextStroke * PixStrokeOff299)
+                pa.Add("[c] tresc: kresek tekstu " + (on.TextStroke * 100).ToString("0.00", Inv) + "%, -off " + (r.TextStroke * 100).ToString("0.00", Inv) + "% - mniej tresci niz w grze");
+            foreach (var a in pa) PixAlarm299(bk, a);
+            if (pa.Count == 0) Log.Info(P299 + "KONTROLA para " + bk + " / -off: bez alarmow (srodek " + Pct299(on.Center) + " / " + Pct299(r.Center) + ", gora 0-16 " + tOn.ToString("0.000", Inv) + " / " + tOff.ToString("0.000", Inv)
+                                         + ", 0-60 " + sOn.ToString("0.000", Inv) + " / " + sOff.ToString("0.000", Inv) + ", rog " + cd.ToString("0", Inv) + ").");
         }
 
         private static double PixCorner299(PixRes299 a, PixRes299 b)
@@ -407,6 +480,7 @@ namespace Armoury
         internal static void PixSummary299(string why)
         {
             if (_pixShots299 == 0) return;
+            try { PixOnFlushOld299(why); } catch (Exception e) { Stumble("PixOnFlushOld299", e); }   // 299r4 recenzja (3): pergamin bez pary -off
             int pend;
             lock (_pixLock299) pend = _pixJobs299.Count + _pixDone299.Count + _pixBusy299;
             Log.Info(P299 + "KONTROLA PIKSELI (" + why + "): zdjec " + _pixShots299 + ", alarmow " + _pixAlarmList299.Count + (pend > 0 ? ", w kolejce " + pend : "")
@@ -444,21 +518,22 @@ namespace Armoury
             catch (Exception e) { Stumble("ReshadeIniCheck299", e); }
         }
 
-        private static int _procStart299 = int.MinValue;
+        private static long _procStart299 = long.MinValue;
 
-        /// <summary>false - zdjecie jeszcze nie: proces mlodszy niz 15 s (napis ReShade po starcie) albo napis wykryty na zdjeciu w ostatnich 12 s (przy dobrym ReShade.ini).</summary>
+        /// <summary>false - zdjecie jeszcze nie: proces mlodszy niz 15 s (napis ReShade po starcie) albo napis wykryty na zdjeciu w ostatnich 12 s (przy dobrym ReShade.ini).
+        /// 299r4 recenzja (1): czas z Ms299 (long) - bez przekrecenia po 12,4 doby pracy komputera.</summary>
         internal static bool ReshadeOk299()
         {
             try
             {
-                if (_procStart299 == int.MinValue)
+                long now = Ms299();
+                if (_procStart299 == long.MinValue)
                 {
                     double up = (DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds;
-                    _procStart299 = unchecked(Environment.TickCount - (int)Math.Min(up, int.MaxValue / 2));
+                    _procStart299 = now - (long)Math.Max(0, Math.Min(up, 1e12));
                 }
-                int now = Environment.TickCount;
-                if (unchecked(now - _procStart299) < 15000) return false;
-                if (!_reshadeIniBad299 && unchecked(now - _reshadeSeenAt299) < 12000) return false;
+                if (now - _procStart299 < 15000) return false;
+                if (!_reshadeIniBad299 && _reshadeSeenAt299 >= 0 && now - _reshadeSeenAt299 < 12000) return false;
             }
             catch { }
             return true;
@@ -581,7 +656,8 @@ namespace Armoury
         // ------------------------------------------------------------ 5. kursor w neutralnym miejscu
 
         private static string _calmKey299;
-        private static int _calmAt299, _calmTipOff299 = -1, _calmSpot299, _calmTipSeen299;
+        private static long _calmAt299, _calmTipOff299 = -1;
+        private static int _calmSpot299, _calmTipSeen299;
 
         /// <summary>Kursor w punkcie i (0 lewy gorny rog, potem inne rogi i srodki krawedzi) - pod kursorem bez dymka osady / druzyny.</summary>
         internal static void MouseSpot299(int i)
@@ -603,10 +679,10 @@ namespace Armoury
         /// (dymek wraca - nastepny punkt), komunikaty czyszczone (bez dziennika), ReShade. true - zdjecie teraz.</summary>
         internal static bool Calm299(string key, bool clearMsgs)
         {
-            int now = Environment.TickCount;
+            long now = Ms299();
             if (_calmKey299 != key)
             {
-                _calmKey299 = key; _calmAt299 = now; _calmSpot299 = 0; _calmTipOff299 = -1; _calmTipSeen299 = 0;
+                _calmKey299 = key; _calmAt299 = now; _calmSpot299 = 0; _calmTipOff299 = -1; _calmTipSeen299 = 0; CalmSkip299 = null;
                 MouseSpot299(0);
                 CursorHide299();
                 if (clearMsgs) ClearMsgs299();
@@ -623,12 +699,23 @@ namespace Armoury
             }
             else if (_calmTipOff299 < 0) _calmTipOff299 = now;
             if (clearMsgs) ClearMsgs299();
-            bool ok = !tip && _calmTipOff299 >= 0 && unchecked(now - _calmTipOff299) >= 400 && unchecked(now - _calmAt299) >= 300 && ReshadeOk299();
-            if (!ok && unchecked(now - _calmAt299) < 5000) return false;
-            if (!ok) Log.Info(P299 + "czysta klatka " + key + ": 5 s bez spokoju (dymek " + (tip ? "TAK" : "NIE") + ", punkt kursora " + _calmSpot299 + ") - zdjecie mimo to.");
+            bool rsOk = ReshadeOk299();
+            bool ok = !tip && _calmTipOff299 >= 0 && now - _calmTipOff299 >= 400 && now - _calmAt299 >= 300 && rsOk;
+            // 5 s na spokoj (dymek); napis ReShade (start procesu / wykryty na zdjeciu) - do 15 s
+            if (!ok && (now - _calmAt299 < 5000 || (!rsOk && now - _calmAt299 < 15000))) return false;
+            if (!ok)
+            {
+                // 299r4 recenzja (8): bez "zdjecia mimo to" - wolajacy pomija zdjecie z linia BLAD (CalmSkip299)
+                CalmSkip299 = "czysta klatka nie stanela w " + ((now - _calmAt299) / 1000) + " s (dymek " + (tip ? "TAK" : "NIE") + ", punkt kursora " + _calmSpot299 + (rsOk ? "" : ", napis ReShade") + ")";
+                Log.Info(P299 + "BLAD: zdjecie " + key + " POMINIETE - " + CalmSkip299 + ".");
+                PixReport299(key + "\tBLAD\tPOMINIETE - " + CalmSkip299);
+            }
             _calmKey299 = null;
             return true;
         }
+
+        /// <summary>299r4 recenzja (8): po Calm299 == true - null: zdjecie teraz; inaczej powod pominiecia (bez zdjecia).</summary>
+        internal static string CalmSkip299;
 
         // ------------------------------------------------------------ 6. kamera mapy i krotkie wstrzymania CrashScribe
 
@@ -653,11 +740,22 @@ namespace Armoury
             catch { return true; }
         }
 
-        private static int _csAttackUntil299 = int.MinValue / 2, _csEscUntil299 = int.MinValue / 2;
+        // 299r4 recenzja (1), (4): wstrzymania CrashScribe na zegarze Ms299 (long) - bez przekrecenia int po 12,4 doby; Attack z osobnym wpisem na
+        // wlasciciela (gora623 - nakladka, menu622 - karta menu): zwolnienie jednego nie zwalnia drugiego; "od kiedy" zerowane, gdy wlasciciel
+        // przestal wolac na dluzej niz 5 s (nowe spotkanie - nowy limit 30 s)
+        private sealed class CsHoldOwner299 { public long Until, Since; }
+        private static readonly Dictionary<string, CsHoldOwner299> _csAttack299 = new Dictionary<string, CsHoldOwner299>(StringComparer.Ordinal);
+        private static long _csEscUntil299 = -1;
         private static bool _csUiPatched299, _csUiPatchFail299;
 
-        private static bool CsAttackPrefix299() { return unchecked(Environment.TickCount - _csAttackUntil299) >= 0; }
-        private static bool CsEscPrefix299() { return unchecked(Environment.TickCount - _csEscUntil299) >= 0; }
+        private static bool CsAttackPrefix299()
+        {
+            long now = Ms299();
+            foreach (var o in _csAttack299.Values) if (now < o.Until) return false;
+            return true;
+        }
+
+        private static bool CsEscPrefix299() { return _csEscUntil299 < 0 || Ms299() >= _csEscUntil299; }
 
         private static bool CsUiPatch299()
         {
@@ -684,36 +782,92 @@ namespace Armoury
             catch (Exception e) { Stumble("CsUiPatch299", e); _csUiPatchFail299 = true; return false; }
         }
 
-        /// <summary>R3-82: CrashScribe nie klika "Attack" w menu spotkania przez ms (para zdjec nakladki / karty spotkania w tym samym stanie).</summary>
-        internal static void CsAttackHold299(int ms)
+        /// <summary>R3-82: CrashScribe nie klika "Attack" w menu spotkania przez ms (para zdjec nakladki / karty spotkania w tym samym stanie).
+        /// owner - kto wstrzymuje (zwolnienie tylko swojego wpisu); lacznie najwyzej 30 s od pierwszego wstrzymania wlasciciela.</summary>
+        internal static void CsAttackHold299(string owner, int ms)
         {
-            int now = Environment.TickCount;
-            if (unchecked(now - _csAttackUntil299) < 0) return;   // trwa - bez przedluzania
-            // lacznie najwyzej 30 s od pierwszego wstrzymania (do zwolnienia) - zdjecie, ktore nie wychodzi, nie zatrzymuje biegu CrashScribe
-            if (_csAttackSince299 != 0 && unchecked(now - _csAttackSince299) > 30000) return;
+            long now = Ms299();
+            CsHoldOwner299 o;
+            if (!_csAttack299.TryGetValue(owner, out o)) o = null;
+            if (o != null && now < o.Until) return;   // trwa - bez przedluzania
+            if (o != null && now - o.Until > 5000) o.Since = 0;   // wygaslo dawno - nowe spotkanie, nowy limit
+            // zdjecie, ktore nie wychodzi, nie zatrzymuje biegu CrashScribe dluzej niz 30 s
+            if (o != null && o.Since != 0 && now - o.Since > 30000) return;
             if (!CsUiPatch299()) return;
-            if (_csAttackSince299 == 0) _csAttackSince299 = now == 0 ? 1 : now;
-            _csAttackUntil299 = unchecked(now + Math.Min(ms, 15000));
+            if (o == null) { o = new CsHoldOwner299(); _csAttack299[owner] = o; }
+            if (o.Since == 0) o.Since = now;
+            o.Until = now + Math.Min(ms, 15000);
         }
 
-        internal static void CsAttackFree299() { _csAttackUntil299 = unchecked(Environment.TickCount - 1); _csAttackSince299 = 0; }
+        internal static void CsAttackFree299(string owner) { _csAttack299.Remove(owner); }
 
-        private static int _csAttackSince299;
+        internal static void CsAttackFreeAll299() { _csAttack299.Clear(); }
 
         /// <summary>R3-83: CrashScribe nie zamyka menu Esc misji przez ms (czekanie do 5 s na 3 przyciski).</summary>
         internal static void CsEscHold299(int ms)
         {
             if (!CsUiPatch299()) return;
-            _csEscUntil299 = unchecked(Environment.TickCount + Math.Min(ms, 10000));
+            _csEscUntil299 = Ms299() + Math.Min(ms, 10000);
         }
 
-        internal static void CsEscFree299() { _csEscUntil299 = unchecked(Environment.TickCount - 1); }
+        internal static void CsEscFree299() { _csEscUntil299 = -1; }
 
-        /// <summary>R3-82: przed zdjeciem -on pary - czas kampanii STOP (bez ruchu druzyn i kamery za druzyna).</summary>
-        internal static void PairFreeze299()
+        // 299r4 recenzja (7): zatrzymanie czasu na pare -on/-off z zapamietanym trybem - wlasciciele (gora623, menu622); po ostatnim tryb wraca
+        // (tylko gdy czas nadal stoi - zmiany gry / CrashScribe w trakcie zostaja); zapas: 20 s bez odswiezenia - powrot (CleanFrame299)
+        private static readonly Dictionary<string, long> _pairFreeze299 = new Dictionary<string, long>(StringComparer.Ordinal);
+        private static CampaignTimeControlMode _pairMode299;
+        private static bool _pairModeHas299;
+
+        /// <summary>R3-82: przed zdjeciem -on pary - czas kampanii STOP (bez ruchu druzyn i kamery za druzyna). owner null - widoki 299
+        /// (CrashScribe juz wstrzymany, czas i tak STOP - bez powrotu trybu).</summary>
+        internal static void PairFreeze299(string owner = null)
         {
             if (TaleWorlds.MountAndBlade.Mission.Current != null || Campaign.Current == null) return;
+            if (owner != null)
+            {
+                try
+                {
+                    var c = Campaign.Current;
+                    if (_pairFreeze299.Count == 0 && !_pairModeHas299 && c.TimeControlMode != CampaignTimeControlMode.Stop) { _pairMode299 = c.TimeControlMode; _pairModeHas299 = true; }
+                }
+                catch { }
+                _pairFreeze299[owner] = Ms299();
+            }
             StopTime299();
+        }
+
+        /// <summary>Koniec pary wlasciciela - po ostatnim tryb czasu sprzed zatrzymania z powrotem.</summary>
+        internal static void PairThaw299(string owner)
+        {
+            if (owner == null || !_pairFreeze299.Remove(owner) || _pairFreeze299.Count > 0) return;
+            PairThawAll299("para " + owner + " za nami");
+        }
+
+        private static void PairThawAll299(string why)
+        {
+            _pairFreeze299.Clear();
+            if (!_pairModeHas299) return;
+            _pairModeHas299 = false;
+            try
+            {
+                var c = Campaign.Current;
+                if (c == null || TaleWorlds.MountAndBlade.Mission.Current != null || _cs299Held) return;   // widoki 299 trzymaja czas STOP same
+                if (c.TimeControlMode == CampaignTimeControlMode.Stop && !c.TimeControlModeLock)
+                {
+                    c.TimeControlMode = _pairMode299;
+                    Log.Info(P299 + "czas kampanii z powrotem " + _pairMode299 + " (" + why + ").");
+                }
+            }
+            catch (Exception e) { Stumble("PairThawAll299", e); }
+        }
+
+        /// <summary>Z CleanFrame299: wlasciciel zatrzymania nie odswiezal go od 20 s (para porzucona bez konca) - tryb czasu z powrotem.</summary>
+        private static void PairFreezeFrame299()
+        {
+            if (_pairFreeze299.Count == 0) return;
+            long now = Ms299();
+            foreach (var t in _pairFreeze299.Values) if (now - t < 20000) return;
+            PairThawAll299("20 s bez pary");
         }
     }
 }
