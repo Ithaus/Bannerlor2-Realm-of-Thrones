@@ -28,8 +28,8 @@
             </Widget>
 
             <!-- nazwa rodu i data -->
-            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="400" HeightSizePolicy="Fixed" SuggestedHeight="38" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="126" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="27" Brush.TextHorizontalAlignment="Center" Text="@ClanName" />
-            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="400" HeightSizePolicy="Fixed" SuggestedHeight="26" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="164" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@DateLine" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="400" HeightSizePolicy="Fixed" SuggestedHeight="34" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="133" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#4A2E18FF" Brush.FontSize="26" Brush.TextHorizontalAlignment="Center" Text="@ClanName" />
+            <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="400" HeightSizePolicy="Fixed" SuggestedHeight="24" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="166" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#5A3A22FF" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@DateLine" />
 
             <!-- przyciski menu (pozycje gry i innych modow) -->
             <Widget WidthSizePolicy="Fixed" SuggestedWidth="380" HeightSizePolicy="Fixed" SuggestedHeight="498" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="224">
@@ -84,11 +84,13 @@
           </Children>
         </Widget>
 
-        <!-- wskazowki gry po lewej: papier dymka 623k, kreski atramentem u gory i u dolu.
+        <!-- 299r2 (kryt-r1 E20): wskazowki gry na PRAWO od pergaminu menu (srodek + 462 j.: 24 j. od prawej krawedzi pergaminu 455 j.) - po lewej
+             przykrywaly karte menu osady ("Held by"); nazwa rodu 7 j. nizej i pismo 26 - wieniec tekstury nie wchodzi na litery.
+             wskazowki gry (dawniej po lewej): papier dymka 623k, kreski atramentem u gory i u dolu.
              624z (at-623z2 menu623x-esc: pusty pergamin na cala wysokosc ekranu, bez tekstu): dawny kontener CoverChildren mial dzieci StretchToParent
              w pionie (boczne kreski ramki) - Gauntlet mierzy je od rodzica rodzica (caly ekran), wiec papier urosl ponad ekran, a tresc (ListPanel u gory)
              wypadla nad gorna krawedz. Teraz w kontenerach CoverChildren tylko dzieci o stalej albo wlasnej (CoverChildren) wysokosci, jak w prefabie gry/ROT. -->
-        <ListPanel WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="150" MarginBottom="250" Sprite="@TipPaper" Color="@TipPaperTint">
+        <ListPanel WidthSizePolicy="Fixed" SuggestedWidth="420" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom" HorizontalAlignment="Center" VerticalAlignment="Center" PositionXOffset="462" MarginBottom="250" Sprite="@TipPaper" Color="@TipPaperTint">
           <Children>
             <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" Sprite="BlankWhiteSquare_9" Color="#4A2E18E0" />
             <ListPanel Id="TipsContainer" DataSource="{Tips}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom" MarginTop="10" MarginBottom="12">

@@ -553,12 +553,102 @@ namespace Armoury
             if (seal.HeightSizePolicy != SizePolicy.Fixed) seal.HeightSizePolicy = SizePolicy.Fixed;
             if (seal.SuggestedWidth != DoneSealSize) seal.SuggestedWidth = DoneSealSize;
             if (seal.SuggestedHeight != DoneSealSize) seal.SuggestedHeight = DoneSealSize;
-            if (seal.HorizontalAlignment != HorizontalAlignment.Left) seal.HorizontalAlignment = HorizontalAlignment.Left;
             if (seal.VerticalAlignment != VerticalAlignment.Center) seal.VerticalAlignment = VerticalAlignment.Center;
-            if (seal.MarginLeft != 18f) seal.MarginLeft = 18f;
             float py = 0f;
-            for (int i = 0; i < bw.ChildCount; i++) { var t = bw.GetChild(i) as TextWidget; if (t != null) { py = t.PositionYOffset; break; } }
+            TextWidget tw = null;
+            for (int i = 0; i < bw.ChildCount; i++) { var t = bw.GetChild(i) as TextWidget; if (t != null) { tw = t; py = t.PositionYOffset; break; } }
             if (seal.PositionYOffset != py) seal.PositionYOffset = py;
+            // 299r2 (kryt-r1 E17, zdjecia ekran624-druzyna/-port, bk-rod: pieczec przy LEWEJ krawedzi Done wchodzila pod medalion reset i na rame):
+            // pieczec tuz PRZED napisem - od srodka przycisku o pol szacowanej szerokosci napisu + 8 j. odstepu + pol pieczeci; przycisk za waski
+            // (pieczec wyszlaby poza lewy brzeg minus 8 j.) - pieczec schowana, sam napis.
+            float half = DoneTextHalfW(tw);
+            float bwU = Geom624.Ok ? Geom624.SizeX(bw) * c.K : 0f;
+            // 299r2 (recenzja pkt 5): szerokosc z pisma pedzla + przesuniecie napisu gry (PositionXOffset, rozne marginesy boczne)
+            float tdx = tw != null ? tw.PositionXOffset + (tw.MarginLeft - tw.MarginRight) / 2f : 0f;
+            float off = tdx - (half + 8f + DoneSealSize / 2f);
+            bool fits = bwU < 1f || bwU / 2f + off - DoneSealSize / 2f >= 8f;
+            if (seal.HorizontalAlignment != HorizontalAlignment.Center) seal.HorizontalAlignment = HorizontalAlignment.Center;
+            if (seal.MarginLeft != 0f) seal.MarginLeft = 0f;
+            if (seal.PositionXOffset != off) seal.PositionXOffset = off;
+            if (seal.IsVisible != fits) seal.IsVisible = fits;
+        }
+
+        /// <summary>299r2 (kryt-r1 E17/E4): tabliczka tytulu. Styl B - "band_title" (mosiadz z grawerem, BEZ pieczeci): kartusz "cartouche" ma dwie
+        /// pieczecie woskowe na koncach i sciskal napis ("Dismiss", "Przemyslaw's Party", nazwa krolestwa 2-4 j. od pieczeci, dluzsze nazwy pod
+        /// pieczeciami). Jedyna pieczec zostaje przy Done (glowna akcja). Inne style - kartusz jak dotad.</summary>
+        internal static string CartArt624(Scr624Ctx c)
+        {
+            return c != null && c.A != null && c.A.Style == StylB299.Style && c.A.Get("band_title") != null ? "band_title" : "cartouche";
+        }
+
+        internal const float PlateH624 = 56f;   // 299r2 (recenzja pkt 1): wysokosc tabliczki band_title w j. (atlas 112 px = 2x) - jak ClanPlateH
+
+        /// <summary>299r2 (recenzja pkt 1): tabliczka band_title wstawiona w stare pole kartusza (InsertBg/InsertBgSibling, rozciagniete) brala
+        /// wysokosc pola (lenna ok. 68 j. = 21% rozciagniecia, miekki grawer w 4K). Tu 3 wycinki dostaja stala wysokosc 56 j. wysrodkowana w polu
+        /// (pole wysrodkowane na napisie, dy - przesuniecie srodka w j.); gdy pole jest wezsze niz oba konce grafiki + 8 j., konce wychodza na zewnatrz po rowno (bez nakladania).
+        /// Inna grafika (kartusz w innych stylach) - bez zmian. Wolane co przeglad - wartosci nadpisywane tylko przy roznicy.</summary>
+        internal static void PlateFix624(Scr624Ctx c, Widget box, string art, float dy = 0f)
+        {
+            if (c == null || c.A == null || box == null || art != "band_title" || box.ChildCount != 3) return;
+            float l, r;
+            if (c.A.Three(art, out l, out r) == null) return;
+            float d = 0f;
+            if (Geom624.Ok)
+            {
+                float bw = Geom624.SizeX(box) * c.K;
+                if (bw >= 1f && bw < l + r + 8f) d = (float)Math.Ceiling((l + r + 8f - bw) / 2f);
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                var p = box.GetChild(i);
+                if (p == null) return;
+                if (p.HeightSizePolicy != SizePolicy.Fixed) p.HeightSizePolicy = SizePolicy.Fixed;
+                if (p.SuggestedHeight != PlateH624) p.SuggestedHeight = PlateH624;
+                if (p.VerticalAlignment != VerticalAlignment.Center) p.VerticalAlignment = VerticalAlignment.Center;
+                if (p.MarginTop != 0f) p.MarginTop = 0f;
+                if (p.MarginBottom != 0f) p.MarginBottom = 0f;
+                if (p.PositionYOffset != dy) p.PositionYOffset = dy;   // dy - srodek tabliczki wzgledem srodka pola (np. na imieniu, nie na calym bloku)
+                float ml = i == 0 ? -d : i == 1 ? l - d : 0f, mr = i == 2 ? -d : i == 1 ? r - d : 0f;
+                if (p.MarginLeft != ml) p.MarginLeft = ml;
+                if (p.MarginRight != mr) p.MarginRight = mr;
+            }
+        }
+
+        /// <summary>299r2: pol szerokosci napisu przycisku w j.</summary>
+        private static float DoneTextHalfW(TextWidget t)
+        {
+            if (t == null || string.IsNullOrEmpty(t.Text)) return 30f;
+            return TextUnitsW624(t, t.Text) / 2f;
+        }
+
+        /// <summary>299r2 (recenzja pkt 5-6): szerokosc napisu w j. z pisma pedzla (jak Text.GetPreferredSize gry: suma XAdvance + 0,5 na znak
+        /// x FontSize / Font.Size - pismo ROT, wersaliki GoT); bez pisma w pedzlu - szacunek (wersaliki i cyfry 0,68, reszta 0,5 rozmiaru).
+        /// Znaczniki &lt;...&gt; pomijane.</summary>
+        internal static float TextUnitsW624(BrushWidget t, string s)
+        {
+            if (t == null || string.IsNullOrEmpty(s)) return 0f;
+            var br = t.ReadOnlyBrush;
+            float fs = br != null && br.FontSize > 0 ? br.FontSize : 24f;
+            TaleWorlds.TwoDimension.Font f = null;
+            try { f = br != null ? br.Font : null; } catch { f = null; }
+            bool real = f != null && f.Size > 0 && f.Characters != null && f.Characters.Count > 0;
+            float w = 0f;
+            bool tag = false;
+            for (int j = 0; j < s.Length; j++)
+            {
+                char ch = s[j];
+                if (ch == '<') { tag = true; continue; }
+                if (ch == '>') { tag = false; continue; }
+                if (tag) continue;
+                if (real)
+                {
+                    TaleWorlds.TwoDimension.BitmapFontCharacter fc;
+                    if (!f.Characters.TryGetValue(ch, out fc) && !f.Characters.TryGetValue(0, out fc)) fc.XAdvance = f.Size / 2;
+                    w += (fc.XAdvance + 0.5f) * fs / f.Size;
+                }
+                else w += (char.IsUpper(ch) || char.IsDigit(ch) ? 0.68f : 0.5f) * fs;
+            }
+            return w;
         }
 
         /// <summary>299r1 (recenzja pkt 5): styl B - przyciski zamkniecia lezace poziomo miedzy paskami (lewa nawigacja, prawy panel liczb) stoja

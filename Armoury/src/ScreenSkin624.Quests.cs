@@ -188,6 +188,7 @@ namespace Armoury
                     }
                 }
                 c.InkPass(right);
+                if (head != null && A.Style == StylB299.Style) QTitleFit(c, head);
             }
             else c.Miss("prawa kolumna zadan (rodzic QuestLogScrollbar)");
 
@@ -548,6 +549,36 @@ namespace Armoury
             for (int i = 0; i < p.ChildCount; i++) { var w = p.GetChild(i); if (w != null && Scr624Ctx.IsType(w.GetType(), type)) return w; }
             return null;
         }
+
+        /// <summary>299r2 (kryt-r1 E21, zdjecie ekran624-zadania: tytul czarny 48 px w 2 rozjechanych liniach - wersaliki "Game of Thrones" ROT maja
+        /// za mala wysokosc linii, druga linia wchodzi na pierwsza): tytul wyrownany do lewej, ciemny braz #3A2A18 bez poswiaty, pismo dobrane tak,
+        /// zeby tytul zmiescil sie w JEDNEJ linii szerokosci kontenera (299r2: szerokosc z pisma pedzla, TextUnitsW624), od 36 do 24; dluzszy - 24 (2 linie
+        /// przy mniejszym pismie zachodza mniej). Wlasny klon pedzla, wartosci gry z zapisu.</summary>
+        private static void QTitleFit(Scr624Ctx c, Widget head)
+        {
+            BrushWidget t = null;
+            for (int i = 0; i < head.ChildCount && t == null; i++)
+            {
+                var x = head.GetChild(i) as BrushWidget;
+                if (x != null && Scr624Ctx.BaseName(c.GameBrush(x)) == "Quest.CenterPanel.Title.Text") t = x;
+            }
+            if (t == null) return;
+            string s = t is RichTextWidget ? ((RichTextWidget)t).Text : t is TextWidget ? ((TextWidget)t).Text : null;
+            float w = Geom624.Ok ? Geom624.SizeX(t) * Inv(c) : 0f;
+            if (string.IsNullOrEmpty(s) || w < 100f) return;
+            // 299r2 (recenzja pkt 6): szerokosc z pisma pedzla (wersaliki GoT szersze niz 0,72 na znak) na 1 pkt rozmiaru, +6% zapasu
+            var rb = t.ReadOnlyBrush;
+            float bfs = rb != null && rb.FontSize > 0 ? rb.FontSize : 24f;
+            float per = TextUnitsW624(t, s) / bfs * 1.06f;
+            int fs = (int)Math.Floor(Math.Max(24f, Math.Min(36f, (w - 8f) / Math.Max(0.1f, per))));
+            var b = c.Own(t);
+            if (b == null) return;
+            Scr624Ctx.Ink(b, QTitleInk, fs);
+            NoHalo624(b);
+            if (b.TextHorizontalAlignment != TextHorizontalAlignment.Left) b.TextHorizontalAlignment = TextHorizontalAlignment.Left;
+        }
+
+        private static readonly Color QTitleInk = Color.ConvertStringToColor("#3A2A18FF");
 
         /// <summary>Kontener tytulu zadania w prawej kolumnie (dziecko kolumny z napisem Quest.CenterPanel.Title.Text).</summary>
         private static Widget FindTitleBox(Scr624Ctx c, Widget right)

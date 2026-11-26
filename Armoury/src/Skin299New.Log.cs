@@ -69,7 +69,11 @@ namespace Armoury
                 c.PutCol(x, Clear);
                 x = x.ChildCount > 0 ? x.GetChild(0) : null;
             }
-            if (c.InsertBg(panel, "n299_log_sheet", "sheet_plain", -10f, -10f, -10f, -10f, 1f, 0) == null) c.Miss("arkusz 'sheet_plain' grafiki ekranow B");
+            // 299r2 (kryt-r1 E3, zdjecie dziennik623-zwiniety: pusty pergamin x 1410-1920, y 0-915): arkusz NIE jako dziecko panelu - panel ma wysokosc
+            // z dzieci (CoverChildren), a dziecko StretchToParent rozpychalo go do calej strony (gora z naglowkiem i wpisami nad ekranem). Arkusz jako
+            // rodzenstwo pod panelem: polozenie i zmierzona wysokosc panelu kopiowane co klatke (Frame w AppTick), 10 j. zapasu z kazdej strony.
+            c.RemoveBg("n299_log_sheet");
+            if (c.InsertBgSibling(panel, "n299_log_sheet_s", "sheet_plain", 10f, 1f) == null) c.Miss("arkusz 'sheet_plain' grafiki ekranow B");
 
             var head = c.FindById(c.Root, "ArmLog623Head");
             if (head != null)
