@@ -275,8 +275,32 @@ namespace Armoury
                 }
                 catch { }
                 Log.Info(P299 + "autotest CrashScribe wznowiony (etap " + cur + ", przed wstrzymaniem " + _cs299Stage + ", " + why + ").");
+                CsTrimDays299(t);
             }
             catch (Exception e) { Stumble("CsRelease299", e); }
+        }
+
+        /// <summary>299r2 recenzja (3): widoki 299 zjadaja ok. 8 min biegu przy czasie STOP - bieg A konczyl sie "NIE DOTARL (miekki limit)" na dobie 942/960.
+        /// Cel dob CrashScribe (Autotest.Days) skracany do tylu dob, ile zmiesci sie w pozostalym miekkim limicie (25 s na dobe jak skrypt biegu,
+        /// zapas 180 s na zapis i wyjscie); najmniej 1 doba po widokach. Bez limitu albo gdy cel i tak sie miesci - bez zmian. Linia w logu.</summary>
+        private static void CsTrimDays299(Type t)
+        {
+            try
+            {
+                float left = LimitLeft299();
+                if (left >= float.MaxValue / 2) return;
+                var fd = t.GetField("Days", RF299);
+                var fl = t.GetField("_lastDay", RF299);
+                if (fd == null || fl == null || fd.FieldType != typeof(int) || fl.FieldType != typeof(int)) { Log.Info(P299 + "cel dob CrashScribe bez zmian (brak pola Days/_lastDay)."); return; }
+                int days = (int)fd.GetValue(null), last = (int)fl.GetValue(null);
+                if (last < 0) return;
+                int fit = Math.Max(1, (int)Math.Floor((left - 180f) / 25f));
+                if (last + fit >= days) { Log.Info(P299 + "cel dob CrashScribe " + days + " miesci sie w limicie (doba " + last + ", zostalo " + (int)left + " s) - bez zmian."); return; }
+                fd.SetValue(null, last + fit);
+                Log.Info(P299 + "cel dob CrashScribe skrocony z " + days + " do " + (last + fit) + " (doba " + last + ", do miekkiego limitu " + (int)left
+                         + " s, 25 s na dobe, zapas 180 s) - widoki 299 zjadly czas biegu; bieg konczy sie \"dotarl\" zamiast miekkiego limitu.");
+            }
+            catch (Exception e) { Stumble("CsTrimDays299", e); }
         }
 
         private static void CsSet299(Type t, string name, object v)

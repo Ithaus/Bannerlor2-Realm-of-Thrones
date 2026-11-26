@@ -388,12 +388,12 @@ namespace Armoury
             }
         }
 
-        private static string Shot(string kind)
+        private static string Shot(string kind, bool clearMsgs = true)
         {
             string dir = Path.Combine(Path.Combine(ShotDir(), "zdjecia"), "raport618");
             Directory.CreateDirectory(dir);
             string name = "raport618-" + kind + "-" + DateTime.Now.ToString("HHmmss", Inv) + ".png";
-            ClearMsgs299();   // 299r1 recenzja (7, A4): komunikaty (logi modow, kampanii) nie na zdjeciu - takze lancuch 624, karty, 623p, karta5
+            if (clearMsgs) ClearMsgs299();   // 299r2: bez czyszczenia dla zdjec dziennika (623i) - czyszczenie kasowalo linie probne, dziennik byl pusty; 299r1 recenzja (7, A4): komunikaty (logi modow, kampanii) nie na zdjeciu - takze lancuch 624, karty, 623p, karta5
             TaleWorlds.Engine.Utilities.TakeScreenshot(Path.Combine(dir, name).Replace('\\', '/'));
             return "zdjecia\\raport618\\" + name;
         }
@@ -460,6 +460,7 @@ namespace Armoury
                 _shotStage = 1; _shotAt = _shotClock + 2.5f; _shotRun = true;
                 return;
             }
+            if (_shotStage == 171) TipGameKeep623n();   // 299r2 recenzja (2): dymek 623n trzymany w kazdej klatce az do zdjecia
             if (_shotClock < _shotAt) return;
             if (_shotStage >= 5) { CardShotStep(); return; }   // 619a: karty stylu 5 po oknie 618
             if (!IsOpen)

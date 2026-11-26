@@ -128,7 +128,7 @@ namespace Armoury
         /// <summary>Linia "POMINIETE &lt;nazwa&gt;: powod" - nazwa jak w nazwie zdjecia (bez raport618-), czyta ja test/sprawdz-zdjecia-299.py.</summary>
         internal static void SkipK299(string kind, string why)
         {
-            _v299Skip++;
+            if (_v299Run) _v299Skip++;   // 299r2 recenzja (9): pominiecia innych etapow (623n, menu glowne) nie licza sie do etapu widokow
             Log.Info(P299 + "POMINIETE " + kind + ": " + why + ".");
         }
 
