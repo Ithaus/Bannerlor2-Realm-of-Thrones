@@ -55186,3 +55186,14 @@ Ekran rekrutacji ma byc pelny.
 - R2-53: wejscie - zakladki BK, prawa kolumna (cechy, role, model) i komnata z alfa = postep wjazdu lewej karty (zapis i zwrot alfy gry, bezpiecznik 1,5 s).
 **Ryzyko / co sprawdzic:** zdjecia ekran624-postac*, bk-postac*, -lista, -edukacja, -wiara, -wejscie, -perk; kroj Galahad wersalikami w kaflach (dlugie tlumaczenia 12-14 j.); zakladka aktywna tylko gdy BK ustawia IsSelected.
 **Status:** w-toku/b299r3-s624-postac (nie wgrane)
+
+### 299r3-s624-postac (dopracowanie po recenzji aeba4862)
+**Mod:** Armoury | **Pliki:** `Armoury/src/ScreenSkin624.CharacterB.cs`, `tools/stylB/postacB/postacB.py`, `Armoury/Images/Ekrany624/6_leather_iron/postacB/*`
+- R2-50: podpis Faith - krotka nazwa wraca do napisu gry (alfa 1, nasz ukryty), dluga skracana po symulacji lamania wyrazow (max 2 linie); ponowne uzycie wiersza BK (inna postac) liczone na nowo co 6 klatek; sylwetka pustego kafla osobnym obrazkiem 46x46 (person_sil), kafel bez sylwetki.
+- R2-49: Book Sellers - poza pionowym ListPanelem margines gorny = wysokosc tytulu + 8 j.; suwak: rowek i uchwyt jako 9 wycinkow (konce stale), karby osobno (sb_grip).
+- R2-53: wejscie - zanim lewa karta ruszy postep z czasu (0 przez 0,25 s), bez migniecia prawej kolumny; na koncu alfa oddawana tylko, gdy stoi nasza wartosc.
+- R2-47: imie postaci, zakladki DECISIONS/EDUCATION/FAITH i CANCEL/DONE wersalikami (nasz napis Galahad nad napisem gry, tekst i kolor nieaktywnego co klatke); Done wyrazniej glowny (rant 4 j. jasny mosiadz + linia wewnetrzna), Cancel cichszy; lancuch maestera jak na makiecie (96x24 j., x 629..725 - nie na liczbie FOCUS): ogniwa mosiadz/miedz/zelazo/srebro splecione z bocznymi, uchwyt-klin z nitem zamiast kolka; medalion "+" jasniejszy mosiadz z polyskiem, nieaktywny bez szarosci (makieta bez podpisu - opis zostaje w podpowiedzi gry).
+- Zakladka aktywna (jasniejsza skora tab_s + trojkat) wedlug widocznego okna: Faith - siatki postaci, Education - okno z przewijanym panelem BK; Decisions - IsSelected.
+- R2-51: tlo listy postaci ukryte do pierwszego pomiaru (nie na cale pudlo), dopasowywane do wysokosci listy co klatke, gdy lista widoczna.
+**Scalanie:** kolor nieaktywnego napisu przycisku #8a7656 (R2-3: #6b5a40) - do uzgodnienia z material-karty.
+**Status:** w-toku/b299r3-s624-postac (nie wgrane)

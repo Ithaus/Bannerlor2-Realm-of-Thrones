@@ -606,17 +606,24 @@ def eyelet(full, seed):
 
 
 def round_btn(D, seed, field='#3a2a1c', state='n'):
+    """Okragly medalion: mosiezna obrecz z polyskiem (swiatlo z lewej gory), wglebione pole. 299r3b (recenzja: "+" szarobrazowy, matowy):
+    obrecz jasniejsza, waski jasny rant wewnetrzny, pole z ciepla glebia; nieaktywny ('d') tylko ciemniejszy, BEZ szarosci."""
     c = Canvas(D, D)
     A = m_ellipse(D, D, 3, 3, D - 3, D - 3)
     shadow(c, A, 0, 3, 3, 0.55)
-    brass_obj(c, A, seed, 5, dim=(1.12 if state == 'h' else (0.85 if state == 'p' else (0.6 if state == 'd' else 1.0))))
+    dim = {'h': 1.22, 'p': 0.9, 'd': 0.8}.get(state, 1.1)
+    brass_obj(c, A, seed, 5, dim=dim)
+    yy, xx = np.mgrid[0:D, 0:D].astype(np.float32)
+    r = np.sqrt((xx - D * 0.38) ** 2 + (yy - D * 0.34) ** 2) / D
+    c.paint('#fff0c0', A * np.clip(1 - r * 3.2, 0, 1) * 0.22)
     inner = m_ellipse(D, D, 12, 12, D - 12, D - 12)
+    lip = np.clip(m_ellipse(D, D, 10, 10, D - 10, D - 10) - inner, 0, 1)
+    c.paint('#f2d890', lip * 0.55 * min(1.0, dim))
     f = hexc(field) * (1.12 if state == 'h' else 1.0)
-    c.paint(f, inner)
-    c.paint('#000000', blur(np.clip(1 - inner, 0, 1), 4) * inner * 0.6)
-    if state == 'd':
-        g = c.rgb.mean(-1, keepdims=True)
-        c.rgb = c.rgb * 0.5 + g * 0.5
+    rr = np.sqrt((xx - D / 2) ** 2 + (yy - D * 0.42) ** 2) / (D / 2)
+    fc = np.clip(f[None, None, :] * (1.25 - 0.45 * rr[..., None]), 0, 1)
+    c.paint(fc, inner)
+    c.paint('#000000', blur(np.clip(1 - inner, 0, 1), 4) * inner * 0.55)
     return c
 
 
@@ -1015,37 +1022,65 @@ def corner_l(seed):
 
 
 def chain3(seed, flip=False):
-    """299r3 (R2-47 "lancuch kuty, nie sznurek kolek"): lancuch z czarnego zelaza - grube ogniwa splecione (front owal + bok), bez
-    przerw miedzy ogniwami, cien na skore; przy obudowie (prawy koniec) mosiezny pierscien mocujacy."""
-    W, H = 260, 48
+    """299r3b (recenzja: "dalej sznurek kolek", kolko na koncu jak litera O, lancuch na liczbie FOCUS): lancuch maestera jak na makiecie -
+    krotki (96x24 j.), ogniwa naprzemiennie: frontowe (owal z otworem, rozne metale: mosiadz, miedz, zelazo, srebro - lancuch maestera
+    z Cytadeli) i boczne (widziane z krawedzi: cienka listwa z polyskiem), boczne PRZECHODZA przez otwory frontowych (lewe ramie frontowego
+    nad bocznym, prawe pod nim - splot w przestrzeni, nie pretki). Koniec przy obudowie: zelazny uchwyt (klin z nitem), nie pierscien."""
+    W, H = 192, 48
     c = Canvas(W, H)
-    cy = H / 2
-    x = 2
+    cy = H / 2 + 1
+    metals = [('#b08a3a', 'brass'), ('#a8603a', 'copper'), ('#4a4642', 'iron'), ('#b8b4aa', 'silver')]
+    # srodki ogniw co 22 px (dlugosc wewnetrzna ogniwa = 34 - 2*6): naprzemiennie frontowe i boczne, boczne siegaja do otworow sasiadow
+    P_, LW, LH, TH = 19, 32, 22, 5.5
+    def metal(c2, R, col, sd):
+        base = hexc(col)
+        t = np.ones((H, W, 3), np.float32) * base[None, None, :]
+        n = noise(H, W, 6, sd, 2)
+        t = np.clip(t * (1 + n[..., None] * 0.05), 0, 1)
+        t = lit(t, R, 3.0, 1.0, 0.9, 0.75)
+        c2.paint(t, R)
+        hl = np.clip(R - np.roll(np.roll(R, 2, 0), 1, 1), 0, 1)
+        c2.paint('#fff4d8', hl * 0.35)
+    fronts, sides = [], []
     k = 0
-    links = []
-    while x < W - 34:
-        front = k % 2 == 0
-        if front:
-            lw, lh, th = 42, 30, 9.5
-            A = m_ellipse(W, H, x, cy - lh / 2, x + lw, cy + lh / 2)
-            hole = m_ellipse(W, H, x + th, cy - lh / 2 + th * 0.8, x + lw - th, cy + lh / 2 - th * 0.8)
-            R = np.clip(A - hole, 0, 1)
+    cx = 4 + LW / 2
+    while cx + LW / 2 < W - 18:
+        lx = cx - LW / 2
+        if k % 2 == 0:
+            m = metals[(k // 2) % 4]
+            A = m_ellipse(W, H, lx, cy - LH / 2, lx + LW, cy + LH / 2)
+            hole = m_ellipse(W, H, lx + TH, cy - LH / 2 + TH * 0.9, lx + LW - TH, cy + LH / 2 - TH * 0.9)
+            fronts.append((lx, LW, np.clip(A - hole, 0, 1), m))
         else:
-            lw, lh = 42, 15   # ogniwo widziane z boku: waski owal z waska szczelina
-            R = np.clip(m_ellipse(W, H, x, cy - lh / 2, x + lw, cy + lh / 2) - m_ellipse(W, H, x + 7, cy - 1.6, x + lw - 7, cy + 1.6), 0, 1)
-        links.append((front, R))
-        x += lw - 14
+            # ogniwo boczne lekko obrocone: plaski owal 10 px z ciemna szczelina (widac grubosc, nie pret)
+            R = np.clip(m_ellipse(W, H, lx, cy - 5, lx + LW, cy + 5) - m_ellipse(W, H, lx + 6, cy - 1.3, lx + LW - 6, cy + 1.3), 0, 1)
+            sides.append((R, metals[(k // 2 + 2) % 4]))
+        cx += P_
         k += 1
-    # najpierw boczne (pod spodem), potem frontowe - ogniwa splecione
-    for i, (front, R) in enumerate(sorted(links, key=lambda t: t[0])):
-        shadow(c, R, 1, 3, 2.5, 0.7)
-        t = lit(tex_iron(W, H, seed + i, '#3a3631'), R, 3, 1.0, 1.0, 0.7)
-        c.paint(t, R)
-        e = np.clip(R - np.roll(np.roll(R, 1, 0), 1, 1), 0, 1)
-        c.paint('#b8a27a', e * 0.45)
-    ring = np.clip(m_ellipse(W, H, W - 36, cy - 16, W - 4, cy + 16) - m_ellipse(W, H, W - 28, cy - 8, W - 12, cy + 8), 0, 1)
-    shadow(c, ring, 1, 3, 2, 0.6)
-    brass_obj(c, ring, seed + 3, 3)
+    # 1) cienie, 2) frontowe, 3) boczne, 4) lewe ramie kazdego frontowego jeszcze raz NAD bocznym (splot)
+    allm = np.zeros((H, W), np.float32)
+    for f in fronts:
+        allm = np.maximum(allm, f[2])
+    for R, _m in sides:
+        allm = np.maximum(allm, R)
+    shadow(c, allm, 1, 3, 2.0, 0.75)
+    for i, (lx, lw, R, m) in enumerate(fronts):
+        metal(c, R, m[0], seed + i)
+    for i, (R, m) in enumerate(sides):
+        metal(c, R, m[0], seed + 20 + i)
+        c.paint('#000000', R * 0.25)   # boczne ciemniejsze (dalej od swiatla)
+    xx = np.arange(W, dtype=np.float32)[None, :] * np.ones((H, 1), np.float32)
+    for i, (lx, lw, R, m) in enumerate(fronts):
+        arm = R * (xx < lx + lw * 0.32)
+        c2 = Canvas(W, H)
+        metal(c2, R, m[0], seed + i)
+        c.paint(c2.rgb, arm)
+    # uchwyt przy obudowie (prawy koniec): zelazny klin z mosieznym nitem
+    lastx = cx - P_ + LW / 2   # koniec ostatniego ogniwa
+    G = m_poly(W, H, [(lastx - 8, cy - 4), (W - 12, cy - 11), (W - 2, cy - 11), (W - 2, cy + 11), (W - 12, cy + 11), (lastx - 8, cy + 4)])
+    shadow(c, G, 1, 3, 2, 0.7)
+    iron_obj(c, G, seed + 40, 3, base='#2c2925')
+    rivet(c, W - 8, cy, 7, 'brass', seed + 41)
     if flip:
         c.rgb = c.rgb[:, ::-1].copy()
         c.a = c.a[:, ::-1].copy()
@@ -1088,24 +1123,36 @@ def tab_tri(seed):
 
 
 def btn3(kind, state, seed, W, H):
-    """299r3 (R2-47 / R2-3 "jeden zestaw przyciskow B"): 'iron' - glowny (Done): czarne zelazo, mosiezny rant 3 j., nity; 'leather' -
-    wtorny (Cancel, Choose ...): ciemna skora, mosiezny rant; bez czerwieni i plaskiego zlota. Stany n/h/p/d (d = metal 60%, szary)."""
+    """299r3 (R2-47 / R2-3 "jeden zestaw przyciskow B"): 'iron' - glowny (Done): czarne zelazo, mosiezny rant, nity; 'leather' -
+    wtorny (Cancel, Choose ...): ciemna skora, mosiezny rant; bez czerwieni i plaskiego zlota. Stany n/h/p/d (d = metal 60%, szary).
+    299r3b (recenzja: Done z czarnego zelaza przy skorzanym Cancel slabo pokazuje glowny): glowny - rant 4 j. jasny mosiadz z poswiata
+    i wewnetrzna mosiezna linia, zelazo jasniejsze z odblaskiem u gory; wtorny - rant 2,5 j. przygaszony."""
     c = Canvas(W, H)
     A = m_chamfer(W, H, 4, 6, W - 4, H - 6, 16)
     shadow(c, A, 0, 4, 5, 0.6)
     dim = {'n': 1.0, 'h': 1.12, 'p': 0.86, 'd': 0.62}[state]
-    rim = 6 if kind == 'iron' else 5
-    brass_obj(c, A, seed, 3, dim=dim)
+    if kind == 'iron':
+        rim = 8
+        brass_obj(c, A, seed, 3, dim=dim * 1.18)
+    else:
+        rim = 5
+        brass_obj(c, A, seed, 3, dim=dim * 0.82)
     inner = m_chamfer(W, H, 4 + rim, 6 + rim, W - 4 - rim, H - 6 - rim, 12)
     if kind == 'iron':
-        t = lit(tex_iron(W, H, seed + 2, '#211e1b' if state != 'h' else '#2c2824'), inner, 5, 1.0, 0.6, 0.5)
+        t = lit(tex_iron(W, H, seed + 2, '#2e2a25' if state != 'h' else '#3a352f'), inner, 5, 1.0, 0.7, 0.5)
     else:
-        t = lit(tex_leather(W, H, seed + 2, '#3a2416' if state != 'h' else '#4a2f1c'), inner, 5, 1.0, 0.45, 0.4)
+        t = lit(tex_leather(W, H, seed + 2, '#34200f' if state != 'h' else '#452a18'), inner, 5, 1.0, 0.4, 0.4)
     if state == 'p':
         t = t * 0.85
     c.paint(np.clip(t, 0, 1), inner)
-    c.paint('#000000', blur(np.clip(1 - inner, 0, 1), 3) * inner * 0.5)
+    c.paint('#000000', blur(np.clip(1 - inner, 0, 1), 3) * inner * 0.45)
     if kind == 'iron':
+        # wewnetrzna mosiezna linia 1 j. (podwojny rant) i odblask u gory
+        i2 = m_chamfer(W, H, 4 + rim + 6, 6 + rim + 6, W - 4 - rim - 6, H - 6 - rim - 6, 9)
+        i3 = m_chamfer(W, H, 4 + rim + 8, 6 + rim + 8, W - 4 - rim - 8, H - 6 - rim - 8, 8)
+        brass_obj(c, np.clip(i2 - i3, 0, 1), seed + 5, 1, dim=dim * 0.95)
+        yy = np.arange(H, dtype=np.float32)[:, None] * np.ones((1, W), np.float32)
+        c.paint('#f0dcb0', inner * np.clip(1 - (yy - (6 + rim)) / (H * 0.35), 0, 1) * 0.08)
         for x in (4 + rim + 14, W - 4 - rim - 14):
             rivet(c, x, H / 2, 8, 'brass', seed + int(x))
     if state == 'd':
@@ -1143,8 +1190,8 @@ def row3(kind, seed):
 
 
 def sb_bed(seed):
-    """Suwak przewijania B: rowek 8 j. (zelazo wglebione, mosiezny brzeg), 3 wycinki w pionie."""
-    W, H = 16, 128
+    """Suwak przewijania B: rowek 8 j. (zelazo wglebione, mosiezny brzeg) - 9 wycinkow (konce 8 j. stale, srodek rozciagany)."""
+    W, H = 16, 64
     c = Canvas(W, H)
     A = m_rect(W, H, 1, 1, W - 1, H - 1, 6)
     c.paint('#1a1410', A)
@@ -1155,14 +1202,25 @@ def sb_bed(seed):
 
 
 def sb_handle(seed):
-    """Uchwyt suwaka: mosiezna listwa z faza i trzema rowkami chwytu (14 x 64 j., 3 wycinki w pionie)."""
-    W, H = 28, 128
+    """Uchwyt suwaka: mosiezna listwa z faza (14 j.) - 9 wycinkow (konce 8 j. stale, srodek rozciagany); karby chwytu osobno (sb_grip)."""
+    W, H = 28, 64
     c = Canvas(W, H)
     A = m_rect(W, H, 2, 2, W - 2, H - 2, 8)
     shadow(c, A, 0, 2, 2, 0.6)
-    brass_obj(c, A, seed, 4)
-    for y in (H / 2 - 10, H / 2, H / 2 + 10):
-        c.paint('#4a3410', m_rect(W, H, 7, y - 1, W - 7, y + 1, 0) * 0.7)
+    t = np.clip(tex_brass_smooth(W, H, seed), 0, 1)
+    c.paint(lit(t, A, 4, 1.0, 0.55, 0.55), A)
+    e = np.clip(A - np.roll(np.roll(A, 1, 0), 1, 1), 0, 1)
+    c.paint(BRASS_HI, e * 0.35)
+    return c
+
+
+def sb_grip(seed):
+    """Karby chwytu uchwytu suwaka: trzy rowki 14x12 j. (stale, na srodku uchwytu)."""
+    W, H = 28, 24
+    c = Canvas(W, H)
+    for y in (5, 12, 19):
+        c.paint('#4a3410', m_rect(W, H, 7, y - 1, W - 7, y + 1, 0) * 0.75)
+        c.paint('#f0d890', m_rect(W, H, 7, y + 1, W - 7, y + 2, 0) * 0.35)
     return c
 
 
@@ -1176,8 +1234,8 @@ def clip_shade(seed):
 
 
 def person_tile(seed):
-    """Kafel postaci okna Faith (R2-50): wnek z ciemnej skory w mosieznej ramce i zelaznym brzegu; pusta sylwetka (glowa i barki)
-    widoczna tylko bez portretu (portret gry przykrywa wnetrze)."""
+    """Kafel postaci okna Faith (R2-50): wnek z ciemnej skory w mosieznej ramce i zelaznym brzegu. 299r3b (recenzja): bez sylwetki
+    (pedzel rozciaga caly obrazek) - pusta sylwetka osobnym obrazkiem person_sil o stalym rozmiarze."""
     W, H = 200, 160
     c = Canvas(W, H)
     A = m_rect(W, H, 2, 2, W - 2, H - 2, 3)
@@ -1187,12 +1245,19 @@ def person_tile(seed):
     brass_obj(c, rim, seed + 1, 1.5)
     inner = m_rect(W, H, 9, 9, W - 9, H - 9, 1)
     c.paint(lit(tex_leather(W, H, seed + 2, '#2e2016'), inner, 3, 1.0, 0.2, 0.2), inner)
-    head = m_ellipse(W, H, W / 2 - 22, 34, W / 2 + 22, 86)
-    body = m_ellipse(W, H, W / 2 - 58, 92, W / 2 + 58, 196)
-    sil = np.clip(head + body, 0, 1) * inner
+    c.paint('#000000', blur(np.clip(1 - inner, 0, 1), 4) * inner * 0.6)
+    return c
+
+
+def person_sil(seed):
+    """Pusta sylwetka (glowa i barki) 46x46 j. - wytloczona w skorze, widoczna tylko bez portretu."""
+    W, H = 92, 92
+    c = Canvas(W, H)
+    head = m_ellipse(W, H, W / 2 - 17, 8, W / 2 + 17, 48)
+    body = m_ellipse(W, H, W / 2 - 40, 52, W / 2 + 40, 140)
+    sil = np.clip(head + body, 0, 1) * m_rect(W, H, 0, 0, W, H - 2, 0)
     c.paint('#120b06', sil * 0.55)
     c.paint('#7a5a30', np.clip(sil - np.roll(sil, 2, 0), 0, 1) * 0.35)
-    c.paint('#000000', blur(np.clip(1 - inner, 0, 1), 4) * inner * 0.6)
     return c
 
 
@@ -1262,8 +1327,8 @@ def main():
     add('groove', groove(896, 52, 12), (448, 26), 'rowek paska XP postaci')
     add('groove_s', groove(640, 40, 13), (320, 20), 'rowek paska XP umiejetnosci')
     add('fill_brass', fill_brass(64, 36, 14), (32, 18), 'wypelnienie paska - mosiadz')
-    add('chain_l', chain3(15), (130, 24), 'lancuch kuty z czarnego zelaza (lewy, 299r3)')
-    add('chain_r', chain3(15, True), (130, 24), 'lancuch kuty z czarnego zelaza (prawy, 299r3)')
+    add('chain_l', chain3(15), (96, 24), 'lancuch maestera 299r3b: ogniwa z roznych metali splecione z bocznymi, zelazny uchwyt (lewy)')
+    add('chain_r', chain3(15, True), (96, 24), 'lancuch maestera 299r3b (prawy)')
     for st, sfx in (('n', ''), ('h', '_h'), ('s', '_s')):
         add('attr' + sfx, attr_plate(st, 20), (54, 106), 'plytka atrybutu ' + st)
         add('tile' + sfx, tile(st, 21), (149, 106), 'kafel umiejetnosci ' + st)
@@ -1304,10 +1369,12 @@ def main():
         add('btn_iron' + sfx, btn3('iron', st, 45, 580, 104), (290, 52), 'przycisk glowny B: zelazo, mosiezny rant 3 j. ' + st, {'left': 48, 'right': 48})
         add('btn_leather' + sfx, btn3('leather', st, 46, 320, 104), (160, 52), 'przycisk wtorny B: skora, mosiezny rant ' + st, {'left': 40, 'right': 40})
     add('tab_tri', tab_tri(47), (18, 10), 'trojkat aktywnej zakladki BK (mosiadz)')
-    add('sb_bed', sb_bed(48), (8, 64), 'suwak B: rowek')
-    add('sb_handle', sb_handle(49), (14, 64), 'suwak B: mosiezny uchwyt')
+    add('sb_bed', sb_bed(48), (8, 32), 'suwak B: rowek (9 wycinkow, konce 8 j.)', {'left': 4, 'right': 4, 'top': 16, 'bottom': 16})
+    add('sb_handle', sb_handle(49), (14, 32), 'suwak B: mosiezny uchwyt (9 wycinkow, konce 8 j.)', {'left': 8, 'right': 8, 'top': 16, 'bottom': 16})
+    add('sb_grip', sb_grip(49), (14, 12), 'suwak B: karby chwytu (stale, na srodku uchwytu)')
     add('clip_shade', clip_shade(50), (16, 48), 'maska dolu przewijanej tresci okna (pergamin w przezroczystosc)')
-    add('person_tile', person_tile(51), (100, 80), 'kafel postaci okna Faith: wnek skory, mosiezna ramka, pusta sylwetka', {'left': 16, 'right': 16, 'top': 16, 'bottom': 16})
+    add('person_tile', person_tile(51), (100, 80), 'kafel postaci okna Faith: wnek skory, mosiezna ramka (bez sylwetki)', {'left': 16, 'right': 16, 'top': 16, 'bottom': 16})
+    add('person_sil', person_sil(52), (46, 46), 'pusta sylwetka kafla postaci (stala, pod portretem)')
     for st, sfx in (('n', ''), ('h', '_h'), ('p', '_p')):
         add('btn_round' + sfx, round_btn(100, 43, field='#2a2622', state=st), (50, 50), 'przycisk Reset - medalion ' + st)
 
