@@ -10,7 +10,7 @@
    "atlas": {
     "h": 130,
     "w": 800,
-    "x": 568,
+    "x": 1172,
     "y": 0
    },
    "desc": "rama paska poparcia (kanal x 25..375, y 22..43)",
@@ -214,6 +214,21 @@
     "right": 180
    }
   },
+  "cartouche_med": {
+   "atlas": {
+    "h": 136,
+    "w": 600,
+    "x": 568,
+    "y": 0
+   },
+   "desc": "kartusz tytulu krolestwa z medalionami herbu zamiast pieczeci (299r4)",
+   "game_h": 68,
+   "game_w": 300,
+   "nine_slice": {
+    "left": 112,
+    "right": 112
+   }
+  },
   "castle_tile": {
    "atlas": {
     "h": 160,
@@ -232,7 +247,7 @@
     "x": 944,
     "y": 1142
    },
-   "desc": "pole wyboru B",
+   "desc": "pole wyboru B: jasna wneka pergaminu, obwodka atramentu (299r4)",
    "game_h": 32,
    "game_w": 32
   },
@@ -243,7 +258,7 @@
     "x": 1012,
     "y": 1142
    },
-   "desc": "znacznik pola wyboru (mosiezny ptaszek)",
+   "desc": "znacznik pola wyboru: ptaszek atramentem (299r4)",
    "game_h": 32,
    "game_w": 32
   },

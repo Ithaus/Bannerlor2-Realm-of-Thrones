@@ -47,6 +47,8 @@ namespace Armoury
             _encLast = null;
             _encPages.Clear();
             _encWalk.Clear();
+            _encTxt.Clear();
+            _encCtx = null;
         }
 
         /// <summary>Co klatke: nowy film strony (inna liczba filmow albo inny ostatni) - przeglad w nastepnej klatce.</summary>
@@ -165,6 +167,7 @@ namespace Armoury
 
         static partial void ApplyEncyclopedia624(Scr624Ctx c)
         {
+            _encCtx = c;
             var a = c.A;
             var frame = c.Mark as BrushWidget;
             var bar = EncBar(c);
@@ -228,6 +231,8 @@ namespace Armoury
             {
                 var tip = a.Get("tip_paper");
                 if (tip != null) c.PutSpr(results, tip);
+                // 299r4 (kryt-r3 R3-56): lista podpowiedzi co najmniej 360 j. (nazwy rodow/osad byly uciete bez wielokropka)
+                if (b6 && results.WidthSizePolicy == SizePolicy.Fixed) c.Put(results, F624.SW, Math.Max(c.Orig(results, F624.SW), 360f));
                 // 299r3 (R2-39): lista podpowiedzi rysowana PO filmach stron (strona jest pozniejszym filmem w tym samym korzeniu - przykrywala wyniki)
                 c.PutMember(results, "RenderLate", true);
                 var rsb = c.FindById(bar, "SearchResultListScrollbar");
@@ -343,8 +348,11 @@ namespace Armoury
                 // koszty poslanca (tekst obok ikony monety/wplywu)
                 if ((w is TextWidget || w is RichTextWidget) && EncNearCoin(c, w)) { EncCostInk(c, (BrushWidget)w); continue; }
                 // filtry listy
-                if (sn == "Encyclopedia\\list_filters_checkbox" && chk != null) { c.PutSpr(w, chk); c.Put(w, F624.SW, 28f); c.Put(w, F624.SH, 28f); c.Put(w, F624.ML, 6f); continue; }
+                // 299r4 (kryt-r3 R3-56): pole wyboru B 20 j. (jasna wneka z obwodka atramentu - krolestwo/chk_box), nie czarny kwadrat 28 j.
+                if (sn == "Encyclopedia\\list_filters_checkbox" && chk != null) { c.PutSpr(w, chk); c.Put(w, F624.SW, 20f); c.Put(w, F624.SH, 20f); c.Put(w, F624.ML, 8f); continue; }
                 if (sn == "Encyclopedia\\list_filters_checkbox_full" && mark != null) { c.PutSpr(w, mark); continue; }
+                // 299r4 (R3-56): strzalki zwijania grup filtrow (blade na pergaminie) - atrament
+                if (bn == "SPOptions.GameKeysgroup.ExpandIndicator") { var eb = c.Own(bw); if (eb != null) TintAll(eb, Ink624.Text); continue; }
                 // Sort By (lista rozwijana gry, flat) - skora B, wybrana pozycja jasna
                 if (w.Id == "DropdownButton" && bw != null && dn != null && EncUnderId(w, "EncyclopediaSortButton"))
                 {
@@ -375,6 +383,8 @@ namespace Armoury
             }
             _encB.Clear();
             if (tableau != null) EncUnitB(c, page, tableau);
+            EncFullRows(c, c.FindById(page, "ItemsListPanel"));   // 299r4 (R3-56): lista bez ucietego ostatniego wiersza
+            EncHomeB(c, c.FindById(page, "EncyclopediaHomeList"));
         }
 
         private static bool EncUnderId(Widget w, string id)
@@ -428,7 +438,18 @@ namespace Armoury
         private static void EncFooter(Scr624Ctx c, Widget root)
         {
             const string key = "enc_foot";   // recenzja r3 pkt 7: jeden staly klucz (widoczna jest jedna strona) - InsertBg przenosi tlo, slownik nie rosnie
-            c.InsertBg(root, key, "krolestwo/footer", 0f, 0f, 0f, 0f, 1f, 0);
+            // 299r4 (kryt-r3 R3-49, REGRESJA): korzen EncyclopediaQuickNavigation ma wysokosc z dzieci (CoverChildren) - tlo StretchToParent w nim
+            // bralo cala wysokosc strony (Gauntlet mierzy dziecko Stretch rodzica Cover dostepnym miejscem), a korzen jest PO tresci strony, wiec
+            // pergamin stopki przykrywal cala tresc (bohater, jednostka, frakcja, osada, rod). Stopka ma stala wysokosc 53 j. (pas 48 + margines 5)
+            // przy dolnej krawedzi - nigdy wyzej niz przyciski Previous/Next.
+            var fw = c.InsertBg(root, key, "krolestwo/footer", 0f, 0f, 0f, 0f, 1f, 0);
+            if (fw != null)
+            {
+                if (fw.HeightSizePolicy != SizePolicy.Fixed) fw.HeightSizePolicy = SizePolicy.Fixed;
+                if (fw.SuggestedHeight != 53f) fw.SuggestedHeight = 53f;
+                if (fw.VerticalAlignment != VerticalAlignment.Bottom) fw.VerticalAlignment = VerticalAlignment.Bottom;
+                if (!fw.DoNotAcceptEvents) fw.DoNotAcceptEvents = true;
+            }
             var par = root.ParentWidget;
             if (par == null) return;
             for (int i = 0; i < par.ChildCount; i++)
@@ -627,7 +648,10 @@ namespace Armoury
         /// alfa, bez obrysu. 624y: #5C4936 zamiast Ink624.Faded #76624C (zdjecie 623z4: litery ok. 95-99 jasnosci na tle 234 - slaby kontrast);
         /// dalej jasniejszy niz atrament wpisow znanych (#2B1D12), wiec roznica znany/nieznany zostaje.</summary>
         private static readonly Color EncFadedColDef = Color.ConvertStringToColor("#5C4936FF");
-        private static Color EncFadedCol { get { return Ink624.Pal("enc_faded", EncFadedColDef); } }   // 299: z manifestu stylu ekranow
+        private static Color EncFadedCol { get { return KdS(_encCtx, "rule") != null ? EncFadedB : Ink624.Pal("enc_faded", EncFadedColDef); } }   // 299: z manifestu stylu ekranow
+        // 299r4 (kryt-r3 R3-56): w stylu B wpis bez wiedzy #6b5a40 (ok. 4:1 na pergaminie) - wyraznie jasniejszy niz znany (#2B1D12), czytelny
+        private static readonly Color EncFadedB = Color.ConvertStringToColor("#6B5A40FF");
+        private static Scr624Ctx _encCtx;
 
         private static void EncFaded(Brush b)
         {
@@ -661,6 +685,94 @@ namespace Armoury
             EncRowBrush(c, row, _encAvail);
             EncRowBrush(c, row, _encUnavail);
             EncRowTexts(c, row);
+            EncRowFallback(c, row);
+        }
+
+        /// <summary>299r4 (kryt-r3 R3-56: szare nazwy 2:1 - czesc wierszy zostala przy pedzlu gry #E1E1E1 z alfa 0,6): napis nazwy, ktory po
+        /// podmianie nadal ma pedzel gry, dostaje wlasny klon - znany atramentem, bez wiedzy #6b5a40 - pelna alfa.</summary>
+        private static void EncRowFallback(Scr624Ctx c, Widget row)
+        {
+            if (_encNameTw == null || _encIsAvail == null || !ReferenceEquals(row.GetType(), _encTextsType)) return;
+            var tw = _encNameTw.GetValue(row, null) as BrushWidget;
+            if (tw == null || tw.ReadOnlyBrush == null || c.Ours(tw.ReadOnlyBrush)) return;
+            var g = c.GameBrush(tw);
+            if (g == null || !EncAnyLight(g)) return;
+            object av = _encIsAvail.GetValue(row, null);
+            var b = c.Own(tw);
+            if (b == null) return;
+            if (av is bool && (bool)av) PzInkBrush(b, g, true); else EncFaded(b);
+            if (Scr624Ctx.IsType(tw.GetType(), "ScrollingTextWidget")) ClanBrushRefresh(tw);
+        }
+
+        private static readonly Dictionary<BrushWidget, string> _encTxt = new Dictionary<BrushWidget, string>();
+
+        /// <summary>299r4 (R3-56): pelne wiersze listy - margines dolny okna przewijania (ScrollablePanel nad ItemsListPanel) dopelnia wysokosc do
+        /// wielokrotnosci wiersza (wiersze rowne, z pomiaru; wartosc gry z zapisu, bez narastania).</summary>
+        private static void EncFullRows(Scr624Ctx c, Widget items)
+        {
+            if (items == null || !Geom624.Ok) return;
+            ScrollablePanel sp = null;
+            for (var x = items.ParentWidget; x != null && sp == null; x = x.ParentWidget) sp = x as ScrollablePanel;
+            if (sp == null || sp.ClipRect == null || sp.HeightSizePolicy != SizePolicy.StretchToParent) return;
+            float k = c.K, rh = 0f;
+            int seen = 0;
+            for (int i = 0; i < items.ChildCount && seen < 2; i++)
+            {
+                var r = items.GetChild(i);
+                if (r == null || !r.IsVisible || Scr624Ctx.IsOurs(r)) continue;
+                float h = Geom624.SizeY(r) * k;
+                if (h < 16f || h > 160f) return;
+                if (seen == 1 && Math.Abs(h - rh) > 1f) return;
+                rh = h; seen++;
+            }
+            if (seen < 2) return;
+            float mb0 = c.Orig(sp, F624.MB);
+            float nat = Geom624.SizeY(sp.ClipRect) * k + (sp.MarginBottom - mb0);
+            if (nat < rh) return;
+            float rest = nat - (float)Math.Floor(nat / rh) * rh;
+            if (rest > rh - 2f) rest = 0f;
+            float want = (float)Math.Round(mb0 + rest);
+            if (Math.Abs(sp.MarginBottom - want) > 1f) c.Put(sp, F624.MB, want);
+        }
+
+        /// <summary>299r4 (R3-56): strona glowna - napis kategorii (bialy na jasnym obrazie) na ciemnej tabliczce B 56 j. u gory kafla (tlo w kaflu,
+        /// pod napisem), pismo #ead6a2 bez obrysu.</summary>
+        private static void EncHomeB(Scr624Ctx c, Widget home)
+        {
+            if (home == null || KdS(c, "dark_plate") == null) return;
+            int n = 0;
+            for (int i = 0; i < home.ChildCount; i++)
+            {
+                var tile = home.GetChild(i);
+                if (tile == null || Scr624Ctx.IsOurs(tile) || tile is ListPanel) continue;
+                BrushWidget t = null;
+                for (int j = 0; j < tile.ChildCount && t == null; j++) t = tile.GetChild(j) as TextWidget;
+                if (t == null) continue;
+                // recenzja r4: tabliczka tuz POD napisem (indeks napisu), nie na indeksie 0 - gdyby obraz kategorii byl dzieckiem kafla (inny prefab),
+                // a nie pedzlem przycisku (SandBox: Brush="@ImageID"), tabliczka nie schowa sie pod nim
+                int ti = tile.GetChildIndex(t);
+                var bg = c.InsertBg(tile, "enc_home_" + n, "krolestwo/dark_plate", 0f, 0f, 0f, 0f, 0.92f, ti < 0 ? 0 : ti);
+                n++;
+                if (bg != null)
+                {
+                    if (bg.HeightSizePolicy != SizePolicy.Fixed) bg.HeightSizePolicy = SizePolicy.Fixed;
+                    if (bg.SuggestedHeight != 56f) bg.SuggestedHeight = 56f;
+                    if (bg.VerticalAlignment != VerticalAlignment.Top) bg.VerticalAlignment = VerticalAlignment.Top;
+                    if (bg.MarginTop != 12f) bg.MarginTop = 12f;
+                    if (bg.MarginLeft != 14f) bg.MarginLeft = 14f;
+                    if (bg.MarginRight != 14f) bg.MarginRight = 14f;
+                }
+                c.Put(t, F624.SH, 80f);
+                var b = c.Own(t);
+                if (b == null) continue;
+                foreach (var st in b.Styles)
+                {
+                    if (st == null) continue;
+                    if (st.FontColor != EncLight) st.FontColor = EncLight;
+                    if (st.TextAlphaFactor < 1f) st.TextAlphaFactor = 1f;
+                }
+                PzStrip(b);
+            }
         }
 
         private static PropertyInfo _encNameTw, _encValueTw, _encIsAvail;
@@ -749,6 +861,27 @@ namespace Armoury
             return true;
         }
 
+        /// <summary>299r4 (R3-56): nazwa w wierszu podpowiedzi w jednej linii szerokosci listy - dluzsza z wielokropkiem (PutMember z zapisem).</summary>
+        private static void EncSearchFit(Scr624Ctx c, Widget row)
+        {
+            if (!Geom624.Ok || KdS(c, "rule") == null) return;
+            float w = Geom624.SizeX(row) * c.K - 8f;
+            if (w < 60f) return;
+            for (int k = 0; k < row.ChildCount; k++)
+            {
+                var t = row.GetChild(k) as RichTextWidget;
+                if (t == null) continue;
+                var orig = c.OrigMember(t, "Text") as string;
+                string ours;
+                if (orig != null && _encTxt.TryGetValue(t, out ours) && !string.Equals(t.Text, ours, StringComparison.Ordinal)) { orig = t.Text; c.MemberOrig(t, "Text", orig); }
+                if (orig == null) orig = t.Text;
+                if (string.IsNullOrEmpty(orig) || orig.IndexOf('<') >= 0) continue;
+                string put = KdCut(t, orig, w);
+                if (!string.Equals(t.Text, put, StringComparison.Ordinal) || c.OrigMember(t, "Text") != null) c.PutMember(t, "Text", put);
+                if (c.OrigMember(t, "Text") != null) _encTxt[t] = put;
+            }
+        }
+
         private static void EncRowBrush(Scr624Ctx c, Widget row, PropertyInfo pi)
         {
             if (pi == null || pi.PropertyType != typeof(Brush)) return;
@@ -776,6 +909,7 @@ namespace Armoury
                 var tb = c.Own(t);
                 if (tb != null) PzInkBrush(tb, g, true);
             }
+            EncSearchFit(c, row);
             var hover = c.A != null ? c.A.Get("row_hover") : null;
             if (hover == null) return;
             var b = c.Own(bw);

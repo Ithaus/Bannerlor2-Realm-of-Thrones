@@ -139,7 +139,7 @@ namespace Armoury
                 if (c.IntroDone) c.Put(left, F624.MT, Math.Max(c.Orig(left, F624.MT), QTop - mainMT));
                 StyleLeftCard(c, left);
                 c.InkPass(left, _qNoDropdown);
-                if (QB(c)) { QLeftEdge(c, left); QDropB(c, left); }
+                if (QB(c)) { QLeftEdge(c, left); QDropB(c, left); QScrollB(c, left); }
                 NoHaloOurs624(c, left);   // 624z: naglowki grup (Active/Old Quests) bez czarnej poswiaty gry na pergaminie
             }
             else c.Miss("lewa karta zadan (LeftListParent)");
@@ -196,6 +196,7 @@ namespace Armoury
                 }
                 c.InkPass(right);
                 if (head != null && A.Style == StylB299.Style) QTitleFit(c, head);
+                if (QB(c)) QScrollB(c, right);
             }
             else c.Miss("prawa kolumna zadan (rodzic QuestLogScrollbar)");
 
@@ -219,6 +220,7 @@ namespace Armoury
                 else c.InsertBg(info, "q_info", "sheet_plain", 40f, 14f, 10f, 24f);
                 c.InkPass(info);
                 InfoText624(c, info);
+                if (QB(c)) { try { QGiverB(c, info); } catch (Exception e) { c.Stumble("zadania zleceniodawca B", e); } }
                 _qLastDays = int.MinValue;
             }
             else c.Miss("okienko dni i zleceniodawcy (Quest.InfoBox.RemainingTime)");
@@ -390,8 +392,9 @@ namespace Armoury
                 string n = s != null ? s.Name : null;
                 if (n == null) continue;
                 // 299r3 (R2-40): znaczniki stanu (wykonane / porazka) w tuszu - zielen i rubryka atramentu zamiast jaskrawych ikon gry
-                if (QB(c) && (w.Id == "QuestDoneCheckmark" || n.EndsWith("icon_quest_done_checkmark", StringComparison.Ordinal))) { c.PutCol(w, Ink624.Green); continue; }
-                if (QB(c) && (w.Id == "QuestFailedMark" || n.EndsWith("icon_quest_failed_mark", StringComparison.Ordinal))) { c.PutCol(w, Ink624.Rubric); continue; }
+                // 299r4 (kryt-r3 R3-50): wykonane - mosiadz, porazka - tusz (czerwony X gry nadal czerwony na pergaminie)
+                if (QB(c) && (w.Id == "QuestDoneCheckmark" || n.EndsWith("icon_quest_done_checkmark", StringComparison.Ordinal))) { c.PutCol(w, QBrass); continue; }
+                if (QB(c) && (w.Id == "QuestFailedMark" || n.EndsWith("icon_quest_failed_mark", StringComparison.Ordinal))) { c.PutCol(w, QInk); continue; }
                 string icon = null;
                 if (n.EndsWith("icon_issue_active_square", StringComparison.Ordinal)) icon = naval ? "icon_ship" : "icon_scroll";
                 else if (n.EndsWith("icon_issue_available_square", StringComparison.Ordinal)) icon = naval ? "icon_ship" : "icon_book";
@@ -437,12 +440,16 @@ namespace Armoury
                     }
                     if (QB(c) && Scr624Ctx.IsType(w.GetType(), "QuestProgressVisualWidget"))
                     {
-                        // rama paska: obrazek quest_progress_frame_9 (warstwa pedzla) schowany, nasza rama zelazna pod kamieniami
+                        // rama paska: obrazek quest_progress_frame_9 (warstwa pedzla) -> nasza rama zelazna W PEDZLE widzetu.
+                        // 299r4 (kryt-r3 R3-50, REGRESJA): rama byla tlem-dzieckiem StretchToParent w widzecie CoverChildren - Gauntlet mierzyl ja
+                        // dostepnym miejscem calej listy etapow, widzet rosl na cala karte, a wpisy pod nim (Raided Village Count 2/3, nastepne
+                        // etapy) wypadaly poza okno przewijania; teraz rama ma rozmiar paska (kamienie + 15 j. marginesu gry)
                         var b = c.Own(bw);
-                        if (b != null) Scr624Ctx.HideLayers(b);
+                        var pf = KdS(c, "prog_frame");
+                        if (b != null && pf != null) KdPlate(b, pf, pf, pf, pf, pf, null);
+                        else if (b != null) Scr624Ctx.HideLayers(b);
                         string pk;
-                        if (!_qKeys.TryGetValue(w, out pk)) { pk = "q_prog" + (++_qKeyN); _qKeys[w] = pk; }
-                        c.InsertBg(w, pk, "krolestwo/prog_frame", -4f, -4f, -4f, -4f, 1f, 0);
+                        if (_qKeys.TryGetValue(w, out pk)) c.RemoveBg(pk);
                     }
                     if (bn == "QuestStageTextBrush")
                     {
@@ -459,11 +466,11 @@ namespace Armoury
                 var s = c.OrigSprite(w);
                 if (QB(c) && Scr624Ctx.IsType(w.GetType(), "QuestProgressVisualWidget"))
                 {
-                    // 299r3 (R2-40): rama paska postepu jako sprite widzetu (gdy widzet nie jest BrushWidget) - nasza rama zelazna
-                    c.PutSpr(w, null);
+                    // 299r3 (R2-40): rama paska postepu jako sprite widzetu (gdy widzet nie jest BrushWidget) - nasza rama zelazna;
+                    // 299r4 (R3-50): sprite samego widzetu (rozmiar z dzieci), bez tla-dziecka rozpychajacego liste etapow
+                    c.PutSpr(w, KdS(c, "prog_frame"));
                     string pk;
-                    if (!_qKeys.TryGetValue(w, out pk)) { pk = "q_prog" + (++_qKeyN); _qKeys[w] = pk; }
-                    c.InsertBg(w, pk, "krolestwo/prog_frame", -4f, -4f, -4f, -4f, 1f, 0);
+                    if (_qKeys.TryGetValue(w, out pk)) c.RemoveBg(pk);
                     continue;
                 }
                 if (s != null && s.Name != null && s.Name.EndsWith("slider_fill", StringComparison.Ordinal))
@@ -575,6 +582,98 @@ namespace Armoury
 
         private static readonly Color QLight = Color.ConvertStringToColor("#EAD6A2FF");
         private const float QTitlePad = 30f;   // tabliczka tytulu: konce 22 j. + 8 j. = ok. 16 j. pola od napisu do ozdobnego konca
+
+        // ------------------------------------------------------------ 299r4 (kryt-r3 R3-50)
+
+        private static readonly Color QBrass = Color.ConvertStringToColor("#A8823CFF");   // znacznik wykonania - mosiadz
+        private static readonly Color QInk = Color.ConvertStringToColor("#2B1D12FF");     // znacznik porazki - tusz
+
+        /// <summary>R3-50: suwaki kart (QuestLogScrollbar - SPParty\ScrollBar01TrackBG czarny, QuestsScrollbar) w stylu B: tor scroll_track,
+        /// uchwyt scroll_knob (pedzel FaceGen.Scrollbar.Handle - warstwa Default we wlasnym klonie).</summary>
+        private static void QScrollB(Scr624Ctx c, Widget root)
+        {
+            var track = c.A.Get("scroll_track");
+            var knob = c.A.Get("scroll_knob");
+            if (track == null || knob == null) return;
+            Subtree(root);
+            for (int i = 0; i < _qSub.Count; i++)
+            {
+                var sb = _qSub[i] as ScrollbarWidget;
+                if (sb == null) continue;
+                if (c.OrigSprite(sb) != null) c.PutSpr(sb, track);
+                for (int j = 0; j < sb.ChildCount; j++)
+                {
+                    var ch = sb.GetChild(j);
+                    if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                    var bw = ch as BrushWidget;
+                    if (ReferenceEquals(ch, sb.Handle))
+                    {
+                        if (bw != null) { var b = c.Own(bw); if (b != null) { Scr624Ctx.LayerSprite(b, "Default", knob, true); Scr624Ctx.ZeroOffsets(b); } }
+                        else c.PutSpr(ch, knob);
+                        continue;
+                    }
+                    if (bw == null && c.OrigSprite(ch) != null) { c.PutSpr(ch, track); c.PutCol(ch, Color.White); c.Put(ch, F624.Alpha, 1f); }
+                }
+            }
+            _qSub.Clear();
+        }
+
+        private static PropertyInfo _qGiverP, _qNameP;
+        private static Type _qGiverT;
+
+        /// <summary>R3-50: zleceniodawca w okienku dni - portret 96 x 72 j. w mosieznej ramce (krolestwo/brass_frame, tlo-rodzenstwo), pod nim imie
+        /// (HeroVM.NameText z VM ekranu) atramentem 15 j. w jednej linii z wielokropkiem.</summary>
+        private static void QGiverB(Scr624Ctx c, Widget info)
+        {
+            Widget img = null;
+            Subtree(info);
+            for (int i = 1; i < _qSub.Count && img == null; i++)
+                if (Scr624Ctx.IsType(_qSub[i].GetType(), "ImageIdentifierWidget") && _qSub[i].ParentWidget is ButtonWidget) img = _qSub[i];
+            _qSub.Clear();
+            if (img == null) return;
+            var btn = img.ParentWidget;
+            // recenzja r4: portret 96 x 72 j., gdy przycisk ma miejsce (gra: StretchToParent ok. 145 j.); przycisk nizszy - portret mniejszy (min. 40 j.),
+            // zeby nie wyszedl poza ramke, imie zawsze w pasie 30 j. pod portretem
+            float bh0 = Geom624.Ok ? Geom624.SizeY(btn) * Inv(c) : 0f;
+            float ph = bh0 > 1f ? Math.Max(40f, Math.Min(72f, bh0 - 30f - 20f)) : 72f, pw = (float)Math.Round(ph * 4f / 3f);
+            c.Put(img, F624.SW, pw); c.Put(img, F624.SH, ph); c.Put(img, F624.MB, 30f);
+            if (btn.WidthSizePolicy == SizePolicy.Fixed) c.Put(btn, F624.SW, Math.Max(c.Orig(btn, F624.SW), 140f));
+            c.InsertBgSibling(img, "q_giver_frame", "krolestwo/brass_frame", 6f);
+            string nm = null;
+            try
+            {
+                var vm = _qVm;
+                if (vm != null)
+                {
+                    if (_qGiverP == null) _qGiverP = vm.GetType().GetProperty("CurrentQuestGiverHero", BindingFlags.Instance | BindingFlags.Public);
+                    var h = _qGiverP != null ? _qGiverP.GetValue(vm, null) : null;
+                    if (h != null)
+                    {
+                        if (!ReferenceEquals(h.GetType(), _qGiverT)) { _qGiverT = h.GetType(); _qNameP = _qGiverT.GetProperty("NameText", BindingFlags.Instance | BindingFlags.Public); }
+                        nm = _qNameP != null ? _qNameP.GetValue(h, null) as string : null;
+                    }
+                }
+            }
+            catch { nm = null; }
+            var box = c.KBox(btn, "q_giver_name");
+            if (box == null) return;
+            float bh = Geom624.Ok ? Geom624.SizeY(btn) * Inv(c) : 0f, bw = Geom624.Ok ? Geom624.SizeX(btn) * Inv(c) : 0f;
+            bool vis = !string.IsNullOrEmpty(nm) && bh >= 40f + 30f && img.IsVisible && btn.IsVisible;
+            if (box.IsVisible != vis) box.IsVisible = vis;
+            if (!vis) return;
+            Scr624Ctx.KPlace(box, -10f, bh - 26f, bw + 20f, 24f);
+            var src = QFirstText(btn);
+            var t = c.KText(box, "q_giver_name_t", src != null ? src.ReadOnlyBrush : null, 15, Ink624.Text);
+            if (t == null) return;
+            string cut = KdCut(t, nm, bw + 16f);
+            if (t.Text != cut) t.Text = cut;
+        }
+
+        private static BrushWidget QFirstText(Widget w)
+        {
+            for (int i = 0; i < w.ChildCount; i++) { var t = w.GetChild(i) as BrushWidget; if (t is TextWidget && !Scr624Ctx.IsOurs(t)) return t; }
+            return null;
+        }
 
         /// <summary>Grafika B paczki krolestwa/encyklopedii/zadan dostepna (styl 6, podfolder krolestwo/).</summary>
         private static bool QB(Scr624Ctx c) { return KdS(c, "drop_b") != null; }
