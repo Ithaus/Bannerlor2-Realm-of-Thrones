@@ -55406,3 +55406,17 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - Pasa akcji ekranow nie rysuje (wspolny komponent - r4-s624-postac-kit); paczka nie miala wlasnych pasow do usuniecia.
 - **Grafika:** tools/stylB/ekrany_party.py - 15 nowych obrazkow, atlas party 2048x2048 (sprawdzony: nie wyzerowany).
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+#### 299r4-s624-party-inv-port - poprawki po recenzji (86b32878)
+
+- **Tekst gry nietkniety w modelu:** skrocona nazwa przedmiotu (InvFit) i wersaliki naglowkow Druzyny (PtUpper) ustawiane w polu `_text`/`_richText` widzetu bez OnPropertyChanged (RawText) - wiazanie "@Text" nie odsyla ich do modelu gry (wyszukiwanie, sortowanie po Name, dymek przedmiotu na pelnej nazwie). Wylaczenie wygladu przy zywej warstwie przywraca pelny tekst w ForgetInventory624/ForgetParty624.
+- **Wersaliki bez migniecia:** etykiety odswiezone przez gre (Troops przy przenoszeniu) poprawiane w tej samej klatce (PtUpperTick, najwyzej 32 napisy).
+- **Proporzec ekwipunku:** 60x430 j. (bylo 72), 745..805 j. (bylo 736..808), alfa 0,85 - mniej zaslania rece i bron po obrocie postaci.
+- **R3-43 boki:** panele boczne Ekwipunku 10 j. od boku ekranu dalej (rama ok. 16 j. od krawedzi).
+- **Grafiki bez znieksztalcen:** `party/btn_sec` w rozmiarze chipa gry 140x30 j.; `party/slider_track` (profil tylko w pionie) i `party/sb_track` (profil tylko w poziomie) rozciagaja sie bez rozmazanych koncow.
+- **Popup Upgrade/Recruit:** wysokosc okna listy gry mierzona raz, po 2. klatce widocznego popupu, przy niezmniejszonej ramie (bez podwojnego zmniejszenia przy pierwszym otwarciu).
+- **Przewijanie:** dosuwanie do wiersza pominiete, gdy gracz trzyma galke albo lozysko suwaka.
+- **Klodka:** zablokowana pod mysza dalej klodka (DominantSelectedState, z zapisem).
+- **Port:** dymek czesci z mosieznymi kotwicami w gornych rogach (`party/tip_anchor`), dol dymku najwyzej 8 j. nad linia dolnego paska; klawisze W/A/S/D z mosiezna obwodka (`party/thumb_rim`) na krawedzi klawisza.
+- **Znak wodny herbu:** rycina zamiast plaskiej plamy - pole tarczy szrafowane, zbrocza mieczy, slepy tlok.
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.

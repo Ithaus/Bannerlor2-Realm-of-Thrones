@@ -566,6 +566,9 @@ namespace Armoury
                     c.FindAllByBrush(fds, "Port.ShipPiece.Tooltip.Frame.Bottom", _portList);
                     for (int i = 0; i < _portList.Count; i++) { var fb = c.Own(_portList[i] as BrushWidget); if (fb != null) Scr624Ctx.HideLayers(fb); }
                     _portList.Clear();
+                    // recenzja r4 pkt 9 (R3-47): kotwice w gornych rogach ramy (przy tytule czesci), alfa dymku
+                    PortTipAnchor(c, fds, "port_tip_anc_l", true, insp.AlphaFactor);
+                    PortTipAnchor(c, fds, "port_tip_anc_r", false, insp.AlphaFactor);
                 }
             }
             else c.Miss("FrameDimensionSyncWidget dymku czesci");
@@ -841,11 +844,22 @@ namespace Armoury
             // 299r4 (R3-46): klawisze W/A/S/D mosiezne - obrazek klawisza gry (jasny z ciemna litera) razy mosiadz srednio-ciemny (r3: #D9B464 dawal
             // prawie biale plakietki); litera zostaje ciemna
             for (int i = 0; i < _portSub.Count; i++)
-                if (Scr624Ctx.IsType(_portSub[i].GetType(), "InputKeyVisualWidget")) c.PutCol(_portSub[i], PortKeyBrass);
+            {
+                var kw = _portSub[i];
+                if (kw == null || Scr624Ctx.IsOurs(kw) || !Scr624Ctx.IsType(kw.GetType(), "InputKeyVisualWidget")) continue;
+                c.PutCol(kw, PortKeyBrass);
+                // recenzja r4 pkt 9 (R3-46): plakietka - mosiezna obwodka (thumb_rim, srodek przezroczysty, 9 wycinkow) NAD obrazkiem klawisza,
+                // na krawedzi klawisza (pole 50 j., klawisz ok. 22 j.; rodzice to ListPanel - tlo-rodzenstwo niemozliwe, dziecko rysuje sie nad klawiszem)
+                string kk;
+                if (!_portRimKeys.TryGetValue(kw, out kk)) { kk = "port_key" + (++_portRimSeq); _portRimKeys[kw] = kk; }
+                var rim = c.InsertBg(kw, kk, "party/thumb_rim", PortKeyInset, PortKeyInset, PortKeyInset, PortKeyInset, 1f, kw.ChildCount);
+                if (rim != null) rim.DoNotAcceptEvents = true;
+            }
             _portSub.Clear();
         }
 
         private static readonly Color PortKeyBrass = Color.ConvertStringToColor("#B08A3EFF");
+        private const float PortKeyInset = 13f;   // klawisz gry ok. 22 j. na srodku pola 50 j. (zdjecie r3 port-dymek) - obwodka 24 j. tuz na jego krawedzi
         private static readonly Dictionary<Widget, string> _portRimKeys = new Dictionary<Widget, string>();
         private static int _portRimSeq;
 
@@ -873,10 +887,35 @@ namespace Armoury
             float cur = insp.MarginTop - c.Orig(insp, F624.MT);
             float top0 = Geom624.PosY(insp) * k - cur;
             float want = (float)Math.Ceiling(Math.Max(0f, limit - top0));
+            // recenzja r4 pkt 9: dol dymku najwyzej 8 j. nad linia dolnego paska (wysoki dymek przy nizszej karuzeli nie wjezdza pod pasek) -
+            // przy braku miejsca dymek zostaje wyzej (moze dotknac karuzeli; lepsze niz ucieta tresc)
+            float scrH = c.ScreenHU;
+            if (scrH > 100f)
+            {
+                float bottomMax = scrH - Math.Max(c.Line, 0f) - 8f;
+                float room = bottomMax - (top0 + Geom624.SizeY(insp) * k);
+                if (want > room) want = (float)Math.Floor(Math.Max(0f, room));
+            }
             if (Math.Abs(want - cur) > 0.5f) c.Put(insp, F624.MT, c.Orig(insp, F624.MT) + want);
         }
 
         private static Widget _portInsp;
+
+        private const float PortAncSize = 22f, PortAncSide = 9f, PortAncTop = 14f;   // rama od 6 j.; kotwica 8 j. pod jej gora, 9 j. od boku
+
+        private static void PortTipAnchor(Scr624Ctx c, Widget fds, string key, bool left, float alpha)
+        {
+            if (c.A.Get("party/tip_anchor") == null) return;
+            var w = c.InsertBg(fds, key, "party/tip_anchor", left ? PortAncSide : 0f, PortAncTop, left ? 0f : PortAncSide, 0f, alpha, fds.ChildCount);
+            if (w == null) return;
+            if (w.WidthSizePolicy != SizePolicy.Fixed) w.WidthSizePolicy = SizePolicy.Fixed;
+            if (w.HeightSizePolicy != SizePolicy.Fixed) w.HeightSizePolicy = SizePolicy.Fixed;
+            if (w.SuggestedWidth != PortAncSize) w.SuggestedWidth = PortAncSize;
+            if (w.SuggestedHeight != PortAncSize) w.SuggestedHeight = PortAncSize;
+            var ha = left ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+            if (w.HorizontalAlignment != ha) w.HorizontalAlignment = ha;
+            if (w.VerticalAlignment != VerticalAlignment.Top) w.VerticalAlignment = VerticalAlignment.Top;
+        }
 
         static partial void ForgetPort624(Scr624Ctx c)
         {

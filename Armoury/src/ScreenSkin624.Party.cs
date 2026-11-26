@@ -92,8 +92,8 @@ namespace Armoury
             for (int i = 0; i < 2; i++) { _ptPopup[i] = null; _ptPopVis[i] = false; }
             _ptWalk.Clear(); _ptKids.Clear(); _ptHpFills.Clear(); _ptChips.Clear(); _ptThumbKeys.Clear(); _snap.Clear();
             for (int i = 0; i < 4; i++) { _ptSecList[i] = null; _ptSecState[i] = -1; }
-            for (int i = 0; i < 2; i++) _ptPopExtra[i] = 0f;
-            _ptTxt.Clear();
+            for (int i = 0; i < 2; i++) { _ptPopExtra[i] = 0f; _ptPopSeen[i] = 0; _ptPopBase[i] = 0f; }
+            RawTextRestore(c, _ptTxt);   // 299r4 recenzja 1: wersaliki byly tylko w wyswietlaniu - tekst gry z powrotem
         }
 
         /// <summary>Co klatke, tanio: popup Upgrade/Recruit otwarty albo zamkniety - przeglad od razu (ramka i Done popupu nad linia bez czekania 0,5 s).</summary>
@@ -104,10 +104,14 @@ namespace Armoury
                 var p = _ptPopup[i];
                 bool v = p != null && p.IsVisible;
                 if (v != _ptPopVis[i]) { _ptPopVis[i] = v; c.Resweep = true; }
+                // 299r4 recenzja 5: wysokosc okna listy mierzona dopiero po 2. klatce widocznego popupu (uklad gry juz policzony)
+                if (!v) _ptPopSeen[i] = 0;
+                else if (_ptPopSeen[i] < 3 && ++_ptPopSeen[i] == 2) c.Resweep = true;
             }
             PtHealthTick(c);
             if (!c.SkinApplied) return;
             PtSnapTick();   // 299r4 (R3-44): przewijanie pelnymi wierszami
+            PtUpperTick(c);   // 299r4 recenzja 7: etykieta odswiezona przez gre - wersaliki w tej samej klatce
             // 299r4 (R3-44): sekcja zwinieta/rozwinieta albo opustoszala - znak wodny 'Brak' od razu (nie po 0,5 s)
             for (int i = 0; i < 4; i++)
             {
@@ -938,6 +942,8 @@ namespace Armoury
             if (b == null) return;
             // 299r4 (R3-44): wolna klodka bez szarego kolka - pusta; pierscien dopiero po najechaniu, zablokowana - mosiezna klodka
             Scr624Ctx.StyleStates(b, "Default", none ?? off, off, off, on, none ?? off);
+            // 299r4 recenzja 8: zablokowana pod mysza dalej klodka (stan Selected wygrywa z Hovered/Pressed; zapis - wylaczenie przywraca)
+            if (bw is ButtonWidget) c.PutMember(bw, "DominantSelectedState", true);
         }
 
         /// <summary>Miniatura w ramce (Party.TroopBack: HintBG z alfa 0,2) - ciemna skora w mosieznej obwodce, pelna alfa.</summary>
@@ -1240,6 +1246,8 @@ namespace Armoury
         private static readonly Widget[] _ptSecList = new Widget[4];
         private static readonly int[] _ptSecState = { -1, -1, -1, -1 };
         private static readonly float[] _ptPopExtra = new float[2];
+        private static readonly int[] _ptPopSeen = new int[2];
+        private static readonly float[] _ptPopBase = new float[2];   // wysokosc okna listy gry (j.) bez naszego zmniejszenia; 0 - nie zmierzona
         private static readonly Dictionary<Widget, string[]> _ptTxt = new Dictionary<Widget, string[]>();
 
         /// <summary>R3-44: okno listy druzyny = pelna liczba wierszy (reszta pod lista) i przewijanie pelnymi wierszami.</summary>
@@ -1320,6 +1328,8 @@ namespace Armoury
                 var sb = r.Sp.VerticalScrollbar;
                 if (sb == null || !r.Sp.IsVisible) continue;
                 float v = sb.ValueFloat;
+                // 299r4 recenzja 6: gracz trzyma galke (albo lozysko) - bez dosuwania pod mysza; po puszczeniu liczy postoj od nowa
+                if (sb.IsPressed || (sb.Handle != null && sb.Handle.IsPressed)) { r.Last = v; r.Still = 0; continue; }
                 if (Math.Abs(v - r.Last) > 0.01f) { r.Last = v; r.Still = 0; continue; }
                 if (++r.Still != 8) continue;
                 if (v <= 0.5f || v >= sb.MaxValue - 0.5f || sb.MaxValue <= 1f || !Geom624.Ok) continue;
@@ -1365,8 +1375,80 @@ namespace Armoury
             if (up == full && !had) return;
             if (!had) { rec = new string[2]; _ptTxt[w] = rec; }
             rec[0] = full; rec[1] = up;
-            if (cur != up && c.PutMember(w, "Text", up)) c.MemberOrig(w, "Text", full);
+            // 299r4 recenzja 1: tekst wyswietlany bez OnPropertyChanged - wiazanie "@Text" nie odsyla wersalikow do modelu gry
+            if (cur != up) RawText(w, up);
         }
+
+        /// <summary>Co klatke (kilka napisow): gra odswiezyla etykiete (np. Troops przy przenoszeniu) - wersaliki od razu, bez migniecia malych liter.</summary>
+        private static void PtUpperTick(Scr624Ctx c)
+        {
+            if (_ptTxt.Count == 0 || _ptTxt.Count > 32) return;
+            _ptUpTmp.Clear();
+            foreach (var kv in _ptTxt) if (TextOf(kv.Key) != kv.Value[1]) _ptUpTmp.Add(kv.Key);
+            for (int i = 0; i < _ptUpTmp.Count; i++) { var bw = _ptUpTmp[i] as BrushWidget; if (bw != null && bw.ParentWidget != null) PtUpper(c, bw); }
+            _ptUpTmp.Clear();
+        }
+
+        private static readonly List<Widget> _ptUpTmp = new List<Widget>();
+
+        /// <summary>Wylaczenie wygladu przy zywej warstwie: tekst gry z powrotem (tez bez OnPropertyChanged - model gry ma pelny tekst).</summary>
+        internal static void RawTextRestore<TW>(Scr624Ctx c, Dictionary<TW, string[]> recs) where TW : Widget
+        {
+            if (c != null && c.Layer != null && c.LayerLive())
+                foreach (var kv in recs)
+                {
+                    try { if (kv.Key != null && TextOf(kv.Key) == kv.Value[1] && kv.Value[0] != kv.Value[1]) RawText(kv.Key, kv.Value[0]); } catch { }
+                }
+            recs.Clear();
+        }
+
+        internal static string TextOf(Widget w)
+        {
+            var tw = w as TextWidget;
+            if (tw != null) return tw.Text;
+            var rw = w as RichTextWidget;
+            return rw != null ? rw.Text : null;
+        }
+
+        /// <summary>299r4 recenzja 1: napis wyswietlany przez pole _text/_richText (Value) + SetMeasureAndLayoutDirty - BEZ OnPropertyChanged("Text"),
+        /// wiec Gauntlet nie odsyla skroconej/wersalikowej nazwy do modelu gry (wyszukiwanie, sortowanie, dymek przedmiotu na pelnej nazwie).
+        /// Gra ustawia nowy tekst - zwykla sciezka (setter widzi inna wartosc). Brak pol (inna wersja gry) - nic (napis gry zostaje).</summary>
+        internal static bool RawText(Widget w, string s)
+        {
+            if (w == null || s == null) return false;
+            if (!_rawInit)
+            {
+                _rawInit = true;
+                const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+                try
+                {
+                    _fTxt = typeof(TextWidget).GetField("_text", F);
+                    _pTxtVal = _fTxt != null ? _fTxt.FieldType.GetProperty("Value", F) : null;
+                    _fRich = typeof(RichTextWidget).GetField("_richText", F);
+                    _pRichVal = _fRich != null ? _fRich.FieldType.GetProperty("Value", F) : null;
+                    _mDirty = typeof(Widget).GetMethod("SetMeasureAndLayoutDirty", F, null, Type.EmptyTypes, null);
+                }
+                catch { }
+            }
+            try
+            {
+                object box = null;
+                System.Reflection.PropertyInfo val = null;
+                if (w is TextWidget) { box = _fTxt != null ? _fTxt.GetValue(w) : null; val = _pTxtVal; }
+                else if (w is RichTextWidget) { box = _fRich != null ? _fRich.GetValue(w) : null; val = _pRichVal; }
+                if (box == null || val == null || !val.CanWrite) return false;
+                if (Equals(val.GetValue(box, null), s)) return true;
+                val.SetValue(box, s, null);
+                if (_mDirty != null) _mDirty.Invoke(w, null);
+                return true;
+            }
+            catch { return false; }
+        }
+
+        private static bool _rawInit;
+        private static System.Reflection.FieldInfo _fTxt, _fRich;
+        private static System.Reflection.PropertyInfo _pTxtVal, _pRichVal;
+        private static System.Reflection.MethodInfo _mDirty;
 
         /// <summary>Kapitaliki B: pismo Galahad we wszystkich stylach wlasnego klonu (pismo ROT "Game of Thrones" ma ozdobne O).</summary>
         private static void PtCapsFont(Brush b)
@@ -1376,16 +1458,22 @@ namespace Armoury
             foreach (var st in b.Styles) if (st != null && !ReferenceEquals(st.Font, f)) st.Font = f;
         }
 
-        /// <summary>R3-48: okno listy popupu do wierszy (min. 3): o ile j. zmniejszyc rame (bez pomiaru - poprzednia wartosc; lista dluga - 0).</summary>
+        /// <summary>R3-48: okno listy popupu do wierszy (min. 3): o ile j. zmniejszyc rame (lista dluga - 0). Recenzja 5: wysokosc gry mierzona RAZ,
+        /// po 2. klatce widocznego popupu, przy niezmniejszonej ramie (bez sprzezenia z pomiarem poprzedniej klatki - brak podwojnego zmniejszenia).</summary>
         private static float PtPopShrink(Scr624Ctx c, Widget frame, int i)
         {
             var clip = c.FindById(frame, i == 0 ? "UpgradeClipRect" : "RecruitClipRect");
             var list = clip != null ? c.FindById(clip, i == 0 ? "UpgradeTroops" : "RecruitTroops") : null;
-            if (clip == null || list == null || !Geom624.Ok || Geom624.SizeY(clip) < 1f) return _ptPopExtra[i];
+            if (clip == null || list == null || !Geom624.Ok) return _ptPopExtra[i];
+            if (_ptPopBase[i] <= 0f)
+            {
+                if (_ptPopSeen[i] < 2 || _ptPopExtra[i] != 0f || Geom624.SizeY(clip) < 1f) return _ptPopExtra[i];
+                _ptPopBase[i] = Geom624.SizeY(clip) * c.K;
+            }
             int rows = PtRowCount(list);
             float pitch = PtPitchU(c, list);
             if (pitch <= 0f) pitch = 64f;
-            float view0 = Geom624.SizeY(clip) * c.K + _ptPopExtra[i];
+            float view0 = _ptPopBase[i];
             float need = Math.Max(3, rows) * pitch + 6f;
             float ex = (float)Math.Floor(Math.Max(0f, view0 - need));
             _ptPopExtra[i] = ex;

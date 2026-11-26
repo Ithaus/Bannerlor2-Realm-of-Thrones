@@ -160,11 +160,13 @@ namespace Armoury
         // 299r4 (R3-42): proporzec z makiety - waski (72x430 j.), po lewej za postacia, miedzy lewa kolumna slotow a modelem; w drzewie TUZ PRZED
         // MainLayout (nad komnata/modelem 3D CharacterTableauWidget - pod nim bylby niewidoczny, bo tableau rysuje komnate - i pod slotami,
         // zakladkami i panelami). Bez myszy. Rozmiar staly, nie StretchToParent: zadnego tla na caly srodek (regresja r3: bordowa plyta 740x830).
-        private const float InvPenW = 72f, InvPenH = 430f, InvPenX = -188f, InvPenTop = 176f;
+        // Recenzja r4 pkt 2: proporzec lezy nad modelem 3D (tableau pod nim). Lewa kolumna slotow jedzie z panelem o InvSide (R3-43) do ok. 737 j.,
+        // naramiennik ok. 830 - proporzec wezszy (60 j., 745..805 zamiast 736..808) i z alfa 0,85: obrocona postac albo bron drzewcowa przeswituje.
+        private const float InvPenW = 60f, InvPenH = 430f, InvPenX = -185f, InvPenTop = 176f, InvPenAlpha = 0.85f;
 
         private static void InvPennant(Scr624Ctx c, Widget scr)
         {
-            var w = c.InsertBg(scr, "inv_pennant", "party/pennant", 0f, InvPenTop, 0f, 0f, 1f, scr.GetChildIndex(c.Mark));
+            var w = c.InsertBg(scr, "inv_pennant", "party/pennant", 0f, InvPenTop, 0f, 0f, InvPenAlpha, scr.GetChildIndex(c.Mark));
             if (w == null) return;
             if (w.WidthSizePolicy != SizePolicy.Fixed) w.WidthSizePolicy = SizePolicy.Fixed;
             if (w.HeightSizePolicy != SizePolicy.Fixed) w.HeightSizePolicy = SizePolicy.Fixed;
@@ -184,6 +186,7 @@ namespace Armoury
         // odstep 2 + suwak InvSb (sznur scroll_track z galka atramentu) = kolumna. Srodek (sloty, model) wezszy o 2 x InvGrow, sloty dalej 7 j. od panelu.
         private const float InvGrow = 14f, InvPad = 12f, InvSb = 12f;
         private const float InvTopDrop = 58f;   // 299r4 (R3-43): gora paneli bocznych nizej (gra: 25 j. od gory ekranu)
+        private const float InvSide = 10f;      // 299r4 recenzja 3 (R3-43): rama paneli 16 j. od boku ekranu (gra: ok. 6 j.) - srodek wezszy o 2 x 10
 
         private static void InvPanel(Scr624Ctx c, string id, int side)
         {
@@ -194,6 +197,7 @@ namespace Armoury
             c.Put(p, F624.SW, c.Orig(p, F624.SW) + InvGrow);
             // 299r4 (R3-43, regresja): gora panelu (wstega, zloto, waga) nizej o InvTopDrop - na zdjeciach r3 wiersz 0-60 z tekstem (ucieta gora)
             if (PtB(c)) c.Put(p, F624.MT, c.Orig(p, F624.MT) + InvTopDrop);
+            if (PtB(c)) c.Put(p, side == 0 ? F624.ML : F624.MR, c.Orig(p, side == 0 ? F624.ML : F624.MR) + InvSide);
             // 289: sheet_plain (sznur bez okraglych wezlow w gornych rogach - "sheet" mial wezly 12..41 j. od rogu, wystawaly zza koncow wstegi)
             c.InsertBg(p, side == 0 ? "sheet_L" : "sheet_R", "sheet_plain", 0f, 0f, 0f, 0f, 1f, 0);
             Widget head = null, lp = null;
@@ -647,7 +651,7 @@ namespace Armoury
         }
 
         /// <summary>Napis w 1 linii: dluzszy niz maxW j. (przy skali k pisma wzgledem pedzla) - skrocony z wielokropkiem; pelny tekst w zapisie
-        /// (PutMember: wylaczenie wygladu przywraca tekst gry).</summary>
+        /// (RawText bez OnPropertyChanged; wylaczenie wygladu przywraca tekst gry w ForgetInventory624).</summary>
         internal static void InvFit(Scr624Ctx c, TextWidget t, float maxW, float k = 1f)
         {
             if (t == null || maxW < 20f) return;
@@ -668,7 +672,7 @@ namespace Armoury
             if (ours == full && !had) return;
             if (!had) { rec = new string[2]; _invTxt[t] = rec; }
             rec[0] = full; rec[1] = ours;
-            if (c.PutMember(t, "Text", ours)) c.MemberOrig(t, "Text", full);
+            RawText(t, ours);   // 299r4 recenzja 1: skrot tylko w wyswietlaniu (bez OnPropertyChanged) - model gry ma pelna nazwe
         }
 
         /// <summary>Szerokosc kolumny Name: od lewej krawedzi nazwy do 12 j. przed kolumna liczby sztuk (uklad gry wiersza; brak - stara szerokosc).</summary>
@@ -1169,7 +1173,7 @@ namespace Armoury
                     catch { }
                 }
             }
-            _invMain.Clear(); _invMainList.Clear(); _invDone.Clear(); _invKeys.Clear(); _invGone.Clear(); _invTmp.Clear(); _invSlotKeys.Clear(); _invB.Clear(); _invShields.Clear(); _invTxt.Clear();
+            _invMain.Clear(); _invMainList.Clear(); _invDone.Clear(); _invKeys.Clear(); _invGone.Clear(); _invTmp.Clear(); _invSlotKeys.Clear(); _invB.Clear(); _invShields.Clear(); RawTextRestore(c, _invTxt);
             _invScan = 0;
         }
     }

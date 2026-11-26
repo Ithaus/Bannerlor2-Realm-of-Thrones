@@ -159,6 +159,21 @@ def _engrave(draw_fn, w, h, S=4):
 
 
 def watermark_crest(w=520, h=400):
+    """Znak wodny: herb ogolny na skrzyzowanych mieczach. Recenzja r4 pkt 10 (plaski klipart): rycina - pole tarczy szrafowane pionowo
+    (heraldyczna czerwien, bez rodu), zbrocza mieczy, slepy tlok (jasna krawedz u gory-lewej, cien u dolu-prawej) zamiast plaskiej plamy."""
+    def field(dr, S):
+        cx = w * S / 2
+        top, bot = 30 * S, 270 * S
+        half = 92 * S
+        inset = 22 * S
+        pts = []
+        for i in range(41):
+            t = i / 40.0
+            ang = math.pi * t
+            pts.append((cx - (half - inset) * math.cos(ang), top + inset + 120 * S + (bot - top - 120 * S - inset) * math.sin(ang) ** 1.3))
+        pts = [(cx - half + inset, top + inset)] + pts + [(cx + half - inset, top + inset)]
+        dr.polygon(pts, fill=255)
+
     def draw(dr, S):
         cx = w * S / 2
         top, bot = 30 * S, 270 * S
@@ -172,6 +187,7 @@ def watermark_crest(w=520, h=400):
             gx, gy = x1 - sgn * 26 * S, y1 - 18 * S
             dr.line([gx - 26 * S, gy, gx + 26 * S, gy], fill=255, width=int(10 * S))
             dr.ellipse([x1 - 9 * S, y1 - 9 * S, x1 + 9 * S, y1 + 9 * S], fill=255)   # glowica
+            dr.line([x0 + sgn * 18 * S, y0 + 12 * S, x1 - sgn * 60 * S, y1 - 42 * S], fill=0, width=int(3 * S))   # zbrocze (rycina)
         # tarcza (podwojny kontur)
         def shield(inset, width, fill):
             pts = []
@@ -185,13 +201,22 @@ def watermark_crest(w=520, h=400):
             dr.polygon(pts, fill=fill, outline=None)
             dr.line(pts + [pts[0]], fill=255, width=width, joint='curve')
         shield(0, int(11 * S), 0)
-        shield(16 * S, int(4 * S), 70)              # pole tarczy lekko zacienione (rycina, nie sam kontur)
+        shield(16 * S, int(4 * S), 0)               # pole tarczy - szrafowanie dodane nizej (rycina, nie plaska plama)
         # krokiew i trzy kule (herb ogolny, bez rodu)
         dr.line([cx - 72 * S, 192 * S, cx, 118 * S, cx + 72 * S, 192 * S], fill=255, width=int(22 * S), joint='curve')
         for (x, y) in ((cx - 45 * S, 80 * S), (cx + 45 * S, 80 * S), (cx, 228 * S)):
             dr.ellipse([x - 15 * S, y - 15 * S, x + 15 * S, y + 15 * S], fill=255)
     m = _engrave(draw, w, h)
-    img = C.rgba_col(C.hexc(INK_WM), m * 0.42)
+    fm = _engrave(field, w, h)
+    xx = np.mgrid[0:h, 0:w][1].astype(np.float32)
+    hatch = np.clip(1.2 - np.abs(((xx + 0.5) % 7.0) - 3.5) / 1.1, 0, 1)   # pionowe kreski co 7 px (czerwien heraldyczna)
+    m = np.clip(np.maximum(m, fm * hatch * 0.55 * (1 - m)), 0, 1)
+    img = C.rgba_col(C.hexc(INK_WM), m * 0.40)
+    # slepy tlok: jasna warga u gory-lewej, cien u dolu-prawej (wytloczenie w pergaminie)
+    lip = np.clip(C.shift(m, -1, -1) - m, 0, 1)
+    sh = np.clip(C.shift(m, 1, 1) - m, 0, 1)
+    img = C.over(img, C.rgba_col(C.hexc('#f6e9c4'), lip * 0.45))
+    img = C.over(img, C.rgba_col(C.hexc('#3a2a16'), sh * 0.35))
     # napis 'Brak' (pelny kolor #6b5535)
     t = Image.new('L', (w, h), 0)
     dr = ImageDraw.Draw(t)
@@ -332,6 +357,14 @@ def port_roster(W=956, H=182, seed=391):
     return C.place(out, pl, 0, 42)
 
 
+def tip_anchor(D=44, seed=521):
+    """R3-47 (recenzja r4 pkt 9): kotwica dymku czesci portu - mosiezny relief (jak kotwice tabliczki floty) z cieniem kontaktowym, 22 j."""
+    m = anchor_mask(D - 4)
+    an = C.relief_from_alpha(m, 'brass_dark', seed, light=0.95)
+    out = C.place(np.zeros((D, D, 4), np.float32), an, 2, 2)
+    return C.contact(out, 1, 1, 1, 0.45)
+
+
 def port_discard(w=580, h=112, seed=401):
     return C.contact(wax_plate(w, h, seed, True, 18), 2, 3, 3, 0.45)
 
@@ -410,8 +443,9 @@ def pennant(w=168, h=1000, seed=421):
     return C.contact(out, 2, 3, 3, 0.35)
 
 
-def btn_secondary(w=240, h=60, seed=431, hover=False):
-    """R3-44: przycisk wtorny B (chip Custom): ciemna skora w mosieznej obwodce 1,5 j. (napis jasny daje kod)."""
+def btn_secondary(w=280, h=60, seed=431, hover=False):
+    """R3-44: przycisk wtorny B (chip Custom): ciemna skora w mosieznej obwodce 1,5 j. (napis jasny daje kod).
+    Recenzja r4 pkt 4: rozmiar chipa gry 140x30 j. (PartySortController) - obrazek 1:1, faza i obwodka bez rozciagania."""
     sdf = C.sdf_poly(w, h, C.plate_pts(w, h, 'oct', 10))
     d = sdf[0]
     inner = leather(w, h, seed, base='#5c3a24' if hover else '#4a2e1c')
@@ -458,7 +492,9 @@ def sb_track(w=16, h=128, seed=461):
     fr = C.iron_plate(w, h, 'rect', seed, bw=2, vertical=True)
     xx = np.mgrid[0:h, 0:w][1].astype(np.float32)
     fr[..., :3] *= (0.55 + 0.25 * np.abs((xx - w / 2) / (w / 2)))[..., None]
-    return fr
+    # recenzja r4 pkt 4: lozysko rozciagane w pionie do wysokosci listy (64 -> 600+ j.) - profil tylko w poziomie (wiersz ze srodka powielony),
+    # bez fazy gora/dol, ktora by sie rozmazala
+    return np.repeat(fr[h // 2:h // 2 + 1], h, axis=0).copy()
 
 
 def sb_handle(w=16, h=64, seed=471):
@@ -489,7 +525,10 @@ def slider_track(w=256, h=42, seed=491):
     yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
     fr[..., :3] *= (0.62 + 0.30 * (yy / h))[..., None]
     rim, _ = brass_rim(w, h, 1.6, seed + 1)
-    return C.over(fr, rim)
+    out = C.over(fr, rim)
+    # recenzja r4 pkt 4: tor rozciagany w poziomie do szerokosci rozwiniecia wiersza (128 -> ok. 500 j.) - profil tylko w pionie
+    # (kolumna ze srodka powielona): mosiezne nitki gora/dol rowne, bez rozmazanych koncow
+    return np.repeat(out[:, w // 2:w // 2 + 1], w, axis=1).copy()
 
 
 def slider_fill(w=64, h=42, seed=501):
@@ -564,6 +603,7 @@ def build():
     I['pm_minus'] = pm_button(plus=False); DESC['pm_minus'] = 'R3-45: przycisk - (mosiezny medalion)'
     I['slider_track'] = slider_track(); DESC['slider_track'] = 'R3-45: tor suwaka ilosci (zelazo + mosiadz)'
     I['slider_fill'] = slider_fill(); DESC['slider_fill'] = 'R3-45: wypelnienie suwaka (ochra)'
+    I['tip_anchor'] = tip_anchor(); DESC['tip_anchor'] = 'R3-47: kotwica w gornych rogach dymku czesci portu (22 j.)'
     I['img_well'] = img_well(); NS['img_well'] = {'left': 24, 'right': 24, 'top': 24, 'bottom': 24}
     DESC['img_well'] = 'R3-47: wglebiona skora pod obrazkiem czesci (9 wycinkow)'
 

@@ -31,7 +31,7 @@
    "atlas": {
     "h": 44,
     "w": 96,
-    "x": 1148,
+    "x": 1228,
     "y": 1578
    },
    "desc": "plakietka tieru/pancerza: mosiadz z ciemnym grawerem (9 wycinkow)",
@@ -48,7 +48,7 @@
    "atlas": {
     "h": 8,
     "w": 8,
-    "x": 1664,
+    "x": 1792,
     "y": 1578
    },
    "desc": "pusty obrazek - wolna klodka wiersza bez szarego kolka (R3-44)",
@@ -69,24 +69,24 @@
   "btn_sec": {
    "atlas": {
     "h": 60,
-    "w": 240,
+    "w": 280,
     "x": 400,
     "y": 1578
    },
    "desc": "R3-44: przycisk wtorny B (Custom) - skora w mosieznej obwodce",
    "game_h": 30.0,
-   "game_w": 120.0
+   "game_w": 140.0
   },
   "btn_sec_hover": {
    "atlas": {
     "h": 60,
-    "w": 240,
-    "x": 644,
+    "w": 280,
+    "x": 684,
     "y": 1578
    },
    "desc": "przycisk wtorny B najechany",
    "game_h": 30.0,
-   "game_w": 120.0
+   "game_w": 140.0
   },
   "hdr": {
    "atlas": {
@@ -114,7 +114,7 @@
    "atlas": {
     "h": 46,
     "w": 256,
-    "x": 888,
+    "x": 968,
     "y": 1578
    },
    "desc": "rama zelaza paska zdrowia 128x23 j. (wnetrze przezroczyste)",
@@ -142,7 +142,7 @@
    "atlas": {
     "h": 40,
     "w": 40,
-    "x": 1576,
+    "x": 1704,
     "y": 1578
    },
    "desc": "lock_off",
@@ -153,7 +153,7 @@
    "atlas": {
     "h": 40,
     "w": 40,
-    "x": 1620,
+    "x": 1748,
     "y": 1578
    },
    "desc": "lock_on",
@@ -269,7 +269,7 @@
    "atlas": {
     "h": 42,
     "w": 64,
-    "x": 1508,
+    "x": 1636,
     "y": 1578
    },
    "desc": "R3-45: wypelnienie suwaka (ochra)",
@@ -280,7 +280,7 @@
    "atlas": {
     "h": 42,
     "w": 256,
-    "x": 1248,
+    "x": 1376,
     "y": 1578
    },
    "desc": "R3-45: tor suwaka ilosci (zelazo + mosiadz)",
@@ -331,6 +331,17 @@
     "right": 12,
     "top": 12
    }
+  },
+  "tip_anchor": {
+   "atlas": {
+    "h": 44,
+    "w": 44,
+    "x": 1328,
+    "y": 1578
+   },
+   "desc": "R3-47: kotwica w gornych rogach dymku czesci portu (22 j.)",
+   "game_h": 22.0,
+   "game_w": 22.0
   },
   "wax": {
    "atlas": {
