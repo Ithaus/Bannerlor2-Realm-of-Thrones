@@ -80,7 +80,7 @@ namespace Armoury
                 var p = c.FindById(root, KdPanelIds[i]);
                 if (p == null || !p.IsVisible) continue;
                 if (c.Skin) KdActionsInset(c, p, KdPanelIds[i]);   // 299r1: przyciski akcji i koszty nad rama arkusza (Propose/508, Disband, Make Peace)
-                if (i == 1) { KdFiefsBind(c, p); KdFiefsFit(c); }
+                if (i == 1) { KdFiefsBind(c, p); if (c.Skin) KdFiefsText(c, p); KdFiefsFit(c); }
                 var ab = c.FindById(p, "ActionButtonsContainer");
                 if (ab != null && ab.IsVisible) c.WatchClear(KdPanelIds[i] + "/ActionButtonsContainer", ab);
                 ab = c.FindById(p, "ActionButtons");
@@ -89,7 +89,7 @@ namespace Armoury
         }
 
         private static bool _kdDoneLogged;
-        private const float KdInset = 34f;   // 299r1: j. od dolu panelu do dolu bloku akcji - rama arkusza (ok. 16 j.) + 16 j. odstepu (siatka 8 j.)
+        private const float KdInset = 48f;   // 299r2 (kryt-r1 E2: koszt 509 ok. 15 j. od linii ramy): rama arkusza (ok. 16 j.) + 24 j. odstepu + 8 j. zapasu na dol glifow
         private static readonly List<Widget> _kdIns = new List<Widget>();
         private static readonly HashSet<string> _kdInsLogged = new HashSet<string>(StringComparer.Ordinal);
 
@@ -149,6 +149,44 @@ namespace Armoury
                 }
             }
             _kdIns.Clear();
+        }
+
+        private static bool _kdFtLogged;
+        private const float KdNameDrop = 32f;    // j.; nazwa lenna nizej o tyle (gra: PositionYOffset -40 nad rzedem obrazu) - 16 j. pod linia ramy arkusza
+        private const float KdPropMaxW = 820f;   // j.; najszerszy tekst propozycji (gra 550 - "(Low support)" spadalo do 2. linii)
+
+        /// <summary>299r2 (kryt-r1 E2): Lenna na arkuszu B - (1) nazwa lenna (Kingdom.TitleMedium.Text, PositionYOffset -40 w prefabie FiefsPanel) lezala
+        /// NA gornej linii ramy arkusza: 32 j. nizej (nad obrazem zostaje ok. 8 j.); (2) tekst propozycji (TextWidget 550 j. w ActionButtonsContainer)
+        /// lamal sie na 2 linie z urwanym "(Low support)": szerzej - do szerokosci prawej czesci minus 2 x 64 j., najwyzej 820 j., nie wezej niz gra.
+        /// Wartosci gry z zapisu (Off/zamkniecie).</summary>
+        private static void KdFiefsText(Scr624Ctx c, Widget p)
+        {
+            var name = c.FindByBrush(p, "Kingdom.TitleMedium.Text");
+            if (name != null && name.IsVisible)
+            {
+                float y0 = c.Orig(name, F624.PY);
+                if (y0 < -20f) c.Put(name, F624.PY, y0 + KdNameDrop);
+            }
+            var ab = _kdFfAb;
+            if (ab == null || !Geom624.Ok) return;
+            Widget txt = null;
+            for (int i = 0; i < ab.ChildCount && txt == null; i++)
+            {
+                var ch = ab.GetChild(i);
+                if (ch is TextWidget && ch.WidthSizePolicy == SizePolicy.Fixed && !Scr624Ctx.IsOurs(ch)) txt = ch;
+            }
+            if (txt == null) return;
+            var right = ab.ParentWidget != null ? ab.ParentWidget.ParentWidget : null;   // ListPanel bloku -> prawa czesc panelu
+            float rw = right != null ? Geom624.SizeX(right) * c.K : 0f;
+            if (rw < 1f) return;
+            float w0 = c.Orig(txt, F624.SW);
+            float want = (float)Math.Floor(Math.Max(w0, Math.Min(KdPropMaxW, rw - 128f)));
+            if (Math.Abs(want - txt.SuggestedWidth) > 2f) c.Put(txt, F624.SW, want);
+            if (!_kdFtLogged && want > w0)
+            {
+                _kdFtLogged = true;
+                Log.Info(P + "krolestwo: lenna - tekst propozycji " + want.ToString("0") + " j. (gra " + w0.ToString("0") + "), nazwa lenna " + KdNameDrop.ToString("0") + " j. nizej - pod rama arkusza (299r2).");
+            }
         }
 
         private static bool KdHasButton(Widget w)
@@ -313,7 +351,7 @@ namespace Armoury
             _kdDoneLogged = false;
             _kdInsLogged.Clear();
             _kdFfPanel = _kdFfImg = _kdFfGrid = _kdFfAb = _kdFfStats = null;
-            _kdFfLogged = _kdFfShortLogged = false;
+            _kdFfLogged = _kdFfShortLogged = _kdFtLogged = false;
             KdRestoreFrames();
         }
 
@@ -378,7 +416,7 @@ namespace Armoury
             // nazwa krolestwa na kartuszu
             var ns = c.OrigSprite(name);
             if (ns != null && ns.Name != null && ns.Name.IndexOf("tabbar_long", StringComparison.OrdinalIgnoreCase) >= 0) c.PutSpr(name, null);
-            c.InsertBg(name, "kd_cartouche", "cartouche", 120f, 2f, 120f, 82f);
+            c.InsertBg(name, "kd_cartouche", CartArt624(c), 120f, 2f, 120f, 82f);
             var kn = c.FindById(name, "KingdomName");
 
             // przywodca, Leave Kingdom, zakladki, przyciski ROT
@@ -556,6 +594,15 @@ namespace Armoury
                 if (l != null) c.Rows("kd_" + id + "_" + KdListIds[i], l, _kdRow);
             }
             PzInk(c, p, _kdExcept, true);   // 624z: zielen/czerwien znaczeniowa, linki rubryka, bez obrysu gry
+            // 299r2 (kryt-r1 E6): naglowek listy ("Diplomacy" nad wojnami, "Active/Other Policies") stoi na ciemnym pasie - byl ciemny na ciemnym; kosc #E8D9B0
+            var all2 = c.All(p);
+            for (int i = 0; i < all2.Count; i++)
+            {
+                var tw = all2[i] as BrushWidget;
+                if (tw == null || !(tw is TextWidget || tw is RichTextWidget)) continue;
+                if (Scr624Ctx.BaseName(c.GameBrush(tw)) != KdBarTitle) continue;
+                Scr624Ctx.Ink(c.Own(tw), KdBone);
+            }
         }
 
         /// <summary>624z: ramka TownManagement.Governor (BK Realm: nazwa rzadu, sukcesja) z samym napisem - tabliczka pergaminu; ramki portretow (dziedzic) zostaja.</summary>
@@ -634,8 +681,12 @@ namespace Armoury
             var bw = w as BrushWidget;
             if (bw == null || c == null) return false;
             string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
-            return bn != null && (bn.StartsWith("SPOptions.Dropdown", StringComparison.Ordinal) || bn == "Standard.DropdownItem" || bn == "ShowOnMap.Button");
+            return bn != null && (bn.StartsWith("SPOptions.Dropdown", StringComparison.Ordinal) || bn == "Standard.DropdownItem" || bn == "ShowOnMap.Button"
+                                  || bn == KdBarTitle);   // 299r2: naglowek na ciemnym pasie - kosc (KdPanel), nie atrament
         }
+
+        private const string KdBarTitle = "Kingdom.PoliciesCollapserTitle.Text";
+        private static readonly Color KdBone = Color.ConvertStringToColor("#E8D9B0FF");   // 299r2 (kryt-r1 E6): kosc - napis na ciemnej skorze/pasie
 
         /// <summary>Recenzja 624k: widzet w liscie rozwijanej (DropdownWidget - SelectionList Diplomacy #100404FF) - tlo listy zostaje ciemne,
         /// bo jej pozycje (SPOptions.Dropdown.Item.Text) zostaja jasne (KdExcept); wash zrobilby z nich jasny napis na pergaminie.</summary>

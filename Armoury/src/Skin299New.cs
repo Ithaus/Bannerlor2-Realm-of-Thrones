@@ -114,6 +114,7 @@ namespace Armoury
                 // okno BK / dziennik: nowe drzewo widac co klatke (tani test warstw ekranu) - skorka od razu, bez blysku wygladu gry
                 var top = ScreenManager.TopScreen;
                 bool fresh = _lastOn && (Fresh(_bk, top, BkLayer) || Fresh(_log, top, LogLayer));
+                if (_log.C.HasTree && !_log.C.Dead) _log.C.Frame();   // 299r2: arkusz dziennika (rodzenstwo panelu) za panelem co klatke - zwin/rozwin bez opoznienia
                 if (_acc < 0.5f && !fresh) return;
                 _acc = 0f;
                 bool on = Key();

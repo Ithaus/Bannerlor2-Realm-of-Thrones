@@ -553,12 +553,43 @@ namespace Armoury
             if (seal.HeightSizePolicy != SizePolicy.Fixed) seal.HeightSizePolicy = SizePolicy.Fixed;
             if (seal.SuggestedWidth != DoneSealSize) seal.SuggestedWidth = DoneSealSize;
             if (seal.SuggestedHeight != DoneSealSize) seal.SuggestedHeight = DoneSealSize;
-            if (seal.HorizontalAlignment != HorizontalAlignment.Left) seal.HorizontalAlignment = HorizontalAlignment.Left;
             if (seal.VerticalAlignment != VerticalAlignment.Center) seal.VerticalAlignment = VerticalAlignment.Center;
-            if (seal.MarginLeft != 18f) seal.MarginLeft = 18f;
             float py = 0f;
-            for (int i = 0; i < bw.ChildCount; i++) { var t = bw.GetChild(i) as TextWidget; if (t != null) { py = t.PositionYOffset; break; } }
+            TextWidget tw = null;
+            for (int i = 0; i < bw.ChildCount; i++) { var t = bw.GetChild(i) as TextWidget; if (t != null) { tw = t; py = t.PositionYOffset; break; } }
             if (seal.PositionYOffset != py) seal.PositionYOffset = py;
+            // 299r2 (kryt-r1 E17, zdjecia ekran624-druzyna/-port, bk-rod: pieczec przy LEWEJ krawedzi Done wchodzila pod medalion reset i na rame):
+            // pieczec tuz PRZED napisem - od srodka przycisku o pol szacowanej szerokosci napisu + 8 j. odstepu + pol pieczeci; przycisk za waski
+            // (pieczec wyszlaby poza lewy brzeg minus 8 j.) - pieczec schowana, sam napis.
+            float half = DoneTextHalfW(tw);
+            float bwU = Geom624.Ok ? Geom624.SizeX(bw) * c.K : 0f;
+            float off = -(half + 8f + DoneSealSize / 2f);
+            bool fits = bwU < 1f || bwU / 2f + off - DoneSealSize / 2f >= 8f;
+            if (seal.HorizontalAlignment != HorizontalAlignment.Center) seal.HorizontalAlignment = HorizontalAlignment.Center;
+            if (seal.MarginLeft != 0f) seal.MarginLeft = 0f;
+            if (seal.PositionXOffset != off) seal.PositionXOffset = off;
+            if (seal.IsVisible != fits) seal.IsVisible = fits;
+        }
+
+        /// <summary>299r2 (kryt-r1 E17/E4): tabliczka tytulu. Styl B - "band_title" (mosiadz z grawerem, BEZ pieczeci): kartusz "cartouche" ma dwie
+        /// pieczecie woskowe na koncach i sciskal napis ("Dismiss", "Przemyslaw's Party", nazwa krolestwa 2-4 j. od pieczeci, dluzsze nazwy pod
+        /// pieczeciami). Jedyna pieczec zostaje przy Done (glowna akcja). Inne style - kartusz jak dotad.</summary>
+        internal static string CartArt624(Scr624Ctx c)
+        {
+            return c != null && c.A != null && c.A.Style == StylB299.Style && c.A.Get("band_title") != null ? "band_title" : "cartouche";
+        }
+
+        /// <summary>299r2: pol szerokosci napisu przycisku w j. - szacunek jak KdFitFrameText (wersaliki i cyfry 0,68, reszta 0,5 rozmiaru pisma).</summary>
+        private static float DoneTextHalfW(TextWidget t)
+        {
+            if (t == null || string.IsNullOrEmpty(t.Text)) return 30f;
+            var br = t.ReadOnlyBrush;
+            float fs = br != null && br.FontSize > 0 ? br.FontSize : 24f;
+            float em = 0f;
+            bool tag = false;
+            string s = t.Text;
+            for (int j = 0; j < s.Length; j++) { char ch = s[j]; if (ch == '<') tag = true; else if (ch == '>') tag = false; else if (!tag) em += char.IsUpper(ch) || char.IsDigit(ch) ? 0.68f : 0.5f; }
+            return em * fs / 2f;
         }
 
         /// <summary>299r1 (recenzja pkt 5): styl B - przyciski zamkniecia lezace poziomo miedzy paskami (lewa nawigacja, prawy panel liczb) stoja

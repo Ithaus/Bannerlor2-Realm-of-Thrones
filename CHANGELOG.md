@@ -1,5 +1,17 @@
 # DZIENNIK ZMIAN
 
+### 299r2-ekrany
+- **Krolestwo / Lenna (kryt-r1 E2):** blok akcji (tekst propozycji, Propose, koszt 509) 48 j. nad dolem panelu (bylo 34 - koszt ok. 15 px od linii ramy, teraz ok. 29); tekst propozycji szerszy (do 820 j., gra 550) - "(Low support)" w jednej linii; nazwa lenna 32 j. nizej - pod gorna rama arkusza, nie na niej (KdFiefsText).
+- **Krolestwo / Dyplomacja, Polityka (E6):** naglowek listy na ciemnym pasie (Kingdom.PoliciesCollapserTitle.Text - "Diplomacy", "Active Policies") koscia #E8D9B0 zamiast atramentu (byl ciemny na ciemnym).
+- **Tabliczki tytulu w stylu B (E17, E4):** nazwa krolestwa, Dismiss / nazwa druzyny, imie postaci na Party - "band_title" (mosiadz bez pieczeci) zamiast kartusza z 2 pieczeciami, ktore sciskaly napis; inne style bez zmian (CartArt624).
+- **Pieczec przy Done (E17):** stoi tuz przed napisem (od srodka o pol szerokosci napisu + 8 j.), nie przy lewej krawedzi pod medalionem reset/na ramie; przycisk za waski - pieczec schowana.
+- **Dziennik kampanii zwiniety (E3):** arkusz B jako rodzenstwo panelu (kopia polozenia i zmierzonej wysokosci co klatke), nie dziecko - dziecko StretchToParent rozpychalo panel CoverChildren na cala strone (pusty pergamin x 1410-1920, y 0-915, naglowek i wpisy nad ekranem). Plik Skin299New(.Log).cs (zespol nowe z r1) - zmiana 6 linii.
+- **Panel notabli (E15):** pusty prawy panel osady (port, lochy, arena) chowa pergamin - wykrywanie patrzylo na ContainerPageControlWidget o tym samym Id co lista portretow (jego strzalki = "jest portret"); teraz tylko ListPanel.
+- **Menu Esc kampanii (E20):** wskazowki gry na prawo od pergaminu (24 j. odstepu), nie na karcie menu osady; nazwa rodu 7 j. nizej, pismo 26 - wieniec tekstury nie wchodzi na litery.
+- **Zadania (E21):** tytul zadania w stylu B - ciemny braz #3A2A18 bez poswiaty, do lewej, pismo 24-36 dobrane do jednej linii.
+- **MCM (E23):** 36 nazw grup bez dat/nocy ("Camp and baggage (night 20/21.10)" -> "Camp and baggage" itd.); klucze ustawien bez zmian, zapisane wartosci zostaja.
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane. DO SPRAWDZENIA na zdjeciach rundy 2.
+
 ### 299r1-pasek
 - **Dolny pasek mapy: 4 style rodziny B do wyboru w MCM Map Bar Style (decyzja Jeffa):** 6 "C1 Parchment in iron" (DOMYSLNY) - pergamin w ramie czarnego zelaza z nitami, gniazda nawigacji i przyciski Army/Fleet/Ledger/Camp z zelaza, liczby, data, ikony liczb i bieg czasu ciemnym atramentem z jasnym brzegiem; 7 "B4 Dragonstone obsidian" - polerowany czarny kamien, zlota intarsja i rozety; 8 "B2 Black oak and iron" - deski czarnego debu, rama zelaza z nitami i okuciami, mosiezna listwa; 9 "Leather and black iron" = dawny styl 6 (folder przeniesiony do Pasek623/9_leather_iron). Style 1-5 bez zmian. Kazdy z 6-9 wlacza grafike B reszty UI (Ekrany624/Gora623/Card5/Raport618 6_leather_iron, warstwa globalna).
 - **Kod:** StylB299.IsB(int) / Family(int) / LastB = 9 - jedno sprawdzenie "rodzina B" zamiast "== 6": StylB299.On/Skinned/FolderOf, ScreenSkin624.StyleSwitch i ScreenSkinAssets624.Load, ChIsStyleB (postac B), MenuOverlaySkin623 (+Assets), MapBarSkin623 (przyciecie 0..9), BarSkinAssets623.Folders/Names (6_parchment_iron, 7_obsidian, 8_black_oak, 9_leather_iron), McmSettings (lista 0..9, domyslnie 6, opis), Settings (komentarz), MapChatLog.Parch623 (kolory ramki 7-9), autotest zdjec paska: pasek623-6..9. Migracja bez zmian: zapisany 1 -> 6 (raz), zapisany 6 zostaje 6 = C1.

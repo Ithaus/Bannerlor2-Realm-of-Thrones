@@ -7623,15 +7623,15 @@ namespace Armoury
         public bool TourneySeagardCatchUp { get; set; } = true;
 
         [SettingPropertyBool("Tourney Folk Purse", HintText = "the townsfolk of the town that hosts a tournament put up a purse for the champion: one day of what they spend from their savings on better living - a rich town gives a fat purse, a town with nothing to spare gives none - paid out of their own purses above their reserve for hard times to the head of the champion's house (to you, if you or one of your party win). You are told when the purse is yours or when you are in the town. Works once the start calibration is applied. Off = no purse, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Tournament purse of the townsfolk (18.10)")]
+        [SettingPropertyGroup("Tournament purse of the townsfolk")]
         public bool TourneyFolkPurse { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Tourney Folk Purse Days", 0.00f, 4.00f, "0.00", HintText = "with Tourney Folk Purse: how many days of the townsfolk's spending from their savings go into the purse (1 = one day; at most 4)", RequireRestart = false)]
-        [SettingPropertyGroup("Tournament purse of the townsfolk (18.10)")]
+        [SettingPropertyGroup("Tournament purse of the townsfolk")]
         public float TourneyFolkPurseDays { get; set; } = 1.0f;
 
         [SettingPropertyInteger("Tourney Folk Purse Min", 0, 80, "0", HintText = "with Tourney Folk Purse: a purse smaller than this is not put up - the coin stays with the townsfolk", RequireRestart = false)]
-        [SettingPropertyGroup("Tournament purse of the townsfolk (18.10)")]
+        [SettingPropertyGroup("Tournament purse of the townsfolk")]
         public int TourneyFolkPurseMin { get; set; } = 20;
 
         [SettingPropertyBool("Hideout Flag Enabled", HintText = "a freshly spotted hideout gets a flag on the map and a report: distance, direction, nearest settlement, who nests there", RequireRestart = false)]
@@ -8423,7 +8423,7 @@ namespace Armoury
         public bool PlayerMineBulkSkip { get; set; } = true;
 
         [SettingPropertyBool("Hist Worth Windows Old Coin", HintText = "tournament prizes (the game's own and Tournaments XPanded's), the modest local prize of Grand Tourney and the cap on lords' armour orders are reckoned from fixed sums of the old coin (a prize worth 1600 to 5000, an order piece worth at most 12000). With historical prices they are compared with what a piece was worth before the repricing, so prizes and orders are again the kinds of goods their makers meant - good swords, helmets, mail and horses, not only the heaviest plate and warhorses - while the piece keeps its historical worth on the market. With RBM's tournament module on, RBM itself picks the main prize by the town's culture and your tier, and the game's and Tournaments XPanded's ranges serve only when its list is empty (needs Historical Prices; off = compared with today's worth, the game's prize range divided by Hist Tournament Scale)", RequireRestart = false)]
-        [SettingPropertyGroup("Worth windows in the old coin (3.8)")]
+        [SettingPropertyGroup("Worth windows in the old coin")]
         public bool HistWorthWindowsOldCoin { get; set; } = true;
 
         [SettingPropertyBool("Bk Supply Buy By Party Stock", HintText = "Banner Kings party supplies (drink, timber, animal products, tools) are bought by what the PARTY carries, not by what the town holds: once a day while a lord's party stays in a town, castle or village, and again on entering a town or castle, its quartermaster tops each supply up to its need - at most Bk Supply Max Pieces pieces - from that settlement's stall at the stall's price, and the coin goes to that settlement's purse. Banner Kings bought nothing whenever the town held enough, and its coin left the world. On the way into a town an AI lord skips the goods the game makes him sell right there - anything that is not food, such as timber, tools and wine (off = Banner Kings as before)", RequireRestart = false)]
@@ -8447,11 +8447,11 @@ namespace Armoury
         public bool BkKnightKitPaidToTown { get; set; } = true;
 
         [SettingPropertyBool("Rot Swap No Gold", HintText = "when Realm of Thrones turns an AI lord's soldier into a cheaper man of the lord's house, the lord no longer gets the difference in recruit cost out of thin air: it is the same man, and the kit he lacks is bought on the market as usual. A swap into a dearer man still costs the lord the difference, just as a troop upgrade does (off = Realm of Thrones also pays the lord the difference out of nowhere)", RequireRestart = false)]
-        [SettingPropertyGroup("Realm of Thrones without gold from nowhere (3.7)")]
+        [SettingPropertyGroup("Realm of Thrones without gold from nowhere")]
         public bool RotSwapNoGold { get; set; } = true;
 
         [SettingPropertyBool("Rebel Purse From Town", HintText = "the 50,000 gold a rebel leader gets when a town or castle rebels come out of that settlement's own coffers, as much as they hold - not out of thin air (off = the game's gift from nowhere)", RequireRestart = false)]
-        [SettingPropertyGroup("Realm of Thrones without gold from nowhere (3.7)")]
+        [SettingPropertyGroup("Realm of Thrones without gold from nowhere")]
         public bool RebelPurseFromTown { get; set; } = true;
 
         [SettingPropertyBool("Bk Estate Income From Sales Only", HintText = "Banner Kings estates no longer pay a daily production income out of thin air; an estate earns only its share of the harvest the village carts sell in town (paid by the town). The estate window shows the 28-day average of that share (off = Banner Kings as before)", RequireRestart = false)]
@@ -9631,55 +9631,55 @@ namespace Armoury
         public bool MapVillageFields { get; set; } = true;
 
         [SettingPropertyBool("Perf Valyrian Census", HintText = "the daily count of Valyrian steel skips heroes and baggage that hold no Valyrian blade before building the description of where a blade lies - the same count and the same blades, found much faster; off = every hero, party and market is described first, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Speed of the day (night 17/18.10)")]
+        [SettingPropertyGroup("Speed of the day")]
         public bool PerfValyrianCensus { get; set; } = true;
 
         [SettingPropertyBool("Perf Town Tax Skip Bk", HintText = "with town rents replacing the town tax (Population Rent Enabled and Rent Replaces Town Tax), the Banner Kings tax sum of a town is no longer worked out only to be replaced by the rent - the same tax, the same council wages, less work each time a clan's income is counted; it stands aside on its own (and says why in the log) when another mod changes that tax; off = Banner Kings works it out first, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Speed of the day (night 17/18.10)")]
+        [SettingPropertyGroup("Speed of the day")]
         public bool PerfTownTaxSkipBk { get; set; } = true;
 
         [SettingPropertyBool("Perf Sutler Wage Once", HintText = "the sutlers in the field read a band's daily wage once instead of two or three times - the same coin, less work; off = the wage is worked out at each step, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Speed of the day (night 17/18.10)")]
+        [SettingPropertyGroup("Speed of the day")]
         public bool PerfSutlerWageOnce { get; set; } = true;
 
         [SettingPropertyBool("Optim Daily Cache", HintText = "at the turn of the day the crown dues ask once per kingdom whether that kingdom is at war, instead of once for every clan - the same dues, less work; off = asked for every clan, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Speed of the day (night 17/18.10)")]
+        [SettingPropertyGroup("Speed of the day")]
         public bool OptimDailyCache { get; set; } = true;
 
         [SettingPropertyBool("Optim Verify", HintText = "check mode for the day speed-ups: both ways are worked out, the game keeps the old one and the log counts any difference (for testing only - slower); off = only the fast way", RequireRestart = false)]
-        [SettingPropertyGroup("Speed of the day (night 17/18.10)")]
+        [SettingPropertyGroup("Speed of the day")]
         public bool OptimVerify { get; set; } = false;
 
         [SettingPropertyBool("Optim Kt Skip Model", HintText = "OFF by default (night 21/22.10 check run: the income model draws random numbers for some clans, so skipping it shifts the game's dice - 2 differences in 77 263 checks). At the turn of the day the crown dues no longer work out the whole income of a vassal clan that holds no town, castle or village and whose head owns no workshop, when its dues are taken from its land anyway - that income was worked out only to be thrown away. The same dues, much less work. It stands aside on its own for the day (and says why in the log) when another mod hooks that income; off = worked out for every clan, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Speed of the day (night 17/18.10)")]
+        [SettingPropertyGroup("Speed of the day")]
         public bool OptimKtSkipModel { get; set; } = false;
 
         [SettingPropertyBool("Optim Sutler Nearest", HintText = "the sutlers of the bands in the field find the nearest town and village from a list of the map's settlements made once a day, instead of looking over every town and village again for each of some four hundred bands - the same town, the same village, the same coin; off = every settlement is looked over for each band, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Speed of the day (night 17/18.10)")]
+        [SettingPropertyGroup("Speed of the day")]
         public bool OptimSutlerNearest { get; set; } = true;
 
         [SettingPropertyBool("Optim Build War", HintText = "at the turn of the day the paid building works ask once per kingdom whether that kingdom is at war, instead of once for every town and castle with a building in progress - the same works stop and go; off = asked for every town and castle, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Speed of the day (night 17/18.10)")]
+        [SettingPropertyGroup("Speed of the day")]
         public bool OptimBuildWar { get; set; } = true;
 
         [SettingPropertyBool("Optim Stable Delegates", HintText = "the daily clan income book asks Banner Kings about village lords, village data, village tax and village titles through direct calls made once, instead of through slow reflection for every clan and village - the same answers, less work; off = through reflection, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Speed of the day (night 17/18.10)")]
+        [SettingPropertyGroup("Speed of the day")]
         public bool OptimStableDelegates { get; set; } = true;
 
         [SettingPropertyBool("Perf Town Tax Fast Hooks", HintText = "the town tax with rents (the lines somebody really pays, the council wages) asks Banner Kings directly instead of through slow reflection - the same numbers, less work each time a town's tax is counted; off = through reflection, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Speed of the day (night 17/18.10)")]
+        [SettingPropertyGroup("Speed of the day")]
         public bool PerfTownTaxFastHooks { get; set; } = true;
 
         [SettingPropertyBool("Perf Sutler Wage Exact", HintText = "with Perf Sutler Wage Once, the wage is kept only for bands whose wage comes out the same every time it is worked out: a band carrying companions or kin besides its leader (Banner Kings rounds their pay up or down by a dice roll each time) or one whose wage rolled any dice is worked out at every step, as without the shortcut - the same coin and the same dice as before the shortcut; off = every band's wage is kept after the first count, even when it rolled dice", RequireRestart = false)]
-        [SettingPropertyGroup("Speed of the day (night 17/18.10)")]
+        [SettingPropertyGroup("Speed of the day")]
         public bool PerfSutlerWageExact { get; set; } = true;
 
         [SettingPropertyBool("Perf Probe Each Place", HintText = "the spot checks of the faster town tax (Perf Town Tax Fast Hooks: every 64th time the old slow way is worked out beside it and compared) are counted for each of its places on its own - the lines somebody really pays, the notables' lines, the owners' lines and the council wages; before, one shared count always landed on the council wages and the other three were never checked. Checks only - the tax is the same; off = one shared count, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Speed of the day (night 17/18.10)")]
+        [SettingPropertyGroup("Speed of the day")]
         public bool PerfProbeEachPlace { get; set; } = true;
 
         [SettingPropertyBool("Day Tick Smooth", HintText = "less work in the one frame where the day ends, the same game: the mod's log file is written by a background thread (the game thread only queues the line; errors are written at once), and the daily arms and horse books count the world's stocks in one pass instead of two - the same numbers. Adds one diagnostic line a day with the split. Off = the log is written on the game thread and the books count twice, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Speed of the day (night 17/18.10)")]
+        [SettingPropertyGroup("Speed of the day")]
         public bool DayTickSmooth { get; set; } = true;
 
         [SettingPropertyBool("State Hygiene Enabled", HintText = "starting or loading a campaign clears what the mod still remembered from the previous one in the same game run (hideout search, camp, AI stable purchases, crossing guard), and a single hiccup no longer switches the long seasons or a waiting hideout search off for the whole session. Off = as before", RequireRestart = false)]
@@ -10259,243 +10259,243 @@ namespace Armoury
         public bool GentryNamesFallback { get; set; } = true;
 
         [SettingPropertyBool("Combat Ai Realistic", HintText = "every time the campaign is loaded the battle AI of the campaign options (Combat AI) is set to Realistic, the highest level of the game, when it stands lower - the AI then blocks, parries and picks its blows as well as its skill allows. Your other campaign options (map speed, damage to your men, recruitment and the rest) stay as they are (off = Combat AI stays as set in the campaign options)", RequireRestart = false)]
-        [SettingPropertyGroup("Combat AI level (16.10)")]
+        [SettingPropertyGroup("Combat AI level")]
         public bool CombatAiRealistic { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Charcoal Weight Kg", 0.00f, 10.00f, "0.00", HintText = "a lump of charcoal weighs this many kilograms (0 = the game's own 5 kg brick). With the game's weight a load of hardwood (100 kg) burns down to 4 lumps (a fifth of its weight), each refining step takes one 5 kg lump, armour from your forge needs the same kilograms of charcoal per kilogram of iron as before (in whole lumps), and with Smith Coal Kg a weapon forged or smelted on the smithing screen still burns half a kilogram, taken from the lump burning in the forge (without it one whole 5 kg lump per weapon - a load of hardwood would make charcoal for 4 weapons instead of 40); 0.5 = the old half-kilo lump (a load of wood worth 4 pence gave 40 lumps worth 40 pence). Takes effect when a game is next loaded", RequireRestart = false)]
-        [SettingPropertyGroup("Goods and prices (night 16.10)")]
+        [SettingPropertyGroup("Goods and prices")]
         public float CharcoalWeightKg { get; set; } = 0f;
 
         [SettingPropertyBool("Smith Coal Kg", HintText = "a weapon forged or smelted on the smithing screen burns half a kilogram of charcoal, as when a lump weighed half a kilo: it is taken from the lump already burning in your forge, and a new lump (5 kg) is taken from your bags only when the fire runs short - a load of hardwood still makes charcoal for 40 weapons, not 4. Hover the charcoal counter on the smithing screen to see what is left in the fire (off = one whole lump for every weapon, as the game does)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods and prices (night 16.10)")]
+        [SettingPropertyGroup("Goods and prices")]
         public bool SmithCoalKg { get; set; } = true;
 
         [SettingPropertyBool("Salt Rate Raised", HintText = "with Goods Rates By Pattern, salt pans yield three and a half times their old rate instead of twice: salt has cost eight times its worth for years and the 97 towns together hold a few dozen sacks (off = twice, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods and prices (night 16.10)")]
+        [SettingPropertyGroup("Goods and prices")]
         public bool SaltRateRaised { get; set; } = true;
 
         [SettingPropertyBool("Fur Rate Raised", HintText = "trappers' villages bring in three times the furs they did: the whole world made about 40 packs a day while townsfolk sought about 150, and furs cost two to five times their worth (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods and prices (night 16.10)")]
+        [SettingPropertyGroup("Goods and prices")]
         public bool FurRateRaised { get; set; } = true;
 
         [SettingPropertyBool("Helm One Rule", HintText = "plate helmets of every tier are priced by one rule: days of work = weight x Helm Days Per Kg plus half a day for each tier above the third, and the weight that counts is never more than the usual weight of a plate helmet with that much head armour (the median of all plate helmets) - a tier 3 helmet no longer costs more than a tier 4 one. The same weight counts at the workshop, at your forge and in repairs (off = tiers 1 to 3 priced like a breastplate, by the game's weight). Takes effect when a game is next loaded", RequireRestart = false)]
-        [SettingPropertyGroup("Goods and prices (night 16.10)")]
+        [SettingPropertyGroup("Goods and prices")]
         public bool HelmOneRule { get; set; } = true;
 
         [SettingPropertyBool("No Town Mines", HintText = "Banner Kings no longer turns a town workshop into a mine (one time in three when the town would get a second workshop of a kind) - town mines never worked a single cycle. The town gets instead the kind of workshop that earns most at its own market prices (outputs less inputs) and that it does not have yet; mines already standing stay until the workshop changes hands (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods and prices (night 16.10)")]
+        [SettingPropertyGroup("Goods and prices")]
         public bool NoTownMines { get; set; } = true;
 
         [SettingPropertyBool("Bulk Unit Per Campaign", HintText = "the load of ore and timber (Hist Bulk Unit Factor) is fixed for the whole campaign and kept in the save: moving the slider later changes nothing in a running campaign, where it would have counted every stack of wood and ore in the world anew (a save from before keeps 10, the load it has; off = the slider counts at every load, as before). Takes effect when a game is next loaded", RequireRestart = false)]
-        [SettingPropertyGroup("Goods and prices (night 16.10)")]
+        [SettingPropertyGroup("Goods and prices")]
         public bool BulkUnitPerCampaign { get; set; } = true;
 
         [SettingPropertyBool("Smith Wood On Screen", HintText = "with Smith Wood Kg: hover the hardwood counter on the smithing screen to see how many kilograms are left of the open load of hardwood", RequireRestart = false)]
-        [SettingPropertyGroup("Goods and prices (night 16.10)")]
+        [SettingPropertyGroup("Goods and prices")]
         public bool SmithWoodOnScreen { get; set; } = true;
 
         [SettingPropertyBool("Forge Bill On Screen", HintText = "the smithing screen and the CRAFT tab show the bill of the chosen piece in a row above the material bar: for each material what this piece takes and what you have - pieces in your bags times their weight plus what is left open at your anvil (wood, charcoal, linen, leather, metal), e.g. need 0.36 kg, have 387 kg (3 x 100 + 87 open). A red number means you are short, and the Craft button then says what is missing (also weirwood and dragonbone). Off: the Banner Kings leather and linen counters as before", RequireRestart = false)]
-        [SettingPropertyGroup("Goods and prices (night 16.10)")]
+        [SettingPropertyGroup("Goods and prices")]
         public bool ForgeBillOnScreen { get; set; } = true;
 
         [SettingPropertyBool("Forge Compare Stats", HintText = "on the smithing screen every weapon stat shows how it changed: a green +X when the new piece, length or blade makes it better, a red -X when worse (lighter weight counts as better), next to the right end of the stat bar. In Free Build the stat bar and number also show the game's own marker, as when forging an order: the number in green or red against the reference value and a line where that value lies. When forging an order the order's requirements stay as they are and only the +X / -X is added. A Pin stats button next to the weapon type pins the current design to compare against until you unpin it. Off = the stats as the game shows them", RequireRestart = false)]
-        [SettingPropertyGroup("Goods and prices (night 16.10)")]
+        [SettingPropertyGroup("Goods and prices")]
         public bool ForgeCompareStats { get; set; } = true;
 
         [SettingPropertyInteger("Forge Compare Mode", 0, 2, "0", HintText = "what the smithing screen compares the weapon stats with (Forge Compare Stats): 0 = the design before your last change (a piece, its length; dragging a length slider or loading a design from history counts as one change), 1 = the pinned design - the first design of each weapon type is pinned by itself once you change it, and the Pin stats button pins another, 2 = the best value of each stat among the designs of this weapon type you have looked at since you came to the anvil. A design pinned with Pin stats counts first in every mode. Taken on the next game hour after a change in this menu", RequireRestart = false)]
-        [SettingPropertyGroup("Goods and prices (night 16.10)")]
+        [SettingPropertyGroup("Goods and prices")]
         public int ForgeCompareMode { get; set; } = 0;
 
         [SettingPropertyBool("Self Mend Wood Kg", HintText = "with Smith Wood Kg: mending at your own anvil takes wood by the kilogram of the repair from the open load - a new load of hardwood is asked for only when the open one runs short (off = a share of whole loads, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods and prices (night 16.10)")]
+        [SettingPropertyGroup("Goods and prices")]
         public bool SelfMendWoodKg { get; set; } = true;
 
         [SettingPropertyBool("Folk Craft Wage On Sale", HintText = "the merchants top up the craftsmen's wages (Town Folk Craft Wage Share of the worth of every workshop good) only for goods that leave the town's stalls - bought by caravans, lords, soldiers, builders or the townsfolk themselves; approximately - the workshop's own goods count as the newest on the stall, so goods others sold to the town go first. A sword that lies unsold on a glutted stall earns the craftsmen nothing more until somebody buys it; the coin stays in the town's purse (off = the top-up is paid for every piece made, sold or not, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Coin flow (night 16.10)")]
+        [SettingPropertyGroup("Coin flow")]
         public bool FolkCraftWageOnSale { get; set; } = true;
 
         [SettingPropertyBool("Savings By Need", HintText = "the men put coin by only for kit they have seen on the stalls and could not afford - a better piece, or a missing one they could not pay for: their savings for kit (Men Gear Save Days at most) shrink to the mending they owe plus the price of those pieces, and the rest is spent as before - with the sutlers in the field, on food and drink in town. Garrisons spend what they hold beyond that in their own town or castle, at the sutlers' pace. Where this would free more than a day of the men's pay at once (a running campaign), it starts gently over Sutler Ramp Days (off = savings up to Men Gear Save Days, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Coin flow (night 16.10)")]
+        [SettingPropertyGroup("Coin flow")]
         public bool SavingsByNeed { get; set; } = true;
 
         [SettingPropertyBool("Sutlers By Purse", HintText = "the men in the field spend with the sutlers by how full their purse is: the daily share (Sutler Daily Share) times their free coin in days of pay divided by ten, at most three times the share - men with a month of pay to spare spend three times as fast, men with five days half as fast. A company that has bought no kit for two weeks (nothing better on the stalls) keeps at most half of its usual savings for better kit (Men Gear Save Days) - the rest goes to the sutlers in the field or on food and drink in town. Starts gently over Sutler Ramp Days in a running campaign. The coin goes where it went before: the nearest friendly town and village (off = the same share of the free purse every day, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Coin flow (night 16.10)")]
+        [SettingPropertyGroup("Coin flow")]
         public bool SutlersByPurse { get; set; } = true;
 
         [SettingPropertyBool("Folk Guard No Memory", HintText = "DECYZJA CLAUDE noc 15/16.10: test 60 dob - lud 8.0 -> 10.4% zlota swiata, korony szybciej w dol; najpierw ujscia (audyt P1-P6), potem N7              // the steward of the realm's coin (Folk Circulation Guard) sets the hoard tax each day from how much the common folk hold right now, without memory: the usual rate times 1 + 8 x (their savings against the normal level - 1.5), between a quarter and Folk Guard Max Times - at 1.5 times the normal level the usual rate, at 1.75 three times, at 2 five times. Before, the rate crept up 3% a day and stayed up long after the hoards had shrunk (off = the slow rate with memory, as before; the save keeps both)", RequireRestart = false)]
-        [SettingPropertyGroup("Coin flow (night 16.10)")]
+        [SettingPropertyGroup("Coin flow")]
         public bool FolkGuardNoMemory { get; set; } = false;
 
         [SettingPropertyBool("Folk Loan Before Guard", HintText = "with Folk Loans: a house at war may borrow from what its own people held before the steward's hoard tax took its part that day, and the next day's hoard tax of every place that lent is lowered by what it lent - the people lend first, the lord's gift from the hoard comes second (off = the house borrows only from what is left after the tax, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Coin flow (night 16.10)")]
+        [SettingPropertyGroup("Coin flow")]
         public bool FolkLoanBeforeGuard { get; set; } = true;
 
         [SettingPropertyBool("Village Eggs From Bk", HintText = "farming villages (wheat farms, olive groves, vineyards, date farms, flax and silk fields) lay eggs: the Banner Kings list of village goods gives them chickens and geese with their culture's weight, but no eggs, and the game counted the birds as nothing - eggs came only from cattle ranches and from fowl carried in parties, so 88 of 97 towns had none and they cost ten times their worth. The eggs follow the weight of the village's chickens and geese together, grown the way the game grows any crop (the weight times the village's size step plus one, halved, each day); an extra crop - the village's own crops stay as they were (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods for the townsfolk (night 16.10, part 2)")]
+        [SettingPropertyGroup("Goods for the townsfolk (part 2)")]
         public bool VillageEggsFromBk { get; set; } = true;
 
         [SettingPropertyBool("No Maker Budget To Luxury", HintText = "the townsfolk's money for goods that no village or workshop in the world makes - garum, dyes, gems, ink and gold ore where none is on the stall - goes to the nearest kind of better goods that does lie on the stall in plenty: garum to the better table (meat, cheese, butter, wine), dyes to cloth and clothing, gems and gold ore to jewellery and silver, ink to household goods. Each kind takes at most half of what its stall holds beyond its own buyers. What finds no room stays in the purse, as before; the townsfolk still pay for all of it themselves (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods for the townsfolk (night 16.10, part 2)")]
+        [SettingPropertyGroup("Goods for the townsfolk (part 2)")]
         public bool NoMakerBudgetToLuxury { get; set; } = true;
 
         [SettingPropertyBool("Village Fibre To Market", HintText = "a village cart carrying flax, wool or hides goes to the village's own market town and sells there, even below the usual price, when the village holds more than six days of its own output of that good (cart and storehouse together) - instead of a long haul to the best-paying town while the storehouse fills and the village stops working. From the market town the merchants carry it on to the weavers and tanners of other towns (off = the cart always seeks the best price, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods for the townsfolk (night 16.10, part 2)")]
+        [SettingPropertyGroup("Goods for the townsfolk (part 2)")]
         public bool VillageFibreToMarket { get; set; } = true;
 
         [SettingPropertyBool("Town Folk Firewood", HintText = "the townsfolk buy firewood: a tenth of a load of hardwood (100 kg) a day for each thousand townsfolk in spring and autumn, half that in summer (cooking only), in the winter of Westeros more, by the same measure as every other bite of winter: about twice across most of the realm (more in the far north, less towards Dorne), about a third more in the warm south, nothing extra in the Summer Isles, and no extra at all when Winter Bite is off, taken from their own town's stall only above what the smiths and bloomeries need, and paid from the townsfolk's purse only out of money beyond tomorrow's basket (the excise to the commune, the rest to the town's merchants). In summer little wood is to spare, so they burn little; in winter, when wood piles up, they burn their fill (off = wood only in the Banner Kings basket, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods for the townsfolk (night 16.10, part 2)")]
+        [SettingPropertyGroup("Goods for the townsfolk (part 2)")]
         public bool TownFolkFirewood { get; set; } = true;
 
         [SettingPropertyBool("Firewood Ks Season", HintText = "with Town Folk Firewood under the start calibration (the townsfolk's basket of the estates): the season counts the same way as without it - in summer the townsfolk burn half (cooking only), in winter more by the bite of winter - instead of the full winter-and-spring measure all summer long (off = summer burns as much as spring, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods for the townsfolk (night 16.10, part 2)")]
+        [SettingPropertyGroup("Goods for the townsfolk (part 2)")]
         public bool FirewoodKsSeason { get; set; } = true;
 
         [SettingPropertyBool("Firewood Ks Supply Cap", HintText = "with Town Folk Firewood under the start calibration: the townsfolk want only as much firewood as the villages really bring to their town's market (the wood sold there by village carts and grown on the townsfolk's own fields, the last 7 days; days not yet seen after loading are filled from the plan of the districts), beyond what the town's smiths, bloomeries and workshops use each day, plus a seventh of the wood already lying on the stall above the craftsmen's stock - their wish grows only with the wood that truly comes (off = the full measure of a kilo and a half a head whether the wood comes or not, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods for the townsfolk (night 16.10, part 2)")]
+        [SettingPropertyGroup("Goods for the townsfolk (part 2)")]
         public bool FirewoodKsSupplyCap { get; set; } = true;
 
         [SettingPropertyBool("Firewood Ks Price Demand", HintText = "with Town Folk Firewood under the start calibration: the price of wood in a town counts the townsfolk's firewood by the season - half in summer, more in winter by the bite of winter - instead of the same full measure all year; it does not follow the wood that comes, so a town short of wood still pays well for it and draws the carts (off = the full measure in the price all year, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods for the townsfolk (night 16.10, part 2)")]
+        [SettingPropertyGroup("Goods for the townsfolk (part 2)")]
         public bool FirewoodKsPriceDemand { get; set; } = true;
 
         [SettingPropertyBool("Firewood Mine Wood Keep", HintText = "with Bloomery At Mine under the start calibration: the stock of wood a town keeps for its own craftsmen, below which neither firewood nor building works take any, counts the wood the bloomeries of the mines trading at this town need beyond the woods of their district, and not only what they managed to buy - the townsfolk's fires and the builders no longer take the mines' charcoal (off = only what the bloomeries bought, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods for the townsfolk (night 16.10, part 2)")]
+        [SettingPropertyGroup("Goods for the townsfolk (part 2)")]
         public bool FirewoodMineWoodKeep { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Folk Guard Normal Share Max", 0.000f, 0.200f, "0.000", HintText = "with Folk Circulation Guard: when the steward of the realm's coin decides whether the hoard tax should rise or fall, the common folk's normal savings count as at most this part of all the gold in the world (0.064 = 6.4%). New goods to buy raise the folk's normal savings, and without this limit the steward grew lenient while their purses kept swelling. What each class pays is still counted above its own normal level (0 = no limit, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        [SettingPropertyGroup("Trade pays its way (part 3)")]
         public float FolkGuardNormalShareMax { get; set; } = 0.064f;
 
         [SettingPropertyFloatingInteger("Folk Guard Share Fuse", 0.000f, 0.300f, "0.000", HintText = "with Folk Circulation Guard: a safety fuse - while the common folk and the villagers together hold more than this part of all the gold in the world, the hoard tax rises a little each day (3%) even inside its usual band, up to 3.7 times the usual rate (where the steward stood before the fuse existed - an emergency tax, not a new level); the fuse never lowers the tax and does nothing while Folk Guard No Memory is on (0 = off)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        [SettingPropertyGroup("Trade pays its way (part 3)")]
         public float FolkGuardShareFuse { get; set; } = 0.09f;
 
         [SettingPropertyBool("Crown Keeps Valve Share", HintText = "emergency lever, off by default: while the realms' treasuries hold less than Folk Guard Crown Target of all the gold in the world, part of the crown's share of the town purses' surplus (five times the shortfall, at most half) is laid by in the treasury's reserve instead of being handed to the houses as rents the same day. It is taken only from what is left for the rents - never from the wage refund, the aid to houses or any other payment - and not on a day the crown borrows from the Iron Bank (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        [SettingPropertyGroup("Trade pays its way (part 3)")]
         public bool CrownKeepsValveShare { get; set; } = false;
 
         [SettingPropertyBool("Village Tribute From Sutlers", HintText = "the coin soldiers in the field spend with the sutlers of a nearby village is split the way all village takings are: the lord of the village takes his tax by his decree (the same rule as when the village cart comes home), the rest stays in the village purse; a village of the soldiers' own house keeps all of it (off = all of it to the village purse, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        [SettingPropertyGroup("Trade pays its way (part 3)")]
         public bool VillageTributeFromSutlers { get; set; } = true;
 
         [SettingPropertyBool("Town Market Toll", HintText = "a market toll: when a village cart or a caravan sells its goods to a town or a castle it pays a small part of the takings - half to the head of the house that holds the town, half to the reserve of the realm's treasury (no realm - all to the lord; no living lord - his half to the town's purse). One rule for every cart and caravan, the player's own included; caravans on a material contract are free (their dues are paid at the source), and so is a caravan selling out before it is broken up (off = no toll, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        [SettingPropertyGroup("Trade pays its way (part 3)")]
         public bool TownMarketToll { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Town Market Toll Rate", 0.000f, 0.200f, "0.000", HintText = "with Town Market Toll: the toll on a village cart's takings (0.04 = 4%)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        [SettingPropertyGroup("Trade pays its way (part 3)")]
         public float TownMarketTollRate { get; set; } = 0.04f;
 
         [SettingPropertyFloatingInteger("Town Market Toll Caravan Rate", 0.000f, 0.200f, "0.000", HintText = "with Town Market Toll: the toll on a caravan's takings (0.02 = 2%; caravans already pay duty when they buy, so their margin is thin)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        [SettingPropertyGroup("Trade pays its way (part 3)")]
         public float TownMarketTollCaravanRate { get; set; } = 0.02f;
 
         [SettingPropertyBool("Harvest Fairs", HintText = "a harvest fair: after the harvest every land holds a two-week fair in its richest town, one land after another from the south to the north (none in a year without a harvest). More buyers come, so that town pays better for trade goods and livestock (not tools or arms) - the money is the town's own, nothing is made from nothing - and every village cart and caravan selling there pays a 1% fair fee to the town's purse (off = no fairs)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        [SettingPropertyGroup("Trade pays its way (part 3)")]
         public bool HarvestFairs { get; set; } = true;
 
         [SettingPropertyBool("Town Ground Rent", HintText = "a third of the rent the working folk and the craftsmen pay for their houses goes to the head of the house that holds the town as ground rent; the other two thirds still go to the townsmen who own the houses (off = all of it to the townsmen, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        [SettingPropertyGroup("Trade pays its way (part 3)")]
         public bool TownGroundRent { get; set; } = true;
 
         [SettingPropertyBool("Caravan Sell Where Dear", HintText = "a caravan sells its trade goods where it makes a profit: entering a town it sells, a few pieces at a time and at most half of each stack, every piece whose price there is above what the caravan paid for it plus its share of the caravan's wages for the days on the road. The price counts after the market toll. Goods it carried before the game was loaded are valued at the most the merchants could have paid for them (their worth times the average price level of the realm's towns, or the price in the merchants' own trade log if higher). It sells at a loss only when it has no way out: the goods have lain in its packs for over 30 days, food is going off (over 7 days), it has no coin left for three days of wages, its packs are over their load - and then only as much as brings them under it - or it is being broken up. Unless it is being broken up or has no coin for wages, it sells at a loss only a little at a time: in one town on one day the price level of those goods may fall by at most 30% from where it stood before the first such sale, and no piece goes for less than 0.6 of its worth - the rest waits for the next town. It does not buy back at the same visit what it has just sold, the town pays only from its purse above the merchants' reserve and at most a twentieth of that in a day, and bulk raw goods, animals and horses keep their own rules (off = Banner Kings sells one or two pieces a visit, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        [SettingPropertyGroup("Trade pays its way (part 3)")]
         public bool CaravanSellWhereDear { get; set; } = true;
 
         [SettingPropertyBool("Caravan Profit To Owner", HintText = "once a day a notable's caravan without a hero at its head hands the notable all the coin it holds above what it keeps for trade: 10,000, or a month of its wages if that is more (with Caravan Clan Settlement on, the caravans of lords, of their companions and yours are settled by their house instead - see there). It works only with the Banner Kings realistic caravan income, which otherwise pays the owner only when the caravan calls at his home; a caravan being broken up or in a battle keeps its purse, and a notable's gold above his usual band still goes to his market town for influence, as before (off = the profit reaches the owner only when the caravan calls at his home, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        [SettingPropertyGroup("Trade pays its way (part 3)")]
         public bool CaravanProfitToOwner { get; set; } = true;
 
         [SettingPropertyBool("Caravan One Working Capital", HintText = "one rule for the working capital of a merchant's caravan (a caravan settled by its house under Caravan Clan Settlement already has one). The 10,000 it used to keep in coin (or a month of wages, if more) and the stock it was allowed to carry on top of that are counted together as its working capital - about 15,000 for an ordinary caravan - and it may hold it as coin or as goods, as trade demands. It buys while its goods at cost are below that capital less the coin it must keep for wages (about twice the old load), and once a day hands its owner only what its coin and goods together are worth above the capital, never dipping into the coin kept for wages (Caravan One Capital Floor Wage Days). Banner Kings' own deposit of everything above 10,000 at the owner's town is switched off for these caravans, so there is one rule. Needs Caravan Profit To Owner. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        [SettingPropertyGroup("Trade pays its way (part 3)")]
         public bool CaravanOneWorkingCapital { get; set; } = true;
 
         [SettingPropertyBool("Caravan One Capital Buys From Own Coin", HintText = "with Caravan One Working Capital: the bigger load is bought with the caravan's own kept profit. Up to its old load a caravan buys as before; beyond it, it buys only with coin it holds above the coin kept for wages, so its capital grows from what it earns over some weeks and not from its owner topping up an emptied purse. Off = it may spend its purse down on the bigger load and the owner (and behind him his town) refills it", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        [SettingPropertyGroup("Trade pays its way (part 3)")]
         public bool CaravanOneCapitalOwnCoin { get; set; } = true;
 
         [SettingPropertyInteger("Caravan One Capital Floor Wage Days", 1, 30, "0", HintText = "with Caravan One Working Capital: how many days of wages a merchant's caravan keeps in coin on top of the 5,000 below which its owner must top it up. Neither the daily profit handed to the owner nor a purchase beyond the old load takes its purse below this, so the wages of a road are paid from the caravan's own coin (1 = one day of wages)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        [SettingPropertyGroup("Trade pays its way (part 3)")]
         public int CaravanOneCapitalFloorWageDays { get; set; } = 7;
 
         [SettingPropertyBool("Caravan Clan Settlement", HintText = "once a day the caravans of lords, of their companions and yours - whose wages the house pays - send the house what they have earned: what the caravan is worth (coin plus its goods, counted at what it paid or at the market if that is lower) above what it was given to trade with (15,000 for yours, 10,000 for a lord's; more for armed and sea caravans), but never so much that its coin falls below 5,000 and a day of wages. It is paid with the house's daily income ('Caravan income' in the clan finances) and replaces the game's 10% a day and the Banner Kings deposit at the owner's home, so nothing is paid twice; notables' caravans keep their own rule (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        [SettingPropertyGroup("Trade pays its way (part 3)")]
         public bool CaravanClanSettlement { get; set; } = true;
 
         [SettingPropertyBool("Caravan Reports", HintText = "messages about your caravans: what they sent you each day, a warning when a caravan has been worth less than you put in for a week (what it sold, bought and cost you), and once a week a summary of your caravans and workshops (off = no messages; the log still has the daily report)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        [SettingPropertyGroup("Trade pays its way (part 3)")]
         public bool CaravanReports { get; set; } = true;
 
         [SettingPropertyBool("Caravan Payout After Top Ups", HintText = "A caravan's daily payout first pays back what your clan (or a lord's clan) put into its purse to keep it above 5,000. Only the rest is profit: trade skill, Great Investor renown and the profit message come from profit only. The coin your clan gets is the same. Off = all of it counts as profit, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        [SettingPropertyGroup("Trade pays its way (part 3)")]
         public bool CaravanPayoutAfterTopUps { get; set; } = true;
 
         [SettingPropertyBool("Village Cart Brings Goods", HintText = "what a village could not buy in its own market town - salt, tools, flax and linen, pots, beer - it buys when its cart sells the village's produce in another town or castle: up to seven days of the village's need from that stall, paid from the village purse (off = only the market town, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        [SettingPropertyGroup("Trade pays its way (part 3)")]
         public bool VillageCartBringsGoods { get; set; } = true;
 
         [SettingPropertyBool("Village Cloth Half Reserve", HintText = "with Village Cloth Above Reserve: where linen is cheap in the market (its price below the usual), the villagers may buy linen above half of the stock the town keeps for the army's clothing instead of only above all of it (off = above all of it, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Trade pays its way (night 16.10, part 3)")]
+        [SettingPropertyGroup("Trade pays its way (part 3)")]
         public bool VillageClothHalfReserve { get; set; } = true;
 
         [SettingPropertyBool("Workshop Pace By Market", HintText = "a trade workshop in a town (a notable's or a lord's) works at the pace of its market: more hands where the town has more people than the usual town (at most four times, at least a third), and a little faster where what it makes is dear in that town, slower where it is cheap (the square root of the price, between 0.7 and 1.4); the whole at most four times the usual pace. More cycles take more raw goods from the stall and pay more wages, as if more men were hired. Weapon and armour lines, lines without raw goods, the town's hidden artisans, castles and your own workshops keep the usual pace (off = the usual pace everywhere, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (night 16.10, part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
         public bool WorkshopPaceByMarket { get; set; } = true;
 
         [SettingPropertyBool("Workshop Retool By Price", HintText = "a notable's trade workshop that has lost money for 60 days or more changes its trade to the one that earns most at its own town's prices after wages - only a trade whose raw goods grow in the town's villages, lie on its stall or come by a materials contract, only if it earns clearly more (by 30%, and at least 10 a day; a trade the town already has counts a fifth less for each such workshop), and the owner pays the new tools to the town's craftsmen from his own purse. At most three workshops a day in the world, one a town in 30 days; a smithy may be chosen (it is the only maker of tools). When a workshop goes bankrupt or is taken from you, the new trade is the best one at the town's prices when it earns a quarter more than the game's pick. Your own workshops, smithies and mines never change by this rule (off = trades change only by bankruptcy, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (night 16.10, part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
         public bool WorkshopRetoolByPrice { get; set; } = true;
 
         [SettingPropertyBool("Workshop Retool Fair Score", HintText = "with Workshop Retool By Price (and No Town Mines): a trade is judged the way its workshop will really be paid - the town pays for a cycle's wares at most their raw goods and wages plus the master's margin - and only for as many cycles a day as the raw goods really made and lying in the market's region (the town and its neighbours within a few days) allow, shared among all the region's workshops that use them. Where the region already has workshops of that trade, what they really earned over at least 60 days caps the judgement, and each one already in the region counts a fifth less. The first week after loading an older save the rule only measures and changes nothing. With Workshop Retool Own Market, a notable who changes his workshop's trade judges it by his own town's market instead of the region's (off = the trade is judged by the middle price of its goods in the town, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (night 16.10, part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
         public bool WorkshopRetoolFairScore { get; set; } = true;
 
         [SettingPropertyBool("Workshop Retool Own Market", HintText = "with Workshop Retool Fair Score: when a notable changes his losing workshop's trade, the new trade is judged by his own town's market only - the raw goods its villages and workshops really make and its stall holds, shared among the town's workshops that use them, and what the town's workshops of that trade really earned - because a workshop works only from its own town's stall. A trade is not chosen unless a month of what the town itself makes of its raw goods (not what merely lies in the stall today) covers at least one full cycle of one of its lines. The fifth less for each workshop of that trade in the region, the gain needed, the owner's purse and the daily limits stay as they are; bankruptcies and mines keep the region's judgement (off = the region's raw goods and earnings, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (night 16.10, part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
         public bool WorkshopRetoolOwnMarket { get; set; } = true;
 
         [SettingPropertyBool("Village Hands Follow Price", HintText = "the villagers move their hands to what is dear: where eggs, fruit or honey fetch far more in the village's market town than its other crops, the village yields up to twice as much of them (the square root of how many times dearer, between 1 and 2), and as much less of its other crops by worth at the usual price - the same hands, the same work, at most 15% less of the other crops and at most 5% less grain; timber and ore (iron, silver, salt, clay) are never cut, a village with nothing else to give keeps its yield (off = the usual yields, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (night 16.10, part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
         public bool VillageHandsFollowPrice { get; set; } = true;
 
         [SettingPropertyBool("Village Hands Keep Short Goods", HintText = "with Village Hands Follow Price: villagers do not take hands off a crop the world is short of - one whose output the village regulator (Harvest Valve) has raised above its base because stocks are low, such as flax or papyrus - to make more eggs, fruit or honey. The shift then comes only out of the village's other crops, or does not happen at all. While the regulator is off or has not yet decided, nothing changes. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (night 16.10, part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
         public bool VillageHandsKeepShortGoods { get; set; } = true;
 
         [SettingPropertyBool("Court Buys Goods", HintText = "a lord's household living in a town lives off its market: up to 60% of what the head of the house spends on his court buys wine, beer, cheese, meat, fish, bread, fruit and oil (half), linen above the army's reserve, velvet and furs (a fifth) and jewels, silver, spice and pottery (the rest) from that town's stall at its price - only goods that are not dear there (price at most one and a half times the usual), never below the last few pieces, at most a quarter of a stack a day. The townsfolk get their fifth of what the court spends only from the part that pays for service, not for goods (off = the court pays the town in coin only, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (night 16.10, part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
         public bool CourtBuysGoods { get; set; } = true;
 
         [SettingPropertyBool("Crown Court Goods", HintText = "the king's household in the capital buys the same goods from the capital's stall, paid by the treasury from what is left for the rents that day (never from the wage refund or the reserve); what it does not spend goes to the rents as before (off = no royal household purchases, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (night 16.10, part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
         public bool CrownCourtGoods { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Crown Court Share", 0.00f, 0.50f, "0.00", HintText = "with Crown Court Goods: the part of what is left for the rents that the king's household may spend on goods each day (0.05 = 5%)", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (night 16.10, part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
         public float CrownCourtShare { get; set; } = 0.05f;
 
         [SettingPropertyBool("Men Upgrade Orders", HintText = "when soldiers who could carry better kit find no better piece on the stall although their rank allows one, they order it: one order a band a day for the next tier from that town's smiths, at most five pieces, the same order not again for a week (off = no orders, as before). The daily line also tells apart soldiers already at the ceiling of their rank and soldiers held back by an empty stall", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (night 16.10, part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
         public bool MenUpgradeOrders { get; set; } = true;
 
         [SettingPropertyBool("Build Wood Half Reserve", HintText = "with Build Wood Above Craft Stock: where timber is cheap in the town (its price below the usual), building works may buy timber down to half of the stock the smiths and bloomeries need (at least 20 loads) instead of only above all of it; where timber is dear the whole stock stays for the crafts (off = above all of it, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (night 16.10, part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
         public bool BuildWoodHalfReserve { get; set; } = true;
 
         [SettingPropertyBool("Town Crafts After Workshops", HintText = "the town's own fullers, weavers and tanners (Town Crafts Enabled) work up what is left on the stalls after the town's trade workshops have run their day, not before them: a notable's weavery or tannery, which pays for its flax, hides or wool, its wages and its upkeep, buys first at the morning price, and the town's craftsmen take the rest - they have hands to spare and lose nothing by waiting. The food crafts of Start Calibration keep their place. Off = the town's craftsmen take first, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (night 16.10, part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
         public bool TownCraftsAfterWorkshops { get; set; } = true;
 
         [SettingPropertyBool("Cloth Demand From Offtake", HintText = "the price of leather and linen in a town (Raw Price By Use) also counts what really leaves its stalls each day for the army's clothing, the smiths' repairs, the villages buying in their market town and the lords' courts (average of about two weeks, read from the goods ledger - needs Goods Ledger Enabled and the log on; with either of them off the measure stops and leather and linen prices go back to the old rule within about a week), not only what the townsfolk and the armourers use: leather and linen are dear where they are worn out, so the tanners and weavers can pay for their hides and flax. Where Start Calibration already prices the villages' basket and the courts, only the army's clothing and the repairs are added there, so nothing is counted twice. Only the price changes - the stock caravans keep and the stall reserves stay as they are. Off = only the townsfolk and the armourers count, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (night 16.10, part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
         public bool ClothDemandFromOfftake { get; set; } = true;
 
         [SettingPropertyBool("Build Clay For Potters", HintText = "building works (the lord's, the townsfolk's and the commons') take clay off the market only above what the town's pottery workshops use in Caravan Bulk Stock Days; below it the works buy the other materials or wait, so the potters are not left without clay. The town's own potters of Start Calibration, who work before the workshops, also take clay only above it. Off = the works and the town's potters take clay down to the last pieces, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (night 16.10, part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
         public bool BuildClayForPotters { get; set; } = true;
 
         [SettingPropertyBool("Cloth Export In Price", HintText = "with Cloth Demand From Offtake: the price of leather and linen in a town also counts what merchants really carry away from its stalls each day - caravans buying there (hired ones included) and the merchants' carts sent from other towns (average of about two weeks, read from the goods ledger - needs Goods Ledger Enabled and the log on). Once a week of it is measured, the town's own tanners and weavers (Town Crafts Enabled) work for what their own market pays - the merchants who carry leather and linen away pay the town's price, and that price now holds what they carry away - instead of the best price of a town short of them far away, which none of them is paid and which every tanner and weaver around counted for himself. Only the price and the craftsmen's reckoning change - no coin or goods move differently. Off (or Goods Ledger off) = tanners and weavers reckon the export price (Tanner Export Price, Weaver Export Price) and the town price does not count the merchants, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Production follows price and people (night 16.10, part 3, second half)")]
+        [SettingPropertyGroup("Production follows price and people (part 3, second half)")]
         public bool ClothExportInPrice { get; set; } = true;
 
         [SettingPropertyBool("Daily Life Measure", HintText = "Daily life (a measure only): every day the people of each village and town are reckoned by estate - slaves, peasants, labourers, craftsmen, merchants, gentry and the great houses - with their daily table in kilograms (own fields and the market) and their Livelihood: how many times over they can afford the bare survival basket of bread, pottage, salt and fuel at local prices, for each estate, village, town, district, realm and the whole world, with the income per head. Written to the log and to stany-dostatek.csv only - nothing in the game changes (no coin, goods, prices, prosperity or AI). Off = no measure, as before", RequireRestart = false)]
@@ -10727,39 +10727,39 @@ namespace Armoury
         public bool StartCalibrationTownCrafts { get; set; } = true;
 
         [SettingPropertyBool("Ks Self Feed First", HintText = "with Start Calibration: in every land (with Ks Self Feed Everywhere; off = only the cold lands - the North, beyond the Wall, the Night's Watch lands, Skagos, the Iron Islands, Ib) a village whose people go hungry first puts its hands to the food work that feeds the most mouths per hand on its own land - barley and oats, the byre, sheep and goats, fishing, the hunt - until its own people are fed, as far as its land and hands allow; only the hands left over follow the market (furs, wool, timber). A village that buys more food with its furs than its land would grow (after its lord's and the crown's share) keeps its trappers. What is still missing comes by cart and ship, as tribute to the Wall, or not at all. Off = every hand follows the price", RequireRestart = false)]
-        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land (night 17/18.10)")]
+        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land")]
         public bool KsSelfFeedFirst { get; set; } = true;
 
         [SettingPropertyBool("Ks Self Feed Everywhere", HintText = "with Ks Self Feed First: the same rule for every village in the world, not only in the cold lands (a silk, flax or horse village that cannot buy its bread grows its own bread first); off = only the villages of the cold lands, the villages of the warm lands sell their crop and buy their bread at market", RequireRestart = false)]
-        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land (night 17/18.10)")]
+        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land")]
         public bool KsSelfFeedEverywhere { get; set; } = true;
 
         [SettingPropertyBool("Ks Self Feed Own Food Only", HintText = "with Ks Self Feed First: the rule word for word - a hungry village of the cold lands counts only the food it grows itself and puts its hands to food first, even where its furs, wool or flax would buy more grain than its fields give (in the plan: more of the Free Folk fed from their own herds, but the North, the Iron Islands and Ib a little hungrier and less meat at market); off = a village counts what its goods buy after its lord's, the church's and the crown's share, and keeps its trappers where they feed more mouths", RequireRestart = false)]
-        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land (night 17/18.10)")]
+        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land")]
         public bool KsSelfFeedOwnFoodOnly { get; set; } = false;
 
         [SettingPropertyBool("Ks Self Feed Staples", HintText = "with Ks Self Feed First: a village counts only the food its people live on - bread grain, fish, meat, cheese and butter - as feeding it; its olives, grapes, oranges, apples, honey and eggs it sells like furs, and the bread it buys is reckoned at the usual price of its land (a village of olive groves or vineyards that cannot buy its bread puts hands to grain, fish or herds, not to more olives). Off = every food counts, at the plan's price of grain", RequireRestart = false)]
-        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land (night 17/18.10)")]
+        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land")]
         public bool KsSelfFeedStaples { get; set; } = true;
 
         [SettingPropertyBool("Ks Self Feed Slow", HintText = "with Ks Self Feed First: from one weekly plan to the next the share of a village's hands that the rule moves to food grows by at most 7 in 100, and falls by at most 7 in 100 wherever those hands can stay at food without taking them from work that feeds the village better (the first plan after loading a save - without this limit), so a village does not jump from the market to its fields and back every week. Off = the full move in every plan", RequireRestart = false)]
-        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land (night 17/18.10)")]
+        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land")]
         public bool KsSelfFeedSlow { get; set; } = true;
 
         [SettingPropertyBool("Ks Plan Markets Clear", HintText = "with Start Calibration: the weekly plan settles each market - when a market as a whole has fewer hands than its townsfolk pay for and the villages have no more home work to give up, the goods it lacks grow dearer in the plan for its townsfolk (at most 7 in 100 per round of the plan, at most three times the usual price) and the plan sets the villages' hands to what is really bought. This is only the plan's reckoning: the towns' demand in the game stays what their people pay for at the usual prices, so a real shortage still shows as dear prices, empty stalls and hunger (no coin is made or lost). The plan also takes smaller price steps for a good whose price keeps swinging back and forth. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land (night 17/18.10)")]
+        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land")]
         public bool KsPlanMarketsClear { get; set; } = true;
 
         [SettingPropertyBool("Ks Plan Markets Clear Villages", HintText = "with Ks Plan Markets Clear: in the plan the villages buying at a market that lacks hands pay the same dearer price as its townsfolk, and grow more of their own food at home instead (one price for every buyer in the plan's reckoning; in the game there is always one price - the market's). Off = in the plan only the townsfolk see the dearer price; villages buy at the usual price and fall back on home work as before", RequireRestart = false)]
-        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land (night 17/18.10)")]
+        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land")]
         public bool KsPlanMarketsClearVillages { get; set; } = false;
 
         [SettingPropertyBool("Ks Plan Converge Shelf Level", HintText = "with Start Calibration: how the weekly plan reports, in the log, which goods its markets have not settled. The plan's villages make a little more than the towns buy - the stock it orders for the town stalls (before the calibration is switched on and in the first weeks after) - and that surplus spreads evenly over every good of the market, which relative prices cannot and should not remove. With this on, a good counts as settled when its supply lies between its demand and that common stall level of its market (never above what the plan ordered for the stalls); a shortage counts as before. Only the report changes - the plan, its hands, prices, coin and goods are exactly as before. Off = every good must be within 2 in 100 of its demand", RequireRestart = false)]
-        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land (night 17/18.10)")]
+        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land")]
         public bool KsPlanConvergeShelfLevel { get; set; } = true;
 
         [SettingPropertyBool("Ks Cold Land", HintText = "with Start Calibration: the one table of what a worker makes on his land gets real yields for cold land - barley and oats on snowy ground at about a third of a lowland harvest, dairy cattle kept in the byre on hay through the winter, hardy sheep and goats, rich salmon rivers and lakes - and a hunter in the cold lands needs fifteen square kilometres of wild land, because game is only as plentiful as the land (the Free Folk cannot all live by the hunt; hunters of the warm lands as before). Off = the old table", RequireRestart = false)]
-        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land (night 17/18.10)")]
+        [SettingPropertyGroup("KS round 4: feed yourself first and the yields of cold land")]
         public bool KsColdLand { get; set; } = true;
 
         [SettingPropertyBool("Ks Hunger Unrest", HintText = "with the calibration applied: when a town's market holds less food than its townsfolk eat in a day (any food counts - the hungry eat the cheaper food first) or the town's granary is empty, the shortfall shows as Hunger in the town's loyalty and security, in proportion to the share of the people left unfed - a starving town drifts towards revolt by the game's own rules. The game's own penalty for an empty granary is not counted twice, and the 'well fed' bonus does not apply while people go hungry. Off = only the game's own food rules", RequireRestart = false)]
@@ -10795,287 +10795,287 @@ namespace Armoury
         public bool KsCorridorsWarCut { get; set; } = true;
 
         [SettingPropertyBool("Whale Meat From Whalers Only", HintText = "slaughter in town workshops (the hidden craftsmen and the butchers) yields meat, not whale meat - until now half of all the meat in the world was whale meat cut from pigs, cows and sheep, even in towns far from any sea. Whale meat now comes only from the whalers' villages: step by step over 60 days, up to about a third of what their boats bring in is whale meat instead of fish (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1, 16.10)")]
+        [SettingPropertyGroup("Goods paths (ZC1)")]
         public bool WhaleMeatFromWhalersOnly { get; set; } = true;
 
         [SettingPropertyBool("Bk Recipe Yield By Workshop", HintText = "the hidden craftsmen of a town brew two jugs of beer from a sack of grain, as a brewery does, instead of one - step by step over 60 days (bread stays one loaf from a sack). The second jug is bought by the town merchants at the town's price only from the coin they have to spare, otherwise it is not brewed (off = one jug from a sack, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1, 16.10)")]
+        [SettingPropertyGroup("Goods paths (ZC1)")]
         public bool BkRecipeYieldByWorkshop { get; set; } = true;
 
         [SettingPropertyBool("Silk To Weavers", HintText = "craftsmen first: the townsfolk buy raw silk for their homes only from what lies on the stall beyond two days of work for the town's velvet weavers, so the weavers always find their silk (until now the townsfolk took about 43 of the 47 bales the world brings in each day and the weavers 3). Comes in step by step over 60 days; what lies beyond the weavers' share still goes to the homes as before, so the silk farms keep their market. The coin the townsfolk do not spend on silk stays in their purse (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1, 16.10)")]
+        [SettingPropertyGroup("Goods paths (ZC1)")]
         public bool SilkToWeavers { get; set; } = false;
 
         [SettingPropertyBool("Velvet Town Log", HintText = "every seventh day write a line to the log with velvet town by town: whether the town has a velvet weavery, the price and how much lies on its stall, and how far the nearest weavery is - only a measure, nothing in the game changes (off = no such line)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1, 16.10)")]
+        [SettingPropertyGroup("Goods paths (ZC1)")]
         public bool VelvetTownLog { get; set; } = true;
 
         [SettingPropertyBool("Silver Ore To Smiths", HintText = "craftsmen first: the townsfolk buy silver ore only from what lies on the stall beyond two days of work for the town's workshops that work it, so they find their ore first. Comes in step by step over 60 days. Where no workshop works silver ore (there is no mint or silversmith line yet in most towns), the townsfolk buy it as before, so the silver mines keep their market; the coin they do not spend stays in their purse (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1, 16.10)")]
+        [SettingPropertyGroup("Goods paths (ZC1)")]
         public bool SilverOreToSmiths { get; set; } = true;
 
         [SettingPropertyBool("Planks To Building", HintText = "sawn planks go to building works: step by step over 60 days the townsfolk stop using them up at home, and the works buy planks before their other materials (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1, 16.10)")]
+        [SettingPropertyGroup("Goods paths (ZC1)")]
         public bool PlanksToBuilding { get; set; } = true;
 
         [SettingPropertyBool("Charcoal Burners", HintText = "the woodcutters' villages burn charcoal from the wood in their own store (6.5 kg of wood for 1 kg of charcoal) whenever the charcoal from a load fetches more in their market town than the load of wood itself - when charcoal piles up it gets cheap and they stop; at most one load of wood a village a day and one village a town a day (off = nobody makes charcoal, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1, 16.10)")]
+        [SettingPropertyGroup("Goods paths (ZC1)")]
         public bool CharcoalBurners { get; set; } = true;
 
         [SettingPropertyBool("Charcoal Burners Follow Valve", HintText = "with Charcoal Burners: when the village regulator (Harvest Valve) has cut charcoal because the world holds far more than it burns, the woodcutters heed it - the burners of a market town fire their kiln only on that share of days (cut to a tenth, one day in ten) instead of burning good timber into charcoal nobody wants wherever the local price happens to look fair. While the regulator is off or has not cut charcoal, nothing changes. Off = by the local price alone, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1, 16.10)")]
+        [SettingPropertyGroup("Goods paths (ZC1)")]
         public bool CharcoalBurnersFollowValve { get; set; } = true;
 
         [SettingPropertyBool("Iron Ingots Off Shelf", HintText = "iron bars of every grade lying on the stall of a town or castle (sold there by you - nobody else makes them) are taken by the town's smiths once a day and worked back into iron for the forges, at the same worth; the smiths' repairs then use ore and wood instead of the bars from the stall. The bars in your own bags stay yours (off = they lie on the stall, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1, 16.10)")]
+        [SettingPropertyGroup("Goods paths (ZC1)")]
         public bool IronIngotsOffShelf { get; set; } = true;
 
         [SettingPropertyBool("Bk Side Goods Origin", HintText = "the side goods Banner Kings gives some villages come from where they belong, step by step over 60 days: the marble of the silver mines moves to the clay and limestone pits (the world keeps as much marble), and the woodcutters make less mead only by as much mead as the towns brewed from honey the day before - in its place they bring in wild forest honey (half as much by weight, mead is honey and water). While no town brews mead, the woodcutters keep making it, so mead never runs out. Papyrus already grows only in the hot south and the gold of the West stays exhausted (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1, 16.10)")]
+        [SettingPropertyGroup("Goods paths (ZC1)")]
         public bool BkSideGoodsOrigin { get; set; } = false;
 
         [SettingPropertyBool("Cart Price By Destination", HintText = "a village cart gets the town's going price for as much of its salt, tools, linen, pots and beer as the villages trading in that town really bought there the day before, and for as much iron bloom as the town's smiths and bloomeries use in a day; only what is beyond that sells cheaper and cheaper as the stall fills up (until now every sack was priced as if nobody would ever buy it, and a salt cart got a fraction of the town's price). Comes in step by step over 60 days (off = every piece cheaper as the stall fills, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1, 16.10)")]
+        [SettingPropertyGroup("Goods paths (ZC1)")]
         public bool CartPriceByDestination { get; set; } = true;
 
         [SettingPropertyBool("Bulk Clay Lime Charcoal", HintText = "NEW campaign only: clay and limestone come in loads of 100 kg, like ore and timber - a load is worth ten old sacks, so their price is no longer rounded up to a whole penny (two and five times their worth); potters still take the same kilograms of clay for a pot. Charcoal keeps its lump, because smithing burns it by the lump. A campaign started without it never changes (off = sacks of 10 kg, as before). Takes effect only when a new campaign is started", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1, 16.10)")]
+        [SettingPropertyGroup("Goods paths (ZC1)")]
         public bool BulkClayLimeCharcoal { get; set; } = true;
 
         [SettingPropertyBool("Dte Convoy No Free Food", HintText = "a lord's supply convoy (Dynamic Troop Equipment) no longer sets out with 17 sacks of every kind of food made out of thin air - convoys do not eat on the road, and the food vanished with the convoy when it reached the army (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1, 16.10)")]
+        [SettingPropertyGroup("Goods paths (ZC1)")]
         public bool DteConvoyNoFreeFood { get; set; } = true;
 
         [SettingPropertyBool("Bk Caravan No Free Food", HintText = "Banner Kings parties that never eat on the road - slave and food caravans, militias, estates and free companies - no longer get food made out of thin air when they set out (it was never eaten and was lost with the party, or added to the granary of the town a food caravan reaches). Travellers are already handled by Travellers Real Goods; bandit chiefs eat and keep theirs (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1, 16.10)")]
+        [SettingPropertyGroup("Goods paths (ZC1)")]
         public bool BkCaravanNoFreeFood { get; set; } = true;
 
         [SettingPropertyBool("Goods Ledger Horses", HintText = "the goods ledger in the log also counts horses, camels and pack animals as capital: one line a day by kind of horse - how many there are, who holds them, where they come from and where they go (log only, changes nothing in the game; a change takes effect after loading a save; off = not counted)", RequireRestart = false)]
-        [SettingPropertyGroup("Goods paths (ZC1, 16.10)")]
+        [SettingPropertyGroup("Goods paths (ZC1)")]
         public bool GoodsLedgerHorses { get; set; } = true;
 
         [SettingPropertyBool("Ks Ledger Current Recipes", HintText = "with Start Calibration applied and Ks Real Recipes: the goods ledger in the log counts the town craftsmen's meat and ale against the recipes in force (by weight) - until now it remembered the game's old recipes and showed some 1,700 pieces a day of meat and ale 'from nothing' that were never made, so a real leak could hide in that noise (log only; off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: goods ledger and slaughter hides (night 17/18.10)")]
+        [SettingPropertyGroup("Start calibration: goods ledger and slaughter hides")]
         public bool KsLedgerCurrentRecipes { get; set; } = true;
 
         [SettingPropertyBool("Ks Hides By Table", HintText = "with Start Calibration applied and Ks Real Recipes: a beast slaughtered in a town - by the hidden craftsmen or at a butcher's - gives as many raw hides as the one world table counts for the same beast slaughtered in a village: 1.6 hides for a cow, 0.6 for a hog, 0.4 for a sheep (8, 5 and 10 kg of raw hide for each 100 kg of the beast). The fractions are tallied town by town and kept in the save; a whole hide reaches the stall each time a town's tally fills up. Until now a town sheep gave a whole hide (two and a half times a village sheep) and a butcher's cow five, and raw hides piled up unsold on every stall. Needs Artisan Own Inputs for the town craftsmen. Off = the recipes' round numbers, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: goods ledger and slaughter hides (night 17/18.10)")]
+        [SettingPropertyGroup("Start calibration: goods ledger and slaughter hides")]
         public bool KsHidesByTable { get; set; } = true;
 
         [SettingPropertyBool("Dues Medieval", HintText = "the villages pay their lords and their king as they did in the Middle Ages: the lord's share, the tithe and - in war - the crown's share are taken from what the carts bring home, the moment they bring it, and a small fixed rent is paid first; nothing is taken any more as 'a share a day of whatever the village has saved' (the crown's war levy on village savings, the hoard tax, the lords' war levy from villages, the 5 percent Banner Kings village market). A village keeps three weeks of its needs and rent in its chest and spends on finer goods only what lies beyond it. The old takings fade out over Ds Ramp Days from the first day with this on (needs Town Folk Live; off by default until it is tested together with the village basket of the start calibration; off = the old rules from the next day)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
         public bool DuesMedieval { get; set; } = true;
 
         [SettingPropertyBool("Ds Village Cart Dues", HintText = "with Dues Medieval: the tithe (Tithe Village Share of the takings, half of it back as alms for the village poor, half to build septs) and, in war, the crown's share are taken at the cart, from the village's part of the takings, the moment the cart comes home; the crown's share is also taken from what soldiers pay a village for lodging and services. Off = the tithe is taken from the village purse once a day as before and the crown takes no share from villages", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
         public bool DsVillageCartDues { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ds War Share Village", 0.00f, 0.50f, "0.00", HintText = "with Dues Medieval: the crown's share of the village's part of the takings (after the tithe) for each step of war grant - one step in war (one and a half with the War Tax policy), none in peace; 0.10 = a tenth in war, as the 'ninth' of sheaves, fleeces and lambs was granted to Edward III. Nothing is taken from a village that is raided or looted, whose town or castle is besieged, or whose people go hungry", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
         public float DsWarShareVillage { get; set; } = 0.10f;
 
         [SettingPropertyBool("Ds Rent Arrears", HintText = "with Dues Medieval: the village's fixed rent (Village Dues Per Head Year) is paid first each day; what the purse cannot pay is written in the lord's book of arrears and paid first on the days after, instead of being lost. Off = unpaid rent is lost as before", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
         public bool DsRentArrears { get; set; } = true;
 
         [SettingPropertyInteger("Ds Rent Forgive Days", 0, 728, "0", HintText = "with Ds Rent Arrears: arrears older than this many days of rent are forgiven by the lord - the oldest debt goes first (0 = never forgiven)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
         public int DsRentForgiveDays { get; set; } = 364;
 
         [SettingPropertyBool("Ds Rent Remit Raided", HintText = "with Dues Medieval: on a day when the village's town or market town is besieged, or its people go hungry, the lord lets the day's rent go (a raided or looted village pays no rent anyway); the arrears wait. Off = the rent is due on those days too", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
         public bool DsRentRemitRaided { get; set; } = true;
 
         [SettingPropertyInteger("Ds Village Chest Days", 0, 90, "0", HintText = "with Dues Medieval: the village keeps this many days of its daily purchases and its rent in its chest for a black day - nothing beyond its daily needs and rent is spent below it, and the village lends to lords only from what lies above it", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
         public int DsVillageChestDays { get; set; } = 21;
 
         [SettingPropertyInteger("Ds Surplus Spend Days", 0, 120, "0", HintText = "with Dues Medieval: a village spends each day one part in this many of what its purse holds beyond its chest on finer goods - half on the townsfolk's list of finer goods in its market town, half at its Banner Kings village market (0 = it spends nothing beyond its daily needs)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
         public int DsSurplusSpendDays { get; set; } = 15;
 
         [SettingPropertyFloatingInteger("Ds Surplus Bk Share", 0.00f, 1.00f, "0.00", HintText = "with Dues Medieval: the share of a village's spending beyond its chest that goes to its Banner Kings village market; the rest goes to the finer goods in its market town (without the Banner Kings village market - all of it)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
         public float DsSurplusBkShare { get; set; } = 0.5f;
 
         [SettingPropertyInteger("Ds Ramp Days", 0, 112, "0", HintText = "with Dues Medieval: over how many days the old takings from village savings fade out and the crown's share at the cart and the spending beyond the chest come in, from the first day with Dues Medieval on - a running campaign (an old save) changes over step by step (0 = at once)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
         public int DsRampDays { get; set; } = 28;
 
         [SettingPropertyBool("Ds Communal Works", HintText = "with Dues Medieval: what a village means to spend beyond its chest but finds no goods for on the shelves of its market town is spent on communal works - the church fabric, the mill, a bridge, the roads: three quarters as wages to the masons and carpenters of the market town, a quarter as material bought from its merchants (as the septs are built from the tithe). Off = what finds no goods stays in the village purse", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
         public bool DsCommunalWorks { get; set; } = true;
 
         [SettingPropertyInteger("Ds Rent Arrears Pay Days", 0, 364, "0", HintText = "with Ds Rent Arrears: a village pays off its rent arrears at one part in this many a day (at least one day's rent), and only from what its purse holds beyond the day's needs - the arrears never take its bread (0 = all at once, as far as the purse goes)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
         public int DsRentArrearsPayDays { get; set; } = 28;
 
         [SettingPropertyBool("Ds Rent After Bread", HintText = "with Ds Rent Arrears: the village pays the day's fixed rent only from what its purse holds beyond the basket it buys that day (two days' basket on its market day with Ks Village Buy Every 2) - the rent never takes its bread, as the arrears already do; what it cannot pay goes into the lord's book of arrears (paid off later, forgiven after Ds Rent Forgive Days). Off = the day's rent is paid first from the whole purse, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
         public bool DsRentAfterBread { get; set; } = true;
 
         [SettingPropertyBool("Ds Lord Relief Below Chest", HintText = "with Dues Medieval: while a village's purse holds less than its chest for a black day, its lord gives it back his share of what each cart brings home - only from that cart, and only as much as the chest still lacks - and takes the fixed rent only from what the purse holds beyond the chest (the rest of the day's rent is let go, not written as arrears; arrears are paid only from what lies beyond both the day's basket and the chest). The lord pays it from his current takings, never from his savings, and the relief stops by itself once the chest is full. Off = the lord takes his share at the cart and the rent as before", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: villages (DS F1, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: villages (DS F1)")]
         public bool DsLordReliefBelowChest { get; set; } = true;
 
         [SettingPropertyBool("Ks Bk Village Needs", HintText = "the Banner Kings village market of a village under the medieval dues or the start calibration buys what villagers really need - salt, tools (or iron for the smith), linen, woollen cloth and pots - and only as much as they use (Village Need Cover Days at most in the house); wine, spices, jewellery, velvet and furs only when the village is rich (Ks Bk Rich Chests); it pays only from what the purse holds beyond its chest for a black day, from a real daily budget that shrinks with every purchase (no longer one piece of everything the town has too much of, at 5 percent of the purse for each piece); a village buying its basket from the calibration plan buys no food and none of its basket goods there (the basket already buys them). Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4, 17.10)")]
+        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4)")]
         public bool KsBkVillageNeeds { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ks Bk Rich Chests", 1.00f, 20.00f, "0.0", HintText = "with Ks Bk Village Needs: a village counts as rich, and may buy wine, spices, jewellery, velvet and furs at its Banner Kings market, when its purse holds at least this many chests for a black day", RequireRestart = false)]
-        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4, 17.10)")]
+        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4)")]
         public float KsBkRichChests { get; set; } = 3.0f;
 
         [SettingPropertyInteger("Village Need Cover Days", 1, 91, "0", HintText = "with Ks Bk Village Needs or Ds Surplus Need Limit: a village keeps at most this many days of its salt, tools, linen, woollen cloth and pots in the house (by what its people use each day: a pinch of salt a day, a tool worn out in a year, a shirt and a pot every year or two) - it buys more of them beyond its daily shopping only when the house runs below that", RequireRestart = false)]
-        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4, 17.10)")]
+        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4)")]
         public int VillageNeedCoverDays { get; set; } = 7;
 
         [SettingPropertyBool("Ks Surplus Skips Basket", HintText = "with Start Calibration applied and Dues Medieval: a village that buys its daily basket from the plan at the stalls does not spend what lies beyond its chest again on the village list (salt, tools, linen, pots and ale) - its basket already buys all five as far as it needs them and at a fair price, and the extra buying stripped the stalls of salt down to five pieces at any price (one rule for one thing). What it would have spent on them stays in its purse; what finds no finer goods goes to communal works. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4, 17.10)")]
+        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4)")]
         public bool KsSurplusSkipsBasket { get; set; } = true;
 
         [SettingPropertyBool("Ds Surplus Need Limit", HintText = "with Dues Medieval: a village without the calibration basket spends what lies beyond its chest on salt and tools only up to what its people use (Village Need Cover Days), no longer stripping the market stall to the last five sacks at any price; the coin meant for a need already met stays in its purse (only coin for a need still open that finds no goods goes to communal works). Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4, 17.10)")]
+        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4)")]
         public bool DsSurplusNeedLimit { get; set; } = true;
 
         [SettingPropertyBool("Ds Surplus Ledger Frame", HintText = "with Dues Medieval: the salt and tools a village buys from what lies beyond its chest are counted in the goods ledger as bought in its market town (until now as bought 'nowhere', so the start calibration saw too little salt eaten in the markets and too much salt left over). Without the start calibration it changes the count only; with it, these purchases also count as village demand in the market town, so the calibration's merchants bring that much more. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4, 17.10)")]
+        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4)")]
         public bool DsSurplusLedgerFrame { get; set; } = true;
 
         [SettingPropertyBool("Ks Chest Paid Basket", HintText = "with the start calibration: a village's chest for a black day is three weeks of the basket the plan pays for (plus its rent), instead of three weeks of the old daily shopping list - the village keeps what it really has to spend each day. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4, 17.10)")]
+        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4)")]
         public bool KsChestPaidBasket { get; set; } = true;
 
         [SettingPropertyInteger("Ks Granary Emergency Days", 0, 364, "0", HintText = "with Ks Granary No Floor: only when a village's granary has fallen below this many days of food does it get the game's harvest formula as a floor again (food from nothing, counted in the log as an emergency) - a hungry village eats its store down first (0 = never)", RequireRestart = false)]
-        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4, 17.10)")]
+        [SettingPropertyGroup("Village needs and the Banner Kings village market (KS round 4)")]
         public int KsGranaryEmergencyDays { get; set; } = 60;
 
         [SettingPropertyBool("Ds Towns", HintText = "towns, castles and the crown pay as they did in the Middle Ages: after Ds Farm Measure Days of watching what the town and castle purses give up today, each town and castle owes its lord and its king a fixed farm (paid every week); the daily valve, the war aid from the people's savings, the hoard tax on the people and the purses, the war levy on town purses and the lords' war levy on the people stop; in war the realm grants the king a war grant each quarter (aids on sales, a tax on earnings, a tenth of movables, double customs, a larger vassal aid), and a king short of money for the wage refunds spends his treasure above the war reserve, then borrows from his burghers against the grant, and only then from the Iron Bank (needs Town Folk Live and Crown Current Income; off = the old rules from the next day)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public bool DsTowns { get; set; } = true;
 
         [SettingPropertyBool("Ks Real Recipes", HintText = "with Start Calibration applied: the workshops (and the hidden town artisans) turn food by weight, as the Plan counts it - 5 kg of olives for 1 kg of oil, 1.3 kg of grapes for 1 kg of wine, 1 kg of grain for 2.5 kg of ale or 1 kg of bread, half a beast's weight as meat - instead of the game's round numbers (1 olive -> 2 oil); off = the game's recipes", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public bool KsRealRecipes { get; set; } = true;
 
         [SettingPropertyBool("Ks Granary No Floor", HintText = "with Start Calibration applied: a village's granary gets only what its people really grow at home, buy and take from their own store - no longer the game's formula as a floor (food from nothing); a shortfall eats into the granary's store (about two years) and shows slowly, as a hungry spring; off = the old floor", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public bool KsGranaryNoFloor { get; set; } = true;
 
         [SettingPropertyInteger("Ds Farm Measure Days", 7, 91, "0", HintText = "with Ds Towns: for how many days the old valve of every town and castle (with the lord's part of the hoard tax and the lords' war levy on the people) is watched before the farms are set at what it gave on average - the farm is the old sum in a new form", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public int DsFarmMeasureDays { get; set; } = 28;
 
         [SettingPropertyInteger("Ds Farm Renew Days", 0, 728, "0", HintText = "with Ds Towns: every this many days a farm is renewed towards the same share of what the merchants of the town or castle have taken in over the last 28 days as when it was set (0 = never renewed). Used only when Ds Farm Review Days is 0", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public int DsFarmRenewDays { get; set; } = 364;
 
         [SettingPropertyFloatingInteger("Ds Farm Renew Max", 0.00f, 0.50f, "0.00", HintText = "with Ds Towns: a renewal moves a farm by at most this share up or down", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public float DsFarmRenewMax { get; set; } = 0.15f;
 
         [SettingPropertyInteger("Ds Farm Distraint Terms", 1, 8, "0", HintText = "with Ds Towns: after a town has owed part of its farm over this many quarter days in a row, its lord and king take the arrears from the commune's purse (at most two thirds of it on a farm day)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public int DsFarmDistraintTerms { get; set; } = 2;
 
         [SettingPropertyInteger("Ds Farm Forgive Weeks", 0, 156, "0", HintText = "with Ds Towns: arrears of a farm beyond this many weekly instalments are forgiven (0 = never forgiven)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public int DsFarmForgiveWeeks { get; set; } = 52;
 
         [SettingPropertyFloatingInteger("Ds Farm Floor Share", 0.00f, 1.00f, "0.00", HintText = "with Ds Towns: a town or castle pays its farm, the aids and its tenth from its purse only down to this share of the merchants' working coin; what it cannot pay is written in the book of arrears", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public float DsFarmFloorShare { get; set; } = 0.5f;
 
         [SettingPropertyInteger("Ds Merchant Draw Days", 0, 120, "0", HintText = "with Ds Towns: each day the merchants take one part in this many of what the purse holds beyond one and a half times their working coin as their own earnings (in a town 70 percent to the patricians, 30 to the craftsmen; in a castle to the castle folk) - in place of the people's share of the old valve (0 = nothing)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public int DsMerchantDrawDays { get; set; } = 28;
 
         [SettingPropertyFloatingInteger("Ds Merchant Draw P Share", 0.00f, 1.00f, "0.00", HintText = "with Ds Towns: the patricians' share of the merchants' draw in a town; the craftsmen get the rest", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public float DsMerchantDrawPShare { get; set; } = 0.7f;
 
         [SettingPropertyFloatingInteger("Ds Aides Rate", 0.000f, 0.100f, "0.000", HintText = "with Ds Towns: the war aid on sales (the aides, the alcabala) for each step of war grant - a share of what the town or castle purse sold that day", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public float DsAidesRate { get; set; } = 0.05f;
 
         [SettingPropertyFloatingInteger("Ds Aides Max", 0.00f, 0.30f, "0.00", HintText = "with Ds Towns: the highest war aid on sales", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public float DsAidesMax { get; set; } = 0.10f;
 
         [SettingPropertyFloatingInteger("Ds Tallage Rate", 0.000f, 0.100f, "0.000", HintText = "with Ds Towns: the war tax on the people's earnings for each step of war grant (labourers pay half of it, craftsmen all of it, patricians one and a half times it; castle folk all of it) - set once a quarter in place of the weekly step", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public float DsTallageRate { get; set; } = 0.05f;
 
         [SettingPropertyFloatingInteger("Ds Tallage Max", 0.00f, 0.30f, "0.00", HintText = "with Ds Towns: the highest war tax on earnings without the War Tax policy", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public float DsTallageMax { get; set; } = 0.10f;
 
         [SettingPropertyFloatingInteger("Ds Tallage Max Policy", 0.00f, 0.30f, "0.00", HintText = "with Ds Towns: the highest war tax on earnings with the War Tax policy", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public float DsTallageMaxPolicy { get; set; } = 0.15f;
 
         [SettingPropertyFloatingInteger("Ds Movables Rate", 0.00f, 0.30f, "0.00", HintText = "with Ds Towns: the tenth of movables - for each step of war grant, this share of the people's savings above their reserve days (and of the purse above one and a half times the merchants' working coin) is granted for the quarter and paid in 13 weekly instalments", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public float DsMovablesRate { get; set; } = 0.10f;
 
         [SettingPropertyFloatingInteger("Ds Customs War Multiplier", 1.00f, 6.00f, "0.0", HintText = "with Ds Towns: in war the customs are this many times heavier (the maltolt; with Crown Duty on top)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public float DsCustomsWarMultiplier { get; set; } = 2f;
 
         [SettingPropertyFloatingInteger("Ds Vassal Aid War Percent", 0.00f, 33.00f, "0.0", HintText = "with Ds Towns: the vassal aid owed to the crown in war, as a share of a house's daily income from its lands (in peace - Crown Dues Peace Percent)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public float DsVassalAidWarPercent { get; set; } = 10f;
 
         [SettingPropertyFloatingInteger("Ds Grant Max", 0.50f, 4.00f, "0.0", HintText = "with Ds Towns: the highest war grant a realm may get in a quarter", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public float DsGrantMax { get; set; } = 2f;
 
         [SettingPropertyFloatingInteger("Ds Grant Step", 0.10f, 1.00f, "0.0", HintText = "with Ds Towns: war grants are whole steps of this size, and a grant changes by at most one step from one quarter to the next (the first grant of a war is set freely)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public float DsGrantStep { get; set; } = 0.5f;
 
         [SettingPropertyFloatingInteger("Ds Grant Rents Keep", 0.00f, 1.00f, "0.00", HintText = "with Ds Towns: when the crown reckons what it will need in the quarter, it counts this share of the rents it paid its houses before the farms were set", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public float DsGrantRentsKeep { get; set; } = 0.5f;
 
         [SettingPropertyInteger("Ds Grant Session Days", 1, 91, "0", HintText = "with Ds Towns: after this many days of peace the war grant ends, and after this many days of a new war the realm grants a first war grant, without waiting for the next quarter day", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public int DsGrantSessionDays { get; set; } = 14;
 
         [SettingPropertyBool("Ds Refund Treasury First", HintText = "with Dues Medieval or Ds Towns: a crown short of money for the wage refunds first spends its treasure above the war reserve, before it borrows (debts are not taken off the treasure - only the Iron Bank instalments due in the next 28 days are kept back)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public bool DsRefundTreasuryFirst { get; set; } = true;
 
         [SettingPropertyBool("Ds War Grant Treasury First", HintText = "with Ds Towns: a king with a full treasury first pays for his war from his own treasure. What the treasury holds above its war reserve and above its debts to the Iron Bank and the towns pays the wage refunds and the war aid to the houses before the people are taxed (how it is spent - Ds War Grant Treasury To Reserve); while it does, the war grant may be nothing and the people pay no war aids, war tax on earnings or tenth that quarter (with the War Tax policy one step is still granted). Mercenary contracts, the Iron Bank's instalments, gifts, reparations and the price of allies called to war are paid from the day's income, so the people still grant what that income lacks for them (on a day the income falls short of them, see Ds War Grant Treasury Pays Dues). A grant changes by at most one step a quarter as before. When such a treasury falls to its war reserve, the realm grants a war grant the next day - unless the quarter day is no more than Ds Grant Session Days away, then on the quarter day. Off = the war grant follows the lack alone, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public bool DsWarGrantTreasuryFirst { get; set; } = true;
 
         [SettingPropertyBool("Ds War Grant Treasury To Reserve", HintText = "with Ds War Grant Treasury First: the king pays for his war from his treasure for as long as it holds more than his war reserve and his debts, and the people give no war grant until the treasury falls to that reserve. A treasure that would not last Ds Grant Session Days of what the crown lacks counts as already at the reserve. Off = the treasure above the reserve is spread over the quarter, and each quarter the people pay the part of the lack it does not cover", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public bool DsWarGrantTreasuryToReserve { get; set; } = true;
 
         [SettingPropertyBool("Ds War Grant Treasury Pays Dues", HintText = "with Ds War Grant Treasury First: while a king pays for his war from his treasure and the realm gives no war grant, what the day's income lacks for the Iron Bank's instalments, the mercenary contracts and the price of allies called to war is paid from the treasure above the war reserve and the debts, so nothing goes unpaid while the treasury has money. Off = these are paid only from the day's income, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public bool DsWarGrantTreasuryPaysDues { get; set; } = true;
 
         [SettingPropertyBool("Ds War Grant Treasury Covers Dues", HintText = "with Ds War Grant Treasury To Reserve and Ds War Grant Treasury Pays Dues: the treasure above the war reserve and the debts also carries the Iron Bank's instalments, the mercenary contracts and the price of allies called to war, so a king whose ordinary income does not cover them still asks the people for no war grant while his treasury can carry them; the war grant comes back when the treasury falls to the war reserve. Gifts and reparations are still paid only from the day's income. Off = these dues are left to the war grant whenever the ordinary income does not cover them, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public bool DsWarGrantTreasuryCoversDues { get; set; } = true;
 
         [SettingPropertyBool("Ds Anticipation Loans", HintText = "with Ds Towns: then the burghers of the realm lend the crown against the instalments of the war grant not yet paid (Crown Town Loan Rate Year a year); the loan is repaid first from those instalments, and what is left after the quarter becomes ordinary crown debt to the towns (needs Crown Town Loans)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public bool DsAnticipationLoans { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ds Crown Loan Limit Days Pledged", 0.00f, 728.00f, "0", HintText = "with Ds Towns: a crown borrowing from the Iron Bank pledges its customs - it may owe the Bank this many days of its average taxes, and while it is in arrears the Bank takes its customs until it has paid in full for 28 days (the Bank never forgives)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public float DsCrownLoanLimitDaysPledged { get; set; } = 365f;
 
         [SettingPropertyInteger("Ds Folk Surplus Spend Days", 0, 120, "0", HintText = "with Ds Towns: townsfolk spend each day one part in this many of what they hold above their reserve days (in place of Folk Surplus Spend Share), coming in over Ds Ramp Days after the farms are set (0 = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public int DsFolkSurplusSpendDays { get; set; } = 15;
 
         [SettingPropertyBool("Ds Farm Folk From Savings", HintText = "with Ds Towns: the part of a town's or castle's farm that stands for what the lord used to take from the people's savings (his part of the hoard tax and his war levy on the people) is raised from the people's savings above their reserve days, as a commune raised its farm from its burgesses (scot and lot); the merchants' purse pays only the part that stands for the old valve. Off = the merchants' purse pays the whole farm", RequireRestart = false)]
-        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3, 17.10)")]
+        [SettingPropertyGroup("Medieval dues: towns, castles and crown (DS F3)")]
         public bool DsFarmFolkFromSavings { get; set; } = true;
 
         [SettingPropertyInteger("Ds Farm Review Days", 0, 364, "0", HintText = "with Ds Towns: every this many days (a quarter) each farm of a town or castle is reviewed up or down towards the same share of what its merchants have taken in over the last 28 days as when it was set, by at most Ds Farm Renew Max - a town that does well pays more, a town that does badly pays less. A town that still owes part of its farm is never raised. 0 = the old renewal every Ds Farm Renew Days", RequireRestart = false)]
@@ -11111,171 +11111,171 @@ namespace Armoury
         public float KsWageHandsMax { get; set; } = 1.3f;
 
         [SettingPropertyBool("Ks Wage Hands Down", HintText = "with Ks Wage By Hands: where hands are plentiful (the region's figures show many free men and the town's food crafts stand half idle) the labourers' wage level keeps falling each week by the same step below the usual wage, down to Ks Wage Hands Floor - the other side of the same rule: the merchants pay the labourers less and keep the difference. Works only together with the quarterly farm review of the towns (Ds Farm Review Days above 0, Ds Towns on and the town farms already fixed after Ds Farm Measure Days), so that what the merchants keep goes on to the lord and the crown through the farm; until then wages do not fall below the usual wage. A town without such figures is never cut. Craftsmen's pay is not cut, and labourers with less than Ks Labour Basket Low Days of their basket saved are always paid at least the usual wage; the cut comes in step by step between Ks Labour Basket Low Days and Ks Labour Basket High Days. Off = wages never fall below the usual wage", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: labourers' wages follow their basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: labourers' wages follow their basket")]
         public bool KsWageHandsDown { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ks Wage Hands Floor", 0.30f, 1.00f, "0.00", HintText = "with Ks Wage Hands Down: the lowest wage level plentiful hands can bring for the labourers (times the usual wage of the town)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: labourers' wages follow their basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: labourers' wages follow their basket")]
         public float KsWageHandsFloor { get; set; } = 0.6f;
 
         [SettingPropertyBool("Ks Labour To Basket", HintText = "with Start Calibration applied: the town sets the labourers' wage by what their basket costs on its market, as medieval towns set wages by the price of bread. While the labourers hold no more than Ks Labour Basket Low Days of their basket in savings they get the full rate; the more they hold above that, the lower the rate the merchants, the masters and the wealthy households pay them, down to Ks Labour Basket Min of the rate at Ks Labour Basket High Days. The employers keep what they do not pay - nothing comes from nothing. Off = the labourers get the full rate however much they hold", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: labourers' wages follow their basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: labourers' wages follow their basket")]
         public bool KsLabourToBasket { get; set; } = true;
 
         [SettingPropertyBool("Ks Labour Basket Households", HintText = "with Ks Labour To Basket: the craftsmen and patricians who pay labourers from their savings above their reserve pay them at the same assessed rate as the merchants do, and keep the rest for their own spending (off = they pay labourers the full rate)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: labourers' wages follow their basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: labourers' wages follow their basket")]
         public bool KsLabourBasketHouseholds { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ks Labour Basket Low Days", 1.00f, 120.00f, "0", HintText = "with Ks Labour To Basket: up to this many days of their basket in savings the labourers get the full rate (and below it no wage cut of any kind applies)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: labourers' wages follow their basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: labourers' wages follow their basket")]
         public float KsLabourBasketLowDays { get; set; } = 15f;
 
         [SettingPropertyFloatingInteger("Ks Labour Basket High Days", 2.00f, 240.00f, "0", HintText = "with Ks Labour To Basket: at this many days of their basket in savings and above, the labourers get Ks Labour Basket Min of the full rate", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: labourers' wages follow their basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: labourers' wages follow their basket")]
         public float KsLabourBasketHighDays { get; set; } = 30f;
 
         [SettingPropertyFloatingInteger("Ks Labour Basket Min", 0.00f, 1.00f, "0.00", HintText = "with Ks Labour To Basket: the lowest share of the full rate the labourers get when they hold Ks Labour Basket High Days of their basket or more (the rate settles where the labourers' purse stops growing, usually well above this floor)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: labourers' wages follow their basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: labourers' wages follow their basket")]
         public float KsLabourBasketMin { get; set; } = 0.10f;
 
         [SettingPropertyFloatingInteger("Ks Labour Basket Step Percent", 0.50f, 20.00f, "0.0", HintText = "with Ks Labour To Basket: how much the labourers' rate may change in one day (percent of the full rate), so a cheaper basket does not cut wages overnight", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: labourers' wages follow their basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: labourers' wages follow their basket")]
         public float KsLabourBasketStepPercent { get; set; } = 3f;
 
         [SettingPropertyFloatingInteger("Ks Labour Basket Hoard Rate", 0.000f, 0.100f, "0.000", HintText = "with Ks Labour To Basket and Ds Hoard Due: in a town where the labourers' wage follows their basket, the lord's tallage on the labourers' hoard above their normal level falls from Ds Hoard Due Rate to this share a day as the labourers' rate falls to Ks Labour Basket Min (never more than Ds Hoard Due Rate) - an occasional tallage, since the wage no longer fills their purses; the lord's income does not drop overnight. Craftsmen, patricians, castle folk and villages pay Ds Hoard Due Rate as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: labourers' wages follow their basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: labourers' wages follow their basket")]
         public float KsLabourBasketHoardRate { get; set; } = 0.01f;
 
         [SettingPropertyBool("Ks Folk Income All Kinds", HintText = "with Ks Labour To Basket: in a town under the start calibration the labourers' other earnings - serving soldiers, caravans and bands, the court, building work, mines and craft wages - follow their basket too, by the same rule as their wages from the merchants (its own rate, moving at most Ks Labour Basket Step Percent a day, so nothing changes overnight). What the labourers are not paid stays with the town's merchants. Off = only the merchants' wages and the households' wages follow the basket, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: every town class earns by its basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: every town class earns by its basket")]
         public bool KsFolkIncomeAllKinds { get; set; } = true;
 
         [SettingPropertyBool("Ks Folk Income R P", HintText = "with Ks Labour To Basket: in a town under the start calibration the craftsmen and the patricians earn by their own baskets as well - their share of the merchants' work, of the merchants' draw, of the turnover and of the town's outside earnings falls once they hold more than their low days of savings, down to Ks Folk Income Min at their high days; the merchants (or the patrician who pays a craftsman from his savings) keep the rest. Below their low days they always get the full rate. Off = craftsmen and patricians earn at the full rate however much they hold", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: every town class earns by its basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: every town class earns by its basket")]
         public bool KsFolkIncomeRP { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ks Folk Income R Low Days", 1.00f, 120.00f, "0", HintText = "with Ks Folk Income R P: up to this many days of their basket in savings the craftsmen get the full rate (21 = their reserve for hard times)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: every town class earns by its basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: every town class earns by its basket")]
         public float KsFolkIncomeRLowDays { get; set; } = 21f;
 
         [SettingPropertyFloatingInteger("Ks Folk Income R High Days", 2.00f, 240.00f, "0", HintText = "with Ks Folk Income R P: at this many days of their basket in savings and above, the craftsmen get Ks Folk Income Min of the full rate", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: every town class earns by its basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: every town class earns by its basket")]
         public float KsFolkIncomeRHighDays { get; set; } = 42f;
 
         [SettingPropertyFloatingInteger("Ks Folk Income P Low Days", 1.00f, 120.00f, "0", HintText = "with Ks Folk Income R P: up to this many days of their basket in savings the patricians get the full rate (30 = their reserve for hard times)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: every town class earns by its basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: every town class earns by its basket")]
         public float KsFolkIncomePLowDays { get; set; } = 30f;
 
         [SettingPropertyFloatingInteger("Ks Folk Income P High Days", 2.00f, 240.00f, "0", HintText = "with Ks Folk Income R P: at this many days of their basket in savings and above, the patricians get Ks Folk Income Min of the full rate", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: every town class earns by its basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: every town class earns by its basket")]
         public float KsFolkIncomePHighDays { get; set; } = 60f;
 
         [SettingPropertyFloatingInteger("Ks Folk Income Min", 0.00f, 1.00f, "0.00", HintText = "with Ks Folk Income R P: the lowest share of the full rate craftsmen and patricians get when they hold their high days of savings or more (the rate settles where their purse stops growing, usually above this floor)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: every town class earns by its basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: every town class earns by its basket")]
         public float KsFolkIncomeMin { get; set; } = 0.10f;
 
         [SettingPropertyFloatingInteger("Ks Folk Income Step Percent", 0.50f, 20.00f, "0.0", HintText = "with Ks Folk Income R P: how much the craftsmen's and patricians' rate may change in one day (percent of the full rate)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: every town class earns by its basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: every town class earns by its basket")]
         public float KsFolkIncomeStepPercent { get; set; } = 3f;
 
         [SettingPropertyBool("Ks Folk Income Hoard Falls", HintText = "with Ks Folk Income R P and Ds Hoard Due: in a town where craftsmen and patricians earn by their basket, the lord's tallage on their hoard above the normal level falls from Ds Hoard Due Rate to Ks Labour Basket Hoard Rate as their rate falls to Ks Folk Income Min - an occasional tallage, as for the labourers. Off = they pay Ds Hoard Due Rate as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: every town class earns by its basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: every town class earns by its basket")]
         public bool KsFolkIncomeHoardFalls { get; set; } = true;
 
         [SettingPropertyBool("Ks Folk Income Zero Need", HintText = "with Ks Labour To Basket: in a town under the start calibration whose market sets no basket at all for a class (the day's reckoning is done, but that class needs nothing there - frontier camps, khalasars), that class counts as fully provided and its rate falls to the lowest, instead of being paid the full rate into a purse it cannot spend. Off = such a class keeps the full rate, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: every town class earns by its basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: every town class earns by its basket")]
         public bool KsFolkIncomeZeroNeed { get; set; } = true;
 
         [SettingPropertyBool("Ks Farm Follows Surplus", HintText = "with Ds Towns and the start calibration applied in a town: when the town's purse holds more than one and a half times the merchants' working coin, its farm is raised every Ks Farm Surplus Review Days by what the purse grew since the last raise (at most Ks Farm Surplus Review Max of the farm at a time), and the regular review does not lower the farm while that surplus lasts (unpaid farm still lowers it). A town whose craftsmen or patricians hold less than their low days of savings gets no such raise - the merchants' surplus goes to their households first, through the merchants' draw. What the townsfolk are no longer paid thus goes on to the lord and the crown through the farm instead of piling up in the purse. Off = only the regular review, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: every town class earns by its basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: every town class earns by its basket")]
         public bool KsFarmFollowsSurplus { get; set; } = true;
 
         [SettingPropertyInteger("Ks Farm Surplus Review Days", 7, 91, "0", HintText = "with Ks Farm Follows Surplus: how many days the town's purse is watched before its farm is raised by what the purse grew (7 at the least)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: every town class earns by its basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: every town class earns by its basket")]
         public int KsFarmSurplusReviewDays { get; set; } = 14;
 
         [SettingPropertyFloatingInteger("Ks Farm Surplus Review Max", 0.00f, 1.00f, "0.00", HintText = "with Ks Farm Follows Surplus: the largest raise of a town's farm at one such review (share of the farm)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: every town class earns by its basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: every town class earns by its basket")]
         public float KsFarmSurplusReviewMax { get; set; } = 0.50f;
 
         [SettingPropertyBool("Ks Folk Wage To Short Classes", HintText = "with the start calibration applied in a town: the pay its townsfolk did not take because their purses are already full (mostly the labourers') goes to the craftsmen and patricians of that town who are short - first food for two days, then their full basket for Ks Folk Short Basket Days days; never more than that pay and never more than the town's purse. Off = that pay stays with the merchants", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: every town class earns by its basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: every town class earns by its basket")]
         public bool KsFolkWageToShortClasses { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ks Folk Short Basket Days", 2.00f, 20.00f, "0", HintText = "with Ks Folk Wage To Short Classes: up to how many days of their full basket the craftsmen and patricians of a town are topped up from that unclaimed pay (2-20, below their 21 / 30 days of reserve)", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: every town class earns by its basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: every town class earns by its basket")]
         public float KsFolkShortBasketDays { get; set; } = 7f;
 
         [SettingPropertyBool("Ks Farm Surplus Net Of Dues", HintText = "with Ks Farm Follows Surplus: the regular review counts a town's purse as holding a surplus only above the coin it already holds for its dues: the part of the next farm instalment gathered since the last payday (the whole instalment on payday, a seventh of it the day after), unpaid farm and sales aid, the next war tithe instalment and the rest of a catch-up. So the coin gathered for the next instalment does not keep a farm the town cannot carry from being lowered. Off = the whole purse counts, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Start calibration: every town class earns by its basket (18.10)")]
+        [SettingPropertyGroup("Start calibration: every town class earns by its basket")]
         public bool KsFarmSurplusNetOfDues { get; set; } = true;
 
         [SettingPropertyBool("Ks Farm Catch Up", HintText = "with Ks Farm Follows Surplus: when a town's farm is reviewed for its merchants' surplus and the purse kept growing, the town also pays once - to its lord and the crown, in the shares of its farm - Ks Farm Catch Up Share of the coin that lay in the purse the whole review period above one and a half times the merchants' working coin plus Ks Farm Catch Up Keep Days of the farm (open food bills of the town are counted first). Like an entry fine when a farm is renewed at a higher rate: the yearly farm itself is not raised by it, so a good season does not become a lasting due. Not in towns whose craftsmen or patricians are short, not under siege, not with unpaid farm. Off = the merchants' surplus stays in the purse, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin (18.10)")]
+        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin")]
         public bool KsFarmCatchUp { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ks Farm Catch Up Share", 0.05f, 1.00f, "0.00", HintText = "with Ks Farm Catch Up: the share of the idle coin above the merchants' keep that the town pays at one such review (the rest stays for the next review)", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin (18.10)")]
+        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin")]
         public float KsFarmCatchUpShare { get; set; } = 0.5f;
 
         [SettingPropertyInteger("Ks Farm Catch Up Keep Days", 0, 182, "0", HintText = "with Ks Farm Catch Up: how many days of its farm a town's merchants always keep in the purse above one and a half times their working coin, out of reach of the catch-up", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin (18.10)")]
+        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin")]
         public int KsFarmCatchUpKeepDays { get; set; } = 28;
 
         [SettingPropertyFloatingInteger("Town Savings Kept From Lord (x merchant reserve)", 0.50f, 3.00f, "0.00", HintText = "with Ks Farm Catch Up: how many times the merchants' working coin a town always keeps from its lord and the crown when it pays the catch-up (plus Ks Farm Catch Up Keep Days of the farm); the lower, the more of the idle coin goes to the lord and the crown. 1.5 = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin (18.10)")]
+        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin")]
         public float KsTownSurplusReserveMult { get; set; } = 1.0f;
 
         [SettingPropertyBool("Ks Farm Catch Up When Flat", HintText = "with Ks Farm Catch Up: a town whose purse stopped growing at the review (its farm has caught up with the merchants' takings) also pays the catch-up out of the coin that lay idle the whole review period above the merchants' keep, so coin gathered before the farm caught up does not lie in the purse for good. The farm itself is not raised. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin (18.10)")]
+        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin")]
         public bool KsFarmCatchUpWhenFlat { get; set; } = true;
 
         [SettingPropertyBool("Ks Farm Catch Up One Off", HintText = "with Ks Farm Catch Up: the catch-up a town pays its lord and crown is counted as a one-off payment, not as steady income from the land: it no longer raises the lord's steady income (and with it his war reserve, wage ceiling, court, dues and credit limit) for the following weeks, and the crown does not count it among its usual income when it asks its lords and towns for a war grant. The coin paid is the same. Off = the catch-up is counted like the town's yearly farm, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin (18.10)")]
+        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin")]
         public bool KsFarmCatchUpOneOff { get; set; } = true;
 
         [SettingPropertyBool("Ks Farm Surplus Cap Net", HintText = "with Ks Farm Follows Surplus: a town's farm is raised for its merchants' surplus only up to what the merchants have really taken in over the last weeks (a year of their recent daily takings), by at most Ks Farm Surplus Review Max of the farm or of those takings, whichever is larger, at a time; the surplus is judged on the purse left after the coin it already owes, and nothing is measured or raised while the farms are still coming in after they were set. A town whose purse has fallen to one and a half times its working coin, or that owes part of its farm, has a farm above its merchants' takings lowered at the same pace (at most Ks Farm Surplus Review Max at a time, never below those takings). A town that pays no farm at all and keeps gathering coin gets a farm from its takings at that same pace, or pays the catch-up if it has no takings. The quarterly farm review of such a town never aims above its merchants' takings either. Off = raises up to Ks Farm Surplus Review Max of the farm whatever the takings, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin (18.10)")]
+        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin")]
         public bool KsFarmSurplusCapNet { get; set; } = true;
 
         [SettingPropertyBool("Ds Farm Cut Below Reserve", HintText = "with Ks Farm Surplus Cap Net: when a town's merchants' purse, after what it already owes, falls below their working stock, or the town is behind on its dues, its lord's and crown's yearly due drops at once to what the town actually earns (a year of the merchants' recent daily takings), instead of waiting two weeks and cutting a quarter at a time. At most once per weekly instalment; between one and one and a half times the working stock the slower cut stays. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin (18.10)")]
+        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin")]
         public bool DsFarmCutBelowReserve { get; set; } = true;
 
         [SettingPropertyBool("Ds Farm Fix Share Cap", HintText = "with Ds Towns: when the farms of towns and castles are set after the measuring weeks, all farms paid from the purse together are set no higher than what the merchants took in over those weeks - if the old dues took more, every farm is lowered by the same share (each place keeps its rank, also a place whose merchants took in nothing in those weeks), and a place still above its own takings is brought down later by the farm reviews. Off = the farm is what the old dues took, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin (18.10)")]
+        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin")]
         public bool DsFarmFixShareCap { get; set; } = true;
 
         [SettingPropertyBool("Ds Castle Income Cut", HintText = "with Ks Farm Surplus Cap Net and the calibration applied: a castle whose purse, after the coin it already owes, has fallen to one and a half times its working coin, or that owes part of its farm, has a farm above its real takings lowered every Ks Farm Surplus Review Days (a castle that owes part of its farm the first time after a week) by at most Ks Farm Surplus Review Max (never below those takings) - the same rule as for towns; castle farms are never raised by it, and the quarterly review never aims a castle's farm above its takings either. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin (18.10)")]
+        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin")]
         public bool DsCastleIncomeCut { get; set; } = true;
 
         [SettingPropertyBool("Ds Castle Folk Part No Arrears", HintText = "with Ds Towns: the part of a castle's farm that its castle folk pay from their savings is paid only from what they hold above their hard-times reserve, and what they cannot pay is forgiven instead of written down as arrears - the same as a village's rent above its reserve. Such arrears left in an old save are paid from the folk's surplus at the first instalment and the rest is forgiven once. Towns keep their arrears as before. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin (18.10)")]
+        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin")]
         public bool DsCastleFolkPartNoArrears { get; set; } = true;
 
         [SettingPropertyBool("Ds Castle Fast Cut", HintText = "with Ds Castle Income Cut: a castle whose purse, after the coin it owes, is below its working coin, or that owes a whole instalment or more, has its farm lowered at once to what it really earns (a year of its net daily inflow over the last four weeks, kept in the save) - the same rule as Ds Farm Cut Below Reserve for towns - instead of a quarter every two weeks; a castle that takes in nothing is lowered only the slow way and never to nothing. The arrears its purse owes shrink with the farm, to less than one new instalment, since they were reckoned on a farm above its takings - so the quarterly review may raise the castle again once it earns more. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin (18.10)")]
+        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin")]
         public bool DsCastleFastCut { get; set; } = true;
 
         [SettingPropertyBool("Ds Town Inflow Saved", HintText = "with Ds Towns: a town's memory of what its merchants really earn a day (the last four weeks) is kept in the save, as it already is for castles, so after loading a game the rules that lower a town's yearly due to what it earns work from the first days instead of waiting up to four weeks of play (off = the memory starts empty after every load, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin (18.10)")]
+        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin")]
         public bool DsTownInflowSaved { get; set; } = true;
 
         [SettingPropertyBool("Ds Farm Brakes All Towns", HintText = "with Ks Farm Follows Surplus and Ks Farm Surplus Cap Net: towns outside the start calibration (about half of the world) get the same brakes as the calibrated ones - a town whose merchants' purse, after what it owes, stays low or that is behind on its dues has its lord's and crown's yearly due lowered step by step towards what the town earns, and the quarterly review never aims above the town's whole earnings; when the purse stands well above the merchants' working stock again, the due rises back by the same step, never above what the town earns (off = these towns are only reviewed once a quarter, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin (18.10)")]
+        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin")]
         public bool DsFarmBrakesAllTowns { get; set; } = true;
 
         [SettingPropertyBool("Ds Farm Brakes Fast Cut", HintText = "with Ds Farm Brakes All Towns and Ds Farm Cut Below Reserve: a town outside the start calibration whose merchants' purse is below their working stock, or that is behind on its dues, has its yearly due lowered at once to what it earned over the last four weeks, instead of step by step. Off by default: with the towns' earnings now kept in the save, about half of the world's towns could drop in the same week (off = such towns are lowered only step by step)", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin (18.10)")]
+        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin")]
         public bool DsFarmBrakesFastCut { get; set; } = false;
 
         [SettingPropertyBool("Ds Farm Folk Part Cut", HintText = "with Ds Farm Folk From Savings: when the townsfolk have fallen four weekly instalments or more behind on the part of the town's farm raised from their savings, that part drops towards what they did pay (by no more than Ks Farm Surplus Review Max an instalment) and its arrears shrink in the same measure, instead of piling up for a year; one bad week changes nothing. Once they pay in full again and still have savings to spare, it rises back by the same step, up to where it stood before (off = that part is never lowered when the people cannot pay, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin (18.10)")]
+        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin")]
         public bool DsFarmFolkPartCut { get; set; } = true;
 
         [SettingPropertyBool("Town Pays Villages First", HintText = "the village comes before the lord: on the day a town pays its weekly farm, the gold it owes its villages for grain already sold stays in the purse and is paid to those villages the same day, and only what is left goes to the lord and the crown; what they miss of that week's instalment is forgiven, not written down as arrears - lords of towns in debt to their villages earn less until the debt is paid (off = the lord and the crown take first, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin (18.10)")]
+        [SettingPropertyGroup("Town purses: the farm catches up with the merchants' idle coin")]
         public bool TownPaysVillagesFirst { get; set; } = true;
 
         [SettingPropertyBool("Arms Consign", HintText = "a finished piece of arms or armour that the town's merchants cannot pay for today (their purse is at its working stock, or the workshop cannot cover the wages) goes onto the town's stall on consignment instead of waiting in the workshop: no gold moves, and when the piece is bought the town pays the workshop out of the takings - the merchant's price of that day, never more than the price agreed when it was put on the stall, and only from what its purse holds above the floor it keeps for its other creditors (a town deep in debt pays later) - and the workshop pays its craftsmen their wages from it. The player's own workshops are not covered (off = the piece waits in the workshop until the town can pay, as before; pieces already on consignment are still settled)", RequireRestart = false)]
@@ -11403,111 +11403,111 @@ namespace Armoury
         public bool KsClothDemand { get; set; } = true;
 
         [SettingPropertyBool("Wall Grain Tribute", HintText = "with Start Calibration applied: the lords of the North send the Night's Watch part of their grain as a duty in kind - carts take it from the granaries of their villages (only from what lies beyond their own reserve, never from a hungry village) and bring it after the days of the road to the granaries of the Watch's villages, as much as the Watch's people lack each day; nobody pays for it, and a little spoils on the road. Off = no tribute (carts already on the road still arrive)", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur, 17.10)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
         public bool WallGrainTribute { get; set; } = true;
 
         [SettingPropertyInteger("Wall Tribute Target Days", 0, 728, "0", HintText = "with Wall Grain Tribute: besides the daily shortfall the North sends enough to bring each Watch village's granary up to this many days of its people's food (over Wall Tribute Refill Days)", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur, 17.10)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
         public int WallTributeTargetDays { get; set; } = 365;
 
         [SettingPropertyInteger("Wall Tribute Refill Days", 1, 364, "0", HintText = "with Wall Grain Tribute: over how many days a Watch granary below Wall Tribute Target Days is filled up again", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur, 17.10)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
         public int WallTributeRefillDays { get; set; } = 60;
 
         [SettingPropertyInteger("Wall Tribute Giver Reserve Days", 0, 728, "0", HintText = "with Wall Grain Tribute: a village of the North gives only from what its granary holds beyond this many days of its own people's food", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur, 17.10)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
         public int WallTributeGiverReserveDays { get; set; } = 364;
 
         [SettingPropertyFloatingInteger("Wall Tribute Giver Share Percent", 0.00f, 10.00f, "0.00", HintText = "with Wall Grain Tribute: at most this share (percent a day) of what a Northern granary holds beyond its reserve goes to the Wall; lands that cannot feed themselves give less, in proportion to how much of their food they grow", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur, 17.10)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
         public float WallTributeGiverSharePercent { get; set; } = 1f;
 
         [SettingPropertyFloatingInteger("Wall Tribute Spoil Percent Per Day", 0.00f, 2.00f, "0.00", HintText = "with Wall Grain Tribute: the share of the grain on the road that spoils each day (damp, rats); the rest reaches the Wall", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur, 17.10)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
         public float WallTributeSpoilPercentPerDay { get; set; } = 0.25f;
 
         [SettingPropertyBool("Free Folk Hunger Raids", HintText = "with Start Calibration applied: when the Free Folk go hungry (their fields feed only part of them and their granaries run low), more and bigger bands of hungry men leave their villages and go south across the Wall to raid the Night's Watch and the North; they are real men taken from the villages (the villages lose them), they live off what they rob, and after Free Folk Raid Days they go home with their plunder (gold to the village purse, goods to its stores) - unless they die on the way. Off = no new raids (bands already out still come home)", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur, 17.10)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
         public bool FreeFolkHungerRaids { get; set; } = true;
 
         [SettingPropertyInteger("Free Folk Raid Max Parties", 0, 20, "0", HintText = "with Free Folk Hunger Raids: the most raiding bands out at the same time (a hard limit, for the map's sake)", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur, 17.10)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
         public int FreeFolkRaidMaxParties { get; set; } = 6;
 
         [SettingPropertyInteger("Free Folk Raid Max Men", 1, 120, "0", HintText = "with Free Folk Hunger Raids: the most men in one raiding band (a band never takes in more men on the way)", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur, 17.10)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
         public int FreeFolkRaidMaxMen { get; set; } = 40;
 
         [SettingPropertyInteger("Free Folk Raid Min Men", 1, 120, "0", HintText = "with Free Folk Hunger Raids: the fewest men a raiding band sets out with; the hungrier the land, the closer a band comes to Free Folk Raid Max Men", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur, 17.10)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
         public int FreeFolkRaidMinMen { get; set; } = 12;
 
         [SettingPropertyInteger("Free Folk Raid Days", 1, 120, "0", HintText = "with Free Folk Hunger Raids: how many days a band raids in the south before it turns home (a band that lost more than half of its men turns home at once)", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur, 17.10)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
         public int FreeFolkRaidDays { get; set; } = 30;
 
         [SettingPropertyFloatingInteger("Free Folk Raid Daily Chance", 0.00f, 1.00f, "0.00", HintText = "with Free Folk Hunger Raids: the chance a day that a new band sets out when the Free Folk are as hungry as they can be; it falls with their hunger (half as hungry - half the chance)", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur, 17.10)")]
+        [SettingPropertyGroup("The Wall: grain tribute and Free Folk hunger (r4-mur)")]
         public float FreeFolkRaidDailyChance { get; set; } = 0.5f;
 
         [SettingPropertyBool("Wall Tribute District Room", HintText = "with Wall Grain Tribute: a Watch castle stores the tribute in whichever of its villages' granaries has room - the same way the carts unload - so a village whose own granary is full eats from it while the grain goes to its neighbours; off = each village orders only what fits in its own granary", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: fixes after the first test (fix-mur, 18.10)")]
+        [SettingPropertyGroup("The Wall: fixes after the first test (fix-mur)")]
         public bool WallTributeDistrictRoom { get; set; } = true;
 
         [SettingPropertyBool("Free Folk Raid Kin Peace", HintText = "with Free Folk Hunger Raids: the Free Folk do not attack their own hungry raiders (and the raiders leave Free Folk parties alone) on the way to the Wall - only the Night's Watch and the North stand in their way; off = the raiders are outlaws to everyone, their own lords included", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: fixes after the first test (fix-mur, 18.10)")]
+        [SettingPropertyGroup("The Wall: fixes after the first test (fix-mur)")]
         public bool FreeFolkRaidKinPeace { get; set; } = true;
 
         [SettingPropertyBool("Free Folk Raid Climb Wall", HintText = "with Free Folk Hunger Raids: a raiding band climbs the Wall away from the manned towers, as in the books - while it crosses the belt under the Wall near a Night's Watch castle no other party spots it; below the Wall, in the Gift, the Watch and the North can catch it again; off = the band walks past the Watch's gates in plain sight", RequireRestart = false)]
-        [SettingPropertyGroup("The Wall: fixes after the first test (fix-mur, 18.10)")]
+        [SettingPropertyGroup("The Wall: fixes after the first test (fix-mur)")]
         public bool FreeFolkRaidClimbWall { get; set; } = true;
 
         [SettingPropertyBool("Ds Hoard Due", HintText = "with Ds Towns: once the farms are set, the lord again takes a share each day of what the townsfolk and the castle folk hold above their normal level (three times their reserve days) - a tallage on movables, paid in peace and in war, as medieval lords tallaged their burgesses. What the people already paid that day (the tenth of movables, the war aid) and the part of the town's farm raised from their savings count as paid, so the same savings are never taken twice; two thirds go to the lord, the rest to the town or castle purse, nothing to the crown. Without it the labourers' purses only grew (off = no hoard tax once the farms are set, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Money that cannot be spent (18.10)")]
+        [SettingPropertyGroup("Money that cannot be spent")]
         public bool DsHoardDue { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ds Hoard Due Rate", 0.000f, 0.100f, "0.000", HintText = "with Ds Hoard Due: the share a day of the hoard above the normal level taken by the lord (it comes in step by step over Ds Ramp Days after the farms are set, from Folk Hoard Tax Rate). A higher rate keeps less idle coin in the people's purses; in the long run the lord takes about what the people cannot spend", RequireRestart = false)]
-        [SettingPropertyGroup("Money that cannot be spent (18.10)")]
+        [SettingPropertyGroup("Money that cannot be spent")]
         public float DsHoardDueRate { get; set; } = 0.03f;
 
         [SettingPropertyBool("Ds Works Real Material", HintText = "a village does its communal works with its own hands - nobody is paid a coin for the villagers' own labour; its purse pays only for real material bought from the stall of its market town (timber, limestone, clay, tools, marble, planks - after the lords and the townsfolk have bought for their own works that day) and for hired town craftsmen, at most Ds Works Wage Per Material times the material. No material on the stall - no works, the coin stays in the village. The septs built from the tithe follow the same rule (real material or nothing; the craftsmen at most three times the material). Until now three quarters went as wages to the townsfolk and a quarter was paid for 'material' that never left any stall (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Money that cannot be spent (18.10)")]
+        [SettingPropertyGroup("Money that cannot be spent")]
         public bool DsWorksRealMaterial { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ds Works Wage Per Material", 0.00f, 3.00f, "0.00", HintText = "with Ds Works Real Material: the most a village pays hired town craftsmen for its communal works, as a multiple of the material it really bought", RequireRestart = false)]
-        [SettingPropertyGroup("Money that cannot be spent (18.10)")]
+        [SettingPropertyGroup("Money that cannot be spent")]
         public float DsWorksWagePerMaterial { get; set; } = 0.5f;
 
         [SettingPropertyBool("Ds Hoard Due Villages", HintText = "with Ds Works Real Material: a village that finds neither goods nor material for what it means to spend beyond its chest also pays its lord the Ds Hoard Due Rate a day of what its purse holds above three times its chest (two thirds to the lord, the rest to its town or castle) - one rule for hoards in towns and villages. The rate comes in step by step over Ds Ramp Days from the first day this is on, so village purses that grew while it was off are not taxed at the full rate on the first day. Off = village purses are never taxed on their savings, as the medieval dues of the villages first had it", RequireRestart = false)]
-        [SettingPropertyGroup("Money that cannot be spent (18.10)")]
+        [SettingPropertyGroup("Money that cannot be spent")]
         public bool DsHoardDueVillages { get; set; } = true;
 
         [SettingPropertyBool("Village Made To Order", HintText = "a village whose communal works find no material on its market stall can order timber, clay, limestone or marble from a nearby woodcutters', clay-diggers', quarry or lime-pit village of a friendly realm; that village takes hands off its fields (less grain) for the order and is paid from the buyer's purse at its own market price (off = stall only, as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Money that cannot be spent (18.10)")]
+        [SettingPropertyGroup("Money that cannot be spent")]
         public bool VillageMadeToOrder { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Order Field Hands Share", 0.00f, 0.25f, "0.00", HintText = "with Village Made To Order: the most of a producing village's field hands that may leave the fields to work on orders (0.03 = three in a hundred; the hands come back to the fields at once when the orders stop, and in a famine none leave)", RequireRestart = false)]
-        [SettingPropertyGroup("Money that cannot be spent (18.10)")]
+        [SettingPropertyGroup("Money that cannot be spent")]
         public float VillageOrderFieldShare { get; set; } = 0.03f;
 
         [SettingPropertyFloatingInteger("Order Range", 0f, 600f, "0", HintText = "with Village Made To Order: how far (straight line on the map) a village looks for a producing village to order its material from (600 = about ten days on the road); the carters of the producing village bring it; each day on the road adds freight paid to that village (0 = no orders)", RequireRestart = false)]
-        [SettingPropertyGroup("Money that cannot be spent (18.10)")]
+        [SettingPropertyGroup("Money that cannot be spent")]
         public float VillageOrderRange { get; set; } = 600f;
 
         [SettingPropertyFloatingInteger("Order Freight Per Day", 0.00f, 0.20f, "0.00", HintText = "with Village Made To Order: the share of the price added per day on the road; the producing village's own people do the carting, so more of its hands leave the fields; 0 = free road", RequireRestart = false)]
-        [SettingPropertyGroup("Money that cannot be spent (18.10)")]
+        [SettingPropertyGroup("Money that cannot be spent")]
         public float VillageOrderFreightPerDay { get; set; } = 0.05f;
 
         [SettingPropertyBool("Order Producers By Land", HintText = "with Village Made To Order: a village with woods, clay, limestone or stone on its land can become a producer even if it worked none before; off = only villages already working that trade", RequireRestart = false)]
-        [SettingPropertyGroup("Money that cannot be spent (18.10)")]
+        [SettingPropertyGroup("Money that cannot be spent")]
         public bool VillageOrderByLand { get; set; } = true;
 
         [SettingPropertyBool("Folk Better Table", HintText = "with Start Calibration applied: townsfolk with savings above their reserve may buy a better table - meat, cheese, butter, beer, wine, mead, oil, honey - beyond what their basket holds, as long as the price stays at or below the price ceiling of Market Sees Purse (above it the rich do not outbid the poor for food). Until now the basket took all of it and the coin stayed in the purse (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Money that cannot be spent (18.10)")]
+        [SettingPropertyGroup("Money that cannot be spent")]
         public bool FolkBetterTable { get; set; } = true;
 
         [SettingPropertyBool("Crown Windfall To Reserve", HintText = "a one-off windfall that falls into a crown's treasury (more than three times what the crown usually gets from outside in a day over the last 28 days - a ransom, a gift, plunder) goes into the treasury's reserve and is spent from there slowly, as the rest of the reserve, instead of being paid out to the houses as rents the same day (off = as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Money that cannot be spent (18.10)")]
+        [SettingPropertyGroup("Money that cannot be spent")]
         public bool CrownWindfallToReserve { get; set; } = true;
 
         [SettingPropertyBool("Ks Town Fields Every2", HintText = "with Start Calibration applied: the townsfolk's own fields bring their crop to the town stall every second day (two days' crop at once, each town on its own day, paid in full by the town purse as before) instead of every day - half the daily work, the same crop and money over time; off = every day", RequireRestart = false)]
@@ -11523,295 +11523,295 @@ namespace Armoury
         public bool KsCostFast2 { get; set; } = true;
 
         [SettingPropertyBool("Side Village Crafts", HintText = "each side village of a district works at its own craft - fishing hamlets fish, mill and granary villages grow grain, the others what their land, water and climate suit best (no olives, vines or grain in the snow); the district makes the sum of all its villages. With Start Calibration applied this comes from the start calibration itself; this setting governs villages outside it. On the first day the world makes as much of every good as the day before (the change only shifts which villages make what). Off = the district makes only the goods of its game village's type, as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool SideVillageCrafts { get; set; } = true;
 
         [SettingPropertyBool("Side Village Deposit Crafts On Shortage", HintText = "with Side Village Crafts and a shortage table: a side village outside Start Calibration may also turn to a deposit craft (clay pit, iron, silver, salt mine, timber) its land suits (suitability at least 0.5), when the good of that craft is short in its market town (shortage N at least 1.5). The switch costs and waits like any other craft change, and the hands come from the village's current work. Marble and limestone have no village type outside Start Calibration, so only an armed Start Calibration moves villages to them. Off = deposit crafts are never a choice outside Start Calibration, as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool SideVillageRegaleOnShortage { get; set; } = true;
 
         [SettingPropertyBool("Side Village Region First Mover", HintText = "with Side Village Crafts: when no village of a region has changed craft yet this season, one village may change even if its hands alone are more than the region's seasonal share - otherwise a big village could never change at all. Off = the share blocks such a village, as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool SideVillageRegionFirstMover { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Side Village Craft Switch", 1.00f, 3.00f, "0.00", HintText = "with Side Village Crafts: a side village turns to another craft only when that craft would earn at least this many times its present one at its market town (land suitability x prices)", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public float SideVillageCraftSwitch { get; set; } = 1.25f;
 
         [SettingPropertyInteger("Side Village Craft Hold Days", 7, 364, "0", HintText = "with Side Village Crafts: ... and only when that has held without a break for this many days", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public int SideVillageCraftHoldDays { get; set; } = 60;
 
         [SettingPropertyInteger("Side Village Craft Change Days", 7, 364, "0", HintText = "with Side Village Crafts: how many days the change takes - the old goods fade while the new ones grow; meanwhile the village pays for the timber, tools and stone really bought at its market town's stall and for the town craftsmen who make the new gear (no coin or no material on the stall - the change waits)", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public int SideVillageCraftChangeDays { get; set; } = 60;
 
         [SettingPropertyInteger("Side Village Craft Tree Days", 7, 728, "0", HintText = "with Side Village Crafts: the same for vineyards, olive groves, date palms and orchards, which take longer to bear", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public int SideVillageCraftTreeDays { get; set; } = 364;
 
         [SettingPropertyInteger("Rebuild Stall Release Days", 0, 364, "0", HintText = "a village part's change of craft that is this many days behind on its payments (on the scale of a 60-day change; a payment still too small to buy one piece of material does not count before the term) is counted as standing still: it no longer keeps the other parts of its district from starting a change of their own (one standing change at most - a second standing one holds the district again), and the hands it has not yet moved go back into its region's share once a season; once it is 91 days behind (or this many, if more) with less than half paid it is given up - the hands stay where they got to. A change that keeps paying, however slowly, is never given up by this rule. The same rule for side villages outside the start calibration and for village parts under it. Values from 1 to 27 count as 28; 56 is a careful start. 0 = never, as before (a change stuck without materials holds its district and region until a year after its term)", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public int RebuildStallReleaseDays { get; set; } = 0;
 
         [SettingPropertyBool("Grain Hands Winter Lock", HintText = "no village part starts to leave grain for a craft that is not food while the people of its district go hungry, or while the district's granary holds less than Famine Ration Days of food (under winter: less than twice that - a winter here lasts years, so a full granary frees the hands). The pull stays and it may change later; turning to grain or to another food craft is always allowed. Townsmen's fields have no village granary: they keep their grain for the whole winter. The same rule for side villages outside the start calibration and for village parts under it. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool GrainHandsWinterLock { get; set; } = false;
 
         [SettingPropertyBool("Village Gear", HintText = "hands need gear: a hand without tools, shafts, boats or rows works at a fraction of its yield (mines 15%, orchards 20%, fisheries 25%, felling 50%, fields 60-70%; herds are not touched). On the first day every village part gets gear for all its people, at home and away, less what raiders burned - so nothing changes that day; after that people who come back after a raid, or are born, work at that fraction until the village buys gear. Gear comes only from the real building materials the village already buys from its market town for its common works (the same orders and the same gold as before): villages with hands lacking gear are served first, and what they pay for materials equips those hands before anything else. Raids burn the gear of the homesteads they empty; hunger destroys nothing. No wear yet. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool VillageGear { get; set; } = false;
 
         [SettingPropertyBool("Village Gear On Switch", HintText = "with Village Gear: a village part that changes its craft needs the gear of the new craft, and the gear of the old one stays behind unused (if the part ever turns back to it, that gear works again at once; a second change writes the older set off). Fields and forests: the hands move over as before but pay no rebuilding instalments - they work at the low yield of hands without gear until the village's common works buy the new gear with real materials, and the change keeps its district's place only until half of those hands are equipped, or 182 days. Mines, orchards and fisheries: the instalments stay, but their price is the price of the new gear, the materials they buy are that gear, and hands move only as fast as gear is paid for. Changes to herding, and parts without a valuation, go on as before. No new payments are made. Turn it on together with Rebuild Stall Release Days (a change waiting for gear otherwise holds its district's place) and Grain Hands Winter Lock (leaving grain for another field craft costs no gold here). Off = as before (gear follows the part, rebuilding is paid as before)", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool VillageGearOnSwitch { get; set; } = false;
 
         [SettingPropertyFloatingInteger("Village Gear Wear Scale", 0.00f, 3.00f, "0.00", HintText = "with Village Gear: yearly wear of village gear, as a multiple of the table (0 = gear never wears, as before; 1 = full wear: shafts and felling gear 12% a year, boats and nets 10%, traps 8%, ploughs and barns 6%, orchard rows 3%). Wear starts from nothing and grows to the full rate over a year. Wear alone never takes gear below half of the hands (old gear is mended by the villagers themselves); grain gear does not wear in lands under winter; gear standing idle wears like gear at work; the gear of a craft still being taken up does not wear until the change is done. The village's common works replace worn gear with real materials right after gear for hands that have none; among the villages' own orders, those whose craft's goods the supply chain measurement shows as short come first to the market shelf (needs Supply Chain Log; septs and townsfolk keep their place in the queue). Worn gear can only be replaced by materials that are really on the shelves: start at 0.25 and raise it only while the log line 'Sprzet wsi (LP, 435-L5)' shows wear covered by purchases. Values below 0.005 count as 0", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public float VillageGearWearScale { get; set; } = 0f;
 
         [SettingPropertyBool("Crafts Follow Shortage", HintText = "with Supply Chain Log: village parts weigh a craft by what the world is short of, not by price alone. When a craft change is considered (every 7 days), the income of each craft is multiplied by the square root of the shortage of its goods at the village's market town - unmet orders for materials, workshop inputs missing from the shelves, goods whose village stock stays empty although villages already work them at full push; hungry villages count grain as short. The multiplier is between 1 and Crafts Follow Shortage Cap; price itself is not counted twice. BY ITSELF THIS KEY ONLY MEASURES (the log shows what the shortage would change) - it decides only with Crafts Follow Shortage Rule. All the brakes stay: the new craft must be 1.25 times better for 60 days, one part of a district at a time, 5% of a region's hands a season, land and food. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool CraftsFollowShortage { get; set; } = false;
 
         [SettingPropertyBool("Crafts Follow Shortage Rule", HintText = "with Crafts Follow Shortage: the shortage really steers the change of crafts. Off (the default) = Crafts Follow Shortage only measures - the log line 'LP niedobor' shows how many village parts WOULD come under pull thanks to shortage, and nothing in the game changes. On = the multiplied income decides: parts are weighed anew from the first step (the 60 days of pull start over), a pull that exists only thanks to shortage never takes hands off grain unless the district's granary is safe, and village hands at deposits (salt, clay, stone, limestone, timber, spice) grow while that good is short at the market town even if its price says nothing", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool CraftsFollowShortageRule { get; set; } = false;
 
         [SettingPropertyFloatingInteger("Crafts Follow Shortage Cap", 1.00f, 1.41f, "0.00", HintText = "with Crafts Follow Shortage: the highest multiplier a shortage may give to a craft's income (1.00 = none, 1.41 = the full square root of a doubled shortage). The default 1.15 stays below the 1.25 a new craft must beat: shortage alone never moves hands, it only tips a craft that already pays nearly enough", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public float CraftsFollowShortageCap { get; set; } = 1.15f;
 
         [SettingPropertyFloatingInteger("Village Order Shortage Boost", 1.00f, 8.00f, "0.00", HintText = "with Village Made To Order and Supply Chain Log: multiplier of the share of field hands a producing village may put to work on orders while the ordered material (timber, clay, limestone, marble) is short at its market town (1 = as before, 2 = double). The share never goes above a quarter of the field hands, and it still grows by one hand in a hundred at a time; once raised it holds until the shortage is nearly gone, and it is never raised in a district whose granary is not safe (hungry, or under Famine Ration Days of food - twice that in winter)", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public float VillageOrderShortageBoost { get; set; } = 1f;
 
         [SettingPropertyBool("Village Gear Lords Invest", HintText = "with Village Gear: lords fund gear in their own villages for a yearly rent. Once in 28 days a clan with coin to spare (the District Works Ai reserve and surplus settings) buys the gear its villages' hands lack: real materials from the market town's shelves, wages to the town's craftsmen, the rest to the villagers - no materials, no purchase. The gear belongs to the village; the lord is owed a rent on what he paid. A clan with a bank debt, a crown loan for wages, arrears or a purse below twice its running costs does not fund; all lords together spend at most the District Works Ai World Pace share of the villages' yearly output in 28 days. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool VillageGearLordsInvest { get; set; } = false;
 
         [SettingPropertyBool("Village Gear Towns Invest", HintText = "with Village Gear and Supply Chain Log: town merchants fund gear in the villages that feed their idle workshops. Once in 28 days a town that owes its villages nothing, has no council debt and holds at least 1.2 times its merchants' reserve spends up to a tenth of the coin above that reserve - only in villages trading with it, and only for crafts whose goods its own workshops lack. The materials come off the merchants' own shelves; craftsmen and villagers are paid in coin; the village owes the town a rent. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool VillageGearTownsInvest { get; set; } = false;
 
         [SettingPropertyBool("Village Gear Player Funds", HintText = "with Village Gear: adds 'Fund gear for this village's hands' to the village menu. You pay for the gear the hands lack - materials bought at the market town and wages to its craftsmen (with Village Gear Funder Pays Village Work also the villagers' own work) - and the village pays you a yearly rent (Village Gear Rent) while the gear lasts. Raiders burn funded gear with the homesteads they empty. Off = the menu as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool VillageGearPlayerFunds { get; set; } = false;
 
         [SettingPropertyBool("Village Gear Funder Pays Village Work", HintText = "with Village Gear: whoever funds a village's gear (a lord, a town, you) also pays the villagers for their own work on it, so the price is the full price of a gear set and the yearly rent is counted on all of it. Off (the default) = the funder pays what the village itself pays for gear: the materials from the market town's shelves and the town's craftsmen, nothing more - one price for one set, and no coin that drifts back to the lord through the village's dues while rent is still charged on it", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool VillageGearFunderPaysVillageWork { get; set; } = false;
 
         [SettingPropertyFloatingInteger("Village Gear Rent", 0.00f, 1.00f, "0.00", HintText = "yearly rent a village pays to whoever funded its gear, as a share of the sum paid (0.20 = a fifth a year). It runs only while the village stands unraided and is not at war with the funder; it is paid when the village's carts come home, from at most half of the village's part of the takings; rent owed for more than 28 days is forgiven. What the funder is owed shrinks each year as the gear wears (mines and felling 12%, boats 10%, traps 8%, fields 6%, orchards 3%) and with every fire", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public float VillageGearRent { get; set; } = 0.20f;
 
         [SettingPropertyBool("Workshop Benches", HintText = "with Workshop Pace By Market and Supply Chain Log: a town workshop of a notable or a lord that has worked at full pace for eight weeks while its goods are short at its own market adds benches, up to four levels. Each level speeds its trade lines by half of the base pace (the whole pace still at most four times the usual). A level costs what changing the workshop's trade costs; it is paid in instalments from the workshop's own till above its working capital - half for real tools, planks or hardwood from the town's shelves, half to the town's craftsmen. No materials, no bench; and no bench is bought when the pace is already so near its ceiling that a new level would add less than a tenth. A workshop that stands idle for half a year loses a level; a workshop that changes its trade loses them all. Your own workshops are not touched. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool WorkshopBenches { get; set; } = false;
 
         [SettingPropertyBool("Workshop Retool Idle", HintText = "with Supply Chain Log: a town workshop of a notable or a lord that has stood nearly idle for 60 days (fewer than one cycle in ten works) changes to a trade whose goods are short at its own market, has its inputs nearby and is not yet in the town - even if its books show no loss. It pays from its own till what changing the trade costs: half for real tools, planks or hardwood from the town's shelves, the rest to the town's craftsmen, and it keeps enough working coin afterwards. No materials, no change. Your own workshops are not touched. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool WorkshopRetoolIdle { get; set; } = false;
 
         [SettingPropertyBool("Workshop Takeover", HintText = "with Supply Chain Log: when such an idle workshop has too little in its till to change trade, another notable of the same town with coin to spare buys it - he pays the owner what the till holds, puts in the working coin and pays for the new trade the same way. A buyer never goes below the purse the game keeps notables at. Your own workshops are not touched. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool WorkshopTakeover { get; set; } = false;
 
         [SettingPropertyBool("Work Migration", HintText = "with Village Gear and People Unit Enabled: once a week per region, people leave a village whose hands have lacked tools, shafts, boats or rows for four weeks (the village's average gear yield below 90%), or whose people go hungry, for a village that has idle gear - first in the same region, then within a short land road - or for their own market town when it pays more for missing hands. A village takes only as many as its idle gear can equip, gear kept for its refugees does not count, and no village falls below 50 hearth. A village keeps its people (unless they go hungry) when it grows less than 1.2 times its own grain needs and its granary holds less than 1.2 times the Famine Ration Days (twice that in winter); with no granary record yet it lets them go, except in winter. Each migrant takes a share of the village purse above its emergency chest (at most four weeks of the village basket). You hear only about your own villages. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool WorkMigration { get; set; } = false;
 
         [SettingPropertyFloatingInteger("Work Migration Year Share", 0.000f, 0.100f, "0.000", HintText = "with Work Migration: the largest share of a village's people that may leave for work in a year (0.01 = 1%; twice that while they go hungry)", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public float WorkMigrationYearShare { get; set; } = 0.01f;
 
         [SettingPropertyFloatingInteger("Side Village Craft Region Share", 0.000f, 1.000f, "0.000", HintText = "with Side Village Crafts: at most this share of the side villages' hands of one region (a stronghold and its villages) may change craft in one season (91 days); at most one village per district changes at a time", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public float SideVillageCraftRegionShare { get; set; } = 0.05f;
 
         [SettingPropertyBool("District Icon From Sum", HintText = "the main village's map icon shows the good of the craft that earns the whole district (main village and side villages) the most money; the settlement tooltip lists the district's goods. Off = the icon of the game village's type, as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool DistrictIconFromSum { get; set; } = true;
 
         [SettingPropertyFloatingInteger("District Icon Margin", 0.00f, 1.00f, "0.00", HintText = "with District Icon From Sum: the icon changes only when another craft earns the district this much more than the shown one (0.10 = 10%)", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public float DistrictIconMargin { get; set; } = 0.10f;
 
         [SettingPropertyBool("District Works", HintText = "'Invest in the district's works' in the village menu (and BetterEconomy's village menu, whose 5,000 / 15,000 / 30,000 investments are hidden): pay the villagers of one village of the district for boats, herds, ploughs or tools - the coin goes to people (wages to the village purse, real goods bought at the market town), that village makes more of its own goods, and half of what the extra sells for is yours each time the district's carts come back from market. Raiders burn the works in the homesteads they empty. Off = no new works and no pay; works already bought stay, frozen", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool DistrictWorks { get; set; } = true;
 
         [SettingPropertyFloatingInteger("District Works Share", 0.00f, 1.00f, "0.00", HintText = "with District Works: the investor's share of what the extra goods sell for (the lord and the village share the rest as usual)", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public float DistrictWorksShare { get; set; } = 0.5f;
 
         [SettingPropertyFloatingInteger("District Works Bonus Side", 0.00f, 2.00f, "0.00", HintText = "with District Works: how much more a side village makes with a full kit (0.30 = +30%); the first coins add the most", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public float DistrictWorksBonusSide { get; set; } = 0.30f;
 
         [SettingPropertyFloatingInteger("District Works Bonus Main", 0.00f, 2.00f, "0.00", HintText = "with District Works: the same for the main village, where the lord's mill and ploughs already stand", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public float DistrictWorksBonusMain { get; set; } = 0.20f;
 
         [SettingPropertyFloatingInteger("District Works Kit Years", 0.10f, 10.00f, "0.0", HintText = "with District Works: a full kit for one homestead costs this many years of what that homestead makes of its craft", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public float DistrictWorksKitYears { get; set; } = 1.0f;
 
         [SettingPropertyInteger("District Works Min Gold", 0, 10000, "0", HintText = "with District Works: the smallest payment for works", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public int DistrictWorksMinGold { get; set; } = 200;
 
         [SettingPropertyInteger("District Works Rebuild Days", 1, 728, "0", HintText = "with District Works: how many days after people return to burned homesteads you may still rebuild your works there (afterwards the right is gone)", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public int DistrictWorksRebuildDays { get; set; } = 91;
 
         [SettingPropertyBool("District Works Auto Rebuild", HintText = "with District Works: rebuild burned works at once when people return, as long as District Works Keep Wage Days of your party's wages stay in your purse (can also be switched in the works window)", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool DistrictWorksAutoRebuild { get; set; } = true;
 
         [SettingPropertyInteger("District Works Keep Wage Days", 0, 364, "0", HintText = "with District Works Auto Rebuild: the days of party wages that must stay in the purse after paying for a rebuild", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public int DistrictWorksKeepWageDays { get; set; } = 30;
 
         [SettingPropertyBool("District Works Ai", HintText = "with District Works: AI lords invest in the works of their own districts from gold beyond their war reserve when the next coin pays enough (Jeff 16.10: not yet - off until its test passes)", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool DistrictWorksAi { get; set; } = false;
 
         [SettingPropertyFloatingInteger("District Works Ai Min Return", 0.01f, 2.00f, "0.00", HintText = "with District Works Ai: the yearly return the next coin must bring (at today's season and prices)", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public float DistrictWorksAiMinReturn { get; set; } = 0.20f;
 
         [SettingPropertyFloatingInteger("District Works Ai Surplus Share", 0.00f, 1.00f, "0.00", HintText = "with District Works Ai: the share of a lord's gold beyond his reserve that he may put into works every 28 days", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public float DistrictWorksAiSurplusShare { get; set; } = 0.05f;
 
         [SettingPropertyInteger("District Works Ai Reserve Days", 0, 364, "0", HintText = "with District Works Ai: a lord keeps this many days of his party's wages ...", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public int DistrictWorksAiReserveDays { get; set; } = 60;
 
         [SettingPropertyInteger("District Works Ai Reserve Flat", 0, 200000, "0", HintText = "with District Works Ai: ... plus this much gold, before he invests", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public int DistrictWorksAiReserveFlat { get; set; } = 20000;
 
         [SettingPropertyFloatingInteger("District Works Ai World Pace", 0.000f, 0.100f, "0.000", HintText = "with District Works Ai: all AI works together at most this share of the world's yearly village production every 28 days", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public float DistrictWorksAiWorldPace { get; set; } = 0.005f;
 
         [SettingPropertyBool("Works Pay Market Share", HintText = "with District Works: your works are paid their true share of what the district's carts sell - the extra goods all go to market (the district eats the same as before), so your share is the extra's part of the goods sold, not of everything the district makes (which paid about a third of what the works window promised); the works window counts its expected income from the carts' real takings in every district. Off = the old, smaller share of the district's whole production", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool WorksPayMarketShare { get; set; } = true;
 
         [SettingPropertyBool("Works Pay District Eats", HintText = "with Works Pay Market Share: when the district eats part of the extra goods your works make (it grows less than it needs), the villagers buy that part from you too - every day the village purse pays you your share of it at the market town's prices, as long as the purse holds more than its rainy-day chest (nothing at war with the district's realm or while it lies plundered). Off = only what the carts sell at market pays you", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool WorksPayDistrictEats { get; set; } = true;
 
         [SettingPropertyBool("Side Village Fief Start", HintText = "Banner Kings start 'Indebted Lord': instead of the lordship title of a main village (which stays with its lord), you are given one side village of the realm you join, close to where you start - it is yours, it flies your banner on the map and pays you its share of the lord's taxes. Off = Banner Kings gives the main village title, as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool SideVillageFiefStart { get; set; } = true;
 
         [SettingPropertyBool("Indebted Lord Penalty In Game Years", HintText = "Banner Kings start 'Indebted Lord' costs you 2 influence a day for 5 years. Banner Kings counts those years as 84-day game years (420 days); with the longer Armoury year it would last 1820 days. On = the penalty ends 420 days after the start, as Banner Kings meant. Off = 5 full Armoury years", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool IndebtedLordVanillaYears { get; set; } = true;
 
         [SettingPropertyBool("Side Village Fief Income", HintText = "with a side village of your own: every day the lord's tax on what your side village makes (its goods at market prices, taxed at the lord's rate) is paid to you instead of the lord - out of the lord's tax on the district, or his purse when that is empty. Nothing at war with the lord's realm or while the district lies raided. Shown as a line in your daily gold tooltip and in the clan screen. Off = the lord keeps it all", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool SideVillageFiefIncome { get; set; } = true;
 
         [SettingPropertyBool("Side Village Fief Menu", HintText = "with a side village of your own: click it on the map (or choose 'Visit ... (your village)' in its main village) to ride in - rest the night there for free, invest in its works, look over what it makes and pays you. Off = no menu", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool SideVillageFiefMenu { get; set; } = true;
 
         [SettingPropertyBool("Side Village Fief Lodging", HintText = "with Side Village Fief Menu: 'Rest the night here' in your own village puts the men under your villagers' roofs for free - like the common room of an inn: nobody stirs before dawn and the men wake rested (a little faster and in better spirits until dusk). Needs Town Inns and Night Rest. Off = the men camp by the village, as anywhere on the map", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool SideVillageFiefLodging { get; set; } = true;
 
         [SettingPropertyBool("Side Village Fief Clan Tab", HintText = "with a side village of your own: the clan screen's Fiefs tab lists it under 'Side villages', with its district and its income of the day. Takes effect after restarting the game. Off = the Fiefs tab as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool SideVillageFiefClanTab { get; set; } = true;
 
         [SettingPropertyBool("Investments In Fiefs", HintText = "the clan screen's Fiefs tab lists your village works ('Village works': where, what kind, how much of the kit is in place and ready, what you put in, what they paid you in the last 28 days and in all, paused at war or burned) and your Banner Kings estates ('Estates': where, about how much a day, what they paid since the game was loaded); once a day a message tells you what your works and estates paid you that day (none on days they pay nothing). The Fiefs-tab list needs a game restart if this and Side Village Fief Clan Tab were both off when the game started. Off = no such lists and no daily message", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool InvestmentsInFiefs { get; set; } = true;
 
         [SettingPropertyBool("Works Income Shown", HintText = "the clan screen's Finance box (Total Income, Daily Change, Expected) and your daily gold tooltip show what your village works really paid you as a green income line: the average a day over the last 28 days (at least 7 days counted), coin that comes when the district's carts return from market. No line at war with the district's realm, while the works are paused or burned. Display only - the coin still comes with the carts, never twice. Off = no such line", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool WorksIncomeShown { get; set; } = true;
 
         [SettingPropertyBool("Side Village Fief Trade", HintText = "with Side Village Fief Menu: 'Trade' in your village - buy and sell at the market of its main village: its goods, its prices, and the coin goes to that village's purse (as 'Buy products' in a village). Off = no trade option", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool SideVillageFiefTrade { get; set; } = true;
 
         [SettingPropertyBool("Side Village Fief House", HintText = "with Side Village Fief Menu: 'Your house' in your village - sleep in your own bed for free (the best rest there is: like the good house of an inn, wounded heal faster while you sleep) and keep things in the house chest. Needs Town Inns and Night Rest for the bed. Empty the chest before switching Armoury off or going back to an older version - only this version keeps it in the save. Off = no house (the chest stays in the save)", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool SideVillageFiefHouse { get; set; } = true;
 
         [SettingPropertyBool("Side Village Fief Walk", HintText = "with Side Village Fief Menu: 'Take a walk' in your village - walk the lands of its main village on foot (your village has no scene of its own). Works when you come in through the main village ('Visit ... (your village)'). Off = no walk option", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool SideVillageFiefWalk { get; set; } = true;
 
         [SettingPropertyBool("Side Villages Enterable", HintText = "every side village on the map can be entered like a main village, though nobody of note lives there: click it to ride in (your party leaves the map as in a roadside inn). Inside: what it is and makes, rest the night (paid like an inn's common room, free on your own lands), make camp, buy what it makes (its share of its main village's store) and sell to it, invest in its works, and - at war - raid that one village alone or make it pay tribute (spared 30 days; its own people defend it - see Side Village Defenders). Your own raid on a main village then burns only that village's homesteads - each side village is raided on its own. Off = side villages are only pictures on the map, and raids burn them in a chain, as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool SideVillagesEnterable { get; set; } = true;
 
         [SettingPropertyBool("Side Village Defenders", HintText = "with Side Villages Enterable: a side village is defended by its own people instead of the militia of its main village - about 1 in 10 of the people at home (at most 60) take up flails, spears and bows. Raid it or demand tribute with fewer than 4 times as many fit men and they come out to fight you by the village in an ordinary battle: win and the raid or tribute goes on, lose or leave and the village is spared. With 4 times as many men or more they give in without a fight. The fallen and the captured are lost to that village itself - fewer hands at work and fewer men to fight, filling back over the next two months. Raiders of other realms with fewer men than a side village's defenders pass it by. Off = the whole militia of the main village guards its side villages, as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool SideVillageDefenders { get; set; } = true;
 
         [SettingPropertyBool("Side Village Defenders No Reinforcements", HintText = "with Side Village Defenders: a battle with the people of a side village is fought by the villagers alone, as the menu tells you - Dynamic Reinforcements treats it like a raid on a village: with its Allow Raids option off (its default) no garrison, militia or lords march in to help either side; with Allow Raids on, help comes as in any village raid. Off = Dynamic Reinforcements as in any field battle", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool SideVillageDefendersNoReinforcements { get; set; } = true;
 
         [SettingPropertyBool("Side Village Recruit", HintText = "'Recruit men of the village' in every side village you can enter, and 'Recruit men of your village' in your own: a side village has its own young men - at most Side Recruit Pool Percent of its people (10% - what a village could give in a general levy). Every man you take leaves that village for good: fewer hands in its fields, less made and earned there and in its district, and the farms he leaves are resettled from the rest of the district only slowly (Side Recruit Resettle Days). The pool grows back only as the village itself grows - the same births over deaths as its main village (Natural Growth Enabled: faster in a prosperous land at peace and with a lord's care, slower in hunger, poverty, war and lawlessness, none at all in famine or while that village is raided, lies burned or has been squeezed by force): an average village of about 5,300 people gives about 526 men; at half a percent a year about 2 boys come of age there a month and it takes about 20 years to fill again, at the 1.3 percent ceiling about 5 a month and about 8 years. How many come in a day depends on how well its folk know you (as with notables; your own village and lands trust you fully). When the willing are gone, families want more for their sons (Side Recruit Levy Price, Side Recruit General Levy Price). The money goes to the families (the purse of its main village). The same men defend the village - those you take, and those who fall defending it, are not there to stand against raiders. The main village's notables recruit as before. Not for the Night's Watch. Off = no such option, and the pools and empty farms you left stop counting (they stay in the save)", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool SideVillageRecruit { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Side Recruit Pool Percent", 1.00f, 20.00f, "0.0", HintText = "with Side Village Recruit: the most men a side village can give, as a share of its people (10 = 10%: a general levy in need - ordinary levies took far fewer, such as one man from every five hides)", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public float SideRecruitPoolPercent { get; set; } = 10f;
 
         [SettingPropertyFloatingInteger("Side Recruit Youth Percent", 0.00f, 3.00f, "0.00", HintText = "with Side Village Recruit, used only while Natural Growth Enabled is off: the share of a village's people who come of age as young men each year (1.0 = 1%), the only way its pool fills again then. With natural growth on, the pool fills from the village's own growth instead - births over deaths of its main village, faster in a prosperous land at peace and with a lord's care, slower in hunger, poverty, war and lawlessness, none at all in famine or while that village is raided, lies burned or has been squeezed by force (never above Growth Max Percent). Either way it fills a little every 28 days, never above the pool's ceiling", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public float SideRecruitYouthPercent { get; set; } = 1.0f;
 
         [SettingPropertyFloatingInteger("Side Recruit Daily Percent", 0.50f, 10.00f, "0.0", HintText = "with Side Village Recruit: the most men who come in one day, as a share of the pool's ceiling (3 = 3%), for someone its folk trust fully; fewer for strangers, half once only a levy is left and a quarter at the general levy", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public float SideRecruitDailyPercent { get; set; } = 3.0f;
 
         [SettingPropertyFloatingInteger("Side Recruit Levy Price", 1.00f, 4.00f, "0.00", HintText = "with Side Village Recruit: what a man costs, as a multiple of the usual recruit price, once the willing are gone (60% of the pool or less is left, or the land has no free hands)", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public float SideRecruitLevyPrice { get; set; } = 1.5f;
 
         [SettingPropertyFloatingInteger("Side Recruit General Levy Price", 1.00f, 5.00f, "0.00", HintText = "with Side Village Recruit: the same for the general levy - the last men of the village (30% of the pool or less is left)", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public float SideRecruitGeneralLevyPrice { get; set; } = 2.0f;
 
         [SettingPropertyInteger("Side Recruit Resettle Days", 28, 1092, "0", HintText = "with Side Village Recruit: the days over which the farms emptied by your recruiting are taken up again by people from the rest of the district (until then that village alone has fewer hands; the district keeps fewer people for good)", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public int SideRecruitResettleDays { get; set; } = 364;
 
         [SettingPropertyBool("Side Villages Use Parent Village Reputation", HintText = "with Side Village Recruit: A side village lets you recruit whenever its parent village does: the same notables, the same reputation (relation, e.g. from clearing bandits) and the same rule as the game's recruit screen - where the game opens one slot for you, the side village's men will follow you too. Off: the old stricter count (the least trust that opens one slot in the main village gives no men in a side village)", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool SideVillageParentReputation { get; set; } = true;
 
         [SettingPropertyBool("Side Village House Levy", HintText = "with Side Village Recruit: in a side village on the land of a great house - a seat of Realm of Thrones with its own men at arms (Raventree Hall of House Blackwood, Stonehedge of House Bracken, Winterfell of House Stark and the others whose castellan trains household troops) and the villages of that seat - one in five of the men who come in a day are that house's own levies, dearer than plain peasants. It is the land that makes them: a house's men stay its men when someone else takes the land - you too, once you hold it, can raise them. They come from the same pool of young men of that village, and the money goes to their families as for any man of the village. The house must think well of you, as with its castellan: its head's regard of at least 30, unless the land or its seat is yours, you are of that house, or the house is no more. Off = only plain peasants, as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool SideVillageHouseLevy { get; set; } = true;
 
         [SettingPropertyBool("Side Village House Recruit", HintText = "with Side Village Recruit: when the game would send a side village a young man of noble stock (the same chance as in any village), he no longer comes as a plain peasant (every recruit slot of the day is drawn on its own, as with any notable, so a village can offer a few peasants and a couple of noble recruits side by side): on the land of a great house with its own men at arms, held by that house in its own homeland, he comes as that house's first-rank recruit (a Blackwood Recruit on Blackwood land, a Stark Volunteer on Stark land); elsewhere as the culture's first-rank noble recruit where the culture has one, otherwise as a plain peasant. Only first-rank men on foot - a single village sends no trained or mounted men. Not in your own villages. Off = always plain peasants, as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool SideVillageHouseRecruit { get; set; } = true;
 
         [SettingPropertyBool("Castellan Levy From Pool", HintText = "the castellan of a great house's seat (Raventree Hall, Winterfell, Riverrun and the others) no longer conjures household troops out of nothing: the men you recruit from him are sons of the seat's own villages, as many as those villages can spare above their last homesteads, and they are gone from those fields for good. You pay the same price as before, but the money goes to their families (the purse of each village, for its own men) instead of vanishing. The Red Keep's Kingsguard stay as they were. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool CastellanLevyFromPool { get; set; } = true;
 
         [SettingPropertyBool("Side Village Recruit Screen", HintText = "with Side Village Recruit: 'Recruit men of the village' opens the same recruitment screen as in a main village - a row 'Men of X' under the portrait of its headman and, on the land of a great house, a row for that house's men under the portrait of its head - instead of a list of numbers. Each slot is one man from the village's pool at the village's price; the cart, Recruit All and Reset work as in the game. Off = the list of numbers, as before", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool SideVillageRecruitScreen { get; set; } = true;
 
         [SettingPropertyBool("Side Village Walk", HintText = "'Walk through the village' in a side village's menu: walk among its homesteads in 3D - a village scene of the same people as its district (side villages have no scenes of their own, so it is always the same scene for a given village, not the district's own where its people have another), with villagers of that culture standing about, fewer at night. Not at war with its lord, not while its lands are raided, not in a burned or abandoned village. Campaign time stands still; hold Tab to go back. Off = no option", RequireRestart = false)]
-        [SettingPropertyGroup("District works and side-village crafts (18.10)")]
+        [SettingPropertyGroup("District works and side-village crafts")]
         public bool SideVillageWalk { get; set; } = true;
 
         [SettingPropertyBool("Land Sales", HintText = "houses in need may sell you land of their own will: ask a clan leader 'I hear your house needs coin. Would you sell me land?' (or use the offer option in a side village or main village menu). The price is the holding's real worth - what it truly earns its lord a year, net of its costs, times 14 to 20 years of it by how well the seller thinks of you (Land Years Of Purchase for a close friend, Land Years Worst when he only just will sell) - never a token price; a house deep in debt may take somewhat less. The coin goes to the seller's head and his creditors take their due from it first. Off = no land is for sale", RequireRestart = false)]
@@ -11927,139 +11927,139 @@ namespace Armoury
         public bool SideVillageIncomeRealSales { get; set; } = true;
 
         [SettingPropertyBool("Side Village Craft Neutral Goods", HintText = "with Side Village Crafts: on the first day the balance that keeps every good's world output unchanged is worked out on the goods themselves - each village's own output with its buildings, perks, people, hands and prices, and what each side village adds in its own district - instead of on head counts alone (head counts missed up to a quarter on raw silk). Off = by head counts, as before", RequireRestart = false)]
-        [SettingPropertyGroup("District crafts: neutral start and icon (18.10)")]
+        [SettingPropertyGroup("District crafts: neutral start and icon")]
         public bool SideVillageCraftNeutralGoods { get; set; } = true;
 
         [SettingPropertyBool("Side Village Craft Neutral Fix", HintText = "with Side Village Crafts: the day after the first day, what the first day really produced is compared good by good with the day before, and any craft still off by more than half a percent is set right once (by at most 10%); the check is then repeated and written to the log. Off = no second look", RequireRestart = false)]
-        [SettingPropertyGroup("District crafts: neutral start and icon (18.10)")]
+        [SettingPropertyGroup("District crafts: neutral start and icon")]
         public bool SideVillageCraftNeutralFix { get; set; } = true;
 
         [SettingPropertyBool("Side Village Craft Adds Winter", HintText = "with Side Village Crafts: goods a side village makes outside its district's own type are cut by winter like every other village good (the game leaves goods it does not list for a village type out of its winter cut). Off = those goods are not cut in winter, as before", RequireRestart = false)]
-        [SettingPropertyGroup("District crafts: neutral start and icon (18.10)")]
+        [SettingPropertyGroup("District crafts: neutral start and icon")]
         public bool SideVillageCraftAddsWinter { get; set; } = true;
 
         [SettingPropertyBool("District Icon Part Crafts", HintText = "with District Icon From Sum and Start Calibration applied: each part of a district counts only its own craft - the main village its game type, each side village the craft of its land - valued at what that part sells of it at its market town (food the district eats itself is not money). Without it the whole calibrated output counted, home-grown bread and all, and over half the icons turned to grain or timber. Off = the whole calibrated output, as before", RequireRestart = false)]
-        [SettingPropertyGroup("District crafts: neutral start and icon (18.10)")]
+        [SettingPropertyGroup("District crafts: neutral start and icon")]
         public bool DistrictIconPartCrafts { get; set; } = true;
 
         [SettingPropertyBool("Side Village Craft Neutral Per Good", HintText = "with Side Village Crafts: the first-day balance is kept for every good on its own, not only for every craft as a whole - a craft that makes several goods (grain farms also raise some cattle, sheep, pigs and papyrus; cattle farms make butter, cheese and eggs) keeps each of them at the day before's world total. Off = one balance per craft, as before", RequireRestart = false)]
-        [SettingPropertyGroup("District crafts: every good neutral, icon by crafts (18.10)")]
+        [SettingPropertyGroup("District crafts: every good neutral, icon by crafts")]
         public bool SideVillageCraftNeutralPerGood { get; set; } = true;
 
         [SettingPropertyBool("Side Village Craft Measure Now", HintText = "with Side Village Crafts: on the first day, right after the side villages take up their crafts, every village's output of every good is checked at once against the day before, and any good still off by more than a tenth of a percent (half a percent for a whole craft when Side Village Craft Neutral Per Good is off) is set right before the day's harvest - nothing waits for the next day and every village whose goods the crafts change is checked. Off = the check runs the next day on the villages the game happened to tick, as before", RequireRestart = false)]
-        [SettingPropertyGroup("District crafts: every good neutral, icon by crafts (18.10)")]
+        [SettingPropertyGroup("District crafts: every good neutral, icon by crafts")]
         public bool SideVillageCraftMeasureNow { get; set; } = true;
 
         [SettingPropertyBool("Side Village Craft Crop Filter", HintText = "with Side Village Crafts: goods a side village's craft adds to its district obey the crop climate filter - a grain-farming hamlet outside the hot south grows no papyrus, just like the grain farms there, and the district's worth (icon, description, works prices) no longer counts papyrus its villages cannot grow. Off = the craft's papyrus grows wherever the hamlet is and is counted in the district's worth, as before", RequireRestart = false)]
-        [SettingPropertyGroup("District crafts: every good neutral, icon by crafts (18.10)")]
+        [SettingPropertyGroup("District crafts: every good neutral, icon by crafts")]
         public bool SideVillageCraftCropFilter { get; set; } = true;
 
         [SettingPropertyBool("Side Village Craft New Layout Balance", HintText = "with Side Village Crafts: when the map village layout differs from the one the first-day balance was worked out on (for example after Village Layout V7 is switched on or off, or a new layout comes with an update), the balance is worked out again on the first day after loading, so the world still makes as much of every good as the day before (only which villages make what shifts). Off = the old balance stays and the world's output of some goods jumps on that day", RequireRestart = false)]
-        [SettingPropertyGroup("District crafts: every good neutral, icon by crafts (18.10)")]
+        [SettingPropertyGroup("District crafts: every good neutral, icon by crafts")]
         public bool SideVillageCraftNewLayoutBalance { get; set; } = true;
 
         [SettingPropertyBool("District Icon Craft Value", HintText = "with District Icon From Sum and Start Calibration applied: the icon follows the same rule as without the calibration - each part counts the craft of its land (the main village its game type), valued by the people at home, the craft's rates and the market town's prices (without the first-day balance factors, which the calibration does not use) - so the icon changes only where another craft of the district's own villages truly earns more (about 80 districts), not wherever the calibration grows bread for the village itself. Off = by District Icon Part Crafts, as before", RequireRestart = false)]
-        [SettingPropertyGroup("District crafts: every good neutral, icon by crafts (18.10)")]
+        [SettingPropertyGroup("District crafts: every good neutral, icon by crafts")]
         public bool DistrictIconCraftValue { get; set; } = true;
 
         [SettingPropertyBool("Economy Audit Lines", HintText = "log only, nothing in the game changes: the daily Armoury log gets the extra figures asked for by the economy audit of 11.11 - the folk levy rate that really applies (not the idle guard multiplier), the player apart from the AI lords, the village levy and the folk-paid part of the lords' dues in the Pumps line, three separate reasons for 'no gold / no merchant' in the workshops, why a village rebuild stands still, how many houses are above the hoard-spending threshold, town council debts by realm, who destroys bandit parties, caravans and village carts, a siege marker in ks-miasta.csv and a daily breakdown of the folk purses. Off = the log lines and the file exactly as before", RequireRestart = false)]
-        [SettingPropertyGroup("Economy measurements (18.10)")]
+        [SettingPropertyGroup("Economy measurements")]
         public bool EconomyAuditLines { get; set; } = true;
 
         [SettingPropertyBool("Supply Chain Log", HintText = "the master switch of the supply chain measurement. By itself it changes nothing in the game: it counts pieces of building material and workshop input that were wanted and not found (by good and market town), keeps the shortage table, how fully the towns' workshops work and why a cycle makes nothing, and writes the daily supply chain lines to the Armoury log. But the supply chain options read this measurement: Crafts Follow Shortage, Village Order Shortage Boost, Village Gear Towns Invest, Workshop Benches and the order of village gear purchases (Village Gear Wear Scale). Off = no lines, no counting, and those options work as if nothing were short (crafts and orders as before, towns do not fund gear, workshops buy no benches)", RequireRestart = false)]
-        [SettingPropertyGroup("Economy measurements (18.10)")]
+        [SettingPropertyGroup("Economy measurements")]
         public bool SupplyChainLog { get; set; } = true;
 
         [SettingPropertyBool("Supply Queue Growth", HintText = "with Supply Chain Log: the unspent material budget of village works, septs and craft rebuilds (an order that found the market stall empty) counts towards a good's shortage only by how much it grows per day over the last 28 days, not by its size. The same order comes back every day while the stall is empty, so a budget that merely stands there is no new demand; a growing one is. This keeps goods such as lime, marble, planks and tools from looking short everywhere only because village purses hold money they cannot spend. Off = the budget's size divided by 28 counts every day, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Economy measurements (18.10)")]
+        [SettingPropertyGroup("Economy measurements")]
         public bool SupplyQueueGrowth { get; set; } = true;
 
         [SettingPropertyBool("Supply No Buy Counts Level", HintText = "with Supply Chain Log and Supply Queue Growth: a good that nobody in a town managed to buy at all over the last 28 days, while village works there still hold unspent money for it, counts its standing unspent budget (spread over 28 days) as shortage, not only its growth - a stone or clay that is simply never there no longer drops out of the shortage table when the orders stop growing. Off = growth only, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Economy measurements (18.10)")]
+        [SettingPropertyGroup("Economy measurements")]
         public bool SupplyNoBuyCountsLevel { get; set; } = true;
 
         [SettingPropertyBool("Supply Food Input Share", HintText = "with Supply Chain Log: a workshop that could not find its food input at the market (grain for a mill or brewery, fruit, butter, meat and the like) counts again towards that good's shortage, measured as the share of the workshops' need that went unmet (missing / (used + missing)): half the grain missing gives 1.5, all of it 2. The townsfolk's own food is still not counted here. So a town whose mills stand idle for want of grain shows grain as short, and the village and craft rules that read the shortage table can answer it. Off = workshop food inputs are left out of the shortage table, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Economy measurements (18.10)")]
+        [SettingPropertyGroup("Economy measurements")]
         public bool SupplyFoodInputShare { get; set; } = true;
 
         [SettingPropertyBool("Supply Food Shortage Floor", HintText = "with Supply Chain Log and Supply Food Input Share: a workshop food input (grain, fruit, butter, meat and the like) that a town misses by less than 2 pieces a day on average no longer counts as a shortage of that good in that town, nor in the world total. One missing piece now and then is noise, not want; a town that really lacks the food still shows it, and so does every town where that food is short by 5 or more pieces a day across the world. Off = any missing food input counts towards the shortage, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Economy measurements (18.10)")]
+        [SettingPropertyGroup("Economy measurements")]
         public bool SupplyFoodShortageFloor { get; set; } = true;
 
         [SettingPropertyBool("Supply Stock Empty Only", HintText = "with Supply Chain Log: a village good counts as short from its stock only when the stock is really empty - less than 5 days of use - while the village output of that good is already at the step ceiling. The signal then goes from 1 at 5 days to 2 at an empty stock; it is read at each village rule check (every 28 days) and falls back at the next check once the stock has refilled; how many times the village rule has raised the output no longer adds to it. Goods with stock for 9 to 30 days of use no longer look short. Off = the signal grows by x1.25 with every raise at the ceiling while the stock is under 30 days, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Economy measurements (18.10)")]
+        [SettingPropertyGroup("Economy measurements")]
         public bool SupplyStockEmptyOnly { get; set; } = true;
 
         [SettingPropertyBool("Workshops Follow Goods Shortage", HintText = "with Supply Chain Log, Workshop Benches or Workshop Retool Idle: workshops also follow goods that the townsfolk want and cannot find at their own market. Each day the measure counts the coin the townsfolk meant to spend on a good (not their savings offered on top) that found the stall empty, and sets it against what the town really sold of that good over the same days. Where the unmet coin is at least half of the sales and enough for one full cycle of a workshop line, an idle workshop may change to that trade (at most one such change a day in the whole world; a trade whose inputs are short in the town still comes first) and a busy workshop may add benches (the gap must hold over four weeks and over the last week too). Goods missing from the stall entirely, weapons, horses and goods the townsfolk do not buy for their houses are not counted. Raw materials and village crafts are not touched. Off = workshops look only at short inputs, as before (the log still shows what would have happened)", RequireRestart = false)]
-        [SettingPropertyGroup("Economy measurements (18.10)")]
+        [SettingPropertyGroup("Economy measurements")]
         public bool WorkshopFollowGoodsShortage { get; set; } = true;
 
         [SettingPropertyBool("Measure Craft Rule", HintText = "log only, nothing in the game changes: once a week, and on the day the start calibration fills the stalls, the log gets a diagnosis of the rule that would let village parts change their work under the start calibration - how many parts would want to change at today's prices, at base prices and at the calibration's own prices, the ten most wanted changes with their hands, and a plain note that works are frozen while that rule is off; side villages outside the calibration get the same numbers in their daily line (off = no such lines)", RequireRestart = false)]
-        [SettingPropertyGroup("Economy measurements (18.10)")]
+        [SettingPropertyGroup("Economy measurements")]
         public bool MeasureCraftRule { get; set; } = true;
 
         [SettingPropertyBool("Measure Regale Shelf", HintText = "log only: every 28 days, when the hands at mines, salt pans, quarries and woods move with prices, the log also counts how many of those moves agree with the market town's stall (stall below its target - more hands, above twice the target - fewer hands) (off = no such line)", RequireRestart = false)]
-        [SettingPropertyGroup("Economy measurements (18.10)")]
+        [SettingPropertyGroup("Economy measurements")]
         public bool MeasureRegaleShelf { get; set; } = true;
 
         [SettingPropertyBool("Measure Caravan Trade", HintText = "log only: every 7 days the log gets the caravans' trading result - what they sold to and bought from towns, castles and villages, the wages they owe, the value of the goods in their packs, the notables' top-ups and the profit handed to their owners (off = no such line)", RequireRestart = false)]
-        [SettingPropertyGroup("Economy measurements (18.10)")]
+        [SettingPropertyGroup("Economy measurements")]
         public bool MeasureCaravanTrade { get; set; } = true;
 
         [SettingPropertyBool("Measure Iron Wood Flow", HintText = "log only: every 7 days the log gets where iron ore and hardwood went - stock by holder (town stalls, villages, village carts, merchant carts, caravans) and who used them up - and where the village carts carrying hardwood are heading, how long the wood has been on the road, and which towns have no firewood beyond their craftsmen's stock (off = no such lines)", RequireRestart = false)]
-        [SettingPropertyGroup("Economy measurements (18.10)")]
+        [SettingPropertyGroup("Economy measurements")]
         public bool MeasureIronWoodFlow { get; set; } = true;
 
         [SettingPropertyBool("Ks Switch Signal", HintText = "with Start Calibration applied: a village part judges its works by what they really fetch under the calibration - the calibration's own price of each good where the part sells it (the price of its land after carting), nudged by how short or plentiful that good is at its market town compared with the town's other goods, averaged over about a month, minus the work's own costs and the rent of its land - instead of by the raw game price index, which tops out at ten times the base price and made nine parts in ten want to change. Side villages outside the calibration use the same reckoning when Side Village Craft Ks Signal is on. Off = the raw game price index, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Village works follow prices (18.10)")]
+        [SettingPropertyGroup("Village works follow prices")]
         public bool KsSwitchSignal { get; set; } = true;
 
         [SettingPropertyBool("Ks Switch Signal Rule", HintText = "with Ks Switch Signal: village parts really change their work by that reckoning, with the same brake as Start Calibration Switch Rule - another work must pay at least 25% better for about 60 days, one part of a district at a time, within what its land allows, at most 5% of the region's hands a season; the village pays for timber, tools and stone really bought at its market town's stall and for the town craftsmen, and the hands move over 60 days (vineyards, groves, orchards and date palms a year). AI villages and the player's villages alike. Off = works stay as the calibration set them (only the pressure to change is written to the log), unless Start Calibration Switch Rule is on", RequireRestart = false)]
-        [SettingPropertyGroup("Village works follow prices (18.10)")]
+        [SettingPropertyGroup("Village works follow prices")]
         public bool KsSwitchSignalRule { get; set; } = true;
 
         [SettingPropertyBool("Ks Village Trade Keep", HintText = "ON (Jeff 22.10 'zrob ten fach wsi'; test w1 without the food guard: Westeros food cover 13.2% - guard f7057320 added). under the start calibration a village keeps its own trade - fishermen fish, woodsmen fell timber, shepherds shear: in every weekly plan the market's demand for a good is first met by the villages whose trade it is, up to what they made before the calibration (all of it if the market takes that much, otherwise the same share for each), as far as their hands and land allow and only while that work pays more than it costs; the rest goes to whoever earns most with it. Once the calibration is applied, hands leave the trade only by the slow work-switch rule, never while it pays and the village makes no more of its good than the plan asks, and a village that lost its trade gets hands back the same slow way (one part of the district at a time, paid by the village). Off = every hand follows the price, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Village works follow prices (18.10)")]
+        [SettingPropertyGroup("Village works follow prices")]
         public bool KsVillageTradeKeep { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ks Switch Market Band", 0.00f, 0.50f, "0.00", HintText = "with Ks Switch Signal: how far a good's shortage or glut at the market town may move its price in the reckoning, compared with the town's other goods (0.15 = at most 15% up or down; 0 = the calibration's own prices only)", RequireRestart = false)]
-        [SettingPropertyGroup("Village works follow prices (18.10)")]
+        [SettingPropertyGroup("Village works follow prices")]
         public float KsSwitchMarketBand { get; set; } = 0.15f;
 
         [SettingPropertyBool("Ks Plan Market Balance", HintText = "with Start Calibration: the last balance of the weekly plan judges a good that the villages mostly eat themselves (grain above all) by what reaches the market rather than by the whole harvest - two in a hundred off on the whole is about nine off at the town stalls - and keeps balancing until the market itself is within three in a hundred. Prices are reckoned as before. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Village works follow prices (18.10)")]
+        [SettingPropertyGroup("Village works follow prices")]
         public bool KsPlanMarketBalance { get; set; } = true;
 
         [SettingPropertyBool("Ks Fach Market Room", HintText = "with Ks Village Trade Keep: the room a village's own trade has at the market is the market's demand less what all the villages of that market eat themselves, not only the villages with that trade - grain villages no longer grow grain for a market that is already full. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Village works follow prices (18.10)")]
+        [SettingPropertyGroup("Village works follow prices")]
         public bool KsFachMarketRoom { get; set; } = true;
 
         [SettingPropertyBool("Town Works Hire District", HintText = "with Ks Switch Signal Rule: towns with more coin than they need pay back what village rebuilding put into town purses (a week's average), as wages for carts and hands from their district villages - by households, raided villages get nothing. A town pays first for its own district, then for poorer towns. Only coin moves; nothing is built. Never below a town's own needs, not while besieged or just taken. Every town, the player's too. Off = the coin stays in the town purses, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Village works follow prices (18.10)")]
+        [SettingPropertyGroup("Village works follow prices")]
         public bool TownWorksHireDistrict { get; set; } = true;
 
         [SettingPropertyBool("Side Village Craft Ks Signal", HintText = "with Side Village Crafts and Ks Switch Signal: a side village outside the calibration weighs its crafts by the same reckoning as the calibrated village parts (land suitability x output x the calibration's prices at its market town, minus costs and land rent) instead of land suitability x the square root of the game price index, while the calibration has a plan to price from - but only while the calibrated village parts really change their work by that reckoning (Ks Switch Signal Rule or Start Calibration Switch Rule on), so side villages never move by a reckoning the calibration itself only measures. Off = land suitability x price index, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Village works follow prices (18.10)")]
+        [SettingPropertyGroup("Village works follow prices")]
         public bool SideVillageCraftKsSignal { get; set; } = true;
 
         [SettingPropertyBool("Ks Iron Hands Follow Market", HintText = "under the start calibration: once a week the hands at iron mines follow the iron of the whole market (Westeros or Essos) instead of the price at the mine's own market town - while the towns of the market hold less iron than their smiths' stock, mines whose bloomeries had wood get 5% more hands; above twice that stock, or at a mine whose bloomery stood without wood half the week, 5% fewer (the hands go back to the fields; the mines of a part of the district never take more than half its hands - where they already do, the extra iron hands come from its other mines). Off = iron mines move with the price index every 28 days, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Iron ore under the start calibration (night 18.10)")]
+        [SettingPropertyGroup("Iron ore under the start calibration")]
         public bool KsIronHandsFollowMarket { get; set; } = true;
 
         [SettingPropertyBool("Mine Hands Follow Relative Price", HintText = "Under the start calibration, every 28 days the hands at silver and gold mines follow that good's price compared with the town's usual price level (its price index divided by the median index of all goods in the town), not the bare index - when every price in the realm is three times higher, miners are no longer hired for that alone. Iron, salt, dates, timber, clay, limestone, marble and spice keep their own rules. Off - as before.", RequireRestart = false)]
-        [SettingPropertyGroup("Iron ore under the start calibration (night 18.10)")]
+        [SettingPropertyGroup("Iron ore under the start calibration")]
         public bool KsRegaleRelativePrice { get; set; } = true;
 
         [SettingPropertyBool("Mine Hands Shed Unsold Ore", HintText = "Under the start calibration, every 28 days the hands at silver and gold mines also look at all the silver or gold ore lying unsold in the market (Westeros or Essos): in villages and their carts, castles, town stalls, caravan packs and merchant carts. While that stock is over 60 days of what the market uses (the royal mints left out - they only take what is over) and the mines still dig at least 9 tenths of all the market uses, mints included, the hands go back to the fields by a tenth each cycle, whatever the price - so the mints keep their silver and gold. Between 30 and 60 days of stock no new miners are hired. With Ore Price Sees All Stock the price no longer moves these hands (it always sees the ore on the roads): between 30 and 60 days nothing changes, and below 30 days, while the mines dig less than all the market uses, 10 in 100 more hands are hired. At most one step per cycle together with Mine Hands Follow Relative Price. Off - as before.", RequireRestart = false)]
-        [SettingPropertyGroup("Iron ore under the start calibration (night 18.10)")]
+        [SettingPropertyGroup("Iron ore under the start calibration")]
         public bool KsRegaleWorldSurplus { get; set; } = true;
 
         [SettingPropertyBool("Bloomery Wood Credit", HintText = "under the start calibration, with Bloomery At Mine: when a mining village has no gold for the wood of its bloomery, the merchants of its market town give the wood on credit - only while a bloom sells there for more than the wood it burns, up to 7 days of the bloomery's need, only if the town's treasury covers all the credit its merchants have given (wood and food) and the village's oldest bill is not overdue (the same days as the merchants' food credit); the village pays back the oldest bill first from what its carts bring home (and a quarter of its purse each day); if the town goes to war with the village the merchants lose the debt (no gold is made). Off = no new credit (debts already given are still paid back), as before", RequireRestart = false)]
-        [SettingPropertyGroup("Iron ore under the start calibration (night 18.10)")]
+        [SettingPropertyGroup("Iron ore under the start calibration")]
         public bool BloomeryWoodCredit { get; set; } = true;
 
         [SettingPropertyBool("Ks Ramp Mineral Times", HintText = "under the start calibration, during its ramp (the weeks when the old and the calibrated output are blended): the game's share of a mining village's ore, salt, clay and silver counts the mineral as many times as Banner Kings lists it, as outside the calibration - until now the calibration's list dropped the double entry first and the game half of the blend gave half the ore (about a thousand iron blooms lost once). Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Iron ore under the start calibration (night 18.10)")]
+        [SettingPropertyGroup("Iron ore under the start calibration")]
         public bool KsRampMineralTimes { get; set; } = true;
 
         [SettingPropertyBool("Caravans Hold Only What They Sell", HintText = "caravans keep at most as much iron as they really sell to towns in ten days (their own sales over the last two weeks) - above that they stop buying it and unload it into every town they enter, up to that town's surplus mark, paid from the town's spare coin as any sale. Until now they kept buying while all of them carried less than six times what all towns lacked - a mark never reached, so about a quarter of the world's iron rode in caravan packs while many towns had none. Only iron; other bulk goods are measured in the log only. Needs three days of measured sales first (a new or older save uses the old mark until then). Off = as before", RequireRestart = false)]
@@ -12295,71 +12295,71 @@ namespace Armoury
         public bool VillageCartMilitiaEscort { get; set; } = true;
 
         [SettingPropertyBool("Ks Food Hands Follow Market", HintText = "under the start calibration, from 49 days after the end of its supply ramp: once a week the hands of a village part follow the food of the whole market (Westeros or Essos) - a work whose food the market's stalls lack today (below half of the stock they should hold, even counting food on the merchants' carts) takes up to 5% more hands, a work whose food lies on the stalls at more than twice that stock gives up to 5%, the other works of the same land give or take the difference; salt pits, sea salt and date groves get 5% more or fewer hands the same way. Hands move only between works the part's land allows, never more than 5% of a work's hands a week; no gold is paid or made. In winter the hands stay where they are (a winter shortage is the season, not the market). The 28-day price rule of salt and dates stops then (one rule). Only while the work-switch rule is off (Start Calibration Switch Rule, Ks Switch Signal Rule): with it on, that rule alone moves the works. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Food follows the market under the start calibration (night 18.10)")]
+        [SettingPropertyGroup("Food follows the market under the start calibration")]
         public bool KsFoodHandsFollowMarket { get; set; } = true;
 
         [SettingPropertyBool("Ks Food Hands Grow Groves", HintText = "with Ks Food Hands Follow Market: vineyards, olive groves, citrus orchards and date groves take more hands when the market lacks their fruit, like any other work - the new trees bear at once (the switch rule plants trees over 364 days and charges for it). Off = trees only give hands up under this rule, they never gain", RequireRestart = false)]
-        [SettingPropertyGroup("Food follows the market under the start calibration (night 18.10)")]
+        [SettingPropertyGroup("Food follows the market under the start calibration")]
         public bool KsFoodHandsGrowGroves { get; set; } = true;
 
         [SettingPropertyBool("Ks Switch Food Shelves", HintText = "with the work-switch rule under the start calibration: for food the rule reads the real market stalls (stock and goods on the way against the stall target) instead of the plan's prices moved at most 15% - a good missing from the stalls pays more, a glut pays less; a switch that happens only because of this may grow the target work by at most a tenth of its hands per season. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Food follows the market under the start calibration (night 18.10)")]
+        [SettingPropertyGroup("Food follows the market under the start calibration")]
         public bool KsSwitchFoodShelves { get; set; } = true;
 
         [SettingPropertyBool("Ks Plan Eq Steady Best", HintText = "with Start Calibration: each balance of the weekly plan judges which of its states is best by goods that are really held at a price bound, not by a test that flips with the market's average price, and returns its last state unless the best one is clearly better (by more than a tenth) - so slow goods like meat keep the price they reached instead of being sent back to an early round every week. Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Food follows the market under the start calibration (night 18.10)")]
+        [SettingPropertyGroup("Food follows the market under the start calibration")]
         public bool KsPlanEqSteadyBest { get; set; } = true;
 
         [SettingPropertyBool("Ks Plan Knows Village Factors", HintText = "with Start Calibration: the weekly plan knows what the game adds to a village crop after the plan - the harvest year, tired land and the village buildings and roads that scale its market rates - so it gives hands to what the villages really deliver (no grain glut in Westeros). Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("Food follows the market under the start calibration (night 18.10)")]
+        [SettingPropertyGroup("Food follows the market under the start calibration")]
         public bool KsPlanKnowsVillageFactors { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Ks Switch Food Shelf Band", 1.00f, 10.00f, "0.0", HintText = "with Ks Switch Food Shelves: how far the stalls may move a food price in the switch rule (3 = up to three times up or down)", RequireRestart = false)]
-        [SettingPropertyGroup("Food follows the market under the start calibration (night 18.10)")]
+        [SettingPropertyGroup("Food follows the market under the start calibration")]
         public float KsSwitchFoodShelfBand { get; set; } = 3.0f;
 
         [SettingPropertyBool("Ks Food Hands With Switch Rule", HintText = "with Ks Food Hands Follow Market and the work-switch rule on (Start Calibration Switch Rule, Ks Switch Signal Rule): the weekly food rule still runs in every village part that is not in the middle of a switch - the switch rule judges by the plan's own prices and hardly ever fires, while the stalls stay empty of olives, grapes, fruit, cheese and meat for months. Off = with the switch rule on, only that rule moves the works (as before)", RequireRestart = false)]
-        [SettingPropertyGroup("Food follows the market under the start calibration (night 18.10)")]
+        [SettingPropertyGroup("Food follows the market under the start calibration")]
         public bool KsFoodHandsWithA7 { get; set; } = true;
 
         [SettingPropertyBool("Bloomery Colliers", HintText = "under the start calibration, with Bloomery At Mine: when a mine's bloomery has too little wood for the day's ore, the miners who would stand idle burn charcoal instead - they cut the district's own wood (the world's woodcutter output times how fit the mine's land is for timber: 0 in deserts and on the steppe) and char it for the bloomery. The mine smelts fewer blooms than with bought wood (part of its hands make charcoal), but no hands stand idle and no gold changes hands; bought, forest and credited wood still come first. Off = idle hands, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Charcoal for bloomeries under the start calibration (night 18.10)")]
+        [SettingPropertyGroup("Charcoal for bloomeries under the start calibration")]
         public bool BloomeryColliers { get; set; } = true;
 
         [SettingPropertyInteger("Bandit Limit Per Hideout", 12, 48, "0", HintText = "most bandit bands the game keeps for each hideout their clan holds - the bands roaming around it plus those inside; Realm of Thrones keeps 12 (6 around, 6 inside). The extra bands roam around the hideout (the hideout fight stays as it was) and are still born only from real outlaws - deserters, routed soldiers, the hungry and the burnt out - so where there are no such men no band forms. Works only with Outlaw Law Enabled; 12 = Realm of Thrones' own limit", RequireRestart = false)]
-        [SettingPropertyGroup("Bandit numbers (night 18.10)")]
+        [SettingPropertyGroup("Bandit numbers")]
         public int BanditLimitPerHideout { get; set; } = 12;
 
         [SettingPropertyBool("Bandit Births Where People", HintText = "with Bandit Limit Per Hideout above Realm of Thrones' own: every band the game raises for a clan with hideouts is born at one of the clan's hideouts whose land has outlaws enough for a band (chosen the way the game chooses), never as an empty band that is removed at once; where none of the clan's hideouts has such men, no band is born. Off = the game picks the hideout as before, and births where no men are come out empty and are removed", RequireRestart = false)]
-        [SettingPropertyGroup("Bandit numbers (night 18.10)")]
+        [SettingPropertyGroup("Bandit numbers")]
         public bool BanditBirthsWherePeople { get; set; } = true;
 
         [SettingPropertyBool("Bandit Cost Log", HintText = "writes one daily line with the bandit bands against their limit, the bands born that day, the time their AI and our work on them take each day, and the real seconds a game day took (diagnostics only; the timers are set when a campaign starts or loads)", RequireRestart = false)]
-        [SettingPropertyGroup("Bandit numbers (night 18.10)")]
+        [SettingPropertyGroup("Bandit numbers")]
         public bool BanditCostLog { get; set; } = true;
 
         [SettingPropertyBool("Book Holdings Restore", HintText = "once per save, in the first hour the party is out on the map, set the realms back as the chronicles have them at this point of the war: King's Landing and the Red Keep return to King Joffrey, the five castles Renly took from Stannis (Sharp Point, Stonedance, Sweetport, Cape Wrath, Fellwood) return to Stannis's bannermen and Starfall to House Dayne; lords of the old side who sit there are sent to their own keeps, the old garrisons march to their own lords (no men are made or lost), the northern host near King's Landing falls back to its own fortress, and the North pays back the 1,125,434 denars it carried off from the royal treasury. Harrenhal stays with the Boltons and Essos is left as it is. Does nothing in a campaign started with this version; off = nothing changes", RequireRestart = false)]
-        [SettingPropertyGroup("Book holdings (night 18.10)")]
+        [SettingPropertyGroup("Book holdings")]
         public bool BookHoldingsRestore { get; set; } = true;
 
         [SettingPropertyBool("Book Holdings Garrison", HintText = "with Book Holdings Restore: right after each returned keep changes hands, its new lord's realm marches men in to hold it - first from the parties of the new lord's own house, then from the nearest lords' parties of his realm - up to 400 men in a town and 200 in a castle, and never more than the game itself would keep there (its garrison limit, and the garrison the place can feed and the realm and the purses of its houses can bear - at least 125 in a town and 75 in a castle, as the game's own lords leave). No men are made: every soldier leaves a lord's party, and each lord keeps at least half of his men and never fewer than 20; the player's parties and parties in a battle, a siege, at sea or under contract as sellswords give none. If the realm has too few men to spare, the keep gets what there is. Only on the one-time restore - a save already restored is not touched; off = the returned keeps start with an empty garrison as before", RequireRestart = false)]
-        [SettingPropertyGroup("Book holdings (night 18.10)")]
+        [SettingPropertyGroup("Book holdings")]
         public bool BookHoldingsGarrison { get; set; } = true;
 
         [SettingPropertyBool("Book Holdings Free Own Prisoners", HintText = "with Book Holdings Restore: right after each returned keep changes hands, the common prisoners in its dungeon who are soldiers of the new lord's realm (troops of the culture of the realm or of one of its houses, never bandits) are set free and join its garrison - the same men, none made or lost; every other prisoner stays in the dungeon (lords of the new lord's side are freed by the game itself). The freed men come without their arms, which their captors took; the garrison buys what is missing as for any new man. Only on the one-time restore - a save already restored is not touched; off = all common prisoners stay in the dungeon as before", RequireRestart = false)]
-        [SettingPropertyGroup("Book holdings (night 18.10)")]
+        [SettingPropertyGroup("Book holdings")]
         public bool BookHoldingsFreeOwnPrisoners { get; set; } = true;
 
         [SettingPropertyBool("Canon Companions To Clans", HintText = "new campaigns only: the characters of the books that Realm of Thrones puts in the taverns as companions for hire (Jaime and Tyrion Lannister, Bronn, Theon Greyjoy, Varys, Petyr Baelish, Benjen Stark, Samwell Tarly and the rest of that list) start as lords of their own houses instead - the Lannisters, the royal court, the Starks, the Night's Watch, Dorne, Daenerys and so on; those who lead men in the books may raise a party, the courtiers never lead one and stay in the towns of their realm. Those whose story takes them out of the war (Hodor, Syrio Forel, Jory Cassel, Maester Cressen, Jaqen H'ghar, Kinvara, Xaro Xhoan Daxos, Gendry and Talisa - Jeyne Westerling takes her place) do not appear at all, and none of them comes back as a wanderer. The other companions stay for hire. Off = all of them wait in the taverns as before", RequireRestart = false)]
-        [SettingPropertyGroup("Canon characters (21.10)")]
+        [SettingPropertyGroup("Canon characters")]
         public bool CanonCompanionsToClans { get; set; } = true;
 
         [SettingPropertyBool("Canon Companions Follow Story", HintText = "with Canon Companions To Clans: the canon characters change sides as in the books when the story of Realm of Thrones gets there - Tyrion flees to Essos after the Purple Wedding, the Hound deserts after the Blackwater, Theon goes home to the Iron Islands when they make war on the North, Jeyne Westerling weds Robb Stark, and so on; each change happens once, and not to anyone dead, in your captivity or in your house. Off = they stay where the campaign started them", RequireRestart = false)]
-        [SettingPropertyGroup("Canon characters (21.10)")]
+        [SettingPropertyGroup("Canon characters")]
         public bool CanonCompanionsFollowStory { get; set; } = true;
 
         [SettingPropertyBool("Canon Moves Captor Hero", HintText = "with Canon Companions Follow Story: a canon captive is taken by the lord who took him in the books (Jaime by Robb Stark at the Whispering Wood) and then held in the keep the story names. Off = he is simply put in that keep", RequireRestart = false)]
-        [SettingPropertyGroup("Canon characters (21.10)")]
+        [SettingPropertyGroup("Canon characters")]
         public bool CanonMovesCaptorHero { get; set; } = true;
 
         [SettingPropertyBool("Town Menu Tidy", HintText = "the town menu is put in order: the inn and the local informants move into 'Go to the tavern district'; the game's smithy, your forge, the local blacksmith's repairs, the armory, the masters of Qohor and the cartwright and saddler into a new 'Go to the smithy'; day labour and the night watch into 'Look for paid work'; the town's books and dealings (People of this land, Realm ledger, Estates and livelihood, Living Economy, Banner Kings, buying a house, the town council's loan, proclaiming a tourney, kit for the garrison) into 'Town affairs'. Each place lists what it offers; every option works as before and shows under the same conditions. Takes effect when a save is loaded. Off = the town menu as before", RequireRestart = false)]
@@ -12419,127 +12419,127 @@ namespace Armoury
         public bool PlayerPaymentReasons { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Endurance Carry Kg Per Point", 0.00f, 20.00f, "0.#", HintText = "every point of Endurance of each hero in a party - you, your companions and every lord alike - adds this many kilograms to what the party can carry; it shows as its own Endurance line on the inventory weight. 0 = off", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public float EnduranceCarryKgPerPoint { get; set; } = 5f;
 
         [SettingPropertyBool("Camp Cart Enabled", HintText = "supply carts: a town carpenter builds one from market wood and tools; one pack animal pulls it and hauls Cart Load Kg instead of its own 100 kg, but the column moves slower (off = carts give nothing)", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public bool CampCartEnabled { get; set; } = true;
 
         [SettingPropertyInteger("Cart Load Kg", 100, 2000, "0", HintText = "kilograms a cart hauls behind one pack animal (the animal alone carries 100)", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public int CartLoadKg { get; set; } = 500;
 
         [SettingPropertyInteger("Cart Speed Penalty Percent", 0, 50, "0", HintText = "how much slower your column moves while a cart is hitched - one cart or many, the column keeps the carts' pace (many pack animals still slow a riding column as a baggage train); 0 = no slowdown", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public int CartSpeedPenaltyPercent { get; set; } = 10;
 
         [SettingPropertyBool("Pack Saddle Enabled", HintText = "transport saddles: a town tanner makes a pack saddle; on a pack animal (not pulling a cart) it adds Pack Saddle Extra Kg and carries its own weight - without such an animal it is just baggage; it is no riding saddle (off = pack saddles give nothing)", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public bool PackSaddleEnabled { get; set; } = true;
 
         [SettingPropertyInteger("Pack Saddle Extra Kg", 0, 300, "0", HintText = "extra kilograms a pack animal carries with a pack saddle", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public int PackSaddleExtraKg { get; set; } = 50;
 
         [SettingPropertyBool("Camp Walk Enabled", HintText = "'Walk through the camp' in your camp menu: walk your own camp on the spot - tents by the number of your men (one per Camp Walk Men Per Tent, a leader's tent, an officers' tent from 60 men), fires with your soldiers sitting round them, your horses and carts; in an army the camp is the whole army's; no fighting, campaign time stands still; hold Tab to go back - Esc does not leave the camp (off = no option)", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public bool CampWalkEnabled { get; set; } = true;
 
         [SettingPropertyInteger("Camp Walk Max Men", 0, 100, "0", HintText = "at most this many of your soldiers are shown in the camp scene (for smooth play); the tents still follow your whole party", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public int CampWalkMaxMen { get; set; } = 40;
 
         [SettingPropertyInteger("Camp Walk Men Per Tent", 2, 20, "0", HintText = "men per soldiers' tent in the camp scene; fewer men than this sleep on bedrolls round the fire", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public int CampWalkMenPerTent { get; set; } = 6;
 
         [SettingPropertyBool("Camp Walk Dry Ground", HintText = "camp scene on dry, level ground: tents, fires, bedrolls and sleepers are not put in water or shallow mud (water checked around each spot and at the corners of the larger tents) or on steep ground; if the middle of the walk scene is wet (swamp, shore), your camp walk is moved to the driest spot inside the walk area - on dry hilly maps the camp stays where it was (off = as before: water checked only at one point, the camp stays at the middle of the scene)", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public bool CampWalkDryGround { get; set; } = true;
 
         [SettingPropertyBool("Camp Sleep In Tents", HintText = "at night in the camp walk your men sleep inside the soldiers' tents (on the bedrolls, up to two per tent) and one man keeps watch at each fire; the rest of the column is out of sight in the tents; by day the men lie about beside the tents as before (off = as before: half the men round the fires and the rest beside the tents sleep on the bare ground)", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public bool CampSleepInTents { get; set; } = true;
 
         [SettingPropertyBool("Camp Sutlers Row", HintText = "'Visit the sutlers' row' in your camp menu - only in a big camp (your party or the whole army with at least Sutler Row Min Men): barber-surgeons tend your wounded for a fee, an ale tent with dice and a minstrel lifts your men's morale once a day, and the sutlers sell food, ale, wine, tools, arrows and bolts brought from the nearest friendly town's market at its prices plus their cut (and buy from you for less). What they sell leaves that town's market; what you pay goes to that town and a nearby village (off = no option)", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public bool CampSutlersRow { get; set; } = true;
 
         [SettingPropertyInteger("Sutler Row Min Men", 1, 5000, "0", HintText = "men in the camp (your party, or the army's leader and all attached parties) before sutlers follow it", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public int SutlerRowMinMen { get; set; } = 150;
 
         [SettingPropertyInteger("Sutler Row Men Per Stall", 10, 1000, "0", HintText = "one sutler's stall per this many men in the camp (150 men - 1 stall, 400 - 4, 1000 - 10)", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public int SutlerRowMenPerStall { get; set; } = 100;
 
         [SettingPropertyInteger("Sutler Row Max Stalls", 1, 50, "0", HintText = "at most this many stalls in one camp", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public int SutlerRowMaxStalls { get; set; } = 12;
 
         [SettingPropertyInteger("Sutler Row Markup Percent", 0, 100, "0", HintText = "the sutlers' cut for cartage: they sell at the town's price plus this share and buy at the town's price less it", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public int SutlerRowMarkupPercent { get; set; } = 30;
 
         [SettingPropertyInteger("Sutler Row Stock Per Stall", 1, 100, "0", HintText = "pieces of each kind of goods one stall brings from town each day", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public int SutlerRowStockPerStall { get; set; } = 5;
 
         [SettingPropertyInteger("Sutler Row Cash Per Stall", 0, 100000, "0", HintText = "denars one stall has in hand to buy goods from you (taken from the supplying town's purse)", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public int SutlerRowCashPerStall { get; set; } = 1500;
 
         [SettingPropertyInteger("Sutler Surgeon Per Stall", 0, 100, "0", HintText = "wounded soldiers the barber-surgeons of one stall can tend in a day (they return to duty at once)", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public int SutlerSurgeonPerStall { get; set; } = 8;
 
         [SettingPropertyInteger("Sutler Surgeon Fee", 0, 1000, "0", HintText = "fee per tended man, times (his tier + 1): a tier 1 recruit 30, a tier 3 soldier 60, a tier 5 veteran 90", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public int SutlerSurgeonFee { get; set; } = 15;
 
         [SettingPropertyInteger("Sutler Revel Per Man", 0, 50, "0", HintText = "denars a man for a round of ale, dice and a minstrel for your party (once a day)", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public int SutlerRevelPerMan { get; set; } = 2;
 
         [SettingPropertyInteger("Sutler Revel Morale", 0, 50, "0", HintText = "morale your party gains from the revel; it fades by itself over the following days", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public int SutlerRevelMorale { get; set; } = 6;
 
         [SettingPropertyInteger("Sutler Revel Morale Cap", 0, 100, "0", HintText = "revels lift your party's morale from recent events to at most this much - another revel while the men are still merry adds only what is missing (and costs only that share)", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public int SutlerRevelMoraleCap { get; set; } = 10;
 
         [SettingPropertyInteger("Sutler Armourer Per Stall", 0, 100, "0", HintText = "worn pieces of your men's kit the field armourers of one stall mend in a day (town smiths' rate plus the sutlers' cut; with Smith Mend From Market also the materials, taken from that town's market)", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public int SutlerArmourerPerStall { get; set; } = 6;
 
         [SettingPropertyBool("Sutler Row Clothing", HintText = "in the sutlers' row you can clothe your own men: leather, felt and linen from the market of the town the sutlers trade with, at its prices plus the sutlers' cut, for the whole pieces your men have worn out - paid from your purse, the men's purse is spared and they need not buy them in the next town. Up to Sutler Row Stock Per Stall pieces of each a day per stall. Needs Army Clothing Enabled", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public bool SutlerRowClothing { get; set; } = true;
 
         [SettingPropertyBool("Sutler Laundry", HintText = "in the sutlers' row you can hire the washerwomen: for Sutler Laundry Days days your party wears out its clothes, shoes and linen more slowly (by Sutler Laundry Cut Percent) - washing and darning make them last. They cost a washerwoman's day wage (two thirds of Workshop Wage Per Day) per washerwoman per day, one per Sutler Laundry Men Per Washer men; the money goes to the town and the village like every service of the row. Needs Army Clothing Enabled", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public bool SutlerLaundry { get; set; } = true;
 
         [SettingPropertyInteger("Sutler Laundry Cut Percent", 0, 75, "0", HintText = "how much less clothing your party wears out while the washerwomen work (0 to 75%)", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public int SutlerLaundryCutPercent { get; set; } = 25;
 
         [SettingPropertyInteger("Sutler Laundry Days", 1, 28, "0", HintText = "how many days the hired washerwomen work for your party (1 to 28)", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public int SutlerLaundryDays { get; set; } = 7;
 
         [SettingPropertyInteger("Sutler Laundry Men Per Washer", 5, 100, "0", HintText = "men of your party one washerwoman keeps in clean, darned clothes (5 to 100)", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public int SutlerLaundryMenPerWasher { get; set; } = 20;
 
         [SettingPropertyBool("Camp Interrogation", HintText = "'Question the prisoners' in your camp menu: outlaws you hold captive can tell you where their lair is - their own band's den if you broke the band lately, otherwise the nearest lair of their kind within a few days' ride; the lair (with Interrogation Area Only: the area to search) is marked on your map. Talk them round (your persuasion: Charm and the perks that help persuasion; a wounded man or one long in chains breaks sooner, veterans and chiefs hold out) or put them to the question - far more likely to talk (Roguery and Scarface help), but a man may die under it (Forgivable Grievances spares some): torture costs you Mercy, a death more, merciful companions in your party think less of you and the tale gets about the inns. Outlaws of each kind (and each chief) once a day for each. Off = no option", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public bool CampInterrogation { get; set; } = true;
 
         [SettingPropertyBool("Interrogation Area Only", HintText = "With Camp Interrogation: a captive who talks only tells you roughly where the lair lies - which way and how far from the nearest town, castle or village. A chief or a man of the band itself gives the distance in km, others only say half a day's or a day's ride. The area is marked on your map for Hideout Flag Days days (with Hideout Flag Enabled); the lair itself you must find by scouting - as with a lair heard of in an inn (Hideout Rumour Reveals), you spot it as in the game when you come near. Off = the captive shows you the exact lair, as before", RequireRestart = false)]
-        [SettingPropertyGroup("Camp and baggage (night 20/21.10)")]
+        [SettingPropertyGroup("Camp and baggage")]
         public bool InterrogationAreaOnly { get; set; } = true;
 
         [SettingPropertyBool("Notice Board", HintText = "'Read the notice board' in every town: everyone with work for you - the townsfolk, the lords in town and those of the town lord's house who are away, and the notables of the town's villages - with what they want, what they pay (the same sum they will name in the conversation), who pays and whether he can, how long the offer stays up and where to find them. From a notice you can go and see the person in town, talk to them at once, or mark them on the map. Off = no board, and no bounties from the watch or the headmen either", RequireRestart = false)]
@@ -13431,123 +13431,123 @@ namespace Armoury
         public int FriendlyFireSiegeRangedPercent { get; set; } = 50;
 
         [SettingPropertyBool("AI Strength Counts Gear", HintText = "When lords weigh a fight - whether to attack, flee or join a battle, whether to lead or join an army, whether to march to a relief, how strong a realm is in war and peace - a party counts only as strong as the kit its stores hold for its men, measured like the garrison threshold. A party whose stores are empty counts as a band of peasants in tunics with clubs. The same rule for every lord's party, yours and your clan's, and for garrisons that fight only with their stores; bandits, caravans, villagers, militia and the dead count as before. Off = strength by troop tier only", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool AiStrengthCountsGear { get; set; } = true;
 
         [SettingPropertyBool("AI Autobattle Counts Gear", HintText = "Auto-resolved battles count kit the same way as AI Strength Counts Gear: a blow struck by an ill-armed man lands softer and a blow taken by him lands harder, so a fight ends the way it was judged. Works only with AI Strength Counts Gear. Off = auto-resolved blows by troop tier only, as before", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool AiAutobattleCountsGear { get; set; } = true;
 
         [SettingPropertyInteger("AI Strength Full Kit Percent", 1, 100, "0", HintText = "share of its men's template slots a party's stores must fill for it to count at full strength (the same 75% as the garrison threshold); below it the party's strength falls in a straight line towards that of unarmed men", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public int AiStrengthFullKitPercent { get; set; } = 75;
 
         [SettingPropertyBool("AI Arms Before Battle", HintText = "A lord whose stores hold kit for fewer than AI Arms Below Percent of his men's slots arms them first: he rides to the nearest friendly town within AI Arms Trip Max Days and buys kit there with his own gold, as lords already do in towns. Until his stores reach AI Arms Ready Percent he attacks no lord, besieges and raids nothing, does not march to relieve another clan's fortress, neither leads nor joins an army, and refuses your summons. A lord who cannot arm his men within AI Arms Wait Max Days (no gold, no town in reach, or shelves that sell him nothing) goes back to war with what they carry - his strength is still judged by their kit - until he can pay for kit again. He still defends his own clan's fiefs and still flees. Your clan's parties follow the same rule. Off = lords go to war with whatever their men carry", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool AiArmsBeforeBattle { get; set; } = true;
 
         [SettingPropertyInteger("AI Arms Below Percent", 0, 100, "0", HintText = "a lord's party counts as unarmed when its stores fill less than this share of its men's template slots", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public int AiArmsBelowPercent { get; set; } = 50;
 
         [SettingPropertyInteger("AI Arms Ready Percent", 0, 100, "0", HintText = "an unarmed lord's party counts as armed again from this share of its men's template slots", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public int AiArmsReadyPercent { get; set; } = 60;
 
         [SettingPropertyBool("AI Arms Counts Body Armour", HintText = "A lord's party also counts as unarmed while fewer than AI Arms Below Percent of its men who should wear body armour have one in its stores, and counts as armed again from AI Arms Ready Percent; such a lord rides to a town and buys body armour first, as for missing kit. Off = only the share of filled template slots counts", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool AiArmsCountsBodyArmour { get; set; } = true;
 
         [SettingPropertyInteger("AI Arms Trip Max Days", 1, 14, "0", HintText = "the farthest friendly town, in days of march, an unarmed lord rides to for kit", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public int AiArmsTripMaxDays { get; set; } = 3;
 
         [SettingPropertyInteger("AI Arms Trip Cooldown Days", 0, 30, "0", HintText = "a town where an unarmed lord found nothing that armed his men (empty shelves or no gold) is not chosen by him again for this many days", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public int AiArmsTripCooldownDays { get; set; } = 3;
 
         [SettingPropertyInteger("AI Arms Wait Max Days", 1, 60, "0", HintText = "the most days an unarmed lord holds back from war while he tries to arm his men; after that he fights with what they carry until he can pay for kit again", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public int AiArmsWaitMaxDays { get; set; } = 12;
 
         [SettingPropertyBool("AI Arms Block Bandit Attacks", HintText = "unarmed lords leave bandits alone as well. Off = they may still attack bandits when their strength, kit counted, is enough", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool AiArmsBlockBanditAttacks { get; set; } = false;
 
         [SettingPropertyBool("AI Attack Counts Allies", HintText = "the AI lord counts everyone who would stand in the fight before he attacks: his target with every field party near it that would join on its side, allied realms included (the game itself counts only the target's own realm), against himself with every friendly party near the target, and attacks on sight or rides after a party only with an edge of AI Attack Edge Percent. Sieges, raids, fights over a settlement, defending his clan's own fief and guarding a threatened lord are left as they were. Off = the game's own count", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool AiAttackOdds { get; set; } = true;
 
         [SettingPropertyInteger("AI Attack Edge Percent", 100, 300, "0", HintText = "how much stronger an AI lord's side must be than the target's side, allies counted, before he attacks (130 = about a third stronger; 100 = any edge at all). Bandits and fleeing enemies are attacked from 100. Only with AI Attack Counts Allies", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public int AiAttackEdgePercent { get; set; } = 130;
 
         [SettingPropertyBool("Army Member Sees Own Strength", HintText = "An AI lord riding to join his army, before he reaches its leader, judges an enemy on his road by his own strength and the friends close to him (the leader and the parties with him count only within about two encounter radii), not by the whole army far away, and flees from a stronger enemy as the game would; his order to join the army stays, and he rides on when the road is clear. Off = the game's own rule: such a lord does not see any enemy weaker than his whole army", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool ArmyMemberSeesOwnStrength { get; set; } = true;
 
         [SettingPropertyBool("Lords Avoid Stronger On Road", HintText = "An AI lord on his way somewhere (to a settlement, to defend one or to escort a friend), outside an army or leading one, watches the road as far as he can see (shorter at night, as the game sees) and not only the short distance the game looks at: a clearly stronger enemy ahead of him, or coming at him and able to catch him, with the friends close to each side counted, makes him turn away early as the game would flee - a faster lord rides around the enemy and back to his road, a slower one draws back or makes for a friendly party or fortress on his way. His goal stays, and he rides on when the road is clear. Pacts of your clan still count. Off = he sees enemies only when they are almost upon him", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool LordsAvoidStrongerOnRoad { get; set; } = true;
 
         [SettingPropertyBool("Tasked Lords Avoid Small Edge", HintText = "An AI lord with a task - defending or relieving a settlement, escorting a friend, riding to join his army, gathering his army or riding to a settlement - does not turn aside to attack an enemy on his way unless his side, friends close by counted, is at least twice as strong as the enemy's side (or AI Attack Edge Percent, if higher); an enemy at his goal or on his road is judged as before. Also every AI lord remembers a defeat: a commander - you or any lord - who won a field battle in which the losers lost at least three times as many men as he did (more if he had more men at the start) is attacked only with a larger edge (x1.7 for three times the losses, up to x3, fading over 30 days; an enemy weaker than a quarter of the attacker's side may always be attacked). Off = as before", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool TaskedLordsAvoidSmallEdge { get; set; } = true;
 
         [SettingPropertyBool("Relief Waits When Outmatched", HintText = "An AI lord riding alone (or with his army) to relieve a besieged fortress or a raided village does not ride into a clearly stronger besieger (the besiegers and their friends close by are more than about a third stronger than the relief on the spot; the garrison counts only when it would sally out): he waits beyond the besieger's sight until enough friends have gathered there or the siege ends, may flee from the besieger like from any enemy, and does not attack enemies standing by the siege camp. Pacts of your clan still count. Off = the game's own rule: he rides up to the camp and waits beside it alone, and never flees from the besieger", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool ReliefWaitsWhenOutmatched { get; set; } = true;
 
         [SettingPropertyBool("New Lord Party Armed Men Only", HintText = "When a lord takes the field again with a new party (after captivity, ransom or a lost battle) and his clan's warband would come from the free hands of his villages, he calls up only the men he can arm: their kit is priced at the nearest friendly town within AI Arms Trip Max Days and paid from his gold above his reserve (and, with New Lord Party Kit Loan, by an Iron Bank loan up to his house's credit limit) - first one weapon for every man, then the rest of the kit as far as the money goes. Every man who gets a weapon comes; men who would get no weapon come only up to Unarmed Men Allowed (%) of the party, the rest stay at home in their villages. He rides to that town and buys the kit off the shelf as lords already do, weapons first. Your clan, the Night's Watch and the dead are untouched. Off = he takes the full warband even with no kit for them", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool NewLordPartyArmedMenOnly { get; set; } = true;
 
         [SettingPropertyBool("New Lord Party Kit Loan", HintText = "With New Lord Party Armed Men Only: when the lord's own gold is short, he borrows the rest of the price of his new men's kit from the Iron Bank when he reaches the town - a real loan with the Bank's interest and fee, repaid under the debt ladder like any other, and only up to the limit the Bank gives his house (nothing while his house is behind on instalments or seized, its crown owes the Bank, or the Bank's vaults are low). Off = he arms, and calls up, only as many men as his own gold pays for", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool NewLordPartyKitLoan { get; set; } = true;
 
         [SettingPropertyBool("Unarmed Men Sent Home", HintText = "A lord's party still counted as unarmed (AI Arms Below Percent) that cannot arm its men - no gold for kit, no friendly town within reach, or shelves that sold it nothing - for Unarmed Men Sent Home Days sends home men who have no weapon at all - only as many as are above Unarmed Men Allowed (%) of the party (with Unarmed Cap All Lord Parties also any other lord's party whose men without a weapon above that share do not grow fewer for that many days). With Unarmed Cap All Lord Parties, a lord who cannot pay for full kit but can pay for a first weapon for those men rides to a town to buy them instead. A man counts as armed when the party's stores hold a weapon he can use; a man without armour but with a weapon stays. They go back to the villages they came from: nobody vanishes and nobody appears. Parties in an army, a battle or a siege, at sea, of your clan, of the Night's Watch and of the dead keep their men. Off = such lords keep marching with men in tunics and clubs", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool UnarmedMenSentHome { get; set; } = true;
 
         [SettingPropertyInteger("Unarmed Men Sent Home Days", 1, 30, "0", HintText = "days an unarmed lord who cannot arm his men keeps them before he sends home the men without a weapon above Unarmed Men Allowed (%)", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public int UnarmedMenSentHomeDays { get; set; } = 3;
 
         [SettingPropertyFloatingInteger("Unarmed Men Allowed (%)", 0.00f, 50.00f, "0", HintText = "A lord may keep men without any weapon up to this share of his party; men lacking armour but carrying a weapon are not counted as unarmed", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public float UnarmedMenAllowedPercent { get; set; } = 10f;
 
         [SettingPropertyBool("Unarmed Cap All Lord Parties", HintText = "Unarmed Men Allowed (%) holds for every AI lord's party, not only for parties counted as unarmed (AI Arms Below Percent): a well-armoured party whose men without any weapon exceed that share buys a first weapon for the excess before armour at its next town, and when it can pay for those weapons it rides to the nearest friendly town within AI Arms Trip Max Days to buy them (at most once per Unarmed Men Sent Home Days). If the excess does not grow smaller for Unarmed Men Sent Home Days, it sends the excess home (with Unarmed Men Sent Home), whatever its gold. Parties in an army, of your clan, of the Night's Watch and of the dead are untouched. Off = only parties counted as unarmed that cannot arm their men send anyone home", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool UnarmedCapAllLordParties { get; set; } = true;
 
         [SettingPropertyBool("Lords Avoid Danger", HintText = "An AI lord's party that is too weak for the enemies around it - an enemy lord, army, bandit band or your party within about a day's ride is stronger - stops seeking battle: it attacks no one but bandits, besieges and raids nothing, and does not chase other parties. A ruler, an heir, the head of any house and the famous lords - members of the great houses of the books (Stark, Lannister, Tully, Arryn, Tyrell, Baratheon, Greyjoy, Martell, Targaryen) or of their realm's ruling house, and the book characters who became lords (Jaime, Tyrion and the rest) - also count as too weak while their healthy men fill less of the party than the share the game asks of a lord called to an army (60%); such men should ride inside an army or with an escort. The weak lord joins a nearby army of his realm (with Lords Join Near Army), rides with a stronger friendly lord, or goes to the nearest safe fortress of his house or realm within AI Arms Trip Max Days and waits there behind the walls until his party is strong again (with Lord Escort From Garrison he takes men from his own garrison). A lord who is only short of men, with no stronger enemy near, goes only to a castle of his own house or to a town of his realm, where the game recruits for him, and with neither close by he recruits along his way. He still defends his own house's fiefs and still helps relieve his realm's besieged fortresses. After AI Arms Wait Max Days he goes back to war with what he has. Your clan, the Night's Watch, mercenaries and the dead are untouched. Off = lords ride wherever the game sends them, whatever their strength", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool LordsAvoidDanger { get; set; } = true;
 
         [SettingPropertyBool("Lord Escort From Garrison", HintText = "With Lords Avoid Danger: a weak lord inside a town or castle of his own house takes men from its garrison until his healthy men fill 60% of his party - real men with their own kit, the garrison never drops below the game's own minimum (75 in a castle, 125 in a town), and nothing is taken while the fortress is besieged or an enemy lord is near. Off = he waits for recruits instead", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool LordEscortFromGarrison { get; set; } = true;
 
         [SettingPropertyBool("Lords Join Near Army", HintText = "With Lords Avoid Danger: a weak lord joins an army of his own realm whose leader is within about a day's ride, if he has food for the march and the army's leader has the influence the game charges for calling him; a ruler never joins another lord's army. Off = he rides with a stronger lord or goes to a fortress instead", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool LordsJoinNearArmy { get; set; } = true;
 
         [SettingPropertyBool("Lords Defend Threatened Lord", HintText = "When an enemy stronger than an AI lord comes for him - you, an enemy lord or an army - the lords of his realm who can reach him within a short march (Dr Max March Hours) and see him in danger stand by him instead of scattering: if together they are at least as strong as the attacker and his friends close by, they turn on the attacker together, and the threatened lord rides to the nearest of them rather than running off alone. The ruler, heirs, heads of houses, the famous lords and army leaders are looked after from farther away. If even all of them together are weaker, they keep away as before. Your clan is untouched. Off = every party decides on its own, as the game does", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool LordsDefendThreatenedLord { get; set; } = true;
 
         [SettingPropertyBool("No Lone Lords In Enemy Land", HintText = "Kings and Clan Leaders Never Ride Alone - a ruler, heir or clan leader without an army stays out of enemy land: he does not raid, besiege alone, patrol around enemy places, relieve another house's fief across the border or chase an enemy deep in enemy land without a clear edge (about a third stronger with the friends close by); he gathers or joins an army instead (gathering is preferred), and alone deep in enemy land he rides back to the nearest safe fortress of his house or realm. Your clan is untouched. Off = such lords ride wherever the game sends them", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool NoLoneLordsInEnemyLand596 { get; set; } = true;
 
         [SettingPropertyBool("Escort After Army Dispersed", HintText = "With an army broken up deep in enemy land or on the border, the nearest lords - those who were in it, the leader's house and, for a king, the lords of his realm - escort the ruler, heir or clan leader who led it until they are about a third stronger than the enemy around, and he rides home with them; the escort ends on his own land, in a friendly fortress or after AI Arms Wait Max Days. Off = he rides home alone", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool EscortAfterArmyDispersed596 { get; set; } = true;
 
         [SettingPropertyBool("Bannermen Call To Lord", HintText = "Bannermen Rally to Their Lord - a king, heir or clan leader who meets a stronger enemy alone (you count like any enemy) summons his nearest bannermen within a day's ride - a king the lords of his realm, an heir or clan leader his own house first: they drop what they are doing and ride to him (an army comes as a whole), while he rides towards them or to the nearest fortress of his realm, away from the enemy. Only when together they are about a third stronger than the enemy do they attack, and when the game lets him, he forms an army from them. The call ends when the enemy is out of sight for 6 hours, he is behind walls or in an army, or after 3 days. Also: a ruler or heir never rides out to defend another lord, a clan leader defends another house's lord only when the others are strong enough without him, and against you the defenders want a third more strength. Your clan is untouched. Off = he runs on his own, as before", RequireRestart = false)]
-        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        [SettingPropertyGroup("AI readiness before battle")]
         public bool BannermenCallToLord597 { get; set; } = true;
 
         [SettingPropertyBool("Player Arms As Firm", HintText = "your workshop's weapon and armour lines that take iron, wood or hides work as a real business, by the same rule as a notable's: the shop buys the iron, wood, leather and linen from the town's market out of its till, pays its hands, and the town buys each finished piece - the profit stays in the till and is paid out to you as workshop income. Lines with no input stay idle. Off = as before: the game makes those weapons from the town's iron for free and your workshop earns nothing on them", RequireRestart = false)]
@@ -13643,15 +13643,15 @@ namespace Armoury
         public int SmithXpPerStaminaTier { get; set; } = 7;
 
         [SettingPropertyBool("Works Paid Since Buy", HintText = "Your village works' income in the clan screen (Finance box, gold tooltip, Fiefs tab) is averaged over the days since you paid for the works when that is shorter than the last 28 days, and a total below 1 a day is shown as 1 instead of 0. Display only - the coin still comes when the district's carts return. Off = always averaged over the days of history kept (at least 7), rounded to even", RequireRestart = false)]
-        [SettingPropertyGroup("Small fixes (31.10)")]
+        [SettingPropertyGroup("Small fixes")]
         public bool WorksPaidSinceBuy { get; set; } = true;
 
         [SettingPropertyBool("Works Tab Yearly Return", HintText = "The Fiefs tab also shows what your village works should pay you in a year (the average a day so far times the days of the year) and that as a share of what you put in. Display only. Off = no such line", RequireRestart = false)]
-        [SettingPropertyGroup("Small fixes (31.10)")]
+        [SettingPropertyGroup("Small fixes")]
         public bool WorksTabYearlyReturn { get; set; } = true;
 
         [SettingPropertyBool("A17 Night Raider Block All Ks", HintText = "While the start calibration (KS) is applied, the Night Raider governor perk (War Sails) adds no fish from nothing to any village - also in lands the calibration handed back to the game's own economy. Fish only come from fishermen's hands. Off = the perk still adds its fish in those lands", RequireRestart = false)]
-        [SettingPropertyGroup("Small fixes (31.10)")]
+        [SettingPropertyGroup("Small fixes")]
         public bool A17NightRaiderBlockAllKs { get; set; } = true;
 
         [SettingPropertyBool("Price Band By Carriage", HintText = "A trade good (not food) costs in any town between 1/k and k times its normal price, where k is what a merchant needs to carry it from the cheapest market to the dearest: his margin times the cost of the haul by cart against the price of a kilogram. Light, precious goods (velvet, jewelry, spice, fur) then differ between towns about 2-4 times at most, bulky cheap goods (salt, timber, clay, stone) keep the game's own range of 0.1-10. Food keeps the game's range (it spoils and is priced by local plenty or famine), and so do animals - horses, cattle, sheep, pigs and poultry walk to market on their own feet. Only prices change, for you and the AI alike - no coin is made or lost. Off = the game's range 0.1-10 for every trade good, as before", RequireRestart = false)]

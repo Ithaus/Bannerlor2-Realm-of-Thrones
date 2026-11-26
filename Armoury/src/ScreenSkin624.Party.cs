@@ -280,7 +280,7 @@ namespace Armoury
                     {
                         var b = c.Own(bw);
                         if (b != null) { Scr624Ctx.Ink(b, Ink624.Text); NoHalo624(b); if (b.TextHorizontalAlignment != TextHorizontalAlignment.Center) b.TextHorizontalAlignment = TextHorizontalAlignment.Center; }
-                        c.InsertBgSibling(w, side == 0 ? "party_cart_l" : "party_cart_r", "cartouche", 4f);
+                        c.InsertBgSibling(w, side == 0 ? "party_cart_l" : "party_cart_r", CartArt624(c), 4f);
                         break;
                     }
                 case "Inventory.Tuple.Extension.StockButton":   // Upgrade / Recruit (TYLKO te przyciski panelu - wiersze nie sa w tym przegladzie)
@@ -549,7 +549,7 @@ namespace Armoury
             if (info != null)
             {
                 // 624z: kartusz 16 j. poza ListPanel (bylo 10 - poziom "29" wchodzil na dolna krawedz owalu); napisy bez czarnej poswiaty gry
-                c.InsertBgSibling(info, "party_char_cart", "cartouche", 16f);
+                c.InsertBgSibling(info, "party_char_cart", CartArt624(c), 16f);
                 c.InkPass(info);
                 NoHaloOurs624(c, info);
             }

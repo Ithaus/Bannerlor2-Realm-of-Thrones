@@ -789,7 +789,10 @@ namespace Armoury
                 var w = _rpTmp[i];
                 if (i > 0 && !w.IsVisible) continue;   // schowane poddrzewo - jego portrety nie sa widoczne
                 if (ReferenceEquals(w, _toggle)) continue;   // pasek miniatur ma wlasna widocznosc (StripVisibility)
-                if (w.Id == "CharacterList" || w.Id == "PartyList")
+                // 299r2 (kryt-r1 E15, zdjecia karta5-*-port_menu / castle_dungeon: pusty pergamin 960x145 z samym "+"): w prefabie gry Id "CharacterList"
+                // i "PartyList" maja DWA widzety - ContainerPageControlWidget (strony, z widocznymi dziecmi-strzalkami) i w nim ListPanel z portretami.
+                // Dotad liczyl sie pierwszy (strzalki = "jest portret") - panel nigdy nie znikal. Teraz tylko ListPanel; kontener - schodzimy nizej.
+                if ((w.Id == "CharacterList" || w.Id == "PartyList") && w is ListPanel)
                 {
                     found = true;
                     for (int k = 0; k < w.ChildCount; k++) { var c = w.GetChild(k); if (c != null && c.IsVisible) { any = true; break; } }
