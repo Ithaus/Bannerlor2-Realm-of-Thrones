@@ -9,7 +9,7 @@
 # panelu nie byl powiekszany (skarga Jeffa: "brzydkie piksele/plamy" pergaminu = mala tekstura rozciagnieta). Lewy 1240 px (nawigacja ok. 620 j.),
 # srodek 944 px (MapBarSkin623.CW = 472 j.), prawy 1440 px (liczby ok. 712 j.); wysokosci jak wzor (62 / 86 / 100 j.).
 # Ikony: B4 i B2 - mosiezne ikony stylu 9 (jak na makietach). C1 - nawigacja i przycisk zbiorki w mosiadzu (stoja w gniazdach z zelaza), a ikony
-# liczb (info_*), bieg czasu (speed_*) i strzalka rozwijania stoja na pergaminie - ciemny atrament z jasnym brzegiem (makieta C1, tryb 'ink').
+# liczb (info_*) i strzalka rozwijania stoja na pergaminie - ciemny atrament z jasnym brzegiem (makieta C1, tryb 'ink'); bieg czasu (speed_*) od 299r4 mosiadz.
 # Napisy C1: liczby i data ciemnym atramentem (manifest colours.text), przyciski Army/Fleet/Ledger/Camp z zelaza z jasnym napisem.
 # Uruchom z korzenia repo: python -I tools/stylB/pasek_rodzina.py [6 7 8] [--podglad <zdjecie 4K stylu 6> <katalog>]
 import os, sys, math, json, copy
@@ -587,10 +587,7 @@ def build(style):
             I[k] = dial(style, w, full=True)
         elif style == 6 and (k.startswith('info_') or k == 'extend_arrow'):
             I[k] = ink_icon(cut9(m9, at9, k), 'normal')
-        elif style == 6 and k.startswith('speed_'):
-            parts = k.split('_')
-            lv = {'hover': 'hover', 'selected': 'selected'}.get(parts[-1], 'soft')
-            I[k] = ink_icon(cut9(m9, at9, k), lv)
+        # 299r4 (kryt-r3 R3-22): bieg czasu stylu 6 w mosiadzu stylu 9 (bylo: atrament 'soft' - szare znaki 14 px); aktywny = jasny mosiadz
         else:
             I[k] = cut9(m9, at9, k)   # ikony nawigacji, ikony ogolne, slonce, zbiorka, rozeta - mosiadz stylu 9 (jak makiety)
     return m9, I

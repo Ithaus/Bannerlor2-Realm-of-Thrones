@@ -121,6 +121,10 @@ namespace Armoury
     /// przygaszone do 50%. Postfiksy na SettlementNameplateWidget.UpdateNameplateTransparencyAndBrightness i PartyNameplateWidget.OnLateUpdate - po wyliczeniu
     /// alfy gry ograniczamy ja z gory (min); gra w nastepnej klatce liczy od tej wartosci, po zdjeciu ograniczenia tabliczka wraca plynnie jak u gry.
     /// Prostokaty UI co 0,25 s (uklad poprzedniej klatki). Off (inny styl paska, poziom warstwy globalnej Off) - bez ograniczen.
+    /// 299r4 (kryt-r3 R3-20: "Armed Caravan of Gilwo...", "WI..." uciete krawedzia karty i nakladki): prostokat tabliczki = suma widocznych dzieci (napis
+    /// oddzialu wystaje poza widzet tabliczki - dotad liczyla sie sama ikona), prostokaty UI takze z warstwy globalnej paska mapy (dol ekranu) i z warstw
+    /// na mapie bez oprawy (pergamin karty liczony od widzetu o rozmiarze karty); przy otwartej karcie (menu albo karta stylu 5 na srodku) pozostale
+    /// tabliczki przygaszone do 30% (bylo 50%).
     /// </summary>
     internal static class NameplateDim
     {
@@ -153,7 +157,7 @@ namespace Armoury
             var ms = MapScreen.Instance;
             if (ms == null || !ReferenceEquals(TaleWorlds.ScreenSystem.ScreenManager.TopScreen, ms)) return;
             _on = true;
-            _card = ms.IsInMenu;
+            _card = ms.IsInMenu || Card5.IsOpen;   // 299r4 (R3-20): takze karta stylu 5 na srodku
             foreach (var l in ms.Layers)
             {
                 var gl = l as GauntletLayer;
@@ -161,6 +165,9 @@ namespace Armoury
                 Collect(gl.UIContext.Root, 0, gl.UIContext.Scale > 0.01f ? gl.UIContext.Scale : 1f);
                 if (_rects.Count > 200) break;
             }
+            // 299r4 (R3-20): pasek mapy jest warstwa globalna (poza ms.Layers) - jego panele tez tna tabliczki przy dolnym brzegu
+            var bar = MapBarSkin623.BarRoot299;
+            if (bar != null && bar.IsVisible && _rects.Count <= 200) Collect(bar, 0, bar.Context != null && bar.Context.Scale > 0.01f ? bar.Context.Scale : 1f);
         }
 
         private static void Collect(Widget w, int depth, float sc)
@@ -191,7 +198,8 @@ namespace Armoury
                 if (!_on || !w.IsVisible) { Release(w); return; }
                 float x, y, r, b;
                 if (!GlobalSkin299.RectOf(w, out x, out y, out r, out b)) return;
-                float cap = _card ? 0.5f : 1f;
+                Union(w, 0, ref x, ref y, ref r, ref b);   // 299r4 (R3-20): napis oddzialu poza widzetem tabliczki
+                float cap = _card ? 0.3f : 1f;
                 for (int i = 0; i < _rects.Count; i++)
                 {
                     var q = _rects[i];
@@ -212,6 +220,23 @@ namespace Armoury
                 _st++;
                 if (_st <= 3) Log.Error("NameplateDim.Post (potkniecie " + _st + ")", e);
                 if (_st >= 20) _ok = false;
+            }
+        }
+
+        /// <summary>299r4 (R3-20): prostokat tabliczki powiekszony o widoczne dzieci (do 4 poziomow; dzieci o zerowym rozmiarze pominiete).</summary>
+        private static void Union(Widget w, int depth, ref float x, ref float y, ref float r, ref float b)
+        {
+            if (depth > 4) return;
+            for (int i = 0; i < w.ChildCount; i++)
+            {
+                var c = w.GetChild(i);
+                if (c == null || !c.IsVisible) continue;
+                float cx, cy, cr, cb;
+                if (GlobalSkin299.RectOf(c, out cx, out cy, out cr, out cb) && cr - cx > 0.5f && cb - cy > 0.5f)
+                {
+                    if (cx < x) x = cx; if (cy < y) y = cy; if (cr > r) r = cr; if (cb > b) b = cb;
+                }
+                Union(c, depth + 1, ref x, ref y, ref r, ref b);
             }
         }
 

@@ -55393,3 +55393,14 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **gora623p-spotkanie:** CrashScribe krotko wstrzymany (CsHoldShort299/CsFreeShort299) od zobaczenia nakladki spotkania do konca pary -off, najwyzej 20 s; wstrzymanie widokow 299 nietkniete.
 - **Misje widokow (arena, karczma):** EndMission ponownie co 10 s (najwyzej 3 razy), gdy misja nie wyszla; limit misji widoku 80 s (bylo 110 s).
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+## 299r4-mapa-nakladki (R3-17..R3-23)
+
+- **R3-17 dymki:** postfiks TooltipWidget.UpdatePosition (TipPlace299 w ParchTip623.cs, wpiety z ParchGameTip623.Install): kotwica = kursor przy pokazaniu, dymek 12 px od niej, odbicie od brzegow (12 px), dymek nigdy na karcie (Card5 - warstwa ArmCard5, karta menu - MapMenuView): 12 px na prawo od karty (brak miejsca - na lewo / pod / nad), w pionie przy wierszu kursora; min. 300 j. szerokosci (lancuch ramki CoverChildren). Klucz ParchmentTooltip623.
+- **R3-18 gorna nakladka (styl B):** gorny pas osady i pasek miniatur 16 j. nizej (MarginTop z zapisem) - glowy notabli w calosci; ramka portretu: mosiadz 4 px PNG (2 px 1080p) - Gora623/6 portrait_slot + atlas, gora.py t=6; zmiany dzienne min. 20 j.; podpisy portretow ciete wedlug zmierzonej szerokosci napisu (Font.GetWordWidth); cien pod panelami B (dwa przyciemnienia 4/8 j.); pasek sil: czynniki warstwy globalnej (nasycenie, jasnosc, kamien) zerowane w naszym klonie - wosk/ochra zamiast jaskrawej czerwieni/zolci.
+- **R3-19:** pasek miniatur schowany przy karcie na srodku (CampMenuCard619 nie po lewej albo Card5); MenuOverlaySkin623.Bottom299 - faktyczny dol nakladki (j. 1080) dla kart.
+- **R3-20 tabliczki:** prostokat tabliczki = suma dzieci (napis oddzialu), prostokaty takze z warstwy globalnej paska, przygaszenie przy karcie 30% (bylo 50%), takze przy Card5 na srodku.
+- **R3-21:** nad ekranami pelnymi (postac, ekwipunek, druzyna, zadania, rod, krolestwo, port, kuznia, encyklopedia, okna BK) w stylu B korzen warstwy paska mapy schowany (nawigacja, zegar, liczby) - MapBarSkin623.FullScreen299/FullHide; dziennik gry i pergaminowy schowane tamze.
+- **R3-22 pasek B:** caly pasek 16 j. od lewego, prawego i dolnego brzegu (zwiniety panel liczb zostaje przy dole), tlo nawigacji 58 j.; bieg czasu x1.5 w mosiadzu (speed_* stylu 6 = mosiadz stylu 9, pasek_rodzina.py), data 16 j., plakietki Army/Fleet/Ledger/Camp min. 68x32 j.
+- **R3-23:** style 1-5 juz wycofane z wyboru w kodzie (299r3, zapisany 1-5 = 6); generatory Gora623/Pasek623 biora pergamin z C.parchment (stylB_core) - po scaleniu z r4-karty przegenerowac gora.py i pasek_rodzina.py 6.
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.

@@ -62,7 +62,7 @@ def panel(Z, key, seed, base=C.PARCH, fw=18, corners=('tl', 'tr', 'bl', 'br'), D
     return img
 
 
-def brass_slot(w, h, t=4, seed=17):
+def brass_slot(w, h, t=6, seed=17):   # 299r4 (R3-18): t 6 px - sam mosiadz 4 px = 2 px przy 1080p (bylo 4: mosiadz 1 px)
     """299r3: ramka mosiezna t px (2 j. gry przy 2x): plaski szczotkowany mosiadz, 1 px ciemny rant na zewnatrz, 1 px jasna faza od srodka,
     pod nia 1 px ciemna linia i miekki cien 4 px do srodka; srodek przezroczysty (kolory 0..1 - hexc daje 0..255, dzielimy)."""
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
@@ -146,7 +146,7 @@ def build():
             # 299r3 (R2-13): tlo okna portretu przezroczyste - pod twarza nic nie malujemy (czarny prostokat, gdy obraz postaci jeszcze nie gotowy)
             I[k] = np.zeros((h, w, 4), np.float32)
         elif k == 'portrait_slot':
-            # 299r3 (R2-13): ramka mosiezna 2 j. (4 px) z cienkim cieniem do srodka, srodek przezroczysty (pusty slot nie jest czarna plyta)
+            # 299r3 (R2-13), 299r4 (R3-18): ramka mosiezna 3 j. (6 px: rant, 4 px mosiadzu, faza) z cienkim cieniem do srodka, srodek przezroczysty (pusty slot nie jest czarna plyta)
             I[k] = brass_slot(w, h)
         elif k == 'sep_h':
             I[k] = E.line_rule(w, h, None, fade=True)
