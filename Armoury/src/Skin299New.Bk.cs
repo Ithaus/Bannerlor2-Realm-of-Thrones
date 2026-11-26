@@ -45,6 +45,8 @@ namespace Armoury
         private static readonly List<Widget> _bkSub = new List<Widget>();
         private static readonly List<Widget> _bkSheets = new List<Widget>();     // okna kopii Arm624Bk z arkuszem B (biezacy przeglad)
         private static readonly List<BrushWidget> _bkOrange = new List<BrushWidget>();   // pomaranczowe napisy - kandydaci na atrament
+        private static readonly List<Widget> _bkOrig = new List<Widget>();      // 299r3: oryginalne okna BK z arkuszem B (biezacy przeglad)
+        private static readonly string[] BkTitleBrushes = { "Arm624Bk.Encyclopedia.SubPage.Title.Text", "Arm624Bk.OverlayPopup.ButtonText" };
         private static readonly Color TabLine = Color.ConvertStringToColor("#4A2E18D0");   // kreska wybranej zakladki w kopii Arm624Bk (gen_bk_parch.py)
         private static readonly Color FrameInk = Color.ConvertStringToColor("#4A2E18E0");  // ramka atramentu kopii Arm624Bk ("Frame Border")
         private static readonly Color CardLine = Color.ConvertStringToColor("#F09A29FF");  // kreska pod nazwa karty startu (prefab BK)
@@ -55,7 +57,8 @@ namespace Armoury
         // rozmiary przyciskow akcji w Nowe299 (tools/stylB/nowe/nowe.py BK_BUTTONS)
         private static readonly int[][] BkSizes = { new[] { 280, 48 }, new[] { 240, 48 }, new[] { 200, 48 }, new[] { 150, 60 }, new[] { 120, 40 }, new[] { 360, 40 } };
 
-        private static GauntletLayer BkLayer(ScreenBase top) { return FindLayer(top, BkParch624.LayerName); }
+        /// <summary>299r3: warstwa popupu Diplomacy (pierwsza z DiplLayers z trescia), a bez niej - warstwa okien BK na mapie.</summary>
+        private static GauntletLayer BkLayer(ScreenBase top) { return DiplLayer(top) ?? FindLayer(top, BkParch624.LayerName); }
 
         private static void BkTick(ScreenBase top, bool styleB)
         {
@@ -70,7 +73,14 @@ namespace Armoury
             {
                 bool same = ReferenceEquals(root, v.SeenRoot) && ReferenceEquals(v.Tag0, root.ChildCount > 0 ? root.GetChild(0) : null);
                 if (same && c.HasTree && c.Mark != null && ReferenceEquals(c.Layer, layer) && c.LayerLive() && c.Alive(c.Mark)) mark = c.Mark;
-                else mark = BkMark(layer);
+                else mark = IsDiplLayer(layer) ? DiplMark(layer) : BkMark(layer);
+            }
+            // 299r3 (R2-27/R2-28): bez okna BK/Diplomacy - tresc BK w ekranie krolestwa (BannerKingsPanel, widoczny)
+            if (mark == null && styleB)
+            {
+                Widget p;
+                var kl = KdBkLayer(top, out p);
+                if (p != null) { layer = kl; mark = p; }
             }
             if (mark != null && B() == null) mark = null;
             Run(v, top, layer, mark, _b, ApplyBk);
@@ -90,7 +100,8 @@ namespace Armoury
                 var w = _bkWalk[i];
                 string sn = SpriteName(w);
                 if (string.Equals(sn, BkPaper, StringComparison.Ordinal) || string.Equals(w.Id, "CraftingOrderPopup", StringComparison.Ordinal)) m = w;
-                else if (orig == null && string.Equals(sn, BkOrigCanvas, StringComparison.Ordinal)) orig = w;
+                else if (orig == null && (string.Equals(sn, BkOrigCanvas, StringComparison.Ordinal)
+                                          || (sn == null && _bk.C.OrigSprite(w) != null && string.Equals(_bk.C.OrigSprite(w).Name, BkOrigCanvas, StringComparison.Ordinal)))) orig = w;   // 299r3: tlo juz zdjete (arkusz B)
             }
             _bkWalk.Clear();
             return m ?? orig;
@@ -100,6 +111,8 @@ namespace Armoury
         {
             var root = c.Root;
             if (root == null || c.A == null) return;
+            if (IsDiplLayer(c.Layer)) { ApplyDipl(c); return; }                                    // 299r3 R2-32: popupy Diplomacy
+            if (c.Mark != null && c.Mark.Id == KdBkPanelId) { ApplyBkKingdom(c); return; }         // 299r3 R2-27/28: BK w ekranie krolestwa
             Sprite bn = c.A.Get("btn_parch_normal"), bh = c.A.Get("btn_parch_hover"), bp = c.A.Get("btn_parch_pressed"), bd = c.A.Get("btn_parch_disabled");
             var art = Art();
             Sprite cn = art != null ? art.Get("card_normal") : null, ch = art != null ? art.Get("card_hover") : null, cs = art != null ? art.Get("card_selected") : null;
@@ -129,17 +142,20 @@ namespace Armoury
                     sheets++;
                     continue;
                 }
-                // c) oryginalne okno BK (religie, projekty wsi): ciemna skora B pod jasnym napisem BK
-                if (string.Equals(sn, BkOrigCanvas, StringComparison.Ordinal))
+                // c) oryginalne okno BK (religie, projekty wsi) - 299r3 (R2-31): arkusz B (pergamin + rama zelaza) jak okna kopii, napisy atramentem
+                //    (BkPost po przegladzie); bez grafiki arkusza - jak dotad ciemna skora B pod jasnym napisem BK
+                var os = c.OrigSprite(w);
+                if (os != null && string.Equals(os.Name, BkOrigCanvas, StringComparison.Ordinal))
                 {
-                    var lea = art != null ? art.Get("bk_leather") : null;
-                    if (lea == null) { c.Miss("obrazek bk_leather (Nowe299)"); continue; }
-                    c.PutSpr(w, lea);
                     for (int k = 0; k < w.ChildCount; k++)
                     {
                         var g = w.GetChild(k);
                         if (g != null && !(g is BrushWidget) && string.Equals(SpriteName(g), BkCanvasGradient, StringComparison.Ordinal)) c.PutVis(g, false);
                     }
+                    if (c.InsertBg(w, "n299_bk_orig_" + _bkOrig.Count, "sheet", -14f, -14f, -14f, -14f, 1f, 0) != null) { c.PutSpr(w, null); _bkOrig.Add(w); continue; }
+                    var lea = art != null ? art.Get("bk_leather") : null;
+                    if (lea == null) { c.Miss("obrazek bk_leather (Nowe299)"); continue; }
+                    c.PutSpr(w, lea);
                     continue;
                 }
                 var bw = w as BrushWidget;
@@ -152,8 +168,13 @@ namespace Armoury
                 }
                 else if (NamedAny(game, BkClose))
                 {
-                    if (bw.SuggestedWidth > 44.5f) c.Put(bw, F624.SW, 44f);
-                    if (bw.SuggestedHeight > 44.5f) c.Put(bw, F624.SH, 44f);
+                    // 299r3 (R2-33): w popupach CraftingOrderPopup (malzenstwo, start kampanii) X zawsze 32 j. (kute kolko warstwy globalnej)
+                    if (InOrderPopup(bw)) { c.Put(bw, F624.SW, 32f); c.Put(bw, F624.SH, 32f); }
+                    else
+                    {
+                        if (bw.SuggestedWidth > 44.5f) c.Put(bw, F624.SW, 44f);
+                        if (bw.SuggestedHeight > 44.5f) c.Put(bw, F624.SH, 44f);
+                    }
                 }
                 else if (cn != null && NamedAny(game, BkCard))
                 {
@@ -171,7 +192,9 @@ namespace Armoury
                 }
                 else if (bw is TextWidget || bw is RichTextWidget)
                 {
-                    Color? want = NamedAny(game, BkValue) ? ValueInk : NamedAny(game, BkPositive) ? PlusInk : NamedAny(game, BkNegative) ? MinusInk : (Color?)null;
+                    // 299r3 (R2-30): nazwa krolestwa i naglowki sekcji kopii (pomaranczowe na zdjeciach r2) - zawsze #3A2A18, poza przyciskami
+                    Color? want = NamedAny(game, BkValue) ? ValueInk : NamedAny(game, BkPositive) ? PlusInk : NamedAny(game, BkNegative) ? MinusInk
+                                  : NamedAny(game, BkTitleBrushes) && !InButton(bw) ? TitleInk : (Color?)null;
                     // 299r2-nowe (kryt-r1 N5): pomaranczowe tytuly kopii Arm624Bk na pergaminie ("Kingdom of ...", "Demesne Information") - ciemny braz;
                     // recenzja 299r2: tylko gdy tlem napisu jest NASZ arkusz (po przegladzie - lista okien z arkuszem), nie skora/plakietka
                     if (!want.HasValue && OrangeOnParch(game) && !InButton(bw)) { _bkOrange.Add(bw); continue; }
@@ -191,7 +214,9 @@ namespace Armoury
                 if (tb != null) Scr624Ctx.Ink(tb, TitleInk);
             }
             _bkOrange.Clear();
+            BkPost(c, art);                 // 299r3: suwaki B, maski z gradientem, popupy CraftingOrderPopup, okna oryginalne BK
             _bkSheets.Clear();
+            _bkOrig.Clear();
         }
 
         /// <summary>Napis lezy na arkuszu B: w gore drzewa dochodzi do okna z arkuszem, a po drodze zaden rodzic nie ma wlasnego tla (obrazek
@@ -231,8 +256,9 @@ namespace Armoury
             if (b == null) return;
             if (tab)
             {
-                Sprite tn = art != null ? art.Get("bk_tab_normal") : null, th = art != null ? art.Get("bk_tab_hover") : null, ts = art != null ? art.Get("bk_tab_selected") : null;
-                if (tn == null || ts == null) { tn = c.A.Get("tab_normal"); th = c.A.Get("tab_hover"); ts = c.A.Get("tab_selected"); }
+                // 299r3 (R2-29): zakladki jak ekrany B (skora z nitami, wybrana - jasny pergamin); bez nich - bk_tab_* z Nowe299
+                Sprite tn = c.A.Get("tab_normal"), th = c.A.Get("tab_hover"), ts = c.A.Get("tab_selected");
+                if (tn == null || ts == null) { tn = art != null ? art.Get("bk_tab_normal") : null; th = art != null ? art.Get("bk_tab_hover") : null; ts = art != null ? art.Get("bk_tab_selected") : null; }
                 if (tn == null) return;
                 PlateBrush(b, tn, th, th, ts, tn);
                 Scr624Ctx.ZeroOffsets(b);
@@ -310,6 +336,702 @@ namespace Armoury
         {
             const float t = 2.5f / 255f;
             return Math.Abs(a.Red - b.Red) < t && Math.Abs(a.Green - b.Green) < t && Math.Abs(a.Blue - b.Blue) < t && Math.Abs(a.Alpha - b.Alpha) < t;
+        }
+    }
+
+    /// <summary>
+    /// 299r3 (kryt-r2 R2-27..R2-33) - dalsza czesc skorki BK / Diplomacy (ten sam widok _bk, ten sam zapis i cofanie Scr624Ctx):
+    ///   - popupy Diplomacy (warstwy GoldDonationLayer, GrantFiefLayer, RebelFactionsLayer, WarDetailLayer): jeden szablon popupu B - arkusz "sheet"
+    ///     (pergamin + rama zelaza z mosiezna listwa) zamiast pikowanej skory (canvas / Frame1Canvas schowane, ramki Popup.Frame / Frame1.Border
+    ///     bez warstw - rama jest w arkuszu), jasne napisy atramentem (InkPass; przyciski, herby i tabliczki bez zmian); darowizna - suwak na torze
+    ///     B (sprite'y SPGeneral\SPOptions warstwy globalnej), Cancel/Accept w pasie akcji wewnatrz ramy (16 j. od dolu); raport wojny - pergamin
+    ///     zamiast Standard.Background, procenty War Exhaustion na tabliczkach skory; buntownicy - "Factions" w kartuszu na ramie, okno nizsze;
+    ///   - tresc BK w ekranie krolestwa (BannerKingsPanel; ekran skorkuje ScreenSkin624.Kingdom - tu TYLKO uklad, pismo opisow i widocznosc):
+    ///     ScrollablePanel z marginesem 24 j. (dol 48), przycisk ustroju szerszy o napis + 32 j., puste kafle dziedzicow ukryte, ramki portretow
+    ///     stalej wysokosci i podpisy 6 j. pod ramka, opisy pismem tekstowym (wersaliki tylko w naglowkach) 18 j., napis nieaktywnego przycisku
+    ///     jasniejszy, dwor: kolumna lokalizacji szersza, naglowki 22 j. z odstepem 16 j., pusta skrzynka pod lista ukryta, tresc krotsza od
+    ///     arkusza - na srodku;
+    ///   - okna BK: suwaki B (sznur + zlota galka pionowo, lozysko + skora poziomo), maska drzewa z gradientem pergaminu (8 pasow po 4 j.),
+    ///     okna oryginalne BK (projekty wsi, religie) na arkuszu B z atramentem, pusty krag projektu ukryty, napis wychodzacy za rame zawijany;
+    ///   - popupy CraftingOrderPopup (malzenstwo, start kampanii): checkbox B (Crafting\checkbox_* warstwy globalnej, 24 j.), podpis PROPOSER /
+    ///     PROPOSED 16 j. pod slotem, X 32 j., Accept w pasie akcji 16 j. pod polem kart.
+    /// </summary>
+    internal static partial class Skin299New
+    {
+        private static readonly string[] DiplLayers = { "GoldDonationLayer", "GrantFiefLayer", "RebelFactionsLayer", "WarDetailLayer" };
+        private const string KdBkPanelId = "BannerKingsPanel";
+        private static readonly Color ParchFade = Color.ConvertStringToColor("#CCAA6CFF");   // srednia pergaminu arkusza na zdjeciach r2 (maska drzewa)
+        private static readonly List<Widget> _dpW = new List<Widget>();
+        private static readonly List<BrushWidget> _dpFrames = new List<BrushWidget>();
+        private static readonly HashSet<Widget> _dpKeep = new HashSet<Widget>();
+        private static readonly List<Widget> _kdW = new List<Widget>();
+        private static readonly List<Widget> _bpW = new List<Widget>();
+        private static readonly List<Widget> _kdFind = new List<Widget>();
+        private static readonly Func<Widget, bool> _diplExcept = DiplExcept;
+        private static readonly Func<Widget, bool> _bkInkExcept = BkInkExcept;
+        private static GauntletLayer _kdBkLayer;
+        private static Widget _kdBkPanel, _kdMissRoot, _kdMissFirst;
+        private static TaleWorlds.TwoDimension.Font _bodyFont;
+        private static bool _bodyFontTried;
+        private static readonly Dictionary<Type, System.Reflection.PropertyInfo> _strProps = new Dictionary<Type, System.Reflection.PropertyInfo>();
+
+        // ------------------------------------------------------------ warstwy
+
+        private static GauntletLayer DiplLayer(ScreenBase top)
+        {
+            if (top == null) return null;
+            for (int i = 0; i < DiplLayers.Length; i++)
+            {
+                var l = FindLayer(top, DiplLayers[i]);
+                var r = l != null && l.UIContext != null ? l.UIContext.Root : null;
+                if (r != null && r.ChildCount > 0) return l;
+            }
+            return null;
+        }
+
+        private static bool IsDiplLayer(GauntletLayer l) { return l != null && Array.IndexOf(DiplLayers, l.Name) >= 0; }
+
+        /// <summary>Znacznik popupu Diplomacy: korzen filmu (pierwsze dziecko korzenia warstwy).</summary>
+        private static Widget DiplMark(GauntletLayer l)
+        {
+            var r = l != null && l.UIContext != null ? l.UIContext.Root : null;
+            return r != null && r.ChildCount > 0 ? r.GetChild(0) : null;
+        }
+
+        /// <summary>Ekran krolestwa z wstawka BK: warstwa i BannerKingsPanel (null, gdy panel niewidoczny - inna zakladka). Szukanie po drzewie raz
+        /// na nowy korzen; potem tylko test, czy panel dalej wisi w tym drzewie.</summary>
+        private static GauntletLayer KdBkLayer(ScreenBase top, out Widget panel)
+        {
+            panel = null;
+            if (top == null || top.GetType().Name.IndexOf("Kingdom", StringComparison.Ordinal) < 0) { _kdBkLayer = null; _kdBkPanel = null; return null; }
+            var ls = top.Layers;
+            if (ls == null) return null;
+            if (_kdBkLayer != null && _kdBkPanel != null)
+            {
+                bool there = false;
+                for (int i = 0; i < ls.Count && !there; i++) there = ReferenceEquals(ls[i], _kdBkLayer);
+                var r = _kdBkLayer.UIContext != null ? _kdBkLayer.UIContext.Root : null;
+                if (there && r != null && Attached(_kdBkPanel, r))
+                {
+                    panel = _kdBkPanel.IsVisible ? _kdBkPanel : null;
+                    return _kdBkLayer;
+                }
+                _kdBkLayer = null; _kdBkPanel = null;
+            }
+            for (int i = 0; i < ls.Count; i++)
+            {
+                var g = ls[i] as GauntletLayer;
+                var r = g != null && g.UIContext != null ? g.UIContext.Root : null;
+                if (r == null || r.ChildCount == 0) continue;
+                if (ReferenceEquals(r, _kdMissRoot) && ReferenceEquals(r.GetChild(0), _kdMissFirst)) continue;
+                Walk(r, _kdFind, 20000);
+                Widget found = null;
+                for (int k = 0; k < _kdFind.Count && found == null; k++) if (_kdFind[k].Id == KdBkPanelId) found = _kdFind[k];
+                _kdFind.Clear();
+                if (found == null) { _kdMissRoot = r; _kdMissFirst = r.GetChild(0); continue; }
+                _kdBkLayer = g; _kdBkPanel = found;
+                panel = found.IsVisible ? found : null;
+                return g;
+            }
+            return null;
+        }
+
+        private static bool Attached(Widget w, Widget root)
+        {
+            for (int i = 0; i < 80 && w != null; i++, w = w.ParentWidget) if (ReferenceEquals(w, root)) return true;
+            return false;
+        }
+
+        private static bool InOrderPopup(Widget w)
+        {
+            for (int i = 0; i < 24 && w != null; i++, w = w.ParentWidget) if (w.Id == "CraftingOrderPopup") return true;
+            return false;
+        }
+
+        private static bool Under(Widget w, List<Widget> tops)
+        {
+            for (int i = 0; i < 40 && w != null; i++, w = w.ParentWidget) if (tops.Contains(w)) return true;
+            return false;
+        }
+
+        // ------------------------------------------------------------ male pomocniki
+
+        private static string TextOf(Widget w)
+        {
+            var t = w as TextWidget;
+            if (t != null) return t.Text;
+            var r = w as RichTextWidget;
+            return r != null ? r.Text : null;
+        }
+
+        /// <summary>Wlasnosc tekstowa widzetu po nazwie (ImageIdentifierWidget.ImageId, DevelopmentItemVisualWidget.SpriteCode) - bez referencji typow.</summary>
+        private static string StrProp(Widget w, string name)
+        {
+            if (w == null) return null;
+            var t = w.GetType();
+            System.Reflection.PropertyInfo p;
+            if (!_strProps.TryGetValue(t, out p))
+            {
+                p = t.GetProperty(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
+                if (p != null && p.PropertyType != typeof(string)) p = null;
+                _strProps[t] = p;
+            }
+            try { return p != null ? p.GetValue(w, null) as string : null; } catch { return null; }
+        }
+
+        private static Sprite GameSprite(string name)
+        {
+            try { var sd = UIResourceManager.SpriteData; return sd != null ? sd.GetSprite(name) : null; } catch { return null; }
+        }
+
+        private static string OrigSpriteName(Scr624Ctx c, Widget w)
+        {
+            if (w == null || w is BrushWidget) return null;
+            var s = c.OrigSprite(w);
+            return s != null ? s.Name : null;
+        }
+
+        /// <summary>Kazda warstwa pedzla z obrazkiem (podstawa i style) - nowy obrazek, kolor bialy.</summary>
+        private static void AllLayerSprites(Brush b, Sprite s)
+        {
+            if (b == null || s == null) return;
+            var names = new List<string>();
+            foreach (var l in b.Layers) if (l != null && l.Sprite != null) names.Add(l.Name);
+            if (names.Count == 0 && b.GetLayer("Default") != null) names.Add("Default");
+            foreach (var n in names) Scr624Ctx.LayerSprite(b, n, s, true);
+        }
+
+        /// <summary>Pismo tekstowe (opisy BK) - pismo pedzla Encyclopedia.SubPage.Info.Text gry.</summary>
+        private static TaleWorlds.TwoDimension.Font BodyFont()
+        {
+            if (_bodyFontTried) return _bodyFont;
+            _bodyFontTried = true;
+            try
+            {
+                var bf = UIResourceManager.BrushFactory;
+                var b = bf != null ? bf.GetBrush("Encyclopedia.SubPage.Info.Text") : null;
+                _bodyFont = b != null ? b.Font : null;
+            }
+            catch { _bodyFont = null; }
+            if (_bodyFont == null) Log.Info(P + "brak pisma Encyclopedia.SubPage.Info.Text - opisy BK zostaja pismem naglowkow.");
+            return _bodyFont;
+        }
+
+        private static void SetFont(Brush b, TaleWorlds.TwoDimension.Font f, int size)
+        {
+            if (b == null) return;
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                if (f != null && !ReferenceEquals(st.Font, f)) st.Font = f;
+                if (size > 0 && st.FontSize != size) st.FontSize = size;
+            }
+        }
+
+        /// <summary>Pedzel napisu w ekranie krolestwa: klon skorki krolestwa (ScreenSkin624.Kingdom - ona go przywraca), a bez niego - nasz klon
+        /// z zapisem. Nie klonujemy klonu krolestwa (przeglad krolestwa sklonowalby go znowu).</summary>
+        private static Brush KdBrush(Scr624Ctx c, BrushWidget bw)
+        {
+            var kc = ScreenSkin624.Ctx(Scr624.Kingdom);
+            var cur = bw.ReadOnlyBrush;
+            if (kc != null && cur != null && kc.Ours(cur)) return cur;
+            return c.Own(bw);
+        }
+
+        private static void MinMargin(Scr624Ctx c, Widget w, F624 f, float v)
+        {
+            float o = c.Orig(w, f);
+            c.Put(w, f, o < v ? v : o);
+        }
+
+        // ------------------------------------------------------------ R2-32: popupy Diplomacy
+
+        private static void ApplyDipl(Scr624Ctx c)
+        {
+            var top = c.Mark;
+            if (top == null) return;
+            Walk(top, _dpW, 6000);
+            _dpFrames.Clear();
+            _dpKeep.Clear();
+            Widget canvas = null, title = null, clip = null, border = null, box = null;
+            Sprite plate = c.A.Get("btn_parch_normal");
+            for (int i = 0; i < _dpW.Count; i++)
+            {
+                var w = _dpW[i];
+                var bw = w as BrushWidget;
+                if (bw == null)
+                {
+                    string sn = OrigSpriteName(c, w);
+                    if (sn == "StdAssets\\Popup\\canvas") { if (canvas == null) canvas = w; }
+                    else if (sn == "SPKingdom\\Decision\\namestone") title = w;
+                    else if (sn != null && sn.StartsWith("SPOptions\\standart_slider_", StringComparison.Ordinal))
+                    {
+                        // darowizna: tor, wypelnienie i rama suwaka - nazwy SPGeneral\SPOptions\..., ktore warstwa globalna ma w stylu B
+                        var g = GameSprite("SPGeneral\\" + sn);
+                        if (g != null) c.PutSpr(w, g);
+                    }
+                    else if (w.Id == "ScrollContainer") box = w;
+                    else if (w.ClipContents && w.ParentWidget is BrushWidget && Scr624Ctx.BaseName(c.GameBrush((BrushWidget)w.ParentWidget)) == "Frame1.Border") clip = w;
+                    continue;
+                }
+                string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+                if (bn == "Frame1Canvas") { if (canvas == null) canvas = w; }
+                else if (bn == "Popup.Frame" || bn == "Frame1.Border") { _dpFrames.Add(bw); if (bn == "Frame1.Border" && border == null) border = w; }
+                else if (Scr624Ctx.IsType(w.GetType(), "CriticalThresholdTextWidget"))
+                {
+                    // raport wojny: procent War Exhaustion i podpis nad nim na tabliczce skory (jasny napis), nie na herbie
+                    DiplPlate(c, bw, plate);
+                    var par = w.ParentWidget;
+                    int idx = par != null ? par.GetChildIndex(w) : -1;
+                    var lab = idx > 0 ? par.GetChild(idx - 1) as BrushWidget : null;
+                    if (lab is TextWidget) DiplPlate(c, lab, plate);
+                }
+            }
+            _dpW.Clear();
+            if (canvas == null) { c.Miss("tlo popupu Diplomacy (" + (c.Layer != null ? c.Layer.Name : "-") + ")"); return; }
+            // material: pergamin B z rama zelaza (arkusz) zamiast pikowanej skory i ramy globalnej
+            if (canvas is BrushWidget) Scr624Ctx.HideLayers(c.Own((BrushWidget)canvas));
+            else c.PutSpr(canvas, null);
+            for (int i = 0; i < _dpFrames.Count; i++) Scr624Ctx.HideLayers(c.Own(_dpFrames[i]));
+            _dpFrames.Clear();
+            if (c.InsertBg(canvas, "dipl_sheet", "sheet", -14f, -14f, -14f, -14f, 1f, 0) == null) c.Miss("arkusz 'sheet' popupu Diplomacy");
+            // raport wojny: Standard.Background (ciemne tlo pod herbami) schowane - herby na pergaminie
+            if (clip != null)
+                for (int k = 0; k < clip.ChildCount; k++)
+                {
+                    var ch = clip.GetChild(k);
+                    if (ch != null && !Scr624Ctx.IsOurs(ch) && !Scr624Ctx.IsType(ch.GetType(), "MaskedTextureWidget")) c.PutVis(ch, false);
+                }
+            DiplActionBand(c, canvas);
+            // buntownicy: "Factions" w kartuszu siedzacym na gornej ramie, okno nizsze (mniej pustki)
+            if (title != null)
+            {
+                c.PutSpr(title, null);
+                if (c.InsertBg(title, "dipl_title", "cartouche") == null) c.Miss("kartusz 'cartouche' (tytul Factions)");
+                c.Put(title, F624.SH, 68f);
+                c.Put(title, F624.PY, -40f);
+                for (int k = 0; k < title.ChildCount; k++)
+                {
+                    var t = title.GetChild(k) as BrushWidget;
+                    if (t == null || Scr624Ctx.IsOurs(t) || !(t is TextWidget || t is RichTextWidget)) continue;
+                    var tb = c.Own(t);
+                    if (tb != null) { Scr624Ctx.Ink(tb, TitleInk); foreach (var st in tb.Styles) if (st != null) { st.TextGlowColor = Clear; st.TextOutlineAmount = 0f; } }
+                    c.Put(t, F624.SH, 68f);
+                    _dpKeep.Add(t);
+                }
+            }
+            if (border != null && box != null && c.Orig(border, F624.SH) > 700f)
+            {
+                c.Put(border, F624.SH, 600f);
+                c.Put(box, F624.SH, Math.Min(c.Orig(box, F624.SH), 530f));
+            }
+            c.InkPass(canvas, _diplExcept);
+            _dpKeep.Clear();
+        }
+
+        /// <summary>Darowizna (DonateGold): przyciski Standard.TriplePopupCloseButtons leza POD popupem (drugie dziecko ListPanel) - popup wyzszy
+        /// o przyciski + 16 j., przyciski podniesione do srodka ramy (pas akcji 16 j. nad dolna krawedzia).</summary>
+        private static void DiplActionBand(Scr624Ctx c, Widget canvas)
+        {
+            var par = canvas.ParentWidget;
+            if (canvas is BrushWidget || !(par is ListPanel) || par.ChildCount < 2 || par.GetChildIndex(canvas) != 0) return;
+            var btns = par.GetChild(1);
+            if (btns == null || Scr624Ctx.IsOurs(btns) || !Geom624.Ok) return;
+            float bh = Geom624.SizeY(btns) * c.K;
+            if (bh < 1f) return;   // jeszcze bez ukladu
+            float dy = bh + 16f;
+            c.Put(canvas, F624.SH, c.Orig(canvas, F624.SH) + dy);
+            c.Put(btns, F624.PY, c.Orig(btns, F624.PY) - dy);
+        }
+
+        /// <summary>Napis na tabliczce skory B (btn_parch_normal): stala ramka 140 x 32 j., napis jasny (czerwien krytyczna zostaje), wysrodkowany.</summary>
+        private static void DiplPlate(Scr624Ctx c, BrushWidget t, Sprite plate)
+        {
+            _dpKeep.Add(t);
+            if (plate == null) return;
+            var b = c.Own(t);
+            if (b == null) return;
+            Scr624Ctx.LayerSprite(b, "Default", plate, true);
+            var dl = b.GetLayer("Default");
+            if (dl != null) dl.AlphaFactor = 1f;
+            foreach (var st in b.Styles) { var sl = st != null ? st.GetLayer("Default") : null; if (sl != null) sl.AlphaFactor = 1f; }
+            Scr624Ctx.ZeroOffsets(b);
+            Scr624Ctx.InkLight(b, Bone);
+            b.TextHorizontalAlignment = TextHorizontalAlignment.Center;
+            b.TextVerticalAlignment = TextVerticalAlignment.Center;
+            c.PutWP(t, SizePolicy.Fixed);
+            c.PutHP(t, SizePolicy.Fixed);
+            c.Put(t, F624.SW, 140f);
+            c.Put(t, F624.SH, 32f);
+        }
+
+        /// <summary>InkPass popupu Diplomacy: przyciski (wlasne tabliczki, wiersze lenn, sortowanie), herby, tabliczki i tytul na ciemnym kamieniu
+        /// raportu (tabbar_long) zostaja jasne.</summary>
+        private static bool DiplExcept(Widget w)
+        {
+            if (w is ButtonWidget || _dpKeep.Contains(w)) return true;
+            if (Scr624Ctx.IsType(w.GetType(), "MaskedTextureWidget")) return true;
+            var s = !(w is BrushWidget) ? w.Sprite : null;
+            return s != null && s.Name != null && s.Name.EndsWith("tabbar_long", StringComparison.Ordinal);
+        }
+
+        // ------------------------------------------------------------ R2-27 / R2-28: BK w ekranie krolestwa
+
+        private static void ApplyBkKingdom(Scr624Ctx c)
+        {
+            var p = c.Mark;
+            if (p == null) return;
+            Walk(p, _kdW, 12000);
+            var body = BodyFont();
+            for (int i = 1; i < _kdW.Count; i++)
+            {
+                var w = _kdW[i];
+                var t = w.GetType();
+                if (Scr624Ctx.IsType(t, "ScrollablePanel"))
+                {
+                    // tresc w ScrollablePanel z marginesem 24 j. od ramy arkusza (dol 48 - ostatni wiersz 40 j. wyzej niz dotad)
+                    if (w.HeightSizePolicy == SizePolicy.StretchToParent)
+                    {
+                        MinMargin(c, w, F624.MT, 24f);
+                        MinMargin(c, w, F624.MB, 48f);
+                        MinMargin(c, w, F624.MR, 24f);
+                    }
+                    continue;
+                }
+                if (w is ListPanel && w.Id == "VerticalList" && w.ParentWidget != null && w.ParentWidget.Id == "Rect")
+                {
+                    // tresc krotsza od arkusza (dwor, kariera) - na srodku wysokosci zamiast przy jednej krawedzi; dluzsza - jak w grze (przewijanie)
+                    var rect = w.ParentWidget;
+                    float ih = Geom624.Ok ? Geom624.SizeY(w) : 0f, rh = Geom624.Ok ? Geom624.SizeY(rect) : 0f;
+                    if (ih > 1f && rh > 1f) c.PutVA(w, ih < rh - 8f ? VerticalAlignment.Center : VerticalAlignment.Top);
+                    continue;
+                }
+                var bw = w as BrushWidget;
+                if (bw == null)
+                {
+                    // pusta skrzynka pod lista (naglowek header_policies bez napisu - dwor) ukryta
+                    if (OrigSpriteName(c, w) == "SPKingdom\\header_policies" && w.ParentWidget != null)
+                    {
+                        string s = null;
+                        for (int k = 0; k < w.ChildCount && s == null; k++) { var ch = w.GetChild(k); if (ch is TextWidget || ch is RichTextWidget) s = TextOf(ch) ?? ""; }
+                        if (s != null) c.PutVis(w.ParentWidget, s.Trim().Length > 0);
+                    }
+                    else if (w.Id == "CoreGrid" && Scr624Ctx.IsType(t, "GridWidget") && w.ChildCount > 0 && w.GetChild(0) is ListPanel)
+                    {
+                        // dwor: sloty urzednikow nie przy ramie (MUSICIAN dotykal prawej ramy)
+                        MinMargin(c, w, F624.ML, 24f);
+                        MinMargin(c, w, F624.MR, 24f);
+                    }
+                    continue;
+                }
+                string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+                if (bn == null) continue;
+                if (bn == "TownManagement.Governor" && w is ButtonWidget) { KdGovernor(c, (ButtonWidget)w); continue; }
+                if (bn == "ButtonBrush2" && w is ButtonWidget)
+                {
+                    // Create / Request / Edit nieaktywne: napis rozjasniony (ColorFactor widzetu), zeby nie zlewal sie z ciemna tabliczka
+                    for (int k = 0; k < w.ChildCount; k++)
+                    {
+                        var tx = w.GetChild(k);
+                        if (tx is TextWidget || tx is RichTextWidget) c.Put(tx, F624.ColF, w.IsDisabled ? 1.6f : c.Orig(tx, F624.ColF));
+                    }
+                    continue;
+                }
+                if (!(w is TextWidget || w is RichTextWidget)) continue;
+                if (bn == "Clan.Tuple.Name.Text" && w.ParentWidget is ListPanel)
+                {
+                    // dwor: imie tylko na swoja szerokosc - kolumna lokalizacji ("Staying at King's Landing") dostaje reszte i miesci sie w 1 linii
+                    c.PutWP(w, SizePolicy.CoverChildren);
+                    continue;
+                }
+                if (bn != "Clan.Leader.Text") continue;
+                var rb = bw.ReadOnlyBrush;
+                int size = rb != null ? rb.FontSize : 0;
+                var cell = w.ParentWidget;
+                if (size >= 26 && cell is ListPanel && cell.ParentWidget != null && Scr624Ctx.IsType(cell.ParentWidget.GetType(), "GridWidget")
+                    && cell.ParentWidget.Id == "CoreGrid")
+                {
+                    // dwor: COURT PHYSICIAN / SMITH / MUSICIAN - 22 j., 16 j. nad slotem
+                    SetFont(KdBrush(c, bw), null, 22);
+                    MinMargin(c, w, F624.MB, 16f);
+                    continue;
+                }
+                if (size > 0 && size <= 25)
+                {
+                    // opisy i podpisy: pismo tekstowe (wersaliki GoT tylko w naglowkach); dlugie opisy 18 j.
+                    string s = TextOf(w);
+                    SetFont(KdBrush(c, bw), body, s != null && s.Length > 60 ? 18 : 0);
+                }
+            }
+            _kdW.Clear();
+        }
+
+        /// <summary>Ramka TownManagement.Governor: z napisem (ustroj, sukcesja) - szersza o napis + 32 j. (bez ciecia "HER...CHY"); z portretem -
+        /// pusty kafel w siatce ukryty, rozciagnieta ramka stalej wysokosci, podpis (HEIR / LEADER) 6 j. pod nia.</summary>
+        private static void KdGovernor(Scr624Ctx c, ButtonWidget w)
+        {
+            Widget img = null;
+            BrushWidget txt = null;
+            for (int k = 0; k < w.ChildCount; k++)
+            {
+                var ch = w.GetChild(k);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                if (Scr624Ctx.IsType(ch.GetType(), "ImageIdentifierWidget")) img = ch;
+                else if (txt == null && (ch is TextWidget || ch is RichTextWidget)) txt = (BrushWidget)ch;
+            }
+            if (img == null && txt != null)
+            {
+                string s = TextOf(txt);
+                if (string.IsNullOrEmpty(s) || w.WidthSizePolicy != SizePolicy.Fixed) return;
+                // szerokosc napisu w rozmiarze GRY (skorka krolestwa moze juz miec zmniejszone pismo w swoim klonie) - wieksza z miary pisma
+                // i szacunku KdFitFrameText (wersaliki/cyfry 0,68, reszta 0,5 rozmiaru); +24: margines KdFitFrameText - przy tej szerokosci
+                // skorka krolestwa zostawia pismo pelne
+                var kc = ScreenSkin624.Ctx(Scr624.Kingdom);
+                var gb = kc != null ? kc.GameBrush(txt) : txt.ReadOnlyBrush;
+                var rb = txt.ReadOnlyBrush;
+                int gs = gb != null && gb.DefaultStyle != null && gb.DefaultStyle.FontSize > 0 ? gb.DefaultStyle.FontSize : 0;
+                int cs = rb != null && rb.FontSize > 0 ? rb.FontSize : gs;
+                float real = ScreenSkin624.TextUnitsW624(txt, s) * (gs > 0 && cs > 0 ? (float)gs / cs : 1f);
+                float em = 0f;
+                bool tag = false;
+                for (int j = 0; j < s.Length; j++) { char ch = s[j]; if (ch == '<') tag = true; else if (ch == '>') tag = false; else if (!tag) em += char.IsUpper(ch) || char.IsDigit(ch) ? 0.68f : 0.5f; }
+                float est = em * (gs > 0 ? gs : cs);
+                float want = Math.Max(real, est) + txt.MarginLeft + txt.MarginRight + 32f + 24f;
+                float o = c.Orig(w, F624.SW);
+                c.Put(w, F624.SW, want > o + 1f ? Math.Min(want, 1100f) : o);
+                return;
+            }
+            if (img == null) return;
+            var par = w.ParentWidget;
+            if (par != null && Scr624Ctx.IsType(par.GetType(), "GridWidget"))
+            {
+                c.PutVis(w, !string.IsNullOrEmpty(StrProp(img, "ImageId")));
+                return;
+            }
+            if (IsFixedByUs(w))
+            {
+                float sh = c.Orig(w, F624.SH);
+                c.PutHP(w, SizePolicy.Fixed);
+                c.Put(w, F624.SH, sh > 20f ? sh : 100f);
+                if (par != null)
+                    for (int k = 0; k < par.ChildCount; k++)
+                    {
+                        var ch = par.GetChild(k);
+                        if (ch != null && !ReferenceEquals(ch, w) && !Scr624Ctx.IsOurs(ch) && (ch is TextWidget || ch is RichTextWidget)) c.Put(ch, F624.MT, 6f);
+                    }
+            }
+        }
+
+        private static readonly HashSet<Widget> _kdFixed = new HashSet<Widget>();
+
+        /// <summary>Ramka juz przestawiona przez nas na stala wysokosc (PutHP zapisuje polityke gry - przy kolejnym przegladzie widzimy Fixed).</summary>
+        private static bool IsFixedByUs(Widget w)
+        {
+            if (w.HeightSizePolicy == SizePolicy.StretchToParent)
+            {
+                if (_kdFixed.Count > 400) _kdFixed.Clear();
+                _kdFixed.Add(w);
+                return true;
+            }
+            return _kdFixed.Contains(w);
+        }
+
+        // ------------------------------------------------------------ okna BK: po przegladzie
+
+        private static void BkPost(Scr624Ctx c, Skin299NewAssets art)
+        {
+            if (c.Root == null) return;
+            Walk(c.Root, _bpW, 12000);
+            Sprite track = c.A.Get("scroll_track"), knob = c.A.Get("scroll_knob"), hbed = c.A.Get("bar_empty"), hknob = c.A.Get("btn_parch_normal");
+            Sprite cbE = null, cbF = null;
+            int fades = 0;
+            for (int i = 0; i < _bpW.Count; i++)
+            {
+                var w = _bpW[i];
+                var t = w.GetType();
+                if (Scr624Ctx.IsType(t, "ScrollbarWidget")) { BkScrollbar(c, w, track, knob, hbed, hknob); continue; }
+                if (w.Id == "RightSideRect" && w.ClipContents)
+                {
+                    // drzewo / lista projektow: maska z gradientem pergaminu zamiast twardego ciecia; okno oryginalne - lista 16 j. od ramy
+                    if (Under(w, _bkOrig)) { MinMargin(c, w, F624.MB, 16f); MinMargin(c, w, F624.MR, 16f); }
+                    FadeEdges(w, "fade" + fades++);
+                    continue;
+                }
+                if (!InOrderPopup(w)) continue;
+                var bw = w as BrushWidget;
+                if (bw == null)
+                {
+                    if (OrigSpriteName(c, w) == "scrollable_field_9" && w.ParentWidget != null)
+                    {
+                        // Accept 16 j. pod polem kart (byl na krawedzi kart / na linii panelu)
+                        var par = w.ParentWidget;
+                        for (int k = 0; k < par.ChildCount; k++)
+                        {
+                            var b = par.GetChild(k) as ButtonWidget;
+                            if (b == null || b.VerticalAlignment != VerticalAlignment.Bottom) continue;
+                            float want = c.Orig(b, F624.MB) + c.Orig(b, F624.SH) + 16f;
+                            MinMargin(c, w, F624.MB, want);
+                            break;
+                        }
+                    }
+                    continue;
+                }
+                string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+                if (bn == "SPOptions.Checkbox.Empty.Button")
+                {
+                    if (cbE == null) cbE = GameSprite("Crafting\\checkbox_empty");
+                    var b = cbE != null ? c.Own(bw) : null;
+                    if (b != null) { AllLayerSprites(b, cbE); c.Put(w, F624.SW, 24f); c.Put(w, F624.SH, 24f); }
+                }
+                else if (bn == "SPOptions.Checkbox.Full.Button")
+                {
+                    if (cbF == null) cbF = GameSprite("Crafting\\checkbox_full");
+                    var b = cbF != null ? c.Own(bw) : null;
+                    if (b != null) AllLayerSprites(b, cbF);
+                }
+                else if ((w is RichTextWidget || w is TextWidget) && w.ParentWidget != null)
+                {
+                    // PROPOSER / PROPOSED: 16 j. od slotu (podpis w tym samym ListPanel co ramka TownManagement.Governor)
+                    var par = w.ParentWidget;
+                    for (int k = 0; k < par.ChildCount; k++)
+                    {
+                        var g = par.GetChild(k) as ButtonWidget;
+                        if (g == null || Scr624Ctx.BaseName(c.GameBrush(g)) != "TownManagement.Governor") continue;
+                        MinMargin(c, w, F624.MT, 16f);
+                        break;
+                    }
+                }
+            }
+            _bpW.Clear();
+            for (int i = 0; i < _bkOrig.Count; i++)
+            {
+                c.InkPass(_bkOrig[i], _bkInkExcept);
+                BkProject(c, _bkOrig[i]);
+            }
+        }
+
+        /// <summary>Suwak B: pionowy - sznur scroll_track (8 j.) i zlota galka scroll_knob (16 j.); poziomy - lozysko bar_empty (10 j.) i uchwyt
+        /// ze skory btn_parch_normal (20 j.). Zamiast szarej belki slider_thin_bed_* gry.</summary>
+        private static void BkScrollbar(Scr624Ctx c, Widget sb, Sprite track, Sprite knob, Sprite hbed, Sprite hknob)
+        {
+            bool vert = sb.HeightSizePolicy == SizePolicy.StretchToParent && sb.WidthSizePolicy != SizePolicy.StretchToParent;
+            for (int k = 0; k < sb.ChildCount; k++)
+            {
+                var ch = sb.GetChild(k);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                var hb = ch as BrushWidget;
+                if (hb != null)
+                {
+                    Sprite s = vert ? knob : hknob;
+                    var b = s != null ? c.Own(hb) : null;
+                    if (b == null) continue;
+                    AllLayerSprites(b, s);
+                    Scr624Ctx.ZeroOffsets(b);
+                    if (vert) c.Put(ch, F624.SW, 16f);
+                    else c.Put(ch, F624.SH, 20f);
+                }
+                else if (c.OrigSprite(ch) != null)
+                {
+                    Sprite s = vert ? track : hbed;
+                    if (s == null) continue;
+                    c.PutSpr(ch, s);
+                    c.PutCol(ch, Color.White);
+                    c.Put(ch, F624.Alpha, 1f);
+                    if (vert) c.Put(ch, F624.SW, 8f);
+                    else c.Put(ch, F624.SH, 10f);
+                }
+            }
+        }
+
+        /// <summary>Maska z gradientem: 8 pasow koloru pergaminu po 4 j. przy dolnej i prawej krawedzi okna przyciecia (alfa 0,9 przy krawedzi do 0,1)
+        /// - tresc drzewa gasnie zamiast byc cieta twarda linia. Nasze widzety bez myszy (zdjete z widokiem).</summary>
+        private static void FadeEdges(Widget rect, string key)
+        {
+            var white = GameSprite("BlankWhiteSquare_9");
+            if (white == null) return;
+            for (int i = 0; i < 8; i++)
+            {
+                float a = 0.9f * (1f - i / 8f);
+                OwnStrip(rect, key + "_b" + i, white, true, i * 4f, a);
+                OwnStrip(rect, key + "_r" + i, white, false, i * 4f, a);
+            }
+        }
+
+        private static void OwnStrip(Widget parent, string key, Sprite s, bool bottom, float off, float alpha)
+        {
+            string id = OurId + key;
+            for (int i = 0; i < parent.ChildCount; i++) { var ch = parent.GetChild(i); if (ch != null && ch.Id == id) return; }
+            var w = new Widget(parent.Context);
+            w.Id = id;
+            w.Sprite = s;
+            w.Color = new Color(ParchFade.Red, ParchFade.Green, ParchFade.Blue, alpha);
+            w.DoNotAcceptEvents = true;
+            w.DoNotPassEventsToChildren = true;
+            if (bottom)
+            {
+                w.WidthSizePolicy = SizePolicy.StretchToParent; w.HeightSizePolicy = SizePolicy.Fixed; w.SuggestedHeight = 4f;
+                w.VerticalAlignment = VerticalAlignment.Bottom; w.MarginBottom = off;
+            }
+            else
+            {
+                w.HeightSizePolicy = SizePolicy.StretchToParent; w.WidthSizePolicy = SizePolicy.Fixed; w.SuggestedWidth = 4f;
+                w.HorizontalAlignment = HorizontalAlignment.Right; w.MarginRight = off;
+            }
+            parent.AddChild(w);
+            _bk.Own.Add(w);
+        }
+
+        /// <summary>Okno projektow wsi: pusty krag biezacego projektu ukryty, gdy nic nie wybrano; napis wychodzacy za rame (Items Produced) zawijany
+        /// w kolumnie do 32 j. od prawej krawedzi okna.</summary>
+        private static void BkProject(Scr624Ctx c, Widget win)
+        {
+            var all = c.All(win);
+            float k = c.K;
+            float wr = Geom624.Ok ? Geom624.PosX(win) + Geom624.SizeX(win) : 0f;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var w = all[i];
+                var bw = w as BrushWidget;
+                if (bw != null && Scr624Ctx.BaseName(c.GameBrush(bw)) == "TownManagement.CurrentProject.DefaultBackground" && w.ParentWidget != null)
+                {
+                    var par = w.ParentWidget;
+                    Widget vis = null;
+                    for (int j = 0; j < par.ChildCount && vis == null; j++) { var ch = par.GetChild(j); if (ch != null && Scr624Ctx.IsType(ch.GetType(), "DevelopmentItemVisualWidget")) vis = ch; }
+                    if (vis == null) continue;
+                    bool none = string.IsNullOrEmpty(StrProp(vis, "SpriteCode"));
+                    c.PutVis(w, !none);
+                    c.PutVis(vis, !none);
+                    continue;
+                }
+                if (!(w is TextWidget) || wr <= 1f || w.WidthSizePolicy != SizePolicy.CoverChildren) continue;
+                float x0 = Geom624.PosX(w), x1 = x0 + Geom624.SizeX(w);
+                float lim = wr - 32f / k;
+                if (x1 <= lim || x0 >= lim) continue;
+                float avail = (lim - x0) * k;
+                if (avail < 60f) continue;
+                c.PutWP(w, SizePolicy.Fixed);
+                c.Put(w, F624.SW, avail);
+                c.PutHP(w, SizePolicy.CoverChildren);
+            }
+        }
+
+        /// <summary>InkPass okien oryginalnych BK: przyciski z wlasna tabliczka (skora, kamien) zostaja z jasnym napisem.</summary>
+        private static bool BkInkExcept(Widget w)
+        {
+            var b = w as ButtonWidget;
+            if (b == null) return false;
+            var g = _bk.C.GameBrush(b);
+            var st = g != null ? g.DefaultStyle : null;
+            if (g == null) return false;
+            foreach (var l in g.Layers)
+            {
+                if (l == null || l.Sprite == null) continue;
+                var sl = st != null ? st.GetLayer(l.Name) : null;
+                bool hidden = sl != null ? sl.IsHidden : l.IsHidden;
+                float a = sl != null ? sl.AlphaFactor : l.AlphaFactor;
+                if (!hidden && a > 0.05f) return true;
+            }
+            return false;
         }
     }
 }

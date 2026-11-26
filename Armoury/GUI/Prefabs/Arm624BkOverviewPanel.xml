@@ -37,6 +37,7 @@
             <!-- Armoury 624m-e: kopia prefabu Banner Kings Settlements/Management/OverviewPanel.xml (sha256 6e2015af725d6750) na pergaminie - NIE EDYTOWAC RECZNIE,
      tworzy tools/bk624/gen_bk_parch.py (atrament zamiast jasnych napisow, papier zamiast ciemnego tla, ramka atramentem;
      wiazania i VM bez zmian). Wczytuje BkParch624 zamiast OverviewPanel, gdy suma oryginalu sie zgadza. -->
+            <!-- Armoury 299r3 (kryt-r2 R2-29/R2-30): RECZNE poprawki ukladu na kopii (zachowac przy regeneracji gen_bk_parch.py) - opis w CHANGELOG 299r3-bk-dipl. -->
 		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsSelected"
 		        DoNotAcceptEvents="true">
 			<Children>
@@ -60,13 +61,20 @@
 																   StackLayout.LayoutMethod="VerticalBottomToTop" DoNotAcceptEvents="true" MarginTop="35" MarginBottom="30">
 													<Children>
 
-														<!-- Column header for the population breakdown below. With
+														<GridWidget Id="ClassesList" DataSource="{PopList}" WidthSizePolicy="CoverChildren"
+																	HorizontalAlignment="Center" HeightSizePolicy="CoverChildren" DefaultCellWidth="100"
+																	DefaultCellHeight="25" MarginRight="80" ColumnCount="1" >
+															<ItemTemplate>
+																<Arm624BkPopulationClassElement />
+															</ItemTemplate>
+														</GridWidget>
+														<!-- 299r3: naglowek nad wierszami. Column header for the population breakdown below. With
 														     VerticalBottomToTop, XML-first child renders at the visual
 														     BOTTOM, so a header placed here ends up directly under the
 														     rows it labels. Mirrors PopulationClassElement (100/80). -->
 														<ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="200"
 															  HorizontalAlignment="Center" MarginRight="80"
-															  StackLayout.LayoutMethod="HorizontalLeftToRight" MarginBottom="4">
+															  StackLayout.LayoutMethod="HorizontalLeftToRight" MarginBottom="0" MarginTop="8">
 															<Children>
 																<TextWidget SuggestedWidth="100" HorizontalAlignment="Left" WidthSizePolicy="Fixed"
 																            Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.FontSize="16" Text="Class" />
@@ -75,13 +83,6 @@
 															</Children>
 														</ListPanel>
 
-														<GridWidget Id="ClassesList" DataSource="{PopList}" WidthSizePolicy="CoverChildren"
-																	HorizontalAlignment="Center" HeightSizePolicy="CoverChildren" DefaultCellWidth="100"
-																	DefaultCellHeight="25" MarginRight="80" ColumnCount="1" >
-															<ItemTemplate>
-																<Arm624BkPopulationClassElement />
-															</ItemTemplate>
-														</GridWidget>
 
 														<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed"
 																   StackLayout.LayoutMethod="HorizontalLeftToRight" MarginBottom="15" MarginTop="30" MarginLeft="25"
@@ -150,23 +151,23 @@
 																	   StackLayout.LayoutMethod="VerticalTopToBottom" MarginLeft="50" MarginRight="50" MarginTop="5"
 																	   IsVisible="@IsTownActionsVisible">
 																<Children>
-																	<ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="35"
-																				  MarginBottom="6" Brush="Popup.OkButton"
+																	<ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="360" HorizontalAlignment="Center" HeightSizePolicy="Fixed" SuggestedHeight="40"
+																				  MarginBottom="8" Brush="Arm624Bk.Button"
 																				  Command.Click="ExecuteContributeTreasury">
 																		<Children>
 																			<TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren"
 																						HorizontalAlignment="Center" VerticalAlignment="Center"
-																						Brush="Popup.OkButton.Text" Brush.FontSize="18"
+																						Brush="Arm624Bk.Clan.TabControl.Text" Brush.FontSize="18"
 																						Text="@ContributeTreasuryText" />
 																		</Children>
 																	</ButtonWidget>
-																	<ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="35"
-																				  MarginBottom="6" Brush="Popup.OkButton"
+																	<ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="360" HorizontalAlignment="Center" HeightSizePolicy="Fixed" SuggestedHeight="40"
+																				  MarginBottom="8" Brush="Arm624Bk.Button"
 																				  Command.Click="ExecuteUpgradeArmory">
 																		<Children>
 																			<TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren"
 																						HorizontalAlignment="Center" VerticalAlignment="Center"
-																						Brush="Popup.OkButton.Text" Brush.FontSize="18"
+																						Brush="Arm624Bk.Clan.TabControl.Text" Brush.FontSize="18"
 																						Text="@UpgradeArmoryText" />
 																		</Children>
 																	</ButtonWidget>
@@ -177,13 +178,13 @@
 																	   StackLayout.LayoutMethod="VerticalTopToBottom" MarginLeft="50" MarginRight="50" MarginTop="5"
 																	   IsVisible="@IsVillageActionsVisible">
 																<Children>
-																	<ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="35"
-																				  MarginBottom="6" Brush="Popup.OkButton"
+																	<ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="360" HorizontalAlignment="Center" HeightSizePolicy="Fixed" SuggestedHeight="40"
+																				  MarginBottom="8" Brush="Arm624Bk.Button"
 																				  Command.Click="ExecuteInvestVillage">
 																		<Children>
 																			<TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren"
 																						HorizontalAlignment="Center" VerticalAlignment="Center"
-																						Brush="Popup.OkButton.Text" Brush.FontSize="18"
+																						Brush="Arm624Bk.Clan.TabControl.Text" Brush.FontSize="18"
 																						Text="@InvestVillageText" />
 																		</Children>
 																	</ButtonWidget>
@@ -200,29 +201,29 @@
 														   StackLayout.LayoutMethod="VerticalBottomToTop" MaxHeight="645" MarginLeft="48">
 													<Children>
 
-														<!-- Column header for the culture rows below. Mirrors CultureElement
-														     (100/80/80, MarginLeft 10). Same VerticalBottomToTop trick:
-														     header XML-first => visually directly under the rows. -->
-														<ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="260"
-															  HorizontalAlignment="Center" MarginRight="80"
-															  StackLayout.LayoutMethod="HorizontalLeftToRight" MarginBottom="4">
-															<Children>
-																<TextWidget SuggestedWidth="100" HorizontalAlignment="Left" WidthSizePolicy="Fixed"
-																            Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.FontSize="16" Text="Culture" />
-																<TextWidget SuggestedWidth="80" HorizontalAlignment="Right" WidthSizePolicy="Fixed" MarginLeft="10"
-																            Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.FontSize="16" Text="Acceptance" />
-																<TextWidget SuggestedWidth="80" HorizontalAlignment="Right" WidthSizePolicy="Fixed" MarginLeft="10"
-																            Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.FontSize="16" Text="Assimilation" />
-															</Children>
-														</ListPanel>
-
 														<GridWidget DataSource="{CultureList}" WidthSizePolicy="CoverChildren" HorizontalAlignment="Center"
-																	HeightSizePolicy="CoverChildren" DefaultCellWidth="100" DefaultCellHeight="25" MarginRight="80"
-																	ColumnCount="1" MarginTop="40">
+																	HeightSizePolicy="CoverChildren" DefaultCellWidth="340" DefaultCellHeight="30" MarginRight="80"
+																	ColumnCount="1" MarginTop="8">
 															<ItemTemplate>
 																<Arm624BkCultureElement />
 															</ItemTemplate>
 														</GridWidget>
+														<!-- 299r3: naglowek nad wierszami. Column header for the culture rows below. Mirrors CultureElement
+														     (100/80/80, MarginLeft 10). Same VerticalBottomToTop trick:
+														     header XML-first => visually directly under the rows. -->
+														<ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="340"
+															  HorizontalAlignment="Center" MarginRight="80"
+															  StackLayout.LayoutMethod="HorizontalLeftToRight" MarginBottom="0" MarginTop="8">
+															<Children>
+																<TextWidget SuggestedWidth="140" HorizontalAlignment="Left" WidthSizePolicy="Fixed" Brush.TextHorizontalAlignment="Left"
+																            Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.FontSize="16" Text="Culture" />
+																<TextWidget SuggestedWidth="90" HorizontalAlignment="Left" WidthSizePolicy="Fixed" MarginLeft="10" Brush.TextHorizontalAlignment="Right"
+																            Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.FontSize="16" Text="Acceptance" />
+																<TextWidget SuggestedWidth="90" HorizontalAlignment="Left" WidthSizePolicy="Fixed" MarginLeft="10" Brush.TextHorizontalAlignment="Right"
+																            Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.FontSize="16" Text="Assimilation" />
+															</Children>
+														</ListPanel>
+
 
 														<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed"
 																   StackLayout.LayoutMethod="HorizontalLeftToRight" MarginBottom="15" MarginTop="25" MarginLeft="25"

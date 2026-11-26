@@ -13,6 +13,7 @@
             <!-- Armoury 624m-e: kopia prefabu Banner Kings Items/CultureElement.xml (sha256 c5d9dd6df6150594) na pergaminie - NIE EDYTOWAC RECZNIE,
      tworzy tools/bk624/gen_bk_parch.py (atrament zamiast jasnych napisow, papier zamiast ciemnego tla, ramka atramentem;
      wiazania i VM bez zmian). Wczytuje BkParch624 zamiast CultureElement, gdy suma oryginalu sie zgadza. -->
+            <!-- Armoury 299r3 (kryt-r2 R2-29/R2-30): RECZNE poprawki ukladu na kopii (zachowac przy regeneracji gen_bk_parch.py) - opis w CHANGELOG 299r3-bk-dipl. -->
 		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" SuggestedWidth="180"
 		        VerticalAlignment="Center" UpdateChildrenStates="true">
 			<Children>
@@ -20,18 +21,18 @@
 				            VerticalAlignment="Center" HorizontalAlignment="Center" Command.HoverBegin="ExecuteBeginHint"
 				            Command.HoverEnd="ExecuteEndHint" />
 
-				<ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" SuggestedWidth="200"
+				<ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" SuggestedWidth="340" HorizontalAlignment="Center"
 				           StackLayout.LayoutMethod="HorizontalLeftToRight" MaxHeight="645">
 					<Children>
 
-						<TextWidget SuggestedWidth="100" HorizontalAlignment="Left" WidthSizePolicy="CoverChildren" Text="@Name"
-						            MarginTop="10" Brush="Arm624Bk.Encyclopedia.SubPage.Info.Text" />
+						<TextWidget SuggestedWidth="140" HorizontalAlignment="Left" WidthSizePolicy="Fixed" Text="@Name"
+						            MarginTop="4" Brush="Arm624Bk.Encyclopedia.SubPage.Info.Text" Brush.TextHorizontalAlignment="Left" />
 
-						<TextWidget SuggestedWidth="80" HorizontalAlignment="Right" WidthSizePolicy="CoverChildren" Text="@Acceptance"
-						            MarginLeft="10" MarginTop="10" Brush="Arm624Bk.TownManagement.Project.Name.Text" />
+						<TextWidget SuggestedWidth="90" HorizontalAlignment="Left" WidthSizePolicy="Fixed" Text="@Acceptance"
+						            MarginLeft="10" MarginTop="4" Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.TextHorizontalAlignment="Right" />
 
-						<TextWidget SuggestedWidth="80" HorizontalAlignment="Right" WidthSizePolicy="CoverChildren" Text="@Assimilation"
-						            MarginLeft="10" MarginTop="10" Brush="Arm624Bk.TownManagement.Project.Name.Text" />
+						<TextWidget SuggestedWidth="90" HorizontalAlignment="Left" WidthSizePolicy="Fixed" Text="@Assimilation"
+						            MarginLeft="10" MarginTop="4" Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.TextHorizontalAlignment="Right" />
 
 					</Children>
 				</ListPanel>
