@@ -506,7 +506,7 @@ namespace Armoury
             foreach (var t in new[] { new[] { "kultury", "cultures" }, new[] { "religie", "religions" }, new[] { "gildia", "guild" }, new[] { "start-kampanii", "campaignStart" }, new[] { "start-religii", "religionStart" } })
             {
                 string id = t[1];
-                l.Add(V299("bk", t[0], null, () => BkWindow299(id), () => CloseBk624(), 2.5f));
+                l.Add(V299("bk", t[0], null, () => id == "religionStart" ? "okno startu religii BK - tylko przy nowej kampanii; otwarte w trakcie gry zawiesza silnik (bieg 299a 26.11)" : BkWindow299(id), () => CloseBk624(), 2.5f));
             }
 
             // Diplomacy - okna przez interfejsy Gauntlet moda (internal - odbicie), zamkniecie OnFinalize (jak przycisk Close)
