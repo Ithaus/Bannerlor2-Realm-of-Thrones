@@ -1,0 +1,1673 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using TaleWorlds.GauntletUI;
+using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.Library;
+using TaleWorlds.TwoDimension;
+using UiTex = TaleWorlds.TwoDimension.Texture;
+
+namespace Armoury
+{
+    /// <summary>
+    /// 299: grafika NOWEGO UKLADU EKRANU POSTACI w stylu B z Modules\Armoury\Images\Ekrany624\6_leather_iron\postacB (generator
+    /// tools/stylB/postacB/postacB.py): atlas.png + manifest.json tego samego ksztaltu co podfoldery ScreenSkinAssets624 (atlas {x,y,w,h}, game_w/game_h,
+    /// nine_slice, "file" - osobny plik: parch_fill, chamber_bg, chamber_arch). Wlasny wczytywacz, bo wspolna grafika ekranow (ScreenSkinAssets624) czyta
+    /// dzis tylko folder 1_parchment, a folder stylu 6 dodaje inny zespol - jawne ladowanie z 6_leather_iron/postacB, niezalezne od wyboru folderu bazy.
+    /// Tekstury w worku BarSkinAssets623 (LoadTex z walidacja bajtow - dysk C zeruje pliki). Brak pliku - log raz, ekran w wygladzie gry (bez wywrotki).
+    /// </summary>
+    internal sealed class ChAssetsB
+    {
+        internal const string Sub = "postacB";
+        internal string Note = "";
+        private string _dir;
+        private readonly BarSkinAssets623 _bag = new BarSkinAssets623();
+        private readonly Dictionary<string, ArmAtlasSprite623> _s = new Dictionary<string, ArmAtlasSprite623>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Dictionary<string, object>> _info = new Dictionary<string, Dictionary<string, object>>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Sprite[]> _cut = new Dictionary<string, Sprite[]>(StringComparer.Ordinal);
+        private readonly Dictionary<string, float[]> _cutSize = new Dictionary<string, float[]>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Color> _cols = new Dictionary<string, Color>(StringComparer.Ordinal);
+        private readonly HashSet<string> _failed = new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, KeyValuePair<UiTex, int[]>> _tex = new Dictionary<string, KeyValuePair<UiTex, int[]>>(StringComparer.Ordinal);
+
+        internal static ChAssetsB Load(out string why)
+        {
+            why = null;
+            string dir = StoryPictures.Dir(Path.Combine("Ekrany624", Path.Combine("6_leather_iron", Sub)));
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) { why = "brak katalogu " + dir; return null; }
+            var a = new ChAssetsB { _dir = dir };
+            try
+            {
+                string mf = Path.Combine(dir, "manifest.json");
+                if (!File.Exists(mf)) { why = "brak manifest.json w " + dir; return null; }
+                var root = MiniJson623.Parse(File.ReadAllText(mf, Encoding.UTF8)) as Dictionary<string, object>;
+                var images = root != null ? MiniJson623.Obj(root, "images") : null;
+                if (images == null) { why = "manifest.json bez 'images'"; return null; }
+                var cols = MiniJson623.Obj(root, "colours");
+                if (cols != null)
+                    foreach (var kv in cols)
+                    {
+                        var s = kv.Value as string;
+                        if (s == null || s.Length < 7 || s[0] != '#') continue;
+                        try { a._cols[kv.Key] = Color.ConvertStringToColor(s.Length == 7 ? s + "FF" : s); } catch { }
+                    }
+                var at = MiniJson623.Obj(root, "atlas");
+                if (at != null)
+                {
+                    int aw, ah;
+                    var tex = BarSkinAssets623.LoadTex(a._bag, Path.Combine(dir, MiniJson623.Str(at, "file") ?? "atlas.png"), out aw, out ah, out why);
+                    if (tex == null) { a.Release(); return null; }
+                    a._tex[""] = new KeyValuePair<UiTex, int[]>(tex, new[] { aw, ah });
+                }
+                int n = 0;
+                foreach (var kv in images)
+                {
+                    var img = kv.Value as Dictionary<string, object>;
+                    if (img == null) continue;
+                    a._info[kv.Key] = img;
+                    n++;
+                }
+                foreach (var need in new[] { "frame_l", "frame_r", "parch_fill", "plate", "tile", "attr", "perk_brass" })
+                    if (!a._info.ContainsKey(need)) { why = "manifest bez '" + need + "'"; a.Release(); return null; }
+                why = null;
+                a.Note = "Ekrany624/6_leather_iron/" + Sub + ": " + n + " obrazkow";
+                return a;
+            }
+            catch (Exception e)
+            {
+                why = "blad " + e.GetType().Name + ": " + e.Message;
+                a.Release();
+                return null;
+            }
+        }
+
+        internal Color Col(string name, Color def) { Color c; return _cols.TryGetValue(name, out c) ? c : def; }
+
+        internal ArmAtlasSprite623 Get(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            ArmAtlasSprite623 s;
+            if (_s.TryGetValue(name, out s)) return s;
+            if (_failed.Contains(name)) return null;
+            UiTex tex; int tw, th; double x, y, w, h, gw, gh;
+            if (!Rect(name, out tex, out tw, out th, out x, out y, out w, out h, out gw, out gh)) { _failed.Add(name); return null; }
+            s = Sub2("arm299_" + name, tex, tw, th, x, y, w, h, gw, gh);
+            _s[name] = s;
+            return s;
+        }
+
+        internal Sprite[] Three(string name, out float l, out float r)
+        {
+            l = r = 0f;
+            Sprite[] c;
+            if (_cut.TryGetValue("3|" + name, out c)) { var sz = _cutSize["3|" + name]; l = sz[0]; r = sz[1]; return c; }
+            if (_failed.Contains("3|" + name)) return null;
+            UiTex tex; int tw, th; double x, y, w, h, gw, gh;
+            Dictionary<string, object> ns;
+            if (!Rect(name, out tex, out tw, out th, out x, out y, out w, out h, out gw, out gh) || (ns = MiniJson623.Obj(_info[name], "nine_slice")) == null || ns.ContainsKey("top"))
+            { _failed.Add("3|" + name); return null; }
+            double pl = MiniJson623.Num(ns, "left", 0), pr = MiniJson623.Num(ns, "right", 0), k = gw / w;
+            l = (float)(pl * k); r = (float)(pr * k);
+            string nm = "arm299_" + name;
+            c = new Sprite[]
+            {
+                Sub2(nm + "_l", tex, tw, th, x, y, pl, h, l, gh),
+                Sub2(nm + "_m", tex, tw, th, x + pl, y, w - pl - pr, h, Math.Max(1, gw - l - r), gh),
+                Sub2(nm + "_r", tex, tw, th, x + w - pr, y, pr, h, r, gh),
+            };
+            _cut["3|" + name] = c;
+            _cutSize["3|" + name] = new[] { l, r };
+            return c;
+        }
+
+        internal Sprite[] Nine(string name, out float l, out float r, out float t, out float b)
+        {
+            l = r = t = b = 0f;
+            Sprite[] c;
+            if (_cut.TryGetValue("9|" + name, out c)) { var sz = _cutSize["9|" + name]; l = sz[0]; r = sz[1]; t = sz[2]; b = sz[3]; return c; }
+            if (_failed.Contains("9|" + name)) return null;
+            UiTex tex; int tw, th; double x, y, w, h, gw, gh;
+            Dictionary<string, object> ns;
+            if (!Rect(name, out tex, out tw, out th, out x, out y, out w, out h, out gw, out gh) || (ns = MiniJson623.Obj(_info[name], "nine_slice")) == null
+                || !ns.ContainsKey("top") || !ns.ContainsKey("bottom"))
+            { _failed.Add("9|" + name); return null; }
+            double pl = MiniJson623.Num(ns, "left", 0), pr = MiniJson623.Num(ns, "right", 0), pt = MiniJson623.Num(ns, "top", 0), pb = MiniJson623.Num(ns, "bottom", 0);
+            double kx = gw / w, ky = gh / h;
+            l = (float)(pl * kx); r = (float)(pr * kx); t = (float)(pt * ky); b = (float)(pb * ky);
+            double mw = w - pl - pr, mh = h - pt - pb;
+            string nm = "arm299_" + name;
+            c = new Sprite[]
+            {
+                Sub2(nm + "_tl", tex, tw, th, x, y, pl, pt, l, t),
+                Sub2(nm + "_t", tex, tw, th, x + pl, y, mw, pt, Math.Max(1, gw - l - r), t),
+                Sub2(nm + "_tr", tex, tw, th, x + w - pr, y, pr, pt, r, t),
+                Sub2(nm + "_l", tex, tw, th, x, y + pt, pl, mh, l, Math.Max(1, gh - t - b)),
+                Sub2(nm + "_c", tex, tw, th, x + pl, y + pt, mw, mh, Math.Max(1, gw - l - r), Math.Max(1, gh - t - b)),
+                Sub2(nm + "_r", tex, tw, th, x + w - pr, y + pt, pr, mh, r, Math.Max(1, gh - t - b)),
+                Sub2(nm + "_bl", tex, tw, th, x, y + h - pb, pl, pb, l, b),
+                Sub2(nm + "_b", tex, tw, th, x + pl, y + h - pb, mw, pb, Math.Max(1, gw - l - r), b),
+                Sub2(nm + "_br", tex, tw, th, x + w - pr, y + h - pb, pr, pb, r, b),
+            };
+            _cut["9|" + name] = c;
+            _cutSize["9|" + name] = new[] { l, r, t, b };
+            return c;
+        }
+
+        private bool Rect(string name, out UiTex tex, out int tw, out int th, out double x, out double y, out double w, out double h, out double gw, out double gh)
+        {
+            tex = null; tw = th = 0; x = y = w = h = gw = gh = 0;
+            Dictionary<string, object> img;
+            if (!_info.TryGetValue(name, out img)) return false;
+            var r = MiniJson623.Obj(img, "atlas");
+            if (r != null)
+            {
+                KeyValuePair<UiTex, int[]> at;
+                if (!_tex.TryGetValue("", out at)) return false;
+                tex = at.Key; tw = at.Value[0]; th = at.Value[1];
+                x = MiniJson623.Num(r, "x"); y = MiniJson623.Num(r, "y"); w = MiniJson623.Num(r, "w"); h = MiniJson623.Num(r, "h");
+            }
+            else
+            {
+                string file = MiniJson623.Str(img, "file");
+                if (file == null) return false;
+                KeyValuePair<UiTex, int[]> ft;
+                if (!_tex.TryGetValue("file|" + file, out ft))
+                {
+                    int fw, fh; string why;
+                    var t = BarSkinAssets623.LoadTex(_bag, Path.Combine(_dir, file), out fw, out fh, out why);
+                    if (t == null) { Log.Info(ScreenSkin624.P + "postac B: obrazek '" + name + "' NIE wczytany - " + why + "."); return false; }
+                    ft = new KeyValuePair<UiTex, int[]>(t, new[] { fw, fh });
+                    _tex["file|" + file] = ft;
+                }
+                tex = ft.Key; tw = ft.Value[0]; th = ft.Value[1];
+                x = 0; y = 0; w = tw; h = th;
+            }
+            gw = MiniJson623.Num(img, "game_w", w / 2); gh = MiniJson623.Num(img, "game_h", h / 2);
+            return w > 0 && h > 0;
+        }
+
+        private static ArmAtlasSprite623 Sub2(string name, UiTex tex, int tw, int th, double x, double y, double w, double h, double gw, double gh)
+        {
+            var min = new Vec2((float)((x + 0.5) / tw), (float)((y + 0.5) / th));
+            var max = new Vec2((float)((x + w - 0.5) / tw), (float)((y + h - 0.5) / th));
+            return new ArmAtlasSprite623(name, tex, Math.Max(1, (int)Math.Round(gw)), Math.Max(1, (int)Math.Round(gh)), min, max);
+        }
+
+        internal void Release()
+        {
+            _bag.Release();
+            _s.Clear(); _cut.Clear(); _cutSize.Clear(); _tex.Clear();
+        }
+    }
+
+    /// <summary>299: nasze widzety ukladu B (obrazki z ChAssetsB) - ten sam rejestr tel co InsertBg/InsertBgSibling (Id ArmScr624_, znikaja przy
+    /// przywroceniu i przy Prune), wiec cofanie i animacje jak w bazie.</summary>
+    internal sealed partial class Scr624Ctx
+    {
+        /// <summary>Nasz widzet z obrazka B jako dziecko widzetu gry albo naszego. w/h &gt; 0 - rozmiar staly z wyrownaniem ha/va i marginesami;
+        /// inaczej StretchToParent z marginesami. Rodzic ListPanel - odmowa (log raz). Ten sam klucz - ten sam widzet.</summary>
+        internal Widget BInsert(Widget parent, string key, ChAssetsB a, string art, float ml, float mt, float mr, float mb, float alpha = 1f, int index = 0,
+                                float w = 0f, float h = 0f, HorizontalAlignment ha = HorizontalAlignment.Left, VerticalAlignment va = VerticalAlignment.Top)
+        {
+            if (parent == null || a == null) return null;
+            if (parent is ListPanel) { Miss("tlo B '" + key + "' w ListPanel " + (parent.Id ?? "-")); return null; }
+            Bg b;
+            if (_bgs.TryGetValue(key, out b) && b.W != null && ReferenceEquals(b.W.ParentWidget, parent) && !b.Sibling)
+            {
+                BLayout(b.W, ml, mt, mr, mb, w, h, ha, va);
+                if (b.W.AlphaFactor != alpha) b.W.AlphaFactor = alpha;
+                return b.W;
+            }
+            if (b != null) Detach(b.W);
+            var nw = BBuild(parent.Context, a, art);
+            if (nw == null) { Miss("obrazek B '" + art + "'"); _bgs.Remove(key); return null; }
+            nw.Id = OurPrefix + key;
+            BLayout(nw, ml, mt, mr, mb, w, h, ha, va);
+            nw.AlphaFactor = alpha;
+            parent.AddChildAtIndex(nw, Math.Max(0, Math.Min(index, parent.ChildCount)));
+            _bgs[key] = new Bg { W = nw, Parent = parent };
+            Changes++;
+            return nw;
+        }
+
+        /// <summary>Tlo B jako rodzenstwo widzetu gry (kopiuje uklad, przesuniecia animacji, rozmiar i alfe co klatke - Frame) - jak InsertBgSibling.</summary>
+        internal Widget BInsertSibling(Widget target, string key, ChAssetsB a, string art, float pad = 0f, float alpha = 1f)
+        {
+            if (target == null || a == null) return null;
+            var parent = target.ParentWidget;
+            if (parent == null) return null;
+            if (parent is ListPanel) { Miss("tlo-rodzenstwo B '" + key + "' (rodzic ListPanel)"); return null; }
+            Bg b;
+            if (_bgs.TryGetValue(key, out b) && b.W != null && ReferenceEquals(b.W.ParentWidget, parent) && b.Sibling && ReferenceEquals(b.Target, target))
+            {
+                b.W.Tag = pad;
+                _bgAlpha[key] = alpha;
+                int ti = parent.GetChildIndex(target), wi = parent.GetChildIndex(b.W);
+                if (wi > ti) b.W.SetSiblingIndex(ti);
+                return b.W;
+            }
+            if (b != null) Detach(b.W);
+            var w = BBuild(parent.Context, a, art);
+            if (w == null) { Miss("obrazek B '" + art + "'"); _bgs.Remove(key); return null; }
+            w.Id = OurPrefix + key;
+            w.Tag = pad;
+            parent.AddChildAtIndex(w, parent.GetChildIndex(target));
+            _bgs[key] = new Bg { W = w, Parent = parent, Target = target, Sibling = true };
+            _bgAlpha[key] = alpha;
+            CopyLayout(w, target, pad, alpha);
+            Changes++;
+            return w;
+        }
+
+        /// <summary>Nasz napis (TextWidget bez myszy) z klonem pedzla gry src: rozmiar, kolor, wyrownanie tekstu; cien/poswiata zdjete (pismo na
+        /// pergaminie/mosiadzu), shade - ciemny obrys (jasne pismo na zelazie/skorze). Tekst ustawiany przez wywolujacego (BSetText).</summary>
+        internal TextWidget BText(Widget parent, string key, Brush src, int size, Color col, float w, float h, HorizontalAlignment ha, VerticalAlignment va,
+                                  float ml, float mt, float mr, float mb, TextHorizontalAlignment tha = TextHorizontalAlignment.Center, bool shade = false)
+        {
+            if (parent == null || src == null) return null;
+            if (parent is ListPanel) { Miss("napis B '" + key + "' w ListPanel"); return null; }
+            Bg b;
+            if (_bgs.TryGetValue(key, out b) && b.W is TextWidget && ReferenceEquals(b.W.ParentWidget, parent) && !b.Sibling)
+            {
+                BLayout(b.W, ml, mt, mr, mb, w, h, ha, va);
+                return (TextWidget)b.W;
+            }
+            if (b != null) Detach(b.W);
+            var t = new TextWidget(parent.Context) { DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
+            t.Id = OurPrefix + key;
+            var br = src.Clone();
+            _mine.Add(br);
+            br.TextHorizontalAlignment = tha;
+            br.TextVerticalAlignment = TextVerticalAlignment.Center;
+            foreach (var st in br.Styles)
+            {
+                if (st == null) continue;
+                st.FontSize = size;
+                st.FontColor = col;
+                st.TextGlowRadius = 0f;
+                st.TextBlur = 0f;
+                st.TextShadowOffset = shade ? 1f : 0f;
+                st.TextOutlineAmount = shade ? 0.1f : 0f;
+                if (shade) st.TextOutlineColor = new Color(0f, 0f, 0f, 1f);
+                st.TextAlphaFactor = 1f;
+            }
+            t.Brush = br;
+            BLayout(t, ml, mt, mr, mb, w, h, ha, va);
+            parent.AddChild(t);
+            _bgs[key] = new Bg { W = t, Parent = parent };
+            Changes++;
+            return t;
+        }
+
+        internal static void BSetText(TextWidget t, string s)
+        {
+            if (t == null) return;
+            if (!string.Equals(t.Text, s, StringComparison.Ordinal)) t.Text = s ?? "";
+        }
+
+        private static void BLayout(Widget w, float ml, float mt, float mr, float mb, float sw, float sh, HorizontalAlignment ha, VerticalAlignment va)
+        {
+            if (sw > 0f)
+            {
+                if (w.WidthSizePolicy != SizePolicy.Fixed) w.WidthSizePolicy = SizePolicy.Fixed;
+                if (w.SuggestedWidth != sw) w.SuggestedWidth = sw;
+                if (w.HorizontalAlignment != ha) w.HorizontalAlignment = ha;
+            }
+            else if (w.WidthSizePolicy != SizePolicy.StretchToParent) w.WidthSizePolicy = SizePolicy.StretchToParent;
+            if (sh > 0f)
+            {
+                if (w.HeightSizePolicy != SizePolicy.Fixed) w.HeightSizePolicy = SizePolicy.Fixed;
+                if (w.SuggestedHeight != sh) w.SuggestedHeight = sh;
+                if (w.VerticalAlignment != va) w.VerticalAlignment = va;
+            }
+            else if (w.HeightSizePolicy != SizePolicy.StretchToParent) w.HeightSizePolicy = SizePolicy.StretchToParent;
+            Margins(w, ml, mt, mr, mb);
+        }
+
+        /// <summary>Widzet z obrazka B: "sheet:&lt;rama&gt;" - arkusz (pergamin parch_fill pod rama 9 wycinkow; rama z cieniem 6 j. poza prostokatem),
+        /// "room" - komnata (tlo sceny, ostroluk, kuty cokol 40 j. przy dole), inaczej 9 wycinkow / 3 wycinki / jeden obrazek.</summary>
+        internal static Widget BBuild(UIContext ctx, ChAssetsB a, string art)
+        {
+            if (a == null || ctx == null || art == null) return null;
+            float l, r, t, b;
+            if (art.StartsWith("sheet:", StringComparison.Ordinal))
+            {
+                var fr = a.Nine(art.Substring(6), out l, out r, out t, out b);
+                var parch = a.Get("parch_fill");
+                if (fr == null || parch == null) return null;
+                var box = new Widget(ctx) { DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
+                box.AddChild(new Widget(ctx)
+                {
+                    Sprite = parch, DoNotAcceptEvents = true, DoNotPassEventsToChildren = true, WidthSizePolicy = SizePolicy.StretchToParent,
+                    HeightSizePolicy = SizePolicy.StretchToParent, MarginLeft = 8, MarginTop = 8, MarginRight = 8, MarginBottom = 8,
+                });
+                var f = Slices9(ctx, fr, l, r, t, b);
+                f.WidthSizePolicy = SizePolicy.StretchToParent; f.HeightSizePolicy = SizePolicy.StretchToParent;
+                f.MarginLeft = -6; f.MarginTop = -6; f.MarginRight = -6; f.MarginBottom = -6;
+                box.AddChild(f);
+                return box;
+            }
+            if (art == "room")
+            {
+                var bg = a.Get("chamber_bg");
+                var arch = a.Nine("chamber_arch", out l, out r, out t, out b);
+                if (bg == null || arch == null) return null;
+                var box = new Widget(ctx) { DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
+                box.AddChild(new Widget(ctx)
+                {
+                    Sprite = bg, DoNotAcceptEvents = true, DoNotPassEventsToChildren = true, WidthSizePolicy = SizePolicy.StretchToParent,
+                    HeightSizePolicy = SizePolicy.StretchToParent, MarginLeft = 8, MarginTop = 8, MarginRight = 8, MarginBottom = 8,
+                });
+                var ar = Slices9(ctx, arch, l, r, t, b);
+                ar.WidthSizePolicy = SizePolicy.StretchToParent; ar.HeightSizePolicy = SizePolicy.StretchToParent;
+                box.AddChild(ar);
+                var pl = a.Three("plinth", out l, out r);
+                if (pl != null)
+                {
+                    var p = Slices3(ctx, pl, l, r);
+                    p.WidthSizePolicy = SizePolicy.StretchToParent; p.HeightSizePolicy = SizePolicy.Fixed; p.SuggestedHeight = 40f;
+                    p.VerticalAlignment = VerticalAlignment.Bottom; p.MarginLeft = 12; p.MarginRight = 12; p.MarginBottom = 12;
+                    box.AddChild(p);
+                }
+                return box;
+            }
+            var n9 = a.Nine(art, out l, out r, out t, out b);
+            if (n9 != null) return Slices9(ctx, n9, l, r, t, b);
+            var n3 = a.Three(art, out l, out r);
+            if (n3 != null) return Slices3(ctx, n3, l, r);
+            var one = a.Get(art);
+            if (one == null) return null;
+            return new Widget(ctx) { Sprite = one, DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
+        }
+    }
+
+    /// <summary>
+    /// 299 - EKRAN POSTACI W STYLU B (nowy uklad z makiety ozdoby291/makieta-postac.jpg, plan b299/postac.md). Dziala, gdy pasek mapy jest w stylu 6
+    /// (MapBarSkin623.Wanted == 6 - ChIsStyleB; styl 6 i wlaczenie wygladu ekranow w tym stylu dodaje baza/inny zespol); styl 1 dalej rysuje
+    /// ScreenSkin624.Character.cs (290). Tylko zmiany w czasie dzialania z zapisem (Put/PutSpr/PutMember/Own - Scr624Ctx), nasze widzety-tla i napisy
+    /// z Id ArmScr624_; RestoreAll = wyglad gry. Wspolrzedne w j. 1920x1080 (makieta), liczone wzgledem rodzicow jak w 290:
+    ///  - tlo: Backdrop bazy (skora B z folderu stylu - baza), komnata (tlo sceny + ostroluk + cokol) w korzeniu prefabu POD modelem, rama komnaty
+    ///    (zelazo 12 j., naroze br) NAD modelem (cien modelu nie wychodzi na skore), oba W-392..W-16 x 152..dol arkuszy;
+    ///  - lewa karta: arkusz B jako rodzenstwo karty (jedzie z animacja wysuwania), tabliczka SKILLS na ramie, liczniki ATTR./FOCUS lustrzanie
+    ///    (os y 98), plytki atrybutow 54x106, kafle 149x106 w siatce 161x114 (DefaultCell* z zapisem, oba warianty 6/7 wierszy);
+    ///  - srodek: arkusz B 648..W-408 jako dziecko srodka gry (jedzie z animacja), tytul umiejetnosci na tabliczce (napis gry ukryty, nasz napis
+    ///    przepisywany co klatke), ikona 140 w ramie z gwozdziami, efekty obok ikony (co klatke, granica y 340), plansza perkow 675..W-434 od y 394
+    ///    (loze, mosiezna linia postepu, igla, grot limitu, tarcze perkow wedlug stanu - pedzel na nowo po kazdej zmianie stanu), tabliczka poziomu
+    ///    za liczba (co klatke), pasek XP 320x20 (y 704), przerywniki, oczka Focus 28 j. i okragly "+";
+    ///  - gora: tabliczka imienia 500x46, pieczec wosku z poziomem, medaliony strzalek, pasek XP 448x26 w kutej obudowie z lancuchami;
+    ///  - prawa kolumna: model PX/PY (rozmiar tableau bez zmian - kadr kamery), cechy w mosieznych krazkach (rzad przy zworniku; >= 3 cechy nizej,
+    ///    na srodku), Party Role na tabliczce na cokole, lista rol nad cokolem; zakladki BK nad komnata (szerokosc wg napisow, suma 376);
+    ///  - przyciski Cancel | Done | Reset w dolnym pasie miedzy czesciami paska mapy (gdy pasek zostawia wneke >= 560 j.), inaczej nad linia
+    ///    na srodku arkusza; okna (atrybut, Education, Faith) na arkuszu B z rama, przyciski na tabliczkach.
+    /// Grafika: Images/Ekrany624/6_leather_iron/postacB (tools/stylB/postacB/postacB.py). Zdjecia: StewardReport618.Scr624Character.cs.
+    /// </summary>
+    internal static partial class ScreenSkin624
+    {
+        /// <summary>299: styl B = pasek mapy w stylu 6 (ten sam klucz MCM MapBarStyle623, ktory dzis wybiera styl ekranow). Nazwa z prefiksem Ch -
+        /// rownolegle zespoly moga dodac ogolne IsStyleB w bazie (bez kolizji nazw przy scalaniu).</summary>
+        internal static bool ChIsStyleB() { return MapBarSkin623.Wanted == 6; }
+
+        // ------------------------------------------------------------ stale ukladu B (j. 1920x1080, makieta-postac.jpg)
+        private const float BLeftX = 16f, BLeftW = 608f, BLeftY = 56f, BCenterX = 648f, BCenterRight = 408f, BCenterY = 136f, BSheetBottom = 954f;
+        private const float BRoomLeft = 392f, BRoomRight = 16f, BRoomTop = 152f, BTabTop = 106f, BTabH = 44f, BRowPitch = 114f, BCellW = 161f, BCellH = 114f;
+        private const float BIconX = 686f, BIconY = 168f, BTextX = 862f, BPerkX = 675f, BPerkRight = 434f, BPerkY = 394f, BPerkH = 206f;
+        private const float BXpSkillY = 704f, BLrY = 778f, BFocusHeadY = 824f, BEyeY = 883f, BEffMaxY = 340f, BTopXpY = 100f, BButtonsW = 538f;
+
+        private static readonly Color BInk = Color.ConvertStringToColor("#24180CFF"), BInkBody = Color.ConvertStringToColor("#3A2A16FF"),
+                                      BInkHead = Color.ConvertStringToColor("#2A1A0AFF"), BInkFaded = Color.ConvertStringToColor("#4F3C26FF"),
+                                      BInkNum = Color.ConvertStringToColor("#3A2A1AFF"), BInkLabel = Color.ConvertStringToColor("#5A4128FF"),
+                                      BOnIron = Color.ConvertStringToColor("#E6D2A0FF"), BOnIronNum = Color.ConvertStringToColor("#E8C870FF"),
+                                      BOnWax = Color.ConvertStringToColor("#F4E6C8FF"), BXpText = Color.ConvertStringToColor("#F4EAD0FF"),
+                                      BBrassSep = Color.ConvertStringToColor("#8A6A30FF"), BTileName = Color.ConvertStringToColor("#3E2A12FF"),
+                                      BIconLight = Color.ConvertStringToColor("#E8C870FF"), BIconDim = Color.ConvertStringToColor("#A08850FF"),
+                                      BRoleText = Color.ConvertStringToColor("#24160AFF");
+
+        // ------------------------------------------------------------ grafika B (raz na sesje stylu B; zwalniana, gdy ekran postaci bez stylu B)
+        private static ChAssetsB _chBA;
+        private static bool _chBAFail;
+
+        private static ChAssetsB ChBAssets()
+        {
+            if (_chBA != null) return _chBA;
+            if (_chBAFail) return null;
+            string why;
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            var a = ChAssetsB.Load(out why);
+            double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            if (a == null)
+            {
+                _chBAFail = true;
+                Log.Info(P + "postac B: grafika NIE wczytana - " + why + "; ekran postaci w wygladzie gry.");
+                return null;
+            }
+            _chBA = a;
+            Log.Info(P + "postac B: grafika wczytana - " + a.Note + ", " + ms.ToString("0") + " ms.");
+            return a;
+        }
+
+        private static void ChBRelease(string why)
+        {
+            if (_chBA == null) { _chBAFail = false; return; }
+            try { _chBA.Release(); } catch { }
+            _chBA = null;
+            _chBAFail = false;
+            Log.Info(P + "postac B: grafika zwolniona (" + why + ").");
+        }
+
+        // ------------------------------------------------------------ widzety B (przeglad co 0,5 s, po ChScan)
+        private static int _chBScanAt = -1;
+        private static Widget _chBStick, _chBLimit, _chBHeadText, _chBFocusTitle, _chBLrText, _chBLevelBox, _chBLevelText, _chBTraits, _chBTraitsList,
+                              _chBXpFillBar, _chBXpFillParent, _chBXpContainer, _chBSkFillParent, _chBSkText, _chBAddCont, _chBAddBg, _chBPtsRow, _chBDropBox,
+                              _chBDropList, _chBTitleRow, _chBTitleName, _chBTitleAttr, _chBProps, _chBPtsL, _chBPtsR, _chBNumL, _chBNumR, _chBRoleTitle,
+                              _chBRoleStats, _chBEffectsList, _chBPerksList;
+        private static readonly List<Widget> _chBPerks = new List<Widget>(), _chBWalk = new List<Widget>(), _chBAttrWrap = new List<Widget>(),
+                                             _chBTraitTitle = new List<Widget>();
+        private static readonly Dictionary<Widget, int> _chBPerkState = new Dictionary<Widget, int>();
+        private static TextWidget _chBTitleText, _chBSkillsText, _chBRoleText, _chBFocusText, _chBAttrLbl, _chBFocusLbl;
+        private static Widget _chBLvlPlate;
+        private static string _chBTitleSrcA, _chBTitleSrcB;
+        private static float _bK = 1f, _bW = 1920f, _bH = 1080f, _bSB = BSheetBottom, _bLc = 650f, _bWc = 0f, _bSc = 1080f;
+        private static bool _bInBar;
+        private static float _bGapC;
+
+        private static void ChBForget()
+        {
+            _chBScanAt = -1;
+            _chBStick = _chBLimit = _chBHeadText = _chBFocusTitle = _chBLrText = _chBLevelBox = _chBLevelText = _chBTraits = _chBTraitsList = null;
+            _chBXpFillBar = _chBXpFillParent = _chBXpContainer = _chBSkFillParent = _chBSkText = _chBAddCont = _chBAddBg = _chBPtsRow = _chBDropBox = null;
+            _chBDropList = _chBTitleRow = _chBTitleName = _chBTitleAttr = _chBProps = _chBPtsL = _chBPtsR = _chBNumL = _chBNumR = _chBRoleTitle = null;
+            _chBRoleStats = _chBEffectsList = _chBPerksList = null;
+            _chBPerks.Clear(); _chBWalk.Clear(); _chBAttrWrap.Clear(); _chBTraitTitle.Clear(); _chBPerkState.Clear();
+            _chBTitleText = _chBSkillsText = _chBRoleText = _chBFocusText = _chBAttrLbl = _chBFocusLbl = null;
+            _chBLvlPlate = null;
+            _chBTitleSrcA = _chBTitleSrcB = null;
+        }
+
+        private static void ChBScan(Scr624Ctx c)
+        {
+            if (_chBScanAt == c.Sweeps && _chMovie != null) return;
+            _chBScanAt = c.Sweeps;
+            ChBForgetFieldsOnly();   // stany perkow (_chBPerkState) zostaja - zmiana stanu wykrywana co klatke
+            ChWalk(_chBWalk, _chMovie);
+            for (int i = 0; i < _chBWalk.Count; i++)
+            {
+                var w = _chBWalk[i];
+                string id = w.Id;
+                if (id != null)
+                    switch (id)
+                    {
+                        case "LearningLimitIndicator":
+                            for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !Scr624Ctx.IsType(ch.GetType(), "HintWidget")) { _chBLimit = ch; break; } }
+                            break;
+                        case "DropdownContainerWidget": _chBDropBox = w; break;
+                        case "PrimaryUsageSelectorList": if (_chBDropList == null) _chBDropList = w; break;
+                        case "AddFocusPointContainer": _chBAddCont = w; break;
+                        case "SkillPropertiesList": _chBProps = w; break;
+                        case "PerksList": _chBPerksList = w; break;
+                        case "SkillDescriptionAndEffects": _chBEffectsList = w; break;
+                        case "CurrentLearningRateTextWidget": _chBLrText = w; break;
+                        case "Traits": _chBTraits = w; break;
+                        case "FillBarParent":
+                            if (Under(w, _chLevelBg)) _chBXpFillParent = w; else if (Under(w, _chSkillBar)) _chBSkFillParent = w;
+                            break;
+                        case "ContainerWidget": if (Under(w, _chLevelBg)) _chBXpContainer = w; break;
+                    }
+                if (Scr624Ctx.IsType(w.GetType(), "PerkItemButtonWidget")) _chBPerks.Add(w);
+                else if (Scr624Ctx.IsType(w.GetType(), "SkillPointsContainerListPanel") && _chFocus != null && Under(w, _chFocus)) _chBPtsRow = w.ParentWidget;
+                else if (_chBXpFillBar == null && _chLevelBg != null && ReferenceEquals(w.ParentWidget, _chLevelBg) && Scr624Ctx.IsType(w.GetType(), "FillBarWidget")) _chBXpFillBar = w;
+                var bw = w as BrushWidget;
+                if (bw != null)
+                {
+                    string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+                    if (bn == "CharacterDeveloper.RightPanel.Title.Text" && Under(w, _chLeft)) _chBHeadText = w;
+                    else if (bn == "AddFocusButtonBrush") _chBAddBg = w;
+                    else if (bn == "CharacterDeveloper.LearningRate.Text" && _chFocus != null && Under(w, _chFocus) && w.Id != "CurrentLearningRateTextWidget") _chBFocusTitle = w;
+                    else if (bn == "CharacterDeveloper.RightPanel.FreeFocus.Text.Prox" && Under(w, _chLeft))
+                    {
+                        Widget lp = w.ParentWidget;
+                        for (int k = 0; k < 4 && lp != null && !(lp is ListPanel); k++) lp = lp.ParentWidget;
+                        if (lp != null && lp.HorizontalAlignment == HorizontalAlignment.Right) { _chBNumR = w; _chBPtsR = lp; }
+                        else if (lp != null) { _chBNumL = w; _chBPtsL = lp; }
+                    }
+                    else if (bn == "CharacterDeveloper.MainSkill.Name.Text" && _chTopList != null && Under(w, _chTopList) && w.ParentWidget is ListPanel && _chBTitleRow == null)
+                    {
+                        _chBTitleRow = w.ParentWidget; _chBTitleName = w;
+                        for (int k = w.ParentWidget.ChildCount - 1; k >= 0; k--)
+                        {
+                            var t = w.ParentWidget.GetChild(k) as TextWidget;
+                            if (t != null && Scr624Ctx.BaseName(c.GameBrush(t)) == "CharacterDeveloper.MainSkill.Attributes.Text") { _chBTitleAttr = t; break; }
+                        }
+                    }
+                    continue;
+                }
+                var spr = c.OrigSprite(w);
+                if (spr != null && ChShort(spr.Name) == "progress_bar_stick") _chBStick = w;
+            }
+            _chBWalk.Clear();
+            if (_chLevelIcon != null)
+            {
+                _chBLevelBox = _chLevelIcon.ParentWidget;
+                if (_chBLevelBox != null)
+                    for (int k = 0; k < _chBLevelBox.ChildCount; k++) if (_chBLevelBox.GetChild(k) is TextWidget) { _chBLevelText = _chBLevelBox.GetChild(k); break; }
+            }
+            if (_chSkillBar != null)
+                for (int k = 0; k < _chSkillBar.ChildCount; k++) if (_chSkillBar.GetChild(k) is TextWidget) { _chBSkText = _chSkillBar.GetChild(k); break; }
+            if (_chBTraits != null)
+                for (int k = 0; k < _chBTraits.ChildCount; k++)
+                {
+                    var ch = _chBTraits.GetChild(k);
+                    if (ch is TextWidget) _chBTraitTitle.Add(ch);
+                    else if (ch is ListPanel) _chBTraitsList = ch;
+                }
+            if (_chRole != null)
+                for (int k = 0; k < _chRole.ChildCount; k++)
+                {
+                    var ch = _chRole.GetChild(k);
+                    if (ch is TextWidget && _chBRoleTitle == null) _chBRoleTitle = ch;
+                    else if (ch is ListPanel) _chBRoleStats = ch;
+                }
+            for (int i = 0; i < _chAttrs.Count; i++)
+            {
+                var wrap = _chAttrs[i].ParentWidget != null ? _chAttrs[i].ParentWidget.ParentWidget : null;
+                if (wrap != null && !_chBAttrWrap.Contains(wrap)) _chBAttrWrap.Add(wrap);
+            }
+        }
+
+        private static void ChBForgetFieldsOnly()
+        {
+            _chBStick = _chBLimit = _chBHeadText = _chBFocusTitle = _chBLrText = _chBLevelBox = _chBLevelText = _chBTraits = _chBTraitsList = null;
+            _chBXpFillBar = _chBXpFillParent = _chBXpContainer = _chBSkFillParent = _chBSkText = _chBAddCont = _chBAddBg = _chBPtsRow = _chBDropBox = null;
+            _chBDropList = _chBTitleRow = _chBTitleName = _chBTitleAttr = _chBProps = _chBPtsL = _chBPtsR = _chBNumL = _chBNumR = _chBRoleTitle = null;
+            _chBRoleStats = _chBEffectsList = _chBPerksList = null;
+            _chBPerks.Clear(); _chBAttrWrap.Clear(); _chBTraitTitle.Clear();
+        }
+
+        // ------------------------------------------------------------ geometria (j. ekranu)
+
+        /// <summary>Wymiary ekranu, dol arkuszy i brzegi srodka gry. Dol arkuszy: makieta 954 przy 1080 (126 j. nad dolem), ale zawsze 24 j. nad
+        /// linia paska; przyciski nad linia (pasek bez wneki) - arkusze koncza sie nad przyciskami. false - brak ukladu.</summary>
+        private static bool ChBGeom(Scr624Ctx c)
+        {
+            _bK = ChK(c);
+            _bW = c.ScreenWU; _bH = c.ScreenHU;
+            if (!Geom624.Ok || _bW < 800f || _bH < 500f) { _bW = 1920f; _bH = 1080f; return false; }
+            _bSc = (float)Math.Round((BCenterX + _bW - BCenterRight) * 0.5f);
+            ChBBarMode(c);
+            float room = Math.Max(_bH - BSheetBottom, c.Line + 24f);
+            if (!_bInBar) room = Math.Max(room, c.Line + 6f + 56f + 10f);
+            _bSB = (float)Math.Floor(Math.Max(BCenterY + 560f, _bH - room));
+            _bWc = _chCenter != null ? Geom624.SizeX(_chCenter) * _bK : 0f;
+            float wr = _chRightCol != null && Geom624.SizeX(_chRightCol) > 1f ? Geom624.SizeX(_chRightCol) * _bK : 255f;
+            _bLc = _bW - wr - _bWc;
+            _bSc = (float)Math.Round((BCenterX + _bW - BCenterRight) * 0.5f);
+            return _bWc > 400f;
+        }
+
+        /// <summary>Przyciski w dolnym pasie, gdy pasek mapy zostawia miedzy czesciami wneke na 538 j. (+ 22 zapasu) - makieta: pas miedzy nawigacja
+        /// i panelem liczb. Inaczej (pasek bez wneki, pasek gry, brak pomiaru) - nad linia na srodku arkusza (jak 290).</summary>
+        private static void ChBBarMode(Scr624Ctx c)
+        {
+            _bInBar = false; _bGapC = _bSc;
+            float lt, rt, lr, rl, h;
+            if (!MapBarSkin623.BarRects624(out lt, out rt, out lr, out rl, out h) || lr <= 0f || rl <= 0f) return;
+            float k = c.Ctx != null && c.Ctx.CustomInverseScale > 0f ? c.Ctx.CustomInverseScale : 1f;
+            float l = lr * k, r = rl * k;
+            if (r - l < BButtonsW + 22f) return;
+            _bInBar = true;
+            _bGapC = (float)Math.Round((l + r) * 0.5f);
+        }
+
+        private static float BX(Widget w) { return Geom624.PosX(w) * _bK; }
+        private static float BY(Widget w) { return Geom624.PosY(w) * _bK; }
+        private static float BSX(Widget w) { return Geom624.SizeX(w) * _bK; }
+        private static float BSY(Widget w) { return Geom624.SizeY(w) * _bK; }
+
+        /// <summary>Przesuniecie widzetu tak, by jego pozycja (z ukladu ostatniej klatki) trafila w cel: f = PX albo PY (albo margines liczony
+        /// wprost), tolerancja 0,5 j. Tylko po animacji wejscia (uklad stoi).</summary>
+        private static void BNudge(Scr624Ctx c, Widget w, F624 f, float cur, float want)
+        {
+            if (w == null || !c.IntroDone) return;
+            float d = want - cur;
+            if (Math.Abs(d) < 0.5f) return;
+            float now = f == F624.PX ? w.PositionXOffset : f == F624.PY ? w.PositionYOffset : f == F624.MT ? w.MarginTop : f == F624.ML ? w.MarginLeft : 0f;
+            c.Put(w, f, (float)Math.Round(now + d, 1));
+        }
+
+        private static bool BHasLayout(Widget w) { return w != null && Geom624.SizeX(w) > 0.5f && Geom624.SizeY(w) > 0.5f; }
+
+        // ------------------------------------------------------------ wyglad B
+
+        private static void ApplyCharacterB(Scr624Ctx c)
+        {
+            ChScan(c);
+            if (_chMovie == null) return;
+            var a = ChBAssets();
+            if (a == null) return;
+            ChBScan(c);
+            bool geo = ChBGeom(c);
+            if (_chPrefab != null && c.A != null) c.Backdrop(_chPrefab, 1);
+            ChBTop(c, a);
+            ChBLeft(c, a, geo);
+            ChBCenter(c, a, geo);
+            ChBRight(c, a, geo);
+            ChBBk(c, a);
+            ChBButtons(c, a, geo);
+            ChBPopups(c, a);
+            ChBDrop(c, a);
+        }
+
+        private static readonly Func<Widget, bool> _chBInkExcept = ChBInkExcept;
+
+        /// <summary>InkPass w B: jak 290 + plytki atrybutow (jasne pismo na zelazie) i nasze widzety.</summary>
+        private static bool ChBInkExcept(Widget w)
+        {
+            return ChInkExcept(w) || w.Id == "AttributesList";
+        }
+
+        private static string BUpper(string s)
+        {
+            return string.IsNullOrEmpty(s) ? "" : s.ToUpper(System.Globalization.CultureInfo.CurrentCulture);
+        }
+
+        // ------------------------------------------------------------ gora
+
+        private static void ChBTop(Scr624Ctx c, ChAssetsB a)
+        {
+            if (_chTopTabbar != null)
+            {
+                c.PutSpr(_chTopTabbar, null);
+                float sw = _chTopTabbar.SuggestedWidth > 0f ? _chTopTabbar.SuggestedWidth : 887f, sh = _chTopTabbar.SuggestedHeight > 0f ? _chTopTabbar.SuggestedHeight : 156f;
+                float side = (sw - 500f) * 0.5f;
+                c.BInsert(_chTopTabbar, "b_name", a, "name_plate", side, 7f, side, Math.Max(0f, sh - 53f), 1f, 0);
+            }
+            else c.Miss("tabliczka imienia (tabbar_long)");
+            if (_chDropdown != null) { c.Put(_chDropdown, F624.SW, 420f); c.Put(_chDropdown, F624.MT, 7f); }
+            var btn = _chDropBtn as BrushWidget;
+            if (btn != null) { var b = c.Own(btn); if (b != null) { Flat(b); Scr624Ctx.HideLayers(b); } }
+            var nt = _chName as BrushWidget;
+            if (nt != null) { var b = c.Own(nt); Scr624Ctx.Ink(b, BInk, 26); Unshade624(b); }
+            if (_chBLevelBox != null) { c.Put(_chBLevelBox, F624.SW, 50f); c.Put(_chBLevelBox, F624.SH, 50f); c.Put(_chBLevelBox, F624.ML, 10f); }
+            if (_chLevelIcon != null)
+            {
+                c.PutSpr(_chLevelIcon, a.Get("seal"));
+                c.Put(_chLevelIcon, F624.SW, 50f); c.Put(_chLevelIcon, F624.SH, 50f); c.Put(_chLevelIcon, F624.Alpha, 1f);
+            }
+            var lt = _chBLevelText as BrushWidget;
+            if (lt != null)
+            {
+                c.Put(lt, F624.ML, 0f); c.Put(lt, F624.SW, 50f);
+                var b = c.Own(lt);
+                if (b != null) { Scr624Ctx.Ink(b, BOnWax, 18); if (b.TextHorizontalAlignment != TextHorizontalAlignment.Center) b.TextHorizontalAlignment = TextHorizontalAlignment.Center; }
+            }
+            ChBArrow(c, a, _chPrev, -1f);
+            ChBArrow(c, a, _chNext, 1f);
+            if (_chProgPanel != null)
+            {
+                c.PutSpr(_chProgPanel, null);
+                // panel postepu gry 650x76 (y 74..150): obudowa 470x40 na osi y 100, lancuchy maestera 130 j. po bokach (x 584..710 i 1210..1336)
+                c.BInsert(_chProgPanel, "b_casing", a, "casing", 90f, 6f, 90f, 30f, 1f, 0);
+                c.BInsert(_chProgPanel, "b_chain_l", a, "chain_l", -51f, 16f, 575f, 40f, 1f, 0);
+                c.BInsert(_chProgPanel, "b_chain_r", a, "chain_r", 571f, 16f, -51f, 40f, 1f, 0);
+            }
+            if (_chLevelBg != null)
+            {
+                c.PutSpr(_chLevelBg, a.Get("groove"));
+                c.PutCol(_chLevelBg, Color.White);
+                c.Put(_chLevelBg, F624.Alpha, 1f);
+                c.Put(_chLevelBg, F624.SW, 448f); c.Put(_chLevelBg, F624.SH, 26f);
+                if (BHasLayout(_chLevelBg)) BNudge(c, _chLevelBg, F624.PY, BY(_chLevelBg) + BSY(_chLevelBg) * 0.5f, BTopXpY);
+            }
+            if (_chBXpFillBar != null) { c.Put(_chBXpFillBar, F624.SW, 448f); c.Put(_chBXpFillBar, F624.SH, 26f); }
+            if (_chBXpFillParent != null) { c.Put(_chBXpFillParent, F624.SW, 436f); c.Put(_chBXpFillParent, F624.SH, 18f); c.Put(_chBXpFillParent, F624.ML, 6f); c.Put(_chBXpFillParent, F624.MR, 6f); }
+            if (_chXpFill != null) { c.PutSpr(_chXpFill, a.Get("fill_brass")); c.Put(_chXpFill, F624.SH, 18f); }   // szerokosc wypelnienia liczy FillBarWidget
+            if (_chBXpContainer != null) c.Put(_chBXpContainer, F624.Alpha, 0f);
+            if (_chXpGlow != null) c.PutSpr(_chXpGlow, null);
+            var xpT = _chXpText as BrushWidget;
+            if (xpT != null)
+            {
+                var xb = c.Own(xpT);
+                Scr624Ctx.Ink(xb, BXpText, 16);
+                if (xb != null)
+                    foreach (var st in xb.Styles)
+                    {
+                        if (st == null) continue;
+                        if (st.TextAlphaFactor != 1f) st.TextAlphaFactor = 1f;
+                        if (st.TextOutlineAmount < 0.12f) st.TextOutlineAmount = 0.12f;
+                        st.TextOutlineColor = new Color(0f, 0f, 0f, 1f);
+                    }
+                if (BHasLayout(xpT)) BNudge(c, xpT, F624.PY, BY(xpT) + BSY(xpT) * 0.5f, BTopXpY);
+            }
+        }
+
+        private static void ChBArrow(Scr624Ctx c, ChAssetsB a, Widget w, float side)
+        {
+            var bw = w as BrushWidget;
+            if (bw == null) return;
+            float px = c.Orig(bw, F624.PX);
+            c.Put(bw, F624.PX, (px < 0f ? -1f : px > 0f ? 1f : side) * 232f);
+            c.Put(bw, F624.SW, 40f); c.Put(bw, F624.SH, 40f); c.Put(bw, F624.MT, 10f);
+            var b = c.Own(bw);
+            Sprite n = a.Get("arrow"), h = a.Get("arrow_h");
+            if (b == null || n == null) return;
+            Flat(b);
+            Scr624Ctx.LayerSprite(b, "Default", n, true);
+            Scr624Ctx.LayerSprite(b, "Disabled", n, true);
+            Scr624Ctx.StyleStates(b, "Default", n, h ?? n, n, null, null);
+            LayerAlpha(b, "Disabled", "Disabled", 0.35f);
+            LayerAlpha(b, "Disabled", "Default", 0.35f);
+        }
+
+        // ------------------------------------------------------------ lewa karta
+
+        private static readonly Action<Scr624Ctx, Widget, int> _chBTileStyle = ChBTile;
+        private static readonly Action<Scr624Ctx, Widget, int> _chBAttrStyle = ChBAttr;
+
+        private static void ChBLeft(Scr624Ctx c, ChAssetsB a, bool geo)
+        {
+            var lp = _chLeft as BrushWidget;
+            if (lp == null) return;
+            var b = c.Own(lp);
+            if (b != null) Scr624Ctx.HideLayers(b);
+            c.Put(lp, F624.ML, BLeftX);
+            c.Put(lp, F624.MT, BLeftY);
+            if (geo) c.Put(lp, F624.MB, (float)Math.Ceiling(_bH - _bSB));
+            var sheet = c.BInsertSibling(lp, "b_left", a, "sheet:frame_l", 0f);
+            if (_chLeftHead != null) { c.PutSpr(_chLeftHead, null); c.Put(_chLeftHead, F624.SH, 84f); }
+            if (_chBHeadText != null) c.PutVis(_chBHeadText, false);
+            if (sheet != null)
+            {
+                var plate = c.BInsert(sheet, "b_skills", a, "plate", 0f, -18f, 0f, 0f, 1f, 99, 220f, 34f, HorizontalAlignment.Center, VerticalAlignment.Top);
+                var head = _chBHeadText as TextWidget;
+                if (plate != null && head != null)
+                {
+                    _chBSkillsText = c.BText(plate, "b_skills_t", c.GameBrush(head), 20, BInk, 0f, 0f, HorizontalAlignment.Center, VerticalAlignment.Center, 12f, 2f, 12f, 0f);
+                    Scr624Ctx.BSetText(_chBSkillsText, BUpper(head.Text));
+                }
+            }
+            // punkty atrybutow / focus: ikona na zewnatrz, liczba atramentem, etykieta do srodka (os y 98 = srodek naglowka 84 j.)
+            if (_chBPtsL != null) c.Put(_chBPtsL, F624.ML, 36f);
+            if (_chBPtsR != null) c.Put(_chBPtsR, F624.MR, 36f);
+            ChBPointIcons(c, _chBPtsL);
+            ChBPointIcons(c, _chBPtsR);
+            Brush numBrush = null;
+            foreach (var nw in new[] { _chBNumL, _chBNumR })
+            {
+                var t = nw as BrushWidget;
+                if (t == null) continue;
+                var nb = c.Own(t);
+                Scr624Ctx.Ink(nb, BInkNum, 32);
+                Unshade624(nb);
+                if (numBrush == null) numBrush = c.GameBrush(t);
+            }
+            if (sheet != null && numBrush != null)
+            {
+                float ml = 106f, mr = 110f;
+                if (c.IntroDone && BHasLayout(_chBNumL) && BHasLayout(lp)) ml = (float)Math.Round(BX(_chBNumL) + BSX(_chBNumL) - BX(lp) + 10f);
+                if (c.IntroDone && BHasLayout(_chBNumR) && BHasLayout(lp)) mr = (float)Math.Round(BX(lp) + BSX(lp) - BX(_chBNumR) + 10f);
+                _chBAttrLbl = c.BText(sheet, "b_lbl_attr", numBrush, 15, BInkLabel, 90f, 20f, HorizontalAlignment.Left, VerticalAlignment.Top, ml, 32f, 0f, 0f, TextHorizontalAlignment.Left);
+                _chBFocusLbl = c.BText(sheet, "b_lbl_focus", numBrush, 15, BInkLabel, 90f, 20f, HorizontalAlignment.Right, VerticalAlignment.Top, 0f, 32f, mr, 0f, TextHorizontalAlignment.Right);
+                Scr624Ctx.BSetText(_chBAttrLbl, "ATTR.");
+                Scr624Ctx.BSetText(_chBFocusLbl, "FOCUS");
+            }
+            // siatka: InnerPanel od y 122 (MT 66 pod naglowkiem 56..122), wysokosc do dolu arkusza - 12 j. ramy
+            if (_chInner != null)
+            {
+                c.Put(_chInner, F624.MT, 66f);
+                c.Put(_chInner, F624.MB, 12f);
+                float sh = geo ? Math.Max(300f, (float)Math.Floor(_bSB - BLeftY - 66f - 12f)) : 820f;
+                c.Put(_chInner, F624.SH, sh);
+                if (geo && sh < 7f * BRowPitch - 8f && !_chAttrLogged)
+                {
+                    _chAttrLogged = true;
+                    Log.Info(P + "postac B: siatka " + sh.ToString("0") + " j. (mniej niz 7 wierszy) - siatka umiejetnosci przewija sie.");
+                }
+                // wyrownanie: kolumna atrybutow 36 j. od lewego brzegu karty (makieta x 52)
+                Widget attr = null;
+                for (int i = 0; i < _chAttrs.Count; i++) if (VisibleChain(_chAttrs[i]) && BHasLayout(_chAttrs[i])) { attr = _chAttrs[i]; break; }
+                if (attr != null && BHasLayout(lp) && Math.Abs(lp.PositionXOffset) < 0.5f) BNudge(c, _chInner, F624.PX, BX(attr) - BX(lp), 36f);
+                c.WatchClear("siatka umiejetnosci", _chInner);
+            }
+            for (int i = 0; i < _chBAttrWrap.Count; i++) c.Put(_chBAttrWrap[i], F624.MT, 0f);
+            for (int i = 0; i < _chGrids.Count; i++)
+            {
+                var g = _chGrids[i];
+                bool ch = false;
+                var gw = g as GridWidget;
+                if (gw != null && (gw.DefaultCellWidth != BCellW || gw.DefaultCellHeight != BCellH)) ch = true;
+                c.PutMember(g, "DefaultCellWidth", BCellW);
+                c.PutMember(g, "DefaultCellHeight", BCellH);
+                c.Put(g, F624.ML, 10f);
+                c.Put(g, F624.MT, 0f);
+                if (ch) ChBDirty(g);
+                c.Rows("bgrid" + i, g, _chBTileStyle);
+            }
+            for (int i = 0; i < _chAttrs.Count; i++) c.Rows("battr" + i, _chAttrs[i], _chBAttrStyle);
+            c.InkPass(lp, _chBInkExcept);
+            ChUnshade(c, lp);
+        }
+
+        private static void ChBPointIcons(Scr624Ctx c, Widget list)
+        {
+            if (list == null) return;
+            for (int k = 0; k < list.ChildCount; k++)
+            {
+                var ch = list.GetChild(k);
+                if (ch == null || ch is BrushWidget || ch.ChildCount > 0 || c.OrigSprite(ch) == null) continue;
+                c.Put(ch, F624.SW, 30f); c.Put(ch, F624.SH, 30f);
+            }
+        }
+
+        private static MethodInfo _mBDirty;
+        private static bool _mBDirtyTried;
+
+        /// <summary>Siatka: setter DefaultCell* robi tylko OnPropertyChanged - miara od nowa (Widget.SetMeasureAndLayoutDirty, chroniona).</summary>
+        private static void ChBDirty(Widget w)
+        {
+            if (!_mBDirtyTried)
+            {
+                _mBDirtyTried = true;
+                _mBDirty = typeof(Widget).GetMethod("SetMeasureAndLayoutDirty", BindingFlags.Instance | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
+                if (_mBDirty == null) Log.Info(P + "postac B: Widget.SetMeasureAndLayoutDirty niedostepne - siatka przeliczy sie przy nastepnej zmianie ukladu.");
+            }
+            try { if (_mBDirty != null) _mBDirty.Invoke(w, null); } catch { }
+        }
+
+        /// <summary>Kafel umiejetnosci B 149x106: karta pergaminu (hover jasniej, wybrany jasniej z mosiezna listwa 6 j.), nazwa 13 j. od gory, ikona 52
+        /// we wglebieniu, liczba 30 (srodek x0+107, y0+62), kreski focus 8x16 mosiadz/wglebienie.</summary>
+        private static void ChBTile(Scr624Ctx c, Widget row, int index)
+        {
+            var bw = row as BrushWidget;
+            var a = _chBA;
+            if (bw == null || a == null) return;
+            Sprite n = a.Get("tile"), h = a.Get("tile_h"), s = a.Get("tile_s");
+            var b = c.Own(bw);
+            if (b != null && n != null)
+            {
+                Flat(b);
+                Scr624Ctx.StyleStates(b, "Default", n, h ?? n, null, null, n);
+                Scr624Ctx.LayerSprite(b, "Selected", s ?? n, true);
+                LayerAlpha(b, "Default", "Default", 1f);
+                LayerAlpha(b, "Hovered", "Default", 1f);
+            }
+            c.Put(row, F624.SW, 149f);
+            c.Put(row, F624.SH, 106f);
+            for (int i = 0; i < row.ChildCount; i++)
+            {
+                var ch = row.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                var tw = ch as TextWidget;
+                if (tw != null)
+                {
+                    string bn = Scr624Ctx.BaseName(c.GameBrush(tw));
+                    if (bn == "CharacterDeveloper.GridSkillName.Text")
+                    {
+                        c.Put(tw, F624.ML, 13f); c.Put(tw, F624.MT, 13f); c.Put(tw, F624.SH, 20f);
+                        var nb = c.Own(tw);
+                        Scr624Ctx.Ink(nb, BTileName, 15);
+                        if (nb != null && nb.TextHorizontalAlignment != TextHorizontalAlignment.Left) nb.TextHorizontalAlignment = TextHorizontalAlignment.Left;
+                        Unshade624(nb);
+                    }
+                    else if (bn == "CharacterDeveloper.GridSkillLevel.Text")
+                    {
+                        c.Put(tw, F624.SW, 60f); c.Put(tw, F624.SH, 34f); c.Put(tw, F624.ML, 65f); c.Put(tw, F624.MR, 0f); c.Put(tw, F624.MB, 27f);
+                        var lb = c.Own(tw);
+                        Scr624Ctx.Ink(lb, BInkNum, 30);
+                        StyleFont(lb, "Disabled", BInkFaded);
+                        Unshade624(lb);
+                    }
+                    continue;
+                }
+                if (Scr624Ctx.IsType(ch.GetType(), "SkillPointsContainerListPanel"))
+                {
+                    c.Put(ch, F624.MR, 16f); c.Put(ch, F624.MB, 18f);
+                    Sprite pe = a.Get("pip_e"), pf = a.Get("pip_f");
+                    for (int p = 0; p < ch.ChildCount; p++)
+                    {
+                        var pw = ch.GetChild(p) as BrushWidget;
+                        if (pw == null) continue;
+                        c.Put(pw, F624.SW, 8f); c.Put(pw, F624.SH, 16f); c.Put(pw, F624.MR, 2f);
+                        var pb = c.Own(pw);
+                        if (pb != null && pe != null && pf != null) { Scr624Ctx.LayerSprite(pb, "Empty", pe, true); Scr624Ctx.LayerSprite(pb, "Full", pf, true); }
+                    }
+                    continue;
+                }
+                var spr = c.OrigSprite(ch);
+                if (!(ch is BrushWidget) && spr != null && ChShort(spr.Name) == "skills_icon_shadow")
+                {
+                    c.PutSpr(ch, null);
+                    c.Put(ch, F624.SW, 52f); c.Put(ch, F624.SH, 52f); c.Put(ch, F624.ML, 13f); c.Put(ch, F624.MT, 38f);
+                    for (int k = 0; k < ch.ChildCount; k++)
+                    {
+                        var ic = ch.GetChild(k);
+                        if (ic != null && Scr624Ctx.IsType(ic.GetType(), "SkillIconVisualWidget")) { c.Put(ic, F624.SW, 52f); c.Put(ic, F624.SH, 52f); }
+                    }
+                }
+            }
+        }
+
+        /// <summary>Plytka atrybutu B 54x106 (zelazo z mosieznymi okuciami), skrot 15 kosc sloniowa, wartosc 30 mosiadz, odstep wierszy 8 (krok 114).</summary>
+        private static void ChBAttr(Scr624Ctx c, Widget row, int index)
+        {
+            var bw = row as BrushWidget;
+            var a = _chBA;
+            if (bw == null || a == null || Scr624Ctx.BaseName(c.GameBrush(bw)) != "CharacterDeveloper.AttributeButtonBackground") return;
+            Sprite n = a.Get("attr"), h = a.Get("attr_h"), s = a.Get("attr_s");
+            var b = c.Own(bw);
+            if (b != null && n != null)
+            {
+                Flat(b);
+                Scr624Ctx.StyleStates(b, "Default", n, h ?? n, s ?? n, null, n);
+                Scr624Ctx.LayerSprite(b, "Selected", s ?? n, true);
+                LayerAlpha(b, "Default", "Default", 1f);
+                LayerAlpha(b, "Hovered", "Default", 1f);
+            }
+            c.Put(row, F624.SW, 54f); c.Put(row, F624.SH, 106f); c.Put(row, F624.MB, 8f);
+            for (int i = 0; i < row.ChildCount; i++)
+            {
+                var tw = row.GetChild(i) as TextWidget;
+                if (tw == null) continue;
+                string bn = Scr624Ctx.BaseName(c.GameBrush(tw));
+                if (bn == "CharacterDeveloper.GridAttributeName.Text") { c.Put(tw, F624.MT, 22f); Scr624Ctx.Ink(c.Own(tw), BOnIron, 15); }
+                else if (bn == "CharacterDeveloper.GridAttributeLevel.Text") { c.Put(tw, F624.MB, 12f); Scr624Ctx.Ink(c.Own(tw), BOnIronNum, 30); }
+            }
+        }
+
+        // ------------------------------------------------------------ srodek
+
+        private static readonly Action<Scr624Ctx, Widget, int> _chBEffectStyle = ChBEffect;
+
+        private static void ChBCenter(Scr624Ctx c, ChAssetsB a, bool geo)
+        {
+            // napisy srodka
+            for (int i = 0; i < _chTexts.Count; i++)
+            {
+                var bw = _chTexts[i] as BrushWidget;
+                if (bw == null || !Under(bw, _chCenter)) continue;
+                var game = c.GameBrush(bw);
+                switch (Scr624Ctx.BaseName(game))
+                {
+                    case "CharacterDeveloper.Skill.Stats.Text": Scr624Ctx.Ink(c.Own(bw), BInkBody, 19); break;
+                    case "CharacterDeveloper.MainSkill.Description.Text": Scr624Ctx.Ink(c.Own(bw), BInkHead, 22); break;
+                    case "CharacterDeveloper.CurrentSkill.Value.Text": { var vb = c.Own(bw); Scr624Ctx.InkLight(vb, BInk); if (vb != null) foreach (var st in vb.Styles) if (st != null && st.FontSize != 22) st.FontSize = 22; } break;
+                    case "CharacterDeveloper.LearningRate.Text": Scr624Ctx.Ink(c.Own(bw), BInk, 22); break;
+                }
+                var ob = bw.ReadOnlyBrush;
+                if (ob != null && c.Ours(ob)) Unshade624(ob);
+            }
+            if (_chCenter == null) return;
+            // arkusz srodka (dziecko srodka gry - jedzie z animacja wysuwania) i tytul na tabliczce
+            float lc = _bLc, ct = BHasLayout(_chCenter) ? BY(_chCenter) : 0f;
+            if (geo)
+            {
+                float right = _bW - BCenterRight;
+                var sheet = c.BInsert(_chCenter, "b_center", a, "sheet:frame_r", BCenterX - lc, BCenterY - ct, lc + _bWc - right, Math.Max(0f, (ct + BSY(_chCenter)) - _bSB), 1f, 0);
+                var plate = c.BInsert(_chCenter, "b_title", a, "plate", _bSc - 190f - lc, BCenterY - 12f - ct, 0f, 0f, 1f, 1, 380f, 34f);
+                var name = _chBTitleName as TextWidget;
+                if (plate != null && name != null)
+                    _chBTitleText = c.BText(plate, "b_title_t", c.GameBrush(name), 19, BInk, 0f, 0f, HorizontalAlignment.Center, VerticalAlignment.Center, 22f, 2f, 22f, 0f);
+                ChBTitleSync();
+                // przerywniki: maly romb nad paskiem XP (y 664), "FOCUS POINTS" z gwiazdami (y 824)
+                c.BInsert(_chCenter, "b_sec1", a, "rule_line", _bSc - 240f - lc, 662f - ct, 0f, 0f, 0.9f, 2, 480f, 4f);
+                c.BInsert(_chCenter, "b_sec1s", a, "rule_star", _bSc - 8f - lc, 656f - ct, 0f, 0f, 1f, 3, 16f, 16f);
+                c.BInsert(_chCenter, "b_sec2l", a, "rule_line", _bSc - 200f - lc, BFocusHeadY - 2f - ct, 0f, 0f, 0.9f, 2, 100f, 4f);
+                c.BInsert(_chCenter, "b_sec2r", a, "rule_line", _bSc + 100f - lc, BFocusHeadY - 2f - ct, 0f, 0f, 0.9f, 2, 100f, 4f);
+                c.BInsert(_chCenter, "b_sec2a", a, "rule_star", _bSc - 108f - lc, BFocusHeadY - 8f - ct, 0f, 0f, 1f, 3, 16f, 16f);
+                c.BInsert(_chCenter, "b_sec2b", a, "rule_star", _bSc + 92f - lc, BFocusHeadY - 8f - ct, 0f, 0f, 1f, 3, 16f, 16f);
+                var ft = _chBFocusTitle as TextWidget;
+                if (ft != null)
+                {
+                    _chBFocusText = c.BText(_chCenter, "b_focus_t", c.GameBrush(ft), 15, BInkBody, 180f, 24f, HorizontalAlignment.Left, VerticalAlignment.Top, _bSc - 90f - lc, BFocusHeadY - 12f - ct, 0f, 0f);
+                    Scr624Ctx.BSetText(_chBFocusText, BUpper(ft.Text));
+                }
+                _chBLvlPlate = c.BInsert(_chCenter, "b_lvl", a, "plate", 0f, 0f, 0f, 0f, 1f, 1, 84f, 34f);
+                ChBLevelPlate();
+                if (sheet == null) c.Miss("arkusz srodka B");
+            }
+            if (_chBTitleRow != null) c.PutVis(_chBTitleRow, false);
+            for (int i = 0; i < _chDiv.Count; i++) if (Under(_chDiv[i], _chCenter)) c.Put(_chDiv[i], F624.Alpha, 0f);
+            if (_chBFocusTitle != null) c.PutVis(_chBFocusTitle, false);
+            // ikona w ramie zelaznej (x 686, y 168, 152 j.; ikona 140), kolumna tekstu x 862
+            if (geo && _chTopList != null)
+            {
+                c.Put(_chTopList, F624.ML, (float)Math.Round(BIconX - lc));
+                c.Put(_chTopList, F624.MT, BIconY - 8f - ct);
+                c.Put(_chTopList, F624.MR, (float)Math.Max(0.0, Math.Round(lc + _bWc - (_bW - BCenterRight - 40f))));
+            }
+            if (_chSkillFrame != null)
+            {
+                c.PutSpr(_chSkillFrame, null);
+                c.Put(_chSkillFrame, F624.SW, 152f); c.Put(_chSkillFrame, F624.SH, 152f);
+                for (int k = 0; k < _chSkillFrame.ChildCount; k++)
+                {
+                    var ic = _chSkillFrame.GetChild(k);
+                    if (ic == null || Scr624Ctx.IsOurs(ic)) continue;
+                    c.Put(ic, F624.ML, 6f); c.Put(ic, F624.MR, 6f); c.Put(ic, F624.MT, 6f); c.Put(ic, F624.MB, 6f);
+                }
+                c.BInsert(_chSkillFrame, "b_iconframe", a, "icon_frame", 0f, 0f, 0f, 0f, 1f, 99);
+            }
+            if (_chBProps != null) { c.Put(_chBProps, F624.ML, BTextX - BIconX - 152f); c.Put(_chBProps, F624.MT, 20f); }
+            if (_chBEffectsList != null) c.Put(_chBEffectsList, F624.ML, BTextX - BIconX);
+            if (_chEffects != null) c.Rows("beffects", _chEffects, _chBEffectStyle);
+            // plansza perkow 675..W-434, y 394..600
+            if (geo && _chPerkBox != null && _chPerkBar != null)
+            {
+                float xl = BPerkX, xr = _bW - BPerkRight;
+                float barMl = c.Orig(_chPerkBar, F624.ML);
+                c.Put(_chPerkBox, F624.ML, (float)Math.Round(xl - barMl - lc));
+                c.Put(_chPerkBox, F624.MR, (float)Math.Round(lc + _bWc - xr));
+                c.Put(_chPerkBox, F624.SW, (float)Math.Round(xr - xl + barMl));
+                c.Put(_chPerkBox, F624.SH, c.Orig(_chPerkBox, F624.SH) + (BPerkH - c.Orig(_chPerkBar, F624.SH)));
+                c.Put(_chPerkBar, F624.SW, (float)Math.Round(xr - xl));
+                c.Put(_chPerkBar, F624.SH, BPerkH);
+                if (BHasLayout(_chPerkBar) && Math.Abs(_chCenter.PositionXOffset) < 0.5f) BNudge(c, _chPerkBox, F624.PY, BY(_chPerkBar), BPerkY);
+            }
+            if (_chPerkEmpty != null) c.PutSpr(_chPerkEmpty, a.Get("perk_bed"));
+            var fill = _chPerkClip != null && _chPerkClip.ChildCount > 0 ? _chPerkClip.GetChild(0) : null;
+            if (fill != null) { c.PutSpr(fill, a.Get("perk_line")); c.Put(fill, F624.Alpha, 1f); c.PutCol(fill, Color.White); }
+            if (_chPerkGreen != null) c.Put(_chPerkGreen, F624.Alpha, 0f);
+            if (_chSeps != null)
+                for (int i = 0; i < _chSeps.ChildCount; i++) { var s = _chSeps.GetChild(i); c.PutCol(s, BBrassSep); c.Put(s, F624.Alpha, 0.6f); }
+            if (_chBStick != null) { c.PutSpr(_chBStick, a.Get("stick")); c.Put(_chBStick, F624.ColF, 1f); }
+            if (_chBLimit != null) { c.PutSpr(_chBLimit, a.Get("limit")); c.PutCol(_chBLimit, Color.White); }
+            if (_chBPerksList != null) c.Rows("bperks", _chBPerksList, _chBPerkStyle);   // nowe perki (zmiana umiejetnosci) od razu
+            // pasek XP umiejetnosci 320x20 na srodku arkusza, y 704
+            if (_chXpWidget != null)
+            {
+                c.Put(_chXpWidget, F624.SW, 320f); c.Put(_chXpWidget, F624.SH, 20f);
+                if (geo) c.Put(_chXpWidget, F624.MR, (float)Math.Round(_bWc + c.Orig(_chXpWidget, F624.ML) - 2f * (_bSc - lc)));
+                if (BHasLayout(_chXpWidget) && Math.Abs(_chCenter.PositionXOffset) < 0.5f) BNudge(c, _chXpWidget, F624.PY, BY(_chXpWidget) + BSY(_chXpWidget) * 0.5f, BXpSkillY);
+            }
+            if (_chSkillBar != null) { c.PutSpr(_chSkillBar, a.Get("groove_s")); c.Put(_chSkillBar, F624.Alpha, 1f); c.Put(_chSkillBar, F624.SW, 320f); c.Put(_chSkillBar, F624.SH, 20f); }
+            if (_chBSkFillParent != null) { c.Put(_chBSkFillParent, F624.SW, 312f); c.Put(_chBSkFillParent, F624.SH, 12f); c.Put(_chBSkFillParent, F624.ML, 4f); c.Put(_chBSkFillParent, F624.MR, 4f); }
+            if (_chSkillFill != null) { c.PutSpr(_chSkillFill, a.Get("fill_brass")); c.Put(_chSkillFill, F624.Alpha, 1f); c.Put(_chSkillFill, F624.SH, 12f); }
+            if (_chSkillGlow != null) c.PutSpr(_chSkillGlow, null);
+            var skt = _chBSkText as BrushWidget;
+            if (skt != null)
+            {
+                c.Put(skt, F624.PY, 40f);
+                var sb = c.Own(skt);
+                Scr624Ctx.Ink(sb, BInk, 21);
+                if (sb != null) foreach (var st in sb.Styles) if (st != null && st.TextAlphaFactor != 1f) st.TextAlphaFactor = 1f;
+                Unshade624(sb);
+            }
+            // blok Focus: Learning Rate y 778, oczka 28 j. (srodek y 883), "+" okragly 52 j.
+            if (_chFocus != null)
+            {
+                if (geo) c.Put(_chFocus, F624.MR, (float)Math.Round(_bWc + c.Orig(_chFocus, F624.ML) - 2f * (_bSc - lc)));
+                if (BHasLayout(_chBLrText) && Math.Abs(_chCenter.PositionXOffset) < 0.5f) BNudge(c, _chFocus, F624.PY, BY(_chBLrText) + BSY(_chBLrText) * 0.5f, BLrY);
+            }
+            Sprite ee = a.Get("eye_e"), ef = a.Get("eye_f");
+            for (int i = 0; i < _chBigPts.Count; i++)
+            {
+                var pw = _chBigPts[i] as BrushWidget;
+                if (pw == null) continue;
+                c.Put(pw, F624.SW, 28f); c.Put(pw, F624.SH, 28f); c.Put(pw, F624.ML, 4f); c.Put(pw, F624.MR, 4f);
+                var pb = c.Own(pw);
+                if (pb != null && ee != null && ef != null) { Scr624Ctx.LayerSprite(pb, "Empty", ee, true); Scr624Ctx.LayerSprite(pb, "Full", ef, true); }
+            }
+            if (_chBAddCont != null) { c.Put(_chBAddCont, F624.SW, 52f); c.Put(_chBAddCont, F624.SH, 52f); c.Put(_chBAddCont, F624.ML, 58f); }
+            var addBg = _chBAddBg as BrushWidget;
+            if (addBg != null)
+            {
+                c.Put(addBg, F624.SW, 52f); c.Put(addBg, F624.SH, 52f);
+                var ab = c.Own(addBg);
+                Sprite pn = a.Get("plus"), ph = a.Get("plus_h"), pd = a.Get("plus_d");
+                if (ab != null && pn != null)
+                {
+                    Flat(ab);
+                    Scr624Ctx.StyleStates(ab, "Default", pn, ph ?? pn, pn, pn, pd ?? pn);
+                    foreach (var stn in new[] { "Default", "Hovered", "Pressed", "Selected", "Disabled" }) LayerAlpha(ab, stn, "Default", 1f);
+                }
+            }
+            for (int i = 0; i < _chAddIcons.Count; i++)
+            {
+                var iw = _chAddIcons[i] as BrushWidget;
+                if (iw == null) continue;
+                c.Put(iw, F624.SW, 26f); c.Put(iw, F624.SH, 26f);
+                var ib = c.Own(iw);
+                if (ib != null) Scr624Ctx.LayerColor(ib, "Default", BIconLight);
+            }
+            if (_chBPtsRow != null)
+            {
+                c.Put(_chBPtsRow, F624.ML, 0f);
+                Widget first = _chBigPts.Count > 0 ? _chBigPts[0] : null;
+                if (first != null && BHasLayout(first) && Math.Abs(_chCenter.PositionXOffset) < 0.5f)
+                {
+                    BNudge(c, _chBPtsRow, F624.MT, BY(first) + BSY(first) * 0.5f, BEyeY);
+                    BNudge(c, _chBPtsRow, F624.PX, BX(first), _bSc - 126f);
+                }
+            }
+            c.InkPass(_chCenter, _chBInkExcept);
+            ChUnshade(c, _chCenter);
+        }
+
+        /// <summary>Wiersz efektu umiejetnosci (obok ikony): atrament opisow 17.</summary>
+        private static void ChBEffect(Scr624Ctx c, Widget row, int index)
+        {
+            var bw = row as BrushWidget;
+            if (bw == null) return;
+            var game = c.GameBrush(bw);
+            if (Scr624Ctx.BaseName(game) != "CharacterDeveloper.Skill.Stats.Text") return;
+            var b = c.Own(bw);
+            Scr624Ctx.Ink(b, BInkBody, 17);
+            Unshade624(b);
+        }
+
+        /// <summary>Tytul umiejetnosci na tabliczce: nazwa + " · " + atrybut (wersaliki) z ukrytych napisow gry - przepisany tylko przy zmianie tekstu.</summary>
+        private static void ChBTitleSync()
+        {
+            var t = _chBTitleText;
+            var n = _chBTitleName as TextWidget;
+            if (t == null || n == null || t.ParentWidget == null) return;
+            var at = _chBTitleAttr as TextWidget;
+            string sa = n.Text, sb = at != null ? at.Text : null;
+            if (ReferenceEquals(sa, _chBTitleSrcA) && ReferenceEquals(sb, _chBTitleSrcB)) return;
+            _chBTitleSrcA = sa; _chBTitleSrcB = sb;
+            string s = BUpper(sa);
+            if (!string.IsNullOrEmpty(sb)) s += " · " + BUpper(sb);
+            // dlugie nazwy (tlumaczenia) - mniejsze pismo zamiast wyjscia poza tabliczke 380 j.
+            int size = s.Length > 30 ? 15 : s.Length > 24 ? 17 : 19;
+            var br = t.ReadOnlyBrush;
+            if (br != null) foreach (var st in br.Styles) if (st != null && st.FontSize != size) st.FontSize = size;
+            Scr624Ctx.BSetText(t, s);
+        }
+
+        /// <summary>Tabliczka poziomu umiejetnosci za liczba "136" (liczba jedzie po planszy z poziomem) - polozenie z ukladu liczby, co klatke.</summary>
+        private static void ChBLevelPlate()
+        {
+            var p = _chBLvlPlate;
+            if (p == null || p.ParentWidget == null || _chLvlNum == null || _chCenter == null) return;
+            bool vis = VisibleChain(_chLvlNum) && BHasLayout(_chLvlNum) && BHasLayout(_chCenter);
+            if (p.IsVisible != vis) p.IsVisible = vis;
+            if (!vis) return;
+            float ml = (float)Math.Round(BX(_chLvlNum) + BSX(_chLvlNum) * 0.5f - BX(_chCenter) - 42f);
+            float mt = (float)Math.Round(BY(_chLvlNum) + BSY(_chLvlNum) * 0.5f - BY(_chCenter) - 17f);
+            if (p.MarginLeft != ml) p.MarginLeft = ml;
+            if (p.MarginTop != mt) p.MarginTop = mt;
+        }
+
+        /// <summary>Efekty umiejetnosci obok ikony (kolumna tekstu x 862): gora efektow = dol opisu + 6 j., dol nie nizej niz y 340 (24 j. nad
+        /// tabliczka poziomu); za dlugie - pod ikona jak w grze (MarginTop gry). Co klatke - bez skoku przy zmianie umiejetnosci.</summary>
+        private static void ChBEffectsFit(Scr624Ctx c)
+        {
+            var e = _chBEffectsList;
+            if (e == null || _chBProps == null || !BHasLayout(_chBProps) || !c.IntroDone) return;
+            float orig = c.Orig(e, F624.MT);
+            float propsBottom = BY(_chBProps) + BSY(_chBProps);
+            float curTop = BY(e), h = BSY(e);
+            float baseTop = curTop - (e.MarginTop - orig);        // gora efektow przy MarginTop gry
+            float wantTop = propsBottom + 6f;
+            float want = orig + (wantTop - baseTop);
+            if (wantTop + h > BEffMaxY) want = orig;
+            want = (float)Math.Round(want);
+            if (Math.Abs(e.MarginTop - want) > 0.5f) c.Put(e, F624.MT, want);
+        }
+
+        private static PropertyInfo _pPerkState;
+        private static readonly Action<Scr624Ctx, Widget, int> _chBPerkStyle = ChBPerkRow;
+
+        private static void ChBPerkRow(Scr624Ctx c, Widget row, int index)
+        {
+            if (row != null && Scr624Ctx.IsType(row.GetType(), "PerkItemButtonWidget")) ChBPerk(c, _chBA, row, true);
+        }
+
+        /// <summary>Perk na planszy: tarcza wedlug stanu (0 niezdobyty - tloczenie 40%, 1 do wyboru - zelazo z mosieznym rantem, 2 wybrany - mosiadz,
+        /// 3 niewybrany z pary - ciemniejsze zelazo, 4 kolejny niewybrany - tloczenie 60%), ikona jasna na zelazie, ciemna na mosiadzu. Gra przypisuje
+        /// pedzel stanu przy zmianie stanu (PerkItemButtonWidget.UpdatePerkStateVisual) - nasz klon od nowa (Own wykrywa podmiane), stan pilnowany co klatke.</summary>
+        private static void ChBPerk(Scr624Ctx c, ChAssetsB a, Widget perk, bool force)
+        {
+            if (perk == null || a == null) return;
+            if (_pPerkState == null) _pPerkState = perk.GetType().GetProperty("PerkState", BindingFlags.Instance | BindingFlags.Public);
+            int st = 0;
+            try { if (_pPerkState != null) st = (int)_pPerkState.GetValue(perk, null); } catch { return; }
+            int last;
+            var parent = perk.FindChild("PerkVisualWidgetParent") as BrushWidget;
+            if (parent == null) return;
+            bool same = _chBPerkState.TryGetValue(perk, out last) && last == st;
+            var b = c.Own(parent);   // gra podmienila pedzel (nowy stan) - nowy klon; ten sam - nasz
+            if (same && !force && b != null && b.GetLayer("Default") != null && ReferenceEquals(b.GetLayer("Default").Sprite, PerkSprite(a, st))) return;
+            _chBPerkState[perk] = st;
+            var s = PerkSprite(a, st);
+            if (b != null && s != null)
+            {
+                Scr624Ctx.ZeroOffsets(b);
+                Scr624Ctx.LayerSprite(b, "Default", s, true);
+                foreach (var l in b.Layers) if (l != null && l.Name == "Default") { l.ColorFactor = 1f; l.Color = Color.White; }
+            }
+            var icon = parent.FindChild("PerkVisualWidget");
+            if (icon != null)
+            {
+                bool light = st == 1 || st == 3;
+                c.PutMember(icon, "ValueFactor", light ? 0f : (float)(c.OrigMember(icon, "ValueFactor") ?? icon.ValueFactor));
+                c.PutCol(icon, light ? (st == 1 ? BIconLight : BIconDim) : Color.White);
+                c.Put(icon, F624.Alpha, st == 0 ? 0.45f : st == 4 ? 0.6f : 1f);
+            }
+        }
+
+        private static Sprite PerkSprite(ChAssetsB a, int st)
+        {
+            switch (st)
+            {
+                case 1: return a.Get("perk_iron");
+                case 2: return a.Get("perk_brass");
+                case 3: return a.Get("perk_iron_d");
+                case 4: return a.Get("perk_emb6");
+                default: return a.Get("perk_emb");
+            }
+        }
+
+        // ------------------------------------------------------------ prawa kolumna: komnata, model, cechy, Party Role
+
+        private static readonly Action<Scr624Ctx, Widget, int> _chBTraitStyle = ChBTrait;
+
+        private static void ChBRight(Scr624Ctx c, ChAssetsB a, bool geo)
+        {
+            if (geo && _chPrefab != null)
+            {
+                float rl = _bW - BRoomLeft, mb = Math.Max(0f, _bH - _bSB);
+                // tlo komnaty pod modelem: tuz PRZED ListPanelem srodka i prawej kolumny (po tlach Backdrop, pod modelem i panelami)
+                var lp0 = _chRightCol != null ? _chRightCol.ParentWidget : null;
+                int ri = lp0 != null && ReferenceEquals(lp0.ParentWidget, _chPrefab) ? _chPrefab.GetChildIndex(lp0) : 1;
+                var room = c.BInsert(_chPrefab, "b_room", a, "room", rl, BRoomTop, BRoomRight, mb, 1f, ri);
+                if (room != null)
+                {
+                    var plate = c.BInsert(room, "b_role_p", a, "plate", 0f, 0f, 0f, 15f, 1f, 99, 220f, 34f, HorizontalAlignment.Center, VerticalAlignment.Bottom);
+                    var rt = _chBRoleTitle as TextWidget;
+                    if (plate != null && rt != null)
+                    {
+                        _chBRoleText = c.BText(plate, "b_role_t", c.GameBrush(rt), 16, BRoleText, 0f, 0f, HorizontalAlignment.Center, VerticalAlignment.Center, 14f, 2f, 14f, 0f);
+                        Scr624Ctx.BSetText(_chBRoleText, BUpper(rt.Text));
+                    }
+                }
+                // rama komnaty NAD modelem (cien postaci na ziemi nie wychodzi na skore miedzy arkuszem a komnata)
+                var listPanel = _chRightCol != null ? _chRightCol.ParentWidget : null;
+                int idx = listPanel != null && ReferenceEquals(listPanel.ParentWidget, _chPrefab) ? _chPrefab.GetChildIndex(listPanel) + 1 : _chPrefab.ChildCount;
+                c.BInsert(_chPrefab, "b_roomframe", a, "frame_br", rl - 6f, BRoomTop - 6f, BRoomRight - 6f, mb - 6f, 1f, idx);
+            }
+            if (_chRightCol != null && geo) c.Put(_chRightCol, F624.MB, (float)Math.Ceiling(_bH - _bSB + 12f));
+            if (_chModel != null)
+            {
+                c.Put(_chModel, F624.PX, c.Orig(_chModel, F624.PX) + 2.5f);    // srodek x W-175 (makieta 1745)
+                c.Put(_chModel, F624.PY, c.Orig(_chModel, F624.PY) + 2f);      // stopy na cokole (y ~902)
+            }
+            // cechy: krazki 56 j., rzad obok zwornika (srodek y 238); >= 3 cechy - rzad nizej (y 278) na srodku komnaty
+            int n = _chBTraitsList != null ? _chBTraitsList.ChildCount : 0;
+            if (_chBTraits != null)
+            {
+                c.Put(_chBTraits, F624.MT, n >= 3 ? 191f : 151f);
+                c.Put(_chBTraits, F624.MR, n >= 3 ? 30f : -22f);
+            }
+            for (int i = 0; i < _chBTraitTitle.Count; i++) c.PutVis(_chBTraitTitle[i], false);
+            if (_chBTraitsList != null) c.Rows("btraits", _chBTraitsList, _chBTraitStyle);
+            // Party Role: tytul na tabliczce cokolu (nasz napis), lista rol nad cokolem (dol y = cokol - 6)
+            if (_chBRoleTitle != null) c.PutVis(_chBRoleTitle, false);
+            if (_chRole != null && BHasLayout(_chRole) && geo) BNudge(c, _chRole, F624.PY, BY(_chRole) + BSY(_chRole), _bSB - 12f - 40f - 6f);
+            if (_chRole != null) c.WatchClear("Party Role", _chRole);
+        }
+
+        private static void ChBTrait(Scr624Ctx c, Widget row, int index)
+        {
+            if (row == null || _chBA == null) return;
+            c.Put(row, F624.ML, -6f); c.Put(row, F624.MR, -6f);
+            float sw = row.SuggestedWidth > 0f ? row.SuggestedWidth : 74f, sh = row.SuggestedHeight > 0f ? row.SuggestedHeight : 75f;
+            c.BInsert(row, "b_tr" + index, _chBA, "trait_ring", (sw - 56f) * 0.5f, (sh - 56f) * 0.5f, (sw - 56f) * 0.5f, (sh - 56f) * 0.5f, 1f, 99);
+        }
+
+        // ------------------------------------------------------------ zakladki Banner Kings (Decisions / Education / Faith) nad komnata
+
+        private static void ChBBk(Scr624Ctx c, ChAssetsB a)
+        {
+            if (_chBk == null) return;
+            c.Put(_chBk, F624.MT, BTabTop);
+            c.Put(_chBk, F624.MR, BRoomRight);
+            Sprite n = a.Get("tab"), h = a.Get("tab_h"), s = a.Get("tab_s");
+            // szerokosc wedlug napisu (14 j. marginesu z kazdej strony, ikona 20), suma 376 - 2 x 5 odstepu = szerokosc komnaty
+            float sum = 0f;
+            int cnt = 0;
+            for (int i = 0; i < _chBk.ChildCount; i++)
+            {
+                var btn = _chBk.GetChild(i) as BrushWidget;
+                if (btn == null || Scr624Ctx.BaseName(c.GameBrush(btn)) != "Header.Tab.Center") continue;
+                sum += BTabWant(btn);
+                cnt++;
+            }
+            if (cnt == 0) return;
+            float avail = (BRoomLeft - BRoomRight) - 5f * (cnt - 1), k = sum > 1f ? avail / sum : 1f;
+            int idx = 0;
+            for (int i = 0; i < _chBk.ChildCount; i++)
+            {
+                var btn = _chBk.GetChild(i) as BrushWidget;
+                if (btn == null || Scr624Ctx.BaseName(c.GameBrush(btn)) != "Header.Tab.Center") continue;
+                float tw = (float)Math.Floor(BTabWant(btn) * k);
+                c.Put(btn, F624.SW, tw);
+                c.Put(btn, F624.SH, BTabH);
+                c.Put(btn, F624.MT, 0f);
+                c.Put(btn, F624.ML, 2.5f); c.Put(btn, F624.MR, 2.5f);
+                var b = c.Own(btn);
+                if (b != null && n != null)
+                {
+                    Flat(b);
+                    Scr624Ctx.StyleStates(b, "Default", n, h ?? n, s ?? n, s ?? n, n);
+                    Scr624Ctx.LayerSprite(b, "Selected", s ?? n, true);
+                }
+                // kolejnosc dzieci jak w XML BK (Faith, Education, Decisions; lista od prawej do lewej)
+                string icon = idx == 0 ? "ic_star" : idx == 1 ? "ic_book" : "ic_seal";
+                c.BInsert(btn, "b_bkic" + idx, a, icon, 12f, 12f, 0f, 0f, 1f, 0, 20f, 20f);
+                for (int t = 0; t < btn.ChildCount; t++)
+                {
+                    var txt = btn.GetChild(t) as TextWidget;
+                    if (txt == null || Scr624Ctx.IsOurs(txt)) continue;
+                    var tb = c.Own(txt);
+                    Scr624Ctx.Ink(tb, BOnIron, 13);
+                    if (tb != null)
+                        foreach (var st in tb.Styles)
+                        {
+                            if (st == null) continue;
+                            st.TextGlowRadius = 0f; st.TextBlur = 0f;
+                            st.TextOutlineAmount = 0.1f; st.TextOutlineColor = new Color(0f, 0f, 0f, 1f);
+                        }
+                    c.Put(txt, F624.ML, 30f);
+                }
+                idx++;
+            }
+        }
+
+        private static float BTabWant(Widget btn)
+        {
+            int len = 8;
+            for (int t = 0; t < btn.ChildCount; t++) { var txt = btn.GetChild(t) as TextWidget; if (txt != null && !Scr624Ctx.IsOurs(txt) && txt.Text != null) { len = Math.Max(4, txt.Text.Length); break; } }
+            return 28f + 20f + len * 8.5f;
+        }
+
+        // ------------------------------------------------------------ przyciski Cancel | Done | Reset
+
+        private static void ChBButtons(Scr624Ctx c, ChAssetsB a, bool geo)
+        {
+            var close = FindCloseButtons(c, c.Root);
+            if (close == null || !Scr624Ctx.IsType(close.GetType(), "DialogButtonsParentWidget")) return;
+            Widget cancel = close.FindChild("CancelButton"), confirmParent = close.FindChild("ConfirmButtonParent"), reset = close.FindChild("ResetButton");
+            Widget confirm = confirmParent != null ? confirmParent.FindChild("ConfirmButton") : null;
+            for (int i = 0; i < close.ChildCount; i++)
+            {
+                var ch = close.GetChild(i);
+                var spr = ch != null && !(ch is BrushWidget) ? c.OrigSprite(ch) : null;
+                if (spr != null && ChShort(spr.Name) == "triple_button_frame") c.PutSpr(ch, null);
+            }
+            var cb = close as BrushWidget;
+            if (cb != null) { var b0 = c.Own(cb); if (b0 != null) Scr624Ctx.HideLayers(b0); }
+            c.Put(close, F624.SW, BButtonsW);
+            c.Put(close, F624.SH, 56f);
+            if (geo && close.HorizontalAlignment == HorizontalAlignment.Center)
+            {
+                float cx = _bInBar ? _bGapC : _bSc;
+                c.Put(close, F624.ML, (float)Math.Round(2f * (cx - _bW * 0.5f)));
+                c.Put(close, F624.MR, 0f);
+                if (_bInBar) c.Put(close, F624.MB, Math.Max(4f, _bH - 1060f));
+            }
+            ChBButton(c, a, cancel, "btn_red", 160f, 52f, BOnWax);
+            if (cancel != null) { c.PutHA(cancel, HorizontalAlignment.Left); c.Put(cancel, F624.ML, 0f); c.PutVA(cancel, VerticalAlignment.Center); }
+            if (confirmParent != null)
+            {
+                c.Put(confirmParent, F624.SW, 290f); c.Put(confirmParent, F624.SH, 52f);
+                c.PutHA(confirmParent, HorizontalAlignment.Left); c.Put(confirmParent, F624.ML, 180f); c.PutVA(confirmParent, VerticalAlignment.Center);
+            }
+            ChBButton(c, a, confirm, "btn_done", 0f, 0f, BInk);
+            ChBButton(c, a, reset, "btn_round", 50f, 50f, BInk);
+            if (reset != null) { c.PutHA(reset, HorizontalAlignment.Right); c.Put(reset, F624.MR, 0f); c.Put(reset, F624.ML, 0f); c.PutVA(reset, VerticalAlignment.Center); }
+            c.WatchClear("przyciski zamkniecia", close);
+        }
+
+        private static void ChBButton(Scr624Ctx c, ChAssetsB a, Widget w, string art, float sw, float sh, Color text)
+        {
+            var bw = w as BrushWidget;
+            if (bw == null) return;
+            if (sw > 0f) { c.Put(bw, F624.SW, sw); c.Put(bw, F624.SH, sh); }
+            var b = c.Own(bw);
+            Sprite n = a.Get(art), h = a.Get(art + "_h"), p = a.Get(art + "_p"), d = a.Get(art + "_d");
+            if (b != null && n != null)
+            {
+                Flat(b);
+                Scr624Ctx.StyleStates(b, "Default", n, h ?? n, p ?? n, null, d ?? n);
+                foreach (var stn in new[] { "Default", "Hovered", "Pressed", "Disabled" }) LayerAlpha(b, stn, "Default", 1f);
+                foreach (var st in b.Styles) if (st != null) { var l = st.GetLayer("Default"); if (l != null) { if (l.ValueFactor != 0f) l.ValueFactor = 0f; if (l.SaturationFactor != 0f) l.SaturationFactor = 0f; } }
+            }
+            for (int i = 0; i < w.ChildCount; i++)
+            {
+                var tw = w.GetChild(i) as TextWidget;
+                if (tw == null || Scr624Ctx.IsOurs(tw)) continue;
+                var tb = c.Own(tw);
+                Scr624Ctx.Ink(tb, text);
+                if (tb != null)
+                    foreach (var st in tb.Styles)
+                    {
+                        if (st == null) continue;
+                        st.TextGlowRadius = 0f; st.TextBlur = 0f;
+                        bool light = Ink624.Lum(text) > 0.5f;
+                        st.TextOutlineAmount = light ? 0.1f : 0f;
+                        st.TextShadowOffset = light ? 1f : 0f;
+                        if (light) st.TextOutlineColor = new Color(0f, 0f, 0f, 1f);
+                    }
+            }
+        }
+
+        // ------------------------------------------------------------ okna: atrybut gry, Education i Faith (BK)
+
+        private static void ChBPopups(Scr624Ctx c, ChAssetsB a)
+        {
+            for (int i = 0; i < _chPopFrames.Count; i++) c.PutSpr(_chPopFrames[i], null);
+            var div = a.Get("rule_line");
+            for (int i = 0; i < _chPopDiv.Count; i++) { c.PutSpr(_chPopDiv[i], div); c.PutCol(_chPopDiv[i], Color.White); }
+            for (int i = 0; i < _chPopBtns.Count; i++)
+            {
+                var bw = _chPopBtns[i] as BrushWidget;
+                if (bw == null) continue;
+                var b = c.Own(bw);
+                if (b == null) continue;
+                Scr624Ctx.HideLayers(b);
+                c.BInsert(bw, "b_popbtn" + i, a, "plate", 0f, 0f, 0f, 0f, 1f, 0);
+            }
+            for (int i = 0; i < _chPopPanels.Count; i++)
+            {
+                var p = _chPopPanels[i];
+                c.PutSpr(p, null);
+                c.BInsert(p, "b_pop" + i, a, "sheet:frame_all", -8f, -8f, -8f, -8f, 1f, 0);
+                var overlay = p.ParentWidget ?? p;
+                c.InkPass(overlay, _chInkExcept);
+                ChUnshade(c, overlay);
+                if (overlay.IsVisible && p.IsVisible) c.WatchClear("okno " + i, p);
+            }
+            for (int i = 0; i < _chPeopleGrids.Count && i < 4; i++)
+                if (VisibleChain(_chPeopleGrids[i])) c.Rows("people" + i, _chPeopleGrids[i], _chPersonStyle);
+            ChLifeFont(c);
+        }
+
+        // ------------------------------------------------------------ lista towarzyszy
+
+        private static readonly Action<Scr624Ctx, Widget, int> _chBDropRowStyle = ChBDropRow;
+
+        private static void ChBDrop(Scr624Ctx c, ChAssetsB a)
+        {
+            var box = _chBDropBox as BrushWidget;
+            if (box == null) return;
+            var b = c.Own(box);
+            if (b != null) Scr624Ctx.HideLayers(b);
+            c.BInsert(box, "b_drop", a, "drop_bg", 0f, 0f, 0f, 0f, 1f, 0);
+            if (_chBDropList != null) c.Rows("bdrop", _chBDropList, _chBDropRowStyle);
+        }
+
+        /// <summary>Wiersz listy towarzyszy (Standard.DropdownItem): najechany/wybrany - jasniejszy pergamin z mosiezna listwa 6 j. (zasada 298).</summary>
+        private static void ChBDropRow(Scr624Ctx c, Widget row, int index)
+        {
+            var a = _chBA;
+            if (row == null || a == null) return;
+            var hs = a.Get("row_h");
+            for (int i = 0; i < row.ChildCount; i++)
+            {
+                var iw = row.GetChild(i) as BrushWidget;
+                if (iw == null || Scr624Ctx.BaseName(c.GameBrush(iw)) != "Standard.DropdownItem") continue;
+                var b = c.Own(iw);
+                if (b != null && hs != null) Scr624Ctx.StyleStates(b, "Default", null, hs, hs, hs, null);
+            }
+        }
+
+        // ------------------------------------------------------------ miejsce nad paskiem i co klatke
+
+        private static void RoomCharacterB(Scr624Ctx c)
+        {
+            // uklad B liczy wyglad (ApplyCharacterB) - tu tylko kontrola miejsca nad linia
+            if (_chLeft != null) c.WatchClear("lewa karta", _chLeft);
+            if (_chRightCol != null) c.WatchClear("prawa kolumna", _chRightCol);
+        }
+
+        private static int _chBPerkTick;
+
+        private static void TickCharacterB(Scr624Ctx c)
+        {
+            if (!c.SkinApplied || _chBA == null) return;
+            ChBTitleSync();
+            ChBLevelPlate();
+            ChBEffectsFit(c);
+            // stan perkow - co 3 klatki (gra podmienia pedzel przy zmianie stanu)
+            if (++_chBPerkTick >= 3)
+            {
+                _chBPerkTick = 0;
+                var pl = _chBPerksList;
+                if (pl != null && pl.ParentWidget != null)
+                    for (int i = 0; i < pl.ChildCount; i++) { var p = pl.GetChild(i); if (p != null && !Scr624Ctx.IsOurs(p)) ChBPerk(c, _chBA, p, false); }
+            }
+            var rt = _chBRoleTitle as TextWidget;
+            if (rt != null && _chBRoleText != null) Scr624Ctx.BSetText(_chBRoleText, BUpper(rt.Text));
+            ChBSearchTick(c);
+        }
+
+        // ------------------------------------------------------------ autotest zdjec B (StewardReport618.Scr624Character.cs)
+
+        private static int _chBSearch, _chBSearchClicks, _chBSearchWait;
+        private static bool _chBListOpen, _chBHintOn;
+        private static Widget _chBHint;
+        private static bool _chBIntroWant;
+        private static int _chBIntroAt;
+        private static MethodInfo _mEventFired;
+
+        /// <summary>Szukanie postaci do zdjecia (1 - co najmniej 2 role w druzynie, 2 - co najmniej 3 cechy): co 12 klatek nastepna postac
+        /// (NextCharacterButton), najwyzej 40 razy; wynik w logu.</summary>
+        private static void ChBSearchTick(Scr624Ctx c)
+        {
+            if (_chBSearch == 0) return;
+            if (++_chBSearchWait < 12) return;
+            _chBSearchWait = 0;
+            bool ok = _chBSearch == 1 ? (_chBRoleStats != null && ChBCountVisible(_chBRoleStats) >= 2) : (_chBTraitsList != null && _chBTraitsList.ChildCount >= 3);
+            if (ok)
+            {
+                Log.Info(P + "postac B (autotest): " + (_chBSearch == 1 ? "postac z 2+ rolami" : "postac z 3+ cechami") + " - po " + _chBSearchClicks + " zmianach postaci.");
+                _chBSearch = 0;
+                return;
+            }
+            if (_chBSearchClicks >= 40 || _chNext == null || !ChClick(_chNext))
+            {
+                Log.Info(P + "postac B (autotest): " + (_chBSearch == 1 ? "brak postaci z 2+ rolami" : "brak postaci z 3+ cechami") + " (" + _chBSearchClicks + " zmian) - zdjecie ostatniej.");
+                _chBSearch = 0;
+                return;
+            }
+            _chBSearchClicks++;
+            c.Resweep = true;
+        }
+
+        private static int ChBCountVisible(Widget list)
+        {
+            int n = 0;
+            for (int i = 0; i < list.ChildCount; i++)
+            {
+                var ch = list.GetChild(i);
+                if (ch != null && ch.IsVisible && Geom624.SizeY(ch) > 1f) n++;
+            }
+            return n;
+        }
+
+        /// <summary>Zdjecie animacji wejscia: wywolywane co klatke z TickCharacter624 - 0,2 s po nowym drzewie (ekran otwarty ponownie przez autotest).</summary>
+        private static void ChBIntroTick(Scr624Ctx c)
+        {
+            if (!_chBIntroWant || !c.HasTree) return;
+            if (unchecked(c.TreeAt - _chBIntroAt) < 0) return;                    // stare drzewo (przed ponownym otwarciem)
+            if (unchecked(Environment.TickCount - c.TreeAt) < 200) return;
+            _chBIntroWant = false;
+            try { StewardReport618.ChIntroShot624(); } catch (Exception e) { Log.Info(P + "postac B (autotest): zdjecie wejscia - " + e.GetType().Name + ": " + e.Message); }
+        }
+
+        /// <summary>Dodatkowe zdjecia B: "role", "cechy" (szukanie postaci w Tick), "lista" (otwarta lista towarzyszy), "perk" (dymek pierwszego
+        /// widocznego perka - HoverBegin podpowiedzi), "wejscie" (ponowne otwarcie ekranu; zdjecie 0,2 s po otwarciu robi Tick, nazwa zwracana to
+        /// zdjecie po ustaniu animacji). Zwraca nazwe zdjecia albo null (why - powod pominiecia).</summary>
+        internal static string CharacterPhotoB624(string act, out string why)
+        {
+            why = null;
+            var c = Ctx(Scr624.Character);
+            ChBCloseExtras(c);
+            if (c == null || !c.HasTree || c.Root == null) { why = "brak drzewa ekranu"; return null; }
+            switch (act)
+            {
+                case "role":
+                case "cechy":
+                    if (_chNext == null || !(_chNext is ButtonWidget) || ((ButtonWidget)_chNext).IsDisabled) { why = "jedna postac (brak towarzyszy)"; return null; }
+                    _chBSearch = act == "role" ? 1 : 2;
+                    _chBSearchClicks = 0; _chBSearchWait = 0;
+                    return act;
+                case "lista":
+                    if (_chDropBtn == null) { why = "brak przycisku listy postaci"; return null; }
+                    if (!ChClick(_chDropBtn)) { why = "lista nieaktywna (jedna postac)"; return null; }
+                    _chBListOpen = true;
+                    return act;
+                case "perk":
+                    {
+                        Widget hint = null;
+                        for (int i = 0; i < _chBPerks.Count && hint == null; i++)
+                        {
+                            var p = _chBPerks[i];
+                            if (!VisibleChain(p)) continue;
+                            for (int k = 0; k < p.ChildCount; k++) if (Scr624Ctx.IsType(p.GetChild(k).GetType(), "HintWidget")) { hint = p.GetChild(k); break; }
+                        }
+                        if (hint == null) { why = "brak widocznego perka z podpowiedzia"; return null; }
+                        if (!ChBFire(hint, "HoverBegin")) { why = "Widget.EventFired niedostepne"; return null; }
+                        _chBHint = hint; _chBHintOn = true;
+                        return act;
+                    }
+                case "wejscie":
+                    {
+                        var gsm = TaleWorlds.Core.Game.Current != null ? TaleWorlds.Core.Game.Current.GameStateManager : null;
+                        if (gsm == null || !(gsm.ActiveState is TaleWorlds.CampaignSystem.GameState.CharacterDeveloperState)) { why = "na wierzchu nie ekran postaci"; return null; }
+                        gsm.PopState();
+                        gsm.PushState(gsm.CreateState<TaleWorlds.CampaignSystem.GameState.CharacterDeveloperState>());
+                        _chBIntroWant = true;
+                        _chBIntroAt = Environment.TickCount;
+                        return "wejscie-po";
+                    }
+                case "1440p":
+                    why = "zmiana rozmiaru okna gry w autotescie niedostepna (zdjecie innej rozdzielczosci - recznie)";
+                    return null;
+            }
+            why = "nieznana akcja " + act;
+            return null;
+        }
+
+        /// <summary>Zamkniecie rzeczy otwartych przez poprzednie zdjecie (lista towarzyszy, dymek perka) przed nastepnym.</summary>
+        private static void ChBCloseExtras(Scr624Ctx c)
+        {
+            if (_chBListOpen) { _chBListOpen = false; if (_chDropBtn != null) ChClick(_chDropBtn); }
+            if (_chBHintOn) { _chBHintOn = false; if (_chBHint != null) ChBFire(_chBHint, "HoverEnd"); _chBHint = null; }
+            _chBSearch = 0;
+        }
+
+        private static bool ChBFire(Widget w, string ev)
+        {
+            try
+            {
+                if (_mEventFired == null) _mEventFired = typeof(Widget).GetMethod("EventFired", BindingFlags.Instance | BindingFlags.NonPublic, null, new[] { typeof(string), typeof(object[]) }, null);
+                if (_mEventFired == null) return false;
+                _mEventFired.Invoke(w, new object[] { ev, new object[0] });
+                return true;
+            }
+            catch (Exception e) { Log.Info(P + "postac B (autotest): " + ev + " - " + e.GetType().Name + ": " + e.Message); return false; }
+        }
+    }
+}

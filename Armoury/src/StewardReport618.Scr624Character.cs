@@ -6,11 +6,16 @@ namespace Armoury
     /// (przyciski Banner Kings: klikniecie widzetu, polecenie OpenEducation/OpenFaith idzie przez UIExtenderEx), -atrybut (okna BK zamkniete
     /// przyciskiem X, potem pierwszy kafel atrybutu - okno atrybutu gry). Niemozliwe zdjecie (jedna postac, brak BK, wiara wylaczona) - POMINIETE
     /// z powodem i nastepne. Wlasny licznik akcji - krok bazy liczy tylko zrobione zdjecia.
+    /// 299 (uklad B, plan b299/postac.md pkt 4.10 i 6 - 12 zdjec ekranu): dodatkowo (ScreenSkin624.CharacterPhotoB624) -role (szukanie postaci
+    /// z 2+ rolami w druzynie, do 40 zmian postaci w czasie czekania), -cechy (postac z 3+ cechami), -lista (otwarta lista towarzyszy), -perk (dymek
+    /// perka), -wejscie (ekran otwarty ponownie: zdjecie 0,2 s po otwarciu robi Tick ekranu przez ChIntroShot624, -wejscie-po po ustaniu animacji),
+    /// -1440p (POMINIETE z powodem - autotest nie zmienia rozmiaru okna). Kolejnosc: towarzysz, role, cechy, lista, perk, edukacja, wiara, atrybut,
+    /// wejscie (ostatnie - nowe drzewo ekranu), 1440p. Akcje dzialaja w kazdym stylu (w stylu 1 i bez wygladu - te same zdjecia ukladu gry).
     /// </summary>
     internal static partial class StewardReport618
     {
         private static int _chAct624;
-        private static readonly string[] ChShots624 = { "towarzysz", "edukacja", "wiara", "atrybut" };
+        private static readonly string[] ChShots624 = { "towarzysz", "role", "cechy", "lista", "perk", "edukacja", "wiara", "atrybut", "wejscie", "1440p" };
 
         static partial void ScrOpenCharacter624(ref string why)
         {
@@ -23,12 +28,34 @@ namespace Armoury
             while (_chAct624 < ChShots624.Length)
             {
                 int a = _chAct624++;
-                string why = null, s = null;
-                try { s = ScreenSkin624.CharacterPhoto624(a, out why); }
+                string name = ChShots624[a], why = null, s = null;
+                try
+                {
+                    switch (name)
+                    {
+                        case "towarzysz": s = ScreenSkin624.CharacterPhoto624(0, out why); break;
+                        case "edukacja": s = ScreenSkin624.CharacterPhoto624(1, out why); break;
+                        case "wiara": s = ScreenSkin624.CharacterPhoto624(2, out why); break;
+                        case "atrybut": s = ScreenSkin624.CharacterPhoto624(3, out why); break;
+                        default: s = ScreenSkin624.CharacterPhotoB624(name, out why); break;
+                    }
+                }
                 catch (System.Exception e) { why = e.GetType().Name + ": " + e.Message; }
-                if (s != null) { shot = s; wait = a == 0 ? 1.5f : 2.0f; return; }
-                Log.Info(P + "ekran postac (624): zdjecie -" + ChShots624[a] + " POMINIETE (" + (why ?? "?") + ").");
+                if (s != null)
+                {
+                    shot = s;
+                    // role/cechy: czas na szukanie postaci (co 12 klatek nastepna, do 40); wejscie: nowe drzewo i animacja 0,45 s
+                    wait = name == "towarzysz" ? 1.5f : name == "role" || name == "cechy" ? 4.0f : name == "wejscie" ? 2.5f : name == "lista" || name == "perk" ? 1.2f : 2.0f;
+                    return;
+                }
+                Log.Info(P + "ekran postac (624): zdjecie -" + name + " POMINIETE (" + (why ?? "?") + ").");
             }
+        }
+
+        /// <summary>299: zdjecie animacji wejscia ekranu postaci (0,2 s po otwarciu) - wolane z ScreenSkin624 (TickCharacter624), poza krokami bazy.</summary>
+        internal static void ChIntroShot624()
+        {
+            Log.Info(P + "zdjecie ekranu 624 postac-wejscie (0,2 s po otwarciu; " + ScreenSkin624.PhotoNote() + "): " + Shot("ekran624-postac-wejscie") + ".");
         }
     }
 }

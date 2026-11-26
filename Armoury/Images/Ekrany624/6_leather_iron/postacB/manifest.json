@@ -1,0 +1,845 @@
+{
+ "atlas": {
+  "file": "atlas.png",
+  "h": 1472,
+  "w": 2048
+ },
+ "colours": {
+  "brass_sep": "#8a6a30",
+  "ink": "#24180c",
+  "ink_desc": "#3a2a16",
+  "ink_faded": "#4f3c26",
+  "ink_head": "#2a1a0a",
+  "on_iron": "#e6d2a0",
+  "on_iron_num": "#e8c870",
+  "on_wax": "#f4e6c8",
+  "role_text": "#ead6a2",
+  "xp_text": "#f4ead0"
+ },
+ "images": {
+  "arrow": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 0,
+    "y": 1272
+   },
+   "desc": "medalion strzalki postaci (w lewo; Next ma HorizontalFlip)",
+   "game_h": 40,
+   "game_w": 40
+  },
+  "arrow_h": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 82,
+    "y": 1272
+   },
+   "desc": "medalion strzalki (hover)",
+   "game_h": 40,
+   "game_w": 40
+  },
+  "attr": {
+   "atlas": {
+    "h": 212,
+    "w": 108,
+    "x": 1290,
+    "y": 482
+   },
+   "desc": "plytka atrybutu n",
+   "game_h": 106,
+   "game_w": 54
+  },
+  "attr_h": {
+   "atlas": {
+    "h": 212,
+    "w": 108,
+    "x": 1400,
+    "y": 482
+   },
+   "desc": "plytka atrybutu h",
+   "game_h": 106,
+   "game_w": 54
+  },
+  "attr_s": {
+   "atlas": {
+    "h": 212,
+    "w": 108,
+    "x": 1510,
+    "y": 482
+   },
+   "desc": "plytka atrybutu s",
+   "game_h": 106,
+   "game_w": 54
+  },
+  "btn_done": {
+   "atlas": {
+    "h": 104,
+    "w": 580,
+    "x": 0,
+    "y": 954
+   },
+   "desc": "przycisk Done - mosiadz w zelazie n",
+   "game_h": 52,
+   "game_w": 290,
+   "nine_slice": {
+    "left": 48,
+    "right": 48
+   }
+  },
+  "btn_done_d": {
+   "atlas": {
+    "h": 104,
+    "w": 580,
+    "x": 582,
+    "y": 954
+   },
+   "desc": "przycisk Done - mosiadz w zelazie d",
+   "game_h": 52,
+   "game_w": 290,
+   "nine_slice": {
+    "left": 48,
+    "right": 48
+   }
+  },
+  "btn_done_h": {
+   "atlas": {
+    "h": 104,
+    "w": 580,
+    "x": 1164,
+    "y": 954
+   },
+   "desc": "przycisk Done - mosiadz w zelazie h",
+   "game_h": 52,
+   "game_w": 290,
+   "nine_slice": {
+    "left": 48,
+    "right": 48
+   }
+  },
+  "btn_done_p": {
+   "atlas": {
+    "h": 104,
+    "w": 580,
+    "x": 0,
+    "y": 1060
+   },
+   "desc": "przycisk Done - mosiadz w zelazie p",
+   "game_h": 52,
+   "game_w": 290,
+   "nine_slice": {
+    "left": 48,
+    "right": 48
+   }
+  },
+  "btn_red": {
+   "atlas": {
+    "h": 104,
+    "w": 320,
+    "x": 582,
+    "y": 1060
+   },
+   "desc": "przycisk Cancel - czerwony lak n",
+   "game_h": 52,
+   "game_w": 160,
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   }
+  },
+  "btn_red_d": {
+   "atlas": {
+    "h": 104,
+    "w": 320,
+    "x": 904,
+    "y": 1060
+   },
+   "desc": "przycisk Cancel - czerwony lak d",
+   "game_h": 52,
+   "game_w": 160,
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   }
+  },
+  "btn_red_h": {
+   "atlas": {
+    "h": 104,
+    "w": 320,
+    "x": 1226,
+    "y": 1060
+   },
+   "desc": "przycisk Cancel - czerwony lak h",
+   "game_h": 52,
+   "game_w": 160,
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   }
+  },
+  "btn_red_p": {
+   "atlas": {
+    "h": 104,
+    "w": 320,
+    "x": 1548,
+    "y": 1060
+   },
+   "desc": "przycisk Cancel - czerwony lak p",
+   "game_h": 52,
+   "game_w": 160,
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   }
+  },
+  "btn_round": {
+   "atlas": {
+    "h": 100,
+    "w": 100,
+    "x": 212,
+    "y": 1166
+   },
+   "desc": "przycisk Reset - medalion n",
+   "game_h": 50,
+   "game_w": 50
+  },
+  "btn_round_h": {
+   "atlas": {
+    "h": 100,
+    "w": 100,
+    "x": 314,
+    "y": 1166
+   },
+   "desc": "przycisk Reset - medalion h",
+   "game_h": 50,
+   "game_w": 50
+  },
+  "btn_round_p": {
+   "atlas": {
+    "h": 100,
+    "w": 100,
+    "x": 416,
+    "y": 1166
+   },
+   "desc": "przycisk Reset - medalion p",
+   "game_h": 50,
+   "game_w": 50
+  },
+  "casing": {
+   "atlas": {
+    "h": 80,
+    "w": 940,
+    "x": 164,
+    "y": 1272
+   },
+   "desc": "kuta obudowa paska XP postaci",
+   "game_h": 40,
+   "game_w": 470,
+   "nine_slice": {
+    "left": 60,
+    "right": 60
+   }
+  },
+  "chain_l": {
+   "atlas": {
+    "h": 40,
+    "w": 260,
+    "x": 0,
+    "y": 1424
+   },
+   "desc": "lancuch maestera (lewy)",
+   "game_h": 20,
+   "game_w": 130
+  },
+  "chain_r": {
+   "atlas": {
+    "h": 40,
+    "w": 260,
+    "x": 262,
+    "y": 1424
+   },
+   "desc": "lancuch maestera (prawy)",
+   "game_h": 20,
+   "game_w": 130
+  },
+  "chamber_arch": {
+   "desc": "komnata: ostroluk z kutego zelaza (pod modelem)",
+   "file": "chamber_arch.png",
+   "game_h": 300,
+   "game_w": 376,
+   "nine_slice": {
+    "bottom": 20,
+    "left": 80,
+    "right": 80,
+    "top": 560
+   }
+  },
+  "chamber_bg": {
+   "desc": "komnata: tlo sceny pod modelem (snop z lewej gory, winieta)",
+   "file": "chamber_bg.png",
+   "game_h": 802,
+   "game_w": 376
+  },
+  "drop_bg": {
+   "atlas": {
+    "h": 96,
+    "w": 96,
+    "x": 620,
+    "y": 1166
+   },
+   "desc": "tlo listy towarzyszy: ciemna skora + rama zelazna 3 j.",
+   "game_h": 48,
+   "game_w": 48,
+   "nine_slice": {
+    "bottom": 20,
+    "left": 20,
+    "right": 20,
+    "top": 20
+   }
+  },
+  "eye_e": {
+   "atlas": {
+    "h": 56,
+    "w": 56,
+    "x": 804,
+    "y": 1354
+   },
+   "desc": "oczko Focus puste",
+   "game_h": 28,
+   "game_w": 28
+  },
+  "eye_f": {
+   "atlas": {
+    "h": 56,
+    "w": 56,
+    "x": 862,
+    "y": 1354
+   },
+   "desc": "oczko Focus pelne",
+   "game_h": 28,
+   "game_w": 28
+  },
+  "fill_brass": {
+   "atlas": {
+    "h": 36,
+    "w": 64,
+    "x": 1334,
+    "y": 1424
+   },
+   "desc": "wypelnienie paska - mosiadz",
+   "game_h": 18,
+   "game_w": 32
+  },
+  "frame_all": {
+   "atlas": {
+    "h": 256,
+    "w": 256,
+    "x": 0,
+    "y": 482
+   },
+   "desc": "rama arkusza B (cien 6 j., zelazo 12, listwa 2) naroza tl,tr,bl,br",
+   "game_h": 128,
+   "game_w": 128,
+   "nine_slice": {
+    "bottom": 96,
+    "left": 96,
+    "right": 96,
+    "top": 96
+   }
+  },
+  "frame_br": {
+   "atlas": {
+    "h": 256,
+    "w": 256,
+    "x": 258,
+    "y": 482
+   },
+   "desc": "rama arkusza B (cien 6 j., zelazo 12, listwa 2) naroza br",
+   "game_h": 128,
+   "game_w": 128,
+   "nine_slice": {
+    "bottom": 96,
+    "left": 96,
+    "right": 96,
+    "top": 96
+   }
+  },
+  "frame_l": {
+   "atlas": {
+    "h": 256,
+    "w": 256,
+    "x": 516,
+    "y": 482
+   },
+   "desc": "rama arkusza B (cien 6 j., zelazo 12, listwa 2) naroza tl,bl",
+   "game_h": 128,
+   "game_w": 128,
+   "nine_slice": {
+    "bottom": 96,
+    "left": 96,
+    "right": 96,
+    "top": 96
+   }
+  },
+  "frame_none": {
+   "atlas": {
+    "h": 256,
+    "w": 256,
+    "x": 774,
+    "y": 482
+   },
+   "desc": "rama arkusza B (cien 6 j., zelazo 12, listwa 2) naroza ",
+   "game_h": 128,
+   "game_w": 128,
+   "nine_slice": {
+    "bottom": 96,
+    "left": 96,
+    "right": 96,
+    "top": 96
+   }
+  },
+  "frame_r": {
+   "atlas": {
+    "h": 256,
+    "w": 256,
+    "x": 1032,
+    "y": 482
+   },
+   "desc": "rama arkusza B (cien 6 j., zelazo 12, listwa 2) naroza tr,br",
+   "game_h": 128,
+   "game_w": 128,
+   "nine_slice": {
+    "bottom": 96,
+    "left": 96,
+    "right": 96,
+    "top": 96
+   }
+  },
+  "groove": {
+   "atlas": {
+    "h": 52,
+    "w": 896,
+    "x": 920,
+    "y": 1354
+   },
+   "desc": "rowek paska XP postaci",
+   "game_h": 26,
+   "game_w": 448
+  },
+  "groove_s": {
+   "atlas": {
+    "h": 40,
+    "w": 640,
+    "x": 524,
+    "y": 1424
+   },
+   "desc": "rowek paska XP umiejetnosci",
+   "game_h": 20,
+   "game_w": 320
+  },
+  "ic_book": {
+   "atlas": {
+    "h": 40,
+    "w": 40,
+    "x": 1166,
+    "y": 1424
+   },
+   "desc": "ikona zakladki book",
+   "game_h": 20,
+   "game_w": 20
+  },
+  "ic_seal": {
+   "atlas": {
+    "h": 40,
+    "w": 40,
+    "x": 1208,
+    "y": 1424
+   },
+   "desc": "ikona zakladki seal",
+   "game_h": 20,
+   "game_w": 20
+  },
+  "ic_star": {
+   "atlas": {
+    "h": 40,
+    "w": 40,
+    "x": 1250,
+    "y": 1424
+   },
+   "desc": "ikona zakladki star",
+   "game_h": 20,
+   "game_w": 20
+  },
+  "icon_frame": {
+   "atlas": {
+    "h": 304,
+    "w": 304,
+    "x": 1724,
+    "y": 0
+   },
+   "desc": "rama zelazna 6 j. z gwozdziami wokol ikony umiejetnosci",
+   "game_h": 152,
+   "game_w": 152
+  },
+  "limit": {
+   "atlas": {
+    "h": 140,
+    "w": 80,
+    "x": 1410,
+    "y": 740
+   },
+   "desc": "grot limitu nauki (w gore)",
+   "game_h": 70,
+   "game_w": 40
+  },
+  "name_plate": {
+   "atlas": {
+    "h": 92,
+    "w": 541,
+    "x": 718,
+    "y": 1166
+   },
+   "desc": "tabliczka imienia 46 j.",
+   "game_h": 46,
+   "game_w": 270.5,
+   "nine_slice": {
+    "left": 54,
+    "right": 54
+   }
+  },
+  "parch_fill": {
+   "desc": "pergamin p02 (srodek #c9aa74, kontrast 55%) pod rama arkusza",
+   "file": "parch_fill.png",
+   "game_h": 800,
+   "game_w": 800
+  },
+  "perk_bed": {
+   "atlas": {
+    "h": 372,
+    "w": 1624,
+    "x": 64,
+    "y": 0
+   },
+   "desc": "loze planszy perkow (pergamin wglebiony, rama 3 j.)",
+   "game_h": 186,
+   "game_w": 812
+  },
+  "perk_brass": {
+   "atlas": {
+    "h": 172,
+    "w": 160,
+    "x": 600,
+    "y": 740
+   },
+   "desc": "perk - wybrany: mosiezna tarcza",
+   "game_h": 86,
+   "game_w": 80
+  },
+  "perk_emb": {
+   "atlas": {
+    "h": 172,
+    "w": 160,
+    "x": 762,
+    "y": 740
+   },
+   "desc": "perk - niezdobyty: tloczenie 40%",
+   "game_h": 86,
+   "game_w": 80
+  },
+  "perk_emb6": {
+   "atlas": {
+    "h": 172,
+    "w": 160,
+    "x": 924,
+    "y": 740
+   },
+   "desc": "perk - kolejny niewybrany: tloczenie 60%",
+   "game_h": 86,
+   "game_w": 80
+  },
+  "perk_iron": {
+   "atlas": {
+    "h": 172,
+    "w": 160,
+    "x": 1086,
+    "y": 740
+   },
+   "desc": "perk - zdobyty do wyboru: ciemne zelazo z mosieznym rantem",
+   "game_h": 86,
+   "game_w": 80
+  },
+  "perk_iron_d": {
+   "atlas": {
+    "h": 172,
+    "w": 160,
+    "x": 1248,
+    "y": 740
+   },
+   "desc": "perk - niewybrany z pary: ciemniejsze zelazo",
+   "game_h": 86,
+   "game_w": 80
+  },
+  "perk_line": {
+   "atlas": {
+    "h": 372,
+    "w": 32,
+    "x": 1690,
+    "y": 0
+   },
+   "desc": "postep na planszy perkow: mosiezna linia u gory",
+   "game_h": 186,
+   "game_w": 16
+  },
+  "pip_e": {
+   "atlas": {
+    "h": 32,
+    "w": 16,
+    "x": 1400,
+    "y": 1424
+   },
+   "desc": "kreska focus pusta (wglebienie)",
+   "game_h": 16,
+   "game_w": 8
+  },
+  "pip_f": {
+   "atlas": {
+    "h": 32,
+    "w": 16,
+    "x": 1418,
+    "y": 1424
+   },
+   "desc": "kreska focus pelna (mosiadz)",
+   "game_h": 16,
+   "game_w": 8
+  },
+  "plate": {
+   "atlas": {
+    "h": 68,
+    "w": 400,
+    "x": 0,
+    "y": 1354
+   },
+   "desc": "mosiezna tabliczka (tytul, SKILLS, PARTY ROLE, liczba poziomu)",
+   "game_h": 34,
+   "game_w": 200,
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   }
+  },
+  "plate_dim": {
+   "atlas": {
+    "h": 68,
+    "w": 400,
+    "x": 402,
+    "y": 1354
+   },
+   "desc": "tabliczka ciemniejsza (limit nauki, nieaktywna)",
+   "game_h": 34,
+   "game_w": 200,
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   }
+  },
+  "plinth": {
+   "atlas": {
+    "h": 80,
+    "w": 704,
+    "x": 1106,
+    "y": 1272
+   },
+   "desc": "kuty cokol pod postacia",
+   "game_h": 40,
+   "game_w": 352,
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   }
+  },
+  "plus": {
+   "atlas": {
+    "h": 104,
+    "w": 104,
+    "x": 1870,
+    "y": 1060
+   },
+   "desc": "okragly przycisk + Focus n",
+   "game_h": 52,
+   "game_w": 52
+  },
+  "plus_d": {
+   "atlas": {
+    "h": 104,
+    "w": 104,
+    "x": 0,
+    "y": 1166
+   },
+   "desc": "okragly przycisk + Focus d",
+   "game_h": 52,
+   "game_w": 52
+  },
+  "plus_h": {
+   "atlas": {
+    "h": 104,
+    "w": 104,
+    "x": 106,
+    "y": 1166
+   },
+   "desc": "okragly przycisk + Focus h",
+   "game_h": 52,
+   "game_w": 52
+  },
+  "row_h": {
+   "atlas": {
+    "h": 48,
+    "w": 96,
+    "x": 1818,
+    "y": 1354
+   },
+   "desc": "wiersz listy - hover: jasniejszy pergamin + mosiezna listwa 6 j.",
+   "game_h": 24,
+   "game_w": 48,
+   "nine_slice": {
+    "bottom": 4,
+    "left": 16,
+    "right": 4,
+    "top": 4
+   }
+  },
+  "rule_line": {
+   "atlas": {
+    "h": 8,
+    "w": 32,
+    "x": 1436,
+    "y": 1424
+   },
+   "desc": "przerywnik - linia",
+   "game_h": 4,
+   "game_w": 16
+  },
+  "rule_star": {
+   "atlas": {
+    "h": 40,
+    "w": 40,
+    "x": 1292,
+    "y": 1424
+   },
+   "desc": "przerywnik - gwiazda Siedmiu",
+   "game_h": 20,
+   "game_w": 20
+  },
+  "seal": {
+   "atlas": {
+    "h": 100,
+    "w": 100,
+    "x": 518,
+    "y": 1166
+   },
+   "desc": "pieczec wosku z poziomem (liczbe pisze gra)",
+   "game_h": 50,
+   "game_w": 50
+  },
+  "stick": {
+   "atlas": {
+    "h": 480,
+    "w": 62,
+    "x": 0,
+    "y": 0
+   },
+   "desc": "igla poziomu umiejetnosci (kuty grot z mosiezna glowka)",
+   "game_h": 240,
+   "game_w": 31
+  },
+  "tab": {
+   "atlas": {
+    "h": 88,
+    "w": 244,
+    "x": 1261,
+    "y": 1166
+   },
+   "desc": "zakladka BK n",
+   "game_h": 44,
+   "game_w": 122,
+   "nine_slice": {
+    "left": 24,
+    "right": 24
+   }
+  },
+  "tab_h": {
+   "atlas": {
+    "h": 88,
+    "w": 244,
+    "x": 1507,
+    "y": 1166
+   },
+   "desc": "zakladka BK h",
+   "game_h": 44,
+   "game_w": 122,
+   "nine_slice": {
+    "left": 24,
+    "right": 24
+   }
+  },
+  "tab_s": {
+   "atlas": {
+    "h": 88,
+    "w": 244,
+    "x": 1753,
+    "y": 1166
+   },
+   "desc": "zakladka BK s",
+   "game_h": 44,
+   "game_w": 122,
+   "nine_slice": {
+    "left": 24,
+    "right": 24
+   }
+  },
+  "tile": {
+   "atlas": {
+    "h": 212,
+    "w": 298,
+    "x": 1620,
+    "y": 482
+   },
+   "desc": "kafel umiejetnosci n",
+   "game_h": 106,
+   "game_w": 149
+  },
+  "tile_h": {
+   "atlas": {
+    "h": 212,
+    "w": 298,
+    "x": 0,
+    "y": 740
+   },
+   "desc": "kafel umiejetnosci h",
+   "game_h": 106,
+   "game_w": 149
+  },
+  "tile_s": {
+   "atlas": {
+    "h": 212,
+    "w": 298,
+    "x": 300,
+    "y": 740
+   },
+   "desc": "kafel umiejetnosci s",
+   "game_h": 106,
+   "game_w": 149
+  },
+  "trait_ring": {
+   "atlas": {
+    "h": 112,
+    "w": 112,
+    "x": 1492,
+    "y": 740
+   },
+   "desc": "mosiezny krazek cechy (obrecz)",
+   "game_h": 56,
+   "game_w": 56
+  }
+ },
+ "version": "299-postacB"
+}
