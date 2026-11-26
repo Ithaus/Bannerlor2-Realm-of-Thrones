@@ -275,6 +275,7 @@ namespace Armoury
             if (_sow != null) ApplySettlement(cur);
             ApplyTree(cur);
             if (_sow != null) StripVisibility();
+            if (_sow != null) RightPanelVisibility();   // 299r1: pusty panel notabli bez pergaminu
             SlotVisibility();   // 624z: puste ramki portretow niewidoczne jak w grze
             Prune();
             if (_dead) return;
@@ -772,6 +773,35 @@ namespace Armoury
 
         private const string SprSlot = "SPGeneral\\MapOverlay\\army_bar_portrait_slot";
         private static readonly List<Widget> _slotTmp = new List<Widget>();
+
+        /// <summary>299r1 (krytyka A1 P1): w podmenu osady (Smithy, Arena...) prawy panel notabli (RightPanel) nie ma zadnego portretu, a nasz pergamin
+        /// TopRight wisial nad mapa jako pusty jasny pas 960x145. Gdy w RightPanel jest lista CharacterList/PartyList i zadna nie ma widocznego dziecka
+        /// (albo lista schowana) - sprite panelu schowany (zapis; nastepny przeglad z portretami - pergamin z powrotem przez ApplySettlement).
+        /// Inny prefab (brak list) - bez zmian.</summary>
+        private static void RightPanelVisibility()
+        {
+            if (_rightPanel == null || _rightPanel is BrushWidget) return;
+            _rpTmp.Clear();
+            _rpTmp.Add(_rightPanel);
+            bool found = false, any = false;
+            for (int i = 0; i < _rpTmp.Count && _rpTmp.Count < 600 && !any; i++)
+            {
+                var w = _rpTmp[i];
+                if (i > 0 && !w.IsVisible) continue;   // schowane poddrzewo - jego portrety nie sa widoczne
+                if (ReferenceEquals(w, _toggle)) continue;   // pasek miniatur ma wlasna widocznosc (StripVisibility)
+                if (w.Id == "CharacterList" || w.Id == "PartyList")
+                {
+                    found = true;
+                    for (int k = 0; k < w.ChildCount; k++) { var c = w.GetChild(k); if (c != null && c.IsVisible) { any = true; break; } }
+                    continue;
+                }
+                for (int k = 0; k < w.ChildCount; k++) { var c = w.GetChild(k); if (c != null) _rpTmp.Add(c); }
+            }
+            _rpTmp.Clear();
+            if (found && !any) HideSprite(_rightPanel);
+        }
+
+        private static readonly List<Widget> _rpTmp = new List<Widget>();
 
         private static void ApplyTree(TopSkinAssets623 a)
         {

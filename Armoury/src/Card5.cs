@@ -426,7 +426,7 @@ namespace Armoury
         {
             get
             {
-                if (_head) return 36f + (Card5.Lines(_label, 392f, 23f) - 1) * 28f;
+                if (_head) return 36f + (Card5.Lines(_label, 392f, 23f) - 1) * 28f;   // 299r1 recenzja: wyzsze wiersze przy stalej wysokosci karty = wiecej uciec w polowie liter (E27) - odstepy dopiero po pelnych wierszach/zanikaniu
                 int n = Math.Max(Card5.Lines(_label, 214f, 19f), Card5.Lines(_value, 154f, 19f));
                 return 29f + (n - 1) * 23f;
             }

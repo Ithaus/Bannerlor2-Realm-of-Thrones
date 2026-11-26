@@ -6,6 +6,7 @@ using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.ScreenSystem;
+using TaleWorlds.TwoDimension;
 
 namespace Armoury
 {
@@ -239,6 +240,7 @@ namespace Armoury
         internal static void AppTick(float dt)
         {
             if (_dead) return;
+            if (!_uxTried) UiExtQuiet();   // 299r1: czerwony komunikat UIExtenderEx o DiplomacyPanel - tylko do logu
             try
             {
                 if (Campaign.Current == null)
@@ -490,12 +492,85 @@ namespace Armoury
                 if (skin)
                 {
                     CallApply(c);
+                    if (a.Style == StylB299.Style) CloseButtonsB(c);   // 299r1: Done/Cancel w stylu B na ekranach bez wlasnej obslugi
                     if (a.Style == StylB299.Style) c.PlatePass();   // 299 recenzja: jasne napisy na klikalnej skorze B (po ekranie)
                     c.SkinApplied = true;
                 }
                 c.EndSweep();
             }
             catch (Exception e) { c.Stumble("przeglad", e); }
+        }
+
+        private static readonly List<Widget> _closeB = new List<Widget>();
+
+        /// <summary>299r1 (krytyka C1 G1/E12/E24, A1 G3/E1): przyciski zamkniecia ekranow (Standard.TripleDialogCloseButtons / Standard.DialogCloseButtons:
+        /// Done, Cancel; ekwipunek, druzyna, zadania, rod, port, encyklopedia) zostawaly w wygladzie gry - oliwkowy/zielony Done, czerwony Cancel.
+        /// Styl B: Done/Confirm - btn_wax_green (czarne zelazo w mosieznej obwodce, glowna akcja - jak Done krolestwa i kuzni), napis jasny; nieaktywny -
+        /// szary. Cancel i Reset zostaja warstwie globalnej (GlobalSkin299: Cancel - ciemna czerwien lakieru dla calej gry, jeden wyglad w sesji).
+        /// Krolestwo, kuznia i postac maja wlasne przyciski.
+        /// Tylko wlasne klony pedzli (Own) - Off/zmiana stylu przywraca gre.</summary>
+        private static void CloseButtonsB(Scr624Ctx c)
+        {
+            if (c.Screen == Scr624.Kingdom || c.Screen == Scr624.Forge || c.Screen == Scr624.Character) return;
+            var a = c.A;
+            var root = c.Root;
+            if (a == null || root == null) return;
+            var close = FindCloseButtons(c, root);
+            if (close == null) return;
+            var iron = a.Get("btn_wax_green");
+            if (iron == null) return;
+            _closeB.Clear();
+            var all = c.All(close);
+            for (int i = 0; i < all.Count; i++) _closeB.Add(all[i]);
+            for (int i = 0; i < _closeB.Count; i++)
+            {
+                var bw = _closeB[i] as ButtonWidget;
+                if (bw == null) continue;
+                string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+                if (bn == null) continue;
+                bool done = bn.EndsWith("DoneButton", StringComparison.Ordinal) || bn.EndsWith("ConfirmButton", StringComparison.Ordinal);
+                if (!done) continue;
+                var b = c.Own(bw);
+                if (b == null) continue;
+                KdPlate(b, iron, iron, iron, iron, iron, null);
+                KdGreyDisabled(b);
+                c.LeatherPass(bw, null);   // napis jasny na zelazie (gdyby ekran dal atrament)
+                DoneSealB(c, bw, i);
+            }
+            _closeB.Clear();
+        }
+
+        internal const float CloseLiftB = 16f;   // 299r1: Done B min. 16 j. nad dolna krawedzia ekranu (gra: przycisk dotyka krawedzi, na zdjeciu uciety)
+        private const float DoneSealSize = 40f;  // pieczec woskowa przy glownej akcji (seal_round 48 j. w grafice, 96 px - ostra w 4K przy skali 2)
+
+        /// <summary>299r1 (recenzja pkt 5, makiety B): glowna akcja ma pieczec woskowa - seal_round jako NASZE dziecko przycisku Done (pod napisem,
+        /// nad plyta pedzla), 40 j., przy lewej krawedzi, w osi napisu (napis gry ma PositionYOffset 13 - sprite gry ma ozdobe u gory). Bez myszy.</summary>
+        private static void DoneSealB(Scr624Ctx c, ButtonWidget bw, int idx)
+        {
+            var seal = c.InsertBg(bw, "done_seal" + idx, "seal_round", 0f, 0f, 0f, 0f, 1f, 0);
+            if (seal == null) return;
+            if (seal.WidthSizePolicy != SizePolicy.Fixed) seal.WidthSizePolicy = SizePolicy.Fixed;
+            if (seal.HeightSizePolicy != SizePolicy.Fixed) seal.HeightSizePolicy = SizePolicy.Fixed;
+            if (seal.SuggestedWidth != DoneSealSize) seal.SuggestedWidth = DoneSealSize;
+            if (seal.SuggestedHeight != DoneSealSize) seal.SuggestedHeight = DoneSealSize;
+            if (seal.HorizontalAlignment != HorizontalAlignment.Left) seal.HorizontalAlignment = HorizontalAlignment.Left;
+            if (seal.VerticalAlignment != VerticalAlignment.Center) seal.VerticalAlignment = VerticalAlignment.Center;
+            if (seal.MarginLeft != 18f) seal.MarginLeft = 18f;
+            float py = 0f;
+            for (int i = 0; i < bw.ChildCount; i++) { var t = bw.GetChild(i) as TextWidget; if (t != null) { py = t.PositionYOffset; break; } }
+            if (seal.PositionYOffset != py) seal.PositionYOffset = py;
+        }
+
+        /// <summary>299r1 (recenzja pkt 5): styl B - przyciski zamkniecia lezace poziomo miedzy paskami (lewa nawigacja, prawy panel liczb) stoja
+        /// w miejscu gry (srodek dolu) CloseLiftB j. nad krawedzia ekranu. Bez stylu B / poza paskami - false (wywolujacy robi jak dotad).</summary>
+        internal static bool CloseLowB(Scr624Ctx c, Widget close)
+        {
+            if (close == null || !c.Skin || c.A == null || c.A.Style != StylB299.Style) return false;
+            float l, r;
+            if (!ClanCloseBetweenBars(c, close, out l, out r)) return false;
+            c.Put(close, F624.MB, c.Orig(close, F624.MB) + CloseLiftB);
+            c.Unwatch624(close);
+            return true;
         }
 
         // znaczniki drzewa ekranu: Id, typ widzetu albo pedzel gry (bez polegania na nazwach prywatnych pol ekranu)
