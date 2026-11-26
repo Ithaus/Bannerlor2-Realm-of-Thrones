@@ -304,6 +304,11 @@ namespace Armoury
                 catch (Exception e) { Stumble("FrameTick", e); Close("blad ticku"); }
             }
             ShotTick(dt);
+            if (_want == 1 || _pixShots299 > 0)
+            {
+                try { PixPump299(); NoticeFrame299(); }   // 299r4 (R3-79, R3-81): kontrola pikselowa zdjec, kolumna powiadomien mapy ukryta
+                catch (Exception e) { Stumble("PixPump299", e); }
+            }
         }
 
         private static void FrameTick()
@@ -400,6 +405,7 @@ namespace Armoury
             if (clearMsgs) ClearMsgs299();   // 299r2: bez czyszczenia dla zdjec dziennika (623i) - czyszczenie kasowalo linie probne, dziennik byl pusty; 299r1 recenzja (7, A4): komunikaty (logi modow, kampanii) nie na zdjeciu - takze lancuch 624, karty, 623p, karta5
             TaleWorlds.Engine.Utilities.TakeScreenshot(Path.Combine(dir, name).Replace('\\', '/'));
             ShotPath299(kind, Path.Combine(dir, name));   // 299r3: pelna sciezka do porownania zdjec (druzyna-przewinieta)
+            PixQueue299(kind, Path.Combine(dir, name));   // 299r4 (R3-79): kontrola pikselowa po zapisie pliku (watek w tle)
             CursorAfterShot299();                         // 299r3 (R2-70): kursor ukryty na czas zdjecia wraca 3 klatki pozniej
             return "zdjecia\\raport618\\" + name;
         }
@@ -466,7 +472,7 @@ namespace Armoury
                 _shotStage = 1; _shotAt = _shotClock + 2.5f; _shotRun = true;
                 return;
             }
-            if (_shotStage == 171) TipGameKeep623n();   // 299r2 recenzja (2): dymek 623n trzymany w kazdej klatce az do zdjecia
+            // 299r4 (R3-80): bez TipGameKeep623n co klatke - ponowne pokazanie restartowalo animacje (zdjecie w klatce zaniku); czeka TipWait299
             if (_shotClock < _shotAt) return;
             if (_shotStage >= 5) { CardShotStep(); return; }   // 619a: karty stylu 5 po oknie 618
             if (!IsOpen)
@@ -580,6 +586,7 @@ namespace Armoury
                              + " -karta5-pasek, -karta5-pasek-armia, -karta5-pasek-oboz, -karta5-okienko-lista/-strona/-wiele (622a), -karta5-sklep-* (622c: wozownia, markietani, kuznia, naprawy, bank, pozyczka-miasta, dlugi-rady, jency, musztra; 622d: karczma, zajazd, tablica, plotki, wioska-poboczna, wioska-wrogo, wioska-wlasna, wioska-przeglad, dom-wioska, ksiega-wsi, qohor, kryjowka, dom-rodzinny), -karta5-menu-[id menu] (622e/622f: przy wejsciu w menu z rejestru), -karta5-raport-bitwy, -karta5-zbiorka-armii (622g), -karta5-ksiega-rodu, -karta5-ksiega-floty, -karta5-decyzja-kronika-wybor (622h), -dymek625-legendary-smith, -karta5-qohor625-wiesc/-nauka/-nauka-bez-perku/-nauka-zdana (625a), -karta5-decyzja-* (622b: okup-obronca, okup-oblegajacy, rody-do-korony, unia-polnocy, reach-do-korony, sukcesja, poslaniec, ziemia-lista, ziemia-oferta, pozyczka-korony, twierdza-374, przejscie-384); BMP mimo rozszerzenia .png).");
                     _shotDone = true;
                     ShotKitBack299("koniec zdjec");   // 299r3 recenzja (1)
+                    PixSummary299("koniec lancucha zdjec");   // 299r4 (R3-79)
                     return;
             }
         }

@@ -53,6 +53,8 @@ namespace Armoury
             catch { _tipWho625 = "?"; }
         }
 
+        private static readonly TipWait299 _tipWait625 = new TipWait299();   // 299r4 (R3-80)
+
         private static void QohorShotStep625()
         {
             try
@@ -67,25 +69,25 @@ namespace Armoury
                             // 624z: at-623z2 - dymek zgaszony przed zdjeciem (mapa z menu osady po zdjeciach 624m-g); kto gasi - jedna linia ze stosem
                             _tipHid625 = 0; _tipWho625 = null;
                             if (!_tipHook625) { _tipHook625 = true; InformationManager.OnHideTooltip += TipHidden625; }
-                            _shotStage = 234; _shotAt = _shotClock + 1.2f;
-                            return;
-                        }
-                    case 234:
-                        {
-                            // tuz przed zdjeciem jeszcze raz (gaszenie przez menu osady/karte w tle nie zabiera zdjecia), zdjecie po 0,3 s
-                            List<TooltipProperty> props = SmithTipProps625();
-                            if (props != null && props.Count > 0) InformationManager.ShowTooltip(typeof(List<TooltipProperty>), props);
+                            _tipWait625.Reset();
                             _shotStage = 231; _shotAt = _shotClock + 0.3f;
                             return;
                         }
                     case 231:
                         {
-                            bool on = false;
-                            try { on = InformationManager.GetIsAnyTooltipActive(); } catch { }
-                            Log.Info(P + "dymek perku (625a) przed zdjeciem: " + (on ? "widoczny" : "NIEWIDOCZNY") + ", gaszony w czasie czekania " + _tipHid625 + " razy"
+                            // 299r4 (R3-80 "dymek625 w klatce zaniku"): bez ponownego pokazania tuz przed zdjeciem (restart animacji = polprzezroczysty dymek);
+                            // zdjecie, gdy dymek stoi w pelnej alfie od 500 ms; zgasl - pokazany ponownie; 6 s bez tego - POMINIETE
+                            int st = _tipWait625.Step(() =>
+                            {
+                                List<TooltipProperty> again = SmithTipProps625();
+                                if (again != null && again.Count > 0) InformationManager.ShowTooltip(typeof(List<TooltipProperty>), again);
+                            });
+                            if (st == 0) { _shotAt = _shotClock + 0.1f; return; }
+                            Log.Info(P + "dymek perku (625a) przed zdjeciem: " + _tipWait625.Note + ", gaszony w czasie czekania " + _tipHid625 + " razy"
                                      + (_tipWho625 != null ? " (pierwszy raz: " + _tipWho625 + ")" : "") + ".");
+                            if (st < 0) SkipK299("dymek625-legendary-smith", _tipWait625.Note + " - bez zdjecia");
+                            else Log.Info(P + "zdjecie dymka perku (625a): " + Shot("dymek625-legendary-smith") + ".");
                         }
-                        Log.Info(P + "zdjecie dymka perku (625a): " + Shot("dymek625-legendary-smith") + ".");
                         if (_tipHook625) { _tipHook625 = false; InformationManager.OnHideTooltip -= TipHidden625; }
                         MBInformationManager.HideInformations();
                         _qohorIdx625 = 0;

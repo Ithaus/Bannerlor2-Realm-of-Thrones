@@ -27,7 +27,8 @@ namespace Armoury
     internal static partial class StewardReport618
     {
         private static bool _clean299Hooked;
-        private static int _msg299Count, _quick299Tick = int.MinValue / 2;
+        private static int _msg299Count, _quick299Tick;
+        private static bool _quick299Seen;   // 299r4 recenzja (1): flaga zamiast int.MinValue/2 (przekrecenie po 12,4 doby pracy komputera)
         private static int _primeAt299, _primeFrame299, _primeMsg299, _primeQuickAt299;
         private static bool _primeQuickShut299;
         private static int _primePend299 = -1, _primePendAt299;
@@ -35,6 +36,7 @@ namespace Armoury
         private static bool _cursor299Hidden;
         private static int _cursor299Frame, _cursor299Back = -1, _cursor299At;
         private static int _primeLast299;                     // 299r3 recenzja (2): czas ostatniego wolania bramki
+        private static int _primeTip299;                      // 299r4 (R3-80): powroty dymka w bramce - obrot punktu kursora
         private static int _imgPend299 = -1, _imgPendAt299;   // 299r3 recenzja (5): wynik ImagesPending299 pamietany 100 ms
         private static readonly Dictionary<Type, System.Reflection.PropertyInfo> _imgProp299 = new Dictionary<Type, System.Reflection.PropertyInfo>();
         internal static bool KeepQuick299;   // widok szybkiej informacji - zwoj zostaje
@@ -48,7 +50,7 @@ namespace Armoury
             try
             {
                 InformationManager.DisplayMessageInternal += m => { _msg299Count++; };
-                MBInformationManager.FiringQuickInformation += (a, b, c, d, e) => { _quick299Tick = Environment.TickCount; };
+                MBInformationManager.FiringQuickInformation += (a, b, c, d, e) => { _quick299Tick = Environment.TickCount; _quick299Seen = true; };
             }
             catch (Exception e) { Stumble("CleanHook299", e); }
         }
@@ -59,7 +61,9 @@ namespace Armoury
         private static void CleanFrame299()
         {
             CleanHook299();
-            if (_shotDone && (_kit299Old != null || _partyExtra624.Count > 0) && TaleWorlds.MountAndBlade.Mission.Current == null) ShotKitBack299("koniec zdjec (klatka)");
+            if (_shotDone && !_kitOk299 && (_kit299Old != null || _partyExtra624.Count > 0) && TaleWorlds.MountAndBlade.Mission.Current == null) ShotKitBack299("koniec zdjec (klatka)");
+            PairFreezeFrame299();     // 299r4 recenzja (7): porzucone zatrzymanie czasu pary - tryb z powrotem po 20 s
+            ChBkRestoreFrame624();    // 299r4 recenzja (11): LatestMouseDown/UpWidget z powrotem po oknie BK
             if (_goraCs623) GoraCsCheck623(MenuOverlaySkin623.Kind);   // 299r3: wstrzymanie CrashScribe dla nakladki spotkania zwolnione takze bez ticku nakladki
             if (!_cursor299Hidden) return;
             bool back = _cursor299Back >= 0 ? unchecked(_frame623 - _cursor299Back) >= 3 : unchecked(Environment.TickCount - _cursor299At) > PrimeCapMs299 + 500;
@@ -122,9 +126,10 @@ namespace Armoury
                 _prime299 = key;
                 _primeAt299 = now; _primeFrame299 = _frame623; _primeMsg299 = _msg299Count; _primeWhy299 = null;
                 _primePend299 = -1; _primePendAt299 = now;
+                _primeTip299 = 0;
                 ClearMsgs299();
                 _primeQuickShut299 = false;
-                if (!KeepQuick299 && unchecked(now - _quick299Tick) < 12000)
+                if (!KeepQuick299 && _quick299Seen && unchecked(now - _quick299Tick) < 12000)
                 {
                     try { MBInformationManager.ClearQuickInformations(); } catch (Exception e) { Stumble("Clean299 zwoj", e); }
                     _primeQuickShut299 = true; _primeQuickAt299 = now;
@@ -156,9 +161,16 @@ namespace Armoury
             {
                 bool tip = false;
                 try { tip = InformationManager.GetIsAnyTooltipActive(); } catch { }
-                if (tip) { try { InformationManager.HideTooltip(); } catch { } _primeFrame299 = _frame623; why = why ?? "dymek"; }
+                if (tip)
+                {
+                    try { InformationManager.HideTooltip(); } catch { }
+                    _primeFrame299 = _frame623; why = why ?? "dymek";
+                    // 299r4 (R3-80): dymek wraca (kursor nad osada / druzyna na mapie) - kursor w nastepny neutralny punkt
+                    if (mouse && ++_primeTip299 % 3 == 0) MouseSpot299(_primeTip299 / 3);
+                }
             }
-            if (!KeepQuick299 && unchecked(now - _quick299Tick) < 12000)
+            if (!ReshadeOk299()) why = why ?? "napis ReShade (start procesu albo napis na poprzednim zdjeciu)";   // 299r4 (R3-84)
+            if (!KeepQuick299 && _quick299Seen && unchecked(now - _quick299Tick) < 12000)
             {
                 if (!_primeQuickShut299 || unchecked(_quick299Tick - _primeQuickAt299) > 0)
                 {
@@ -175,7 +187,7 @@ namespace Armoury
             bool calm = unchecked(_frame623 - _primeFrame299) >= 4 && ms >= 250;
             if (why == null && calm) { _prime299 = null; return true; }
             _primeWhy299 = why ?? _primeWhy299;
-            if (ms < PrimeCapMs299) return false;
+            if (ms < PrimeCapMs299 || (!ReshadeOk299() && ms < 13000)) return false;   // 299r4 (R3-84): napis ReShade - do 13 s
             Log.Info(P299 + "czysta klatka " + key + ": zapas " + (PrimeCapMs299 / 1000) + " s - zdjecie mimo to (" + (_primeWhy299 ?? "klatki niespokojne") + ").");
             _prime299 = null;
             return true;
@@ -297,6 +309,9 @@ namespace Armoury
         private static readonly Dictionary<string, string> _shotFull299 = new Dictionary<string, string>(StringComparer.Ordinal);
 
         private static void ShotPath299(string kind, string full) { _shotFull299[kind] = full; }
+
+        /// <summary>299r4 recenzja (2): pelna sciezka ostatniego zdjecia rodzaju; null - brak.</summary>
+        private static string ShotFull299(string kind) { string f; return _shotFull299.TryGetValue(kind, out f) ? f : null; }
 
         /// <summary>Udzial roznych probek (co 1009. bajt po naglowku) dwoch zdjec 0..1; -1 - brak pliku, inny rozmiar albo blad. Engine pisze BMP mimo .png.</summary>
         internal static double ShotDiff299(string kindA, string kindB)

@@ -71,6 +71,9 @@ namespace Armoury
             // 299r3 recenzja (4): warunek minimalny - gdy pelny Check dwa razy nie przeszedl, a ten tak (np. menu Esc otwarte, ale mniej niz 3 przyciski
             // w pelni widoczne), zdjecie mimo to z dopiskiem zamiast POMINIETE (w R2 zdjecie bylo)
             public Func<Mission, string> Soft;
+            // 299r4 (R3-83): okno szybkie z czekaniem do HoldMs na pelny warunek (menu Esc: 3 przyciski do 5 s; CrashScribe nie zamyka menu
+            // w tym czasie - CsEscHold299); zamkniete w trakcie - otwarte ponownie; bez warunku - bez zdjecia, linia BLAD
+            public int HoldMs;
         }
 
         private static ShotMission299 _m299;
@@ -80,6 +83,11 @@ namespace Armoury
         private static float _m299Clock, _m299Acc, _m299At, _m299PhaseAt, _m299Start;
         private static bool _m299Ok, _m299RbmToggled, _m299OffOn;
         private static MStep299 _m299Watching;
+        private static int _m299Reopen;
+        private static bool _m299CsHold;          // 299r4 (R3-83): CrashScribe wstrzymany na czas krokow sceny / areny (bieg B)
+        internal static bool _kitOk299;           // 299r4 (R3-85): zestaw bojowy na ekrany po bitwie (okazja-*)
+        private static bool _kitPend299;
+        private static float _kitOkQuiet299 = -1f, _kitOkStart299;
         private static readonly Steady623 _m299Drawn = new Steady623();
         private static readonly HashSet<string> _m299Done = new HashSet<string>();
 
@@ -97,6 +105,7 @@ namespace Armoury
 
         private static void MissionStart299(ShotMission299 b)
         {
+            if (_kitOk299) { _kitOk299 = false; Kit299Back("nastepna misja"); }   // 299r4 (R3-85)
             _m299 = b; _m299Kind = null; _m299Steps = null; _m299Watch = null; _m299I = 0; _m299Phase = 0; _m299Start = _m299Clock; _m299Watching = null; _m299At = 0f;
             _m299Drawn.Reset();
         }
@@ -104,6 +113,7 @@ namespace Armoury
         private static void MissionEnd299(ShotMission299 b, string why)
         {
             if (_m299 == null || !ReferenceEquals(b, _m299)) return;
+            string kindEnd = _m299Kind;
             try { if (b.Mission != null) RbmCameraBack299(b.Mission); } catch { }   // 299r3: kamera RBM z powrotem
             // 299r2: krok przerwany koncem misji - jego okno zamykane (rozmowa, tablica z wymuszonym przelacznikiem)
             try
@@ -125,6 +135,12 @@ namespace Armoury
                     if (!_m299Done.Contains(_m299Kind + "-" + w.Name) && !_m299Tried.Contains(_m299Kind + "-" + w.Name)) SkipM299(w.Name, why + " (nie wystapilo w tej misji)");
             }
             _m299 = null; _m299Steps = null; _m299Watch = null; _m299Watching = null;
+            if (_m299CsHold) { _m299CsHold = false; CsRelease299("koniec misji (" + why + ")"); }   // 299r4 recenzja (5): do 60 s - zegary postoju CrashScribe od nowa
+            CsEscFree299();
+            // 299r4 (R3-85 "okazja-druzyna-loot: postac naga"): po bitwie w polu (bieg misja299) bohater w zestawie bojowym na ekrany lupu / jencow -
+            // zestaw zakladany w pierwszej klatce bez misji (OkazjaTick299; nie w trakcie konca misji - mody zuzycia broni pisza wtedy ekwipunek),
+            // wraca, gdy ekrany po bitwie zamkniete albo przy nastepnej misji
+            if (!_v299Run && (kindEnd == "misja" || kindEnd == "oblezenie") && Want299("misja299")) _kitPend299 = true;
         }
 
         private static readonly HashSet<string> _m299Tried = new HashSet<string>();
@@ -148,6 +164,7 @@ namespace Armoury
             ScoreForceBack299();
             _m299RbmToggled = false;
             OffBack299();
+            _kitOk299 = false; _kitPend299 = false; _m299CsHold = false;   // 299r4: zestaw wraca w ViewsGameEnd299 (Kit299Back)
             HangDoneIf299(_m299Kind + "-");
             MenuOffBack299();
             _m299 = null; _m299Steps = null; _m299Watch = null; _m299Watching = null;
@@ -250,6 +267,9 @@ namespace Armoury
                 // 299r3 (R2-69): co najmniej 10 widocznych paskow (mniej ludzi w spisie - wszystkie)
                 Check = m => { int v, n; RbmBars299(m, out v, out n); int need = Math.Max(1, Math.Min(10, n)); return v >= need ? null : "widocznych paskow RBM " + v + " z " + n + " (potrzeba " + need + ")"; },
                 Note = m => { int v, n; RbmBars299(m, out v, out n); return "paski RBM widoczne " + v + " z " + n + (_m299CamNote != null ? ", kamera " + _m299CamNote : ""); },
+                // 299r4 (R3-83 "brak scena-rbm-status"): w scenie (miasto, karczma) gracz nie ma oddzialow - RBM nie rysuje paskow ludzi sceny; widok
+                // przelaczony - zdjecie z dopiskiem zamiast POMINIETE
+                Soft = kind == "scena" ? (Func<Mission, string>)(m => _m299RbmToggled ? null : "pasek RBM nieprzelaczony") : null,
                 Undo = m =>
                 {
                     RbmCameraBack299(m);
@@ -300,12 +320,13 @@ namespace Armoury
             // 299r3 (R2-69): menu Esc przed opcjami (misja trwa krotko; opcje dluzej)
             l.Add(new MStep299
             {
-                Name = "esc", Quick = true, Limit = 20f,
+                Name = "esc", Quick = true, Limit = 20f, HoldMs = 5000,
                 When = m => m.IsDeploymentFinished || Beh299(m, "DeploymentMissionController") == null,
                 Act = m =>
                 {
                     var e = EscBeh299(m);
                     if (e == null) return "brak menu Esc misji (MissionGauntletEscapeMenuBase)";
+                    CsEscHold299(6000);   // 299r4 (R3-83): CrashScribe nie zamyka menu Esc w czasie czekania na przyciski
                     return RCallOk299(e, "OnEscapeMenuToggled", true) ? null : "brak OnEscapeMenuToggled";
                 },
                 // 299r3 (R2-69): co najmniej 3 przyciski menu w pelni widoczne (po animacji wejscia); para -off przez ponowne otwarcie (faza 3-4)
@@ -318,8 +339,8 @@ namespace Armoury
                     int bn = ButtonsShown299(root);
                     return bn >= 3 ? null : "menu Esc: w pelni widocznych przyciskow " + bn + " (potrzeba 3 - animacja wejscia)";
                 },
-                Soft = m => { var e = EscBeh299(m); return e != null && Equals(RGet299(e, "IsActive"), true) ? null : "menu Esc zamkniete"; },
-                Undo = m => { var e = EscBeh299(m); if (e != null && Equals(RGet299(e, "IsActive"), true)) RCallOk299(e, "OnEscapeMenuToggled", false); }
+                // 299r4 (R3-83): bez warunku minimalnego (R3: zdjecia scena-esc / arena-esc z pusta skora bez przyciskow) - 5 s bez 3 przyciskow = bez zdjecia
+                Undo = m => { var e = EscBeh299(m); if (e != null && Equals(RGet299(e, "IsActive"), true)) RCallOk299(e, "OnEscapeMenuToggled", false); CsEscFree299(); }
             });
             l.Add(new MStep299
             {
@@ -344,7 +365,8 @@ namespace Armoury
                 l.Insert(0, new MStep299 { Name = "drabinka", Wait = 2.0f, Limit = 30f, When = m => _m299Clock - _m299Start > 2f, Act = m => null });
             // obserwowane przez cala misje
             if (battle || kind == "turniej" || kind == "arena")
-                watch.Add(new MStep299 { Name = "zabici", Wait = 0.3f, When = m => _m299 != null && _m299.LastKill >= 0f && _m299Clock - _m299.LastKill < 1.2f, Act = m => null });
+                // 299r4 (R3-84): lista zabitych po co najmniej 2 zabiciach (dwa wpisy, lista ulozona), zdjecie do 1,2 s po ostatnim
+                watch.Add(new MStep299 { Name = "zabici", Wait = 0.3f, When = m => _m299 != null && _m299.Kills >= 2 && _m299.LastKill >= 0f && _m299Clock - _m299.LastKill < 1.2f, Act = m => null });
             // 299r2: koniec - tablica wyniku otwierana (gra pokazuje ja dopiero po Tab; w 299r1 zdjecie samego HUD)
             if (battle || kind == "turniej")
                 watch.Add(new MStep299 { Name = "koniec", Wait = 1.5f, When = m => _m299 != null && _m299.Result, Act = ScoreOpen299, Check = ScoreShown299, Undo = ScoreClose299 });
@@ -507,6 +529,17 @@ namespace Armoury
                 _m299Steps = MissionSteps299(_m299Kind, out _m299Watch);
                 _m299I = 0; _m299Phase = 0;
                 Log.Info(P299 + "misja " + m.SceneName + " - rodzaj " + _m299Kind + ", krokow " + _m299Steps.Count + " + obserwowane " + _m299Watch.Count + " (zrobione wczesniej pomijane).");
+                // 299r4 (R3-83 "misja w scenie dluzsza"): w biegu B scene konczyl CrashScribe po 3-7 s, zanim powstaly scena-opcje / -esc / -rbm-status
+                if ((_m299Kind == "scena" || _m299Kind == "arena") && !_v299Run && !_v299MisWant)
+                {
+                    _m299CsHold = CsHoldShort299();
+                    Log.Info(P299 + _m299Kind + ": autotest CrashScribe " + (_m299CsHold ? "wstrzymany na czas krokow zdjec (najwyzej 60 s)" : "NIE wstrzymany (etap " + (CsStage299() ?? "-") + ")") + ".");
+                }
+            }
+            if (_m299CsHold && (_m299I >= _m299Steps.Count || _m299Clock - _m299Start > 60f))
+            {
+                _m299CsHold = false;
+                CsRelease299(_m299I >= _m299Steps.Count ? "kroki zdjec " + _m299Kind + " skonczone" : "kroki zdjec " + _m299Kind + " - limit 60 s");
             }
             // obserwowane: zdjecie w biegu (miedzy krokami - gdy zaden krok nie ma otwartego okna)
             if (_m299Watching == null && _m299Phase == 0)
@@ -580,7 +613,13 @@ namespace Armoury
                 // najpozniej po 900 ms (autotest CrashScribe zamyka menu Esc po ok. 1 s) - wtedy sprawdzenie nizej (ponowne otwarcie albo POMINIETE)
                 string pre = null;
                 try { pre = s.Check != null ? s.Check(m) : null; } catch { pre = "?"; }
-                take = (pre == null && frames >= DrawnFrames623 && ms >= DrawnMinMs623) || ms >= 900;
+                take = (pre == null && frames >= DrawnFrames623 && ms >= DrawnMinMs623) || ms >= (s.HoldMs > 0 ? s.HoldMs : 900);
+                // 299r4 (R3-83): okno zamkniete w czasie czekania (gra / autotest) - otwarte ponownie co 0,8 s
+                if (!take && s.HoldMs > 0 && pre != null && pre.IndexOf("zamkniete", StringComparison.Ordinal) >= 0 && s.Act != null && unchecked(Environment.TickCount - _m299Reopen) >= 800)
+                {
+                    _m299Reopen = Environment.TickCount;
+                    try { s.Act(m); } catch (Exception e) { Stumble("Mission299 ponowne otwarcie " + s.Name, e); }
+                }
             }
             else
             {
@@ -601,7 +640,7 @@ namespace Armoury
             try { vis = s.Check != null ? s.Check(m) : null; } catch (Exception e) { vis = "sprawdzenie: wyjatek " + e.GetType().Name; }
             if (vis != null)
             {
-                if (!s.Retried && s.Act != null)
+                if (!s.Retried && s.Act != null && s.HoldMs == 0)
                 {
                     s.Retried = true;
                     string r2 = null;
@@ -613,7 +652,7 @@ namespace Armoury
                 try { soft = s.Soft != null ? s.Soft(m) : "brak"; } catch (Exception e) { soft = "wyjatek " + e.GetType().Name; }
                 if (soft != null)
                 {
-                    SkipM299(skipName, "widoku nie widac na ekranie (" + vis + ")");
+                    SkipM299(skipName, (s.HoldMs > 0 ? "BLAD (R3-83): warunek widoku nie spelniony w " + (s.HoldMs / 1000) + " s - bez zdjecia (" : "widoku nie widac na ekranie (") + vis + ")");
                     EndStep299(m, s, watch);
                     return;
                 }
@@ -821,9 +860,35 @@ namespace Armoury
 
         private static void OkazjaGameEnd299() { _ok299Key = null; _ok299Drawn.Reset(); }
 
+        /// <summary>299r4 (R3-85): zestaw bojowy z ekranow po bitwie zdjety, gdy mapa na wierzchu bez ekranu lupu / druzyny od 4 s i spotkanie
+        /// (PlayerEncounter - menu po bitwie przed lupem) skonczone albo zdjecie okazja-druzyna-loot juz jest (recenzja (6)); zapas 180 s.</summary>
+        private static void OkazjaKitBack299()
+        {
+            if (_kitPend299 && Mission.Current == null)
+            {
+                _kitPend299 = false;
+                var gs = Game.Current != null ? Game.Current.GameStateManager : null;
+                string top = gs != null && gs.ActiveState != null ? gs.ActiveState.GetType().Name : "-";
+                Kit299Apply("ekrany po bitwie (okazja), stan " + top);
+                if (_kit299Old != null) { _kitOk299 = true; _kitOkQuiet299 = -1f; _kitOkStart299 = _m299Clock; }
+            }
+            if (!_kitOk299) return;
+            bool enc = false;
+            try { enc = TaleWorlds.CampaignSystem.Encounters.PlayerEncounter.Current != null; } catch { }
+            if (enc && !_ok299Done.Contains("okazja-druzyna-loot") && _m299Clock - _kitOkStart299 < 180f) { _kitOkQuiet299 = -1f; return; }
+            var gsm = Game.Current != null ? Game.Current.GameStateManager : null;
+            var st = gsm != null ? gsm.ActiveState : null;
+            if (!(st is MapState) || Mission.Current != null) { _kitOkQuiet299 = -1f; return; }
+            if (_kitOkQuiet299 < 0f) { _kitOkQuiet299 = _m299Clock; return; }
+            if (_m299Clock - _kitOkQuiet299 < 4f) return;
+            _kitOk299 = false;
+            Kit299Back("ekrany po bitwie zamkniete");
+        }
+
         /// <summary>Z AppTick w kampanii: ekran lupu / druzyny w trybie innym niz zwykly albo scena (SceneNotification) otwarte przez gre - zdjecie raz na tryb.</summary>
         private static void OkazjaTick299(float dt)
         {
+            OkazjaKitBack299();
             if (_v299Run || _scrRun624 || _shotRun || _shotStage >= 200 && _shotStage < 210) { _ok299Key = null; return; }   // nasze wlasne otwarcia - nie "przy okazji"
             var gsm = Game.Current != null ? Game.Current.GameStateManager : null;
             if (gsm == null || gsm.ActiveState == null) return;
@@ -852,6 +917,7 @@ namespace Armoury
             bool quick = kind == "okazja-scena";   // scene zamyka autotest po 1 s
             if (quick ? (drawn || ms >= 700) : (drawn && _m299Clock - _ok299Since >= 0.6f))
             {
+                if (!Prime299("ok|" + kind, !quick, quick)) return;   // 299r4 (R3-81): komunikaty, zwoje, dymki i kursor tuz przed zdjeciem
                 _ok299Done.Add(kind);
                 Log.Info(P299 + "zdjecie przy okazji " + kind + " (ekran " + TopNote299() + "): " + Shot(kind) + ".");
             }

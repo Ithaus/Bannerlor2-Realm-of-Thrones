@@ -17,11 +17,18 @@ namespace Armoury
             if (vm == null) { Log.Info(P + "ekran zadania (624): brak QuestsVM na ekranie - bez zdjecia -stare."); return; }
             try
             {
+                // 299r4 (R3-83 "zadania-stare = duplikat"): zadanie INNE niz wybrane na zdjeciu bazy (stare, potem inne aktywne), wybor sprawdzony
+                // (SelectedQuest po ExecuteSelection) - bez zmiany wyboru bez zdjecia
                 var old = vm.OldQuestsList;
                 var act = vm.ActiveQuestsList;
-                if (old != null && old.Count > 0 && old[0] != null) old[0].ExecuteSelection();
-                else if (act != null && act.Count > 1 && act[1] != null) act[1].ExecuteSelection();
-                else { Log.Info(P + "ekran zadania (624): brak starych i drugiego aktywnego zadania - bez zdjecia -stare."); return; }
+                var sel = vm.SelectedQuest;
+                TaleWorlds.CampaignSystem.ViewModelCollection.Quests.QuestItemVM pick = null;
+                if (old != null) foreach (var q in old) if (q != null && !ReferenceEquals(q, sel)) { pick = q; break; }
+                if (pick == null && act != null) foreach (var q in act) if (q != null && !ReferenceEquals(q, sel)) { pick = q; break; }
+                if (pick == null) { Log.Info(P + "ekran zadania (624): brak innego zadania niz wybrane - bez zdjecia -stare."); return; }
+                pick.ExecuteSelection();
+                if (!ReferenceEquals(vm.SelectedQuest, pick)) { Log.Info(P + "ekran zadania (624): wybor innego zadania bez skutku (SelectedQuest bez zmiany) - bez zdjecia -stare."); return; }
+                Log.Info(P + "ekran zadania (624): -stare - wybrane zadanie '" + (pick.Name ?? "?") + "' (" + (old != null && old.Contains(pick) ? "stare" : "aktywne") + "), na zdjeciu bazy '" + (sel != null ? sel.Name : "-") + "'.");
             }
             catch (Exception e) { Log.Info(P + "ekran zadania (624): wybor zadania nieudany (" + e.GetType().Name + ") - bez zdjecia -stare."); return; }
             shot = "stare";

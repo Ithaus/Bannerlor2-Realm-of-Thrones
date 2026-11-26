@@ -48,7 +48,7 @@ bk-postac-edukacja	BK postac - Education (CharacterDeveloperMixin.OpenEducation)
 bk-postac-wiara	BK postac - Faith (CharacterDeveloperMixin.OpenFaith)	A	tak	BannerKings, religie wlaczone
 bk-kultury	BK okno kultur i innowacji (CultureTabWindow; 299r2 w miescie - BK otwiera je z menu osady)	A	tak	BannerKings, miasto
 bk-religie	BK okno religii (ReligionPopup; 299r2 w miescie)	A	tak	BannerKings, miasto, religie wlaczone w BK
-bk-gildia	BK gildia - okno ludnosci BK na zakladce Economy (299r3: BK nie ma osobnego okna gildii)	A	tak	BannerKings, miasto
+bk-ekonomia	BK ekonomia - okno ludnosci BK na zakladce Economy (299r3: BK nie ma osobnego okna gildii; 299r4: dawna nazwa bk-gildia)	A	tak	BannerKings, miasto
 bk-start-kampanii	BK wybor startu kampanii (CampaignStartPopup)	A	tak	BannerKings
 bk-start-religii	BK wybor religii na starcie (ReligionStartPopup)	A	tak	BannerKings
 dipl-darowizna	Diplomacy - darowizna zlota (DonateGold)	A	tak	Diplomacy

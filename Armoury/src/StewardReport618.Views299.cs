@@ -106,6 +106,10 @@ namespace Armoury
             _v299Drawn.Reset();
             OkazjaGameEnd299();
             MissionGameEnd299();
+            // 299r4: podsumowanie kontroli pikselowej, kolumna powiadomien i latki CrashScribe z powrotem
+            PixSummary299("koniec gry");
+            NoticeShow299 = false; NoticesBack299();
+            CsAttackFreeAll299(); CsEscFree299(); PairThawAll299("koniec gry");
         }
 
         /// <summary>Co klatke z AppTick: stan widoku do zdjecia (5 spokojnych klatek od ostatniej zmiany).</summary>
@@ -248,6 +252,7 @@ namespace Armoury
             if (_v299I >= _v299List.Count) { FinishViews299(null, 0); return; }
             var v = _v299List[_v299I];
             _v299Wait = 0; _v299Extra = 0; _v299ExtraDone = false; _v299CurShot = false; _v299QuickOff = false; _v299ExtraOff = false;
+            _v299RsKind = null; _v299RsRedo = false;
             _v299Drawn.Reset();
             _prime299 = null;
             // 299r1: widok, na ktorym gra zawisla w poprzednim biegu (armoury-zdjecia299-pomijane.txt) - pominiety bez otwierania
@@ -347,6 +352,8 @@ namespace Armoury
             bool steps = _m299 != null && _m299Steps != null && _m299I >= _m299Steps.Count && _m299Phase == 0 && _m299Watching == null;
             bool noShots = _m299 == null && _shotClock - _v299MisAt > 40f;
             bool late = _shotClock - _v299MisAt > V299MisMax;
+            // 299r4 (R3-84): arena - lista zabitych po 2 zabiciach; walka cwiczebna trwa do zabic (najwyzej do limitu misji)
+            if (steps && !late && _m299Kind == "arena" && !_m299Done.Contains("arena-zabici") && !_m299Tried.Contains("arena-zabici")) return;
             if (!steps && !noShots && !late) return;
             _v299MisEnd = true;
             MisEnd299(m, steps ? "kroki zdjec skonczone" : noShots ? "misja bez zachowania zdjec w 40 s" : "limit " + (int)V299MisMax + " s");
@@ -516,15 +523,42 @@ namespace Armoury
                 _shotStage = 244; _v299Extra = 0; _v299ExtraDone = false; _shotAt = _shotClock + 0.3f;
                 return;
             }
+            // 299r4 recenzja (2, R3-84): po zdjeciu -on czekamy (do 4 s) na kontrole pikselowa; napis ReShade przy dobrym ReShade.ini - plik odrzucony
+            // (".reshade-odrzucone") i TO SAMO zdjecie jeszcze raz (raz), gdy napis zniknie (bramka Prime299 czeka na ReshadeOk299)
+            if (_v299RsKind != null)
+            {
+                int st = PixRsState299(_v299RsKind);
+                if (st == 0 && _shotClock - _v299RsAt < 4f) { _shotAt = _shotClock + 0.2f; return; }
+                string rk = _v299RsKind;
+                _v299RsKind = null;
+                if (st == 2 && PixRsRetake299 && !_v299RsRedo)
+                {
+                    _v299RsRedo = true;
+                    _v299Shot--;
+                    string bad = ShotFull299(rk);
+                    try { if (bad != null && System.IO.File.Exists(bad)) System.IO.File.Move(bad, bad + ".reshade-odrzucone"); } catch (Exception e) { Stumble("Views299 odrzucenie zdjecia z napisem ReShade", e); }
+                    Log.Info(P299 + "zdjecie " + rk + " z napisem ReShade - odrzucone, powtorka po zniknieciu napisu (R3-84).");
+                    _prime299 = null;
+                    _shotAt = _shotClock + 0.25f;
+                    return;
+                }
+                if (st == 0) Log.Info(P299 + "kontrola zdjecia " + rk + " nie skonczyla sie w 4 s - bez czekania na wynik ReShade.");
+                Take299After(v);
+                return;
+            }
             // 299r1: widok z warunkiem gotowosci (Ready) - zdjecie juz po 2 s, gdy warunek i 5 spokojnych klatek (dotad pelne Wait 1,5-4 s);
             // recenzja (5): nie 1 s - okna BK i ekrany z portretami / herbami / animacja wejscia potrzebuja co najmniej 2 s (Steady623 mierzy klatki, nie tresc)
             float need = v.Ready != null && v.Wait <= 2.5f ? Math.Min(v.Wait, 2.0f) : v.Wait;   // sceny 3D (rozmowa 3 s, wyglad 4 s) - pelne Wait
-            bool ready = el >= need && (v.Ready == null || v.Ready()) && _v299Ok && _menuOff623 == null && _goraOffKind623 == null;   // 299r3: nie w trakcie -off karty menu / nakladki
+            // 299r4 (R3-82 "-off w innym stanie: kamera, liczebnosc"): czas kampanii STOP i kamera mapy stojaca od 0,6 s przed zdjeciem -on -
+            // para -off powstaje zaraz potem w tym samym stanie
+            PairFreeze299();
+            bool cam = CamStill299();
+            bool ready = el >= need && (v.Ready == null || v.Ready()) && _v299Ok && cam && _menuOff623 == null && _goraOffKind623 == null;   // 299r3: nie w trakcie -off karty menu / nakladki
             if (!ready)
             {
                 if (el < v.Wait + 10f) { _shotAt = _shotClock + 0.25f; return; }
                 bool rd = v.Ready == null || v.Ready();
-                Skip299(v, "widok nie stanal w " + (int)(v.Wait + 10f) + " s (gotowy " + (rd ? "TAK" : "NIE" + (_bk299Why != null && v.Group == "bk" ? ": " + _bk299Why : "")) + ", klatki " + (_v299Ok ? "TAK" : "NIE") + ", ekran " + TopNote299() + ")");
+                Skip299(v, "widok nie stanal w " + (int)(v.Wait + 10f) + " s (gotowy " + (rd ? "TAK" : "NIE" + (_bk299Why != null && v.Group == "bk" ? ": " + _bk299Why : "")) + ", klatki " + (_v299Ok ? "TAK" : "NIE") + (cam ? "" : ", kamera mapy w ruchu") + ", ekran " + TopNote299() + ")");
                 _shotStage = 245; _shotAt = _shotClock + 0.25f;
                 return;
             }
@@ -541,6 +575,17 @@ namespace Armoury
             Log.Info(P299 + "zdjecie " + v.Kind + _v299Drawn.Note + " (ekran " + TopNote299() + "): " + Shot(v.Kind) + ".");
             _v299Shot++;
             _v299CurShot = true;
+            _v299RsKind = v.Kind; _v299RsAt = _shotClock;   // 299r4 recenzja (2): wynik ReShade tego zdjecia przed -off
+            _shotAt = _shotClock + 0.2f;
+        }
+
+        private static string _v299RsKind;
+        private static float _v299RsAt;
+        private static bool _v299RsRedo;
+
+        /// <summary>Po zdjeciu -on widoku (i jego kontroli ReShade): para -off albo dodatki.</summary>
+        private static void Take299After(View299 v)
+        {
             if (!v.NoOff && Off299)
             {
                 GlobalSkin299(0);
@@ -769,6 +814,7 @@ namespace Armoury
         {
             if (_v299OffOn) { GlobalSkin299(-1); _v299OffOn = false; }
             NudgeStop299();
+            PixSummary299("koniec widokow kampanii");   // 299r4 (R3-79)
             if (why != null && _v299List != null)
                 for (int i = Math.Max(0, from); i < _v299List.Count; i++) SkipK299(_v299List[i].Kind, why);
             try { CloseCards624(); } catch { }
