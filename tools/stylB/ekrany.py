@@ -718,8 +718,8 @@ def build_postac():
 
 def kit_images():
     """299r4 (R3-64): JEDEN pas akcji wszystkich ekranow 624 (ScreenSkin624.Kit.cs, KitBar624) - te same przyciski co Postac B
-    (tools/stylB/postacB/postacB.py btn3/round_btn): Done glowny - czarne zelazo, mosiezny rant 3 j. (nieaktywny: przygaszone zloto pod
-    napis #6b5a40 >= 3:1); Cancel wtorny - ciemna skora, mosiezny rant 2 j.; Reset - kuty medalion (ikone kladzie gra). Osobne pliki
+    (tools/stylB/postacB/postacB.py btn3/round_btn): Done glowny - czarne zelazo, mosiezny rant 3 j. (nieaktywny: przygaszone zelazo,
+    ciemniejsze niz aktywny, napis #8a7656 >= 3:1 - kontrola ponizej); Cancel wtorny - ciemna skora, mosiezny rant 2 j.; Reset - kuty medalion (ikone kladzie gra). Osobne pliki
     w Ekrany624/6_leather_iron/postac (wczytywane przy pierwszym uzyciu, ok. 0,4 MB w pamieci)."""
     import importlib.util
     pth = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'postacB', 'postacB.py')
@@ -738,6 +738,17 @@ def kit_images():
     for st, sfx in (('n', ''), ('h', '_h'), ('p', '_p'), ('d', '_d')):
         out['kit_reset' + sfx] = (f(P.round_btn(100, 43, field='#2a2622', state=st)), {'game_w': 50, 'game_h': 50,
                                   'desc': 'pas akcji 624: Reset - kuty medalion ' + st})
+    # kontrola kontrastu nieaktywnego Done: napis #8a7656 na srodku pola (WCAG >= 3:1) i pole ciemniejsze niz aktywny
+    def lum(rgb):
+        v = np.where(rgb <= 0.03928, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+        return float(0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2])
+    dd, dn = out['kit_done_d'][0], out['kit_done'][0]
+    fd = dd[30:74, 120:460, :3].reshape(-1, 3).mean(0)
+    fn = dn[30:74, 120:460, :3].reshape(-1, 3).mean(0)
+    tl = lum(np.array([0x8a, 0x76, 0x56], np.float32) / 255.0)
+    cr = (max(tl, lum(fd)) + 0.05) / (min(tl, lum(fd)) + 0.05)
+    print('kit_done_d: kontrast napisu %.2f:1, jasnosc pola %.3f (aktywny %.3f)' % (cr, lum(fd), lum(fn)))
+    assert cr >= 3.0, 'nieaktywny Done < 3:1'
     return out
 
 

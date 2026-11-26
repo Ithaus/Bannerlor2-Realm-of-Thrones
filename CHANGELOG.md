@@ -55401,3 +55401,11 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **R3-67:** okno atrybutu - gorna czesc wysokosci tresci, okno = gora + 177 j. (min. 360), nazwa atrybutu pismem B, X 40 j. 22 j. od rogu w ramie (okna postaci z _chPopPanels); lista towarzyszy - odstep 10 j. (obwodka 2 + 8) w panelu, tlo dokladnie na widoczny obszar, cien 8 j. (drop_sh) jako rodzenstwo ramki przycinajacej, wiersz 10 j. od brzegow, zaznaczenie na cala szerokosc wiersza.
 - **R3-68:** kuty lancuch XP (chain4: grube ogniwa czarnego zelaza z mosieznym polyskiem), tabliczka SKILLS w calosci na karcie (16 j. od gory, dol 16 j. nad siatka), kafel postaci okna Faith najechany/wybrany z mosiezna obwodka 3 j. (person_tile_s), pelna jasnosc.
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+### 299r4-s624-postac-kit - poprawki po recenzji
+- **Pas akcji (R3-64):** rodzic ListPanel - polozenie przesunieciem X i marginesem dolnym z pomiaru (limit 200 j.); panele podnoszone nad pas takze bez wneki paska (styl 9 / brak pomiaru); KitSkinButtons - sam wyglad pasa dla Kuzni (do wywolania z Forge.cs); logi pasa bez alokacji co przeglad. Encyklopedia gry nie ma Done/Cancel (tylko X) - bez pasa.
+- **Nieaktywny Done:** przygaszone zelazo ciemniejsze od aktywnego, napis #8a7656 (4,1:1, kontrola w ekrany.py), zamiast jasnego zlota.
+- **Pismo B:** pole odleglosci jak czcionki gry (smooth=1, size 40, zasieg 12, prog 0,49) - ostre krawedzie w 1080p i 4K.
+- **Faith:** kafel najechany (person_tile_h, cienka linia) inny niz wybrany (person_tile_s: gruba obwodka, jasny wnek, narozniki).
+- **Wydajnosc:** precik pary perkow - partner zapamietany, wstawianie tylko przy zmianie stanu perka/partnera.
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.

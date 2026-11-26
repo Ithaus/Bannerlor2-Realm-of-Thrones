@@ -1194,11 +1194,9 @@ def btn3(kind, state, seed, W, H):
         brass_obj(c, A, seed, 3, dim=dim * 0.82)
     inner = m_chamfer(W, H, 4 + rim, 6 + rim, W - 4 - rim, H - 6 - rim, 12)
     if kind == 'iron' and state == 'd':
-        # 299r4 (R3-64): nieaktywny glowny = przygaszone zloto (matowy mosiadz bez polysku), napis #6b5a40 >= 3:1 (kontrola w main)
-        tb = tex_brass(W, H, seed + 2)
-        g = tb.mean(-1, keepdims=True)
-        g = (g - g.mean()) / max(1e-3, float(g.std()))
-        t = lit(np.clip(hexc('#cdb98c')[None, None, :] * (1 + 0.02 * g), 0, 1), inner, 4, 1.0, 0.18, 0.22)
+        # 299r4 recenzja pkt 5: nieaktywny glowny = PRZYGASZONE ZELAZO (ciemniejsze niz aktywny, rant bez polysku i nasycenia ponizej),
+        # napis #8a7656 >= 3:1 (kontrola w ekrany.kit_images); dawne jasne zloto wygladalo na wazniejsze od aktywnego Done
+        t = lit(tex_iron(W, H, seed + 2, '#1f1c19'), inner, 5, 1.0, 0.35, 0.3)
     elif kind == 'iron':
         t = lit(tex_iron(W, H, seed + 2, '#2e2a25' if state != 'h' else '#3a352f'), inner, 5, 1.0, 0.7, 0.5)
     else:
@@ -1213,12 +1211,14 @@ def btn3(kind, state, seed, W, H):
         i3 = m_chamfer(W, H, 4 + rim + 8, 6 + rim + 8, W - 4 - rim - 8, H - 6 - rim - 8, 8)
         brass_obj(c, np.clip(i2 - i3, 0, 1), seed + 5, 1, dim=dim * 0.95)
         yy = np.arange(H, dtype=np.float32)[:, None] * np.ones((1, W), np.float32)
-        c.paint('#f0dcb0', inner * np.clip(1 - (yy - (6 + rim)) / (H * 0.35), 0, 1) * 0.08)
+        c.paint('#f0dcb0', inner * np.clip(1 - (yy - (6 + rim)) / (H * 0.35), 0, 1) * (0.08 if state != 'd' else 0.02))
         for x in (4 + rim + 14, W - 4 - rim - 14):
             rivet(c, x, H / 2, 8, 'brass', seed + int(x))
-    if state == 'd' and kind != 'iron':
+    if state == 'd':
         g = c.rgb.mean(-1, keepdims=True)
         c.rgb = c.rgb * 0.55 + g * 0.45
+        if kind == 'iron':
+            c.rgb = c.rgb * 0.8
     return c
 
 
@@ -1320,15 +1320,29 @@ def person_tile(seed):
     return c
 
 
-def person_tile_s(seed):
-    """299r4 (R3-68: zaznaczony kafel postaci okna Faith ciemny bez wyjasnienia): wybrany/najechany - ten sam wnek, mosiezna obwodka 3 j.
-    (6 px) jasnego mosiadzu z poswiata do srodka."""
+def person_tile_s(seed, hover=False):
+    """299r4 (R3-68: zaznaczony kafel postaci okna Faith ciemny bez wyjasnienia): WYBRANY - mosiezna obwodka 3 j. (6 px) jasnego mosiadzu,
+    poswiata do srodka i jasniejszy wnek; recenzja pkt 5 (kafel wybrany rozni sie tylko jasnoscia ramki, hover = wybrany): hover osobno
+    (hover=True) - ta sama ramka co zwykly kafel, tylko cienka jasna linia mosiadzu i slaba poswiata."""
     W, H = 200, 160
     c = person_tile(seed)
-    rim = np.clip(m_rect(W, H, 3, 3, W - 3, H - 3, 3) - m_rect(W, H, 9, 9, W - 9, H - 9, 1), 0, 1)
-    brass_obj(c, rim, seed + 3, 2, dim=1.2)
     inner = m_rect(W, H, 9, 9, W - 9, H - 9, 1)
-    c.paint('#f0d78a', blur(np.clip(1 - inner, 0, 1), 3) * inner * 0.30)
+    if hover:
+        rim = np.clip(m_rect(W, H, 5, 5, W - 5, H - 5, 2) - m_rect(W, H, 8, 8, W - 8, H - 8, 1), 0, 1)
+        brass_obj(c, rim, seed + 3, 1, dim=1.25)
+        c.paint('#f0d78a', blur(np.clip(1 - inner, 0, 1), 3) * inner * 0.12)
+        return c
+    rim = np.clip(m_rect(W, H, 2, 2, W - 2, H - 2, 3) - m_rect(W, H, 9, 9, W - 9, H - 9, 1), 0, 1)
+    brass_obj(c, rim, seed + 3, 2, dim=1.3)
+    c.paint(lit(tex_leather(W, H, seed + 4, '#4a3220'), inner, 3, 1.0, 0.25, 0.25), inner)
+    c.paint('#000000', blur(np.clip(1 - inner, 0, 1), 4) * inner * 0.35)
+    c.paint('#f0d78a', blur(np.clip(1 - inner, 0, 1), 5) * inner * 0.45)
+    # znak wyboru: mosiezne narozniki 18 j. wewnatrz ramki
+    k = np.zeros((H, W), np.float32)
+    for x0, y0 in ((12, 12), (W - 30, 12), (12, H - 30), (W - 30, H - 30)):
+        k[y0:y0 + 18, x0:x0 + 18] = 1
+    k = k * np.clip(1 - m_rect(W, H, 16, 16, W - 16, H - 16, 1), 0, 1)
+    brass_obj(c, np.clip(k, 0, 1), seed + 6, 1, dim=1.2)
     return c
 
 
@@ -1459,7 +1473,8 @@ def main():
     add('clip_shade', clip_shade(50), (16, 48), 'maska dolu przewijanej tresci okna (pergamin w przezroczystosc)')
     add('person_tile', person_tile(51), (100, 80), 'kafel postaci okna Faith: wnek skory, mosiezna ramka (bez sylwetki)', {'left': 16, 'right': 16, 'top': 16, 'bottom': 16})
     add('person_sil', person_sil(52), (46, 46), 'pusta sylwetka kafla postaci (stala, pod portretem)')
-    add('person_tile_s', person_tile_s(51), (100, 80), 'kafel postaci okna Faith 299r4 - wybrany/najechany: mosiezna obwodka 3 j.', {'left': 16, 'right': 16, 'top': 16, 'bottom': 16})
+    add('person_tile_s', person_tile_s(51), (100, 80), 'kafel postaci okna Faith 299r4 - wybrany: mosiezna obwodka 3 j., jasny wnek, narozniki', {'left': 16, 'right': 16, 'top': 16, 'bottom': 16})
+    add('person_tile_h', person_tile_s(51, True), (100, 80), 'kafel postaci okna Faith 299r4 - najechany: cienka jasna linia mosiadzu', {'left': 16, 'right': 16, 'top': 16, 'bottom': 16})
     for st, sfx in (('n', ''), ('h', '_h'), ('p', '_p')):
         add('btn_round' + sfx, round_btn(100, 43, field='#2a2622', state=st), (50, 50), 'przycisk Reset - medalion ' + st)
 

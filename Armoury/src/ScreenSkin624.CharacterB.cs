@@ -527,7 +527,7 @@ namespace Armoury
             _chBXpFillBar = _chBXpFillParent = _chBXpContainer = _chBSkFillParent = _chBSkText = _chBAddCont = _chBAddBg = _chBPtsRow = _chBDropBox = null;
             _chBDropList = _chBTitleRow = _chBTitleName = _chBTitleAttr = _chBProps = _chBPtsL = _chBPtsR = _chBNumL = _chBNumR = _chBRoleTitle = null;
             _chBRoleStats = _chBEffectsList = _chBPerksList = _chBAttrAdd = null;
-            _chBPerks.Clear(); _chBWalk.Clear(); _chBAttrWrap.Clear(); _chBTraitTitle.Clear(); _chBPerkState.Clear(); _chBPerkWant.Clear(); _chBTitleAttrs.Clear();
+            _chBPerks.Clear(); _chBWalk.Clear(); _chBAttrWrap.Clear(); _chBTraitTitle.Clear(); _chBPerkState.Clear(); _chBPerkWant.Clear(); _chBRod.Clear(); _chBTitleAttrs.Clear();
             _chBTitleText = _chBSkillsText = _chBRoleText = _chBFocusText = _chBAttrLbl = _chBFocusLbl = null;
             _chBLvlPlate = null;
             _chBTitleSrcA = _chBTitleSrcB = _chBRoleSrc = _chBTitleRaw0 = _chBTitleRaw1 = null;
@@ -656,10 +656,11 @@ namespace Armoury
         /// (gra buduje plansze od nowa) wypadaja przy przegladzie.</summary>
         private static void ChBPrunePerkState()
         {
-            if (_chBPerkState.Count == 0) return;
+            if (_chBPerkState.Count == 0) { _chBRod.Clear(); return; }
             _chBPrune.Clear();
             foreach (var kv in _chBPerkState) if (_chBPerksList == null || !ReferenceEquals(kv.Key.ParentWidget, _chBPerksList)) _chBPrune.Add(kv.Key);
-            for (int i = 0; i < _chBPrune.Count; i++) { _chBPerkState.Remove(_chBPrune[i]); _chBPerkWant.Remove(_chBPrune[i]); }
+            foreach (var kv in _chBRod) if (_chBPerksList == null || !ReferenceEquals(kv.Key.ParentWidget, _chBPerksList)) _chBPrune.Add(kv.Key);
+            for (int i = 0; i < _chBPrune.Count; i++) { _chBPerkState.Remove(_chBPrune[i]); _chBPerkWant.Remove(_chBPrune[i]); _chBRod.Remove(_chBPrune[i]); }
             _chBPrune.Clear();
         }
 
@@ -1565,11 +1566,32 @@ namespace Armoury
 
         /// <summary>299r1b: precik pary w perku, ktory jest w liscie wczesniej (para = drugi typ alternatywy w tej samej kolumnie, PositionXOffset
         /// rowny w granicy 2 j.). Gorna tarcza: od jej srodka w dol 86 j.; dolna: od srodka gornej (43 j. nad gora dolnej) do wlasnego srodka.</summary>
+        /// <summary>299r4 recenzja pkt 6: pamiec pary perka (partner, jego indeks, liczba dzieci listy, ostatni stan pary, precik) - pelne szukanie
+        /// partnera (odbicie po rodzenstwie) tylko przy zmianie listy; precik wstawiany tylko przy zmianie stanu perka albo partnera.</summary>
+        private sealed class RodMemo { internal Widget Partner, Rod; internal int Count, PI, Key, Index; }
+        private static readonly Dictionary<Widget, RodMemo> _chBRod = new Dictionary<Widget, RodMemo>();
+
         private static void ChBPerkRod(Scr624Ctx c, ChAssetsB a, Widget perk, int alt, int index, int st)
         {
             var list = perk.ParentWidget;
             if (list == null) return;
             int other = alt == 1 ? 2 : 1, pi = -1, pst = 0;
+            RodMemo m;
+            if (_chBRod.TryGetValue(perk, out m) && m.Count == list.ChildCount && m.Index == index
+                && (m.Partner == null || ReferenceEquals(m.Partner.ParentWidget, list)))
+            {
+                if (m.Partner != null)
+                {
+                    try { pst = (int)_pPerkState.GetValue(m.Partner, null); } catch { pst = 0; }
+                }
+                int key = st | (pst << 4);
+                bool rodOk = m.Rod == null || ReferenceEquals(m.Rod.ParentWidget, perk);
+                if (key == m.Key && rodOk) return;
+                pi = m.PI;
+                ChBPerkRodPut(c, a, perk, alt, index, st, pi, pst, m);
+                return;
+            }
+            Widget partner = null;
             for (int i = 0; i < list.ChildCount; i++)
             {
                 var w = list.GetChild(i);
@@ -1578,11 +1600,20 @@ namespace Armoury
                 try { if (_pPerkAlt != null && _pPerkAlt.DeclaringType.IsInstanceOfType(w)) wa = (int)_pPerkAlt.GetValue(w, null); } catch { wa = 0; }
                 if (wa == other)
                 {
-                    pi = i;
+                    pi = i; partner = w;
                     try { if (_pPerkState != null && _pPerkState.DeclaringType.IsInstanceOfType(w)) pst = (int)_pPerkState.GetValue(w, null); } catch { pst = 0; }
                     break;
                 }
             }
+            if (m == null) { m = new RodMemo(); _chBRod[perk] = m; }
+            m.Partner = partner; m.Count = list.ChildCount; m.PI = pi; m.Index = index;
+            ChBPerkRodPut(c, a, perk, alt, index, st, pi, pst, m);
+        }
+
+        private static void ChBPerkRodPut(Scr624Ctx c, ChAssetsB a, Widget perk, int alt, int index, int st, int pi, int pst, RodMemo m)
+        {
+            m.Key = st | (pst << 4);
+            m.Rod = null;
             if (pi >= 0 && pi < index) return;   // host = partner (wczesniej w liscie) - wstawia go jego wlasne przejscie
             // 299r4 (R3-66, zdjecia ekran624-postac-perk/-role: linie przechodzily przez zablokowane ikony): tarcze niezdobyte sa przejrzyste
             // (tloczenie 40-60%), wiec precik od srodka do srodka bylo widac PRZEZ obie ikony. Precik tylko w szczelinie miedzy tarczami
@@ -1592,6 +1623,7 @@ namespace Armoury
             Widget rod = null;
             if (alt == 1) rod = c.BInsert(perk, "b_rod" + index, a, "perk_rod", 0f, 70f, 0f, 0f, al, 0, 8f, 30f, HorizontalAlignment.Center, VerticalAlignment.Top);
             else if (pi > index) rod = c.BInsert(perk, "b_rod" + index, a, "perk_rod", 0f, -16f, 0f, 0f, al, 0, 8f, 30f, HorizontalAlignment.Center, VerticalAlignment.Top);
+            m.Rod = rod;
         }
 
         private static float BRodAlpha(int st) { return st == 0 ? 0.45f : st == 4 ? 0.6f : 1f; }
@@ -2392,6 +2424,7 @@ namespace Armoury
             var rb = row as BrushWidget;
             Sprite tile = a != null ? a.Get("person_tile") : null;
             Sprite sel = a != null ? a.Get("person_tile_s") ?? tile : null;
+            Sprite hov = a != null ? a.Get("person_tile_h") ?? sel : null;   // recenzja r4 pkt 5: najechany lzejszy niz wybrany
             if (rb != null && tile != null && Scr624Ctx.BaseName(c.GameBrush(rb)) == "Encyclopedia.SubPage.Element")
             {
                 var b = c.Own(rb);
@@ -2400,7 +2433,7 @@ namespace Armoury
                 if (b != null)
                 {
                     Flat(b);
-                    Scr624Ctx.StyleStates(b, "Default", tile, sel, sel, sel, tile);
+                    Scr624Ctx.StyleStates(b, "Default", tile, hov, sel, sel, tile);
                     foreach (var stn in new[] { "Default", "Hovered", "Pressed", "Selected", "Disabled" }) LayerAlpha(b, stn, "Default", 1f);
                     foreach (var st in b.Styles) if (st != null) { var l = st.GetLayer("Default"); if (l != null) { if (l.ValueFactor != 0f) l.ValueFactor = 0f; if (l.SaturationFactor != 0f) l.SaturationFactor = 0f; if (l.ColorFactor != 1f) l.ColorFactor = 1f; } }
                 }

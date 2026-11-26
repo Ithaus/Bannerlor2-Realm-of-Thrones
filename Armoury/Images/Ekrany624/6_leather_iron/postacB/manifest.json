@@ -454,7 +454,7 @@
    "atlas": {
     "h": 128,
     "w": 128,
-    "x": 1296,
+    "x": 1498,
     "y": 788
    },
    "desc": "cien listy towarzyszy 299r4 (R3-67): miekki, 8 j.",
@@ -587,7 +587,7 @@
    "atlas": {
     "h": 140,
     "w": 80,
-    "x": 1214,
+    "x": 1416,
     "y": 788
    },
    "desc": "grot limitu nauki (w gore)",
@@ -767,14 +767,31 @@
     "top": 16
    }
   },
-  "person_tile_s": {
+  "person_tile_h": {
    "atlas": {
     "h": 160,
     "w": 200,
     "x": 1012,
     "y": 788
    },
-   "desc": "kafel postaci okna Faith 299r4 - wybrany/najechany: mosiezna obwodka 3 j.",
+   "desc": "kafel postaci okna Faith 299r4 - najechany: cienka jasna linia mosiadzu",
+   "game_h": 80,
+   "game_w": 100,
+   "nine_slice": {
+    "bottom": 16,
+    "left": 16,
+    "right": 16,
+    "top": 16
+   }
+  },
+  "person_tile_s": {
+   "atlas": {
+    "h": 160,
+    "w": 200,
+    "x": 1214,
+    "y": 788
+   },
+   "desc": "kafel postaci okna Faith 299r4 - wybrany: mosiezna obwodka 3 j., jasny wnek, narozniki",
    "game_h": 80,
    "game_w": 100,
    "nine_slice": {
@@ -1100,7 +1117,7 @@
    "atlas": {
     "h": 112,
     "w": 112,
-    "x": 1426,
+    "x": 1628,
     "y": 788
    },
    "desc": "mosiezny krazek cechy (obrecz)",
