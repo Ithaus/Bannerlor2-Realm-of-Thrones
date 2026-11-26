@@ -4,13 +4,22 @@ Generator grafiki stylu B dla WSZYSTKICH naszych skorek. Wynik: Armoury/Images/<
 wymiarami (px), polozeniami w atlasach i kluczami manifestow co 1_parchment (wzor czytany z 1_parchment przy kazdym uruchomieniu).
 
 Uruchomienie (z korzenia repo, ziarna stale - ten sam wynik):
-    python -I tools/stylB/wszystko.py              # wszystko + sprawdz.py (kod wyjscia 0 = 0 bledow), ok. 2-3 min
+    python -I tools/stylB/wszystko.py [pasek]      # wszystko (pasek mapy tylko z argumentem "pasek") + sprawdz.py (kod 0 = 0 bledow), ok. 4-5 min
     python -I tools/stylB/ekrany.py [shared|postac|port]
     python -I tools/stylB/pasek.py
     python -I tools/stylB/gora.py
     python -I tools/stylB/karty.py [card5|raport]
     python -I tools/stylB/sprawdz.py               # nazwy/wymiary/klucze vs 1_parchment, walidacja PNG jak w grze, kontrast >= 4,5:1
     python -I tools/stylB/podglad.py <katalog>     # arkusze JPG (styl 1 obok B) + proba ekranu i paska
+
+299r1 (material, ostrosc w 4K - Jeff gra w 3840x2160): pergamin generowany proceduralnie W PELNEJ rozdzielczosci (parchment: przepis
+parchment296 z makiety B + wlokna 1 px, plamki, plamy w 2 duzych skalach; stara wersja z p02 1024 px powiekszanej = parchment_p02, tylko porownania);
+pergamin arkuszy = osobny plik Ekrany624/6_leather_iron/sheet_fill4k.png 3840x2160 ("crop": 2 w manifescie) - kod przycina go 1:1 do rozmiaru
+arkusza (ArmCropWidget624), bez rozciagania; boki 9-slice "sheet"/"sheet_plain" to rama + przezroczysta winieta (fill_inset, fill_fallback);
+screen_linen 3840x2160 (2x pikseli, te same game_w/h), skora z DELIKATNYM tloczeniem (leather_emboss, bez pikowania i koron); karty Card5/Raport618
+zapisywane w 2 px/j. (bylo 1,5), zamiast proporcow mosiezny laur. sprawdz.py dopuszcza te roznice wzgledem 1_parchment.
+299r1b: pasek.py rysuje pergamin parchment_p02 (stan sprzed 299r1) - zmiany parchment() nie zmieniaja paska mapy; parchment(blob) i limit
+plamy do 1/4 krotszego boku; karty - galezie czardrzewa (weirwood) zamiast lauru; Gora - rama 18 px + kute naroza (panel(..., corners, D)).
 
 Pliki:
     stylB_core.py  - materialy z makiet 291-298 (runda 298 = zrodlo prawdy): mosiadz (brass_tex298/brass298), czarne zelazo (forged294 +

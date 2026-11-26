@@ -17,7 +17,7 @@ COLOURS = {
     'change_negative': '#5e160e',
     'change_positive': '#22401a',
     'count_on_portrait': '#ecd391',
-    'gold': '#4f3a12',
+    'gold': '#47330f',   # 299r1b: ciemniej (pergamin bez zawijania ciemniejszy przy szerszej ramie - kontrast >= 4,5)
     'gold_dark': '#3e2c0c',
     'gold_light': '#ecd391',
     'hover': '#5e160e',
@@ -35,21 +35,40 @@ COLOURS = {
 }
 
 
-def panel(Z, key, seed, base=C.PARCH, fw=12):
+def panel(Z, key, seed, base=C.PARCH, fw=18, corners=('tl', 'tr', 'bl', 'br'), D=44):
+    """299r1b (recenzja M2/P2): pergamin bez zawijania (plamy izotropowe - kafel zawijany o wysokosci ~200-400 px dawal pionowe pasy),
+    rama 9 j. czarne zelazo + mosiezna listwa 2,5 j., kute naroza z nitami w rogach sylwetki (D px, w wycinkach 9-slice nierozciaganych)."""
     src = Z.cut(key)
     A = src[..., 3]
     h, w = A.shape
-    field = C.parchment(w, h, seed, base=base, wrap=True)
+    field = C.parchment(w, h, seed, base=base, amp=0.45, wrap=False, stains=False, blob=0.45)
     d = C.edge_dist(A, 60)
     field = field * (0.86 + 0.14 * np.clip((d - fw) / 50.0, 0, 1) ** 0.8)[..., None]
-    return C.framed_silhouette(A, seed=seed, fw=fw, brass_w=4, field=field)
+    img = C.framed_silhouette(A, seed=seed, fw=fw, brass_w=5, field=field)
+    ys, xs = np.where(A > 0.5)
+    if len(ys):
+        y0, y1, x0, x1 = int(ys.min()), int(ys.max()), int(xs.min()), int(xs.max())
+        pos = {'tl': (x0, y0), 'tr': (x1 + 1 - D, y0), 'bl': (x0, y1 + 1 - D), 'br': (x1 + 1 - D, y1 + 1 - D)}
+        for wh in corners:
+            x, y = pos[wh]
+            cx_, cy_ = (x0 + 3 if wh[1] == 'l' else x1 - 3), (y0 + 3 if wh[0] == 't' else y1 - 3)
+            if wh[0] == 't' and y0 == 0:
+                continue   # gorny brzeg na brzegu ekranu - bez narozy
+            if A[cy_, cx_] < 0.5:
+                continue   # rog sylwetki wyciety (okno, skos) - bez narozy
+            cp = C.corner_plate(D, seed=seed + len(wh), which=wh, rivets=2)
+            img = C.place(img, cp, x, y)
+        img[..., 3] = np.minimum(img[..., 3], np.clip(A, 0, 1))   # naroza nie wychodza poza sylwetke stylu 1 (uklad gry)
+    return img
 
 
 def build():
     Z = C.Zestaw(SRC)
     I = {}
     for base in ('top_left', 'top_right', 'enc_half_l', 'enc_half_r', 'enc_centre'):
-        img = panel(Z, base + '_bare', seed=len(base) * 5)
+        cor = ('tl', 'tr', 'bl') if base == 'top_left' else ('tl', 'tr', 'bl', 'br')   # prawy koniec top_left lezy pod prawym panelem
+        D = 48 if base == 'top_left' else 72   # top_left: lewy wycinek 9-slice ma 48 px
+        img = panel(Z, base + '_bare', seed=len(base) * 5, corners=cor, D=D)
         if base == 'enc_centre':
             # dolny grot (os srodka) - medalion zelaza z nitem w miejscu wezla stylu 1
             h, w = img.shape[:2]
@@ -80,7 +99,7 @@ def build():
             I[k] = np.ascontiguousarray(np.transpose(E.line_rule(h, w, None, fade=True), (1, 0, 2))[:, ::-1])
         elif k in ('strip_chars', 'strip_parties'):
             base = '#c9a076' if k == 'strip_chars' else '#bfa274'
-            field = C.parchment(w, h, len(k), base=base, wrap=True)
+            field = C.parchment(w, h, len(k), base=base, wrap=False, stains=False, blob=0.45)   # 299r1b: bez pionowych pasow kafla
             A = src[..., 3]
             I[k] = C.framed_silhouette(A, seed=len(k), fw=8, brass_w=3, field=field)
         elif k == 'strip_frame':

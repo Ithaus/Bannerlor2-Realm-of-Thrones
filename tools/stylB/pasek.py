@@ -84,7 +84,9 @@ def dial_parts(Z):
                                field=C.brass_surface(A_ring.shape[0], A_ring.shape[1], 92) * 0.85)
     A_full = full_src[..., 3]
     h, w = A_full.shape
-    face = C.parchment(w, h, 93, base='#c4a46c', wrap=True)
+    # 299r1b: pasek mapy przypiety do pergaminu sprzed 299r1 (parchment_p02) - Jeff wybiera styl paska osobno; ponowne uruchomienie
+    # pasek.py nie moze zmienic jego wygladu przy okazji zmian pergaminu arkuszy
+    face = C.parchment_p02(w, h, 93, base='#c4a46c', wrap=True)
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     rr = np.sqrt((xx - w / 2 + 0.5) ** 2 + (yy - h / 2 + 0.5) ** 2)
     face = face * (1 - 0.30 * np.clip((rr - w * 0.25) / (w * 0.25), 0, 1) ** 2)[..., None]

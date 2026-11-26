@@ -113,16 +113,31 @@ def compare_set(root, sub='', folder=None, free=()):
     if m1.get('atlas') != mB.get('atlas'):
         err('%s: atlas %s != %s' % (name, mB.get('atlas'), m1.get('atlas')))
     i1, iB = m1['images'], mB['images']
-    if set(i1) != set(iB):
-        err('%s: obrazki - brak %s, nadmiar %s' % (name, sorted(set(i1) - set(iB)), sorted(set(iB) - set(i1))))
+    # 299r1: dozwolone tylko w B - osobne pliki 4K przycinane 1:1 ("crop" = px PNG na jednostke gry) i pola pergaminu spod ramy
+    # (fill = obrazek "crop" z tego zestawu, fill_fallback = obrazek wzoru, fill_inset w px), pliki "file" w 2x pikseli wzoru
+    onlyB = sorted(k for k in set(iB) - set(i1) if 'crop' in iB[k] and 'file' in iB[k])
+    if set(i1) != set(iB) - set(onlyB):
+        err('%s: obrazki - brak %s, nadmiar %s' % (name, sorted(set(i1) - set(iB)), sorted(set(iB) - set(i1) - set(onlyB))))
+    for k in onlyB:
+        e = iB[k]
+        if abs(e['w'] - e['game_w'] * e['crop']) > 0.5 or abs(e['h'] - e['game_h'] * e['crop']) > 0.5:
+            err('%s/%s: crop %s nie zgadza sie z w/h %sx%s i game %sx%s' % (name, k, e['crop'], e['w'], e['h'], e['game_w'], e['game_h']))
+    extraF = ('fill_fallback', 'fill_inset')
     for k in sorted(set(i1) & set(iB)):
         e1, eB = i1[k], iB[k]
-        if set(e1) != set(eB):
+        if set(e1) != set(eB) - set(extraF):
             err('%s/%s: klucze %s != %s' % (name, k, sorted(eB), sorted(e1)))
+        if 'fill_inset' in eB or 'fill_fallback' in eB:
+            if eB.get('fill') not in onlyB or eB.get('fill_fallback') not in i1 or not (0 < eB.get('fill_inset', 0) < min(eB['nine_slice'].values() or [1]) + 1):
+                err('%s/%s: zle fill/fill_fallback/fill_inset %s/%s/%s' % (name, k, eB.get('fill'), eB.get('fill_fallback'), eB.get('fill_inset')))
         for f in ('atlas', 'game_w', 'game_h', 'nine_slice', 'fill', 'file', 'w', 'h'):
             if k in free and f in ('game_w', 'nine_slice', 'w'):
                 if f == 'game_w' and eB.get('w') != 2 * eB.get('game_w', 0):
                     err('%s/%s: game_w %s nie jest polowa w %s' % (name, k, eB.get('game_w'), eB.get('w')))
+                continue
+            elif f == 'fill' and 'fill_inset' in eB:
+                continue
+            elif f in ('w', 'h') and 'file' in eB and eB.get(f) == 2 * (e1.get(f) or -1):
                 continue
             if e1.get(f) != eB.get(f):
                 err('%s/%s: %s = %s, wzor %s' % (name, k, f, eB.get(f), e1.get(f)))
@@ -140,6 +155,9 @@ def compare_set(root, sub='', folder=None, free=()):
                 size = (e['atlas']['w'], e['atlas']['h'])
             else:
                 size = Image.open(os.path.join(d1, e['file'])).size
+                pb = Image.open(p).size if os.path.isfile(p) else size
+                if pb == (2 * size[0], 2 * size[1]):
+                    size = pb   # 299r1: plik w 2x pikseli (ostry w 4K), game_w/h jak wzor
             if not os.path.isfile(p):
                 err('%s: brak pliku %s' % (name, e['file']))
             else:
@@ -166,7 +184,12 @@ def compare_files(root):
         if not os.path.isfile(pB):
             err('%s/%s: brak %s' % (root, B, f))
             continue
-        check_png(pB, Image.open(p1).size)
+        s1 = Image.open(p1).size
+        sB = Image.open(pB).size
+        # 299r1: karty B w 2 px/j. (wzor 1,5 px/j.) - ta sama proporcja, wiecej pikseli (prefab ma staly rozmiar, obrazek rozciagany)
+        if sB != s1 and abs(sB[0] / s1[0] - sB[1] / s1[1]) < 0.01 and sB[0] > s1[0]:
+            s1 = sB
+        check_png(pB, s1)
         n += 1
     extra = [f for f in os.listdir(dB) if f.lower().endswith('.png') and not os.path.isfile(os.path.join(d1, f))]
     if extra:
@@ -221,7 +244,7 @@ def contrast_checks(mE, mP, mG):
                 'inv_bad', 'inv_very_good']
     for k in ink_keys:
         need(cE[k], parch, 'Ekrany %s na pergaminie' % k)
-        need(cE[k], C.PARCH, 'Ekrany %s na #c9aa74 (projekt)' % k)
+        need(cE[k], C.PARCH, 'Ekrany %s na %s (projekt)' % (k, C.PARCH))
     # wiersze listy (polprzezroczyste nakladki na pergaminie)
     for rk in ('row_light', 'row_alt', 'row_ext', 'row_hover', 'row_sel'):
         r = im[rk]['atlas']

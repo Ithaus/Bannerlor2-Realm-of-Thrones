@@ -5,8 +5,8 @@
   "w": 2048
  },
  "colours": {
-  "enc_faded": "#4f3c26",
-  "faded": "#4f3c26",
+  "enc_faded": "#4a3823",
+  "faded": "#4a3823",
   "gold": "#d0a850",
   "green": "#1f3a17",
   "ink": "#24180c",
@@ -25,7 +25,7 @@
   "plate_rubric": "#f0a088",
   "port_brass": "#7e5e24",
   "port_ochre": "#8a6a2ecc",
-  "quest_old": "#4f3c26",
+  "quest_old": "#4a3823",
   "rubric": "#5e160e"
  },
  "images": {
@@ -464,12 +464,12 @@
    "game_w": 32.0
   },
   "screen_linen": {
-   "desc": "tlo ekranu B: pikowana skora z tloczona korona (romby 216x144 j.), winieta",
+   "desc": "tlo ekranu B (4K): ciemna skora, delikatnie tloczona krata rombow 216x144 j., winieta",
    "file": "screen_linen.png",
    "game_h": 1080,
    "game_w": 1920,
-   "h": 1080,
-   "w": 1920
+   "h": 2160,
+   "w": 3840
   },
   "scroll_knob": {
    "atlas": {
@@ -574,8 +574,10 @@
     "x": 514,
     "y": 0
    },
-   "desc": "arkusz B: pergamin p02, rama czarnego zelaza z mosiezna listwa, kute naroza z nitami (9 wycinkow + sheet_fill)",
-   "fill": "sheet_fill",
+   "desc": "arkusz B: rama czarnego zelaza z mosiezna listwa, kute naroza z guzem, winieta i cien ramy (przezroczyste); pergamin sheet_fill4k spod ramy",
+   "fill": "sheet_fill4k",
+   "fill_fallback": "sheet_fill",
+   "fill_inset": 26,
    "game_h": 136.0,
    "game_w": 136.0,
    "nine_slice": {
@@ -592,9 +594,18 @@
     "x": 0,
     "y": 0
    },
-   "desc": "srodek arkusza: p02 wyciszony 55%, srodek #c9aa74",
+   "desc": "kafel pergaminu B 512 px (wiersze, zapas pod arkuszem gdy brak sheet_fill4k)",
    "game_h": 256.0,
    "game_w": 256.0
+  },
+  "sheet_fill4k": {
+   "crop": 2,
+   "desc": "pergamin B w natywnym 4K (1920 x 1080 j.): kod przycina 1:1 do rozmiaru arkusza (bez rozciagania)",
+   "file": "sheet_fill4k.png",
+   "game_h": 1080.0,
+   "game_w": 1920.0,
+   "h": 2160,
+   "w": 3840
   },
   "sheet_plain": {
    "atlas": {
@@ -603,8 +614,10 @@
     "x": 634,
     "y": 514
    },
-   "desc": "arkusz B bez narozy (rama zelazo + mosiadz)",
-   "fill": "sheet_fill",
+   "desc": "arkusz B bez narozy (rama zelazo + mosiadz, winieta); pergamin sheet_fill4k spod ramy",
+   "fill": "sheet_fill4k",
+   "fill_fallback": "sheet_fill",
+   "fill_inset": 12,
    "game_h": 60.0,
    "game_w": 60.0,
    "nine_slice": {

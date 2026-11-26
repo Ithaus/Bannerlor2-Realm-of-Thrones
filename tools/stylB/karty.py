@@ -5,7 +5,9 @@
 # kartusze przyciskow raportu y 868..912, x 255..435 i 465..645.
 # Material: pergamin p02 (wyciszony 55%, srodek #c9aa74), rama czarnego zelaza z mosiezna listwa, kute naroza z nitami, mosiezny drazek pod herb
 # gracza (herb rysuje gra), w wariancie _wolf - zelazna tarcza z mosieznym lbem wilka (nasz rysunek z rysuj_raport618.py, bez Heraldry Studio).
-# Rysowane 2 px/j., zapis 1,5 px/j. (jak styl 1). Uruchom z korzenia repo: python -I tools/stylB/karty.py
+# 299r1: rysowane i ZAPISYWANE w 2 px/j. (ostre w 4K; prefab ma staly rozmiar w jednostkach, obrazek jest rozciagany - wymiar pliku nie zmienia
+# ukladu), pergamin generowany w natywnej rozdzielczosci, rama mocniejsza z kutym guzem w rogu, zamiast proporcow - galezie czardrzewa (299r1b, bylo: mosiezny laur).
+# Uruchom z korzenia repo: python -I tools/stylB/karty.py
 import os, sys, math
 import numpy as np
 from PIL import Image
@@ -16,7 +18,7 @@ import ekrany as E
 OUT_CARD = os.path.join(C.IMAGES, 'Card5', C.STYLE_DIR)
 OUT_REP = os.path.join(C.IMAGES, 'Raport618', C.STYLE_DIR)
 S = 2
-OUT_SCALE = 1.5
+OUT_SCALE = 2.0   # 299r1: bylo 1,5 (rozmyte w 4K)
 WOLF = [(0.02, 0.42), (0.10, 0.385), (0.20, 0.355), (0.31, 0.325), (0.38, 0.295), (0.44, 0.235), (0.50, 0.19), (0.555, 0.10), (0.60, 0.00),
         (0.655, 0.09), (0.70, 0.20), (0.79, 0.29), (0.86, 0.43), (0.91, 0.60), (1.00, 0.80), (0.89, 0.775), (0.95, 0.93), (0.82, 0.86),
         (0.84, 1.00), (0.72, 0.90), (0.67, 1.00), (0.60, 0.885), (0.535, 0.975), (0.48, 0.84), (0.40, 0.71), (0.33, 0.615), (0.22, 0.585),
@@ -47,13 +49,16 @@ def card_base(UW, UH, x0, y0, x1, y1, seed, fw=14, corner=60, shadow=(6, 9, 9)):
     """Arkusz B na przezroczystym plotnie UW x UH j. (rysowany 2x): pergamin, rama zelazo+mosiadz, kute naroza, cien."""
     W, H = u(UW), u(UH)
     w, h = u(x1 - x0), u(y1 - y0)
-    col = C.parchment(w, h, seed, wrap=True)
-    col = C.sheet_edge(col, u(fw), burn=0.22, seed=seed, vig=0.26)
+    col = C.parchment(w, h, seed)
+    col = C.sheet_edge(col, u(fw), burn=0.18, seed=seed, vig=0.26)
     sheet = C.rgba(col)
-    sheet = C.over(sheet, C.frame_iron(w, h, u(fw), seed))
+    sheet = C.over(sheet, C.frame_iron(w, h, u(fw), seed, brass_w=max(4, int(round(u(fw) * 0.23)))))
     D = u(corner)
     for wh, (x, y) in (('tl', (0, 0)), ('tr', (w - D, 0)), ('bl', (0, h - D)), ('br', (w - D, h - D))):
-        sheet = C.place(sheet, C.corner_plate(D, seed=seed + len(wh), which=wh), x, y)
+        sheet = C.place(sheet, C.corner_plate(D, seed=seed + len(wh), which=wh, rivets=2), x, y)
+    Bs = int(round(D * 0.5))
+    for (x, y) in ((2, 2), (w - Bs - 2, 2), (2, h - Bs - 2), (w - Bs - 2, h - Bs - 2)):
+        sheet = C.place(sheet, E.boss(Bs, seed + x % 7 + y % 5, 'iron'), x, y)
     out = np.zeros((H, W, 4), np.float32)
     A = np.zeros((H, W), np.float32)
     A[u(y0):u(y0) + h, u(x0):u(x0) + w] = 1
@@ -164,6 +169,135 @@ def pennants(out, cx, y_base, y_top, spread, length, hgt):
     return out
 
 
+def laurel(out, cx, cy, R, side, seed=91, a0=168.0, a1=52.0, n=7):
+    """299r1 (M3): mosiezna galazka laurowa wokol herbu (zamiast generycznych proporcow): lodyga po luku R j. od srodka herbu (cx, cy),
+    od kata a0 (dol) do a1 (gora, 0 = pion), liscie parami, malejace ku koncowi. Relief mosiadzu + cien na pergaminie. side -1 lewa, 1 prawa."""
+    W, H = out.shape[1], out.shape[0]
+
+    def P(t):
+        th = math.radians(a0 + (a1 - a0) * t)
+        return cx + side * R * math.sin(th), cy - R * math.cos(th)
+
+    def fn(d, s_):
+        pts = [P(i / 40) for i in range(41)]
+        d.line([(u(x) * s_, u(y) * s_) for x, y in pts], fill=255, width=max(1, int(round(u(2.2) * s_))))
+        for i in range(n):
+            t = 0.10 + 0.86 * i / max(1, n - 1)
+            x, y = P(t)
+            x2, y2 = P(min(1.0, t + 0.01))
+            ang = math.atan2(y2 - y, x2 - x)
+            L = R * (0.30 - 0.12 * t)
+            Wd = L * 0.30
+            for sg in (-1, 1):
+                a = ang + sg * math.radians(38)
+                ox, oy = x + math.cos(a) * L * 0.5, y + math.sin(a) * L * 0.5
+                poly = []
+                for k in range(24):
+                    q = 2 * math.pi * k / 24
+                    ex, ey = math.cos(q) * L * 0.5, math.sin(q) * Wd * 0.5 * (1 - 0.35 * math.cos(q))
+                    poly.append((u(ox + ex * math.cos(a) - ey * math.sin(a)) * s_, u(oy + ex * math.sin(a) + ey * math.cos(a)) * s_))
+                d.polygon(poly, fill=255)
+        xe, ye = P(1.0)
+        d.ellipse([(u(xe) - u(3)) * s_, (u(ye) - u(3)) * s_, (u(xe) + u(3)) * s_, (u(ye) + u(3)) * s_], fill=255)
+    m = C.mk(W, H, fn)
+    br = C.relief_from_alpha(m, 'brass', seed=seed)
+    br[..., :3] *= 0.86   # mosiadz przygaszony (ozdoba, nie akcent)
+    sh = C.gblur(C.shift(m, u(2), u(3)), u(2.5)) * (1 - m) * 0.45
+    out = C.over(out, C.rgba_col(C.hexc('#1a0e06'), sh))
+    return C.over(out, br)
+
+
+def weirwood(out, cx, cy, R, side, seed=91, a0=172.0, a1=62.0, n=6):
+    """299r1b (M3, recenzja: laur = rzymski, nie GoT): galaz czardrzewa wokol herbu - koscianobiala, sekata kora z ciemnymi slojami
+    i czerwone liscie o 5 klapach (jak drzewo serca bogow Polnocy). Galaz po luku R j. od srodka herbu (cx, cy), od a0 (dol) do a1 (gora),
+    gruba u nasady, cienka na koncu; liscie na krotkich galazkach naprzemian, malejace ku koncowi. side -1 lewa, 1 prawa."""
+    W, H = out.shape[1], out.shape[0]
+    r = np.random.default_rng(seed)
+
+    def P(t):
+        th = math.radians(a0 + (a1 - a0) * t)
+        rr = R * (1 + 0.035 * math.sin(t * 9.0 + seed))   # lekko krecona
+        return cx + side * rr * math.sin(th), cy - rr * math.cos(th)
+
+    twigs, leaves = [], []
+    for i in range(n):
+        t = 0.14 + 0.80 * i / max(1, n - 1)
+        x, y = P(t)
+        x2, y2 = P(min(1.0, t + 0.01))
+        ang = math.atan2(y2 - y, x2 - x)
+        sg = 1 if i % 2 == 0 else -1
+        a = ang + sg * math.radians(48 + r.uniform(-8, 8))
+        tl = R * (0.13 - 0.04 * t)
+        ex, ey = x + math.cos(a) * tl, y + math.sin(a) * tl
+        twigs.append(((x, y), (ex, ey), 2.2 - 0.8 * t))
+        leaves.append((ex + math.cos(a) * R * 0.08, ey + math.sin(a) * R * 0.08, R * (0.19 - 0.06 * t), a + r.uniform(-0.3, 0.3)))
+    xe, ye = P(1.0)
+    leaves.append((xe, ye, R * 0.10, math.atan2(ye - P(0.97)[1], xe - P(0.97)[0])))
+
+    def fn_b(d, s_):
+        pts = [P(i / 48) for i in range(49)]
+        for i in range(48):
+            t = i / 48
+            wd = 6.0 - 4.2 * t
+            d.line([(u(pts[i][0]) * s_, u(pts[i][1]) * s_), (u(pts[i + 1][0]) * s_, u(pts[i + 1][1]) * s_)], fill=255,
+                   width=max(1, int(round(u(wd) * s_))))
+            q = u(wd) * s_ / 2
+            d.ellipse([u(pts[i][0]) * s_ - q, u(pts[i][1]) * s_ - q, u(pts[i][0]) * s_ + q, u(pts[i][1]) * s_ + q], fill=255)
+        for (a_, b_, wd) in twigs:
+            d.line([(u(a_[0]) * s_, u(a_[1]) * s_), (u(b_[0]) * s_, u(b_[1]) * s_)], fill=255, width=max(1, int(round(u(wd) * s_))))
+
+    def fn_l(d, s_):
+        for (lx, ly, L, a) in leaves:
+            poly = []
+            for k in range(60):
+                q = 2 * math.pi * k / 60
+                # 5 klap z ostrymi koncami (klon/czardrzewo), dolna klapa krotsza
+                z = 2.5 * q / math.pi
+                lobe = 1 - 2 * abs(z - round(z))   # ostry szczyt klapy, prosty brzeg (lisc klonu)
+                rad = L * (0.48 + 0.52 * lobe ** 1.6) * (1 - 0.30 * max(0.0, math.cos(q - math.pi)) ** 3)
+                px, py = math.cos(q) * rad, math.sin(q) * rad
+                poly.append((u(lx + px * math.cos(a + math.pi / 2) - py * math.sin(a + math.pi / 2)) * s_,
+                             u(ly + px * math.sin(a + math.pi / 2) + py * math.cos(a + math.pi / 2)) * s_))
+            d.polygon(poly, fill=255)
+    mb = C.mk(W, H, fn_b)
+    ml = C.mk(W, H, fn_l)
+    # kora: koscianobiala, sloje wzdluz galezi (szum wydluzony), sinawe cienie, ciemne seki
+    hb = C.gblur(mb, u(1.6))
+    gy, gx = np.gradient(hb)
+    g = np.sqrt(gx * gx + gy * gy) + 1e-6
+    lit = C.litf(-gx / g, -gy / g) * np.clip(g * u(3), 0, 1)
+    bark = C.hexc('#d9d2c2')[None, None] * np.ones((H, W, 1), np.float32)
+    grain = C.fnoise(H, W, 0.8, seed + 1, 4.0) * 0.5 + C.fnoise(H, W, 4.0, seed + 2, 0.8) * 0.5
+    bark = bark * (1 + 0.10 * grain)[..., None]
+    bark = C.mixc(bark, '#8a8478', np.clip(-lit, 0, 1) * 0.65)
+    bark = C.mixc(bark, '#f4efe4', np.clip(lit, 0, 1) * 0.45)
+    knots = np.clip(C.fnoise(H, W, u(1.2), seed + 3) - 1.6, 0, 1)
+    bark = C.mixc(bark, '#4a3a2a', knots * 0.8)
+    edge = np.clip(mb - C.erode(mb, 3), 0, 1)
+    bark = C.mixc(bark, '#3a3028', edge * 0.75)
+    br = C.rgba(bark, mb)
+    # liscie: karmazyn czardrzewa, jasniejsze od swiatla, ciemne zylki od srodka do klap, ciemny brzeg
+    hl = C.gblur(ml, u(1.2))
+    gy, gx = np.gradient(hl)
+    g = np.sqrt(gx * gx + gy * gy) + 1e-6
+    lit2 = C.litf(-gx / g, -gy / g) * np.clip(g * u(3), 0, 1)
+    leaf = C.hexc('#9e1a12')[None, None] * (1 + 0.10 * C.fnoise(H, W, 1.5, seed + 4))[..., None]
+    leaf = C.mixc(leaf, '#d0402a', np.clip(lit2, 0, 1) * 0.55)
+    leaf = C.mixc(leaf, '#3e0806', np.clip(-lit2, 0, 1) * 0.6)
+    vm = C.mk(W, H, lambda d, s_: [d.line([(u(lx) * s_, u(ly) * s_), (u(lx + math.cos(a + math.pi / 2 + 2 * math.pi * k / 5) * L * 0.8) * s_,
+                                                                       u(ly + math.sin(a + math.pi / 2 + 2 * math.pi * k / 5) * L * 0.8) * s_)],
+                                          fill=255, width=max(1, int(round(u(0.6) * s_)))) for (lx, ly, L, a) in leaves for k in range(5)])
+    leaf = C.mixc(leaf, '#4a0a06', vm * ml * 0.55)
+    le = np.clip(ml - C.erode(ml, 3), 0, 1)
+    leaf = C.mixc(leaf, '#2a0604', le * 0.8)
+    lv = C.rgba(leaf, ml)
+    m = np.clip(mb + ml, 0, 1)
+    sh = C.gblur(C.shift(m, u(2), u(3)), u(2.5)) * (1 - m) * 0.45
+    out = C.over(out, C.rgba_col(C.hexc('#1a0e06'), sh))
+    out = C.over(out, br)
+    return C.over(out, lv)
+
+
 def inset_box(out, x0, y0, x1, y1):
     w, h = u(x1 - x0), u(y1 - y0)
     sdf = C.sdf_poly(w, h, C.plate_pts(w, h, 'oct', u(10)))
@@ -184,8 +318,9 @@ def save_card(img, UW, UH, path):
 
 def heraldic(wolf, card5, out_dir):
     UW, UH = 900, 1040
-    img = card_base(UW, UH, 16, 18, 884, 1022, 6185 if wolf else 6186)
-    img = pennants(img, 450, 196, 66, 154, 150, 56)
+    img = card_base(UW, UH, 16, 18, 884, 1022, 6185 if wolf else 6186, fw=16, corner=64)
+    for sd in (-1, 1):
+        img = weirwood(img, 450, 122, 80, sd, seed=91 + sd)
     if wolf:
         img = wolf_shield(img, 450, 58, 116, 132)
     else:
@@ -200,8 +335,9 @@ def heraldic(wolf, card5, out_dir):
 
 def heraldic_tall(wolf, out_dir):
     UW, UH = 500, 880
-    img = card_base(UW, UH, 10, 12, 490, 868, 6235 if wolf else 6236, fw=12, corner=46, shadow=(5, 7, 7))
-    img = pennants(img, 250, 140, 70, 82, 56, 40)
+    img = card_base(UW, UH, 10, 12, 490, 868, 6235 if wolf else 6236, fw=13, corner=50, shadow=(5, 7, 7))
+    for sd in (-1, 1):
+        img = weirwood(img, 250, 92, 58, sd, seed=93 + sd)
     if wolf:
         img = wolf_shield(img, 250, 46, 80, 92)
     else:
@@ -246,7 +382,7 @@ def scroll(out_dir):
 
 
 def tip_paper(out_dir):
-    tp = C.parchment(512, 256, 23, wrap=True)
+    tp = C.parchment(512, 256, 23, wrap=True, amp=0.40)   # 299r1: dymek rozciagany - faktura ciszej
     tp = C.sheet_edge(tp, 0, burn=0.18, seed=23, vig=0.26)
     return C.save_png(C.rgba(tp), os.path.join(out_dir, 'card5_tip_paper.png'))
 

@@ -26,7 +26,7 @@ HALF = LIGHT + np.array([0, 0, 1], np.float32)
 HALF /= np.linalg.norm(HALF)
 
 # paleta stylu B (projekt-291.md pkt 2 i 5; kontrast liczony w sprawdz.py)
-PARCH = '#c9aa74'        # srodek pergaminu B
+PARCH = '#c4a46c'        # srodek pergaminu B (299r1: ciemniejszy zloty, makieta B #c2a470..#caaa74)
 LEATHER = '#45291a'      # skora (srodek)
 INK_LIGHT = '#ead6a2'    # napis na skorze/zelazie
 RED_TOP, RED_BOT = '#7a2219', '#3e0e0a'
@@ -680,8 +680,8 @@ def p02_tex(scale=1.0):
     return _P02[key]
 
 
-def parchment(w, h, seed=3, base=PARCH, amp=0.55, scale=2.0, calm_inset=None, wrap=False):
-    """Pergamin B: faktura p02 wyciszona do amp (55%), srednia = base (#c9aa74), srodek spokojniejszy (kontrast -50% od calm_inset px)."""
+def parchment_p02(w, h, seed=3, base=PARCH, amp=0.55, scale=2.0, calm_inset=None, wrap=False):
+    """Stary pergamin 299 (tekstura p02 1024 px powiekszana do 768*scale - przy 4K rozmyta). Tylko dla porownania (r1-material)."""
     T = p02_tex(scale)
     n = T.shape[0]
     reps = (h // n + 2, w // n + 2, 1)
@@ -690,21 +690,131 @@ def parchment(w, h, seed=3, base=PARCH, amp=0.55, scale=2.0, calm_inset=None, wr
     col = TT[oy:oy + h, ox:ox + w]
     m = col.reshape(-1, 3).mean(0)
     col = col / m * hexc(base)
-    fib = fnoise(h, w, 9 * scale / 2, seed + 11, 0.6) * 0.011 + fnoise(h, w, 3 * scale / 2, seed + 12, 0.5) * 0.008
-    if wrap:
-        fib = wrap_noise(h, w, 9 * scale / 2, seed + 11) * 0.011
-    col = col * (1 + fib)[..., None]
-    if wrap:
-        mean = np.broadcast_to(col.reshape(-1, 3).mean(0), col.shape)
-        return mean + (col - mean) * amp
-    if calm_inset is None:
-        calm_inset = 70 * scale / 2
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    d = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy))
-    calm = np.clip((d - calm_inset * 0.5) / max(1.0, calm_inset), 0, 1)
     mean = gblur(col, 30 * scale / 2)
-    k = (amp * (1 - 0.5 * calm))[..., None]
-    return mean + (col - mean) * k
+    return mean + (col - mean) * amp
+
+
+def _wn(h, w, s, seed, sy=None, wrap=False):
+    """Szum gladki: zawijany (kafel bez szwu) albo zwykly. 299r1: zwykly z zapasem 3 sigma wokol (fnoise powtarza piksel brzegu - przy duzej
+    skali brzeg dostawal wariancje wielokrotnie wieksza niz srodek: ciemne pasy przy krawedzi 4K i przesunieta srednia)."""
+    if not wrap:
+        sy_ = s if sy is None else sy
+        px, py = int(3 * s) + 2, int(3 * sy_) + 2
+        n = rng(seed).standard_normal((h + 2 * py, w + 2 * px)).astype(np.float32)
+        n = gblur(n, s, sy)[py:py + h, px:px + w]
+        return ((n - n.mean(dtype=np.float64)) / (n.std(dtype=np.float64) + 1e-6)).astype(np.float32)
+    n = rng(seed).standard_normal((h, w)).astype(np.float32)
+    big = np.tile(n, (3, 3))
+    big = gblur(big, s, sy)
+    n = big[h:2 * h, w:2 * w]
+    return n / (n.std() + 1e-6)
+
+
+def _fibers_native(h, w, seed, S, wrap=False):
+    """Wlokna w natywnej rozdzielczosci (1 px szerokosci przy kazdej skali): ciemne i jasne krotkie kreski, glownie poziome
+    (jak parchment296/fibers295 z makiet), dlugosc w pikselach makiety 1080p * S. Zwraca (ciemne, jasne) 0..1."""
+    out = []
+    for k, (dens, lmin, lmax, val) in enumerate(((520.0, 3.0, 14.0, (70, 255)), (900.0, 3.0, 10.0, (70, 230)))):
+        r = rng(seed + 31 * k)
+        n = int(w * h / (dens * S * S / 1.0))
+        pad_ = int(lmax * S) + 2 if wrap else 0
+        im = Image.new('L', (w + 2 * pad_, h + 2 * pad_), 0)
+        d = ImageDraw.Draw(im)
+        for _ in range(n):
+            x, y = r.uniform(0, w) + pad_, r.uniform(0, h) + pad_
+            a = r.normal(0.0, 0.35) + (math.pi if r.uniform() < 0.5 else 0.0)
+            if r.uniform() < 0.18:
+                a = r.uniform(0, 2 * math.pi)
+            ln = r.uniform(lmin, lmax) * S
+            cv = r.uniform(-0.10, 0.10)
+            pts = [(x, y)]
+            for _s in range(5):
+                a += cv
+                x += math.cos(a) * ln / 5
+                y += math.sin(a) * ln / 5
+                pts.append((x, y))
+            d.line(pts, fill=int(r.uniform(*val)), width=1)
+        f = F(im) / 255.0
+        if wrap and pad_:
+            core = f[pad_:pad_ + h, pad_:pad_ + w].copy()
+            # zawiniecie brzegow: pasy poza kaflem dodane z drugiej strony
+            core[:pad_, :] += f[pad_ + h:pad_ + h + pad_, pad_:pad_ + w]
+            core[-pad_:, :] += f[:pad_, pad_:pad_ + w]
+            core[:, :pad_] += f[pad_:pad_ + h, pad_ + w:pad_ + w + pad_]
+            core[:, -pad_:] += f[pad_:pad_ + h, :pad_]
+            f = np.clip(core, 0, 1)
+        out.append(gblur(f, 0.45))
+    return out
+
+
+def parchment(w, h, seed=3, base=PARCH, amp=0.55, scale=2.0, calm_inset=None, wrap=False, specks=True, stains=True, blob=1.0):
+    """299r1: pergamin B generowany W PELNEJ rozdzielczosci (bez powiekszania tekstury): przepis parchment296 z makiety B (plamy w 2 duzych
+    skalach, ziarno, wlokna kierunkowe, odcien) + ostre wlokna 1 px i plamki w natywnych pikselach. scale = px PNG na px makiety 1080p
+    (2 = 4K / 2 px na jednostke gry). amp - sila faktury (0,55 = projekt 291). Srednia = base. wrap - kafel bez szwu (bez swiatla i zaciekow)."""
+    Sx = float(scale)
+    k = amp / 0.55
+    b = hexc(base)
+    nz = lambda s, sd, sy=None: _wn(h, w, s, sd, sy, wrap)
+    # 299r1: plamy duzej skali wyrazniej (makieta B); 299r1b: blob < 1 - plamy mniejsze dla niskich pasow (Gora623, kafel 512 px),
+    # zeby przy wysokosci obrazka mniejszej niz plama nie wychodzily pionowe pasy
+    cap = 0.25 * min(w, h)   # plama nie wieksza niz 1/4 krotszego boku (inaczej pasy wzdluz dluzszego boku)
+    big = 0.046 * nz(min(110 * Sx * blob, cap), seed + 1) + 0.026 * nz(min(36 * Sx * blob, cap * 0.33), seed + 2)
+    if not wrap:
+        if calm_inset is None:
+            calm_inset = 70 * Sx
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        dd = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy))
+        big = big * (1 - 0.30 * np.clip((dd - calm_inset * 0.5) / max(1.0, calm_inset), 0, 1))
+    mid = 0.008 * nz(8 * Sx, seed + 3) + 0.006 * nz(2.6 * Sx, seed + 4)
+    grain = 0.007 * nz(0.55, seed + 5) + 0.005 * nz(1.2, seed + 6)
+    # wlokna kierunkowe (parchment296: bialy szum rozmyty wzdluz krotkich odcinkow)
+    r = rng(seed + 6)
+    wn = r.normal(0, 1, (h, w)).astype(np.float32)
+    fib = np.zeros_like(wn)
+    T = int(round(3 * Sx))
+    for t in range(-T, T + 1):
+        fib += np.roll(wn, (int(round(t * 0.35)), t), axis=(0, 1))
+    fib = gblur(fib / (2 * T + 1), 0.5)
+    fib = fib / max(1e-3, np.abs(fib).std() * 2.5)
+    fd, fl = _fibers_native(h, w, seed + 7, Sx, wrap)
+    hue = nz(min(70 * Sx, cap), seed + 8)
+    f = 1 + k * (big + mid + grain + 0.012 * np.clip(fib, -1, 1))
+    col = b[None, None] * f[..., None]
+    col = col * (1 - k * 0.050 * fd)[..., None] + (hexc('#f2e2bc') - col) * (k * 0.055 * fl)[..., None]
+    col = col * np.stack([1 + k * 0.015 * hue, np.ones_like(hue), 1 - k * 0.022 * hue], -1)
+    if specks:
+        # plamki: drobne ciemniejsze punkty (kurz, wtracenia) - natywne piksele, rzadkie
+        rr = rng(seed + 9)
+        im = Image.new('L', (w, h), 0)
+        d = ImageDraw.Draw(im)
+        for _ in range(int(w * h / (2600 * Sx * Sx))):
+            x, y = rr.uniform(0, w), rr.uniform(0, h)
+            q = rr.uniform(0.35, 1.0) * Sx * (2.2 if rr.uniform() < 0.06 else 1.0)
+            d.ellipse([x - q, y - q * rr.uniform(0.6, 1.0), x + q, y + q], fill=int(rr.uniform(80, 255)))
+        sp = gblur(F(im) / 255.0, 0.5)
+        col = mixc(col, '#6a4a22', sp * 0.22 * k)
+    if stains and not wrap:
+        # zacieki wyciszone do 55%: kilka duzych, miekkich pierscieni (glownie przy brzegach)
+        rr = rng(seed + 10)
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        tide = np.zeros((h, w), np.float32)
+        lo = nz(10 * Sx, seed + 20)
+        for i in range(5):
+            side = int(rr.integers(0, 4))
+            u_ = rr.uniform(0.1, 0.9)
+            m_ = 60 * Sx
+            cx, cy = [(u_ * w, rr.uniform(-m_, m_)), (u_ * w, h - rr.uniform(-m_, m_)),
+                      (rr.uniform(-m_, m_), u_ * h), (w - rr.uniform(-m_, m_), u_ * h)][side]
+            R = rr.uniform(80, 220) * Sx
+            qq = rr.uniform(0.55, 0.95)
+            rad = np.sqrt(((xx - cx) / R) ** 2 + ((yy - cy) / (R * qq)) ** 2) + 0.06 * lo
+            tide += np.exp(-((rad - 1) / 0.025) ** 2) * 0.50 + np.clip(1 - rad, 0, 1) ** 0.6 * 0.28
+        kb = np.array([0.05, 0.075, 0.11], np.float32) * 0.55
+        col = col * (1 - np.clip(tide, 0, 1)[..., None] * kb)
+        g = 1.03 - 0.06 * (0.55 * xx / max(w, 1) + 0.45 * yy / max(h, 1))
+        col = col * g[..., None]
+    m = col.reshape(-1, 3).mean(0, dtype=np.float64).astype(np.float32)   # float64: suma float32 po 8 mln pikseli traci ok. 7% (4K)
+    return np.clip(col / m * b, 0, 255)
 
 
 def sheet_edge(col, frame, burn=0.22, burn_w=26, seed=7, S=2, vig=0.26, vig_d=None):
@@ -1013,8 +1123,10 @@ class Zestaw:
             return self.atlas[r['y']:r['y'] + r['h'], r['x']:r['x'] + r['w']].copy()
         return F(Image.open(os.path.join(self.src, e['file'])).convert('RGBA')) / 255.0
 
-    def write(self, out_dir, images, colours=None, extra=None, desc=None):
-        """images: klucz -> RGBA float (rozmiar = wzor). Atlas o tych samych polozeniach, pliki "file" osobno, manifest z tymi samymi kluczami."""
+    def write(self, out_dir, images, colours=None, extra=None, desc=None, hires=(), extra_images=None, override=None):
+        """images: klucz -> RGBA float (rozmiar = wzor). Atlas o tych samych polozeniach, pliki "file" osobno, manifest z tymi samymi kluczami.
+        299r1: hires - klucze plikow ("file") zapisanych w 2x pikseli wzoru (te same game_w/game_h - ostre w 4K); extra_images - klucz ->
+        (obrazek, wpis manifestu) tylko w B (osobny plik, np. sheet_fill4k); override - klucz -> pola wpisu podmienione w B (nine_slice, fill...)."""
         os.makedirs(out_dir, exist_ok=True)
         m = copy.deepcopy(self.m)
         miss = [k for k in self.imgs if k not in images]
@@ -1027,6 +1139,12 @@ class Zestaw:
         for k, e in m['images'].items():
             img = images[k]
             w, h = self.size(k)
+            if k in hires:
+                if 'file' not in e or e.get('atlas'):
+                    raise RuntimeError('%s/%s: hires tylko dla osobnego pliku' % (out_dir, k))
+                w, h = 2 * w, 2 * h
+                if 'w' in e:
+                    e['w'], e['h'] = w, h
             if img.shape[0] != h or img.shape[1] != w:
                 raise RuntimeError('%s/%s: rozmiar %dx%d, wzor %dx%d' % (out_dir, k, img.shape[1], img.shape[0], w, h))
             r = e.get('atlas')
@@ -1036,6 +1154,18 @@ class Zestaw:
                 save_png(img, os.path.join(out_dir, e['file']))
             if desc and k in desc:
                 e['desc'] = desc[k]
+        for k, (img, e) in (extra_images or {}).items():
+            if k in m['images']:
+                raise RuntimeError('%s: extra_images %s juz jest we wzorze' % (out_dir, k))
+            e = dict(e)
+            e['file'] = e.get('file', k + '.png')
+            e['w'], e['h'] = int(img.shape[1]), int(img.shape[0])
+            save_png(img, os.path.join(out_dir, e['file']))
+            m['images'][k] = e
+        for k, kv in (override or {}).items():
+            if k not in m['images']:
+                raise RuntimeError('%s: override %s - brak klucza' % (out_dir, k))
+            m['images'][k].update(kv)
         if atlas is not None:
             save_png(atlas, os.path.join(out_dir, ai.get('file', 'atlas.png')))
         if colours is not None:
@@ -1094,3 +1224,85 @@ def framed_silhouette(A, seed=0, fw=14, fill='leather', brass_w=4, field=None):
     bs = np.where(lp, bs * (1 - e2) + hexc('#3a2a12') * e2, bs * (1 - e2) + hexc('#e0c07a') * e2)
     col = np.where((d < ib)[..., None], ir, np.where((d < fw)[..., None], bs, col))
     return np.dstack([np.clip(col / 255, 0, 1), np.clip(A, 0, 1)]).astype(np.float32)
+
+
+# ---------------------------------------------------------------- 299r1: skora z DELIKATNYM tloczeniem (nie pikowana kanapa), natywne 4K
+def leather_emboss(w, h, S=2.0, seed=111, grid=(960.0 % 108.0, 40.0, 216.0, 144.0), x_off=0, y_off=0, base='#2e1c13'):
+    """Tlo ekranu B (makieta B: wall298 przy k 0,55): gladka ciemna skora z ziarnem i porami w natywnych pikselach, plytko wytloczona krata
+    rombow (rowek ok. 1,5 j. z jasnym rantem po stronie swiatla), bardzo lekka wypuklosc rombu (2-3%, bez kopulek, guzikow i przeszyc),
+    plamy w 2 duzych skalach. grid w jednostkach gry 1080p (jak leather_quilt), S = px PNG na jednostke."""
+    lox, loy, lcw, lch = [g * S for g in grid]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    X, Y = xx + x_off, yy + y_off
+    u = (X - lox) / lcw + (Y - loy) / lch
+    v = (X - lox) / lcw - (Y - loy) / lch
+    fu, fv = u - np.floor(u) - 0.5, v - np.floor(v) - 0.5
+    g = math.sqrt(1 / lcw ** 2 + 1 / lch ** 2)
+    du, dv = (0.5 - np.abs(fu)) / g, (0.5 - np.abs(fv)) / g
+    dist = np.minimum(du, dv)
+    del yy, xx, X, Y
+    col = hexc(base)[None, None] * np.ones((h, w, 1), np.float32)
+    # ziarno skory: drobne pory i mikrozmarszczki w natywnych pikselach
+    n = (0.050 * _wn(h, w, 40 * S, seed) + 0.030 * _wn(h, w, 9 * S, seed + 1) + 0.022 * _wn(h, w, 1.0, seed + 2)
+         + 0.016 * _wn(h, w, 2.2, seed + 3, 0.9))
+    col = col * (1 + n)[..., None]
+    r = rng(seed + 4)
+    im = Image.new('L', (w, h), 0)
+    d = ImageDraw.Draw(im)
+    for _ in range(int(w * h / (55 * S * S))):
+        x, y = r.uniform(0, w), r.uniform(0, h)
+        q = r.uniform(0.35, 0.8) * S
+        d.ellipse([x - q, y - q, x + q, y + q], fill=int(r.uniform(90, 200)))
+    pores = gblur(F(im) / 255.0, 0.45)
+    del im
+    col = col * (1 - 0.24 * pores[..., None])   # 299r1b: pory wyrazniej
+    # bardzo lekka wypuklosc rombu (2-3%) i rozne odcienie rombow (skora z kawalkow)
+    iu, iv = np.floor(u), np.floor(v)
+    h1 = (np.sin(iu * 12.9898 + iv * 78.233) * 43758.5453) % 1
+    dome = np.clip((1 - (2 * fu) ** 2) * (1 - (2 * fv) ** 2), 0, 1)
+    f = 1 + 0.025 * (dome - 0.5) + 0.035 * (h1 - 0.5)
+    # 299r1b (recenzja: plaski "winyl"): delikatna poduszka rombu - srodek jasniej o ok. 7%, przy szwie ciemniej (miekki spadek 16 j.),
+    # swiatlo z gory/lewej po stronie rombu, bez glebokich kopulek
+    e = np.clip(dist / (16 * S), 0, 1)
+    f = f * (0.90 + 0.10 * e ** 0.6)
+    f = f * (1 + 0.035 * np.clip(-2 * fu, -1, 1) * np.sqrt(dome))
+    # zmarszczki skory: wydluzony szum w poprzek poduszki (natywne px)
+    f = f * (1 + 0.020 * _wn(h, w, 0.7, seed + 41, 3.0) * (1 - 0.5 * e))
+    # rowek tloczenia: plytki (ciemniej o 30% w osi), jasny rant po stronie swiatla, ciemny po drugiej
+    gw_ = 0.75 * S
+    f = f * (1 - 0.38 * np.exp(-(dist / gw_) ** 2))
+    lit_u = np.where(fu < 0, 1.0, -0.6)
+    lit_v = np.where(fv > 0, 0.7, -0.4)
+    lit = np.where(du < dv, lit_u, lit_v)
+    f = f * (1 + 0.09 * np.clip(lit, 0, 1) * np.exp(-((dist - 1.9 * S) / (0.7 * S)) ** 2))
+    f = f * (1 - 0.06 * np.clip(-lit, 0, 1) * np.exp(-((dist - 1.8 * S) / (0.8 * S)) ** 2))
+    # plamy w 2 skalach i przetarcia
+    f = f * (1 + 0.06 * _wn(h, w, 260 * S, seed + 91) + 0.035 * _wn(h, w, 80 * S, seed + 92))
+    wear = np.clip((_wn(h, w, 30 * S, seed + 5) - 0.7) * 0.8, 0, 1)
+    col = col * f[..., None]
+    col = mixc(col, '#4e3424', wear * 0.15)
+    # przeszycia: drobne, przygaszone punkty wzdluz rowka (makieta B), bez guzikow
+    Ls = 0.5 * math.hypot(lcw, lch)
+    along = np.where(du < dv, v, u) * Ls
+    st = 9 * S
+    dots = np.exp(-(((along % st) - st / 2) / (1.0 * S)) ** 2) * np.exp(-((dist - 4.2 * S) / (0.6 * S)) ** 2)
+    col = mixc(col, '#5e4432', dots * 0.60)   # 299r1b: przeszycia widoczne (makieta B)
+    return col
+
+
+def sheet_overlay(w, h, fw, fade, top=0.28, left=0.28, bottom=0.40, right=0.38, shadow=0.42, shadow_w=12, col='#2c1a0a'):
+    """299r1: winieta i cien ramy arkusza jako PRZEZROCZYSTA warstwa nad pergaminem (9-slice: zalezy tylko od odleglosci od boku, wiec
+    rozciagany bok nie robi smug). fw - rama (px), fade - zanik winiety (px; konczy sie na granicy wycinkow). Swiatlo z lewej gory."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    dl, dr, dt, db = xx - fw, (w - 1 - fw) - xx, yy - fw, (h - 1 - fw) - yy
+
+    def side(dd, k):
+        t = np.clip(dd / max(1.0, fade), 0, 1)
+        return k * (1 - t * t * (3 - 2 * t)) ** 1.3
+
+    a = 1 - (1 - side(dt, top)) * (1 - side(dl, left)) * (1 - side(db, bottom)) * (1 - side(dr, right))
+    lin = lambda q, L: np.clip(1 - np.clip(q, 0, None) / L, 0, 1) ** 1.5
+    sh = np.maximum(np.maximum(shadow * lin(dt, shadow_w), shadow * 0.92 * lin(dl, shadow_w)),
+                    np.maximum(shadow * 0.5 * lin(db, shadow_w * 0.6), shadow * 0.5 * lin(dr, shadow_w * 0.6)))
+    a = 1 - (1 - a) * (1 - sh)
+    return rgba_col(hexc(col), a.astype(np.float32))
