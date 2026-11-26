@@ -210,6 +210,23 @@ def tex_brass(w, h, seed, scale=1.0):
     return np.clip(m + (p - m) * 0.45 + brush[..., None] * 0.025, 0, 1)
 
 
+def tex_brass_smooth(w, h, seed):
+    """Mosiadz szczotkowany bez plam patyny (recenzja 299: Done jak na makiecie - gladki): sredni kolor tekstury + poziome rysy
+    (szum rozciagniety 24x w poziomie) + lekki gradient pionowy (swiatlo z gory)."""
+    global _BRASS
+    if _BRASS is None:
+        _BRASS = load('mosiadz_tekstura.png')[..., :3]
+    m = _BRASS.reshape(-1, 3).mean(0)
+    m = m * 1.12   # tekstura z patyna jest ciemniejsza od czystego mosiadzu
+    st = noise(h, max(2, w // 24), 1.2, seed + 23, 2)
+    st = np.asarray(Image.fromarray(st.astype(np.float32), 'F').resize((w, h), Image.BILINEAR))
+    fine = noise(h, w, 0.8, seed + 29, 1)
+    y = np.linspace(0, 1, h, dtype=np.float32)[:, None]
+    g = 1.06 - 0.16 * y
+    v = g * (1 + st * 0.035 + fine * 0.012)
+    return np.clip(m[None, None, :] * v[..., None], 0, 1)
+
+
 def tex_iron(w, h, seed, base=IRON, vertical=False):
     n1 = noise(h, w, 24, seed, 4)
     n2 = noise(h, w, 3, seed + 7, 2)
@@ -271,7 +288,7 @@ def rivet(c, cx, cy, d, metal='iron', seed=0):
 # ------------------------------------------------------------------ elementy
 
 PAD = 12       # px: cien arkusza na skore (6 j.)
-IRONW = 24     # px: rama zelaza 12 j.
+IRONW = 30     # px: rama zelaza 15 j. (recenzja 299: grubsze kute zelazo jak na makiecie)
 STRIP = 4      # px: mosiezna listwa 2 j.
 FR_S = 256     # px: obrazek ramy (128 j.)
 FR_NS = 96     # px: brzeg 9 wycinkow (48 j. - miesci kute naroze)
@@ -281,12 +298,12 @@ def corner_plate(seed):
     """Kute naroze (lewy gorny): plyta zelaza z faza i mosiezna rozeta, cien na pergaminie - tablica RGBA FR_NS x FR_NS."""
     c = Canvas(FR_NS, FR_NS)
     x0, y0 = PAD - 4, PAD - 4
-    s = 72
-    A = m_poly(FR_NS, FR_NS, [(x0, y0), (x0 + s, y0), (x0 + s, y0 + 22), (x0 + 30, y0 + 30), (x0 + 22, y0 + s), (x0, y0 + s)])
+    s = 80
+    A = m_poly(FR_NS, FR_NS, [(x0, y0), (x0 + s, y0), (x0 + s, y0 + 26), (x0 + 36, y0 + 36), (x0 + 26, y0 + s), (x0, y0 + s)])
     shadow(c, A, 2, 3, 3, 0.55)
     iron_obj(c, A, seed, 4, base='#26231f')
-    cx = cy = x0 + 18
-    R = 13
+    cx = cy = x0 + 20
+    R = 15
     ring = m_ellipse(FR_NS, FR_NS, cx - R, cy - R, cx + R, cy + R)
     shadow(c, ring, 1, 2, 1.5, 0.6)
     brass_obj(c, ring, seed + 1, 3)
@@ -423,28 +440,30 @@ def fill_brass(w, h, seed):
 
 
 def chain(seed, flip=False):
-    W, H = 260, 40
+    W, H = 260, 48
     c = Canvas(W, H)
     metals = ['iron', 'brass', 'silver']
-    x = 6
+    x = 4
     k = 0
-    while x < W - 30:
-        lw = 30 if k % 2 == 0 else 22
-        lh = 24 if k % 2 == 0 else 12
+    while x < W - 36:
+        lw = 38 if k % 2 == 0 else 28
+        lh = 32 if k % 2 == 0 else 16
         ring = m_ellipse(W, H, x, H / 2 - lh / 2, x + lw, H / 2 + lh / 2)
-        ii = min(6, lh / 2 - 3)
+        ii = min(8, lh / 2 - 4)
         hole = m_ellipse(W, H, x + ii, H / 2 - lh / 2 + ii, x + lw - ii, H / 2 + lh / 2 - ii)
         R = np.clip(ring - hole, 0, 1)
+        out = np.clip(blur(R, 1.2) * 2.2, 0, 1)
+        c.paint('#0a0806', np.clip(out - R, 0, 1) * 0.8)
         shadow(c, R, 1, 2, 1.5, 0.6)
         m = metals[k % 3]
         if m == 'iron':
             iron_obj(c, R, seed + k, 2, base='#3b3835', rim=False)
         elif m == 'brass':
-            brass_obj(c, R, seed + k, 2)
+            brass_obj(c, R, seed + k, 2, dim=1.1)
         else:
-            t = lit(np.ones((H, W, 3), np.float32) * hexc('#9aa0a8'), R, 2, 1.0, 0.5, 0.5)
+            t = lit(np.ones((H, W, 3), np.float32) * hexc('#b4bac2'), R, 2, 1.0, 0.6, 0.5)
             c.paint(t, R)
-        x += lw - 6
+        x += lw - 8
         k += 1
     if flip:
         c.rgb = c.rgb[:, ::-1].copy()
@@ -657,14 +676,14 @@ def chamber_bg(seed):
     c = Canvas(W, H)
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     u, v = xx / W, yy / H
-    base = hexc('#3a2a1c')
-    warm = hexc('#7a5a36')
+    base = hexc('#271d14')
+    warm = hexc('#52412e')
     d = np.sqrt(((u - 0.5) / 0.55) ** 2 + ((v - 0.42) / 0.62) ** 2)
     glow = np.clip(1 - d, 0, 1) ** 1.5
     t = base[None, None] + (warm - base)[None, None] * glow[..., None]
     # snop swiatla z lewej gory
     beam = np.clip(1 - np.abs((u - 0.15) - (v - 0.05) * 0.55) / 0.22, 0, 1) * np.clip(1 - v * 1.3, 0, 1)
-    t = t + hexc('#f0d8a0')[None, None] * (beam[..., None] * 0.14)
+    t = t + hexc('#f0d8a0')[None, None] * (beam[..., None] * 0.08)
     n = noise(H, W, 60, seed, 4)
     t = t * (1 + n[..., None] * 0.04)
     # winieta i cien podlogi pod stopami (na wys. cokolu)
@@ -734,16 +753,23 @@ def chamber_arch(seed):
 def tab(state, seed):
     W, H = 244, 88
     c = Canvas(W, H)
-    A = m_chamfer(W, H, 2, 2, W - 2, H, 8)
+    A = m_chamfer(W, H, 2, 2, W - 2, H, 10)
     A[-2:] = A[-3]
+    # recenzja 299: rama z czarnego zelaza (8 px = 4 j.) i mosiezna listwa wewnetrzna (4 px = 2 j.) - zasada "zelazo + listwa"
+    shadow(c, A, 0, 3, 3, 0.55)
+    iron_obj(c, A, seed, 4, base='#26231f')
+    A2 = m_chamfer(W, H, 10, 10, W - 10, H, 7)     # wewnetrzny brzeg zelaza (shrink rozmywa, nie przesuwa krawedzi)
+    A2[-2:] = A2[-3]
+    A3 = m_chamfer(W, H, 14, 14, W - 14, H, 5)
+    A3[-2:] = A3[-3]
+    strip = np.clip(A2 - A3, 0, 1)
+    brass_obj(c, strip, seed + 1, 1.5, dim={'n': 0.85, 'h': 1.0, 's': 1.12}[state])
     if state == 's':
-        c.paint(tex_parch(W, H, seed, '#c9aa74', 0.5), A)
+        field = lit(tex_leather(W, H, seed, '#4a3020'), A3, 4, 1.0, 0.35, 0.35)
     else:
-        c.paint(tex_leather(W, H, seed, '#4a3020' if state == 'h' else '#352217'), A)
-    rim = np.clip(A - shrink(A, 4), 0, 1)
-    rim[-4:] = 0
-    brass_obj(c, rim, seed + 1, 2, dim=0.8 if state == 'n' else 1.0)
-    c.paint('#000000', blur(np.clip(1 - A, 0, 1), 4) * A * 0.35)
+        field = lit(tex_iron(W, H, seed + 2, '#34302c' if state == 'h' else '#2a2724'), A3, 4, 1.0, 0.5, 0.4)
+    c.paint(field, A3)
+    c.paint('#000000', blur(np.clip(1 - A3, 0, 1), 3) * A3 * 0.45)
     return c
 
 
@@ -836,7 +862,7 @@ def btn_done(state, seed):
     dim = {'n': 1.0, 'h': 1.1, 'p': 0.86, 'd': 0.6}[state]
     iron_obj(c, A, seed, 5, base='#24211e')
     inner = m_chamfer(W, H, 14, 16, W - 14, H - 16, 16)
-    t = lit(tex_brass(W, H, seed), inner, 6, 1.0, 0.45, 0.45) * dim
+    t = lit(tex_brass_smooth(W, H, seed), inner, 6, 1.0, 0.45, 0.45) * dim
     if state == 'd':
         g = t.mean(-1, keepdims=True)
         t = t * 0.4 + g * 0.6
@@ -844,7 +870,7 @@ def btn_done(state, seed):
     e = np.clip(inner - shrink(inner, 4), 0, 1)
     c.paint(BRASS_LO, e * 0.7)
     for x in (34, W - 34):
-        rivet(c, x, H / 2, 9, 'iron', seed + x)
+        rivet(c, x, H / 2, 9, 'brass', seed + x)
     return c
 
 
@@ -890,21 +916,22 @@ def main():
             meta[name]['nine_slice'] = ns
 
     n9 = {'left': FR_NS, 'right': FR_NS, 'top': FR_NS, 'bottom': FR_NS}
-    for nm, cs in (('frame_l', ('tl', 'bl')), ('frame_r', ('tr', 'br')), ('frame_br', ('br',)), ('frame_all', ('tl', 'tr', 'bl', 'br')), ('frame_none', ())):
-        add(nm, frame(cs, 300 + len(nm)), (FR_S // 2, FR_S // 2), 'rama arkusza B (cien 6 j., zelazo 12, listwa 2) naroza ' + ','.join(cs), n9)
+    add('frame_all', frame(('tl', 'tr', 'bl', 'br'), 309), (FR_S // 2, FR_S // 2), 'rama arkusza B (cien 6 j., zelazo 15, listwa 2), kute naroza z rozeta w kazdym rogu', n9)
     add_file('parch_fill', parch_fill(), (800, 800), 'pergamin p02 (srodek #c9aa74, kontrast 55%) pod rama arkusza')
     add('plate', plate_from_src(), (200, 34), 'mosiezna tabliczka (tytul, SKILLS, PARTY ROLE, liczba poziomu)', {'left': 40, 'right': 40})
     add('plate_dim', plate_from_src(dim=0.72), (200, 34), 'tabliczka ciemniejsza (limit nauki, nieaktywna)', {'left': 40, 'right': 40})
     add('name_plate', plate_from_src(92), (270.5, 46), 'tabliczka imienia 46 j.', {'left': 54, 'right': 54})
     add('seal', wax_seal(100, 41), (50, 50), 'pieczec wosku z poziomem (liczbe pisze gra)')
-    add('arrow', arrow_boss(80, 7), (40, 40), 'medalion strzalki postaci (w lewo; Next ma HorizontalFlip)')
+    add('arrow', arrow_boss(80, 7), (40, 40), 'medalion strzalki postaci (w lewo)')
+    add('arrow_r', np.ascontiguousarray(arrow_boss(80, 7).rgba()[:, ::-1]), (40, 40), 'medalion strzalki postaci (w prawo - Next)')
+    add('arrow_rh', np.ascontiguousarray(arrow_boss(80, 7, True).rgba()[:, ::-1]), (40, 40), 'medalion strzalki w prawo (hover)')
     add('arrow_h', arrow_boss(80, 7, True), (40, 40), 'medalion strzalki (hover)')
     add('casing', casing(11), (470, 40), 'kuta obudowa paska XP postaci', {'left': 60, 'right': 60})
     add('groove', groove(896, 52, 12), (448, 26), 'rowek paska XP postaci')
     add('groove_s', groove(640, 40, 13), (320, 20), 'rowek paska XP umiejetnosci')
     add('fill_brass', fill_brass(64, 36, 14), (32, 18), 'wypelnienie paska - mosiadz')
-    add('chain_l', chain(15), (130, 20), 'lancuch maestera (lewy)')
-    add('chain_r', chain(15, True), (130, 20), 'lancuch maestera (prawy)')
+    add('chain_l', chain(15), (130, 24), 'lancuch maestera (lewy)')
+    add('chain_r', chain(15, True), (130, 24), 'lancuch maestera (prawy)')
     for st, sfx in (('n', ''), ('h', '_h'), ('s', '_s')):
         add('attr' + sfx, attr_plate(st, 20), (54, 106), 'plytka atrybutu ' + st)
         add('tile' + sfx, tile(st, 21), (149, 106), 'kafel umiejetnosci ' + st)
@@ -941,13 +968,20 @@ def main():
     for st, sfx in (('n', ''), ('h', '_h'), ('p', '_p')):
         add('btn_round' + sfx, round_btn(100, 43, field='#2a2622', state=st), (50, 50), 'przycisk Reset - medalion ' + st)
 
-    pos, ah = pack(list(images.items()))
-    atlas = Image.new('RGBA', (2048, ah), (0, 0, 0, 0))
+    best = None
+    for aw in (1024, 1152, 1280, 1408, 1536, 1664, 1792, 2048):
+        if max(im.width for im in images.values()) > aw:
+            continue
+        pos_, ah_ = pack(list(images.items()), aw)
+        if best is None or aw * ah_ < best[0] * best[2]:
+            best = (aw, pos_, ah_)
+    aw, pos, ah = best
+    atlas = Image.new('RGBA', (aw, ah), (0, 0, 0, 0))
     for n, im in images.items():
         atlas.paste(im, pos[n])
         meta[n]['atlas'] = {'x': pos[n][0], 'y': pos[n][1], 'w': im.width, 'h': im.height}
     atlas.save(os.path.join(OUT, 'atlas.png'), optimize=True)
-    man = {'version': '299-postacB', 'atlas': {'file': 'atlas.png', 'w': 2048, 'h': ah}, 'images': meta,
+    man = {'version': '299-postacB', 'atlas': {'file': 'atlas.png', 'w': aw, 'h': ah}, 'images': meta,
            'colours': {'ink': INK, 'ink_head': '#2a1a0a', 'ink_desc': '#3a2a16', 'ink_faded': '#4f3c26', 'on_iron': '#e6d2a0',
                        'on_iron_num': '#e8c870', 'on_wax': '#f4e6c8', 'xp_text': '#f4ead0', 'brass_sep': '#8a6a30', 'role_text': '#ead6a2'}}
     with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8', newline='\n') as f:
@@ -960,7 +994,8 @@ def main():
         a = np.asarray(im.convert('RGBA'))
         assert a[..., 3].max() > 0, fn + ' pusty'
         print(fn, im.size, im.mode, os.path.getsize(p), 'B', hashlib.sha1(open(p, 'rb').read()).hexdigest()[:10])
-    print('obrazkow w atlasie:', len(images), 'atlas h', ah)
+    used = sum(im.width * im.height for im in images.values())
+    print('obrazkow w atlasie:', len(images), 'atlas', aw, 'x', ah, 'zajete %.0f%%' % (100.0 * used / (aw * ah)))
 
 
 if __name__ == '__main__':

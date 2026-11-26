@@ -7,10 +7,13 @@ namespace Armoury
     /// przyciskiem X, potem pierwszy kafel atrybutu - okno atrybutu gry). Niemozliwe zdjecie (jedna postac, brak BK, wiara wylaczona) - POMINIETE
     /// z powodem i nastepne. Wlasny licznik akcji - krok bazy liczy tylko zrobione zdjecia.
     /// 299 (uklad B, plan b299/postac.md pkt 4.10 i 6 - 12 zdjec ekranu): dodatkowo (ScreenSkin624.CharacterPhotoB624) -role (szukanie postaci
-    /// z 2+ rolami w druzynie, do 40 zmian postaci w czasie czekania), -cechy (postac z 3+ cechami), -lista (otwarta lista towarzyszy), -perk (dymek
+    /// z 2+ rolami w druzynie, do 20 zmian postaci co 4 klatki w czasie czekania), -cechy (postac z 3+ cechami), -lista (otwarta lista towarzyszy), -perk (dymek
     /// perka), -wejscie (ekran otwarty ponownie: zdjecie 0,2 s po otwarciu robi Tick ekranu przez ChIntroShot624, -wejscie-po po ustaniu animacji),
     /// -1440p (POMINIETE z powodem - autotest nie zmienia rozmiaru okna). Kolejnosc: towarzysz, role, cechy, lista, perk, edukacja, wiara, atrybut,
-    /// wejscie (ostatnie - nowe drzewo ekranu), 1440p. Akcje dzialaja w kazdym stylu (w stylu 1 i bez wygladu - te same zdjecia ukladu gry).
+    /// wejscie (ostatnie - nowe drzewo ekranu), 1440p. Akcje dzialaja w kazdym stylu (w stylu 1 i bez wygladu - te same zdjecia ukladu gry): lista
+    /// perkow, rol i cech zbierana bez ukladu B, szukanie postaci co klatke z TickCharacter624 (wymaga wygladu albo miejsca nad paskiem - inaczej
+    /// -role/-cechy POMINIETE z powodem). Przed kazda akcja zamkniecie dodatkow poprzedniej (dymek perka, lista). Uklad B na zdjeciach dopiero po
+    /// polaczeniu z baza stylu 6 (SkinOn/PhotoSkin w ScreenSkin624.cs dzis tylko styl 1).
     /// </summary>
     internal static partial class StewardReport618
     {
@@ -31,6 +34,7 @@ namespace Armoury
                 string name = ChShots624[a], why = null, s = null;
                 try
                 {
+                    ScreenSkin624.CharacterCloseB624();   // recenzja 299: dymek perka / lista nie zostaja na zdjeciach edukacji, wiary i atrybutu
                     switch (name)
                     {
                         case "towarzysz": s = ScreenSkin624.CharacterPhoto624(0, out why); break;
@@ -44,8 +48,8 @@ namespace Armoury
                 if (s != null)
                 {
                     shot = s;
-                    // role/cechy: czas na szukanie postaci (co 12 klatek nastepna, do 40); wejscie: nowe drzewo i animacja 0,45 s
-                    wait = name == "towarzysz" ? 1.5f : name == "role" || name == "cechy" ? 4.0f : name == "wejscie" ? 2.5f : name == "lista" || name == "perk" ? 1.2f : 2.0f;
+                    // role/cechy: czas na szukanie postaci (co 4 klatki nastepna, do 20 - ok. 1,4 s przy 60 FPS, 2,7 s przy 30); wejscie: nowe drzewo i animacja 0,45 s
+                    wait = name == "towarzysz" ? 1.5f : name == "role" || name == "cechy" ? 4.5f : name == "wejscie" ? 2.5f : name == "lista" || name == "perk" ? 1.2f : 2.0f;
                     return;
                 }
                 Log.Info(P + "ekran postac (624): zdjecie -" + name + " POMINIETE (" + (why ?? "?") + ").");

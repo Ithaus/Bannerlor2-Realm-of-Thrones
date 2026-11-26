@@ -69,7 +69,7 @@ namespace Armoury
                     a._info[kv.Key] = img;
                     n++;
                 }
-                foreach (var need in new[] { "frame_l", "frame_r", "parch_fill", "plate", "tile", "attr", "perk_brass" })
+                foreach (var need in new[] { "frame_all", "parch_fill", "plate", "tile", "attr", "perk_brass" })
                     if (!a._info.ContainsKey(need)) { why = "manifest bez '" + need + "'"; a.Release(); return null; }
                 why = null;
                 a.Note = "Ekrany624/6_leather_iron/" + Sub + ": " + n + " obrazkow";
@@ -389,7 +389,7 @@ namespace Armoury
     /// ScreenSkin624.Character.cs (290). Tylko zmiany w czasie dzialania z zapisem (Put/PutSpr/PutMember/Own - Scr624Ctx), nasze widzety-tla i napisy
     /// z Id ArmScr624_; RestoreAll = wyglad gry. Wspolrzedne w j. 1920x1080 (makieta), liczone wzgledem rodzicow jak w 290:
     ///  - tlo: Backdrop bazy (skora B z folderu stylu - baza), komnata (tlo sceny + ostroluk + cokol) w korzeniu prefabu POD modelem, rama komnaty
-    ///    (zelazo 12 j., naroze br) NAD modelem (cien modelu nie wychodzi na skore), oba W-392..W-16 x 152..dol arkuszy;
+    ///    (zelazo 15 j., kute naroza w kazdym rogu - frame_all) NAD modelem (cien modelu nie wychodzi na skore), oba W-392..W-16 x 152..dol arkuszy;
     ///  - lewa karta: arkusz B jako rodzenstwo karty (jedzie z animacja wysuwania), tabliczka SKILLS na ramie, liczniki ATTR./FOCUS lustrzanie
     ///    (os y 98), plytki atrybutow 54x106, kafle 149x106 w siatce 161x114 (DefaultCell* z zapisem, oba warianty 6/7 wierszy);
     ///  - srodek: arkusz B 648..W-408 jako dziecko srodka gry (jedzie z animacja), tytul umiejetnosci na tabliczce (napis gry ukryty, nasz napis
@@ -482,7 +482,24 @@ namespace Armoury
             _chBPerks.Clear(); _chBWalk.Clear(); _chBAttrWrap.Clear(); _chBTraitTitle.Clear(); _chBPerkState.Clear();
             _chBTitleText = _chBSkillsText = _chBRoleText = _chBFocusText = _chBAttrLbl = _chBFocusLbl = null;
             _chBLvlPlate = null;
-            _chBTitleSrcA = _chBTitleSrcB = null;
+            _chBTitleSrcA = _chBTitleSrcB = _chBRoleSrc = null;
+            // autotest: rzeczy otwarte przez zdjecie zgasly z drzewem (_chBIntroWant zostaje - zdjecie wejscia czeka na nowe drzewo)
+            _chBListOpen = _chBHintOn = false; _chBHint = null; _chBSearch = 0;
+        }
+
+        /// <summary>Recenzja 299: grafika B (ok. 30 MB) zwalniana, gdy ekranu postaci juz nie ma (Forget po zamknieciu, przykryciu, koniec gry) -
+        /// zostaje tylko przy nowym drzewie tego samego ekranu (ponowne otwarcie przez autotest, przebudowa filmu). Ponowne otwarcie wczytuje od nowa.</summary>
+        private static void ChBForgetAssets()
+        {
+            if (_chBA == null && !_chBAFail) return;
+            bool still = false;
+            try
+            {
+                var gsm = TaleWorlds.Core.Game.Current != null ? TaleWorlds.Core.Game.Current.GameStateManager : null;
+                still = TaleWorlds.CampaignSystem.Campaign.Current != null && gsm != null && gsm.ActiveState is TaleWorlds.CampaignSystem.GameState.CharacterDeveloperState;
+            }
+            catch { still = false; }
+            if (!still) ChBRelease("ekran postaci zamkniety");
         }
 
         private static void ChBScan(Scr624Ctx c)
@@ -546,6 +563,7 @@ namespace Armoury
                 if (spr != null && ChShort(spr.Name) == "progress_bar_stick") _chBStick = w;
             }
             _chBWalk.Clear();
+            ChBPrunePerkState();
             if (_chLevelIcon != null)
             {
                 _chBLevelBox = _chLevelIcon.ParentWidget;
@@ -573,6 +591,19 @@ namespace Armoury
                 var wrap = _chAttrs[i].ParentWidget != null ? _chAttrs[i].ParentWidget.ParentWidget : null;
                 if (wrap != null && !_chBAttrWrap.Contains(wrap)) _chBAttrWrap.Add(wrap);
             }
+        }
+
+        private static readonly List<Widget> _chBPrune = new List<Widget>();
+
+        /// <summary>Recenzja 299: pamiec stanow perkow tylko dla perkow obecnej planszy (PerksList) - perki poprzednio ogladanych umiejetnosci
+        /// (gra buduje plansze od nowa) wypadaja przy przegladzie.</summary>
+        private static void ChBPrunePerkState()
+        {
+            if (_chBPerkState.Count == 0) return;
+            _chBPrune.Clear();
+            foreach (var kv in _chBPerkState) if (_chBPerksList == null || !ReferenceEquals(kv.Key.ParentWidget, _chBPerksList)) _chBPrune.Add(kv.Key);
+            for (int i = 0; i < _chBPrune.Count; i++) _chBPerkState.Remove(_chBPrune[i]);
+            _chBPrune.Clear();
         }
 
         private static void ChBForgetFieldsOnly()
@@ -706,10 +737,10 @@ namespace Armoury
             if (_chProgPanel != null)
             {
                 c.PutSpr(_chProgPanel, null);
-                // panel postepu gry 650x76 (y 74..150): obudowa 470x40 na osi y 100, lancuchy maestera 130 j. po bokach (x 584..710 i 1210..1336)
+                // panel postepu gry 650x76 (y 74..150): obudowa 470x40 na osi y 100, lancuchy maestera 130x24 j. po bokach (x 584..710 i 1210..1336)
                 c.BInsert(_chProgPanel, "b_casing", a, "casing", 90f, 6f, 90f, 30f, 1f, 0);
-                c.BInsert(_chProgPanel, "b_chain_l", a, "chain_l", -51f, 16f, 575f, 40f, 1f, 0);
-                c.BInsert(_chProgPanel, "b_chain_r", a, "chain_r", 571f, 16f, -51f, 40f, 1f, 0);
+                c.BInsert(_chProgPanel, "b_chain_l", a, "chain_l", -51f, 14f, 575f, 38f, 1f, 0);
+                c.BInsert(_chProgPanel, "b_chain_r", a, "chain_r", 571f, 14f, -51f, 38f, 1f, 0);
             }
             if (_chLevelBg != null)
             {
@@ -749,7 +780,9 @@ namespace Armoury
             c.Put(bw, F624.PX, (px < 0f ? -1f : px > 0f ? 1f : side) * 232f);
             c.Put(bw, F624.SW, 40f); c.Put(bw, F624.SH, 40f); c.Put(bw, F624.MT, 10f);
             var b = c.Own(bw);
-            Sprite n = a.Get("arrow"), h = a.Get("arrow_h");
+            // recenzja 299: Next (strona dodatnia) - obrazek w prawo (arrow_r), nie ten sam co Prev
+            bool right = (px < 0f ? -1f : px > 0f ? 1f : side) > 0f;
+            Sprite n = a.Get(right ? "arrow_r" : "arrow"), h = a.Get(right ? "arrow_rh" : "arrow_h");
             if (b == null || n == null) return;
             Flat(b);
             Scr624Ctx.LayerSprite(b, "Default", n, true);
@@ -773,7 +806,7 @@ namespace Armoury
             c.Put(lp, F624.ML, BLeftX);
             c.Put(lp, F624.MT, BLeftY);
             if (geo) c.Put(lp, F624.MB, (float)Math.Ceiling(_bH - _bSB));
-            var sheet = c.BInsertSibling(lp, "b_left", a, "sheet:frame_l", 0f);
+            var sheet = c.BInsertSibling(lp, "b_left", a, "sheet:frame_all", 0f);
             if (_chLeftHead != null) { c.PutSpr(_chLeftHead, null); c.Put(_chLeftHead, F624.SH, 84f); }
             if (_chBHeadText != null) c.PutVis(_chBHeadText, false);
             if (sheet != null)
@@ -1002,7 +1035,7 @@ namespace Armoury
             if (geo)
             {
                 float right = _bW - BCenterRight;
-                var sheet = c.BInsert(_chCenter, "b_center", a, "sheet:frame_r", BCenterX - lc, BCenterY - ct, lc + _bWc - right, Math.Max(0f, (ct + BSY(_chCenter)) - _bSB), 1f, 0);
+                var sheet = c.BInsert(_chCenter, "b_center", a, "sheet:frame_all", BCenterX - lc, BCenterY - ct, lc + _bWc - right, Math.Max(0f, (ct + BSY(_chCenter)) - _bSB), 1f, 0);
                 var plate = c.BInsert(_chCenter, "b_title", a, "plate", _bSc - 190f - lc, BCenterY - 12f - ct, 0f, 0f, 1f, 1, 380f, 34f);
                 var name = _chBTitleName as TextWidget;
                 if (plate != null && name != null)
@@ -1155,7 +1188,7 @@ namespace Armoury
             Unshade624(b);
         }
 
-        /// <summary>Tytul umiejetnosci na tabliczce: nazwa + " · " + atrybut (wersaliki) z ukrytych napisow gry - przepisany tylko przy zmianie tekstu.</summary>
+        /// <summary>Tytul umiejetnosci na tabliczce: nazwa + " - " + atrybut (wersaliki) z ukrytych napisow gry - przepisany tylko przy zmianie tekstu.</summary>
         private static void ChBTitleSync()
         {
             var t = _chBTitleText;
@@ -1166,7 +1199,7 @@ namespace Armoury
             if (ReferenceEquals(sa, _chBTitleSrcA) && ReferenceEquals(sb, _chBTitleSrcB)) return;
             _chBTitleSrcA = sa; _chBTitleSrcB = sb;
             string s = BUpper(sa);
-            if (!string.IsNullOrEmpty(sb)) s += " · " + BUpper(sb);
+            if (!string.IsNullOrEmpty(sb)) s += " - " + BUpper(sb);   // recenzja 299: czcionka ROT (Game of Thrones.fnt) nie ma znaku 183 (kropka srodkowa)
             // dlugie nazwy (tlumaczenia) - mniejsze pismo zamiast wyjscia poza tabliczke 380 j.
             int size = s.Length > 30 ? 15 : s.Length > 24 ? 17 : 19;
             var br = t.ReadOnlyBrush;
@@ -1278,13 +1311,14 @@ namespace Armoury
                     if (plate != null && rt != null)
                     {
                         _chBRoleText = c.BText(plate, "b_role_t", c.GameBrush(rt), 16, BRoleText, 0f, 0f, HorizontalAlignment.Center, VerticalAlignment.Center, 14f, 2f, 14f, 0f);
-                        Scr624Ctx.BSetText(_chBRoleText, BUpper(rt.Text));
+                        _chBRoleSrc = rt.Text;
+                        Scr624Ctx.BSetText(_chBRoleText, BUpper(_chBRoleSrc));
                     }
                 }
                 // rama komnaty NAD modelem (cien postaci na ziemi nie wychodzi na skore miedzy arkuszem a komnata)
                 var listPanel = _chRightCol != null ? _chRightCol.ParentWidget : null;
                 int idx = listPanel != null && ReferenceEquals(listPanel.ParentWidget, _chPrefab) ? _chPrefab.GetChildIndex(listPanel) + 1 : _chPrefab.ChildCount;
-                c.BInsert(_chPrefab, "b_roomframe", a, "frame_br", rl - 6f, BRoomTop - 6f, BRoomRight - 6f, mb - 6f, 1f, idx);
+                c.BInsert(_chPrefab, "b_roomframe", a, "frame_all", rl - 6f, BRoomTop - 6f, BRoomRight - 6f, mb - 6f, 1f, idx);
             }
             if (_chRightCol != null && geo) c.Put(_chRightCol, F624.MB, (float)Math.Ceiling(_bH - _bSB + 12f));
             if (_chModel != null)
@@ -1303,7 +1337,12 @@ namespace Armoury
             if (_chBTraitsList != null) c.Rows("btraits", _chBTraitsList, _chBTraitStyle);
             // Party Role: tytul na tabliczce cokolu (nasz napis), lista rol nad cokolem (dol y = cokol - 6)
             if (_chBRoleTitle != null) c.PutVis(_chBRoleTitle, false);
-            if (_chRole != null && BHasLayout(_chRole) && geo) BNudge(c, _chRole, F624.PY, BY(_chRole) + BSY(_chRole), _bSB - 12f - 40f - 6f);
+            if (_chRole != null && BHasLayout(_chRole) && geo)
+            {
+                BNudge(c, _chRole, F624.PY, BY(_chRole) + BSY(_chRole), _bSB - 12f - 40f - 6f);
+                // recenzja 299: lista rol na osi tabliczki PARTY ROLE (srodek komnaty), nie na osi kolumny gry (MR 30 - ok. 60 j. w prawo)
+                BNudge(c, _chRole, F624.PX, BX(_chRole) + BSX(_chRole) * 0.5f, (float)Math.Round(_bW - (BRoomLeft + BRoomRight) * 0.5f));
+            }
             if (_chRole != null) c.WatchClear("Party Role", _chRole);
         }
 
@@ -1323,23 +1362,26 @@ namespace Armoury
             c.Put(_chBk, F624.MT, BTabTop);
             c.Put(_chBk, F624.MR, BRoomRight);
             Sprite n = a.Get("tab"), h = a.Get("tab_h"), s = a.Get("tab_s");
-            // szerokosc wedlug napisu (14 j. marginesu z kazdej strony, ikona 20), suma 376 - 2 x 5 odstepu = szerokosc komnaty
+            // szerokosc wedlug napisu (14 j. marginesu z kazdej strony, ikona 20), suma + 5 j. odstepu na przycisk = szerokosc komnaty 376
+            // recenzja 299: przycisk z pustym napisem (wiara wylaczona w BK) o szerokosci 0 i poza suma; marginesy 2,5 j. z obu stron KAZDEGO przycisku
             float sum = 0f;
             int cnt = 0;
             for (int i = 0; i < _chBk.ChildCount; i++)
             {
                 var btn = _chBk.GetChild(i) as BrushWidget;
                 if (btn == null || Scr624Ctx.BaseName(c.GameBrush(btn)) != "Header.Tab.Center") continue;
+                if (BTabText(btn) == null) { c.Put(btn, F624.SW, 0f); c.Put(btn, F624.ML, 0f); c.Put(btn, F624.MR, 0f); continue; }   // szerokosc 0 zamiast IsVisible - wiara wlaczona pozniej wraca sama
+                if (!btn.IsVisible) continue;
                 sum += BTabWant(btn);
                 cnt++;
             }
             if (cnt == 0) return;
-            float avail = (BRoomLeft - BRoomRight) - 5f * (cnt - 1), k = sum > 1f ? avail / sum : 1f;
+            float avail = (BRoomLeft - BRoomRight) - 5f * cnt, k = sum > 1f ? avail / sum : 1f;
             int idx = 0;
             for (int i = 0; i < _chBk.ChildCount; i++)
             {
                 var btn = _chBk.GetChild(i) as BrushWidget;
-                if (btn == null || Scr624Ctx.BaseName(c.GameBrush(btn)) != "Header.Tab.Center") continue;
+                if (btn == null || Scr624Ctx.BaseName(c.GameBrush(btn)) != "Header.Tab.Center" || !btn.IsVisible || BTabText(btn) == null) continue;
                 float tw = (float)Math.Floor(BTabWant(btn) * k);
                 c.Put(btn, F624.SW, tw);
                 c.Put(btn, F624.SH, BTabH);
@@ -1352,9 +1394,10 @@ namespace Armoury
                     Scr624Ctx.StyleStates(b, "Default", n, h ?? n, s ?? n, s ?? n, n);
                     Scr624Ctx.LayerSprite(b, "Selected", s ?? n, true);
                 }
-                // kolejnosc dzieci jak w XML BK (Faith, Education, Decisions; lista od prawej do lewej)
-                string icon = idx == 0 ? "ic_star" : idx == 1 ? "ic_book" : "ic_seal";
-                c.BInsert(btn, "b_bkic" + idx, a, icon, 12f, 12f, 0f, 0f, 1f, 0, 20f, 20f);
+                // ikona wedlug napisu (Faith / Education / Decisions, takze tlumaczenia z tym rdzeniem); nieznany napis - wedlug miejsca OD KONCA
+                // (XML BK: Faith, Education, Decisions - Decisions zawsze ostatni, Faith znika pierwszy)
+                string icon = BTabIcon(BTabText(btn), cnt - 1 - idx);
+                c.BInsert(btn, "b_bkic" + i, a, icon, 12f, 12f, 0f, 0f, 1f, 0, 20f, 20f);
                 for (int t = 0; t < btn.ChildCount; t++)
                 {
                     var txt = btn.GetChild(t) as TextWidget;
@@ -1372,6 +1415,27 @@ namespace Armoury
                 }
                 idx++;
             }
+        }
+
+        private static string BTabText(Widget btn)
+        {
+            for (int t = 0; t < btn.ChildCount; t++)
+            {
+                var txt = btn.GetChild(t) as TextWidget;
+                if (txt != null && !Scr624Ctx.IsOurs(txt)) return string.IsNullOrEmpty(txt.Text) ? null : txt.Text;
+            }
+            return "?";   // przycisk bez napisu gry - liczony (nie ukrywany)
+        }
+
+        /// <summary>Ikona zakladki BK: napis zawiera rdzen (bez wielkosci liter) - "faith"/"relig"/"wiar" gwiazda, "educ"/"eduk" klepsydra,
+        /// "decis"/"decyz" pieczec; inaczej wedlug miejsca od konca (0 Decisions, 1 Education, 2 Faith).</summary>
+        private static string BTabIcon(string text, int fromEnd)
+        {
+            string t = text != null ? text.ToLowerInvariant() : "";
+            if (t.Contains("faith") || t.Contains("relig") || t.Contains("wiar")) return "ic_star";
+            if (t.Contains("educ") || t.Contains("eduk")) return "ic_book";
+            if (t.Contains("decis") || t.Contains("decyz")) return "ic_seal";
+            return fromEnd <= 0 ? "ic_seal" : fromEnd == 1 ? "ic_book" : "ic_star";
         }
 
         private static float BTabWant(Widget btn)
@@ -1538,9 +1602,10 @@ namespace Armoury
                     for (int i = 0; i < pl.ChildCount; i++) { var p = pl.GetChild(i); if (p != null && !Scr624Ctx.IsOurs(p)) ChBPerk(c, _chBA, p, false); }
             }
             var rt = _chBRoleTitle as TextWidget;
-            if (rt != null && _chBRoleText != null) Scr624Ctx.BSetText(_chBRoleText, BUpper(rt.Text));
-            ChBSearchTick(c);
+            if (rt != null && _chBRoleText != null && !ReferenceEquals(rt.Text, _chBRoleSrc)) { _chBRoleSrc = rt.Text; Scr624Ctx.BSetText(_chBRoleText, BUpper(_chBRoleSrc)); }
         }
+
+        private static string _chBRoleSrc;   // napis gry Party Role ostatnio przepisany (bez nowego napisu co klatke)
 
         // ------------------------------------------------------------ autotest zdjec B (StewardReport618.Scr624Character.cs)
 
@@ -1551,13 +1616,16 @@ namespace Armoury
         private static int _chBIntroAt;
         private static MethodInfo _mEventFired;
 
-        /// <summary>Szukanie postaci do zdjecia (1 - co najmniej 2 role w druzynie, 2 - co najmniej 3 cechy): co 12 klatek nastepna postac
-        /// (NextCharacterButton), najwyzej 40 razy; wynik w logu.</summary>
+        /// <summary>Szukanie postaci do zdjecia (1 - co najmniej 2 role w druzynie, 2 - co najmniej 3 cechy): co 4 klatki nastepna postac
+        /// (NextCharacterButton), najwyzej 20 razy (ok. 1,4 s przy 60 FPS, czekanie autotestu 4,5 s); wynik w logu. Recenzja 299: wolane z
+        /// TickCharacter624 w KAZDYM stylu - pola ukladu B (lista rol, cechy) zbiera tu ChBScan (tylko odczyt drzewa).</summary>
         private static void ChBSearchTick(Scr624Ctx c)
         {
             if (_chBSearch == 0) return;
-            if (++_chBSearchWait < 12) return;
+            if (++_chBSearchWait < 4) return;
             _chBSearchWait = 0;
+            ChScan(c);
+            if (_chMovie != null) ChBScan(c);
             bool ok = _chBSearch == 1 ? (_chBRoleStats != null && ChBCountVisible(_chBRoleStats) >= 2) : (_chBTraitsList != null && _chBTraitsList.ChildCount >= 3);
             if (ok)
             {
@@ -1565,7 +1633,7 @@ namespace Armoury
                 _chBSearch = 0;
                 return;
             }
-            if (_chBSearchClicks >= 40 || _chNext == null || !ChClick(_chNext))
+            if (_chBSearchClicks >= 20 || _chNext == null || !ChClick(_chNext))
             {
                 Log.Info(P + "postac B (autotest): " + (_chBSearch == 1 ? "brak postaci z 2+ rolami" : "brak postaci z 3+ cechami") + " (" + _chBSearchClicks + " zmian) - zdjecie ostatniej.");
                 _chBSearch = 0;
@@ -1605,10 +1673,13 @@ namespace Armoury
             var c = Ctx(Scr624.Character);
             ChBCloseExtras(c);
             if (c == null || !c.HasTree || c.Root == null) { why = "brak drzewa ekranu"; return null; }
+            ChScan(c);
+            if (_chMovie != null) ChBScan(c);   // recenzja 299: lista perkow, rol i cech w kazdym stylu (sam odczyt drzewa)
             switch (act)
             {
                 case "role":
                 case "cechy":
+                    if (!RoomOn(Scr624.Character)) { why = "wyglad i miejsce nad paskiem wylaczone - brak klatek ekranu (szukanie postaci)"; return null; }
                     if (_chNext == null || !(_chNext is ButtonWidget) || ((ButtonWidget)_chNext).IsDisabled) { why = "jedna postac (brak towarzyszy)"; return null; }
                     _chBSearch = act == "role" ? 1 : 2;
                     _chBSearchClicks = 0; _chBSearchWait = 0;
@@ -1648,6 +1719,13 @@ namespace Armoury
             }
             why = "nieznana akcja " + act;
             return null;
+        }
+
+        /// <summary>Recenzja 299: zamkniecie dodatkow poprzedniego zdjecia - wolane przed KAZDA akcja zdjec postaci (takze edukacja, wiara,
+        /// atrybut ze sciezki 624), zeby dymek perka i lista nie zostawaly na kolejnych zdjeciach.</summary>
+        internal static void CharacterCloseB624()
+        {
+            try { ChBCloseExtras(Ctx(Scr624.Character)); } catch (Exception e) { Log.Info(P + "postac B (autotest): zamkniecie dodatkow - " + e.GetType().Name + ": " + e.Message); }
         }
 
         /// <summary>Zamkniecie rzeczy otwartych przez poprzednie zdjecie (lista towarzyszy, dymek perka) przed nastepnym.</summary>

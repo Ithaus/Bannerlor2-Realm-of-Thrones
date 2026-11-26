@@ -90,6 +90,7 @@ namespace Armoury
         {
             _chScanAt = -1;
             ChBForget();          // 299: pola ukladu B (ScreenSkin624.CharacterB.cs)
+            ChBForgetAssets();    // 299: grafika B zwolniona, gdy ekranu postaci juz nie ma (zamkniety, koniec gry)
             _chStyleNow = 0;
             _chMovie = _chPrefab = _chLeft = _chLeftHead = _chInner = _chCenter = _chRightCol = _chRole = _chTopTabbar = _chProgPanel = _chDropdown = _chDropBtn = null;
             _chName = _chPrev = _chNext = _chLevelBg = _chLevelIcon = _chXpFill = _chXpGlow = _chSkillBar = _chSkillFill = _chSkillGlow = _chSkillFrame = null;
@@ -389,7 +390,12 @@ namespace Armoury
         static partial void ApplyCharacter624(Scr624Ctx c)
         {
             int want = ChIsStyleB() ? 6 : 1;
-            if (_chStyleNow != 0 && _chStyleNow != want && c.HasRecords) c.RestoreAll("zmiana stylu ekranu postaci " + _chStyleNow + " -> " + want);
+            if (_chStyleNow != 0 && _chStyleNow != want && c.HasRecords)
+            {
+                // recenzja 299: RestoreAll w srodku przegladu zdejmuje tez miejsce nad paskiem (ApplyRoomBase/CallRoom juz byly) - nastepny przeglad od razu
+                c.RestoreAll("zmiana stylu ekranu postaci " + _chStyleNow + " -> " + want);
+                c.Resweep = true;
+            }
             _chStyleNow = want;
             if (want != 6 && _chBA != null) ChBRelease("ekran postaci w stylu " + want);
             if (want == 6) { ApplyCharacterB(c); return; }
@@ -1026,6 +1032,7 @@ namespace Armoury
         static partial void TickCharacter624(Scr624Ctx c)
         {
             ChBIntroTick(c);                                   // 299: zdjecie animacji wejscia (autotest)
+            ChBSearchTick(c);                                  // 299: szukanie postaci do zdjec -role/-cechy (autotest) - w kazdym stylu
             if (_chStyleNow == 6) TickCharacterB(c);
             // zmiana postaci (imie w przycisku listy): kafle dostaja nowy pedzel gry (CanLearnBrush/CannotLearnBrush) - przeglad od razu
             var tw = _chName as TextWidget;
