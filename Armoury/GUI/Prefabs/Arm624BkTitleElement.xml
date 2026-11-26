@@ -15,6 +15,7 @@
             <!-- Armoury 624m-e: kopia prefabu Banner Kings Items/TitleElement.xml (sha256 57003d23ab2a5311) na pergaminie - NIE EDYTOWAC RECZNIE,
      tworzy tools/bk624/gen_bk_parch.py (atrament zamiast jasnych napisow, papier zamiast ciemnego tla, ramka atramentem;
      wiazania i VM bez zmian). Wczytuje BkParch624 zamiast TitleElement, gdy suma oryginalu sie zgadza. -->
+            <!-- Armoury 299r4 (kryt-r3 R3-40): RECZNA poprawka ukladu na kopii (zachowac przy regeneracji gen_bk_parch.py) - podpis tytulu 200 j. zamiast 100 j.; opis w CHANGELOG 299r4-bk-dipl. -->
 		<EncyclopediaUnitTreeNodeItemBrushWidget HeightSizePolicy="CoverChildren" WidthSizePolicy="CoverChildren" MarginLeft="10"
 		                                    MarginRight="10" IsAlternativeUpgrade="@IsAlternativeUpgrade" ButtonContainer="ButtonContainer"
 		                                    ChildContainer="ChildContainer" LineContainer="LineContainer"

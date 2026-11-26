@@ -55406,3 +55406,15 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - R3-41: popupy CraftingOrderPopup (malzenstwo, start kampanii) - tlo gladka skora bk_leather (kamien i pikowana listwa schowane), X 32 j. wewnatrz ramy (16 j. od niej).
 **Ryzyko / co sprawdzic:** zdjecia dipl-* (srodek ekranu nie pergaminem, rama <= 0,6 ekranu od srodka, -off tez), bk-krolestwo*, bk-rod-dwor, bk-projekt-wsi, bk-populacja, bk-tytuly, bk-start-kampanii, kampania-rozmowa-bk-malzenstwo. Scalanie: klony napisow panelu BK dzielone ze skorka krolestwa/rodu (gdy ona ma klon - uzywamy jej, inaczej nasz); po zamknieciu ekranu nasze pismo moze zostac do ponownego otwarcia, gdy skorka ekranu sklonowala nasz klon. Nie zrobione: przewijanie pelnymi wierszami, legitymacja nad SUCCESSION (kolejnosc prefabu BK), mosiezny pierscien zaznaczenia projektu, dropdowny Economy (zostaja z warstwy globalnej), arkusz pergaminu pod dworem rodu (skora skorki rodu).
 **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane (runda 4, do scalenia).
+
+## 2026-11-26 - 299r4-bk-dipl (po recenzji): drzewo tytulow, dwor rodu, kolumna opisow, maski po przewinieciu
+**Mod:** Armoury | **Pliki:** `src/Skin299New.Bk.cs`, `GUI/Prefabs/Arm624BkDemesneHierarchy.xml` (cofniete do r3), `GUI/Prefabs/Arm624BkTitleElement.xml` (naglowek recznej poprawki)
+**Zmiana:**
+- Drzewo tytulow: staly VerticalAlignment=Center InnerPanel z prefabu cofniety; w kodzie (TreeAlign, po pomiarze) Center tylko gdy drzewo miesci sie w oknie, inaczej Top (w poziomie Left) - przewijanie siega gory i lewej strony duzego krolestwa.
+- Dwor rodu: bez zmian marginesow rady (to pole ustawia skorka rodu - dwa zapisy "oryginalu" psuly cofanie); pismo i pusty slot dworu rodu tylko przy wylaczonej skorce rodu (zakres zespolu rod-kuznia). Pusty slot nigdy nie zmienia klonu skorki ekranu (nasz klon z zapisem).
+- Pismo zmieniane w klonie skorki krolestwa: zapis pisma/rozmiaru stylow przed zmiana, przywracany przez niewidoczny widzet-straznik (_bk.Own) po odlaczeniu od drzewa (wylacznik MCM 299, zmiana drzewa, zamkniecie ekranu).
+- Kolumna dlugich opisow: tylko napis zmierzony szerzej niz kolumna, nie w poziomym ListPanel; szerokosc min(900, przodek o stalej szerokosci - 48).
+- Wyszukiwanie BannerKingsPanel/ClanCourtWidget: pamiec "brak" wygasa po 1 s (panel tworzony po przelaczeniu zakladki).
+- Maski zaniku: widocznosc liczona co klatke - tylko gdy tresc wystaje poza okno w danym kierunku; po przewinieciu do konca maska znika (ostatni wiersz czytelny). Maska okna o szerokosci z tresci ma szerokosc tresci (nie blokuje zwezenia). Usuniety martwy `_kdSlotDone`.
+**Ryzyko / co sprawdzic:** bk-tytuly przy duzym krolestwie (gora drzewa, przewijanie w poziomie), bk-rod-dwor (po wylaczniku MCM 299 i ponownym wlaczeniu), ostatni wiersz list BK po przewinieciu do konca, kariera (NoPrivileges w kolumnie). Arm624BkOverviewPanel/TitleElement maja reczne poprawki - przy regeneracji gen_bk_parch.py przeniesc.
+**Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.

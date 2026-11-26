@@ -66,6 +66,7 @@ namespace Armoury
             // (BkLayer wola Fresh z AppTick co klatke) - bez skoku po zmianie listy lenn
             var c = _bk.C;
             if (c.HasTree && !c.Dead) { try { c.Frame(); } catch (Exception e) { Stumble("BkFrame", e); } }
+            try { FadeFrame(); } catch (Exception e) { Stumble("BkFade", e); }
             return l;
         }
 
@@ -414,6 +415,7 @@ namespace Armoury
         private static readonly Func<Widget, bool> _bkInkExcept = BkInkExcept;
         private static GauntletLayer _kdBkLayer;
         private static Widget _kdBkPanel, _kdMissRoot, _kdMissFirst;
+        private static int _kdMissTick;
         private static TaleWorlds.TwoDimension.Font _bodyFont;
         private static bool _bodyFontTried;
         private static readonly Dictionary<Type, System.Reflection.PropertyInfo> _strProps = new Dictionary<Type, System.Reflection.PropertyInfo>();
@@ -469,12 +471,14 @@ namespace Armoury
                 var g = ls[i] as GauntletLayer;
                 var r = g != null && g.UIContext != null ? g.UIContext.Root : null;
                 if (r == null || r.ChildCount == 0) continue;
-                if (ReferenceEquals(r, _kdMissRoot) && ReferenceEquals(r.GetChild(0), _kdMissFirst)) continue;
+                // recenzja r4 (pkt 4): pamiec "nie ma panelu" najwyzej 1 s - ClanCourtWidget / BannerKingsPanel moze powstac gleboko w drzewie dopiero
+                // po przelaczeniu zakladki (pierwsze dziecko korzenia to samo)
+                if (ReferenceEquals(r, _kdMissRoot) && ReferenceEquals(r.GetChild(0), _kdMissFirst) && unchecked(Environment.TickCount - _kdMissTick) < 1000) continue;
                 Walk(r, _kdFind, 20000);
                 Widget found = null;
                 for (int k = 0; k < _kdFind.Count && found == null; k++) if (_kdFind[k].Id == pid) found = _kdFind[k];
                 _kdFind.Clear();
-                if (found == null) { _kdMissRoot = r; _kdMissFirst = r.GetChild(0); continue; }
+                if (found == null) { _kdMissRoot = r; _kdMissFirst = r.GetChild(0); _kdMissTick = Environment.TickCount; continue; }
                 _kdBkLayer = g; _kdBkPanel = found;
                 panel = found.IsVisible ? found : null;
                 return g;
@@ -591,13 +595,76 @@ namespace Armoury
         {
             var kc = ScreenSkin624.Ctx(_kdScr);
             var cur = bw.ReadOnlyBrush;
-            if (kc != null && cur != null && kc.Ours(cur)) return cur;
+            // 299r4 recenzja (pkt 2): dwor rodu - pismo zostawiamy skorce rodu (jej klony i jej cofanie); nasze zmiany tylko przy skorce rodu wylaczonej
+            if (_kdScr == Scr624.Clan && kc != null && !kc.Dead && (kc.HasTree || (cur != null && kc.Ours(cur)))) return null;
+            if (kc != null && cur != null && kc.Ours(cur)) return KdForeign(cur);
             // recenzja 299r3 (ryzyko scalania): przy dzialajacej skorce krolestwa NIE klonujemy sami - ona sklonowalaby nasz klon i po naszym Drop
             // przywrocila go (nasze pismo do zamkniecia ekranu); czekamy na jej klon (PzInk/PlatePass klonuja napisy panelu w kazdym przegladzie)
             // 299r4 (R3-35/37/38): ALE pismo juz ciemne (Clan.Leader.Text BK - atrament) skorka krolestwa nie klonuje nigdy (PzInk tylko jasne
             // pismo) - czekanie dawalo zero zmian (opisy wersalikami, naglowki dworu 32 j. na zdjeciach r3). Wtedy klon nasz (krolestwo go nie rusza).
             if (kc != null && !kc.Dead && kc.HasTree && !c.Ours(cur) && KdLight(KdGame(c, bw))) return null;
             return c.Own(bw);
+        }
+
+        // 299r4 recenzja (pkt 2): pismo zmieniane w KLONIE skorki krolestwa - zapis pisma i rozmiaru kazdego stylu przed nasza pierwsza zmiana,
+        // przywracany, gdy nasz widok sie zdejmuje (wylacznik MCM 299 przy dzialajacej skorce krolestwa - jej klon wraca do jej wygladu)
+        private static readonly Dictionary<Brush, KeyValuePair<TaleWorlds.TwoDimension.Font, int>[]> _kdForeign = new Dictionary<Brush, KeyValuePair<TaleWorlds.TwoDimension.Font, int>[]>();
+
+        private static Brush KdForeign(Brush b)
+        {
+            if (b == null || _kdForeign.ContainsKey(b)) return b;
+            if (_kdForeign.Count > 600) _kdForeign.Clear();   // klony zamknietych ekranow (bez znaczenia)
+            var st = new List<KeyValuePair<TaleWorlds.TwoDimension.Font, int>>();
+            foreach (var s in b.Styles) st.Add(s != null ? new KeyValuePair<TaleWorlds.TwoDimension.Font, int>(s.Font, s.FontSize) : default(KeyValuePair<TaleWorlds.TwoDimension.Font, int>));
+            _kdForeign[b] = st.ToArray();
+            KdUndoHook();
+            return b;
+        }
+
+        /// <summary>Przywrocenie pisma klonow skorki krolestwa (KdForeign) - wola nasz widzet-straznik po odlaczeniu od drzewa (DetachOwn widoku
+        /// albo zamkniecie ekranu).</summary>
+        internal static void KdForeignRestore()
+        {
+            foreach (var kv in _kdForeign)
+            {
+                int i = 0;
+                foreach (var s in kv.Key.Styles)
+                {
+                    if (i >= kv.Value.Length) break;
+                    var o = kv.Value[i++];
+                    if (s == null) continue;
+                    if (!ReferenceEquals(s.Font, o.Key)) s.Font = o.Key;
+                    if (s.FontSize != o.Value) s.FontSize = o.Value;
+                }
+            }
+            _kdForeign.Clear();
+        }
+
+        /// <summary>Straznik cofania: niewidoczny nasz widzet w panelu BK (_bk.Own - zdejmowany przy wylaczniku i zmianie drzewa); po odlaczeniu
+        /// od korzenia przywraca pismo klonow skorki krolestwa.</summary>
+        private static void KdUndoHook()
+        {
+            var p = _bk.C.Mark;
+            if (p == null) return;
+            string id = OurId + "kd_undo";
+            for (int i = 0; i < p.ChildCount; i++) { var ch = p.GetChild(i); if (ch != null && ch.Id == id) return; }
+            var g = new KdUndoWidget(p.Context);
+            g.Id = id;
+            g.IsVisible = false;
+            g.DoNotAcceptEvents = true;
+            g.WidthSizePolicy = SizePolicy.Fixed; g.HeightSizePolicy = SizePolicy.Fixed; g.SuggestedWidth = 0f; g.SuggestedHeight = 0f;
+            p.AddChild(g);
+            _bk.Own.Add(g);
+        }
+
+        private sealed class KdUndoWidget : Widget
+        {
+            internal KdUndoWidget(UIContext ctx) : base(ctx) { }
+            protected override void OnDisconnectedFromRoot()
+            {
+                base.OnDisconnectedFromRoot();
+                try { KdForeignRestore(); } catch { }
+            }
         }
 
         /// <summary>Pedzel gry z jasnym pismem w ktorymkolwiek stylu (skorka krolestwa przemaluje go we wlasnym klonie - PzNeeds).</summary>
@@ -905,8 +972,9 @@ namespace Armoury
                 if (Scr624Ctx.IsType(t, "ScrollablePanel"))
                 {
                     // tresc w ScrollablePanel z marginesem 24 j. od ramy arkusza (dol 48 - ostatni wiersz 40 j. wyzej niz dotad); 299r4 (R3-36):
-                    // tez z lewej. Dwor rodu: tylko rada (lista domownikow po lewej to uklad skorki rodu)
-                    if (w.HeightSizePolicy == SizePolicy.StretchToParent && (!clan || w.Id == "CouncilScrollablePanel"))
+                    // tez z lewej. Dwor rodu: BEZ zmian marginesow (recenzja r4 pkt 2 - skorka rodu ustawia ML rady, dwa zapisy "oryginalu" jednego
+                    // pola psuly cofanie przy wylacznikach w roznej kolejnosci; uklad dworu rodu to zakres skorki rodu)
+                    if (w.HeightSizePolicy == SizePolicy.StretchToParent && !clan)
                     {
                         MinMargin(c, w, F624.MT, 24f);
                         MinMargin(c, w, F624.MB, 48f);
@@ -995,13 +1063,16 @@ namespace Armoury
                     SetFont(KdBrush(c, bw), body, lng ? 18 : 0);
                     // 299r4 (R3-35): dlugi opis o szerokosci tresci (NoPrivilegesText - jedna linia przez caly ekran, przez rame) - kolumna 900 j.
                     // z zawijaniem (wysokosc z tresci); status kontraktu (StretchToParent w kolumnie) zawija sie sam
-                    if (lng && c.Orig(w, F624.SW) < 1f && w.WidthSizePolicy == SizePolicy.CoverChildren)
+                    // recenzja r4 (pkt 3): tylko napis faktycznie szerszy niz kolumna (pomiar po pierwszej klatce), nie w poziomym ListPanel
+                    // (karta / wiersz), kolumna min(900, szerokosc najblizszego przodka o stalej szerokosci - 48)
+                    float col = lng && c.Orig(w, F624.SW) < 1f && w.WidthSizePolicy == SizePolicy.CoverChildren ? KdColumn(c, w) : 0f;
+                    if (col > 0f)
                     {
                         c.PutWP(w, SizePolicy.Fixed);
-                        c.Put(w, F624.SW, 900f);
+                        c.Put(w, F624.SW, col);
                         c.PutHP(w, SizePolicy.CoverChildren);
                         var tb = KdBrush(c, bw);
-                        if (tb != null && tb.TextHorizontalAlignment != TextHorizontalAlignment.Center) tb.TextHorizontalAlignment = TextHorizontalAlignment.Center;
+                        if (tb != null && c.Ours(tb) && tb.TextHorizontalAlignment != TextHorizontalAlignment.Center) tb.TextHorizontalAlignment = TextHorizontalAlignment.Center;
                     }
                 }
             }
@@ -1070,6 +1141,27 @@ namespace Armoury
 
         private static readonly HashSet<Widget> _kdFixed = new HashSet<Widget>();
 
+        /// <summary>299r4 recenzja (pkt 3): szerokosc kolumny dlugiego opisu (j. prefabu) albo 0 - bez zmiany: napis niezmierzony, nie szerszy od
+        /// kolumny, w poziomym ListPanel (karta, wiersz) albo bez przodka o stalej / rozciaganej szerokosci.</summary>
+        private static float KdColumn(Scr624Ctx c, Widget w)
+        {
+            if (!Geom624.Ok) return 0f;
+            float tw = Geom624.SizeX(w) * c.K;
+            if (tw < 1f) return 0f;
+            for (Widget p = w.ParentWidget; p != null; p = p.ParentWidget)
+            {
+                var lp = p as ListPanel;
+                if (lp != null && lp.StackLayout != null && lp.StackLayout.LayoutMethod != TaleWorlds.GauntletUI.Layout.LayoutMethod.VerticalBottomToTop
+                    && lp.StackLayout.LayoutMethod != TaleWorlds.GauntletUI.Layout.LayoutMethod.VerticalTopToBottom) return 0f;
+                if (p.WidthSizePolicy == SizePolicy.CoverChildren) continue;
+                float pw = Geom624.SizeX(p) * c.K;
+                if (pw < 1f) return 0f;
+                float col = Math.Min(900f, pw - 48f);
+                return col >= 200f && tw > col + 1f ? col : 0f;
+            }
+            return 0f;
+        }
+
         /// <summary>Ramka juz przestawiona przez nas na stala wysokosc (PutHP zapisuje polityke gry - przy kolejnym przegladzie widzimy Fixed).</summary>
         private static bool IsFixedByUs(Widget w)
         {
@@ -1086,8 +1178,6 @@ namespace Armoury
 
         // ------------------------------------------------------------ 299r4: dwor, podzakladki, maski
 
-        private static readonly HashSet<ButtonWidget> _kdSlotDone = new HashSet<ButtonWidget>();
-
         /// <summary>299r4 (R3-37): pusty slot rady - tlo slotu = portrait_slot (sylwetka B na pergaminie), krzyzyk gry (PlusButton) zostaje jako znak
         /// akcji. Slot zajety - bez zmian (portret kryje tlo). Klon pedzla przez KdBrush (klon skorki ekranu, gdy ona juz go ma).</summary>
         private static void KdEmptySlot(Scr624Ctx c, ButtonWidget w, bool empty)
@@ -1095,16 +1185,17 @@ namespace Armoury
             if (!empty) return;
             var slot = c.A != null ? c.A.Get("portrait_slot") : null;
             if (slot == null) return;
-            // ramka z portretem nie ma klonu skorki ekranu (ta klonuje tylko ramki z napisem) - klon jej, gdy jest, inaczej nasz
+            // ramka z portretem nie ma klonu skorki ekranu (ta klonuje tylko ramki z napisem) - nasz klon z zapisem (cofanie nasze). Recenzja r4
+            // pkt 2: klonu skorki ekranu NIE zmieniamy (jej cofanie nie znaloby naszego obrazka); dwor rodu przy dzialajacej skorce rodu - jej zakres
             var kc = ScreenSkin624.Ctx(_kdScr);
             var cur = w.ReadOnlyBrush;
-            var b = kc != null && cur != null && kc.Ours(cur) ? cur : c.Own(w);
+            if (kc != null && cur != null && kc.Ours(cur)) return;
+            if (_kdScr == Scr624.Clan && kc != null && !kc.Dead && kc.HasTree) return;
+            var b = c.Own(w);
             if (b == null) return;
             var dl = b.GetLayer("Default");
             if (dl != null && ReferenceEquals(dl.Sprite, slot)) return;
             Scr624Ctx.LayerSprite(b, "Default", slot, true);
-            if (_kdSlotDone.Count > 200) _kdSlotDone.Clear();
-            _kdSlotDone.Add(w);
         }
 
         private static TaleWorlds.TwoDimension.Font _capsFont;
@@ -1175,11 +1266,49 @@ namespace Armoury
             }
             else
             {
-                float wv = Geom624.Ok ? Geom624.SizeX(rect) * c.K : 0f;
+                // recenzja r4 (pkt 6): okno o szerokosci z tresci - maska o szerokosci TRESCI (najszerszego nie-naszego dziecka), nie okna: maska
+                // nie trzyma okna przy starej szerokosci, gdy tresc sie zwezi
+                float wv = 0f;
+                if (Geom624.Ok)
+                    for (int i = 0; i < rect.ChildCount; i++) { var ch = rect.GetChild(i); if (ch != null && !Scr624Ctx.IsOurs(ch)) wv = Math.Max(wv, Geom624.SizeX(ch) * c.K); }
                 if (wv > 2f && Math.Abs(f.SuggestedWidth - wv) > 0.5f) f.SuggestedWidth = wv;
                 on = on && wv > 2f;
             }
             if (f.IsVisible != on) f.IsVisible = on;
+            FadeWatch(rect, f, true, on);
+        }
+
+        // 299r4 recenzja (R3-36): maski zaniku pilnowane CO KLATKE (BkLayer) - widoczne tylko, gdy tresc wystaje poza okno przyciecia W TYM KIERUNKU;
+        // po przewinieciu do konca maska znika (ostatni wiersz w pelni czytelny), przy przewinieciu w gore wraca
+        private struct FadeLive { internal Widget Rect, Fade; internal bool Bottom, Allowed; }
+        private static readonly List<FadeLive> _fadeLive = new List<FadeLive>();
+
+        private static void FadeWatch(Widget rect, Widget fade, bool bottom, bool allowed)
+        {
+            for (int i = 0; i < _fadeLive.Count; i++)
+                if (ReferenceEquals(_fadeLive[i].Fade, fade)) { var e = _fadeLive[i]; e.Allowed = allowed; _fadeLive[i] = e; return; }
+            if (_fadeLive.Count > 64) _fadeLive.RemoveAt(0);
+            _fadeLive.Add(new FadeLive { Rect = rect, Fade = fade, Bottom = bottom, Allowed = allowed });
+        }
+
+        private static void FadeFrame()
+        {
+            if (_fadeLive.Count == 0 || !Geom624.Ok) return;
+            for (int i = _fadeLive.Count - 1; i >= 0; i--)
+            {
+                var e = _fadeLive[i];
+                if (e.Fade == null || e.Rect == null || e.Fade.ParentWidget == null) { _fadeLive.RemoveAt(i); continue; }
+                bool vis = false;
+                if (e.Allowed && e.Rect.IsVisible)
+                {
+                    Widget inner = null;
+                    for (int k = 0; k < e.Rect.ChildCount && inner == null; k++) { var ch = e.Rect.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) inner = ch; }
+                    if (inner != null)
+                        vis = e.Bottom ? Geom624.PosY(inner) + Geom624.SizeY(inner) > Geom624.PosY(e.Rect) + Geom624.SizeY(e.Rect) + 1f
+                                       : Geom624.PosX(inner) + Geom624.SizeX(inner) > Geom624.PosX(e.Rect) + Geom624.SizeX(e.Rect) + 1f;
+                }
+                if (e.Fade.IsVisible != vis) e.Fade.IsVisible = vis;
+            }
         }
 
         // ------------------------------------------------------------ okna BK: po przegladzie
@@ -1200,6 +1329,7 @@ namespace Armoury
                 {
                     // drzewo / lista projektow: maska z gradientem pergaminu zamiast twardego ciecia; okno oryginalne - lista 16 j. od ramy
                     if (Under(w, _bkOrig)) { MinMargin(c, w, F624.MB, 24f); MinMargin(c, w, F624.MR, 24f); MinMargin(c, w, F624.ML, 24f); }   // 299r4 (R3-39): siatka 24 j. od ramy
+                    TreeAlign(c, w);
                     FadeEdges(w, "fade" + fades++);
                     continue;
                 }
@@ -1370,6 +1500,21 @@ namespace Armoury
             OwnFade(rect, key + "_r", right, false);
         }
 
+        /// <summary>299r4 recenzja (pkt 1): drzewo tytulow (InnerPanel w RightSideRect przewijanego panelu) na srodku okna TYLKO, gdy sie miesci; wyzsze
+        /// (szersze) od okna - od gory (od lewej), inaczej przewijanie nie siega gornej (lewej) czesci drzewa. Pomiar po pierwszej klatce.</summary>
+        private static void TreeAlign(Scr624Ctx c, Widget rect)
+        {
+            if (!Geom624.Ok) return;
+            Widget inner = null;
+            for (int k = 0; k < rect.ChildCount && inner == null; k++) { var ch = rect.GetChild(k); if (ch != null && ch.Id == "InnerPanel" && !Scr624Ctx.IsOurs(ch)) inner = ch; }
+            if (inner == null || inner.HeightSizePolicy != SizePolicy.CoverChildren) return;
+            float ih = Geom624.SizeY(inner), rh = Geom624.SizeY(rect), iw = Geom624.SizeX(inner), rw = Geom624.SizeX(rect);
+            if (ih < 1f || rh < 1f) { BkRetry(c.Mark); return; }
+            c.PutVA(inner, ih < rh - 8f ? VerticalAlignment.Center : VerticalAlignment.Top);
+            if (iw > 1f && rw > 1f && inner.WidthSizePolicy == SizePolicy.CoverChildren && c.Orig(inner, F624.ML) < 1f)
+                c.PutHA(inner, iw < rw - 8f ? HorizontalAlignment.Center : HorizontalAlignment.Left);
+        }
+
         private const float FadeSize = 24f;   // 299r4 (R3-36): gradient zaniku 24 j.
         private static Sprite _fadeDown, _fadeRight;
         private static bool _fadeTried;
@@ -1441,7 +1586,7 @@ namespace Armoury
         private static void OwnFade(Widget parent, string key, Sprite s, bool bottom)
         {
             string id = OurId + key;
-            for (int i = 0; i < parent.ChildCount; i++) { var ch = parent.GetChild(i); if (ch != null && ch.Id == id) return; }
+            for (int i = 0; i < parent.ChildCount; i++) { var ch = parent.GetChild(i); if (ch != null && ch.Id == id) { FadeWatch(parent, ch, bottom, true); return; } }
             var w = new Widget(parent.Context);
             w.Id = id;
             w.Sprite = s;
@@ -1460,6 +1605,7 @@ namespace Armoury
             }
             parent.AddChild(w);
             _bk.Own.Add(w);
+            FadeWatch(parent, w, bottom, true);
         }
 
         /// <summary>Okno projektow wsi: pusty krag biezacego projektu ukryty, gdy nic nie wybrano; napis wychodzacy za rame (Items Produced) zawijany
