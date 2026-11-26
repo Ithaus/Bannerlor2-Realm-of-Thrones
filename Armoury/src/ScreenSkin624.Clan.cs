@@ -244,14 +244,22 @@ namespace Armoury
         private static Widget _clanSkipName;
         private static readonly Func<Widget, bool> _clanLeatherSkip = ClanLeatherSkip;
 
-        /// <summary>299r1: LeatherPass gory rodu - kartusz z nazwa i zakladki (wlasne plyty) zostaja.</summary>
+        /// <summary>299r1: LeatherPass gory rodu - kartusz z nazwa i CALY pasek zakladek zostaja (recenzja: zakladka Court BK albo innego modu moze miec
+        /// inny pedzel niz Header.Tab.* - pomijany jest rodzic kazdej znalezionej zakladki, z wszystkimi dziecmi). Do tego kazdy przycisk, ktorego
+        /// pedzel gry ma w nazwie "Tab" (zakladka poza paskiem).</summary>
         private static bool ClanLeatherSkip(Widget w)
         {
             if (_clanSkipName != null && ReferenceEquals(w, _clanSkipName)) return true;
+            for (int i = 0; i < _clanTabsN; i++)
+            {
+                var t = _clanTabs[i];
+                if (t == null) continue;
+                if (ReferenceEquals(w, t) || ReferenceEquals(w, t.ParentWidget)) return true;
+            }
             var bw = w as ButtonWidget;
             if (bw == null) return false;
             string bn = Scr624Ctx.BaseName(bw.ReadOnlyBrush);
-            return bn != null && bn.StartsWith("Header.Tab.", StringComparison.Ordinal);
+            return bn != null && bn.IndexOf("Tab", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private static void ClanFinance(Scr624Ctx c, Widget fin)
@@ -487,36 +495,37 @@ namespace Armoury
                 // jest rysowana PO Finance - karta zachodzilaby na kolumne)
                 c.InsertBg(host, "card" + i, "sheet", -24f, -4f, ClanCardRight(c, host, d), 0f, 1f, 0);
                 c.InkPass(host, _clanInkExcept);
-                if (a.Style == StylB299.Style) ClanHeroPlate(c, host);   // 299r1: imie na mosieznej tabliczce, cechy blizej imienia
+                if (a.Style == StylB299.Style) ClanHeroPlate(c, host, i);   // 299r1: imie na mosieznej tabliczce, cechy blizej imienia
                 NoHaloOurs624(c, host);   // 624y-rod: liczby Skills (136 jak 186) i naglowki kart z czarna poswiata gry pod atramentem
             }
         }
 
-        /// <summary>299r1 (krytyka A1 E1, C1 E3): imie czlonka rodu (HeroNameParent: ScrollingTextWidget + pioro zmiany imienia) lezalo blado na
-        /// gornej ramie arkusza - teraz na mosieznej tabliczce band_title (sprite rodzica - ListPanel bez dodatkowych dzieci, uklad stosu nietkniety;
-        /// napis z marginesami 60/10 j., wiec tabliczka 56 j. jak w makiecie), atrament, renderer pisma odswiezony (ScrollingTextWidget). Pusty
-        /// odstep gry dla glownego bohatera (Widget MarginTop 90 - "wyrownanie" do 3 schowanych napisow) zmniejszony do 24 j.: cechy zaraz pod imieniem
-        /// (na zdjeciu ok. 180 px pustki nad Traits). Wartosci gry z zapisu.</summary>
-        private static void ClanHeroPlate(Scr624Ctx c, Widget host)
+        private const float ClanPlateH = 56f;      // 299r1: wysokosc tabliczki band_title (game_h manifestu)
+        private const float ClanPlateSide = 44f;   // 299r1: tabliczka wystaje poza imie (z piorem) rowno z obu stron - koncowki 3 wycinkow
+        private const float ClanPlateTop = 32f;    // 299r1: gora tabliczki od gory arkusza: rama zelaza ok. 16 j. + 16 j. odstepu (siatka 8 j.)
+        private const float ClanSheetTop = 4f;     // arkusz karty wystaje 4 j. nad gospodarza (InsertBg "card" mt -4)
+
+        /// <summary>299r1 (krytyka A1 E1, C1 E3; recenzja 299r1 pkt 1-2): imie czlonka rodu (Members: HeroNameParent = ScrollingTextWidget + pioro
+        /// zmiany imienia; Parties: TextWidget + ikona zmiany dowodcy) lezalo blado na gornej ramie arkusza. Teraz na mosieznej tabliczce band_title
+        /// jako NASZYM tle 3-wycinkowym (koncowki stale, srodek rozciagany - sprite wprost na ListPanel znieksztalcal koncowki): HeroNameParent i
+        /// kolumna to ListPanele, wiec tlo idzie do pierwszego zwyklego widzetu nad kolumna (Members: "Stats Vertical Container", Parties:
+        /// RightPanelContents) jako pierwsze dziecko (pod trescia), z marginesami z pomiaru imienia (+44 j. z obu stron rowno, wysokosc 56 j.).
+        /// Kolumna nizej (MarginTop), tak by gora tabliczki byla 32 j. pod gora arkusza (rama + 16 j.); MarginBottom imienia + pol nadmiaru
+        /// tabliczki (cechy/relacja nie wchodza pod nia). Napis atramentem (grawer na mosiadzu). Pusty odstep gry glownego bohatera (Widget MarginTop
+        /// 90) - 24 j. Wartosci gry z zapisu (Off/zmiana stylu).</summary>
+        private static void ClanHeroPlate(Scr624Ctx c, Widget host, int idx)
         {
             var hnp = c.FindById(host, "HeroNameParent");
-            var plate = c.A != null ? c.A.Get("band_title") : null;
-            if (hnp == null || plate == null) return;
-            c.PutSpr(hnp, plate);
-            c.PutCol(hnp, Color.White);
+            if (hnp == null) return;
             for (int i = 0; i < hnp.ChildCount; i++)
             {
-                var ch = hnp.GetChild(i);
+                var ch = hnp.GetChild(i) as BrushWidget;
                 if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
-                if (Scr624Ctx.IsType(ch.GetType(), "ScrollingTextWidget"))
-                {
-                    c.Put(ch, F624.ML, 60f); c.Put(ch, F624.MT, 10f); c.Put(ch, F624.MB, 10f);
-                    var bw = ch as BrushWidget;
-                    if (bw != null) { var b = c.Own(bw); if (b != null) { Scr624Ctx.Ink(b, Ink624.Text); PzStrip(b); } }
-                    if (bw != null && _clanNameTextsN < ClanMaxNameTexts) _clanNameTexts[_clanNameTextsN++] = bw;
-                    ClanBrushRefresh(bw);
-                }
-                else if (ch is ButtonWidget) c.Put(ch, F624.MR, 44f);   // pioro zmiany imienia wewnatrz tabliczki
+                if (!(ch is TextWidget) && !Scr624Ctx.IsType(ch.GetType(), "ScrollingTextWidget")) continue;
+                var b = c.Own(ch);
+                if (b != null) { Scr624Ctx.Ink(b, Ink624.Text); PzStrip(b); }
+                if (_clanNameTextsN < ClanMaxNameTexts) _clanNameTexts[_clanNameTextsN++] = ch;
+                ClanBrushRefresh(ch);
             }
             var col = hnp.ParentWidget;
             if (col == null) return;
@@ -526,6 +535,22 @@ namespace Armoury
                 if (w == null || w.GetType() != typeof(Widget) || w.ChildCount != 0 || Scr624Ctx.IsOurs(w)) continue;
                 if (Math.Abs(c.Orig(w, F624.MT) - 90f) < 0.5f) c.Put(w, F624.MT, 24f);
             }
+            var box = col.ParentWidget;
+            if (box == null || box is ListPanel || !c.IntroDone || !Geom624.Ok || !hnp.IsVisible) return;
+            float k = c.K;
+            float hx = Geom624.PosX(hnp), hy = Geom624.PosY(hnp), hw = Geom624.SizeX(hnp), hh = Geom624.SizeY(hnp);
+            float bx = Geom624.PosX(box), by = Geom624.PosY(box), bw = Geom624.SizeX(box), bh = Geom624.SizeY(box);
+            if (hw < 1f || hh < 1f || bw < 1f || bh < 1f) return;
+            float padV = Math.Max(4f, (float)Math.Ceiling((ClanPlateH - hh * k) * 0.5f));
+            // kolumna nizej: odleglosc gory imienia od gory gospodarza w ukladzie gry (bez naszego MarginTop) -> brakujace j. do ClanPlateTop
+            float mt0 = c.Orig(col, F624.MT);
+            float offBase = (hy - Geom624.PosY(host)) * k - (col.MarginTop - mt0);
+            float wantMt = mt0 + Math.Max(0f, (float)Math.Ceiling(ClanPlateTop - ClanSheetTop + padV - offBase));
+            if (Math.Abs(wantMt - col.MarginTop) > 1f) c.Put(col, F624.MT, wantMt);
+            c.Put(hnp, F624.MB, c.Orig(hnp, F624.MB) + padV);
+            float ml = (hx - bx) * k - ClanPlateSide, mr = (bx + bw - hx - hw) * k - ClanPlateSide;
+            float mt = (hy - by) * k - padV, mb = (by + bh - hy - hh) * k - padV;
+            c.InsertBg(box, "hero_plate" + idx, "band_title", ml, mt, mr, mb, 1f, Math.Max(0, box.GetChildIndex(col)));   // tuz przed kolumna: nad arkuszem karty (Parties: box = gospodarz karty), pod imieniem
         }
 
         /// <summary>Karta szczegolow: panel z modelem 3D (Members, Parties Naval) - karta tylko pod kolumna danych (Id RightPanelContents albo widzet
@@ -722,7 +747,8 @@ namespace Armoury
             float l, r;
             if (close != null && ClanCloseBetweenBars(c, close, out l, out r))
             {
-                c.Put(close, F624.MB, c.Orig(close, F624.MB));
+                // 299r1: styl B - 16 j. nad krawedzia ekranu (na zdjeciu Done uciety dolem), inaczej miejsce gry
+                if (!CloseLowB(c, close)) c.Put(close, F624.MB, c.Orig(close, F624.MB));
                 c.Unwatch624(close);
                 if (!_clanCloseLogged)
                 {

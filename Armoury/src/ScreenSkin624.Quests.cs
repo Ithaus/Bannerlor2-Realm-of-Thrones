@@ -76,6 +76,9 @@ namespace Armoury
             if (close != null && Geom624.Ok && c.Ctx != null) closeH = Geom624.SizeY(close) * Inv(c);
             if (closeH < 1f || closeH > 200f) closeH = 60f;
             float need = (c.Line + 6f + closeH + 8f) - (listMB + right.MarginBottom);
+            // 299r1 (krytyka C1 E12): styl B - Done na srodku dolu ekranu pod arkuszami (miedzy paskami, 16 j. nad krawedzia), nie na ramie
+            // prawej karty - lista etapow nie musi konczyc sie nad nim
+            if (CloseLowB(c, close)) need = 0f;
             var sp = ChildOfType(right, "ScrollablePanel");
             if (sp != null) c.Put(sp, F624.MB, Math.Max(c.Orig(sp, F624.MB), need));
             c.Put(sb, F624.MB, Math.Max(c.Orig(sb, F624.MB), need));
@@ -171,7 +174,9 @@ namespace Armoury
                     var close = FindCloseButtons(c, root);
                     var top = close;
                     while (top != null && top.ParentWidget != null && !ReferenceEquals(top.ParentWidget, mark)) top = top.ParentWidget;
-                    if (top != null && ReferenceEquals(top.ParentWidget, mark) && Geom624.Ok)
+                    bool lowB = A.Style == StylB299.Style;   // 299r1: styl B - Done w miejscu gry (srodek ekranu), RoomQuests624/CloseLowB
+                    if (lowB && top != null) { c.Put(top, F624.ML, c.Orig(top, F624.ML)); c.Put(top, F624.MR, c.Orig(top, F624.MR)); }
+                    else if (top != null && ReferenceEquals(top.ParentWidget, mark) && Geom624.Ok)
                     {
                         // recenzja 624-quests: bez PositionXOffset wjazdu (VisualDefinition RightPanel, cel 0) - Done od razu w miejscu docelowym
                         float k = Inv(c), sw = Geom624.SizeX(mark) * k, x0 = (Geom624.PosX(right) - Geom624.PosX(mark)) * k - right.PositionXOffset, rw = Geom624.SizeX(right) * k;

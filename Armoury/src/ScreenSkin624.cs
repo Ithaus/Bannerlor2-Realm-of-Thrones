@@ -535,8 +535,42 @@ namespace Armoury
                 KdPlate(b, iron, iron, iron, iron, iron, null);
                 KdGreyDisabled(b);
                 c.LeatherPass(bw, null);   // napis jasny na zelazie (gdyby ekran dal atrament)
+                DoneSealB(c, bw, i);
             }
             _closeB.Clear();
+        }
+
+        internal const float CloseLiftB = 16f;   // 299r1: Done B min. 16 j. nad dolna krawedzia ekranu (gra: przycisk dotyka krawedzi, na zdjeciu uciety)
+        private const float DoneSealSize = 40f;  // pieczec woskowa przy glownej akcji (seal_round 48 j. w grafice, 96 px - ostra w 4K przy skali 2)
+
+        /// <summary>299r1 (recenzja pkt 5, makiety B): glowna akcja ma pieczec woskowa - seal_round jako NASZE dziecko przycisku Done (pod napisem,
+        /// nad plyta pedzla), 40 j., przy lewej krawedzi, w osi napisu (napis gry ma PositionYOffset 13 - sprite gry ma ozdobe u gory). Bez myszy.</summary>
+        private static void DoneSealB(Scr624Ctx c, ButtonWidget bw, int idx)
+        {
+            var seal = c.InsertBg(bw, "done_seal" + idx, "seal_round", 0f, 0f, 0f, 0f, 1f, 0);
+            if (seal == null) return;
+            if (seal.WidthSizePolicy != SizePolicy.Fixed) seal.WidthSizePolicy = SizePolicy.Fixed;
+            if (seal.HeightSizePolicy != SizePolicy.Fixed) seal.HeightSizePolicy = SizePolicy.Fixed;
+            if (seal.SuggestedWidth != DoneSealSize) seal.SuggestedWidth = DoneSealSize;
+            if (seal.SuggestedHeight != DoneSealSize) seal.SuggestedHeight = DoneSealSize;
+            if (seal.HorizontalAlignment != HorizontalAlignment.Left) seal.HorizontalAlignment = HorizontalAlignment.Left;
+            if (seal.VerticalAlignment != VerticalAlignment.Center) seal.VerticalAlignment = VerticalAlignment.Center;
+            if (seal.MarginLeft != 18f) seal.MarginLeft = 18f;
+            float py = 0f;
+            for (int i = 0; i < bw.ChildCount; i++) { var t = bw.GetChild(i) as TextWidget; if (t != null) { py = t.PositionYOffset; break; } }
+            if (seal.PositionYOffset != py) seal.PositionYOffset = py;
+        }
+
+        /// <summary>299r1 (recenzja pkt 5): styl B - przyciski zamkniecia lezace poziomo miedzy paskami (lewa nawigacja, prawy panel liczb) stoja
+        /// w miejscu gry (srodek dolu) CloseLiftB j. nad krawedzia ekranu. Bez stylu B / poza paskami - false (wywolujacy robi jak dotad).</summary>
+        internal static bool CloseLowB(Scr624Ctx c, Widget close)
+        {
+            if (close == null || !c.Skin || c.A == null || c.A.Style != StylB299.Style) return false;
+            float l, r;
+            if (!ClanCloseBetweenBars(c, close, out l, out r)) return false;
+            c.Put(close, F624.MB, c.Orig(close, F624.MB) + CloseLiftB);
+            c.Unwatch624(close);
+            return true;
         }
 
         // znaczniki drzewa ekranu: Id, typ widzetu albo pedzel gry (bez polegania na nazwach prywatnych pol ekranu)

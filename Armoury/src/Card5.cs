@@ -426,15 +426,15 @@ namespace Armoury
         {
             get
             {
-                if (_head) return 46f + (Card5.Lines(_label, 392f, 23f) - 1) * 28f;   // 299r1: naglowek 12 j. nad kreska (bylo 36)
+                if (_head) return 36f + (Card5.Lines(_label, 392f, 23f) - 1) * 28f;   // 299r1 recenzja: wyzsze wiersze przy stalej wysokosci karty = wiecej uciec w polowie liter (E27) - odstepy dopiero po pelnych wierszach/zanikaniu
                 int n = Math.Max(Card5.Lines(_label, 214f, 19f), Card5.Lines(_value, 154f, 19f));
-                return 40f + (n - 1) * 23f;   // 299r1: wiersz 40 j. - napis ok. 10 j. od kreski (bylo 29: 6 px)
+                return 29f + (n - 1) * 23f;
             }
         }
         /// <summary>623o: wiersz sekcji waskiej karty - etykieta 200 / wartosc 150 pismem 20 (31 na linie + 24 na kazda kolejna).</summary>
-        [DataSourceProperty] public float LineHeight { get { return 40f +   /* 299r1: bylo 31 */ (Math.Max(Card5.Lines(_label, 200f, 20f), Card5.Lines(_value, 146f, 20f)) - 1) * 24f; } }
+        [DataSourceProperty] public float LineHeight { get { return 31f + (Math.Max(Card5.Lines(_label, 200f, 20f), Card5.Lines(_value, 146f, 20f)) - 1) * 24f; } }
         /// <summary>623o: wiersz dziecka waskiej karty - etykieta 194 / wartosc 140 pismem 18.</summary>
-        [DataSourceProperty] public float ChildHeight { get { return 34f +   /* 299r1: bylo 27 */ (Math.Max(Card5.Lines(_label, 194f, 18f), Card5.Lines(_value, 136f, 18f)) - 1) * 22f; } }
+        [DataSourceProperty] public float ChildHeight { get { return 27f + (Math.Max(Card5.Lines(_label, 194f, 18f), Card5.Lines(_value, 136f, 18f)) - 1) * 22f; } }
 
         /// <summary>622e: skala wiersza liczb karty menu (ArmCampCard5.xml - mniejsza karta pod paskiem osady); 1 = szerokosci 619b. Inne prefaby jej nie wiaza.</summary>
         private float _scale = 1f;
@@ -504,7 +504,7 @@ namespace Armoury
         [DataSourceProperty] public string Title { get { return _title; } }
         [DataSourceProperty] public string Value { get { return _value; } }
         /// <summary>623o: naglowek sekcji waskiej karty - tytul 216 pismem 24, wartosc 146 pismem 20; rosnie z zawinietym tekstem.</summary>
-        [DataSourceProperty] public float HeadHeight { get { return Math.Max(46f, Math.Max(Card5.Lines(_title, 216f, 24f) * 30f, Card5.Lines(_value, 146f, 20f) * 24f) + 16f); } }   // 299r1: naglowek sekcji 12 j. nad kreska (bylo 38 / +8)
+        [DataSourceProperty] public float HeadHeight { get { return Math.Max(38f, Math.Max(Card5.Lines(_title, 216f, 24f) * 30f, Card5.Lines(_value, 146f, 20f) * 24f) + 8f); } }
         [DataSourceProperty] public bool IsGain { get { return _tone == Card5RowVM.Gain; } }
         [DataSourceProperty] public bool IsLoss { get { return _tone == Card5RowVM.Loss; } }
         [DataSourceProperty] public bool IsPlain { get { return _tone != Card5RowVM.Gain && _tone != Card5RowVM.Loss; } }

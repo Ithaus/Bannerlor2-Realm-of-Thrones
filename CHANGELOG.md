@@ -1,5 +1,13 @@
 # DZIENNIK ZMIAN
 
+### 299r1-ekrany (dopracowanie po recenzji)
+- **Rod - tabliczka imienia:** band_title jako nasze tlo 3-wycinkowe (koncowki stale; sprite wprost na ListPanel znieksztalcal koncowki) w zwyklym widzecie nad kolumna, z pomiaru imienia: +44 j. rowno z obu stron, 56 j. wysokosci; kolumna nizej - gora tabliczki 32 j. pod gora arkusza (rama 16 + 16). Objety tez panel Parties (TextWidget). Napis bez marginesow 60/10.
+- **Rod - LeatherPass:** pomija caly pasek zakladek (rodzic kazdej zakladki) i przyciski z "Tab" w pedzlu - Court BK nie dostanie jasnego napisu na jasnej plycie.
+- **Krolestwo - KdActionsInset:** lista przewijana skracana tylko, gdy nad blokiem akcji lezy takze w poziomie.
+- **Done B:** pieczec woskowa seal_round 40 j. przy glownej akcji; Rod i Zadania - Done w miejscu gry (srodek dolu, miedzy paskami) 16 j. nad krawedzia ekranu; Zadania w stylu B juz nie na ramie prawej karty.
+- **Karty:** cofniete wyzsze wiersze (29/31/27/36/38 jak przed 299r1) - przy stalej wysokosci karty dawaly wiecej uciec w polowie liter (E27); kolory zostaja.
+- **Status:** DO SPRAWDZENIA (build Release 0 bledow; gry nie uruchamialem, nic nie wgrane).
+
 ### 299r1-ekrany
 - **Krolestwo:** bloki akcji przy dolnej krawedzi paneli zakladek (Fiefs: opis propozycji + Propose + koszt 508; Armies: Disband/Manage; Diplomacy: Make Peace i koszt; Clans; Policies; BK) podniesione nad rame arkusza B (dol bloku 34 j. nad dolem panelu; MarginBottom z zapisem). Przewijana siatka o stalej wysokosci nad takim blokiem (Armies: portrety partii pod "Force this army...") nizsza o zachodzenie + 16 j. (nie nizej niz polowa gry). Obraz osady w Fiefs dalej dopasowuje KdFiefsFit (podpisy wsi nad propozycja).
 - **Komunikat UIExtenderEx:** czerwone "Failed to apply extension to DiplomacyPanel..." (latka XML innego modu celuje w nieistniejacy wezel) - prefiks Harmony na MessageUtils.DisplayUserError kazdej kopii UIExtenderEx: TYLKO ten komunikat idzie do naszego logu (3 pierwsze), inne bledy UIExtenderEx bez zmian.

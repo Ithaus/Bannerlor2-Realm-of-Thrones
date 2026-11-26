@@ -108,7 +108,7 @@ namespace Armoury
             _kdIns.Clear();
             var all = c.All(p);
             for (int i = 0; i < all.Count; i++) _kdIns.Add(all[i]);
-            float blockTop = float.MaxValue;
+            float blockTop = float.MaxValue, blockL = float.MaxValue, blockR = float.MinValue;
             for (int i = 1; i < _kdIns.Count; i++)
             {
                 var w = _kdIns[i];
@@ -121,7 +121,12 @@ namespace Armoury
                 float want = Math.Max(mb0, KdInset + w.PositionYOffset);
                 c.Put(w, F624.MB, want);
                 float h = Geom624.SizeY(w);
-                if (h >= 1f) blockTop = Math.Min(blockTop, pb - (want - w.PositionYOffset) / k - h);   // px; gora bloku po podniesieniu
+                if (h >= 1f)
+                {
+                    blockTop = Math.Min(blockTop, pb - (want - w.PositionYOffset) / k - h);   // px; gora bloku po podniesieniu
+                    float bx = Geom624.PosX(w), bw = Geom624.SizeX(w);
+                    if (bw >= 1f) { blockL = Math.Min(blockL, bx); blockR = Math.Max(blockR, bx + bw); }
+                }
                 if (want > mb0 && _kdInsLogged.Add(id))
                     Log.Info(P + "krolestwo: " + id + " - blok akcji " + (want - mb0).ToString("0") + " j. wyzej, nad rama arkusza (299r1).");
             }
@@ -133,6 +138,9 @@ namespace Armoury
                     if (!sp.IsVisible || sp.HeightSizePolicy != SizePolicy.Fixed || !Scr624Ctx.IsType(sp.GetType(), "ScrollablePanel")) continue;
                     float sh = Geom624.SizeY(sp);
                     if (sh < 1f) continue;
+                    // recenzja 299r1: tylko lista, ktora nad blokiem akcji lezy takze w POZIOMIE (panel BK/Diplomacy obok bloku - bez zmian)
+                    float sx = Geom624.PosX(sp), sw = Geom624.SizeX(sp);
+                    if (blockR <= blockL || sw < 1f || sx >= blockR - 1f || sx + sw <= blockL + 1f) continue;
                     float h0 = c.Orig(sp, F624.SH);
                     float over = (Geom624.PosY(sp) + sh - blockTop) * k + 16f;   // j.; dodatnie - siatka siega bloku akcji
                     float want = (float)Math.Floor(Math.Max(h0 * 0.5f, Math.Min(h0, sp.SuggestedHeight - over)));
