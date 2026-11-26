@@ -55393,3 +55393,12 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **gora623p-spotkanie:** CrashScribe krotko wstrzymany (CsHoldShort299/CsFreeShort299) od zobaczenia nakladki spotkania do konca pary -off, najwyzej 20 s; wstrzymanie widokow 299 nietkniete.
 - **Misje widokow (arena, karczma):** EndMission ponownie co 10 s (najwyzej 3 razy), gdy misja nie wyszla; limit misji widoku 80 s (bylo 110 s).
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+## 299r4-misja (R3-24..R3-28)
+
+- **R3-24 przyczyna:** skorka misji nie nakladala sie wcale - dziecko UIContext.Root to wezel filmu GauntletMovie, a korzen prefabu (ScoreboardScreenWidget, OrderOfBattleScreenWidget, CombatUI RBM, PlayerArmorStatus RBM, killfeed) jest poziom nizej; Discover szukal o poziom za wysoko. Teraz klasyfikuje kazdy korzen prefabu (raz na korzen), znacznik = korzen prefabu. Logi: 'film znaleziony (warstwa, korzen)', 'styl B nalozony: n elementow', diagnoza warstw po 8 s, gdy brak CombatUI i SPScoreboard. Prefiks logu 'Misja B (299r4)'.
+- **R3-28 panel rozkazow (nowy widok, film OrderBar):** kafle rozkazow - skora w ramie zelaza 2 j. (order_tile), wybrany/aktywny - mosiezna obwodka bez pomaranczowej barwy (order_tile_sel w warstwie Highlight, Hue/Saturation 0), ikony i podpisy w kosci, klawisze F1..F9 i numer formacji na mosieznej plakietce (obrazek klawisza razy mosiadz), karta formacji jak szyk: pergamin B w ramie zelaza (troop_card / _sel / _off), liczby atramentem, ikony sepia, podswietlenie wyboru mosiezne.
+- **R3-27 paski RBM nad glowami:** log 1. ticku latki z liczba paskow i rodzajem sceny, log nalozenia obrazkow z liczba paskow, log braku warstwy AgentStatusLayer; promien widocznosci z flagami pociskow (CommonCollisionExcludeFlagsForMissile) zamiast flag kamery - drzewa zaslaniaja paski.
+- **R3-25/R3-26:** bez zmian w wygladzie (kod r3 byl gotowy, ale nie dzialal przez R3-24) - teraz karty szyku, ukrycie Posture/Stamina w Deployment, tablica, kartusz Victory i herby stron wchodza z naprawionym wpieciem.
+- **Grafika:** tools/stylB/misja/misja.py +5 obrazkow (order_tile, order_tile_sel, troop_card, troop_card_sel, troop_card_off); pozostale pliki Misja299 bez zmian bajtow.
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.

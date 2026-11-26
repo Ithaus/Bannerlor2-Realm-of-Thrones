@@ -284,6 +284,46 @@
    "game_h": 25,
    "desc": "koryto suwaka udzialu klasy 200x25 j."
   },
+  "order_tile": {
+   "file": "order_tile.png",
+   "w": 150,
+   "h": 150,
+   "game_w": 75,
+   "game_h": 75,
+   "desc": "299r4: kafel rozkazu 75x75 j.: skora w ramie zelaza 2 j."
+  },
+  "order_tile_sel": {
+   "file": "order_tile_sel.png",
+   "w": 150,
+   "h": 150,
+   "game_w": 75,
+   "game_h": 75,
+   "desc": "299r4: warstwa wyboru kafla rozkazu: mosiezna obwodka"
+  },
+  "troop_card": {
+   "file": "troop_card.png",
+   "w": 262,
+   "h": 446,
+   "game_w": 131,
+   "game_h": 223,
+   "desc": "299r4: karta formacji panelu rozkazow 131x223 j.: pergamin B"
+  },
+  "troop_card_sel": {
+   "file": "troop_card_sel.png",
+   "w": 262,
+   "h": 446,
+   "game_w": 131,
+   "game_h": 223,
+   "desc": "299r4: karta formacji panelu rozkazow wybrana"
+  },
+  "troop_card_off": {
+   "file": "troop_card_off.png",
+   "w": 262,
+   "h": 446,
+   "game_w": 131,
+   "game_h": 223,
+   "desc": "299r4: karta formacji panelu rozkazow bez wojska: skora"
+  },
   "unit_empty9": {
    "file": "unit_empty9.png",
    "w": 4,

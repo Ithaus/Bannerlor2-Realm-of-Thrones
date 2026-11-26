@@ -78,6 +78,11 @@ namespace Armoury
             catch (Exception e) { Log.Error("Skin299Mission.RbmEnsure", e); }
         }
 
+        // 299r4 R3-27: logi nalozenia (raz na misje) - postfix na 1. ticku z liczba paskow, obrazki paskow z liczba, brak warstwy RBM
+        private static bool _rbmLogged, _rbmMissLogged, _rbmApplyLogged;
+
+        private static void RbmMissionStart() { _rbmLogged = false; _rbmMissLogged = false; _rbmApplyLogged = false; }
+
         private static void RbmPostfix(object __instance)
         {
             if (!UnitOn || _dead) return;
@@ -110,6 +115,11 @@ namespace Armoury
             if (_lastUnitVm == null || !ReferenceEquals(_lastUnitVm.Target, inst)) { _lastUnitVm = new WeakReference(inst); _colored.Clear(); _los.Clear(); }
             var cam = _fCam != null ? _fCam.GetValue(inst) as Camera : null;
             bool civil = Civil(mis);
+            if (!_rbmApplyLogged)
+            {
+                _rbmApplyLogged = true;
+                Log.Info(P + "paski RBM nad glowami: 1. tick latki - " + map.Count + " paskow, scena " + (civil ? "cywilna (paski ukryte)" : "bitwy (ukrywanie za przeszkoda)") + ".");
+            }
             var scene = mis.Scene;
             // r3b (recenzja p. 6): czas misji zamiast Environment.TickCount (licznik ujemny po 24,8 doby pracy komputera)
             float now = mis.CurrentTime;
@@ -138,7 +148,9 @@ namespace Armoury
             if (_los.Count > 2048) _los.Clear();
         }
 
-        /// <summary>Linia widzenia kamera -&gt; glowa (jezdziec wyzej): brak trafienia albo trafienie dalej niz 0,6 m przed glowa = widoczny.</summary>
+        /// <summary>Linia widzenia kamera -&gt; glowa (jezdziec wyzej): brak trafienia albo trafienie dalej niz 0,6 m przed glowa = widoczny.
+        /// 299r4 R3-27: flagi pociskow zamiast flag kamery - flagi kamery pomijaja cialo z DontCollideWithCamera (pnie i korony drzew, przez ktore
+        /// kamera przechodzi), wiec paski bylo widac przez drzewa; pocisk w drzewo trafia.</summary>
         private static bool Sight(Scene scene, Vec3 src, Agent a)
         {
             if (!a.IsActive()) return true;
@@ -147,7 +159,7 @@ namespace Armoury
             float dist = src.Distance(tgt);
             if (dist < 2f) return true;
             float cd;
-            bool hit = scene.RayCastForClosestEntityOrTerrain(src, tgt, out cd, 0.01f, BodyFlags.CameraCollisionRayCastExludeFlags);
+            bool hit = scene.RayCastForClosestEntityOrTerrain(src, tgt, out cd, 0.01f, BodyFlags.CommonCollisionExcludeFlagsForMissile);
             return !hit || cd >= dist - 0.6f;
         }
 
@@ -174,7 +186,11 @@ namespace Armoury
             if (!UnitOn) return;
             var l = Skin299New.FindLayer(ScreenManager.TopScreen, "AgentStatusLayer");
             var root = l != null && l.UIContext != null ? l.UIContext.Root : null;
-            if (root == null) return;
+            if (root == null)
+            {
+                if (!_rbmMissLogged && _missionAge > 3f) { _rbmMissLogged = true; Log.Info(P + "paski RBM: brak warstwy AgentStatusLayer na ekranie misji - obrazki paskow jak w RBM."); }
+                return;
+            }
             Sprite e9 = Spr("unit_empty9"), f9 = Spr("unit_fill9");
             if (e9 == null || f9 == null) return;
             if (_unitBars.Count > 600)
@@ -184,6 +200,7 @@ namespace Armoury
                 foreach (var g in gone) _unitBars.Remove(g);
             }
             Walk(root, _scan, 8000);
+            int added = 0;
             for (int i = 0; i < _scan.Count; i++)
             {
                 var w = _scan[i] as BrushWidget;
@@ -196,6 +213,12 @@ namespace Armoury
                 if (le != null) Scr624Ctx.LayerSprite(b, "EmptyFill", e9);
                 if (ld != null) Scr624Ctx.LayerSprite(b, "DefaultFill", f9);
                 if (lc != null) Scr624Ctx.LayerSprite(b, "ChangeFill", f9);
+                added++;
+            }
+            if (added > 0 && !_rbmLogged)
+            {
+                _rbmLogged = true;
+                Log.Info(P + "paski RBM nad glowami: styl B nalozony na " + added + " paskach (rama zelaza 1 j., wypelnienie matowe).");
             }
         }
 
