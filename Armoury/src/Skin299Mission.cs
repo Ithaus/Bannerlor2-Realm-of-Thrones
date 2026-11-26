@@ -34,7 +34,7 @@ namespace Armoury
     /// </summary>
     internal static partial class Skin299Mission
     {
-        internal const string P = "Misja B (299r3): ";
+        internal const string P = "Misja B (299r4): ";
         internal const string OurId = "ArmScr624_m299_";
 
         internal static readonly Color Bone = Color.ConvertStringToColor("#EAD6A2FF");
@@ -104,7 +104,7 @@ namespace Armoury
                     if (_inMission) { _inMission = false; DropAll("koniec misji"); ReleaseArt(); }
                     return;
                 }
-                if (!_inMission) { _inMission = true; _missionAge = 0f; _acc = 1f; }
+                if (!_inMission) { _inMission = true; _missionAge = 0f; _acc = 1f; RbmMissionStart(); }
                 _missionAge += dt;
                 _acc += dt;
                 bool sweep = _acc >= 0.2f;
@@ -193,7 +193,8 @@ namespace Armoury
         private static readonly View _feed = new View("lista zabitych");
         private static readonly View _board = new View("tablica wynikow");
         private static readonly View _deploy = new View("szyk");
-        private static readonly View[] _views = { _hud, _armor, _feed, _board, _deploy };
+        private static readonly View _order = new View("panel rozkazow");
+        private static readonly View[] _views = { _hud, _armor, _feed, _board, _deploy, _order };
 
         private static void DropAll(string why)
         {
@@ -203,18 +204,35 @@ namespace Armoury
                 try { v.R.Restore(why); } catch (Exception e) { Log.Error("Skin299Mission.Drop " + v.Name, e); }
                 v.Mark = null; v.Layer = null; v.Logged = false;
             }
-            ForgetHud(); ForgetBoard(); ForgetDeploy();
+            ForgetHud(); ForgetBoard(); ForgetDeploy(); ForgetOrder();
+            _kind.Clear(); _noneUntil.Clear();
             try { RbmOff(why); } catch (Exception e) { Log.Error("Skin299Mission.RbmOff", e); }
         }
 
         private static readonly List<Widget> _scan = new List<Widget>();
 
-        /// <summary>Przeglad warstw ekranu misji (co 0,2 s): kazdy korzen filmu klasyfikowany po typach/pedzlach widzetow (bez nazw warstw - RBM uzywa
-        /// "GauntletLayer"). Widok, ktorego film zniknal - zapisy z powrotem.</summary>
+        // 299r4 R3-24: rodzaje korzeni prefabow (klasyfikacja raz na korzen - zestaw dzieci filmu staly)
+        private const int KNone = 0, KHud = 1, KArmor = 2, KFeed = 3, KBoard = 4, KDeploy = 5, KOrder = 6, KCount = 7;
+        private static readonly Dictionary<Widget, int> _kind = new Dictionary<Widget, int>();
+        // r4b (recenzja: KNone zapamietane na cala misje): korzen bez rozpoznanego widoku sprawdzany ponownie co 2 s (listy panelu rozkazow
+        // i innych filmow wypelniaja sie po utworzeniu filmu); tu czas misji, po ktorym wolno znow klasyfikowac
+        private static readonly Dictionary<Widget, float> _noneUntil = new Dictionary<Widget, float>();
+        private const float NoneRecheck = 2f;
+        private static readonly Widget[] _found = new Widget[KCount];
+        private static readonly GauntletLayer[] _foundLayer = new GauntletLayer[KCount];
+        private static readonly List<Widget> _cls = new List<Widget>();
+        private static bool _diagLogged;
+
+        /// <summary>Przeglad warstw ekranu misji (co 0,2 s). 299r4 R3-24 (przyczyna "skorka misji w ogole nie dziala"): dziecko UIContext.Root to
+        /// WEZEL FILMU GauntletMovie (_movieRootNode, zwykly Widget), a korzen PREFABU (ScoreboardScreenWidget, OrderOfBattleScreenWidget, Widget
+        /// CombatUI z paskami FillBar RBM, Widget PlayerArmorStatus z ikonami, Widget z SingleplayerGeneralKillFeedWidget) jest jego dzieckiem -
+        /// r3 sprawdzal poziom wyzej i nie znajdowal niczego. Teraz klasyfikowany jest kazdy korzen prefabu (i dla pewnosci sam wezel filmu);
+        /// znacznik widoku = korzen prefabu (jak zakladaja HudFrame/ArmorFrame/FeedFrame/BoardFrame/DeploySweep/OrderFrame). Bez nazw warstw
+        /// (RBM uzywa "GauntletLayer"). Widok, ktorego film zniknal - zapisy z powrotem.</summary>
         private static void Discover(ScreenBase top)
         {
-            Widget hud = null, armor = null, feed = null, board = null, deploy = null;
-            GauntletLayer lh = null, la = null, lf = null, lb = null, ld = null;
+            for (int i = 0; i < KCount; i++) { _found[i] = null; _foundLayer[i] = null; }
+            if (_kind.Count > 256) { _kind.Clear(); _noneUntil.Clear(); }
             var ls = top != null ? top.Layers : null;
             if (ls != null)
                 for (int i = 0; i < ls.Count; i++)
@@ -226,26 +244,82 @@ namespace Armoury
                     {
                         var mv = root.GetChild(k);
                         if (mv == null || Scr624Ctx.IsOurs(mv)) continue;
-                        if (Scr624Ctx.IsType(mv.GetType(), "ScoreboardScreenWidget")) { board = mv; lb = g; continue; }
-                        if (Scr624Ctx.IsType(mv.GetType(), "OrderOfBattleScreenWidget")) { deploy = mv; ld = g; continue; }
-                        // filmy bez wlasnego typu korzenia: pierwsze dwa poziomy
+                        Found(mv, g);
                         for (int j = 0; j < mv.ChildCount; j++)
                         {
-                            var c = mv.GetChild(j);
-                            if (c == null) continue;
-                            var tn = c.GetType();
-                            if (feed == null && Scr624Ctx.IsType(tn, "SingleplayerGeneralKillFeedWidget")) { feed = mv; lf = g; break; }
-                            if (hud == null && Scr624Ctx.IsType(tn, "FillBar") && BrushName(c) == "PlayerPostureBarBrush") { hud = mv; lh = g; break; }
-                            if (armor == null && c.Sprite != null && c.Sprite.Name != null && c.Sprite.Name.EndsWith("equipment_type_head_armor", StringComparison.Ordinal)
-                                && mv.ChildCount <= 8) { armor = mv; la = g; break; }
+                            var pr = mv.GetChild(j);
+                            if (pr != null && !Scr624Ctx.IsOurs(pr)) Found(pr, g);
                         }
                     }
                 }
-            Bind(_hud, hud, lh);
-            Bind(_armor, armor, la);
-            Bind(_feed, feed, lf);
-            Bind(_board, board, lb);
-            Bind(_deploy, deploy, ld);
+            Bind(_hud, _found[KHud], _foundLayer[KHud]);
+            Bind(_armor, _found[KArmor], _foundLayer[KArmor]);
+            Bind(_feed, _found[KFeed], _foundLayer[KFeed]);
+            Bind(_board, _found[KBoard], _foundLayer[KBoard]);
+            Bind(_deploy, _found[KDeploy], _foundLayer[KDeploy]);
+            Bind(_order, _found[KOrder], _foundLayer[KOrder]);
+            // diagnoza raz na sesje: po 8 s bitwy bez HUD RBM i bez tablicy - lista warstw i korzeni prefabow do logu
+            if (!_diagLogged && _missionAge > 8f && _found[KHud] == null && _found[KBoard] == null && ls != null)
+            {
+                _diagLogged = true;
+                var sb = new StringBuilder();
+                for (int i = 0; i < ls.Count && sb.Length < 1500; i++)
+                {
+                    var g = ls[i] as GauntletLayer;
+                    var root = g != null && g.UIContext != null ? g.UIContext.Root : null;
+                    if (root == null) continue;
+                    sb.Append(" [").Append(g.Name).Append(':');
+                    for (int k = 0; k < root.ChildCount; k++)
+                    {
+                        var mv = root.GetChild(k);
+                        if (mv == null) continue;
+                        for (int j = 0; j < mv.ChildCount && j < 3; j++) { var pr = mv.GetChild(j); if (pr != null) sb.Append(' ').Append(pr.GetType().Name).Append('/').Append(pr.ChildCount); }
+                    }
+                    sb.Append(']');
+                }
+                Log.Info(P + "8 s bitwy bez filmu CombatUI RBM i SPScoreboard - warstwy:" + sb);
+            }
+        }
+
+        private static void Found(Widget w, GauntletLayer g)
+        {
+            int k;
+            float until;
+            if (!_kind.TryGetValue(w, out k) || (k == KNone && _noneUntil.TryGetValue(w, out until) && _missionAge >= until))
+            {
+                k = Classify(w);
+                _kind[w] = k;
+                if (k == KNone) _noneUntil[w] = _missionAge + NoneRecheck; else _noneUntil.Remove(w);
+            }
+            if (k != KNone && _found[k] == null) { _found[k] = w; _foundLayer[k] = g; }
+        }
+
+        private static int Classify(Widget w)
+        {
+            var t = w.GetType();
+            if (Scr624Ctx.IsType(t, "ScoreboardScreenWidget")) return KBoard;
+            if (Scr624Ctx.IsType(t, "OrderOfBattleScreenWidget")) return KDeploy;
+            for (int j = 0; j < w.ChildCount; j++)
+            {
+                var c = w.GetChild(j);
+                if (c == null) continue;
+                var tn = c.GetType();
+                if (Scr624Ctx.IsType(tn, "ScoreboardScreenWidget") || Scr624Ctx.IsType(tn, "OrderOfBattleScreenWidget")) return KNone;   // wezel filmu - korzen prefabu nizej
+                if (Scr624Ctx.IsType(tn, "SingleplayerGeneralKillFeedWidget")) return KFeed;
+                if (Scr624Ctx.IsType(tn, "FillBar") && BrushName(c) == "PlayerPostureBarBrush") return KHud;
+                if (w.ChildCount <= 8 && c.Sprite != null && c.Sprite.Name != null && c.Sprite.Name.EndsWith("equipment_type_head_armor", StringComparison.Ordinal)) return KArmor;
+            }
+            // panel rozkazow (film OrderBar): karta formacji albo kafel rozkazu w glebi (najwyzej 400 widzetow); wezel filmu (jedno dziecko -
+            // korzen prefabu) pomijany, zeby znacznikiem byl korzen prefabu
+            if (w.ChildCount == 1 && w.GetChild(0) != null && w.GetChild(0).ChildCount > 0 && w.ParentWidget != null && w.ParentWidget.ParentWidget == null) return KNone;
+            Walk(w, _cls, 400);
+            for (int i = 1; i < _cls.Count; i++)
+            {
+                var tn = _cls[i].GetType();
+                if (Scr624Ctx.IsType(tn, "OrderOfBattleScreenWidget") || Scr624Ctx.IsType(tn, "ScoreboardScreenWidget")) return KNone;
+                if (Scr624Ctx.IsType(tn, "OrderTroopItemBrushWidget") || Scr624Ctx.IsType(tn, "OrderItemButtonWidget")) return KOrder;
+            }
+            return KNone;
         }
 
         private static void Bind(View v, Widget mark, GauntletLayer layer)
@@ -257,7 +331,9 @@ namespace Armoury
                 if (ReferenceEquals(v, _hud)) ForgetHud();
                 if (ReferenceEquals(v, _board)) ForgetBoard();
                 if (ReferenceEquals(v, _deploy)) ForgetDeploy();
+                if (ReferenceEquals(v, _order)) ForgetOrder();
                 v.Mark = mark; v.Layer = layer; v.Logged = false;
+                if (mark != null) Log.Info(P + v.Name + ": film znaleziony (warstwa " + (layer != null ? layer.Name : "?") + ", korzen " + mark.GetType().Name + ").");
                 v.R.Root = layer != null && layer.UIContext != null ? layer.UIContext.Root : null;
             }
         }
@@ -270,6 +346,7 @@ namespace Armoury
         private static readonly Action<View> _aFeed = FeedFrame;
         private static readonly Action<View> _aBoard = v => BoardFrame(v, _fSweep);
         private static readonly Action<View> _aDeploy = DeploySweep;
+        private static readonly Action<View> _aOrder = v => OrderFrame(v, _fSweep);
 
         private static void FrameAll(float dt, bool sweep)
         {
@@ -280,6 +357,7 @@ namespace Armoury
             Run(_feed, _aFeed);
             Run(_board, _aBoard);
             if (sweep && (++_sweepNo & 1) == 0) Run(_deploy, _aDeploy);
+            if (sweep) Run(_order, _aOrder);
             if (sweep) RbmBarsSweep();
         }
 
@@ -293,7 +371,7 @@ namespace Armoury
             if (!v.Logged && v.R.Changes > before)
             {
                 v.Logged = true;
-                Log.Info(P + v.Name + ": styl B nalozony - zapisy " + v.R.Count + ".");
+                Log.Info(P + v.Name + ": styl B nalozony: " + v.R.Count + " elementow (zapisy, nasze widzety i klony pedzli).");
             }
         }
 

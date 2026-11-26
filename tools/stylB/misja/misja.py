@@ -262,6 +262,75 @@ def slider_bed(w=400, h=50):
     return bar_frame(w, h, 4, 1, 421)
 
 
+def order_tile(w=150, h=150):
+    """299r4 R3-28: kafel rozkazu (Order.Item.Background.Square x 0,75 = ok. 75 j.): ciemna skora w ramie zelaza 2 j. z mosiezna listwa."""
+    return rivets4(framed(leather(w, h, 431, '#33201a'), 4, 432, 1), 7, 6, 'iron4')
+
+
+def order_tile_sel(w=150, h=150):
+    """299r4 R3-28: warstwa Highlight kafla (wybrany / aktywny rozkaz): przezroczysty srodek, mosiezna obwodka 2 j. tuz w ramie + poswiata."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    d = np.minimum(np.minimum(yy, h - 1 - yy), np.minimum(xx, w - 1 - xx))
+    img = np.zeros((h, w, 4), np.float32)
+    band = C.band01(d, 3, 7)
+    glow = np.exp(-np.clip(d - 7, 0, None) / 7.0) * (d > 7) * 0.45
+    col = C.hexc('#d9b464') / 255
+    hi = C.hexc('#f6e3a8') / 255
+    t = np.clip((d - 3) / 4.0, 0, 1)[..., None]
+    img[..., :3] = col * (1 - t) + hi * t
+    img[..., 3] = np.clip(band + glow, 0, 1)
+    gl = C.hexc('#f0d78a') / 255
+    m = (glow > 0) & (band < 0.5)
+    img[m, :3] = gl
+    return img
+
+
+def troop_card(kind, w=262, h=446):
+    """299r4 R3-28: karta formacji panelu rozkazow 131x223 j. - jak karty szyku: pergamin B w ramie zelaza 3 j. (z wojskiem), wybrana -
+    mosiezna poswiata, wylaczona - ciemna skora. r4b (recenzja: wybrana prawie jak zwykla): 'parch_sel'/'empty_sel' - ciemna wpuszczona
+    krawedz pod rama, gruba mosiezna obwodka 3,5 j. (7 px) tuz w ramie i poswiata do srodka."""
+    if not kind.endswith('_sel'):
+        return card(kind, w, h)
+    img = card('parch' if kind == 'parch_sel' else 'empty', w, h)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    d = np.minimum(np.minimum(yy, h - 1 - yy), np.minimum(xx, w - 1 - xx))
+    # ciemna krawedz (zelazo ramy + 2 px cienia) - odcina mosiadz od ramy
+    dark = C.band01(d, 6, 7) * 0.65
+    img[..., :3] *= (1 - dark)[..., None]
+    band = C.band01(d, 8, 14)
+    col = C.hexc('#c9a24e') / 255
+    hi = C.hexc('#f6e3a8') / 255
+    t = (0.5 + 0.5 * np.cos((d - 11) / 3.0 * np.pi))[..., None]   # grzbiet listwy jasniejszy
+    t = np.clip(t, 0, 1)
+    bc = col * (1 - t) + hi * t
+    img[..., :3] = img[..., :3] * (1 - band[..., None]) + bc * band[..., None]
+    # cienka ciemna linia za listwa i poswiata do srodka
+    img[..., :3] *= (1 - C.band01(d, 15, 15) * 0.45)[..., None]
+    img = C.inner_glow(img, d, 16, '#f0d78a', 0.42 if kind == 'parch_sel' else 0.30, 14.0)
+    img = rivets4(img, 11, 9, 'brass')
+    img[..., 3] = 1.0
+    return img
+
+
+def card_hl(w=274, h=458):
+    """299r4b R3-28 (recenzja: rama podswietlenia rozjechana): Order.Card.Highlight - karta 131x223 j. + ExtendLeft/Right/Top/Bottom 3 j.
+    = 137x229 j.; obrazek w proporcjach karty (nie kwadrat order_tile_sel rozciagniety): mosiezna obwodka 3 j. wokol karty i slaba poswiata
+    na ramie, srodek przezroczysty."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    d = np.minimum(np.minimum(yy, h - 1 - yy), np.minimum(xx, w - 1 - xx))
+    img = np.zeros((h, w, 4), np.float32)
+    band = C.band01(d, 1, 6)
+    glow = np.exp(-np.clip(d - 6, 0, None) / 6.0) * (d > 6) * 0.40
+    col = C.hexc('#c9a24e') / 255
+    hi = C.hexc('#f6e3a8') / 255
+    t = np.clip(0.5 + 0.5 * np.cos((d - 3.5) / 2.5 * np.pi), 0, 1)[..., None]
+    img[..., :3] = col * (1 - t) + hi * t
+    m = (glow > 0) & (band < 0.5)
+    img[m, :3] = C.hexc('#f0d78a') / 255
+    img[..., 3] = np.clip(band + glow, 0, 1)
+    return img
+
+
 def unit9(kind):
     """Paski RBM nad glowami: 4x4 texele, 9-slice 1 texel = rama zelaza 1 j. gry; 'empty' - ciemne wnetrze, 'fill' - biale wnetrze
     (kolor daje warstwa pedzla), brzeg prawie czarny (po zabarwieniu dalej ciemne zelazo)."""
@@ -317,6 +386,13 @@ def main():
         'pill': (pill('normal'), None, 'plakietka klasy formacji 100x40 j.'),
         'pill_h': (pill('hover'), None, 'plakietka klasy formacji najechana'),
         'slider_bed': (slider_bed(), None, 'koryto suwaka udzialu klasy 200x25 j.'),
+        'order_tile': (order_tile(), None, '299r4: kafel rozkazu 75x75 j.: skora w ramie zelaza 2 j.'),
+        'order_tile_sel': (order_tile_sel(), None, '299r4: warstwa wyboru kafla rozkazu: mosiezna obwodka'),
+        'troop_card': (troop_card('parch'), None, '299r4: karta formacji panelu rozkazow 131x223 j.: pergamin B'),
+        'troop_card_sel': (troop_card('parch_sel'), None, '299r4: karta formacji panelu rozkazow wybrana'),
+        'troop_card_off': (troop_card('empty'), None, '299r4: karta formacji panelu rozkazow bez wojska: skora'),
+        'troop_card_off_sel': (troop_card('empty_sel'), None, '299r4b: karta skora wybrana (okno przenoszenia wojska): mosiezna obwodka'),
+        'card_hl': (card_hl(), None, '299r4b: podswietlenie karty formacji 137x229 j.: mosiezna obwodka w proporcjach karty'),
     }
     nines = {
         'unit_empty9': (unit9('empty'), [1, 1, 1, 1], 'pasek RBM nad glowa: puste (9-slice 1 texel)'),

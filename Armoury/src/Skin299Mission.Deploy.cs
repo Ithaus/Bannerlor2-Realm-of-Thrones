@@ -167,6 +167,149 @@ namespace Armoury
 
         private static readonly Func<Widget, bool> IsItemPanel = x => Scr624Ctx.IsType(x.GetType(), "OrderOfBattleFormationItemListPanel");
 
+        // ------------------------------------------------------------ 299r4 R3-28: panel rozkazow (film OrderBar)
+
+        private static readonly List<Widget> _ow = new List<Widget>();
+        private static readonly Dictionary<Widget, int> _orderState = new Dictionary<Widget, int>();
+
+        private static void ForgetOrder() { _orderState.Clear(); }
+
+        private static readonly Func<Widget, bool> IsTroopCard = x => Scr624Ctx.IsType(x.GetType(), "OrderTroopItemBrushWidget") && BrushName(x) != null
+            && BrushName(x).StartsWith("Order.Card.Background", StringComparison.Ordinal);
+
+        /// <summary>Panel rozkazow: kafle rozkazow - ciemna skora w ramie zelaza 2 j. (Order.Item.Background.Square, warstwa Default), wybrany/aktywny -
+        /// mosiezna obwodka (warstwa Highlight bez przesuniecia barwy na pomarancz), ikony i podpisy w kosci #ead6a2, klawisze F1..F9 i numery
+        /// formacji na mosieznej plakietce (bialy obrazek klawisza razy mosiadz - litera zostaje ciemna). Karty formacji jak karty szyku: pergamin B
+        /// w ramie zelaza (z wojskiem), skora (bez wojska / wylaczona), wybrana - mosiezna poswiata, podswietlenie wyboru - mosiezna obwodka.</summary>
+        private static void OrderFrame(View v, bool sweep)
+        {
+            if (!sweep) return;
+            var r = v.R;
+            var root = v.Mark;
+            if (!root.IsVisible) return;
+            if (_orderState.Count > 2000) { _orderState.Clear(); r.Prune(); }
+            Walk(root, _ow, 4000);
+            for (int i = 0; i < _ow.Count; i++)
+            {
+                var w = _ow[i];
+                if (w == null) continue;
+                // klawisze (InputKeyVisualWidget - zwykly Widget z obrazkiem klawisza): mosiezna plakietka
+                if (Scr624Ctx.IsType(w.GetType(), "InputKeyVisualWidget")) { r.PutCol(w, Brass); continue; }
+                string sn = SpriteName(w);
+                if (sn != null && sn.EndsWith("Morale@2x", StringComparison.Ordinal))
+                {
+                    var cardM = Ancestor(w, IsTroopCard, 6);
+                    r.PutCol(w, cardM != null && CardParch(cardM) ? SepiaDark : Sepia);
+                    continue;
+                }
+                var bw = w as BrushWidget;
+                if (bw == null) continue;
+                string bn = BrushName(w);
+                if (bn == null) continue;
+                var card = bn.StartsWith("Order.Card.Background", StringComparison.Ordinal) ? w : Ancestor(w.ParentWidget, IsTroopCard, 6);
+                bool parch = card != null && CardParch(card);
+                int want = card == null ? 3 : (parch ? 1 : 2);
+                int state;
+                if (_orderState.TryGetValue(w, out state) && state == want && r.Mine(bw)) continue;
+                bool done = true;
+                switch (bn)
+                {
+                    case "Order.Item.Background.Square":
+                    {
+                        var b = r.OwnBrush(bw);
+                        if (b == null) break;
+                        Scr624Ctx.LayerSprite(b, "Default", Spr("order_tile"), true);
+                        Scr624Ctx.LayerSprite(b, "Highlight", Spr("order_tile_sel"), true);
+                        foreach (var st in b.Styles)
+                        {
+                            var hl = st != null ? st.GetLayer("Highlight") : null;
+                            if (hl == null) continue;
+                            hl.HueFactor = 0f; hl.SaturationFactor = 0f; hl.ValueFactor = 0f;   // bez pomaranczowej barwy gry
+                            if (st.Name == "PartiallyActive" && hl.AlphaFactor > 0.6f) hl.AlphaFactor = 0.6f;
+                        }
+                        Scr624Ctx.ZeroOffsets(b);
+                        break;
+                    }
+                    case "Order.Card.Background.Melee":
+                    case "Order.Card.Background.Ranged":
+                    {
+                        var b = r.OwnBrush(bw);
+                        if (b == null) break;
+                        Scr624Ctx.LayerSprite(b, "Default", Spr(parch ? "troop_card" : "troop_card_off"), true);
+                        Scr624Ctx.LayerSprite(b, "Selected", Spr(parch ? "troop_card_sel" : "troop_card_off"), true);
+                        Scr624Ctx.LayerSprite(b, "Disabled", Spr("troop_card_off"), true);
+                        Opaque(b);
+                        break;
+                    }
+                    case "Order.Card.Highlight.Melee":
+                    case "Order.Card.Highlight.Ranged":
+                    {
+                        var b = r.OwnBrush(bw);
+                        if (b == null) break;
+                        // r4b: obrazek w proporcjach karty (137x229 j. z Extend 3 j.) - kwadrat order_tile_sel rozciagniety dawal grubsza rame u gory i dolu
+                        Scr624Ctx.LayerSprite(b, "Default", Spr("card_hl") ?? Spr("order_tile_sel"), true);
+                        foreach (var st in b.Styles)
+                            foreach (var l in st.GetLayers()) if (l != null) { l.ColorFactor = 1f; l.AlphaFactor = 0.9f; l.Color = Color.White; }
+                        break;
+                    }
+                    case "Order.Transfer.Card.Background":
+                    {
+                        // r4b: karta okna przenoszenia wojska - ciemna skora (podpisy w kosci jak poza karta), wybrana - mosiezna obwodka
+                        var b = r.OwnBrush(bw);
+                        if (b == null) break;
+                        Scr624Ctx.LayerSprite(b, "Default", Spr("troop_card_off"), true);
+                        Scr624Ctx.LayerSprite(b, "Selected", Spr("troop_card_off_sel") ?? Spr("troop_card_off"), true);
+                        Scr624Ctx.LayerSprite(b, "Disabled", Spr("troop_card_off"), true);
+                        Opaque(b);
+                        break;
+                    }
+                    case "Order.Card.Captain.Frame":
+                    {
+                        var b = r.OwnBrush(bw);
+                        if (b != null) Scr624Ctx.LayerColor(b, "Default", FrameBrass);
+                        break;
+                    }
+                    case "Order.Icon":
+                    case "Order.Troop.Icon":
+                    case "Compass.Type.Base":
+                    {
+                        var b = r.OwnBrush(bw);
+                        if (b == null) break;
+                        var c = parch ? SepiaDark : Bone;
+                        foreach (var l in b.Layers) if (l != null) Scr624Ctx.LayerColor(b, l.Name, c);
+                        break;
+                    }
+                    default:
+                        done = false;
+                        break;
+                }
+                if (done) { _orderState[w] = want; continue; }
+                var tw = w as TextWidget;
+                if (tw == null) continue;
+                {
+                    var ink = parch ? InkDark : Bone;
+                    var b = r.OwnBrush(bw);
+                    if (b == null) continue;
+                    Scr624Ctx.Ink(b, ink);
+                    foreach (var st in b.Styles)
+                    {
+                        if (st == null) continue;
+                        st.TextGlowRadius = 0f; st.TextBlur = 0f;
+                        st.TextOutlineAmount = parch ? 0f : 0.15f;
+                        st.TextOutlineColor = new Color(0.05f, 0.03f, 0.02f, 1f);
+                        st.TextShadowOffset = parch ? 0f : 1f;
+                    }
+                    _orderState[w] = want;
+                }
+            }
+        }
+
+        /// <summary>Karta formacji z wojskiem i wybieralna - pergamin; inaczej skora.</summary>
+        private static bool CardParch(Widget card)
+        {
+            return Num(card, "CurrentMemberCount") > 0.5 && Num(card, "IsSelectable", 1) > 0.5;
+        }
+
         private static void StyleLayer(Brush b, string style, string layer, Sprite s)
         {
             if (b == null || s == null) return;
