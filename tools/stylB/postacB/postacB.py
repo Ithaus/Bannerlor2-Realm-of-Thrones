@@ -1,0 +1,1002 @@
+# -*- coding: utf-8 -*-
+"""
+299 - grafika EKRANU POSTACI w stylu B (ciemna skora, czarne zelazo z mosiezna listwa, pergamin p02, mosiezne tabliczki, wosk) - nowy uklad
+z makiety ozdoby291/makieta-postac.jpg (runda 298, plan b299/postac.md). Wlasne kopie materialow (bez tools/stylB/core*): zelazo i mosiadz
+z faza swiatla z lewej gory, pergamin p02 wyciszony do srodka #c9aa74, skora, wosk. Zrodla w src/ (kopie zasobow rundy 291-298):
+p02-lannister.png (pergamin bez szwu), mosiadz_tekstura.png, tabliczka_mosiezna_9slice.png (pusta tabliczka 200x34 j.), tarcza_cechy.png.
+
+Wynik: Armoury/Images/Ekrany624/6_leather_iron/postacB/  atlas.png + manifest.json (+ osobne pliki parch_fill.png, chamber_bg.png,
+chamber_arch.png) - ten sam ksztalt manifestu co Ekrany624/1_parchment/postac (atlas {x,y,w,h}, game_w/game_h, nine_slice {left,right[,top,bottom]}
+w px PNG, "file" - osobny plik). PNG = 2x jednostek gry (gra w 4K, skala UI 2). Kod: ScreenSkin624.CharacterB.cs (wlasny wczytywacz ChAssetsB).
+
+Uzycie (z katalogu repo):  python -I tools/stylB/postacB/postacB.py
+"""
+import hashlib
+import json
+import os
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(HERE, 'src')
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+OUT = os.path.join(ROOT, 'Armoury', 'Images', 'Ekrany624', '6_leather_iron', 'postacB')
+
+# paleta B (projekt-291 sekcje 1-9 + rundy 293-298)
+IRON = '#2c2926'
+IRON_HI = '#7a808a'
+IRON_LO = '#0d0b0a'
+BRASS_HI = '#f2dc9a'
+BRASS_LO = '#5e4410'
+PARCH_MID = '#c9aa74'
+LEATHER = '#3e281b'
+WAX = '#8e1b14'
+INK = '#24180c'
+
+
+# ------------------------------------------------------------------ podstawy
+
+def hexc(h):
+    return np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.float32) / 255.0
+
+
+def load(n):
+    return np.asarray(Image.open(os.path.join(SRC, n)).convert('RGBA')).astype(np.float32) / 255.0
+
+
+def rng(seed):
+    return np.random.default_rng(seed)
+
+
+def _box1(a, r, axis):
+    if r <= 0:
+        return a
+    pad = [(0, 0)] * a.ndim
+    pad[axis] = (r + 1, r)
+    p = np.pad(a, pad, mode='edge')
+    c = np.cumsum(p, axis=axis, dtype=np.float64)
+    n = a.shape[axis]
+    hi = np.take(c, np.arange(2 * r + 1, 2 * r + 1 + n), axis=axis)
+    lo = np.take(c, np.arange(0, n), axis=axis)
+    return ((hi - lo) / (2 * r + 1)).astype(np.float32)
+
+
+def blur(a, s):
+    """Rozmycie ~gaussowskie (3 przejscia pudelkowe), a 2D."""
+    r = max(1, int(round(s * 0.9)))
+    for _ in range(3):
+        a = _box1(_box1(a, r, 0), r, 1)
+    return a
+
+
+def noise(h, w, scale, seed, octaves=4):
+    g = rng(seed)
+    out = np.zeros((h, w), np.float32)
+    amp, tot = 1.0, 0.0
+    for o in range(octaves):
+        sx = max(2, int(w / scale) + 2)
+        sy = max(2, int(h / scale) + 2)
+        grid = g.random((sy, sx)).astype(np.float32)
+        im = Image.fromarray(grid, 'F').resize((w, h), Image.BICUBIC)
+        out += np.asarray(im) * amp
+        tot += amp
+        amp *= 0.5
+        scale = max(1.0, scale / 2.0)
+    out /= tot
+    return (out - out.mean()) / (out.std() + 1e-6)
+
+
+def mask(w, h, fn, ss=4):
+    im = Image.new('L', (w * ss, h * ss), 0)
+    fn(ImageDraw.Draw(im), ss)
+    return np.asarray(im.resize((w, h), Image.LANCZOS)).astype(np.float32) / 255.0
+
+
+def chamfer_poly(x0, y0, x1, y1, c):
+    return [(x0 + c, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1 - c), (x1 - c, y1), (x0 + c, y1), (x0, y1 - c), (x0, y0 + c)]
+
+
+def m_chamfer(w, h, x0, y0, x1, y1, c):
+    return mask(w, h, lambda d, s: d.polygon([(x * s, y * s) for x, y in chamfer_poly(x0, y0, x1, y1, c)], fill=255))
+
+
+def m_rect(w, h, x0, y0, x1, y1, r=0):
+    return mask(w, h, lambda d, s: d.rounded_rectangle([x0 * s, y0 * s, x1 * s - 1, y1 * s - 1], radius=r * s, fill=255))
+
+
+def m_ellipse(w, h, x0, y0, x1, y1):
+    return mask(w, h, lambda d, s: d.ellipse([x0 * s, y0 * s, x1 * s - 1, y1 * s - 1], fill=255))
+
+
+def m_poly(w, h, pts):
+    return mask(w, h, lambda d, s: d.polygon([(x * s, y * s) for x, y in pts], fill=255))
+
+
+def bevel(A, width, k=1.0):
+    """Swiatlo z lewej gory na wypuklosci maski A: >0 jasniej, <0 ciemniej."""
+    Hm = blur(A, max(1.0, width * 0.6))
+    gy, gx = np.gradient(Hm)
+    s = -(gx + gy) * (width * 1.6) * k
+    return np.clip(s, -1, 1) * np.clip(A * 1.5, 0, 1)
+
+
+class Canvas:
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+        self.rgb = np.zeros((h, w, 3), np.float32)
+        self.a = np.zeros((h, w), np.float32)
+
+    def paint(self, col, al):
+        """col: kolor '#rrggbb', wektor RGB albo tekstura (h,w,3); al: alfa (h,w) albo liczba."""
+        if isinstance(col, str):
+            col = hexc(col)
+        col = np.asarray(col, np.float32)
+        al = np.clip(np.broadcast_to(np.asarray(al, np.float32), (self.h, self.w)), 0, 1)
+        oa = al + self.a * (1 - al)
+        num = col * al[..., None] + self.rgb * (self.a * (1 - al))[..., None]
+        self.rgb = np.where(oa[..., None] > 1e-6, num / np.maximum(oa[..., None], 1e-6), 0)
+        self.a = oa
+
+    def mul(self, f, al=None):
+        f = np.asarray(f, np.float32)
+        if f.ndim == 2:
+            f = f[..., None]
+        self.rgb = np.clip(self.rgb * f, 0, 1)
+
+    def paste(self, img, x, y):
+        """img: Canvas albo tablica RGBA (h,w,4) - nalozenie w (x, y)."""
+        if isinstance(img, Canvas):
+            rgba = img.rgba()
+        else:
+            rgba = img
+        h, w = rgba.shape[:2]
+        x0, y0, x1, y1 = max(0, x), max(0, y), min(self.w, x + w), min(self.h, y + h)
+        if x1 <= x0 or y1 <= y0:
+            return
+        sub = rgba[y0 - y:y1 - y, x0 - x:x1 - x]
+        c = Canvas(x1 - x0, y1 - y0)
+        c.rgb = self.rgb[y0:y1, x0:x1].copy()
+        c.a = self.a[y0:y1, x0:x1].copy()
+        c.paint(sub[..., :3], sub[..., 3])
+        self.rgb[y0:y1, x0:x1] = c.rgb
+        self.a[y0:y1, x0:x1] = c.a
+
+    def rgba(self):
+        return np.dstack([self.rgb, self.a]).astype(np.float32)
+
+    def image(self):
+        return Image.fromarray(np.clip(self.rgba() * 255 + 0.5, 0, 255).astype(np.uint8), 'RGBA')
+
+
+def shadow(c, A, dx, dy, s, alpha, col='#000000'):
+    sh = blur(np.roll(np.roll(A, dy, 0), dx, 1), s) * alpha
+    c.paint(col, sh * (1 - A))
+
+
+# ------------------------------------------------------------------ materialy
+
+_P02 = None
+_BRASS = None
+
+
+def tex_parch(w, h, seed, mid=PARCH_MID, amp=0.55, ox=0, oy=0):
+    """Pergamin p02 bez szwu: wycinek z kafla (zawijany), srednia przesunieta do mid, kontrast amp."""
+    global _P02
+    if _P02 is None:
+        _P02 = load('p02-lannister.png')[..., :3]
+    t = _P02
+    th, tw = t.shape[:2]
+    ys = (np.arange(h) + oy + seed * 131) % th
+    xs = (np.arange(w) + ox + seed * 197) % tw
+    p = t[ys][:, xs]
+    m = p.reshape(-1, 3).mean(0)
+    return np.clip(hexc(mid) + (p - m) * amp, 0, 1)
+
+
+def tex_brass(w, h, seed, scale=1.0):
+    global _BRASS
+    if _BRASS is None:
+        _BRASS = load('mosiadz_tekstura.png')[..., :3]
+    t = _BRASS
+    th, tw = t.shape[:2]
+    ys = ((np.arange(h) * scale).astype(int) + seed * 53) % th
+    xs = ((np.arange(w) * scale).astype(int) + seed * 97) % tw
+    p = t[ys][:, xs]
+    m = p.reshape(-1, 3).mean(0)
+    # plamy patyny tekstury wyciszone (45%) + szczotkowanie poziome - duze tabliczki bez "moro"
+    brush = noise(h, w, 2.0, seed + 17, 2)
+    brush = np.asarray(Image.fromarray(brush.astype(np.float32), 'F').resize((max(1, w // 8), h), Image.BILINEAR).resize((w, h), Image.BILINEAR))
+    return np.clip(m + (p - m) * 0.45 + brush[..., None] * 0.025, 0, 1)
+
+
+def tex_brass_smooth(w, h, seed):
+    """Mosiadz szczotkowany bez plam patyny (recenzja 299: Done jak na makiecie - gladki): sredni kolor tekstury + poziome rysy
+    (szum rozciagniety 24x w poziomie) + lekki gradient pionowy (swiatlo z gory)."""
+    global _BRASS
+    if _BRASS is None:
+        _BRASS = load('mosiadz_tekstura.png')[..., :3]
+    m = _BRASS.reshape(-1, 3).mean(0)
+    m = m * 1.12   # tekstura z patyna jest ciemniejsza od czystego mosiadzu
+    st = noise(h, max(2, w // 24), 1.2, seed + 23, 2)
+    st = np.asarray(Image.fromarray(st.astype(np.float32), 'F').resize((w, h), Image.BILINEAR))
+    fine = noise(h, w, 0.8, seed + 29, 1)
+    y = np.linspace(0, 1, h, dtype=np.float32)[:, None]
+    g = 1.06 - 0.16 * y
+    v = g * (1 + st * 0.035 + fine * 0.012)
+    return np.clip(m[None, None, :] * v[..., None], 0, 1)
+
+
+def tex_iron(w, h, seed, base=IRON, vertical=False):
+    n1 = noise(h, w, 24, seed, 4)
+    n2 = noise(h, w, 3, seed + 7, 2)
+    streak = noise(h if vertical else 4, 4 if vertical else w, 40, seed + 3, 3)
+    streak = np.asarray(Image.fromarray(streak.astype(np.float32), 'F').resize((w, h), Image.BILINEAR))
+    v = 1 + n1 * 0.07 + n2 * 0.035 + streak * 0.05
+    return np.clip(hexc(base)[None, None, :] * v[..., None] * np.array([0.98, 1.0, 1.05], np.float32), 0, 1)
+
+
+def tex_leather(w, h, seed, base=LEATHER):
+    n1 = noise(h, w, 30, seed, 4)
+    grain = noise(h, w, 1.6, seed + 11, 2)
+    pebble = np.clip(grain, -1.5, 1.5)
+    v = 1 + n1 * 0.08 + pebble * 0.06
+    return np.clip(hexc(base)[None, None, :] * v[..., None], 0, 1)
+
+
+def tex_wax(w, h, seed, base=WAX):
+    n1 = noise(h, w, 18, seed, 4)
+    n2 = noise(h, w, 2.5, seed + 5, 2)
+    v = 1 + n1 * 0.10 + n2 * 0.04
+    return np.clip(hexc(base)[None, None, :] * v[..., None], 0, 1)
+
+
+def lit(tex, A, width, k=1.0, hi=0.55, lo=0.55):
+    """Tekstura z faza: jasna krawedz lewa/gora, ciemna prawa/dol."""
+    s = bevel(A, width, k)
+    out = tex * (1 + np.clip(s, 0, 1)[..., None] * hi) * (1 - np.clip(-s, 0, 1)[..., None] * lo)
+    return np.clip(out, 0, 1)
+
+
+def iron_obj(c, A, seed, width=5, base=IRON, vertical=False, rim=True):
+    t = lit(tex_iron(c.w, c.h, seed, base, vertical), A, width, 1.0, 0.9, 0.6)
+    c.paint(t, A)
+    if rim:   # cienki jasny rant u gory (kute zelazo)
+        e = np.clip(A - np.roll(A, 1, 0), 0, 1)
+        c.paint(IRON_HI, e * 0.55)
+
+
+def brass_obj(c, A, seed, width=4, dim=1.0, scale=1.0):
+    t = lit(tex_brass(c.w, c.h, seed, scale), A, width, 1.0, 0.55, 0.55) * dim
+    c.paint(np.clip(t, 0, 1), A)
+    e = np.clip(A - np.roll(np.roll(A, 1, 0), 1, 1), 0, 1)
+    c.paint(BRASS_HI, e * 0.35)
+
+
+def rivet(c, cx, cy, d, metal='iron', seed=0):
+    r = d / 2.0
+    A = m_ellipse(c.w, c.h, cx - r, cy - r, cx + r, cy + r)
+    shadow(c, A, 1, 2, 1.2, 0.6)
+    if metal == 'iron':
+        iron_obj(c, A, seed, max(1.5, d * 0.35), base='#3a3836', rim=False)
+    else:
+        brass_obj(c, A, seed, max(1.5, d * 0.35))
+    hl = m_ellipse(c.w, c.h, cx - r * 0.55, cy - r * 0.6, cx - r * 0.05, cy - r * 0.15)
+    c.paint('#ffffff', blur(hl, 0.8) * 0.25)
+
+
+# ------------------------------------------------------------------ elementy
+
+PAD = 12       # px: cien arkusza na skore (6 j.)
+IRONW = 30     # px: rama zelaza 15 j. (recenzja 299: grubsze kute zelazo jak na makiecie)
+STRIP = 4      # px: mosiezna listwa 2 j.
+FR_S = 256     # px: obrazek ramy (128 j.)
+FR_NS = 96     # px: brzeg 9 wycinkow (48 j. - miesci kute naroze)
+
+
+def corner_plate(seed):
+    """Kute naroze (lewy gorny): plyta zelaza z faza i mosiezna rozeta, cien na pergaminie - tablica RGBA FR_NS x FR_NS."""
+    c = Canvas(FR_NS, FR_NS)
+    x0, y0 = PAD - 4, PAD - 4
+    s = 80
+    A = m_poly(FR_NS, FR_NS, [(x0, y0), (x0 + s, y0), (x0 + s, y0 + 26), (x0 + 36, y0 + 36), (x0 + 26, y0 + s), (x0, y0 + s)])
+    shadow(c, A, 2, 3, 3, 0.55)
+    iron_obj(c, A, seed, 4, base='#26231f')
+    cx = cy = x0 + 20
+    R = 15
+    ring = m_ellipse(FR_NS, FR_NS, cx - R, cy - R, cx + R, cy + R)
+    shadow(c, ring, 1, 2, 1.5, 0.6)
+    brass_obj(c, ring, seed + 1, 3)
+    inner = m_ellipse(FR_NS, FR_NS, cx - 6, cy - 6, cx + 6, cy + 6)
+    c.paint(BRASS_LO, np.clip(ring - blur(inner, 1.0) * 0, 0, 1) * 0)
+    c.paint('#3a2a10', inner * 0.55)
+    brass_obj(c, m_ellipse(FR_NS, FR_NS, cx - 4, cy - 4, cx + 4, cy + 4), seed + 2, 2)
+    rivet(c, x0 + s - 9, y0 + 9, 7, 'iron', seed + 3)
+    rivet(c, x0 + 9, y0 + s - 9, 7, 'iron', seed + 4)
+    return c.rgba()
+
+
+def frame(corners, seed):
+    """Rama arkusza 9 wycinkow (srodek przezroczysty - pod spodem pergamin parch_fill): cien PAD, zelazo 12 j., mosiezna listwa 2 j.,
+    cien wewnetrzny 8 j.; kute naroza w rogach z listy corners ('tl','tr','bl','br')."""
+    S = FR_S
+    c = Canvas(S, S)
+    outer = m_rect(S, S, PAD, PAD, S - PAD, S - PAD, 3)
+    inner_iron = m_rect(S, S, PAD + IRONW, PAD + IRONW, S - PAD - IRONW, S - PAD - IRONW, 0)
+    inner_strip = m_rect(S, S, PAD + IRONW + STRIP, PAD + IRONW + STRIP, S - PAD - IRONW - STRIP, S - PAD - IRONW - STRIP, 0)
+    shadow(c, outer, 0, 6, 9, 0.55)
+    band = np.clip(outer - inner_iron, 0, 1)
+    iron_obj(c, band, seed, 6)
+    strip = np.clip(inner_iron - inner_strip, 0, 1)
+    brass_obj(c, strip, seed + 1, 2)
+    # cien wewnetrzny na pergaminie (pergamin pod rama)
+    d = blur(np.clip(1 - inner_strip, 0, 1), 6) * inner_strip
+    c.paint('#1a0f06', d * 0.55)
+    cp = corner_plate(seed + 9)
+    for k in corners:
+        p = cp
+        if 'r' in k:
+            p = p[:, ::-1]
+        if 'b' in k:
+            p = p[::-1]
+        p = np.ascontiguousarray(p)
+        c.paste(p, 0 if 'l' in k else S - FR_NS, 0 if 't' in k else S - FR_NS)
+    return c
+
+
+def parch_fill():
+    W = H = 1600
+    t = tex_parch(W, H, 0, PARCH_MID, 0.55)
+    # lekka winieta plam (bez szwu - pelny obrazek rozciagany na arkusz)
+    v = noise(H, W, 260, 77, 3)
+    t = np.clip(t * (1 + v[..., None] * 0.025), 0, 1)
+    c = Canvas(W, H)
+    c.paint(t, 1.0)
+    return c
+
+
+def plate_from_src(h_px=68, dim=1.0):
+    src = load('tabliczka_mosiezna_9slice.png')
+    im = Image.fromarray(np.clip(src * 255, 0, 255).astype(np.uint8), 'RGBA')
+    if h_px != 68:
+        im = im.resize((int(round(400 * h_px / 68.0)), h_px), Image.LANCZOS)
+    a = np.asarray(im).astype(np.float32) / 255.0
+    if dim != 1.0:
+        a[..., :3] *= dim
+    return a
+
+
+def wax_seal(D, seed):
+    c = Canvas(D, D)
+    g = rng(seed)
+    ang = np.linspace(0, 2 * np.pi, 48, endpoint=False)
+    rr = D * 0.44 * (1 + (g.random(48) - 0.5) * 0.08)
+    pts = [(D / 2 + r * np.cos(a), D / 2 + r * np.sin(a)) for r, a in zip(rr, ang)]
+    A = blur(m_poly(D, D, pts), 0.6)
+    shadow(c, A, 2, 4, 4, 0.6)
+    t = lit(tex_wax(D, D, seed), A, D * 0.08, 1.0, 0.6, 0.6)
+    c.paint(t, A)
+    # wglebiony krag na liczbe
+    R = D * 0.30
+    ring = m_ellipse(D, D, D / 2 - R, D / 2 - R, D / 2 + R, D / 2 + R)
+    rim = np.clip(ring - m_ellipse(D, D, D / 2 - R + 3, D / 2 - R + 3, D / 2 + R - 3, D / 2 + R - 3), 0, 1)
+    c.paint('#4a0c08', rim * 0.55)
+    c.paint('#ffb0a0', np.roll(np.roll(rim, 1, 0), 1, 1) * 0.12)
+    c.paint('#5a0d09', ring * 0.18)
+    return c
+
+
+def arrow_boss(D, seed, hover=False):
+    c = Canvas(D, D)
+    m = 4
+    A = m_ellipse(D, D, m, m, D - m, D - m)
+    shadow(c, A, 2, 3, 3, 0.6)
+    brass_obj(c, A, seed, 5, dim=1.12 if hover else 1.0)
+    inner = m_ellipse(D, D, m + 8, m + 8, D - m - 8, D - m - 8)
+    iron_obj(c, inner, seed + 1, 4, base='#23201d' if not hover else '#2f2b27', rim=False)
+    c.paint('#000000', np.clip(inner - blur(inner, 3), 0, 1) * 0.0)
+    cx, cy = D / 2, D / 2
+    tri = m_poly(D, D, [(cx - 14, cy), (cx + 8, cy - 15), (cx + 3, cy), (cx + 8, cy + 15)])
+    shadow(c, tri, 1, 2, 1.5, 0.7)
+    brass_obj(c, tri, seed + 2, 2, dim=1.15 if hover else 1.0)
+    return c
+
+
+def casing(seed):
+    W, H = 940, 80
+    c = Canvas(W, H)
+    A = m_chamfer(W, H, 6, 8, W - 6, H - 8, 10)
+    shadow(c, A, 0, 4, 5, 0.6)
+    iron_obj(c, A, seed, 6)
+    hole = m_rect(W, H, 22, 14, W - 22, H - 14, 4)
+    c.paint('#000000', blur(hole, 2) * 0.35 * hole)
+    for x in (16, W - 16):
+        rivet(c, x, H / 2 - 16, 9, 'brass', seed + x)
+        rivet(c, x, H / 2 + 16, 9, 'brass', seed + x + 1)
+    return c
+
+
+def groove(w, h, seed):
+    c = Canvas(w, h)
+    A = m_rect(w, h, 0, 0, w, h, 6)
+    c.paint('#24180e', A)
+    t = tex_leather(w, h, seed, '#2a1c10')
+    c.paint(t, A * 0.6)
+    ins = blur(np.clip(1 - m_rect(w, h, 6, 6, w - 6, h - 6, 4), 0, 1), 4) * A
+    c.paint('#000000', ins * 0.7)
+    e = np.clip(A - np.roll(A, -1, 0), 0, 1)
+    c.paint(BRASS_HI, e * 0.35)
+    return c
+
+
+def fill_brass(w, h, seed):
+    c = Canvas(w, h)
+    y = np.linspace(0, 1, h, dtype=np.float32)[:, None] * np.ones((1, w), np.float32)
+    t = tex_brass(w, h, seed, 0.5)
+    prof = 1.15 - 0.45 * y + 0.25 * np.exp(-((y - 0.25) / 0.12) ** 2)
+    c.paint(np.clip(t * prof[..., None], 0, 1), 1.0)
+    c.paint(BRASS_LO, (y > 0.88).astype(np.float32) * 0.6)
+    return c
+
+
+def chain(seed, flip=False):
+    W, H = 260, 48
+    c = Canvas(W, H)
+    metals = ['iron', 'brass', 'silver']
+    x = 4
+    k = 0
+    while x < W - 36:
+        lw = 38 if k % 2 == 0 else 28
+        lh = 32 if k % 2 == 0 else 16
+        ring = m_ellipse(W, H, x, H / 2 - lh / 2, x + lw, H / 2 + lh / 2)
+        ii = min(8, lh / 2 - 4)
+        hole = m_ellipse(W, H, x + ii, H / 2 - lh / 2 + ii, x + lw - ii, H / 2 + lh / 2 - ii)
+        R = np.clip(ring - hole, 0, 1)
+        out = np.clip(blur(R, 1.2) * 2.2, 0, 1)
+        c.paint('#0a0806', np.clip(out - R, 0, 1) * 0.8)
+        shadow(c, R, 1, 2, 1.5, 0.6)
+        m = metals[k % 3]
+        if m == 'iron':
+            iron_obj(c, R, seed + k, 2, base='#3b3835', rim=False)
+        elif m == 'brass':
+            brass_obj(c, R, seed + k, 2, dim=1.1)
+        else:
+            t = lit(np.ones((H, W, 3), np.float32) * hexc('#b4bac2'), R, 2, 1.0, 0.6, 0.5)
+            c.paint(t, R)
+        x += lw - 8
+        k += 1
+    if flip:
+        c.rgb = c.rgb[:, ::-1].copy()
+        c.a = c.a[:, ::-1].copy()
+    return c
+
+
+def attr_plate(state, seed):
+    W, H = 108, 212
+    c = Canvas(W, H)
+    A = m_rect(W, H, 2, 2, W - 2, H - 2, 6)
+    shadow(c, A, 0, 4, 4, 0.5)
+    base = '#2c2926' if state == 'n' else ('#38332e' if state == 'h' else '#3a342c')
+    iron_obj(c, A, seed, 6, base=base, vertical=True)
+    for y0 in (8, H - 22):
+        band = m_rect(W, H, 6, y0, W - 6, y0 + 14, 2)
+        brass_obj(c, band, seed + y0, 2, dim=1.0 if state != 'n' else 0.9)
+        rivet(c, 16, y0 + 7, 6, 'iron', seed + y0 + 1)
+        rivet(c, W - 16, y0 + 7, 6, 'iron', seed + y0 + 2)
+    if state == 's':
+        rim = np.clip(A - m_rect(W, H, 6, 6, W - 6, H - 6, 4), 0, 1)
+        brass_obj(c, rim, seed + 9, 2, dim=1.1)
+    return c
+
+
+def tile(state, seed):
+    W, H = 298, 212
+    c = Canvas(W, H)
+    A = m_rect(W, H, 0, 0, W, H, 3)
+    mid = '#bd9d66' if state == 'n' else ('#cdae78' if state == 'h' else '#d9bd88')
+    c.paint(tex_parch(W, H, seed, mid, 0.5), A)
+    ins = blur(np.clip(1 - m_rect(W, H, 4, 4, W - 4, H - 4, 2), 0, 1), 3) * A
+    c.paint('#3a2410', ins * 0.55)
+    rim = np.clip(A - m_rect(W, H, 2, 2, W - 2, H - 2, 2), 0, 1)
+    c.paint('#3a2814', rim * 0.8)
+    if state == 's':
+        bar = m_rect(W, H, 2, 2, 14, H - 2, 0)
+        brass_obj(c, bar, seed + 3, 3)
+    return c
+
+
+def pip(full, seed):
+    W, H = 16, 32
+    c = Canvas(W, H)
+    A = m_rect(W, H, 2, 2, W - 2, H - 2, 3)
+    if full:
+        shadow(c, A, 1, 1, 1, 0.5)
+        brass_obj(c, A, seed, 2)
+    else:
+        c.paint('#6b522f', A * 0.55)
+        ins = blur(np.clip(1 - m_rect(W, H, 4, 4, W - 4, H - 4, 2), 0, 1), 1.5) * A
+        c.paint('#2a1a0c', ins * 0.7)
+    return c
+
+
+def eyelet(full, seed):
+    D = 56
+    c = Canvas(D, D)
+    A = m_ellipse(D, D, 2, 2, D - 2, D - 2)
+    hole = m_ellipse(D, D, 12, 12, D - 12, D - 12)
+    ring = np.clip(A - hole, 0, 1)
+    shadow(c, A, 1, 2, 2, 0.5)
+    iron_obj(c, ring, seed, 3, base='#34302b', rim=False)
+    if full:
+        brass_obj(c, hole, seed + 1, 4)
+    else:
+        c.paint('#1c130b', hole)
+        c.paint('#000000', blur(np.clip(1 - hole, 0, 1), 3) * hole * 0.8)
+    return c
+
+
+def round_btn(D, seed, field='#3a2a1c', state='n'):
+    c = Canvas(D, D)
+    A = m_ellipse(D, D, 3, 3, D - 3, D - 3)
+    shadow(c, A, 0, 3, 3, 0.55)
+    brass_obj(c, A, seed, 5, dim=(1.12 if state == 'h' else (0.85 if state == 'p' else (0.6 if state == 'd' else 1.0))))
+    inner = m_ellipse(D, D, 12, 12, D - 12, D - 12)
+    f = hexc(field) * (1.12 if state == 'h' else 1.0)
+    c.paint(f, inner)
+    c.paint('#000000', blur(np.clip(1 - inner, 0, 1), 4) * inner * 0.6)
+    if state == 'd':
+        g = c.rgb.mean(-1, keepdims=True)
+        c.rgb = c.rgb * 0.5 + g * 0.5
+    return c
+
+
+def icon_frame(seed):
+    S = 304
+    c = Canvas(S, S)
+    A = m_rect(S, S, 0, 0, S, S, 2)
+    hole = m_rect(S, S, 12, 12, S - 12, S - 12, 0)
+    band = np.clip(A - hole, 0, 1)
+    shadow(c, A, 0, 4, 4, 0.0)
+    iron_obj(c, band, seed, 4)
+    # passe-partout: ciemna linia wewnatrz (6 px)
+    pp = np.clip(hole - m_rect(S, S, 16, 16, S - 16, S - 16, 0), 0, 1)
+    c.paint('#1c140c', pp * 0.85)
+    for x, y in ((6, 6), (S - 6, 6), (6, S - 6), (S - 6, S - 6), (S / 2, 6), (S / 2, S - 6), (6, S / 2), (S - 6, S / 2)):
+        rivet(c, x, y, 7, 'brass', seed + int(x + y))
+    return c
+
+
+def perk_bed(w, h, seed):
+    c = Canvas(w, h)
+    A = np.ones((h, w), np.float32)
+    c.paint(tex_parch(w, h, seed, '#b89764', 0.5), A)
+    ins = blur(np.clip(1 - m_rect(w, h, 6, 6, w - 6, h - 6, 0), 0, 1), 8)
+    c.paint('#2e1c0c', ins * 0.55)
+    rim = np.clip(A - m_rect(w, h, 6, 6, w - 6, h - 6, 0), 0, 1)
+    iron_obj(c, rim, seed + 1, 2, base='#2a2622', rim=False)
+    return c
+
+
+def perk_line(w, h, seed):
+    c = Canvas(w, h)
+    y = np.arange(h, dtype=np.float32)[:, None] * np.ones((1, w), np.float32)
+    band = ((y >= 10) & (y < 18)).astype(np.float32)
+    c.paint('#000000', np.clip(1 - np.abs(y - 21) / 5, 0, 1) * 0.35)
+    brass_obj(c, band, seed, 2, scale=0.5)
+    return c
+
+
+def stick(seed):
+    W, H = 62, 480
+    c = Canvas(W, H)
+    line = m_rect(W, H, W / 2 - 2, 70, W / 2 + 2, H - 70, 1)
+    shadow(c, line, 1, 0, 1.2, 0.45)
+    iron_obj(c, line, seed, 1.5, base='#3c3833', rim=False)
+    head = m_poly(W, H, [(W / 2 - 12, 58), (W / 2 + 12, 58), (W / 2, 86)])
+    shadow(c, head, 1, 2, 1.5, 0.6)
+    brass_obj(c, head, seed + 1, 2)
+    return c
+
+
+def limit_ind(seed):
+    W, H = 80, 140
+    c = Canvas(W, H)
+    head = m_poly(W, H, [(W / 2, 8), (W / 2 + 14, 38), (W / 2 - 14, 38)])
+    shadow(c, head, 1, 2, 1.5, 0.6)
+    brass_obj(c, head, seed, 2, dim=0.85)
+    line = m_rect(W, H, W / 2 - 2, 36, W / 2 + 2, 70, 1)
+    iron_obj(c, line, seed + 1, 1.5, base='#3c3833', rim=False)
+    return c
+
+
+def shield_mask(W, H):
+    x0, x1, y0, y1 = 30, W - 30, 24, H - 26
+    cx = W / 2
+    pts = [(x0, y0 + 6), (x0 + 6, y0), (x1 - 6, y0), (x1, y0 + 6), (x1, y0 + (y1 - y0) * 0.55),
+           (cx + (x1 - cx) * 0.55, y1 - 14), (cx, y1), (cx - (cx - x0) * 0.55, y1 - 14), (x0, y0 + (y1 - y0) * 0.55)]
+    return m_poly(W, H, pts)
+
+
+def perk(kind, seed):
+    W, H = 160, 172
+    c = Canvas(W, H)
+    A = shield_mask(W, H)
+    if kind in ('iron', 'iron_d'):
+        shadow(c, A, 1, 3, 3, 0.6)
+        iron_obj(c, A, seed, 5, base='#2a2622' if kind == 'iron' else '#1e1b18')
+        rim = np.clip(A - blur(A, 3) * 0 - np.clip(A * 0, 0, 1), 0, 1)
+        e = np.clip(A - shrink(A, 5), 0, 1)
+        brass_obj(c, e, seed + 1, 2, dim=1.0 if kind == 'iron' else 0.55)
+    elif kind == 'brass':
+        shadow(c, A, 1, 3, 3, 0.6)
+        brass_obj(c, A, seed, 7, dim=1.08)
+        e = np.clip(A - shrink(A, 4), 0, 1)
+        c.paint(BRASS_LO, e * 0.6)
+        hl = blur(m_ellipse(W, H, 50, 34, 100, 70), 6) * A
+        c.paint('#fff4d0', hl * 0.25)
+    else:   # tloczenie w pergaminie (emb 40% / emb6 60%)
+        al = 0.40 if kind == 'emb' else 0.60
+        e = np.clip(A - shrink(A, 4), 0, 1)
+        c.paint('#3a2410', np.roll(np.roll(e, 1, 0), 1, 1) * al)
+        c.paint('#f4e2b8', np.roll(np.roll(e, -1, 0), -1, 1) * al * 0.6)
+        c.paint('#5a3c1c', A * al * 0.18)
+    return c
+
+
+def shrink(A, px):
+    return np.clip((blur(A, px * 0.7) - 0.5) * 6 + 0.5, 0, 1) * A
+
+
+def trait_ring(seed):
+    D = 112
+    c = Canvas(D, D)
+    A = m_ellipse(D, D, 2, 2, D - 2, D - 2)
+    hole = m_ellipse(D, D, 10, 10, D - 10, D - 10)
+    ring = np.clip(A - hole, 0, 1)
+    shadow(c, ring, 1, 2, 2, 0.5)
+    brass_obj(c, ring, seed, 3)
+    c.paint('#120c06', np.clip(hole - shrink(hole, 6), 0, 1) * 0.45)
+    return c
+
+
+def plinth(seed):
+    W, H = 704, 80
+    c = Canvas(W, H)
+    A = m_chamfer(W, H, 0, 0, W, H, 6)
+    shadow(c, A, 0, -6, 6, 0.4)
+    iron_obj(c, A, seed, 5, base='#26231f')
+    c.paint(IRON_HI, (np.arange(H)[:, None] < 3).astype(np.float32) * A * 0.5)
+    for x in (24, W - 24):
+        rivet(c, x, H / 2, 14, 'iron', seed + x)
+    return c
+
+
+def chamber_bg(seed):
+    W, H = 752, 1604
+    c = Canvas(W, H)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    u, v = xx / W, yy / H
+    base = hexc('#271d14')
+    warm = hexc('#52412e')
+    d = np.sqrt(((u - 0.5) / 0.55) ** 2 + ((v - 0.42) / 0.62) ** 2)
+    glow = np.clip(1 - d, 0, 1) ** 1.5
+    t = base[None, None] + (warm - base)[None, None] * glow[..., None]
+    # snop swiatla z lewej gory
+    beam = np.clip(1 - np.abs((u - 0.15) - (v - 0.05) * 0.55) / 0.22, 0, 1) * np.clip(1 - v * 1.3, 0, 1)
+    t = t + hexc('#f0d8a0')[None, None] * (beam[..., None] * 0.08)
+    n = noise(H, W, 60, seed, 4)
+    t = t * (1 + n[..., None] * 0.04)
+    # winieta i cien podlogi pod stopami (na wys. cokolu)
+    vig = np.clip(d - 0.55, 0, 1) * 0.7
+    t = t * (1 - vig[..., None])
+    floor = np.clip(1 - np.sqrt(((u - 0.55) / 0.42) ** 2 + ((v - 0.935) / 0.03) ** 2), 0, 1)
+    t = t * (1 - floor[..., None] * 0.45)
+    c.paint(np.clip(t, 0, 1), 1.0)
+    return c
+
+
+def chamber_arch(seed):
+    """Ostroluk z kutego zelaza nad postacia (pod modelem): plyty zelaza w lukach + obrecz z nitami + zwornik. 9 wycinkow: gora 280 j."""
+    W, H = 752, 600
+    c = Canvas(W, H)
+    top, spring = 34, 560
+    cx = W / 2
+    # luk ostry: dwa luki kola o promieniu R z srodkami na linii poczatku luku
+    R = W * 0.82
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+
+    def inside(off):
+        x0l = cx + (W / 2 - 40 - off) - R   # srodek lewego luku (prawa strona)
+        ok = (yy >= spring) | (((xx - (W - 40 - off - R + 0)) ** 2 + (yy - spring) ** 2 <= R ** 2) &
+                               ((xx - (40 + off + R)) ** 2 + (yy - spring) ** 2 <= R ** 2))
+        ok &= (xx >= 40 + off) & (xx <= W - 40 - off) & (yy >= top + off)
+        return ok.astype(np.float32)
+
+    ins = inside(0)
+    ins = np.asarray(Image.fromarray((ins * 255).astype(np.uint8)).resize((W, H), Image.BILINEAR)).astype(np.float32) / 255
+    ins_s = blur(ins, 0.8)
+    plate = np.clip(1 - ins_s, 0, 1)
+    plate[spring + 30:] = 0
+    plate = plate * (yy < spring + 30)
+    iron_obj(c, plate, seed, 4, base='#211e1b', vertical=True)
+    # obrecz luku 16 px
+    ins2 = blur(inside(16), 0.8)
+    rim = np.clip(ins_s - ins2, 0, 1) * (yy < spring + 30)
+    shadow(c, rim, 2, 4, 4, 0.6)
+    iron_obj(c, rim, seed + 1, 4, base='#34302b')
+    # cien obreczy na scenie
+    c.paint('#000000', np.clip(blur(1 - ins2, 8) * ins2 - 0.0, 0, 1) * 0.35 * (yy < spring + 60))
+    # nity na obreczy
+    for t in np.linspace(0.08, 0.92, 9):
+        side = -1 if t < 0.5 else 1
+        tt = t if t < 0.5 else 1 - t
+        ang = (np.pi / 2) * (1 - tt * 2)
+        x = cx + side * (W / 2 - 48 - (R - R * np.cos(ang * 0.55)) * 0.0)
+        # punkt na luku: parametr wysokosci
+        y = top + 8 + (spring - top - 8) * (tt * 2) ** 1.6
+        xs = np.where(ins2[int(min(H - 1, y))] > 0.5)[0]
+        if len(xs) == 0:
+            continue
+        x = (xs[0] - 8) if side < 0 else (xs[-1] + 8)
+        rivet(c, x, y, 7, 'iron', seed + int(y))
+    # zwornik
+    ks = m_poly(W, H, [(cx - 22, top - 4), (cx + 22, top - 4), (cx + 14, top + 52), (cx - 14, top + 52)])
+    shadow(c, ks, 2, 3, 3, 0.6)
+    iron_obj(c, ks, seed + 5, 4, base='#3a3631')
+    rivet(c, cx, top + 22, 10, 'brass', seed + 6)
+    # plyta: nity w lukach
+    for x, y in ((70, 80), (W - 70, 80), (64, 300), (W - 64, 300)):
+        rivet(c, x, y, 8, 'iron', seed + x + y)
+    return c
+
+
+def tab(state, seed):
+    W, H = 244, 88
+    c = Canvas(W, H)
+    A = m_chamfer(W, H, 2, 2, W - 2, H, 10)
+    A[-2:] = A[-3]
+    # recenzja 299: rama z czarnego zelaza (8 px = 4 j.) i mosiezna listwa wewnetrzna (4 px = 2 j.) - zasada "zelazo + listwa"
+    shadow(c, A, 0, 3, 3, 0.55)
+    iron_obj(c, A, seed, 4, base='#26231f')
+    A2 = m_chamfer(W, H, 10, 10, W - 10, H, 7)     # wewnetrzny brzeg zelaza (shrink rozmywa, nie przesuwa krawedzi)
+    A2[-2:] = A2[-3]
+    A3 = m_chamfer(W, H, 14, 14, W - 14, H, 5)
+    A3[-2:] = A3[-3]
+    strip = np.clip(A2 - A3, 0, 1)
+    brass_obj(c, strip, seed + 1, 1.5, dim={'n': 0.85, 'h': 1.0, 's': 1.12}[state])
+    if state == 's':
+        field = lit(tex_leather(W, H, seed, '#4a3020'), A3, 4, 1.0, 0.35, 0.35)
+    else:
+        field = lit(tex_iron(W, H, seed + 2, '#34302c' if state == 'h' else '#2a2724'), A3, 4, 1.0, 0.5, 0.4)
+    c.paint(field, A3)
+    c.paint('#000000', blur(np.clip(1 - A3, 0, 1), 3) * A3 * 0.45)
+    return c
+
+
+def icon(kind, seed):
+    D = 40
+    c = Canvas(D, D)
+    if kind == 'star':
+        pts = []
+        for i in range(14):
+            r = 18 if i % 2 == 0 else 8
+            a = -np.pi / 2 + i * np.pi / 7
+            pts.append((D / 2 + r * np.cos(a), D / 2 + r * np.sin(a)))
+        A = m_poly(D, D, pts)
+    elif kind == 'book':   # klepsydra edukacji (makieta: link)
+        A = np.clip(m_poly(D, D, [(8, 4), (32, 4), (22, 20), (32, 36), (8, 36), (18, 20)]), 0, 1)
+    else:   # pieczec decyzji
+        A = m_ellipse(D, D, 6, 6, 34, 34)
+        A = np.clip(A + m_rect(D, D, 16, 2, 24, 10, 1), 0, 1)
+    shadow(c, A, 1, 2, 1.2, 0.7)
+    brass_obj(c, A, seed, 2)
+    return c
+
+
+def drop_bg(seed):
+    S = 96
+    c = Canvas(S, S)
+    A = m_rect(S, S, 0, 0, S, S, 4)
+    c.paint(tex_leather(S, S, seed, '#2e1e14'), A)
+    rim = np.clip(A - m_rect(S, S, 6, 6, S - 6, S - 6, 2), 0, 1)
+    iron_obj(c, rim, seed + 1, 2, rim=False)
+    return c
+
+
+def row_hover(seed):
+    W, H = 96, 48
+    c = Canvas(W, H)
+    A = np.ones((H, W), np.float32)
+    c.paint(tex_parch(W, H, seed, '#d9bd88', 0.5), A * 0.92)
+    bar = m_rect(W, H, 0, 0, 12, H, 0)
+    brass_obj(c, bar, seed + 1, 2)
+    return c
+
+
+def rule_line(seed):
+    W, H = 32, 8
+    c = Canvas(W, H)
+    y = np.arange(H, dtype=np.float32)[:, None] * np.ones((1, W), np.float32)
+    c.paint('#2a1a0c', ((y >= 4) & (y < 6)).astype(np.float32) * 0.5)
+    c.paint('#8a6a30', ((y >= 2) & (y < 4)).astype(np.float32) * 0.95)
+    return c
+
+
+def rule_star(seed):
+    D = 40
+    c = Canvas(D, D)
+    pts = []
+    for i in range(14):
+        r = 16 if i % 2 == 0 else 6
+        a = -np.pi / 2 + i * np.pi / 7
+        pts.append((D / 2 + r * np.cos(a), D / 2 + r * np.sin(a)))
+    A = m_poly(D, D, pts)
+    shadow(c, A, 1, 1, 1, 0.5)
+    brass_obj(c, A, seed, 2, dim=0.85)
+    return c
+
+
+def btn_red(state, seed):
+    W, H = 320, 104
+    c = Canvas(W, H)
+    A = m_chamfer(W, H, 4, 6, W - 4, H - 6, 18)
+    shadow(c, A, 0, 4, 5, 0.6)
+    dim = {'n': 1.0, 'h': 1.12, 'p': 0.88, 'd': 0.55}[state]
+    brass_obj(c, A, seed, 4, dim=dim)
+    inner = m_chamfer(W, H, 10, 12, W - 10, H - 12, 14)
+    t = lit(tex_wax(W, H, seed, '#7e1812'), inner, 6, 1.0, 0.4, 0.5) * dim
+    if state == 'd':
+        g = t.mean(-1, keepdims=True)
+        t = t * 0.4 + g * 0.6
+    c.paint(np.clip(t, 0, 1), inner)
+    for x in (24, W - 24):
+        rivet(c, x, H / 2, 8, 'brass', seed + x)
+    return c
+
+
+def btn_done(state, seed):
+    W, H = 580, 104
+    c = Canvas(W, H)
+    A = m_chamfer(W, H, 4, 6, W - 4, H - 6, 22)
+    shadow(c, A, 0, 4, 5, 0.6)
+    dim = {'n': 1.0, 'h': 1.1, 'p': 0.86, 'd': 0.6}[state]
+    iron_obj(c, A, seed, 5, base='#24211e')
+    inner = m_chamfer(W, H, 14, 16, W - 14, H - 16, 16)
+    t = lit(tex_brass_smooth(W, H, seed), inner, 6, 1.0, 0.45, 0.45) * dim
+    if state == 'd':
+        g = t.mean(-1, keepdims=True)
+        t = t * 0.4 + g * 0.6
+    c.paint(np.clip(t, 0, 1), inner)
+    e = np.clip(inner - shrink(inner, 4), 0, 1)
+    c.paint(BRASS_LO, e * 0.7)
+    for x in (34, W - 34):
+        rivet(c, x, H / 2, 9, 'brass', seed + x)
+    return c
+
+
+# ------------------------------------------------------------------ atlas i manifest
+
+def pack(items, width=2048, gap=2):
+    order = sorted(items, key=lambda kv: (-kv[1].height, kv[0]))
+    x = y = rowh = 0
+    pos = {}
+    for n, im in order:
+        if x + im.width > width:
+            x = 0
+            y += rowh + gap
+            rowh = 0
+        pos[n] = (x, y)
+        x += im.width + gap
+        rowh = max(rowh, im.height)
+    h = y + rowh
+    h = int(np.ceil(max(64, h) / 64.0) * 64)   # wielokrotnosc 64 (nie potega 2 - mniej pamieci)
+    return pos, h
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    images, meta, files = {}, {}, {}
+
+    def add(name, c, game, desc, ns=None, fill=None):
+        im = c.image() if isinstance(c, Canvas) else Image.fromarray(np.clip(c * 255 + 0.5, 0, 255).astype(np.uint8), 'RGBA')
+        images[name] = im
+        meta[name] = {'game_w': game[0], 'game_h': game[1], 'desc': desc}
+        if ns:
+            meta[name]['nine_slice'] = ns
+        if fill:
+            meta[name]['fill'] = fill
+
+    def add_file(name, c, game, desc, ns=None):
+        im = c.image()
+        fn = name + '.png'
+        im.save(os.path.join(OUT, fn), optimize=True)
+        files[name] = fn
+        meta[name] = {'file': fn, 'game_w': game[0], 'game_h': game[1], 'desc': desc}
+        if ns:
+            meta[name]['nine_slice'] = ns
+
+    n9 = {'left': FR_NS, 'right': FR_NS, 'top': FR_NS, 'bottom': FR_NS}
+    add('frame_all', frame(('tl', 'tr', 'bl', 'br'), 309), (FR_S // 2, FR_S // 2), 'rama arkusza B (cien 6 j., zelazo 15, listwa 2), kute naroza z rozeta w kazdym rogu', n9)
+    add_file('parch_fill', parch_fill(), (800, 800), 'pergamin p02 (srodek #c9aa74, kontrast 55%) pod rama arkusza')
+    add('plate', plate_from_src(), (200, 34), 'mosiezna tabliczka (tytul, SKILLS, PARTY ROLE, liczba poziomu)', {'left': 40, 'right': 40})
+    add('plate_dim', plate_from_src(dim=0.72), (200, 34), 'tabliczka ciemniejsza (limit nauki, nieaktywna)', {'left': 40, 'right': 40})
+    add('name_plate', plate_from_src(92), (270.5, 46), 'tabliczka imienia 46 j.', {'left': 54, 'right': 54})
+    add('seal', wax_seal(100, 41), (50, 50), 'pieczec wosku z poziomem (liczbe pisze gra)')
+    add('arrow', arrow_boss(80, 7), (40, 40), 'medalion strzalki postaci (w lewo)')
+    add('arrow_r', np.ascontiguousarray(arrow_boss(80, 7).rgba()[:, ::-1]), (40, 40), 'medalion strzalki postaci (w prawo - Next)')
+    add('arrow_rh', np.ascontiguousarray(arrow_boss(80, 7, True).rgba()[:, ::-1]), (40, 40), 'medalion strzalki w prawo (hover)')
+    add('arrow_h', arrow_boss(80, 7, True), (40, 40), 'medalion strzalki (hover)')
+    add('casing', casing(11), (470, 40), 'kuta obudowa paska XP postaci', {'left': 60, 'right': 60})
+    add('groove', groove(896, 52, 12), (448, 26), 'rowek paska XP postaci')
+    add('groove_s', groove(640, 40, 13), (320, 20), 'rowek paska XP umiejetnosci')
+    add('fill_brass', fill_brass(64, 36, 14), (32, 18), 'wypelnienie paska - mosiadz')
+    add('chain_l', chain(15), (130, 24), 'lancuch maestera (lewy)')
+    add('chain_r', chain(15, True), (130, 24), 'lancuch maestera (prawy)')
+    for st, sfx in (('n', ''), ('h', '_h'), ('s', '_s')):
+        add('attr' + sfx, attr_plate(st, 20), (54, 106), 'plytka atrybutu ' + st)
+        add('tile' + sfx, tile(st, 21), (149, 106), 'kafel umiejetnosci ' + st)
+    add('pip_e', pip(False, 22), (8, 16), 'kreska focus pusta (wglebienie)')
+    add('pip_f', pip(True, 22), (8, 16), 'kreska focus pelna (mosiadz)')
+    add('eye_e', eyelet(False, 23), (28, 28), 'oczko Focus puste')
+    add('eye_f', eyelet(True, 23), (28, 28), 'oczko Focus pelne')
+    for st, sfx in (('n', ''), ('h', '_h'), ('d', '_d')):
+        add('plus' + sfx, round_btn(104, 24, state=st), (52, 52), 'okragly przycisk + Focus ' + st)
+    add('icon_frame', icon_frame(25), (152, 152), 'rama zelazna 6 j. z gwozdziami wokol ikony umiejetnosci')
+    add('perk_bed', perk_bed(1624, 372, 26), (812, 186), 'loze planszy perkow (pergamin wglebiony, rama 3 j.)')
+    add('perk_line', perk_line(32, 372, 27), (16, 186), 'postep na planszy perkow: mosiezna linia u gory')
+    add('stick', stick(28), (31, 240), 'igla poziomu umiejetnosci (kuty grot z mosiezna glowka)')
+    add('limit', limit_ind(29), (40, 70), 'grot limitu nauki (w gore)')
+    for k, d in (('iron', 'zdobyty do wyboru: ciemne zelazo z mosieznym rantem'), ('brass', 'wybrany: mosiezna tarcza'),
+                 ('iron_d', 'niewybrany z pary: ciemniejsze zelazo'), ('emb', 'niezdobyty: tloczenie 40%'), ('emb6', 'kolejny niewybrany: tloczenie 60%')):
+        add('perk_' + k, perk(k, 30), (80, 86), 'perk - ' + d)
+    add('trait_ring', trait_ring(31), (56, 56), 'mosiezny krazek cechy (obrecz)')
+    add('plinth', plinth(32), (352, 40), 'kuty cokol pod postacia', {'left': 40, 'right': 40})
+    add_file('chamber_bg', chamber_bg(33), (376, 802), 'komnata: tlo sceny pod modelem (snop z lewej gory, winieta)')
+    add_file('chamber_arch', chamber_arch(34), (376, 300), 'komnata: ostroluk z kutego zelaza (pod modelem)',
+             {'left': 80, 'right': 80, 'top': 560, 'bottom': 20})
+    for st, sfx in (('n', ''), ('h', '_h'), ('s', '_s')):
+        add('tab' + sfx, tab(st, 35), (122, 44), 'zakladka BK ' + st, {'left': 24, 'right': 24})
+    for k in ('seal', 'book', 'star'):
+        add('ic_' + k, icon(k, 36), (20, 20), 'ikona zakladki ' + k)
+    add('drop_bg', drop_bg(37), (48, 48), 'tlo listy towarzyszy: ciemna skora + rama zelazna 3 j.', {'left': 20, 'right': 20, 'top': 20, 'bottom': 20})
+    add('row_h', row_hover(38), (48, 24), 'wiersz listy - hover: jasniejszy pergamin + mosiezna listwa 6 j.', {'left': 16, 'right': 4, 'top': 4, 'bottom': 4})
+    add('rule_line', rule_line(39), (16, 4), 'przerywnik - linia')
+    add('rule_star', rule_star(40), (20, 20), 'przerywnik - gwiazda Siedmiu')
+    for st, sfx in (('n', ''), ('h', '_h'), ('p', '_p'), ('d', '_d')):
+        add('btn_red' + sfx, btn_red(st, 41), (160, 52), 'przycisk Cancel - czerwony lak ' + st, {'left': 40, 'right': 40})
+        add('btn_done' + sfx, btn_done(st, 42), (290, 52), 'przycisk Done - mosiadz w zelazie ' + st, {'left': 48, 'right': 48})
+    for st, sfx in (('n', ''), ('h', '_h'), ('p', '_p')):
+        add('btn_round' + sfx, round_btn(100, 43, field='#2a2622', state=st), (50, 50), 'przycisk Reset - medalion ' + st)
+
+    best = None
+    for aw in (1024, 1152, 1280, 1408, 1536, 1664, 1792, 2048):
+        if max(im.width for im in images.values()) > aw:
+            continue
+        pos_, ah_ = pack(list(images.items()), aw)
+        if best is None or aw * ah_ < best[0] * best[2]:
+            best = (aw, pos_, ah_)
+    aw, pos, ah = best
+    atlas = Image.new('RGBA', (aw, ah), (0, 0, 0, 0))
+    for n, im in images.items():
+        atlas.paste(im, pos[n])
+        meta[n]['atlas'] = {'x': pos[n][0], 'y': pos[n][1], 'w': im.width, 'h': im.height}
+    atlas.save(os.path.join(OUT, 'atlas.png'), optimize=True)
+    man = {'version': '299-postacB', 'atlas': {'file': 'atlas.png', 'w': aw, 'h': ah}, 'images': meta,
+           'colours': {'ink': INK, 'ink_head': '#2a1a0a', 'ink_desc': '#3a2a16', 'ink_faded': '#4f3c26', 'on_iron': '#e6d2a0',
+                       'on_iron_num': '#e8c870', 'on_wax': '#f4e6c8', 'xp_text': '#f4ead0', 'brass_sep': '#8a6a30', 'role_text': '#ead6a2'}}
+    with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(man, f, indent=1, sort_keys=True)
+    # kontrola: dysk C zeruje pliki - kazdy PNG otwarty ponownie, niepusty, z niezerowa alfa
+    for fn in ['atlas.png'] + list(files.values()):
+        p = os.path.join(OUT, fn)
+        im = Image.open(p)
+        im.load()
+        a = np.asarray(im.convert('RGBA'))
+        assert a[..., 3].max() > 0, fn + ' pusty'
+        print(fn, im.size, im.mode, os.path.getsize(p), 'B', hashlib.sha1(open(p, 'rb').read()).hexdigest()[:10])
+    used = sum(im.width * im.height for im in images.values())
+    print('obrazkow w atlasie:', len(images), 'atlas', aw, 'x', ah, 'zajete %.0f%%' % (100.0 * used / (aw * ah)))
+
+
+if __name__ == '__main__':
+    main()
