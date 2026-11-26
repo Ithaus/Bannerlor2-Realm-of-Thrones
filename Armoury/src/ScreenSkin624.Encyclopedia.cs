@@ -354,15 +354,12 @@ namespace Armoury
                     if (sel != null) EncSearchText(c, sel);
                     continue;
                 }
-                // kafel osady bez obrazka (ROT: warstwa SpriteBrush o nazwie pliku nie istnieje) - drzeworyt zamku
+                // kafel osady bez obrazka (ROT: warstwa SpriteBrush o nazwie pliku nie istnieje) - recenzja r3 pkt 8: drzeworyt zamku byl prymitywny
+                // (4/10); R2-38 "kafle z obrazem albo ukryte" - pusty obrazek ukryty (podpis zostaje), z obrazkiem bez zmian
                 if (castle != null && bw != null && Scr624Ctx.IsType(w.GetType(), "DefaultLayerSpriteChangerBrushWidget"))
                 {
                     var l = bw.ReadOnlyBrush != null ? bw.ReadOnlyBrush.GetLayer("Default") : null;
-                    if (l != null && (l.Sprite == null || ReferenceEquals(l.Sprite, castle)))
-                    {
-                        var b = c.Own(bw);
-                        if (b != null) Scr624Ctx.LayerSprite(b, "Default", castle, true);
-                    }
+                    c.PutVis(w, !(l != null && l.Sprite == null));
                     continue;
                 }
                 // komorki siatek +22 j. (podpis pod kaflem w 2 liniach)
@@ -430,7 +427,7 @@ namespace Armoury
         /// a lista tresci obok (ListPanel CoverChildren w tym samym oknie) ma 56 j. wiecej na dole - koniec tresci da sie przewinac nad stopke.</summary>
         private static void EncFooter(Scr624Ctx c, Widget root)
         {
-            string key = "enc_foot_" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(root);
+            const string key = "enc_foot";   // recenzja r3 pkt 7: jeden staly klucz (widoczna jest jedna strona) - InsertBg przenosi tlo, slownik nie rosnie
             c.InsertBg(root, key, "krolestwo/footer", 0f, 0f, 0f, 0f, 1f, 0);
             var par = root.ParentWidget;
             if (par == null) return;
@@ -462,22 +459,29 @@ namespace Armoury
             var col = tableau.ParentWidget != null ? tableau.ParentWidget.ParentWidget : null;   // kolumna 370 j. (okno modelu, nazwa, ikony)
             if (col == null || !Geom624.Ok) return;
             float k = c.K;
+            // recenzja r3 pkt 4: zawezone - tylko LISC (bez dzieci), w gornych 45% kolumny (pod nazwa jednostki, nad modelem), pedzel bez
+            // Name/Title/Culture/Banner w nazwie, najwyzej jeden element (pierwszy pasujacy); log mowi, co ukryto - po zdjeciu z gry do zawezenia po Id
             EncSub(col);
+            float colY = Geom624.PosY(col) * k, colH = Geom624.SizeY(col) * k;
             for (int i = 1; i < _encB.Count; i++)
             {
                 var w = _encB[i];
-                if (!w.IsVisible || w is ButtonWidget || w is TextWidget || w is RichTextWidget || KdUnderW(w, tableau.ParentWidget)) continue;
+                if (!w.IsVisible || w.ChildCount > 0 || w is ButtonWidget || w is TextWidget || w is RichTextWidget || KdUnderW(w, tableau.ParentWidget)) continue;
                 float ww = Geom624.SizeX(w) * k, hh = Geom624.SizeY(w) * k;
                 if (ww < 90f || ww > 260f || hh < 20f || hh > 50f) continue;
-                if (EncHasText(w)) continue;
+                if (colH > 1f && (Geom624.PosY(w) * k - colY) > colH * 0.45f) continue;
                 bool dark = false;
                 var bw = w as BrushWidget;
+                string bnm = bw != null ? Scr624Ctx.BaseName(c.GameBrush(bw)) ?? "" : "";
+                if (bnm.IndexOf("Name", StringComparison.Ordinal) >= 0 || bnm.IndexOf("Title", StringComparison.Ordinal) >= 0
+                    || bnm.IndexOf("Culture", StringComparison.Ordinal) >= 0 || bnm.IndexOf("Banner", StringComparison.Ordinal) >= 0) continue;
                 if (bw != null) { var l = bw.ReadOnlyBrush != null ? bw.ReadOnlyBrush.GetLayer("Default") : null; dark = l != null && l.Sprite != null && l.AlphaFactor > 0.05f; }
                 else dark = w.Sprite != null;
                 if (!dark) continue;
                 c.PutVis(w, false);
                 EncLogB("owal", "strona jednostki - ukryty pusty element " + w.GetType().Name + " " + (w.Id ?? "-") + " " + (bw != null ? Scr624Ctx.BaseName(c.GameBrush(bw)) : (w.Sprite != null ? w.Sprite.Name : "-"))
                                 + " " + ww.ToString("0") + "x" + hh.ToString("0") + " j.");
+                break;
             }
             _encB.Clear();
         }

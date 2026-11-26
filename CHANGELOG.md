@@ -55186,3 +55186,17 @@ Ekran rekrutacji ma byc pelny.
 - **R2-40 Zadania:** tytul QUESTS na ciemnej tabliczce B (`dark_plate`), pismo #ead6a2 32 j., ok. 16 j. pola; lewa karta 16 j. od krawedzi ekranu; Sort by - lista rozwijana B z jasnym napisem; znaczniki wykonane/porazka w tuszu (zielen/rubryka); ramka Quest Given By mosiezna z pergaminem (`brass_frame`); pasek postepu: kamienie wosk/ochra w zelaznej oprawie, puste - ciemna wneka (`stone_full/empty`), rama zelazna (`prog_frame`).
 **Ryzyko / co sprawdzic (zdjecia):** lenna - kolumny (czy CurrentState ikony daje nazwe typu; w logu "lenna wg makiety B ... wojsko 4, gospodarka 3"), koszt w przycisku Propose, portret wlasciciela w sekcji OWNER, grawer herbu (MaskedTextureWidget tworzony w kodzie); klany - grawer; polityka - procent nad paskiem; dyplomacja - okno Overview nad przyciskami; armie - nazwy z "..."; encyklopedia - okruszki, stopka, strona jednostki (nogi, log "ukryty pusty element"), lista szukania po Enter; zadania - tytul, kamienie paska. Wspolna rama/pergamin/Done (ScreenSkin624.cs/Kit.cs) nietkniete. Banner klanu gracza Karda na zdjeciach to prawdziwy herb z danych gry (czysta czerwien), nie blad rysowania.
 **Status:** build OK, NIE WGRANE (bez testu w grze)
+
+### 299r3-s624-krol-encyk - dopracowanie po recenzji (commit po 5c60637a)
+- **Lenna bez skoku po intro (pkt 1):** o trybie B decyduje grafika (`krolestwo/name_plate` + `rule`); przed koncem animacji wejscia stary uklad (KdActionsInset/KdFiefsText/KdFiefsFit) nie rusza; po intro tylko gdy KdFiefsB odrzuci prefab.
+- **Nazwy armii (pkt 2):** zapamietany napis wpisany przez nas; inny napis w widzecie = nowa nazwa gry (MemberOrig) - bez cofania do starej.
+- **Grawery (pkt 3):** alfa 0,3 (polityka 0,24), bez przyciemniania; lenna - duzy grawer (do 220 j.) na srodku kolumny miedzy PROPOSAL a OWNER, gdy jest >= 120 j. miejsca, inaczej obok portretu.
+- **Owal jednostki (pkt 4):** tylko lisc w gornych 45% kolumny, pedzel bez Name/Title/Culture/Banner, najwyzej jeden; log "owal" do zawezenia po Id.
+- **Stopka encyklopedii (pkt 7):** jeden staly klucz `enc_foot`.
+- **Kafle osad bez obrazka (pkt 8):** ukryte (R2-38 "z obrazem albo ukryte") zamiast drzeworytu `castle_tile`.
+- **R2-34:** Storyline Wars = przycisk B na skorze z medalionem (`btn_dark*`), kapitaliki 18 j.; Leave Kingdom = czerwony wosk z pieczecia (`btn_kill*` 260 x 52, napis 48 j. od lewej); Propose = czerwony wosk z pieczecia i wneka kosztu (`btn_prop*`, koszt na srodku wneki); lewa lista we wlasnej ramie (`list_frame`, 16 j. od linii ramy arkusza, tresc 8 j. dalej) i listwa skory pod naglowkami kolumn (`hdr_strip`, kapitaliki 15 j.).
+- **R2-36:** kolko myszy przewija lewe listy i siatke partii armii o pelny wiersz (OnScroll panelu gry: predkosc gry zerowana, SetVerticalScrollTarget 0,12 s; bez wygladu - przewijanie gry).
+- **R2-40:** grawer atramentem `eng_crest` (alfa 0,22) w pustym polu karty zadania, gdy pod trescia jest >= 220 j.
+- Grafika: `tools/stylB/ekrany_krol.py` - nowe btn_prop*, btn_dark*, list_frame, hdr_strip, eng_crest; btn_kill przerobiony; atlas 2048 x 2048.
+- **Nie zrobione:** banner klanu gracza (R2-38) - herb z danych gry, do sprawdzenia w edytorze herbu; Sort By rozwiniete - kolory gry na tle gry (bez zmian, sprawdzic na zdjeciu).
+**Ryzyko:** Kingdom.cs dalej dopisuje do Scr624Ctx (KBox/KAdopt/KText/KSpr) - po scaleniu z material-karty przebudowac. Status: build OK, NIE WGRANE.

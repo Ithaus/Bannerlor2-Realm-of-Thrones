@@ -82,7 +82,16 @@ namespace Armoury
                 // 299r3 (R2-34): lenna w ukladzie makiety B (dwie kolumny, sekcje, propozycja i wlasciciel w prawej kolumnie) - wtedy bez
                 // dawnego dopasowania obrazu/propozycji (KdFiefsText/KdFiefsFit/KdActionsInset lenn)
                 bool fiefsB = false;
-                if (i == 1) { KdFiefsBind(c, p); fiefsB = c.Skin && KdFiefsB(c, p); _kdFfB = fiefsB; }
+                // recenzja r3 pkt 1: o trybie B decyduje grafika (krolestwo/name_plate + rule), nie wynik ukladu - przed koncem animacji wejscia
+                // stary uklad (KdActionsInset/KdFiefsText/KdFiefsFit) nie rusza, bo jego zapisy zostawaly pod ukladem B (skok po intro);
+                // po intro stary uklad tylko, gdy KdFiefsB odrzuci prefab (inny uklad gry)
+                if (i == 1)
+                {
+                    KdFiefsBind(c, p);
+                    bool wantB = c.Skin && KdS(c, "name_plate") != null && KdS(c, "rule") != null;
+                    fiefsB = wantB && (!c.IntroDone || !Geom624.Ok || KdFiefsB(c, p));
+                    _kdFfB = fiefsB;
+                }
                 if (c.Skin && !fiefsB) KdActionsInset(c, p, KdPanelIds[i]);   // 299r1: przyciski akcji i koszty nad rama arkusza (Propose/508, Disband, Make Peace)
                 if (i == 1 && !fiefsB) { if (c.Skin) KdFiefsText(c, p); KdFiefsFit(c); }
                 if (c.Skin) KdRoomB(c, p, KdPanelIds[i]);
@@ -487,6 +496,7 @@ namespace Armoury
                         if (bw.WidthSizePolicy == SizePolicy.Fixed) c.Put(bw, F624.SW, 260f);
                         if (bw.HeightSizePolicy == SizePolicy.Fixed) c.Put(bw, F624.SH, 52f);
                         KdLightText(c, bw, 20);
+                        KdTextInset(c, bw, 48f, 0f);   // recenzja r3: napis obok pieczeci (lewy koniec 52 j.), nie na niej
                     }
                     else
                     {
@@ -516,6 +526,7 @@ namespace Armoury
         }
 
         private static readonly List<Widget> _kdTmp = new List<Widget>();
+        private static readonly List<Widget> _kdTop = new List<Widget>();
 
         private static void KdNameAndExtras(Scr624Ctx c, ScreenSkinAssets624 a, Widget top, Widget name, Widget kn, Widget leader, Widget abd, Widget tabs)
         {
@@ -534,10 +545,30 @@ namespace Armoury
                 if (bn == "Kingdom.Name.Edit.Button") { Scr624Ctx.HideLayers(c.Own(bw)); continue; }
                 if (!(w is ButtonWidget) || ReferenceEquals(w, leader)) continue;
                 if ((kn != null && Under(w, kn)) || (abd != null && Under(w, abd)) || (tabs != null && Under(w, tabs))) continue;
+                // recenzja r3 (R2-34, makieta B): Storyline Wars i inne obce przyciski gory - przycisk B na skorze (mosiezna obwodka, medalion),
+                // kapitaliki jasnym pismem 18 j.; bez grafiki B - tabliczka pergaminu jak dotad
+                var dk = KdS(c, "btn_dark");
+                if (dk != null)
+                {
+                    KdPlate(c.Own(bw), dk, KdS(c, "btn_dark_h"), KdS(c, "btn_dark_p"), KdS(c, "btn_dark_h"), KdS(c, "btn_dark_d"), null);
+                    _kdTop.Add(w);
+                    continue;
+                }
                 KdButton(c, a, (ButtonWidget)w);
                 PzInk(c, w, null, true);
             }
             _kdTmp.Clear();
+            for (int i = 0; i < _kdTop.Count; i++)
+            {
+                var w = _kdTop[i];
+                KdLightText(c, w, 18);
+                KdSub(w);
+                for (int j = 1; j < _kdDfs.Count; j++) if (_kdDfs[j] is TextWidget) _kdUpperQ.Add(_kdDfs[j]);
+                _kdDfs.Clear();
+                for (int j = 0; j < _kdUpperQ.Count; j++) { KdUpper(c, _kdUpperQ[j]); c.Put(_kdUpperQ[j], F624.ML, Math.Max(c.Orig(_kdUpperQ[j], F624.ML), 44f)); }
+                _kdUpperQ.Clear();
+            }
+            _kdTop.Clear();
         }
 
         /// <summary>Styl Disabled plakietki woskowej: obrazek szary (nasycenie -100, ciemniej) - jasny napis gry na nim czytelny.</summary>
@@ -595,6 +626,7 @@ namespace Armoury
             // 299r3 (R2-35: Make Peace/Propose nieaktywne niewidoczne - btn_parch_disabled ma alfe 0,55, pergamin przeswituje pod jasnym napisem):
             // w stylu B nieaktywny = pelna skora przyciemniona i odbarwiona (napis PlatePass "plate_faded" czytelny na ciemnym)
             bool b6 = a.Style == StylB299.Style;
+            if (b6 && ReferenceEquals(w, _kdPropBtn) && _kdFfB) return;   // recenzja r3: Propose w wosku (KdProposal)
             var b = c.Own(w);
             KdPlate(b, a.Get("btn_parch_normal"), a.Get("btn_parch_hover"), a.Get("btn_parch_pressed"), a.Get("btn_parch_hover"),
                     b6 ? a.Get("btn_parch_normal") : a.Get("btn_parch_disabled"), null);
@@ -826,7 +858,9 @@ namespace Armoury
         private static void KdForgetB()
         {
             _kdFfB = false;
-            _kdLefts.Clear(); _kdDfs.Clear(); _kdEng.Clear(); _kdBLogged.Clear();
+            _kdPropBtn = null;
+            _kdLefts.Clear(); _kdDfs.Clear(); _kdEng.Clear(); _kdBLogged.Clear(); _kdArmyTxt.Clear();
+            KdWheelOff();
         }
 
         private static void KdLogB(string key, string msg)
@@ -935,13 +969,88 @@ namespace Armoury
             float pw = Geom624.SizeX(p) * k, ph = Geom624.SizeY(p) * k;
             float x = (Geom624.PosX(blp) - Geom624.PosX(p)) * k, y = (Geom624.PosY(blp) - Geom624.PosY(p)) * k, h = Geom624.SizeY(blp) * k;
             if (pw < 200f || ph < 200f || h < 50f || x > pw * 0.25f) return;   // tylko lista przy lewym brzegu panelu
-            float want = KdFrameIn + KdEdge;
+            // recenzja r3 (R2-34, makieta B): lista w WLASNEJ ramie (krolestwo/list_frame, 8 j.) 16 j. od linii ramy arkusza - tresc listy 8 j. dalej
+            bool framed = KdS(c, "list_frame") != null && !(p is ListPanel);
+            float want = KdFrameIn + KdEdge + (framed ? KdListFrame : 0f);
             if (Math.Abs(x - want) > 1f) c.Put(blp, F624.ML, (float)Math.Round(blp.MarginLeft + want - x));
             if (y < want - 1f) c.Put(blp, F624.MT, (float)Math.Round(blp.MarginTop + want - y));
             float bot = ph - y - h;
             if (bot < want - 1f && blp.VerticalAlignment != VerticalAlignment.Center) c.Put(blp, F624.MB, (float)Math.Round(blp.MarginBottom + want - bot));
             var sp = KdFirst(blp, w => w is ScrollablePanel) as ScrollablePanel;
             if (sp != null) KdFullRows(c, sp);
+            if (!framed) return;
+            string key = "kd_lf_" + (p.Id ?? "p");
+            float w0 = Geom624.SizeX(blp) * k, f = KdListFrame;
+            // rama nad lista (srodek przezroczysty), pomiar z tego przegladu - po zmianie marginesow wyrownuje sie w nastepnym (0,5 s)
+            c.InsertBg(p, key, "krolestwo/list_frame", (float)Math.Round(x - f), (float)Math.Round(y - f), (float)Math.Round(pw - x - w0 - f),
+                       (float)Math.Round(ph - y - h - f), 1f, p.ChildCount);
+            KdLeftHeader(c, p, blp, key + "_h", pw, ph);
+        }
+
+        private const float KdListFrame = 8f;   // rama lewej listy (list_frame) - tresc listy tyle od wewnetrznej strony ramy
+
+        /// <summary>R2-34 (makieta B): naglowki kolumn lewej listy (przyciski sortowania Kingdom.*.Sort.*) na jednej listwie skory w mosieznej obwodce
+        /// (krolestwo/hdr_strip) pod nimi - nasze tlo w panelu p tuz przed galezia z lista (rysowane pod naglowkami); plakietki sort_bar
+        /// przyciskow w stanie spoczynku przezroczyste (najechany/wybrany - jak dotad); napisy kapitalikami 15 j. jasnym pismem.</summary>
+        private static void KdLeftHeader(Scr624Ctx c, Widget p, Widget blp, string key, float pw, float ph)
+        {
+            float k = c.K, px = Geom624.PosX(p), py = Geom624.PosY(p);
+            float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+            KdSub(blp);
+            _kdTmp.Clear();
+            for (int i = 1; i < _kdDfs.Count; i++)
+            {
+                var w = _kdDfs[i];
+                if (!w.IsVisible || !(w is ButtonWidget)) continue;
+                string bn = KdBrushName(c, w);
+                if (bn == null || !bn.StartsWith("Kingdom.", StringComparison.Ordinal) || bn.IndexOf(".Sort.", StringComparison.Ordinal) < 0) continue;
+                float wx = (Geom624.PosX(w) - px) * k, wy = (Geom624.PosY(w) - py) * k, ww = Geom624.SizeX(w) * k, wh = Geom624.SizeY(w) * k;
+                if (ww < 1f || wh < 1f || wh > 80f) continue;
+                x0 = Math.Min(x0, wx); y0 = Math.Min(y0, wy); x1 = Math.Max(x1, wx + ww); y1 = Math.Max(y1, wy + wh);
+                _kdTmp.Add(w);
+            }
+            _kdDfs.Clear();
+            if (_kdTmp.Count < 2) { _kdTmp.Clear(); return; }
+            for (int i = 0; i < _kdTmp.Count; i++)
+            {
+                var b = c.Own((BrushWidget)_kdTmp[i]);
+                if (b != null)
+                    foreach (var st in b.Styles)
+                    {
+                        if (st == null || st.Name == "Hovered" || st.Name == "Pressed" || st.Name == "Selected") continue;
+                        var l = st.GetLayer("Default");
+                        if (l != null && l.AlphaFactor != 0f) l.AlphaFactor = 0f;
+                    }
+                KdLightText(c, _kdTmp[i], 15);
+                KdSub(_kdTmp[i]);
+                for (int j = 1; j < _kdDfs.Count; j++) if (_kdDfs[j] is TextWidget) _kdUpperQ.Add(_kdDfs[j]);
+                _kdDfs.Clear();
+            }
+            _kdTmp.Clear();
+            for (int i = 0; i < _kdUpperQ.Count; i++) KdUpper(c, _kdUpperQ[i]);
+            _kdUpperQ.Clear();
+            // galaz panelu p z lista (bezposrednie dziecko p) - listwa wstawiona przed nia
+            Widget anc = blp;
+            while (anc != null && !ReferenceEquals(anc.ParentWidget, p)) anc = anc.ParentWidget;
+            int idx = anc != null ? p.GetChildIndex(anc) : 0;
+            c.InsertBg(p, key, "krolestwo/hdr_strip", (float)Math.Round(x0 - 4f), (float)Math.Round(y0 - 2f), (float)Math.Round(pw - x1 - 4f),
+                       (float)Math.Round(ph - y1 - 2f), 1f, Math.Max(0, idx));
+        }
+
+        private static readonly List<Widget> _kdUpperQ = new List<Widget>();
+
+        /// <summary>Napisy pod w odsuniete od lewego/prawego konca przycisku (pieczec, wneka kosztu): MarginLeft/Right = max(gra, ml/mr).</summary>
+        private static void KdTextInset(Scr624Ctx c, Widget w, float ml, float mr)
+        {
+            KdSub(w);
+            for (int i = 1; i < _kdDfs.Count; i++)
+            {
+                var t = _kdDfs[i];
+                if (!(t is TextWidget || t is RichTextWidget)) continue;
+                if (ml > 0f) c.Put(t, F624.ML, Math.Max(c.Orig(t, F624.ML), ml));
+                if (mr > 0f) c.Put(t, F624.MR, Math.Max(c.Orig(t, F624.MR), mr));
+            }
+            _kdDfs.Clear();
         }
 
         /// <summary>Obszar przewijania z pelnych wierszy: wysokosc wiersza z dwoch pierwszych widocznych wierszy listy (rowne), reszta wysokosci okna
@@ -963,6 +1072,7 @@ namespace Armoury
                 rh = h; seen++;
             }
             if (seen < 2) return;
+            if (k > 0f) KdWheelOn(c, sp, rh / k);   // recenzja r3 (R2-36): kolko myszy przewija o pelny wiersz
             float mb0 = c.Orig(sp, F624.MB);
             float nat = Geom624.SizeY(clip) * k + (sp.MarginBottom - mb0);
             if (nat < rh) return;
@@ -970,6 +1080,65 @@ namespace Armoury
             if (rest > rh - 2f) rest = 0f;
             float want = (float)Math.Round(mb0 + rest);
             if (Math.Abs(sp.MarginBottom - want) > 1f) c.Put(sp, F624.MB, want);
+        }
+
+        // ---- kolko myszy pelnymi wierszami (R2-36)
+
+        private static FieldInfo _kdVelF;
+        private static bool _kdVelTried;
+        private static Scr624Ctx _kdWheelCtx;
+        private static readonly Dictionary<ScrollablePanel, Action<float>> _kdWheel = new Dictionary<ScrollablePanel, Action<float>>();
+        private static readonly Dictionary<ScrollablePanel, float> _kdWheelRow = new Dictionary<ScrollablePanel, float>();
+        private static readonly Dictionary<ScrollablePanel, float> _kdWheelTgt = new Dictionary<ScrollablePanel, float>();
+
+        /// <summary>Kolko myszy nad lista przewija o pelny wiersz (rowPx - wysokosc wiersza w px ekranu): obsluga zdarzenia OnScroll panelu gry
+        /// zeruje predkosc gry (_verticalScrollVelocity, wygaszana bezwladnosc) i ustawia cel przewijania na granice wiersza (SetVerticalScrollTarget,
+        /// 0,12 s). Bez wygladu (Off) obsluga nic nie robi - przewijanie gry; zamkniecie ekranu odpina obsluge (KdWheelOff).</summary>
+        private static void KdWheelOn(Scr624Ctx c, ScrollablePanel sp, float rowPx)
+        {
+            if (sp == null || rowPx < 4f) return;
+            _kdWheelCtx = c;
+            _kdWheelRow[sp] = rowPx;
+            if (_kdWheel.ContainsKey(sp)) return;
+            if (!_kdVelTried)
+            {
+                _kdVelTried = true;
+                _kdVelF = typeof(ScrollablePanel).GetField("_verticalScrollVelocity", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (_kdVelF == null) c.Miss("ScrollablePanel._verticalScrollVelocity (kolko pelnymi wierszami wylaczone)");
+            }
+            if (_kdVelF == null) return;
+            Action<float> h = d => KdWheel(sp, d);
+            sp.OnScroll += h;
+            _kdWheel[sp] = h;
+        }
+
+        private static void KdWheel(ScrollablePanel sp, float num)
+        {
+            try
+            {
+                var c = _kdWheelCtx;
+                if (c == null || !c.Skin || !c.SkinApplied || _kdVelF == null || Math.Abs(num) < 1e-4f) return;
+                var sb = sp.VerticalScrollbar;
+                float row;
+                if (sb == null || !sp.IsVisible || !_kdWheelRow.TryGetValue(sp, out row) || row < 4f) return;
+                float max = sb.MaxValue, cur = sb.ValueFloat;
+                if (max <= 1f) return;
+                _kdVelF.SetValue(sp, 0f);
+                float tgt;
+                if (!_kdWheelTgt.TryGetValue(sp, out tgt) || Math.Abs(tgt - cur) > row * 1.5f) tgt = (float)Math.Round(cur / row) * row;
+                tgt += num > 0f ? -row : row;   // num > 0 - kolko w gore (gra: predkosc dodatnia = tresc w dol)
+                tgt = Math.Max(0f, Math.Min(max, tgt));
+                _kdWheelTgt[sp] = tgt;
+                sp.SetVerticalScrollTarget(tgt, 0.12f);
+            }
+            catch { }
+        }
+
+        private static void KdWheelOff()
+        {
+            foreach (var kv in _kdWheel) { try { if (kv.Key != null) kv.Key.OnScroll -= kv.Value; } catch { } }
+            _kdWheel.Clear(); _kdWheelRow.Clear(); _kdWheelTgt.Clear();
+            _kdWheelCtx = null;
         }
 
         /// <summary>R2-36: wysokosc przewijanej siatki partii armii (PartiesGrid, ramka okna 2 x 15 j.) w pelnych wierszach komorek.</summary>
@@ -1042,7 +1211,7 @@ namespace Armoury
             Scr624Ctx.KPlace(mine, x, y, w, h);
             if (mine.AlphaFactor != a) mine.AlphaFactor = a;
             if (mine.SaturationFactor != -100f) mine.SaturationFactor = -100f;
-            if (mine.ValueFactor != -45f) mine.ValueFactor = -45f;
+            if (mine.ValueFactor != 0f) mine.ValueFactor = 0f;   // recenzja r3 pkt 3: bez przyciemniania (przy -45 i alfie 0,2 ledwo widoczny)
             return mine;
         }
 
@@ -1275,14 +1444,26 @@ namespace Armoury
             float propEnd = py + KdSecH + 10f + abH + 12f;
             if (ohy < propEnd) { ohy = propEnd; oy = ohy + KdSecH + 10f; }
             KdSec(c, r, "kd_ff_s_own", "Owner", src, ex, ohy, colW, show && owner != null && owner.IsVisible);
+            // recenzja r3 pkt 3 (makieta B): grawer herbu wlasciciela DUZY i czytelny (alfa 0,3) miedzy PROPOSAL a OWNER, na srodku kolumny;
+            // za malo miejsca (< 120 j.) - mniejszy obok portretu jak dotad
+            float egap = ohy - propEnd;
             if (owner != null)
             {
                 float ox = (Geom624.PosX(owner) - rx) * k - owner.PositionXOffset, oyy = (Geom624.PosY(owner) - ry) * k - owner.PositionYOffset;
                 c.Put(owner, F624.PX, (float)Math.Round(ex + 24f - ox));
                 c.Put(owner, F624.PY, (float)Math.Round(oy - oyy));
                 var ban = KdFirst(owner, w => w is MaskedTextureWidget) as MaskedTextureWidget;
-                float ey = ohy + KdSecH + 4f, eh = Math.Min(196f, rh - KdFrameIn - 8f - ey), ew = (float)Math.Floor(eh * 0.82f);
-                var eng = eh >= 80f ? KdEngrave(c, r, "kd_ff_eng", ban, ex + colW - ew - 24f, ey, ew, eh, 0.2f) : null;
+                Widget eng;
+                if (egap >= 120f)
+                {
+                    float eh = (float)Math.Floor(Math.Min(220f, egap - 16f)), ew = (float)Math.Floor(eh * 0.82f);
+                    eng = KdEngrave(c, r, "kd_ff_eng", ban, (float)Math.Round(ex + (colW - ew) / 2f), (float)Math.Round(propEnd + (egap - eh) / 2f), ew, eh, 0.3f);
+                }
+                else
+                {
+                    float ey = ohy + KdSecH + 4f, eh = Math.Min(196f, rh - KdFrameIn - 8f - ey), ew = (float)Math.Floor(eh * 0.82f);
+                    eng = eh >= 80f ? KdEngrave(c, r, "kd_ff_eng", ban, ex + colW - ew - 24f, ey, ew, eh, 0.3f) : null;
+                }
                 if (eng != null && !show && eng.IsVisible) eng.IsVisible = false;
             }
             KdLogB("ff", "lenna wg makiety B - obraz " + iw.ToString("0") + "x" + ih.ToString("0") + " j., kolumny 2 x " + colW.ToString("0") + " j., wiersze "
@@ -1402,19 +1583,40 @@ namespace Armoury
             if (btnBox == null) return;
             if (btnBox.WidthSizePolicy == SizePolicy.Fixed) c.Put(btnBox, F624.SW, 300f);
             if (btnBox.HeightSizePolicy == SizePolicy.Fixed) c.Put(btnBox, F624.SH, 48f);
-            if (cost == null || !cost.IsVisible) return;
+            // recenzja r3 (makieta B): Propose = czerwony wosk z pieczecia i ciemna wneka kosztu (krolestwo/btn_prop*, 300 x 48 j., wneka x 214..286)
+            var btn = KdFirst(btnBox, w => w is ButtonWidget) as ButtonWidget;
+            var pr = KdS(c, "btn_prop");
+            bool wax = pr != null && btn != null;
+            _kdPropBtn = wax ? btn : null;
+            if (wax)
+            {
+                KdPlate(c.Own(btn), pr, KdS(c, "btn_prop_h"), KdS(c, "btn_prop_p"), KdS(c, "btn_prop_h"), KdS(c, "btn_prop_d"), null);
+                KdLightText(c, btn, 0);
+            }
+            var label = btn != null ? KdFirst(btn, w => w is TextWidget) : null;
+            if (cost == null || !cost.IsVisible)
+            {
+                if (wax && label != null && label.WidthSizePolicy == SizePolicy.StretchToParent) { c.Put(label, F624.ML, 52f); c.Put(label, F624.MR, 90f); }
+                return;
+            }
             float k = c.K;
             float cw = Geom624.SizeX(cost) * k, chh = Geom624.SizeY(cost) * k;
             float bx = Geom624.PosX(btnBox) * k, by = Geom624.PosY(btnBox) * k, bwid = Geom624.SizeX(btnBox) * k, bh = Geom624.SizeY(btnBox) * k;
             if (cw < 1f || bwid < 1f) return;
             float nx = Geom624.PosX(cost) * k - cost.PositionXOffset, ny = Geom624.PosY(cost) * k - cost.PositionYOffset;
-            c.Put(cost, F624.PX, (float)Math.Round(bx + bwid - 18f - cw - nx));
+            // z woskiem: koszt na srodku wneki (srodek 50 j. od prawego konca); bez - 18 j. od prawego konca jak dotad
+            float cx = wax ? bx + bwid - 50f - cw / 2f : bx + bwid - 18f - cw;
+            c.Put(cost, F624.PX, (float)Math.Round(cx - nx));
             c.Put(cost, F624.PY, (float)Math.Round(by + (bh - chh) / 2f - ny));
             KdLightText(c, cost, 0);
-            var btn = KdFirst(btnBox, w => w is ButtonWidget);
-            var label = btn != null ? KdFirst(btn, w => w is TextWidget) : null;
-            if (label != null && label.WidthSizePolicy == SizePolicy.StretchToParent) c.Put(label, F624.MR, (float)Math.Round(cw + 24f));
+            if (label != null && label.WidthSizePolicy == SizePolicy.StretchToParent)
+            {
+                if (wax) { c.Put(label, F624.ML, 52f); c.Put(label, F624.MR, 90f); }
+                else c.Put(label, F624.MR, (float)Math.Round(cw + 24f));
+            }
         }
+
+        private static ButtonWidget _kdPropBtn;   // Propose lenn w wosku B - KdButton (przeglad panelu) go nie nadpisuje
 
         // ---- KLANY (R2-34: pustka y 520-820)
 
@@ -1443,7 +1645,7 @@ namespace Armoury
             float gap = bot - top;
             if (gap < 180f) return;
             float h = Math.Min(320f, gap - 40f), w0 = (float)Math.Floor(h * 0.8f);
-            var eng = KdEngrave(c, r, "kd_cl_eng", ban, (float)Math.Round((rw - w0) / 2f), (float)Math.Round(top + (gap - h) / 2f), w0, h, 0.2f);
+            var eng = KdEngrave(c, r, "kd_cl_eng", ban, (float)Math.Round((rw - w0) / 2f), (float)Math.Round(top + (gap - h) / 2f), w0, h, 0.3f);
             if (eng != null) KdLogB("cl", "klany - grawer herbu klanu " + w0.ToString("0") + "x" + h.ToString("0") + " j. w pustym polu " + gap.ToString("0") + " j.");
         }
 
@@ -1511,7 +1713,7 @@ namespace Armoury
             if (r == null || r is ListPanel || kb == null) return;
             float rw = Geom624.SizeX(r) * k, rh = Geom624.SizeY(r) * k;
             if (rw < 400f || rh < 500f) return;
-            KdEngrave(c, r, "kd_po_eng", kb, (float)Math.Round((rw - 200f) / 2f), (float)Math.Round(rh * 0.36f), 200f, 240f, 0.16f);
+            KdEngrave(c, r, "kd_po_eng", kb, (float)Math.Round((rw - 200f) / 2f), (float)Math.Round(rh * 0.36f), 200f, 240f, 0.24f);
         }
 
         // ---- ARMIE (R2-36)
@@ -1586,17 +1788,40 @@ namespace Armoury
                 foreach (var st in b.Styles) if (st != null && st.FontSize != 19) st.FontSize = 19;
                 if (b.TextHorizontalAlignment != TextHorizontalAlignment.Left) b.TextHorizontalAlignment = TextHorizontalAlignment.Left;
             }
-            var orig = c.OrigMember(t, "Text") as string ?? t.Text;
+            // recenzja r3 pkt 2: gra zmienila nazwe armii (nowy wodz itp.) - napis w widzecie inny niz ostatnio przez nas wpisany: to nowy oryginal
+            // (zapis PutMember dostaje nazwe gry - wylaczenie oddaje biezaca, nie stara)
+            var orig = c.OrigMember(t, "Text") as string;
+            string ours;
+            if (orig != null && _kdArmyTxt.TryGetValue(t, out ours) && !string.Equals(t.Text, ours, StringComparison.Ordinal))
+            {
+                orig = t.Text;
+                c.MemberOrig(t, "Text", orig);
+            }
+            if (orig == null) orig = t.Text;
             if (string.IsNullOrEmpty(orig)) return;
+            KdArmyPut(c, t, orig, w);
+        }
+
+        private static readonly Dictionary<TextWidget, string> _kdArmyTxt = new Dictionary<TextWidget, string>();
+
+        private static void KdArmyPut(Scr624Ctx c, TextWidget t, string orig, float w)
+        {
+            string put = KdArmyCut(t, orig, w);
+            if (!string.Equals(t.Text, put, StringComparison.Ordinal) || c.OrigMember(t, "Text") != null) c.PutMember(t, "Text", put);
+            if (c.OrigMember(t, "Text") != null) _kdArmyTxt[t] = put;
+        }
+
+        private static string KdArmyCut(TextWidget t, string orig, float w)
+        {
             float avail = (w - 22f) * 2f * 0.92f;   // 2 linie z zapasem na lamanie slow
-            if (TextUnitsW624(t, orig) <= avail) { if (!string.Equals(t.Text, orig, StringComparison.Ordinal)) c.PutMember(t, "Text", orig); return; }
+            if (TextUnitsW624(t, orig) <= avail) return orig;
             int lo = 1, hi = orig.Length;
             while (lo < hi)
             {
                 int mid = (lo + hi + 1) / 2;
                 if (TextUnitsW624(t, orig.Substring(0, mid).TrimEnd() + "...") <= avail) lo = mid; else hi = mid - 1;
             }
-            c.PutMember(t, "Text", orig.Substring(0, lo).TrimEnd(' ', ',') + "...");
+            return orig.Substring(0, lo).TrimEnd(' ', ',') + "...";
         }
 
         /// <summary>R2-36: okno siatki partii w pelnych wierszach (gdy KdActionsInset go nie zmienial w tym przegladzie).</summary>
@@ -1609,6 +1834,7 @@ namespace Armoury
             if (sp == null || sp.HeightSizePolicy != SizePolicy.Fixed) return;
             float want = KdSnapRows(c, sp, sp.SuggestedHeight);
             if (Math.Abs(want - sp.SuggestedHeight) > 1f) c.Put(sp, F624.SH, want);
+            if (Geom624.Ok && c.K > 0f && g.DefaultCellHeight >= 40f) KdWheelOn(c, sp, g.DefaultCellHeight / c.K);   // kolko o wiersz komorek
         }
 
         // ---- DYPLOMACJA (R2-35)

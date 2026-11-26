@@ -98,19 +98,129 @@ def diamond(n=12, col=INK_DESC):
     return C.rgba_col(C.hexc(col), A * 0.85)
 
 
-def btn_kill(state='normal', w=180, h=52):
-    """Przycisk niszczacy (Leave Kingdom): matowy wosk (burgund 40% mniej nasycony, ciemniejszy) w mosieznej obwodce."""
-    img = C.framed_button(w * S, h * S, 'red', seed=71, shape='oct', rim=6)
-    img = C.desat(img, 0.40)
-    img = C.tone(img, 0.82)
+def _state(img, state):
     if state == 'hover':
-        img = C.tone(img, 1.10)
+        return C.tone(img, 1.10)
+    if state == 'pressed':
+        return C.tone(img, 0.88)
+    if state == 'disabled':
+        return C.tone(C.desat(img, 0.85), 0.72)   # pelne krycie - jasny napis czytelny, bez przeswitu pergaminu
+    return img
+
+
+def wax_button(w, h, seed, recess=None):
+    """Przycisk z czerwonego wosku (makieta B: Leave Kingdom, Propose): emalia/wosk w mosieznej obwodce, odcisk pieczeci z korona na lewym
+    koncu; recess=(x0, x1) j. - ciemna wneka na koszt (skora, 1 j. mosiadzu, cien wewnetrzny)."""
+    W, H = w * S, h * S
+    img = C.framed_button(W, H, 'red', seed=seed, shape='oct', rim=6)
+    img = C.desat(img, 0.10)
+    img = C.tone(img, 0.94)
+    D = int(H * 1.0) // 2 * 2
+    seal = C.wax_seal(D, seed + 7, pal='wax2', blank=False)
+    img = C.place(img, seal, int(2 * S), (H - D) // 2)
+    if recess:
+        x0, x1 = int(recess[0] * S), int(recess[1] * S)
+        y0, y1 = int(8 * S), H - int(8 * S)
+        rw, rh = x1 - x0, y1 - y0
+        col = C.leather_flat(rh, rw, seed=seed + 11, base='#2a1a10', grad=False)
+        well = C.rgba(col)
+        yy, xx = np.mgrid[0:rh, 0:rw].astype(np.float32)
+        ish = (np.exp(-yy / (3 * S)) * 0.55 + np.exp(-xx / (3 * S)) * 0.25)
+        well[..., :3] *= (1 - np.clip(ish, 0, 0.7)[..., None])
+        well = C.over(well, thin_rim(rw, rh, 1 * S + 1, seed + 13))
+        img = C.place(img, well, x0, y0)
+    return img
+
+
+def btn_kill(state='normal', w=260, h=52):
+    """Przycisk niszczacy (Leave Kingdom): czerwony wosk z pieczecia (makieta B), nie jaskrawa czerwien gry; nieaktywny - szary wosk."""
+    return _state(wax_button(w, h, 71), state)
+
+
+def btn_prop(state='normal', w=300, h=48):
+    """Propose (lenna): czerwony wosk z pieczecia i ciemna wneka kosztu po prawej (x 214..286 j.)."""
+    return _state(wax_button(w, h, 81, recess=(214, 286)), state)
+
+
+def btn_dark(state='normal', w=240, h=52):
+    """Przycisk B na ciemnej skorze gory ekranu (Storyline Wars): skora w mosieznej obwodce, mosiezny medalion na lewym koncu (3 wycinki)."""
+    W, H = w * S, h * S
+    img = C.framed_button(W, H, 'leather', seed=91, shape='oct', rim=6)
+    D = int(H * 0.64)
+    cx, cy = 6 * S + H * 0.42, H / 2
+    img = C.put_rivet(img, cx, cy, D, 'brass')
+    # medalion: mosiezny pierscien z ciemna wneka i guzem w srodku (nie gola kropla)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    rr = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2)
+    hole = np.clip(D * 0.31 - rr + 0.5, 0, 1)
+    well = C.rgba_col(C.hexc('#24160c'), hole)
+    img = C.over(img, well)
+    sh = np.clip(D * 0.31 - rr, 0, None) * hole
+    img[..., :3] *= (1 - 0.35 * np.exp(-sh / (2 * S)) * hole)[..., None]
+    img = C.put_rivet(img, cx, cy, D * 0.34, 'brass')
+    if state == 'hover':
+        img = C.tone(img, 1.18)
     elif state == 'pressed':
         img = C.tone(img, 0.88)
     elif state == 'disabled':
-        img = C.desat(img, 0.85)
-        img[..., 3] *= 0.7
+        img = C.tone(C.desat(img, 0.6), 0.8)
     return img
+
+
+def list_frame(n=64, fw=8, seed=13):
+    """Rama lewej listy zakladki (9 wycinkow, srodek przezroczysty): zelazo z cienka listwa mosiezna i guzami w rogach."""
+    W = n * S
+    img = C.frame_iron(W, W, fw * S, seed, brass_w=2 * S)
+    B = 10 * S // 2 * 2
+    for (x, y) in ((0, 0), (W - B, 0), (0, W - B), (W - B, W - B)):
+        img = C.place(img, C.boss_pyramid(B - 2, 71 + x + y)[:B, :B], x, y)
+    return img
+
+
+def hdr_strip(w=200, h=40):
+    """Listwa skory pod naglowkami kolumn listy: ciemna skora, obwodka 2 j. mosiadzu (3 wycinki 16 px)."""
+    W, H = w * S, h * S
+    col = C.leather_flat(H, W, seed=171, base='#3a2416')
+    out = C.rgba(col)
+    return C.over(out, thin_rim(W, H, 2 * S, 173))
+
+
+def eng_crest(w=200, h=240):
+    """Grawer atramentem (puste pole karty zadania): tarcza z dwoma skrzyzowanymi mieczami i korona nad nia, kreska + szrafura; alfa w kodzie."""
+    W, H = w * S, h * S
+    U = W / 100.0   # jednostka rysunku: 1/100 szerokosci
+
+    def shield(d, s):
+        u = U * s
+        pts = [(22, 52), (78, 52), (78, 84), (70, 104), (50, 116), (30, 104), (22, 84)]
+        d.polygon([(x * u, y * u) for x, y in pts], fill=255)
+
+    def crown(d, s):
+        u = U * s
+        d.polygon([(28 * u, 46 * u), (28 * u, 28 * u), (37 * u, 36 * u), (44 * u, 20 * u), (50 * u, 32 * u), (56 * u, 20 * u),
+                   (63 * u, 36 * u), (72 * u, 28 * u), (72 * u, 46 * u)], fill=255)
+
+    def swords(d, s):
+        u = U * s
+        lw = int(2.6 * u)
+        for (a, b) in (((8, 40), (92, 112)), ((92, 40), (8, 112))):
+            d.line([(a[0] * u, a[1] * u), (b[0] * u, b[1] * u)], fill=255, width=lw)
+        # jelce
+        d.line([(14 * u, 108 * u), (24 * u, 98 * u)], fill=255, width=lw)
+        d.line([(86 * u, 108 * u), (76 * u, 98 * u)], fill=255, width=lw)
+    Sh = C.mk(W, H, shield)
+    Cr = C.mk(W, H, crown)
+    Sw = C.mk(W, H, swords)
+    edge = np.clip(Sh - C.erode(Sh, 7), 0, 1)
+    inner = np.clip(C.erode(Sh, 15) - C.erode(Sh, 17), 0, 1)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    hatch = ((((xx - yy) / S) % 6) < 1.4).astype(np.float32)
+    half = (xx > W * 0.5).astype(np.float32)
+    shield_ink = np.clip(edge + inner * 0.8 + C.erode(Sh, 19) * hatch * half * 0.7, 0, 1)
+    sw = np.clip(Sw * (1 - C.dilate(Sh, 3)), 0, 1)
+    cr_edge = np.clip(Cr - C.erode(Cr, 5), 0, 1) + C.erode(Cr, 5) * hatch * 0.6
+    A = np.clip(np.maximum(np.maximum(shield_ink, sw), cr_edge), 0, 1)
+    return C.rgba_col(C.hexc(INK), A)
 
 
 def tab(state='normal', w=150, h=44):
@@ -324,10 +434,21 @@ def build():
         ('brass_frame', brass_frame(), 64, 64, {'left': 20, 'right': 20, 'top': 20, 'bottom': 20}, 'mosiezna ramka z pergaminem (okienko zleceniodawcy)'),
         ('rule', rule(), 8, 1, None, 'linia 1 j. atramentu (sekcje, wiersze)'),
         ('diamond', diamond(), 12, 12, None, 'romb naglowka sekcji'),
-        ('btn_kill', btn_kill('normal'), 180, 52, {'left': 40, 'right': 40}, 'przycisk niszczacy: matowy wosk'),
-        ('btn_kill_h', btn_kill('hover'), 180, 52, {'left': 40, 'right': 40}, 'przycisk niszczacy: najechany'),
-        ('btn_kill_p', btn_kill('pressed'), 180, 52, {'left': 40, 'right': 40}, 'przycisk niszczacy: wcisniety'),
-        ('btn_kill_d', btn_kill('disabled'), 180, 52, {'left': 40, 'right': 40}, 'przycisk niszczacy: nieaktywny'),
+        ('btn_kill', btn_kill('normal'), 260, 52, {'left': 112, 'right': 40}, 'przycisk niszczacy: czerwony wosk z pieczecia (makieta B)'),
+        ('btn_kill_h', btn_kill('hover'), 260, 52, {'left': 112, 'right': 40}, 'przycisk niszczacy: najechany'),
+        ('btn_kill_p', btn_kill('pressed'), 260, 52, {'left': 112, 'right': 40}, 'przycisk niszczacy: wcisniety'),
+        ('btn_kill_d', btn_kill('disabled'), 260, 52, {'left': 112, 'right': 40}, 'przycisk niszczacy: nieaktywny (szary wosk)'),
+        ('btn_prop', btn_prop('normal'), 300, 48, {'left': 104, 'right': 180}, 'Propose: czerwony wosk z pieczecia, wneka kosztu x 214..286 j.'),
+        ('btn_prop_h', btn_prop('hover'), 300, 48, {'left': 104, 'right': 180}, 'Propose: najechany'),
+        ('btn_prop_p', btn_prop('pressed'), 300, 48, {'left': 104, 'right': 180}, 'Propose: wcisniety'),
+        ('btn_prop_d', btn_prop('disabled'), 300, 48, {'left': 104, 'right': 180}, 'Propose: nieaktywny (szary wosk)'),
+        ('btn_dark', btn_dark('normal'), 240, 52, {'left': 76, 'right': 32}, 'przycisk B na skorze gory (Storyline Wars): medalion po lewej'),
+        ('btn_dark_h', btn_dark('hover'), 240, 52, {'left': 76, 'right': 32}, 'przycisk B na skorze: najechany'),
+        ('btn_dark_p', btn_dark('pressed'), 240, 52, {'left': 76, 'right': 32}, 'przycisk B na skorze: wcisniety'),
+        ('btn_dark_d', btn_dark('disabled'), 240, 52, {'left': 76, 'right': 32}, 'przycisk B na skorze: nieaktywny'),
+        ('list_frame', list_frame(), 64, 64, {'left': 24, 'right': 24, 'top': 24, 'bottom': 24}, 'rama lewej listy zakladki (srodek przezroczysty)'),
+        ('hdr_strip', hdr_strip(), 200, 40, {'left': 16, 'right': 16, 'top': 8, 'bottom': 8}, 'listwa skory pod naglowkami kolumn listy'),
+        ('eng_crest', eng_crest(), 200, 240, None, 'grawer atramentem: tarcza, miecze, korona (puste pole karty zadania)'),
         ('tab', tab('normal'), 150, 44, None, 'zakladka 44 j. nieaktywna (ciemna skora, jasny napis)'),
         ('tab_h', tab('hover'), 150, 44, None, 'zakladka najechana'),
         ('tab_s', tab('selected'), 150, 56, None, 'zakladka aktywna: jasny mosiadz + trojkat 12 j. pod spodem (ExtendBottom 12)'),

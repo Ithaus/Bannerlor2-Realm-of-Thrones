@@ -524,6 +524,7 @@ namespace Armoury
             float bottom = c.ScreenHU - c.Line - 2f;   // 624z-baza: ekran ze strony UI
             Pin(c, c.OurBg("q_left"), _qLeft, QPad, QPad, QPad, QPad, bottom, k);
             Pin(c, c.OurBg("q_right"), _qRight, 24f, QPad + QRightTitle, 10f, QPad, bottom, k);
+            if (QB(c)) QGapEng(c, k);
             Pin(c, c.OurBg("q_title"), _qTitleText, 70f, 8f, 70f, 8f, 0f, k);
             Pin(c, c.OurBg("q_title_b"), _qTitleText, QTitlePad, 6f, QTitlePad, 6f, 0f, k);   // 299r3: ok. 16 j. pola od napisu do ozdobnego konca
             // 624z: tabliczka okienka dni/zleceniodawcy tylko, gdy cos w nim widac (dni albo zleceniodawca)
@@ -586,6 +587,42 @@ namespace Armoury
             float x = Geom624.PosX(left) * Inv(c) - (c.Mark != null ? Geom624.PosX(c.Mark) * Inv(c) : 0f);
             float want = 16f + QPad;
             if (x < want - 1f) c.Put(left, F624.ML, (float)Math.Round(left.MarginLeft + want - x));
+        }
+
+        /// <summary>R2-40 (recenzja r3: zostala pustka ok. 300 j. pod krotka trescia zadania): grawer atramentem (krolestwo/eng_crest - tarcza,
+        /// miecze, korona) alfa 0,22 na srodku pustego pola karty, gdy pod koncem tresci (InnerPanel listy etapow) jest co najmniej 220 j.;
+        /// mniej miejsca albo dluga tresc - ukryty. Nasz widzet w tle karty q_right (znika z nim). Co klatke z PinAll - zmiana tylko przy roznicy.</summary>
+        private static void QGapEng(Scr624Ctx c, float k)
+        {
+            var bg = c.OurBg("q_right");
+            if (bg == null || _qRight == null || KdS(c, "eng_crest") == null) return;
+            var box = c.KBox(bg, "q_eng");
+            if (box == null) return;
+            var sp = ChildOfType(_qRight, "ScrollablePanel") as ScrollablePanel;
+            var inner = sp != null ? sp.InnerPanel : null;
+            bool show = false;
+            if (inner != null && bg.IsVisible && _qRight.IsVisible)
+            {
+                float bgTop = Geom624.PosY(bg) * k, bgH = Geom624.SizeY(bg) * k, bgW = Geom624.SizeX(bg) * k;
+                float end = (Geom624.PosY(inner) + Geom624.SizeY(inner)) * k - bgTop;
+                float spEnd = (Geom624.PosY(sp) + Geom624.SizeY(sp)) * k - bgTop;
+                float top = end + 24f, bot = Math.Min(bgH - QPad - 24f, spEnd);
+                float gap = bot - top;
+                if (gap >= 220f && bgW > 300f)
+                {
+                    float h = (float)Math.Floor(Math.Min(300f, gap - 20f)), w = (float)Math.Floor(h * 200f / 240f);
+                    Scr624Ctx.KPlace(box, (float)Math.Round((bgW - w) / 2f), (float)Math.Round(top + (gap - h) / 2f), w, h);
+                    var spr = c.KSpr(box, "q_eng_s", KdS(c, "eng_crest"));
+                    if (spr != null)
+                    {
+                        if (spr.WidthSizePolicy != SizePolicy.StretchToParent) spr.WidthSizePolicy = SizePolicy.StretchToParent;
+                        if (spr.HeightSizePolicy != SizePolicy.StretchToParent) spr.HeightSizePolicy = SizePolicy.StretchToParent;
+                        if (spr.AlphaFactor != 0.22f) spr.AlphaFactor = 0.22f;
+                    }
+                    show = true;
+                }
+            }
+            if (box.IsVisible != show) box.IsVisible = show;
         }
 
         /// <summary>R2-40: wybrana pozycja listy rozwijanej sortowania jasnym pismem na skorze B (InkPass dal atrament - ciemne na ciemnym).</summary>
