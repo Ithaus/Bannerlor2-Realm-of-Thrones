@@ -35,13 +35,15 @@ def add(name, wave, group, mode, draw, **opts):
 # wypada przy krawedzi widgetu. Nasza rama od krawedzi sprite'a wychodzila 11-20 px na zewnatrz: przykrywala Done/Cancel (Leaderboard,
 # Recruitment, Manage) i podpisy HEIR/LEADER (portrety BK). Teraz obrys tylko w wewnetrznej czesci brzegu (box = margines przezroczysty),
 # polozenie jak oryginal na zdjeciach -off: okienko tak/nie (frame_9) +14 px, Leaderboard/Manage/Recruitment (Frame1) +20 px, portret BK +11 px.
-add('frame_9', 1, 'okna', 'nine', (R.frame, dict(border=13, style='iron', seed=1)), c=24, box=(14, 14, 14, 14))
+# 299r2b (recenzja pkt 6: ramy za cienkie, bez kutego charakteru): obrys 10-12 px zelaza z mosiezna listwa w wewnetrznej czesci brzegu,
+# 9-slice szerszy niz gry (nine_px) - box (zewnetrzny margines jak oryginal) bez zmian, rama rosnie tylko do srodka widgetu
+add('frame_9', 1, 'okna', 'nine', (R.frame, dict(border=18, style='iron', seed=1)), c=24, box=(14, 14, 14, 14), nine_px=(32, 32, 32, 32))
 add('frame_small_9', 1, 'okna', 'nine', (R.frame, dict(border=9, style='iron', seed=2)), c=16)
 # 299r1 (uwaga Jeffa: ostro w 4K): plotna 'full' w 2x - gra 3840x2160 przy skali UI 2, region = docelowe piksele 4K, ziarno i krata
 # generowane w pelnej rozdzielczosci (cell_px x2 - ta sama wielkosc na ekranie); duze we wlasnych plikach (solo)
 add('StdAssets\\standart_popup', 1, 'okna', 'full', (R.canvas, dict(seed=11, cell_px=168, vign=0.40)), scale=2.0, solo=True)
 add('StdAssets\\Popup\\canvas', 1, 'okna', 'full', (R.canvas, dict(seed=12, cell_px=168, vign=0.35)), scale=2.0, solo=True)
-add('Frame1_frame', 1, 'okna', 'nine', (R.frame, dict(border=10, style='iron', seed=3)), c=24, box=(18, 18, 19, 20))
+add('Frame1_frame', 1, 'okna', 'nine', (R.frame, dict(border=18, style='iron', seed=3)), c=24, box=(18, 18, 19, 20), nine_px=(36, 36, 37, 38))
 add('Frame1_canvas', 1, 'okna', 'nine', (R.canvas, dict(seed=14, cell_px=84, vign=0.30)), c='full', solo=True)   # 299r1b: 2x, wlasny plik
 add('Encyclopedia\\canvas', 1, 'okna', 'full', None, share='StdAssets\\standart_popup')
 add('SPGeneral\\EscapeMenu\\escape_panel', 1, 'okna', 'full', (R.canvas, dict(seed=16, cell_px=168, vign=0.35, frame_px=26)), scale=2.0, solo=True)
@@ -55,9 +57,9 @@ add('StdAssets\\Popup\\divider', 1, 'okna', 'full', (R.divider_h, dict(kind='dou
 add('SPGeneral\\dent_leftlist', 1, 'okna', 'full', (R.canvas, dict(seed=24, cell_px=168, vign=0.25, recess=True, scale=2.0)), scale=2.0, solo=True)
 add('stone_texture_overlay', 1, 'faktura', 'full', (R.overlay_grain, dict(seed=25)), scale=0.5, solo=True)
 add('stone_texture_continuous', 1, 'faktura', 'full', (R.overlay_grain, dict(seed=26)), scale=0.5, solo=True)
-add('gold_frame_9', 1, 'okna', 'nine', (R.frame, dict(border=7, style='brass', seed=27)), c=16, box=(6, 6, 6, 7))
-add('slick_frame_9', 1, 'okna', 'nine', (R.frame, dict(border=5, style='iron', seed=28)), c=16, box=(5, 5, 5, 6))
-add('subpage_slick_frame_9', 1, 'okna', 'nine', (R.frame, dict(border=4, style='iron', seed=29)), c=16, box=(10, 11, 11, 11))
+add('gold_frame_9', 1, 'okna', 'nine', (R.frame, dict(border=11, style='brass', seed=27)), c=16, box=(6, 6, 6, 7), nine_px=(17, 17, 17, 18))
+add('slick_frame_9', 1, 'okna', 'nine', (R.frame, dict(border=11, style='iron', seed=28, caps=True)), c=16, box=(5, 5, 5, 6), nine_px=(16, 16, 16, 17))
+add('subpage_slick_frame_9', 1, 'okna', 'nine', (R.frame, dict(border=11, style='iron', seed=29, caps=True)), c=16, box=(10, 11, 11, 11), nine_px=(21, 22, 22, 22))
 add('rounded_frame_9', 1, 'neutralne', 'nine', (R.neutral_round, dict(border=8, ring=True, seed=30)), c=16)
 add('rounded_canvas_9', 1, 'neutralne', 'nine', (R.neutral_round, dict(border=8, seed=31)), c=16)
 # G1 (krytyczne): oryginal ma z lewej ok. 40 px przezroczystosci - pod nim pasek narzedzi edytora (losuj, cofnij, obrot, ubranie);
@@ -172,7 +174,9 @@ add('StdAssets\\page_button_left_selected', 3, 'zakladki', 'hnine', (R.tab, dict
 # CampaignOptions, BoardGame - srodek H/2+17..20, po odwroceniu tez 61..63). Oryginal ROT widoczny w wierszach ok. 17..106 (zdjecia -off).
 # Kartusz B w wierszach 19..93 (74 px, srodek 56): tekst kazdego prefabu w srodku z >= 10 px marginesu, takze po odwroceniu; bez uszu
 # (uszy u gory po VerticalFlip ladowaly na dole); w Manage kartusz konczy sie nad koszykiem.
-add('StdAssets\\tabbar_popup', 3, 'naglowki', 'hnine', (R.cartouche, dict(seed=73, ears=False)), nine=[100, 100, 0, 0], box=(58, 19, 58, 68))
+# 299r2b (recenzja GL1): plytsze wklesle konce (notch 0.5) i romby tuz przy nich - romb konczy sie ok. 96 px od krawedzi sprite'a, w nierozciaganym
+# koncu 9-slice (100 px); dlugi tytul (CampaignOptions, inne jezyki) ma caly rozciagany srodek bez ozdob
+add('StdAssets\\tabbar_popup', 3, 'naglowki', 'hnine', (R.cartouche, dict(seed=73, ears=False, notch=0.5, rhomb_gap=8)), nine=[100, 100, 0, 0], box=(58, 19, 58, 68))
 # 299r1b (recenzja pkt 6): tabliczka sluzy tez jako pole wpisu (Search, nazwa krolestwa, wybor postaci) - prosty wariant bez
 # wkleslych koncow i rombow, tekst nie wejdzie na ozdobe; 9-slice 14 px (rama + linia grawerowana)
 add('StdAssets\\tabbar_long_namebox', 3, 'naglowki', 'hnine', (R.cartouche, dict(seed=74, ends=False)), nine=[14, 14, 0, 0])

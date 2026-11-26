@@ -103,6 +103,9 @@ def region_of(e, gw, gh, gnine):
         if gnine is None:
             raise ValueError(e['name'] + ': tryb nine, a gra nie ma 9-slice')
         l, r, t, b = gnine
+        if e.get('nine_px'):
+            # 299r2 (recenzja pkt 6): wlasny 9-slice szerszy niz gry - grubszy obrys zelaza w nierozciaganych brzegach (C# wpisuje nine z manifestu)
+            l, r, t, b = [max(x, y) for x, y in zip(e['nine_px'], (l, r, t, b))]
         c = e.get('c', 16)
         if c == 'full':
             # srodek w pelnym rozmiarze gry (plotno z krata - rozciaganie rozmyloby wzor)

@@ -29,7 +29,33 @@ namespace Armoury
         }
 
         // 299r2: stan warstwy stylu sprzed zmiany (nasycenie, jasnosc, barwa, kolor)
-        private sealed class StyleRec { internal StyleLayer Layer; internal float Sat, Val, Hue; internal Color Col; }
+        private sealed class StyleRec { internal StyleLayer Layer; internal float Sat, Val, Hue; internal Color Col; internal bool[] Flags; }
+
+        // 299r2b (recenzja pkt 8): setter StyleLayer ustawia flage nadpisania (_isXxxChanged) - przy cofaniu przywracamy tez flagi
+        private static readonly string[] FlagNames = { "_isSaturationFactorChanged", "_isValueFactorChanged", "_isHueFactorChanged", "_isColorChanged" };
+        private static System.Reflection.FieldInfo[] _flagFields;
+
+        private static bool[] Flags(StyleLayer sl)
+        {
+            if (_flagFields == null)
+            {
+                _flagFields = new System.Reflection.FieldInfo[FlagNames.Length];
+                for (int i = 0; i < FlagNames.Length; i++)
+                {
+                    var f = HarmonyLib.AccessTools.Field(typeof(StyleLayer), FlagNames[i]);
+                    _flagFields[i] = f != null && f.FieldType == typeof(bool) ? f : null;
+                }
+            }
+            var r = new bool[FlagNames.Length];
+            for (int i = 0; i < r.Length; i++) r[i] = _flagFields[i] != null && (bool)_flagFields[i].GetValue(sl);
+            return r;
+        }
+
+        private static void SetFlags(StyleLayer sl, bool[] fl)
+        {
+            if (fl == null || _flagFields == null) return;
+            for (int i = 0; i < fl.Length && i < _flagFields.Length; i++) if (_flagFields[i] != null) _flagFields[i].SetValue(sl, fl[i]);
+        }
 
         private sealed class InkRec { internal Style Style; internal Color Color; }
 
@@ -73,14 +99,19 @@ namespace Armoury
             _inkFactory = bf;
             _inkGen = _recsGen;
             var ours = new HashSet<Sprite>();
-            var btn = new HashSet<Sprite>();   // 299r2 (GL4): przyciski - kolor warstwy (zielony/oliwkowy/pomaranczowy ROT) na bialy
+            // 299r2 (GL4): przyciski - barwa ROT (HueFactor, np. Popup.Done.Button.NineGrid 20 = zielony mosiadz) na 0 i barwny kolor warstwy
+            // (zielony/oliwkowy/pomaranczowy) na bialy. 299r2b (recenzja pkt 4-5): tylko przyciski neutralne - Delete/Cancel/checkbox niosa
+            // znaczenie barwa (czerwien niszczacego, wypelnienie pola) i zostaja; barwe i kolor zmieniamy tylko na warstwie, ktorej WLASNY
+            // sprite jest naszym przyciskiem (hover z naszym sprite'em nie wybiela warstwy domyslnej ze sprite'em gry); pozostale pedzle
+            // z naszymi sprite'ami (wiersz wybrany, wojna) zachowuja barwe i kolor ROT - tylko nasycenie/jasnosc jak w R1.
+            var btn = new HashSet<Sprite>();
             foreach (var r in _recs.Values)
             {
                 ours.Add(r.Sprite);
                 string gr = r.Entry.Group ?? "";
-                if (gr == "przyciski" || gr == "male przyciski" || gr == "medaliony") btn.Add(r.Sprite);
+                if ((gr == "przyciski" || gr == "male przyciski" || gr == "medaliony") && !Semantic(r.Entry.Name)) btn.Add(r.Sprite);
             }
-            int layers = 0, styles = 0, inks = 0, hues = 0, colors = 0;
+            int layers = 0, styles = 0, inks = 0, tinted = 0;
             foreach (var b in bf.Brushes)
             {
                 if (b == null) continue;
@@ -88,8 +119,8 @@ namespace Armoury
                 {
                     if (L == null) continue;
                     bool hit = L.Sprite != null && ours.Contains(L.Sprite);
-                    bool isBtn = L.Sprite != null && btn.Contains(L.Sprite);
-                    bool styleHue = false, styleChroma = false;
+                    bool baseBtn = L.Sprite != null && btn.Contains(L.Sprite);
+                    bool fix = baseBtn && NeedsWhite(L.HueFactor, L.Color);
                     List<StyleLayer> sls = null;
                     foreach (var st in b.Styles)
                     {
@@ -98,49 +129,50 @@ namespace Armoury
                         if (sls == null) sls = new List<StyleLayer>();
                         sls.Add(sl);
                         if (sl.Sprite != null && ours.Contains(sl.Sprite)) hit = true;
-                        if (sl.Sprite != null && btn.Contains(sl.Sprite)) isBtn = true;
-                        if (Math.Abs(sl.HueFactor) > 0.01f) styleHue = true;
-                        if (Chromatic(sl.Color)) styleChroma = true;
+                        if (sl.Sprite != null && btn.Contains(sl.Sprite) && NeedsWhite(sl.HueFactor, sl.Color)) fix = true;
                     }
                     if (!hit) continue;
                     float sat = L.SaturationFactor, val = L.ValueFactor, hue = L.HueFactor;
-                    // 299r2 (GL4): ROT obraca barwe przyciskow (Popup.Done.Button.NineGrid HueFactor 20 = zielony mosiadz, zolto-zielona obwodka)
-                    // i barwi je kolorem warstwy (oliwkowy Done, pomaranczowy) - na stylu B barwa 0, kolor przycisku bialy (alfa zostaje)
-                    bool chroma = isBtn && (Chromatic(L.Color) || styleChroma);
-                    if (sat >= 0f && val >= 0f && Math.Abs(hue) <= 0.01f && !styleHue && !chroma) continue;
+                    if (sat >= 0f && val >= 0f && !fix) continue;
                     float dSat = sat < 0f ? -sat : 0f, dVal = val < 0f ? -val : 0f;
                     var rec = new LayerRec { Layer = L, Sat = sat, Val = val, Hue = hue, Col = L.Color, Styles = new List<StyleRec>() };
                     if (sls != null)
-                        foreach (var sl in sls) rec.Styles.Add(new StyleRec { Layer = sl, Sat = sl.SaturationFactor, Val = sl.ValueFactor, Hue = sl.HueFactor, Col = sl.Color });
+                        foreach (var sl in sls)
+                            rec.Styles.Add(new StyleRec { Layer = sl, Sat = sl.SaturationFactor, Val = sl.ValueFactor, Hue = sl.HueFactor, Col = sl.Color, Flags = Flags(sl) });
                     L.SaturationFactor = sat + dSat;
                     L.ValueFactor = val + dVal;
-                    L.HueFactor = 0f;
-                    if (isBtn && Chromatic(L.Color)) L.Color = White(L.Color);
+                    if (baseBtn)
+                    {
+                        if (Math.Abs(hue) > 0.01f) L.HueFactor = 0f;
+                        if (Chromatic(L.Color)) L.Color = White(L.Color);
+                    }
                     if (sls != null)
                         for (int i = 0; i < sls.Count; i++)
                         {
                             var sl = sls[i];
                             var old = rec.Styles[i];
+                            if (sl.Sprite != null && btn.Contains(sl.Sprite))
+                            {
+                                // barwa na 0 takze w Disabled (zielonkawa szarosc nie jest stylem B); nasycenie/jasnosc Disabled bez zmian
+                                if (Math.Abs(old.Hue) > 0.01f) sl.HueFactor = 0f;
+                                if (Chromatic(old.Col)) sl.Color = White(old.Col);
+                            }
                             string sn = StyleName(b, sl);
                             bool dis = sn != null && sn.IndexOf("Disabled", StringComparison.OrdinalIgnoreCase) >= 0;
-                            // barwa zawsze na 0 (takze Disabled - zielonkawa szarosc nie jest stylem B); nasycenie/jasnosc Disabled bez zmian
-                            sl.HueFactor = 0f;
-                            if (isBtn && Chromatic(old.Col)) sl.Color = White(old.Col);
-                            if (dis) { sl.SaturationFactor = old.Sat; sl.ValueFactor = old.Val; continue; }
+                            if (dis || (dSat <= 0f && dVal <= 0f)) continue;   // bez przesuniecia - setter nie wolany (flaga nadpisania zostaje)
                             sl.SaturationFactor = Math.Min(100f, old.Sat + dSat);
                             sl.ValueFactor = Math.Min(100f, old.Val + dVal);
                             styles++;
                         }
                     _layerRecs.Add(rec);
                     layers++;
-                    if (Math.Abs(hue) > 0.01f || styleHue) hues++;
-                    if (chroma) colors++;
+                    if (fix) tinted++;
                 }
             }
             foreach (var n in TitleBrushes) if (Ink(bf, n, TitleColor)) inks++;
             foreach (var n in ButtonBrushes) if (Ink(bf, n, ButtonColor)) inks++;
-            Log.Info(P + "pedzle: " + layers + " warstw z sprite'ami B bez gaszenia (nasycenie/jasnosc ROT; " + styles + " stanow przesunietych; barwa na 0: "
-                     + hues + ", kolor przycisku na bialy: " + colors + "), " + inks + " kolorow tytulow/przyciskow (G1).");
+            Log.Info(P + "pedzle: " + layers + " warstw z sprite'ami B bez gaszenia (nasycenie/jasnosc ROT; " + styles + " stanow przesunietych; przyciski neutralne"
+                     + " z barwa 0 i kolorem bialym: " + tinted + "), " + inks + " kolorow tytulow/przyciskow (G1).");
         }
 
         /// <summary>299r2: kolor wyraznie barwny (zielony, oliwkowy, pomaranczowy, czerwony) - nie szarosc ani biel.</summary>
@@ -151,6 +183,17 @@ namespace Armoury
         }
 
         private static Color White(Color c) { return new Color(1f, 1f, 1f, c.Alpha); }
+
+        private static bool NeedsWhite(float hue, Color c) { return Math.Abs(hue) > 0.01f || Chromatic(c); }
+
+        /// <summary>299r2b: przyciski, ktorych barwa niesie znaczenie (niszczacy, anuluj, pole wyboru) - barwy ROT nie ruszamy.</summary>
+        private static bool Semantic(string name)
+        {
+            if (name == null) return true;
+            string n = name.ToLowerInvariant();
+            return n.Contains("delete") || n.Contains("cancel") || n.Contains("checkbox") || n.Contains("check_box") || n.Contains("remove")
+                   || n.Contains("toggle");
+        }
 
         private static string StyleName(Brush b, StyleLayer sl)
         {
@@ -192,6 +235,7 @@ namespace Armoury
                         foreach (var sr in r.Styles)
                         {
                             sr.Layer.SaturationFactor = sr.Sat; sr.Layer.ValueFactor = sr.Val; sr.Layer.HueFactor = sr.Hue; sr.Layer.Color = sr.Col;
+                            SetFlags(sr.Layer, sr.Flags);
                         }
                         n++;
                     }
