@@ -1,0 +1,758 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq.Expressions;
+using System.Reflection;
+using System.Text;
+using TaleWorlds.Engine.GauntletUI;
+using TaleWorlds.GauntletUI;
+using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.Library;
+using TaleWorlds.MountAndBlade;
+using TaleWorlds.ScreenSystem;
+using TaleWorlds.TwoDimension;
+
+namespace Armoury
+{
+    /// <summary>
+    /// 299r3-misja: HUD I EKRANY BITWY W STYLU B (krytyka kryt-r2 R2-17..R2-20):
+    ///   R2-17 (Skin299Mission.Hud.cs) - Posture/Stamina RBM na plycie skory w ramie zelaza z mosiezna listwa, paski w korytach zelaza, wypelnienie mech
+    ///         #3f6b2a / ochra #a8833e, liczby skrocone (5.5k), grupa 16 j. od krawedzi ekranu; paski wroga RBM u gory w tych samych korytach; gorny pasek
+    ///         sil w ramie zelaza z mosiezna listwa (ochra - nasi, wosk #8a1a14 - wrog), male herby w zelaznych pierscieniach; lista zabitych na ciemnej
+    ///         skorze z obwodka zelaza i listwa strony, ikony w sepii; ikony zbroi RBM w palecie B na skorzanym pasie 16 j. od prawej krawedzi.
+    ///   R2-18 (Skin299Mission.Scoreboard.cs) - tablica wynikow i koniec bitwy: arkusz ciemnej skory w ramie B 16 j. od gory i dolu ekranu, tabliczki stron
+    ///         z herbem strony w mosieznym medalionie (wielkie proporce konca bitwy zdjete), separatory 1 j., liczby w kosci, straty czerwien, zyski mech,
+    ///         Victory/Defeat/Retreat na kartuszu, nagrody ('You gained ... renown') na tabliczkach pergaminu.
+    ///   R2-19 (Skin299Mission.Deploy.cs) - szyk przed bitwa: karty formacji z pergaminu B w ramie zelaza (puste - skora, napis kapitalikami), numer na
+    ///         mosieznym medalionie, plakietka klasy w skorze, panel portretow w ramce mosieznej, Posture/Stamina i ikony zbroi ukryte, pas Ready/Reset wyzej.
+    ///   R2-20 (Skin299Mission.Rbm.cs) - paski zycia RBM nad glowami: ukryte bez linii widzenia (promien kamera-glowa) i w scenach cywilnych, rama zelaza
+    ///         1 j. (9-slice 1 texel), wypelnienie matowe mech/krew. Latka Harmony na UnitStatusVM.Tick wpinana PO STARCIE MISJI (nie w OnSubModuleLoad).
+    /// DROGA: tylko zmiany w czasie dzialania na zywym drzewie widzetow misji z ZAPISEM (Rec: wartosci widzetow, klony pedzli, nasze widzety Id
+    /// "ArmScr624_m299_..."). Prefaby, pedzle fabryki i VM gry nietkniete. Grafika wlasna Images/Misja299 (tools/stylB/misja/misja.py).
+    /// Klucz: NewSkins299 (MCM) i styl B (pasek mapy 6..9). Off, koniec misji, wyjscie z gry - kazda zmiana z zapisu z powrotem, nasze widzety zdjete.
+    /// 8 potkniec - wszystko z powrotem i koniec do konca sesji. Wpiecie: SubModuleMain.Global299Tick (jedna linia).
+    /// </summary>
+    internal static partial class Skin299Mission
+    {
+        internal const string P = "Misja B (299r3): ";
+        internal const string OurId = "ArmScr624_m299_";
+
+        internal static readonly Color Bone = Color.ConvertStringToColor("#EAD6A2FF");
+        internal static readonly Color BrassLight = Color.ConvertStringToColor("#F6E3A8FF");
+        internal static readonly Color Brass = Color.ConvertStringToColor("#D9B464FF");
+        internal static readonly Color BrassMid = Color.ConvertStringToColor("#A8833EFF");
+        internal static readonly Color Sepia = Color.ConvertStringToColor("#C9A46AFF");
+        internal static readonly Color SepiaDark = Color.ConvertStringToColor("#4A3520FF");
+        internal static readonly Color InkDark = Color.ConvertStringToColor("#2B1D12FF");
+        internal static readonly Color Iron = Color.ConvertStringToColor("#1B1815FF");
+        internal static readonly Color Pit = Color.ConvertStringToColor("#120D09FF");
+        internal static readonly Color Gain = Color.ConvertStringToColor("#8FB35AFF");   // zysk na ciemnej skorze (mech #3f6b2a rozjasniony do kontrastu 4,5:1)
+        internal static readonly Color Loss = Color.ConvertStringToColor("#C4553FFF");   // strata (krew #8e2a1a rozjasniona do kontrastu 4,5:1)
+        internal static readonly Color Clear = new Color(0f, 0f, 0f, 0f);
+
+        private static Skin299MissionAssets _art;
+        private static int _artFail;
+        private static bool _dead, _mcmBroken, _lastOn = true, _inMission;
+        private static int _stumbles;
+        private static float _acc = 1f, _missionAge;
+
+        // ------------------------------------------------------------ klucz
+
+        private static bool Key()
+        {
+            var s = Settings.Current;
+            bool on = s == null || s.NewSkins299;
+            if (!_mcmBroken)
+            {
+                try { McmKey(ref on); }
+                catch (Exception e) { _mcmBroken = true; Log.Error("Skin299Mission.Key (MCM)", e); }
+            }
+            if (!on) return false;
+            try { return StylB299.On; } catch { return false; }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void McmKey(ref bool on)
+        {
+            var i = McmSettings.Instance;
+            if (i != null) on = i.NewSkins299;
+        }
+
+        internal static void Stumble(string where, Exception e)
+        {
+            _stumbles++;
+            if (_stumbles <= 8) Log.Error("Skin299Mission." + where + " (potkniecie " + _stumbles + ")", e);
+            if (_stumbles >= 8 && !_dead)
+            {
+                _dead = true;
+                Log.Info(P + "8 potkniec - HUD i ekrany bitwy w wygladzie gry do konca sesji.");
+                DropAll("potkniecia");
+                ReleaseArt();
+            }
+        }
+
+        // ------------------------------------------------------------ klatka (SubModuleMain.Global299Tick)
+
+        internal static void AppTick(float dt)
+        {
+            if (_dead) return;
+            try
+            {
+                var m = Mission.Current;
+                if (m == null)
+                {
+                    if (_inMission) { _inMission = false; DropAll("koniec misji"); ReleaseArt(); }
+                    return;
+                }
+                if (!_inMission) { _inMission = true; _missionAge = 0f; _acc = 1f; }
+                _missionAge += dt;
+                _acc += dt;
+                bool sweep = _acc >= 0.2f;
+                if (sweep)
+                {
+                    _acc = 0f;
+                    bool on = Key();
+                    if (on != _lastOn) { Log.Info(P + (on ? "wlaczone." : "wylaczone - wyglad gry.")); _lastOn = on; }
+                    if (!on) { DropAll("Off"); return; }
+                    if (Art() == null) return;
+                    Discover(ScreenManager.TopScreen);
+                    // R2-20: latka paskow RBM po starcie misji (1 s po wejsciu - drzewo misji i warstwy RBM juz sa)
+                    if (_missionAge > 1f) RbmEnsure();
+                }
+                if (!_lastOn || _art == null) return;
+                FrameAll(dt, sweep);
+            }
+            catch (Exception e) { Stumble("AppTick", e); }
+        }
+
+        /// <summary>Wyjscie z gry: wszystko z powrotem, tekstury zwolnione.</summary>
+        internal static void Shutdown()
+        {
+            DropAll("wyjscie");
+            ReleaseArt();
+        }
+
+        private static void ReleaseArt()
+        {
+            try { if (_art != null) _art.Release(); } catch { }
+            _art = null; _artFail = 0;
+        }
+
+        internal static Skin299MissionAssets Art()
+        {
+            if (_art != null || _artFail == 1) return _art;
+            string why;
+            _art = Skin299MissionAssets.Load(out why);
+            _artFail = _art != null ? 2 : 1;
+            Log.Info(P + (_art != null ? "grafika wczytana - " + _art.Note + "." : "grafika NIE wczytana - " + why + "; HUD i ekrany bitwy w wygladzie gry."));
+            return _art;
+        }
+
+        internal static Sprite Spr(string name) { var a = _art; return a != null ? a.Get(name) : null; }
+
+        // ------------------------------------------------------------ widoki misji
+
+        /// <summary>Jeden widok (film na warstwie misji): zapisy zmian, korzen filmu (znacznik), warstwa.</summary>
+        internal sealed class View
+        {
+            internal readonly string Name;
+            internal readonly Rec R;
+            internal Widget Mark;
+            internal GauntletLayer Layer;
+            internal bool Logged, Dead;
+            internal int Stumbles;
+            internal View(string name) { Name = name; R = new Rec(name); }
+
+            internal bool Live
+            {
+                get
+                {
+                    if (Mark == null || Layer == null || Layer.UIContext == null) return false;
+                    var root = Layer.UIContext.Root;
+                    for (Widget p = Mark; p != null; p = p.ParentWidget) if (ReferenceEquals(p, root)) return true;
+                    return false;
+                }
+            }
+
+            internal void Stumble(string where, Exception e)
+            {
+                Stumbles++;
+                if (Stumbles <= 4) Log.Error("Skin299Mission[" + Name + "]." + where + " (potkniecie " + Stumbles + ")", e);
+                if (Stumbles >= 8 && !Dead)
+                {
+                    Dead = true;
+                    Log.Info(P + Name + ": 8 potkniec - ten widok w wygladzie gry do konca sesji.");
+                    try { R.Restore("potkniecia"); } catch { }
+                    Mark = null; Layer = null;
+                }
+            }
+        }
+
+        private static readonly View _hud = new View("Posture/Stamina RBM");
+        private static readonly View _armor = new View("ikony zbroi RBM");
+        private static readonly View _feed = new View("lista zabitych");
+        private static readonly View _board = new View("tablica wynikow");
+        private static readonly View _deploy = new View("szyk");
+        private static readonly View[] _views = { _hud, _armor, _feed, _board, _deploy };
+
+        private static void DropAll(string why)
+        {
+            for (int i = 0; i < _views.Length; i++)
+            {
+                var v = _views[i];
+                try { v.R.Restore(why); } catch (Exception e) { Log.Error("Skin299Mission.Drop " + v.Name, e); }
+                v.Mark = null; v.Layer = null; v.Logged = false;
+            }
+            ForgetHud(); ForgetBoard(); ForgetDeploy();
+            try { RbmOff(why); } catch (Exception e) { Log.Error("Skin299Mission.RbmOff", e); }
+        }
+
+        private static readonly List<Widget> _scan = new List<Widget>();
+
+        /// <summary>Przeglad warstw ekranu misji (co 0,2 s): kazdy korzen filmu klasyfikowany po typach/pedzlach widzetow (bez nazw warstw - RBM uzywa
+        /// "GauntletLayer"). Widok, ktorego film zniknal - zapisy z powrotem.</summary>
+        private static void Discover(ScreenBase top)
+        {
+            Widget hud = null, armor = null, feed = null, board = null, deploy = null;
+            GauntletLayer lh = null, la = null, lf = null, lb = null, ld = null;
+            var ls = top != null ? top.Layers : null;
+            if (ls != null)
+                for (int i = 0; i < ls.Count; i++)
+                {
+                    var g = ls[i] as GauntletLayer;
+                    var root = g != null && g.UIContext != null ? g.UIContext.Root : null;
+                    if (root == null || g.Name == "AgentStatusLayer") continue;
+                    for (int k = 0; k < root.ChildCount; k++)
+                    {
+                        var mv = root.GetChild(k);
+                        if (mv == null || Scr624Ctx.IsOurs(mv)) continue;
+                        if (Scr624Ctx.IsType(mv.GetType(), "ScoreboardScreenWidget")) { board = mv; lb = g; continue; }
+                        if (Scr624Ctx.IsType(mv.GetType(), "OrderOfBattleScreenWidget")) { deploy = mv; ld = g; continue; }
+                        // filmy bez wlasnego typu korzenia: pierwsze dwa poziomy
+                        for (int j = 0; j < mv.ChildCount; j++)
+                        {
+                            var c = mv.GetChild(j);
+                            if (c == null) continue;
+                            var tn = c.GetType();
+                            if (feed == null && Scr624Ctx.IsType(tn, "SingleplayerGeneralKillFeedWidget")) { feed = mv; lf = g; break; }
+                            if (hud == null && Scr624Ctx.IsType(tn, "FillBar") && BrushName(c) == "PlayerPostureBarBrush") { hud = mv; lh = g; break; }
+                            if (armor == null && c.Sprite != null && c.Sprite.Name != null && c.Sprite.Name.EndsWith("equipment_type_head_armor", StringComparison.Ordinal)
+                                && mv.ChildCount <= 8) { armor = mv; la = g; break; }
+                        }
+                    }
+                }
+            Bind(_hud, hud, lh);
+            Bind(_armor, armor, la);
+            Bind(_feed, feed, lf);
+            Bind(_board, board, lb);
+            Bind(_deploy, deploy, ld);
+        }
+
+        private static void Bind(View v, Widget mark, GauntletLayer layer)
+        {
+            if (v.Dead) return;
+            if (mark == null || !ReferenceEquals(mark, v.Mark) || !ReferenceEquals(layer, v.Layer))
+            {
+                if (v.R.Count > 0) v.R.Restore(mark == null ? "zamkniete" : "nowe drzewo");
+                if (ReferenceEquals(v, _hud)) ForgetHud();
+                if (ReferenceEquals(v, _board)) ForgetBoard();
+                if (ReferenceEquals(v, _deploy)) ForgetDeploy();
+                v.Mark = mark; v.Layer = layer; v.Logged = false;
+                v.R.Root = layer != null && layer.UIContext != null ? layer.UIContext.Root : null;
+            }
+        }
+
+        private static void FrameAll(float dt, bool sweep)
+        {
+            bool deploying = DeployActive();
+            Run(_hud, v => HudFrame(v, sweep, deploying));
+            Run(_armor, v => ArmorFrame(v, sweep, deploying));
+            Run(_feed, v => FeedFrame(v));
+            Run(_board, v => BoardFrame(v, sweep));
+            if (sweep) Run(_deploy, v => DeploySweep(v));
+            if (sweep) RbmBarsSweep();
+        }
+
+        private static void Run(View v, Action<View> f)
+        {
+            if (v.Dead || v.Mark == null) return;
+            if (!v.Live) { v.R.Restore("drzewo zniknelo"); v.Mark = null; v.Layer = null; return; }
+            int before = v.R.Changes;
+            try { f(v); }
+            catch (Exception e) { v.Stumble("klatka", e); }
+            if (!v.Logged && v.R.Changes > before)
+            {
+                v.Logged = true;
+                Log.Info(P + v.Name + ": styl B nalozony - zapisy " + v.R.Count + ".");
+            }
+        }
+
+        /// <summary>Tryb rozstawienia (szyk przed bitwa) - HUD postawy i zbroi chowany (R2-19: karta 8 nie przykrywa paskow).</summary>
+        private static bool DeployActive()
+        {
+            var m = Mission.Current;
+            try { if (m != null && m.Mode == TaleWorlds.Core.MissionMode.Deployment) return true; } catch { }
+            var d = _deploy.Mark;
+            return d != null && d.IsVisible && _deploy.Live;
+        }
+
+        // ------------------------------------------------------------ pomocniki
+
+        internal static string BrushName(Widget w)
+        {
+            var bw = w as BrushWidget;
+            if (bw == null) return null;
+            Brush b = null;
+            if (!_fOrigTried)
+            {
+                _fOrigTried = true;
+                _fOrig = typeof(BrushWidget).GetField("_originalBrush", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (_fOrig != null && _fOrig.FieldType != typeof(Brush)) _fOrig = null;
+            }
+            try { if (_fOrig != null) b = _fOrig.GetValue(bw) as Brush; } catch { }
+            if (b == null) b = bw.ReadOnlyBrush;
+            return Scr624Ctx.BaseName(b);
+        }
+
+        private static FieldInfo _fOrig;
+        private static bool _fOrigTried;
+
+        internal static string SpriteName(Widget w) { var s = w != null ? w.Sprite : null; return s != null ? s.Name : null; }
+
+        internal static void Walk(Widget w, List<Widget> into, int max = 5000)
+        {
+            into.Clear();
+            if (w == null) return;
+            into.Add(w);
+            for (int i = 0; i < into.Count && into.Count < max; i++)
+            {
+                var x = into[i];
+                for (int k = 0; k < x.ChildCount; k++)
+                {
+                    var ch = x.GetChild(k);
+                    if (ch != null && !Scr624Ctx.IsOurs(ch)) into.Add(ch);
+                }
+            }
+        }
+
+        internal static Widget Ancestor(Widget w, Func<Widget, bool> f, int max = 12)
+        {
+            for (int i = 0; i < max && w != null; i++, w = w.ParentWidget) if (f(w)) return w;
+            return null;
+        }
+
+        /// <summary>Rozmiar widzetu w jednostkach UI (piksele razy odwrotna skala kontekstu).</summary>
+        internal static float WU(Widget w) { return w == null ? 0f : Geom624.SizeX(w) * Kof(w); }
+        internal static float HU(Widget w) { return w == null ? 0f : Geom624.SizeY(w) * Kof(w); }
+        private static float Kof(Widget w) { var c = w.Context; return c != null && c.CustomInverseScale > 0f ? c.CustomInverseScale : 1f; }
+
+        /// <summary>Liczba skrocona: 5465 -&gt; 5.5k, 12000 -&gt; 12k, ponizej 1000 bez zmian.</summary>
+        internal static string Short(int v)
+        {
+            if (v < 1000) return v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (v < 10000) return (v / 1000f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "k";
+            return Math.Round(v / 1000f).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "k";
+        }
+
+        // odczyt wlasciwosci widzetow z zestawow bez referencji (FillBar, PowerLevelComparerWidget, OrderOfBattle...) - raz skompilowane wyrazenia
+        private static readonly Dictionary<string, Func<object, double>> _nums = new Dictionary<string, Func<object, double>>(StringComparer.Ordinal);
+
+        internal static double Num(object o, string prop, double def = 0)
+        {
+            if (o == null) return def;
+            var t = o.GetType();
+            string k = t.FullName + "." + prop;
+            Func<object, double> f;
+            if (!_nums.TryGetValue(k, out f))
+            {
+                f = null;
+                try
+                {
+                    var p = t.GetProperty(prop, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                    if (p != null && p.CanRead && (p.PropertyType == typeof(int) || p.PropertyType == typeof(float) || p.PropertyType == typeof(double) || p.PropertyType == typeof(bool)))
+                    {
+                        var arg = Expression.Parameter(typeof(object), "o");
+                        Expression body = Expression.Property(Expression.Convert(arg, t), p);
+                        if (p.PropertyType == typeof(bool)) body = Expression.Condition(body, Expression.Constant(1.0), Expression.Constant(0.0));
+                        else body = Expression.Convert(body, typeof(double));
+                        f = Expression.Lambda<Func<object, double>>(body, arg).Compile();
+                    }
+                }
+                catch (Exception e) { Log.Error("Skin299Mission.Num " + k, e); }
+                if (f == null) Log.Info(P + "brak wlasciwosci " + k + " - element zostaje jak w grze.");
+                _nums[k] = f;
+            }
+            if (f == null) return def;
+            try { return f(o); } catch { return def; }
+        }
+
+        // ------------------------------------------------------------ nasze widzety
+
+        internal static Widget Box(Rec r, Widget parent, string key, Sprite s, float w, float h, HorizontalAlignment ha, VerticalAlignment va,
+                                   float ml = 0, float mt = 0, float mr = 0, float mb = 0, int index = -1)
+        {
+            if (parent == null) return null;
+            string id = OurId + key;
+            Widget x = null;
+            for (int i = 0; i < parent.ChildCount; i++) { var c = parent.GetChild(i); if (c != null && c.Id == id) { x = c; break; } }
+            if (x == null)
+            {
+                x = new Widget(parent.Context) { Id = id, DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
+                if (index < 0 || index >= parent.ChildCount) parent.AddChild(x); else parent.AddChildAtIndex(x, Math.Max(0, index));
+                r.Own(x);
+            }
+            if (!ReferenceEquals(x.Sprite, s)) x.Sprite = s;
+            Lay(x, w, h, ha, va, ml, mt, mr, mb);
+            return x;
+        }
+
+        /// <summary>w/h &lt; 0 - StretchToParent.</summary>
+        internal static void Lay(Widget x, float w, float h, HorizontalAlignment ha, VerticalAlignment va, float ml, float mt, float mr, float mb)
+        {
+            var wp = w < 0 ? SizePolicy.StretchToParent : SizePolicy.Fixed;
+            var hp = h < 0 ? SizePolicy.StretchToParent : SizePolicy.Fixed;
+            if (x.WidthSizePolicy != wp) x.WidthSizePolicy = wp;
+            if (x.HeightSizePolicy != hp) x.HeightSizePolicy = hp;
+            if (w >= 0 && x.SuggestedWidth != w) x.SuggestedWidth = w;
+            if (h >= 0 && x.SuggestedHeight != h) x.SuggestedHeight = h;
+            if (x.HorizontalAlignment != ha) x.HorizontalAlignment = ha;
+            if (x.VerticalAlignment != va) x.VerticalAlignment = va;
+            if (x.MarginLeft != ml) x.MarginLeft = ml;
+            if (x.MarginTop != mt) x.MarginTop = mt;
+            if (x.MarginRight != mr) x.MarginRight = mr;
+            if (x.MarginBottom != mb) x.MarginBottom = mb;
+        }
+
+        internal static Widget Solid(Rec r, Widget parent, string key, Color c, float w, float h, HorizontalAlignment ha, VerticalAlignment va,
+                                     float ml = 0, float mt = 0, float mr = 0, float mb = 0)
+        {
+            var x = Box(r, parent, key, White(parent), w, h, ha, va, ml, mt, mr, mb);
+            if (x != null && x.Color != c) x.Color = c;
+            return x;
+        }
+
+        private static Sprite _white;
+        internal static Sprite White(Widget any)
+        {
+            if (_white != null) return _white;
+            try { _white = any != null && any.Context != null ? any.Context.SpriteData.GetSprite("BlankWhiteSquare_9") : null; } catch { }
+            return _white;
+        }
+
+        /// <summary>Nasz napis: klon pedzla src (kroj pisma gry), kolor, rozmiar, cien (jasne pismo na skorze).</summary>
+        internal static TextWidget Text(Rec r, Widget parent, string key, Brush src, int size, Color col, float w, float h, HorizontalAlignment ha,
+                                        VerticalAlignment va, float ml, float mt, float mr, float mb, TextHorizontalAlignment tha, bool shade)
+        {
+            if (parent == null || src == null) return null;
+            string id = OurId + key;
+            TextWidget t = null;
+            for (int i = 0; i < parent.ChildCount; i++) { var c = parent.GetChild(i) as TextWidget; if (c != null && c.Id == id) { t = c; break; } }
+            if (t == null)
+            {
+                t = new TextWidget(parent.Context) { Id = id, DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
+                var br = src.Clone();
+                br.TextHorizontalAlignment = tha;
+                br.TextVerticalAlignment = TextVerticalAlignment.Center;
+                foreach (var st in br.Styles)
+                {
+                    if (st == null) continue;
+                    st.FontSize = size;
+                    st.FontColor = col;
+                    st.TextGlowRadius = 0f;
+                    st.TextBlur = 0f;
+                    st.TextShadowOffset = shade ? 1f : 0f;
+                    st.TextOutlineAmount = shade ? 0.1f : 0f;
+                    if (shade) st.TextOutlineColor = new Color(0.03f, 0.02f, 0.01f, 1f);
+                    st.TextAlphaFactor = 1f;
+                }
+                t.Brush = br;
+                parent.AddChild(t);
+                r.Own(t);
+            }
+            Lay(t, w, h, ha, va, ml, mt, mr, mb);
+            return t;
+        }
+
+        internal static void SetText(TextWidget t, string s) { if (t != null && t.Text != s) t.Text = s; }
+
+        internal static void Show(Widget w, bool v) { if (w != null && w.IsVisible != v) w.IsVisible = v; }
+
+        /// <summary>Pasek-lustro: koryto (obrazek frame), wypelnienie (obrazek fill) szerokosci wnetrza razy udzial, napis wartosci posrodku.</summary>
+        internal static void Mirror(Rec r, Widget parent, string key, string frame, string fill, float w, float h, float inset, HorizontalAlignment ha,
+                                    VerticalAlignment va, float ml, float mt, float mr, float mb, float ratio, string value, Brush font, int fontSize, bool visible)
+        {
+            var box = Box(r, parent, key, Spr(frame), w, h, ha, va, ml, mt, mr, mb);
+            if (box == null) return;
+            Show(box, visible);
+            if (!visible) return;
+            if (float.IsNaN(ratio) || ratio < 0f) ratio = 0f;
+            if (ratio > 1f) ratio = 1f;
+            float iw = Math.Max(0f, w - 2 * inset);
+            var f = Box(r, box, key + "_f", Spr(fill), (float)Math.Round(iw * ratio, 1), h - 2 * inset, HorizontalAlignment.Left, VerticalAlignment.Top, inset, inset);
+            Show(f, ratio > 0.001f);
+            if (value != null && font != null)
+            {
+                var t = Text(r, box, key + "_t", font, fontSize, Bone, -1, -1, HorizontalAlignment.Left, VerticalAlignment.Top, 0, 0, 0, 1,
+                             TextHorizontalAlignment.Center, true);
+                SetText(t, value);
+            }
+        }
+    }
+
+    // ================================================================ zapisy zmian (wartosci widzetow, klony pedzli, nasze widzety)
+
+    /// <summary>299r3-misja: zapis pierwszej wartosci gry kazdej zmienionej wlasciwosci, wlasne klony pedzli (BrushWidget._clonedBrush), nasze widzety.
+    /// Restore = dokladnie wyglad gry (gdy gra sama nie zmienila wartosci po nas). Widzety, ktore wypadly z drzewa, usuwane przy przegladzie (Prune).</summary>
+    internal sealed class Rec
+    {
+        internal enum F { Alpha, MB, MR, MT, ML, SW, SH, PX, PY, Count }
+        private sealed class Snap { public int Mask; public readonly float[] V = new float[(int)F.Count]; public bool HasVis, Vis, HasSpr, HasCol; public Sprite Spr; public Color Col; }
+
+        private readonly string _name;
+        private readonly Dictionary<Widget, Snap> _snaps = new Dictionary<Widget, Snap>();
+        private readonly Dictionary<BrushWidget, Brush[]> _brushes = new Dictionary<BrushWidget, Brush[]>();
+        private readonly List<Widget> _own = new List<Widget>();
+        private readonly Dictionary<TextWidget, string> _texts = new Dictionary<TextWidget, string>();
+        internal Widget Root;
+        internal int Changes;
+
+        internal Rec(string name) { _name = name; }
+        internal int Count { get { return _snaps.Count + _brushes.Count + _own.Count + _texts.Count; } }
+
+        private Snap S(Widget w) { Snap s; if (!_snaps.TryGetValue(w, out s)) { s = new Snap(); _snaps[w] = s; } return s; }
+
+        private static float Get(Widget w, F f)
+        {
+            switch (f)
+            {
+                case F.Alpha: return w.AlphaFactor;
+                case F.MB: return w.MarginBottom;
+                case F.MR: return w.MarginRight;
+                case F.MT: return w.MarginTop;
+                case F.ML: return w.MarginLeft;
+                case F.SW: return w.SuggestedWidth;
+                case F.SH: return w.SuggestedHeight;
+                case F.PX: return w.PositionXOffset;
+                case F.PY: return w.PositionYOffset;
+            }
+            return 0f;
+        }
+
+        private static void Set(Widget w, F f, float v)
+        {
+            switch (f)
+            {
+                case F.Alpha: w.AlphaFactor = v; break;
+                case F.MB: w.MarginBottom = v; break;
+                case F.MR: w.MarginRight = v; break;
+                case F.MT: w.MarginTop = v; break;
+                case F.ML: w.MarginLeft = v; break;
+                case F.SW: w.SuggestedWidth = v; break;
+                case F.SH: w.SuggestedHeight = v; break;
+                case F.PX: w.PositionXOffset = v; break;
+                case F.PY: w.PositionYOffset = v; break;
+            }
+        }
+
+        internal void Put(Widget w, F f, float v)
+        {
+            if (w == null) return;
+            var s = S(w);
+            int bit = 1 << (int)f;
+            float cur = Get(w, f);
+            if ((s.Mask & bit) == 0) { s.Mask |= bit; s.V[(int)f] = cur; }
+            if (cur != v) { Set(w, f, v); Changes++; }
+        }
+
+        /// <summary>Pierwsza wartosc gry (z zapisu, gdy juz zmieniona).</summary>
+        internal float Orig(Widget w, F f)
+        {
+            Snap s;
+            return w != null && _snaps.TryGetValue(w, out s) && (s.Mask & (1 << (int)f)) != 0 ? s.V[(int)f] : (w != null ? Get(w, f) : 0f);
+        }
+
+        internal void PutVis(Widget w, bool v) { if (w == null) return; var s = S(w); if (!s.HasVis) { s.HasVis = true; s.Vis = w.IsVisible; } if (w.IsVisible != v) { w.IsVisible = v; Changes++; } }
+        internal void PutSpr(Widget w, Sprite spr) { if (w == null || spr == null || w is BrushWidget) return; var s = S(w); if (!s.HasSpr) { s.HasSpr = true; s.Spr = w.Sprite; } if (!ReferenceEquals(w.Sprite, spr)) { w.Sprite = spr; Changes++; } }
+        internal void PutCol(Widget w, Color c) { if (w == null) return; var s = S(w); if (!s.HasCol) { s.HasCol = true; s.Col = w.Color; } if (w.Color != c) { w.Color = c; Changes++; } }
+        internal Color OrigCol(Widget w) { Snap s; return w != null && _snaps.TryGetValue(w, out s) && s.HasCol ? s.Col : (w != null ? w.Color : Color.White); }
+
+        internal void PutText(TextWidget t, string v)
+        {
+            if (t == null || v == null) return;
+            if (!_texts.ContainsKey(t)) _texts[t] = t.Text;
+            if (t.Text != v) { t.Text = v; Changes++; }
+        }
+
+        internal void Own(Widget ours) { _own.Add(ours); Changes++; }
+
+        private static FieldInfo _fCloned;
+        private static bool _tried;
+
+        /// <summary>Wlasny klon pedzla widzetu (z widzetu - takze pedzle bez warstwy "Default": FillBar, napisy) w BrushWidget._clonedBrush.
+        /// Gra podmienila pedzel (np. klasa formacji) - nowy klon. null - pole niedostepne.</summary>
+        internal Brush OwnBrush(BrushWidget w)
+        {
+            if (w == null) return null;
+            if (!_tried)
+            {
+                _tried = true;
+                _fCloned = typeof(BrushWidget).GetField("_clonedBrush", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (_fCloned == null || _fCloned.FieldType != typeof(Brush)) { _fCloned = null; Log.Info(Skin299Mission.P + "pole BrushWidget._clonedBrush nie istnieje - pedzle misji jak w grze."); }
+            }
+            if (_fCloned == null) return null;
+            Brush[] rec;
+            if (_brushes.TryGetValue(w, out rec))
+            {
+                if (ReferenceEquals(_fCloned.GetValue(w), rec[1])) return rec[1];
+                _brushes.Remove(w);
+            }
+            var cur = w.Brush;
+            if (cur == null) return null;
+            var mine = cur.Clone();
+            _fCloned.SetValue(w, mine);
+            _brushes[w] = new[] { cur, mine };
+            Changes++;
+            try { w.OnBrushChanged(); } catch { }
+            return mine;
+        }
+
+        internal bool Mine(BrushWidget w)
+        {
+            Brush[] rec;
+            return w != null && _fCloned != null && _brushes.TryGetValue(w, out rec) && ReferenceEquals(_fCloned.GetValue(w), rec[1]);
+        }
+
+        private bool Alive(Widget w)
+        {
+            if (w == null || Root == null) return false;
+            for (int i = 0; i < 80 && w != null; i++, w = w.ParentWidget) if (ReferenceEquals(w, Root)) return true;
+            return false;
+        }
+
+        private readonly List<Widget> _dead = new List<Widget>();
+
+        /// <summary>Zapisy widzetow spoza drzewa (wiersze listy zabitych, wiersze tablicy) - usuwane.</summary>
+        internal void Prune()
+        {
+            _dead.Clear();
+            foreach (var kv in _snaps) if (!Alive(kv.Key)) _dead.Add(kv.Key);
+            for (int i = 0; i < _dead.Count; i++) _snaps.Remove(_dead[i]);
+            _dead.Clear();
+            foreach (var kv in _brushes) if (!Alive(kv.Key)) _dead.Add(kv.Key);
+            for (int i = 0; i < _dead.Count; i++) _brushes.Remove((BrushWidget)_dead[i]);
+            _dead.Clear();
+            foreach (var kv in _texts) if (!Alive(kv.Key)) _dead.Add(kv.Key);
+            for (int i = 0; i < _dead.Count; i++) _texts.Remove((TextWidget)_dead[i]);
+            _own.RemoveAll(w => w == null || !Alive(w));
+        }
+
+        internal void Restore(string why)
+        {
+            int n = Count;
+            if (n == 0) return;
+            foreach (var kv in _snaps)
+            {
+                try
+                {
+                    var w = kv.Key; var s = kv.Value;
+                    for (int i = 0; i < (int)F.Count; i++) if ((s.Mask & (1 << i)) != 0) Set(w, (F)i, s.V[i]);
+                    if (s.HasVis) w.IsVisible = s.Vis;
+                    if (s.HasSpr) w.Sprite = s.Spr;
+                    if (s.HasCol) w.Color = s.Col;
+                }
+                catch { }
+            }
+            if (_fCloned != null)
+                foreach (var kv in _brushes)
+                {
+                    try
+                    {
+                        if (!ReferenceEquals(_fCloned.GetValue(kv.Key), kv.Value[1])) continue;
+                        _fCloned.SetValue(kv.Key, kv.Value[0]);
+                        kv.Key.OnBrushChanged();
+                    }
+                    catch { }
+                }
+            foreach (var kv in _texts) { try { kv.Key.Text = kv.Value; } catch { } }
+            for (int i = 0; i < _own.Count; i++) { try { var w = _own[i]; if (w != null && w.ParentWidget != null) w.ParentWidget.RemoveChild(w); } catch { } }
+            _snaps.Clear(); _brushes.Clear(); _own.Clear(); _texts.Clear();
+            Log.Info(Skin299Mission.P + _name + ": wyglad gry (" + why + ") - przywrocone zapisy: " + n + ".");
+        }
+    }
+
+    // ================================================================ grafika Images/Misja299
+
+    /// <summary>299r3-misja: grafika z Modules\Armoury\Images\Misja299\6_leather_iron (generator tools/stylB/misja/misja.py): PNG w 4K (2 px = 1 j.)
+    /// + manifest.json. Obrazek = cala tekstura rysowana rozciagnieta na widzet (bez 9-slice), poza wpisami "nine" (paski RBM - 9-slice silnika
+    /// w texelach: rama 1 texel = 1 j.). Pliki przy pierwszym uzyciu, walidacja bajtow (dysk C zeruje pliki); brak - null, element jak w grze.</summary>
+    internal sealed class Skin299MissionAssets
+    {
+        internal const string Folder = "Misja299";
+        private string _dir;
+        private readonly BarSkinAssets623 _bag = new BarSkinAssets623();
+        private readonly Dictionary<string, Dictionary<string, object>> _info = new Dictionary<string, Dictionary<string, object>>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Sprite> _s = new Dictionary<string, Sprite>(StringComparer.Ordinal);
+        private readonly HashSet<string> _failed = new HashSet<string>(StringComparer.Ordinal);
+        internal string Note = "";
+
+        internal static Skin299MissionAssets Load(out string why)
+        {
+            why = null;
+            string dir = StoryPictures.Dir(Path.Combine(Folder, StylB299.Folder));
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) { why = "brak katalogu " + dir; return null; }
+            string mf = Path.Combine(dir, "manifest.json");
+            if (!File.Exists(mf)) { why = "brak manifest.json w " + dir; return null; }
+            try
+            {
+                var root = MiniJson623.Parse(File.ReadAllText(mf, Encoding.UTF8)) as Dictionary<string, object>;
+                var images = root != null ? MiniJson623.Obj(root, "images") : null;
+                if (images == null) { why = "manifest.json bez 'images'"; return null; }
+                var a = new Skin299MissionAssets { _dir = dir };
+                foreach (var kv in images)
+                {
+                    var d = kv.Value as Dictionary<string, object>;
+                    if (d != null && MiniJson623.Str(d, "file") != null) a._info[kv.Key] = d;
+                }
+                foreach (var need in new[] { "hud_plate", "bar_frame", "sheet", "card_parch" })
+                    if (!a._info.ContainsKey(need)) { why = "manifest bez '" + need + "'"; return null; }
+                a.Note = Folder + "/" + StylB299.Folder + ": " + a._info.Count + " obrazkow (pliki przy pierwszym uzyciu)";
+                return a;
+            }
+            catch (Exception e) { why = "blad " + e.GetType().Name + ": " + e.Message; return null; }
+        }
+
+        internal Sprite Get(string name)
+        {
+            Sprite s;
+            if (name == null) return null;
+            if (_s.TryGetValue(name, out s)) return s;
+            if (_failed.Contains(name)) return null;
+            Dictionary<string, object> d;
+            if (!_info.TryGetValue(name, out d)) { _failed.Add(name); Log.Info(Skin299Mission.P + "brak obrazka '" + name + "' w manifescie."); return null; }
+            int tw, th; string why;
+            var tex = BarSkinAssets623.LoadTex(_bag, Path.Combine(_dir, MiniJson623.Str(d, "file")), out tw, out th, out why);
+            if (tex == null) { _failed.Add(name); Log.Info(Skin299Mission.P + "obrazek '" + name + "' NIE wczytany - " + why + "."); return null; }
+            object nv;
+            var nine = d.TryGetValue("nine", out nv) ? nv as List<object> : null;
+            if (nine != null && nine.Count == 4)
+            {
+                var np = new SpriteNinePatchParameters((int)(double)nine[0], (int)(double)nine[1], (int)(double)nine[2], (int)(double)nine[3]);
+                s = new Nine299Sprite("arm_m299_" + name, tex, tw, th, np);
+            }
+            else
+            {
+                int gw = Math.Max(1, (int)Math.Round(MiniJson623.Num(d, "game_w", tw / 2.0)));
+                int gh = Math.Max(1, (int)Math.Round(MiniJson623.Num(d, "game_h", th / 2.0)));
+                s = new Nine299Sprite("arm_m299_" + name, tex, gw, gh, SpriteNinePatchParameters.Empty);
+            }
+            _s[name] = s;
+            return s;
+        }
+
+        internal void Release()
+        {
+            _bag.Release();
+            _s.Clear();
+        }
+    }
+}

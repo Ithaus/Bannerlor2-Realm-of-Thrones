@@ -1,0 +1,298 @@
+{
+ "style": "6_leather_iron",
+ "scale_px_per_unit": 2,
+ "images": {
+  "hud_plate": {
+   "file": "hud_plate.png",
+   "w": 600,
+   "h": 116,
+   "game_w": 300,
+   "game_h": 58,
+   "desc": "plyta grupy Posture/Stamina RBM 300x58 j.: skora, rama zelazo 2 j. z mosiezna listwa"
+  },
+  "bar_frame": {
+   "file": "bar_frame.png",
+   "w": 424,
+   "h": 36,
+   "game_w": 212,
+   "game_h": 18,
+   "desc": "koryto paska gracza 212x18 j.: rama zelazo 2 j. z mosiezna listwa 1 j."
+  },
+  "bar_frame_s": {
+   "file": "bar_frame_s.png",
+   "w": 428,
+   "h": 24,
+   "game_w": 214,
+   "game_h": 12,
+   "desc": "koryto paska wroga (RBM, srodek u gory) 214x12 j."
+  },
+  "fill_moss": {
+   "file": "fill_moss.png",
+   "w": 128,
+   "h": 32,
+   "game_w": 64,
+   "game_h": 16,
+   "desc": "wypelnienie matowe mech #3f6b2a"
+  },
+  "fill_ochre": {
+   "file": "fill_ochre.png",
+   "w": 128,
+   "h": 32,
+   "game_w": 64,
+   "game_h": 16,
+   "desc": "wypelnienie matowe ochra #a8833e"
+  },
+  "fill_wax": {
+   "file": "fill_wax.png",
+   "w": 128,
+   "h": 32,
+   "game_w": 64,
+   "game_h": 16,
+   "desc": "wypelnienie matowe wosk #8a1a14"
+  },
+  "fill_blood": {
+   "file": "fill_blood.png",
+   "w": 128,
+   "h": 32,
+   "game_w": 64,
+   "game_h": 16,
+   "desc": "wypelnienie matowe krew #8e2a1a"
+  },
+  "armor_strip": {
+   "file": "armor_strip.png",
+   "w": 76,
+   "h": 400,
+   "game_w": 38,
+   "game_h": 200,
+   "desc": "pas pod ikonami zbroi RBM 38x200 j."
+  },
+  "feed_l_ally": {
+   "file": "feed_l_ally.png",
+   "w": 20,
+   "h": 58,
+   "game_w": 10,
+   "game_h": 29,
+   "desc": "lista zabitych: lewy koniec, listwa mech"
+  },
+  "feed_l_enemy": {
+   "file": "feed_l_enemy.png",
+   "w": 20,
+   "h": 58,
+   "game_w": 10,
+   "game_h": 29,
+   "desc": "lista zabitych: lewy koniec, listwa wosk"
+  },
+  "feed_m": {
+   "file": "feed_m.png",
+   "w": 512,
+   "h": 58,
+   "game_w": 256,
+   "game_h": 29,
+   "desc": "lista zabitych: srodek 256 j."
+  },
+  "feed_r": {
+   "file": "feed_r.png",
+   "w": 20,
+   "h": 58,
+   "game_w": 10,
+   "game_h": 29,
+   "desc": "lista zabitych: prawy koniec"
+  },
+  "feed_disc": {
+   "file": "feed_disc.png",
+   "w": 76,
+   "h": 76,
+   "game_w": 38,
+   "game_h": 38,
+   "desc": "krazek ikony klasy w liscie zabitych 38 j."
+  },
+  "ring_banner": {
+   "file": "ring_banner.png",
+   "w": 64,
+   "h": 64,
+   "game_w": 32,
+   "game_h": 32,
+   "desc": "pierscien malego herbu paska sil 32 j."
+  },
+  "sheet": {
+   "file": "sheet.png",
+   "w": 2668,
+   "h": 2096,
+   "game_w": 1334,
+   "game_h": 1048,
+   "desc": "arkusz tablicy wynikow 1334x1048 j."
+  },
+  "cart_victory": {
+   "file": "cart_victory.png",
+   "w": 1120,
+   "h": 144,
+   "game_w": 560,
+   "game_h": 72,
+   "desc": "kartusz Victory 560x72 j."
+  },
+  "cart_defeat": {
+   "file": "cart_defeat.png",
+   "w": 1120,
+   "h": 144,
+   "game_w": 560,
+   "game_h": 72,
+   "desc": "kartusz Defeat 560x72 j."
+  },
+  "cart_retreat": {
+   "file": "cart_retreat.png",
+   "w": 1120,
+   "h": 144,
+   "game_w": 560,
+   "game_h": 72,
+   "desc": "kartusz Retreat 560x72 j."
+  },
+  "side_ally": {
+   "file": "side_ally.png",
+   "w": 1240,
+   "h": 112,
+   "game_w": 620,
+   "game_h": 56,
+   "desc": "tabliczka strony gracza 620x56 j."
+  },
+  "side_enemy": {
+   "file": "side_enemy.png",
+   "w": 1240,
+   "h": 112,
+   "game_w": 620,
+   "game_h": 56,
+   "desc": "tabliczka strony wroga 620x56 j."
+  },
+  "medal": {
+   "file": "medal.png",
+   "w": 104,
+   "h": 104,
+   "game_w": 52,
+   "game_h": 52,
+   "desc": "mosiezny pierscien medalionu herbu strony 52 j."
+  },
+  "party_row": {
+   "file": "party_row.png",
+   "w": 1192,
+   "h": 84,
+   "game_w": 596,
+   "game_h": 42,
+   "desc": "wiersz druzyny 596x42 j."
+  },
+  "party_row_h": {
+   "file": "party_row_h.png",
+   "w": 1192,
+   "h": 84,
+   "game_w": 596,
+   "game_h": 42,
+   "desc": "wiersz druzyny najechany"
+  },
+  "reward_parch": {
+   "file": "reward_parch.png",
+   "w": 1500,
+   "h": 86,
+   "game_w": 750,
+   "game_h": 43,
+   "desc": "tabliczka pergaminu nagrody 750x43 j."
+  },
+  "card_parch": {
+   "file": "card_parch.png",
+   "w": 600,
+   "h": 400,
+   "game_w": 300,
+   "game_h": 200,
+   "desc": "karta formacji z wojskiem 300x200 j.: pergamin B w ramie zelaza 3 j."
+  },
+  "card_parch_h": {
+   "file": "card_parch_h.png",
+   "w": 600,
+   "h": 400,
+   "game_w": 300,
+   "game_h": 200,
+   "desc": "karta formacji najechana"
+  },
+  "card_parch_sel": {
+   "file": "card_parch_sel.png",
+   "w": 600,
+   "h": 400,
+   "game_w": 300,
+   "game_h": 200,
+   "desc": "karta formacji wybrana: mosiezna poswiata"
+  },
+  "card_empty": {
+   "file": "card_empty.png",
+   "w": 600,
+   "h": 400,
+   "game_w": 300,
+   "game_h": 200,
+   "desc": "karta pustej formacji: skora w ramie zelaza"
+  },
+  "card_empty_h": {
+   "file": "card_empty_h.png",
+   "w": 600,
+   "h": 400,
+   "game_w": 300,
+   "game_h": 200,
+   "desc": "karta pustej formacji najechana"
+  },
+  "num_medal": {
+   "file": "num_medal.png",
+   "w": 110,
+   "h": 80,
+   "game_w": 55,
+   "game_h": 40,
+   "desc": "mosiezny medalion numeru formacji 36 j. w polu 55x40 j."
+  },
+  "pill": {
+   "file": "pill.png",
+   "w": 200,
+   "h": 80,
+   "game_w": 100,
+   "game_h": 40,
+   "desc": "plakietka klasy formacji 100x40 j."
+  },
+  "pill_h": {
+   "file": "pill_h.png",
+   "w": 200,
+   "h": 80,
+   "game_w": 100,
+   "game_h": 40,
+   "desc": "plakietka klasy formacji najechana"
+  },
+  "slider_bed": {
+   "file": "slider_bed.png",
+   "w": 400,
+   "h": 50,
+   "game_w": 200,
+   "game_h": 25,
+   "desc": "koryto suwaka udzialu klasy 200x25 j."
+  },
+  "unit_empty9": {
+   "file": "unit_empty9.png",
+   "w": 4,
+   "h": 4,
+   "game_w": 4,
+   "game_h": 4,
+   "desc": "pasek RBM nad glowa: puste (9-slice 1 texel)",
+   "nine": [
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "unit_fill9": {
+   "file": "unit_fill9.png",
+   "w": 4,
+   "h": 4,
+   "game_w": 4,
+   "game_h": 4,
+   "desc": "pasek RBM nad glowa: wypelnienie (9-slice 1 texel, kolor z pedzla)",
+   "nine": [
+    1,
+    1,
+    1,
+    1
+   ]
+  }
+ }
+}

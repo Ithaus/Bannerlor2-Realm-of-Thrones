@@ -55174,3 +55174,17 @@ Ekran rekrutacji ma byc pelny.
 - **Spis notabli** przy wejsciu do osady (`WarReport.cs`).
 **Status:** WGRANE
 
+
+## 2026-11-26 — 299r3-misja: HUD i ekrany bitwy w stylu B (kryt-r2 R2-17..R2-20)
+**Mod:** Armoury | **Pliki:** nowe `src/Skin299Mission.cs`, `.Hud.cs`, `.Scoreboard.cs`, `.Deploy.cs`, `.Rbm.cs`; `tools/stylB/misja/misja.py`;
+`Images/Misja299/6_leather_iron` (35 PNG + manifest); JEDNA linia w `SubModuleMain.cs` (Global299Tick: `Skin299Mission.AppTick(dt);`).
+**Zmiana:** R2-17 Posture/Stamina RBM na plycie skory w ramie zelaza (paski-lustra: mech/ochra, liczby 5.5k, 16 j. od krawedzi), paski wroga
+RBM w korytach zelaza, gorny pasek sil w ramie zelaza z mosiezna listwa (ochra nasi / wosk wrog), male herby w pierscieniach, lista zabitych
+na skorze z listwa strony i ikonami w sepii, ikony zbroi RBM w palecie B na pasie 16 j. od prawej. R2-18 arkusz skory 1334x1048 j. (16 j. od
+gory/dolu), tabliczki stron z herbem w medalionie, wielkie proporce konca bitwy zdjete, separatory 1 j., liczby kosc/zysk/strata, kartusz
+wyniku, nagrody na pergaminie. R2-19 karty formacji pergamin/skora w ramie zelaza, numer na medalionie, plakietki klasy, ramka mosiezna
+portretow, HUD postawy i zbroi ukryty w rozstawieniu, Ready/Reset MarginBottom 40. R2-20 latka Harmony na RBM UnitStatusVM.Tick (wpinana
+z AppTick po starcie misji): paski ukryte bez linii widzenia i w scenach cywilnych, rama 1 j. (9-slice), mech/krew matowe.
+Klucz: NewSkins299 + styl B; Off/koniec misji = zapisy z powrotem.
+**Ryzyko / co sprawdzic:** test bitwy (bieg-bitwa -Battles) - nie uruchamiany w tej paczce (zakaz uruchamiania gry). Log "Misja B (299r3)".
+**Status:** NIE WGRANE (galaz w-toku/b299r3-misja)

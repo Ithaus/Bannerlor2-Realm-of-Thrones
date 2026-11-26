@@ -716,6 +716,7 @@ namespace Armoury
         {
             GlobalSkin299.AppTick(dt);
             Skin299New.AppTick(dt);   // 299r1-nowe: menu glowne, okna BK, dziennik w stylu B (klucz NewSkins299; wlasny try w srodku)
+            Skin299Mission.AppTick(dt);   // 299r3-misja: HUD i ekrany bitwy w stylu B (klucz NewSkins299; wlasny try w srodku)
         }
 
         private static int _card5Fails;   // 619a: blad ladowania typu wspolnej karty stylu 5 (Card5.AppTick)
