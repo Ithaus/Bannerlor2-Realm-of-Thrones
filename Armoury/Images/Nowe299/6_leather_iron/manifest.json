@@ -1,0 +1,294 @@
+{
+ "style": "6_leather_iron",
+ "scale_px_per_unit": 2,
+ "images": {
+  "menu_strip": {
+   "file": "menu_strip.png",
+   "w": 890,
+   "h": 2160,
+   "game_w": 445,
+   "game_h": 1080,
+   "desc": "lewy pas menu glownego ROT: pikowana skora B, szyna zelaza z mosiezna listwa i nitami"
+  },
+  "menu_shadow": {
+   "file": "menu_shadow.png",
+   "w": 32,
+   "h": 2160,
+   "game_w": 16,
+   "game_h": 1080,
+   "desc": "cien szyny pasa na scenie"
+  },
+  "menu_hover": {
+   "file": "menu_hover.png",
+   "w": 92,
+   "h": 40,
+   "game_w": 46,
+   "game_h": 20,
+   "desc": "znacznik najechania opcji menu: mosiezny grot z rombem"
+  },
+  "menu_rule": {
+   "file": "menu_rule.png",
+   "w": 720,
+   "h": 28,
+   "game_w": 360,
+   "game_h": 14,
+   "desc": "mosiezna kreska z rombem pod herbem gry"
+  },
+  "card_normal": {
+   "file": "card_normal.png",
+   "w": 400,
+   "h": 1000,
+   "game_w": 200,
+   "game_h": 500,
+   "desc": "karta startu BK: skora w mosieznej obwodce"
+  },
+  "card_hover": {
+   "file": "card_hover.png",
+   "w": 400,
+   "h": 1000,
+   "game_w": 200,
+   "game_h": 500,
+   "desc": "karta startu BK: najechana"
+  },
+  "card_selected": {
+   "file": "card_selected.png",
+   "w": 400,
+   "h": 1000,
+   "game_w": 200,
+   "game_h": 500,
+   "desc": "karta startu BK: wybrana - szersza obwodka, jasniejsza skora, poswiata i druga kreska mosiadzu"
+  },
+  "menu_cartouche": {
+   "file": "menu_cartouche.png",
+   "w": 800,
+   "h": 264,
+   "game_w": 400,
+   "game_h": 132,
+   "desc": "kartusz pod herbem menu: ciemna skora w mosieznej obwodce z nitami"
+  },
+  "bk_leather": {
+   "file": "bk_leather.png",
+   "w": 2400,
+   "h": 1400,
+   "game_w": 1200,
+   "game_h": 700,
+   "desc": "tlo oryginalnych okien BK (religia, projekty wsi): gladka ciemna skora B z winieta, 1200 x 700 j."
+  },
+  "bk_tab_normal": {
+   "file": "bk_tab_normal.png",
+   "w": 320,
+   "h": 120,
+   "game_w": 160,
+   "game_h": 60,
+   "desc": "zakladka okien BK 160x60 j.: normal"
+  },
+  "bk_tab_hover": {
+   "file": "bk_tab_hover.png",
+   "w": 320,
+   "h": 120,
+   "game_w": 160,
+   "game_h": 60,
+   "desc": "zakladka okien BK 160x60 j.: hover"
+  },
+  "bk_tab_selected": {
+   "file": "bk_tab_selected.png",
+   "w": 320,
+   "h": 120,
+   "game_w": 160,
+   "game_h": 60,
+   "desc": "zakladka okien BK 160x60 j.: selected"
+  },
+  "bk_btn_280x48_normal": {
+   "file": "bk_btn_280x48_normal.png",
+   "w": 560,
+   "h": 96,
+   "game_w": 280,
+   "game_h": 48,
+   "desc": "przycisk akcji BK 280x48 j.: normal"
+  },
+  "bk_btn_280x48_hover": {
+   "file": "bk_btn_280x48_hover.png",
+   "w": 560,
+   "h": 96,
+   "game_w": 280,
+   "game_h": 48,
+   "desc": "przycisk akcji BK 280x48 j.: hover"
+  },
+  "bk_btn_280x48_pressed": {
+   "file": "bk_btn_280x48_pressed.png",
+   "w": 560,
+   "h": 96,
+   "game_w": 280,
+   "game_h": 48,
+   "desc": "przycisk akcji BK 280x48 j.: pressed"
+  },
+  "bk_btn_240x48_normal": {
+   "file": "bk_btn_240x48_normal.png",
+   "w": 480,
+   "h": 96,
+   "game_w": 240,
+   "game_h": 48,
+   "desc": "przycisk akcji BK 240x48 j.: normal"
+  },
+  "bk_btn_240x48_hover": {
+   "file": "bk_btn_240x48_hover.png",
+   "w": 480,
+   "h": 96,
+   "game_w": 240,
+   "game_h": 48,
+   "desc": "przycisk akcji BK 240x48 j.: hover"
+  },
+  "bk_btn_240x48_pressed": {
+   "file": "bk_btn_240x48_pressed.png",
+   "w": 480,
+   "h": 96,
+   "game_w": 240,
+   "game_h": 48,
+   "desc": "przycisk akcji BK 240x48 j.: pressed"
+  },
+  "bk_btn_200x48_normal": {
+   "file": "bk_btn_200x48_normal.png",
+   "w": 400,
+   "h": 96,
+   "game_w": 200,
+   "game_h": 48,
+   "desc": "przycisk akcji BK 200x48 j.: normal"
+  },
+  "bk_btn_200x48_hover": {
+   "file": "bk_btn_200x48_hover.png",
+   "w": 400,
+   "h": 96,
+   "game_w": 200,
+   "game_h": 48,
+   "desc": "przycisk akcji BK 200x48 j.: hover"
+  },
+  "bk_btn_200x48_pressed": {
+   "file": "bk_btn_200x48_pressed.png",
+   "w": 400,
+   "h": 96,
+   "game_w": 200,
+   "game_h": 48,
+   "desc": "przycisk akcji BK 200x48 j.: pressed"
+  },
+  "bk_btn_150x60_normal": {
+   "file": "bk_btn_150x60_normal.png",
+   "w": 300,
+   "h": 120,
+   "game_w": 150,
+   "game_h": 60,
+   "desc": "przycisk akcji BK 150x60 j.: normal"
+  },
+  "bk_btn_150x60_hover": {
+   "file": "bk_btn_150x60_hover.png",
+   "w": 300,
+   "h": 120,
+   "game_w": 150,
+   "game_h": 60,
+   "desc": "przycisk akcji BK 150x60 j.: hover"
+  },
+  "bk_btn_150x60_pressed": {
+   "file": "bk_btn_150x60_pressed.png",
+   "w": 300,
+   "h": 120,
+   "game_w": 150,
+   "game_h": 60,
+   "desc": "przycisk akcji BK 150x60 j.: pressed"
+  },
+  "bk_btn_120x40_normal": {
+   "file": "bk_btn_120x40_normal.png",
+   "w": 240,
+   "h": 80,
+   "game_w": 120,
+   "game_h": 40,
+   "desc": "przycisk akcji BK 120x40 j.: normal"
+  },
+  "bk_btn_120x40_hover": {
+   "file": "bk_btn_120x40_hover.png",
+   "w": 240,
+   "h": 80,
+   "game_w": 120,
+   "game_h": 40,
+   "desc": "przycisk akcji BK 120x40 j.: hover"
+  },
+  "bk_btn_120x40_pressed": {
+   "file": "bk_btn_120x40_pressed.png",
+   "w": 240,
+   "h": 80,
+   "game_w": 120,
+   "game_h": 40,
+   "desc": "przycisk akcji BK 120x40 j.: pressed"
+  },
+  "bk_btn_360x40_normal": {
+   "file": "bk_btn_360x40_normal.png",
+   "w": 720,
+   "h": 80,
+   "game_w": 360,
+   "game_h": 40,
+   "desc": "przycisk akcji BK 360x40 j.: normal"
+  },
+  "bk_btn_360x40_hover": {
+   "file": "bk_btn_360x40_hover.png",
+   "w": 720,
+   "h": 80,
+   "game_w": 360,
+   "game_h": 40,
+   "desc": "przycisk akcji BK 360x40 j.: hover"
+  },
+  "bk_btn_360x40_pressed": {
+   "file": "bk_btn_360x40_pressed.png",
+   "w": 720,
+   "h": 80,
+   "game_w": 360,
+   "game_h": 40,
+   "desc": "przycisk akcji BK 360x40 j.: pressed"
+  },
+  "log_head_l": {
+   "file": "log_head_l.png",
+   "w": 32,
+   "h": 60,
+   "game_w": 16,
+   "game_h": 30,
+   "desc": "belka naglowka dziennika (3 czesci: konce 16 j., srodek rozciagany ok. 1:1)"
+  },
+  "log_head_m": {
+   "file": "log_head_m.png",
+   "w": 736,
+   "h": 60,
+   "game_w": 368,
+   "game_h": 30,
+   "desc": "belka naglowka dziennika (3 czesci: konce 16 j., srodek rozciagany ok. 1:1)"
+  },
+  "log_head_r": {
+   "file": "log_head_r.png",
+   "w": 32,
+   "h": 60,
+   "game_w": 16,
+   "game_h": 30,
+   "desc": "belka naglowka dziennika (3 czesci: konce 16 j., srodek rozciagany ok. 1:1)"
+  },
+  "log_plaque_l": {
+   "file": "log_plaque_l.png",
+   "w": 40,
+   "h": 64,
+   "game_w": 20,
+   "game_h": 32,
+   "desc": "plakietka zamknietego dziennika (3 czesci: konce 20 j.)"
+  },
+  "log_plaque_m": {
+   "file": "log_plaque_m.png",
+   "w": 160,
+   "h": 64,
+   "game_w": 80,
+   "game_h": 32,
+   "desc": "plakietka zamknietego dziennika (3 czesci: konce 20 j.)"
+  },
+  "log_plaque_r": {
+   "file": "log_plaque_r.png",
+   "w": 40,
+   "h": 64,
+   "game_w": 20,
+   "game_h": 32,
+   "desc": "plakietka zamknietego dziennika (3 czesci: konce 20 j.)"
+  }
+ }
+}

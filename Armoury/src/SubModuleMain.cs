@@ -506,6 +506,7 @@ namespace Armoury
             try { TipUnregister(); } catch { }
             try { ParchTipUnregister(); } catch { }
             try { if (_global299Fails < 3) Global299Shutdown(); } catch { }   // 299-globalna: sprite'y gry z zapisu z powrotem, tekstury zwolnione
+            try { Skin299New.Shutdown(); } catch { }   // 299r1-nowe: zapisy nowych skorek z powrotem, tekstury zwolnione
             Log.Close();   // E8/O6 (270): pisarze logu zamykani przy wyjsciu z gry (kazda linia jest juz w pliku - flush po linii; wlasny try w srodku)
             base.OnSubModuleUnloaded();
         }
@@ -714,6 +715,7 @@ namespace Armoury
         private static void Global299Tick(float dt)
         {
             GlobalSkin299.AppTick(dt);
+            Skin299New.AppTick(dt);   // 299r1-nowe: menu glowne, okna BK, dziennik w stylu B (klucz NewSkins299; wlasny try w srodku)
         }
 
         private static int _card5Fails;   // 619a: blad ladowania typu wspolnej karty stylu 5 (Card5.AppTick)
