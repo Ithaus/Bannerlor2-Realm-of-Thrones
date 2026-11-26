@@ -7,48 +7,77 @@ using System.Text;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
 using TaleWorlds.TwoDimension;
 
 namespace Armoury
 {
     /// <summary>
-    /// 299-globalna G2 - AUDYT (klucz GlobalSweep299: Off / audyt): przy kazdym nowym drzewie (nowy ekran ScreenManager.TopScreen albo nowy film
-    /// = nowe dziecko korzenia warstwy Gauntlet, takze popupy i okna innych modow) jedno przejscie drzewa widocznych widzetow, ok. 1 s po
-    /// pojawieniu sie (uklad policzony). Zbiera sprite'y oprawy (Widget.Sprite, warstwy domyslnego stylu pedzla - ReadOnlyBrush, bez klonowania)
-    /// i liczy powierzchnie: w stylu B (G0 albo skorki per ekran ArmAtlasSprite623) / cala oprawa. Ikony, herby, portrety, czcionki, BlankWhite*
-    /// (wykluczenia jak G0) nie sa oprawa. Wynik: linia w logu Armoury i w pliku Documents\Mount and Blade II Bannerlord\CrashScribe\
-    /// armoury-g299-audyt.log (ekran, film, widzetow, % powierzchni oprawy w B, lista niepokrytych sprite'ow z udzialem powierzchni) - autotest
-    /// liczy z niego pokrycie, a lista niepokrytych to kandydaci do nastepnej fali. Tylko odczyt - nic w drzewie nie zmieniamy.
+    /// 299-globalna G2 - nowe drzewa widzetow (nowy ekran ScreenManager.TopScreen albo nowy film = nowe dziecko korzenia warstwy Gauntlet, takze
+    /// popupy i okna innych modow), skan co 0.2 s:
+    /// (a) REGULA TLA PANELI (przy poziomie "calosc", recenzja 299 / globalna.md 4.3): widzet (nie BrushWidget) ze sprite'em BlankWhiteSquare_9 barwionym
+    ///     na braz (#5A4033, #4A2E18 z dowolna alfa) albo na nieprzezroczysta czern, co najmniej 120x80 j. i ponizej 60% powierzchni filmu (zaciemnienia
+    ///     pod popupami zostaja) = tlo panelu BK / Diplomacy / AIInfluence... -> nasz sprite Arm299\panel_leather (9-slice skory B) i kolor bialy z alfa
+    ///     oryginalu. Zapis (widzet, sprite, kolor) i cofanie 1:1 (poziom ponizej "calosc", Off, potkniecia, wyjscie). Raz na film ok. 0.2-0.4 s po
+    ///     pojawieniu sie (uklad policzony). NIE na ekranach ze skorka 624 (pergamin - ScreenSkin624.Active) i NIE w filmach z naszymi grafikami
+    ///     (karty na pergaminie: sprite spoza SpriteGeneric albo z kategorii arm*) - tam brazowe podklady sa celowe.
+    /// (b) AUDYT (klucz GlobalSweep299, domyslnie Off - narzedzie autotestu): ok. 1 s po pojawieniu sie jedno przejscie drzewa widocznych widzetow - sprite'y
+    ///     oprawy (Widget.Sprite, warstwy domyslnego stylu pedzla - ReadOnlyBrush, bez klonowania) i powierzchnia: w stylu B (G0, regula (a) albo skorki
+    ///     per ekran ArmAtlasSprite623) / cala oprawa. Ikony, herby, portrety, czcionki, BlankWhite* (poza objetymi regula) nie sa oprawa. Wynik: linia
+    ///     w logu Armoury i w pliku Documents\Mount and Blade II Bannerlord\CrashScribe\armoury-g299-audyt.log - autotest liczy z niego pokrycie.
     /// </summary>
     internal static partial class GlobalSkin299
     {
         private const int AuditMaxWidgets = 20000;
         private const int AuditMaxLinesPerSession = 3000;
         private static readonly HashSet<Widget> _seenMovies = new HashSet<Widget>();
+        private static readonly HashSet<Widget> _ruledMovies = new HashSet<Widget>();
         private static readonly Dictionary<Widget, int> _pending = new Dictionary<Widget, int>();   // film -> TickCount pojawienia sie
         private static ScreenBase _sweepScreen;
         private static int _sweepLevel = -1, _auditLines;
+        private static bool _rulesOn;
+        private static float _sweepAcc;
+        private static int _photoSweep = -1;                   // autotest: -1 klucz gracza, 0/1 audyt chwilowo
         private static string _auditFile;
         private static bool _auditFileBroken;
         private static readonly CultureInfo InvA = CultureInfo.InvariantCulture;
 
-        private static void SweepTick(int sweep)
+        private sealed class RuleRec { internal Widget W; internal Sprite Old; internal Color OldColor; }
+        private static readonly List<RuleRec> _rules = new List<RuleRec>();
+        private const string PanelSprite = "Arm299\\panel_leather";
+
+        /// <summary>Autotest zdjec: -1 klucz gracza, 0/1 audyt pokrycia chwilowo (klucz MCM nietkniety).</summary>
+        internal static void PhotoSweep(int on) { _photoSweep = on < 0 ? -1 : (on > 0 ? 1 : 0); _acc = 1f; }
+
+        /// <summary>Co 1 s: klucze audytu i reguly (wlaczenie/wylaczenie).</summary>
+        private static void SweepTick(int sweep, bool rules)
         {
+            if (_photoSweep >= 0) sweep = _photoSweep;
             if (sweep != _sweepLevel)
             {
                 _sweepLevel = sweep;
                 _seenMovies.Clear(); _pending.Clear();
-                if (sweep == 0) return;
-                Log.Info(P + "audyt pokrycia wlaczony (log + CrashScribe\\armoury-g299-audyt.log).");
+                if (sweep == 1) Log.Info(P + "audyt pokrycia wlaczony (log + CrashScribe\\armoury-g299-audyt.log).");
             }
-            if (sweep == 0) return;
-            Scan();
-            Audit();
+            if (rules != _rulesOn)
+            {
+                _rulesOn = rules;
+                _ruledMovies.Clear(); _pending.Clear(); _seenMovies.Clear();
+                if (!rules) RulesRestore("poziom ponizej calosci");
+            }
         }
 
-        /// <summary>Miedzy taktami 1 s: nic (tanio). Skan i audyt idzie z SweepTick.</summary>
-        private static void SweepFrame() { }
+        /// <summary>Co klatke (tanio): skan i obsluga nowych filmow co 0.2 s.</summary>
+        private static void SweepFrame(float dt)
+        {
+            if (_sweepLevel != 1 && !_rulesOn) return;
+            _sweepAcc += dt;
+            if (_sweepAcc < 0.2f) return;
+            _sweepAcc = 0f;
+            Scan();
+            Process();
+        }
 
         private static void Scan()
         {
@@ -56,8 +85,9 @@ namespace Armoury
             if (!ReferenceEquals(scr, _sweepScreen))
             {
                 _sweepScreen = scr;
-                // nowy ekran - filmy starego juz niewidoczne; slownik czyscimy (bez trzymania drzew w pamieci)
-                _seenMovies.Clear(); _pending.Clear();
+                // nowy ekran - filmy starego juz niewidoczne; zbiory czyscimy (bez trzymania drzew w pamieci)
+                _seenMovies.Clear(); _pending.Clear(); _ruledMovies.Clear();
+                RulesPurge();
             }
             if (scr == null || scr.Layers == null) return;
             int now = Environment.TickCount;
@@ -74,26 +104,146 @@ namespace Armoury
                 }
             }
             if (_seenMovies.Count > 2000) _seenMovies.Clear();
+            if (_ruledMovies.Count > 2000) _ruledMovies.Clear();
         }
 
-        private static void Audit()
+        private static void Process()
         {
             if (_pending.Count == 0) return;
             int now = Environment.TickCount;
-            List<Widget> ready = null;
+            List<Widget> done = null;
             foreach (var kv in _pending)
-                if (unchecked(now - kv.Value) >= 900) { if (ready == null) ready = new List<Widget>(); ready.Add(kv.Key); }
-            if (ready == null) return;
-            foreach (var m in ready)
             {
-                _pending.Remove(m);
-                _seenMovies.Add(m);
-                if (m.ParentWidget == null) continue;   // film juz zamkniety
-                try { AuditMovie(m); }
-                catch (Exception e) { Log.Error("GlobalSkin299.Audit", e); }
+                var m = kv.Key;
+                int age = unchecked(now - kv.Value);
+                if (m.ParentWidget == null) { (done ?? (done = new List<Widget>())).Add(m); continue; }   // film juz zamkniety
+                if (_rulesOn && age >= 150 && !_ruledMovies.Contains(m))
+                {
+                    _ruledMovies.Add(m);
+                    try { ApplyRules(m); } catch (Exception e) { Stumble("ApplyRules", e); }
+                }
+                if (age >= 900 || (_sweepLevel != 1 && _ruledMovies.Contains(m)))
+                {
+                    if (_sweepLevel == 1)
+                    {
+                        try { AuditMovie(m); } catch (Exception e) { Log.Error("GlobalSkin299.Audit", e); }
+                    }
+                    (done ?? (done = new List<Widget>())).Add(m);
+                }
+            }
+            if (done != null)
+                foreach (var m in done) { _pending.Remove(m); _seenMovies.Add(m); }
+        }
+
+        // ------------------------------------------------------------ (a) regula tla paneli BlankWhiteSquare_9
+        private static void ApplyRules(Widget movie)
+        {
+            if (_assets == null) return;
+            SpriteGeneric panel;
+            if (!_assets.Own.TryGetValue(PanelSprite, out panel) || panel == null) return;
+            var a624 = ScreenSkin624.Active;
+            if (a624 != Scr624.None && ScreenSkin624.SkinOn(a624)) return;   // pergamin 624 - brazowe podklady i atrament sa jego
+            float mw = movie.Right - movie.Left, mh = movie.Bottom - movie.Top;
+            if (mw < 1f || mh < 1f) return;
+            var ctx = movie.Context;
+            float sc = ctx != null && ctx.Scale > 0.01f ? ctx.Scale : 1f;   // px na jednostke ukladu (4K, skala UI 2 -> ok. 4)
+            var cands = new List<Widget>();
+            var stack = new Stack<Widget>();
+            stack.Push(movie);
+            int n = 0;
+            while (stack.Count > 0 && n < AuditMaxWidgets)
+            {
+                var w = stack.Pop();
+                if (w == null) continue;
+                n++;
+                var s = w.Sprite;
+                if (s != null && OurArt(s)) return;   // film z naszymi grafikami (karta na pergaminie) - nic nie ruszamy
+                var bw = w as BrushWidget;
+                if (bw != null)
+                {
+                    var st = bw.ReadOnlyBrush != null ? bw.ReadOnlyBrush.DefaultStyle : null;
+                    if (st != null)
+                        foreach (var sl in st.GetLayers())
+                            if (sl != null && sl.Sprite != null && OurArt(sl.Sprite)) return;
+                }
+                else if (s != null && s.Name == "BlankWhiteSquare_9") cands.Add(w);
+                for (int i = w.ChildCount - 1; i >= 0; i--) stack.Push(w.GetChild(i));
+            }
+            int put = 0;
+            foreach (var w in cands)
+            {
+                float ww = w.Right - w.Left, hh = w.Bottom - w.Top;
+                if (ww < 120f * sc || hh < 80f * sc) continue;
+                if (ww * hh >= 0.6f * mw * mh) continue;              // zaciemnienie ekranu pod popupem / tlo calego filmu
+                var c = w.Color;
+                if (!PanelColor(c)) continue;
+                _rules.Add(new RuleRec { W = w, Old = w.Sprite, OldColor = c });
+                w.Sprite = panel;
+                w.Color = new Color(1f, 1f, 1f, c.Alpha);
+                put++;
+            }
+            if (put > 0) Log.Info(P + "regula tla paneli: " + put + " tel BlankWhiteSquare_9 na skore B (film " + MovieName(movie) + ", razem " + _rules.Count + ").");
+        }
+
+        /// <summary>Brazy z prefabow BK/Diplomacy/AIInfluence (#5A4033, #4A2E18, tolerancja 12/255) z dowolna alfa albo nieprzezroczysta czern.</summary>
+        private static bool PanelColor(Color c)
+        {
+            if (c.Alpha < 0.35f) return false;
+            if (c.Red < 0.02f && c.Green < 0.02f && c.Blue < 0.02f) return c.Alpha >= 0.95f;
+            return Near(c, 0x5A, 0x40, 0x33) || Near(c, 0x4A, 0x2E, 0x18);
+        }
+
+        private static bool Near(Color c, int r, int g, int b)
+        {
+            const float t = 12f / 255f;
+            return Math.Abs(c.Red - r / 255f) <= t && Math.Abs(c.Green - g / 255f) <= t && Math.Abs(c.Blue - b / 255f) <= t;
+        }
+
+        /// <summary>Nasze grafiki kart (pergamin 623/624, pliki) - nie SpriteGeneric gry albo czesc z kategorii arm* innej niz warstwa globalna.</summary>
+        private static bool OurArt(Sprite s)
+        {
+            var g = s as SpriteGeneric;
+            if (g == null) return true;
+            var cat = g.SpritePart != null && g.SpritePart.Category != null ? g.SpritePart.Category.Name : null;
+            return cat != null && cat != GlobalSkinAssets299.CategoryName && cat.StartsWith("arm", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Cofniecie reguly: tylko gdy widzet nadal ma nasz sprite (inaczej ktos inny go zmienil - jego wersja zostaje).</summary>
+        internal static void RulesRestore(string why)
+        {
+            if (_rules.Count == 0) return;
+            int n = 0;
+            foreach (var r in _rules)
+            {
+                try
+                {
+                    if (r.W != null && _assets != null && r.W.Sprite != null && IsOursPanel(r.W.Sprite)) { r.W.Sprite = r.Old; r.W.Color = r.OldColor; n++; }
+                    else if (r.W != null && _assets == null && r.W.Sprite != null && r.W.Sprite.Name == PanelSprite) { r.W.Sprite = r.Old; r.W.Color = r.OldColor; n++; }
+                }
+                catch (Exception e) { Log.Error("GlobalSkin299.RulesRestore", e); }
+            }
+            _rules.Clear();
+            _ruledMovies.Clear();
+            Log.Info(P + "regula tla paneli cofnieta (" + n + " tel, " + why + ").");
+        }
+
+        private static bool IsOursPanel(Sprite s)
+        {
+            SpriteGeneric p;
+            return _assets != null && _assets.Own.TryGetValue(PanelSprite, out p) && ReferenceEquals(s, p);
+        }
+
+        /// <summary>Nowy ekran: zapisy widzetow odpietych od drzewa (zamkniete filmy) zapominamy.</summary>
+        private static void RulesPurge()
+        {
+            for (int i = _rules.Count - 1; i >= 0; i--)
+            {
+                var w = _rules[i].W;
+                if (w == null || w.ParentWidget == null) _rules.RemoveAt(i);
             }
         }
 
+        // ------------------------------------------------------------ (b) audyt
         private sealed class Cov { internal double Area; internal int Count; }
 
         private static void AuditMovie(Widget movie)
@@ -118,9 +268,9 @@ namespace Armoury
                         var st = b != null ? b.DefaultStyle : null;
                         if (st != null)
                             foreach (var sl in st.GetLayers())
-                                if (sl != null && !sl.IsHidden) Count(sl.Sprite, area, miss, ref inB, ref all);
+                                if (sl != null && !sl.IsHidden) Count(sl.Sprite, area, miss, ref inB, ref all, null);
                     }
-                    else Count(w.Sprite, area, miss, ref inB, ref all);
+                    else Count(w.Sprite, area, miss, ref inB, ref all, w);
                 }
                 for (int i = w.ChildCount - 1; i >= 0; i--) stack.Push(w.GetChild(i));
             }
@@ -131,7 +281,7 @@ namespace Armoury
               .Append(", film ").Append(MovieName(movie))
               .Append(", widzetow ").Append(widgets.ToString(InvA))
               .Append(", oprawa w stylu B ").Append(pct.ToString("0.0", InvA)).Append("% powierzchni")
-              .Append(" (").Append(Note()).Append(")");
+              .Append(" (").Append(Note()).Append(", regula tel ").Append(_rules.Count.ToString(InvA)).Append(")");
             if (miss.Count > 0)
             {
                 sb.Append(", niepokryte: ");
@@ -162,7 +312,9 @@ namespace Armoury
             return m.GetType().Name;
         }
 
-        private static void Count(Sprite s, double area, Dictionary<string, Cov> miss, ref double inB, ref double all)
+        /// <summary>w - widzet (nie BrushWidget) do reguly BlankWhiteSquare_9: tlo panelu wedlug reguly (a) liczone jako oprawa
+        /// (objete - B, nieobjete - "BlankWhiteSquare_9 (tlo panelu)"); inne BlankWhite* to paski/zaciemnienia - nie oprawa.</summary>
+        private static void Count(Sprite s, double area, Dictionary<string, Cov> miss, ref double inB, ref double all, Widget w)
         {
             if (s == null) return;
             if (s is ArmAtlasSprite623) { inB += area; all += area; return; }   // skorki per ekran (623/624) - nasz styl
@@ -170,11 +322,19 @@ namespace Armoury
             string cat = g != null && g.SpritePart != null && g.SpritePart.Category != null ? g.SpritePart.Category.Name : null;
             if (g != null && _assets != null && g.SpritePart != null && _assets.Parts.Contains(g.SpritePart)) { inB += area; all += area; return; }
             if (g == null) return;                         // tekstury z kodu (SpriteFromTexture, obrazki) - nie oprawa
-            if (Excluded(s.Name, cat)) return;
-            if (_assets != null && _assets.Excluded.Contains(s.Name)) return;
+            string name = s.Name;
+            if (name == "BlankWhiteSquare_9" && w != null && PanelColor(w.Color))
+            {
+                var ctx = w.Context;
+                float sc = ctx != null && ctx.Scale > 0.01f ? ctx.Scale : 1f;
+                if ((w.Right - w.Left) >= 120f * sc && (w.Bottom - w.Top) >= 80f * sc) name = "BlankWhiteSquare_9 (tlo panelu)";
+                else return;
+            }
+            else if (Excluded(name, cat)) return;
+            if (_assets != null && _assets.Excluded.Contains(name)) return;
             all += area;
             Cov c;
-            if (!miss.TryGetValue(s.Name, out c)) { c = new Cov(); miss[s.Name] = c; }
+            if (!miss.TryGetValue(name, out c)) { c = new Cov(); miss[name] = c; }
             c.Area += area; c.Count++;
         }
 

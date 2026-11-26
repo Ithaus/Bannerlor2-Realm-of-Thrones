@@ -48,9 +48,12 @@ def frame(w, h, border, style='iron', seed=1, radius=None):
         outer = brass(H, W, seed=seed)
         outer = bevel_rim(outer, d, nx, ny, 0.8 * SS, max(1.5 * SS, 0.25 * iw), rim='brass')
     else:
-        outer = iron_grade(iron(H, W, seed=seed, base='#221e1a', S=SS * 0.8))
-        # listwa wypukla: jasniej od strony swiatla na zewnetrznej krawedzi
-        outer = bevel_rim(outer, d, nx, ny, 0.8 * SS, max(1.5 * SS, 0.30 * iw), rim='iron', hi=0.35)
+        outer = iron_grade(iron(H, W, seed=seed, base='#2c2c30', S=SS * 0.8))
+        # 299 recenzja: ciezar zelaza - kuta faktura mocniej, blik na zewnetrznej fazie, rowek srodkiem pasa
+        outer = outer * (1 + 0.10 * np.clip(fnoise(H, W, 3.0 * SS, seed + 31), -1.5, 1.5))[..., None]
+        outer = bevel_rim(outer, d, nx, ny, 0.8 * SS, max(2.0 * SS, 0.34 * iw), rim='iron', hi=0.75, lo=0.9)
+        outer = mixc(outer, '#0c0c0e', band01(d, iw * 0.55 - 0.5 * SS, iw * 0.55 + 0.5 * SS) * 0.55)
+        outer = mixc(outer, '#6a6a70', band01(d, iw * 0.55 + 0.5 * SS, iw * 0.55 + 1.3 * SS) * 0.35)
         t = (np.arange(H, dtype=np.float32) / max(1, H - 1))[:, None, None]
         outer = outer * (1.05 - 0.14 * t)
     br = brass(H, W, seed=seed + 7, level=0.95)
@@ -69,24 +72,28 @@ def frame(w, h, border, style='iron', seed=1, radius=None):
     sh = np.clip(1 - (d - iw - lw) / sh_w, 0, 1) * (d >= iw + lw) * (d <= B)
     sh = sh ** 1.6 * (0.55 + 0.25 * np.clip(-ny - nx, 0, 1))
     img = over(rgba(np.broadcast_to(hexc('#0a0604'), (H, W, 3)).astype(np.float32), sh), img)
-    # nity w narozach ramy zelaznej (naroza nie sa rozciagane)
+    # kute naroza (plyta zelazna na rogu przykrywa listwe) + nit; naroza 9-slice nie sa rozciagane
     if style == 'iron' and border >= 18:
-        D = int(max(6, min(iw * 0.62, 10 * SS)))
-        off = int(iw / 2 + r * 0.3)
-        rv = rivet(D, 'iron', seed)
-        for (x, y) in ((off, off), (W - off, off), (off, H - off), (W - off, H - off)):
-            img = put(img, drop_shadow(rv, SS, SS, SS, 0.6), int(x - D / 2), int(y - D / 2))
+        Sc = int(min(B, W // 2, H // 2) * 0.96)
+        cd, cnx, cny = sdf_rrect(Sc, Sc, 2.5 * SS, inset=0.5 * SS)
+        cc = iron_grade(iron(Sc, Sc, seed=seed + 41, base='#34343a', S=SS * 0.8))
+        cc = bevel_rim(cc, cd, cnx, cny, 0.6 * SS, 1.8 * SS, rim='iron', hi=0.8, lo=0.9)
+        cap = rgba(cc, np.clip(cd + 0.5, 0, 1))
+        D = int(max(6, min(Sc * 0.42, 11 * SS)))
+        cap = put(cap, drop_shadow(rivet(D, 'iron', seed), SS, SS, SS, 0.6), (Sc - D) // 2, (Sc - D) // 2)
+        for (x, y) in ((0, 0), (W - Sc, 0), (0, H - Sc), (W - Sc, H - Sc)):
+            img = put(img, cap, x, y)
     return _fin(img)
 
 
 # ---------------------------------------------------------------- plotna (skora z krata)
-def canvas(w, h, seed=11, scale=1.0, vign=0.35, recess=False, alpha=1.0, frame_px=0, cell_px=None):
+def canvas(w, h, seed=11, scale=1.0, vign=0.35, recess=False, alpha=1.0, frame_px=0, cell_px=None, deep=0.5):
     W, H = w * SS, h * SS
     if cell_px is None:
         cell_px = 108.0 * scale
     cw = cell_px * SS
     col = leather(H, W, seed=seed, cell=(cw, cw * 2 / 3), base=LEATHER, ox=W / 2.0, oy=H / 3.0,
-                  deep=1.0)
+                  deep=deep)
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     ex = np.minimum(xx, W - 1 - xx) / max(1.0, W * 0.22)
     ey = np.minimum(yy, H - 1 - yy) / max(1.0, H * 0.22)
@@ -107,14 +114,24 @@ def canvas(w, h, seed=11, scale=1.0, vign=0.35, recess=False, alpha=1.0, frame_p
 def overlay_grain(w, h, seed=3):
     """Zamiast stone_texture_overlay/continuous (nakladka CoverWithTexture na ramach): jasne, prawie neutralne ziarno skory,
     zeby nakladka nie przyciemniala i nie barwila mosiadzu."""
-    f = 0.93 + 0.035 * fnoise(h, w, 1.0, seed) + 0.03 * fnoise(h, w, 18, seed + 1)
+    # bezszwowo: gra kafelkuje CALA teksture (BrushRenderer: overlaySprite.Texture, bez UV czesci) - szum okresowy
+    def tile(sc, sd):
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        r = np.random.RandomState(sd)
+        acc = np.zeros((h, w), np.float32)
+        kmax = max(2, int(min(w, h) / max(2.0, sc * 2)))
+        for _ in range(24):
+            kx, ky = r.randint(1, kmax + 1), r.randint(-kmax, kmax + 1)
+            acc += np.cos(2 * np.pi * (kx * xx / w + ky * yy / h) + r.uniform(0, 6.283)) / (1 + 0.2 * (kx * kx + ky * ky) ** 0.5)
+        return acc / (np.abs(acc).max() + 1e-6)
+    f = 0.93 + 0.035 * tile(1.0, seed) + 0.03 * tile(18, seed + 1)
     col = np.dstack([f * 255, f * 250, f * 240]).astype(np.float32)
     return np.clip(rgba(col, np.ones((h, w), np.float32)), 0, 1)
 
 
 # ---------------------------------------------------------------- plyty (przyciski)
 def plate(w, h, field='leather', shape='oct', state='normal', seed=21, rim_px=3.0, corner=None, seal=False, nail=True,
-          pad=1.0):
+          pad=1.0, level=1.0):
     W, H = w * SS, h * SS
     p = pad * SS
     if shape == 'oct':
@@ -134,7 +151,7 @@ def plate(w, h, field='leather', shape='oct', state='normal', seed=21, rim_px=3.
         t = (np.arange(H, dtype=np.float32) / max(1, H - 1))[:, None, None]
         fc = fc * (1.12 - 0.26 * t)
     elif field == 'red':
-        fc = lacquer(H, W, seed)
+        fc = lacquer(H, W, seed) * level         # Cancel: ciemna czerwien (level < 1)
     else:
         fc = leather_plain(H, W, seed, base='#4a2e1c')
     fc = _state_tone(fc, state)
@@ -266,13 +283,14 @@ def check_box(w, h, full, seed=41):
 # ---------------------------------------------------------------- zakladki
 def tab(w, h, state='normal', seed=51, slant=False):
     W, H = w * SS, h * SS
-    c = min(h * 0.30, 12) * SS
-    pts = [(1 * SS, H - 1 * SS), (1 * SS, c), (c, 1 * SS), (W - c, 1 * SS), (W - 1 * SS, c), (W - 1 * SS, H - 1 * SS)]
+    sel = state == 'selected'
+    top = (1 if sel else 1 + min(6.0, h * 0.12)) * SS          # fiszka nieaktywna stoi nizej (projekt pkt 8: aktywna o 6 px wyzsza)
+    c = min(h * 0.26, 10) * SS
+    pts = [(1 * SS, H + 4 * SS), (1 * SS, top + c), (c, top), (W - c, top), (W - 1 * SS, top + c), (W - 1 * SS, H + 4 * SS)]
     if slant:
-        pts = [(1 * SS, H - 1 * SS), (H * 0.35, 1 * SS), (W - c, 1 * SS), (W - 1 * SS, c), (W - 1 * SS, H - 1 * SS)]
+        pts = [(1 * SS, H + 4 * SS), (H * 0.35, top), (W - c, top), (W - 1 * SS, top + c), (W - 1 * SS, H + 4 * SS)]
     d, nx, ny = sdf_poly(W, H, pts)
     A = np.clip(d + 0.5, 0, 1)
-    sel = state == 'selected'
     rw = (3.0 if sel else 2.5) * SS
     if sel:
         fc = leather_plain(H, W, seed, base=LEATHER_SEL)
@@ -284,10 +302,16 @@ def tab(w, h, state='normal', seed=51, slant=False):
         t = (np.arange(H, dtype=np.float32) / max(1, H - 1))[:, None, None]
         fc = fc * (1.08 - 0.12 * t)
         fc = _state_tone(fc, state)
-        # obwodka zelazna z przygaszonym mosiadzem (runda 293-5: nieaktywne)
-        br = iron_grade(iron(H, W, seed + 2, base='#3a342e', S=SS * 0.8))
-        br = br * 0.8 + brass(H, W, seed + 2) * 0.2
-    rimc = bevel_rim(br, d, nx, ny, 0.6 * SS, rw - 0.6 * SS, rim='brass' if sel else 'iron')
+        # rant ciemnego brazu (runda 293: trzy poziomy metalu - nieaktywne zakladki w ciemnym brazie)
+        br = brass(H, W, seed + 2, level=0.66)
+    rimc = bevel_rim(br, d, nx, ny, 0.6 * SS, rw - 0.6 * SS, rim='brass', hi=0.45 if not sel else 0.55)
+    # wypuklosc fiszki w pionie (+7% -> -8%), faza 3 px jasna gora-lewo / ciemna dol-prawo na polu
+    tt = (np.arange(H, dtype=np.float32) / max(1, H - 1))[:, None, None]
+    fc = fc * (1.07 - 0.15 * tt)
+    lf = litf(nx, ny)
+    fb = band01(d, rw, rw + 3.0 * SS)
+    fc = mixc(fc, '#8a6440' if not sel else '#a07a50', fb * np.clip(lf, 0, 1) * 0.35)
+    fc = mixc(fc, '#0e0804', fb * np.clip(-lf, 0, 1) * 0.5)
     col = np.where((d < rw)[..., None], rimc, fc)
     col = mixc(col, '#120a05', band01(d, rw - 0.4 * SS, rw + 0.8 * SS) * 0.8)
     if sel:
@@ -295,11 +319,17 @@ def tab(w, h, state='normal', seed=51, slant=False):
         yy = np.mgrid[0:H, 0:W][0].astype(np.float32)
         bar = (yy >= H - 4 * SS).astype(np.float32) * A
         col = np.where((bar > 0)[..., None], bevel_rim(brass(H, W, seed + 9, 1.1), H - 1 - yy, 0 * yy, 1 + 0 * yy, 0.5 * SS, 1.5 * SS), col)
-    else:
-        # nieaktywna 2 px nizej: przezroczysty pas u gory
-        yy = np.mgrid[0:H, 0:W][0].astype(np.float32)
-        A = A * np.clip(yy - 2 * SS + 0.5, 0, 1)
     img = rgba(col, A)
+    # okucia z nitem na scietych rogach (runda 293 pkt 30; ciemny mosiadz) - rogi nie sa rozciagane (9-slice poziomy)
+    if h >= 28 and w >= 60:
+        D = int(min(8.0, h * 0.18) * SS)
+        fd = sdf_rrect(D, D, 1.5 * SS)[0]
+        fit = drop_shadow(rgba(brass(D, D, seed + 5, 0.75 if not sel else 0.95), np.clip(fd + 0.5, 0, 1)), max(1, SS // 2), max(1, SS // 2), SS, 0.5)
+        Dr = max(4, int(D * 0.5))
+        fit = put(fit, rivet(Dr, 'brass', seed), (D - Dr) // 2, (D - Dr) // 2)
+        ox = int(c * 0.30)
+        for x in ((ox if not slant else int(H * 0.35 + ox)), int(W - ox - D)):
+            img = put(img, fit, x, int(top + c * 0.30))
     return _fin(img)
 
 
@@ -372,7 +402,7 @@ def sel_ring(w, h, seed=73, glow=True):
 
 
 # ---------------------------------------------------------------- podzialki i paski
-def divider_h(w, h, kind='double', seed=81, color=None, center=False):
+def divider_h(w, h, kind='double', seed=81, color=None, center=False, neutral=False):
     W, H = w * SS, h * SS
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     fade = np.clip(np.minimum(xx, W - 1 - xx) / max(1.0, W * 0.18), 0, 1) ** 1.3
@@ -380,6 +410,10 @@ def divider_h(w, h, kind='double', seed=81, color=None, center=False):
     col = brass(H, W, seed, 1.05)
     if color:
         col = mixc(col, color, 0.4)
+    if neutral:
+        # kolor nadaje pedzel (mnozenie: #CDA970 gry, #000000 cien, atrament 624) - linia jasna ciepla szarosc
+        g = col.mean(-1, keepdims=True) / 176.0
+        col = hexc('#f4ecdc')[None, None] * np.clip(0.85 + 0.15 * g, 0.7, 1.0)
     a = np.zeros((H, W), np.float32)
     if kind == 'double' and H >= 6 * SS:
         g = 1.5 * SS
@@ -388,7 +422,7 @@ def divider_h(w, h, kind='double', seed=81, color=None, center=False):
         a = band01(np.abs(yy - cy), -0.5, max(0.5 * SS, min(1.0 * SS, H / 4.0)))
     # ciemny rowek nad linia (grawerowana)
     dark = np.clip(shift(a, 0, -SS) - a, 0, 1)
-    col = mixc(col, '#140c04', dark)
+    col = mixc(col, '#140c04' if not neutral else '#202020', dark * (1.0 if not neutral else 0.6))
     a = np.clip(a + dark * 0.7, 0, 1) * fade
     img = rgba(col, a)
     if center and H >= 8 * SS:
@@ -423,9 +457,41 @@ def tip_bar(w, h, seed=91):
     return _fin(rgba(col, np.ones((H, W), np.float32)))
 
 
-def header_plate(w, h, seed=95, field='leather'):
-    """Naglowek (Clan\\header, header_policies, tooltip_title_base): pas skory z mosiezna obwodka, bez szwow."""
-    return plate(w, h, field=field, shape='rrect', corner=4, seed=seed, rim_px=2.5, nail=False)
+def brass_smooth(h, w, seed=0, level=1.0):
+    """Mosiadz tabliczek bez plam (runda 29x: pole #b89650 -> #9c7a3a, szum <= 4%): gradient pionowy + szczotkowanie poziome."""
+    t = (np.arange(h, dtype=np.float32) / max(1, h - 1))[:, None, None]
+    col = hexc('#c8a45a')[None, None] * (1 - t) + hexc('#94723a')[None, None] * t
+    col = col * (1 + 0.06 * np.exp(-((t - 0.15) / 0.10) ** 2))
+    br = 0.025 * fnoise(h, w, max(8.0, w / 6), seed, 0.8) + 0.012 * fnoise(h, w, 2.0, seed + 1)
+    return np.clip(col * (1 + br)[..., None] * level, 0, 255)
+
+
+def header_plate(w, h, seed=95, level=0.5, shadow=True, line=True):
+    """Tabliczka tytulu (projekt-291 runda 2: jedna tabliczka z mosiadzu 9-slice): pole z mosiadzu przyciemnionego do brazu
+    (level 0.5 - jasny napis gry #E8CF8A/#F4E1C4 czytelny, kontrast ok. 4.5:1), obrys 2 px #2a1d0e, faza 3 px (#e8cf8a / #6b4f22),
+    grawerowana linia 1 px wewnatrz, cien 5 px w prawo-dol (w regionie - konce 9-slice poziomego nie sa rozciagane)."""
+    W, H = w * SS, h * SS
+    sh = (min(5.0, h * 0.08) if shadow else 0.0) * SS
+    pw, ph = int(W - sh), int(H - sh)
+    d, nx, ny = sdf_rrect(pw, ph, min(4.0, h * 0.08) * SS, inset=0.5 * SS)
+    A = np.clip(d + 0.5, 0, 1)
+    fc = brass_smooth(ph, pw, seed=seed, level=level)
+    rb = max(2.0, min(3.0, h * 0.06)) * SS
+    col = mixc(fc, '#2a1d0e', np.clip(2.0 * SS - d + 0.5, 0, 1))
+    l = litf(nx, ny)
+    bm = band01(d, 2.0 * SS, 2.0 * SS + rb)
+    col = mixc(col, '#e8cf8a', bm * np.clip(l, 0, 1) * 0.75)
+    col = mixc(col, '#6b4f22', bm * np.clip(-l, 0, 1) * 0.9)
+    if line and h >= 24:
+        g = 2.0 * SS + rb + 3.0 * SS
+        col = mixc(col, '#3e2c12', band01(d, g, g + 1.0 * SS) * 0.7)
+        col = mixc(col, '#d8bc78', band01(d, g + 1.0 * SS, g + 2.0 * SS) * 0.35)
+    img = rgba(col, A)
+    out = np.zeros((H, W, 4), np.float32)
+    out = put(out, img, 0, 0)
+    if shadow:
+        out = drop_shadow(out, int(sh * 0.6), int(sh * 0.8), int(sh * 0.6), 0.55)
+    return _fin(out)
 
 
 def groove(w, h, seed=101, horizontal=True):
@@ -457,7 +523,7 @@ def slider_fill(w, h, seed=105):
     W, H = w * SS, h * SS
     d, nx, ny = sdf_rrect(W, H, min(H, W) * 0.35, inset=2 * SS)
     A = np.clip(d + 0.5, 0, 1)
-    col = brass(H, W, seed, 1.0)
+    col = brass_smooth(H, W, seed, 1.0)
     col = bevel_rim(col, d, nx, ny, 0.4 * SS, 1.5 * SS, rim='brass')
     return _fin(rgba(col, A))
 
@@ -527,4 +593,18 @@ def neutral_round(w, h, border, seed=121, ring=False, fill=0.86):
     col = col * (1 + 0.12 * (l * bm))[..., None]
     if ring:
         A = A * np.clip(max(2.0 * SS, 0.6 * B) - d + 0.5, 0, 1)
+    return _fin(rgba(col, A))
+
+
+def panel_leather(w, h, border=24, seed=131):
+    """Tlo panelu dla regul G2 (BlankWhiteSquare_9 #5A4033 / #4A2E18 / czarne): 9-slice [border x4]; srodek gladka skora
+    (rozciagany - bez kraty, nic sie nie rozmywa), brzeg: winieta + faza ciemnego brazu 1.5 px."""
+    W, H, B = w * SS, h * SS, border * SS
+    d, nx, ny = sdf_rrect(W, H, 3 * SS, inset=0.5 * SS)
+    A = np.clip(d + 0.5, 0, 1)
+    fc = leather_plain(H, W, seed, base=LEATHER)
+    fc = fc * (1 - 0.35 * np.clip(1 - d / B, 0, 1) ** 1.5)[..., None]
+    br = brass(H, W, seed + 1, level=0.6)
+    rimc = bevel_rim(br, d, nx, ny, 0.5 * SS, 1.0 * SS, rim='brass', hi=0.4)
+    col = np.where((d < 1.5 * SS)[..., None], rimc, fc)
     return _fin(rgba(col, A))

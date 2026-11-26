@@ -18,7 +18,11 @@ namespace Armoury
     /// Tylko watek glowny poza tickiem UI (SubModuleMain.OnApplicationTick -> Global299Tick). Straznik co 1 s: SpriteData.Reload/Refresh tworzy nowe
     /// obiekty - zapis starego zapominamy i nakladamy na nowy; ktos inny podmienil SpritePart - zostawiamy jego wersje (log raz).
     /// Klucz MCM GlobalSkin299: Off / fala 1 / fale 1-2 / fale 1-4 / calosc (domyslnie calosc). Off = wszystko z zapisu z powrotem, tekstury
-    /// zwalniane po 3 klatkach. 8 potkniec = samoczynne Off do konca sesji.
+    /// zwalniane po 3 klatkach. 8 potkniec = samoczynne Off do konca sesji (tekstury tez zwalniane).
+    /// Grafika wczytywana w tle (GlobalSkinAssets299.Begin/Finish) - w watku glownym tylko tekstury silnika.
+    /// ALIASY "Arm299Game\..." (KeepNames): osobne obiekty SpriteGeneric z ORYGINALNA czescia gry, wpisane do SpriteData - nasze karty na pergaminie
+    /// (ArmCampCard5 - suwak, okna BK 624 - tor przewijania) wskazuja je w prefabach, wiec zostaja w wygladzie gry pod warstwa B. Utrzymywane
+    /// zawsze (takze przy Off i po potknieciach) - prefab nie traci obrazka.
     /// Czesci: GlobalSkin299.Assets.cs (grafika), GlobalSkin299.Ink.cs (G1: tony warstw pedzli i kolory tytulow), GlobalSkin299.Sweep.cs (G2: audyt).
     /// </summary>
     internal static partial class GlobalSkin299
@@ -39,6 +43,8 @@ namespace Armoury
         private static bool _fieldsTried, _dead;
         private static int _stumbles;
         private static GlobalSkinAssets299 _assets;
+        private static GlobalSkinAssets299.Pending _load;     // odczyt plikow w tle (null - nie trwa)
+        private static int _recsGen;                          // licznik zmian _recs (G1: przeladowanie SpriteData przy tej samej liczbie sprite'ow)
         private static int _assetsFail;                       // 0 - nie probowano, 1 - zle pliki (Off do konca sesji), 2 - wczytane
         private static readonly Dictionary<string, Rec> _recs = new Dictionary<string, Rec>(StringComparer.Ordinal);
         private static readonly HashSet<string> _foreign = new HashSet<string>(StringComparer.Ordinal);   // ktos inny podmienil - nie walczymy
@@ -58,14 +64,14 @@ namespace Armoury
             var s = Settings.Current;
             level = s != null ? s.GlobalSkin299 : 4;
             ink = s == null || s.GlobalInk299;
-            sweep = s != null ? s.GlobalSweep299 : 1;
+            sweep = s != null ? s.GlobalSweep299 : 0;
             if (!_mcmBroken)
             {
                 try { McmKeys(ref level, ref ink, ref sweep); }
                 catch (Exception e) { _mcmBroken = true; Log.Error("GlobalSkin299.ReadKeys (MCM)", e); }
             }
             if (level < 0 || level > 4) level = 4;
-            if (sweep < 0 || sweep > 1) sweep = 1;
+            if (sweep < 0 || sweep > 1) sweep = 0;
             if (_photo >= 0) level = _photo;
         }
 
@@ -105,14 +111,23 @@ namespace Armoury
                 Log.Info(P + "8 potkniec - warstwa globalna wycofana do konca sesji (wyglad gry).");
                 try { RestoreAll("potkniecia"); } catch { }
                 try { InkRestore("potkniecia"); } catch { }
+                try { RulesRestore("potkniecia"); } catch { }
+                // recenzja 299: tekstury do kolejki zwalniania (bez tego zostawaly do konca sesji)
+                if (_assets != null) { _old.Add(new KeyValuePair<GlobalSkinAssets299, int>(_assets, _frame)); _assets = null; _names.Clear(); }
             }
         }
 
         // ------------------------------------------------------------ klatka (SubModuleMain.OnApplicationTick -> Global299Tick)
         internal static void AppTick(float dt)
         {
-            if (_dead) { ReleaseOld(false); return; }
-            _frame++;
+            _frame++;   // takze po potknieciach - inaczej ReleaseOld nigdy nie doczeka 3 klatek
+            if (_dead)
+            {
+                ReleaseOld(false);
+                _acc += dt;
+                if (_acc >= 1f) { _acc = 0f; try { KeepAliases(); } catch { } }
+                return;
+            }
             try
             {
                 _acc += dt;
@@ -122,11 +137,12 @@ namespace Armoury
                     int level, sweep;
                     bool ink;
                     ReadKeys(out level, out ink, out sweep);
+                    KeepAliases();
                     Sync(level);
                     InkSync(ink && level > 0);
-                    SweepTick(sweep);
+                    SweepTick(sweep, level >= 4 && _assets != null);
                 }
-                else SweepFrame();
+                SweepFrame(dt);
                 ReleaseOld(false);
             }
             catch (Exception e) { Stumble("AppTick", e); }
@@ -137,6 +153,7 @@ namespace Armoury
         {
             try { RestoreAll("wyjscie"); } catch { }
             try { InkRestore("wyjscie"); } catch { }
+            try { RulesRestore("wyjscie"); } catch { }
             if (_assets != null) { _old.Add(new KeyValuePair<GlobalSkinAssets299, int>(_assets, _frame)); _assets = null; }
             ReleaseOld(true);
         }
@@ -166,6 +183,8 @@ namespace Armoury
             if (level == 0)
             {
                 if (_recs.Count > 0) RestoreAll("Off");
+                RulesRestore("Off");
+                _load = null;   // odczyt w tle (jesli trwa) porzucony - wynik nieuzywany
                 if (_assets != null)
                 {
                     _old.Add(new KeyValuePair<GlobalSkinAssets299, int>(_assets, _frame));
@@ -179,9 +198,12 @@ namespace Armoury
             if (_assets == null)
             {
                 if (_assetsFail == 1) return;
+                if (_load == null) { _load = GlobalSkinAssets299.Begin(); return; }   // odczyt i walidacja plikow w tle
+                if (!_load.Job.IsCompleted) return;
                 string why;
                 long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-                var a = GlobalSkinAssets299.Load(out why);
+                var a = GlobalSkinAssets299.Finish(_load, out why);
+                _load = null;
                 double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                 if (a == null)
                 {
@@ -194,7 +216,7 @@ namespace Armoury
                 _names.Clear();
                 foreach (var e in a.Entries) _names.Add(e.Name);
                 _foreign.Clear();
-                Log.Info(P + "grafika wczytana - " + a.Note + ", " + ms.ToString("0") + " ms.");
+                Log.Info(P + "grafika wczytana - " + a.Note + ", w watku glownym " + ms.ToString("0") + " ms.");
             }
             int maxWave = LevelMaxWave[level];
             // straznik: nowy slownik SpriteData (Reload) albo nowy obiekt sprite'a - stary zapis zapominamy (obiekt gry juz nieuzywany)
@@ -225,6 +247,7 @@ namespace Armoury
                     else if (same) { Put(r.Sprite, r.OrigPart, r.OrigNine); wave++; }   // poza wybranymi falami - z powrotem
                     else stale++;                                                // nowy obiekt w SpriteData - nalozymy nizej
                     _recs.Remove(n);
+                    _recsGen++;
                 }
                 if (stale > 0) Log.Info(P + "SpriteData przeladowane (" + stale + " nowych obiektow) - styl B nakladany od nowa.");
                 if (foreign > 0) Log.Info(P + foreign + " sprite'ow podmienil w miedzyczasie inny mod - zostaja jego (bez walki).");
@@ -233,7 +256,7 @@ namespace Armoury
             int applied = 0, skipped = 0;
             foreach (var e in _assets.Entries)
             {
-                if (e.Wave > maxWave || _recs.ContainsKey(e.Name) || _foreign.Contains(e.Name)) continue;
+                if (e.Own || e.Wave > maxWave || _recs.ContainsKey(e.Name) || _foreign.Contains(e.Name)) continue;
                 Sprite s;
                 if (!sd.Sprites.TryGetValue(e.Name, out s) || s == null) continue;   // sprite jeszcze nie zaladowany (np. MCM) - sprobujemy za 1 s
                 string why = Allowed(e, s);
@@ -247,6 +270,7 @@ namespace Armoury
                 var r = new Rec { Sprite = g, OrigPart = g.SpritePart, OrigNine = g.NinePatchParameters, Entry = e };
                 Put(g, e.Part, e.NineSet ? e.Nine : g.NinePatchParameters);
                 _recs[e.Name] = r;
+                _recsGen++;
                 applied++;
             }
             if (applied > 0)
@@ -288,6 +312,47 @@ namespace Armoury
             _fNine.SetValue(g, nine);   // struct - SetValue z kopia (pakowanie)
         }
 
+        // ------------------------------------------------------------ aliasy wygladu gry dla naszych kart na pergaminie
+        internal const string KeepPrefix = "Arm299Game\\";
+        private static readonly string[] KeepNames =
+        {
+            "SPGeneral\\SPOptions\\standart_slider_canvas", "SPGeneral\\SPOptions\\standart_slider_fill", "SPGeneral\\SPOptions\\standart_slider_frame",
+            "SPGeneral\\SPRecruitment\\slider_thin_bed_vertical",
+        };
+        private static bool _keepLogged;
+
+        /// <summary>Co 1 s: alias "Arm299Game\nazwa" = osobny SpriteGeneric z oryginalna czescia i 9-slice gry (z zapisu G0 albo z obiektu gry, gdy
+        /// G0 go nie ruszalo). Nowy SpriteData albo inna czesc gry (przeladowanie) - alias wpisany od nowa.</summary>
+        private static void KeepAliases()
+        {
+            var sd = UIResourceManager.SpriteData;
+            if (sd == null || sd.Sprites == null) return;
+            int made = 0;
+            foreach (var n in KeepNames)
+            {
+                Sprite s;
+                if (!sd.Sprites.TryGetValue(n, out s)) continue;
+                var g = s as SpriteGeneric;
+                if (g == null || g.SpritePart == null) continue;
+                SpritePart part = g.SpritePart;
+                SpriteNinePatchParameters nine = g.NinePatchParameters;
+                Rec r;
+                if (_recs.TryGetValue(n, out r) && ReferenceEquals(r.Sprite, g)) { part = r.OrigPart; nine = r.OrigNine; }
+                else if (_assets != null && _assets.Parts.Contains(part)) continue;   // nasza czesc bez zapisu - nie powielamy
+                Sprite cur;
+                var a = sd.Sprites.TryGetValue(KeepPrefix + n, out cur) ? cur as SpriteGeneric : null;
+                if (a != null && ReferenceEquals(a.SpritePart, part) && SameNine(a.NinePatchParameters, nine)) continue;
+                sd.Sprites[KeepPrefix + n] = new SpriteGeneric(KeepPrefix + n, part, in nine);
+                made++;
+            }
+            if (made > 0 && !_keepLogged) { _keepLogged = true; Log.Info(P + "aliasy wygladu gry dla kart na pergaminie: " + made + " (Arm299Game\\...)."); }
+        }
+
+        private static bool SameNine(SpriteNinePatchParameters a, SpriteNinePatchParameters b)
+        {
+            return a.IsValid == b.IsValid && a.LeftWidth == b.LeftWidth && a.RightWidth == b.RightWidth && a.TopHeight == b.TopHeight && a.BottomHeight == b.BottomHeight;
+        }
+
         internal static void RestoreAll(string why)
         {
             if (_recs.Count == 0) return;
@@ -305,6 +370,7 @@ namespace Armoury
                 catch (Exception e) { Log.Error("GlobalSkin299.RestoreAll " + kv.Key, e); }
             }
             _recs.Clear();
+            _recsGen++;
             Log.Info(P + "przywrocone " + n + " sprite'ow gry (" + why + ")" + (gone > 0 ? ", " + gone + " juz cudzych" : "") + ".");
         }
 

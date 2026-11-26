@@ -3649,9 +3649,9 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool GlobalInk299 { get; set; } = true;
 
-        [SettingPropertyDropdown("Look B Coverage Check", HintText = "A checking tool: each new window or screen is counted once - how much of its frames and backgrounds is already in the look B and which game pictures are still missing (a line in the Armoury log and in CrashScribe\armoury-g299-audyt.log). Only reads, changes nothing. Changes at once.", RequireRestart = false)]
+        [SettingPropertyDropdown("Look B Coverage Check", HintText = "A checking tool: each new window or screen is counted once - how much of its frames and backgrounds is already in the look B and which game pictures are still missing (a line in the Armoury log and in CrashScribe\\armoury-g299-audyt.log). Only reads, changes nothing. For the automatic tests - leave it Off while playing. Changes at once.", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
-        public MCM.Common.Dropdown<string> GlobalSweep299 { get; set; } = new MCM.Common.Dropdown<string>(new string[] { "Off", "On (log only)" }, 1);
+        public MCM.Common.Dropdown<string> GlobalSweep299 { get; set; } = new MCM.Common.Dropdown<string>(new string[] { "Off", "On (log only)" }, 0);
 
         [SettingPropertyBool("Pause Menu In Our Style", HintText = "The pause menu of the campaign map (Esc: Return to the Game, Campaign Options, Options, Save, Save As, Load, Save and Exit, Exit to Main Menu) stands on the heraldic parchment card with Celtic corners and pennants, your banner under the rod, the name of your house and the date; its buttons are written in ink in an ink frame like the buttons of our cards (hover - a light ink wash and a line under the text, pressed - a darker wash, unavailable - faded ink with the reason on hover). The game tips stand on a small parchment on the left. The items and what they do are exactly the game's, also items added by other mods. Pause menus in battles and scenes stay as they are. Off = the game's stone pause menu. Changes the next time you open the menu.", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]

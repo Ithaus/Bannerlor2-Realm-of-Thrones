@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.Library;
 using TaleWorlds.TwoDimension;
@@ -13,10 +14,15 @@ namespace Armoury
 {
     /// <summary>
     /// 299-globalna: grafika warstwy globalnej stylu B z Modules\Armoury\Images\Global299 (generator tools/stylB/globalna/gen_globalna.py):
-    /// atlas_1.png .. atlas_N.png (RGBA, max 2048x2048) + manifest.json (na sprite gry: arkusz, prostokat, 9-slice do wpisania, fala, rozmiar gry).
+    /// atlas_1.png .. atlas_N.png (RGBA, max 2048x2048; nakladki OverlaySprite - stone_texture_* - kazda we WLASNYM pliku, w ktorym jest jedynym
+    /// sprite'em, bo BrushRenderer bierze do nakladki cala teksture bez UV czesci) + manifest.json (na sprite gry: arkusz, prostokat, 9-slice do
+    /// wpisania, fala, rozmiar gry; przy arkuszu md5 bajtow pliku).
     /// WLASNA SpriteCategory "arm_global299" (InitializePartialLoad + nasze tekstury w SpriteSheets) - NIE wpisywana do SpriteData.SpriteCategories,
     /// wiec gra jej nie zna, nie zwalnia i nie przeladowuje. Kazdy wpis manifestu = jeden nasz SpritePart (UV liczy UpdateInitValues gry).
-    /// Walidacja bajtow przed dekoderem natywnym (StoryPictures.Validate - dysk C zeruje pliki). Zwolnienie: Release (po opoznieniu - GlobalSkin299).
+    /// WCZYTANIE W DWOCH KROKACH (recenzja 299: 30 MB PNG w watku glownym = przyciecie): Begin - odczyt manifestu i bajtow plikow, walidacja
+    /// (StoryPictures.Validate - dysk C zeruje pliki) i md5 bajtow z manifestu (czesciowo wyzerowany plik nie przejdzie) w puli watkow;
+    /// Finish - w watku glownym tylko tekstury silnika i czesci. Zwolnienie: Release (po opoznieniu - GlobalSkin299).
+    /// Wpisy "own" (Arm299\...) to nasze sprite'y spoza SpriteData gry (tlo panelu reguly G2) - gotowe obiekty SpriteGeneric w Own.
     /// </summary>
     internal sealed class GlobalSkinAssets299
     {
@@ -32,12 +38,26 @@ namespace Armoury
             internal SpritePart Part;
             internal bool NineSet;                       // true - wpisac Nine (takze Empty); false - 9-slice gry bez zmian
             internal SpriteNinePatchParameters Nine;
+            internal bool Own;                           // nasz sprite (nie ma go w SpriteData gry)
+        }
+
+        /// <summary>Wynik kroku w tle: manifest i bajty plikow (bez obiektow silnika).</summary>
+        internal sealed class Pending
+        {
+            internal Task<string> Job;                   // null - powod bledu w Why
+            internal string Dir;
+            internal Dictionary<string, object> Root;
+            internal readonly List<byte[]> Bytes = new List<byte[]>();
+            internal readonly List<Vec2i> Sizes = new List<Vec2i>();
+            internal readonly List<string> Files = new List<string>();
+            internal long T0;
         }
 
         internal SpriteCategory Category;
         internal readonly List<Entry> Entries = new List<Entry>();
         internal readonly HashSet<string> Excluded = new HashSet<string>(StringComparer.Ordinal);
         internal readonly HashSet<SpritePart> Parts = new HashSet<SpritePart>();
+        internal readonly Dictionary<string, SpriteGeneric> Own = new Dictionary<string, SpriteGeneric>(StringComparer.Ordinal);
         private readonly List<EngineTex> _engine = new List<EngineTex>();
         private readonly List<UiTex> _ui = new List<UiTex>();
         internal string Note = "";
@@ -45,23 +65,83 @@ namespace Armoury
         private static int _seq;
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-        /// <summary>null + powod w why, gdy grafika nieczytelna - warstwa globalna zostaje wylaczona (wyglad gry).</summary>
-        internal static GlobalSkinAssets299 Load(out string why)
+        /// <summary>Krok 1 (watek glowny): sciezka (StoryPictures.Dir czyta sciezki silnika) i start odczytu w puli watkow.</summary>
+        internal static Pending Begin()
+        {
+            var p = new Pending { Dir = StoryPictures.Dir(Folder), T0 = System.Diagnostics.Stopwatch.GetTimestamp() };
+            p.Job = Task.Run(() => Read(p));
+            return p;
+        }
+
+        /// <summary>Watek w tle: TYLKO pliki i bajty (zadnych obiektow gry). null - dobrze, inaczej powod.</summary>
+        private static string Read(Pending p)
+        {
+            try
+            {
+                string dir = p.Dir;
+                if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return "brak katalogu " + dir;
+                string mf = Path.Combine(dir, "manifest.json");
+                if (!File.Exists(mf)) return "brak manifest.json w " + dir;
+                var root = MiniJson623.Parse(File.ReadAllText(mf, Encoding.UTF8)) as Dictionary<string, object>;
+                if (root == null) return "manifest.json nieczytelny";
+                object v;
+                var atlases = root.TryGetValue("atlases", out v) ? v as List<object> : null;
+                if (atlases == null || atlases.Count == 0) return "manifest.json bez 'atlases'";
+                for (int i = 0; i < atlases.Count; i++)
+                {
+                    var d = atlases[i] as Dictionary<string, object>;
+                    string fn = d != null ? MiniJson623.Str(d, "file") : null;
+                    if (string.IsNullOrEmpty(fn)) return "atlas " + (i + 1) + " bez nazwy pliku";
+                    string file = Path.Combine(dir, fn);
+                    if (!File.Exists(file)) return "brak pliku " + file;
+                    byte[] bytes = File.ReadAllBytes(file);
+                    int w, h;
+                    string why = StoryPictures.Validate(bytes, out w, out h);
+                    if (why != null) return "zly plik " + file + ": " + why;
+                    int ew = (int)MiniJson623.Num(d, "w", w), eh = (int)MiniJson623.Num(d, "h", h);
+                    if (w != ew || h != eh) return fn + ": rozmiar " + w + "x" + h + " zamiast " + ew + "x" + eh + " z manifestu";
+                    string want = MiniJson623.Str(d, "file_md5");
+                    if (!string.IsNullOrEmpty(want))
+                    {
+                        string got = Md5(bytes);
+                        if (!string.Equals(got, want, StringComparison.OrdinalIgnoreCase))
+                            return fn + ": md5 pliku " + got + " zamiast " + want + " z manifestu (plik uszkodzony albo z innej wersji)";
+                    }
+                    p.Bytes.Add(bytes);
+                    p.Sizes.Add(new Vec2i(w, h));
+                    p.Files.Add(file);
+                }
+                p.Root = root;
+                return null;
+            }
+            catch (Exception e) { return "blad odczytu " + e.GetType().Name + ": " + e.Message; }
+        }
+
+        private static string Md5(byte[] b)
+        {
+            using (var m = System.Security.Cryptography.MD5.Create())
+            {
+                var h = m.ComputeHash(b);
+                var sb = new StringBuilder(32);
+                foreach (var x in h) sb.Append(x.ToString("x2", Inv));
+                return sb.ToString();
+            }
+        }
+
+        /// <summary>Krok 2 (watek glowny, gdy p.Job skonczony): tekstury silnika, kategoria, czesci. null + powod w why, gdy sie nie da.</summary>
+        internal static GlobalSkinAssets299 Finish(Pending p, out string why)
         {
             why = null;
-            string dir = StoryPictures.Dir(Folder);
-            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) { why = "brak katalogu " + dir; return null; }
+            string err;
+            try { err = p.Job.Result; } catch (Exception e) { err = "blad odczytu " + e.GetType().Name + ": " + e.Message; }
+            if (err != null) { why = err; return null; }
             var a = new GlobalSkinAssets299();
             try
             {
-                string mf = Path.Combine(dir, "manifest.json");
-                if (!File.Exists(mf)) { why = "brak manifest.json w " + dir; return null; }
-                var root = MiniJson623.Parse(File.ReadAllText(mf, Encoding.UTF8)) as Dictionary<string, object>;
-                if (root == null) { why = "manifest.json nieczytelny"; return null; }
+                var root = p.Root;
                 object v;
-                var atlases = root.TryGetValue("atlases", out v) ? v as List<object> : null;
                 var sprites = root.TryGetValue("sprites", out v) ? v as List<object> : null;
-                if (atlases == null || atlases.Count == 0 || sprites == null) { why = "manifest.json bez 'atlases' albo 'sprites'"; return null; }
+                if (sprites == null) { why = "manifest.json bez 'sprites'"; return null; }
                 var ex = root.TryGetValue("excluded", out v) ? v as List<object> : null;
                 if (ex != null)
                     foreach (var o in ex)
@@ -70,27 +150,23 @@ namespace Armoury
                         string n = d != null ? MiniJson623.Str(d, "name") : null;
                         if (n != null) a.Excluded.Add(n);
                     }
-                int nsh = atlases.Count;
+                int nsh = p.Bytes.Count;
                 a.Category = new SpriteCategory(CategoryName, nsh);
                 var sizes = new Vec2i[nsh];
                 var tex = new UiTex[nsh];
                 for (int i = 0; i < nsh; i++)
                 {
-                    var d = atlases[i] as Dictionary<string, object>;
-                    string fn = d != null ? MiniJson623.Str(d, "file") : null;
-                    if (string.IsNullOrEmpty(fn)) { why = "atlas " + (i + 1) + " bez nazwy pliku"; a.Release(); return null; }
-                    int w, h;
-                    tex[i] = LoadTex(a, Path.Combine(dir, fn), out w, out h, out why);
+                    tex[i] = MakeTex(a, p.Bytes[i], p.Files[i], out why);
                     if (tex[i] == null) { a.Release(); return null; }
-                    int ew = (int)MiniJson623.Num(d, "w", w), eh = (int)MiniJson623.Num(d, "h", h);
-                    if (w != ew || h != eh) { why = fn + ": rozmiar " + w + "x" + h + " zamiast " + ew + "x" + eh + " z manifestu"; a.Release(); return null; }
-                    sizes[i] = new Vec2i(w, h);
-                    a.Bytes += 4L * w * h;
+                    sizes[i] = p.Sizes[i];
+                    a.Bytes += 4L * sizes[i].X * sizes[i].Y;
                 }
+                p.Bytes.Clear();
                 a.Category.SheetSizes = sizes;
                 a.Category.InitializePartialLoad();   // IsLoaded = true, SpriteSheets = [null..] - wpisujemy nasze tekstury (bez refleksji)
                 for (int i = 0; i < nsh; i++) a.Category.SpriteSheets[i] = tex[i];
                 int bad = 0;
+                var byRect = new Dictionary<string, SpritePart>(StringComparer.Ordinal);   // wpisy "share" - ta sama czesc
                 foreach (var o in sprites)
                 {
                     var d = o as Dictionary<string, object>;
@@ -107,6 +183,7 @@ namespace Armoury
                         Group = MiniJson623.Str(d, "group") ?? "",
                         GameW = (int)MiniJson623.Num(d, "game_w", 0),
                         GameH = (int)MiniJson623.Num(d, "game_h", 0),
+                        Own = d.TryGetValue("own", out v) && v is bool && (bool)v,
                     };
                     var nine = d.TryGetValue("nine", out v) ? v as List<object> : null;
                     if (d.ContainsKey("nine") && v == null) e.NineSet = false;              // null - 9-slice gry bez zmian
@@ -117,15 +194,27 @@ namespace Armoury
                         e.Nine = new SpriteNinePatchParameters((int)(double)nine[0], (int)(double)nine[1], (int)(double)nine[2], (int)(double)nine[3]);
                     }
                     else { bad++; continue; }
-                    // nasz SpritePart (konstruktor sam dopisuje go do Category.SpriteParts); UV z UpdateInitValues gry
-                    var p = new SpritePart(name + "#B299", a.Category, w, h) { SheetID = sheet, SheetX = x, SheetY = y };
-                    p.UpdateInitValues();
-                    e.Part = p;
-                    a.Parts.Add(p);
+                    string key = sheet.ToString(Inv) + ":" + x.ToString(Inv) + ":" + y.ToString(Inv) + ":" + w.ToString(Inv) + ":" + h.ToString(Inv);
+                    SpritePart part;
+                    if (!byRect.TryGetValue(key, out part))
+                    {
+                        // nasz SpritePart (konstruktor sam dopisuje go do Category.SpriteParts); UV z UpdateInitValues gry
+                        part = new SpritePart(name + "#B299", a.Category, w, h) { SheetID = sheet, SheetX = x, SheetY = y };
+                        part.UpdateInitValues();
+                        byRect[key] = part;
+                    }
+                    e.Part = part;
+                    a.Parts.Add(part);
+                    if (e.Own)
+                    {
+                        var nn = e.NineSet ? e.Nine : SpriteNinePatchParameters.Empty;
+                        a.Own[name] = new SpriteGeneric(name, part, in nn);
+                    }
                     a.Entries.Add(e);
                 }
+                double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - p.T0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                 a.Note = nsh + " arkusz(e), " + a.Entries.Count + " sprite'ow" + (bad > 0 ? ", " + bad + " zlych wpisow pominietych" : "")
-                         + ", pamiec ok. " + (a.Bytes / (1024 * 1024)).ToString(Inv) + " MB";
+                         + ", pamiec ok. " + (a.Bytes / (1024 * 1024)).ToString(Inv) + " MB, " + ms.ToString("0", Inv) + " ms od startu odczytu";
                 return a;
             }
             catch (Exception e)
@@ -136,13 +225,9 @@ namespace Armoury
             }
         }
 
-        private static UiTex LoadTex(GlobalSkinAssets299 a, string file, out int w, out int h, out string why)
+        private static UiTex MakeTex(GlobalSkinAssets299 a, byte[] bytes, string file, out string why)
         {
-            w = h = 0; why = null;
-            if (!File.Exists(file)) { why = "brak pliku " + file; return null; }
-            byte[] bytes = File.ReadAllBytes(file);
-            why = StoryPictures.Validate(bytes, out w, out h);
-            if (why != null) { why = "zly plik " + file + ": " + why; return null; }
+            why = null;
             EngineTex tex = EngineTex.CreateFromMemory(bytes);
             if ((object)tex == null || !tex.IsValid) { why = "silnik nie odczytal " + file; return null; }
             _seq++;

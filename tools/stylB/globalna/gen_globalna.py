@@ -8,9 +8,13 @@ Wynik: Armoury/Images/Global299/atlas_1.png (.. atlas_N.png, max 2048x2048, RGBA
    pozniejszy plik nadpisuje nazwe, np. ROT-Content); brak gry - rozmiary z tabeli b299/globalna.md wpisane w FALLBACK.
 2. Kazdy sprite rysowany w regionie (spec.py: nine / hnine / full), 2 px odstepu z powieleniem krawedzi (filtrowanie nie bierze sasiada).
 3. manifest.json: dla kazdej nazwy arkusz, prostokat, 9-slice do wpisania (null = 9-slice gry bez zmian, [] = brak, [l, r, t, b]),
-   fala, grupa i rozmiar gry (kontrola w C#: Width/Height sprite'a gry musza sie zgadzac, inaczej wpis pominiety).
+   fala, grupa i rozmiar gry (kontrola w C#: Width/Height sprite'a gry musza sie zgadzac, inaczej wpis pominiety); przy arkuszu md5 pikseli
+   (md5) i md5 bajtow pliku (file_md5 - sprawdzane w C# przed dekoderem: czesciowo wyzerowany plik nie przejdzie).
+   Wpisy 'share' wskazuja ten sam prostokat co inny wpis; wpisy 'solo' (nakladki OverlaySprite) maja wlasny plik atlasu, w ktorym sa jedyne.
 4. Kontrola zapisu: kazdy PNG po zapisie czytany ponownie (dysk C zeruje pliki) - rozmiar, nie same zera, ten sam hash pikseli.
-5. --podglad: arkusz wszystkich sprite'ow B (w rozmiarze gry, 9-slice rozlozone jak w grze) + makieta popupu.
+5. --podglad: arkusz wszystkich sprite'ow B (w rozmiarze gry, 9-slice rozlozone jak w grze) + makieta popupu. Oryginalow gry nie ma na dysku
+   jako PNG (arkusze gry sa tylko w skompilowanych AssetPackages *.tpac; GUI/SpriteSheets nie istnieje w zadnym module) - porownanie
+   z gra robi autotest zdjec (GlobalSkin299.Photo 0 / 4 na tym samym ekranie).
 """
 import hashlib
 import json
@@ -99,6 +103,9 @@ def region_of(e, gw, gh, gnine):
             raise ValueError(e['name'] + ': tryb nine, a gra nie ma 9-slice')
         l, r, t, b = gnine
         c = e.get('c', 16)
+        if c == 'full':
+            # srodek w pelnym rozmiarze gry (plotno z krata - rozciaganie rozmyloby wzor)
+            return gw, gh, [l, r, t, b]
         cw = c
         ch = c if c <= 64 else int(round(c * max(1, gh - t - b) / max(1, gw - l - r)))
         rw, rh = min(gw, l + r + cw) if c <= 64 else l + r + cw, min(gh, t + b + ch) if c <= 64 else t + b + ch
@@ -232,45 +239,78 @@ def main():
     pk = Packer(SHEET)
     items = []
     missing = []
+    shared = []
     for e in spec.S:
         g = gs.get(e['name'])
+        if g is None and e.get('own'):
+            ow, oh, onine = e['own']
+            g = (ow, oh, tuple(onine), 'arm_global299')
         if g is None:
             if not e.get('optional'):
                 missing.append(e['name'])
             continue
         gw, gh, gnine, cat = g
+        if e.get('share'):
+            shared.append(dict(e=e, gw=gw, gh=gh, gnine=gnine, cat=cat))
+            continue
         rw, rh, nine = region_of(e, gw, gh, gnine)
         img = render(e, rw, rh)
         items.append(dict(e=e, gw=gw, gh=gh, gnine=gnine, cat=cat, rw=rw, rh=rh, nine=nine, img=img))
-    items.sort(key=lambda it: (-(it['rh'] + 2 * PAD), -it['rw']))
-    for it in items:
+    packed = [it for it in items if not it['e'].get('solo')]
+    solos = [it for it in items if it['e'].get('solo')]
+    packed.sort(key=lambda it: (-(it['rh'] + 2 * PAD), -it['rw']))
+    for it in packed:
         it['sheet'], it['x'], it['y'] = pk.place(it['rw'], it['rh'])
     sheets = [np.zeros((SHEET, SHEET, 4), np.float32) for _ in pk.sheets]
-    for it in items:
+    for it in packed:
         blit(sheets[it['sheet']], it['img'], it['x'], it['y'])
+    for f in os.listdir(OUT):
+        if re.match(r'^atlas_\d+\.png$', f):
+            os.remove(os.path.join(OUT, f))   # stare arkusze (liczba mogla sie zmienic)
     atl = []
     for i, sh in enumerate(sheets):
         # przyciecie wysokosci do uzytej (potega 2 nie jest wymagana, ale zostawiamy wielokrotnosc 64)
-        used = max(it['y'] + it['rh'] + PAD for it in items if it['sheet'] == i)
+        used = max(it['y'] + it['rh'] + PAD for it in packed if it['sheet'] == i)
         hh = min(SHEET, ((used + 63) // 64) * 64)
         arr8 = (np.clip(sh[:hh], 0, 1) * 255 + 0.5).astype(np.uint8)
         fn = 'atlas_%d.png' % (i + 1)
         md5 = save_checked(arr8, os.path.join(OUT, fn))
-        atl.append(dict(file=fn, w=SHEET, h=hh, md5=md5))
+        atl.append(dict(file=fn, w=SHEET, h=hh, md5=md5, file_md5=hashlib.md5(open(os.path.join(OUT, fn), 'rb').read()).hexdigest()))
         print('arkusz', fn, SHEET, 'x', hh, 'px')
+    # nakladki: wlasny plik, sprite jedyny i na calym arkuszu (silnik kafelkuje cala teksture)
+    for it in solos:
+        it['sheet'], it['x'], it['y'] = len(atl), 0, 0
+        arr8 = (np.clip(it['img'], 0, 1) * 255 + 0.5).astype(np.uint8)
+        fn = 'atlas_%d.png' % (len(atl) + 1)
+        md5 = save_checked(arr8, os.path.join(OUT, fn))
+        atl.append(dict(file=fn, w=it['rw'], h=it['rh'], md5=md5, solo=it['e']['name'],
+                        file_md5=hashlib.md5(open(os.path.join(OUT, fn), 'rb').read()).hexdigest()))
+        print('arkusz (nakladka, jedyny sprite)', fn, it['rw'], 'x', it['rh'], 'px')
+    by_name = {it['e']['name']: it for it in items}
+    for sh in shared:
+        t = by_name.get(sh['e']['share'])
+        if t is None or (t['gw'], t['gh']) != (sh['gw'], sh['gh']):
+            raise ValueError(sh['e']['name'] + ': share bez celu albo inny rozmiar gry')
+        it = dict(sh, rw=t['rw'], rh=t['rh'], nine=t['nine'], img=t['img'], sheet=t['sheet'], x=t['x'], y=t['y'])
+        items.append(it)
     man = dict(version=1, note='299-globalna: atlas stylu B warstwy globalnej (tools/stylB/globalna/gen_globalna.py)', atlases=atl,
                sprites=[], excluded=[dict(name=k, why=v) for k, v in spec.EXCLUDED.items()])
     for it in sorted(items, key=lambda it: (it['e']['wave'], it['e']['name'])):
         e = it['e']
-        man['sprites'].append(dict(name=e['name'], wave=e['wave'], group=e['group'], sheet=it['sheet'] + 1, x=it['x'], y=it['y'],
-                                   w=it['rw'], h=it['rh'], nine=it['nine'], game_w=it['gw'], game_h=it['gh'],
-                                   game_nine=list(it['gnine']) if it['gnine'] else [], category=it['cat']))
+        d = dict(name=e['name'], wave=e['wave'], group=e['group'], sheet=it['sheet'] + 1, x=it['x'], y=it['y'],
+                 w=it['rw'], h=it['rh'], nine=it['nine'], game_w=it['gw'], game_h=it['gh'],
+                 game_nine=list(it['gnine']) if it['gnine'] else [], category=it['cat'])
+        if e.get('own'):
+            d['own'] = True       # nasz sprite (regula G2) - C# nie szuka go w SpriteData gry
+        if e.get('share'):
+            d['share'] = e['share']
+        man['sprites'].append(d)
     mp = os.path.join(OUT, 'manifest.json')
     with open(mp, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(man, f, ensure_ascii=True, indent=1)
     json.loads(open(mp, encoding='utf-8').read())
     print('sprite\'ow:', len(items), 'brak w grze:', missing)
-    area = sum((it['rw'] + 2 * PAD) * (it['rh'] + 2 * PAD) for it in items)
+    area = sum((it['rw'] + 2 * PAD) * (it['rh'] + 2 * PAD) for it in items if not it['e'].get('share'))
     print('pole regionow: %.2f Mpx, arkuszy: %d, pamiec RGBA ok. %.0f MB' % (area / 1e6, len(atl), sum(a['w'] * a['h'] * 4 for a in atl) / 2 ** 20))
     if podglad:
         preview(items, podglad)
@@ -364,7 +404,7 @@ def mock(items, outdir):
         im.alpha_composite(fr, (x0 - 18, y0 - 18))
     hd = lay('Clan\\header', 600, 98)
     if hd:
-        im.alpha_composite(hd, (400, 100))
+        im.alpha_composite(hd, (400, 96))
     f = _font(30)
     d = ImageDraw.Draw(im)
     d.text((560, 125), 'POPUP TITLE', fill=(228, 197, 155, 255), font=f)

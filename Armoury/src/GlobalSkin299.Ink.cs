@@ -30,7 +30,7 @@ namespace Armoury
         private sealed class InkRec { internal Style Style; internal Color Color; }
 
         private static BrushFactory _inkFactory;
-        private static int _inkCount;                      // liczba podmienionych sprite'ow G0 przy ostatnim nalozeniu (zmiana fal = od nowa)
+        private static int _inkGen = -1;                   // _recsGen przy ostatnim nalozeniu (zmiana fal, przeladowanie SpriteData = od nowa)
         private static readonly List<LayerRec> _layerRecs = new List<LayerRec>();
         private static readonly List<InkRec> _inkRecs = new List<InkRec>();
 
@@ -46,7 +46,7 @@ namespace Armoury
         {
             "Popup.Button.Text", "OverlayPopup.ButtonText", "OverlayPopup.ButtonText.ROT", "Kingdom.GeneralButtons.Text", "Clan.TabControl.Text",
         };
-        private static readonly Color TitleColor = Color.ConvertStringToColor("#E8CF8AFF");
+        private static readonly Color TitleColor = Color.ConvertStringToColor("#F2E2B6FF");
         private static readonly Color ButtonColor = Color.ConvertStringToColor("#EAD6A2FF");
 
         private static void InkSync(bool on)
@@ -57,7 +57,7 @@ namespace Armoury
                 if (_layerRecs.Count > 0 || _inkRecs.Count > 0) InkRestore(on ? "brak warstwy G0" : "Off");
                 return;
             }
-            if (ReferenceEquals(bf, _inkFactory) && _inkCount == _recs.Count) return;
+            if (ReferenceEquals(bf, _inkFactory) && _inkGen == _recsGen) return;
             if (!ReferenceEquals(bf, _inkFactory) && _inkFactory != null)
             {
                 // nowy BrushFactory (Refresh) - stare pedzle nieuzywane, zapis zapominamy
@@ -66,7 +66,7 @@ namespace Armoury
             }
             else if (_layerRecs.Count > 0 || _inkRecs.Count > 0) InkRestore("zmiana fal", true);
             _inkFactory = bf;
-            _inkCount = _recs.Count;
+            _inkGen = _recsGen;
             var ours = new HashSet<Sprite>();
             foreach (var r in _recs.Values) ours.Add(r.Sprite);
             int layers = 0, styles = 0, inks = 0;
@@ -162,7 +162,7 @@ namespace Armoury
                 }
             }
             _layerRecs.Clear(); _inkRecs.Clear();
-            _inkFactory = null; _inkCount = 0;
+            _inkFactory = null; _inkGen = -1;
             if (!quiet) Log.Info(P + "pedzle przywrocone (" + n + " zmian, " + why + ").");
         }
     }
