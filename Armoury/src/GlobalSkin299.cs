@@ -88,6 +88,10 @@ namespace Armoury
         /// <summary>Autotest zdjec: -1 klucz gracza, 0..4 poziom chwilowo (klucze MCM nietkniete). Zmiana od nastepnej klatki.</summary>
         internal static void Photo(int level) { _photo = level < 0 ? -1 : Math.Min(4, level); _acc = 1f; }
 
+        /// <summary>299r2 (GL3): autotest - styl B naprawde na ekranie (grafika wczytana, sprite'y przepiete, odczyt w tle nie trwa).
+        /// Zdjecie "z warstwa" dopiero gdy true (zespol autotestu wola przez nazwe, jak Photo).</summary>
+        internal static bool PhotoReady() { return !_dead && _level > 0 && _assets != null && _load == null && _recs.Count > 0 && _acc < 1f; }
+
         /// <summary>Do logow i zdjec: biezacy poziom i liczba podmienionych sprite'ow.</summary>
         internal static string Note() { return (_level >= 0 ? LevelNames[_level] : "-") + ", podmienione " + _recs.Count; }
 
@@ -184,6 +188,10 @@ namespace Armoury
             {
                 if (_recs.Count > 0) RestoreAll("Off");
                 RulesRestore("Off");
+                // 299r2 (GL3): chwilowe Off autotestu (zdjecie -off) NIE zwalnia grafiki - po Photo(-1) styl B wraca w nastepnej klatce.
+                // Wczesniej zwolnienie = ponowny odczyt w tle (ok. 60 s): zdjecie "z warstwa" robione sekunde pozniej pokazywalo wyglad gry
+                // (misja-esc: kamienna plyta gry, HUD misji identyczny z -off).
+                if (_photo == 0) return;
                 _load = null;   // odczyt w tle (jesli trwa) porzucony - wynik nieuzywany
                 if (_assets != null)
                 {
