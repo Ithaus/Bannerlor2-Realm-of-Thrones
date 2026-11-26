@@ -3641,6 +3641,18 @@ namespace Armoury
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool ParchmentTooltip623 { get; set; } = true;
 
+        [SettingPropertyDropdown("Look B Everywhere", HintText = "The look B (dark tooled leather, black iron frames with a brass inner moulding, brass-rimmed buttons, wax seals) for EVERY window and screen of the game and of the other mods: popups and questions, the options and the mod options, the pause and game menus, tooltips, tabs, sliders, list rows and dividers, also the windows of Banner Kings, Diplomacy, the naval DLC, ROT and others. Only frames, backgrounds and buttons change - texts, icons, banners, portraits and every click stay exactly as they are. Our own screens keep their own look on top. Off = the game look. Changes at once.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public MCM.Common.Dropdown<string> GlobalSkin299 { get; set; } = new MCM.Common.Dropdown<string>(new string[] { "Off (the game look)", "Windows and popups", "+ Buttons", "+ Tabs, headers and sliders", "Everything (+ list rows and dividers)" }, 4);
+
+        [SettingPropertyBool("Look B Titles And Tones", HintText = "With Look B Everywhere on: the titles and button texts of game windows in light brass and ivory, and the game no longer greys out or darkens the new frames and buttons (ROT dims them). Applies to windows opened after the change. Off = the game colours.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public bool GlobalInk299 { get; set; } = true;
+
+        [SettingPropertyDropdown("Look B Coverage Check", HintText = "A checking tool: each new window or screen is counted once - how much of its frames and backgrounds is already in the look B and which game pictures are still missing (a line in the Armoury log and in CrashScribe\\armoury-g299-audyt.log). Only reads, changes nothing. For the automatic tests - leave it Off while playing. Changes at once.", RequireRestart = false)]
+        [SettingPropertyGroup("The steward's account (prototype)")]
+        public MCM.Common.Dropdown<string> GlobalSweep299 { get; set; } = new MCM.Common.Dropdown<string>(new string[] { "Off", "On (log only)" }, 0);
+
         [SettingPropertyBool("Pause Menu In Our Style", HintText = "The pause menu of the campaign map (Esc: Return to the Game, Campaign Options, Options, Save, Save As, Load, Save and Exit, Exit to Main Menu) stands on the heraldic parchment card with Celtic corners and pennants, your banner under the rod, the name of your house and the date; its buttons are written in ink in an ink frame like the buttons of our cards (hover - a light ink wash and a line under the text, pressed - a darker wash, unavailable - faded ink with the reason on hover). The game tips stand on a small parchment on the left. The items and what they do are exactly the game's, also items added by other mods. Pause menus in battles and scenes stay as they are. Off = the game's stone pause menu. Changes the next time you open the menu.", RequireRestart = false)]
         [SettingPropertyGroup("The steward's account (prototype)")]
         public bool EscapeMenuParchment623 { get; set; } = true;
@@ -15508,6 +15520,9 @@ namespace Armoury
             s.MapBarStyle623 = MapBarStyle623 != null && MapBarStyle623.SelectedIndex >= 0 && MapBarStyle623.SelectedIndex <= 6 ? MapBarStyle623.SelectedIndex : 6;
             s.MapBarOrnaments623 = MapBarOrnaments623 != null && MapBarOrnaments623.SelectedIndex >= 0 && MapBarOrnaments623.SelectedIndex <= 3 ? MapBarOrnaments623.SelectedIndex : 2;
             s.ParchmentTooltip623 = ParchmentTooltip623;
+            s.GlobalSkin299 = GlobalSkin299 != null && GlobalSkin299.SelectedIndex >= 0 && GlobalSkin299.SelectedIndex <= 4 ? GlobalSkin299.SelectedIndex : 4;
+            s.GlobalInk299 = GlobalInk299;
+            s.GlobalSweep299 = GlobalSweep299 != null && GlobalSweep299.SelectedIndex >= 0 && GlobalSweep299.SelectedIndex <= 1 ? GlobalSweep299.SelectedIndex : 1;
             s.EscapeMenuParchment623 = EscapeMenuParchment623;
             s.ParchmentLog623 = ParchmentLog623;
             s.MenuCardEncounter622 = MenuCardEncounter622;
