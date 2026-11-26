@@ -1367,4 +1367,273 @@ namespace Armoury
             return ctx != null && ctx.CustomInverseScale > 0f ? ctx.CustomInverseScale : 1f;
         }
     }
+
+    // ================================================================ 299r4 (R3-64): JEDEN PAS AKCJI wszystkich ekranow 624
+
+    /// <summary>
+    /// 299r4 (kryt-r3 R3-64: "pas akcji w 4 wersjach" - Postac osobne Cancel/Done przy pasku mapy, Druzyna/Ekwipunek/Port zrosniety pas
+    /// przyklejony do paneli, Zadania sam Done; Cancel plaski czerwony, Done plaski zolty, nieaktywny DONE 1,5:1): jeden komponent dla
+    /// przyciskow zamkniecia KAZDEGO ekranu 624 (Standard.TripleDialogCloseButtons / Standard.DialogCloseButtons - Postac, Druzyna, Ekwipunek,
+    /// Port, Zadania, Krolestwo, Rod, Encyklopedia; Kuznia ma wlasne przyciski gry), nakladany centralnie z ScreenSkin624.CloseButtonsB PO
+    /// obsludze ekranu (ostatni zapis wygrywa - paczki ekranow nie rysuja wlasnych pasow):
+    ///  - Cancel wtorny: ciemna skora, mosiezny rant 2 j. (postac/kit_cancel); Done glowny: czarne zelazo, mosiezny rant 3 j., napis #ead6a2
+    ///    (postac/kit_done); nieaktywny Done - przygaszone zloto z napisem #6b5a40 (>= 3:1, tools/stylB/postacB btn3 'd'); Reset - kuty medalion
+    ///    (postac/kit_reset) z ikona gry; 160 | 16 | 290 | 16 | 50 j., napisy pismem B wersalikami (PismoFont);
+    ///  - polozenie: Done ZAWSZE w tym samym miejscu ekranu - os pasa 48 j. nad dolem (dol przycisku 22 j. nad krawedzia), srodek pasa na srodku
+    ///    wneki miedzy lewa nawigacja paska mapy i panelem liczb (jak makieta-postac); bez wneki (inny pasek, brak pomiaru) - srodek ekranu,
+    ///    dol 16 j. nad linia paska. Bez Cancel / bez Reset pas sie nie przesuwa (Done w tym samym miejscu);
+    ///  - margines w poziomie/pionie liczony z prostokata RODZICA (wyrownanie Center/Bottom), nie przyrostowo - inne zapisy w tym samym
+    ///    przegladzie (Room ekranu) nie psuja wyniku; rodzic ListPanel albo przycinajacy przodek, w ktorym pas by zniknal - tylko wyglad (log raz);
+    ///  - panele ekranu (RoomTable) nachodzace w poziomie na pas koncza sie >= 24 j. nad nim (Room.cs ApplyRoomBase), kontrola w logu.
+    /// Wszystko przez zapis (Put/PutMember/Own) - wylacznik MCM i styl inny niz B przywracaja gre. Brak grafiki kit_* - false (stary wyglad 299r3).
+    /// </summary>
+    internal static partial class ScreenSkin624
+    {
+        internal const float KitCancelW = 160f, KitDoneW = 290f, KitBtnH = 52f, KitResetD = 50f, KitGap = 16f, KitBoxH = 56f;
+        internal const float KitBarW = KitCancelW + KitGap + KitDoneW + KitGap + KitResetD;   // 532 j.
+        internal const float KitAxisUp = 48f;       // os pasa nad dolem ekranu
+        internal const float KitPanelGap = 24f;     // panele ekranu nad pasem
+        internal const float KitStatsW = 730f;      // panel liczb paska B od prawej krawedzi (jak postac B, BBarPanelW)
+        private static readonly Color KitText = Color.ConvertStringToColor("#EAD6A2FF"), KitTextOff = Color.ConvertStringToColor("#6B5A40FF"),
+                                       KitCancelOff = Color.ConvertStringToColor("#8A7656FF"), KitIcon = Color.ConvertStringToColor("#E8C870FF");
+
+        internal struct KitGeo { internal bool InBar; internal float L, R, CX, AxisY, Top, Bottom, W, H; }
+
+        /// <summary>Grafika pasa w stylu B jest (postac/kit_done, kit_cancel) - pas nalezy do komponentu (Room bazy nie podnosi przyciskow).</summary>
+        internal static bool KitOwns(Scr624Ctx c)
+        {
+            return c != null && c.Skin && c.A != null && c.A.Style == StylB299.Style && c.A.Get("postac/kit_done") != null && c.A.Get("postac/kit_cancel") != null;
+        }
+
+        /// <summary>Geometria pasa w j. ekranu: wneka paska mapy (lewa nawigacja .. panel liczb, pomiar MapBarSkin623.BarRects624; brak pomiaru -
+        /// 624 .. W-708 jak postac B), srodek, os, gora i dol przyciskow. false - brak ukladu.</summary>
+        internal static bool KitBarGeom(Scr624Ctx c, out KitGeo g)
+        {
+            g = default(KitGeo);
+            if (c == null || c.Root == null || !Geom624.Ok) return false;
+            float W = c.ScreenWU, H = c.ScreenHU;
+            if (W < 800f || H < 500f) return false;
+            float lt, rt, lr, rl, h;
+            bool got = MapBarSkin623.BarRects624(out lt, out rt, out lr, out rl, out h);
+            float k = c.K;
+            float l = got && lr > 0f ? lr * k : 624f, r = got && rl > 0f ? rl * k : W - 708f;
+            r = Math.Min(r, W - KitStatsW);
+            l = Math.Max(l, 0f);
+            g.W = W; g.H = H; g.L = l; g.R = r;
+            g.InBar = r - l >= KitBarW + 2f * KitGap;
+            if (g.InBar) { g.CX = (float)Math.Round((l + r) * 0.5f); g.AxisY = H - KitAxisUp; }
+            else { g.CX = (float)Math.Round(W * 0.5f); g.AxisY = H - Math.Max(c.Line, GameLine) - 16f - KitBtnH * 0.5f; }
+            g.Top = g.AxisY - KitBtnH * 0.5f;
+            g.Bottom = g.AxisY + KitBtnH * 0.5f;
+            return true;
+        }
+
+        private static readonly List<Widget> _kitAll = new List<Widget>();
+        private static readonly HashSet<string> _kitLogged = new HashSet<string>(StringComparer.Ordinal);
+
+        private static void KitLog(Scr624Ctx c, string what)
+        {
+            if (_kitLogged.Add(c.Name + "|" + what)) Log.Info(P + "pas akcji 624 (" + c.Name + "): " + what + " (R3-64).");
+        }
+
+        /// <summary>Wyglad i polozenie pasa akcji (patrz opis klasy). true - pas obsluzony (takze gdy polozenie czeka na uklad).</summary>
+        internal static bool KitBar624(Scr624Ctx c, Widget close)
+        {
+            if (close == null || !KitOwns(c)) return false;
+            var a = c.A;
+            Sprite dn = a.Get("postac/kit_done"), cn = a.Get("postac/kit_cancel");
+            Sprite dh = a.Get("postac/kit_done_h"), dp = a.Get("postac/kit_done_p"), dd = a.Get("postac/kit_done_d");
+            Sprite ch = a.Get("postac/kit_cancel_h"), cp = a.Get("postac/kit_cancel_p"), cd = a.Get("postac/kit_cancel_d");
+            Sprite rn = a.Get("postac/kit_reset"), rh = a.Get("postac/kit_reset_h"), rp = a.Get("postac/kit_reset_p"), rd = a.Get("postac/kit_reset_d");
+            ButtonWidget done = null, cancel = null, reset = null;
+            _kitAll.Clear();
+            var all = c.All(close);
+            for (int i = 0; i < all.Count; i++) _kitAll.Add(all[i]);
+            for (int i = 0; i < _kitAll.Count; i++)
+            {
+                var bw = _kitAll[i] as ButtonWidget;
+                if (bw == null) continue;
+                string bn = Scr624Ctx.BaseName(c.GameBrush(bw)) ?? "";
+                string id = bw.Id ?? "";
+                bool isDone = bn.EndsWith("DoneButton", StringComparison.Ordinal) || bn.EndsWith("ConfirmButton", StringComparison.Ordinal) || id == "ConfirmButton" || id == "DoneButton";
+                bool isCancel = !isDone && (bn.EndsWith("CancelButton", StringComparison.Ordinal) || id == "CancelButton");
+                bool isReset = !isDone && !isCancel && (bn.IndexOf("Reset", StringComparison.Ordinal) >= 0 || id == "ResetButton");
+                if (isDone && done == null) done = bw;
+                else if (isCancel && cancel == null) cancel = bw;
+                else if (isReset && reset == null) reset = bw;
+            }
+            _kitAll.Clear();
+            if (done == null && cancel == null) return false;
+            // dawne ozdoby: zrosniety pas gry (triple_button_frame), tlo kontenera, pieczec 299r2
+            for (int i = 0; i < close.ChildCount; i++)
+            {
+                var chw = close.GetChild(i);
+                if (chw == null || chw is BrushWidget || Scr624Ctx.IsOurs(chw)) continue;
+                var spr = c.OrigSprite(chw);
+                if (spr != null && ChShort(spr.Name) == "triple_button_frame") c.PutSpr(chw, null);
+            }
+            var cb = close as BrushWidget;
+            if (cb != null) { var b0 = c.Own(cb); if (b0 != null) Scr624Ctx.HideLayers(b0); }
+            for (int i = 0; i < 4; i++) c.RemoveBg("done_seal" + i);
+
+            KitButton(c, done, dn, dh, dp, dd, KitDoneW, KitBtnH, KitTextOff);
+            KitButton(c, cancel, cn, ch, cp, cd, KitCancelW, KitBtnH, KitCancelOff);
+            if (reset != null && rn != null) KitButton(c, reset, rn, rh, rp, rd ?? rn, KitResetD, KitResetD, KitCancelOff);
+
+            // uklad w kontenerze: Cancel | 16 | Done | 16 | Reset; Done zawsze 176 j. od lewej krawedzi pasa
+            bool triple = Scr624Ctx.IsType(close.GetType(), "DialogButtonsParentWidget");
+            if (triple)
+            {
+                c.Put(close, F624.SW, KitBarW);
+                c.Put(close, F624.SH, KitBoxH);
+                KitSlot(c, cancel, KitCancelW, KitBtnH, 0f);
+                var dpar = done != null ? done.ParentWidget : null;
+                if (dpar != null && !ReferenceEquals(dpar, close))
+                {
+                    KitSlot(c, dpar, KitDoneW, KitBtnH, KitCancelW + KitGap);
+                    c.PutHA(done, HorizontalAlignment.Center); c.PutVA(done, VerticalAlignment.Center);
+                    c.Put(done, F624.ML, 0f); c.Put(done, F624.MR, 0f); c.Put(done, F624.MT, 0f); c.Put(done, F624.MB, 0f);
+                }
+                else KitSlot(c, done, KitDoneW, KitBtnH, KitCancelW + KitGap);
+                KitSlot(c, reset, KitResetD, KitResetD, KitBarW - KitResetD);
+            }
+            else if (close is ListPanel)
+            {
+                bool canVis = cancel != null && cancel.IsVisible;
+                if (cancel != null) { c.Put(cancel, F624.ML, 0f); c.Put(cancel, F624.MR, 0f); c.PutVA(cancel, VerticalAlignment.Center); }
+                if (done != null) { c.Put(done, F624.ML, canVis ? KitGap : 0f); c.Put(done, F624.MR, 0f); c.PutVA(done, VerticalAlignment.Center); }
+                if (reset != null) { c.Put(reset, F624.ML, KitGap); c.Put(reset, F624.MR, 0f); c.PutVA(reset, VerticalAlignment.Center); }
+            }
+            KitPlace(c, close, done, cancel);
+            return true;
+        }
+
+        private static void KitSlot(Scr624Ctx c, Widget w, float sw, float sh, float ml)
+        {
+            if (w == null) return;
+            c.Put(w, F624.SW, sw); c.Put(w, F624.SH, sh);
+            c.PutHA(w, HorizontalAlignment.Left); c.PutVA(w, VerticalAlignment.Center);
+            c.Put(w, F624.ML, ml); c.Put(w, F624.MR, 0f); c.Put(w, F624.MT, 0f); c.Put(w, F624.MB, 0f);
+            c.Put(w, F624.PX, 0f); c.Put(w, F624.PY, 0f);
+        }
+
+        /// <summary>Przycisk pasa: obrazek wedlug stanu (BarPlate - warstwa Default, inne ukryte), rozmiar staly, napis pismem B wersalikami
+        /// (kolor #ead6a2, nieaktywny off), wysrodkowany (bez PositionYOffset gry 4/13 - ozdoba u gory sprite gry), ikona resetu w mosiadzu.</summary>
+        private static void KitButton(Scr624Ctx c, ButtonWidget bw, Sprite n, Sprite h, Sprite p, Sprite d, float sw, float sh, Color off)
+        {
+            if (bw == null || n == null) return;
+            c.Put(bw, F624.SW, sw); c.Put(bw, F624.SH, sh);
+            var b = c.Own(bw);
+            if (b != null) BarPlate(b, n, h, p, d ?? n);
+            for (int k = 0; k < bw.ChildCount; k++)
+            {
+                var chw = bw.GetChild(k);
+                if (chw == null || Scr624Ctx.IsOurs(chw)) continue;
+                var tw = chw as TextWidget;
+                if (tw == null)
+                {
+                    // ikona resetu gry (Widget ze Sprite icon_reset 41x36) - mniejsza, mosiezna, na srodku medalionu
+                    if (!(chw is BrushWidget) && chw.Sprite != null && sw <= KitResetD + 0.5f)
+                    {
+                        c.Put(chw, F624.SW, 26f); c.Put(chw, F624.SH, 23f); c.Put(chw, F624.PY, 0f);
+                        c.PutCol(chw, KitIcon);
+                    }
+                    continue;
+                }
+                var tb = c.Own(tw);
+                if (tb == null) continue;
+                Scr624Ctx.Ink(tb, KitText, 20);
+                ChBSerif(tb);
+                foreach (var st in tb.Styles)
+                {
+                    if (st == null) continue;
+                    if (st.Name == "Disabled" && st.FontColor != off) st.FontColor = off;
+                    st.TextGlowRadius = 0f; st.TextBlur = 0f; st.TextOutlineAmount = 0f;
+                    st.TextShadowOffset = st.Name == "Disabled" ? 0f : 1f;
+                }
+                c.Put(tw, F624.PY, 0f); c.Put(tw, F624.MT, 0f); c.Put(tw, F624.MB, 0f);
+                c.PutVA(tw, VerticalAlignment.Center);
+                // wersaliki (makieta: CANCEL / DONE) - napis gry z zapisem; gra zmienila napis (np. Confirm/Buy w porcie) - nowe zrodlo
+                string orig = c.OrigMember(tw, "Text") as string, cur = tw.Text ?? "";
+                if (orig != null && cur != BUpper(orig)) { c.MemberOrig(tw, "Text", cur); orig = cur; }
+                string up = BUpper(orig ?? cur);
+                if (up.Length > 0) c.PutMember(tw, "Text", up);
+            }
+        }
+
+        /// <summary>Polozenie pasa: Done (albo sam Cancel) na stalym miejscu ekranu (KitBarGeom); margines z prostokata rodzica, wyrownanie
+        /// Center/Bottom. Po animacji wejscia (PositionYOffset BottomMenu liczony z pomiaru odjety).</summary>
+        private static void KitPlace(Scr624Ctx c, Widget close, Widget done, Widget cancel)
+        {
+            KitGeo g;
+            Widget anchor = done ?? cancel;
+            if (anchor == null || !KitBarGeom(c, out g)) return;
+            var par = close.ParentWidget;
+            if (par == null) return;
+            if (par is ListPanel) { KitLog(c, "rodzic pasa to ListPanel - zostaje miejsce gry"); return; }
+            float k = c.K;
+            if (!c.IntroDone || Geom624.SizeX(par) < 1f || Geom624.SizeY(par) < 1f || Geom624.SizeX(close) < 1f || Geom624.SizeX(anchor) < 1f) return;
+            float bl = g.CX - KitBarW * 0.5f;
+            float wantAnchorX = ReferenceEquals(anchor, done) ? bl + KitCancelW + KitGap + KitDoneW * 0.5f : bl + KitCancelW * 0.5f;
+            float closeCx = (Geom624.PosX(close) + Geom624.SizeX(close) * 0.5f) * k;
+            float anchorCx = (Geom624.PosX(anchor) + Geom624.SizeX(anchor) * 0.5f) * k;
+            float wantCx = wantAnchorX - (anchorCx - closeCx);
+            float pl = Geom624.PosX(par) * k, pw = Geom624.SizeX(par) * k, pt = Geom624.PosY(par) * k, ph = Geom624.SizeY(par) * k;
+            float chh = Geom624.SizeY(close) * k;
+            float wantBottom = g.AxisY + chh * 0.5f;
+            // przodek przycinajacy (ramka encyklopedii, okno) - pas poza nim by zniknal: tylko wyglad
+            for (var w = par; w != null && !ReferenceEquals(w, c.Root); w = w.ParentWidget)
+            {
+                if (!w.ClipContents) continue;
+                float wl = Geom624.PosX(w) * k, wt = Geom624.PosY(w) * k, wr = wl + Geom624.SizeX(w) * k, wb = wt + Geom624.SizeY(w) * k;
+                if (wantCx - KitBarW * 0.5f < wl - 0.5f || wantCx + KitBarW * 0.5f > wr + 0.5f || wantBottom - chh < wt - 0.5f || wantBottom > wb + 0.5f)
+                {
+                    KitLog(c, "przodek " + (w.Id ?? w.GetType().Name) + " przycina - pas zostaje w miejscu gry");
+                    return;
+                }
+            }
+            c.PutHA(close, HorizontalAlignment.Center);
+            c.PutVA(close, VerticalAlignment.Bottom);
+            c.Put(close, F624.ML, (float)Math.Round(2f * (wantCx - (pl + pw * 0.5f))));
+            c.Put(close, F624.MR, 0f);
+            c.Put(close, F624.MB, (float)Math.Round(pt + ph - wantBottom));
+            KitCheck(c, close, g);
+        }
+
+        /// <summary>Kontrola (log raz na ekran, Collisions dla zdjec): pas >= 16 j. nad dolem, w wnece paska, panele z RoomTable >= 24 j. nad nim.</summary>
+        private static void KitCheck(Scr624Ctx c, Widget close, KitGeo g)
+        {
+            if (Math.Abs(close.PositionYOffset) > 0.5f) return;   // animacja wejscia (VisualDefinition BottomMenu) - pomiar po niej
+            float k = c.K;
+            float top = Geom624.PosY(close) * k, bot = top + Geom624.SizeY(close) * k, l = Geom624.PosX(close) * k, r = l + Geom624.SizeX(close) * k;
+            if (bot > g.H - 16f + 0.5f) { c.Collisions++; KitLog(c, "KOLIZJA 624: pas dol=" + bot.ToString("0") + " < 16 j. nad krawedzia " + g.H.ToString("0")); }
+            if (g.InBar && (l < g.L - 0.5f || r > g.R + 0.5f)) { c.Collisions++; KitLog(c, "KOLIZJA 624: pas x " + l.ToString("0") + ".." + r.ToString("0") + " poza wneka " + g.L.ToString("0") + ".." + g.R.ToString("0")); }
+            var t = RoomTable[(int)c.Screen];
+            if (t == null) return;
+            for (int i = 0; i < t.Length; i++)
+            {
+                string id = t[i].Id;
+                bool parent = id[0] == '^';
+                var w = c.FindById(c.Root, parent ? id.Substring(1) : id);
+                if (w != null && parent) w = w.ParentWidget;
+                if (w == null || !w.IsVisible || Geom624.SizeY(w) < 1f) continue;
+                float wl = Geom624.PosX(w) * k, wr = wl + Geom624.SizeX(w) * k, wb = (Geom624.PosY(w) + Geom624.SizeY(w)) * k;
+                if (wr <= l || wl >= r) continue;
+                if (wb > top - KitPanelGap + 0.5f) { c.Collisions++; KitLog(c, "KOLIZJA 624: panel " + id + " dol=" + wb.ToString("0") + " < 24 j. nad pasem (gora " + top.ToString("0") + ")"); }
+            }
+        }
+
+        /// <summary>Dodatek do linii dla panelu z RoomTable (Room.cs): panel nachodzacy w poziomie na pas w wnece konczy sie 24 j. nad gora pasa.
+        /// 0 - bez pasa komponentu, bez wneki albo bez ukladu panelu.</summary>
+        internal static float KitPanelExtra(Scr624Ctx c, Widget panel)
+        {
+            KitGeo g;
+            if (panel == null || !KitOwns(c) || !KitBarGeom(c, out g) || !g.InBar || Geom624.SizeX(panel) < 1f) return 0f;
+            float k = c.K;
+            float wl = Geom624.PosX(panel) * k, wr = wl + Geom624.SizeX(panel) * k;
+            float bl = g.CX - KitBarW * 0.5f, br = g.CX + KitBarW * 0.5f;
+            if (wr <= bl || wl >= br) return 0f;
+            return Math.Max(0f, g.H - (g.Top - KitPanelGap) - c.Line);
+        }
+    }
 }

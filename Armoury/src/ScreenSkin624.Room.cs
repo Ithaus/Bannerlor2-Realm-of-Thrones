@@ -69,7 +69,8 @@ namespace Armoury
             // tylko widzety, ktorych rodzic siega dolu ekranu (margines liczy sie wtedy od dolu ekranu); przyciski w ramce/okienku (encyklopedia,
             // popupy) - margines liczylby sie od dolu ramki: to robi plik ekranu
             var close = FindCloseButtons(c, root);
-            if (close != null)
+            // 299r4 (R3-64): pas akcji stylu B ustawia komponent (KitBar624 - stale miejsce ekranu, wlasna kontrola) - baza go nie podnosi
+            if (close != null && !KitOwns(c))
             {
                 if (c.ParentAtBottom(close)) c.RoomAbove("przyciski zamkniecia", close, 6f);
                 else c.WatchClear("przyciski zamkniecia", close);   // 624z-baza: kontrola takze bez podniesienia (623z2: Done pod paskiem bez kolizji w logu)
@@ -84,7 +85,8 @@ namespace Armoury
                 if (w == null) continue;   // inna zakladka/tryb (lewy panel druzyny bywa pusty) - bez logu
                 if (parent) w = w.ParentWidget;
                 if (w == null || !c.ParentAtBottom(w)) continue;
-                c.RoomAbove(id, w, t[i].Extra);
+                // 299r4 (R3-64): panel nad pasem akcji w wnece paska - dol 24 j. nad gora pasa
+                c.RoomAbove(id, w, Math.Max(t[i].Extra, KitPanelExtra(c, w)));
             }
         }
 

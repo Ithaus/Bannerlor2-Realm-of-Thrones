@@ -712,8 +712,33 @@ def build_postac():
     pe[6:8, :, :3] *= 0.5
     pe[-2:, :, :3] *= 0.6
     I['perk_empty'] = pe
-    Z.write(os.path.join(OUT, 'postac'), I, extra={'version': '624-postac-B'} if 'version' in Z.m else None)
+    Z.write(os.path.join(OUT, 'postac'), I, extra={'version': '624-postac-B'} if 'version' in Z.m else None, extra_images=kit_images())
     return I
+
+
+def kit_images():
+    """299r4 (R3-64): JEDEN pas akcji wszystkich ekranow 624 (ScreenSkin624.Kit.cs, KitBar624) - te same przyciski co Postac B
+    (tools/stylB/postacB/postacB.py btn3/round_btn): Done glowny - czarne zelazo, mosiezny rant 3 j. (nieaktywny: przygaszone zloto pod
+    napis #6b5a40 >= 3:1); Cancel wtorny - ciemna skora, mosiezny rant 2 j.; Reset - kuty medalion (ikone kladzie gra). Osobne pliki
+    w Ekrany624/6_leather_iron/postac (wczytywane przy pierwszym uzyciu, ok. 0,4 MB w pamieci)."""
+    import importlib.util
+    pth = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'postacB', 'postacB.py')
+    spec = importlib.util.spec_from_file_location('postacB_kit', pth)
+    P = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(P)
+
+    def f(cv):
+        return np.concatenate([cv.rgb, cv.a[..., None]], -1).astype(np.float32)
+    out = {}
+    for st, sfx in (('n', ''), ('h', '_h'), ('p', '_p'), ('d', '_d')):
+        out['kit_done' + sfx] = (f(P.btn3('iron', st, 45, 580, 104)), {'game_w': 290, 'game_h': 52, 'nine_slice': {'left': 48, 'right': 48},
+                                 'desc': 'pas akcji 624: Done glowny (zelazo, mosiadz 3 j.) ' + st})
+        out['kit_cancel' + sfx] = (f(P.btn3('leather', st, 46, 320, 104)), {'game_w': 160, 'game_h': 52, 'nine_slice': {'left': 40, 'right': 40},
+                                   'desc': 'pas akcji 624: Cancel wtorny (skora, mosiadz 2 j.) ' + st})
+    for st, sfx in (('n', ''), ('h', '_h'), ('p', '_p'), ('d', '_d')):
+        out['kit_reset' + sfx] = (f(P.round_btn(100, 43, field='#2a2622', state=st)), {'game_w': 50, 'game_h': 50,
+                                  'desc': 'pas akcji 624: Reset - kuty medalion ' + st})
+    return out
 
 
 def build_port():

@@ -1087,6 +1087,61 @@ def chain3(seed, flip=False):
     return c
 
 
+def chain4(seed, flip=False):
+    """299r4 (R3-68: "lancuszki XP jak sznurek kolek"): KUTY lancuch z grafiki B - grube ogniwa z czarnego zelaza (to samo zelazo co rama
+    arkusza: faza swiatla z lewej gory, kucie), mosiezny polysk tylko na krawedzi swiatla; ogniwa frontowe (owal z otworem, drut 7 px)
+    i boczne (widziane z krawedzi: gruba listwa 12 px ze szczelina) splecione. Koniec przy obudowie: zelazny klin z mosieznym nitem."""
+    W, H = 192, 48
+    c = Canvas(W, H)
+    cy = H / 2 + 1
+    P_, LW, LH, TH = 23, 38, 28, 7.0
+    fronts, sides = [], []
+    k = 0
+    cx = 2 + LW / 2
+    while cx + LW / 2 < W - 20:
+        lx = cx - LW / 2
+        if k % 2 == 0:
+            A = m_ellipse(W, H, lx, cy - LH / 2, lx + LW, cy + LH / 2)
+            hole = m_ellipse(W, H, lx + TH, cy - LH / 2 + TH, lx + LW - TH, cy + LH / 2 - TH)
+            fronts.append((lx, LW, np.clip(A - hole, 0, 1)))
+        else:
+            R = np.clip(m_ellipse(W, H, lx, cy - 6, lx + LW, cy + 6) - m_ellipse(W, H, lx + 8, cy - 1.5, lx + LW - 8, cy + 1.5), 0, 1)
+            sides.append(R)
+        cx += P_
+        k += 1
+    allm = np.zeros((H, W), np.float32)
+    for f in fronts:
+        allm = np.maximum(allm, f[2])
+    for R in sides:
+        allm = np.maximum(allm, R)
+    shadow(c, allm, 1, 3, 2.2, 0.8)
+
+    def forged(c2, R, sd, base):
+        iron_obj(c2, R, sd, 3.0, base=base, rim=False)
+        hl = np.clip(R - np.roll(np.roll(R, 2, 0), 2, 1), 0, 1)
+        c2.paint('#c8a060', hl * 0.45)   # polysk mosiadzu na krawedzi swiatla (lewa gora)
+    for i, (lx, lw, R) in enumerate(fronts):
+        forged(c, R, seed + i, '#3a3632')
+    for i, R in enumerate(sides):
+        forged(c, R, seed + 20 + i, '#2a2724')
+        c.paint('#000000', R * 0.18)
+    xx = np.arange(W, dtype=np.float32)[None, :] * np.ones((H, 1), np.float32)
+    for i, (lx, lw, R) in enumerate(fronts):
+        arm = R * (xx < lx + lw * 0.30)
+        c2 = Canvas(W, H)
+        forged(c2, R, seed + i, '#3a3632')
+        c.paint(c2.rgb, arm)
+    lastx = cx - P_ + LW / 2
+    G = m_poly(W, H, [(lastx - 9, cy - 5), (W - 12, cy - 12), (W - 2, cy - 12), (W - 2, cy + 12), (W - 12, cy + 12), (lastx - 9, cy + 5)])
+    shadow(c, G, 1, 3, 2, 0.7)
+    iron_obj(c, G, seed + 40, 3, base='#2c2925')
+    rivet(c, W - 8, cy, 8, 'brass', seed + 41)
+    if flip:
+        c.rgb = c.rgb[:, ::-1].copy()
+        c.a = c.a[:, ::-1].copy()
+    return c
+
+
 def tab3(state, seed):
     """299r3 (R2-47): zakladka BK 44 j. - pole ze skory (aktywna jasniejsza), mosiezna obwodka 2 j. z faza, zelazny brzeg; trojkat
     aktywnej to osobny obrazek tab_tri (3 wycinki rozciagaja srodek)."""
@@ -1138,7 +1193,13 @@ def btn3(kind, state, seed, W, H):
         rim = 5
         brass_obj(c, A, seed, 3, dim=dim * 0.82)
     inner = m_chamfer(W, H, 4 + rim, 6 + rim, W - 4 - rim, H - 6 - rim, 12)
-    if kind == 'iron':
+    if kind == 'iron' and state == 'd':
+        # 299r4 (R3-64): nieaktywny glowny = przygaszone zloto (matowy mosiadz bez polysku), napis #6b5a40 >= 3:1 (kontrola w main)
+        tb = tex_brass(W, H, seed + 2)
+        g = tb.mean(-1, keepdims=True)
+        g = (g - g.mean()) / max(1e-3, float(g.std()))
+        t = lit(np.clip(hexc('#cdb98c')[None, None, :] * (1 + 0.02 * g), 0, 1), inner, 4, 1.0, 0.18, 0.22)
+    elif kind == 'iron':
         t = lit(tex_iron(W, H, seed + 2, '#2e2a25' if state != 'h' else '#3a352f'), inner, 5, 1.0, 0.7, 0.5)
     else:
         t = lit(tex_leather(W, H, seed + 2, '#34200f' if state != 'h' else '#452a18'), inner, 5, 1.0, 0.4, 0.4)
@@ -1155,7 +1216,7 @@ def btn3(kind, state, seed, W, H):
         c.paint('#f0dcb0', inner * np.clip(1 - (yy - (6 + rim)) / (H * 0.35), 0, 1) * 0.08)
         for x in (4 + rim + 14, W - 4 - rim - 14):
             rivet(c, x, H / 2, 8, 'brass', seed + int(x))
-    if state == 'd':
+    if state == 'd' and kind != 'iron':
         g = c.rgb.mean(-1, keepdims=True)
         c.rgb = c.rgb * 0.55 + g * 0.45
     return c
@@ -1172,6 +1233,16 @@ def drop3(seed):
     rim = np.clip(A - inner, 0, 1)
     brass_obj(c, rim, seed + 1, 1.5)
     c.paint('#000000', blur(np.clip(1 - inner, 0, 1), 3) * inner * 0.4)
+    return c
+
+
+def drop_shadow():
+    """299r4 (R3-67: lista postaci bez cienia): cien pod lista towarzyszy - miekki prostokat (rozmycie 8 j. = 16 px, przesuniecie 3 j. w dol,
+    alfa 0,7), 9 wycinkow po 24 j. (48 px PNG); kod kladzie go jako rodzenstwo ramki przycinajacej listy (cien poza przycieciem), 8 j. wiekszy."""
+    S = 128
+    c = Canvas(S, S)
+    A = m_rect(S, S, 16, 16, S - 16, S - 16, 4)
+    c.paint('#000000', np.clip(blur(np.roll(A, 6, 0), 8) * 0.7, 0, 1))
     return c
 
 
@@ -1246,6 +1317,18 @@ def person_tile(seed):
     inner = m_rect(W, H, 9, 9, W - 9, H - 9, 1)
     c.paint(lit(tex_leather(W, H, seed + 2, '#2e2016'), inner, 3, 1.0, 0.2, 0.2), inner)
     c.paint('#000000', blur(np.clip(1 - inner, 0, 1), 4) * inner * 0.6)
+    return c
+
+
+def person_tile_s(seed):
+    """299r4 (R3-68: zaznaczony kafel postaci okna Faith ciemny bez wyjasnienia): wybrany/najechany - ten sam wnek, mosiezna obwodka 3 j.
+    (6 px) jasnego mosiadzu z poswiata do srodka."""
+    W, H = 200, 160
+    c = person_tile(seed)
+    rim = np.clip(m_rect(W, H, 3, 3, W - 3, H - 3, 3) - m_rect(W, H, 9, 9, W - 9, H - 9, 1), 0, 1)
+    brass_obj(c, rim, seed + 3, 2, dim=1.2)
+    inner = m_rect(W, H, 9, 9, W - 9, H - 9, 1)
+    c.paint('#f0d78a', blur(np.clip(1 - inner, 0, 1), 3) * inner * 0.30)
     return c
 
 
@@ -1327,8 +1410,8 @@ def main():
     add('groove', groove(896, 52, 12), (448, 26), 'rowek paska XP postaci')
     add('groove_s', groove(640, 40, 13), (320, 20), 'rowek paska XP umiejetnosci')
     add('fill_brass', fill_brass(64, 36, 14), (32, 18), 'wypelnienie paska - mosiadz')
-    add('chain_l', chain3(15), (96, 24), 'lancuch maestera 299r3b: ogniwa z roznych metali splecione z bocznymi, zelazny uchwyt (lewy)')
-    add('chain_r', chain3(15, True), (96, 24), 'lancuch maestera 299r3b (prawy)')
+    add('chain_l', chain4(15), (96, 24), 'kuty lancuch 299r4 (R3-68): grube ogniwa czarnego zelaza z mosieznym polyskiem, zelazny uchwyt (lewy)')
+    add('chain_r', chain4(15, True), (96, 24), 'kuty lancuch 299r4 (prawy)')
     for st, sfx in (('n', ''), ('h', '_h'), ('s', '_s')):
         add('attr' + sfx, attr_plate(st, 20), (54, 106), 'plytka atrybutu ' + st)
         add('tile' + sfx, tile(st, 21), (149, 106), 'kafel umiejetnosci ' + st)
@@ -1356,6 +1439,7 @@ def main():
         add('tab' + sfx, tab3(st, 35), (122, 44), 'zakladka BK 299r3 (skora + mosiezna obwodka) ' + st, {'left': 24, 'right': 24})
     for k in ('seal', 'book', 'star'):
         add('ic_' + k, icon(k, 36), (20, 20), 'ikona zakladki ' + k)
+    add('drop_sh', drop_shadow(), (64, 64), 'cien listy towarzyszy 299r4 (R3-67): miekki, 8 j.', {'left': 48, 'right': 48, 'top': 48, 'bottom': 48})
     add('drop_bg', drop3(37), (48, 48), 'tlo listy towarzyszy 299r3: skora + mosiadz 2 j. + cien', {'left': 20, 'right': 20, 'top': 20, 'bottom': 20})
     add('row_h', row3('h', 38), (48, 34), 'wiersz listy 299r3 - hover: jasniejsza skora + mosiezna listwa', {'left': 10, 'right': 4, 'top': 4, 'bottom': 4})
     add('row_s', row3('s', 38), (48, 34), 'wiersz listy 299r3 - wybrany: ochra + mosiezna listwa', {'left': 10, 'right': 4, 'top': 4, 'bottom': 4})
@@ -1375,6 +1459,7 @@ def main():
     add('clip_shade', clip_shade(50), (16, 48), 'maska dolu przewijanej tresci okna (pergamin w przezroczystosc)')
     add('person_tile', person_tile(51), (100, 80), 'kafel postaci okna Faith: wnek skory, mosiezna ramka (bez sylwetki)', {'left': 16, 'right': 16, 'top': 16, 'bottom': 16})
     add('person_sil', person_sil(52), (46, 46), 'pusta sylwetka kafla postaci (stala, pod portretem)')
+    add('person_tile_s', person_tile_s(51), (100, 80), 'kafel postaci okna Faith 299r4 - wybrany/najechany: mosiezna obwodka 3 j.', {'left': 16, 'right': 16, 'top': 16, 'bottom': 16})
     for st, sfx in (('n', ''), ('h', '_h'), ('p', '_p')):
         add('btn_round' + sfx, round_btn(100, 43, field='#2a2622', state=st), (50, 50), 'przycisk Reset - medalion ' + st)
 
