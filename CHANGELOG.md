@@ -55404,3 +55404,12 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **R3-63 okienka kuzni:** przycisk glowny B rod/main (zelazo + mosiezny rant, napis #ead6a2) dla FORGE/Done, wtorny rod/sec (skora + rant 2 j.) dla Cancel; nazwy historii do ikony (max 240 j.) z wielokropkiem; imie kowala 18 j. w 1 linii, "SMITHING PERKS" 14 j., perki gesciej; etykieta+wartosc zlecen w 1 linii (15 -> min 12 j.); trudnosc zlecenia ochra/wosk; ikona zastepcza klasy broni bez obrazka; pas akcji okna wyniku pod podgladem (model nad pasem); "PATTERN KNOWN" ochra (prog zieleni 0,12); kolo ladowania BK schowane; punktor blokady wytapiania mosiezny; okienko kowala szerokosci kart.
 - **Grafika:** tools/stylB/ekrany_rod.py - rod/shield, rod/shield_frame, rod/main*, rod/sec* (atlas 1280x1152).
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+### 299r4-s624-rod-kuznia - poprawki po recenzji (4238b778)
+- **R3-59 Finance:** dolna polowa szukana przed Finance (r4 budowal kolumne, zanim _clanLower byl znany - pierwszy przeglad bez wysokosci i kolejnosci rysowania); diagnostyka w logu (rod: Finance tab/vis/chain/alfa/prostokat/kolejnosc/pergamin + widzety dolnej polowy z obrazkiem na srodku kolumny - kandydaci na zaslone), najwyzej 16 linii na otwarcie; puste pole Finance przepuszcza mysz (DoNotAcceptEvents z zapisem); pozycje dochodow liczone od nowa przy zmianie wartosci Daily Change; naglowek pozycji z TextObject {=arm299_fin_sources}.
+- **R3-60:** herb gracza bez godla (BannerDataList = samo tlo) - inicjal rodu mosiadzem w tarczy i w obu medalionach przy nazwie; chowany, gdy herb ma godlo.
+- **R3-58:** tabliczka LEADER najwyzej 4 j. nad pasem cwiekow arrasu (pomiar po ukladzie, podniesienie do 12 j.).
+- **R3-61:** tabliczka z imieniem/partia przeliczana od razu po zmianie tekstu (TickClan624), nie po 0,5 s.
+- **R3-62:** tabliczka Difficulty najwyzej 200 j. (zwezana do srodka tresci).
+- **R3-63:** kolo ladowania BK widoczne do pojawienia sie tekstury modelu (najdluzej 4 s), nie schowane na stale; ikony zastepcze: drzewcowe (Spear/Polearm/Glaive/Halberd...) TwoHandedPolearm, dwureczny buzdygan TwoHandedMace.
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.

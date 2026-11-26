@@ -37,6 +37,7 @@ namespace Armoury
             public Widget W;
             public readonly List<Widget> T = new List<Widget>();
             public float L, Tp, R, B;
+            public float MaxW;   // 299r4b: najwieksza szerokosc tabliczki (j.; 0 - bez limitu), zwezana do srodka tresci
         }
 
         private static readonly List<FgPlate> _fgPlates = new List<FgPlate>();
@@ -184,7 +185,7 @@ namespace Armoury
             {
                 _fgTmp.Clear(); _fgTmp.Add(diff);
                 if (_fgB) FgDiffTargets(diff);   // 299r4 (R3-62): tabliczka wedlug tresci (napisy 16 j. od ramy), nie stale 84/140 j.
-                FgPlateSet(c, "fg_diff", "sheet_plain", _fgTmp, _fgB ? 16f : 112f, 14f, _fgB ? 16f : 140f, 14f);
+                FgPlateSet(c, "fg_diff", "sheet_plain", _fgTmp, _fgB ? 16f : 112f, 14f, _fgB ? 16f : 140f, 14f, _fgB ? FgDiffMaxW : 0f);   // 299r4b: 200 j. (R3-62)
                 FgInk(c, diff);
                 if (_fgB) FgBDifficulty(c, diff);
             }
@@ -279,14 +280,14 @@ namespace Armoury
 
         // ------------------------------------------------------------ tabliczki (nasze widzety w CraftingScreenWidget, polozenie z prostokatow celu)
 
-        private static void FgPlateSet(Scr624Ctx c, string key, string art, List<Widget> targets, float l, float t, float r, float b)
+        private static void FgPlateSet(Scr624Ctx c, string key, string art, List<Widget> targets, float l, float t, float r, float b, float maxW = 0f)
         {
             var m = c.Mark;
             FgPlate p = null;
             for (int i = 0; i < _fgPlates.Count; i++) if (_fgPlates[i].Key == key) { p = _fgPlates[i]; break; }
             if (p == null) { p = new FgPlate { Key = key }; _fgPlates.Add(p); }
             p.T.Clear(); p.T.AddRange(targets);
-            p.L = l; p.Tp = t; p.R = r; p.B = b;
+            p.L = l; p.Tp = t; p.R = r; p.B = b; p.MaxW = maxW;
             float ml, mt, mr, mb;
             if (!FgRect(c, p, out ml, out mt, out mr, out mb))
             {
@@ -327,6 +328,13 @@ namespace Armoury
             }
             if (!any) return false;
             ml = x0 * k - p.L; mt = y0 * k - p.Tp; mr = (mw - x1) * k - p.R; mb = (mh - y1) * k - p.B;
+            if (p.MaxW > 1f)
+            {
+                // 299r4b (recenzja R3-62): tabliczka nie szersza niz MaxW - zwezona symetrycznie do srodka tresci (napisy StretchToParent
+                // maja szerokosc rodzica, tekst wysrodkowany - po zwezeniu dalej w srodku)
+                float wU = mw * k - ml - mr;
+                if (wU > p.MaxW) { float cut = (wU - p.MaxW) * 0.5f; ml += cut; mr += cut; }
+            }
             return true;
         }
 
@@ -872,6 +880,7 @@ namespace Armoury
         private static readonly Color FgMainOffB = Color.ConvertStringToColor("#8F826BFF");    // nieaktywny na zelazie
         private static readonly Color FgOchreB = Color.ConvertStringToColor("#D9B26AFF");      // 299r4 (R3-63): trudnosc zlecenia w zasiegu - ochra na skorze
         private static readonly Color FgWaxB = Color.ConvertStringToColor("#C8574AFF");        // poza zasiegiem - wosk
+        private const float FgDiffMaxW = 200f;                                                 // 299r4b (R3-62): tabliczka Difficulty 200 j.
         private const float FgRpTop = 64f, FgRpBottom = 64f, FgActGap = 24f;                  // 299r4 (R3-62): prawy panel y 64-1016, przycisk 24 j. nad dolem
         private static readonly Color FgDiffB = Color.ConvertStringToColor("#3F6B2AFF");
         private static readonly Color FgBrassLine = Color.ConvertStringToColor("#8A6A30FF");
@@ -884,7 +893,7 @@ namespace Armoury
 
         private static void FgBForget()
         {
-            _fgDarkW.Clear(); _fgCards.Clear(); _fgResRows.Clear(); _fgTabsB.Clear(); _fgPopTmp.Clear();
+            _fgDarkW.Clear(); _fgCards.Clear(); _fgResRows.Clear(); _fgTabsB.Clear(); _fgPopTmp.Clear(); _fgSpinSince.Clear();
             _fgSelB = -1;
             _rodTxt.Clear();   // recenzja 6: zapisy napisow kuzni (glowny przycisk, nazwy 1 linii) - nie trzymac widzetow zamknietego ekranu
         }
@@ -1273,19 +1282,64 @@ namespace Armoury
             }
         }
 
-        /// <summary>299r4 (R3-63): kolo ladowania BK (Standard.CircleLoadingWidget "LoadingIconWidget" w podgladzie zbroi) krecilo sie na scenie
-        /// bez konca - schowane (alfa 0 z zapisem; widocznosc dalej w rekach gry).</summary>
+        /// <summary>299r4 (R3-63) / 299r4b (recenzja): kolo ladowania BK (Standard.CircleLoadingWidget "LoadingIconWidget" w podgladzie zbroi)
+        /// krecilo sie na scenie bez konca. r4 chowal je na stale (alfa 0) - gracz nie widzial ladowania. Teraz widoczne, dopoki w tym samym
+        /// podgladzie (rodzic kola) nie ma gotowej tekstury modelu (TextureWidget z tekstura), a najdluzej FgSpinMaxMs od pojawienia sie
+        /// (zawieszone kolo BK - po tym czasie schowane). Alfa z zapisem; widocznosc dalej w rekach gry.</summary>
         private static void FgBSpinner(Scr624Ctx c, Widget m)
         {
             var all = c.All(m);
             _fgPopTmp.Clear();
             for (int i = 0; i < all.Count; i++) if (all[i].Id == "LoadingIconWidget" && !Scr624Ctx.IsOurs(all[i])) _fgPopTmp.Add(all[i]);
-            for (int i = 0; i < _fgPopTmp.Count; i++) c.Put(_fgPopTmp[i], F624.Alpha, 0f);
+            int now = Environment.TickCount;
+            for (int i = 0; i < _fgPopTmp.Count; i++)
+            {
+                var sp = _fgPopTmp[i];
+                if (!sp.IsVisible) { _fgSpinSince.Remove(sp); continue; }
+                int t0;
+                if (!_fgSpinSince.TryGetValue(sp, out t0)) { t0 = now; _fgSpinSince[sp] = t0; }
+                bool done = FgModelReady(sp.ParentWidget) || unchecked(now - t0) >= FgSpinMaxMs;
+                c.Put(sp, F624.Alpha, done ? 0f : c.Orig(sp, F624.Alpha));
+            }
             _fgPopTmp.Clear();
         }
 
-        private static readonly string[] FgIconKeys = { "Knife", "Javelin", "ThrowingAxe", "Throwing", "Dagger", "Mace", "Pike", "Spear", "Polearm", "Glaive", "Axe", "Sword" };
-        private static readonly string[] FgIconSprites = { "ThrowingKnife", "Javelin", "ThrowingAxe", "ThrowingAxe", "Dagger", "Mace", "Pike", "Pike", "Pike", "Pike", "OneHandedAxe", "OneHandedSword" };
+        private const int FgSpinMaxMs = 4000;
+        private static readonly Dictionary<Widget, int> _fgSpinSince = new Dictionary<Widget, int>();
+        private static PropertyInfo _fgPTex;
+        private static FieldInfo _fgFTex;
+        private static bool _fgTexRefl;
+
+        /// <summary>Gotowy model w podgladzie: TextureWidget (tableau przedmiotu/postaci) pod tym samym rodzicem z niepusta tekstura (wlasnosc
+        /// Texture z refleksji, raz). Brak wlasnosci - false (wtedy decyduje limit czasu).</summary>
+        private static bool FgModelReady(Widget p)
+        {
+            if (p == null) return false;
+            for (int i = 0; i < p.ChildCount; i++)
+            {
+                var ch = p.GetChild(i) as TextureWidget;
+                if (ch == null || !ch.IsVisible) continue;
+                if (!_fgTexRefl)
+                {
+                    _fgTexRefl = true;
+                    const BindingFlags F = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+                    try { _fgPTex = typeof(TextureWidget).GetProperty("Texture", F); } catch { _fgPTex = null; }
+                    if (_fgPTex == null) try { _fgFTex = typeof(TextureWidget).GetField("_texture", F); } catch { _fgFTex = null; }
+                }
+                try
+                {
+                    object tex = _fgPTex != null ? _fgPTex.GetValue(ch, null) : _fgFTex != null ? _fgFTex.GetValue(ch) : null;
+                    if (tex != null) return true;
+                }
+                catch { return false; }
+            }
+            return false;
+        }
+
+        // 299r4b (recenzja): drzewcowe (Spear, Polearm, Glaive, Halberd, Bardiche, Voulge, Lance) - TwoHandedPolearm gry, Pike tylko pika;
+        // Mace dwureczny - TwoHandedMace (dopasowanie nizej). Obrazki gry: Crafting\WeaponTypes\* w SandBoxSpriteData.
+        private static readonly string[] FgIconKeys = { "Knife", "Javelin", "ThrowingAxe", "Throwing", "Dagger", "Mace", "Pike", "Spear", "Polearm", "Glaive", "Halberd", "Bardiche", "Voulge", "Lance", "Axe", "Sword" };
+        private static readonly string[] FgIconSprites = { "ThrowingKnife", "Javelin", "ThrowingAxe", "ThrowingAxe", "Dagger", "Mace", "Pike", "TwoHandedPolearm", "TwoHandedPolearm", "TwoHandedPolearm", "TwoHandedPolearm", "TwoHandedPolearm", "TwoHandedPolearm", "TwoHandedPolearm", "OneHandedAxe", "OneHandedSword" };
 
         /// <summary>299r4 (R3-63): klasa broni bez obrazka "Crafting\WeaponTypes\{WeaponType}" (ROT Throwing Axe, Off-hand/Main-hand Sword Duel
         /// Wield) - karta szablonu byla pusta; obrazek najblizszej klasy gry wedlug nazwy (z zapisem; gra ustawia obrazek tylko przy zmianie klasy).</summary>
@@ -1299,6 +1353,7 @@ namespace Armoury
             for (int i = 0; i < FgIconKeys.Length; i++) if (wt.IndexOf(FgIconKeys[i], StringComparison.OrdinalIgnoreCase) >= 0) { pick = FgIconSprites[i]; break; }
             if (pick == "OneHandedAxe" && wt.IndexOf("TwoHanded", StringComparison.OrdinalIgnoreCase) >= 0) pick = "TwoHandedAxe";
             if (pick == "OneHandedSword" && wt.IndexOf("TwoHanded", StringComparison.OrdinalIgnoreCase) >= 0) pick = "TwoHandedSword";
+            if (pick == "Mace" && wt.IndexOf("TwoHanded", StringComparison.OrdinalIgnoreCase) >= 0) pick = "TwoHandedMace";
             Sprite s = null;
             try { s = w.Context.SpriteData.GetSprite("Crafting\\WeaponTypes\\" + pick) ?? w.Context.SpriteData.GetSprite("Crafting\\WeaponTypes\\OneHandedSword"); } catch { s = null; }
             if (s != null) c.PutSpr(w, s);

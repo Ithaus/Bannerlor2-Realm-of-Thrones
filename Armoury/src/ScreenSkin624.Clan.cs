@@ -94,14 +94,19 @@ namespace Armoury
             if (top != null) ClanTop(c, top);
             else c.Miss("TopPanel");
 
+            // 299r4b (recenzja R3-59): dolna polowa szukana PRZED Finance - r4 wolal ClanFinance, zanim _clanLower byl znany (pierwszy przeglad
+            // po otwarciu i po kazdym Forget): bez wysokosci, pozycji i kolejnosci rysowania az do nastepnego przegladu. Teraz Finance budowany
+            // zawsze z biezaca dolna polowa, niezaleznie od kolejnosci odswiezenia.
+            var lower = ClanFindLower(c, root);
+            if (lower != null) _clanLower = lower;
+
             // 3. Finance
             var fin = c.FindById(root, "FinancePanelWidget");
             if (fin != null) ClanFinance(c, fin);
             else c.Miss("FinancePanelWidget");
 
             // 4. dolna polowa: listy, wiersze, szczegoly
-            var lower = ClanFindLower(c, root);
-            if (lower != null) { _clanLower = lower; ClanLower(c, lower); }
+            if (lower != null) ClanLower(c, lower);
             else c.Miss("Lower Half (rodzic ClanMembersWidget)");
         }
 
@@ -926,6 +931,16 @@ namespace Armoury
             if (lw != null) for (int i = 0; i < lw.ChildCount && i < 30; i++) { var ch = lw.GetChild(i); if (ch != null && ch.IsVisible) lm |= 1 << i; }
             if ((_clanTabMask >= 0 && m != _clanTabMask) || (_clanLowerMask >= 0 && lm != _clanLowerMask)) c.Resweep = true;
             _clanTabMask = m; _clanLowerMask = lm;
+            // 299r4b (recenzja): wybor innej postaci/partii - szerokosc tabliczki z imieniem od razu (r4: do 0,5 s ucinane albo wystajace)
+            foreach (var kv in _rodPlateSeen) if (kv.Key != null && !ReferenceEquals(kv.Key.Text, kv.Value) && kv.Key.Text != kv.Value) { c.Resweep = true; break; }
+            // 299r4b (recenzja): zmiana dziennego bilansu (zold, namiestnik, partia) - pozycje Finance liczone od nowa
+            var dv = _rodFinDailyV;
+            if (dv != null)
+            {
+                string dt = dv.Text;
+                if (_rodFinDailySeen == null) _rodFinDailySeen = dt;
+                else if (dt != _rodFinDailySeen) { _rodFinDailySeen = dt; _rodFinSrc = null; c.Resweep = true; }
+            }
         }
 
         static partial void ForgetClan624(Scr624Ctx c)
@@ -1153,6 +1168,8 @@ namespace Armoury
             _rodModelX.Clear();
             _rodFinSrc = null;   // 299r4: pozycje Finance liczone od nowa przy nastepnym otwarciu
             _rodFinT.Clear();
+            _rodFinDailyV = null; _rodFinDailySeen = null; _rodFinDiagSig = null; _rodFinDiagN = 0;
+            _rodPlateSeen.Clear();
             _clanModel = null;
             _clanHdrLists.Clear();
         }
@@ -1176,6 +1193,21 @@ namespace Armoury
         private const float RodTopGap = 16f;       // herb, portret lidera: 16 j. od gory ekranu
         private const float RodShieldPad = 8f;     // rama tarczy herbu wystaje 8 j. poza herb
 
+        private const float RodStripH = 20f;       // pas cwiekow na dole arrasu (zdjecie rod: y ok. 168-188 przy dole arrasu 188)
+
+        /// <summary>299r4b (recenzja R3-58): o ile podniesc tabliczke LEADER, by jej dol (tekst + pad 4) byl 4 j. nad pasem cwiekow arrasu (dol
+        /// TopPanel - 8 j. odstepu arrasu - RodStripH). Pomiar po ukladzie: dol zmierzony przy MarginTop cur przeliczony na wartosc bazowa mt0
+        /// (bez hustania co przeglad). Nie wyzej niz 12 j. (tabliczka moze lekko wejsc na dolna krawedz ramy portretu, nigdy na pas).</summary>
+        private static float RodLeaderLift(Scr624Ctx c, Widget top, TextWidget leader, float cur, float mt0)
+        {
+            if (!c.IntroDone || !Geom624.Ok || c.Root == null || Geom624.SizeY(leader) < 1f || Geom624.SizeY(top) < 1f) return 0f;
+            float k = c.K, ry = Geom624.PosY(c.Root);
+            float stripTop = (Geom624.PosY(top) + Geom624.SizeY(top) - ry) * k - 8f - RodStripH;
+            float bot = (Geom624.PosY(leader) + Geom624.SizeY(leader) - ry) * k + 4f - cur + mt0;   // dol tabliczki przy mt0
+            float over = bot - (stripTop - 4f);
+            return over > 0.5f ? Math.Min(12f, (float)Math.Ceiling(over)) : 0f;
+        }
+
         private static void RodTop(Scr624Ctx c, Widget top, Widget name)
         {
             // 299r4 (R3-58): nazwa rodu nizej (tabliczka cala pod gorna krawedzia ekranu), dol pola nazwy bez zmian - zakladki nietkniete
@@ -1195,6 +1227,7 @@ namespace Armoury
             _clanW.Clear();
             for (int i = 0; i < all.Count; i++) _clanW.Add(all[i]);
             TextWidget leader = null, tier = null;
+            Widget sigBox = null, sigBanner = null;
             for (int i = 0; i < _clanW.Count; i++)
             {
                 var w = _clanW[i];
@@ -1225,6 +1258,7 @@ namespace Armoury
                             if (md != null) c.RodBannerClone(md, s == 0 ? "rod_herb_cl" : "rod_herb_cr", w, 28f, 34f);
                         }
                     }
+                    sigBox = bb; sigBanner = w;
                     continue;
                 }
                 var tw = w as TextWidget;
@@ -1240,7 +1274,9 @@ namespace Armoury
                 {
                     c.PutVA(leader, VerticalAlignment.Top);
                     c.Put(leader, F624.MB, 0f);
-                    c.Put(leader, F624.MT, c.Orig(lbtn, F624.MT) + RodTopGap + (lbtn.SuggestedHeight > 1f ? lbtn.SuggestedHeight : 130f) + 6f + 4f);   // + pad tabliczki 4
+                    float mt0 = c.Orig(lbtn, F624.MT) + RodTopGap + (lbtn.SuggestedHeight > 1f ? lbtn.SuggestedHeight : 130f) + 6f + 4f;   // + pad tabliczki 4
+                    float cur = leader.MarginTop;
+                    c.Put(leader, F624.MT, mt0 - RodLeaderLift(c, top, leader, cur, mt0));
                 }
                 c.InsertBgSibling(leader, "rod_leader", "rod/plate", 4f);
                 RodFont(c, leader, 18, RodOnBrass);
@@ -1268,6 +1304,7 @@ namespace Armoury
                     }
                 }
             }
+            if (sigBox != null && leader != null) RodSigil(c, sigBox, sigBanner, name, leader);   // 299r4b (recenzja R3-60): godlo zastepcze
             if (leader != null) RodTabsAfter(c, leader, tier);   // 299r4 (R3-58): zakladki za tabliczka LEADER, renoma w prawo
             _clanW.Clear();
         }
@@ -1303,7 +1340,11 @@ namespace Armoury
                 if (tw == null || Scr624Ctx.IsOurs(tw)) continue;
                 string bn = Scr624Ctx.BaseName(c.GameBrush(tw));
                 if (bn == "Popup.Title.Text" && title == null) title = tw;
-                else if (bn == "Clan.Finance.DailyChange.Text" && daily == null) daily = tw.ParentWidget;
+                else if (bn == "Clan.Finance.DailyChange.Text")
+                {
+                    if (daily == null) daily = tw.ParentWidget;
+                    if (RodHasDigit(tw.Text)) _rodFinDailyV = tw;   // 299r4b: wartosc Daily Change - jej zmiana liczy pozycje od nowa (TickClan624)
+                }
                 else if (bn == "Clan.Finance.CurrentGold.Text")
                 {
                     var r = tw.ParentWidget;
@@ -1331,6 +1372,63 @@ namespace Armoury
                 RodFinSources(c, fin, gold, expected);
             }
             RodFinOrder(c, fin);
+            // 299r4b (recenzja R3-59): Finance rysowany nad dolna polowa - puste pole kolumny przepuszcza mysz do widzetow pod nim (napisy gry
+            // i tak maja IsEnabled=false; podpowiedz Daily Change to osobny HintWidget - dalej dziala). Z zapisem.
+            if (!fin.DoNotAcceptEvents) c.PutMember(fin, "DoNotAcceptEvents", true);
+            RodFinDiag(c, fin);
+        }
+
+        private static bool RodHasDigit(string t)
+        {
+            if (string.IsNullOrEmpty(t)) return false;
+            for (int i = 0; i < t.Length; i++) if (t[i] >= '0' && t[i] <= '9') return true;
+            return false;
+        }
+
+        private static TextWidget _rodFinDailyV;
+        private static string _rodFinDailySeen;
+        private static string _rodFinDiagSig;
+        private static int _rodFinDiagN;
+
+        /// <summary>299r4b (recenzja R3-59): dowod przyczyny - stan kolumny Finance w logu przy kazdej zmianie (zakladka, widocznosc, alfa, rozmiar,
+        /// kolejnosc rysowania, nasz pergamin) i widzety dolnej polowy z obrazkiem, ktore leza na srodku kolumny i sa rysowane PO niej (kandydaci
+        /// na zaslone). Najwyzej 16 linii na otwarcie ekranu; liczone tylko przy zmianie podpisu stanu (przeglad co 0,5 s).</summary>
+        private static void RodFinDiag(Scr624Ctx c, Widget fin)
+        {
+            if (_rodFinDiagN >= 16 || !c.IntroDone || !Geom624.Ok) return;
+            var p = fin.ParentWidget;
+            var low = _clanLower;
+            bool chain = true;
+            for (var w = fin; w != null && !ReferenceEquals(w, c.Root); w = w.ParentWidget) if (!w.IsVisible) { chain = false; break; }
+            var sheet = c.FindById(fin, Scr624Ctx.OurPrefix + "finance");
+            float k = c.K;
+            int fi = p != null ? p.GetChildIndex(fin) : -1, li = p != null && low != null ? p.GetChildIndex(low) : -1;
+            string sig = "tab=" + _clanTabMask + " vis=" + fin.IsVisible + " chain=" + chain + " a=" + fin.AlphaFactor.ToString("0.00")
+                + " rect=" + Math.Round((Geom624.PosX(fin) - Geom624.PosX(c.Root)) * k) + "," + Math.Round((Geom624.PosY(fin) - Geom624.PosY(c.Root)) * k)
+                + " " + Math.Round(Geom624.SizeX(fin) * k) + "x" + Math.Round(Geom624.SizeY(fin) * k)
+                + " idx=" + fi + "/low=" + li + " sheet=" + (sheet == null ? "brak" : sheet.IsVisible + "/" + sheet.AlphaFactor.ToString("0.00"));
+            if (sig == _rodFinDiagSig) return;
+            _rodFinDiagSig = sig;
+            _rodFinDiagN++;
+            string cover = "";
+            if (low != null && c.Alive(low) && Geom624.SizeX(fin) > 1f && fi >= 0 && li > fi)
+            {
+                float cx = Geom624.PosX(fin) + Geom624.SizeX(fin) * 0.5f, cy = Geom624.PosY(fin) + Geom624.SizeY(fin) * 0.5f;
+                var all = c.All(low);
+                int n = 0;
+                for (int i = 0; i < all.Count && n < 4; i++)
+                {
+                    var w = all[i];
+                    if (w == null || !w.IsVisible || w.AlphaFactor < 0.05f || Scr624Ctx.IsOurs(w)) continue;
+                    if (w.Sprite == null && !(w is BrushWidget)) continue;
+                    float x = Geom624.PosX(w), y = Geom624.PosY(w);
+                    if (cx < x || cy < y || cx > x + Geom624.SizeX(w) || cy > y + Geom624.SizeY(w)) continue;
+                    if (!RodShown(w, low)) continue;
+                    cover += " " + (w.Id ?? w.GetType().Name) + (w.Sprite != null ? "[" + w.Sprite.Name + "]" : "");
+                    n++;
+                }
+            }
+            Log.Info(P + "rod: Finance " + sig + (cover.Length > 0 ? " zaslona?" + cover : (li > fi ? " zaslona: brak" : " (Finance nad dolna polowa)")));
         }
 
         /// <summary>299r4 (R3-59): Finance (w prefabie PIERWSZE dziecko ekranu - pod dolna polowa) rysowany po dolnej polowie: na zdjeciu
@@ -1348,6 +1446,20 @@ namespace Armoury
             if (fi < 0 || li < 0) return;
             if (!courtVis && fi < li) c.PutSibling(fin, li);        // za dolna polowa (ona o jedno miejsce wyzej)
             else if (courtVis && fi > li) c.PutSibling(fin, li);    // przed dolna polowa (jak w grze)
+        }
+
+        private static string _rodFinHead;
+
+        /// <summary>299r4b (recenzja): naglowek pozycji przez TextObject (klucz arm299_fin_sources - do tlumaczenia w module), kapitalikami.</summary>
+        private static string RodFinHeadText()
+        {
+            if (_rodFinHead == null)
+            {
+                string t;
+                try { t = new TaleWorlds.Localization.TextObject("{=arm299_fin_sources}Daily Sources").ToString(); } catch { t = "Daily Sources"; }
+                _rodFinHead = string.IsNullOrEmpty(t) ? "DAILY SOURCES" : t.ToUpperInvariant();
+            }
+            return _rodFinHead;
         }
 
         private const int RodFinMax = 14;
@@ -1420,7 +1532,8 @@ namespace Armoury
             var hd = c.RodText(fin, "rod_fin_hd", br, 18, RodHead, 16f, y0, 16f, 28f);
             if (hd != null)
             {
-                if (hd.Text != "DAILY SOURCES") hd.Text = "DAILY SOURCES";
+                string hdTxt = RodFinHeadText();
+                if (hd.Text != hdTxt) hd.Text = hdTxt;
                 if (hd.IsVisible != (n > 0)) hd.IsVisible = n > 0;
                 if (n > 0)
                 {
@@ -1479,6 +1592,63 @@ namespace Armoury
             if (b == null) return;
             if (b.TextHorizontalAlignment != a) b.TextHorizontalAlignment = a;
             foreach (var st in b.Styles) if (st != null && st.FontColor != col) st.FontColor = col;
+        }
+
+        private static readonly Color RodSigilCol = Color.ConvertStringToColor("#D9B464FF");   // mosiadz na czerwieni / emalii
+        private static readonly string[] RodSigilSkip = { "house", "clan", "dom", "rod", "of", "the" };
+
+        /// <summary>299r4b (recenzja R3-60): herb rodu gracza bez godla (BannerDataList = samo tlo) - tarcza i medaliony przy nazwie byly pustym
+        /// czerwonym polem. Wtedy inicjal rodu (pierwsza litera nazwy bez "House/Clan") mosiadzem na srodku tarczy i obu medalionow - nasze
+        /// napisy (klon pedzla LEADER), schowane, gdy herb ma godlo (np. po edycji herbu). Wylaczenie wygladu odpina je z innymi tlami.</summary>
+        private static void RodSigil(Scr624Ctx c, Widget box, Widget banner, Widget name, TextWidget src)
+        {
+            string ini = RodBareInitial();
+            var br = c.GameBrush(src);
+            if (br == null) return;
+            bool on = ini != null;
+            float bh = box.SuggestedHeight > 1f ? box.SuggestedHeight : 120f;
+            float mh = banner != null && banner.SuggestedHeight > 1f ? banner.SuggestedHeight : bh;
+            int fs = Math.Max(28, Math.Min(72, (int)Math.Round(mh * 0.5f)));
+            float th = fs * 1.3f;
+            var t = c.RodText(box, "rod_sigil", br, fs, RodSigilCol, 0f, (float)Math.Round((bh - th) * 0.5f), 0f, th);
+            if (t != null)
+            {
+                if (on && t.Text != ini) t.Text = ini;
+                if (t.IsVisible != on) t.IsVisible = on;
+            }
+            if (name == null) return;
+            for (int s2 = 0; s2 < 2; s2++)
+            {
+                var md = c.FindById(name, Scr624Ctx.OurPrefix + (s2 == 0 ? "rod_herb_l" : "rod_herb_r"));
+                if (md == null) continue;
+                float h2 = md.SuggestedHeight > 1f ? md.SuggestedHeight : 56f;
+                var m2 = c.RodText(md, s2 == 0 ? "rod_sigil_l" : "rod_sigil_r", br, 24, RodSigilCol, 0f, (float)Math.Round((h2 - 32f) * 0.5f), 0f, 32f);
+                if (m2 == null) continue;
+                if (on && m2.Text != ini) m2.Text = ini;
+                if (m2.IsVisible != on) m2.IsVisible = on;
+            }
+        }
+
+        /// <summary>Inicjal rodu gracza, gdy jego herb nie ma godla (BannerDataList najwyzej 1 - samo tlo); inaczej null.</summary>
+        private static string RodBareInitial()
+        {
+            try
+            {
+                var clan = TaleWorlds.CampaignSystem.Clan.PlayerClan;
+                var b = clan != null ? clan.Banner : null;
+                if (b == null || b.BannerDataList == null || b.BannerDataList.Count > 1) return null;
+                string n = clan.Name != null ? clan.Name.ToString() : null;
+                if (string.IsNullOrEmpty(n)) return null;
+                var parts = n.Split(' ');
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    string p = parts[i].Trim();
+                    if (p.Length == 0 || Array.IndexOf(RodSigilSkip, p.ToLowerInvariant()) >= 0) continue;
+                    for (int j = 0; j < p.Length; j++) if (char.IsLetter(p[j])) return char.ToUpperInvariant(p[j]).ToString();
+                }
+            }
+            catch { }
+            return null;
         }
 
         /// <summary>299r4 (R3-60): maska herbu - tarcza (rod/shield) w warstwie Default pedzla MaskedTextureWidget (gra: poszarpany proporzec
@@ -1541,7 +1711,10 @@ namespace Armoury
             c.PutWP(t, SizePolicy.Fixed);
             c.Put(t, F624.SW, (float)Math.Ceiling(Math.Min(maxW, w + 8f)));
             RodFit(c, t, maxW - 4f);
+            _rodPlateSeen[t] = t.Text;   // 299r4b: TickClan624 porownuje - inny tekst = przeglad od razu
         }
+
+        private static readonly Dictionary<TextWidget, string> _rodPlateSeen = new Dictionary<TextWidget, string>();
 
         // ------------------------------------------------------------ karty szczegolow
 
