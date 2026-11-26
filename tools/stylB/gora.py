@@ -62,6 +62,58 @@ def panel(Z, key, seed, base=C.PARCH, fw=18, corners=('tl', 'tr', 'bl', 'br'), D
     return img
 
 
+def brass_slot(w, h, t=4, seed=17):
+    """299r3: ramka mosiezna t px (2 j. gry przy 2x): plaski szczotkowany mosiadz, 1 px ciemny rant na zewnatrz, 1 px jasna faza od srodka,
+    pod nia 1 px ciemna linia i miekki cien 4 px do srodka; srodek przezroczysty (kolory 0..1 - hexc daje 0..255, dzielimy)."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    d = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy))
+    ring_col = np.clip(C.brass_surface(h, w, seed) / 255.0, 0, 1)
+    ring_col = np.where((d < 1)[..., None], C.hexc('#2a1c0a')[None, None] / 255.0, ring_col)                       # rant zewnetrzny
+    ring_col = np.where(((d >= t - 1) & (d < t))[..., None], C.hexc('#e6cc8c')[None, None] / 255.0 * 0.92, ring_col)  # faza od srodka
+    out = np.zeros((h, w, 4), np.float32)
+    ring = (d < t)
+    dark = (d >= t) & (d < t + 1)
+    sh = np.clip(1.0 - (d - t - 1) / 4.0, 0, 1) * (d >= t + 1)
+    col = C.hexc('#1a1008') / 255.0
+    out[..., :3] = np.where(ring[..., None], ring_col, col[None, None])
+    out[..., 3] = np.where(ring, 1.0, np.maximum(dark * 0.70, sh * 0.22))
+    return out.astype(np.float32)
+
+
+def bottom_band(img, seed, band=20, shadow=12):
+    """299r3 (R2-14): dolna listwa zelazo + mosiadz (10 j. = 20 px przy 2x) na dole sylwetki i cien pod nia (tam, gdzie obrazek ma przezroczysty pas)."""
+    h, w = img.shape[:2]
+    A = img[..., 3]
+    cols = np.where(A.max(axis=0) > 0.5)[0]
+    if len(cols) == 0:
+        return img
+    rows = np.where(A[:, w // 2] > 0.5)[0]
+    yb = int(rows.max()) + 1 if len(rows) else h
+    y0 = max(0, yb - band)
+    out = img.copy()
+    colmask = (A[max(0, yb - 2), :] > 0.5).astype(np.float32)
+    iron = C.iron_fill(band, w, seed, vertical=False)
+    if iron.shape[-1] == 4:
+        iron = iron[..., :3]
+    if iron.max() > 1.5:
+        iron = iron / 255.0   # iron_fill daje skale 0..255
+    seg = out[y0:yb]
+    m = colmask[None, :, None]
+    seg[..., :3] = seg[..., :3] * (1 - m) + iron[:yb - y0] * m
+    # mosiezna listwa 3 px na gornej krawedzi pasa i 1 px ciemna pod nia
+    br = np.clip(C.brass_surface(4, w, seed) / 255.0, 0, 1)   # plaski mosiadz (brass() przy 4 px to sam ciemny rant)
+    seg[:3, :, :3] = seg[:3, :, :3] * (1 - m[:1]) + br[:3] * m[:1]
+    seg[3:4, :, :3] = seg[3:4, :, :3] * (1 - m[:1]) + (C.hexc('#120c06') / 255.0)[None, None] * m[:1]
+    out[y0:yb] = seg
+    for i in range(min(shadow, h - yb)):
+        a = 0.40 * (1 - i / float(shadow)) ** 1.5
+        row = out[yb + i]
+        na = row[..., 3] + (1 - row[..., 3]) * a * colmask
+        row[..., :3] = np.where(row[..., 3:4] > 0, row[..., :3], (C.hexc('#0a0604') / 255.0)[None])
+        row[..., 3] = na
+    return out
+
+
 def build():
     Z = C.Zestaw(SRC)
     I = {}
@@ -75,6 +127,8 @@ def build():
             ys = np.where(Z.cut(base)[..., 3][:, w // 2] > 0.5)[0]
             yb = int(ys.max()) if len(ys) else h - 20
             img = C.place(img, E.boss(30, 7, 'iron'), w // 2 - 15, yb - 34)
+        if base in ('enc_half_l', 'enc_half_r'):
+            img = bottom_band(img, seed=len(base) * 3)
         I[base] = img
         I[base + '_bare'] = img
         I[base + '_plain'] = img
@@ -89,10 +143,11 @@ def build():
         elif k in ('page_arrow', 'plus_button'):
             I[k] = C.relief_from_alpha(src[..., 3], 'brass', seed=len(k), src=src)
         elif k == 'portrait_bg':
-            I[k] = C.rgba(np.broadcast_to(C.hexc('#24180f'), (h, w, 3)).copy())
+            # 299r3 (R2-13): tlo okna portretu przezroczyste - pod twarza nic nie malujemy (czarny prostokat, gdy obraz postaci jeszcze nie gotowy)
+            I[k] = np.zeros((h, w, 4), np.float32)
         elif k == 'portrait_slot':
-            ps = C.rgba(C.leather_flat(h, w, 13) * 0.55)
-            I[k] = C.over(ps, E.iron_miniframe(w, h, t=8))
+            # 299r3 (R2-13): ramka mosiezna 2 j. (4 px) z cienkim cieniem do srodka, srodek przezroczysty (pusty slot nie jest czarna plyta)
+            I[k] = brass_slot(w, h)
         elif k == 'sep_h':
             I[k] = E.line_rule(w, h, None, fade=True)
         elif k == 'sep_v':
@@ -123,7 +178,9 @@ def build():
         bg = '#c9a076' if k.startswith('strip_chars') else C.PARCH
         con[k] = round(C.contrast(col, bg), 2)
     Z.write(OUT, I, colours=dict(COLOURS), extra={'name': 'Leather and black iron (B)', 'style': 6, 'contrast': con,
-                                                  'arras': 'brak - styl B bez arrasu (pergamin p02, rama zelazo + mosiadz)'})
+                                                  'arras': 'brak - styl B bez arrasu (pergamin p02, rama zelazo + mosiadz)'},
+            override={'top_right': {'nine_slice': {'left': 96, 'right': 96, 'top': 0, 'bottom': 0},
+                                    'note_299r3': 'trzy wycinki poziome - panel notabli zwezany do liczby portretow (MenuOverlaySkin623.FitRightPanel)'}})
     return I
 
 

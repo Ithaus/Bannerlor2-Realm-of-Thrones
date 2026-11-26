@@ -79,8 +79,17 @@ namespace Armoury
                 catch (Exception e) { _mcmBroken = true; Stumble("Wanted (MCM)", e); }
             }
             _live = v < 0 || v > StylB299.LastB ? 0 : v;   // 299r1: 6..9 = rodzina B
+            // 299r3 (kryt-r2 R2-16): style 1-5 (cienkie nowoczesne ikony, tapiseria) wycofane z wyboru - Jeff wybiera z czterech stylow B (6 C1 domyslny,
+            // 7 B4, 8 B2, 9 stara skora); zapisany 1-5 dziala jak 6. Autotest (PhotoStyle) dalej moze wymusic 1-5 do porownan.
+            if (_live >= 1 && _live < StylB299.Style)
+            {
+                if (!_retiredLogged) { _retiredLogged = true; Log.Info(P + "styl paska " + _live + " wycofany z wyboru (299r3) - pasek w stylu " + StylB299.Style + "."); }
+                _live = StylB299.Style;
+            }
             _liveOrn = o < 0 || o > 3 ? 2 : o;
         }
+
+        private static bool _retiredLogged;
 
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         private static void McmKey(ref int v, ref int o)
@@ -686,10 +695,13 @@ namespace Armoury
         // lewej nawigacji (odstep Gap). Mysz: panel zegara Better Time ma 500 szerokosci (-250..+250) i lezy w drzewie po pasie 619 - przy stylu nie przyjmuje
         // zdarzen (DoNotAcceptEvents; dzieci - data, bieg, tarcza - dalej tak); klik w puste tlo srodka bierze nasze tlo (nie mapa pod paskiem).
         private const float CW = 472f, CH = 86f, StripW = 452f, StripH = 60f, DateX = -100f, DateW = 118f, DateH = 44f, RowY = -8f, DateFont = 15f;
-        private const float Gap = 6f, LeftPad = 10f;
+        private const float Gap = 6f, LeftPad = 16f;   // 299r3 (R2-16): pierwsza ikona nawigacji 16 j. od brzegu ekranu (bylo 10 - uciete przy x=0)
         private static readonly string[] SpeedIds = { "PauseButton", "PlayButton", "FastForwardButton", "FastFastForwardButton" };
         private static readonly string[] SpeedArt = { "speed_pause", "speed_play", "speed_fast", "speed_faster" };
         private static readonly float[] SpeedX = { 53f, 77f, 105f, 141f };
+        // 299r3 (R2-16): w stylach B znaki biegu wieksze (x1.2 - znak ok. 18 j., pole 29 j.), srodki rozsuniete w tym samym pasie 39..162
+        private static readonly float[] SpeedXB = { 50f, 74f, 104f, 141f };
+        private const float SpeedScaleB = 1.2f;
 
         private static int _navStyled, _iconsUpdated, _valuesStyled, _widgetFails;
         private static bool _fff;
@@ -777,6 +789,19 @@ namespace Armoury
                 var extb = Own(ext);
                 LayerSprite(extb, "Default", a.Get("extend_arrow"));
                 ZeroOffsets(extb);
+                if (ext != null && StylB299.IsB(Wanted))
+                {
+                    // 299r3 (R2-16): chevron 16 j. od prawego brzegu (znak w polu 41 j. ma ok. 7 j. marginesu - pole 8 j. od brzegu), gorny rzad liczb tyle samo w lewo
+                    Save(ext, MLayout);
+                    if (ext.MarginRight != 8f) ext.MarginRight = 8f;
+                    var top = _info.FindChild("TopInfoBar", true);
+                    if (top != null)
+                    {
+                        var ts = Save(top, MLayout);
+                        float mr = ts.MR + 8f;
+                        if (top.MarginRight != mr) top.MarginRight = mr;
+                    }
+                }
             }
             // ---- zbiorka armii
             if (_army == null) _army = root.FindChild("MapGatherArmyButton", true);
@@ -1043,15 +1068,18 @@ namespace Armoury
                 if (i == 3) _fff = true;
                 Save(w, MLayout);
                 w.HorizontalAlignment = HorizontalAlignment.Center; w.VerticalAlignment = VerticalAlignment.Center;
-                w.PositionXOffset = SpeedX[i]; w.PositionYOffset = RowY;
+                bool bigB = StylB299.IsB(Wanted);
+                w.PositionXOffset = bigB ? SpeedXB[i] : SpeedX[i]; w.PositionYOffset = RowY;
                 // 623m: bez marginesow prefabu (Better Time) i rozmiar = obrazek stylu - znak na srodku miejsca SpeedX, bez rozciagania
                 w.MarginLeft = 0f; w.MarginRight = 0f; w.MarginTop = 0f; w.MarginBottom = 0f;
                 var art = a.Get(SpeedArt[i]);
                 if (art != null)
                 {
                     w.WidthSizePolicy = SizePolicy.Fixed; w.HeightSizePolicy = SizePolicy.Fixed;
-                    if (w.SuggestedWidth != art.Width) w.SuggestedWidth = art.Width;
-                    if (w.SuggestedHeight != art.Height) w.SuggestedHeight = art.Height;
+                    float kz = bigB ? SpeedScaleB : 1f;
+                    float aw = (float)Math.Round(art.Width * kz), ah = (float)Math.Round(art.Height * kz);
+                    if (w.SuggestedWidth != aw) w.SuggestedWidth = aw;
+                    if (w.SuggestedHeight != ah) w.SuggestedHeight = ah;
                 }
                 var b = Own(w);
                 LayerSprite(b, "Default", art);

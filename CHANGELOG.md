@@ -55228,3 +55228,19 @@ Ekran rekrutacji ma byc pelny.
 - Atlas: 210 sprite'ow, 15 arkuszy, md5 pliku i pikseli zgodne; pamiec RGBA ok. 151 MB (bylo 136 - wieksze srodki 2x).
 **Ryzyko:** frame_small_9 (cienka obwodka pola edycji) uzywaja tez ramki herbow 55x55 w Krolestwie/Klanach/Dyplomacji (s624-krol-encyk); panel_background_9 / panel_dent_9 tez poza Banner Builderem. Ink.cs korzysta z _assets.Own, _recs, _recsGen z GlobalSkin299.cs (glob-uklad).
 **Status:** NIE WGRANE (runda 3, do scalenia)
+
+
+## 2026-11-26 - 299r3-glob-uklad: uklad warstwy globalnej i nakladki mapy (kryt-r2 R2-9..R2-16)
+**Mod:** Armoury | **Pliki:** `src/GlobalSkin299.Layout.cs` (nowy), `src/GlobalSkin299.Sweep.cs`, `src/MenuOverlaySkin623.cs`, `src/MenuOverlaySkin623.Assets.cs`,
+`src/MapBarSkin623.cs`, `src/MapChatLog.cs`, `src/MapChatLog.Parch623.cs`, `src/NameplateFontUi.cs`, `GUI/Prefabs/ArmParchLog623.xml`, `tools/stylB/gora.py`, `Images/Gora623/6_leather_iron/*`
+- **Pas akcji (R2-9):** przyciski Done/Cancel/Yes/No/OK... przy dolnej krawedzi ramy albo pod nia - rama rysowana nizej (Extend), pas wewnatrz ramy 16 px pod przyciskiem; przycisk blizej niz 24 px od boku ramy przesuniety; ekran bez ramy - rzad 24 px nad dolem ekranu.
+- **Arkusz (R2-10, czesc):** ekrany opcji (gra, misja, scena) i MCM - skora B pod trescia. Leaderboard, Manage Troops, Army Management - bez zmian ukladu.
+- **Tytuly i X (R2-11, czesc):** tytul ekranu pelnego 24 px od gory, X zamkniecia 12 px w ramie.
+- **Zwoj powiadomien (R2-12, czesc):** ponizej y 170 (205 przy gornej nakladce), na ekranach pelnych schowany i wstrzymany; logi [ROT Atmosphere]/RBM/Diplomacy/Dismemberment tylko do logu Armoury. Dymki - bez zmian.
+- **Gorna nakladka (R2-13):** tlo okna portretu przezroczyste, slot = ramka mosiezna 2 j.; panel notabli w stylu B zwezany do liczby portretow (1-5), schowany przy 0, pasek miniatur jedzie z nim; imie 1 linia z "..."; liczby 22 j.
+- **Spotkanie (R2-14):** puste sloty ukryte (listy AttackerPartyList/DefenderArmyList), listwa zelazo-mosiadz na dole polowek, pasek sil wosk/ochra w ramce zelaza.
+- **Tabliczki mapy (R2-15):** w stylach B tabliczka pod panelem UI schowana, przy otwartej karcie reszta 50%.
+- **Dziennik i pasek (R2-16):** zwiniety = sama belka, przyciski 24 j. zelazo+mosiadz, 16 j. nad paskiem; pasek B: lewy margines 16, chevron 16 od brzegu, bieg x1.2; style 1-5 wycofane (zapisany 1-5 = 6; autotest moze wymusic).
+**Ryzyko / co sprawdzic:** zdjecia okienek, opcji, MCM, armii, rekrutacji, rankingu (rama nie wchodzi na pasek mapy?), gora623p-osada (twarze), encounter, dziennik zwiniety. Po scaleniu material-karty uruchomic `python -I tools/stylB/gora.py`.
+**Status:** NIE WGRANE (galaz w-toku/b299r3-glob-uklad)
+- 299r3-glob-uklad (dopracowanie po recenzji): arkusz opcji/MCM wstawiany ZA tlem ekranu (ScreenBackgroundBrushWidget), prostokat z paneli przewijanych (ScrollablePanel), nie z napisow; oprawy dochodzace do dolu ekranu (pas gradientu opcji) nie sa rama - Cancel/Done 24 px nad dolem; na mapie i w misji bez tytulow i arkusza, filmy z tabliczkami/znacznikami (typy *Nameplate*, *Marker*, *Tracker*...) poza ukladem; uklad po 0,7 s (bylo 0,45), filmy z widzetem Id "Arm..." pomijane, nowe API GlobalSkin299.SkipLayout(movie) dla skorek innych zespolow (cofa juz zrobione zmiany filmu). Tabliczki pod UI (NameplateDim): alfa zapisywana i oddawana po zdjeciu ograniczenia (tez przy Off/innym stylu paska). Filtr logow modow tylko przy warstwie globalnej > Off. gora.py: brass_slot i listwa spotkania - kolory /255 (biala mgla i biala linia usuniete), ramka slotu z plaskiego mosiadzu; Gora623/6_leather_iron przegenerowane. Spotkanie: widoczne sloty i portrety wysrodkowane w rzedzie. Imie pod portretem ucinane wedlug szerokosci napisu. DO SCALENIA: McmSettings.cs (poza zakresem) - opis/lista "Map Bar Style" dalej wymienia style 1-5, ktore dzialaja jak 6.

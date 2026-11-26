@@ -485,7 +485,7 @@ namespace Armoury
                     // 623j: zapas na rozwiniecie tylko, gdy najwyzszy jest pasek liczb albo przycisk zbiorki (jada razem); inny widzet (wstawka, skora 623c) stoi
                     bool rides = topW != null && ((_barInfo != null && IsUnder(topW, _barInfo)) || (_barGather != null && IsUnder(topW, _barGather)));
                     float reserveTop = top - (rides ? infoOff : 0f) * k;
-                    bottom = (H - reserveTop) / k + 8f;
+                    bottom = (H - reserveTop) / k + 16f;   // 299r3 (R2-16): 16 j. nad paskiem (bylo 8)
                     kind = rides ? 1 : 2;
                 }
                 else kind = 3;
