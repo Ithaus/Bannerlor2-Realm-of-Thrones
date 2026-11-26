@@ -77,6 +77,7 @@ namespace Armoury
             _sweepAcc = 0f;
             Scan();
             Process();
+            if (_rulesOn) { try { NotifTick(); } catch (Exception e) { Stumble("NotifTick", e); } }   // 299r3 (R2-12)
         }
 
         private static void Scan()
@@ -88,6 +89,7 @@ namespace Armoury
                 // nowy ekran - filmy starego juz niewidoczne; zbiory czyscimy (bez trzymania drzew w pamieci)
                 _seenMovies.Clear(); _pending.Clear(); _ruledMovies.Clear();
                 RulesPurge();
+                LayoutPurge();   // 299r3: filmy warstw globalnych wracaja do kolejki - zapis widzetu chroni przed drugim przesunieciem
             }
             if (scr == null || scr.Layers == null) return;
             int now = Environment.TickCount;
@@ -103,6 +105,7 @@ namespace Armoury
                     _pending[m] = now;
                 }
             }
+            if (_rulesOn) ScanGlobal(now);   // 299r3: okienka zapytan (warstwy globalne) - tylko uklad, bez reguly tla
             if (_seenMovies.Count > 2000) _seenMovies.Clear();
             if (_ruledMovies.Count > 2000) _ruledMovies.Clear();
         }
@@ -120,9 +123,18 @@ namespace Armoury
                 if (_rulesOn && age >= 150 && !_ruledMovies.Contains(m))
                 {
                     _ruledMovies.Add(m);
-                    try { ApplyRules(m); } catch (Exception e) { Stumble("ApplyRules", e); }
+                    if (!_globalMovies.Contains(m))
+                    {
+                        try { ApplyRules(m); } catch (Exception e) { Stumble("ApplyRules", e); }
+                    }
                 }
-                if (age >= 900 || (_sweepLevel != 1 && _ruledMovies.Contains(m)))
+                // 299r3: uklad (pas akcji, arkusz, tytuly) po regule - ok. 0.45 s, uklad filmu policzony
+                if (_rulesOn && age >= 450 && !_laidMovies.Contains(m))
+                {
+                    _laidMovies.Add(m);
+                    try { ApplyLayout(m); } catch (Exception e) { Stumble("ApplyLayout", e); }
+                }
+                if (age >= 900 || (_sweepLevel != 1 && _ruledMovies.Contains(m) && (!_rulesOn || _laidMovies.Contains(m))))
                 {
                     if (_sweepLevel == 1)
                     {
@@ -211,6 +223,8 @@ namespace Armoury
         /// <summary>Cofniecie reguly: tylko gdy widzet nadal ma nasz sprite (inaczej ktos inny go zmienil - jego wersja zostaje).</summary>
         internal static void RulesRestore(string why)
         {
+            try { LayoutRestore(why); } catch (Exception e) { Log.Error("GlobalSkin299.LayoutRestore", e); }   // 299r3: uklad razem z regula
+            try { NotifRestore(); } catch { }
             if (_rules.Count == 0) return;
             int n = 0;
             foreach (var r in _rules)

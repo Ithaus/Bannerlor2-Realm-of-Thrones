@@ -29,6 +29,8 @@ namespace Armoury
         internal Sprite[] TopLeft, TopLeftPlain, EncL, EncR;          // trzy wycinki (lewy rog, srodek, prawy rog)
         internal float TopLeftL, TopLeftR, TopLeftPlainL, TopLeftPlainR, EncLL, EncLR, EncRL, EncRR;
         internal Sprite TopRight, EncCentre, ArrasLayer;              // pojedyncze obrazki (ArrasLayer: tylko ozdobniki 2-3, ekrany szersze niz 16:9)
+        internal Sprite[] TopRightS;                                  // 299r3 (R2-13): prawy panel w trzech wycinkach (styl B - panel zwezany do liczby portretow)
+        internal float TopRightL, TopRightR;
         internal float ArrasW = 953f, ArrasH = 100f;
         internal Color Text, TextDark, Positive, Negative, Warning, NamePlayer, NameAlly, NameEnemy, NameNeutral;
         private readonly BarSkinAssets623 _bag = new BarSkinAssets623();   // tylko tekstury (LoadTex/Release)
@@ -97,6 +99,14 @@ namespace Armoury
                 if (a.EncR == null) { a.Release(); return null; }
                 a.TopRight = a.Single(dir, images, "top_right", suf, out why);
                 if (a.TopRight == null) { a.Release(); return null; }
+                if (style == StylB299.Style)
+                {
+                    string w3;
+                    var trImg = MiniJson623.Obj(images, "top_right");
+                    if (trImg != null && MiniJson623.Obj(trImg, "nine_slice") != null)
+                        a.TopRightS = a.Panel(dir, images, "top_right", suf, out a.TopRightL, out a.TopRightR, out w3);
+                    if (a.TopRightS == null) a.VariantNote += (a.VariantNote.Length > 0 ? "; " : "") + "prawy panel bez wycinkow (stala szerokosc)";
+                }
                 a.EncCentre = a.Single(dir, images, "enc_centre", suf, out why);
                 if (a.EncCentre == null) { a.Release(); return null; }
                 if (orn >= 2)

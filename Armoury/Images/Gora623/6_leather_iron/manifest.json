@@ -588,7 +588,14 @@
    "game_h": 168,
    "game_w": 967,
    "h": 336,
+   "nine_slice": {
+    "bottom": 0,
+    "left": 96,
+    "right": 96,
+    "top": 0
+   },
    "note": "jeden obraz = prostokat rysowania gry 967x168 (x 953, y -6); okna portretow x = 71 + 137k j., pas imion bez arrasu (pole 103..148 j. obrazka, 2 linie); widoczny pergamin do 155 j. (y ekranu 149, jak w grze), dalej przezroczysto",
+   "note_299r3": "trzy wycinki poziome - panel notabli zwezany do liczby portretow (MenuOverlaySkin623.FitRightPanel)",
    "target": "SettlementOverlay: RightPanel (sprite settlement_parties_characters_header; widzet 956x157 + Extend 11 gry = rysowane 967x168)",
    "w": 1934
   },

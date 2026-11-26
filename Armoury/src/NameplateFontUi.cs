@@ -6,6 +6,8 @@ using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.TwoDimension;
+using TaleWorlds.CampaignSystem;
+using SandBox.View.Map;
 
 namespace Armoury
 {
@@ -34,6 +36,7 @@ namespace Armoury
         {
             if (_installed) return;
             _installed = true;
+            try { NameplateDim.Install(h); } catch (Exception e) { Log.Error("NameplateDim.Install", e); }   // 299r3 (R2-15) - niezalezne od klucza czcionki
             string src;
             if (!OnAtStart(out src))
             {
@@ -107,6 +110,114 @@ namespace Armoury
             }
             catch (Exception e) { src = "plik MCM nieczytelny (" + e.GetType().Name + "), " + src; }
             return on;
+        }
+    }
+
+    /// <summary>
+    /// 299r3 (kryt-r2 R2-15, E25): tabliczki mapy (nazwy osad, oddzialy "Brigands", "Villagers of...", liczby) swiecily miedzy panelami UI i wchodzily pod
+    /// karte i gorna nakladke. W stylach paska B (6..9): tabliczka, ktorej prostokat zachodzi na prostokat UI mapy (gorna nakladka osady/spotkania, karta menu,
+    /// pasek mapy - widzety z oprawa w warstwach ekranu mapy poza warstwa tabliczek), jest schowana (alfa 0), a przy otwartej karcie menu wszystkie pozostale
+    /// przygaszone do 50%. Postfiksy na SettlementNameplateWidget.UpdateNameplateTransparencyAndBrightness i PartyNameplateWidget.OnLateUpdate - po wyliczeniu
+    /// alfy gry ograniczamy ja z gory (min); gra w nastepnej klatce liczy od tej wartosci, po zdjeciu ograniczenia tabliczka wraca plynnie jak u gry.
+    /// Prostokaty UI co 0,25 s (uklad poprzedniej klatki). Off (inny styl paska, poziom warstwy globalnej Off) - bez ograniczen.
+    /// </summary>
+    internal static class NameplateDim
+    {
+        private static bool _ok;
+        private static int _st, _at = Environment.TickCount - 100000;
+        private static bool _on, _card;
+        private static readonly System.Collections.Generic.List<float[]> _rects = new System.Collections.Generic.List<float[]>();
+
+        internal static void Install(Harmony h)
+        {
+            var ts = AccessTools.TypeByName("TaleWorlds.MountAndBlade.GauntletUI.Widgets.Nameplate.SettlementNameplateWidget");
+            var tp = AccessTools.TypeByName("TaleWorlds.MountAndBlade.GauntletUI.Widgets.Nameplate.PartyNameplateWidget");
+            var ms = ts != null ? AccessTools.Method(ts, "UpdateNameplateTransparencyAndBrightness") : null;
+            var mp = tp != null ? AccessTools.DeclaredMethod(tp, "OnLateUpdate") : null;
+            int n = 0;
+            if (ms != null) { h.Patch(ms, postfix: new HarmonyMethod(typeof(NameplateDim), nameof(Post))); n++; }
+            if (mp != null) { h.Patch(mp, postfix: new HarmonyMethod(typeof(NameplateDim), nameof(Post))); n++; }
+            _ok = n > 0;
+            Log.Info("Tabliczki pod UI (299r3): postfiksy " + n + "/2 (osady " + (ms != null) + ", oddzialy " + (mp != null) + ").");
+        }
+
+        private static void Refresh()
+        {
+            if (unchecked(Environment.TickCount - _at) < 250) return;
+            _at = Environment.TickCount;
+            _rects.Clear();
+            _on = false; _card = false;
+            if (Campaign.Current == null || !StylB299.IsB(MapBarSkin623.Wanted)) return;
+            if (Settings.Current != null && Settings.Current.GlobalSkin299 == 0) return;
+            var ms = MapScreen.Instance;
+            if (ms == null || !ReferenceEquals(TaleWorlds.ScreenSystem.ScreenManager.TopScreen, ms)) return;
+            _on = true;
+            _card = ms.IsInMenu;
+            foreach (var l in ms.Layers)
+            {
+                var gl = l as GauntletLayer;
+                if (gl == null || gl.Name == "MapNameplateLayer" || gl.UIContext == null || gl.UIContext.Root == null) continue;
+                Collect(gl.UIContext.Root, 0, gl.UIContext.Scale > 0.01f ? gl.UIContext.Scale : 1f);
+                if (_rects.Count > 200) break;
+            }
+        }
+
+        private static void Collect(Widget w, int depth, float sc)
+        {
+            if (w == null || !w.IsVisible || depth > 7) return;
+            float x, y, r, b;
+            if (depth > 0 && GlobalSkin299.DrawnFrame(w) && GlobalSkin299.RectOf(w, out x, out y, out r, out b))
+            {
+                float ww = r - x, hh = b - y;
+                // oprawa panelu UI: co najmniej 60x30 j.; tla calego ekranu (zaciemnienia) nie
+                if (ww >= 60f * sc && hh >= 30f * sc && ww * hh < 0.5f * 3840f * 2160f && !(ww > 1800f * sc && hh > 900f * sc))
+                {
+                    _rects.Add(new[] { x, y, r, b });
+                    return;   // wnetrze panelu juz objete
+                }
+            }
+            for (int i = 0; i < w.ChildCount; i++) Collect(w.GetChild(i), depth + 1, sc);
+        }
+
+        public static void Post(object __instance)
+        {
+            if (!_ok) return;
+            try
+            {
+                Refresh();
+                if (!_on) return;
+                var w = __instance as Widget;
+                if (w == null || !w.IsVisible) return;
+                float x, y, r, b;
+                if (!GlobalSkin299.RectOf(w, out x, out y, out r, out b)) return;
+                float cap = _card ? 0.5f : 1f;
+                for (int i = 0; i < _rects.Count; i++)
+                {
+                    var q = _rects[i];
+                    if (x < q[2] && r > q[0] && y < q[3] && b > q[1]) { cap = 0f; break; }
+                }
+                if (cap >= 1f) return;
+                Cap(w, cap, 0);
+            }
+            catch (Exception e)
+            {
+                _st++;
+                if (_st <= 3) Log.Error("NameplateDim.Post (potkniecie " + _st + ")", e);
+                if (_st >= 20) _ok = false;
+            }
+        }
+
+        private static void Cap(Widget w, float cap, int depth)
+        {
+            if (w == null || depth > 8) return;
+            var bw = w as BrushWidget;
+            if (bw != null)
+            {
+                var rb = bw.ReadOnlyBrush;
+                if (rb != null && rb.GlobalAlphaFactor > cap) bw.Brush.GlobalAlphaFactor = cap;
+            }
+            else if (w.AlphaFactor > cap) w.AlphaFactor = cap;
+            for (int i = 0; i < w.ChildCount; i++) Cap(w.GetChild(i), cap, depth + 1);
         }
     }
 }

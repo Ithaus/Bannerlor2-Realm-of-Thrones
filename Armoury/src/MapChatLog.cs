@@ -152,8 +152,37 @@ namespace Armoury
             catch (Exception e) { _patchWhy = "wyjatek " + e.GetType().Name; Log.Error("MapChatLog.ApplyAll (latka tabliczek)", e); }
             try { Resolve(); }
             catch (Exception e) { Log.Error("MapChatLog.ApplyAll (odbicie dziennika)", e); }
+            // 299r3 (R2-12, kryt-r2 GL11): logi techniczne modow ([ROT Atmosphere] na liscie Party, logi startowe) nie na UI - do logu Armoury
+            try
+            {
+                var dm = AccessTools.Method(typeof(InformationManager), "DisplayMessage", new[] { typeof(InformationMessage) });
+                if (dm != null) { h.Patch(dm, prefix: new HarmonyMethod(typeof(MapChatLog), nameof(ModLogPrefix))); Log.Info(P + "filtr logow modow na UI wpiety (" + string.Join(", ", ModLogTags) + ")."); }
+            }
+            catch (Exception e) { Log.Error("MapChatLog.ApplyAll (filtr logow modow)", e); }
             Log.Info(P + "start - latka tabliczek (OnCaravanTransactionCompleted) " + (_patchOk ? "TAK" : "BRAK") + " (" + _patchWhy + "), widok dziennika (GauntletChatLogView) "
                      + (_viewOk ? "TAK" : "BRAK") + ", pola MPChatVM " + (_vmOk ? "TAK" : "BRAK") + ".");
+        }
+
+        /// <summary>299r3 (R2-12): poczatki wiadomosci technicznych innych modow (diagnostyka, nie wiesci gry) - nie na ekran, tylko do logu Armoury.</summary>
+        internal static readonly string[] ModLogTags = { "[ROT Atmosphere]", "[ROTBattleAtmosphere]", "[RBM", "[Diplomacy]", "[DismembermentPlus", "[Dismemberment]", "[DynamicReinforcements" };
+        private static int _modLogN;
+
+        public static bool ModLogPrefix(InformationMessage message)
+        {
+            try
+            {
+                string t = message != null ? message.Information : null;
+                if (string.IsNullOrEmpty(t) || t[0] != '[') return true;
+                foreach (var tag in ModLogTags)
+                    if (t.StartsWith(tag, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _modLogN++;
+                        if (_modLogN <= 200) Log.Info(P + "log modu (nie na UI): " + (t.Length > 300 ? t.Substring(0, 300) : t));
+                        return false;
+                    }
+            }
+            catch { }
+            return true;
         }
 
         private static bool HasOurs(MethodBase m, string id)
