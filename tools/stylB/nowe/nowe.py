@@ -401,7 +401,7 @@ def sw_slot(w=172, h=126, seed=73):
     return img
 
 
-def sw_row(state, w=1494, h=130, seed=71):
+def sw_row(state, w=1494, h=130, seed=71, bar=True):
     """Wiersz listy wojen fabularnych ROT (747 x 65 j.): ciemna skora B w ramie zelaza z mosiezna listwa 1 j.
     Recenzja 299r2: wybrany (wojna wlaczona) - listwa wojny 7 j. z nasyconego szkarlatu w mosieznej krawedzi, skora o ok. 10% jasniejsza niz
     najechany, mosiezna obwodka 2 j. i poswiata mosiadzu; najechany - jasniejsza skora, obwodka 1 j.; zwykly (wylaczona) - ciemny, bez listwy."""
@@ -420,7 +420,10 @@ def sw_row(state, w=1494, h=130, seed=71):
     img[..., :3] = np.where(band[..., None], np.clip(bs * np.where(lit, 1.08, 0.80)[..., None], 0, 1), img[..., :3])
     e = 2 + bw_
     img[..., :3] = np.where(((d >= e) & (d < e + 1))[..., None], img[..., :3] * 0.45, img[..., :3])
-    if state == 'selected':
+    if state == 'selected' and not bar:
+        # 299r4 (kryt-r3 R3-32): wybrany bez szkarlatnej listwy - mosiezna obwodka 2 j. i poswiata mosiadzu
+        img = C.inner_glow(img, d, e, '#f0d78a', 0.26, 14.0)
+    elif state == 'selected':
         x0, x1 = 10, 24                       # listwa 7 j.
         pw, ph = x1 - x0, h - 2 * 10
         # mosiezna krawedz 1 j. wokol listwy
@@ -447,11 +450,11 @@ def bee_tab(state, w=290, h=80):
     return E.tab(w, h, state)
 
 
-def main_r3():
+def main_r3(modname='nowe_r3'):
     """299r3 (recenzja: nowe.py przegenerowywal zatwierdzone obrazki): tylko obrazki nowe_r3 - zapis ich PNG i ich wpisow w manifescie,
-    reszta katalogu bez zmian."""
-    import nowe_r3
-    items = nowe_r3.build(sys.modules[__name__])
+    reszta katalogu bez zmian. 299r4: modname='nowe_r4' (--r4) - tak samo dla obrazkow rundy 4."""
+    import importlib
+    items = importlib.import_module(modname).build(sys.modules[__name__])
     mp = os.path.join(OUT, 'manifest.json')
     with open(mp, encoding='utf-8') as f:
         man = json.load(f)
@@ -469,12 +472,15 @@ def main_r3():
         print('%-16s %4dx%-4d px  (%d x %d j.)' % (name, w, h, w // S, h // S))
     with open(mp, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(man, f, indent=1, ensure_ascii=True)
-    print('OK r3 ->', OUT)
+    print('OK', modname, '->', OUT)
 
 
 def main():
     if '--r3' in sys.argv:
         main_r3()
+        return
+    if '--r4' in sys.argv:
+        main_r3('nowe_r4')
         return
     os.makedirs(OUT, exist_ok=True)
     items = {

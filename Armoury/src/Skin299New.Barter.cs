@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
+using TaleWorlds.TwoDimension;
 
 namespace Armoury
 {
@@ -17,6 +19,10 @@ namespace Armoury
     ///   - boczne panele (LeftPanel/RightPanel, Frame1Brush - pikowana skora z pustym polem pod lista): pedzel przezroczysty, pod trescia panel
     ///     gladkiej ciemnej skory B w ramie zelazo+mosiadz (conv_panel) - bez pikowania i nitow pod pustym miejscem.
     /// Kategorie (R2-1 - paski kryjace liste) naprawia warstwa globalna (glob-sprite). Dane, przeciaganie, przyciski i VM bez zmian.
+    /// 299r4-nowe-skorki (kryt-r3 R3-30): tabliczki stron 16 j. od gory ekranu (imie 22 j. - dwie linie mieszcza sie w tabliczce); pasek postepu
+    /// oferty (pusta czarna pigulka) schowany, gdy na stole nic nie ma; pusta kolumna oferty - napis "Brak" (#6b5535) i znak wodny (tron, alfa 0,12);
+    /// gradient przewijania gry (ciemna smuga na pergaminie) schowany; Gift/Offer - glowny przycisk B (mosiezna tabliczka z grawerem), nieaktywny -
+    /// pergamin z blado-brazowym napisem; Cancel - bordowa skora B. Stan pigulki i napisow co klatke (BarterFrame).
     /// </summary>
     internal static partial class Skin299New
     {
@@ -24,6 +30,21 @@ namespace Armoury
         private static readonly List<Widget> _btWalk = new List<Widget>();
         private static int _btKids = -1;
         private const string BtHeaderSprite = "Barter\\header_stone";
+        private const string BtGradSprite = "General\\CharacterCreation\\character_creation_scroll_gradient";
+        private const string BtPillSprite = "Barter\\slider_boxy_canvas";
+        private static readonly Color BtEmpty = Color.ConvertStringToColor("#6B5535FF");
+        private const float BtHdrTop = -2f;   // 299r4 (R3-30): panel boczny MarginTop 25 + naglowek PositionYOffset -7 = 18 j.; tabliczka od 16 j.
+        // 299r4 (R3-30): pigulka postepu, listy ofert i ich napisy "Brak"/znaki wodne - stan co klatke (BarterFrame)
+        private static Widget _btPill;
+        private static Brush _btSrc;
+        private static readonly Widget[] _btOffer = new Widget[2];
+        private static readonly Widget[] _btNone = new Widget[2];
+        private static readonly Widget[] _btMark = new Widget[2];
+        // 299r4 (R3-30): pusta skora pod kategoriami bocznych paneli - slepo tloczony znak (tron, alfa 0,10), gdy lista go nie siega
+        private static readonly Widget[] _btSideList = new Widget[2];
+        private static readonly Widget[] _btSideMark = new Widget[2];
+        private static readonly Color BtEmboss = Color.ConvertStringToColor("#C9A46AFF");
+        private const float BtSideMarkSize = 220f;
 
         private static GauntletLayer BarterLayer(ScreenBase top)
         {
@@ -96,6 +117,7 @@ namespace Armoury
 
             c.PutSpr(center, null);
             c.Put(center, F624.MB, BtLift);
+            _btSrc = null;
             if (c.InsertBg(center, "bt_sheet", "sheet", 16f, 8f, 16f, 0f, 1f, 0) == null) c.Miss("arkusz 'sheet' grafiki ekranow B");
 
             float actH = 0f;
@@ -146,6 +168,21 @@ namespace Armoury
                 var b = c.Own(bw);
                 if (b != null) Scr624Ctx.HideLayers(b);
                 NineBg(_barter, bw, "bt_" + bw.Id, side, sideC, 0f, 0f, 0f, 0f, 0);
+                int sk = bw.Id == "LeftPanel" ? 0 : 1;
+                _btSideList[sk] = c.FindById(bw, sk == 0 ? "LeftPanelListPanel" : "RightPanelListPanel");
+                var semb = Art() != null ? Art().Get("menu_emblem") : null;
+                var sm = OwnImg(_barter, bw, "bt_side_mark" + sk, semb, 0f, 0f, 0f, 70f, 1);
+                if (sm != null)
+                {
+                    if (sm.WidthSizePolicy != SizePolicy.Fixed) sm.WidthSizePolicy = SizePolicy.Fixed;
+                    if (sm.HeightSizePolicy != SizePolicy.Fixed) sm.HeightSizePolicy = SizePolicy.Fixed;
+                    if (sm.SuggestedWidth != BtSideMarkSize) { sm.SuggestedWidth = BtSideMarkSize; sm.SuggestedHeight = BtSideMarkSize; }
+                    if (sm.HorizontalAlignment != HorizontalAlignment.Center) sm.HorizontalAlignment = HorizontalAlignment.Center;
+                    if (sm.VerticalAlignment != VerticalAlignment.Bottom) sm.VerticalAlignment = VerticalAlignment.Bottom;
+                    if (sm.Color != BtEmboss) sm.Color = BtEmboss;
+                    if (sm.AlphaFactor != 0.10f) sm.AlphaFactor = 0.10f;
+                }
+                _btSideMark[sk] = sm;
                 // recenzja 299r3: kamienny naglowek (header_stone 496 x 104 j.: imie, zloto, portret) -> tabliczka skory B w ramie zelazo+mosiadz
                 Walk(bw, _btWalk, 400);
                 int hn = 0;
@@ -156,12 +193,163 @@ namespace Armoury
                     var os = c.OrigSprite(w);
                     if (os == null || !string.Equals(os.Name, BtHeaderSprite, StringComparison.Ordinal)) continue;
                     c.PutSpr(w, null);
-                    NineBg(_barter, w, "bt_hdr_" + bw.Id + hn, "conv_panel", 32f, 6f, 12f, 6f, 10f, 0);
+                    NineBg(_barter, w, "bt_hdr_" + bw.Id + hn, "conv_panel", 32f, 6f, BtHdrTop, 6f, 10f, 0);
+                    for (int t = 0; t < w.ChildCount; t++)
+                    {
+                        var tw = w.GetChild(t) as TextWidget;
+                        if (tw == null) continue;   // imie (bezposrednie dziecko naglowka; zloto jest w GoldContainer)
+                        var tb = c.Own(tw);
+                        if (tb != null) { FontAll(tb, 22); InkOnLeather(tb); }
+                        if (_btSrc == null) _btSrc = tw.ReadOnlyBrush;
+                    }
                     hn++;
                 }
                 _btWalk.Clear();
                 if (hn == 0) c.Miss("naglowek barteru (header_stone) w " + bw.Id);
             }
+
+            // ---- 299r4 (R3-30): pigulka postepu, gradienty przewijania, puste kolumny, Gift/Cancel B
+            _btPill = null;
+            Walk(center, _btWalk, 600);
+            for (int i = 0; i < _btWalk.Count; i++)
+            {
+                var w = _btWalk[i];
+                if (w is BrushWidget) continue;
+                // pigulka: po obrazku albo (warstwa globalna mogla podmienic obrazek) po ukladzie z prefabu - 273 x 28 j., MarginLeft 88, MarginTop 36
+                if (_btPill == null && w.ParentWidget == center && w.HeightSizePolicy == SizePolicy.Fixed && Math.Abs(w.SuggestedWidth - 273f) < 1f
+                    && Math.Abs(w.SuggestedHeight - 28f) < 1f && Math.Abs(w.MarginTop - 36f) < 1f) { _btPill = w; continue; }
+                var os = c.OrigSprite(w);
+                string sn = os != null ? os.Name : null;
+                if (sn == null) continue;
+                if (string.Equals(sn, BtPillSprite, StringComparison.Ordinal)) _btPill = w;
+                else if (string.Equals(sn, BtGradSprite, StringComparison.Ordinal)) c.PutVis(w, false);
+            }
+            _btWalk.Clear();
+            if (_btPill == null) c.Miss("pasek postepu oferty (" + BtPillSprite + ")");
+            for (int k = 0; k < 2; k++)
+            {
+                var list = c.FindById(center, k == 0 ? "LeftOfferListPanel" : "RightOfferListPanel");
+                var clip = list != null ? list.ParentWidget : null;
+                _btOffer[k] = list;
+                _btNone[k] = null;
+                _btMark[k] = null;
+                if (clip == null || clip is ListPanel) { c.Miss("lista oferty " + (k == 0 ? "lewa" : "prawa")); continue; }
+                var art = Art();
+                var em = art != null ? art.Get("menu_emblem") : null;
+                var mk = OwnImg(_barter, clip, "bt_mark" + k, em, 0f, 0f, 0f, 40f, 0);
+                if (mk != null)
+                {
+                    if (mk.WidthSizePolicy != SizePolicy.Fixed) mk.WidthSizePolicy = SizePolicy.Fixed;
+                    if (mk.HeightSizePolicy != SizePolicy.Fixed) mk.HeightSizePolicy = SizePolicy.Fixed;
+                    if (mk.SuggestedWidth != 150f) mk.SuggestedWidth = 150f;
+                    if (mk.SuggestedHeight != 150f) mk.SuggestedHeight = 150f;
+                    if (mk.HorizontalAlignment != HorizontalAlignment.Center) mk.HorizontalAlignment = HorizontalAlignment.Center;
+                    if (mk.VerticalAlignment != VerticalAlignment.Center) mk.VerticalAlignment = VerticalAlignment.Center;
+                    if (mk.Color != BtEmpty) mk.Color = BtEmpty;
+                    if (mk.AlphaFactor != 0.12f) mk.AlphaFactor = 0.12f;
+                }
+                _btMark[k] = mk;
+                if (_btSrc != null)
+                {
+                    var t = c.BText(clip, "bt_none" + k, _btSrc, 24, BtEmpty, 0f, 40f, HorizontalAlignment.Center, VerticalAlignment.Center,
+                                    0f, 200f, 0f, 0f, TextHorizontalAlignment.Center, false, true);   // srodek 100 j. pod srodkiem pola - pod znakiem wodnym
+                    Scr624Ctx.BSetText(t, "Brak");
+                    _btNone[k] = t;
+                }
+            }
+            BtButtons(c, center);
+            BarterFrame();
+        }
+
+        /// <summary>299r4 (R3-30): pas akcji barteru w stylu B - Gift/Offer (ConfirmButton) glowna mosiezna tabliczka z ciemnym grawerem, nieaktywny -
+        /// pergamin (btn_parch_disabled) z blado-brazowym napisem alfa 0,6; Cancel - bordowa skora z jasnym napisem. Tylko wlasne klony pedzli.</summary>
+        private static void BtButtons(Scr624Ctx c, Widget center)
+        {
+            var a = c.A;
+            if (a == null) return;
+            Sprite mainN = a.Get("btn_b_main_normal"), mainH = a.Get("btn_b_main_hover"), mainP = a.Get("btn_b_main_pressed");
+            Sprite canN = a.Get("btn_b_cancel_normal"), canH = a.Get("btn_b_cancel_hover"), canP = a.Get("btn_b_cancel_pressed");
+            Sprite dis = a.Get("btn_parch_disabled");
+            if (mainN == null || canN == null) { c.Miss("przyciski B (btn_b_main/btn_b_cancel)"); return; }
+            for (int k = 0; k < 2; k++)
+            {
+                var bw = c.FindById(center, k == 0 ? "ConfirmButton" : "CancelButton") as ButtonWidget;
+                if (bw == null) { c.Miss(k == 0 ? "Gift/Offer (ConfirmButton)" : "Cancel (CancelButton)"); continue; }
+                var b = c.Own(bw);
+                if (b == null) continue;
+                EnsureStyles(b);
+                if (k == 0) PlateBrush(b, mainN, mainH ?? mainN, mainP ?? mainN, mainH ?? mainN, dis ?? mainN);
+                else PlateBrush(b, canN, canH ?? canN, canP ?? canN, canH ?? canN, canN);
+                if (k == 0)
+                {
+                    // PlateBrush daje Disabled alfa 0,55 - nieaktywny Gift: inny obrazek (pergamin), czytelny
+                    foreach (var st in b.Styles)
+                    {
+                        var sl = st != null && st.Name == "Disabled" ? st.GetLayer("Default") : null;
+                        if (sl != null) sl.AlphaFactor = 0.85f;
+                    }
+                }
+                Scr624Ctx.ZeroOffsets(b);
+                for (int i = 0; i < bw.ChildCount; i++)
+                {
+                    var tw = bw.GetChild(i) as TextWidget;
+                    var tb = tw != null ? c.Own(tw) : null;
+                    if (tb == null) continue;
+                    EnsureStyles(tb);
+                    foreach (var st in tb.Styles)
+                    {
+                        if (st == null) continue;
+                        Color col = k == 0 ? Ink624.Text : Bone;
+                        float al = 1f;
+                        if (st.Name == "Disabled") { col = k == 0 ? BtEmpty : Bone; al = k == 0 ? 0.7f : 0.5f; }
+                        else if (k == 1 && st.Name == "Hovered") col = BrassLight;
+                        st.FontColor = new Color(col.Red, col.Green, col.Blue, al);
+                        st.TextGlowColor = k == 0 ? Clear : Soot;
+                        st.TextOutlineAmount = 0f;
+                        st.TextBlur = 0f;
+                    }
+                }
+            }
+        }
+
+        /// <summary>299r4 (R3-30): co klatke - pigulka postepu tylko przy ofercie na stole, "Brak" i znak wodny tylko w pustej kolumnie.</summary>
+        private static void BarterFrame()
+        {
+            var c = _barter.C;
+            if (c.Dead || !c.HasTree) return;
+            try
+            {
+                bool any = false;
+                for (int k = 0; k < 2; k++)
+                {
+                    var l = _btOffer[k];
+                    if (l != null && !c.Alive(l)) l = null;
+                    int n = 0;
+                    for (int i = 0; l != null && i < l.ChildCount; i++) { var ch = l.GetChild(i); if (ch != null && ch.IsVisible && !Scr624Ctx.IsOurs(ch)) n++; }
+                    if (n > 0) any = true;
+                    var t = _btNone[k];
+                    if (t != null && t.IsVisible != (n == 0)) t.IsVisible = n == 0;
+                    var m = _btMark[k];
+                    if (m != null && m.IsVisible != (n == 0)) m.IsVisible = n == 0;
+                }
+                if (_btPill != null && c.Alive(_btPill)) c.PutVis(_btPill, any);
+                // znak na pustej skorze bocznego panelu: tylko gdy dol listy kategorii jest min. 24 j. nad znakiem
+                for (int k = 0; k < 2; k++)
+                {
+                    var m = _btSideMark[k];
+                    var l = _btSideList[k];
+                    if (m == null) continue;
+                    bool show = false;
+                    if (l != null && c.Alive(l) && Geom624.Ok)
+                    {
+                        float lb = Geom624.PosY(l) + Geom624.SizeY(l), mt = Geom624.PosY(m);
+                        float sc = l.Context != null && l.Context.CustomScale > 0f ? l.Context.CustomScale : 1f;
+                        show = Geom624.SizeY(m) > 1f && mt - lb >= 24f * sc;
+                    }
+                    if (m.IsVisible != show && (show || Geom624.SizeY(m) > 1f || !m.IsVisible)) m.IsVisible = show;
+                }
+            }
+            catch (Exception e) { c.Stumble("BarterFrame", e); }
         }
     }
 }

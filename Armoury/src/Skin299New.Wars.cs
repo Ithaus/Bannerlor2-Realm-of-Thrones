@@ -5,6 +5,7 @@ using System.Reflection;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
 using TaleWorlds.TwoDimension;
 
@@ -28,6 +29,12 @@ namespace Armoury
     /// ImageIdentifierWidget z BannerImageTextureProvider) - tylko gdy gra nie ma portretu wodza; srodkowa kolumna 175 -> 206 j.: daty 13 j.
     /// w stalych kolumnach (Start Day 64 j., liczba 30 j., ikona 26 j., End Day 52 j., liczba 30 j.); nazwy frakcji 184 j. w 1 linii (pismo 20/17/15 j.
     /// wedlug dlugosci); Search - wglebiona skora B (sw_search, 3 czesci), 22 j. od bokow (16 j. od ramy), napis kosc.
+    /// 299r4 (kryt-r3 R3-32): daty pismem 15 j. (13-14 px) w stalych kolumnach (srodek 195 j., nazwy 182 j.); nazwa frakcji w 1 linii z wielokropkiem -
+    /// NASZ napis (TextWidget, 20/17 j.) na polu nazwy gry, napis gry przezroczysty (RichTextWidget gry trzyma czcionke w pamieci podrecznej pedzla -
+    /// zmiana rozmiaru po pierwszym rysowaniu nie dzialala, nazwy wychodzily w 2 liniach); tekstu gry (powiazanego z VM) nie zmieniamy.
+    /// Wybrany wiersz (wojna wlaczona) - sw_row_on (mosiezna obwodka i poswiata, bez szkarlatnej listwy). Tytul na kartuszu B (cartouche grafiki
+    /// ekranow B: mosiadz z woskowymi pieczeciami) z ciemnym grawerem; rama okna B - ev_iron (czarne zelazo 12 j. z mosiezna listwa i kutymi rogami)
+    /// zamiast frame_9 (naroza 623).
     /// </summary>
     internal sealed partial class Scr624Ctx
     {
@@ -45,11 +52,14 @@ namespace Armoury
         private const string SwSlotSprite = "StdAssets\\Popup\\tuple_portrait_slot";
         private const string SwGradient = "StdAssets\\Popup\\scrollable_field_gradient";
         private const float SwMidW = 175f;         // srodkowa kolumna wiersza (daty, ikona, opis) - w grze
-        private const float SwMidW3 = 191f;        // 299r3: srodkowa kolumna po zwezeniu pol herbow (recenzja: 206 j. dawalo wiersz 730 j. przy 715 j. miejsca)
+        private const float SwMidW3 = 195f;        // 299r4: daty 15 j. (bylo 191 j.)        // 299r3: srodkowa kolumna po zwezeniu pol herbow (recenzja: 206 j. dawalo wiersz 730 j. przy 715 j. miejsca)
         private const float SwSlotW = 70f;         // 299r3: pole herbu (gra 86 j.)
-        private const float SwNameW = 184f;        // 299r3: nazwa frakcji (gra 180 j.)
+        private const float SwNameW = 182f;        // 299r4: nazwa frakcji (gra 180 j.; r3 184 j.) - 2 x 182 + 16 + 195 + 2 x 70 = 715 j. wiersza
         private const string SwCanvas = "StdAssets\\Popup\\canvas";
-        private static readonly float[] SwDateW = { 58f, 26f, 24f, 24f, 46f, 26f };   // Start Day, liczba, ikona pokoju, ikona wojny, End Day, liczba (pismo 13 j.)
+        // 299r4 (R3-32): Start Day, liczba, ikona pokoju, ikona wojny, End Day, liczba (pismo 15 j.; widoczna jedna ikona - suma 193 j.)
+        private static readonly float[] SwDateW = { 56f, 31f, 26f, 26f, 48f, 32f };
+        private const int SwDateFont = 15;
+        private static readonly Color SwNameInk = Color.ConvertStringToColor("#EAD6A2FF");
         private static object _swBannerFor;      // kampania, dla ktorej zapamietano herby (recenzja 299r3: pamiec czyszczona miedzy kampaniami)
         private static readonly Dictionary<string, string> _swBanner = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private static readonly List<Widget> _swWalk = new List<Widget>();
@@ -182,6 +192,13 @@ namespace Armoury
             {
                 c.PutSibling(title, list.ChildCount - 1);
                 c.Put(title, F624.MT, 14f);
+                // 299r4 (R3-32): ciemny grawer na mosieznym kartuszu
+                var tb = c.Own(title as BrushWidget);
+                if (tb != null)
+                {
+                    Scr624Ctx.Ink(tb, Ink624.Text, 0);
+                    foreach (var st in tb.Styles) { if (st == null) continue; st.TextGlowColor = Clear; st.TextOutlineAmount = 0f; st.TextShadowOffset = 0f; }
+                }
             }
             else c.Miss("tytul listy wojen (Popup.Title.Text)");
             if (search != null)
@@ -213,8 +230,10 @@ namespace Armoury
                 if (os != null && string.Equals(os.Name, SwCanvas, StringComparison.Ordinal)) c.PutSpr(ch, leather);
             }
 
+            SwFrameAndTitle(c, box, list, title);
+
             if (field == null) { c.Miss("lista wojen (ListPanel)"); return; }
-            Sprite rn = art.Get("sw_row_normal"), rh = art.Get("sw_row_hover"), rs = art.Get("sw_row_selected"), slot = art.Get("sw_slot70") ?? art.Get("sw_slot");
+            Sprite rn = art.Get("sw_row_normal"), rh = art.Get("sw_row_hover"), rs = art.Get("sw_row_on") ?? art.Get("sw_row_selected"), slot = art.Get("sw_slot70") ?? art.Get("sw_slot");
             Walk(field, _swWalk, 4000);
             for (int i = 1; i < _swWalk.Count; i++)
             {
@@ -242,16 +261,14 @@ namespace Armoury
                         int k = dl.GetChildIndex(bw);
                         if (k >= 0 && k < SwDateW.Length) c.Put(bw, F624.SW, SwDateW[k]);
                         var db = c.Own(bw);
-                        if (db != null) FontAll(db, 13);
+                        if (db != null) FontAll(db, SwDateFont);
                         continue;
                     }
                     // 299r3: nazwa frakcji w 1 linii - szerokosc 184 j., pismo wedlug dlugosci
                     if (bw is RichTextWidget && par != null && Math.Abs(c.Orig(bw, F624.SW) - 180f) < 1f)
                     {
                         c.Put(bw, F624.SW, SwNameW);
-                        var nb = c.Own(bw);
-                        string tx = ((RichTextWidget)bw).Text ?? "";
-                        if (nb != null) FontAll(nb, SwNameFont(tx));
+                        SwName(c, (RichTextWidget)bw, i);
                         continue;
                     }
                     if (rn == null || !NamedAny(c.GameBrush(bw), SwTuple)) continue;
@@ -280,17 +297,110 @@ namespace Armoury
             _swWalk.Clear();
         }
 
-        // ------------------------------------------------------------ 299r3: herb frakcji w polu wiersza
+        // ------------------------------------------------------------ 299r4 (R3-32): nazwa w 1 linii, tytul na kartuszu, rama B
 
-        /// <summary>Pismo nazwy frakcji w 1 linii 184 j. (recenzja 299r3: 17 j. dla 19-26 znakow dawalo ok. 220 j. i zawijanie): szerokosc znaku
-        /// pisma gry ok. 0,52 wysokosci (z zapasem na wersaliki) - najwiekszy rozmiar 13..20 j., przy ktorym nazwa miesci sie w polu.</summary>
-        private static int SwNameFont(string tx)
+        /// <summary>Nazwa frakcji: napis gry przezroczysty (wlasny klon pedzla: kolor, poswiata, obrys i cien alfa 0 - uklad wiersza bez zmian),
+        /// nad nim nasz TextWidget 1 linia (182 x 30 j., Fixed - nie podnosi wysokosci pola gry), pismo 20 j. albo 17 j., za dluga - wielokropek.
+        /// Wyrownanie jak w grze (frakcja 1 do lewej, frakcja 2 do prawej).</summary>
+        private static void SwName(Scr624Ctx c, RichTextWidget bw, int key)
         {
-            int n = string.IsNullOrEmpty(tx) ? 0 : tx.Length;
-            if (n <= 0) return 20;
-            int f = (int)Math.Floor((SwNameW - 6f) / (0.52f * n));
-            return f > 20 ? 20 : f < 13 ? 13 : f;
+            var game = c.GameBrush(bw);
+            var nb = c.Own(bw);
+            if (nb == null || game == null) return;
+            foreach (var st in nb.Styles)
+            {
+                if (st == null) continue;
+                var fc = st.FontColor;
+                if (fc.Alpha != 0f) st.FontColor = new Color(fc.Red, fc.Green, fc.Blue, 0f);
+                st.TextGlowColor = Clear;
+                st.TextOutlineAmount = 0f;
+                st.TextShadowOffset = 0f;
+            }
+            string full = SwPlain(bw.Text);
+            int size;
+            string shown = SwFit(full, out size);
+            // wyrownanie z pedzla WIDZETU (Brush.TextHorizontalAlignment w prefabie nadpisuje pedzel gry: frakcja 2 do prawej)
+            var t = c.BText(bw, "sw_nm" + key, nb, size, SwNameInk, SwNameW, 30f, HorizontalAlignment.Left, VerticalAlignment.Center,
+                            0f, 0f, 0f, 0f, nb.TextHorizontalAlignment, true, false);
+            if (t == null) return;
+            var tb = t.ReadOnlyBrush;
+            if (tb != null) foreach (var st in tb.Styles) if (st != null && st.FontSize != size) st.FontSize = size;
+            Scr624Ctx.BSetText(t, shown);
         }
+
+        /// <summary>Tekst bez znacznikow RichText (np. &lt;b&gt;) i bez spacji na koncach.</summary>
+        private static string SwPlain(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            var sb = new System.Text.StringBuilder(s.Length);
+            bool tag = false;
+            foreach (char ch in s)
+            {
+                if (ch == '<') { tag = true; continue; }
+                if (ch == '>') { tag = false; continue; }
+                if (!tag) sb.Append(ch);
+            }
+            return sb.ToString().Trim();
+        }
+
+        /// <summary>Nazwa w 1 linii 182 j.: szerokosc znaku pisma gry ok. 0,5 wysokosci (zmierzone na zdjeciu 1080p: "House Baratheon" 20 j. =
+        /// 162 px / 15 znakow); 20 j. gdy sie miesci, inaczej 17 j.; dalej za dlugo - bez "House ", potem ucieta na granicy slowa z "...".</summary>
+        private static string SwFit(string s, out int size)
+        {
+            const float room = SwNameW - 8f;
+            size = 20;
+            if (s.Length * 0.5f * 20f <= room) return s;
+            size = 17;
+            int max = (int)Math.Floor(room / (0.5f * 17f));
+            if (s.Length <= max) return s;
+            if (s.StartsWith("House ", StringComparison.OrdinalIgnoreCase) && s.Length - 6 <= max) return s.Substring(6);
+            int cut = Math.Max(4, max - 3);
+            string head = s.Substring(0, Math.Min(cut, s.Length));
+            int sp = head.LastIndexOf(' ');
+            if (sp >= cut / 2) head = head.Substring(0, sp);
+            return head.TrimEnd(' ', ',', '-') + "...";
+        }
+
+        /// <summary>Tytul na kartuszu B (cartouche: 3 wycinki, 68 j.) pod lista (rodzenstwo listy w oknie 800 x 645 j. - lista ma uklad od dolu,
+        /// wiec kartusz jako dziecko okna przed lista, nie w liscie) i rama okna B (ev_iron) w miejsce frame_9 z narozami 623.</summary>
+        private static void SwFrameAndTitle(Scr624Ctx c, Widget box, Widget list, Widget title)
+        {
+            if (box == null || list == null) return;
+            if (title != null)
+            {
+                string tx = SwPlain((title as RichTextWidget) != null ? ((RichTextWidget)title).Text : null);
+                float w = Math.Max(360f, Math.Min(640f, tx.Length * 15f + 150f));
+                var cart = c.InsertBg(box, "sw_title_cart", "cartouche", 0f, 0f, 0f, 0f, 1f, Math.Max(0, box.GetChildIndex(list)));
+                if (cart != null)
+                {
+                    if (cart.WidthSizePolicy != SizePolicy.Fixed) cart.WidthSizePolicy = SizePolicy.Fixed;
+                    if (cart.HeightSizePolicy != SizePolicy.Fixed) cart.HeightSizePolicy = SizePolicy.Fixed;
+                    if (cart.SuggestedWidth != w) cart.SuggestedWidth = w;
+                    if (cart.SuggestedHeight != 68f) cart.SuggestedHeight = 68f;
+                    if (cart.HorizontalAlignment != HorizontalAlignment.Center) cart.HorizontalAlignment = HorizontalAlignment.Center;
+                    if (cart.VerticalAlignment != VerticalAlignment.Top) cart.VerticalAlignment = VerticalAlignment.Top;
+                    if (cart.MarginTop != SwTitleCartTop) cart.MarginTop = SwTitleCartTop;   // tytul: MarginTop 14 j., wysokosc min. 50 j. - srodek ok. 39 j.
+                }
+                else c.Miss("kartusz tytulu (cartouche grafiki ekranow B)");
+            }
+            // rama: frame_9 gry (ostatnie dziecko okna, Extend 18 j.) schowana, nasza ev_iron 14 j. poza oknem, na wierzchu
+            Widget frame = null;
+            for (int i = box.ChildCount - 1; i >= 0 && frame == null; i--)
+            {
+                var ch = box.GetChild(i);
+                if (ch == null || ch is BrushWidget || Scr624Ctx.IsOurs(ch)) continue;
+                var os = c.OrigSprite(ch);
+                if (os != null && string.Equals(os.Name, "frame_9", StringComparison.Ordinal)) frame = ch;
+            }
+            if (frame == null) { c.Miss("rama okna wojen (frame_9)"); return; }
+            c.PutVis(frame, false);
+            var fr = NineBg(_wars, box, "sw_frame", "ev_iron", 32f, -14f, -14f, -14f, -14f, box.ChildCount);
+            if (fr != null && box.GetChildIndex(fr) != box.ChildCount - 1) fr.SetSiblingIndex(box.ChildCount - 1);
+        }
+
+        private const float SwTitleCartTop = 5f;
+
+        // ------------------------------------------------------------ 299r3: herb frakcji w polu wiersza
 
         private static readonly string[] SwPrefix = { "the kingdom of ", "kingdom of the ", "kingdom of ", "the ", "house " };
 

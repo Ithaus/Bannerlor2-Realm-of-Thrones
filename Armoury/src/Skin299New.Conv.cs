@@ -32,7 +32,8 @@ namespace Armoury
         // recenzja 299r3 (pkt 5): wiersz -> jego ConversationItemImageWidget i pedzel, ktory juz ostylowalismy - co klatke tylko porownanie pedzla
         private static readonly Dictionary<Widget, BrushWidget> _cvRowImg = new Dictionary<Widget, BrushWidget>();
         private static readonly Dictionary<BrushWidget, Brush> _cvStyled = new Dictionary<BrushWidget, Brush>();
-        private static Widget _cvAnswers, _cvAnsBg;
+        private static Widget _cvAnswers, _cvAnsBg, _cvAnsC, _cvDlg, _cvDlgBg;
+        private const float CvLeatherAlpha = 0.85f;   // 299r4 (R3-29): skora panelu alfa 0,85 (rama 1,0) - scena przeswituje
         private const int CvFont = 20;        // recenzja 299r3: krytyka R2-21 - tekst 18 px (pismo 20 j. = linia ok. 18 px w 1080p)
         private const float CvRowW = 750f;
         private const float CvPad = 16f;
@@ -57,7 +58,7 @@ namespace Armoury
                 else mark = ChildOfType(root, "ConversationScreenButtonWidget", _cvWalk, 600);
             }
             if (mark != null && (B() == null || Art() == null)) mark = null;
-            if (mark == null || !ReferenceEquals(mark, c.Mark)) { _cvAnswers = null; _cvAnsBg = null; _cvStyled.Clear(); _cvRowImg.Clear(); }
+            if (mark == null || !ReferenceEquals(mark, c.Mark)) { _cvAnswers = null; _cvAnsBg = null; _cvAnsC = null; _cvDlg = null; _cvDlgBg = null; _cvStyled.Clear(); _cvRowImg.Clear(); }
             Run(v, top, layer, mark, _b, ApplyConv);
             Seen(v, real);
         }
@@ -79,7 +80,11 @@ namespace Armoury
             c.PutSpr(dlg, null);
             c.Put(dlg, F624.Alpha, 1f);
             c.Put(dlg, F624.MR, 24f);
-            NineBg(_conv, dlg, "cv_dlg", "conv_panel", 32f, 0f, 0f, 0f, 0f, 0);
+            // 299r4 (R3-29, REGRESJA r3): tlo NIE moze byc StretchToParent - rodzic ma HeightSizePolicy=CoverChildren, a Gauntlet mierzy dziecko
+            // StretchToParent pelna dostepna wysokoscia (DefaultLayout.MeasureChildren) - panel rosl na cala wysokosc ekranu i zaslanial rozmowce.
+            // Teraz wysokosc Fixed z tresci gry (FitBg co klatke w ConvFrame), szerokosc zostaje z rodzica (Fixed 720 j.).
+            _cvDlg = dlg;
+            _cvDlgBg = FitPanel(NineBg(_conv, dlg, "cv_dlg", "conv_panel", 32f, 0f, 0f, 0f, 0f, 0));
             for (int i = 0; i < dlg.ChildCount; i++)
             {
                 var rt = dlg.GetChild(i) as RichTextWidget;
@@ -127,7 +132,7 @@ namespace Armoury
             var ans = c.FindById(root, "AnswerList");
             if (ansC != null && ans != null)
             {
-                var bg = NineBg(_conv, ansC, "cv_ans", "conv_panel", 32f, -CvPad, -CvPad, 0f, -CvPad, 0);
+                var bg = FitPanel(NineBg(_conv, ansC, "cv_ans", "conv_panel", 32f, -CvPad, -CvPad, 0f, -CvPad, 0));
                 if (bg != null)
                 {
                     if (bg.WidthSizePolicy != SizePolicy.Fixed) bg.WidthSizePolicy = SizePolicy.Fixed;
@@ -135,6 +140,7 @@ namespace Armoury
                     if (bg.HorizontalAlignment != HorizontalAlignment.Left) bg.HorizontalAlignment = HorizontalAlignment.Left;
                 }
                 _cvAnswers = ans;
+                _cvAnsC = ansC;
                 _cvAnsBg = bg;
                 c.Rows("cv_rows", ans, _cvRowStyle);
             }
@@ -250,6 +256,42 @@ namespace Armoury
             _cvStyled[iw] = b;
         }
 
+        /// <summary>299r4 (R3-29): tlo panelu rozmowy - wysokosc Fixed (ustawiana co klatke przez FitBg), wyrownanie do gory, skora (srodek 9 wycinkow,
+        /// dziecko 0 Slices9) alfa 0,85, rama 1,0. Szerokosc bez zmian (StretchToParent albo Fixed ustawiane przez wolajacego).</summary>
+        private static Widget FitPanel(Widget bg)
+        {
+            if (bg == null) return null;
+            if (bg.HeightSizePolicy != SizePolicy.Fixed) { bg.HeightSizePolicy = SizePolicy.Fixed; bg.SuggestedHeight = 0f; }
+            if (bg.VerticalAlignment != VerticalAlignment.Top) bg.VerticalAlignment = VerticalAlignment.Top;
+            var mid = bg.ChildCount > 0 ? bg.GetChild(0) : null;
+            if (mid != null && mid.AlphaFactor != CvLeatherAlpha) mid.AlphaFactor = CvLeatherAlpha;
+            return bg;
+        }
+
+        /// <summary>299r4 (R3-29): wysokosc naszego tla = wysokosc tresci rodzica (dzieci gry: Size po ukladzie + marginesy, bez naszych widzetow) + gora/dol;
+        /// marginesy -gora/-dol, wiec wklad tla w CoverChildren rodzica = dokladnie tresc (bez sprzezenia - panel nie rosnie sam z siebie).
+        /// minH - MinHeight rodzica (j.), panel nie krotszy niz rodzic gry.</summary>
+        private static void FitBg(Widget bg, Widget parent, float padT, float padB, float minH)
+        {
+            float sc = parent.Context != null ? parent.Context.CustomScale : 1f;
+            if (sc <= 0.01f) sc = 1f;
+            float h = 0f;
+            for (int i = 0; i < parent.ChildCount; i++)
+            {
+                var ch = parent.GetChild(i);
+                if (ch == null || !ch.IsVisible || Scr624Ctx.IsOurs(ch)) continue;
+                float y = Geom624.SizeY(ch) + ch.ScaledMarginTop + ch.ScaledMarginBottom;   // Size po ukladzie (px) - MeasuredSize to System.Numerics, bez referencji
+                if (y > h) h = y;
+            }
+            h = Math.Max(h / sc, minH);
+            float want = (float)Math.Round(h + padT + padB);
+            if (Math.Abs(bg.SuggestedHeight - want) > 0.5f) bg.SuggestedHeight = want;
+            if (bg.MarginTop != -padT) bg.MarginTop = -padT;
+            if (bg.MarginBottom != -padB) bg.MarginBottom = -padB;
+            var mid = bg.ChildCount > 0 ? bg.GetChild(0) : null;
+            if (mid != null && mid.AlphaFactor != CvLeatherAlpha) mid.AlphaFactor = CvLeatherAlpha;
+        }
+
         /// <summary>Co klatke: tabliczka imienia (rodzenstwo listy - rozmiar z tresci), nowe wiersze odpowiedzi, wiersz z pedzlem podmienionym przez gre,
         /// panel odpowiedzi tylko przy odpowiedziach.</summary>
         private static void ConvFrame()
@@ -271,6 +313,9 @@ namespace Armoury
                 }
                 var bg = _cvAnsBg;
                 if (bg != null && bg.IsVisible != (vis > 0)) bg.IsVisible = vis > 0;
+                // 299r4 (R3-29): wysokosc paneli z tresci gry (bez naszych tel) - panel tylko tak wysoki jak kwestia/odpowiedzi
+                if (bg != null && _cvAnsC != null && c.Alive(_cvAnsC)) FitBg(bg, _cvAnsC, CvPad, CvPad, 0f);
+                if (_cvDlgBg != null && _cvDlg != null && c.Alive(_cvDlg)) FitBg(_cvDlgBg, _cvDlg, 0f, 0f, _cvDlg.MinHeight);
             }
             catch (Exception e) { c.Stumble("ConvFrame", e); }
         }

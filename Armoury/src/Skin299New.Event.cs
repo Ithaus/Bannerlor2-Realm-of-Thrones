@@ -20,6 +20,10 @@ namespace Armoury
     /// obrazek "event-bg" korzenia Standard.Window zgaszony (wystawal 18 j. nad arkuszem po bokach kartusza tytulu).
     /// Tresc, przyciski (wyglad z warstwy globalnej), lektor i klikniecia bez zmian.
     /// 299r3 (kryt-r2 R2-23): w grze dziala prefab ROT-Content (Standard.ROTPanel, pedzel ROTPanelBrush) - ApplyEventRot ponizej; droga ROT-Core zostaje.
+    /// 299r4 (kryt-r3 R3-33): kartusz tytulu ze smokami ROT (ROTDragonHeader - czarny kamien, inny material) zdjety - tytul na kartuszu B
+    /// (cartouche grafiki ekranow B: mosiadz z woskowymi pieczeciami, 68 j., szerokosc z dlugosci tytulu) z ciemnym grawerem 30 j.; rama zewnetrzna B
+    /// (ev_iron: czarne zelazo 12 j. z mosiezna listwa i kutymi rogami) na scianie skory; pole tekstu = zmierzona wysokosc tekstu (bylo min. 140 j.
+    /// i tekst na srodku pola - ok. 140 j. pustki nad Continue), Continue 32 j. pod tekstem.
     /// </summary>
     internal static partial class Skin299New
     {
@@ -198,6 +202,44 @@ namespace Armoury
         private const int EvRotFont = 20;             // recenzja 299r3: krytyka 17-18 px - pismo 20 j. (wersaliki ok. 14 px, linia ok. 18 px w 1080p)
         private const float EvImgMinH = 360f;         // obraz wydarzenia najmniej 360 j. wysokosci przy dlugim tekscie
 
+        private const string EvDragonSprite = "ROTDragonHeader";
+        private const float EvTitleH = 68f;             // kartusz B (cartouche 3 wycinki, 68 j.)
+        private const int EvTitleFont = 30;
+
+        /// <summary>299r4 (R3-33): naglowek tytulu Standard.ROTPanel (Widget ROTDragonHeader 910 x 130 j., MarginTop -25, napis 35 j. z
+        /// PositionYOffset 10): obrazek smokow zdjety, pod napisem kartusz B 68 j. wysrodkowany na napisie (srodek 75 j. od gory naglowka = 50 j.
+        /// od gory panelu, kartusz na gornej ramie sciany), szerokosc z dlugosci tytulu (360-860 j.); napis ciemny grawer 30 j. bez poswiaty.</summary>
+        private static void EvTitle(Scr624Ctx c, Widget panel)
+        {
+            Widget hdr = null;
+            for (int i = 0; i < panel.ChildCount && hdr == null; i++)
+            {
+                var ch = panel.GetChild(i);
+                if (ch == null || ch is BrushWidget || Scr624Ctx.IsOurs(ch)) continue;
+                var os = c.OrigSprite(ch);
+                if (os != null && string.Equals(os.Name, EvDragonSprite, StringComparison.Ordinal)) hdr = ch;
+            }
+            if (hdr == null) { c.Miss("naglowek tytulu (" + EvDragonSprite + ")"); return; }
+            c.PutSpr(hdr, null);
+            TextWidget tw = null;
+            for (int i = 0; i < hdr.ChildCount && tw == null; i++) tw = hdr.GetChild(i) as TextWidget;
+            string tx = tw != null ? (tw.Text ?? "") : "";
+            float hw = c.Orig(hdr, F624.SW), hh = c.Orig(hdr, F624.SH);
+            if (hw <= 0f) hw = 910f;
+            if (hh <= 0f) hh = 130f;
+            float w = Math.Max(360f, Math.Min(hw - 50f, tx.Length * 19f + 170f));   // wersaliki 30 j. ok. 19 j./znak + pieczecie 2 x 72 j. + luz
+            float side = (float)Math.Floor((hw - w) / 2f);
+            float center = hh / 2f + 10f;                                            // napis gry: PositionYOffset 10
+            float top = (float)Math.Round(center - EvTitleH / 2f);
+            var cart = c.InsertBg(hdr, "ev_title_cart", "cartouche", side, top, side, Math.Max(0f, hh - top - EvTitleH), 1f, 0);
+            if (cart == null) c.Miss("kartusz tytulu (cartouche grafiki ekranow B)");
+            if (tw == null) return;
+            var tb = c.Own(tw);
+            if (tb == null) return;
+            Scr624Ctx.Ink(tb, Ink624.Text, EvTitleFont);
+            foreach (var st in tb.Styles) { if (st == null) continue; st.TextGlowColor = Clear; st.TextOutlineAmount = 0f; st.TextShadowOffset = 0f; }
+        }
+
         /// <summary>Okno ROT-Content: pedzel ROTPanelBrush (kamienna plyta) w korzeniu Standard.ROTPanel.</summary>
         private static Widget EventMarkRot(GauntletLayer layer)
         {
@@ -236,6 +278,10 @@ namespace Armoury
             var fb = c.Own(frameBw);
             if (fb != null) Scr624Ctx.HideLayers(fb);
             NineBg(_event, panel, "ev_wall", "conv_panel", 32f, -10f, 20f, -10f, -6f, 0);
+            // 299r4 (R3-33): rama zewnetrzna B (zelazo + mosiadz, kute rogi) na scianie skory - nad sciana, pod trescia
+            var wf = NineBg(_event, panel, "ev_wframe", "ev_iron", 32f, -10f, 20f, -10f, -6f, 1);
+            if (wf != null && panel.GetChildIndex(wf) != 1) wf.SetSiblingIndex(1);
+            EvTitle(c, panel);
             if (c.InsertBg(frameBw, "n299_ev_sheet", "sheet", 18f, 18f, 18f, 12f, 1f, 0) == null) c.Miss("arkusz 'sheet' grafiki ekranow B");
 
             // blok obrazu: zewnetrzny i wewnetrzny frame_9 (CoverChildren), obraz (BrushWidget 1024 x 576, marginesy 18) i ramka nakladana 1060 x 612
@@ -297,7 +343,8 @@ namespace Armoury
             if (lower != null) { EvTextTop(c, lower); loH = MeasureH(c, lower); }
             float gap = upH > 0f && loH > 0f ? EvTextGap : 0f;
             float group = upH + gap + loH;
-            float textH = Math.Max(140f, group + 16f);
+            // 299r4 (R3-33): wysokosc pola z tresci (przed pierwszym ukladem tekst niezmierzony - 140 j., kolejny przeglad po 0,5 s poprawia)
+            float textH = group > 0f ? Math.Max(48f, group + 4f) : 140f;
 
             // recenzja 299r3 (pkt 1): najpierw tekst, potem obraz - gdy calosc nie miesci sie w ekranie, obraz zmniejszany proporcjonalnie do wolnego
             // miejsca (najmniej EvImgMinH j. wysokosci); dopiero gdy i to za malo, pole tekstu skraca sie (tekst nadal nie wchodzi na Continue - przyciski

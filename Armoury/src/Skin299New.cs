@@ -129,7 +129,7 @@ namespace Armoury
                                          || Fresh(_conv, top, ConvLayer) || BarterFresh(top));
                 if (_log.C.HasTree && !_log.C.Dead) _log.C.Frame();   // 299r2: arkusz dziennika (rodzenstwo panelu) za panelem co klatke - zwin/rozwin bez opoznienia
                 // 299r3: rozmowa (tabliczka imienia, wiersze odpowiedzi - gra ustawia pedzel wiersza w pierwszej klatce) i listwa najechania menu co klatke
-                if (_lastOn) { ConvFrame(); MenuFrame(); }
+                if (_lastOn) { ConvFrame(); MenuFrame(); BarterFrame(); }   // 299r4: BarterFrame - pigulka postepu, "Brak" pustych kolumn
                 if (_acc < 0.5f && !fresh) return;
                 _acc = 0f;
                 bool on = Key();
