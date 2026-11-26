@@ -21,11 +21,11 @@
 				            VerticalAlignment="Center" HorizontalAlignment="Center" Command.HoverBegin="ExecuteBeginHint"
 				            Command.HoverEnd="ExecuteEndHint" />
 
-				<ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" SuggestedWidth="340" HorizontalAlignment="Center"
+				<ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" SuggestedWidth="380" HorizontalAlignment="Center"
 				           StackLayout.LayoutMethod="HorizontalLeftToRight" MaxHeight="645">
 					<Children>
 
-						<TextWidget SuggestedWidth="140" HorizontalAlignment="Left" WidthSizePolicy="Fixed" Text="@Name"
+						<TextWidget SuggestedWidth="180" HorizontalAlignment="Left" WidthSizePolicy="Fixed" Text="@Name"
 						            MarginTop="4" Brush="Arm624Bk.Encyclopedia.SubPage.Info.Text" Brush.TextHorizontalAlignment="Left" />
 
 						<TextWidget SuggestedWidth="90" HorizontalAlignment="Left" WidthSizePolicy="Fixed" Text="@Acceptance"

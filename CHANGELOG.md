@@ -55184,3 +55184,17 @@ Ekran rekrutacji ma byc pelny.
 - **Prefaby kopii Arm624Bk** maja reczne poprawki (komentarz 299r3 w naglowku) - przy regeneracji `tools/bk624/gen_bk_parch.py` przeniesc je do generatora.
 **Ryzyko / co sprawdzic:** zdjecia dipl-*, bk-krolestwo-*, bk-populacja, bk-tytuly, bk-kultury, bk-projekt-wsi, bk-start-kampanii, malzenstwo; Done ekranu krolestwa (40 j. wyzej, jasna tabliczka) NIE w tej paczce - to ScreenSkin624.Kingdom (KdDoneRoom).
 **Status:** NIE WGRANE (galaz w-toku/b299r3-bk-dipl)
+
+### 299r3-bk-dipl - poprawki po recenzji (b6154fc5)
+**Mod:** Armoury | **Pliki:** `src/Skin299New.Bk.cs`, `GUI/Prefabs/Arm624BkCultureElement.xml`, `Arm624BkOverviewPanel.xml`
+- **Naglowki dworu (R2-28)**: rozmiar pisma Clan.Leader.Text brany z pedzla GRY (KdGame - lancuch ClonedFrom w dol), nie z biezacego - COURT PHYSICIAN/SMITH/MUSICIAN nie przechodza po 0,5 s na pismo opisow.
+- **Nieaktywne Create/Request (R2-27)**: zamiast Widget.ColorFactor (napis go pomija) - Brush.GlobalColorFactor 1,45 i GlobalAlphaFactor 1,35 w klonie napisu, tylko gdy przycisk nieaktywny (aktywny - wartosci gry). Tych pol nie zmienia zadna skorka, wiec PzInk/PlatePass krolestwa ich nie nadpisuja.
+- **Pedzle w ekranie krolestwa (ryzyko scalania)**: gdy skorka krolestwa dziala (ScreenSkin624 Kingdom HasTree), nie klonujemy napisow sami - czekamy na jej klon (bez klonu klonu i bez naszego pisma po naszym Drop).
+- **Kartusz "Factions" (R2-32)**: tytul gry (lezy pod arkuszem) schowany; nasz kartusz `cartouche` 360x64 z napisem #3A2A18 jako ostatnie dziecko Frame1.Border (nad trescia, 18 j. pod listwa), tresc ramy nizej o kartusz, okno 600 j. + kartusz, X gry na nowym narozu (PY = -polowa wysokosci).
+- **Miganie 0,5 s**: BkLayer (wolany przez Fresh co klatke) zglasza zmiane, gdy BannerKingsPanel zmieni widocznosc albo przeglad prosi o ponowienie (DiplActionBand / srodkowanie listy bez ukladu) - przeglad w nastepnej klatce, najwyzej 12 ponowien na znacznik.
+- **Maska drzew (R2-30)**: zamiast 8 plaskich pasow - obrazek z gradientem alfy (smoothstep 0 -> 0,92, PNG 4x64 / 64x4 tworzony w pamieci), pas 32 j. dol i prawo, prawy konczy sie nad dolnym (bez podwojnej alfy w rogu).
+- **War Exhaustion**: jedna tabliczka tylko na procencie; podpis bez tabliczki, jasny jak w grze (stoi na barwnym herbie).
+- **Wiersz kultury**: nazwa 180 j. (byla 140), komorka i naglowek 380 j. - dluzsze nazwy w 1 linii.
+**Sprostowanie ryzyka:** wylaczenie w MCM zdejmuje skorke od razu (AppTick -> DropAll), nie po zamknieciu okna. Pedzle napisow w ekranie krolestwa nalezace do klonu skorki krolestwa (pismo opisow, Global*) wracaja dopiero z jej zamknieciem/zdjeciem.
+**Niezrobione:** interlinia 1,2 (Gauntlet nie ma odstepu wierszy w pedzlu - zostaje pismo tekstowe 18 j.), wysrodkowanie wezlow drzewa tytulow (R2-30), Done krolestwa (zespol krolestwa).
+**Status:** NIE WGRANE (galaz w-toku/b299r3-bk-dipl)

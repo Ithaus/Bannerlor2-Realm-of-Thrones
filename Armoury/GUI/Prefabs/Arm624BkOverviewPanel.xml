@@ -202,7 +202,7 @@
 													<Children>
 
 														<GridWidget DataSource="{CultureList}" WidthSizePolicy="CoverChildren" HorizontalAlignment="Center"
-																	HeightSizePolicy="CoverChildren" DefaultCellWidth="340" DefaultCellHeight="30" MarginRight="80"
+																	HeightSizePolicy="CoverChildren" DefaultCellWidth="380" DefaultCellHeight="30" MarginRight="80"
 																	ColumnCount="1" MarginTop="8">
 															<ItemTemplate>
 																<Arm624BkCultureElement />
@@ -211,11 +211,11 @@
 														<!-- 299r3: naglowek nad wierszami. Column header for the culture rows below. Mirrors CultureElement
 														     (100/80/80, MarginLeft 10). Same VerticalBottomToTop trick:
 														     header XML-first => visually directly under the rows. -->
-														<ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="340"
+														<ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="380"
 															  HorizontalAlignment="Center" MarginRight="80"
 															  StackLayout.LayoutMethod="HorizontalLeftToRight" MarginBottom="0" MarginTop="8">
 															<Children>
-																<TextWidget SuggestedWidth="140" HorizontalAlignment="Left" WidthSizePolicy="Fixed" Brush.TextHorizontalAlignment="Left"
+																<TextWidget SuggestedWidth="180" HorizontalAlignment="Left" WidthSizePolicy="Fixed" Brush.TextHorizontalAlignment="Left"
 																            Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.FontSize="16" Text="Culture" />
 																<TextWidget SuggestedWidth="90" HorizontalAlignment="Left" WidthSizePolicy="Fixed" MarginLeft="10" Brush.TextHorizontalAlignment="Right"
 																            Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.FontSize="16" Text="Acceptance" />
