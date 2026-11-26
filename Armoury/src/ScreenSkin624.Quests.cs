@@ -117,11 +117,17 @@ namespace Armoury
                     if (t == null || Scr624Ctx.IsOurs(t)) continue;
                     _qTitleText = t;
                     var b = c.Own(t);
-                    if (b != null && _qStyled.Add(b)) Scr624Ctx.Ink(b, Ink624.Text);
+                    // 299r3 (R2-40): tytul jak SKILLS - jasne pismo #ead6a2 32 j. na ciemnej tabliczce B (krolestwo/dark_plate), bez obrysu
+                    if (b != null && QB(c)) { Scr624Ctx.Ink(b, QLight, 32); NoHalo624(b); PzStrip(b); }
+                    else if (b != null && _qStyled.Add(b)) Scr624Ctx.Ink(b, Ink624.Text);
                     break;
                 }
                 if (c.IntroDone) c.Put(title, F624.MT, c.Orig(title, F624.MT) + 40f);
-                if (_qTitleText != null && pin) c.InsertBg(mark, "q_title", "band_title", 0f, 0f, 0f, 0f, 1f, 3);
+                if (_qTitleText != null && pin)
+                {
+                    if (QB(c)) { c.RemoveBg("q_title"); c.InsertBg(mark, "q_title_b", "krolestwo/dark_plate", 0f, 0f, 0f, 0f, 1f, 3); }
+                    else c.InsertBg(mark, "q_title", "band_title", 0f, 0f, 0f, 0f, 1f, 3);
+                }
             }
             else c.Miss("tytul zadan (sprite tabbar_standart)");
 
@@ -133,6 +139,7 @@ namespace Armoury
                 if (c.IntroDone) c.Put(left, F624.MT, Math.Max(c.Orig(left, F624.MT), QTop - mainMT));
                 StyleLeftCard(c, left);
                 c.InkPass(left, _qNoDropdown);
+                if (QB(c)) { QLeftEdge(c, left); QDropB(c, left); }
                 NoHaloOurs624(c, left);   // 624z: naglowki grup (Active/Old Quests) bez czarnej poswiaty gry na pergaminie
             }
             else c.Miss("lewa karta zadan (LeftListParent)");
@@ -207,7 +214,9 @@ namespace Armoury
                 // 624z: okienko ma WLASNA tabliczke pergaminu (sheet_plain pod trescia: dni x 55..190, zleceniodawca x 200..338, y 25..170) -
                 // prawa karta bywa schowana (zadnego zadania / stare zadanie bez etapow), a wtedy atrament "Quest Given By" lezal na ciemnym lnie;
                 // pismo 14 pt gry -> 18 (na pergaminie atramentem nieczytelne), bez czarnej poswiaty
-                c.InsertBg(info, "q_info", "sheet_plain", 40f, 14f, 10f, 24f);
+                // 299r3 (R2-40): w stylu B mosiezna ramka z pergaminem (krolestwo/brass_frame) zamiast szarej ramy arkusza
+                if (QB(c)) { c.RemoveBg("q_info"); c.InsertBg(info, "q_info_b", "krolestwo/brass_frame", 40f, 14f, 10f, 24f); }
+                else c.InsertBg(info, "q_info", "sheet_plain", 40f, 14f, 10f, 24f);
                 c.InkPass(info);
                 InfoText624(c, info);
                 _qLastDays = int.MinValue;
@@ -308,6 +317,8 @@ namespace Armoury
                 else if (bn == "Quest.Sorting.Dropdown.Center.Small")
                 {
                     var b = c.Own(bw);
+                    var dn = KdS(c, "drop_b");
+                    if (b != null && dn != null) { KdPlate(b, dn, KdS(c, "drop_b_h"), KdS(c, "drop_b_h"), KdS(c, "drop_b_h"), dn, null); continue; }   // 299r3 (R2-40): lista rozwijana B
                     if (b != null && _qStyled.Add(b))
                     {
                         Scr624Ctx.LayerSprite(b, "Default", A.Get("btn_parch_normal"), true);
@@ -378,6 +389,9 @@ namespace Armoury
                 var s = c.OrigSprite(w);
                 string n = s != null ? s.Name : null;
                 if (n == null) continue;
+                // 299r3 (R2-40): znaczniki stanu (wykonane / porazka) w tuszu - zielen i rubryka atramentu zamiast jaskrawych ikon gry
+                if (QB(c) && (w.Id == "QuestDoneCheckmark" || n.EndsWith("icon_quest_done_checkmark", StringComparison.Ordinal))) { c.PutCol(w, Ink624.Green); continue; }
+                if (QB(c) && (w.Id == "QuestFailedMark" || n.EndsWith("icon_quest_failed_mark", StringComparison.Ordinal))) { c.PutCol(w, Ink624.Rubric); continue; }
                 string icon = null;
                 if (n.EndsWith("icon_issue_active_square", StringComparison.Ordinal)) icon = naval ? "icon_ship" : "icon_scroll";
                 else if (n.EndsWith("icon_issue_available_square", StringComparison.Ordinal)) icon = naval ? "icon_ship" : "icon_book";
@@ -413,6 +427,23 @@ namespace Armoury
                 if (bw != null)
                 {
                     string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+                    if (QB(c) && bn == "StageTask.ProgressStone")
+                    {
+                        // 299r3 (R2-40): kamien postepu - osiagniety wosk/ochra w zelaznej oprawie, brak - ciemna wneka (bez alfy 0,2 gry)
+                        var b = c.Own(bw);
+                        var sf = KdS(c, "stone_full");
+                        if (b != null && sf != null) KdPlate(b, sf, sf, sf, sf, KdS(c, "stone_empty"), null);
+                        continue;
+                    }
+                    if (QB(c) && Scr624Ctx.IsType(w.GetType(), "QuestProgressVisualWidget"))
+                    {
+                        // rama paska: obrazek quest_progress_frame_9 (warstwa pedzla) schowany, nasza rama zelazna pod kamieniami
+                        var b = c.Own(bw);
+                        if (b != null) Scr624Ctx.HideLayers(b);
+                        string pk;
+                        if (!_qKeys.TryGetValue(w, out pk)) { pk = "q_prog" + (++_qKeyN); _qKeys[w] = pk; }
+                        c.InsertBg(w, pk, "krolestwo/prog_frame", -4f, -4f, -4f, -4f, 1f, 0);
+                    }
                     if (bn == "QuestStageTextBrush")
                     {
                         var b = c.Own(bw);
@@ -426,6 +457,15 @@ namespace Armoury
                     continue;
                 }
                 var s = c.OrigSprite(w);
+                if (QB(c) && Scr624Ctx.IsType(w.GetType(), "QuestProgressVisualWidget"))
+                {
+                    // 299r3 (R2-40): rama paska postepu jako sprite widzetu (gdy widzet nie jest BrushWidget) - nasza rama zelazna
+                    c.PutSpr(w, null);
+                    string pk;
+                    if (!_qKeys.TryGetValue(w, out pk)) { pk = "q_prog" + (++_qKeyN); _qKeys[w] = pk; }
+                    c.InsertBg(w, pk, "krolestwo/prog_frame", -4f, -4f, -4f, -4f, 1f, 0);
+                    continue;
+                }
                 if (s != null && s.Name != null && s.Name.EndsWith("slider_fill", StringComparison.Ordinal))
                 {
                     var f = A.Get("fill_ochre");
@@ -485,8 +525,9 @@ namespace Armoury
             Pin(c, c.OurBg("q_left"), _qLeft, QPad, QPad, QPad, QPad, bottom, k);
             Pin(c, c.OurBg("q_right"), _qRight, 24f, QPad + QRightTitle, 10f, QPad, bottom, k);
             Pin(c, c.OurBg("q_title"), _qTitleText, 70f, 8f, 70f, 8f, 0f, k);
+            Pin(c, c.OurBg("q_title_b"), _qTitleText, QTitlePad, 6f, QTitlePad, 6f, 0f, k);   // 299r3: ok. 16 j. pola od napisu do ozdobnego konca
             // 624z: tabliczka okienka dni/zleceniodawcy tylko, gdy cos w nim widac (dni albo zleceniodawca)
-            var qi = c.OurBg("q_info");
+            var qi = c.OurBg("q_info") ?? c.OurBg("q_info_b");
             if (qi != null && _qInfo != null)
             {
                 bool any = false;
@@ -527,6 +568,40 @@ namespace Armoury
                 case F624.SW: if (Math.Abs(w.SuggestedWidth - v) > 0.25f) w.SuggestedWidth = v; break;
                 case F624.SH: if (Math.Abs(w.SuggestedHeight - v) > 0.25f) w.SuggestedHeight = v; break;
             }
+        }
+
+        // ------------------------------------------------------------ 299r3 (kryt-r2 R2-40): zadania w stylu B
+
+        private static readonly Color QLight = Color.ConvertStringToColor("#EAD6A2FF");
+        private const float QTitlePad = 30f;   // tabliczka tytulu: konce 22 j. + 8 j. = ok. 16 j. pola od napisu do ozdobnego konca
+
+        /// <summary>Grafika B paczki krolestwa/encyklopedii/zadan dostepna (styl 6, podfolder krolestwo/).</summary>
+        private static bool QB(Scr624Ctx c) { return KdS(c, "drop_b") != null; }
+
+        /// <summary>R2-40: lewa karta przycieta przy x=0 - jej tlo (QPad 14 j. poza panel) zaczyna sie 16 j. od lewej krawedzi ekranu (pomiar po animacji
+        /// wejscia, margines = obecny + roznica).</summary>
+        private static void QLeftEdge(Scr624Ctx c, Widget left)
+        {
+            if (!c.IntroDone || !Geom624.Ok) return;
+            float x = Geom624.PosX(left) * Inv(c) - (c.Mark != null ? Geom624.PosX(c.Mark) * Inv(c) : 0f);
+            float want = 16f + QPad;
+            if (x < want - 1f) c.Put(left, F624.ML, (float)Math.Round(left.MarginLeft + want - x));
+        }
+
+        /// <summary>R2-40: wybrana pozycja listy rozwijanej sortowania jasnym pismem na skorze B (InkPass dal atrament - ciemne na ciemnym).</summary>
+        private static void QDropB(Scr624Ctx c, Widget left)
+        {
+            var btn = c.FindById(left, "DropdownButton");
+            var sel = btn != null ? c.FindById(btn, "SelectedTextWidget") as BrushWidget : null;
+            var b = sel != null ? c.Own(sel) : null;
+            if (b == null) return;
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                if (st.FontColor != QLight) st.FontColor = QLight;
+                if (st.TextAlphaFactor < 1f) st.TextAlphaFactor = 1f;
+            }
+            PzStrip(b);
         }
 
         // ------------------------------------------------------------ pomocniki ekranu
