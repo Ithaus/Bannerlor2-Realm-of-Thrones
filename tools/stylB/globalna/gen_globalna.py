@@ -115,7 +115,9 @@ def region_of(e, gw, gh, gnine):
         nine = e.get('nine')
         if nine == 'auto':
             k = int(round(min(gh * 0.40, gw / 4.0)))
-            nine = [k, k, 0, 0]
+            bx = e.get('box') or (0, 0, 0, 0)
+            # konce 9-slice obejmuja margines przezroczysty z box + scieta krawedz plyty (inaczej rozciagany margines)
+            nine = [min(gw // 2 - 1, k + bx[0]), min(gw // 2 - 1, k + bx[2]), 0, 0]
         elif nine == 'seal':
             k = int(round(min(gh * 0.40, gw / 4.0)))
             nine = [int(round(min(gh * 0.98, gw / 3.0))), k, 0, 0]
@@ -124,9 +126,23 @@ def region_of(e, gw, gh, gnine):
     return max(1, int(round(gw * sc))), max(1, int(round(gh * sc))), []
 
 
-def render(e, rw, rh):
+def render(e, rw, rh, gw=None, gh=None):
     fn, kw = e['draw']
-    img = fn(rw, rh, **kw)
+    box = e.get('box')
+    if box:
+        # 299r1: tresc tylko w czesci widocznej oryginalu (l, t, r, b w px gry) - reszta przezroczysta jak w grze (oryginaly maja
+        # przezroczyste marginesy: panel edytora z lewej, rama suwaka u gory/dolu, naglowek popupu, przyciski DialogClose).
+        # Skala: region / rozmiar gry (tryb full ze scale; w nine/hnine region = px gry).
+        sx = rw / float(gw or rw) if e['mode'] == 'full' else 1.0
+        sy = rh / float(gh or rh) if e['mode'] == 'full' else 1.0
+        l, t, r, b = [int(round(v * k)) for v, k in zip(box, (sx, sy, sx, sy))]
+        iw, ih = max(2, rw - l - r), max(2, rh - t - b)
+        inner = fn(iw, ih, **kw)
+        img = np.zeros((rh, rw, 4), np.float32)
+        hh, ww = min(ih, inner.shape[0]), min(iw, inner.shape[1])
+        img[t:t + hh, l:l + ww] = inner[:hh, :ww]
+    else:
+        img = fn(rw, rh, **kw)
     if img.shape[0] != rh or img.shape[1] != rw:
         # rysowanie w 2x moze zgubic piksel przy nieparzystych - dopelnienie krawedzia
         out = np.zeros((rh, rw, 4), np.float32)
@@ -137,6 +153,13 @@ def render(e, rw, rh):
         if hh < rh:
             out[hh:, :] = out[hh - 1:hh, :]
         img = out
+    tint = e.get('tint')
+    if tint:
+        # 299r1 (G6): pedzel mnozy sprite kolorem (MCM.Setting.Item: Selected #FFC349 x1.3, Default #FFEBC1) - kolor wstepnie
+        # podzielony przez barwe pedzla, zeby po mnozeniu wyszla skora B, a nie pomaranczowy zelek
+        c = np.array([int(tint[0][i:i + 2], 16) / 255.0 for i in (1, 3, 5)], np.float32) * float(tint[1])
+        img = img.copy()
+        img[..., :3] = np.clip(img[..., :3] / np.maximum(c, 0.05)[None, None], 0, 1)
     return img
 
 
@@ -254,7 +277,7 @@ def main():
             shared.append(dict(e=e, gw=gw, gh=gh, gnine=gnine, cat=cat))
             continue
         rw, rh, nine = region_of(e, gw, gh, gnine)
-        img = render(e, rw, rh)
+        img = render(e, rw, rh, gw, gh)
         items.append(dict(e=e, gw=gw, gh=gh, gnine=gnine, cat=cat, rw=rw, rh=rh, nine=nine, img=img))
     packed = [it for it in items if not it['e'].get('solo')]
     solos = [it for it in items if it['e'].get('solo')]

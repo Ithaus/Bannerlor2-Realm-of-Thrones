@@ -14,7 +14,7 @@ namespace Armoury
 {
     /// <summary>
     /// 299-globalna: grafika warstwy globalnej stylu B z Modules\Armoury\Images\Global299 (generator tools/stylB/globalna/gen_globalna.py):
-    /// atlas_1.png .. atlas_N.png (RGBA, max 2048x2048; nakladki OverlaySprite - stone_texture_* - kazda we WLASNYM pliku, w ktorym jest jedynym
+    /// atlas_1.png .. atlas_N.png (RGBA; wspolne arkusze max 2048x2048, 299r1: duze plotna w 2x pod 4K we wlasnych plikach do 4096; nakladki OverlaySprite - stone_texture_* - kazda we WLASNYM pliku, w ktorym jest jedynym
     /// sprite'em, bo BrushRenderer bierze do nakladki cala teksture bez UV czesci) + manifest.json (na sprite gry: arkusz, prostokat, 9-slice do
     /// wpisania, fala, rozmiar gry; przy arkuszu md5 bajtow pliku).
     /// WLASNA SpriteCategory "arm_global299" (InitializePartialLoad + nasze tekstury w SpriteSheets) - NIE wpisywana do SpriteData.SpriteCategories,
