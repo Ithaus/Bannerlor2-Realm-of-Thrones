@@ -55407,3 +55407,13 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **R3-8:** tytuly wygladu/edytora herbu 24 px od gory (tabliczka albo sam napis, gdy tabliczka wjechalaby na ikony), panel wygladu do tresci.
 - **Nie zrobione:** kolumna Name armii max 2 linie, prawy panel armii z naglowkiem, dymek nieaktywnego Done, ranking - nazwa w 1 linii i Done (gra nie ma przycisku), gradient maski list (tylko pelne wiersze).
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+### 299r4-glob-okna - poprawki po recenzji (a7db5c1f)
+- **Rogi:** ikona bez napisu (checkbox, ikony list, reset armii) przesuwana tylko gdy wystaje z prawego gornego rogu ramy okna (najwieksza rama filmu).
+- **Armia (R3-1):** przyciski bez napisu w pasie rzedu (okragly reset) jada z rzedem w gore; brak miejsca - lista nad rzedem krotsza o pelne wiersze, rzad w gore o reszte (dol ramy 24 px nad paskiem).
+- **Zapis/Wczytaj (R3-4):** po podniesieniu belki jej tlo dociagniete do dolu ekranu (bez pasa sceny pod belka).
+- **Wydajnosc i pamiec:** rama do tresci liczona ponownie tylko po zmianie podpisu tresci ram; panele z opisem (RichText) w ekranie pelnym nie skracane; numery widzetow w ConditionalWeakTable, zapisy zamknietych filmow zapominane od razu.
+- **Ekrany 624:** uklad tylko w okienkach z zaciemnieniem (encyklopedia i strony pergaminu bez skoku).
+- **Zwoj (R3-7):** czcionka na 2 linie liczona od razu (jeden krok), dalej za dlugi - wielokropek; MarginTop gry brany bez karty; CentreTop623 >= 0.
+- **Wersaliki:** tylko jeden tytul okna (najwyzszy duzy napis przy gorze ramy).
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.

@@ -128,7 +128,7 @@ namespace Armoury
             {
                 var m = kv.Key;
                 int age = unchecked(now - kv.Value);
-                if (m.ParentWidget == null) { (done ?? (done = new List<Widget>())).Add(m); continue; }   // film juz zamkniety
+                if (m.ParentWidget == null) { (done ?? (done = new List<Widget>())).Add(m); try { ForgetMovie(m); } catch { } continue; }   // film juz zamkniety (299r4: zapisy zapomniane)
                 if (_rulesOn && age >= 100 && !_ruledMovies.Contains(m))
                 {
                     _ruledMovies.Add(m);
