@@ -211,18 +211,26 @@
 														<!-- 299r3: naglowek nad wierszami. Column header for the culture rows below. Mirrors CultureElement
 														     (100/80/80, MarginLeft 10). Same VerticalBottomToTop trick:
 														     header XML-first => visually directly under the rows. -->
-														<ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="380"
-															  HorizontalAlignment="Center" MarginRight="80"
-															  StackLayout.LayoutMethod="HorizontalLeftToRight" MarginBottom="0" MarginTop="8">
+														<!-- 299r4 (R3-40): wiersz naglowka stalej wysokosci (napisy 22 j. + kreska atramentu pod spodem, 8 j. odstepu do 1. wiersza) -
+														     wczesniej napisy bez wysokosci nachodzily na pierwszy wiersz kultur. -->
+														<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="380" SuggestedHeight="30"
+															  HorizontalAlignment="Center" MarginRight="80" MarginBottom="8" MarginTop="8">
 															<Children>
-																<TextWidget SuggestedWidth="180" HorizontalAlignment="Left" WidthSizePolicy="Fixed" Brush.TextHorizontalAlignment="Left"
-																            Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.FontSize="16" Text="Culture" />
-																<TextWidget SuggestedWidth="90" HorizontalAlignment="Left" WidthSizePolicy="Fixed" MarginLeft="10" Brush.TextHorizontalAlignment="Right"
-																            Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.FontSize="16" Text="Acceptance" />
-																<TextWidget SuggestedWidth="90" HorizontalAlignment="Left" WidthSizePolicy="Fixed" MarginLeft="10" Brush.TextHorizontalAlignment="Right"
-																            Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.FontSize="16" Text="Assimilation" />
+																<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="22" VerticalAlignment="Top"
+																	  StackLayout.LayoutMethod="HorizontalLeftToRight">
+																	<Children>
+																		<TextWidget SuggestedWidth="180" HorizontalAlignment="Left" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" Brush.TextHorizontalAlignment="Left"
+																		            Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.FontSize="16" Text="Culture" />
+																		<TextWidget SuggestedWidth="90" HorizontalAlignment="Left" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" MarginLeft="10" Brush.TextHorizontalAlignment="Right"
+																		            Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.FontSize="16" Text="Acceptance" />
+																		<TextWidget SuggestedWidth="90" HorizontalAlignment="Left" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" MarginLeft="10" Brush.TextHorizontalAlignment="Right"
+																		            Brush="Arm624Bk.TownManagement.Project.Name.Text" Brush.FontSize="16" Text="Assimilation" />
+																	</Children>
+																</ListPanel>
+																<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Bottom"
+																	  Sprite="BlankWhiteSquare_9" Color="#4A2E1890" />
 															</Children>
-														</ListPanel>
+														</Widget>
 
 
 														<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed"

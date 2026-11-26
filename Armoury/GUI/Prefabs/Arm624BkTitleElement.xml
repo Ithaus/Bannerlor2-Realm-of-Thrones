@@ -51,8 +51,9 @@
 									</Children>
 								</ButtonWidget>
 
+								<!-- 299r4 (R3-40): podpis tytulu w kolumnie 200 j. (najwyzej 2 linie - "Lord Paramountcy of Dragonstone" mial 4 linie w 100 j.) -->
 								<TextWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren"
-								            SuggestedWidth="100" MinHeight="55" VerticalAlignment="Center"
+								            SuggestedWidth="200" MinHeight="55" VerticalAlignment="Center"
 								            Brush="Arm624Bk.Encyclopedia.SubPage.Element.Name.Text" Brush.FontSize="18" Text="@NameText" />
 
 							</Children>
