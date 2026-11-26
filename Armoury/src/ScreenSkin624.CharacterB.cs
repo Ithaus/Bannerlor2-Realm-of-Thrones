@@ -85,6 +85,19 @@ namespace Armoury
 
         internal Color Col(string name, Color def) { Color c; return _cols.TryGetValue(name, out c) ? c : def; }
 
+        /// <summary>299r1b: rozmiar w jednostkach gry z manifestu (game_w/game_h) bez wczytywania obrazka.</summary>
+        internal bool GameSize(string name, out float w, out float h)
+        {
+            w = h = 0f;
+            Dictionary<string, object> img;
+            if (string.IsNullOrEmpty(name) || !_info.TryGetValue(name, out img) || img == null) return false;
+            object ow, oh;
+            if (!img.TryGetValue("game_w", out ow) || !img.TryGetValue("game_h", out oh)) return false;
+            try { w = Convert.ToSingle(ow, System.Globalization.CultureInfo.InvariantCulture); h = Convert.ToSingle(oh, System.Globalization.CultureInfo.InvariantCulture); }
+            catch { return false; }
+            return w > 0f && h > 0f;
+        }
+
         internal ArmAtlasSprite623 Get(string name)
         {
             if (string.IsNullOrEmpty(name)) return null;
@@ -501,7 +514,7 @@ namespace Armoury
             _chBXpFillBar = _chBXpFillParent = _chBXpContainer = _chBSkFillParent = _chBSkText = _chBAddCont = _chBAddBg = _chBPtsRow = _chBDropBox = null;
             _chBDropList = _chBTitleRow = _chBTitleName = _chBTitleAttr = _chBProps = _chBPtsL = _chBPtsR = _chBNumL = _chBNumR = _chBRoleTitle = null;
             _chBRoleStats = _chBEffectsList = _chBPerksList = null;
-            _chBPerks.Clear(); _chBWalk.Clear(); _chBAttrWrap.Clear(); _chBTraitTitle.Clear(); _chBPerkState.Clear(); _chBTitleAttrs.Clear();
+            _chBPerks.Clear(); _chBWalk.Clear(); _chBAttrWrap.Clear(); _chBTraitTitle.Clear(); _chBPerkState.Clear(); _chBPerkWant.Clear(); _chBTitleAttrs.Clear();
             _chBTitleText = _chBSkillsText = _chBRoleText = _chBFocusText = _chBAttrLbl = _chBFocusLbl = null;
             _chBLvlPlate = null;
             _chBTitleSrcA = _chBTitleSrcB = _chBRoleSrc = _chBTitleRaw0 = _chBTitleRaw1 = null;
@@ -628,7 +641,7 @@ namespace Armoury
             if (_chBPerkState.Count == 0) return;
             _chBPrune.Clear();
             foreach (var kv in _chBPerkState) if (_chBPerksList == null || !ReferenceEquals(kv.Key.ParentWidget, _chBPerksList)) _chBPrune.Add(kv.Key);
-            for (int i = 0; i < _chBPrune.Count; i++) _chBPerkState.Remove(_chBPrune[i]);
+            for (int i = 0; i < _chBPrune.Count; i++) { _chBPerkState.Remove(_chBPrune[i]); _chBPerkWant.Remove(_chBPrune[i]); }
             _chBPrune.Clear();
         }
 
@@ -911,8 +924,11 @@ namespace Armoury
             int rows = 0;
             for (int i = 0; i < _chGrids.Count; i++)
                 if (VisibleChain(_chGrids[i])) { int nn = 0; for (int k = 0; k < _chGrids[i].ChildCount; k++) if (_chGrids[i].GetChild(k) != null && _chGrids[i].GetChild(k).IsVisible) nn++; rows = Math.Max(rows, (nn + 2) / 3); }
-            float gridH = _chInner != null && _chInner.SuggestedHeight > 100f ? _chInner.SuggestedHeight : 820f;
-            float cellH = rows > 0 ? Math.Min(BCellH, (float)Math.Floor((gridH - 6f) / rows)) : BCellH;
+            // 299r1b: wysokosc z POMIARU obszaru siatki (InnerPanel - przyciecie przewijania), dopiero bez pomiaru z ustawionej; 16 j. odstepu
+            // od ramy (recenzja: stale 820 i -6 dawaly 8. rzad na krawedzi ramy)
+            float gridH = _chInner != null && BHasLayout(_chInner) && BSY(_chInner) > 100f ? BSY(_chInner)
+                        : _chInner != null && _chInner.SuggestedHeight > 100f ? _chInner.SuggestedHeight : 820f;
+            float cellH = rows > 0 ? Math.Min(BCellH, (float)Math.Floor((gridH - 16f) / rows)) : BCellH;
             cellH = Math.Max(80f, cellH);
             _bCellH = cellH;
             for (int i = 0; i < _chGrids.Count; i++)
@@ -997,7 +1013,7 @@ namespace Armoury
                     }
                     else if (bn == "CharacterDeveloper.GridSkillLevel.Text")
                     {
-                        c.Put(tw, F624.SW, 60f); c.Put(tw, F624.SH, 34f); c.Put(tw, F624.ML, 65f); c.Put(tw, F624.MR, 0f); c.Put(tw, F624.MB, (float)Math.Round(27f * k));
+                        c.Put(tw, F624.SW, 60f); c.Put(tw, F624.SH, 34f); c.Put(tw, F624.ML, 65f); c.Put(tw, F624.MR, 0f); c.Put(tw, F624.MB, (float)Math.Round(29f * k));
                         var lb = c.Own(tw);
                         Scr624Ctx.Ink(lb, BInkNum, 30);
                         StyleFont(lb, "Disabled", BInkFaded);
@@ -1007,7 +1023,7 @@ namespace Armoury
                 }
                 if (Scr624Ctx.IsType(ch.GetType(), "SkillPointsContainerListPanel"))
                 {
-                    c.Put(ch, F624.MR, 16f); c.Put(ch, F624.MB, (float)Math.Round(18f * k));
+                    c.Put(ch, F624.MR, 16f); c.Put(ch, F624.MB, (float)Math.Max(6f, Math.Round(18f * k) - 7f));   // 299r1b: kropki 7 j. nizej (E30: liczba ich dotykala)
                     Sprite pe = a.Get("pip_e"), pf = a.Get("pip_f");
                     for (int p = 0; p < ch.ChildCount; p++)
                     {
@@ -1357,7 +1373,12 @@ namespace Armoury
             try { if (_pPerkState != null) st = (int)_pPerkState.GetValue(perk, null); if (_pPerkAlt != null) alt = (int)_pPerkAlt.GetValue(perk, null); } catch { return; }
             var parent = perk.FindChild("PerkVisualWidgetParent") as BrushWidget;
             if (parent == null) return;
-            Brush want = null;
+            // 299r1b: szybka sciezka (recenzja: co 3 klatki 5x PutMember + OrigMember na perk) - stan bez zmian i przypisany pedzel juz nasz
+            int last;
+            Brush had;
+            if (_chBPerkState.TryGetValue(perk, out last) && last == st && _chBPerkWant.TryGetValue(perk, out had) && had != null
+                && ReferenceEquals(Scr624Ctx.AssignedBrush(parent), had)) return;
+            Brush want = null, gameSt = null;
             for (int i = 0; i < BPerkProps.Length; i++)
             {
                 var gb = c.OrigMember(perk, BPerkProps[i]) as Brush;
@@ -1368,19 +1389,25 @@ namespace Armoury
                     if (gb != null && c.Ours(gb)) gb = null;
                 }
                 if (gb == null) continue;
+                if (i == st) gameSt = gb;
                 var cl = c.CloneOf(gb);
                 ChBPerkBrush(cl, a, i);
                 c.PutMember(perk, BPerkProps[i], cl);
                 if (i == st) want = cl;
             }
-            if (want != null && !ReferenceEquals(Scr624Ctx.AssignedBrush(parent), want))
+            if (want != null)
             {
-                try { parent.Brush = want; } catch { }
-                _chBPerkSet++;
+                // 299r1b: przypisanie pedzla rodzica obrazka Z ZAPISEM (recenzja: bez zapisu tarcze B zostawaly po wylaczeniu stylu do zmiany
+                // stanu perka). Wartosc gry = pedzel gry dla BIEZACEGO stanu (aktualizowana przy kazdej zmianie stanu - MemberOrig).
+                bool chg = !ReferenceEquals(Scr624Ctx.AssignedBrush(parent), want);
+                try { c.PutMember(parent, "Brush", want, gameSt); } catch { }
+                if (gameSt != null) c.MemberOrig(parent, "Brush", gameSt);
+                if (chg) _chBPerkSet++;
             }
-            // precik pary: tylko gorna tarcza (typ 1), pod obrazkiem tarczy (indeks 0)
-            if (alt == 1 && index >= 0) c.BInsert(perk, "b_rod" + index, a, "perk_rod", 0f, 43f, 0f, 0f, 1f, 0, 8f, 86f, HorizontalAlignment.Center, VerticalAlignment.Top);
-            int last;
+            _chBPerkWant[perk] = want;
+            // precik pary (typ 1 nad typem 2, dolna 86 j. nizej): w tym perku pary, ktory jest PIERWSZY w liscie - rysowany pod obiema tarczami
+            // (recenzja: precik w gornej przykrywal dolna tarcze, gdy dolna byla w liscie wczesniej)
+            if ((alt == 1 || alt == 2) && index >= 0) ChBPerkRod(c, a, perk, alt, index);
             if (!force && _chBPerkState.TryGetValue(perk, out last) && last == st) return;
             _chBPerkState[perk] = st;
             var icon = parent.FindChild("PerkVisualWidget");
@@ -1393,6 +1420,27 @@ namespace Armoury
             }
         }
 
+        /// <summary>299r1b: precik pary w perku, ktory jest w liscie wczesniej (para = drugi typ alternatywy w tej samej kolumnie, PositionXOffset
+        /// rowny w granicy 2 j.). Gorna tarcza: od jej srodka w dol 86 j.; dolna: od srodka gornej (43 j. nad gora dolnej) do wlasnego srodka.</summary>
+        private static void ChBPerkRod(Scr624Ctx c, ChAssetsB a, Widget perk, int alt, int index)
+        {
+            var list = perk.ParentWidget;
+            if (list == null) return;
+            int other = alt == 1 ? 2 : 1, pi = -1;
+            for (int i = 0; i < list.ChildCount; i++)
+            {
+                var w = list.GetChild(i);
+                if (w == null || ReferenceEquals(w, perk) || Scr624Ctx.IsOurs(w) || Math.Abs(w.PositionXOffset - perk.PositionXOffset) > 2f) continue;
+                int wa = 0;
+                try { if (_pPerkAlt != null && _pPerkAlt.DeclaringType.IsInstanceOfType(w)) wa = (int)_pPerkAlt.GetValue(w, null); } catch { wa = 0; }
+                if (wa == other) { pi = i; break; }
+            }
+            if (pi >= 0 && pi < index) return;   // host = partner (wczesniej w liscie) - wstawia go jego wlasne przejscie
+            if (alt == 1) c.BInsert(perk, "b_rod" + index, a, "perk_rod", 0f, 43f, 0f, 0f, 1f, 0, 8f, 86f, HorizontalAlignment.Center, VerticalAlignment.Top);
+            else if (pi > index) c.BInsert(perk, "b_rod" + index, a, "perk_rod", 0f, -43f, 0f, 0f, 1f, 0, 8f, 86f, HorizontalAlignment.Center, VerticalAlignment.Top);
+        }
+
+        private static readonly Dictionary<Widget, Brush> _chBPerkWant = new Dictionary<Widget, Brush>();
         private static readonly string[] BPerkProps = { "NotEarnedPerkBrush", "EarnedNotSelectedPerkBrush", "EarnedActivePerkBrush", "EarnedNotActivePerkBrush", "EarnedPreviousPerkNotSelectedPerkBrush" };
         private static readonly HashSet<Brush> _chBPerkReady = new HashSet<Brush>();
         private static PropertyInfo _pPerkAlt;
@@ -1499,13 +1547,15 @@ namespace Armoury
                 }
             }
             if (_chRightCol != null && geo) c.Put(_chRightCol, F624.MB, (float)Math.Ceiling(_bH - _bSB + 12f));
+            // cechy: krazki 56 j., rzad obok zwornika (srodek y 238); >= 3 cechy - rzad nizej (y 278) na srodku komnaty
+            int n = _chBTraitsList != null ? _chBTraitsList.ChildCount : 0;
             if (_chModel != null)
             {
                 c.Put(_chModel, F624.PX, c.Orig(_chModel, F624.PX) + 2.5f);    // srodek x W-175 (makieta 1745)
-                c.Put(_chModel, F624.PY, c.Orig(_chModel, F624.PY) - 28f);     // 299r1: zdjecie - stopy na y ~930 (na tabliczce); makieta ~900 (na cokole)
+                // 299r1: zdjecie - stopy na y ~930 (na tabliczce); makieta ~900 (na cokole). 299r1b: przy >= 3 cechach (rzad krazkow na y 278,
+                // dol ok. 306) tylko 8 j. w gore - glowa (ok. y 302 przy -28) nie wchodzi na krazki
+                c.Put(_chModel, F624.PY, c.Orig(_chModel, F624.PY) - (n >= 3 ? 8f : 28f));
             }
-            // cechy: krazki 56 j., rzad obok zwornika (srodek y 238); >= 3 cechy - rzad nizej (y 278) na srodku komnaty
-            int n = _chBTraitsList != null ? _chBTraitsList.ChildCount : 0;
             if (_chBTraits != null)
             {
                 c.Put(_chBTraits, F624.MT, n >= 3 ? 191f : 151f);
@@ -1729,7 +1779,8 @@ namespace Armoury
             {
                 var p = _chPopPanels[i];
                 c.PutSpr(p, null);
-                c.BInsert(p, "b_pop" + i, a, "sheet:frame_all", -8f, -8f, -8f, -8f, 1f, 0);
+                var sh = c.BInsert(p, "b_pop" + i, a, "sheet:frame_all:parch_pop_e", -8f, -8f, -8f, -8f, 1f, 0);
+                ChBPopParch(a, p, sh);
                 var overlay = p.ParentWidget ?? p;
                 c.InkPass(overlay, _chInkExcept);
                 ChUnshade(c, overlay);
@@ -1738,6 +1789,29 @@ namespace Armoury
             for (int i = 0; i < _chPeopleGrids.Count && i < 4; i++)
                 if (VisibleChain(_chPeopleGrids[i])) c.Rows("people" + i, _chPeopleGrids[i], _chPersonStyle);
             ChLifeFont(c);
+        }
+
+        private static readonly string[] BPopParch = { "parch_pop_a", "parch_pop_w", "parch_pop_e", "parch_pop_f" };
+
+        /// <summary>299r1b: pergamin okna we wlasnych wymiarach (recenzja: okna Education/Faith rozciagaly pergamin srodka z wpieczona linia
+        /// cienia ramy) - z czterech plikow 4K (atrybut gorny 540x480, atrybut dolny 540x160, Education 760x820, Faith 1060x720 j.) ten
+        /// o najmniejszej roznicy skali do zmierzonego panelu; bez pomiaru zostaje Education. Podmiana obrazka dziecka naszego arkusza.</summary>
+        private static void ChBPopParch(ChAssetsB a, Widget panel, Widget sheet)
+        {
+            if (a == null || panel == null || sheet == null || sheet.ChildCount == 0 || !BHasLayout(panel)) return;
+            float pw = BSX(panel), ph = BSY(panel);
+            string best = null;
+            double bd = double.MaxValue;
+            for (int i = 0; i < BPopParch.Length; i++)
+            {
+                float gw, gh;
+                if (!a.GameSize(BPopParch[i], out gw, out gh) || gw < 1f || gh < 1f) continue;
+                double d = Math.Abs(Math.Log(pw / gw)) + Math.Abs(Math.Log(ph / gh));
+                if (d < bd) { bd = d; best = BPopParch[i]; }
+            }
+            var inner = sheet.GetChild(0);
+            var want = best != null ? a.Get(best) : null;
+            if (inner != null && want != null && !ReferenceEquals(inner.Sprite, want)) inner.Sprite = want;
         }
 
         // ------------------------------------------------------------ lista towarzyszy

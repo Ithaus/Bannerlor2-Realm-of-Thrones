@@ -181,11 +181,15 @@ _BRASS = None
 
 
 def fnoise(h, w, s, seed):
-    """Szum bialy rozmyty do skali s px, odchylenie 1 (jak fnoise makiet 291_core)."""
+    """Szum bialy rozmyty do skali s px, srednia 0, odchylenie 1 (jak fnoise makiet 291_core). 299r1b: srednia odjeta i skala ograniczona do
+    1/3 krotszego boku - na malym obrazku (kafel, wiersz listy) pole bylo prawie stale, a dzielenie przez male odchylenie przesuwalo kolor
+    (kafel o 30% ciemniejszy, hover listy zolty)."""
     n = rng(seed).standard_normal((h, w)).astype(np.float32)
+    s = min(float(s), min(h, w) / 3.0)
     if s > 0.3:
         n = blur(n, s)
-    return n / (n.std() + 1e-6)
+    n = n - float(n.mean())
+    return n / (float(n.std()) + 1e-6)
 
 
 def tex_parch(w, h, seed, mid=PARCH_MID, amp=0.55, ox=0, oy=0):
@@ -206,14 +210,14 @@ def tex_parch(w, h, seed, mid=PARCH_MID, amp=0.55, ox=0, oy=0):
     fib = fib / max(1e-3, float(np.abs(fib).std()) * 2.5)
     grain = blur(r.standard_normal((h, w)).astype(np.float32), 0.6)
     grain = grain / (grain.std() + 1e-6)
-    hue = fnoise(h, w, 140, seed + 8)
+    hue = np.clip(fnoise(h, w, 140, seed + 8), -1.5, 1.5)   # 299r1b: odcien tylko lekko (bez szarozielonych plam w rogach)
     v = 1 + (big + midn) * k + 0.014 * np.clip(fib, -1, 1) * k + 0.006 * np.clip(grain, -2.5, 2.5)
     col = b[None, None] * v[..., None]
-    col = col * np.stack([1 + 0.015 * hue, np.ones_like(hue), 1 - 0.022 * hue], -1)
+    col = col * np.stack([1 + 0.010 * hue, np.ones_like(hue), 1 - 0.014 * hue], -1)
     return np.clip(col, 0, 1)
 
 
-def sheet_age(col, frame, burn=0.22, burn_w=52, seed=7):
+def sheet_age(col, frame, burn=0.22, burn_w=52, seed=7, line=True):
     """299r1: winieta arkusza jak makieta (makiety297.sheet_edge296, skala 2): brzegi do ok. 26% ciemniejsze, dol i prawa mocniej
     (swiatlo z lewej gory), przypalony braz przy krawedzi, ciemna linia cienia ramy; lekki spadek jasnosci ku prawemu dolowi."""
     h, w = col.shape[:2]
@@ -223,13 +227,18 @@ def sheet_age(col, frame, burn=0.22, burn_w=52, seed=7):
     ev = (0.55 * np.exp(-np.clip(dt + n, 0, None) / 60) + 0.55 * np.exp(-np.clip(dl + n, 0, None) / 60) +
           1.00 * np.exp(-np.clip(db + n, 0, None) / 92) + 0.95 * np.exp(-np.clip(dr + n, 0, None) / 92))
     ev = np.clip(ev, 0, 1.3)
-    burnt = hexc('#9a7040')
-    kk = burn * 0.85 * ev
-    col = col * (1 - kk)[..., None] * (1 - 0.16 * ev[..., None]) + col * burnt * (0.16 * ev[..., None])
-    lin = lambda q, L: np.clip(1 - np.clip(q, 0, None) / L, 0, 1)
-    a = np.maximum(np.maximum(0.45 * lin(dt, 12), 0.42 * lin(dl, 12)), np.maximum(0.22 * lin(db, 8), 0.22 * lin(dr, 8)))
-    col = col * (1 - a[..., None]) + hexc('#3a2410') * a[..., None]
-    g = 1.03 - 0.06 * (0.55 * xx / max(w, 1) + 0.45 * yy / max(h, 1))
+    # 299r1b: brzegi i rogi TYLKO ciemniejsze, bez zmiany odcienia (wczesniej domieszka brazu + rozjasnienie lewej gory dawaly plamy:
+    # pomaranczowy lewy gorny rog, szarozielony prawy gorny - uwaga Jeffa o plamach); bez rozjasniania ponad srodek arkusza
+    L = col.mean(2)
+    lim = float(np.median(L)) * (1.05 - 0.07 * np.clip(ev * 2.5, 0, 1))   # jasne plamy szumu przy brzegu nie jasniejsze niz srodek
+    col = col * np.minimum(1.0, lim / np.maximum(L, 1e-4))[..., None]
+    kk = np.clip(burn * 1.1 * ev, 0, 0.36)
+    col = col * (1 - kk)[..., None]
+    if line:
+        lin = lambda q, L: np.clip(1 - np.clip(q, 0, None) / L, 0, 1)
+        a = np.maximum(np.maximum(0.40 * lin(dt, 12), 0.38 * lin(dl, 12)), np.maximum(0.22 * lin(db, 8), 0.22 * lin(dr, 8)))
+        col = col * (1 - 0.62 * a[..., None])
+    g = 1.0 - 0.04 * (0.55 * xx / max(w, 1) + 0.45 * yy / max(h, 1))
     return np.clip(col * g[..., None], 0, 1)
 
 
@@ -383,12 +392,12 @@ def frame(corners, seed):
     return c
 
 
-def parch_sheet(gw, gh, seed):
+def parch_sheet(gw, gh, seed, line=True):
     """299r1: pergamin jednego arkusza w natywnej 4K (gw x gh jednostek -> 2x px) z winieta wpieczona wzgledem brzegow tego arkusza
     (rama zachodzi ok. 9 j. na pergamin) - rozciaganie tylko o roznice wysokosci ekranu (kilka %), bez kafla."""
     W, H = int(gw * 2), int(gh * 2)
     t = tex_parch(W, H, seed, PARCH_MID, 0.55)
-    t = sheet_age(t, 18, 0.22, 52, seed + 5)
+    t = sheet_age(t, 18 if line else 6, 0.22, 52, seed + 5, line)
     c = Canvas(W, H)
     c.paint(t, 1.0)
     return c
@@ -986,7 +995,13 @@ def main():
     # plik co srodek (jedna tekstura w pamieci)
     add_file('parch_left', parch_sheet(592, 882, 101), (592, 882), 'pergamin lewej karty 4K (srodek #c9aa74, winieta brzegow, wlokna i ziarno)')
     add_file('parch_center', parch_sheet(848, 802, 102), (848, 802), 'pergamin srodka 4K (srodek #c9aa74, winieta brzegow, wlokna i ziarno)')
-    meta['parch_fill'] = {'file': 'parch_center.png', 'game_w': 848, 'game_h': 802, 'desc': 'pergamin okien = plik srodka'}
+    # 299r1b: okna nad ekranem we WLASNYCH wymiarach (bez rozciagania): atrybut gry (gorny i dolny panel), Education BK, Faith BK; winieta
+    # miekka bez wpieczonej linii cienia ramy (rama okna ma wlasny cien). Wybor pliku w kodzie wedlug zmierzonego rozmiaru panelu (ChBPopParch).
+    add_file('parch_pop_a', parch_sheet(540, 480, 103, False), (540, 480), 'pergamin okna atrybutu (gorny panel) 4K')
+    add_file('parch_pop_w', parch_sheet(540, 160, 104, False), (540, 160), 'pergamin niskiego panelu okna atrybutu 4K')
+    add_file('parch_pop_e', parch_sheet(760, 820, 105, False), (760, 820), 'pergamin okna Education (BK) 4K')
+    add_file('parch_pop_f', parch_sheet(1060, 720, 106, False), (1060, 720), 'pergamin okna Faith (BK) 4K')
+    meta['parch_fill'] = dict(meta['parch_pop_e'], desc='pergamin okien (domyslny, gdy brak pomiaru) = plik Education')
     add('plate', plate_from_src(), (200, 34), 'mosiezna tabliczka (tytul, SKILLS, PARTY ROLE, liczba poziomu)', {'left': 40, 'right': 40})
     add('plate_dim', plate_from_src(dim=0.72), (200, 34), 'tabliczka ciemniejsza (limit nauki, nieaktywna)', {'left': 40, 'right': 40})
     add('name_plate', plate_from_src(92), (270.5, 46), 'tabliczka imienia 46 j.', {'left': 54, 'right': 54})

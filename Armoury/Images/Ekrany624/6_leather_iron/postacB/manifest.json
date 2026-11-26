@@ -468,16 +468,40 @@
    "game_w": 848
   },
   "parch_fill": {
-   "desc": "pergamin okien = plik srodka",
-   "file": "parch_center.png",
-   "game_h": 802,
-   "game_w": 848
+   "desc": "pergamin okien (domyslny, gdy brak pomiaru) = plik Education",
+   "file": "parch_pop_e.png",
+   "game_h": 820,
+   "game_w": 760
   },
   "parch_left": {
    "desc": "pergamin lewej karty 4K (srodek #c9aa74, winieta brzegow, wlokna i ziarno)",
    "file": "parch_left.png",
    "game_h": 882,
    "game_w": 592
+  },
+  "parch_pop_a": {
+   "desc": "pergamin okna atrybutu (gorny panel) 4K",
+   "file": "parch_pop_a.png",
+   "game_h": 480,
+   "game_w": 540
+  },
+  "parch_pop_e": {
+   "desc": "pergamin okna Education (BK) 4K",
+   "file": "parch_pop_e.png",
+   "game_h": 820,
+   "game_w": 760
+  },
+  "parch_pop_f": {
+   "desc": "pergamin okna Faith (BK) 4K",
+   "file": "parch_pop_f.png",
+   "game_h": 720,
+   "game_w": 1060
+  },
+  "parch_pop_w": {
+   "desc": "pergamin niskiego panelu okna atrybutu 4K",
+   "file": "parch_pop_w.png",
+   "game_h": 160,
+   "game_w": 540
   },
   "perk_bed": {
    "atlas": {
