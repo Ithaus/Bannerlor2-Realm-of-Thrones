@@ -632,7 +632,11 @@ namespace Armoury
             _qSub.Clear();
             if (img == null) return;
             var btn = img.ParentWidget;
-            c.Put(img, F624.SW, 96f); c.Put(img, F624.SH, 72f); c.Put(img, F624.MB, 30f);
+            // recenzja r4: portret 96 x 72 j., gdy przycisk ma miejsce (gra: StretchToParent ok. 145 j.); przycisk nizszy - portret mniejszy (min. 40 j.),
+            // zeby nie wyszedl poza ramke, imie zawsze w pasie 30 j. pod portretem
+            float bh0 = Geom624.Ok ? Geom624.SizeY(btn) * Inv(c) : 0f;
+            float ph = bh0 > 1f ? Math.Max(40f, Math.Min(72f, bh0 - 30f - 20f)) : 72f, pw = (float)Math.Round(ph * 4f / 3f);
+            c.Put(img, F624.SW, pw); c.Put(img, F624.SH, ph); c.Put(img, F624.MB, 30f);
             if (btn.WidthSizePolicy == SizePolicy.Fixed) c.Put(btn, F624.SW, Math.Max(c.Orig(btn, F624.SW), 140f));
             c.InsertBgSibling(img, "q_giver_frame", "krolestwo/brass_frame", 6f);
             string nm = null;
@@ -654,7 +658,7 @@ namespace Armoury
             var box = c.KBox(btn, "q_giver_name");
             if (box == null) return;
             float bh = Geom624.Ok ? Geom624.SizeY(btn) * Inv(c) : 0f, bw = Geom624.Ok ? Geom624.SizeX(btn) * Inv(c) : 0f;
-            bool vis = !string.IsNullOrEmpty(nm) && bh > 60f && img.IsVisible && btn.IsVisible;
+            bool vis = !string.IsNullOrEmpty(nm) && bh >= 40f + 30f && img.IsVisible && btn.IsVisible;
             if (box.IsVisible != vis) box.IsVisible = vis;
             if (!vis) return;
             Scr624Ctx.KPlace(box, -10f, bh - 26f, bw + 20f, 24f);

@@ -748,7 +748,10 @@ namespace Armoury
                 BrushWidget t = null;
                 for (int j = 0; j < tile.ChildCount && t == null; j++) t = tile.GetChild(j) as TextWidget;
                 if (t == null) continue;
-                var bg = c.InsertBg(tile, "enc_home_" + n, "krolestwo/dark_plate", 0f, 0f, 0f, 0f, 0.92f, 0);
+                // recenzja r4: tabliczka tuz POD napisem (indeks napisu), nie na indeksie 0 - gdyby obraz kategorii byl dzieckiem kafla (inny prefab),
+                // a nie pedzlem przycisku (SandBox: Brush="@ImageID"), tabliczka nie schowa sie pod nim
+                int ti = tile.GetChildIndex(t);
+                var bg = c.InsertBg(tile, "enc_home_" + n, "krolestwo/dark_plate", 0f, 0f, 0f, 0f, 0.92f, ti < 0 ? 0 : ti);
                 n++;
                 if (bg != null)
                 {

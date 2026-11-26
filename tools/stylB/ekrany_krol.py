@@ -352,7 +352,8 @@ def chk_box(n=32):
     d = np.minimum(np.minimum(yy, W - 1 - yy), np.minimum(xx, W - 1 - xx))
     rim = 2.0 * S
     # cien wewnetrzny od gory i lewej (wglebienie)
-    ish = np.clip(1 - (np.minimum(yy, xx) - rim) / (3.0 * S), 0, 1) * 0.30 * (d >= rim)
+    # recenzja r4 (plaskie pole): cien wewnetrzny mocniejszy i szerszy (0.48, 4 j.)
+    ish = np.clip(1 - (np.minimum(yy, xx) - rim) / (4.0 * S), 0, 1) * 0.48 * (d >= rim)
     col = base * (1 - ish[..., None])
     # obwodka: atrament, dolna/prawa krawedz z waskim blikiem mosiadzu
     lo = (np.maximum(yy, xx) >= W - 1 - rim) & (np.minimum(yy, xx) > 1)
@@ -373,8 +374,11 @@ def chk_mark(n=32):
 
 def cartouche_med():
     """299r4 (kryt-r3 R3-52: tytul krolestwa miedzy czerwonymi pieczeciami): kartusz tytulu B (wspolny 'cartouche' stylu 6, 300 x 68 j.) z
-    MEDALIONAMI zamiast woskowych pieczeci - mosiezny pierscien (r 25 j.) z wneka ciemnej skory (r 17 j.); w srodku medalionu kod gry
-    kladzie herb krolestwa (24 x 28 j.). Srodek medalionu 27 j. od konca, konce 3 wycinkow 56 j. (caly medalion poza czescia rozciagana)."""
+    MEDALIONAMI zamiast woskowych pieczeci - mosiezny pierscien (R 22.5 j., miesci sie miedzy pasami fazy) z wneka ciemnej skory (r 18 j.);
+    w srodku medalionu kod gry kladzie herb krolestwa (26 x 30 j.). Srodek medalionu 27 j. od konca, konce 3 wycinkow 56 j.
+    Poprawka recenzji r4: konce kartusza (strefa dawnych pieczeci) ODBUDOWANE z profilu srodka - kazdy piksel bierze kolor z kolumny srodka
+    w odleglosci od obrysu osmiokata (pas fazy biegnie wzdluz obrysu, bez kopii pikseli wosku i bez poszarpanego obrysu kropli)."""
+    from scipy import ndimage
     src = os.path.join(C.IMAGES, 'Ekrany624', C.STYLE_DIR)
     m = json.load(open(os.path.join(src, 'manifest.json'), encoding='utf-8'))
     e = m['images']['cartouche']['atlas']
@@ -382,27 +386,38 @@ def cartouche_med():
     img = at[e['y']:e['y'] + e['h'], e['x']:e['x'] + e['w']].copy()
     H, W = img.shape[:2]
     cy = H / 2.0
-    # wosk pieczeci (czerwien z kroplami poza pierscieniem) -> mosiadz z tego samego wiersza srodka kartusza (pasy fazy biegna poziomo)
-    rgb = img[..., :3]
-    wax = (rgb[..., 0] > 0.12) & (rgb[..., 0] > rgb[..., 1] * 1.25) & (img[..., 3] > 0.3)
-    wax = C.dilate(wax.astype(np.float32), 5) > 0.5
-    yy, xx = np.nonzero(wax)
-    for y, x in zip(yy, xx):
-        sx = x + 200 if x < W // 2 else x - 200
-        img[y, x] = img[y, sx]
+    # odleglosc od obrysu (alfa, z ramka 1 px przezroczystosci) i kierunek do najblizszego obrysu
+    A = np.pad(img[..., 3] > 0.5, 1)
+    dist, ind = ndimage.distance_transform_edt(A, return_indices=True)
+    dist = dist[1:-1, 1:-1]
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    dy = (ind[0][1:-1, 1:-1] - 1).astype(np.float32) - yy
+    dx = (ind[1][1:-1, 1:-1] - 1).astype(np.float32) - xx
+    nrm = np.maximum(np.hypot(dx, dy), 1e-3)
+    tb = np.clip(dy / nrm * 0.5 + 0.5, 0, 1)   # 0 = obrys u gory (blik), 1 = u dolu (cien)
+    # profil: kolumny srodka (x 200..399) - wiersz od gory = odleglosc, wiersz od dolu = H-1-odleglosc
+    row = np.clip(np.round(dist - 1), 0, H // 2).astype(np.int32)
+    colx = (200 + (xx.astype(np.int32) * 7 + 13) % 200)
+    top = img[row, colx]
+    bot = img[H - 1 - row, colx]
+    reb = top * (1 - tb[..., None]) + bot * tb[..., None]
+    reb[..., 3] = img[..., 3]
+    # strefa przebudowy: konce 0..124 px (pieczec konczy sie na 109 px), przejscie 124..148 px
+    ex = np.minimum(xx, W - 1 - xx)
+    k = np.clip((148.0 - ex) / 24.0, 0, 1)[..., None]
+    img = reb * k + img * (1 - k)
     for cx in (27.0 * S, W - 27.0 * S):
-        R, r = 25.0 * S, 17.0 * S
-        # plyta pod medalionem: srodkowy pas kartusza (bez pieczeci) - zakrywa wosk wychodzacy poza pierscien
-        d, nx, ny = C.sdf_circle(W, H, cx, cy, R + 1.0 * S)
+        R, r = 22.5 * S, 18.0 * S
+        d, nx, ny = C.sdf_circle(W, H, cx, cy, R)
         ring = C.brass(W, H, 'rect', seed=211 + int(cx) % 7, level='hi', sdf=(d, nx, ny))
         img = C.over(img, C.contact(ring, 1, 2, 3, 0.45))
         d2, nx2, ny2 = C.sdf_circle(W, H, cx, cy, r)
         lea = C.leather_flat(H, W, seed=219, base='#3a2416', grad=False)
-        A = np.clip(d2 + 0.5, 0, 1)
+        A2 = np.clip(d2 + 0.5, 0, 1)
         # wneka: cien wewnetrzny od gory
         sh = np.clip(1 - (d2 / (5.0 * S)), 0, 1) * np.clip(-ny2 * 0.6 + 0.5, 0, 1) * 0.55
         lcol = lea * (1 - sh[..., None]) if lea.ndim == 3 and lea.shape[2] == 3 else lea
-        inner = C.rgba(lcol if lcol.max() > 1.5 else lcol * 255.0, A)
+        inner = C.rgba(lcol if lcol.max() > 1.5 else lcol * 255.0, A2)
         img = C.over(img, inner)
         # cienka ciemna krawedz wneki
         edge = C.band01(d2, 0, 1.2 * S)

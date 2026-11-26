@@ -486,9 +486,10 @@ namespace Armoury
                 // 299r3 (R2-34): Leave Kingdom = przycisk NISZCZACY w stylu B - matowy wosk w mosieznej obwodce (krolestwo/btn_kill*), 260 x 52 j.,
                 // zamiast jaskrawej czerwieni; bez grafiki (styl 1) - pieczec jak dotad
                 var kill = KdS(c, "btn_kill");
-                // 299r4 (kryt-r3 R3-52): niszczacy przycisk B warstwy globalnej (sprite gry button_cancel podmieniony przez GlobalSkin299 -
-                // ciemna czerwien lakieru, jeden wyglad w calej grze); warstwa globalna wylaczona - lokalny wosk btn_kill
-                Sprite gk = GameSprite624(@"General\Button\button_cancel"), gkh = GameSprite624(@"General\Button\button_cancel_hover");
+                // 299r4 (kryt-r3 R3-52): niszczacy przycisk B warstwy globalnej - StdAssets\delete_button_* (styl 'D' w globalna/spec.py:
+                // wosk w mosieznej obwodce, jeden wyglad w calej grze); button_cancel to styl 'S' (drugorzedny) - nie do Leave Kingdom.
+                // Warstwa globalna wylaczona albo sprite nie nasz - lokalny wosk btn_kill
+                Sprite gk = GameSprite624(@"StdAssets\delete_button_regular"), gkh = GameSprite624(@"StdAssets\delete_button_hovered");
                 bool glob = kill != null && gk != null && GlobalSkin299.IsOurs(gk);
                 for (int i = 0; i < abd.ChildCount; i++)
                 {
@@ -605,7 +606,15 @@ namespace Armoury
             bool tb44 = tn != null && th != null && ts != null;
             if (b != null)
             {
-                if (tb44) { KdPlate(b, tn, th, ts, ts, tn, null); KdExtendSel(b, KdTabTri); }
+                if (tb44)
+                {
+                    KdPlate(b, tn, th, ts, ts, tn, null);
+                    // R3-53 (recenzja r4): Header.Tab.Right (Diplomacy) ma HorizontalFlip w warstwach - z poszerzeniem dolu warstwa odbita
+                    // rysowala sie 12 j. wyzej; tylko w zakladkach gory: bez odbicia, przesuniecia zerowane, potem trojkat ExtendBottom
+                    KdNoFlip(b);
+                    Scr624Ctx.ZeroOffsets(b);
+                    KdExtendSel(b, KdTabTri);
+                }
                 else KdPlate(b, a.Get("tab_normal"), a.Get("tab_hover"), a.Get("tab_selected"), a.Get("tab_selected"), a.Get("tab_normal"), null);
             }
             if (tb44 && t.HeightSizePolicy == SizePolicy.Fixed) c.Put(t, F624.SH, KdTabH);
@@ -1705,6 +1714,37 @@ namespace Armoury
             }
             KdSec(c, box, "kd_po_eff", "Effects", title != null ? c.GameBrush(title) : null, (float)Math.Round((bw - w) / 2f), sy, w, box.IsVisible);
             c.Put(sp, F624.MT, (float)Math.Round(sy + KdSecH + 8f));
+            KdPoFullRows(c);
+        }
+
+        /// <summary>Recenzja r4 (R3-55): lista skutkow zjechala o herb 120 j. + EFFECTS - gdy skutki nie mieszcza sie w oknie listy, dol okna przyciety
+        /// do konca ostatniego CALEGO wiersza (MarginBottom okna MyClipRect = gry + reszta); wiersze maja rozna wysokosc (1-3 linie), wiec z pomiaru
+        /// pozycji wzgledem gory listy (niezalezne od przewiniecia). Gdy wszystko sie miesci - margines gry.</summary>
+        private static void KdPoFullRows(Scr624Ctx c)
+        {
+            var sp = _kdPoSp;
+            if (sp == null || !Geom624.Ok) return;
+            Widget list = null;
+            KdSub(sp);
+            for (int i = 1; i < _kdDfs.Count && list == null; i++) if (_kdDfs[i].Id == "PolicyContent") list = _kdDfs[i];
+            _kdDfs.Clear();
+            var clip = list != null ? list.ParentWidget : null;
+            if (clip == null || ReferenceEquals(clip, sp) || list.ChildCount == 0) return;
+            float k = c.K, mb0 = c.Orig(clip, F624.MB);
+            float h0 = Geom624.SizeY(clip) * k + (clip.MarginBottom - mb0);   // wysokosc okna przy marginesie gry
+            float top = list.MarginTop, ly = Geom624.PosY(list);
+            float cut = -1f, last = 0f;
+            for (int i = 0; i < list.ChildCount; i++)
+            {
+                var r = list.GetChild(i);
+                if (r == null || !r.IsVisible) continue;
+                float bot = top + (Geom624.PosY(r) - ly + Geom624.SizeY(r)) * k;
+                last = Math.Max(last, bot);
+                if (bot <= h0 + 0.5f) cut = Math.Max(cut, bot);
+            }
+            float want = mb0;
+            if (last > h0 + 0.5f && cut > 0f) want = (float)Math.Round(mb0 + (h0 - cut));
+            if (Math.Abs(clip.MarginBottom - want) > 1f) c.Put(clip, F624.MB, want);
         }
 
         // ---- ARMIE (R2-36)
@@ -2048,7 +2088,7 @@ namespace Armoury
             float bx = (Geom624.PosX(bg) - Geom624.PosX(name)) * k, by = (Geom624.PosY(bg) - Geom624.PosY(name)) * k;
             float bw = Geom624.SizeX(bg) * k, bh = Geom624.SizeY(bg) * k;
             if (bw < 160f || bh < 20f) return;
-            float s = bh / KdCartH, mw = (float)Math.Round(24f * s), mh = (float)Math.Round(28f * s), off = KdMedCx * s;
+            float s = bh / KdCartH, mw = (float)Math.Round(26f * s), mh = (float)Math.Round(30f * s), off = KdMedCx * s;
             float my = (float)Math.Round(by + (bh - mh) / 2f);
             // nad kartuszem (medalion), pod napisem nazwy
             KdEngrave(c, name, "kd_med_l", kb, (float)Math.Round(bx + off - mw / 2f), my, mw, mh, 1f, 0f, name.GetChildIndex(bg) + 1);
@@ -2403,8 +2443,18 @@ namespace Armoury
             if (l.ValueFactor != 0f) l.ValueFactor = 0f;
             if (l.Color != col) l.Color = col;
             if (l.OverlayMethod != BrushOverlayMethod.None) l.OverlayMethod = BrushOverlayMethod.None;
-            if (l.HorizontalFlip) l.HorizontalFlip = false;   // 299r4 (R3-53): nasze plakietki nie sa odbijane (Header.Tab.Right gry ma HorizontalFlip)
-            if (l.VerticalFlip) l.VerticalFlip = false;
+        }
+
+        /// <summary>R3-53: warstwy pedzla (i stylow) bez odbicia - tylko zakladki gory krolestwa (Header.Tab.Right gry ma HorizontalFlip).</summary>
+        private static void KdNoFlip(Brush b)
+        {
+            if (b == null) return;
+            foreach (var l in b.Layers) { if (l == null) continue; if (l.HorizontalFlip) l.HorizontalFlip = false; if (l.VerticalFlip) l.VerticalFlip = false; }
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                foreach (var l in st.GetLayers()) { if (l == null) continue; if (l.HorizontalFlip) l.HorizontalFlip = false; if (l.VerticalFlip) l.VerticalFlip = false; }
+            }
         }
 
         // ------------------------------------------------------------ ramka listy (BrushListPanel) - lokalny zapis
