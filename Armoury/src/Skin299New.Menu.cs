@@ -26,6 +26,8 @@ namespace Armoury
     /// log startowy modow (dziennik gry - ChatLogWidget warstwy globalnej: CrashScribe, RBM, Diplomacy, Dismemberment) w menu glownym nad prawym
     /// dolnym rogiem sceny (HorizontalAlignment Right, 24 j. od prawej, 72 j. nad dolem - nad numerem wersji), nie na panelu menu; po wyjsciu
     /// z menu glownego (albo Off) marginesy i wyrownanie gry z powrotem (MapChatLog rusza dziennik tylko na mapie kampanii).
+    /// 299r4 (kryt-r3 R3-31): herb 300 x 81 j. (miecz z dala od nitow kartusza), dolne kute naroza 16 j. nad dolem ekranu (pas wystaje pod ekran -
+    /// naroza byly uciete), listwa najechania takze przy IsHovered/IsPressed przycisku.
     /// </summary>
     internal static partial class Skin299New
     {
@@ -115,10 +117,11 @@ namespace Armoury
                 if (!(w is BrushWidget) && string.Equals(SpriteName(w), MenuLogoSprite, StringComparison.Ordinal))
                 {
                     // herb w obrysie kartusza (400 x 132 j. od 15/90 j. pasa; srodek kolumny 0..445 j. = 222 j.)
-                    c.Put(w, F624.SW, 320f);
-                    c.Put(w, F624.SH, 86f);
+                    // 299r4 (R3-31): 300 x 81 j. - miecz (ok. 95% szerokosci herbu) ok. 40 j. od nitow kartusza, srodek kartusza 90 + 66 = 156 j.
+                    c.Put(w, F624.SW, MenuLogoW);
+                    c.Put(w, F624.SH, MenuLogoH);
                     c.Put(w, F624.ML, 0f);
-                    c.Put(w, F624.MT, 113f);   // 299r3: srodek kartusza 90 + 66 = 156 j.
+                    c.Put(w, F624.MT, (float)Math.Round(156f - MenuLogoH / 2f));
                     continue;
                 }
                 var bw = w as BrushWidget;
@@ -159,6 +162,29 @@ namespace Armoury
             // (z "Continue" lista konczy sie ok. 840 j., medalion stal od 776 j.) - teraz zmierzony dol ostatniej opcji (polozenie + rozmiar + margines
             // 16 j. szablonu) i medalion tylko przy wolnym miejscu powyzej 260 j., wysrodkowany w pustce (najwyzej 240 j., min. 20 j. od opcji i dolu)
             MenuEmblem(c, strip, items, n, a.Get("menu_emblem"));
+            MenuCornersBottom(c, strip);
+        }
+
+        private const float MenuLogoW = 300f, MenuLogoH = 81f;
+        private const float MenuCornerGap = 16f;
+
+        /// <summary>299r4 (R3-31): dolne kute naroza pasa 16 j. nad dolna krawedzia EKRANU - pas siega pod dol ekranu (naroza byly uciete).
+        /// Wystawanie pasa = dol pasa (Geom624, px * K) - wysokosc ekranu w j. (ScreenHU); bez pomiaru - 16 j.</summary>
+        private static void MenuCornersBottom(Scr624Ctx c, Widget strip)
+        {
+            float over = 0f;
+            if (Geom624.Ok)
+            {
+                float sh = Geom624.SizeY(strip), scr = c.ScreenHU;
+                if (sh > 0f && scr > 100f) over = (Geom624.PosY(strip) + sh) * c.K - scr;
+            }
+            float mb = (float)Math.Round(Math.Max(0f, MenuCornerGap + over));
+            for (int i = 0; i < strip.ChildCount; i++)
+            {
+                var ch = strip.GetChild(i);
+                if (ch == null || (ch.Id != OurId + "menu_corner_bl" && ch.Id != OurId + "menu_corner_br")) continue;
+                if (ch.MarginBottom != mb) ch.MarginBottom = mb;
+            }
         }
 
         private const float EmblemMinGap = 260f;
@@ -260,7 +286,8 @@ namespace Armoury
                     }
                     if (bar == null) continue;
                     string st = btn != null ? btn.CurrentState : null;
-                    bool on = st == "Hovered" || st == "Pressed";
+                    // 299r4 (R3-31): takze IsHovered/IsPressed (stan przycisku bywa ustawiany dopiero w nastepnej klatce)
+                    bool on = st == "Hovered" || st == "Pressed" || (btn != null && (btn.IsHovered || btn.IsPressed));
                     if (bar.IsVisible != on) bar.IsVisible = on;
                 }
             }

@@ -713,6 +713,14 @@
    "game_w": 48,
    "game_h": 48,
    "desc": "boczna plyta barteru: skora B z faktura i slepym tloczeniem w ramie (9 wycinkow, rogi 48 j.)"
+  },
+  "sw_row_on": {
+   "file": "sw_row_on.png",
+   "w": 1494,
+   "h": 130,
+   "game_w": 747,
+   "game_h": 65,
+   "desc": "wiersz wojen fabularnych ROT 747x65 j.: wybrany bez listwy wojny (299r4)"
   }
  }
 }
