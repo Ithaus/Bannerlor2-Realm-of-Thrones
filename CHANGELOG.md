@@ -55454,3 +55454,26 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **Paski przewijania:** style Hovered/Pressed o innym kolorze niz Default dostaja kolor bialy + roznice jasnosci jako ValueFactor (+-12..40) - podswietlenie zostaje (wczesniej wszystko biale).
 - **R3-10:** `Arm299\btn_destructive*` jasniejszy - srednia pola ok. #8a1a14 (bylo #65130f). **R3-11:** `Arm299\dropdown(_hover)` z mosiezna strzalka w dol w prawym koncu (koniec 16 px).
 - Drobne: podwojne czyszczenie zapisu w InkRestore usuniete; poprawka listy menu Esc misji (R3-9) zakladana takze, gdy warstwa padnie przed pierwszym InkSync.
+
+## 299r4-glob-okna - uklad popupow gry i zwoj powiadomien (kryt-r3 R3-1..R3-8)
+
+- **Przyczyna R3 (log zdjec):** uklad szedl raz, 0,7 s po otwarciu - zdjecia okienek po 0,5 s, wiec na zdjeciach R3 uklad prawie nigdzie nie dzialal (log: tylko CraftingOrderPopup i Options). Teraz trzy przejscia: ok. 0,15 s, po 4 klatkach i ok. 0,9 s (pomiar zawsze z ukladu poprzedniej klatki); PhotoReady czeka tez na koniec ukladu (LayoutBusy). Zmiany raz na widzet i cel, zapis i cofanie 1:1 jak dotad (Off, potkniecia, wyjscie, SkipLayout).
+- **R3-1 armia:** pas akcji wewnatrz ramy (dol ramy = rzad + 16 px); dol okna najwyzej 24 px nad paskiem mapy (pomiar paska z innych filmow) - okno w gore do 16 px od gory, reszta rzedu w wolny pas; okno armii w krolestwie dziala mimo pergaminu 624 (na ekranach 624 ukladane tylko filmy otwarte po wejsciu na ekran).
+- **R3-2 okienka:** pas 16 px od ramy, okienko-lista krotsze do tresci (przodek o stalej wysokosci), X 12 px wewnatrz rogu (takze po skroceniu), maska listy na granicy pelnego wiersza.
+- **R3-3 opcje/MCM/misja-opcje:** przyciski 24 px nad dolem, arkusz skory B 16 px od bokow ekranu od paska zakladek do pasa akcji (wczesniej warunek 90% ekranu go blokowal); misja-opcje traktowane jak ekran pelny; '+' MCM jako ikona rogu - 12 px do wewnatrz; separatory MCM nietkniete.
+- **R3-4 zapis/wczytaj (regresja):** belka statystyk w gore tak, by liczby byly >= 16 px od dolu, Day/Level 16 px nad belka; maska listy modulow 16 px nad Delete; tytuly poza srodkiem tez z pasa 0-16 (pomiar od gory liter, nie pudelka napisu).
+- **R3-5/R3-6 zarzadzanie, werbunek, ranking, wybor oddzialu:** okno wyzsze niz ekran skracane do 90% (miedzy 5% od gory a paskiem mapy - 24 px), tresc z pasem akcji (przycisk + 2x16 px), przyciski spod okna w pas; listy krotsze - okno do tresci; rama z pustym dolem rysowana do tresci + 24 px (pomiar co 0,6 s - tresc moze urosnac); kolo projektu bez obrazu ukryte; tytul okna wersalikami.
+- **R3-7 zwoj:** wstrzymany i schowany (kolejka gry), gdy karta Card5, karta menu na srodku, ekran 624/pelny albo okienko z zaciemnieniem; w misji pozycja z gry; tekst ponad 2 linie - czcionka mniejsza (do 75%); portret 72 j. w wysokosci zwoju, podpis w portrecie. Nie walczy juz z MenuCard622.BannerTick623 (przy karcie schowany).
+- **R3-8:** tytuly wygladu/edytora herbu 24 px od gory (tabliczka albo sam napis, gdy tabliczka wjechalaby na ikony), panel wygladu do tresci.
+- **Nie zrobione:** kolumna Name armii max 2 linie, prawy panel armii z naglowkiem, dymek nieaktywnego Done, ranking - nazwa w 1 linii i Done (gra nie ma przycisku), gradient maski list (tylko pelne wiersze).
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+### 299r4-glob-okna - poprawki po recenzji (a7db5c1f)
+- **Rogi:** ikona bez napisu (checkbox, ikony list, reset armii) przesuwana tylko gdy wystaje z prawego gornego rogu ramy okna (najwieksza rama filmu).
+- **Armia (R3-1):** przyciski bez napisu w pasie rzedu (okragly reset) jada z rzedem w gore; brak miejsca - lista nad rzedem krotsza o pelne wiersze, rzad w gore o reszte (dol ramy 24 px nad paskiem).
+- **Zapis/Wczytaj (R3-4):** po podniesieniu belki jej tlo dociagniete do dolu ekranu (bez pasa sceny pod belka).
+- **Wydajnosc i pamiec:** rama do tresci liczona ponownie tylko po zmianie podpisu tresci ram; panele z opisem (RichText) w ekranie pelnym nie skracane; numery widzetow w ConditionalWeakTable, zapisy zamknietych filmow zapominane od razu.
+- **Ekrany 624:** uklad tylko w okienkach z zaciemnieniem (encyklopedia i strony pergaminu bez skoku).
+- **Zwoj (R3-7):** czcionka na 2 linie liczona od razu (jeden krok), dalej za dlugi - wielokropek; MarginTop gry brany bez karty; CentreTop623 >= 0.
+- **Wersaliki:** tylko jeden tytul okna (najwyzszy duzy napis przy gorze ramy).
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
