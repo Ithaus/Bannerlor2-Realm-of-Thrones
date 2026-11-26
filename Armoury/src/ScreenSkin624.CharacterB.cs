@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Text;
+using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.GauntletUI.Layout;
 using TaleWorlds.Library;
 using TaleWorlds.TwoDimension;
 using UiTex = TaleWorlds.TwoDimension.Texture;
@@ -445,6 +447,7 @@ namespace Armoury
         // ------------------------------------------------------------ stale ukladu B (j. 1920x1080, makieta-postac.jpg)
         private const float BLeftX = 16f, BLeftW = 608f, BLeftY = 56f, BCenterX = 648f, BCenterRight = 408f, BCenterY = 136f, BSheetBottom = 954f;
         private const float BRoomLeft = 392f, BRoomRight = 16f, BRoomTop = 152f, BTabTop = 106f, BTabH = 44f, BRowPitch = 114f, BCellW = 161f, BCellH = 114f;
+        private const float BLvlAbove = 29f;   // 299r2: srodek liczby poziomu nad gora planszy perkow (makieta 365 vs 394)
         private const float BIconX = 686f, BIconY = 168f, BTextX = 862f, BPerkX = 675f, BPerkRight = 434f, BPerkY = 394f, BPerkH = 206f;
         private const float BXpSkillY = 704f, BLrY = 778f, BFocusHeadY = 824f, BEyeY = 883f, BEffMaxY = 340f, BTopXpY = 100f, BButtonsW = 538f;
 
@@ -510,10 +513,12 @@ namespace Armoury
         private static void ChBForget()
         {
             _chBScanAt = -1;
+            ChBEduUnflip();   // 299r2: stosy okna Education BK wracaja do ukladu gry
+            _chBPeopleDirty.Clear();
             _chBStick = _chBLimit = _chBHeadText = _chBFocusTitle = _chBLrText = _chBLevelBox = _chBLevelText = _chBTraits = _chBTraitsList = null;
             _chBXpFillBar = _chBXpFillParent = _chBXpContainer = _chBSkFillParent = _chBSkText = _chBAddCont = _chBAddBg = _chBPtsRow = _chBDropBox = null;
             _chBDropList = _chBTitleRow = _chBTitleName = _chBTitleAttr = _chBProps = _chBPtsL = _chBPtsR = _chBNumL = _chBNumR = _chBRoleTitle = null;
-            _chBRoleStats = _chBEffectsList = _chBPerksList = null;
+            _chBRoleStats = _chBEffectsList = _chBPerksList = _chBAttrAdd = null;
             _chBPerks.Clear(); _chBWalk.Clear(); _chBAttrWrap.Clear(); _chBTraitTitle.Clear(); _chBPerkState.Clear(); _chBPerkWant.Clear(); _chBTitleAttrs.Clear();
             _chBTitleText = _chBSkillsText = _chBRoleText = _chBFocusText = _chBAttrLbl = _chBFocusLbl = null;
             _chBLvlPlate = null;
@@ -560,7 +565,11 @@ namespace Armoury
                         case "PrimaryUsageSelectorList": if (_chBDropList == null) _chBDropList = w; break;
                         case "AddFocusPointContainer": _chBAddCont = w; break;
                         case "SkillPropertiesList": _chBProps = w; break;
-                        case "PerksList": _chBPerksList = w; break;
+                        case "PerksList":
+                            // 299r2 (krytyka P4): okno BK EducationInspectPopup ma tez Id "PerksList" (3 perki) - wygrywalo ostatnie trafienie,
+                            // tarcze B, preciki i stany szly do ukrytego okna, plansza ekranu zostawala w tarczach gry. Tylko lista pod paskiem perkow.
+                            if (_chPerkBar != null ? Under(w, _chPerkBar) : _chBPerksList == null) _chBPerksList = w;
+                            break;
                         case "SkillDescriptionAndEffects": _chBEffectsList = w; break;
                         case "CurrentLearningRateTextWidget": _chBLrText = w; break;
                         case "Traits": _chBTraits = w; break;
@@ -569,7 +578,7 @@ namespace Armoury
                             break;
                         case "ContainerWidget": if (Under(w, _chLevelBg)) _chBXpContainer = w; break;
                     }
-                if (Scr624Ctx.IsType(w.GetType(), "PerkItemButtonWidget")) _chBPerks.Add(w);
+                if (Scr624Ctx.IsType(w.GetType(), "PerkItemButtonWidget")) { if (_chPerkBar == null || Under(w, _chPerkBar)) _chBPerks.Add(w); }   // 299r2: bez perkow okna BK
                 else if (Scr624Ctx.IsType(w.GetType(), "SkillPointsContainerListPanel") && _chFocus != null && Under(w, _chFocus)) _chBPtsRow = w.ParentWidget;
                 else if (_chBXpFillBar == null && _chLevelBg != null && ReferenceEquals(w.ParentWidget, _chLevelBg) && Scr624Ctx.IsType(w.GetType(), "FillBarWidget")) _chBXpFillBar = w;
                 var bw = w as BrushWidget;
@@ -578,6 +587,7 @@ namespace Armoury
                     string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
                     if (bn == "CharacterDeveloper.RightPanel.Title.Text" && Under(w, _chLeft)) _chBHeadText = w;
                     else if (bn == "AddFocusButtonBrush") _chBAddBg = w;
+                    else if (bn == "CharacterDeveloper.AddAttribute.Button") _chBAttrAdd = w;   // 299r2: "+" okna atrybutu
                     else if (bn == "CharacterDeveloper.LearningRate.Text" && _chFocus != null && Under(w, _chFocus) && w.Id != "CurrentLearningRateTextWidget") _chBFocusTitle = w;
                     else if (bn == "CharacterDeveloper.RightPanel.FreeFocus.Text.Prox" && Under(w, _chLeft))
                     {
@@ -650,7 +660,7 @@ namespace Armoury
             _chBStick = _chBLimit = _chBHeadText = _chBFocusTitle = _chBLrText = _chBLevelBox = _chBLevelText = _chBTraits = _chBTraitsList = null;
             _chBXpFillBar = _chBXpFillParent = _chBXpContainer = _chBSkFillParent = _chBSkText = _chBAddCont = _chBAddBg = _chBPtsRow = _chBDropBox = null;
             _chBDropList = _chBTitleRow = _chBTitleName = _chBTitleAttr = _chBProps = _chBPtsL = _chBPtsR = _chBNumL = _chBNumR = _chBRoleTitle = null;
-            _chBRoleStats = _chBEffectsList = _chBPerksList = null;
+            _chBRoleStats = _chBEffectsList = _chBPerksList = _chBAttrAdd = null;
             _chBPerks.Clear(); _chBAttrWrap.Clear(); _chBTraitTitle.Clear(); _chBTitleAttrs.Clear();
         }
 
@@ -687,18 +697,29 @@ namespace Armoury
             // a Done (ML 180 od Cancel) wchodzil pod panel liczb. Brak pomiaru jednej strony - polozenie z makiety (nawigacja do x 624,
             // panel liczb od W-708: ten sam uklad paska stylu B na kazdym ekranie 624).
             float l = got && lr > 0f ? lr * k : 624f, r = got && rl > 0f ? rl * k : _bW - 708f;
+            // 299r2 (krytyka P1): pomiar prawej czesci dawal 1851/1926 j. (InfoBarWidget gry w stanie zwinietym / poza ekranem), a panel liczb
+            // stylu B stoi od ok. W-730 j. - para Done/Reset wchodzila pod panel (na zdjeciu sam czerwony Cancel). Prawa krawedz wneki nie dalej
+            // niz lewa krawedz panelu liczb stylu B (W-730); lewa - pomiar nawigacji (albo x 624 z makiety), tylko nie ujemna.
+            // Przyczyna (do zespolu paska): BarRects624 w ekranach 624 bierze prawa czesc razem z ikona armii (MapGatherArmyButton, 1851).
+            r = Math.Min(r, _bW - BBarPanelW);
+            l = Math.Max(l, 0f);
+            _bGapL = l; _bGapR = r;
             if (!_chBBarLogged)
             {
                 _chBBarLogged = true;
                 Log.Info(P + "postac B: pasek mapy - pomiar " + (got ? "tak" : "NIE") + " (lewa do " + (lr * k).ToString("0") + ", prawa od " + (rl * k).ToString("0")
-                         + " j.), wneka " + l.ToString("0") + ".." + r.ToString("0") + " j. -> przyciski " + (r - l >= BButtonsW + 22f ? "w pasie" : "nad linia") + ".");
+                         + " j., panel liczb B od " + (_bW - BBarPanelW).ToString("0") + "), wneka " + l.ToString("0") + ".." + r.ToString("0") + " j. -> przyciski " + (r - l >= BButtonsW + BGapSpare ? "w pasie" : "nad linia") + ".");
             }
-            if (r - l < BButtonsW + 22f) return;
+            if (r - l < BButtonsW + BGapSpare) return;
             _bInBar = true;
             _bGapC = (float)Math.Round((l + r) * 0.5f);
         }
 
         private static bool _chBBarLogged, _chBPerkLogged;
+        private static float _bGapL, _bGapR;
+        private static bool _chBGapLogged;
+        private const float BGapSpare = 10f;   // 299r2: zapas wneki ponad szerokosc przyciskow (bylo 22 - przy wnece 568 j. ledwo mijalo)
+        private const float BBarPanelW = 730f;   // 299r2: szerokosc panelu liczb paska stylu B (od prawej krawedzi ekranu, zdjecia foto-r1c)
 
         private static float BX(Widget w) { return Geom624.PosX(w) * _bK; }
         private static float BY(Widget w) { return Geom624.PosY(w) * _bK; }
@@ -1175,6 +1196,19 @@ namespace Armoury
                 c.Put(_chPerkBar, F624.SW, (float)Math.Round(xr - xl));
                 c.Put(_chPerkBar, F624.SH, BPerkH);
                 if (BHasLayout(_chPerkBar)) BNudge(c, _chPerkBox, F624.PY, BY(_chPerkBar), BPerkY);
+                // 299r2 (krytyka P4): liczba poziomu "136" 77 j. nad plansza (gra: lista wskaznika PY -97: liczba, pod nia igla 240 j.) - makieta:
+                // tabliczka tuz nad rama planszy (srodek 29 j. nad gora), tabliczka idzie za liczba (ChBLevelPlate). Przesuwana CALA lista (liczba
+                // z igla razem - igla nie wchodzi na tabliczke), a igla krotsza o to samo przesuniecie - grot zostaje w tym samym miejscu planszy.
+                var lvlList = _chLvlNum != null ? _chLvlNum.ParentWidget : null;
+                if (lvlList != null && BHasLayout(_chLvlNum) && BHasLayout(_chPerkBar))
+                {
+                    BNudge(c, lvlList, F624.PY, BY(_chLvlNum) + BSY(_chLvlNum) * 0.5f, BY(_chPerkBar) - BLvlAbove);
+                    if (_chBStick != null && ReferenceEquals(_chBStick.ParentWidget, lvlList))
+                    {
+                        float shift = lvlList.PositionYOffset - c.Orig(lvlList, F624.PY), sh0 = c.Orig(_chBStick, F624.SH);
+                        if (shift > 0f && sh0 > shift + 40f) c.Put(_chBStick, F624.SH, (float)Math.Round(sh0 - shift, 1));
+                    }
+                }
             }
             if (_chPerkEmpty != null) c.PutSpr(_chPerkEmpty, a.Get("perk_bed"));
             var fill = _chPerkClip != null && _chPerkClip.ChildCount > 0 ? _chPerkClip.GetChild(0) : null;
@@ -1239,8 +1273,11 @@ namespace Armoury
                 if (ab != null && pn != null)
                 {
                     Flat(ab);
-                    Scr624Ctx.StyleStates(ab, "Default", pn, ph ?? pn, pn, pn, pd ?? pn);
-                    foreach (var stn in new[] { "Default", "Hovered", "Pressed", "Selected", "Disabled" }) LayerAlpha(ab, stn, "Default", 1f);
+                    // 299r2 (krytyka P4): bez punktow fokusu "+" byl szarym krazkiem (plus_d) - makieta: mosiezny medalion; nieaktywny = ten sam
+                    // mosiadz przygaszony (alfa 0,55), widac, ze to przycisk, ale nie do klikniecia
+                    Scr624Ctx.StyleStates(ab, "Default", pn, ph ?? pn, pn, pn, pn);
+                    foreach (var stn in new[] { "Default", "Hovered", "Pressed", "Selected" }) LayerAlpha(ab, stn, "Default", 1f);
+                    LayerAlpha(ab, "Disabled", "Default", 0.55f);
                 }
             }
             for (int i = 0; i < _chAddIcons.Count; i++)
@@ -1723,7 +1760,22 @@ namespace Armoury
             ChBButton(c, a, confirm, "btn_done", 0f, 0f, BInk);
             ChBButton(c, a, reset, "btn_round", 50f, 50f, BInk);
             if (reset != null) { c.PutHA(reset, HorizontalAlignment.Right); c.Put(reset, F624.MR, 0f); c.Put(reset, F624.ML, 0f); c.PutVA(reset, VerticalAlignment.Center); }
-            c.WatchClear("przyciski zamkniecia", close);
+            // 299r2: w pasie (wneka miedzy czesciami paska) przyciski stoja pod linia celowo - jak rod (624y-rod); kontrola nad linia tylko
+            // poza pasem. W pasie - kontrola w poziomie: rzad przyciskow miedzy koncem nawigacji i panelem liczb B (W-730), inaczej KOLIZJA w logu.
+            if (!_bInBar) c.WatchClear("przyciski zamkniecia", close);
+            else if (c.IntroDone && BHasLayout(close) && close.IsVisible)
+            {
+                float bl = BX(close), br = bl + BSX(close);
+                if (br > _bGapR + 0.5f || bl < _bGapL - 0.5f)
+                {
+                    c.Collisions++;
+                    if (!_chBGapLogged)
+                    {
+                        _chBGapLogged = true;
+                        Log.Info("KOLIZJA 624: postac/przyciski w pasie x " + bl.ToString("0.#") + ".." + br.ToString("0.#") + " poza wneka " + _bGapL.ToString("0") + ".." + _bGapR.ToString("0") + " j. (panel liczb B od " + (_bW - BBarPanelW).ToString("0") + ").");
+                    }
+                }
+            }
         }
 
         private static void ChBButton(Scr624Ctx c, ChAssetsB a, Widget w, string art, float sw, float sh, Color text)
@@ -1761,8 +1813,50 @@ namespace Armoury
 
         // ------------------------------------------------------------ okna: atrybut gry, Education i Faith (BK)
 
+        private static Widget _chBAttrAdd;
+        private static Sprite _chBPlusGlyph;
+
+        /// <summary>299r2: ikona "+" gry (przycisk Focus, CharacterDeveloper\add_focus_button_circle) ze SpriteData; null - brak.</summary>
+        private static Sprite ChBPlusGlyph()
+        {
+            if (_chBPlusGlyph != null) return _chBPlusGlyph;
+            try { _chBPlusGlyph = UIResourceManager.SpriteData != null ? UIResourceManager.SpriteData.GetSprite("CharacterDeveloper\\add_focus_button_circle") : null; }
+            catch { _chBPlusGlyph = null; }
+            return _chBPlusGlyph;
+        }
+
         private static void ChBPopups(Scr624Ctx c, ChAssetsB a)
         {
+            // 299r2 (krytyka P3): "+" okna atrybutu = czarny medalion gry z czerwonym krzyzykiem - w B ten sam mosiezny "+" co Focus (64 j.),
+            // nieaktywny (brak wolnych punktow) przygaszony
+            // recenzja 299r2: znak "+" jest wpieczony w obrazek gry plus_button, a nasze plus/plus_h to gladkie krazki (przy Focus znak daje
+            // osobna ikona). Znak = ikona "+" gry z przycisku Focus (add_focus_button_circle) w BIconLight, 32 j. na srodku krazka 64; nieaktywny
+            // przycisk - znak przygaszony jak krazek (Flat zeruje ColorFactor 0,5 stylu Disabled, zostaje sama alfa 0,55). Brak ikony gry -
+            // przycisk zostaje w pedzlu gry (znak gry lepszy niz pusty krazek).
+            var aadd = _chBAttrAdd as BrushWidget;
+            var glyph = aadd != null ? ChBPlusGlyph() : null;
+            if (aadd != null && glyph != null)
+            {
+                c.Put(aadd, F624.SW, 64f); c.Put(aadd, F624.SH, 64f);
+                var ab = c.Own(aadd);
+                Sprite pn = a.Get("plus"), ph = a.Get("plus_h");
+                if (ab != null && pn != null)
+                {
+                    // pedzel gry: osobna warstwa na kazdy stan (Default / Hovered / Pressed, ukryte poza swoim stylem) - obrazek B w kazdej
+                    Flat(ab);
+                    Scr624Ctx.LayerSprite(ab, "Default", pn, true);
+                    Scr624Ctx.LayerSprite(ab, "Hovered", ph ?? pn, true);
+                    Scr624Ctx.LayerSprite(ab, "Pressed", pn, true);
+                    LayerAlpha(ab, "Disabled", "Default", 0.55f);
+                    var gw = c.BInsert(aadd, "b_attr_plus", a, "plus", 0f, 0f, 0f, 0f, aadd.IsDisabled ? 0.55f : 1f, 99, 32f, 32f,
+                                       HorizontalAlignment.Center, VerticalAlignment.Center);
+                    if (gw != null)
+                    {
+                        if (!ReferenceEquals(gw.Sprite, glyph)) gw.Sprite = glyph;
+                        if (gw.Color != BIconLight) gw.Color = BIconLight;
+                    }
+                }
+            }
             for (int i = 0; i < _chPopFrames.Count; i++) c.PutSpr(_chPopFrames[i], null);
             var div = a.Get("rule_line");
             for (int i = 0; i < _chPopDiv.Count; i++) { c.PutSpr(_chPopDiv[i], div); c.PutCol(_chPopDiv[i], Color.White); }
@@ -1785,10 +1879,81 @@ namespace Armoury
                 c.InkPass(overlay, _chInkExcept);
                 ChUnshade(c, overlay);
                 if (overlay.IsVisible && p.IsVisible) c.WatchClear("okno " + i, p);
+                ChBEduFlip(p);
             }
             for (int i = 0; i < _chPeopleGrids.Count && i < 4; i++)
-                if (VisibleChain(_chPeopleGrids[i])) c.Rows("people" + i, _chPeopleGrids[i], _chPersonStyle);
+            {
+                var g = _chPeopleGrids[i];
+                if (!VisibleChain(g)) continue;
+                // 299r2 (krytyka P3/N8): komorka BK 100x120, portret 80 na srodku, podpis 30 j. pod portretem (PY 34) - podpis wychodzil 14 j.
+                // pod komorke i byl przyciety przez portrety nastepnego rzedu. W B komorka 140, portret od gory komorki (6 j.), podpis miesci 2 linie.
+                if (g is GridWidget && c.PutMember(g, "DefaultCellHeight", BPersonCellH) && Math.Abs(((GridWidget)g).DefaultCellHeight - BPersonCellH) < 0.01f && !_chBPeopleDirty.Contains(g))
+                {
+                    _chBPeopleDirty.Add(g);
+                    ChBDirty(g);
+                }
+                c.Rows("bpeople" + i, g, _chBPersonStyle);
+            }
             ChLifeFont(c);
+        }
+
+        private const float BPersonCellH = 140f;
+        private static readonly HashSet<Widget> _chBPeopleDirty = new HashSet<Widget>();
+        private static readonly Action<Scr624Ctx, Widget, int> _chBPersonStyle = ChBPerson;
+
+        /// <summary>299r2: wiersz siatki postaci okna Faith w B - podpis jak w 290 (ChPerson), portret przy gorze komorki 140 j.</summary>
+        private static void ChBPerson(Scr624Ctx c, Widget row, int index)
+        {
+            ChPerson(c, row, index);
+            c.PutVA(row, VerticalAlignment.Top);
+            c.Put(row, F624.MT, 6f);
+        }
+
+        // 299r2 (krytyka P3): okno Education BK (EducationInspectPopup) uklada sekcje stosami "od dolu" (VerticalBottomToTop) - naglowki
+        // Lifestyle/Languages/Books pod trescia, nazwa stylu zycia (GLADIATOR, 30) pod opisem i na nim. W B stosy tego okna od gory (z zapisem
+        // pierwotnej metody; ChBForget oddaje ja przy wylaczeniu wygladu / zamknieciu). Okno rozpoznane po przewijanym panelu BK w oknie atrybutu.
+        private static readonly Dictionary<ListPanel, LayoutMethod> _chBFlip = new Dictionary<ListPanel, LayoutMethod>();
+        private static readonly HashSet<Widget> _chBFlipDone = new HashSet<Widget>();
+        private static readonly List<Widget> _chBFlipWalk = new List<Widget>();
+
+        private static void ChBEduFlip(Widget p)
+        {
+            if (p == null || !p.IsVisible || _chBFlipDone.Contains(p)) return;
+            bool edu = false;
+            for (int k = 0; k < p.ChildCount && !edu; k++) { var ch = p.GetChild(k); edu = ch != null && Scr624Ctx.IsType(ch.GetType(), "EncyclopediaTroopScrollablePanel"); }
+            _chBFlipDone.Add(p);
+            if (!edu) return;
+            _chBFlipWalk.Clear();
+            _chBFlipWalk.Add(p);
+            int n = 0;
+            for (int i = 0; i < _chBFlipWalk.Count && i < 4000; i++)
+            {
+                var w = _chBFlipWalk[i];
+                var lp = w as ListPanel;
+                if (lp != null && lp.StackLayout != null && lp.StackLayout.LayoutMethod == LayoutMethod.VerticalBottomToTop && !_chBFlip.ContainsKey(lp))
+                {
+                    _chBFlip[lp] = LayoutMethod.VerticalBottomToTop;
+                    lp.StackLayout.LayoutMethod = LayoutMethod.VerticalTopToBottom; ChBDirty(lp);
+                    n++;
+                }
+                for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) _chBFlipWalk.Add(ch); }
+            }
+            _chBFlipWalk.Clear();
+            if (n > 0) Log.Info(P + "postac B: okno Education BK - " + n + " stosow od gory (naglowki nad trescia).");
+        }
+
+        private static void ChBEduUnflip()
+        {
+            foreach (var kv in _chBFlip)
+            {
+                try
+                {
+                    var lp = kv.Key;
+                    if (lp.StackLayout != null && lp.StackLayout.LayoutMethod == LayoutMethod.VerticalTopToBottom) { lp.StackLayout.LayoutMethod = kv.Value; ChBDirty(lp); }
+                }
+                catch { }
+            }
+            _chBFlip.Clear(); _chBFlipDone.Clear();
         }
 
         private static readonly string[] BPopParch = { "parch_pop_a", "parch_pop_w", "parch_pop_e", "parch_pop_f" };

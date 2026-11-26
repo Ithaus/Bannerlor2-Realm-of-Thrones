@@ -47,6 +47,21 @@
 - **Pieczec Done i tytul zadania:** szerokosc napisu z pisma pedzla (XAdvance + 0,5 x FontSize / Font.Size, jak gra; TextUnitsW624), nie szacunek 0,68/0,5 i 0,72; pieczec uwzglednia PositionXOffset i marginesy napisu; tytul +6% zapasu.
 - **MCM (E23 dokonczone):** 92 nazwy grup bez dat i kodow paczek ("(economy review 18.10)", "(175)", "(DS F3)", "(r4-mur)", "KS round 4", "(stage 8)" itd.); zostaly opisowe "(measure only)", "(test)", "(prototype)", "(new campaign)"; bez kolizji nazw, klucze ustawien bez zmian.
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane. DO SPRAWDZENIA na zdjeciach rundy 2.
+### 299r2-postac (po recenzji)
+- **Okno atrybutu "+":** znak "+" byl wpieczony w obrazek gry plus_button, a krazek B plus/plus_h jest gladki - na srodku krazka 64 j. nasza ikona "+" gry z przycisku Focus (add_focus_button_circle, 32 j., kolor BIconLight); nieaktywny przycisk - znak i krazek przygaszone (0,55). Brak ikony gry - przycisk zostaje w pedzlu gry.
+- **Liczba poziomu bez igly na tabliczce:** przesuwana cala lista wskaznika (liczba + igla, PY gry -97 -> ok. -49), igla krotsza o to samo przesuniecie (SH 240 -> ok. 192) - grot w tym samym miejscu planszy, tabliczka "136" nad igla.
+- **Przyciski w pasie:** prog wneki 538 + 10 j. (bylo + 22); kontrola kolizji w poziomie wzgledem wneki (koniec nawigacji .. panel liczb B W-730) - "KOLIZJA 624: postac/przyciski w pasie" w logu, gdy rzad wyjdzie poza wneke. Komentarz lewej krawedzi poprawiony. Przyczyna 1851 (BarRects624 mierzy prawa czesc z ikona armii MapGatherArmyButton) - do zespolu paska.
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+### 299r2-postac
+- **P1 Done/Reset niewidoczne (sam czerwony Cancel):** pomiar prawej czesci paska dawal 1851/1926 j. (InfoBarWidget gry zwiniety / poza ekranem), wneka liczona do prawej krawedzi ekranu, Done i Reset wchodzily pod panel liczb stylu B. Prawa krawedz wneki = min(pomiar, W-730) - Cancel | Done | Reset w pasie miedzy nawigacja i panelem liczb jak na makiecie (ok. x 637..1175). Kontrola kolizji przyciskow tylko gdy stoja nad linia (w pasie to celowe polozenie - koniec falszywych "KOLIZJA postac/przyciski zamkniecia").
+- **P4 tarcze perkow gry zamiast B:** okno BK EducationInspectPopup ma tez Id "PerksList" (3 perki) i wygrywalo jako ostatnie trafienie skanu - tarcze B, stany, preciki par i log szly do ukrytego okna. Lista perkow (i perki do zdjecia dymka) tylko spod PerkSelectionBarWidget. Skutek: tarcze wg stanu (mosiadz / zelazo z rantem / tloczenie), preciki miedzy parami, dymek perka przy perku planszy.
+- **P4 liczba poziomu:** "136" z tabliczka 29 j. nad gora planszy (bylo 77 j., wisiala nad pusta przestrzenia).
+- **P4 "+" fokusu:** bez punktow mosiezny medalion przygaszony (alfa 0,55) zamiast szarego krazka.
+- **P3 okno atrybutu:** "+" (czarny medalion z czerwonym krzyzykiem) = mosiezny "+" B 64 j., kazda warstwa stanu pedzla gry.
+- **P3 okno Education BK:** stosy okna od gory (BK: VerticalBottomToTop - naglowki Lifestyle/Languages/Books pod trescia, GLADIATOR pod opisem i na nim); metoda gry zapisana i oddawana w ChBForget (wylaczenie wygladu / zamkniecie).
+- **P3/N8 okno Faith BK:** komorka siatki postaci 140 j. (BK 120), portret przy gorze komorki - podpis (2 linie) nie jest juz przyciety przez nastepny rzad.
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane. DO SPRAWDZENIA na zdjeciach: ekran624-postac*, bk-postac*.
 
 ### 299r1-pasek
 - **Dolny pasek mapy: 4 style rodziny B do wyboru w MCM Map Bar Style (decyzja Jeffa):** 6 "C1 Parchment in iron" (DOMYSLNY) - pergamin w ramie czarnego zelaza z nitami, gniazda nawigacji i przyciski Army/Fleet/Ledger/Camp z zelaza, liczby, data, ikony liczb i bieg czasu ciemnym atramentem z jasnym brzegiem; 7 "B4 Dragonstone obsidian" - polerowany czarny kamien, zlota intarsja i rozety; 8 "B2 Black oak and iron" - deski czarnego debu, rama zelaza z nitami i okuciami, mosiezna listwa; 9 "Leather and black iron" = dawny styl 6 (folder przeniesiony do Pasek623/9_leather_iron). Style 1-5 bez zmian. Kazdy z 6-9 wlacza grafike B reszty UI (Ekrany624/Gora623/Card5/Raport618 6_leather_iron, warstwa globalna).
