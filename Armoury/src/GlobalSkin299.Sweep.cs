@@ -37,7 +37,8 @@ namespace Armoury
         private static ScreenBase _sweepScreen;
         private static int _sweepLevel = -1, _auditLines;
         private static bool _rulesOn;
-        private static float _sweepAcc;
+        private static float _sweepAcc, _notifAcc;
+        private static int _screenAt, _liveN;
         private static int _photoSweep = -1;                   // autotest: -1 klucz gracza, 0/1 audyt chwilowo
         private static string _auditFile;
         private static bool _auditFileBroken;
@@ -73,11 +74,14 @@ namespace Armoury
         {
             if (_sweepLevel != 1 && !_rulesOn) return;
             _sweepAcc += dt;
-            if (_sweepAcc < 0.2f) return;
+            _notifAcc += dt;
+            // 299r4: filmy czekajace na uklad - co 0.05 s (przejscia ukladu po klatkach, przed zdjeciem autotestu po 0.5 s); inaczej co 0.2 s
+            if (_sweepAcc < (_pending.Count > 0 ? 0.05f : 0.2f)) return;
             _sweepAcc = 0f;
             Scan();
             Process();
-            if (_rulesOn) { try { NotifTick(); } catch (Exception e) { Stumble("NotifTick", e); } }   // 299r3 (R2-12)
+            if (_rulesOn && _notifAcc >= 0.2f) { _notifAcc = 0f; try { NotifTick(); } catch (Exception e) { Stumble("NotifTick", e); } }   // 299r3 (R2-12), 299r4 (R3-7)
+            if (_rulesOn && _notifAcc == 0f && ++_liveN >= 3) { _liveN = 0; try { LiveTrimTick(); } catch (Exception e) { Stumble("LiveTrimTick", e); } }   // 299r4: rama do tresci co ok. 0.6 s
         }
 
         private static void Scan()
@@ -86,6 +90,8 @@ namespace Armoury
             if (!ReferenceEquals(scr, _sweepScreen))
             {
                 _sweepScreen = scr;
+                _screenAt = Environment.TickCount;
+                _baseMovies.Clear();
                 // nowy ekran - filmy starego juz niewidoczne; zbiory czyscimy (bez trzymania drzew w pamieci)
                 _seenMovies.Clear(); _pending.Clear(); _ruledMovies.Clear();
                 RulesPurge();
@@ -103,8 +109,11 @@ namespace Armoury
                     var m = root.GetChild(i);
                     if (m == null || _seenMovies.Contains(m) || _pending.ContainsKey(m)) continue;
                     _pending[m] = now;
+                    // 299r4: filmy obecne przy wejsciu na ekran (do 0.5 s) - na ekranach 624 naleza do pergaminu; pozniejsze to okienka (armia...)
+                    if (unchecked(now - _screenAt) < 500) _baseMovies.Add(m);
                 }
             }
+            if (_baseMovies.Count > 200) _baseMovies.Clear();
             if (_rulesOn) ScanGlobal(now);   // 299r3: okienka zapytan (warstwy globalne) - tylko uklad, bez reguly tla
             if (_seenMovies.Count > 2000) _seenMovies.Clear();
             if (_ruledMovies.Count > 2000) _ruledMovies.Clear();
@@ -120,7 +129,7 @@ namespace Armoury
                 var m = kv.Key;
                 int age = unchecked(now - kv.Value);
                 if (m.ParentWidget == null) { (done ?? (done = new List<Widget>())).Add(m); continue; }   // film juz zamkniety
-                if (_rulesOn && age >= 150 && !_ruledMovies.Contains(m))
+                if (_rulesOn && age >= 100 && !_ruledMovies.Contains(m))
                 {
                     _ruledMovies.Add(m);
                     if (!_globalMovies.Contains(m))
@@ -128,13 +137,23 @@ namespace Armoury
                         try { ApplyRules(m); } catch (Exception e) { Stumble("ApplyRules", e); }
                     }
                 }
-                // 299r3: uklad (pas akcji, arkusz, tytuly) po regule - ok. 0.7 s (uklad filmu policzony, skorki innych zespolow zdazyly sie zalozyc)
-                if (_rulesOn && age >= 700 && !_laidMovies.Contains(m))
+                // 299r4: uklad w trzech przejsciach - ok. 0.15 s (uklad policzony, przed zdjeciem po 0.5 s), po 4 klatkach od poprzedniego (pomiar
+                // z nowego ukladu po zmianach rozmiaru) i ok. 0.9 s (spozniona tresc; grafika innego zespolu - zmiany cofane). R3: jedno przejscie po 0.7 s.
+                int lp, lf;
+                _layPass.TryGetValue(m, out lp);
+                _layFrame.TryGetValue(m, out lf);
+                if (_rulesOn && lp < LayoutPasses && _ruledMovies.Contains(m))
                 {
-                    _laidMovies.Add(m);
-                    try { ApplyLayout(m); } catch (Exception e) { Stumble("ApplyLayout", e); }
+                    bool go = lp == 0 ? age >= 150 : lp == 1 ? _frame - lf >= 4 && age >= 250 : age >= 900 && _frame - lf >= 4;
+                    if (go)
+                    {
+                        _layPass[m] = lp + 1;
+                        _layFrame[m] = _frame;
+                        try { ApplyLayout(m, lp + 1); } catch (Exception e) { Stumble("ApplyLayout", e); }
+                        lp++;
+                    }
                 }
-                if (age >= 900 || (_sweepLevel != 1 && _ruledMovies.Contains(m) && (!_rulesOn || _laidMovies.Contains(m))))
+                if (age >= 1500 || (_sweepLevel != 1 && _ruledMovies.Contains(m) && (!_rulesOn || lp >= LayoutPasses)))
                 {
                     if (_sweepLevel == 1)
                     {

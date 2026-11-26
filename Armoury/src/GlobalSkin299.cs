@@ -91,11 +91,12 @@ namespace Armoury
 
         /// <summary>299r2 (GL3): autotest - styl B naprawde na ekranie (grafika wczytana, sprite'y przepiete, odczyt w tle nie trwa).
         /// Zdjecie "z warstwa" dopiero gdy true (zespol autotestu wola przez nazwe, jak Photo). 299r2b: takze pedzle nalozone na biezacy
-        /// stan sprite'ow i co najmniej 5 klatek od ostatniego przepiecia (ekran przerysowany).</summary>
+        /// stan sprite'ow i co najmniej 5 klatek od ostatniego przepiecia (ekran przerysowany). 299r4: takze uklad okien skonczony (LayoutBusy).</summary>
         internal static bool PhotoReady()
         {
             return !_dead && _photo != 0 && _level > 0 && _assets != null && _load == null && _recs.Count > 0
-                   && (_inkFactory == null || _inkGen == _recsGen) && _readyFrame >= 0 && _frame - _readyFrame >= 5;
+                   && (_inkFactory == null || _inkGen == _recsGen) && _readyFrame >= 0 && _frame - _readyFrame >= 5
+                   && !LayoutBusy();   // 299r4: uklad okien (pas akcji, listy, ramy) po wszystkich przejsciach i 3 klatkach
         }
 
         /// <summary>Do logow i zdjec: biezacy poziom i liczba podmienionych sprite'ow.</summary>

@@ -55393,3 +55393,17 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **gora623p-spotkanie:** CrashScribe krotko wstrzymany (CsHoldShort299/CsFreeShort299) od zobaczenia nakladki spotkania do konca pary -off, najwyzej 20 s; wstrzymanie widokow 299 nietkniete.
 - **Misje widokow (arena, karczma):** EndMission ponownie co 10 s (najwyzej 3 razy), gdy misja nie wyszla; limit misji widoku 80 s (bylo 110 s).
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+
+## 299r4-glob-okna - uklad popupow gry i zwoj powiadomien (kryt-r3 R3-1..R3-8)
+
+- **Przyczyna R3 (log zdjec):** uklad szedl raz, 0,7 s po otwarciu - zdjecia okienek po 0,5 s, wiec na zdjeciach R3 uklad prawie nigdzie nie dzialal (log: tylko CraftingOrderPopup i Options). Teraz trzy przejscia: ok. 0,15 s, po 4 klatkach i ok. 0,9 s (pomiar zawsze z ukladu poprzedniej klatki); PhotoReady czeka tez na koniec ukladu (LayoutBusy). Zmiany raz na widzet i cel, zapis i cofanie 1:1 jak dotad (Off, potkniecia, wyjscie, SkipLayout).
+- **R3-1 armia:** pas akcji wewnatrz ramy (dol ramy = rzad + 16 px); dol okna najwyzej 24 px nad paskiem mapy (pomiar paska z innych filmow) - okno w gore do 16 px od gory, reszta rzedu w wolny pas; okno armii w krolestwie dziala mimo pergaminu 624 (na ekranach 624 ukladane tylko filmy otwarte po wejsciu na ekran).
+- **R3-2 okienka:** pas 16 px od ramy, okienko-lista krotsze do tresci (przodek o stalej wysokosci), X 12 px wewnatrz rogu (takze po skroceniu), maska listy na granicy pelnego wiersza.
+- **R3-3 opcje/MCM/misja-opcje:** przyciski 24 px nad dolem, arkusz skory B 16 px od bokow ekranu od paska zakladek do pasa akcji (wczesniej warunek 90% ekranu go blokowal); misja-opcje traktowane jak ekran pelny; '+' MCM jako ikona rogu - 12 px do wewnatrz; separatory MCM nietkniete.
+- **R3-4 zapis/wczytaj (regresja):** belka statystyk w gore tak, by liczby byly >= 16 px od dolu, Day/Level 16 px nad belka; maska listy modulow 16 px nad Delete; tytuly poza srodkiem tez z pasa 0-16 (pomiar od gory liter, nie pudelka napisu).
+- **R3-5/R3-6 zarzadzanie, werbunek, ranking, wybor oddzialu:** okno wyzsze niz ekran skracane do 90% (miedzy 5% od gory a paskiem mapy - 24 px), tresc z pasem akcji (przycisk + 2x16 px), przyciski spod okna w pas; listy krotsze - okno do tresci; rama z pustym dolem rysowana do tresci + 24 px (pomiar co 0,6 s - tresc moze urosnac); kolo projektu bez obrazu ukryte; tytul okna wersalikami.
+- **R3-7 zwoj:** wstrzymany i schowany (kolejka gry), gdy karta Card5, karta menu na srodku, ekran 624/pelny albo okienko z zaciemnieniem; w misji pozycja z gry; tekst ponad 2 linie - czcionka mniejsza (do 75%); portret 72 j. w wysokosci zwoju, podpis w portrecie. Nie walczy juz z MenuCard622.BannerTick623 (przy karcie schowany).
+- **R3-8:** tytuly wygladu/edytora herbu 24 px od gory (tabliczka albo sam napis, gdy tabliczka wjechalaby na ikony), panel wygladu do tresci.
+- **Nie zrobione:** kolumna Name armii max 2 linie, prawy panel armii z naglowkiem, dymek nieaktywnego Done, ranking - nazwa w 1 linii i Done (gra nie ma przycisku), gradient maski list (tylko pelne wiersze).
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
