@@ -38,6 +38,134 @@
    "game_h": 116,
    "game_w": 60
   },
+  "kit_cancel": {
+   "desc": "pas akcji 624: Cancel wtorny (skora, mosiadz 2 j.) n",
+   "file": "kit_cancel.png",
+   "game_h": 52,
+   "game_w": 160,
+   "h": 104,
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   },
+   "w": 320
+  },
+  "kit_cancel_d": {
+   "desc": "pas akcji 624: Cancel wtorny (skora, mosiadz 2 j.) d",
+   "file": "kit_cancel_d.png",
+   "game_h": 52,
+   "game_w": 160,
+   "h": 104,
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   },
+   "w": 320
+  },
+  "kit_cancel_h": {
+   "desc": "pas akcji 624: Cancel wtorny (skora, mosiadz 2 j.) h",
+   "file": "kit_cancel_h.png",
+   "game_h": 52,
+   "game_w": 160,
+   "h": 104,
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   },
+   "w": 320
+  },
+  "kit_cancel_p": {
+   "desc": "pas akcji 624: Cancel wtorny (skora, mosiadz 2 j.) p",
+   "file": "kit_cancel_p.png",
+   "game_h": 52,
+   "game_w": 160,
+   "h": 104,
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   },
+   "w": 320
+  },
+  "kit_done": {
+   "desc": "pas akcji 624: Done glowny (zelazo, mosiadz 3 j.) n",
+   "file": "kit_done.png",
+   "game_h": 52,
+   "game_w": 290,
+   "h": 104,
+   "nine_slice": {
+    "left": 48,
+    "right": 48
+   },
+   "w": 580
+  },
+  "kit_done_d": {
+   "desc": "pas akcji 624: Done glowny (zelazo, mosiadz 3 j.) d",
+   "file": "kit_done_d.png",
+   "game_h": 52,
+   "game_w": 290,
+   "h": 104,
+   "nine_slice": {
+    "left": 48,
+    "right": 48
+   },
+   "w": 580
+  },
+  "kit_done_h": {
+   "desc": "pas akcji 624: Done glowny (zelazo, mosiadz 3 j.) h",
+   "file": "kit_done_h.png",
+   "game_h": 52,
+   "game_w": 290,
+   "h": 104,
+   "nine_slice": {
+    "left": 48,
+    "right": 48
+   },
+   "w": 580
+  },
+  "kit_done_p": {
+   "desc": "pas akcji 624: Done glowny (zelazo, mosiadz 3 j.) p",
+   "file": "kit_done_p.png",
+   "game_h": 52,
+   "game_w": 290,
+   "h": 104,
+   "nine_slice": {
+    "left": 48,
+    "right": 48
+   },
+   "w": 580
+  },
+  "kit_reset": {
+   "desc": "pas akcji 624: Reset - kuty medalion n",
+   "file": "kit_reset.png",
+   "game_h": 50,
+   "game_w": 50,
+   "h": 100,
+   "w": 100
+  },
+  "kit_reset_d": {
+   "desc": "pas akcji 624: Reset - kuty medalion d",
+   "file": "kit_reset_d.png",
+   "game_h": 50,
+   "game_w": 50,
+   "h": 100,
+   "w": 100
+  },
+  "kit_reset_h": {
+   "desc": "pas akcji 624: Reset - kuty medalion h",
+   "file": "kit_reset_h.png",
+   "game_h": 50,
+   "game_w": 50,
+   "h": 100,
+   "w": 100
+  },
+  "kit_reset_p": {
+   "desc": "pas akcji 624: Reset - kuty medalion p",
+   "file": "kit_reset_p.png",
+   "game_h": 50,
+   "game_w": 50,
+   "h": 100,
+   "w": 100
+  },
   "name_btn": {
    "atlas": {
     "h": 94,

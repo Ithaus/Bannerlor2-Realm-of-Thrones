@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.Library;
@@ -16,6 +19,68 @@ namespace Armoury
     /// </summary>
     internal static partial class ScreenSkin624
     {
+        // ------------------------------------------------------------ 299r4 (R3-65): PISMO B - kapitaliki szeryfowe jako czcionka gry
+
+        internal const string PismoName = "ArmPismoB";
+        private static TaleWorlds.TwoDimension.Font _pismo;
+        private static bool _pismoTried;
+        private static readonly BarSkinAssets623 _pismoBag = new BarSkinAssets623();
+
+        /// <summary>299r4 (R3-65, kryt-r3: "kroj sans vanilla w naglowkach kafli, tytule, zakladkach, FOCUS POINTS"): czcionka bitmapowa
+        /// "ArmPismoB" z Ekrany624/6_leather_iron/postac/pismo_b.fnt + pismo_b.png (tools/stylB/postacB/pismo.py: Palatino Bold jak makieta,
+        /// male litery = kapitaliki). Gra laduje czcionki tylko z arkuszy sprite - tu wlasny SpriteCategory z jedna tekstura (LoadTex z kontrola
+        /// bajtow) i SpritePart na caly arkusz; Font.TryLoadFontFromPath czyta .fnt (XML), FontSprite ustawiany odbiciem, czcionka dopisana do
+        /// FontFactory (_bitmapFonts) - GetMappedFontForLocalization szuka po nazwie. Raz na sesje gry. Brak plikow / odbicia / tekstury - null
+        /// (log raz; ChBSerifFont zostaje przy Galahad). Czcionka bez arkusza NIGDY nie trafia do fabryki (pusty FontSprite = wywrotka napisu).</summary>
+        internal static TaleWorlds.TwoDimension.Font PismoFont()
+        {
+            if (_pismoTried) return _pismo;
+            _pismoTried = true;
+            string why = null;
+            try
+            {
+                var ff = UIResourceManager.FontFactory;
+                if (ff == null) { why = "brak FontFactory"; return null; }
+                var fBitmap = typeof(FontFactory).GetField("_bitmapFonts", BindingFlags.Instance | BindingFlags.NonPublic);
+                var fonts = fBitmap != null ? fBitmap.GetValue(ff) as Dictionary<string, TaleWorlds.TwoDimension.Font> : null;
+                if (fonts == null) { why = "FontFactory._bitmapFonts nie istnieje"; return null; }
+                TaleWorlds.TwoDimension.Font have;
+                if (fonts.TryGetValue(PismoName, out have) && have != null && have.FontSprite != null && have.FontSprite.Texture != null) { _pismo = have; return _pismo; }
+                string dir = StoryPictures.Dir(Path.Combine("Ekrany624", Path.Combine("6_leather_iron", "postac")));
+                string fnt = Path.Combine(dir, "pismo_b.fnt"), png = Path.Combine(dir, "pismo_b.png");
+                if (!File.Exists(fnt)) { why = "brak " + fnt; return null; }
+                int w, h;
+                var tex = BarSkinAssets623.LoadTex(_pismoBag, png, out w, out h, out why);
+                if (tex == null) return null;
+                var cat = new TaleWorlds.TwoDimension.SpriteCategory("arm_pismo_b", 1);
+                cat.SheetSizes[0] = new Vec2i(w, h);
+                cat.SpriteSheets.Add(tex);
+                var pLoaded = typeof(TaleWorlds.TwoDimension.SpriteCategory).GetProperty("IsLoaded", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                var setLoaded = pLoaded != null ? pLoaded.GetSetMethod(true) : null;
+                if (setLoaded == null) { why = "SpriteCategory.IsLoaded bez settera"; return null; }
+                setLoaded.Invoke(cat, new object[] { true });
+                var part = new TaleWorlds.TwoDimension.SpritePart("arm_pismo_b", cat, w, h) { SheetID = 1, SheetX = 0, SheetY = 0 };
+                part.UpdateInitValues();
+                if (part.Texture == null) { why = "arkusz pisma bez tekstury"; return null; }
+                var f = new TaleWorlds.TwoDimension.Font(PismoName);
+                if (!f.TryLoadFontFromPath(fnt, UIResourceManager.SpriteData ?? new TaleWorlds.TwoDimension.SpriteData("arm_pismo"))) { why = "zly plik " + fnt; return null; }
+                var pSprite = typeof(TaleWorlds.TwoDimension.Font).GetProperty("FontSprite", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                var setSprite = pSprite != null ? pSprite.GetSetMethod(true) : null;
+                if (setSprite == null) { why = "Font.FontSprite bez settera"; return null; }
+                setSprite.Invoke(f, new object[] { part });
+                if (f.FontSprite == null || f.Size <= 0 || f.Characters == null || f.Characters.Count < 60 || !f.Characters.ContainsKey(0)) { why = "czcionka niepelna"; return null; }
+                fonts[PismoName] = f;
+                _pismo = f;
+                Log.Info(P + "pismo B (kapitaliki szeryfowe) wczytane: " + f.Characters.Count + " znakow, arkusz " + w + "x" + h + " (R3-65).");
+                return _pismo;
+            }
+            catch (Exception e) { why = e.GetType().Name + ": " + e.Message; _pismo = null; return null; }
+            finally
+            {
+                if (_pismo == null && why != null) Log.Info(P + "pismo B NIE wczytane - " + why + "; naglowki w kroju Galahad.");
+            }
+        }
+
         private static readonly Color PzLinkHoverDef = Color.ConvertStringToColor("#A3402CFF");
         private static Color PzLinkHover { get { return Ink624.Pal("link_hover", PzLinkHoverDef); } }   // 299: z manifestu stylu ekranow
         private static readonly List<Widget> _pzWalk = new List<Widget>();

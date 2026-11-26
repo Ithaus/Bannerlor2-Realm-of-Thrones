@@ -521,7 +521,8 @@ namespace Armoury
             if (a == null || root == null) return;
             var close = FindCloseButtons(c, root);
             if (close == null) return;
-            if (ActionBarB(c, a, close)) return;   // 299r3 (R2-62): jeden pas akcji dla wszystkich ekranow 624
+            if (KitBar624(c, close)) return;       // 299r4 (R3-64): jeden komponent pasa akcji (ScreenSkin624.Kit.cs) - wyglad i polozenie
+            if (ActionBarB(c, a, close)) return;   // 299r3 (R2-62): jeden pas akcji dla wszystkich ekranow 624 (zapas bez grafiki kit_*)
             if (c.Screen == Scr624.Kingdom || c.Screen == Scr624.Forge || c.Screen == Scr624.Character) return;
             var iron = a.Get("btn_wax_green");
             if (iron == null) return;
