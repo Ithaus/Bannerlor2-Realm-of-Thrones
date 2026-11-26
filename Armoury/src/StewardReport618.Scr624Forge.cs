@@ -31,7 +31,7 @@ namespace Armoury
         private static FieldInfo _fgVmField624;
         private static Type _fgVmFieldOwner624;
 
-        private static readonly string[] FgShots624 = { "wytapianie", "oczyszczanie", "zbroja-bk", "zlecenia", "kowal", "wynik-uklad" };
+        private static readonly string[] FgShots624 = { "wytapianie", "oczyszczanie", "zbroja-bk", "zlecenia", "kowal", "wynik-uklad", "historia", "szablon" };   // 299: + okna historii i wyboru szablonu
 
         static partial void ScrOpenForge624(ref string why)
         {
@@ -138,6 +138,26 @@ namespace Armoury
                         _fgResShown624 = pop;
                         return null;
                     }
+                case 6:
+                    {
+                        // 299: okno historii projektow (przycisk History) - najpierw okno wyniku z powrotem jak przed zdjeciem
+                        FgResUndo624();
+                        if (_fgResShown624 != null) { try { _fgResShown624.IsVisible = false; } catch { } _fgResShown624 = null; }
+                        var hist = Get624(vm.WeaponDesign, "CraftingHistory");
+                        if (hist == null) return "brak CraftingHistory";
+                        if (!Call624(hist, "ExecuteOpen")) return "brak ExecuteOpen okna historii";
+                        return null;
+                    }
+                case 7:
+                    {
+                        // 299: okno wyboru szablonu broni (Free build -> klasa broni) - zamkniecie bez wyboru w FgUndo624
+                        var hist = Get624(vm.WeaponDesign, "CraftingHistory");
+                        if (hist != null && Equals(Get624(hist, "IsVisible"), true)) Call624(hist, "ExecuteCancel");
+                        var cls = Get624(vm.WeaponDesign, "WeaponClassSelectionPopup");
+                        if (cls == null) return "brak WeaponClassSelectionPopup";
+                        if (!Call624(cls, "ExecuteOpenPopup")) return "brak ExecuteOpenPopup okna szablonu";
+                        return null;
+                    }
             }
             return "nieznany krok";
         }
@@ -153,6 +173,10 @@ namespace Armoury
             if (op != null && Equals(Get624(op, "IsVisible"), true)) Call624(op, "ExecuteCloseWithoutSelection");
             var hp = Get624(vm, "CraftingHeroPopup");
             if (hp != null && Equals(Get624(hp, "IsVisible"), true)) Call624(hp, "ExecuteClosePopup");
+            var hist = Get624(wd, "CraftingHistory");   // 299: okno historii i wyboru szablonu
+            if (hist != null && Equals(Get624(hist, "IsVisible"), true)) Call624(hist, "ExecuteCancel");
+            var cls = Get624(wd, "WeaponClassSelectionPopup");
+            if (cls != null && Equals(Get624(cls, "IsVisible"), true)) Call624(cls, "ExecuteClosePopup");
         }
 
         private static WeaponDesignVM _fgResWd624;

@@ -1,0 +1,631 @@
+using System;
+using System.Collections.Generic;
+using Helpers;
+using SandBox.View.Map;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Conversation;
+using TaleWorlds.CampaignSystem.GameState;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Roster;
+using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.Core;
+using TaleWorlds.Library;
+using TaleWorlds.Localization;
+using TaleWorlds.MountAndBlade;
+using TaleWorlds.ScreenSystem;
+
+namespace Armoury
+{
+    /// <summary>
+    /// 299 - SPIS WIDOKOW KAMPANII do zdjec (silnik: StewardReport618.Views299.cs). Kolejnosc: najpierw mapa (rozmowa, barter, okienka, zapis, opcje, MCM,
+    /// edukacja, wyglad, herb, armia, glosowanie, okna BK/Diplomacy/BetterEconomy/ROT), potem miasto (menu, werbunek, zarzadzanie, ranking, wybor oddzialu,
+    /// handel/schowek/lup, tryby druzyny, okna BK lenna, port), zamek, wies, kryjowka. Nazwy zdjec: raport618-&lt;grupa&gt;-&lt;widok&gt; (grupy: kampania, okienko,
+    /// mcm, bk, dipl, bee, rot, osada, druzyna, ekw, port). Kazdy widok: otwarcie z kodu ta sama droga co gra/mod (metoda publiczna albo odbicie), zamkniecie
+    /// bez zmian w grze (Cancel / PopState / PopScreen / Close okna). Widok niedostepny (brak moda, brak dziecka, brak krolestwa...) - POMINIETE z powodem.
+    /// Wszystko tylko pod flaga autotestu zdjec, na kopii zapisu autotestu.
+    /// </summary>
+    internal static partial class StewardReport618
+    {
+        private static Hero _v299Lord;
+        private static object _v299Obj;      // okno cudzego moda otwarte do zdjecia (Diplomacy, ROT)
+        private static object _v299Notice;   // probne powiadomienie mapy
+        private static int _v299Step;
+
+        private static GameStateManager Gsm299 { get { return Game.Current != null ? Game.Current.GameStateManager : null; } }
+
+        private static string ActiveName299()
+        {
+            var g = Gsm299;
+            return g != null && g.ActiveState != null ? g.ActiveState.GetType().Name : "";
+        }
+
+        private static string TopName299()
+        {
+            var t = ScreenManager.TopScreen;
+            return t != null ? t.GetType().Name : "";
+        }
+
+        private static string PushState299<T>(params object[] args) where T : TaleWorlds.Core.GameState, new()
+        {
+            var g = Gsm299;
+            if (g == null) return "brak GameStateManager";
+            g.PushState(args != null && args.Length > 0 ? g.CreateState<T>(args) : g.CreateState<T>());
+            return null;
+        }
+
+        private static void PopIf299(string stateName)
+        {
+            var g = Gsm299;
+            if (g != null && g.ActiveState != null && g.ActiveState.GetType().Name.IndexOf(stateName, StringComparison.Ordinal) >= 0) g.PopState();
+        }
+
+        private static void PopScreenIf299(string part)
+        {
+            var t = ScreenManager.TopScreen;
+            if (t != null && !(t is MapScreen) && t.GetType().Name.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0) ScreenManager.PopScreen();
+        }
+
+        /// <summary>Lord do rozmowy na mapie: najpierw nie wrogi, potem najblizszy; bez gracza, wiezniow i dzieci.</summary>
+        private static Hero Lord299()
+        {
+            var mp = MobileParty.MainParty;
+            if (mp == null || Hero.MainHero == null) return null;
+            var mf = Hero.MainHero.MapFaction;
+            Vec2 at = mp.Position.ToVec2();
+            Hero best = null;
+            float bd = float.MaxValue;
+            bool bestPeace = false;
+            foreach (var h in Hero.AllAliveHeroes)
+            {
+                try
+                {
+                    if (h == null || h == Hero.MainHero || !h.IsLord || h.IsPrisoner || h.IsChild || h.Clan == null || h.Clan == Clan.PlayerClan || h.CharacterObject == null) continue;
+                    bool peace = mf == null || h.MapFaction == null || !mf.IsAtWarWith(h.MapFaction);
+                    var p = h.PartyBelongedTo;
+                    float d = p != null ? p.Position.ToVec2().DistanceSquared(at) : 1e12f;
+                    if (best == null || (peace && !bestPeace) || (peace == bestPeace && d < bd)) { best = h; bd = d; bestPeace = peace; }
+                }
+                catch { }
+            }
+            return best;
+        }
+
+        private static Kingdom OtherKingdom299(bool enemy)
+        {
+            var mine = Clan.PlayerClan != null ? Clan.PlayerClan.Kingdom : null;
+            foreach (var k in Kingdom.All)
+            {
+                if (k == null || k == mine || k.IsEliminated) continue;
+                bool war = mine != null && mine.IsAtWarWith(k);
+                if (enemy == war) return k;
+            }
+            return null;
+        }
+
+        // ------------------------------------------------------------ cudze okna odbiciem
+
+        private static string BkWindow299(string id)
+        {
+            var t = RType299("BannerKings.UI.UIManager");
+            if (t == null) return "brak BannerKings (UIManager)";
+            var inst = RGet299(t, "Instance");
+            if (inst == null) return "brak UIManager.Instance";
+            bool ok;
+            RCall299(inst, "ShowWindow", out ok, id);
+            return ok ? null : "brak UIManager.ShowWindow";
+        }
+
+        private static string Diplo299(string type, string method, object arg)
+        {
+            var t = RType299("Diplomacy.GauntletInterfaces." + type);
+            if (t == null) return "brak Diplomacy (" + type + ")";
+            if (arg == null) return "brak celu okna";
+            var top = ScreenManager.TopScreen;
+            if (top == null) return "brak ekranu";
+            var o = Activator.CreateInstance(t, true);
+            bool ok;
+            RCall299(o, method, out ok, top, arg);
+            if (!ok) return "brak " + type + "." + method;
+            _v299Obj = o;
+            return null;
+        }
+
+        private static void DiploClose299()
+        {
+            var o = _v299Obj;
+            _v299Obj = null;
+            if (o == null) return;
+            if (Equals(RGet299(o, "_isShown"), true)) RCallOk299(o, "OnFinalize");
+        }
+
+        private static object MenuViewContext299()
+        {
+            var ms = MapScreen.Instance;
+            return ms != null ? RGet299(ms, "_menuViewContext") : null;
+        }
+
+        private static object MapBarLayer299()
+        {
+            var ms = MapScreen.Instance;
+            var bar = ms != null ? ms.GetMapView<MapBarView>() : null;
+            return bar != null ? RGet299(bar, "_mapBarGlobalLayer") : null;
+        }
+
+        private static object McmVm299()
+        {
+            var t = ScreenManager.TopScreen;
+            return t != null && t.GetType().Name.IndexOf("ModOptions", StringComparison.Ordinal) >= 0 ? RGet299(t, "_dataSource") : null;
+        }
+
+        private static string McmSelect299(bool armoury)
+        {
+            var vm = McmVm299();
+            if (vm == null) return "brak VM ekranu MCM";
+            var list = RGet299(vm, "ModSettingsList") as System.Collections.IEnumerable;
+            if (list == null) return "brak ModSettingsList";
+            object pick = null;
+            foreach (var e in list)
+            {
+                string n = Convert.ToString(RGet299(e, "DisplayName")) ?? "";
+                bool arm = n.IndexOf("Armoury", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (armoury ? arm : !arm && (pick == null || n.IndexOf("Banner Kings", StringComparison.OrdinalIgnoreCase) >= 0)) pick = e;
+                if (armoury && arm) break;
+            }
+            if (pick == null) return armoury ? "brak strony Armoury w MCM" : "brak innej strony w MCM";
+            if (!RCallOk299(pick, "ExecuteSelect")) return "brak SettingsEntryVM.ExecuteSelect";
+            Log.Info(P299 + "MCM: wybrana strona " + RGet299(pick, "DisplayName") + ".");
+            return null;
+        }
+
+        private static ItemRoster LootRoster299()
+        {
+            var r = new ItemRoster();
+            var st = Settlement.CurrentSettlement;
+            var src = st != null ? st.ItemRoster : null;
+            int n = 0;
+            if (src != null)
+                for (int i = 0; i < src.Count && n < 6; i++)
+                {
+                    var el = src.GetElementCopyAtIndex(i);
+                    if (el.EquipmentElement.Item == null || el.Amount <= 0) continue;
+                    r.AddToCounts(el.EquipmentElement, 1);
+                    n++;
+                }
+            return r;
+        }
+
+        private static TroopRoster LootTroops299()
+        {
+            var r = TroopRoster.CreateDummyTroopRoster();
+            var mp = MobileParty.MainParty;
+            if (mp != null)
+                foreach (var e in mp.MemberRoster.GetTroopRoster())
+                    if (e.Character != null && !e.Character.IsHero) { r.AddToCounts(e.Character, Math.Min(3, Math.Max(1, e.Number))); if (r.Count >= 3) break; }
+            return r;
+        }
+
+        // ------------------------------------------------------------ spis
+
+        private static List<View299> Views299()
+        {
+            var l = new List<View299>();
+            View299 v;
+
+            // ============================================================ MAPA
+
+            // rozmowa na mapie z lordem + barter + umowa malzenska BK (Hero.OneToOneConversationHero = lord tylko w rozmowie)
+            v = V299("kampania", "rozmowa", null, () =>
+            {
+                _v299Lord = Lord299();
+                if (_v299Lord == null) return "brak lorda do rozmowy";
+                var p = _v299Lord.PartyBelongedTo;
+                CampaignMapConversation.OpenConversation(new ConversationCharacterData(CharacterObject.PlayerCharacter, PartyBase.MainParty),
+                    new ConversationCharacterData(_v299Lord.CharacterObject, p != null ? p.Party : null));
+                Log.Info(P299 + "rozmowa na mapie z " + _v299Lord.Name + " (" + (_v299Lord.Clan != null ? _v299Lord.Clan.Name.ToString() : "-") + ").");
+                return null;
+            }, () =>
+            {
+                CloseBk624();
+                try { if (Campaign.Current.BarterManager != null) Campaign.Current.BarterManager.Close(); } catch (Exception e) { Stumble("Views299 barter Close", e); }
+                if (Campaign.Current.ConversationManager.IsConversationInProgress) Campaign.Current.ConversationManager.EndConversation();
+            }, 3.0f, () => Campaign.Current.ConversationManager.IsConversationInProgress);
+            v.Extras.Add(new Extra299
+            {
+                Name = "barter", Wait = 2.5f, Act = () =>
+                {
+                    var lord = _v299Lord;
+                    if (lord == null || !Campaign.Current.ConversationManager.IsConversationInProgress) return "rozmowa zamknieta";
+                    var p = lord.PartyBelongedTo;
+                    Campaign.Current.BarterManager.StartBarterOffer(Hero.MainHero, lord, PartyBase.MainParty, p != null ? p.Party : null);
+                    return null;
+                }
+            });
+            v.Extras.Add(new Extra299
+            {
+                Name = "bk-malzenstwo", Wait = 2.0f, Act = () =>
+                {
+                    try { Campaign.Current.BarterManager.Close(); } catch { }
+                    if (Hero.OneToOneConversationHero == null) return "brak rozmowy jeden na jeden (Hero.OneToOneConversationHero)";
+                    return BkWindow299("marriage");
+                }
+            });
+            l.Add(v);
+
+            l.Add(V299("kampania", "szybkie-info", null, () =>
+            {
+                MBInformationManager.AddQuickInformation(new TextObject("{=!}The steward reports: all is quiet on the roads (autotest 299)."), 4000, Hero.MainHero != null ? Hero.MainHero.CharacterObject : null);
+                return null;
+            }, () => MBInformationManager.ClearQuickInformations(), 1.0f));
+            l[l.Count - 1].NoOff = true;
+
+            l.Add(V299("kampania", "powiadomienie", null, () =>
+            {
+                var a = OtherKingdom299(false) ?? OtherKingdom299(true);
+                var b = Clan.PlayerClan != null && Clan.PlayerClan.Kingdom != null ? (IFaction)Clan.PlayerClan.Kingdom : OtherKingdom299(true);
+                if (a == null || b == null || a == b) return "brak dwoch krolestw do probnego powiadomienia";
+                var n = new TaleWorlds.CampaignSystem.MapNotificationTypes.PeaceMapNotification(a, b, new TextObject("{=!}Envoys speak of peace (autotest 299)."));
+                Campaign.Current.CampaignInformationManager.NewMapNoticeAdded(n);
+                _v299Notice = n;
+                return null;
+            }, () =>
+            {
+                var n = _v299Notice as InformationData;
+                _v299Notice = null;
+                if (n != null) MBInformationManager.MapNoticeRemoved(n);
+            }, 2.0f));
+
+            // okienka gry - autotest CrashScribe odpowiada na nie po 1 s, wiec zdjecie szybkie (Quick)
+            l.Add(V299("okienko", "tak-nie", null, () =>
+            {
+                InformationManager.ShowInquiry(new InquiryData("A question (autotest 299)", "Shall the steward open the granary to the hungry villagers?", true, true, "Yes", "No", () => { }, () => { }));
+                return null;
+            }, () => { if (InformationManager.IsAnyInquiryActive()) InformationManager.HideInquiry(); }, 0f, () => InformationManager.IsAnyInquiryActive(), true));
+            l.Add(V299("okienko", "lista", null, () =>
+            {
+                var els = new List<InquiryElement>();
+                foreach (var w in new[] { "Bread and ale", "Arrows", "Horses", "Mail hauberks" }) els.Add(new InquiryElement(w, w, null));
+                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("A choice (autotest 299)", "What shall the quartermaster buy first?", els, true, 1, 2, "Done", "Cancel", x => { }, x => { }));
+                return null;
+            }, () => { if (InformationManager.IsAnyInquiryActive()) InformationManager.HideInquiry(); }, 0f, () => InformationManager.IsAnyInquiryActive(), true));
+            l.Add(V299("okienko", "tekst", null, () =>
+            {
+                InformationManager.ShowTextInquiry(new TextInquiryData("A name (autotest 299)", "Name the new banner of your house:", true, true, "Done", "Cancel", s => { }, () => { }, false, null, "", "The Grey Wolf"));
+                return null;
+            }, () => { if (InformationManager.IsAnyInquiryActive()) InformationManager.HideInquiry(); }, 0f, () => InformationManager.IsAnyInquiryActive(), true));
+
+            l.Add(V299("kampania", "zapis-wczytaj", null, () => { if (MapScreen.Instance == null) return "brak MapScreen"; MapScreen.Instance.OpenSaveLoad(false); return null; },
+                () => PopScreenIf299("SaveLoad"), 2.5f, () => TopName299().IndexOf("SaveLoad", StringComparison.Ordinal) >= 0));
+            l.Add(V299("kampania", "zapis-jako", null, () => { if (MapScreen.Instance == null) return "brak MapScreen"; MapScreen.Instance.OpenSaveLoad(true); return null; },
+                () => PopScreenIf299("SaveLoad"), 2.5f, () => TopName299().IndexOf("SaveLoad", StringComparison.Ordinal) >= 0));
+            l.Add(V299("kampania", "opcje", null, () => { if (MapScreen.Instance == null) return "brak MapScreen"; MapScreen.Instance.OpenOptions(); return null; },
+                () => PopScreenIf299("Options"), 2.5f, () => TopName299().IndexOf("Options", StringComparison.Ordinal) >= 0));
+            l.Add(V299("kampania", "opcje-kampanii", null, () =>
+            {
+                var ms = MapScreen.Instance;
+                if (ms == null) return "brak MapScreen";
+                var mv = ms.AddMapView<MapCampaignOptionsView>();
+                RSet299(ms, "_campaignOptionsView", mv);   // CloseCampaignOptions zamyka po tym polu (droga Esc -> Campaign Options)
+                ms.SetIsInCampaignOptions(true);
+                return null;
+            }, () => { var ms = MapScreen.Instance; if (ms != null && ms.IsInCampaignOptions) ms.CloseCampaignOptions(); }, 2.0f, () => MapScreen.Instance != null && MapScreen.Instance.IsInCampaignOptions));
+
+            // MCM - ekran Mod Options (ta sama usluga co pozycja Esc -> Mod Options), strona Armoury i inna
+            v = V299("mcm", "lista", null, () =>
+            {
+                var gsp = RType299("BUTR.DependencyInjection.GenericServiceProvider");
+                var it = RType299("MCM.UI.IMCMOptionsScreen");
+                if (gsp == null || it == null) return "brak MCM (GenericServiceProvider / IMCMOptionsScreen)";
+                var gm = gsp.GetMethod("GetService", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public, null, Type.EmptyTypes, null);
+                if (gm == null || !gm.IsGenericMethodDefinition) return "brak GenericServiceProvider.GetService<T>()";
+                var scr = gm.MakeGenericMethod(it).Invoke(null, null) as ScreenBase;
+                if (scr == null) return "usluga IMCMOptionsScreen nie dala ekranu";
+                ScreenManager.PushScreen(scr);
+                return null;
+            }, () =>
+            {
+                var vm = McmVm299();
+                if (vm != null && RCallOk299(vm, "ExecuteCancel")) return;   // Cancel MCM: cofa zmiany i zdejmuje ekran
+                PopScreenIf299("ModOptions");
+            }, 3.0f, () => McmVm299() != null);
+            v.Extras.Add(new Extra299 { Name = "armoury", Wait = 2.0f, Act = () => McmSelect299(true) });
+            v.Extras.Add(new Extra299 { Name = "inny-mod", Wait = 2.0f, Act = () => McmSelect299(false) });
+            l.Add(v);
+
+            l.Add(V299("kampania", "edukacja", null, () =>
+            {
+                Hero child = null;
+                if (Clan.PlayerClan != null)
+                    foreach (var h in Clan.PlayerClan.Heroes)
+                        if (h != null && h.IsAlive && h != Hero.MainHero && h.Age >= 2f && h.Age < 18f) { child = h; break; }
+                if (child == null) return "brak dziecka 2-17 lat w rodzie gracza";
+                return PushState299<EducationState>(child);
+            }, () => PopIf299("EducationState"), 2.5f, () => ActiveName299() == "EducationState"));
+            l.Add(V299("kampania", "wyglad", null, () =>
+            {
+                if (!Campaign.Current.IsFaceGenEnabled) return "edytor wygladu wylaczony w kampanii (IsFaceGenEnabled)";
+                if (MapScreen.Instance == null) return "brak MapScreen";
+                MapScreen.Instance.OpenFacegenScreenAux();
+                return null;
+            }, () => PopIf299("BarberState"), 4.0f, () => ActiveName299() == "BarberState"));
+            l.Add(V299("kampania", "herb-studio", null, () =>
+            {
+                var hs = RType299("HeraldryStudio.SubModule");
+                if (hs != null)
+                {
+                    bool ok;
+                    var r = RCall299(hs, "TryOpenBuilderCore", out ok);
+                    if (ok && Equals(r, true)) return null;
+                }
+                if (Clan.PlayerClan == null || Clan.PlayerClan.Banner == null) return "brak herbu rodu";
+                Log.Info(P299 + "Heraldry Studio nie otworzylo kreatora (brak moda albo TryOpenBuilderCore) - BannerBuilderState gry.");
+                return PushState299<BannerBuilderState>(Clan.PlayerClan.Banner.BannerCode);
+            }, () =>
+            {
+                PopIf299("BannerBuilderState");
+                var hs = RType299("HeraldryStudio.SubModule");
+                if (hs != null) RSet299(hs, "BuilderOpenedByStudio", false);
+            }, 3.0f, () => ActiveName299() == "BannerBuilderState"));
+            l.Add(V299("kampania", "herb-edytor", null, () =>
+            {
+                if (!Campaign.Current.IsBannerEditorEnabled) return "edytor herbu wylaczony w kampanii (IsBannerEditorEnabled)";
+                return PushState299<BannerEditorState>();
+            }, () => PopIf299("BannerEditorState"), 3.0f, () => ActiveName299() == "BannerEditorState"));
+
+            l.Add(V299("kampania", "armia-zbiorka", null, () =>
+            {
+                if (Clan.PlayerClan == null || Clan.PlayerClan.Kingdom == null) return "gracz bez krolestwa (zbiorka armii tylko w krolestwie)";
+                var mp = MobileParty.MainParty;
+                if (mp != null && (mp.MapEvent != null || mp.SiegeEvent != null)) return "gracz w bitwie albo oblezeniu";
+                var layer = MapBarLayer299();
+                if (layer == null) return "brak warstwy paska mapy (_mapBarGlobalLayer)";
+                if (!RCallOk299(layer, "OpenArmyManagement")) return "brak OpenArmyManagement";
+                return null;
+            }, () => { var layer = MapBarLayer299(); if (layer != null && RGet299(layer, "_armyManagementVM") != null) RCallOk299(layer, "CloseArmyManagement"); },
+                2.5f, () => { var layer = MapBarLayer299(); return layer != null && RGet299(layer, "_armyManagementVM") != null; }));
+            l.Add(V299("kampania", "nakladka-armii", null, () =>
+            {
+                var mp = MobileParty.MainParty;
+                if (mp == null || mp.Army == null) return "gracz nie jest w armii (nakladka armii tylko wtedy)";
+                return null;
+            }, null, 1.5f));
+            l.Add(V299("kampania", "glosowanie", null, () =>
+            {
+                var k = Clan.PlayerClan != null ? Clan.PlayerClan.Kingdom : null;
+                if (k == null) return "gracz bez krolestwa";
+                TaleWorlds.CampaignSystem.Election.KingdomDecision d = null;
+                foreach (var x in k.UnresolvedDecisions) if (x != null) { d = x; break; }
+                if (d == null) return "brak decyzji krolestwa do glosowania";
+                return PushState299<KingdomState>(d);
+            }, () => PopIf299("KingdomState"), 3.0f, () => ActiveName299() == "KingdomState"));
+
+            // BK - zakladki Banner Kings w ekranie krolestwa (polecenia mixinu UIExtenderEx przez ViewModel.ExecuteCommand)
+            v = V299("bk", "krolestwo", null, () =>
+            {
+                if (RType299("BannerKings.UI.UIManager") == null) return "brak BannerKings";
+                if (Clan.PlayerClan == null || Clan.PlayerClan.Kingdom == null) return "gracz bez krolestwa";
+                _v299Step = 0;
+                return PushState299<KingdomState>();
+            }, () => PopIf299("KingdomState"), 2.5f, () =>
+            {
+                if (ActiveName299() != "KingdomState") return false;
+                var vm = ClanVm624() as ViewModel;
+                if (vm == null) return false;
+                if (_v299Step == 0) { _v299Step = 1; vm.ExecuteCommand("SelectBannerKings", new object[0]); return false; }
+                return true;
+            });
+            foreach (var t in new[] { new[] { "dwor", "SelectCourt" }, new[] { "kraina", "SelectRealm" }, new[] { "prawa", "SelectLaws" }, new[] { "grupy", "SelectGroups" }, new[] { "kariera", "SelectCareer" } })
+            {
+                string cmd = t[1];
+                v.Extras.Add(new Extra299
+                {
+                    Name = t[0], Wait = 1.5f, Act = () =>
+                    {
+                        var vm = ClanVm624() as ViewModel;
+                        if (vm == null || ActiveName299() != "KingdomState") return "brak VM ekranu krolestwa";
+                        vm.ExecuteCommand(cmd, new object[0]);
+                        return null;
+                    }
+                });
+            }
+            l.Add(v);
+            v = V299("kampania", "krolestwo-armia", null, () =>
+            {
+                if (Clan.PlayerClan == null || Clan.PlayerClan.Kingdom == null) return "gracz bez krolestwa";
+                _v299Step = 0;
+                return PushState299<KingdomState>();
+            }, () =>
+            {
+                var top = ScreenManager.TopScreen;
+                if (top != null && RGet299(top, "_armyManagementDatasource") != null) RCallOk299(top, "CloseArmyManagement");
+                PopIf299("KingdomState");
+            }, 2.5f, () =>
+            {
+                if (ActiveName299() != "KingdomState") return false;
+                var top = ScreenManager.TopScreen;
+                if (top == null) return false;
+                if (_v299Step == 0) { _v299Step = 1; if (!RCallOk299(top, "OpenArmyManagement")) _v299Step = 2; return false; }
+                return RGet299(top, "_armyManagementDatasource") != null || _v299Step == 2;
+            });
+            l.Add(v);
+
+            // BK okna bez osady
+            foreach (var t in new[] { new[] { "kultury", "cultures" }, new[] { "religie", "religions" }, new[] { "gildia", "guild" }, new[] { "start-kampanii", "campaignStart" }, new[] { "start-religii", "religionStart" } })
+            {
+                string id = t[1];
+                l.Add(V299("bk", t[0], null, () => BkWindow299(id), () => CloseBk624(), 2.5f));
+            }
+
+            // Diplomacy - okna przez interfejsy Gauntlet moda (internal - odbicie), zamkniecie OnFinalize (jak przycisk Close)
+            l.Add(V299("dipl", "darowizna", null, () =>
+            {
+                Clan c = null;
+                var k = Clan.PlayerClan != null ? Clan.PlayerClan.Kingdom : null;
+                if (k != null) foreach (var x in k.Clans) if (x != null && x != Clan.PlayerClan && !x.IsEliminated) { c = x; break; }
+                if (c == null && _v299Lord != null) c = _v299Lord.Clan;
+                if (c == null) { var lord = Lord299(); c = lord != null ? lord.Clan : null; }
+                return Diplo299("DonateGoldInterface", "ShowInterface", c);
+            }, DiploClose299, 2.0f));
+            l.Add(V299("dipl", "nadanie-lenna", null, () =>
+            {
+                Hero h = null;
+                var k = Clan.PlayerClan != null ? Clan.PlayerClan.Kingdom : null;
+                if (k != null) foreach (var x in k.Clans) if (x != null && x != Clan.PlayerClan && x.Leader != null && x.Leader.IsAlive) { h = x.Leader; break; }
+                if (h == null) h = _v299Lord ?? Lord299();
+                return Diplo299("GrantFiefInterface", "ShowFiefInterface", h);
+            }, DiploClose299, 2.0f));
+            l.Add(V299("dipl", "buntownicy", null, () =>
+            {
+                var k = Clan.PlayerClan != null && Clan.PlayerClan.Kingdom != null ? Clan.PlayerClan.Kingdom : OtherKingdom299(false) ?? OtherKingdom299(true);
+                return Diplo299("RebelFactionsInterface", "ShowInterface", k);
+            }, DiploClose299, 2.0f));
+            l.Add(V299("dipl", "wojna", null, () =>
+            {
+                var k = OtherKingdom299(true);
+                if (k == null) return "brak krolestwa w wojnie z graczem";
+                return Diplo299("DetailWarViewInterface", "ShowInterface", k);
+            }, DiploClose299, 2.0f));
+
+            // BetterEconomy - ksiega gospodarki (to samo co skrot Ctrl+Shift+M)
+            l.Add(V299("bee", "ksiega", null, () =>
+            {
+                var t = RType299("BetterEconomy.UI.Gauntlet.LedgerScreen");
+                if (t == null) return "brak BetterEconomy (LedgerScreen)";
+                return RCallOk299(t, "Open") ? null : "brak LedgerScreen.Open";
+            }, () => { var t = RType299("BetterEconomy.UI.Gauntlet.LedgerScreen"); if (t != null && Equals(RGet299(t, "IsOpen"), true)) RCallOk299(t, "Close"); },
+                2.5f, () => { var t = RType299("BetterEconomy.UI.Gauntlet.LedgerScreen"); return t != null && Equals(RGet299(t, "IsOpen"), true); }));
+
+            // ROT - lista wojen fabularnych (wlasna warstwa ROT, autotest jej nie zamyka) i okno wydarzenia ROT (EventScreen; autotest klika po 1,5 s - Quick)
+            l.Add(V299("rot", "wojny-fabularne", null, () =>
+            {
+                var t = RType299("ROT.SubModule");
+                var mgr = t != null ? RGet299(t, "StorylinePopupManager") : null;
+                if (mgr == null) return "brak ROT (SubModule.StorylinePopupManager)";
+                if (!RCallOk299(mgr, "ShowStorylineWarsPopup")) return "brak ShowStorylineWarsPopup";
+                _v299Obj = mgr;
+                return null;
+            }, () =>
+            {
+                var mgr = _v299Obj;
+                _v299Obj = null;
+                if (mgr != null && RGet299(mgr, "_datasource") != null) RCallOk299(mgr, "CloseQuery");
+            }, 2.0f, () => _v299Obj != null && RGet299(_v299Obj, "_datasource") != null));
+            l.Add(V299("rot", "wydarzenie", null, () =>
+            {
+                if (StoryWindow.IsOpen) return "inne okno opowiesci otwarte";
+                var spec = new StoryWindow.Spec
+                {
+                    Key = "autotest299", Title = "A Raven Arrives (autotest 299)",
+                    Upper = "A raven lands on the steward's sill with a message sealed in grey wax.",
+                    Lower = "This window shows how the events of the realm look. Nothing in the game changes when it closes.",
+                    DoneText = "Continue"
+                };
+                string how = StoryWindow.Show(spec);
+                if (how == null) return "okno opowiesci nie pokazane";
+                if (how != "ROT") { Log.Info(P299 + "okno wydarzenia: " + how + " - zdjecie okna zapasowego."); }
+                return null;
+            }, () =>
+            {
+                var s = StoryWindow.Open;
+                if (s == null) return;
+                PopIf299("EventPopupState");
+                if (InformationManager.IsAnyInquiryActive()) InformationManager.HideInquiry();
+                StoryWindow.OnClosed(s, "autotest zdjec 299");
+            }, 0f, () => StoryWindow.IsOpen, true));
+
+            // ============================================================ MIASTO
+            foreach (var t in new[] { new[] { "miasto", "town" }, new[] { "arena", "town_arena" }, new[] { "zaulki", "town_backstreet" }, new[] { "twierdza", "town_keep" }, new[] { "czekanie", "town_wait_menus" } })
+            {
+                string id = t[1];
+                l.Add(V299("osada", t[0], "town", () => Go624(id) ? null : "menu " + id + " nie weszlo (teraz " + (Cur624() ?? "-") + ")", () => Go624("town"), 2.0f));
+            }
+            l.Add(V299("osada", "werbunek", "town", () =>
+            {
+                var mc = Campaign.Current.CurrentMenuContext;
+                if (mc == null) return "brak MenuContext";
+                mc.OpenRecruitVolunteers();
+                return null;
+            }, () => { var c = MenuViewContext299(); if (c != null && RGet299(c, "_menuRecruitVolunteers") != null) RCallOk299(c, "CloseRecruitVolunteers"); },
+                2.0f, () => { var c = MenuViewContext299(); return c != null && RGet299(c, "_menuRecruitVolunteers") != null; }));
+            l.Add(V299("osada", "zarzadzanie", "town", () =>
+            {
+                var st = Settlement.CurrentSettlement;
+                if (st == null || st.OwnerClan != Clan.PlayerClan) return "miasto nie gracza (zarzadzanie tylko we wlasnym)";
+                Campaign.Current.CurrentMenuContext.OpenTownManagement();
+                return null;
+            }, () => { var c = MenuViewContext299(); if (c != null && RGet299(c, "_menuTownManagement") != null) RCallOk299(c, "CloseTownManagement"); },
+                2.5f, () => { var c = MenuViewContext299(); return c != null && RGet299(c, "_menuTownManagement") != null; }));
+            l.Add(V299("osada", "ranking-turniejow", "town", () => { Campaign.Current.CurrentMenuContext.OpenTournamentLeaderboards(); return null; },
+                () => { var c = MenuViewContext299(); if (c != null && RGet299(c, "_menuTournamentLeaderboard") != null) RCallOk299(c, "CloseTournamentLeaderboard"); },
+                2.0f, () => { var c = MenuViewContext299(); return c != null && RGet299(c, "_menuTournamentLeaderboard") != null; }));
+            l.Add(V299("osada", "wybor-oddzialu", "town", () =>
+            {
+                var mp = MobileParty.MainParty;
+                if (mp == null) return "brak druzyny";
+                Campaign.Current.CurrentMenuContext.OpenTroopSelection(mp.MemberRoster, TroopRoster.CreateDummyTroopRoster(), c => true, r => { }, 5, 1);
+                return null;
+            }, () => { var c = MenuViewContext299(); if (c != null && RGet299(c, "_menuTroopSelection") != null) RCallOk299(c, "CloseTroopSelection"); },
+                2.0f, () => { var c = MenuViewContext299(); return c != null && RGet299(c, "_menuTroopSelection") != null; }));
+
+            l.Add(V299("ekw", "handel", "town", () => { InventoryScreenHelper.ActivateTradeWithCurrentSettlement(); return null; },
+                () => { if (ActiveName299() == "InventoryState") InventoryScreenHelper.CloseScreen(true); }, 2.5f, () => ActiveName299() == "InventoryState"));
+            l.Add(V299("ekw", "schowek", "town", () =>
+            {
+                var st = Settlement.CurrentSettlement;
+                var stash = st != null ? RGet299(st, "Stash") as ItemRoster : null;
+                InventoryScreenHelper.OpenScreenAsStash(stash ?? new ItemRoster());
+                return null;
+            }, () => { if (ActiveName299() == "InventoryState") InventoryScreenHelper.CloseScreen(true); }, 2.5f, () => ActiveName299() == "InventoryState"));
+            l.Add(V299("ekw", "lup", "town", () =>
+            {
+                var st = Settlement.CurrentSettlement;
+                if (st == null || st.Party == null) return "brak osady";
+                InventoryScreenHelper.OpenScreenAsLoot(new Dictionary<PartyBase, ItemRoster> { { st.Party, LootRoster299() } });
+                return null;
+            }, () => { if (ActiveName299() == "InventoryState") InventoryScreenHelper.CloseScreen(true); }, 2.5f, () => ActiveName299() == "InventoryState"));
+
+            l.Add(V299("druzyna", "okup", "town", () => { PartyScreenHelper.OpenScreenAsRansom(); return null; },
+                () => { if (ActiveName299() == "PartyState") PartyScreenHelper.CloseScreen(false, true); }, 2.5f, () => ActiveName299() == "PartyState"));
+            l.Add(V299("druzyna", "lup", "town", () =>
+            {
+                PartyScreenHelper.OpenScreenAsLoot(LootTroops299(), TroopRoster.CreateDummyTroopRoster(), new TextObject("{=!}Captured on the road (autotest 299)"), 100);
+                return null;
+            }, () => { if (ActiveName299() == "PartyState") PartyScreenHelper.CloseScreen(false, true); }, 2.5f, () => ActiveName299() == "PartyState"));
+            l.Add(V299("druzyna", "zaloga", "town", () =>
+            {
+                var st = Settlement.CurrentSettlement;
+                if (st == null || st.OwnerClan != Clan.PlayerClan) return "miasto nie gracza (oddanie zalogi tylko we wlasnym)";
+                PartyScreenHelper.OpenScreenAsDonateGarrisonWithCurrentSettlement();
+                return null;
+            }, () => { if (ActiveName299() == "PartyState") PartyScreenHelper.CloseScreen(false, true); }, 2.5f, () => ActiveName299() == "PartyState"));
+            l.Add(V299("druzyna", "jency", "town", () =>
+            {
+                var st = Settlement.CurrentSettlement;
+                if (st == null || st.OwnerClan != Clan.PlayerClan) return "miasto nie gracza (lochy tylko we wlasnym)";
+                PartyScreenHelper.OpenScreenAsManagePrisoners();
+                return null;
+            }, () => { if (ActiveName299() == "PartyState") PartyScreenHelper.CloseScreen(false, true); }, 2.5f, () => ActiveName299() == "PartyState"));
+
+            foreach (var t in new[] { new[] { "populacja", "population" }, new[] { "tytuly", "titles" } })
+            {
+                string id = t[1];
+                l.Add(V299("bk", t[0], "town", () => BkWindow299(id), () => CloseBk624(), 2.5f));
+            }
+            l.Add(V299("port", "handel", "town", () =>
+            {
+                var st = Settlement.CurrentSettlement;
+                if (st == null || st.Town == null) return "brak miasta";
+                if (!Equals(RGet299(st, "HasPort"), true)) return "miasto bez portu albo brak NavalDLC (" + st.Name + ")";
+                PortStateHelper.OpenAsTrade(st.Town);
+                return null;
+            }, () => PopIf299("PortState"), 3.0f, () => ActiveName299() == "PortState"));
+
+            // ============================================================ ZAMEK, WIES, KRYJOWKA
+            l.Add(V299("osada", "zamek", "castle", () => Go624("castle") ? null : "menu castle nie weszlo", null, 2.0f));
+            l.Add(V299("osada", "wies", "village", () => Go624("village") ? null : "menu village nie weszlo", null, 2.0f));
+            l.Add(V299("bk", "majatki", "village", () => BkWindow299("estates"), () => CloseBk624(), 2.5f));
+            l.Add(V299("bk", "projekt-wsi", "village", () => BkWindow299("vilage_project"), () => CloseBk624(), 2.5f));
+            l.Add(V299("osada", "kryjowka", "hideout", () => Cur624() == "hideout_place" ? null : "menu kryjowki nie stoi (teraz " + (Cur624() ?? "-") + ")", null, 2.0f));
+            return l;
+        }
+    }
+}

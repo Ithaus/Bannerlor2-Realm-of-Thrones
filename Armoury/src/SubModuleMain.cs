@@ -1026,8 +1026,16 @@ namespace Armoury
                     mission.AddMissionBehavior(new HideoutSpawnShim());
                     Log.Info("HideoutSpawnShim: brama DTE otwarta - wojsko idzie do kryjowki w sprzecie z magazynu.");
                 }
+                // 299: zdjecia w misji (autotest zdjec, plik armoury-raport618.flag, slowo misja299) - osobna metoda NoInlining (blad ladowania typu zostaje w try)
+                Mission299Init(mission);
             }
             catch (Exception e) { Log.Error("OnMissionBehaviorInitialize", e); }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void Mission299Init(Mission mission)
+        {
+            StewardReport618.MissionInit299(mission);
         }
 
         /// <summary>m95-menu: po OnSessionLaunched i OnAfterSessionLaunched wszystkich zachowan (Campaign.DoLoadingForGameType -> GameManager), przed pierwszym

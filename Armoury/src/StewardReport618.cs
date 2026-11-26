@@ -290,12 +290,14 @@ namespace Armoury
             Close("wyjscie z kampanii");
             _stayId = null; _stayGold = -1; _staySeen = false; _left = false; _stayGoldOut = -1; _style = -1;
             _shotDone = false; _shotStage = 0; _shotReady = 0f; _want = -1; _shotRun = false; _askShots622 = false; _decShots622 = false; _decIdx622 = 0; _shopShots622 = false; _shopIdx622 = 0; _menuShots622 = false; _menuShot622.Clear(); _menuSeen622 = null; _ledgerShots622 = false; _battleShots622 = false; _barShots623 = false; _qohorShots625 = false; _shotNeed = 30f; _shotZeroAt = -1f; _shotZeroLog = 0f;
+            ViewsGameEnd299();   // 299: widoki kampanii od zera, warstwa globalna jak w MCM
         }
 
         /// <summary>SubModuleMain.OnApplicationTick (co klatke): klawisze, zmiana ekranu, autotest zdjec.</summary>
         internal static void AppTick(float dt)
         {
             FrameCount623(dt);   // 623u: licznik klatek dla zdjec (stan na zdjeciu dopiero po wyrenderowaniu)
+            Tick299(dt);         // 299: zdjecia kazdego widoku - klatki widokow kampanii, misja, przy okazji, menu glowne (bez pliku flagi jedno porownanie)
             if (_layer != null)
             {
                 try { FrameTick(); }
@@ -434,6 +436,16 @@ namespace Armoury
                     if (_shotReady < _shotNeed) return;
                 }
                 _shotZeroAt = -1f; _shotZeroLog = 0f;
+                if (!_barShots623 && Flag299On && !Want299("stare"))
+                {
+                    // 299: bieg bez dawnego lancucha (plik flagi bez slowa "stare") - wszystkie dawne etapy oznaczone jako zrobione, od razu widoki 299 (etap 99 -> 240)
+                    _barShots623 = true; _askShots622 = true; _decShots622 = true; _shopShots622 = true; _menuShots622 = true; _battleShots622 = true; _ledgerShots622 = true;
+                    _goraShots623 = true; _qohorShots625 = true; _scrShots624 = true;
+                    SettleShotsPending624();   // raz na kampanie - oznacza 624m-g jako zrobione
+                    Log.Info(P299 + "dawny lancuch zdjec 618-625 POMINIETY (brak slowa \"stare\" w pliku flagi).");
+                    _shotStage = 99; _shotAt = _shotClock + 0.5f; _shotRun = false;
+                    return;
+                }
                 if (!_barShots623) { _barShots623 = true; _shotStage = 150; _shotAt = _shotClock + 0.5f; _shotRun = true; return; }   // 623c: style paska mapy najpierw - czysta mapa pewna
                 // 619e: przy kluczu StewardCard619 karta stylu 5 zamiast dawnego okna (etapy 60-62), potem karty 619a-d od etapu 5
                 if (CardShotOpen619()) { _shotStage = 60; _shotAt = _shotClock + 2.5f; _shotRun = true; return; }
@@ -530,6 +542,7 @@ namespace Armoury
                     if (_shotStage >= 195 && _shotStage < 200) { EscShotStep623x(); return; }   // 623x: menu Esc mapy na pergaminie i w wygladzie gry, potem okno 618
                     if (_shotStage >= 200 && _shotStage < 210) { SettleShotStep624(); return; }   // 624m-g: porzadek menu osad (wjazd autotestu do miasta, zamku i wsi)
                     if (_shotStage >= 230 && _shotStage < 240) { QohorShotStep625(); return; }   // 625a: dymek Legendary Smith i karty sekretu Qohoru
+                    if (_shotStage >= 240 && _shotStage < 250) { ViewShotStep299(); return; }   // 299: kazdy widok kampanii (rozmowa, barter, okienka, zapis, opcje, MCM, okna modow, osady...)
                     if (_shotStage >= 210 && _shotStage < 230) { ScrShotStep624(); return; }   // 624: ekrany gry w stylu 623 (postac, ekwipunek, druzyna, zadania, encyklopedia, rod, krolestwo, port, kuznia)
                     if (_shotStage >= 20 && _shotStage < 30) { CampShotStep(); return; }   // 619b
                     if (_shotStage >= 30 && _shotStage < 40) { RaidShotStep(); return; }   // 619c
@@ -552,6 +565,7 @@ namespace Armoury
                     if (SettleShotsPending624()) { _shotStage = 200; _shotAt = _shotClock + 1.0f; return; }   // 624m-g: po 623p, przed koncem (raz na kampanie)
                     if (!_qohorShots625) { _qohorShots625 = true; _shotStage = 230; _shotAt = _shotClock + 1.0f; return; }   // 625a: po 623p, przed koncem
                     if (!_scrShots624) { ScrShotsBegin624(); return; }   // 624: ekrany gry (etapy 210-216) - po 623p, przed koncem
+                    if (!_v299Shots && Want299("kampania299")) { ViewsBegin299(); return; }   // 299: widoki kampanii (etapy 240-247) - po ekranach 624, przed koncem
                     Log.Info(P + "autotest zdjec - koniec (CrashScribe\\zdjecia\\raport618: raport618-scroll, -heraldic, -karta5-lup, -karta5-lup-rozwinieta, -karta5-zmierzch,"
                              + " -karta5-oboz-panel, -karta5-menu-lewo-arm_camp_wait, -karta5-menu-srodek-arm_camp_wait, -karta5-rabunek-krok, -karta5-rabunek-koniec, -karta5-rabunek-towar, -karta5-rabunek-dawne,"
                              + " -karta5-armia-ludzie/-choragwie/-konie/-zapasy/-marsz/-zold/-sprzet/-wiesci/-bitwa, -karta5-rachunek, -karta5-rachunek-rozwiniety (619e, zamiast -scroll/-heraldic),"
