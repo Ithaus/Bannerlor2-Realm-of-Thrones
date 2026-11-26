@@ -104,6 +104,8 @@ namespace Armoury
             try
             {
                 var cur = _m299Watching ?? (_m299Phase != 0 && _m299Steps != null && _m299I < _m299Steps.Count ? _m299Steps[_m299I] : null);
+                // 299r2 recenzja (4): koniec misji w fazie -off (zdjecie z warstwa juz zrobione) - linia POMINIETE dla -off z powodem
+                if (cur != null && _m299Phase == 2) SkipM299(cur.Name + "-off", why + " (przed zdjeciem bez warstwy)");
                 if (cur != null && cur.Undo != null && b.Mission != null) cur.Undo(b.Mission);
             }
             catch (Exception e) { Stumble("MissionEnd299 Undo", e); }
@@ -130,6 +132,16 @@ namespace Armoury
 
         private static void MissionGameEnd299()
         {
+            // 299r2 recenzja (5): wyjscie z kampanii w trakcie kroku - okno kroku zamkniete i statyczny _forceScoreboardToggle z powrotem
+            try
+            {
+                var cur = _m299Watching ?? (_m299Phase != 0 && _m299Steps != null && _m299I < _m299Steps.Count ? _m299Steps[_m299I] : null);
+                var mis = _m299 != null ? _m299.Mission : null;
+                if (cur != null && cur.Undo != null && mis != null) cur.Undo(mis);
+            }
+            catch (Exception e) { Stumble("MissionGameEnd299 Undo", e); }
+            ScoreForceBack299();
+            _m299RbmToggled = false;
             OffBack299();
             HangDoneIf299(_m299Kind + "-");
             MenuOffBack299();
@@ -150,6 +162,24 @@ namespace Armoury
             if (m.IsSiegeBattle) return "oblezenie";
             if (m.IsFieldBattle) return "misja";
             return "scena";
+        }
+
+        /// <summary>299r2 recenzja (1): null, gdy pasek rozkazow ma tresc - gracz ma oddzialy pod soba (MissionOrderVM.PlayerHasAnyTroopUnderThem)
+        /// i sa zestawy rozkazow (OrderSets &gt; 0); inaczej powod (zdjecie samego HUD-u bez paska).</summary>
+        private static string OrderTroops299(Mission m)
+        {
+            var vm = OrderVm299(m);
+            if (vm == null) return "brak MissionOrderVM (widok rozkazow)";
+            object has = null;
+            try { has = RGet299(vm, "PlayerHasAnyTroopUnderThem"); } catch { }
+            if (!Equals(has, true)) return "gracz nie ma oddzialow pod soba (PlayerHasAnyTroopUnderThem " + (has ?? "brak") + ") - pasek rozkazow pusty";
+            int n = OrderSetCount299(vm);
+            return n > 0 ? null : "pasek rozkazow bez zestawow (OrderSets " + n + ")";
+        }
+
+        private static int OrderSetCount299(object vm)
+        {
+            try { var c = RGet299(vm, "OrderSets") as System.Collections.ICollection; return c != null ? c.Count : -1; } catch { return -1; }
         }
 
         private static object OrderVm299(Mission m)
@@ -225,7 +255,7 @@ namespace Armoury
                 l.Add(new MStep299
                 {
                     Name = "rozkazy", Wait = 1.0f, Limit = 20f,
-                    When = m => m.IsDeploymentFinished,
+                    When = m => m.IsDeploymentFinished && OrderTroops299(m) == null,   // 299r2 recenzja (1): gracz bez oddzialow - pasek rozkazow pusty, krok czeka/POMINIETE
                     Act = m =>
                     {
                         var vm = OrderVm299(m);
@@ -234,10 +264,15 @@ namespace Armoury
                         RCall299(vm, "OpenToggleOrder", out ok, false);
                         if (!ok) return "brak OpenToggleOrder";
                         // 299r2: w 299r1 zdjecie misja-rozkazy bez paska rozkazow - stan VM w logu (gracz nie dowodzi = gra nie otwiera)
-                        Log.Info(P299 + _m299Kind + ": rozkazy otwarte (typ wg opcji gry: " + (BannerlordConfig.OrderType == 0 ? "pasek" : "kolo") + ", IsToggleOrderShown " + RGet299(vm, "IsToggleOrderShown") + ").");
+                        Log.Info(P299 + _m299Kind + ": rozkazy otwarte (typ wg opcji gry: " + (BannerlordConfig.OrderType == 0 ? "pasek" : "kolo") + ", IsToggleOrderShown " + RGet299(vm, "IsToggleOrderShown") + ", PlayerHasAnyTroopUnderThem " + RGet299(vm, "PlayerHasAnyTroopUnderThem") + ", zestawy rozkazow " + OrderSetCount299(vm) + ").");
                         return null;
                     },
-                    Check = m => { var vm = OrderVm299(m); return vm != null && Equals(RGet299(vm, "IsToggleOrderShown"), true) ? null : "rozkazy zamkniete (IsToggleOrderShown NIE - gracz nie dowodzi albo gra zamknela)"; },
+                    Check = m =>
+                    {
+                        var vm = OrderVm299(m);
+                        if (vm == null || !Equals(RGet299(vm, "IsToggleOrderShown"), true)) return "rozkazy zamkniete (IsToggleOrderShown NIE - gracz nie dowodzi albo gra zamknela)";
+                        return OrderTroops299(m);
+                    },
                     Undo = m => { var vm = OrderVm299(m); if (vm != null) RCallOk299(vm, "TryCloseToggleOrder", false); }
                 });
             if (battle || kind == "turniej")
@@ -277,9 +312,10 @@ namespace Armoury
             });
             // 299r2: rozmowa tylko w scenie (w bitwie i na arenie gra jej nie ma - spis ma tylko scena-rozmowa); krok sam zaczyna rozmowe
             // z najblizsza postacia (jak klikniecie F), gdy zadna nie trwa; Undo konczy ja (EndConversation)
-            // (zaraz po hud: CrashScribe wychodzi ze sceny po kilku sekundach - w 299r1 kazda wizyta w karczmie dala 2 kroki; esc i opcje sa tez z bitwy i areny)
+            // (299r2 recenzja (8): PIERWSZY krok sceny - misja w scenie trwa 3-7 s (CrashScribe wychodzi), hud z -off zjadal ten czas; esc i opcje sa tez z bitwy i areny;
+            // rozmowca najpierw nie-bohater (karczmarz) - mniejsze ryzyko rozmowy zadania z notablem)
             if (kind == "scena")
-                l.Insert(Math.Min(1, l.Count), new MStep299 { Name = "rozmowa", Wait = 2.5f, Limit = 20f, NoOff = true, When = m => Agent.Main != null, Act = ConvStart299, Check = m => ConvOn299() ? null : "rozmowa zamknieta", Undo = ConvEnd299 });
+                l.Insert(0, new MStep299 { Name = "rozmowa", Wait = 2.5f, Limit = 20f, NoOff = true, When = m => Agent.Main != null && _m299Clock - _m299Start > 1f, Act = ConvStart299, Check = m => ConvOn299() ? null : "rozmowa zamknieta", Undo = ConvEnd299 });
             if (kind == "turniej")
                 l.Insert(0, new MStep299 { Name = "drabinka", Wait = 2.0f, Limit = 30f, When = m => _m299Clock - _m299Start > 2f, Act = m => null });
             // obserwowane przez cala misje

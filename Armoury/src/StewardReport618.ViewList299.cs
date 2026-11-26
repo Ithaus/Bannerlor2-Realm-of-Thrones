@@ -141,7 +141,7 @@ namespace Armoury
             return true;
         }
 
-        private static string _bk299Why;
+        private static string _bk299Why;   // powod "nie gotowe" ostatniego BkShown299 (do linii POMINIETE)
         private static bool _v299Barter;   // 299r2: barter otwarty przez widok rozmowy (Close tylko wtedy)
 
         /// <summary>299r2: BK z EnableReligion = false laduje ReligionPopup bez VM (pusty) - wtedy POMINIETE z powodem zamiast "nie stanal".</summary>
@@ -157,7 +157,7 @@ namespace Armoury
                 return Equals(v, false);
             }
             catch { return false; }
-        }   // powod "nie gotowe" ostatniego BkShown299 (do linii POMINIETE)
+        }
 
         /// <summary>Widoczne elementy drzewa (tylko przez widocznych rodzicow), najwyzej 400 - tresc okna jest, gdy kilkanascie.</summary>
         private static int VisibleWidgets299(TaleWorlds.GauntletUI.BaseTypes.Widget w, int depth)

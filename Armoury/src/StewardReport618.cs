@@ -460,6 +460,7 @@ namespace Armoury
                 _shotStage = 1; _shotAt = _shotClock + 2.5f; _shotRun = true;
                 return;
             }
+            if (_shotStage == 171) TipGameKeep623n();   // 299r2 recenzja (2): dymek 623n trzymany w kazdej klatce az do zdjecia
             if (_shotClock < _shotAt) return;
             if (_shotStage >= 5) { CardShotStep(); return; }   // 619a: karty stylu 5 po oknie 618
             if (!IsOpen)

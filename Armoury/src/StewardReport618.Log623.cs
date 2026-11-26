@@ -27,6 +27,8 @@ namespace Armoury
                             _shotStage = 164; _shotAt = _shotClock + 0.2f;
                             return;
                         }
+                        // 299r2 recenzja (7, A4): logi modow i kampanii z dziennika precz - na zdjeciu tylko 3 linie probne
+                        ClearMsgs299();
                         InformationManager.DisplayMessage(new InformationMessage("A raven from Riverrun - Lord Hoster Tully calls his banners."));
                         InformationManager.DisplayMessage(new InformationMessage("Your party has grown - 12 recruits from the Twins have joined you under the banner of House Frey on the road north.", Color.ConvertStringToColor("#4CC24CFF")));
                         InformationManager.DisplayMessage(new InformationMessage("Ser Jorah Mormont has been taken prisoner.", Color.ConvertStringToColor("#FF4040FF")));

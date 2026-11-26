@@ -11,7 +11,9 @@ Uzycie (Python 3, uruchamiac z -I):
           a bez logu - ostatnie 3 godziny.
   --dir   folder zdjec; domyslnie Dokumenty\\Mount and Blade II Bannerlord\\CrashScribe\\zdjecia\\raport618.
   --log   log(i) Armoury biegow (linie "zdjecia 299: POMINIETE <nazwa>: powod"); 299r2: kilka naraz (spacja albo przecinek), np. biegi A, B i C
-          jednej serii - wynik laczny (OK z ktoregokolwiek biegu; przy kazdym wpisie litera biegu: 1., 2., 3. log w kolejnosci czasu).
+          jednej serii - wynik laczny (OK z ktoregokolwiek biegu; przy kazdym wpisie litera biegu A/B/C). Litera z tresci logu (B - zdjecia misji,
+          C - dawny lancuch 624, A - widoki kampanii) albo wprost: --log A=plik B=plik. Zdjecie nalezy do ostatniego logu, ktory zaczal sie
+          przed nim (zapas 2 min); po czasie pliku OSTATNIEGO logu + 2 min zdjecia nie sa liczone (pozniejsze biegi).
           Domyslnie najnowszy Modules\\Armoury\\Armoury-*.log w folderze gry (tylko odczyt).
   --bez-duplikatow  bez porownania obrazow (299r2: domyslnie porownanie - zdjecie prawie takie samo jak poprzednie w tym biegu = duplikat
           "widok nie zmienil ekranu", -off prawie takie samo jak widok = warstwa nie zgaszona; czyta ok. 72 wiersze z kazdego BMP, kilka sekund).
@@ -111,6 +113,24 @@ def read_skips(path, skips, tag):
                 put("ekran624-rod-" + ROD624[m.group(1)], m.group(2) or "bez skutku")
 
 
+def log_letter(path):
+    """299r2 recenzja (6): litera biegu z tresci logu - B (zdjecia misji), C (dawny lancuch 624), A (widoki kampanii); None - nie wiadomo."""
+    sc = {"A": 0, "B": 0, "C": 0}
+    try:
+        with io.open(path, encoding="utf-8", errors="replace") as f:
+            for ln in f:
+                if "zdjecie misja-" in ln or "zdjecie bitwa-" in ln or "zdjecie turniej-" in ln or "zdjecie scena-" in ln:
+                    sc["B"] += 1
+                elif "ekran624-" in ln:
+                    sc["C"] += 1
+                elif "zdjecia 299: zdjecie " in ln or "widoki kampanii gotowe" in ln:
+                    sc["A"] += 1
+    except OSError:
+        return None
+    best = max(sc, key=lambda k: sc[k])
+    return best if sc[best] > 0 else None
+
+
 def split_logs(vals):
     out = []
     for v in vals or []:
@@ -186,14 +206,27 @@ def main():
     if not logs:
         nl = newest_log()
         logs = [nl] if nl else []
+    # 299r2 recenzja (6): litery biegow A/B/C (wprost "A=plik" albo z tresci logu), nie numery
+    given = {}
+    for i, lp in enumerate(logs):
+        if len(lp) > 2 and lp[1] == "=" and lp[0].upper() in "ABCDEFGH":
+            given[i] = lp[0].upper()
+    logs = [lp[2:] if i in given else lp for i, lp in enumerate(logs)]
     for lp in logs:
         if not os.path.isfile(lp):
             print("BLAD: brak logu " + lp)
             return 2
-    # kolejnosc czasu (z nazwy logu, inaczej czas pliku); znacznik biegu = numer logu
-    logs.sort(key=lambda p: log_start(p) or dt.datetime.fromtimestamp(os.path.getmtime(p)))
+    order = sorted(range(len(logs)), key=lambda i: log_start(logs[i]) or dt.datetime.fromtimestamp(os.path.getmtime(logs[i])))
+    logs = [logs[i] for i in order]
+    given = {order.index(i): v for i, v in given.items()}
+    tags = []
+    for i, lp in enumerate(logs):
+        tg = given.get(i) or log_letter(lp)
+        if not tg or tg in tags:
+            tg = next(c for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" if c not in tags and c not in given.values())
+        tags.append(tg)
+    # kolejnosc czasu (z nazwy logu, inaczej czas pliku)
     starts = [log_start(p) or dt.datetime.fromtimestamp(os.path.getmtime(p)) for p in logs]
-    tags = [str(i + 1) for i in range(len(logs))]
 
     since = None
     if a.od:
@@ -207,6 +240,9 @@ def main():
     skips = {}
     for lp, tg in zip(logs, tags):
         read_skips(lp, skips, tg)
+
+    # 299r2 recenzja (6): gorna granica - czas pliku ostatniego logu + 2 min (zdjecia pozniejszych biegow nie trafiaja do ostatniego logu)
+    until = (dt.datetime.fromtimestamp(os.path.getmtime(logs[-1])) + dt.timedelta(minutes=2)) if logs else None
 
     def run_of(t):
         """Znacznik biegu zdjecia: ostatni log, ktory zaczal sie przed zdjeciem (zapas 2 min - log powstaje chwile po starcie gry)."""
@@ -224,7 +260,7 @@ def main():
             continue
         p = os.path.join(a.dir, fn)
         t = dt.datetime.fromtimestamp(os.path.getmtime(p))
-        if t < since:
+        if t < since or (until is not None and not a.od and t > until):
             continue
         size = os.path.getsize(p)
         rec = (t, size, fn, run_of(t), m.group(1))
@@ -232,7 +268,7 @@ def main():
         allshots.append(rec)
 
     print("Zdjecia 299: folder " + a.dir)
-    print("  od " + since.strftime("%Y-%m-%d %H:%M:%S") + ", bieg " + bieg + ", wpisow " + str(len(rows)) + ", zdjec w oknie czasu " + str(len(allshots)))
+    print("  od " + since.strftime("%Y-%m-%d %H:%M:%S") + (" do " + until.strftime("%H:%M:%S") if until is not None and not a.od else "") + ", bieg " + bieg + ", wpisow " + str(len(rows)) + ", zdjec w oknie czasu " + str(len(allshots)))
     if logs:
         for lp, tg, st in zip(logs, tags, starts):
             print("  log " + tg + ": " + lp + " (start " + st.strftime("%H:%M:%S") + ", zdjec " + str(sum(1 for x in allshots if x[3] == tg)) + ")")
