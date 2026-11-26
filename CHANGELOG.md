@@ -1,5 +1,15 @@
 # DZIENNIK ZMIAN
 
+### 299r2-postac
+- **P1 Done/Reset niewidoczne (sam czerwony Cancel):** pomiar prawej czesci paska dawal 1851/1926 j. (InfoBarWidget gry zwiniety / poza ekranem), wneka liczona do prawej krawedzi ekranu, Done i Reset wchodzily pod panel liczb stylu B. Prawa krawedz wneki = min(pomiar, W-730) - Cancel | Done | Reset w pasie miedzy nawigacja i panelem liczb jak na makiecie (ok. x 637..1175). Kontrola kolizji przyciskow tylko gdy stoja nad linia (w pasie to celowe polozenie - koniec falszywych "KOLIZJA postac/przyciski zamkniecia").
+- **P4 tarcze perkow gry zamiast B:** okno BK EducationInspectPopup ma tez Id "PerksList" (3 perki) i wygrywalo jako ostatnie trafienie skanu - tarcze B, stany, preciki par i log szly do ukrytego okna. Lista perkow (i perki do zdjecia dymka) tylko spod PerkSelectionBarWidget. Skutek: tarcze wg stanu (mosiadz / zelazo z rantem / tloczenie), preciki miedzy parami, dymek perka przy perku planszy.
+- **P4 liczba poziomu:** "136" z tabliczka 29 j. nad gora planszy (bylo 77 j., wisiala nad pusta przestrzenia).
+- **P4 "+" fokusu:** bez punktow mosiezny medalion przygaszony (alfa 0,55) zamiast szarego krazka.
+- **P3 okno atrybutu:** "+" (czarny medalion z czerwonym krzyzykiem) = mosiezny "+" B 64 j., kazda warstwa stanu pedzla gry.
+- **P3 okno Education BK:** stosy okna od gory (BK: VerticalBottomToTop - naglowki Lifestyle/Languages/Books pod trescia, GLADIATOR pod opisem i na nim); metoda gry zapisana i oddawana w ChBForget (wylaczenie wygladu / zamkniecie).
+- **P3/N8 okno Faith BK:** komorka siatki postaci 140 j. (BK 120), portret przy gorze komorki - podpis (2 linie) nie jest juz przyciety przez nastepny rzad.
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane. DO SPRAWDZENIA na zdjeciach: ekran624-postac*, bk-postac*.
+
 ### 299r1-pasek
 - **Dolny pasek mapy: 4 style rodziny B do wyboru w MCM Map Bar Style (decyzja Jeffa):** 6 "C1 Parchment in iron" (DOMYSLNY) - pergamin w ramie czarnego zelaza z nitami, gniazda nawigacji i przyciski Army/Fleet/Ledger/Camp z zelaza, liczby, data, ikony liczb i bieg czasu ciemnym atramentem z jasnym brzegiem; 7 "B4 Dragonstone obsidian" - polerowany czarny kamien, zlota intarsja i rozety; 8 "B2 Black oak and iron" - deski czarnego debu, rama zelaza z nitami i okuciami, mosiezna listwa; 9 "Leather and black iron" = dawny styl 6 (folder przeniesiony do Pasek623/9_leather_iron). Style 1-5 bez zmian. Kazdy z 6-9 wlacza grafike B reszty UI (Ekrany624/Gora623/Card5/Raport618 6_leather_iron, warstwa globalna).
 - **Kod:** StylB299.IsB(int) / Family(int) / LastB = 9 - jedno sprawdzenie "rodzina B" zamiast "== 6": StylB299.On/Skinned/FolderOf, ScreenSkin624.StyleSwitch i ScreenSkinAssets624.Load, ChIsStyleB (postac B), MenuOverlaySkin623 (+Assets), MapBarSkin623 (przyciecie 0..9), BarSkinAssets623.Folders/Names (6_parchment_iron, 7_obsidian, 8_black_oak, 9_leather_iron), McmSettings (lista 0..9, domyslnie 6, opis), Settings (komentarz), MapChatLog.Parch623 (kolory ramki 7-9), autotest zdjec paska: pasek623-6..9. Migracja bez zmian: zapisany 1 -> 6 (raz), zapisany 6 zostaje 6 = C1.
