@@ -279,7 +279,8 @@ namespace Armoury
         /// <summary>Nasz napis (TextWidget bez myszy) z klonem pedzla gry src: rozmiar, kolor, wyrownanie tekstu; cien/poswiata zdjete (pismo na
         /// pergaminie/mosiadzu), shade - ciemny obrys (jasne pismo na zelazie/skorze). Tekst ustawiany przez wywolujacego (BSetText).</summary>
         internal TextWidget BText(Widget parent, string key, Brush src, int size, Color col, float w, float h, HorizontalAlignment ha, VerticalAlignment va,
-                                  float ml, float mt, float mr, float mb, TextHorizontalAlignment tha = TextHorizontalAlignment.Center, bool shade = false)
+                                  float ml, float mt, float mr, float mb, TextHorizontalAlignment tha = TextHorizontalAlignment.Center, bool shade = false,
+                                  bool serif = false)
         {
             if (parent == null || src == null) return null;
             if (parent is ListPanel) { Miss("napis B '" + key + "' w ListPanel"); return null; }
@@ -287,6 +288,7 @@ namespace Armoury
             if (_bgs.TryGetValue(key, out b) && b.W is TextWidget && ReferenceEquals(b.W.ParentWidget, parent) && !b.Sibling)
             {
                 BLayout(b.W, ml, mt, mr, mb, w, h, ha, va);
+                if (serif) ScreenSkin624.ChBSerif(((TextWidget)b.W).ReadOnlyBrush);
                 return (TextWidget)b.W;
             }
             if (b != null) Detach(b.W);
@@ -308,6 +310,7 @@ namespace Armoury
                 if (shade) st.TextOutlineColor = new Color(0f, 0f, 0f, 1f);
                 st.TextAlphaFactor = 1f;
             }
+            if (serif) ScreenSkin624.ChBSerif(br);
             t.Brush = br;
             BLayout(t, ml, mt, mr, mb, w, h, ha, va);
             parent.AddChild(t);
@@ -458,7 +461,8 @@ namespace Armoury
                                       BOnWax = Color.ConvertStringToColor("#F4E6C8FF"), BXpText = Color.ConvertStringToColor("#F4EAD0FF"),
                                       BBrassSep = Color.ConvertStringToColor("#8A6A30FF"), BTileName = Color.ConvertStringToColor("#3E2A12FF"),
                                       BIconLight = Color.ConvertStringToColor("#E8C870FF"), BIconDim = Color.ConvertStringToColor("#A08850FF"),
-                                      BRoleText = Color.ConvertStringToColor("#24160AFF");
+                                      BRoleText = Color.ConvertStringToColor("#24160AFF"), BBtnText = Color.ConvertStringToColor("#EAD6A2FF"),
+                                      BBtnTextOff = Color.ConvertStringToColor("#8A7656FF");
 
         // ------------------------------------------------------------ grafika B (raz na sesje stylu B; zwalniana, gdy ekran postaci bez stylu B)
         private static ChAssetsB _chBA;
@@ -514,6 +518,8 @@ namespace Armoury
         {
             _chBScanAt = -1;
             ChBEduUnflip();   // 299r2: stosy okna Education BK wracaja do ukladu gry
+            ChBFadeEnd();     // 299r3: alfa wejscia wraca do wartosci gry
+            _chBRoomW = _chBRoomFrameW = null;
             _chBPeopleDirty.Clear();
             _chBStick = _chBLimit = _chBHeadText = _chBFocusTitle = _chBLrText = _chBLevelBox = _chBLevelText = _chBTraits = _chBTraitsList = null;
             _chBXpFillBar = _chBXpFillParent = _chBXpContainer = _chBSkFillParent = _chBSkText = _chBAddCont = _chBAddBg = _chBPtsRow = _chBDropBox = null;
@@ -773,6 +779,41 @@ namespace Armoury
             return string.IsNullOrEmpty(s) ? "" : s.ToUpper(System.Globalization.CultureInfo.CurrentCulture);
         }
 
+        // 299r3 (krytyka R2-47): kroj B - szeryfowy Galahad gry w wersalikach (kapitaliki makiety) zamiast czcionki ROT "Game of Thrones"
+        // (ozdobne "O" z poprzeczka w nazwach kafli, atrybutach i napisie XP) i bezszeryfowej Fira w tytulach tabliczek. Galahad ma znak 183 (kropka
+        // srodkowa) - tytul "ONE HANDED · VIG" jak na makiecie. Brak czcionki - zostaje kroj gry (log raz).
+        private static TaleWorlds.TwoDimension.Font _chBSerifFont;
+        private static bool _chBSerifTried;
+
+        internal static TaleWorlds.TwoDimension.Font ChBSerifFont()
+        {
+            if (_chBSerifTried) return _chBSerifFont;
+            _chBSerifTried = true;
+            try { _chBSerifFont = UIResourceManager.FontFactory != null ? UIResourceManager.FontFactory.GetFont("Galahad") : null; }
+            catch { _chBSerifFont = null; }
+            if (_chBSerifFont == null) Log.Info(P + "postac B: czcionki Galahad brak - napisy B w kroju gry.");
+            return _chBSerifFont;
+        }
+
+        /// <summary>299r3: kroj szeryfowy B we wszystkich stylach pedzla (tylko nasz klon / nasz pedzel). true - cos zmieniono.</summary>
+        internal static bool ChBSerif(Brush b)
+        {
+            var f = ChBSerifFont();
+            if (b == null || f == null) return false;
+            bool ch = false;
+            foreach (var st in b.Styles) if (st != null && !ReferenceEquals(st.Font, f)) { st.Font = f; ch = true; }
+            return ch;
+        }
+
+        /// <summary>299r3: szerokosc napisu w jednostkach pisma (metryka czcionki, rozmiar size) - do skracania podpisow z wielokropkiem.</summary>
+        private static float ChBTextW(TaleWorlds.TwoDimension.Font f, string s, float size)
+        {
+            if (f == null || string.IsNullOrEmpty(s) || f.Size <= 0) return 0f;
+            float w = 0f;
+            for (int i = 0; i < s.Length; i++) { try { w += f.GetCharacterWidth(s[i], 0f); } catch { w += f.Size * 0.5f; } }
+            return w * size / f.Size;
+        }
+
         // ------------------------------------------------------------ gora
 
         private static void ChBTop(Scr624Ctx c, ChAssetsB a)
@@ -789,7 +830,7 @@ namespace Armoury
             var btn = _chDropBtn as BrushWidget;
             if (btn != null) { var b = c.Own(btn); if (b != null) { Flat(b); Scr624Ctx.HideLayers(b); } }
             var nt = _chName as BrushWidget;
-            if (nt != null) { var b = c.Own(nt); Scr624Ctx.Ink(b, BInk, 26); Unshade624(b); }
+            if (nt != null) { var b = c.Own(nt); Scr624Ctx.Ink(b, BInk, 26); Unshade624(b); ChBSerif(b); }
             if (_chBLevelBox != null) { c.Put(_chBLevelBox, F624.SW, 50f); c.Put(_chBLevelBox, F624.SH, 50f); c.Put(_chBLevelBox, F624.ML, 10f); }
             if (_chLevelIcon != null)
             {
@@ -830,7 +871,9 @@ namespace Armoury
             if (xpT != null)
             {
                 var xb = c.Own(xpT);
-                Scr624Ctx.Ink(xb, BXpText, 16);
+                Scr624Ctx.Ink(xb, BXpText, 17);
+                // 299r3 (R2-47): napis XP mial pedzel GridSkillName.Text = czcionka ROT (male ozdobne cyfry ok. 11 px) - Galahad 17
+                if (ChBSerif(xb)) ChRichFontRefresh(xpT);
                 if (xb != null)
                     foreach (var st in xb.Styles)
                     {
@@ -889,7 +932,7 @@ namespace Armoury
                 var head = _chBHeadText as TextWidget;
                 if (plate != null && head != null)
                 {
-                    _chBSkillsText = c.BText(plate, "b_skills_t", c.GameBrush(head), 20, BInk, 0f, 0f, HorizontalAlignment.Center, VerticalAlignment.Center, 12f, 2f, 12f, 0f);
+                    _chBSkillsText = c.BText(plate, "b_skills_t", c.GameBrush(head), 21, BInk, 0f, 0f, HorizontalAlignment.Center, VerticalAlignment.Center, 12f, 2f, 12f, 0f, TextHorizontalAlignment.Center, false, true);
                     Scr624Ctx.BSetText(_chBSkillsText, BUpper(head.Text));
                 }
             }
@@ -916,8 +959,8 @@ namespace Armoury
                 Widget gl = BHasLayout(_chBPtsL) ? _chBPtsL : _chBNumL, gr = BHasLayout(_chBPtsR) ? _chBPtsR : _chBNumR;
                 if (c.IntroDone && BHasLayout(gl) && BHasLayout(lp)) ml = (float)Math.Round(BX(gl) + BSX(gl) - BX(lp) + 8f);
                 if (c.IntroDone && BHasLayout(gr) && BHasLayout(lp)) mr = (float)Math.Round(BX(lp) + BSX(lp) - BX(gr) + 8f);
-                _chBAttrLbl = c.BText(sheet, "b_lbl_attr", numBrush, 15, BInkLabel, 90f, 20f, HorizontalAlignment.Left, VerticalAlignment.Top, ml, 32f, 0f, 0f, TextHorizontalAlignment.Left);
-                _chBFocusLbl = c.BText(sheet, "b_lbl_focus", numBrush, 15, BInkLabel, 90f, 20f, HorizontalAlignment.Right, VerticalAlignment.Top, 0f, 32f, mr, 0f, TextHorizontalAlignment.Right);
+                _chBAttrLbl = c.BText(sheet, "b_lbl_attr", numBrush, 16, BInkLabel, 90f, 20f, HorizontalAlignment.Left, VerticalAlignment.Top, ml, 32f, 0f, 0f, TextHorizontalAlignment.Left, false, true);
+                _chBFocusLbl = c.BText(sheet, "b_lbl_focus", numBrush, 16, BInkLabel, 90f, 20f, HorizontalAlignment.Right, VerticalAlignment.Top, 0f, 32f, mr, 0f, TextHorizontalAlignment.Right, false, true);
                 Scr624Ctx.BSetText(_chBAttrLbl, "ATTR.");
                 Scr624Ctx.BSetText(_chBFocusLbl, "FOCUS");
             }
@@ -1031,6 +1074,22 @@ namespace Armoury
                         Scr624Ctx.Ink(nb, BTileName, 15);
                         if (nb != null && nb.TextHorizontalAlignment != TextHorizontalAlignment.Left) nb.TextHorizontalAlignment = TextHorizontalAlignment.Left;
                         Unshade624(nb);
+                        // 299r3 (R2-47): nazwa kafla kapitalikami B (Galahad, wersaliki) - napis gry (czcionka ROT z ozdobnym "O") przezroczysty,
+                        // nasz napis w tym samym miejscu przepisywany przy przegladzie (nazwa umiejetnosci sie nie zmienia)
+                        if (nb != null && ChBSerifFont() != null)
+                        {
+                            foreach (var st in nb.Styles) if (st != null && st.TextAlphaFactor != 0f) st.TextAlphaFactor = 0f;
+                            string up = BUpper(tw.Text);
+                            int sz = up.Length > 13 ? 12 : up.Length > 11 ? 14 : 15;
+                            var ot = c.BText(row, "b_tn" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(row), c.GameBrush(tw), sz, BTileName, 0f, 20f,
+                                             HorizontalAlignment.Left, VerticalAlignment.Top, 13f, (float)Math.Round(13f * k), 6f, 0f, TextHorizontalAlignment.Left, false, true);
+                            if (ot != null)
+                            {
+                                var ob = ot.ReadOnlyBrush;
+                                if (ob != null) foreach (var st in ob.Styles) if (st != null && st.FontSize != sz) st.FontSize = sz;
+                                Scr624Ctx.BSetText(ot, up);
+                            }
+                        }
                     }
                     else if (bn == "CharacterDeveloper.GridSkillLevel.Text")
                     {
@@ -1094,7 +1153,7 @@ namespace Armoury
                 var tw = row.GetChild(i) as TextWidget;
                 if (tw == null) continue;
                 string bn = Scr624Ctx.BaseName(c.GameBrush(tw));
-                if (bn == "CharacterDeveloper.GridAttributeName.Text") { c.Put(tw, F624.MT, (float)Math.Round(22f * ak)); Scr624Ctx.Ink(c.Own(tw), BOnIron, 15); }
+                if (bn == "CharacterDeveloper.GridAttributeName.Text") { c.Put(tw, F624.MT, (float)Math.Round(22f * ak)); var anb = c.Own(tw); Scr624Ctx.Ink(anb, BOnIron, 16); ChBSerif(anb); }   // 299r3: Galahad zamiast ROT
                 else if (bn == "CharacterDeveloper.GridAttributeLevel.Text") { c.Put(tw, F624.MB, (float)Math.Round(12f * ak)); Scr624Ctx.Ink(c.Own(tw), BOnIronNum, 30); }
             }
         }
@@ -1131,7 +1190,7 @@ namespace Armoury
                 var plate = c.BInsert(_chCenter, "b_title", a, "plate", _bSc - 190f - lc, BCenterY - 12f - ct, 0f, 0f, 1f, 1, 380f, 34f);
                 var name = _chBTitleName as TextWidget;
                 if (plate != null && name != null)
-                    _chBTitleText = c.BText(plate, "b_title_t", c.GameBrush(name), 19, BInk, 0f, 0f, HorizontalAlignment.Center, VerticalAlignment.Center, 22f, 2f, 22f, 0f);
+                    _chBTitleText = c.BText(plate, "b_title_t", c.GameBrush(name), 19, BInk, 0f, 0f, HorizontalAlignment.Center, VerticalAlignment.Center, 22f, 2f, 22f, 0f, TextHorizontalAlignment.Center, false, true);
                 ChBTitleSync();
                 // przerywniki: maly romb nad paskiem XP (y 664), "FOCUS POINTS" z gwiazdami (y 824)
                 c.BInsert(_chCenter, "b_sec1", a, "rule_line", _bSc - 240f - lc, 662f - ct, 0f, 0f, 0.9f, 2, 480f, 4f);
@@ -1143,7 +1202,7 @@ namespace Armoury
                 var ft = _chBFocusTitle as TextWidget;
                 if (ft != null)
                 {
-                    _chBFocusText = c.BText(_chCenter, "b_focus_t", c.GameBrush(ft), 15, BInkBody, 180f, 24f, HorizontalAlignment.Left, VerticalAlignment.Top, _bSc - 90f - lc, BFocusHeadY - 12f - ct, 0f, 0f);
+                    _chBFocusText = c.BText(_chCenter, "b_focus_t", c.GameBrush(ft), 17, BInkBody, 180f, 24f, HorizontalAlignment.Left, VerticalAlignment.Top, _bSc - 90f - lc, BFocusHeadY - 12f - ct, 0f, 0f, TextHorizontalAlignment.Center, false, true);
                     Scr624Ctx.BSetText(_chBFocusText, BUpper(ft.Text));
                 }
                 _chBLvlPlate = c.BInsert(_chCenter, "b_lvl", a, "plate", 0f, 0f, 0f, 0f, 1f, 1, 84f, 34f);
@@ -1153,7 +1212,7 @@ namespace Armoury
                 var lvlNum = _chLvlNum as TextWidget;
                 if (_chBLimPlate != null && lvlNum != null)
                 {
-                    var lt0 = c.BText(_chBLimPlate, "b_lim_t", c.GameBrush(lvlNum), 20, BInk, 0f, 0f, HorizontalAlignment.Center, VerticalAlignment.Center, 6f, 2f, 6f, 0f);
+                    var lt0 = c.BText(_chBLimPlate, "b_lim_t", c.GameBrush(lvlNum), 20, BInk, 0f, 0f, HorizontalAlignment.Center, VerticalAlignment.Center, 6f, 2f, 6f, 0f, TextHorizontalAlignment.Center, false, true);
                     if (!ReferenceEquals(lt0, _chBLimText)) { _chBLimText = lt0; _chBLimVal = -1; }
                 }
                 ChBLimitPlate();
@@ -1277,7 +1336,7 @@ namespace Armoury
                     // mosiadz przygaszony (alfa 0,55), widac, ze to przycisk, ale nie do klikniecia
                     Scr624Ctx.StyleStates(ab, "Default", pn, ph ?? pn, pn, pn, pn);
                     foreach (var stn in new[] { "Default", "Hovered", "Pressed", "Selected" }) LayerAlpha(ab, stn, "Default", 1f);
-                    LayerAlpha(ab, "Disabled", "Default", 0.55f);
+                    LayerAlpha(ab, "Disabled", "Default", 0.85f);   // 299r3 (R2-47): zdjecie - przygaszony do 0,55 wygladal na szary krazek; mosiadz 0,85
                 }
             }
             for (int i = 0; i < _chAddIcons.Count; i++)
@@ -1286,7 +1345,12 @@ namespace Armoury
                 if (iw == null) continue;
                 c.Put(iw, F624.SW, 26f); c.Put(iw, F624.SH, 26f);
                 var ib = c.Own(iw);
-                if (ib != null) Scr624Ctx.LayerColor(ib, "Default", BIconLight);
+                if (ib != null)
+                {
+                    Flat(ib);   // 299r3 (R2-47): znak "+" bez szarego przygaszenia stylu Disabled - mosiezny, tylko lekko przezroczysty
+                    Scr624Ctx.LayerColor(ib, "Default", BIconLight);
+                    LayerAlpha(ib, "Disabled", "Default", 0.8f);
+                }
             }
             if (_chBPtsRow != null)
             {
@@ -1311,7 +1375,7 @@ namespace Armoury
             var game = c.GameBrush(bw);
             if (Scr624Ctx.BaseName(game) != "CharacterDeveloper.Skill.Stats.Text") return;
             var b = c.Own(bw);
-            Scr624Ctx.Ink(b, BInkBody, 17);
+            Scr624Ctx.Ink(b, BInkBody, 18);   // 299r3 (R2-47): kolumna statystyk min. 15 px
             Unshade624(b);
         }
 
@@ -1335,14 +1399,43 @@ namespace Armoury
                 if (string.IsNullOrEmpty(x)) continue;
                 sb = sb == null ? x : sb + " " + x;
             }
+            // 299r3 (R2-47): zdjecia r2 - napisy atrybutu gry puste (ROT), tytul bez " - VIG"; atrybut z umiejetnosci gry (SkillObject.Attributes,
+            // skrot atrybutu), szukanej po nazwie z napisu
+            if (string.IsNullOrEmpty(sb)) sb = ChBSkillAttr(sa);
             _chBTitleSrcA = sa; _chBTitleSrcB = sb;
             string s = BUpper(sa);
-            if (!string.IsNullOrEmpty(sb)) s += " - " + BUpper(sb);   // recenzja 299: czcionka ROT (Game of Thrones.fnt) nie ma znaku 183 (kropka srodkowa)
+            bool dot = ChBSerifFont() != null;   // Galahad ma znak 183; czcionka ROT (Game of Thrones.fnt) - nie, wtedy "-"
+            if (!string.IsNullOrEmpty(sb)) s += (dot ? " · " : " - ") + BUpper(sb);
             // dlugie nazwy (tlumaczenia) - mniejsze pismo zamiast wyjscia poza tabliczke 380 j.
             int size = s.Length > 30 ? 15 : s.Length > 24 ? 17 : 19;
             var br = t.ReadOnlyBrush;
             if (br != null) foreach (var st in br.Styles) if (st != null && st.FontSize != size) st.FontSize = size;
             Scr624Ctx.BSetText(t, s);
+        }
+
+        private static string _chBAttrFor, _chBAttrAbbr;
+
+        /// <summary>299r3: skrot atrybutu umiejetnosci (np. "VIG") z obiektow gry - umiejetnosc po nazwie wyswietlanej; null - brak.</summary>
+        private static string ChBSkillAttr(string skillName)
+        {
+            if (string.IsNullOrEmpty(skillName)) return null;
+            if (string.Equals(skillName, _chBAttrFor, StringComparison.Ordinal)) return _chBAttrAbbr;
+            _chBAttrFor = skillName; _chBAttrAbbr = null;
+            try
+            {
+                var om = TaleWorlds.Core.Game.Current != null ? TaleWorlds.Core.Game.Current.ObjectManager : null;
+                var all = om != null ? om.GetObjectTypeList<TaleWorlds.Core.SkillObject>() : null;
+                if (all != null)
+                    foreach (var sk in all)
+                    {
+                        if (sk == null || sk.Name == null || !string.Equals(sk.Name.ToString(), skillName, StringComparison.OrdinalIgnoreCase)) continue;
+                        var at = sk.Attributes;
+                        if (at != null && at.Length > 0 && at[0] != null && at[0].Abbreviation != null) _chBAttrAbbr = at[0].Abbreviation.ToString();
+                        break;
+                    }
+            }
+            catch (Exception e) { Log.Info(P + "postac B: atrybut umiejetnosci '" + skillName + "' - " + e.GetType().Name + ": " + e.Message); }
+            return _chBAttrAbbr;
         }
 
         /// <summary>299r1: napis bez separatorow na brzegach (znaki niebedace litera ani cyfra) - null, gdy nic nie zostaje.</summary>
@@ -1564,11 +1657,12 @@ namespace Armoury
                 // tlo komnaty pod modelem: tuz PRZED ListPanelem srodka i prawej kolumny (po tlach Backdrop, pod modelem i panelami)
                 var lp0 = _chRightCol != null ? _chRightCol.ParentWidget : null;
                 int ri = lp0 != null && ReferenceEquals(lp0.ParentWidget, _chPrefab) ? _chPrefab.GetChildIndex(lp0) : 1;
-                c.BInsert(_chPrefab, "b_room", a, "room", rl, BRoomTop, BRoomRight, mb, 1f, ri);
+                _chBRoomW = c.BInsert(_chPrefab, "b_room", a, "room", rl, BRoomTop, BRoomRight, mb, 1f, ri);
                 // rama komnaty NAD modelem (cien postaci na ziemi nie wychodzi na skore miedzy arkuszem a komnata)
                 var listPanel = _chRightCol != null ? _chRightCol.ParentWidget : null;
                 int idx = listPanel != null && ReferenceEquals(listPanel.ParentWidget, _chPrefab) ? _chPrefab.GetChildIndex(listPanel) + 1 : _chPrefab.ChildCount;
                 var frame = c.BInsert(_chPrefab, "b_roomframe", a, "frame_all", rl - 6f, BRoomTop - 6f, BRoomRight - 6f, mb - 6f, 1f, idx);
+                _chBRoomFrameW = frame;
                 // 299r1: zdjecie - "RTY ROLE": tabliczka lezala w komnacie POD modelem (nogi postaci ja zaslanialy) - teraz na ramie nad modelem,
                 // na cokole (15 j. nad dolem komnaty)
                 if (frame != null)
@@ -1577,7 +1671,7 @@ namespace Armoury
                     var rt = _chBRoleTitle as TextWidget;
                     if (plate != null && rt != null)
                     {
-                        _chBRoleText = c.BText(plate, "b_role_t", c.GameBrush(rt), 16, BRoleText, 0f, 0f, HorizontalAlignment.Center, VerticalAlignment.Center, 14f, 2f, 14f, 0f);
+                        _chBRoleText = c.BText(plate, "b_role_t", c.GameBrush(rt), 17, BRoleText, 0f, 0f, HorizontalAlignment.Center, VerticalAlignment.Center, 14f, 2f, 14f, 0f, TextHorizontalAlignment.Center, false, true);
                         _chBRoleSrc = rt.Text;
                         Scr624Ctx.BSetText(_chBRoleText, BUpper(_chBRoleSrc));
                     }
@@ -1599,7 +1693,14 @@ namespace Armoury
                 c.Put(_chBTraits, F624.MR, n >= 3 ? 30f : -22f);
             }
             for (int i = 0; i < _chBTraitTitle.Count; i++) c.PutVis(_chBTraitTitle[i], false);
+            // 299r3 (R2-48): zdjecia r2 - 5 cech (krazki 62 j. na osi prawej kolumny gry) - piata ucieta prawa rama komnaty (x 1880-1920).
+            // Krok krazka z liczby cech tak, by caly rzad miescil sie we wnetrzu komnaty z 16 j. odstepu od ram (do 3 cech jak dotad 62 j.,
+            // wiecej - mniejsze, 44 j. przy 5); rzad wysrodkowany na osi komnaty (nie kolumny gry).
+            float inner = BRoomLeft - BRoomRight - 2f * 12f - 2f * 16f;
+            _bTraitStep = n <= 3 ? 62f : (float)Math.Floor(Math.Min(56f, inner / Math.Max(1, n)));
             if (_chBTraitsList != null) c.Rows("btraits", _chBTraitsList, _chBTraitStyle);
+            if (_chBTraits != null && n >= 3 && geo && BHasLayout(_chBTraitsList) && c.IntroDone)   // 1-2 cechy - przy zworniku (makieta)
+                BNudge(c, _chBTraits, F624.PX, BX(_chBTraitsList) + BSX(_chBTraitsList) * 0.5f, (float)Math.Round(_bW - (BRoomLeft + BRoomRight) * 0.5f));
             // Party Role: tytul na tabliczce cokolu (nasz napis), lista rol nad cokolem (dol y = cokol - 6)
             if (_chBRoleTitle != null) c.PutVis(_chBRoleTitle, false);
             if (_chRole != null && BHasLayout(_chRole) && geo)
@@ -1611,12 +1712,27 @@ namespace Armoury
             if (_chRole != null) c.WatchClear("Party Role", _chRole);
         }
 
+        private static float _bTraitStep = 62f;
+
         private static void ChBTrait(Scr624Ctx c, Widget row, int index)
         {
             if (row == null || _chBA == null) return;
-            c.Put(row, F624.ML, -6f); c.Put(row, F624.MR, -6f);
-            float sw = row.SuggestedWidth > 0f ? row.SuggestedWidth : 74f, sh = row.SuggestedHeight > 0f ? row.SuggestedHeight : 75f;
-            c.BInsert(row, "b_tr" + index, _chBA, "trait_ring", (sw - 56f) * 0.5f, (sh - 56f) * 0.5f, (sw - 56f) * 0.5f, (sh - 56f) * 0.5f, 1f, 99);
+            float step = _bTraitStep;
+            if (step >= 62f)
+            {
+                c.Put(row, F624.ML, -6f); c.Put(row, F624.MR, -6f);
+                float sw = c.Orig(row, F624.SW) > 0f ? c.Orig(row, F624.SW) : 74f, sh = c.Orig(row, F624.SH) > 0f ? c.Orig(row, F624.SH) : 75f;
+                c.Put(row, F624.SW, sw); c.Put(row, F624.SH, sh);
+                c.BInsert(row, "b_tr" + index, _chBA, "trait_ring", (sw - 56f) * 0.5f, (sh - 56f) * 0.5f, (sw - 56f) * 0.5f, (sh - 56f) * 0.5f, 1f, 99);
+                return;
+            }
+            // 299r3 (R2-48): wiecej niz 3 cechy - widzet cechy (obrazek gry rozciagany na widzet) w kroku step, krazek o 6 j. mniejszy
+            float ring = step - 6f, img = (float)Math.Round(ring * 74f / 56f);
+            float m = (step - img) * 0.5f;
+            c.Put(row, F624.SW, img); c.Put(row, F624.SH, img);
+            c.Put(row, F624.ML, m); c.Put(row, F624.MR, m);
+            float pad = (img - ring) * 0.5f;
+            c.BInsert(row, "b_tr" + index, _chBA, "trait_ring", pad, pad, pad, pad, 1f, 99);
         }
 
         // ------------------------------------------------------------ zakladki Banner Kings (Decisions / Education / Faith) nad komnata
@@ -1663,12 +1779,17 @@ namespace Armoury
                 // (XML BK: Faith, Education, Decisions - Decisions zawsze ostatni, Faith znika pierwszy)
                 string icon = BTabIcon(BTabText(btn), cnt - 1 - idx);
                 c.BInsert(btn, "b_bkic" + i, a, icon, 12f, 12f, 0f, 0f, 1f, 0, 20f, 20f);
+                // 299r3 (R2-47): aktywna zakladka - jasniejsza skora (tab_s) i mosiezny trojkat pod nia (grot w dol na komnate)
+                var bb = btn as ButtonWidget;
+                bool sel = bb != null && bb.IsSelected;
+                c.BInsert(btn, "b_bktri" + i, a, "tab_tri", 0f, 0f, 0f, -9f, sel ? 1f : 0f, 99, 18f, 10f, HorizontalAlignment.Center, VerticalAlignment.Bottom);
                 for (int t = 0; t < btn.ChildCount; t++)
                 {
                     var txt = btn.GetChild(t) as TextWidget;
                     if (txt == null || Scr624Ctx.IsOurs(txt)) continue;
                     var tb = c.Own(txt);
-                    Scr624Ctx.Ink(tb, BOnIron, 15);   // 299r1: krytyka E30 - napis zakladki 13 j. za maly
+                    Scr624Ctx.Ink(tb, BOnIron, BTabFont);   // 299r1: krytyka E30 - napis zakladki 13 j. za maly; 299r3 (R2-47): 18 j. Galahad
+                    ChBSerif(tb);
                     if (tb != null)
                         foreach (var st in tb.Styles)
                         {
@@ -1681,6 +1802,8 @@ namespace Armoury
                 idx++;
             }
         }
+
+        private const int BTabFont = 18;
 
         private static string BTabText(Widget btn)
         {
@@ -1707,7 +1830,7 @@ namespace Armoury
         {
             int len = 8;
             for (int t = 0; t < btn.ChildCount; t++) { var txt = btn.GetChild(t) as TextWidget; if (txt != null && !Scr624Ctx.IsOurs(txt) && txt.Text != null) { len = Math.Max(4, txt.Text.Length); break; } }
-            return 28f + 20f + len * 9.5f;   // 299r1: napis 15 j.
+            return 30f + 14f + len * 9.6f;   // 299r3: napis 18 j. Galahad (ok. 0,53 rozmiaru na znak)
         }
 
         // ------------------------------------------------------------ przyciski Cancel | Done | Reset
@@ -1750,14 +1873,16 @@ namespace Armoury
                     BNudge(c, close, F624.PY, BY(close) + BSY(close) * 0.5f, _bH - 1080f + 1032f);   // os pasa przyciskow makiety (y 1005..1060)
                 else if (_bInBar) c.Put(close, F624.MB, Math.Max(4f, _bH - 1060f));
             }
-            ChBButton(c, a, cancel, "btn_red", 160f, 52f, BOnWax);
+            // 299r3 (R2-47 / R2-3): jeden zestaw przyciskow B - Cancel wtorny (skora + mosiezny rant), Done glowny (czarne zelazo, rant 3 j.), napis
+            // #ead6a2 Galahad; bez czerwonego laku i plaskiego mosiadzu
+            ChBButton(c, a, cancel, "btn_leather", 160f, 52f, BBtnText);
             if (cancel != null) { c.PutHA(cancel, HorizontalAlignment.Left); c.Put(cancel, F624.ML, 0f); c.PutVA(cancel, VerticalAlignment.Center); }
             if (confirmParent != null)
             {
                 c.Put(confirmParent, F624.SW, 290f); c.Put(confirmParent, F624.SH, 52f);
                 c.PutHA(confirmParent, HorizontalAlignment.Left); c.Put(confirmParent, F624.ML, 180f); c.PutVA(confirmParent, VerticalAlignment.Center);
             }
-            ChBButton(c, a, confirm, "btn_done", 0f, 0f, BInk);
+            ChBButton(c, a, confirm, "btn_iron", 0f, 0f, BBtnText);
             ChBButton(c, a, reset, "btn_round", 50f, 50f, BInk);
             if (reset != null) { c.PutHA(reset, HorizontalAlignment.Right); c.Put(reset, F624.MR, 0f); c.Put(reset, F624.ML, 0f); c.PutVA(reset, VerticalAlignment.Center); }
             // 299r2: w pasie (wneka miedzy czesciami paska) przyciski stoja pod linia celowo - jak rod (624y-rod); kontrola nad linia tylko
@@ -1798,10 +1923,12 @@ namespace Armoury
                 if (tw == null || Scr624Ctx.IsOurs(tw)) continue;
                 var tb = c.Own(tw);
                 Scr624Ctx.Ink(tb, text);
+                ChBSerif(tb);
                 if (tb != null)
                     foreach (var st in tb.Styles)
                     {
                         if (st == null) continue;
+                        if (st.Name == "Disabled") st.FontColor = BBtnTextOff;   // nieaktywny: tekst #8a7656 (R2-3 chce #6b5a40, ale na metalu 60% to ok. 2:1 - jasniej dla kontrastu min. 3:1)
                         st.TextGlowRadius = 0f; st.TextBlur = 0f;
                         bool light = Ink624.Lum(text) > 0.5f;
                         st.TextOutlineAmount = light ? 0.1f : 0f;
@@ -1847,8 +1974,8 @@ namespace Armoury
                     Scr624Ctx.LayerSprite(ab, "Default", pn, true);
                     Scr624Ctx.LayerSprite(ab, "Hovered", ph ?? pn, true);
                     Scr624Ctx.LayerSprite(ab, "Pressed", pn, true);
-                    LayerAlpha(ab, "Disabled", "Default", 0.55f);
-                    var gw = c.BInsert(aadd, "b_attr_plus", a, "plus", 0f, 0f, 0f, 0f, aadd.IsDisabled ? 0.55f : 1f, 99, 32f, 32f,
+                    LayerAlpha(ab, "Disabled", "Default", 0.85f);
+                    var gw = c.BInsert(aadd, "b_attr_plus", a, "plus", 0f, 0f, 0f, 0f, aadd.IsDisabled ? 0.85f : 1f, 99, 32f, 32f,
                                        HorizontalAlignment.Center, VerticalAlignment.Center);
                     if (gw != null)
                     {
@@ -1857,9 +1984,17 @@ namespace Armoury
                     }
                 }
             }
-            for (int i = 0; i < _chPopFrames.Count; i++) c.PutSpr(_chPopFrames[i], null);
+            for (int i = 0; i < _chPopFrames.Count; i++)
+            {
+                var spr = c.OrigSprite(_chPopFrames[i]);
+                if (spr != null && ChShort(spr.Name) == "scroll_hide") continue;   // 299r3: maska dolu tresci - ChBPopInside
+                c.PutSpr(_chPopFrames[i], null);
+            }
             var div = a.Get("rule_line");
             for (int i = 0; i < _chPopDiv.Count; i++) { c.PutSpr(_chPopDiv[i], div); c.PutCol(_chPopDiv[i], Color.White); }
+            // 299r3 (R2-49): Choose Book / Language / Lifestyle - przycisk wtorny B (skora + mosiezny rant, napis #ead6a2 Galahad) zamiast
+            // jasnozoltych tabliczek; napisy przycisku poza przejsciem atramentu (jasne pismo na skorze)
+            _chBPopBtnSet.Clear();
             for (int i = 0; i < _chPopBtns.Count; i++)
             {
                 var bw = _chPopBtns[i] as BrushWidget;
@@ -1867,7 +2002,23 @@ namespace Armoury
                 var b = c.Own(bw);
                 if (b == null) continue;
                 Scr624Ctx.HideLayers(b);
-                c.BInsert(bw, "b_popbtn" + i, a, "plate", 0f, 0f, 0f, 0f, 1f, 0);
+                var bg = c.BInsert(bw, "b_popbtn" + i, a, "btn_leather", 0f, 0f, 0f, 0f, 1f, 0);
+                if (bg != null) { float al = bw.IsDisabled ? 0.6f : 1f; if (bg.AlphaFactor != al) bg.AlphaFactor = al; }
+                _chBPopBtnSet.Add(bw);
+                for (int k = 0; k < bw.ChildCount; k++)
+                {
+                    var tw = bw.GetChild(k) as BrushWidget;
+                    if (tw == null || Scr624Ctx.IsOurs(tw) || !(tw is TextWidget || tw is RichTextWidget)) continue;
+                    var tb = c.Own(tw);
+                    Scr624Ctx.Ink(tb, BBtnText);
+                    if (tb != null)
+                        foreach (var st in tb.Styles)
+                        {
+                            if (st == null) continue;
+                            st.TextGlowRadius = 0f; st.TextBlur = 0f; st.TextOutlineAmount = 0.1f; st.TextOutlineColor = new Color(0f, 0f, 0f, 1f);
+                        }
+                    if (ChBSerif(tb)) ChRichFontRefresh(tw);
+                }
             }
             for (int i = 0; i < _chPopPanels.Count; i++)
             {
@@ -1876,10 +2027,11 @@ namespace Armoury
                 var sh = c.BInsert(p, "b_pop" + i, a, "sheet:frame_all:parch_pop_e", -8f, -8f, -8f, -8f, 1f, 0);
                 ChBPopParch(a, p, sh);
                 var overlay = p.ParentWidget ?? p;
-                c.InkPass(overlay, _chInkExcept);
+                c.InkPass(overlay, _chBPopInkExcept);
                 ChUnshade(c, overlay);
                 if (overlay.IsVisible && p.IsVisible) c.WatchClear("okno " + i, p);
                 ChBEduFlip(p);
+                if (VisibleChain(p)) ChBPopInside(c, a, p);
             }
             for (int i = 0; i < _chPeopleGrids.Count && i < 4; i++)
             {
@@ -1897,17 +2049,132 @@ namespace Armoury
             ChLifeFont(c);
         }
 
-        private const float BPersonCellH = 140f;
+        private static readonly HashSet<Widget> _chBPopBtnSet = new HashSet<Widget>();
+        private static readonly Func<Widget, bool> _chBPopInkExcept = w => ChInkExcept(w) || _chBPopBtnSet.Contains(w);
+        private static readonly List<Widget> _chBPopWalk = new List<Widget>();
+
+        /// <summary>299r3 (R2-49, R2-50): wnetrze okien Education i Faith BK - suwaki przewijania B (rowek 8 j. + mosiezny uchwyt 14 j. zamiast
+        /// szarych gry), tresc przycieta 24 j. nad dolem ramy (bylo przy samej ramie - "Invested focus" uciety) z maska pergaminu nad przycieciem
+        /// (tekst gasnie), naglowki sekcji (Books, Languages, Lifestyle, tytul okna) kapitalikami B z mosieznym przerywnikiem, "Book Sellers"
+        /// pod tytulem na osi okna (nie luzno w rogu).</summary>
+        private static void ChBPopInside(Scr624Ctx c, ChAssetsB a, Widget p)
+        {
+            _chBPopWalk.Clear();
+            for (int k = 0; k < p.ChildCount; k++) { var ch = p.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) _chBPopWalk.Add(ch); }
+            Sprite bed = a.Get("sb_bed"), hnd = a.Get("sb_handle"), shade = a.Get("clip_shade"), rule = a.Get("rule_line");
+            for (int i = 0; i < _chBPopWalk.Count && i < 3000; i++)
+            {
+                var w = _chBPopWalk[i];
+                if (ChPeopleGrid(w)) continue;   // setki portretow - osobno (ChBPerson)
+                for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) _chBPopWalk.Add(ch); }
+                string id = w.Id;
+                if (id == "ScrollbarBed" && bed != null) { c.PutSpr(w, bed); c.PutCol(w, Color.White); c.Put(w, F624.SW, 8f); continue; }
+                if (id == "ScrollbarHandle" && hnd != null && w is BrushWidget)
+                {
+                    var sb = w.ParentWidget as ScrollbarWidget;
+                    if (sb == null || sb.AlignmentAxis == AlignmentAxis.Vertical)
+                    {
+                        var hb = c.Own((BrushWidget)w);
+                        if (hb != null) { Flat(hb); Scr624Ctx.LayerSprite(hb, "Default", hnd, true); }
+                        c.Put(w, F624.SW, 14f);
+                    }
+                    continue;
+                }
+                if (id == "RightSideRect" && ChBClipRect(w)) { c.Put(w, F624.MB, c.Orig(w, F624.MB) + 24f); continue; }
+                var spr = c.OrigSprite(w);
+                if (spr != null && ChShort(spr.Name) == "scroll_hide" && shade != null)
+                {
+                    c.PutSpr(w, shade); c.PutCol(w, Color.White); c.Put(w, F624.Alpha, 1f);
+                    c.Put(w, F624.SH, 44f); c.Put(w, F624.MB, 24f); c.Put(w, F624.ML, 16f); c.Put(w, F624.MR, 30f);
+                    continue;
+                }
+                var bw = w as BrushWidget;
+                if (bw == null) continue;
+                string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+                if (bn == "SPOptions.CollapserLine" && rule != null)
+                {
+                    var lb = c.Own(bw);
+                    if (lb != null) { Flat(lb); Scr624Ctx.LayerSprite(lb, "Default", rule, true); }
+                    c.Put(w, F624.SH, 4f);
+                }
+                else if (bn == "Encyclopedia.SubPage.Header.Text" && w is TextWidget) ChBPopHead(c, (TextWidget)w);
+            }
+            _chBPopWalk.Clear();
+        }
+
+        /// <summary>Okno przewijane BK: RightSideRect przycinajacy tresc (rodzic ScrollablePanel) - tylko taki podnosimy o 24 j.</summary>
+        private static bool ChBClipRect(Widget w) { return w.ClipContents && w.ParentWidget != null && Scr624Ctx.IsType(w.ParentWidget.GetType(), "ScrollablePanel"); }
+
+        /// <summary>Naglowek sekcji okna BK kapitalikami B: napis gry przezroczysty, nasz (Galahad, wersaliki, 0,8 rozmiaru gry, atrament) w jego
+        /// miejscu; "Book Sellers" (rodzenstwo tytulu okna wyrownane w prawo) - na osi okna pod tytulem.</summary>
+        private static void ChBPopHead(Scr624Ctx c, TextWidget tw)
+        {
+            if (ChBSerifFont() == null) return;
+            var gb = c.GameBrush(tw);
+            var b = c.Own(tw);
+            if (gb == null || b == null) return;
+            foreach (var st in b.Styles) if (st != null && st.TextAlphaFactor != 0f) st.TextAlphaFactor = 0f;
+            int size = Math.Max(18, (int)Math.Round((gb.DefaultStyle != null && gb.DefaultStyle.FontSize > 0 ? gb.DefaultStyle.FontSize : 32) * 0.8f));
+            bool title = tw.WidthSizePolicy == SizePolicy.StretchToParent;
+            var ot = c.BText(tw, "b_ph" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(tw), gb, size, BInkHead, 0f, 0f, HorizontalAlignment.Left, VerticalAlignment.Top,
+                             0f, 0f, title ? 0f : -200f, 0f, title ? TextHorizontalAlignment.Center : TextHorizontalAlignment.Left, false, true);
+            Scr624Ctx.BSetText(ot, BUpper(tw.Text));
+            if (!title) return;
+            var lp = tw.ParentWidget;
+            if (lp == null) return;
+            int ix = lp.GetChildIndex(tw);
+            var next = ix >= 0 && ix + 1 < lp.ChildCount ? lp.GetChild(ix + 1) : null;
+            if (next != null && !Scr624Ctx.IsOurs(next) && next.HorizontalAlignment == HorizontalAlignment.Right && !(next is TextWidget)) c.PutHA(next, HorizontalAlignment.Center);
+        }
+
+        private const float BPersonCellH = 144f;   // 299r3 (R2-50): wiersz +24 j. (gra 120)
         private static readonly HashSet<Widget> _chBPeopleDirty = new HashSet<Widget>();
         private static readonly Action<Scr624Ctx, Widget, int> _chBPersonStyle = ChBPerson;
 
-        /// <summary>299r2: wiersz siatki postaci okna Faith w B - podpis jak w 290 (ChPerson), portret przy gorze komorki 140 j.</summary>
+        /// <summary>299r2: wiersz siatki postaci okna Faith w B - podpis jak w 290 (ChPerson), portret przy gorze komorki.
+        /// 299r3 (R2-50): zdjecia r2 - sasiednie podpisy stykaly sie (podpis 117 j. w komorce ok. 111 j.), dlugie zachodzily na nastepny rzad, puste
+        /// kafle szare. Kafel 95 j. (odstep kolumn ok. 16 j.), wnek skory w mosieznej ramce z pusta sylwetka (portret gry przykrywa wnetrze),
+        /// podpis 95 j. w najwyzej 2 liniach - dluzszy skrocony z wielokropkiem (nasz napis, napis gry przezroczysty), komorka 144 j. (+24).</summary>
         private static void ChBPerson(Scr624Ctx c, Widget row, int index)
         {
             ChPerson(c, row, index);
             c.PutVA(row, VerticalAlignment.Top);
             c.Put(row, F624.MT, 6f);
+            c.Put(row, F624.SW, BPersonW);
+            var a = _chBA;
+            var rb = row as BrushWidget;
+            Sprite tile = a != null ? a.Get("person_tile") : null;
+            if (rb != null && tile != null && Scr624Ctx.BaseName(c.GameBrush(rb)) == "Encyclopedia.SubPage.Element")
+            {
+                var b = c.Own(rb);
+                if (b != null) { Flat(b); Scr624Ctx.StyleStates(b, "Default", tile, tile, tile, tile, tile); }
+            }
+            for (int i = 0; i < row.ChildCount; i++)
+            {
+                var tw = row.GetChild(i) as TextWidget;
+                if (tw == null || Scr624Ctx.IsOurs(tw)) continue;
+                var gb = c.GameBrush(tw);
+                if (gb == null || Scr624Ctx.BaseName(gb) != "TownManagement.GovernorPopup.Name.Text") continue;
+                c.Put(tw, F624.SW, BPersonW); c.Put(tw, F624.SH, 36f); c.Put(tw, F624.PY, 40f);
+                var own = c.Own(tw);
+                var f = (own != null ? own.Font : null) ?? (UIResourceManager.FontFactory != null ? UIResourceManager.FontFactory.DefaultFont : null);
+                int size = own != null && own.DefaultStyle != null && own.DefaultStyle.FontSize > 0 ? own.DefaultStyle.FontSize : 16;
+                string name = tw.Text ?? "";
+                float lim = 2f * BPersonW * 0.86f;   // 2 linie z zapasem na lamanie wyrazow
+                if (f == null || own == null || ChBTextW(f, name, size) <= lim) continue;
+                string ell = f.Characters != null && f.Characters.ContainsKey('\u2026') ? "\u2026" : "...";
+                string cut = name;
+                while (cut.Length > 4 && ChBTextW(f, cut.TrimEnd(' ', ',') + ell, size) > lim) cut = cut.Substring(0, cut.Length - 1);
+                cut = cut.TrimEnd(' ', ',') + ell;
+                foreach (var st in own.Styles) if (st != null && st.TextAlphaFactor != 0f) st.TextAlphaFactor = 0f;
+                Color col = own.DefaultStyle != null ? own.DefaultStyle.FontColor : Ink624.Text;
+                var ot = c.BText(row, "b_pn" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(row), gb, size, col, BPersonW, 36f,
+                                 HorizontalAlignment.Center, VerticalAlignment.Bottom, 0f, 0f, 0f, -40f, TextHorizontalAlignment.Center);
+                Scr624Ctx.BSetText(ot, cut);
+            }
         }
+
+        private const float BPersonW = 95f;
 
         // 299r2 (krytyka P3): okno Education BK (EducationInspectPopup) uklada sekcje stosami "od dolu" (VerticalBottomToTop) - naglowki
         // Lifestyle/Languages/Books pod trescia, nazwa stylu zycia (GLADIATOR, 30) pod opisem i na nim. W B stosy tego okna od gory (z zapisem
@@ -1989,23 +2256,95 @@ namespace Armoury
             if (box == null) return;
             var b = c.Own(box);
             if (b != null) Scr624Ctx.HideLayers(b);
-            c.BInsert(box, "b_drop", a, "drop_bg", 0f, 0f, 0f, 0f, 1f, 0);
+            // 299r3 (R2-51): zdjecie r2 - czarny prostokat: tlo rozciagniete na cale pudlo 380 j. (VA Bottom), a widoczna jest tylko dolna czesc
+            // (przyciecie do wysokosci listy) - gorna rama i skora poza kadrem, zostawala czern. Tlo wysokosci listy (+ 20 j. marginesu gry
+            // pod lista + 6 j. u gory), przyklejone do dolu pudla: skora z mosiezna obwodka 2 j. i cieniem, cale w kadrze.
+            Widget panel = _chBDropList != null && _chBDropList.ParentWidget != null ? _chBDropList.ParentWidget.ParentWidget : null;
+            float ph = panel != null && BHasLayout(panel) ? BSY(panel) : 0f;
+            if (ph > 10f) c.BInsert(box, "b_drop", a, "drop_bg", 0f, 0f, 0f, 2f, 1f, 0, Math.Max(40f, BSX(box) > 10f ? BSX(box) : 434f), (float)Math.Round(ph + 28f), HorizontalAlignment.Center, VerticalAlignment.Bottom);
+            else c.BInsert(box, "b_drop", a, "drop_bg", 0f, 0f, 0f, 0f, 1f, 0);
             if (_chBDropList != null) c.Rows("bdrop", _chBDropList, _chBDropRowStyle);
         }
 
-        /// <summary>Wiersz listy towarzyszy (Standard.DropdownItem): najechany/wybrany - jasniejszy pergamin z mosiezna listwa 6 j. (zasada 298).</summary>
+        /// <summary>Wiersz listy towarzyszy (Standard.DropdownItem) - 299r3 (R2-51): wiersz 34 j., napis #ead6a2 Galahad 19, najechany - jasniejsza
+        /// skora z mosiezna listwa, wybrany - ochra z mosiezna listwa.</summary>
         private static void ChBDropRow(Scr624Ctx c, Widget row, int index)
         {
             var a = _chBA;
             if (row == null || a == null) return;
-            var hs = a.Get("row_h");
+            c.Put(row, F624.SH, 34f);
+            Sprite hs = a.Get("row_h"), ss = a.Get("row_s") ?? hs;
             for (int i = 0; i < row.ChildCount; i++)
             {
                 var iw = row.GetChild(i) as BrushWidget;
-                if (iw == null || Scr624Ctx.BaseName(c.GameBrush(iw)) != "Standard.DropdownItem") continue;
-                var b = c.Own(iw);
-                if (b != null && hs != null) Scr624Ctx.StyleStates(b, "Default", null, hs, hs, hs, null);
+                if (iw == null) continue;
+                string bn = Scr624Ctx.BaseName(c.GameBrush(iw));
+                if (bn == "Standard.DropdownItem")
+                {
+                    var b = c.Own(iw);
+                    if (b != null && hs != null)
+                    {
+                        Scr624Ctx.StyleStates(b, "Default", null, hs, ss, ss, null);
+                        // pedzel gry: najechany 0,2, wybrany 0,5 alfy (szara belka na zdjeciu) - w B pelne obrazki
+                        LayerAlpha(b, "Hovered", "Default", 0.9f); LayerAlpha(b, "Pressed", "Default", 1f); LayerAlpha(b, "Selected", "Default", 1f);
+                    }
+                }
+                else if (iw is TextWidget)
+                {
+                    var tb = c.Own(iw);
+                    Scr624Ctx.Ink(tb, BBtnText, 19);
+                    ChBSerif(tb);
+                    if (tb != null)
+                        foreach (var st in tb.Styles)
+                        {
+                            if (st == null) continue;
+                            st.TextGlowRadius = 0f; st.TextBlur = 0f; st.TextOutlineAmount = 0.1f; st.TextOutlineColor = new Color(0f, 0f, 0f, 1f);
+                        }
+                }
             }
+        }
+
+        // ------------------------------------------------------------ 299r3 (R2-53): animacja wejscia
+
+        private static Widget _chBRoomW, _chBRoomFrameW;
+        private static readonly Dictionary<Widget, float> _chBFade = new Dictionary<Widget, float>();
+        private static readonly List<Widget> _chBFadeWalk = new List<Widget>();
+        private static int _chBFadeTree;
+        private static bool _chBFadeDone;
+
+        /// <summary>299r3 (R2-53): zdjecie wejscia (0,2 s po otwarciu) - pikowana skora z zakladkami BK i ikonami cech, bez paneli (panele gry
+        /// wjezdzaja z boku, a zakladki, prawa kolumna i komnata stoja od razu). Teraz zakladki BK, prawa kolumna (cechy, role, model) i komnata
+        /// (tlo + rama) wchodza tym samym tempem co lewa karta: alfa = postep jej wjazdu (PX od -630 do 0; bez karty - czas 0,5 s). Pierwotna
+        /// alfa kazdego widzetu zapisana i oddana po wejsciu (oraz przy cofnieciu wygladu).</summary>
+        private static void ChBIntroFade(Scr624Ctx c)
+        {
+            if (c.TreeAt != _chBFadeTree) { ChBFadeEnd(); _chBFadeTree = c.TreeAt; _chBFadeDone = false; }
+            if (_chBFadeDone) return;
+            float p = _chLeft != null ? 1f - Math.Min(1f, Math.Abs(_chLeft.PositionXOffset) / 630f)
+                                      : Math.Min(1f, unchecked(Environment.TickCount - c.TreeAt) / 500f);
+            if ((p >= 0.995f && c.IntroDone) || unchecked(Environment.TickCount - c.TreeAt) > 1500) { ChBFadeEnd(); _chBFadeDone = true; return; }   // bezpiecznik 1,5 s
+            _chBFadeWalk.Clear();
+            if (_chBk != null) _chBFadeWalk.Add(_chBk);
+            if (_chRightCol != null) _chBFadeWalk.Add(_chRightCol);
+            if (_chBRoomW != null) _chBFadeWalk.Add(_chBRoomW);
+            if (_chBRoomFrameW != null) _chBFadeWalk.Add(_chBRoomFrameW);
+            for (int i = 0; i < _chBFadeWalk.Count && i < 800; i++)
+            {
+                var w = _chBFadeWalk[i];
+                float o;
+                if (!_chBFade.TryGetValue(w, out o)) { o = w.AlphaFactor; _chBFade[w] = o; }
+                float want = o * p;
+                if (Math.Abs(w.AlphaFactor - want) > 0.001f) w.AlphaFactor = want;
+                for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null) _chBFadeWalk.Add(ch); }
+            }
+            _chBFadeWalk.Clear();
+        }
+
+        private static void ChBFadeEnd()
+        {
+            foreach (var kv in _chBFade)
+                try { if (kv.Key != null && Math.Abs(kv.Key.AlphaFactor - kv.Value) > 0.001f) kv.Key.AlphaFactor = kv.Value; } catch { }
+            _chBFade.Clear();
         }
 
         // ------------------------------------------------------------ miejsce nad paskiem i co klatke
@@ -2022,6 +2361,7 @@ namespace Armoury
         private static void TickCharacterB(Scr624Ctx c)
         {
             if (!c.SkinApplied || _chBA == null) return;
+            ChBIntroFade(c);
             ChBTitleSync();
             ChBLevelPlate();
             ChBLimitPlate();
@@ -2132,6 +2472,15 @@ namespace Armoury
                             for (int k = 0; k < p.ChildCount; k++) if (Scr624Ctx.IsType(p.GetChild(k).GetType(), "HintWidget")) { hint = p.GetChild(k); break; }
                         }
                         if (hint == null) { why = "brak widocznego perka z podpowiedzia"; return null; }
+                        // 299r3 (R2-52): zdjecie r2 - dymek w (20,20) na kartuszu SKILLS: dymek gry stoi przy KURSORZE, a autotest trzymal kursor
+                        // w rogu okna (CharacterCursorAway). Kursor na srodek perka przed HoverBegin - dymek przy perku, nad drzewkiem.
+                        try
+                        {
+                            var pw = hint.ParentWidget ?? hint;
+                            if (BHasLayout(pw))
+                                TaleWorlds.InputSystem.Input.SetMousePosition((int)Math.Round(Geom624.PosX(pw) + Geom624.SizeX(pw) * 0.5f), (int)Math.Round(Geom624.PosY(pw) + Geom624.SizeY(pw) * 0.5f));
+                        }
+                        catch (Exception e) { Log.Info(P + "postac B (autotest): kursor na perk - " + e.GetType().Name + ": " + e.Message); }
                         if (!ChBFire(hint, "HoverBegin")) { why = "Widget.EventFired niedostepne"; return null; }
                         _chBHint = hint; _chBHintOn = true;
                         return act;

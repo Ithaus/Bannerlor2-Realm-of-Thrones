@@ -55174,3 +55174,15 @@ Ekran rekrutacji ma byc pelny.
 - **Spis notabli** przy wejsciu do osady (`WarReport.cs`).
 **Status:** WGRANE
 
+
+### 299r3-s624-postac (krytyka R2-47..R2-53: ekran Postaci 624 B i BK Character, okna Education/Faith)
+**Mod:** Armoury | **Pliki:** `Armoury/src/ScreenSkin624.CharacterB.cs`, `tools/stylB/postacB/postacB.py`, `Armoury/Images/Ekrany624/6_leather_iron/postacB/*` (atlas + manifest)
+- R2-47: kroj B = Galahad gry w wersalikach (nazwy kafli jako nasz napis, napis gry ROT przezroczysty; atrybuty, XP, tabliczki SKILLS / tytul / PARTY ROLE / FOCUS POINTS, przyciski, zakladki); tytul "ONE HANDED · VIG" (atrybut z SkillObject, gdy napisy gry puste); zakladki BK 44 j. skora + mosiezna obwodka, napis 18, aktywna jasniejsza z mosieznym trojkatem; lancuch kuty z czarnego zelaza (chain3); rama arkuszy B ciemniejsza (zelazo bez srebrnego rantu, listwa 3 j., katowniki L); Cancel = przycisk wtorny B (skora), Done = glowny B (zelazo, rant 3 j.), napis #ead6a2; "+" Focus mosiezny takze bez punktow (alfa 0,85, bez szarosci); efekty 18, etykiety ATTR./FOCUS 16.
+- R2-48: cechy >3 - krok krazka z liczby cech (5 cech: 56 j.), rzad na osi komnaty, 16 j. od ram.
+- R2-49: okno Education - tresc przycieta 24 j. nad rama + maska pergaminu (clip_shade), suwak B (sb_bed/sb_handle), Choose Book/Language/Lifestyle jako przycisk wtorny B, naglowki kapitalikami z mosieznym przerywnikiem, Book Sellers na osi pod tytulem.
+- R2-50: okno Faith - kafel 95 j. (odstep ok. 16 j.), wnek skory z mosiezna ramka i pusta sylwetka (person_tile), komorka 144 j., podpis max 2 linie z wielokropkiem, suwak B, rama B.
+- R2-51: lista postaci - tlo wysokosci listy (bylo rozciagniete na 380 j. i przyciete = czern), skora + mosiadz 2 j. + cien, wiersze 34 j., napis #ead6a2 Galahad 19, najechany jasniejsza skora, wybrany ochra (alfa stylow gry 0,2/0,5 -> pelne).
+- R2-52: autotest "perk" - kursor na srodek perka przed HoverBegin (dymek gry stoi przy kursorze; byl w rogu okna). Rama dymka (mosiadz 2 px, cien, padding 16) - dymek globalny, zespol glob-uklad.
+- R2-53: wejscie - zakladki BK, prawa kolumna (cechy, role, model) i komnata z alfa = postep wjazdu lewej karty (zapis i zwrot alfy gry, bezpiecznik 1,5 s).
+**Ryzyko / co sprawdzic:** zdjecia ekran624-postac*, bk-postac*, -lista, -edukacja, -wiara, -wejscie, -perk; kroj Galahad wersalikami w kaflach (dlugie tlumaczenia 12-14 j.); zakladka aktywna tylko gdy BK ustawia IsSelected.
+**Status:** w-toku/b299r3-s624-postac (nie wgrane)

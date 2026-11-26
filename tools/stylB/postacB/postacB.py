@@ -948,6 +948,254 @@ def btn_done(state, seed):
     return c
 
 
+# ------------------------------------------------------------------ 299r3 (krytyka R2-47..R2-52)
+
+FR_IRON = '#1e1b18'     # 299r3 (R2-47): rama ciemniejsza i cieplejsza - zdjecie: "ramy srebrne cienkie" (zimny rant IRON_HI)
+FR_RIM = '#6e5c44'
+STRIP3 = 6              # px: mosiezna listwa 3 j.
+
+
+def frame3(corners, seed):
+    """299r3 (R2-47 "rama B"): rama arkusza 9 wycinkow - czarne kute zelazo 15 j. z cieplym rantem (bez srebrnego polysku), mosiezna listwa
+    3 j. z faza, cien wewnetrzny na pergaminie; w rogach katownik L (ramiona 42 j.) z nitami i rozeta - jak na makiecie-postac."""
+    S = FR_S
+    c = Canvas(S, S)
+    outer = m_rect(S, S, PAD, PAD, S - PAD, S - PAD, 3)
+    inner_iron = m_rect(S, S, PAD + IRONW, PAD + IRONW, S - PAD - IRONW, S - PAD - IRONW, 0)
+    inner_strip = m_rect(S, S, PAD + IRONW + STRIP3, PAD + IRONW + STRIP3, S - PAD - IRONW - STRIP3, S - PAD - IRONW - STRIP3, 0)
+    shadow(c, outer, 0, 6, 9, 0.6)
+    band = np.clip(outer - inner_iron, 0, 1)
+    t = lit(tex_iron(S, S, seed, FR_IRON), band, 6, 1.0, 0.7, 0.6)
+    c.paint(t, band)
+    e = np.clip(band - np.roll(band, 1, 0), 0, 1)
+    c.paint(FR_RIM, e * 0.6)
+    # podwojne kucie: ciemny rowek w polowie zelaza
+    h = IRONW / 2
+    mid = np.clip(m_rect(S, S, PAD + h - 1, PAD + h - 1, S - PAD - h + 1, S - PAD - h + 1, 0)
+                  - m_rect(S, S, PAD + h + 1, PAD + h + 1, S - PAD - h - 1, S - PAD - h - 1, 0), 0, 1)
+    c.paint('#000000', mid * 0.35)
+    strip = np.clip(inner_iron - inner_strip, 0, 1)
+    brass_obj(c, strip, seed + 1, 2.5)
+    d = blur(np.clip(1 - inner_strip, 0, 1), 6) * inner_strip
+    c.paint('#1a0f06', d * 0.55)
+    cp = corner_l(seed + 9)
+    for k in corners:
+        q = cp
+        if 'r' in k:
+            q = q[:, ::-1]
+        if 'b' in k:
+            q = q[::-1]
+        q = np.ascontiguousarray(q)
+        c.paste(q, 0 if 'l' in k else S - FR_NS, 0 if 't' in k else S - FR_NS)
+    return c
+
+
+def corner_l(seed):
+    """Katownik L kuty (lewy gorny) FR_NS x FR_NS: ramiona 84 px wzdluz ramy, szerokosc 30 px, faza, 2 nity, mosiezna rozeta w rogu."""
+    c = Canvas(FR_NS, FR_NS)
+    x0, y0 = PAD - 5, PAD - 5
+    L, Wd = 84, 30
+    A = np.clip(m_rect(FR_NS, FR_NS, x0, y0, x0 + L, y0 + Wd, 3) + m_rect(FR_NS, FR_NS, x0, y0, x0 + Wd, y0 + L, 3), 0, 1)
+    A = A * (1 - m_poly(FR_NS, FR_NS, [(x0 + L - 10, y0 + Wd + 1), (x0 + L + 1, y0 + Wd + 1), (x0 + L + 1, y0 + Wd - 10)]))
+    A = A * (1 - m_poly(FR_NS, FR_NS, [(x0 + Wd + 1, y0 + L - 10), (x0 + Wd + 1, y0 + L + 1), (x0 + Wd - 10, y0 + L + 1)]))
+    shadow(c, A, 2, 3, 3, 0.6)
+    t = lit(tex_iron(FR_NS, FR_NS, seed, '#25211d'), A, 5, 1.0, 0.85, 0.65)
+    c.paint(t, A)
+    e = np.clip(A - np.roll(np.roll(A, 1, 0), 1, 1), 0, 1)
+    c.paint('#8a7454', e * 0.55)
+    cx = cy = x0 + Wd / 2
+    R = 11
+    ring = m_ellipse(FR_NS, FR_NS, cx - R, cy - R, cx + R, cy + R)
+    shadow(c, ring, 1, 2, 1.5, 0.6)
+    brass_obj(c, ring, seed + 1, 3)
+    c.paint('#3a2a10', m_ellipse(FR_NS, FR_NS, cx - 4, cy - 4, cx + 4, cy + 4) * 0.6)
+    rivet(c, x0 + L - 18, y0 + Wd / 2, 8, 'brass', seed + 3)
+    rivet(c, x0 + Wd / 2, y0 + L - 18, 8, 'brass', seed + 4)
+    return c.rgba()
+
+
+def chain3(seed, flip=False):
+    """299r3 (R2-47 "lancuch kuty, nie sznurek kolek"): lancuch z czarnego zelaza - grube ogniwa splecione (front owal + bok), bez
+    przerw miedzy ogniwami, cien na skore; przy obudowie (prawy koniec) mosiezny pierscien mocujacy."""
+    W, H = 260, 48
+    c = Canvas(W, H)
+    cy = H / 2
+    x = 2
+    k = 0
+    links = []
+    while x < W - 34:
+        front = k % 2 == 0
+        if front:
+            lw, lh, th = 42, 30, 9.5
+            A = m_ellipse(W, H, x, cy - lh / 2, x + lw, cy + lh / 2)
+            hole = m_ellipse(W, H, x + th, cy - lh / 2 + th * 0.8, x + lw - th, cy + lh / 2 - th * 0.8)
+            R = np.clip(A - hole, 0, 1)
+        else:
+            lw, lh = 42, 15   # ogniwo widziane z boku: waski owal z waska szczelina
+            R = np.clip(m_ellipse(W, H, x, cy - lh / 2, x + lw, cy + lh / 2) - m_ellipse(W, H, x + 7, cy - 1.6, x + lw - 7, cy + 1.6), 0, 1)
+        links.append((front, R))
+        x += lw - 14
+        k += 1
+    # najpierw boczne (pod spodem), potem frontowe - ogniwa splecione
+    for i, (front, R) in enumerate(sorted(links, key=lambda t: t[0])):
+        shadow(c, R, 1, 3, 2.5, 0.7)
+        t = lit(tex_iron(W, H, seed + i, '#3a3631'), R, 3, 1.0, 1.0, 0.7)
+        c.paint(t, R)
+        e = np.clip(R - np.roll(np.roll(R, 1, 0), 1, 1), 0, 1)
+        c.paint('#b8a27a', e * 0.45)
+    ring = np.clip(m_ellipse(W, H, W - 36, cy - 16, W - 4, cy + 16) - m_ellipse(W, H, W - 28, cy - 8, W - 12, cy + 8), 0, 1)
+    shadow(c, ring, 1, 3, 2, 0.6)
+    brass_obj(c, ring, seed + 3, 3)
+    if flip:
+        c.rgb = c.rgb[:, ::-1].copy()
+        c.a = c.a[:, ::-1].copy()
+    return c
+
+
+def tab3(state, seed):
+    """299r3 (R2-47): zakladka BK 44 j. - pole ze skory (aktywna jasniejsza), mosiezna obwodka 2 j. z faza, zelazny brzeg; trojkat
+    aktywnej to osobny obrazek tab_tri (3 wycinki rozciagaja srodek)."""
+    W, H = 244, 88
+    c = Canvas(W, H)
+    A = m_chamfer(W, H, 2, 2, W - 2, H, 10)
+    A[-2:] = A[-3]
+    shadow(c, A, 0, 3, 3, 0.55)
+    iron_obj(c, A, seed, 4, base='#211e1b', rim=False)
+    A2 = m_chamfer(W, H, 6, 6, W - 6, H, 8)
+    A2[-2:] = A2[-3]
+    A3 = m_chamfer(W, H, 10, 10, W - 10, H, 6)
+    A3[-2:] = A3[-3]
+    strip = np.clip(A2 - A3, 0, 1)
+    brass_obj(c, strip, seed + 1, 1.5, dim={'n': 0.9, 'h': 1.05, 's': 1.18}[state])
+    base = {'n': '#3c271a', 'h': '#4e3322', 's': '#6a4a2c'}[state]
+    field = lit(tex_leather(W, H, seed + 2, base), A3, 4, 1.0, 0.4, 0.35)
+    c.paint(field, A3)
+    c.paint('#000000', blur(np.clip(1 - A3, 0, 1), 3) * A3 * (0.35 if state == 's' else 0.5))
+    if state == 's':
+        yy = np.arange(H, dtype=np.float32)[:, None] * np.ones((1, W), np.float32)
+        c.paint('#f0d8a0', A3 * np.clip(1 - yy / (H * 0.7), 0, 1) * 0.10)
+    return c
+
+
+def tab_tri(seed):
+    """Trojkat aktywnej zakladki (mosiadz, grot w dol) 18x10 j."""
+    W, H = 36, 20
+    c = Canvas(W, H)
+    A = m_poly(W, H, [(2, 1), (W - 2, 1), (W / 2, H - 2)])
+    shadow(c, A, 0, 2, 1.5, 0.6)
+    brass_obj(c, A, seed, 2, dim=1.1)
+    return c
+
+
+def btn3(kind, state, seed, W, H):
+    """299r3 (R2-47 / R2-3 "jeden zestaw przyciskow B"): 'iron' - glowny (Done): czarne zelazo, mosiezny rant 3 j., nity; 'leather' -
+    wtorny (Cancel, Choose ...): ciemna skora, mosiezny rant; bez czerwieni i plaskiego zlota. Stany n/h/p/d (d = metal 60%, szary)."""
+    c = Canvas(W, H)
+    A = m_chamfer(W, H, 4, 6, W - 4, H - 6, 16)
+    shadow(c, A, 0, 4, 5, 0.6)
+    dim = {'n': 1.0, 'h': 1.12, 'p': 0.86, 'd': 0.62}[state]
+    rim = 6 if kind == 'iron' else 5
+    brass_obj(c, A, seed, 3, dim=dim)
+    inner = m_chamfer(W, H, 4 + rim, 6 + rim, W - 4 - rim, H - 6 - rim, 12)
+    if kind == 'iron':
+        t = lit(tex_iron(W, H, seed + 2, '#211e1b' if state != 'h' else '#2c2824'), inner, 5, 1.0, 0.6, 0.5)
+    else:
+        t = lit(tex_leather(W, H, seed + 2, '#3a2416' if state != 'h' else '#4a2f1c'), inner, 5, 1.0, 0.45, 0.4)
+    if state == 'p':
+        t = t * 0.85
+    c.paint(np.clip(t, 0, 1), inner)
+    c.paint('#000000', blur(np.clip(1 - inner, 0, 1), 3) * inner * 0.5)
+    if kind == 'iron':
+        for x in (4 + rim + 14, W - 4 - rim - 14):
+            rivet(c, x, H / 2, 8, 'brass', seed + int(x))
+    if state == 'd':
+        g = c.rgb.mean(-1, keepdims=True)
+        c.rgb = c.rgb * 0.55 + g * 0.45
+    return c
+
+
+def drop3(seed):
+    """299r3 (R2-51): tlo listy towarzyszy - ciepla ciemna skora, mosiezna obwodka 2 j., cien na zewnatrz (9 wycinkow 20 j.)."""
+    S = 96
+    c = Canvas(S, S)
+    A = m_rect(S, S, 6, 2, S - 6, S - 10, 4)
+    shadow(c, A, 0, 6, 5, 0.75)
+    c.paint(lit(tex_leather(S, S, seed, '#3a2618'), A, 4, 1.0, 0.25, 0.25), A)
+    inner = m_rect(S, S, 10, 6, S - 10, S - 14, 3)
+    rim = np.clip(A - inner, 0, 1)
+    brass_obj(c, rim, seed + 1, 1.5)
+    c.paint('#000000', blur(np.clip(1 - inner, 0, 1), 3) * inner * 0.4)
+    return c
+
+
+def row3(kind, seed):
+    """Wiersz listy: 'h' - najechany: jasniejsza skora z mosiezna listwa 3 j. z lewej; 's' - wybrany: ochra z mosiezna listwa."""
+    W, H = 96, 68
+    c = Canvas(W, H)
+    A = m_rect(W, H, 0, 2, W, H - 2, 2)
+    if kind == 's':
+        c.paint(lit(tex_leather(W, H, seed, '#9a6e30'), A, 3, 1.0, 0.3, 0.3), A * 0.95)
+    else:
+        c.paint(tex_leather(W, H, seed, '#5a3c24'), A * 0.85)
+    bar = m_rect(W, H, 0, 2, 6, H - 2, 0)
+    brass_obj(c, bar, seed + 1, 1.5)
+    return c
+
+
+def sb_bed(seed):
+    """Suwak przewijania B: rowek 8 j. (zelazo wglebione, mosiezny brzeg), 3 wycinki w pionie."""
+    W, H = 16, 128
+    c = Canvas(W, H)
+    A = m_rect(W, H, 1, 1, W - 1, H - 1, 6)
+    c.paint('#1a1410', A)
+    c.paint('#000000', blur(np.clip(1 - m_rect(W, H, 4, 4, W - 4, H - 4, 4), 0, 1), 2) * A * 0.8)
+    e = np.clip(A - m_rect(W, H, 2, 2, W - 2, H - 2, 5), 0, 1)
+    c.paint('#8a6a30', e * 0.8)
+    return c
+
+
+def sb_handle(seed):
+    """Uchwyt suwaka: mosiezna listwa z faza i trzema rowkami chwytu (14 x 64 j., 3 wycinki w pionie)."""
+    W, H = 28, 128
+    c = Canvas(W, H)
+    A = m_rect(W, H, 2, 2, W - 2, H - 2, 8)
+    shadow(c, A, 0, 2, 2, 0.6)
+    brass_obj(c, A, seed, 4)
+    for y in (H / 2 - 10, H / 2, H / 2 + 10):
+        c.paint('#4a3410', m_rect(W, H, 7, y - 1, W - 7, y + 1, 0) * 0.7)
+    return c
+
+
+def clip_shade(seed):
+    """Maska dolu przewijanej tresci okna (R2-49): pergamin od przezroczystego (gora) do pelnego (dol) - tekst gasnie, nie jest uciety."""
+    W, H = 32, 96
+    c = Canvas(W, H)
+    y = np.arange(H, dtype=np.float32)[:, None] * np.ones((1, W), np.float32) / (H - 1)
+    c.paint(tex_parch(W, H, seed, '#c2a26c', 0.4), np.clip(y * 1.25, 0, 1) ** 1.6)
+    return c
+
+
+def person_tile(seed):
+    """Kafel postaci okna Faith (R2-50): wnek z ciemnej skory w mosieznej ramce i zelaznym brzegu; pusta sylwetka (glowa i barki)
+    widoczna tylko bez portretu (portret gry przykrywa wnetrze)."""
+    W, H = 200, 160
+    c = Canvas(W, H)
+    A = m_rect(W, H, 2, 2, W - 2, H - 2, 3)
+    shadow(c, A, 0, 3, 3, 0.5)
+    iron_obj(c, A, seed, 3, base='#221f1c', rim=False)
+    rim = np.clip(m_rect(W, H, 5, 5, W - 5, H - 5, 2) - m_rect(W, H, 9, 9, W - 9, H - 9, 1), 0, 1)
+    brass_obj(c, rim, seed + 1, 1.5)
+    inner = m_rect(W, H, 9, 9, W - 9, H - 9, 1)
+    c.paint(lit(tex_leather(W, H, seed + 2, '#2e2016'), inner, 3, 1.0, 0.2, 0.2), inner)
+    head = m_ellipse(W, H, W / 2 - 22, 34, W / 2 + 22, 86)
+    body = m_ellipse(W, H, W / 2 - 58, 92, W / 2 + 58, 196)
+    sil = np.clip(head + body, 0, 1) * inner
+    c.paint('#120b06', sil * 0.55)
+    c.paint('#7a5a30', np.clip(sil - np.roll(sil, 2, 0), 0, 1) * 0.35)
+    c.paint('#000000', blur(np.clip(1 - inner, 0, 1), 4) * inner * 0.6)
+    return c
+
+
 # ------------------------------------------------------------------ atlas i manifest
 
 def pack(items, width=2048, gap=2):
@@ -990,7 +1238,7 @@ def main():
             meta[name]['nine_slice'] = ns
 
     n9 = {'left': FR_NS, 'right': FR_NS, 'top': FR_NS, 'bottom': FR_NS}
-    add('frame_all', frame(('tl', 'tr', 'bl', 'br'), 309), (FR_S // 2, FR_S // 2), 'rama arkusza B (cien 6 j., zelazo 15, listwa 2), kute naroza z rozeta w kazdym rogu', n9)
+    add('frame_all', frame3(('tl', 'tr', 'bl', 'br'), 309), (FR_S // 2, FR_S // 2), 'rama arkusza B 299r3 (cien 6 j., czarne zelazo 15, listwa 3), katowniki L w rogach', n9)
     # 299r1: pergamin arkuszy w natywnej 4K (lewa karta 592x882 j., srodek 848x802 j.); parch_fill (okna atrybutu/Education/Faith) = ten sam
     # plik co srodek (jedna tekstura w pamieci)
     add_file('parch_left', parch_sheet(592, 882, 101), (592, 882), 'pergamin lewej karty 4K (srodek #c9aa74, winieta brzegow, wlokna i ziarno)')
@@ -1014,8 +1262,8 @@ def main():
     add('groove', groove(896, 52, 12), (448, 26), 'rowek paska XP postaci')
     add('groove_s', groove(640, 40, 13), (320, 20), 'rowek paska XP umiejetnosci')
     add('fill_brass', fill_brass(64, 36, 14), (32, 18), 'wypelnienie paska - mosiadz')
-    add('chain_l', chain(15), (130, 24), 'lancuch maestera (lewy)')
-    add('chain_r', chain(15, True), (130, 24), 'lancuch maestera (prawy)')
+    add('chain_l', chain3(15), (130, 24), 'lancuch kuty z czarnego zelaza (lewy, 299r3)')
+    add('chain_r', chain3(15, True), (130, 24), 'lancuch kuty z czarnego zelaza (prawy, 299r3)')
     for st, sfx in (('n', ''), ('h', '_h'), ('s', '_s')):
         add('attr' + sfx, attr_plate(st, 20), (54, 106), 'plytka atrybutu ' + st)
         add('tile' + sfx, tile(st, 21), (149, 106), 'kafel umiejetnosci ' + st)
@@ -1040,16 +1288,26 @@ def main():
     add_file('chamber_arch', chamber_arch(34), (376, 300), 'komnata: ostroluk z kutego zelaza (pod modelem)',
              {'left': 80, 'right': 80, 'top': 560, 'bottom': 20})
     for st, sfx in (('n', ''), ('h', '_h'), ('s', '_s')):
-        add('tab' + sfx, tab(st, 35), (122, 44), 'zakladka BK ' + st, {'left': 24, 'right': 24})
+        add('tab' + sfx, tab3(st, 35), (122, 44), 'zakladka BK 299r3 (skora + mosiezna obwodka) ' + st, {'left': 24, 'right': 24})
     for k in ('seal', 'book', 'star'):
         add('ic_' + k, icon(k, 36), (20, 20), 'ikona zakladki ' + k)
-    add('drop_bg', drop_bg(37), (48, 48), 'tlo listy towarzyszy: ciemna skora + rama zelazna 3 j.', {'left': 20, 'right': 20, 'top': 20, 'bottom': 20})
-    add('row_h', row_hover(38), (48, 24), 'wiersz listy - hover: jasniejszy pergamin + mosiezna listwa 6 j.', {'left': 16, 'right': 4, 'top': 4, 'bottom': 4})
+    add('drop_bg', drop3(37), (48, 48), 'tlo listy towarzyszy 299r3: skora + mosiadz 2 j. + cien', {'left': 20, 'right': 20, 'top': 20, 'bottom': 20})
+    add('row_h', row3('h', 38), (48, 34), 'wiersz listy 299r3 - hover: jasniejsza skora + mosiezna listwa', {'left': 10, 'right': 4, 'top': 4, 'bottom': 4})
+    add('row_s', row3('s', 38), (48, 34), 'wiersz listy 299r3 - wybrany: ochra + mosiezna listwa', {'left': 10, 'right': 4, 'top': 4, 'bottom': 4})
     add('rule_line', rule_line(39), (16, 4), 'przerywnik - linia')
     add('rule_star', rule_star(40), (20, 20), 'przerywnik - gwiazda Siedmiu')
     for st, sfx in (('n', ''), ('h', '_h'), ('p', '_p'), ('d', '_d')):
         add('btn_red' + sfx, btn_red(st, 41), (160, 52), 'przycisk Cancel - czerwony lak ' + st, {'left': 40, 'right': 40})
         add('btn_done' + sfx, btn_done(st, 42), (290, 52), 'przycisk Done - mosiadz w zelazie ' + st, {'left': 48, 'right': 48})
+    # 299r3 (R2-47, R2-49): jeden zestaw przyciskow B - glowny zelazny (Done), wtorny skorzany (Cancel, Choose Book/Language/Lifestyle)
+    for st, sfx in (('n', ''), ('h', '_h'), ('p', '_p'), ('d', '_d')):
+        add('btn_iron' + sfx, btn3('iron', st, 45, 580, 104), (290, 52), 'przycisk glowny B: zelazo, mosiezny rant 3 j. ' + st, {'left': 48, 'right': 48})
+        add('btn_leather' + sfx, btn3('leather', st, 46, 320, 104), (160, 52), 'przycisk wtorny B: skora, mosiezny rant ' + st, {'left': 40, 'right': 40})
+    add('tab_tri', tab_tri(47), (18, 10), 'trojkat aktywnej zakladki BK (mosiadz)')
+    add('sb_bed', sb_bed(48), (8, 64), 'suwak B: rowek')
+    add('sb_handle', sb_handle(49), (14, 64), 'suwak B: mosiezny uchwyt')
+    add('clip_shade', clip_shade(50), (16, 48), 'maska dolu przewijanej tresci okna (pergamin w przezroczystosc)')
+    add('person_tile', person_tile(51), (100, 80), 'kafel postaci okna Faith: wnek skory, mosiezna ramka, pusta sylwetka', {'left': 16, 'right': 16, 'top': 16, 'bottom': 16})
     for st, sfx in (('n', ''), ('h', '_h'), ('p', '_p')):
         add('btn_round' + sfx, round_btn(100, 43, field='#2a2622', state=st), (50, 50), 'przycisk Reset - medalion ' + st)
 
