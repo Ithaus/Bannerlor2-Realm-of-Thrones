@@ -23,7 +23,7 @@ namespace Armoury
         private static readonly View _barter = new View("barter");
         private static readonly List<Widget> _btWalk = new List<Widget>();
         private static int _btKids = -1;
-        private const string BtPanelSprite = "Barter\\barter_panel";
+        private const string BtHeaderSprite = "Barter\\header_stone";
 
         private static GauntletLayer BarterLayer(ScreenBase top)
         {
@@ -62,8 +62,8 @@ namespace Armoury
                         for (int i = 0; i < _btWalk.Count && mark == null; i++)
                         {
                             var w = _btWalk[i];
-                            if (!(w is BrushWidget) && string.Equals(w.Id, "CenterPanel", StringComparison.Ordinal)
-                                && string.Equals(SpriteName(w), BtPanelSprite, StringComparison.Ordinal)) mark = w;
+                            // recenzja 299r3 (pkt 6): po Id i rodzenstwie LeftPanel/RightPanel - nie po nazwie obrazka (glob-sprite moze go podmienic)
+                            if (!(w is BrushWidget) && string.Equals(w.Id, "CenterPanel", StringComparison.Ordinal) && BtHasSides(w)) mark = w;
                         }
                         _btWalk.Clear();
                     }
@@ -72,6 +72,17 @@ namespace Armoury
             if (mark != null && (B() == null || Art() == null)) mark = null;
             Run(v, top, layer, mark, _b, ApplyBarter);
             Seen(v, real);
+        }
+
+        private static bool BtHasSides(Widget center)
+        {
+            var p = center.ParentWidget;
+            for (int i = 0; p != null && i < p.ChildCount; i++)
+            {
+                var ch = p.GetChild(i);
+                if (ch != null && (ch.Id == "LeftPanel" || ch.Id == "RightPanel")) return true;
+            }
+            return false;
         }
 
         private const float BtLift = 19f + 24f;   // VisualDefinition BottomMenu: PositionYOffset 19 (pod dolem ekranu) + 24 j. nad dolem
@@ -124,14 +135,32 @@ namespace Armoury
                 if (sep.HorizontalAlignment != HorizontalAlignment.Center) sep.HorizontalAlignment = HorizontalAlignment.Center;
             }
 
-            // boczne panele: gladka skora B w ramie zamiast pikowanej
+            // boczne panele: skora B z faktura i slepym tloczeniem w ramie (recenzja 299r3: bt_panel zamiast plaskiej conv_panel; bez nowej
+            // grafiki - conv_panel)
+            string side = Art() != null && Art().Get("bt_panel_c") != null ? "bt_panel" : "conv_panel";
+            float sideC = side == "bt_panel" ? 48f : 32f;
             for (int i = 0; i < screen.ChildCount; i++)
             {
                 var bw = screen.GetChild(i) as BrushWidget;
                 if (bw == null || (bw.Id != "LeftPanel" && bw.Id != "RightPanel")) continue;
                 var b = c.Own(bw);
                 if (b != null) Scr624Ctx.HideLayers(b);
-                NineBg(_barter, bw, "bt_" + bw.Id, "conv_panel", 32f, 0f, 0f, 0f, 0f, 0);
+                NineBg(_barter, bw, "bt_" + bw.Id, side, sideC, 0f, 0f, 0f, 0f, 0);
+                // recenzja 299r3: kamienny naglowek (header_stone 496 x 104 j.: imie, zloto, portret) -> tabliczka skory B w ramie zelazo+mosiadz
+                Walk(bw, _btWalk, 400);
+                int hn = 0;
+                for (int k = 0; k < _btWalk.Count; k++)
+                {
+                    var w = _btWalk[k];
+                    if (w is BrushWidget || Scr624Ctx.IsOurs(w)) continue;
+                    var os = c.OrigSprite(w);
+                    if (os == null || !string.Equals(os.Name, BtHeaderSprite, StringComparison.Ordinal)) continue;
+                    c.PutSpr(w, null);
+                    NineBg(_barter, w, "bt_hdr_" + bw.Id + hn, "conv_panel", 32f, 6f, 12f, 6f, 10f, 0);
+                    hn++;
+                }
+                _btWalk.Clear();
+                if (hn == 0) c.Miss("naglowek barteru (header_stone) w " + bw.Id);
             }
         }
     }

@@ -195,7 +195,8 @@ namespace Armoury
         private const float EvRycW = 560f, EvRycH = 315f;
         private const float EvEdge = 16f;             // panel od krawedzi ekranu (gora/dol) - Continue min. 40 j. od dolu ekranu
         private const float EvBandGap = 44f;          // Continue 44 j. nad dolem panelu = 32 j. nad brzegiem arkusza, 16 j. nad rama
-        private const int EvRotFont = 24;             // pismo ok. 17-18 px wysokosci wersalikow w 1080p
+        private const int EvRotFont = 20;             // recenzja 299r3: krytyka 17-18 px - pismo 20 j. (wersaliki ok. 14 px, linia ok. 18 px w 1080p)
+        private const float EvImgMinH = 360f;         // obraz wydarzenia najmniej 360 j. wysokosci przy dlugim tekscie
 
         /// <summary>Okno ROT-Content: pedzel ROTPanelBrush (kamienna plyta) w korzeniu Standard.ROTPanel.</summary>
         private static Widget EventMarkRot(GauntletLayer layer)
@@ -265,20 +266,8 @@ namespace Armoury
             c.PutSpr(imgOuter, null);
             c.PutSpr(imgInner, null);
             c.Put(imgOuter, F624.PY, EvRotImgTop - EvRotContentTop);   // blok obrazu 15 j. pod kartuszem tytulu
-            float imgW = hasPic ? c.Orig(hdr, F624.SW) : EvRycW, imgH = hasPic ? c.Orig(hdr, F624.SH) : EvRycH;
-            c.Put(hdr, F624.SW, imgW);
-            c.Put(hdr, F624.SH, imgH);
-            var ryc = Art() != null ? Art().Get("ev_rycina") : null;
-            var rw = OwnImg(_event, hdr, "ev_ryc", ryc);
-            if (rw != null && rw.IsVisible == hasPic) rw.IsVisible = !hasPic;
-            if (overlayFrame != null)
-            {
-                c.PutSpr(overlayFrame, null);
-                c.Put(overlayFrame, F624.SW, imgW + 36f);
-                c.Put(overlayFrame, F624.SH, imgH + 36f);
-                c.InsertBg(overlayFrame, "ev_frame", "frame_cord", 10f, 10f, 10f, 10f, 1f, 0);
-            }
-            float blockH = imgH + 36f;
+            float imgW0 = hasPic ? c.Orig(hdr, F624.SW) : EvRycW, imgH0 = hasPic ? c.Orig(hdr, F624.SH) : EvRycH;
+            if (imgW0 <= 0f || imgH0 <= 0f) { imgW0 = EvRycW; imgH0 = EvRycH; }
 
             // przyciski: ListPanel Standard.DialogCloseButtons (rodzenstwo panelu)
             Widget buttons = null;
@@ -310,11 +299,32 @@ namespace Armoury
             float group = upH + gap + loH;
             float textH = Math.Max(140f, group + 16f);
 
+            // recenzja 299r3 (pkt 1): najpierw tekst, potem obraz - gdy calosc nie miesci sie w ekranie, obraz zmniejszany proporcjonalnie do wolnego
+            // miejsca (najmniej EvImgMinH j. wysokosci); dopiero gdy i to za malo, pole tekstu skraca sie (tekst nadal nie wchodzi na Continue - przyciski
+            // stoja w pasie akcji pod polem tekstu, a pole ma swoja wysokosc)
             float H = c.ScreenHU;
-            float textTop = EvRotImgTop + blockH + 16f;                // od gory panelu
-            float panelH = (float)Math.Ceiling(textTop + textH + 16f + band);
             float maxH = H - 2f * EvEdge;
             if (maxH < 400f) return;                                   // ekran za niski - uklad gry
+            float fixedH = EvRotImgTop + 36f + 16f + textH + 16f + band;   // wszystko poza samym obrazem
+            float imgH = imgH0;
+            if (fixedH + imgH > maxH) imgH = Math.Max(Math.Min(EvImgMinH, imgH0), (float)Math.Floor(maxH - fixedH));
+            float imgW = (float)Math.Floor(imgW0 * imgH / imgH0);
+            c.Put(hdr, F624.SW, imgW);
+            c.Put(hdr, F624.SH, imgH);
+            var ryc = Art() != null ? Art().Get("ev_rycina") : null;
+            var rw = OwnImg(_event, hdr, "ev_ryc", ryc);
+            if (rw != null && rw.IsVisible == hasPic) rw.IsVisible = !hasPic;
+            if (overlayFrame != null)
+            {
+                c.PutSpr(overlayFrame, null);
+                c.Put(overlayFrame, F624.SW, imgW + 36f);
+                c.Put(overlayFrame, F624.SH, imgH + 36f);
+                // recenzja 299r3 (pkt 7): rama czarnego zelaza 12 j. z mosiadzem i kutymi rogami (ev_iron, Nowe299) zamiast cienkiej frame_cord
+                NineBg(_event, overlayFrame, "ev_frame", "ev_iron", 32f, 4f, 4f, 4f, 4f, 0);
+            }
+            float blockH = imgH + 36f;
+            float textTop = EvRotImgTop + blockH + 16f;                // od gory panelu
+            float panelH = (float)Math.Ceiling(textTop + textH + 16f + band);
             if (panelH > maxH) { panelH = maxH; textH = Math.Max(80f, panelH - band - 16f - textTop); }
             c.Put(panel, F624.SH, panelH);
             c.PutVA(panel, VerticalAlignment.Center);

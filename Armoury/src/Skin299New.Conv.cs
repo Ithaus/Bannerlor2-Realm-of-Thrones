@@ -29,9 +29,11 @@ namespace Armoury
     {
         private static readonly View _conv = new View("okno rozmowy");
         private static readonly List<Widget> _cvWalk = new List<Widget>();
-        private static readonly HashSet<Brush> _cvStyled = new HashSet<Brush>();
+        // recenzja 299r3 (pkt 5): wiersz -> jego ConversationItemImageWidget i pedzel, ktory juz ostylowalismy - co klatke tylko porownanie pedzla
+        private static readonly Dictionary<Widget, BrushWidget> _cvRowImg = new Dictionary<Widget, BrushWidget>();
+        private static readonly Dictionary<BrushWidget, Brush> _cvStyled = new Dictionary<BrushWidget, Brush>();
         private static Widget _cvAnswers, _cvAnsBg;
-        private const int CvFont = 22;
+        private const int CvFont = 20;        // recenzja 299r3: krytyka R2-21 - tekst 18 px (pismo 20 j. = linia ok. 18 px w 1080p)
         private const float CvRowW = 750f;
         private const float CvPad = 16f;
 
@@ -55,7 +57,7 @@ namespace Armoury
                 else mark = ChildOfType(root, "ConversationScreenButtonWidget", _cvWalk, 600);
             }
             if (mark != null && (B() == null || Art() == null)) mark = null;
-            if (mark == null || !ReferenceEquals(mark, c.Mark)) { _cvAnswers = null; _cvAnsBg = null; _cvStyled.Clear(); }
+            if (mark == null || !ReferenceEquals(mark, c.Mark)) { _cvAnswers = null; _cvAnsBg = null; _cvStyled.Clear(); _cvRowImg.Clear(); }
             Run(v, top, layer, mark, _b, ApplyConv);
             Seen(v, real);
         }
@@ -197,10 +199,18 @@ namespace Armoury
         {
             var art = Art();
             if (art == null || row == null) return;
-            var iw = ChildOfType(row, "ConversationItemImageWidget", _cvWalk, 40) as BrushWidget;
-            if (iw == null) return;
+            BrushWidget iw;
+            if (!_cvRowImg.TryGetValue(row, out iw) || iw == null || iw.ParentWidget == null)
+            {
+                iw = ChildOfType(row, "ConversationItemImageWidget", _cvWalk, 40) as BrushWidget;
+                if (iw == null) return;
+                if (_cvRowImg.Count > 64) { _cvRowImg.Clear(); _cvStyled.Clear(); }   // stare wiersze (lista przebudowana) - pamiec bez wzrostu
+                _cvRowImg[row] = iw;
+            }
+            Brush done;
+            if (_cvStyled.TryGetValue(iw, out done) && ReferenceEquals(done, iw.ReadOnlyBrush)) return;   // juz ostylowany - nic
             var b = c.Own(iw);
-            if (b == null || _cvStyled.Contains(b)) return;
+            if (b == null) return;
             Sprite n = art.Get("conv_row_normal"), h = art.Get("conv_row_hover"), p = art.Get("conv_row_pressed");
             if (n == null || h == null) return;
             EnsureStyles(b);
@@ -219,8 +229,8 @@ namespace Armoury
                 }
                 c.Put(rt, F624.ML, 18f);
                 c.Put(rt, F624.MR, 16f);
-                c.Put(rt, F624.MT, 8f);
-                c.Put(rt, F624.MB, 8f);
+                c.Put(rt, F624.MT, 12f);   // recenzja 299r3: padding pionowy 16 j. (12 + 3 margines wiersza + 1 krawedz)
+                c.Put(rt, F624.MB, 12f);
                 var tb = c.Own(rt);
                 if (tb == null) continue;
                 EnsureStyles(tb);
@@ -237,7 +247,7 @@ namespace Armoury
                     st.TextBlur = 0f;
                 }
             }
-            _cvStyled.Add(b);
+            _cvStyled[iw] = b;
         }
 
         /// <summary>Co klatke: tabliczka imienia (rodzenstwo listy - rozmiar z tresci), nowe wiersze odpowiedzi, wiersz z pedzlem podmienionym przez gre,

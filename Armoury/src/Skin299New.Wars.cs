@@ -45,11 +45,12 @@ namespace Armoury
         private const string SwSlotSprite = "StdAssets\\Popup\\tuple_portrait_slot";
         private const string SwGradient = "StdAssets\\Popup\\scrollable_field_gradient";
         private const float SwMidW = 175f;         // srodkowa kolumna wiersza (daty, ikona, opis) - w grze
-        private const float SwMidW3 = 206f;        // 299r3: srodkowa kolumna po zwezeniu pol herbow
+        private const float SwMidW3 = 191f;        // 299r3: srodkowa kolumna po zwezeniu pol herbow (recenzja: 206 j. dawalo wiersz 730 j. przy 715 j. miejsca)
         private const float SwSlotW = 70f;         // 299r3: pole herbu (gra 86 j.)
         private const float SwNameW = 184f;        // 299r3: nazwa frakcji (gra 180 j.)
         private const string SwCanvas = "StdAssets\\Popup\\canvas";
-        private static readonly float[] SwDateW = { 64f, 30f, 26f, 26f, 52f, 30f };   // Start Day, liczba, ikona pokoju, ikona wojny, End Day, liczba
+        private static readonly float[] SwDateW = { 58f, 26f, 24f, 24f, 46f, 26f };   // Start Day, liczba, ikona pokoju, ikona wojny, End Day, liczba (pismo 13 j.)
+        private static object _swBannerFor;      // kampania, dla ktorej zapamietano herby (recenzja 299r3: pamiec czyszczona miedzy kampaniami)
         private static readonly Dictionary<string, string> _swBanner = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private static readonly List<Widget> _swWalk = new List<Widget>();
         private static FieldInfo _fGlobalLayers;
@@ -250,7 +251,7 @@ namespace Armoury
                         c.Put(bw, F624.SW, SwNameW);
                         var nb = c.Own(bw);
                         string tx = ((RichTextWidget)bw).Text ?? "";
-                        if (nb != null) FontAll(nb, tx.Length <= 18 ? 20 : tx.Length <= 26 ? 17 : 15);
+                        if (nb != null) FontAll(nb, SwNameFont(tx));
                         continue;
                     }
                     if (rn == null || !NamedAny(c.GameBrush(bw), SwTuple)) continue;
@@ -271,7 +272,7 @@ namespace Armoury
                 {
                     c.PutSpr(w, slot);
                     c.Put(w, F624.SW, SwSlotW);
-                    SwBanner(w);
+                    SwBanner(c, w);
                 }
                 else if (string.Equals(sn, SwGradient, StringComparison.Ordinal)) c.PutVis(w, false);
                 else if (w is ListPanel && w.WidthSizePolicy == SizePolicy.Fixed && Math.Abs(c.Orig(w, F624.SW) - SwMidW) < 1f) c.Put(w, F624.SW, SwMidW3);
@@ -281,21 +282,63 @@ namespace Armoury
 
         // ------------------------------------------------------------ 299r3: herb frakcji w polu wiersza
 
+        /// <summary>Pismo nazwy frakcji w 1 linii 184 j. (recenzja 299r3: 17 j. dla 19-26 znakow dawalo ok. 220 j. i zawijanie): szerokosc znaku
+        /// pisma gry ok. 0,52 wysokosci (z zapasem na wersaliki) - najwiekszy rozmiar 13..20 j., przy ktorym nazwa miesci sie w polu.</summary>
+        private static int SwNameFont(string tx)
+        {
+            int n = string.IsNullOrEmpty(tx) ? 0 : tx.Length;
+            if (n <= 0) return 20;
+            int f = (int)Math.Floor((SwNameW - 6f) / (0.52f * n));
+            return f > 20 ? 20 : f < 13 ? 13 : f;
+        }
+
+        private static readonly string[] SwPrefix = { "the kingdom of ", "kingdom of the ", "kingdom of ", "the ", "house " };
+
+        /// <summary>Nazwa bez przedrostkow ("The", "House", "Kingdom of"...) i znakow innych niz litery - do porownania nazw z wiersza z nazwami gry.</summary>
+        private static string SwKey(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return "";
+            string t = name.Trim().ToLowerInvariant();
+            for (int r = 0; r < 2; r++)
+                foreach (var p in SwPrefix) if (t.StartsWith(p, StringComparison.Ordinal)) t = t.Substring(p.Length);
+            var sb = new System.Text.StringBuilder(t.Length);
+            foreach (char ch in t) if (char.IsLetter(ch)) sb.Append(ch);
+            return sb.ToString();
+        }
+
         /// <summary>Kod herbu frakcji o tej nazwie: krolestwo, potem rod (nazwy z wiersza ROT, np. "The North", "House Targaryen"). null - brak.
         /// Wynik (takze brak) zapamietany na sesje okna.</summary>
         private static string SwBannerCode(string name)
         {
             if (string.IsNullOrEmpty(name)) return null;
+            var camp = TaleWorlds.CampaignSystem.Campaign.Current;
+            if (!ReferenceEquals(camp, _swBannerFor)) { _swBanner.Clear(); _swBannerFor = camp; }
+            if (camp == null) return null;
             string code;
             if (_swBanner.TryGetValue(name, out code)) return code;
             code = null;
             try
             {
-                foreach (var k in TaleWorlds.CampaignSystem.Kingdom.All)
-                    if (k != null && k.Banner != null && string.Equals(k.Name != null ? k.Name.ToString() : null, name, StringComparison.OrdinalIgnoreCase)) { code = k.Banner.BannerCode; break; }
-                if (code == null)
+                // recenzja 299r3 (pkt 4): najpierw nazwa dokladna, potem klucz bez przedrostkow ("The North" = "North", "House Stark" = "Stark");
+                // krolestwo przed rodem
+                string key = SwKey(name);
+                for (int pass = 0; pass < 2 && code == null; pass++)
+                {
+                    if (pass == 1 && key.Length < 3) break;
+                    foreach (var k in TaleWorlds.CampaignSystem.Kingdom.All)
+                    {
+                        if (k == null || k.Banner == null || k.Name == null) continue;
+                        string kn = k.Name.ToString();
+                        if (pass == 0 ? string.Equals(kn, name, StringComparison.OrdinalIgnoreCase) : SwKey(kn) == key) { code = k.Banner.BannerCode; break; }
+                    }
+                    if (code != null) break;
                     foreach (var cl in TaleWorlds.CampaignSystem.Clan.All)
-                        if (cl != null && cl.Banner != null && string.Equals(cl.Name != null ? cl.Name.ToString() : null, name, StringComparison.OrdinalIgnoreCase)) { code = cl.Banner.BannerCode; break; }
+                    {
+                        if (cl == null || cl.Banner == null || cl.Name == null) continue;
+                        string cn = cl.Name.ToString();
+                        if (pass == 0 ? string.Equals(cn, name, StringComparison.OrdinalIgnoreCase) : SwKey(cn) == key) { code = cl.Banner.BannerCode; break; }
+                    }
+                }
             }
             catch (Exception e) { Log.Error("Skin299New.SwBannerCode", e); code = null; }
             _swBanner[name] = code;
@@ -344,16 +387,16 @@ namespace Armoury
             catch (Exception e) { Log.Error("Skin299New.IiNew", e); _iiType = null; return null; }
         }
 
-        /// <summary>Herb frakcji w polu wiersza (tarcza sw_slot70): nasz ImageIdentifierWidget 40 x 40 j. na srodku pola - tylko gdy gra nie pokazuje
-        /// portretu wodza (ImageIdentifier gry pusty). Nazwa frakcji z wiersza: pole po lewej - nazwa 1, po prawej - nazwa 2.</summary>
-        private static void SwBanner(Widget slot)
+        /// <summary>Herb frakcji w polu wiersza (tarcza sw_slot70): nasz ImageIdentifierWidget 40 x 40 j. na srodku pola. Recenzja 299r3 (pkt 4): herb
+        /// zawsze, gdy nazwa frakcji pasuje do krolestwa/rodu - portret wodza gry schowany (z zapisem, wraca po zamknieciu/Off); bez herbu - portret
+        /// gry. Nazwa frakcji z wiersza: pole po lewej - nazwa 1, po prawej - nazwa 2.</summary>
+        private static void SwBanner(Scr624Ctx c, Widget slot)
         {
             var row = slot.ParentWidget as ListPanel;
             if (row == null) return;
             int idx = row.GetChildIndex(slot);
             var nameW = row.ChildCount > 4 ? row.GetChild(idx < 3 ? 2 : 4) as RichTextWidget : null;
             string code = nameW != null ? SwBannerCode(nameW.Text) : null;
-            bool gamePic = false;
             Widget ours = null;
             string id = OurId + "sw_ban";
             for (int i = 0; i < slot.ChildCount; i++)
@@ -361,9 +404,9 @@ namespace Armoury
                 var ch = slot.GetChild(i);
                 if (ch == null) continue;
                 if (ch.Id == id) { ours = ch; continue; }
-                if (ch.GetType().Name == "ImageIdentifierWidget" && !string.IsNullOrEmpty(IiGet(ch))) gamePic = true;
+                if (ch.GetType().Name == "ImageIdentifierWidget") c.PutVis(ch, code == null);
             }
-            if (code == null || gamePic)
+            if (code == null)
             {
                 if (ours != null && ours.IsVisible) ours.IsVisible = false;
                 return;

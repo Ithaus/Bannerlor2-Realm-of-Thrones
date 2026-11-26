@@ -121,6 +121,9 @@ namespace Armoury
                 _acc += dt;
                 // okno BK / dziennik: nowe drzewo widac co klatke (tani test warstw ekranu) - skorka od razu, bez blysku wygladu gry
                 var top = ScreenManager.TopScreen;
+                // recenzja 299r3 (pkt 2): dziennik gry z powrotem w ukladzie prefabu w PIERWSZEJ klatce po zejsciu menu glownego z wierzchu (nie w takcie
+                // 0,5 s) - MapChatLog nie zdazy zapamietac przesunietych marginesow jako ukladu prefabu
+                if (_chatMoved && !MenuOnTop(top)) ChatLogRestore();
                 bool fresh = _lastOn && (Fresh(_bk, top, BkLayer) || Fresh(_log, top, LogLayer) || Fresh(_event, top, EventLayer)
                                          || Fresh(_ledger, top, LedgerLayer) || WarsFresh() || LedgerFresh()
                                          || Fresh(_conv, top, ConvLayer) || BarterFresh(top));

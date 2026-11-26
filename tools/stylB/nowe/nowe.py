@@ -447,7 +447,35 @@ def bee_tab(state, w=290, h=80):
     return E.tab(w, h, state)
 
 
+def main_r3():
+    """299r3 (recenzja: nowe.py przegenerowywal zatwierdzone obrazki): tylko obrazki nowe_r3 - zapis ich PNG i ich wpisow w manifescie,
+    reszta katalogu bez zmian."""
+    import nowe_r3
+    items = nowe_r3.build(sys.modules[__name__])
+    mp = os.path.join(OUT, 'manifest.json')
+    with open(mp, encoding='utf-8') as f:
+        man = json.load(f)
+    from PIL import Image
+    for name, (img, nine, desc) in items.items():
+        h, w = img.shape[:2]
+        if w % S or h % S:
+            raise RuntimeError(name + ': rozmiar nie jest wielokrotnoscia skali')
+        fn = name + '.png'
+        C.save_png(img, os.path.join(OUT, fn))
+        man['images'][name] = {'file': fn, 'w': w, 'h': h, 'game_w': w // S, 'game_h': h // S, 'desc': desc}
+        im = Image.open(os.path.join(OUT, fn)); im.load()
+        if im.size != (w, h) or np.asarray(im).max() == 0:
+            raise RuntimeError('zly plik po zapisie: ' + fn)
+        print('%-16s %4dx%-4d px  (%d x %d j.)' % (name, w, h, w // S, h // S))
+    with open(mp, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(man, f, indent=1, ensure_ascii=True)
+    print('OK r3 ->', OUT)
+
+
 def main():
+    if '--r3' in sys.argv:
+        main_r3()
+        return
     os.makedirs(OUT, exist_ok=True)
     items = {
         'menu_strip': (menu_strip(), None, 'lewy pas menu glownego ROT: pikowana skora B, szyna zelaza z mosiezna listwa i nitami'),

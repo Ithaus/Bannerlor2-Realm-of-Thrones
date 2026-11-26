@@ -10,7 +10,13 @@
 #   sw_slot70     - pole herbu wojen fabularnych 70 x 63 j. (wezsze - nazwy frakcji w 1 linii);
 #   sw_search_*   - pole Search wojen fabularnych: wglebiona ciemna skora z mosiezna nitka (3 wycinki, konce 24 j.);
 #   menu_hbar     - najechanie opcji menu glownego: mosiezna listwa (dwie kreski 1 j. wygaszone ku koncom) i ciepla poswiata 340 x 40 j.
+#   (recenzja 299r3) ev_iron_*  - rama obrazu wydarzenia: czarne zelazo 12 j. z mosiezna listwa i kutymi narozami, srodek przezroczysty (9 wycinkow,
+#                   rogi 32 j.; zamiast cienkiej frame_cord grafiki ekranow B);
+#   (recenzja 299r3) bt_panel_* - boczne plyty barteru: skora B z faktura (ziarno, przetarcia, cieniowanie) i slepym tloczeniem (podwojna wcisnieta
+#                   linia 22 j. od ramy), rama zelazo+mosiadz, okucia w rogach (9 wycinkow, rogi 48 j.);
+#   rycina (299r3) - czysty sztych: pergamin bez plam i kropek, kreski ostre bez szumu, tlo owalu z rzadkim kreskowaniem, ramka z rogami.
 # Rysowane w 4K (2 px = 1 j.), ziarna stale.
+# Uruchomienie: python -I nowe.py --r3 - zapisuje TYLKO obrazki tego modulu (reszta Nowe299 i manifest bez zmian poza wpisami r3).
 import math
 import numpy as np
 
@@ -148,10 +154,47 @@ def sw_search(w=800, h=80, seed=261):
     return img
 
 
+def ev_iron(w=400, h=300, seed=281):
+    """Rama obrazu wydarzenia (9 wycinkow, rogi 32 j.): zelazo 12 j. (mosiezna listwa 3 j. od srodka), kute okucia L 32 j. w rogach,
+    srodek przezroczysty z cieniem 6 j. rzucanym przez rame na obraz (obraz osadzony w ramie, nie lezy na niej)."""
+    fw = 12 * S
+    img = C.frame_iron(w, h, fw=fw, seed=seed, brass_w=3 * S)
+    d, lit = _d_lit(w, h)
+    sh = np.exp(-np.clip(d - fw, 0, None) / (3.0 * S)) * 0.55 * (d >= fw)
+    img = C.over(C.rgba_col(C.hexc('#050302'), sh), img)
+    D = 32 * S
+    for wc, (x, y) in (('tl', (0, 0)), ('tr', (w - D, 0)), ('bl', (0, h - D)), ('br', (w - D, h - D))):
+        img = C.place(img, C.corner_plate(D, seed=seed + 7, which=wc, rivets=3), x, y)
+    return img
+
+
+def bt_panel(w=600, h=900, seed=291):
+    """Boczna plyta barteru: skora B z faktura (bez wygladzania - ziarno, przetarcia, ciemniejszy dol), slepe tloczenie (dwie wcisniete linie
+    22 i 26 j. od brzegu: ciemny rowek + jasna warga od dolu-prawej), winieta; rama zelazo 6 j. + mosiadz; okucia L 48 j. z nitami."""
+    col = C.leather_flat(h, w, seed=seed, base='#30201a', S=S, grad=True)
+    d, lit = _d_lit(w, h)
+    for off in (22 * S, 26 * S):
+        g = np.exp(-((d - off) / 1.1) ** 2)
+        gl = np.exp(-((d - off - 1.6) / 1.0) ** 2)
+        col = col * (1 - 0.45 * g)[..., None]
+        col = C.mixc(col, '#7a5a40', gl * np.where(lit, 0.10, 0.22))
+    fw = 12
+    col = col * (1 - np.exp(-np.clip(d - fw, 0, None) / 18.0) * 0.40)[..., None]
+    col = col * (1 - C.vignette(w, h, 0.22))[..., None]
+    img = C.rgba(col)
+    img[..., 3] = 1.0
+    img = C.over(img, C.frame_iron(w, h, fw=fw, seed=seed + 3, brass_w=4))
+    D = 96
+    for wc, (x, y) in (('tl', (0, 0)), ('tr', (w - D, 0)), ('bl', (0, h - D)), ('br', (w - D, h - D))):
+        img = C.place(img, C.corner_plate(D, seed=seed + 7, which=wc, rivets=3), x, y)
+    img[..., 3] = 1.0
+    return img
+
+
 def rycina(Hm, w=1120, h=630, seed=271):
     """Rycina sepia: pergamin B, sztych kreskowy z mapy wysokosci medalionu (Zelazny Tron na wachlarzu mieczy) - kreski ukosne gestnieja
     w cieniu, krzyzowe w najglebszym cieniu, obrys konturow; tlo w owalu kreskowane poziomo i wygaszone; podwojna linia ramki."""
-    col = C.parchment(w, h, seed=seed, amp=0.45)
+    col = C.parchment(w, h, seed=seed, amp=0.30, specks=False, stains=False)   # recenzja 299r3: bez plam i kropek (brudna pieczec)
     img = C.rgba(col)
     img[..., 3] = 1.0
     hm = Hm.shape[0]
@@ -185,14 +228,17 @@ def rycina(Hm, w=1120, h=630, seed=271):
     ov = np.sqrt(((xx - cx) / (w * 0.47)) ** 2 + ((yy - cy) / (h * 0.44)) ** 2)
     bgm = np.clip((1 - ov) * 3, 0, 1) * (1 - inside)
     p3 = (yy % 6.0) / 6.0
-    bg = np.clip((0.35 - np.abs(p3 - 0.5) * 2 + 0.05) * 3, 0, 1) * bgm * 0.55
-    ink = np.maximum(ink, bg)
-    ink = ink * (0.85 + 0.15 * C.fnoise(h, w, 1.5, seed + 4))
+    bg = np.clip((0.22 - np.abs(p3 - 0.5) * 2 + 0.05) * 3, 0, 1) * bgm * 0.35
+    ink = np.maximum(ink, bg)   # recenzja 299r3: bez szumu w kreskach - sztych ostry
     img = C.over(img, C.rgba_col(C.hexc('#3d2412'), np.clip(ink, 0, 1) * 0.92))
     # podwojna linia ramki
     d, lit = _d_lit(w, h)
     rl = ((d >= 14) & (d < 17)) | ((d >= 22) & (d < 23))
     img = C.over(img, C.rgba_col(C.hexc('#3d2412'), rl.astype(np.float32) * 0.85))
+    # rogi ramki: romby na przecieciu linii (jak w rycinach map)
+    for cx2, cy2 in ((19, 19), (w - 20, 19), (19, h - 20), (w - 20, h - 20)):
+        A = C.mk(w, h, lambda dd, s, a=cx2, b=cy2: dd.polygon([((a - 9) * s, b * s), (a * s, (b - 9) * s), ((a + 9) * s, b * s), (a * s, (b + 9) * s)], fill=255))
+        img = C.over(img, C.rgba_col(C.hexc('#3d2412'), A * 0.9))
     img[..., 3] = 1.0
     return img
 
@@ -211,4 +257,8 @@ def build(nowe):
     for k, v in nowe.bar_piece_set('sw_search', sw_search(), 48, 48).items():
         items[k] = (v, None, 'pole Search wojen fabularnych: wglebiona skora (3 czesci, konce 24 j.)')
     items['menu_hbar'] = (menu_hbar(), None, 'najechanie opcji menu: mosiezna listwa 340x40 j.')
+    for k, v in nine_pieces('ev_iron', ev_iron(), 64).items():
+        items[k] = (v, None, 'rama obrazu wydarzenia: zelazo 12 j. + mosiadz, kute rogi, srodek przezroczysty (9 wycinkow, rogi 32 j.)')
+    for k, v in nine_pieces('bt_panel', bt_panel(), 96).items():
+        items[k] = (v, None, 'boczna plyta barteru: skora B z faktura i slepym tloczeniem w ramie (9 wycinkow, rogi 48 j.)')
     return items

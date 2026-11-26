@@ -569,6 +569,150 @@
    "game_w": 340,
    "game_h": 40,
    "desc": "najechanie opcji menu: mosiezna listwa 340x40 j."
+  },
+  "ev_iron_tl": {
+   "file": "ev_iron_tl.png",
+   "w": 64,
+   "h": 64,
+   "game_w": 32,
+   "game_h": 32,
+   "desc": "rama obrazu wydarzenia: zelazo 12 j. + mosiadz, kute rogi, srodek przezroczysty (9 wycinkow, rogi 32 j.)"
+  },
+  "ev_iron_t": {
+   "file": "ev_iron_t.png",
+   "w": 272,
+   "h": 64,
+   "game_w": 136,
+   "game_h": 32,
+   "desc": "rama obrazu wydarzenia: zelazo 12 j. + mosiadz, kute rogi, srodek przezroczysty (9 wycinkow, rogi 32 j.)"
+  },
+  "ev_iron_tr": {
+   "file": "ev_iron_tr.png",
+   "w": 64,
+   "h": 64,
+   "game_w": 32,
+   "game_h": 32,
+   "desc": "rama obrazu wydarzenia: zelazo 12 j. + mosiadz, kute rogi, srodek przezroczysty (9 wycinkow, rogi 32 j.)"
+  },
+  "ev_iron_l": {
+   "file": "ev_iron_l.png",
+   "w": 64,
+   "h": 172,
+   "game_w": 32,
+   "game_h": 86,
+   "desc": "rama obrazu wydarzenia: zelazo 12 j. + mosiadz, kute rogi, srodek przezroczysty (9 wycinkow, rogi 32 j.)"
+  },
+  "ev_iron_c": {
+   "file": "ev_iron_c.png",
+   "w": 272,
+   "h": 172,
+   "game_w": 136,
+   "game_h": 86,
+   "desc": "rama obrazu wydarzenia: zelazo 12 j. + mosiadz, kute rogi, srodek przezroczysty (9 wycinkow, rogi 32 j.)"
+  },
+  "ev_iron_r": {
+   "file": "ev_iron_r.png",
+   "w": 64,
+   "h": 172,
+   "game_w": 32,
+   "game_h": 86,
+   "desc": "rama obrazu wydarzenia: zelazo 12 j. + mosiadz, kute rogi, srodek przezroczysty (9 wycinkow, rogi 32 j.)"
+  },
+  "ev_iron_bl": {
+   "file": "ev_iron_bl.png",
+   "w": 64,
+   "h": 64,
+   "game_w": 32,
+   "game_h": 32,
+   "desc": "rama obrazu wydarzenia: zelazo 12 j. + mosiadz, kute rogi, srodek przezroczysty (9 wycinkow, rogi 32 j.)"
+  },
+  "ev_iron_b": {
+   "file": "ev_iron_b.png",
+   "w": 272,
+   "h": 64,
+   "game_w": 136,
+   "game_h": 32,
+   "desc": "rama obrazu wydarzenia: zelazo 12 j. + mosiadz, kute rogi, srodek przezroczysty (9 wycinkow, rogi 32 j.)"
+  },
+  "ev_iron_br": {
+   "file": "ev_iron_br.png",
+   "w": 64,
+   "h": 64,
+   "game_w": 32,
+   "game_h": 32,
+   "desc": "rama obrazu wydarzenia: zelazo 12 j. + mosiadz, kute rogi, srodek przezroczysty (9 wycinkow, rogi 32 j.)"
+  },
+  "bt_panel_tl": {
+   "file": "bt_panel_tl.png",
+   "w": 96,
+   "h": 96,
+   "game_w": 48,
+   "game_h": 48,
+   "desc": "boczna plyta barteru: skora B z faktura i slepym tloczeniem w ramie (9 wycinkow, rogi 48 j.)"
+  },
+  "bt_panel_t": {
+   "file": "bt_panel_t.png",
+   "w": 408,
+   "h": 96,
+   "game_w": 204,
+   "game_h": 48,
+   "desc": "boczna plyta barteru: skora B z faktura i slepym tloczeniem w ramie (9 wycinkow, rogi 48 j.)"
+  },
+  "bt_panel_tr": {
+   "file": "bt_panel_tr.png",
+   "w": 96,
+   "h": 96,
+   "game_w": 48,
+   "game_h": 48,
+   "desc": "boczna plyta barteru: skora B z faktura i slepym tloczeniem w ramie (9 wycinkow, rogi 48 j.)"
+  },
+  "bt_panel_l": {
+   "file": "bt_panel_l.png",
+   "w": 96,
+   "h": 708,
+   "game_w": 48,
+   "game_h": 354,
+   "desc": "boczna plyta barteru: skora B z faktura i slepym tloczeniem w ramie (9 wycinkow, rogi 48 j.)"
+  },
+  "bt_panel_c": {
+   "file": "bt_panel_c.png",
+   "w": 408,
+   "h": 708,
+   "game_w": 204,
+   "game_h": 354,
+   "desc": "boczna plyta barteru: skora B z faktura i slepym tloczeniem w ramie (9 wycinkow, rogi 48 j.)"
+  },
+  "bt_panel_r": {
+   "file": "bt_panel_r.png",
+   "w": 96,
+   "h": 708,
+   "game_w": 48,
+   "game_h": 354,
+   "desc": "boczna plyta barteru: skora B z faktura i slepym tloczeniem w ramie (9 wycinkow, rogi 48 j.)"
+  },
+  "bt_panel_bl": {
+   "file": "bt_panel_bl.png",
+   "w": 96,
+   "h": 96,
+   "game_w": 48,
+   "game_h": 48,
+   "desc": "boczna plyta barteru: skora B z faktura i slepym tloczeniem w ramie (9 wycinkow, rogi 48 j.)"
+  },
+  "bt_panel_b": {
+   "file": "bt_panel_b.png",
+   "w": 408,
+   "h": 96,
+   "game_w": 204,
+   "game_h": 48,
+   "desc": "boczna plyta barteru: skora B z faktura i slepym tloczeniem w ramie (9 wycinkow, rogi 48 j.)"
+  },
+  "bt_panel_br": {
+   "file": "bt_panel_br.png",
+   "w": 96,
+   "h": 96,
+   "game_w": 48,
+   "game_h": 48,
+   "desc": "boczna plyta barteru: skora B z faktura i slepym tloczeniem w ramie (9 wycinkow, rogi 48 j.)"
   }
  }
 }

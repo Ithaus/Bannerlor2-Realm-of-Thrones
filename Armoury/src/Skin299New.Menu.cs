@@ -311,7 +311,7 @@ namespace Armoury
         {
             try
             {
-                bool want = _menu.C.HasTree && !_menu.C.Dead && top != null && top.GetType().Name.IndexOf("InitialScreen", StringComparison.Ordinal) >= 0;
+                bool want = _menu.C.HasTree && !_menu.C.Dead && MenuOnTop(top);
                 if (!want) { ChatLogRestore(); return; }
                 ChatFind();
                 var w = _chatW;
@@ -328,6 +328,12 @@ namespace Armoury
                 if (w.MarginBottom != ChatBottom) w.MarginBottom = ChatBottom;
             }
             catch (Exception e) { Stumble("MenuChatLog", e); }
+        }
+
+        /// <summary>Menu glowne (InitialScreen) na wierzchu.</summary>
+        private static bool MenuOnTop(ScreenBase top)
+        {
+            return top != null && top.GetType().Name.IndexOf("InitialScreen", StringComparison.Ordinal) >= 0;
         }
 
         /// <summary>Dziennik gry z powrotem w ukladzie prefabu (wyjscie z menu glownego, Off, potkniecia, wyjscie z gry).</summary>
