@@ -324,6 +324,35 @@ namespace Armoury
             return new ArmAtlasSprite623(name, tex, Math.Max(1, (int)Math.Round(gw)), Math.Max(1, (int)Math.Round(gh)), min, max);
         }
 
+        // ------------------------------------------------------------ 299r3 (recenzja pkt 3): jedna wspolna instancja dla ekranow 624 i kart B
+
+        private static ScreenSkinAssets624 _shared;
+        private int _refs, _req;
+
+        /// <summary>Wspolna grafika (ekrany 624 + karty B CardDress299): ta sama instancja, gdy juz wczytana dla tego stylu (pergamin 4K ok. 33 MB
+        /// i atlas raz w pamieci); kazde Acquire = jedno Drop. Inne miejsca (Load/Release) bez zmian.</summary>
+        internal static ScreenSkinAssets624 Acquire(int style, out string why)
+        {
+            why = null;
+            int req = StylB299.IsB(style) ? StylB299.Style : 1;
+            var s = _shared;
+            if (s != null && s._req == req && s._refs > 0) { s._refs++; return s; }
+            var a = Load(style, out why);
+            if (a == null) return null;
+            a._req = req; a._refs = 1;
+            _shared = a;
+            return a;
+        }
+
+        /// <summary>Oddanie wspolnej grafiki: zwolnienie tekstur dopiero, gdy nikt jej nie trzyma.</summary>
+        internal void Drop()
+        {
+            if (_refs > 1) { _refs--; return; }
+            _refs = 0;
+            if (ReferenceEquals(_shared, this)) _shared = null;
+            Release();
+        }
+
         internal void Release()
         {
             _bag.Release();

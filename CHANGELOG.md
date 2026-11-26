@@ -55189,3 +55189,17 @@ Ekran rekrutacji ma byc pelny.
 **Wylacznik:** styl paska MCM inny niz 6..9 albo wyglad ekranow 624 Off - karty z obrazka jak w 299r2, pasek mapy widoczny. Brak plikow b_*.png - log raz, wyglad 299r2.
 **Ryzyko / co sprawdzic:** zdjecia karta5-*, menu624-*, osada-*, menu623x-esc, ekran624-*: rama przy 100% jak makieta-B-krolestwo, brak pustego proporca, brak pustego pergaminu > 48 j. pod opcjami, zaden wiersz uciety; pasek mapy na ekranach 624 schowany i wraca na mapie.
 **Status:** w-toku/b299r3-material-karty (bez wgrania)
+
+## 2026-11-26 — 299r3 material-karty: poprawki po recenzji (2ad4c59e)
+**Mod:** Armoury | **Pliki:** `ScreenSkin624.cs`, `ScreenSkin624.Assets.cs`, `MenuCard622.Dress299.cs`, `Card5.cs`, `CampMenuCard619.cs`, `ArmCard5.xml`, `ArmCampCard5.xml`, `tools/stylB/ekrany.py`, `Images/Ekrany624/6_leather_iron` (b_engr_*, nowy b_fade_b, manifest)
+**Zmiana:**
+- Pkt 1: pasek mapy NIE jest juz chowany na ekranach 624 B (makieta-B-krolestwo ma dolny pasek z nawigacja; `BarHideB = false`); `BarHide624(false)` takze w `RestoreAll`, przy `c.Dead` i po 8 potknieciach bazy - pasek zawsze wraca. Pasek 6 z marginesem 16 j. - zespol glob-uklad (MapBarSkin623).
+- Pkt 2: `CardDress299._orig` na `ConditionalWeakTable` - zamkniete drzewa kart/Esc nie zostaja w pamieci.
+- Pkt 3: `ScreenSkinAssets624.Acquire/Drop` (licznik odwolan) - ekrany 624 i karty B dziela jedna instancje grafiki (pergamin 4K raz w pamieci). `Load/Release` bez zmian (Skin299New dalej po staremu).
+- Pkt 4: pas akcji nie podnosi marginesu przyciskow Postaci (Postac B sama ustawia Done w pasku).
+- Pkt 5: ryciny `engr_port`/`engr_arena` 776x192 px = 388x96 j. (proporcja ramki obrazu karty, bez rozciagania).
+- Pkt 6: obrazki `Images/Raport618/*` przywrocone do bd5bcff2 (zakres paczki autotest; przegeneruje je wszystko.py po scaleniu).
+- Pkt 8: `CardDress299.Measure` przechodzi wiersze tylko przy zmianie tresci (wysokosc, liczba wierszy, limit).
+- R2-64: maska zaniku 20 j. (`fade_b`) u dolu pola tresci kart, gdy tresc dluzsza niz pole (`ShowFade299`).
+**Wylacznik:** jak w poprzednim wpisie (styl paska inny niz B - karty jak w 299r2).
+**Status:** w-toku/b299r3-material-karty (bez wgrania)

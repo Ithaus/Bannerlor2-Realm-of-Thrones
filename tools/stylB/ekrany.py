@@ -480,6 +480,17 @@ def engraving(kind, w=640, h=240, seed=5):
     return C.rgba(col)
 
 
+def fade_b(w=800, h=40, seed=3):
+    """R2-64 (recenzja 299r3): maska zaniku dolu pola tresci karty - ten sam pergamin co sheet_fill4k (parametry), lekko przyciemniony jak winieta
+    przy dole karty, alfa rosnie gladko od 0 (gora) do 0,95 (dol). Nad wierszami, pod rama."""
+    col = C.parchment(w, 256, seed)[96:96 + h] * 0.96   # pasek ze srodka wiekszego kafla (wlokno w skali pergaminu karty)
+    t = np.linspace(0.0, 1.0, h, dtype=np.float32)
+    a = (t * t * (3 - 2 * t)) * 0.95
+    out = C.rgba(col)
+    out[..., 3] = np.broadcast_to(a[:, None], (h, w))
+    return out
+
+
 def key_plate(w=72, h=72, seed=33):
     """R2-68: plakietka klawisza (36 j.) - mosiezna kostka z faza i ciemnym polem pod litera gry (napis jasny)."""
     sdf = C.sdf_poly(w, h, C.plate_pts(w, h, 'oct', 12))
@@ -527,8 +538,10 @@ def build_r3():
         add('btn_b_cancel_' + st, plate_canvas(bordeaux_plate(356, 98, 64, st), 360, 104), 180, 52,
             'R2-62/65: Cancel B - bordowa skora w mosieznej obwodce (jasny napis), ' + st, {'left': 40, 'right': 40})
     add('medallion_reset', medallion_reset(96, 45), 48, 48, 'R2-62: reset - kuty medalion (zelazo, mosiezny rant, nit)')
-    add('engr_port', engraving('port', 640, 240, 5), 320, 120, 'R2-66: rycina sepia - kotwica (port bez obrazu)')
-    add('engr_arena', engraving('arena', 640, 240, 6), 320, 120, 'R2-66: rycina sepia - szranki (arena bez obrazu)')
+    # recenzja 299r3 pkt 5: proporcja ramki obrazu karty B (PicW 388 x PicH 96 j.) - bez rozciagania w poziomie
+    add('engr_port', engraving('port', 776, 192, 5), 388, 96, 'R2-66: rycina sepia - kotwica (port bez obrazu), 388 x 96 j. jak ramka obrazu karty')
+    add('engr_arena', engraving('arena', 776, 192, 6), 388, 96, 'R2-66: rycina sepia - szranki (arena bez obrazu), 388 x 96 j. jak ramka obrazu karty')
+    add('fade_b', fade_b(800, 40), 400, 20, 'R2-64: maska zaniku 20 j. u dolu przewijanego pola karty (pergamin, alfa 0 -> 0,95)')
     add('key_plate', key_plate(), 36, 36, 'R2-68: plakietka klawisza (mosiadz, ciemne pole)')
     out = {}
     for k, (img, e) in R.items():

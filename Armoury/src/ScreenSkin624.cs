@@ -239,7 +239,7 @@ namespace Armoury
 
         internal static void AppTick(float dt)
         {
-            if (_dead) return;
+            if (_dead) { if (_barHidden) BarHide624(false); return; }
             if (!_uxTried) UiExtQuiet();   // 299r1: czerwony komunikat UIExtenderEx o DiplomacyPanel - tylko do logu
             try
             {
@@ -277,12 +277,12 @@ namespace Armoury
                     return;
                 }
                 var c = C(s);
-                if (c.Dead) { StewardReport618.ScrPhotoTick624(s, null); return; }
+                if (c.Dead) { BarHide624(false); StewardReport618.ScrPhotoTick624(s, null); return; }   // recenzja pkt 1: pasek wraca takze tu
                 bool skin = SkinOn(s), room = RoomOn(s);
                 if (skin) StyleSwitch(MapBarSkin623.Wanted);   // 299: styl 1 <-> 6 - wyglad gry z powrotem, grafika drugiego stylu przy nastepnym przegladzie
                 int key = (skin ? 2 : 0) + (room ? 1 : 0) + (int)s * 4 + _assetStyle * 1000;
                 _acc += dt;
-                BarHide624(skin && _assets != null && _assets.Style == StylB299.Style);   // 299r3 (R2-62): pelny ekran B bez paska mapy i dolnej nawigacji
+                BarHide624(BarHideB && skin && _assets != null && _assets.Style == StylB299.Style);   // 299r3 (R2-62): wylaczone - makieta B ma pasek z nawigacja
                 if (!skin && !room)
                 {
                     if (c.HasRecords) c.RestoreAll("klucze Off");
@@ -327,7 +327,7 @@ namespace Armoury
             _photo = -1;
             _active = Scr624.None; _activeScreen = null;
             for (int i = 1; i < Count; i++) { var c = _ctx[i]; if (c != null) c.EndSession(); }
-            if (_assets != null) { try { _assets.Release(); } catch { } _assets = null; }
+            if (_assets != null) { try { _assets.Drop(); } catch { } _assets = null; }
             _assetsFail = 0; _offAt = 0;
             try { StewardReport618.ScrGameEnd624(); } catch { }
         }
@@ -340,6 +340,7 @@ namespace Armoury
 
         private static void RestoreAll(string why)
         {
+            BarHide624(false);   // recenzja pkt 1: pasek mapy z powrotem przy kazdym wycofaniu (takze po 8 potknieciach bazy)
             for (int i = 1; i < Count; i++)
             {
                 var c = _ctx[i];
@@ -356,7 +357,7 @@ namespace Armoury
             if (_offAt == 0) { _offAt = Environment.TickCount | 1; return; }
             if (unchecked(Environment.TickCount - _offAt) < OffKeepMs) return;
             if (AnySkinApplied()) return;
-            try { _assets.Release(); } catch (Exception e) { Stumble("Release", e); }
+            try { _assets.Drop(); } catch (Exception e) { Stumble("Release", e); }
             _assets = null;
             _assetsFail = 0;
             _offAt = 0;
@@ -382,7 +383,7 @@ namespace Armoury
             if (_assets != null || AnyRecords())
             {
                 RestoreAll("zmiana stylu " + was + " -> " + st);
-                if (_assets != null) { try { _assets.Release(); } catch (Exception e) { Stumble("Release(styl)", e); } _assets = null; }
+                if (_assets != null) { try { _assets.Drop(); } catch (Exception e) { Stumble("Release(styl)", e); } _assets = null; }
             }
             _assetsFail = 0;
             _offAt = 0;
@@ -397,7 +398,7 @@ namespace Armoury
             if (_assetsFail == 1) return null;
             string why;
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-            var a = ScreenSkinAssets624.Load(_assetStyle, out why);
+            var a = ScreenSkinAssets624.Acquire(_assetStyle, out why);   // 299r3: wspolna z kartami B
             double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             if (a == null)
             {
@@ -590,7 +591,8 @@ namespace Armoury
                 c.RemoveBg("done_seal" + i);   // 299r2 - pieczec przy Done (R2-62: bez pieczeci przyklejonej do tekstu)
             }
             _barB.Clear();
-            if (c.ParentAtBottom(close) && c.Orig(close, F624.MB) < CloseLiftB) c.Put(close, F624.MB, Math.Max(close.MarginBottom, CloseLiftB));
+            // recenzja pkt 4: Postac B sama ustawia polozenie przyciskow (Done w pasku mapy, ChBButtons) - bez drugiego zapisu marginesu co przeglad
+            if (c.Screen != Scr624.Character && c.ParentAtBottom(close) && c.Orig(close, F624.MB) < CloseLiftB) c.Put(close, F624.MB, Math.Max(close.MarginBottom, CloseLiftB));
             return true;
         }
 
@@ -637,6 +639,9 @@ namespace Armoury
         // ------------------------------------------------------------ 299r3 (R2-62): pasek mapy schowany na pelnych ekranach 624 w stylu B
 
         private static Widget _barRoot;
+        /// <summary>Recenzja 299r3 pkt 1: chowanie paska wylaczone - makieta-B-krolestwo ma dolny pasek z nawigacja (przelaczanie ekranow myszka);
+        /// pasek 6 z marginesem 16 j. robi warstwa paska (MapBarSkin623, zespol glob-uklad). Kod zostaje jako zapas (true = pasek schowany).</summary>
+        private const bool BarHideB = false;
         private static bool _barHidden, _barHideLogged;
         private static System.Reflection.FieldInfo _fGlobal624;
         private static bool _globalTried624;

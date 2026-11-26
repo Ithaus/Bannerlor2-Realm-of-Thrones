@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Encounters;
 using TaleWorlds.CampaignSystem.Party;
@@ -34,7 +35,8 @@ namespace Armoury
 
         private static ScreenSkinAssets624 _a;
         private static int _state;               // 0 - nie probowano, 1 - zle pliki (do konca kampanii), 2 - wczytane
-        private static readonly Dictionary<Widget, Sprite> _orig = new Dictionary<Widget, Sprite>();
+        // recenzja pkt 2: slabe klucze - zamkniete drzewo karty/Esc nie zostaje w pamieci do konca kampanii
+        private static ConditionalWeakTable<Widget, Sprite> _orig = new ConditionalWeakTable<Widget, Sprite>();
 
         /// <summary>Grafika B kart wczytana i styl B wlaczony (VM-y kart licza IsB raz przy budowie).</summary>
         internal static bool On { get { return Assets != null; } }
@@ -48,12 +50,12 @@ namespace Armoury
                 try
                 {
                     string why;
-                    var a = ScreenSkinAssets624.Load(StylB299.Style, out why);
+                    var a = ScreenSkinAssets624.Acquire(StylB299.Style, out why);   // recenzja pkt 3: ta sama instancja co ekrany 624
                     if (a == null || a.Style != StylB299.Style || a.Get("frame_b") == null || a.Get("crest_mount") == null)
                     {
                         _state = 1;
                         Log.Info(P + "grafika B kart NIE wczytana (" + (why ?? (a != null ? a.Note : "?")) + ") - karty z pergaminem z pliku jak w 299r2.");
-                        if (a != null) a.Release();
+                        if (a != null) a.Drop();
                         return null;
                     }
                     _a = a; _state = 2;
@@ -66,8 +68,8 @@ namespace Armoury
 
         internal static void GameEnd()
         {
-            _orig.Clear();
-            if (_a != null) { try { _a.Release(); } catch { } _a = null; }
+            _orig = new ConditionalWeakTable<Widget, Sprite>();
+            if (_a != null) { try { _a.Drop(); } catch { } _a = null; }
             _state = 0;
         }
 
@@ -145,7 +147,7 @@ namespace Armoury
                 if (_orig.TryGetValue(box, out o)) { if (box.Sprite == null) box.Sprite = o; _orig.Remove(box); }
                 return;
             }
-            if (box.Sprite != null) { if (!_orig.ContainsKey(box)) _orig[box] = box.Sprite; box.Sprite = null; }
+            if (box.Sprite != null) { Sprite was; if (!_orig.TryGetValue(box, out was)) _orig.Add(box, box.Sprite); box.Sprite = null; }
             if (fr != null && sh != null) return;
             if (sh == null)
             {
@@ -202,6 +204,10 @@ namespace Armoury
         // ------------------------------------------------------------ R2-64: wysokosc z tresci, przewijanie pelnymi wierszami
 
         private static readonly List<float> _tops = new List<float>(), _bots = new List<float>();
+        private static WeakReference _mRef;
+        private static Widget _mW { get { return _mRef != null ? _mRef.Target as Widget : null; } set { _mRef = value != null ? new WeakReference(value) : null; } }
+        private static int _mN;
+        private static float _mH, _mAvail, _mVis;
 
         /// <summary>Wysokosc tresci przewijanej (ListPanel "Content") w j. i widoczna wysokosc pola tresci przy limicie avail: cala tresc, gdy sie miesci;
         /// inaczej najwieksza krawedz wiersza &lt;= avail, ktorej nie przecina zaden wiersz ani akapit (dol pola nigdy nie tnie liter - R2-64).
@@ -215,6 +221,9 @@ namespace Armoury
             if (h < 1f) return false;
             contentU = h;
             if (h <= avail + 0.5f) { visibleU = h; return true; }
+            // recenzja pkt 8: przechodzenie wierszy tylko przy zmianie tresci (wysokosc, liczba wierszy, limit) - inaczej wynik z poprzedniej klatki
+            int n = content.ChildCount;
+            if (ReferenceEquals(content, _mW) && n == _mN && Math.Abs(h - _mH) < 0.25f && Math.Abs(avail - _mAvail) < 0.25f) { visibleU = _mVis; return true; }
             _tops.Clear(); _bots.Clear();
             float top = Geom624.PosY(content);
             Spans(content, top, k, 0);
@@ -228,6 +237,7 @@ namespace Armoury
                 if (ok) best = e;
             }
             visibleU = best >= avail * 0.5f ? best : avail;   // krawedz za wysoko (jeden ogromny wiersz) - pole jak bylo
+            _mW = content; _mN = n; _mH = h; _mAvail = avail; _mVis = visibleU;
             return true;
         }
 

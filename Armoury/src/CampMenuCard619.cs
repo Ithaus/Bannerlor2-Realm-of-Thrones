@@ -327,7 +327,7 @@ namespace Armoury
             if (_dressBox == null || _dressBox.ParentWidget == null) { _dressBox = root.FindChild("GameMenuParent", true); _dressContent = null; }
             if (_dressBox != null && _dressContent == null) _dressContent = _dressBox.FindChild("Content", true);
             float cu, vu;
-            if (CardDress299.Measure(_dressContent, vm.BodyHMax, out cu, out vu)) vm.Fit299(vu);
+            if (CardDress299.Measure(_dressContent, vm.BodyHMax, out cu, out vu)) vm.Fit299(vu, cu > vu + 1f);
         }
 
         /// <summary>623j: nowy uklad karty - pomiar dziennika (FitLog623) w najblizszym takcie, bez czekania 0,25 s na stary limit.</summary>
@@ -814,12 +814,18 @@ namespace Armoury
             foreach (var n in BProps) OnPropertyChanged(n);
         }
 
-        internal void Fit299(float visible)
+        internal void Fit299(float visible, bool overflow)
         {
+            bool fade = _b && overflow;
+            if (fade != _fade299) { _fade299 = fade; OnPropertyChanged("ShowFade299"); }
             if (!_b || Math.Abs(visible - _fitBody) < 1f) return;
             _fitBody = visible;
             Relayout();
         }
+
+        private bool _fade299;
+        /// <summary>Recenzja 299r3 (R2-64): tresc dluzsza niz pole - maska zaniku 20 j. u dolu pola (fade_b), po przewinieciu wiersz nie konczy sie ostra krawedzia.</summary>
+        [DataSourceProperty] public bool ShowFade299 { get { return _fade299; } }
 
         private static readonly string[] BProps = { "IsB", "NotB", "ShowCrest", "CrestTop", "DividerTop", "PicShiftY", "ShowEngrPort", "ShowEngrArena" };
 

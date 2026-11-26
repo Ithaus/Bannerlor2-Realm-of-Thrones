@@ -283,23 +283,23 @@
   },
   "engr_arena": {
    "b_only": true,
-   "desc": "R2-66: rycina sepia - szranki (arena bez obrazu)",
+   "desc": "R2-66: rycina sepia - szranki (arena bez obrazu), 388 x 96 j. jak ramka obrazu karty",
    "file": "b_engr_arena.png",
-   "game_h": 120.0,
-   "game_w": 320.0,
-   "h": 240,
-   "md5": "2356feb04f4827e19eb8eac30910f9f9",
-   "w": 640
+   "game_h": 96.0,
+   "game_w": 388.0,
+   "h": 192,
+   "md5": "90dadb5f9c62113c3a3e2c967ce16a85",
+   "w": 776
   },
   "engr_port": {
    "b_only": true,
-   "desc": "R2-66: rycina sepia - kotwica (port bez obrazu)",
+   "desc": "R2-66: rycina sepia - kotwica (port bez obrazu), 388 x 96 j. jak ramka obrazu karty",
    "file": "b_engr_port.png",
-   "game_h": 120.0,
-   "game_w": 320.0,
-   "h": 240,
-   "md5": "ebad37a6102748b4102e7fdee7809881",
-   "w": 640
+   "game_h": 96.0,
+   "game_w": 388.0,
+   "h": 192,
+   "md5": "81ba548baf5750734c15453798ce641f",
+   "w": 776
   },
   "extend_arrow": {
    "atlas": {
@@ -311,6 +311,16 @@
    "desc": "z Pasek623/1_parchment",
    "game_h": 34,
    "game_w": 41
+  },
+  "fade_b": {
+   "b_only": true,
+   "desc": "R2-64: maska zaniku 20 j. u dolu przewijanego pola karty (pergamin, alfa 0 -> 0,95)",
+   "file": "b_fade_b.png",
+   "game_h": 20.0,
+   "game_w": 400.0,
+   "h": 40,
+   "md5": "3aa787b52bc4a3c76560d5bc43bfdc64",
+   "w": 800
   },
   "fill_green": {
    "atlas": {

@@ -273,6 +273,8 @@
                     </Widget>
                   </Children>
                 </ScrollablePanel>
+                <!-- recenzja 299r3 (R2-64): maska zaniku 20 j. u dolu pola tresci, gdy tresc dluzsza niz pole (po przewinieciu bez ostrej krawedzi wiersza) -->
+                <Widget Id="A299:fade_b" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="20" VerticalAlignment="Bottom" MarginRight="22" DoNotAcceptEvents="true" IsVisible="@ShowFade299" />
 
                 <ScrollbarWidget Id="VerticalScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="10" HorizontalAlignment="Right" VerticalAlignment="Top" AlignmentAxis="Vertical" Handle="VerticalScrollbarHandle" MaxValue="100" MinValue="0">
                   <Children>

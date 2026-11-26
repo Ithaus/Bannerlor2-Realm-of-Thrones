@@ -236,7 +236,7 @@ namespace Armoury
             if (_c5Box == null) _c5Box = root.FindChild("ArmCard5Box", true);
             if (_c5Box != null && _c5Content == null) _c5Content = _c5Box.FindChild("Content", true);
             float cu, vu;
-            if (CardDress299.Measure(_c5Content, vm.BodyHMax, out cu, out vu)) vm.Fit299(vu);
+            if (CardDress299.Measure(_c5Content, vm.BodyHMax, out cu, out vu)) vm.Fit299(vu, cu > vu + 1f);
         }
 
         // ------------------------------------------------------------ 623s3: gora karty pod nakladka menu, rozwiniety wiersz widoczny
@@ -791,12 +791,18 @@ namespace Armoury
         private static readonly string[] BProps = { "IsB", "NotB", "ShowBanner", "Banner", "ShowOther", "ShowCrest", "CrestTop", "BannerW", "BannerH", "DividerTop" };
 
         /// <summary>299r3 (R2-64): widoczna wysokosc pola tresci zmierzona po ukladzie (CardDress299.Measure) - karta nizsza o reszte pola.</summary>
-        internal void Fit299(float visible)
+        internal void Fit299(float visible, bool overflow)
         {
+            bool fade = _b && overflow;
+            if (fade != _fade299) { _fade299 = fade; OnPropertyChanged("ShowFade299"); }
             if (!_b || Math.Abs(visible - _fitBody) < 1f) return;
             _fitBody = visible;
             Relayout();
         }
+
+        private bool _fade299;
+        /// <summary>Recenzja 299r3 (R2-64): tresc dluzsza niz pole - maska zaniku 20 j. u dolu pola (fade_b), po przewinieciu wiersz nie konczy sie ostra krawedzia.</summary>
+        [DataSourceProperty] public bool ShowFade299 { get { return _fade299; } }
 
         private void RoleAll()
         {
