@@ -62,6 +62,11 @@ namespace Armoury
             float k = c.Ctx != null && c.Ctx.CustomInverseScale > 0f ? c.Ctx.CustomInverseScale : 1f;
             float closeH = close != null && Geom624.Ok ? Geom624.SizeY(close) * k : 0f;
             if (closeH < 20f || closeH > 200f) closeH = 60f;
+            if (PtB(c) && close != null && Geom624.Ok && c.Line > 0f)
+            {
+                InvRoomB(c, root, close);   // 299r3 (R2-55): napisy i plakietka ostrzezenia 16 j. nad Done, waga i umiejetnosci nad Done
+                return;
+            }
             float above = c.Line + 6f + closeH + 8f;
             InvAbove(c, c.FindById(root, "TradeLabelContainer"), "TradeLabelContainer", above);
             InvAbove(c, c.FindById(root, "DonationLabelContainer"), "DonationLabelContainer", above);
@@ -134,6 +139,7 @@ namespace Armoury
             InvPanel(c, "LeftPanel", 0);
             InvPanel(c, "RightPanel", 1);
             InvCharacter(c);
+            if (PtB(c)) InvApplyB(c);
         }
 
         // 289: wspolna kolumna panelu bocznego. Wiersz listy ma stala szerokosc obrazka gry (Inventory\tuple_* 554 j.), panel gry 578 j. (554 + 24),
@@ -452,9 +458,20 @@ namespace Armoury
             // raz na wiersz (pedzli tekstu i przyciskow gra nie podmienia; przywrocenie czysci zbior)
             var name = main.FindChild("NameText", true) as BrushWidget;
             var nb = c.Own(name);
+            bool b3 = PtB(c);
             if (nb != null)
             {
-                foreach (var st in nb.Styles) { if (st == null) continue; st.FontColor = InvQuality(st.FontColor); if (st.FontSize < 22) st.FontSize = 22; }
+                // 299r3 (R2-55): nazwa w 1 linii - kolumna szersza (do liczby sztuk) i pismo 20, dluzsze nazwy 18/16 (gra nie ma wielokropka)
+                int fs = 22;
+                if (b3)
+                {
+                    c.Put(name, F624.SW, c.Orig(name, F624.SW) + InvNameGrow);
+                    var tw = name as TextWidget;
+                    int len = tw != null && tw.Text != null ? tw.Text.Length : 0;
+                    float room = c.Orig(name, F624.SW) + InvNameGrow;
+                    fs = len * 0.46f * 20f <= room ? 20 : len * 0.46f * 18f <= room ? 18 : 16;
+                }
+                foreach (var st in nb.Styles) { if (st == null) continue; st.FontColor = InvQuality(st.FontColor); if (b3 ? st.FontSize != fs : st.FontSize < fs) st.FontSize = fs; }
             }
             var count = main.FindChild("CountText", true) as BrushWidget;
             var cb = c.Own(count);
@@ -462,9 +479,19 @@ namespace Armoury
             var cost = main.FindChild("CostText", true) as BrushWidget;
             var vb = c.Own(cost);
             if (vb != null) InvCost(vb);
-            InvInkButton(c, main.FindChild("BuyButton", true) as BrushWidget);
-            InvInkButton(c, main.FindChild("SellButton", true) as BrushWidget);
-            InvInkButton(c, main.FindChild("LockButton", true) as BrushWidget);
+            if (b3)
+            {
+                // 299r3 (R2-55): strzalki kute z mosiadzu, klodka mosiezna (bez czarnych trojkatow i kropek)
+                PtArrow(c, main.FindChild("BuyButton", true) as BrushWidget, "party/arrow");
+                PtArrow(c, main.FindChild("SellButton", true) as BrushWidget, "party/arrow");
+                PtLock(c, main.FindChild("LockButton", true) as BrushWidget);
+            }
+            else
+            {
+                InvInkButton(c, main.FindChild("BuyButton", true) as BrushWidget);
+                InvInkButton(c, main.FindChild("SellButton", true) as BrushWidget);
+                InvInkButton(c, main.FindChild("LockButton", true) as BrushWidget);
+            }
             // miniatura na ciemnym okienku (pod obrazkiem przedmiotu, w MainControls)
             var img = main.FindChild("ImageIdentifier", true);
             var mc = img != null ? img.ParentWidget : null;
@@ -668,6 +695,240 @@ namespace Armoury
             c.Put(w, F624.MT, c.Orig(w, F624.MT) + CharBandDown);
         }
 
+        // ------------------------------------------------------------ 299r3: styl B wedlug makieta-ekwipunek (krytyka R2-55, R2-56)
+
+        private const float InvNameGrow = 36f;      // kolumna Name do liczby sztuk (gra: 45 / 42 j. wolnego miejsca)
+        private const float InvBadgeW = 52f, InvBadgeH = 24f;
+        private static readonly Color InvWarnText = Color.ConvertStringToColor("#F2E2C4FF");
+        private static readonly Color InvSlotTint = Color.ConvertStringToColor("#6A4A34FF");   // szary slot gry x braz = skora z wytloczona sylwetka
+        private static readonly Dictionary<Widget, string> _invSlotKeys = new Dictionary<Widget, string>();
+        private static readonly List<Widget> _invB = new List<Widget>();
+        private static System.Reflection.PropertyInfo _invArmorAmt;
+        private static bool _invArmorTried;
+
+        /// <summary>Uklad nad Done (R2-55): napis handlu 16 j. nad Done, plakietka ostrzezen nad nim, waga postaci i umiejetnosci nad Done.</summary>
+        private static void InvRoomB(Scr624Ctx c, Widget root, Widget close)
+        {
+            float k = c.K;
+            float closeTop = Geom624.PosY(close) * k;
+            if (closeTop < 100f) return;
+            float want = closeTop - 16f;
+            var trade = c.FindById(root, "TradeLabelContainer");
+            var don = c.FindById(root, "DonationLabelContainer");
+            InvBottomAt(c, trade, "TradeLabelContainer", want);
+            InvBottomAt(c, don, "DonationLabelContainer", want);
+            float top = want;
+            foreach (var t in new[] { trade, don })
+                if (t != null && t.IsVisible && Geom624.SizeY(t) >= 1f) top = Math.Min(top, Geom624.PosY(t) * k - 8f);
+            InvBottomAt(c, c.FindById(root, "WarningsAndSwapPlacesPanel"), "WarningsAndSwapPlacesPanel", top);
+
+            // waga postaci (plakietka z sakwa) i ikona umiejetnosci pod slotem banera, nad Done
+            var rel = c.FindById(root, "RightEquipmentList");
+            if (rel == null) return;
+            Widget wi = null, sk = null;
+            for (int i = 0; i < rel.ChildCount; i++)
+            {
+                var ch = rel.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                var sp = c.OrigSprite(ch);
+                if (sp != null && sp.Name == "Inventory\\WeightIcon") wi = ch;
+                else if (ch.ChildCount > 0 && ch.GetChild(0) != null && c.OrigSprite(ch.GetChild(0)) != null && c.OrigSprite(ch.GetChild(0)).Name == "MapBar\\mapbar_icon2") sk = ch;
+            }
+            const float skMT = 650f, wMT = 706f;
+            float up = 0f;
+            if (wi != null && wi.IsVisible && Geom624.SizeY(wi) >= 1f)
+            {
+                float bottom = (Geom624.PosY(wi) + Geom624.SizeY(wi)) * k + (wi.MarginTop - wMT);   // dol przy MarginTop 706
+                up = (float)Math.Ceiling(Math.Min(60f, Math.Max(0f, bottom - (closeTop - 8f))));
+            }
+            if (wi != null) { c.Put(wi, F624.MT, wMT - up); c.WatchClear("wskaznik wagi", wi); }
+            if (sk != null) c.Put(sk, F624.MT, skMT - up);
+        }
+
+        /// <summary>Dol widzetu (VerticalAlignment Bottom) na wysokosci want (j. od gory ekranu) - z pomiaru ukladu, o roznice.</summary>
+        private static void InvBottomAt(Scr624Ctx c, Widget w, string name, float want)
+        {
+            if (w == null || !w.IsVisible || w.VerticalAlignment != VerticalAlignment.Bottom) return;
+            float h = Geom624.SizeY(w);
+            if (h < 1f) return;
+            float bottom = (Geom624.PosY(w) + h) * c.K;
+            if (Math.Abs(bottom - want) > 0.75f) c.Put(w, F624.MB, Math.Max(0f, w.MarginBottom + (bottom - want)));
+            c.WatchClear(name, w);
+        }
+
+        private static void InvApplyB(Scr624Ctx c)
+        {
+            var root = c.Root;
+            InvSlotsB(c, c.FindById(root, "LeftMenu"));
+            InvSlotsB(c, c.FindById(root, "RightEquipmentList"));
+            InvWarnB(c, c.FindById(root, "WarningsAndSwapPlacesPanel"));
+            InvWarnB(c, c.FindById(root, "LeftMenu"));   // brak siodla
+            InvEmptyB(c, 0);
+            InvEmptyB(c, 1);
+        }
+
+        /// <summary>Sloty: obrazek gry przyciemniony do skory + nasza obwodka 1 j. mosiadzu (party/slot); tarczki pancerza = mosiezne plakietki
+        /// w prawym dolnym rogu slotu, ukryte przy 0; waga postaci na plakietce z sakwa, ikona umiejetnosci na tarczce.</summary>
+        private static void InvSlotsB(Scr624Ctx c, Widget col)
+        {
+            if (col == null) return;
+            var badge = c.A.Get("party/badge");
+            var sack = c.A.Get("party/sack");
+            var boss = c.A.Get("party/boss");
+            _invB.Clear();
+            for (int i = 0; i < col.ChildCount; i++) { var ch = col.GetChild(i); if (ch != null && !Scr624Ctx.IsOurs(ch)) _invB.Add(ch); }
+            for (int i = 0; i < _invB.Count; i++)
+            {
+                var ch = _invB[i];
+                var bg = ch.FindChild("Background", false) as BrushWidget;
+                if (bg != null)
+                {
+                    var b = c.Own(bg);
+                    if (b != null) Scr624Ctx.LayerColor(b, "Default", InvSlotTint);
+                    string key;
+                    if (!_invSlotKeys.TryGetValue(bg, out key)) { key = "slot" + (++_invKeySeq); _invSlotKeys[bg] = key; }
+                    c.InsertBg(bg, key, "party/slot", 0f, 0f, 0f, 0f, 1f, 0);
+                    var sw = ch.FindChild("EquippedItemSlotWidget", false);
+                    for (int k = 0; sw != null && k < sw.ChildCount; k++)
+                    {
+                        var g = sw.GetChild(k);
+                        var gs = g != null ? c.OrigSprite(g) : null;
+                        if (gs != null && gs.Name == "Inventory\\portrait_cart") c.PutVis(g, false);   // jasna ramka gry pod obrazkiem
+                    }
+                    continue;
+                }
+                var s = c.OrigSprite(ch);
+                string sn = s != null ? s.Name : null;
+                if (sn == "Inventory\\ShieldIcon" && badge != null)
+                {
+                    c.PutSpr(ch, badge);
+                    c.Put(ch, F624.SW, InvBadgeW);
+                    c.Put(ch, F624.SH, InvBadgeH);
+                    c.Put(ch, F624.ML, c.Orig(ch, F624.ML) - 20f);   // prawy dolny rog slotu (slot 5..135 j.)
+                    c.Put(ch, F624.MT, c.Orig(ch, F624.MT) + 33f);
+                    float amt = 1f;
+                    for (int k = 0; k < ch.ChildCount; k++)
+                    {
+                        var t = ch.GetChild(k) as TextWidget;
+                        if (t == null) continue;
+                        var tb = c.Own(t);
+                        if (tb != null) { Scr624Ctx.Ink(tb, Ink624.Text, 16); NoHalo624(tb); }
+                        if (!_invArmorTried) { _invArmorTried = true; _invArmorAmt = t.GetType().GetProperty("FloatAmount"); }
+                        try { if (_invArmorAmt != null && _invArmorAmt.DeclaringType.IsAssignableFrom(t.GetType())) amt = Convert.ToSingle(_invArmorAmt.GetValue(t, null)); } catch { }
+                    }
+                    c.PutVis(ch, amt > 0.01f);   // R2-55: tarczka '0' ukryta
+                }
+                else if (sn == "Inventory\\WeightIcon" && sack != null)
+                {
+                    c.PutSpr(ch, sack);
+                    c.Put(ch, F624.SW, 120f);
+                    c.Put(ch, F624.SH, 32f);
+                    for (int k = 0; k < ch.ChildCount; k++)
+                    {
+                        var t = ch.GetChild(k) as TextWidget;
+                        if (t == null) continue;
+                        var tb = c.Own(t);
+                        if (tb != null) { Scr624Ctx.Ink(tb, Ink624.Text, 18); NoHalo624(tb); }
+                        c.Put(t, F624.PY, 0f);
+                        c.Put(t, F624.ML, 30f);
+                    }
+                }
+                else if (boss != null && ch.ChildCount > 0 && ch.GetChild(0) != null && c.OrigSprite(ch.GetChild(0)) != null
+                         && c.OrigSprite(ch.GetChild(0)).Name == "MapBar\\mapbar_icon2")
+                {
+                    c.PutSpr(ch, boss);
+                    c.Put(ch, F624.SH, 48f);
+                    var hi = ch.GetChild(0);
+                    c.Put(hi, F624.ML, 8f); c.Put(hi, F624.MR, 8f); c.Put(hi, F624.MT, 6f); c.Put(hi, F624.MB, 6f);
+                }
+            }
+            _invB.Clear();
+        }
+
+        /// <summary>R2-55: ostrzezenia (Capacity Exceeded, brak siodla) jako plakietka matowego wosku #8a2a1e z jasnym napisem.</summary>
+        private static void InvWarnB(Scr624Ctx c, Widget panel)
+        {
+            if (panel == null) return;
+            _invB.Clear();
+            _invB.AddRange(c.All(panel));
+            for (int i = 0; i < _invB.Count; i++)
+            {
+                var box = _invB[i];
+                if (box.Id != "EncumberedWarningBoxWidget" && box.Id != "NoSaddleWarningBoxWidget") continue;
+                string key;
+                if (!_invSlotKeys.TryGetValue(box, out key)) { key = "warn" + (++_invKeySeq); _invSlotKeys[box] = key; }
+                c.InsertBg(box, key, "party/wax", 0f, 0f, 0f, 0f, 1f, 0);
+                for (int k = 0; k < box.ChildCount; k++)
+                {
+                    var t = box.GetChild(k) as BrushWidget;
+                    if (t == null || !(t is TextWidget)) continue;
+                    c.Put(t, F624.ML, 16f); c.Put(t, F624.MR, 16f); c.Put(t, F624.MT, 7f); c.Put(t, F624.MB, 7f);
+                    var tb = c.Own(t);
+                    if (tb == null) continue;
+                    foreach (var st in tb.Styles)
+                    {
+                        if (st == null) continue;
+                        var to = new Color(InvWarnText.Red, InvWarnText.Green, InvWarnText.Blue, st.FontColor.Alpha);
+                        if (st.FontColor != to) st.FontColor = to;
+                        if (st.FontSize != 20) st.FontSize = 20;
+                        if (st.TextOutlineAmount != 0f) st.TextOutlineAmount = 0f;
+                        if (st.TextGlowRadius != 0f) st.TextGlowRadius = 0f;
+                        if (st.TextBlur != 0f) st.TextBlur = 0f;
+                    }
+                    foreach (var an in tb.GetAnimations())
+                    {
+                        var sa = an != null ? an.StyleAnimation : null;
+                        if (sa == null) continue;
+                        foreach (var p in sa.Collections)
+                        {
+                            if (p == null || p.PropertyType != BrushAnimationProperty.BrushAnimationPropertyType.FontColor) continue;
+                            foreach (var kf in p.KeyFrames) { var col = kf.GetValueAsColor(); if (col != InvWarnText) kf.InitializeAsColor(kf.Time, InvWarnText); }
+                        }
+                    }
+                }
+            }
+            _invB.Clear();
+        }
+
+        /// <summary>R2-55/R2-56: pusta lista - lewa strona w trybie Discard: koksownik z podpisem; inne puste listy: herb i 'Brak'.</summary>
+        private static void InvEmptyB(Scr624Ctx c, int side)
+        {
+            var p = c.FindById(c.Root, side == 0 ? "LeftPanel" : "RightPanel");
+            var lw = p != null ? c.FindById(p, side == 0 ? "OtherInventoryListWidget" : "PlayerInventoryListWidget") : null;
+            var inner = lw != null ? c.FindById(lw, "InnerPanel") : null;
+            string kb = side == 0 ? "inv_wm_l" : "inv_wm_r", kd = "inv_wm_discard";
+            if (inner == null) return;
+            int rows = 0;
+            for (int i = 0; i < inner.ChildCount; i++) { var r = inner.GetChild(i); if (r != null && !Scr624Ctx.IsOurs(r) && r.IsVisible && !r.IsHidden) rows++; }
+            bool discard = side == 0 && InvDiscardMode();
+            string key = discard ? kd : kb, other = discard ? kb : (side == 0 ? kd : null);
+            if (other != null) { var o = c.OurBg(other); if (o != null && o.IsVisible) o.IsVisible = false; }
+            if (rows > 0) { var o = c.OurBg(key); if (o != null && o.IsVisible) o.IsVisible = false; return; }
+            var wm = c.InsertBg(p, key, discard ? "party/wm_discard" : "party/wm_brak", 0f, 0f, 0f, 0f, 1f, 1);
+            if (wm == null) return;
+            float w = discard ? 280f : 260f, h = discard ? 260f : 200f;
+            if (wm.WidthSizePolicy != SizePolicy.Fixed) wm.WidthSizePolicy = SizePolicy.Fixed;
+            if (wm.HeightSizePolicy != SizePolicy.Fixed) wm.HeightSizePolicy = SizePolicy.Fixed;
+            if (wm.SuggestedWidth != w) wm.SuggestedWidth = w;
+            if (wm.SuggestedHeight != h) wm.SuggestedHeight = h;
+            if (wm.HorizontalAlignment != HorizontalAlignment.Center) wm.HorizontalAlignment = HorizontalAlignment.Center;
+            if (wm.VerticalAlignment != VerticalAlignment.Center) wm.VerticalAlignment = VerticalAlignment.Center;
+            if (wm.MarginTop != 120f) wm.MarginTop = 120f;   // pod wstega, Search i naglowkami kolumn
+            if (!wm.IsVisible) wm.IsVisible = true;
+        }
+
+        /// <summary>Lewa strona to Discard (InventoryMode.Default - bez handlu, lupu, schowka).</summary>
+        private static bool InvDiscardMode()
+        {
+            try
+            {
+                var g = TaleWorlds.Core.Game.Current;
+                var gs = g != null && g.GameStateManager != null ? g.GameStateManager.ActiveState as TaleWorlds.CampaignSystem.GameState.InventoryState : null;
+                return gs != null && gs.InventoryMode == Helpers.InventoryScreenHelper.InventoryMode.Default;
+            }
+            catch { return false; }
+        }
+
         // ------------------------------------------------------------ przywracanie
 
         /// <summary>Z RestoreAll (warstwa zywa - klony wierszy z powrotem) albo Forget (drzewo porzucone - tylko czyszczenie).</summary>
@@ -686,7 +947,7 @@ namespace Armoury
                     catch { }
                 }
             }
-            _invMain.Clear(); _invMainList.Clear(); _invDone.Clear(); _invKeys.Clear(); _invGone.Clear(); _invTmp.Clear();
+            _invMain.Clear(); _invMainList.Clear(); _invDone.Clear(); _invKeys.Clear(); _invGone.Clear(); _invTmp.Clear(); _invSlotKeys.Clear(); _invB.Clear();
             _invScan = 0;
         }
     }
