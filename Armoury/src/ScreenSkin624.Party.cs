@@ -90,7 +90,7 @@ namespace Armoury
             _ptScr = null;
             for (int i = 0; i < _ptRows.Length; i++) _ptRows[i] = null;
             for (int i = 0; i < 2; i++) { _ptPopup[i] = null; _ptPopVis[i] = false; }
-            _ptWalk.Clear(); _ptKids.Clear();
+            _ptWalk.Clear(); _ptKids.Clear(); _ptHpFills.Clear();
         }
 
         /// <summary>Co klatke, tanio: popup Upgrade/Recruit otwarty albo zamkniety - przeglad od razu (ramka i Done popupu nad linia bez czekania 0,5 s).</summary>
@@ -102,6 +102,7 @@ namespace Armoury
                 bool v = p != null && p.IsVisible;
                 if (v != _ptPopVis[i]) { _ptPopVis[i] = v; c.Resweep = true; }
             }
+            PtHealthTick(c);
         }
 
         /// <summary>Miejsce nad paskiem wlasne ekranu (po ApplyRoomBase: boczne panele i Cancel/Reset/Done juz nad linia).</summary>
@@ -482,6 +483,9 @@ namespace Armoury
         /// <summary>Wiersz (PartyTroopTuple/PartyTroopTupleLeft): tlo Id Main jako klon w widzecie (wszystkie stany), napisy atramentem, strzalka transferu
         /// atramentem, ramka paska zdrowia atramentem (wypelnienie gry - PartyHealthFillBarWidget trzyma warstwe pedzla gry), w rozwinieciu XP/konformizm
         /// w ochrze i czaszka egzekucji w czerwieni. Bez alokacji (InkPass ma wlasna liste).</summary>
+        /// Recenzja r3 pkt 3 - SWIADOMY WYJATEK od makiety (wiersz 54 j.): wiersz zostaje 66 j. gry. Wysokosc Main bierze sie z pedzla
+        /// Party.TroopTupple.Right, a stany VisualDefinition rozwiniecia (Extension: ukryte MarginTop 5 / 58 j., rozwiniete MarginTop 58) i liczba 61 j.
+        /// sa do niej dopasowane - przy 54 j. zwiniete rozwiniecie wystaje 9 j. pod wierszem (ciemny pasek), a rozwiniete nachodzi na nastepny wiersz.
         private static void PtStyleRow(Scr624Ctx c, Widget row, int index)
         {
             if (c.A == null || !c.Skin) return;
@@ -780,6 +784,7 @@ namespace Armoury
         private static readonly Action<Scr624Ctx, Widget, int> _ptPopRow = PtPopRow;
         private static System.Reflection.PropertyInfo _ptWounded;
         private static bool _ptWoundedTried;
+        private static readonly List<BrushWidget> _ptHpFills = new List<BrushWidget>();   // wypelnienia paskow zdrowia (pilnowane co klatke)
 
         /// <summary>Styl B z grafika party/ (299r3).</summary>
         private static bool PtB(Scr624Ctx c) { return c != null && c.A != null && c.A.Style == StylB299.Style && c.A.Get("party/hdr") != null; }
@@ -924,15 +929,41 @@ namespace Armoury
             c.PutCol(w, PtHpBack);
             var hf = c.A.Get("party/hp_frame");
             if (frame != null && hf != null) { c.PutSpr(frame, hf); c.PutCol(frame, Color.White); }
-            var fb = c.Own(fill as BrushWidget);
+            var fbw = fill as BrushWidget;
+            var fb = c.Own(fbw);
             if (fb != null)
             {
-                if (!_ptWoundedTried) { _ptWoundedTried = true; _ptWounded = fill.GetType().GetProperty("IsWounded"); }
-                bool wounded = false;
-                try { wounded = _ptWounded != null && _ptWounded.PropertyType == typeof(bool) && (bool)_ptWounded.GetValue(fill, null); } catch { }
-                Scr624Ctx.LayerColor(fb, "DefaultFill", wounded ? PtWax : Ink624.Ochre);
+                Scr624Ctx.LayerColor(fb, "DefaultFill", PtHpWant(fill));
+                if (!_ptHpFills.Contains(fbw) && _ptHpFills.Count < 64) _ptHpFills.Add(fbw);
             }
             return true;
+        }
+
+        /// <summary>Kolor wypelnienia: ranny - wosk, inaczej ochra.</summary>
+        private static Color PtHpWant(Widget fill)
+        {
+            if (!_ptWoundedTried) { _ptWoundedTried = true; _ptWounded = fill.GetType().GetProperty("IsWounded"); }
+            bool wounded = false;
+            try { wounded = _ptWounded != null && _ptWounded.PropertyType == typeof(bool) && (bool)_ptWounded.GetValue(fill, null); } catch { }
+            return wounded ? PtWax : Ink624.Ochre;
+        }
+
+        /// <summary>Recenzja r3 pkt 1: PartyHealthFillBarWidget.HealthUpdated (gra) sam ustawia kolor warstwy DefaultFill (zielen / zolc / czerwien)
+        /// przy kazdej zmianie Health/IsWounded - na warstwie pedzla, ktory zapamietal przy pierwszym wywolaniu (moze byc nasz klon). Co klatke:
+        /// kolor warstwy wedlug stanu z powrotem (kilka paskow, tanie porownanie; martwe widzety wypadaja z listy).</summary>
+        private static void PtHealthTick(Scr624Ctx c)
+        {
+            for (int i = _ptHpFills.Count - 1; i >= 0; i--)
+            {
+                var w = _ptHpFills[i];
+                if (w == null || w.ParentWidget == null) { _ptHpFills.RemoveAt(i); continue; }
+                if (!c.SkinApplied) continue;
+                var b = w.Brush;
+                var l = b != null ? b.GetLayer("DefaultFill") : null;
+                if (l == null) continue;
+                var want = PtHpWant(w);
+                if (l.Color != want) { var own = c.Own(w); if (own != null) Scr624Ctx.LayerColor(own, "DefaultFill", want); }
+            }
         }
 
         /// <summary>R2-56: pusty panel (lup, okup, wymiana, zaloga - obie listy bez wierszy): znak wodny herbu i napis 'Brak' pod naglowkami.</summary>
@@ -960,7 +991,16 @@ namespace Armoury
                 if (wm.SuggestedHeight != 200f) wm.SuggestedHeight = 200f;
                 if (wm.HorizontalAlignment != HorizontalAlignment.Center) wm.HorizontalAlignment = HorizontalAlignment.Center;
                 if (wm.VerticalAlignment != VerticalAlignment.Top) wm.VerticalAlignment = VerticalAlignment.Top;
-                if (wm.MarginTop != 330f) wm.MarginTop = 330f;   // pod naglowkami Troops/Prisoners (110 + 2 x ok. 70 j.)
+                // recenzja r3 pkt 7: pod naglowkami Troops/Prisoners z pomiaru (dol wewnetrznej listy - przy pustych listach same naglowki) + 24 j.;
+                // bez pomiaru 330 (110 + 2 x ok. 70 j.)
+                float mt = 330f;
+                var inner = Kid(clip, PtInnerIds[side]);
+                if (Geom624.Ok && inner != null && Geom624.SizeY(inner) >= 1f && Geom624.SizeY(panel) >= 1f)
+                {
+                    float m = (Geom624.PosY(inner) + Geom624.SizeY(inner) - Geom624.PosY(panel)) * c.K + 24f;
+                    if (m > 60f && m < 700f) mt = (float)Math.Round(m);
+                }
+                if (Math.Abs(wm.MarginTop - mt) > 0.5f) wm.MarginTop = mt;
                 if (!wm.IsVisible) wm.IsVisible = true;
             }
         }
@@ -994,6 +1034,9 @@ namespace Armoury
                 var frame = PtPopupFrame(p);
                 var done = PtPopupDone(p);
                 if (frame == null) continue;
+                // recenzja r3 pkt 5: MarginBottom liczy sie od dolu ekranu tylko, gdy rodzic konczy sie na dole (inaczej - nastepny przeglad)
+                if (!c.ParentAtBottom(frame)) continue;
+                if (done != null && !c.ParentAtBottom(done)) done = null;
                 float fmb = c.Orig(frame, F624.MB);
                 if (c.Line > 0f) fmb = Math.Max(fmb, c.Line + 16f);
                 c.Put(frame, F624.MB, fmb);

@@ -54,15 +54,19 @@ def header(w=1254, h=132, seed=301, hover=False):
     if hover:
         img[..., :3] = np.clip(img[..., :3] * 1.16, 0, 1)
     yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
-    # listwa dolna 7 px i gorna 3 px (mosiadz poziomy - rozciaganie w poziomie bez zmian)
-    for y0, th in ((h - 9, 7), (0, 3)):
+    # recenzja r3 pkt 8: skora nie plaska - wypuklosc (jasniej w 40% wysokosci, ciemniej przy listwach)
+    v = 0.80 + 0.30 * np.exp(-((yy - h * 0.40) / (h * 0.34)) ** 2)
+    img[..., :3] = np.clip(img[..., :3] * v[..., None], 0, 1)
+    # tloczony rowek przy listwach: ciemna kreska 2 px + jasna warga 1 px pod nia
+    for y in (14, h - 24):
+        img[y:y + 2, :, :3] *= 0.55
+        img[y + 2:y + 3, :, :3] = np.clip(img[y + 2:y + 3, :, :3] * 1.22, 0, 1)
+    # listwa dolna 12 px i gorna 5 px (mosiadz poziomy - rozciaganie w poziomie bez zmian; 6 / 2,5 j. w 1080p)
+    for y0, th in ((h - 13, 12), (0, 5)):
         strip = C.brass(w, th, 'rect', seed + y0, level='hi', line=False)
         img = C.place(img, strip, 0, y0)
-    img[h - 11:h - 9, :, :3] *= 0.55          # cien nad dolna listwa
-    img[3:5, :, :3] *= 0.7
-    # przetarcie skory ku srodkowi (bez szwu w poziomie)
-    v = 1 + 0.05 * np.exp(-((yy - h * 0.42) / (h * 0.30)) ** 2)
-    img[..., :3] = np.clip(img[..., :3] * v[..., None], 0, 1)
+    img[h - 16:h - 13, :, :3] *= 0.5          # cien nad dolna listwa
+    img[5:8, :, :3] *= 0.62                   # cien pod gorna listwa
     return img
 
 
@@ -122,10 +126,13 @@ def lock(on, D=40, seed=331):
 
 # ------------------------------------------------------------------ miniatura w ramce (wiersze druzyny, popup ulepszen, sloty portu)
 def thumb(w=260, h=126, seed=341):
-    inner = leather(w, h, seed, base='#22160e')
+    inner = leather(w, h, seed, base='#4a3220')
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    g = np.exp(-(((xx - w / 2) / (w * 0.55)) ** 2 + ((yy - h * 0.45) / (h * 0.6)) ** 2))
+    inner[..., :3] = np.clip(inner[..., :3] * (0.78 + 0.42 * g)[..., None], 0, 1)   # recenzja r3 pkt 8: poswiata, nie czarny kwadrat
     rim, d = brass_rim(w, h, 3.0, seed + 1)
     out = C.over(inner, rim)
-    return inner_shadow(out, d, 3.0, 0.55, 5.0)
+    return inner_shadow(out, d, 3.0, 0.50, 6.0)
 
 
 # ------------------------------------------------------------------ znaki wodne pustych list (R2-56) i Discard z koksownikiem (R2-55)
@@ -145,11 +152,12 @@ def watermark_crest(w=520, h=400):
         for sgn in (-1, 1):
             x0, y0 = cx - sgn * 150 * S, 40 * S
             x1, y1 = cx + sgn * 150 * S, 250 * S
-            dr.line([x0, y0, x1, y1], fill=255, width=int(7 * S))
+            dr.line([x0, y0, x1, y1], fill=255, width=int(12 * S))
             gx, gy = x1 - sgn * 26 * S, y1 - 18 * S
-            dr.line([gx - 22 * S, gy + sgn * 0, gx + 22 * S, gy], fill=255, width=int(6 * S))
+            dr.line([gx - 26 * S, gy, gx + 26 * S, gy], fill=255, width=int(10 * S))
+            dr.ellipse([x1 - 9 * S, y1 - 9 * S, x1 + 9 * S, y1 + 9 * S], fill=255)   # glowica
         # tarcza (podwojny kontur)
-        def shield(inset, width):
+        def shield(inset, width, fill):
             pts = []
             for i in range(41):
                 t = i / 40.0
@@ -158,16 +166,16 @@ def watermark_crest(w=520, h=400):
                 y = top + inset + 120 * S + (bot - top - 120 * S - inset) * math.sin(ang) ** 1.3
                 pts.append((x, y))
             pts = [(cx - half + inset, top + inset)] + pts + [(cx + half - inset, top + inset)]
-            dr.polygon(pts, fill=0, outline=None)
+            dr.polygon(pts, fill=fill, outline=None)
             dr.line(pts + [pts[0]], fill=255, width=width, joint='curve')
-        shield(0, lw + 2 * S)
-        shield(12 * S, int(3 * S))
+        shield(0, int(11 * S), 0)
+        shield(16 * S, int(4 * S), 70)              # pole tarczy lekko zacienione (rycina, nie sam kontur)
         # krokiew i trzy kule (herb ogolny, bez rodu)
-        dr.line([cx - 70 * S, 190 * S, cx, 120 * S, cx + 70 * S, 190 * S], fill=255, width=int(14 * S), joint='curve')
-        for (x, y) in ((cx - 45 * S, 82 * S), (cx + 45 * S, 82 * S), (cx, 225 * S)):
-            dr.ellipse([x - 13 * S, y - 13 * S, x + 13 * S, y + 13 * S], outline=255, width=int(4 * S))
+        dr.line([cx - 72 * S, 192 * S, cx, 118 * S, cx + 72 * S, 192 * S], fill=255, width=int(22 * S), joint='curve')
+        for (x, y) in ((cx - 45 * S, 80 * S), (cx + 45 * S, 80 * S), (cx, 228 * S)):
+            dr.ellipse([x - 15 * S, y - 15 * S, x + 15 * S, y + 15 * S], fill=255)
     m = _engrave(draw, w, h)
-    img = C.rgba_col(C.hexc(INK_WM), m * 0.30)
+    img = C.rgba_col(C.hexc(INK_WM), m * 0.42)
     # napis 'Brak' (pelny kolor #6b5535)
     t = Image.new('L', (w, h), 0)
     dr = ImageDraw.Draw(t)
@@ -181,26 +189,34 @@ def watermark_crest(w=520, h=400):
 def watermark_brazier(w=560, h=520, caption='Drag items here to discard'):
     def draw(dr, S):
         cx = w * S / 2
-        lw = int(5 * S)
-        # misa
-        dr.chord([cx - 150 * S, 140 * S, cx + 150 * S, 300 * S], 0, 180, outline=255, width=lw)
-        dr.line([cx - 160 * S, 220 * S, cx + 160 * S, 220 * S], fill=255, width=int(7 * S))
+        lw = int(10 * S)
+        # misa (pole lekko zacienione, kontur gruby)
+        dr.chord([cx - 150 * S, 140 * S, cx + 150 * S, 300 * S], 0, 180, fill=70, outline=255, width=lw)
+        dr.line([cx - 166 * S, 220 * S, cx + 166 * S, 220 * S], fill=255, width=int(13 * S))
         for i in range(-3, 4):
-            dr.line([cx + i * 40 * S, 226 * S, cx + i * 34 * S, 292 * S], fill=255, width=int(2.5 * S))
+            dr.line([cx + i * 40 * S, 230 * S, cx + i * 34 * S, 290 * S], fill=255, width=int(5 * S))
         # trojnog
         dr.line([cx, 300 * S, cx, 400 * S], fill=255, width=lw)
         dr.line([cx - 40 * S, 290 * S, cx - 120 * S, 410 * S], fill=255, width=lw)
         dr.line([cx + 40 * S, 290 * S, cx + 120 * S, 410 * S], fill=255, width=lw)
-        dr.line([cx - 90 * S, 360 * S, cx + 90 * S, 360 * S], fill=255, width=int(3 * S))
-        # plomienie (kontury lukow)
-        for k, (dx, hh) in enumerate(((-90, 120), (-40, 175), (10, 200), (60, 160), (105, 110))):
+        dr.line([cx - 90 * S, 360 * S, cx + 90 * S, 360 * S], fill=255, width=int(7 * S))
+        # plomienie: pelne jezyki (zakrzywiona lza), pole polprzezroczyste, kontur pelny
+        for dx, hh, lean in ((-92, 120, -14), (-44, 178, -8), (6, 205, 4), (58, 165, 10), (104, 112, 16)):
             x = cx + dx * S
-            b = 215 * S
-            t = b - hh * S
-            dr.arc([x - 34 * S, t, x + 34 * S, b + 40 * S], 200, 340, fill=255, width=int(4 * S))
-            dr.arc([x - 20 * S, t + 30 * S, x + 44 * S, b + 20 * S], 190, 300, fill=255, width=int(3 * S))
+            b = 214 * S
+            left, right = [], []
+            for i in range(25):
+                t = i / 24.0
+                yv = b - hh * S * t
+                half = 30 * S * math.sin(math.pi * min(1.0, t * 1.15)) * (1 - t) ** 0.35 + 2 * S * (1 - t)
+                xc = x + lean * S * t * t
+                left.append((xc - half, yv))
+                right.append((xc + half, yv))
+            pts = left + right[::-1]
+            dr.polygon(pts, fill=150)
+            dr.line(pts + [pts[0]], fill=255, width=int(4 * S), joint='curve')
     m = _engrave(draw, w, h)
-    img = C.rgba_col(C.hexc(INK_WM), m * 0.32)
+    img = C.rgba_col(C.hexc(INK_WM), m * 0.42)
     t = Image.new('L', (w, h), 0)
     dr = ImageDraw.Draw(t)
     f = font(30)
@@ -216,12 +232,12 @@ def wax_plate(w, h, seed, rim_brass=True, c=None):
     d = sdf[0]
     A = np.clip(d + 0.5, 0, 1)
     yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
-    col = C.hexc(WAX)[None, None] * np.ones((h, w, 1), np.float32)
+    col = C.mixc(C.hexc(WAX)[None, None] * np.ones((h, w, 1), np.float32), '#4a3026', 0.42)   # recenzja r3 pkt 8: matowy, mniej nasycony
     n = 0.06 * C.fnoise(h, w, 18, seed) + 0.03 * C.fnoise(h, w, 3, seed + 1)
     col = col * (1 + n)[..., None] * (0.80 - 0.14 * yy / max(1, h - 1))[..., None]   # matowy: bez blikow, ciemniejszy niz Sell gry
     l = C.litf(sdf[1], sdf[2])
     bm = np.clip(1 - d / 4.0, 0, 1) * A
-    col = np.where((l > 0)[..., None], C.mixc(col, '#b8483a', np.clip(l, 0, 1) * bm * 0.8), C.mixc(col, '#2a0805', np.clip(-l, 0, 1) * bm))
+    col = np.where((l > 0)[..., None], C.mixc(col, '#9a5a4a', np.clip(l, 0, 1) * bm * 0.55), C.mixc(col, '#2a0805', np.clip(-l, 0, 1) * bm))
     img = np.dstack([np.clip(col / 255, 0, 1), A]).astype(np.float32)
     if rim_brass:
         rim, _ = brass_rim(w, h, 2.2, seed + 3, 'oct', c or min(h * 0.22, 12))
@@ -232,8 +248,8 @@ def wax_plate(w, h, seed, rim_brass=True, c=None):
 
 # ------------------------------------------------------------------ slot ekwipunku: skora + 1 j. mosiadzu (R2-55)
 def slot(w=120, h=120, seed=351):
-    inner = leather(w, h, seed, base='#2e1d12')
-    inner[..., 3] = 0.62                         # pod spodem przyciemniony obrazek slotu gry (sylwetka)
+    inner = leather(w, h, seed, base='#5a3d26')   # recenzja r3 pkt 8: skora, nie czarny kwadrat
+    inner[..., 3] = 0.50                         # pod spodem przyciemniony obrazek slotu gry (sylwetka)
     rim, d = brass_rim(w, h, 3.0, seed + 1)     # 1,5 j. mosiadzu - widoczny w 1080p i ostry w 4K
     out = C.over(inner, rim)
     out = inner_shadow(out, d, 3.0, 0.6, 6.0)

@@ -60,7 +60,7 @@ namespace Armoury
         {
             var scr = c.Mark;
             if (scr == null) return;
-            if (!PortLineOk(c)) return;   // 624z: linia poza ekranem (at-623z2: 1186 j.) - uklad portu jak w grze, zamiast klawiszy i Buy/Sell pod ekranem
+            if (!PortLineOk(c)) { if (PtB(c)) PortCloseFallbackB(c, scr); return; }   // 624z: linia poza ekranem (at-623z2: 1186 j.) - uklad portu jak w grze, zamiast klawiszy i Buy/Sell pod ekranem
             var bottom = c.FindById(scr, "BottomPanel");
             var mab = bottom != null ? c.FindById(bottom, "MainActionButtons") : null;
             if (PtB(c)) { PortPlaceB(c, scr); mab = null; bottom = null; }   // 299r3 (R2-58/R2-59): uklad B - Discard pod Send to Clan, pas akcji stale nad paskiem
@@ -239,7 +239,14 @@ namespace Armoury
                 for (int i = 0; i < _portList.Count; i++) PortButton(c, _portList[i] as BrushWidget, "port/btn_buy", false);
                 _portList.Clear();
                 c.FindAllByBrush(mab, "Port.Sell.Button", _portList);
-                for (int i = 0; i < _portList.Count; i++) PortButton(c, _portList[i] as BrushWidget, b3 ? "party/port_discard" : "port/btn_sell", false);   // R2-59: Discard = przycisk niszczacy (matowy wosk)
+                for (int i = 0; i < _portList.Count; i++)
+                {
+                    PortButton(c, _portList[i] as BrushWidget, b3 ? "party/port_discard" : "port/btn_sell", false);   // R2-59: Discard = przycisk niszczacy (matowy wosk)
+                    if (!b3) continue;
+                    // recenzja r3 pkt 8: matowy wosk bez rozjasnien gry (najechany 1,3 x - nasycona czerwien): spokojne stany
+                    var db = c.Own(_portList[i] as BrushWidget);
+                    if (db != null) { PortFactor(db, "Default", 0.92f); PortFactor(db, "Hovered", 1.02f); PortFactor(db, "Pressed", 0.85f); }
+                }
                 _portList.Clear();
             }
             // TotalCost na pergaminie prawej kolumny - atrament (RichText bez pedzla Port.* - po jasnosci)
@@ -290,8 +297,39 @@ namespace Armoury
                     else if (n != null && n.StartsWith("Port.Roster.Button.", StringComparison.Ordinal) && n.EndsWith(".Text", StringComparison.Ordinal)) PortText(c, w, Ink624.Text, 0);
                 }
                 _portSub.Clear();
+                if (PtB(c)) PortRosterOneLineB(c, btn);
             }
             _portList.Clear();
+        }
+
+        /// <summary>Recenzja r3 (R2-59): tabliczka floty bez wlasciciela (Discard / 0 ships) - nazwa i liczba statkow w JEDNEJ linii, dol linii 16 j.
+        /// nad dolem tabliczki. Uklad gry: pionowy ListPanel (nazwa 26 j. nad liczba 18 j., MarginBottom 22) - tu tylko przesuniecia PositionX/YOffset
+        /// (z zapisem, przywracane): nazwa w lewo, liczba w prawo i w gore, srodki obu na wspolnej osi. Bez pomiaru szerokosci - uklad gry.</summary>
+        private static void PortRosterOneLineB(Scr624Ctx c, Widget btn)
+        {
+            if (!Geom624.Ok) return;
+            float k = c.K;
+            for (int i = 0; i < btn.ChildCount; i++)
+            {
+                var lp = btn.GetChild(i) as ListPanel;
+                if (lp == null || Scr624Ctx.IsOurs(lp) || lp.ChildCount < 2) continue;
+                var nameLp = lp.GetChild(0) as ListPanel;
+                var cnt = lp.GetChild(1) as TextWidget;
+                if (nameLp == null || cnt == null || Scr624Ctx.BaseName(c.GameBrush(cnt)) != "Port.Roster.Button.Info.Text") continue;
+                float wN = Geom624.SizeX(nameLp) * k;
+                float wC = TextUnitsW624(cnt, cnt.Text);
+                if (wN < 1f || wC < 1f) return;   // jeszcze bez ukladu - nastepny przeglad
+                const float gap = 10f, nameH = 26f, cntH = 18f, wantBottom = 16f;
+                float total = wN + gap + wC;
+                float mb = c.Orig(lp, F624.MB);
+                // os linii od dolu panelu: dol linii (wantBottom od dolu tabliczki) + polowa nazwy
+                float axis = wantBottom - mb + nameH / 2f;
+                c.Put(nameLp, F624.PX, (float)Math.Round((wN - total) / 2f));
+                c.Put(nameLp, F624.PY, (float)Math.Round((cntH + nameH / 2f) - axis));
+                c.Put(cnt, F624.PX, (float)Math.Round((total - wC) / 2f));
+                c.Put(cnt, F624.PY, (float)Math.Round(cntH / 2f - axis));
+                return;
+            }
         }
 
         /// <summary>Sloty (ramka mosiadzu, wiersze listy przez RowWatcher), suwak slotow, tlo panelu ulepszen (lagodny wash zamiast czerni).</summary>
@@ -531,7 +569,11 @@ namespace Armoury
             PortAlpha(_portArras, _portTop);
             // 299r3 (R2-58): pas Cancel/Confirm stale nad paskiem - gra/animacja zmienila margines miedzy przegladami: od razu z powrotem
             var cl = _portClose;
-            if (cl != null && cl.ParentWidget != null && _portCloseMB > 0f && cl.MarginBottom < _portCloseMB - 0.5f) cl.MarginBottom = _portCloseMB;
+            if (cl != null && cl.ParentWidget != null && _portCloseMB > 0f)
+            {
+                if (cl.MarginBottom < _portCloseMB - 0.5f) cl.MarginBottom = _portCloseMB;
+                if (cl.PositionYOffset > _portClosePY + 0.5f) cl.PositionYOffset = _portClosePY;   // recenzja r3 pkt 2: takze przesuniecie w dol
+            }
             var up = _portUpg;
             bool uv = up != null && up.IsVisible;
             if (up != null && uv != _portUpgVis) { _portUpgVis = uv; c.Resweep = true; }   // lewy panel rozwiniety/zwiniety - wysokosc paska od razu
@@ -548,7 +590,7 @@ namespace Armoury
 
         private const float PortArrasB = 96f;   // pas skory pod tabliczkami flot (miniatury statkow od ok. 110 j. leza na niebie)
         private static Widget _portClose, _portUpg;
-        private static float _portCloseMB, _portColB;
+        private static float _portCloseMB, _portClosePY, _portColB;
         private static bool _portUpgVis;
         private static TaleWorlds.TwoDimension.Font _portFontB;
         private static bool _portFontBTried;
@@ -561,16 +603,17 @@ namespace Armoury
         /// Send to Clan (pod prawa kolumna), koszt pod Discard, nad klawiszami kamery.</summary>
         private static void PortPlaceB(Scr624Ctx c, Widget scr)
         {
-            if (!Geom624.Ok || c.Line <= 0f || !PortLineOk(c)) return;
+            // recenzja r3 pkt 2 (R2-58): bez pomiaru (Geom624, linia, wysokosc ekranu) pas Cancel/Confirm i tak nad paskiem - staly zapas 120 j.
+            // (wczesniej cichy return: przy zwinietym lewym panelu pas zostawal w miejscu gry, pod paskiem mapy)
+            if (!Geom624.Ok || c.Line <= 0f || !PortLineOk(c)) { c.Miss("pomiar ukladu portu (Geom624/linia) - pas Cancel/Confirm na stalym zapasie 120 j."); PortCloseFallbackB(c, scr); return; }
             float k = c.K, H = c.ScreenHU;
-            if (H < 400f) return;
-            var close = FindCloseButtons(c, c.Root);
+            if (H < 400f) { c.Miss("wysokosc ekranu portu - pas Cancel/Confirm na stalym zapasie 120 j."); PortCloseFallbackB(c, scr); return; }
+            var close = PortCloseB(c, scr);
             if (close != null)
             {
-                float want = Math.Max(c.Orig(close, F624.MB), Math.Max(c.Line + 6f, (float)Math.Round(H * 0.1112f)));
-                c.Put(close, F624.MB, want);
-                _portClose = close; _portCloseMB = want;
-                c.WatchClear("przyciski zamkniecia", close);
+                // min. 16 j. nad paskiem (krytyka R2-58) i nie nizej niz 120 j. od dolu (1080p: dol <= y 960)
+                float want = Math.Max(c.Orig(close, F624.MB), Math.Max(c.Line + 16f, Math.Max(PortCloseMinB, (float)Math.Round(H * 0.1112f))));
+                PortCloseSet(c, close, want);
             }
             var left = c.FindById(scr, "LeftPanel");
             if (left != null)
@@ -614,6 +657,32 @@ namespace Armoury
                 c.WatchClear("TotalCost", cost);
             }
             _portColB = (cv ? mabMB - chh - 8f : mabMB) - 16f;
+        }
+
+        private const float PortCloseMinB = 120f;
+
+        /// <summary>Pas Cancel/Reset/Confirm portu: najpierw w drzewie ekranu (TripleDialogCloseButtons jest dzieckiem PortScreenWidget), potem w korzeniu.</summary>
+        private static Widget PortCloseB(Scr624Ctx c, Widget scr)
+        {
+            return (scr != null ? FindCloseButtons(c, scr) : null) ?? FindCloseButtons(c, c.Root);
+        }
+
+        private static void PortCloseSet(Scr624Ctx c, Widget close, float want)
+        {
+            c.Put(close, F624.MB, want);
+            // pas lezy na dole ekranu (PositionYOffset gry 0) - przesuniecie w dol (animacja/inny mod) cofane w TickPort624
+            c.Put(close, F624.PY, Math.Min(0f, c.Orig(close, F624.PY)));
+            _portClose = close; _portCloseMB = want; _portClosePY = Math.Min(0f, c.Orig(close, F624.PY));
+            c.WatchClear("przyciski zamkniecia", close);
+        }
+
+        /// <summary>Bez pomiaru ukladu: pas zamkniecia max(gra, linia + 16, 120 j.) - linia tylko, gdy w rozsadnym zakresie.</summary>
+        private static void PortCloseFallbackB(Scr624Ctx c, Widget scr)
+        {
+            var close = PortCloseB(c, scr);
+            if (close == null) { c.Miss("przyciski zamkniecia portu"); return; }
+            float line = c.Line > 0f && c.Line < 400f ? c.Line + 16f : 0f;
+            PortCloseSet(c, close, Math.Max(c.Orig(close, F624.MB), Math.Max(line, PortCloseMinB)));
         }
 
         /// <summary>R2-59: ramki miniatur statkow w mosiadzu (stany: zwykly / najechany / wybrany), klawisze W/A/S/D na mosieznych plakietkach.</summary>
@@ -674,7 +743,7 @@ namespace Armoury
                 _portCamMB.Clear();
             }
             _portCam = null;
-            _portClose = null; _portCloseMB = 0f; _portUpg = null; _portUpgVis = false; _portColB = 0f;
+            _portClose = null; _portCloseMB = 0f; _portClosePY = 0f; _portUpg = null; _portUpgVis = false; _portColB = 0f;
             _portColR = null; _portRight = null; _portArras = null; _portTop = null;
             _portList.Clear(); _portSub.Clear();
         }

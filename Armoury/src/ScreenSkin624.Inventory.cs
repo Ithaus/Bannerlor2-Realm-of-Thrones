@@ -467,9 +467,11 @@ namespace Armoury
                 {
                     c.Put(name, F624.SW, c.Orig(name, F624.SW) + InvNameGrow);
                     var tw = name as TextWidget;
-                    int len = tw != null && tw.Text != null ? tw.Text.Length : 0;
                     float room = c.Orig(name, F624.SW) + InvNameGrow;
-                    fs = len * 0.46f * 20f <= room ? 20 : len * 0.46f * 18f <= room ? 18 : 16;
+                    // recenzja r3 pkt 4: szerokosc z pisma pedzla (TextUnitsW624, jak gra), przeliczona na rozmiar 20/18
+                    float bfs = nb.FontSize > 0 ? nb.FontSize : 22f;
+                    float w1 = tw != null && tw.Text != null ? TextUnitsW624(name, tw.Text) / bfs : 0f;   // szerokosc na 1 pkt pisma
+                    fs = w1 * 20f <= room ? 20 : w1 * 18f <= room ? 18 : 16;
                 }
                 foreach (var st in nb.Styles) { if (st == null) continue; st.FontColor = InvQuality(st.FontColor); if (b3 ? st.FontSize != fs : st.FontSize < fs) st.FontSize = fs; }
             }
@@ -652,7 +654,10 @@ namespace Armoury
         /// <summary>Co klatke, tanio: kilka wierszy na klatke - gra podmienila pedzel wiersza (zmiana zestawu cywilny/bojowy, bohatera) - przeglad od razu.</summary>
         static partial void TickInventory624(Scr624Ctx c)
         {
-            if (!c.SkinApplied || _fBlp == null) return;
+            if (!c.SkinApplied) return;
+            if (_invShieldCool > 0) _invShieldCool--;
+            else if (InvShieldTick()) { c.Resweep = true; _invShieldCool = 6; return; }   // najwyzej co 6 klatek (bez petli przegladow)
+            if (_fBlp == null) return;
             int n = _invMainList.Count;
             if (n == 0) return;
             for (int k = 0; k < 24 && k < n; k++)
@@ -700,18 +705,41 @@ namespace Armoury
         private const float InvNameGrow = 36f;      // kolumna Name do liczby sztuk (gra: 45 / 42 j. wolnego miejsca)
         private const float InvBadgeW = 52f, InvBadgeH = 24f;
         private static readonly Color InvWarnText = Color.ConvertStringToColor("#F2E2C4FF");
-        private static readonly Color InvSlotTint = Color.ConvertStringToColor("#6A4A34FF");   // szary slot gry x braz = skora z wytloczona sylwetka
+        private static readonly Color InvSlotTint = Color.ConvertStringToColor("#8A6448FF");   // szary slot gry x braz = skora z wytloczona sylwetka (r3b: jasniej, nie czarny kwadrat)
         private static readonly Dictionary<Widget, string> _invSlotKeys = new Dictionary<Widget, string>();
         private static readonly List<Widget> _invB = new List<Widget>();
         private static System.Reflection.PropertyInfo _invArmorAmt;
+        private static readonly List<Widget> _invShields = new List<Widget>();
+        private static int _invShieldCool;   // tarczki pancerza (widocznosc pilnowana co klatke)
         private static bool _invArmorTried;
+
+        /// <summary>Recenzja r3 pkt 7: zalozenie/zdjecie pancerza zmienia liczbe tarczki od razu - przeglad w tej klatce (nie po 0,5 s), gdy
+        /// widocznosc tarczki nie zgadza sie z liczba (0 - ukryta). Kilka widzetow, odczyt jednej wlasnosci.</summary>
+        private static bool InvShieldTick()
+        {
+            if (_invArmorAmt == null) return false;
+            for (int i = _invShields.Count - 1; i >= 0; i--)
+            {
+                var ch = _invShields[i];
+                if (ch == null || ch.ParentWidget == null) { _invShields.RemoveAt(i); continue; }
+                float amt = 1f;
+                for (int k = 0; k < ch.ChildCount; k++)
+                {
+                    var t = ch.GetChild(k) as TextWidget;
+                    if (t == null || !_invArmorAmt.DeclaringType.IsAssignableFrom(t.GetType())) continue;
+                    try { amt = Convert.ToSingle(_invArmorAmt.GetValue(t, null)); } catch { }
+                }
+                if ((amt > 0.01f) != ch.IsVisible) return true;
+            }
+            return false;
+        }
 
         /// <summary>Uklad nad Done (R2-55): napis handlu 16 j. nad Done, plakietka ostrzezen nad nim, waga postaci i umiejetnosci nad Done.</summary>
         private static void InvRoomB(Scr624Ctx c, Widget root, Widget close)
         {
             float k = c.K;
             float closeTop = Geom624.PosY(close) * k;
-            if (closeTop < 100f) return;
+            if (closeTop < 100f) return;   // pas Done jeszcze bez ukladu (pierwsza klatka) - nastepny przeglad (0,5 s); uklad gry do tego czasu
             float want = closeTop - 16f;
             var trade = c.FindById(root, "TradeLabelContainer");
             var don = c.FindById(root, "DonationLabelContainer");
@@ -734,15 +762,16 @@ namespace Armoury
                 if (sp != null && sp.Name == "Inventory\\WeightIcon") wi = ch;
                 else if (ch.ChildCount > 0 && ch.GetChild(0) != null && c.OrigSprite(ch.GetChild(0)) != null && c.OrigSprite(ch.GetChild(0)).Name == "MapBar\\mapbar_icon2") sk = ch;
             }
-            const float skMT = 650f, wMT = 706f;
+            // recenzja r3 pkt 6: MarginTop gry z zapisu (prefab: 650 / 706), nie stale; dol wagi przy MarginTop gry = dol biezacy + (gra - biezacy)
+            float wMT = wi != null ? c.Orig(wi, F624.MT) : 0f, skMT = sk != null ? c.Orig(sk, F624.MT) : 0f;
             float up = 0f;
             if (wi != null && wi.IsVisible && Geom624.SizeY(wi) >= 1f)
             {
-                float bottom = (Geom624.PosY(wi) + Geom624.SizeY(wi)) * k + (wi.MarginTop - wMT);   // dol przy MarginTop 706
+                float bottom = (Geom624.PosY(wi) + Geom624.SizeY(wi)) * k + (wMT - wi.MarginTop);
                 up = (float)Math.Ceiling(Math.Min(60f, Math.Max(0f, bottom - (closeTop - 8f))));
             }
             if (wi != null) { c.Put(wi, F624.MT, wMT - up); c.WatchClear("wskaznik wagi", wi); }
-            if (sk != null) c.Put(sk, F624.MT, skMT - up);
+            if (sk != null) { c.Put(sk, F624.MT, skMT - up); c.WatchClear("ikona umiejetnosci", sk); }
         }
 
         /// <summary>Dol widzetu (VerticalAlignment Bottom) na wysokosci want (j. od gory ekranu) - z pomiaru ukladu, o roznice.</summary>
@@ -817,6 +846,7 @@ namespace Armoury
                         try { if (_invArmorAmt != null && _invArmorAmt.DeclaringType.IsAssignableFrom(t.GetType())) amt = Convert.ToSingle(_invArmorAmt.GetValue(t, null)); } catch { }
                     }
                     c.PutVis(ch, amt > 0.01f);   // R2-55: tarczka '0' ukryta
+                    if (!_invShields.Contains(ch) && _invShields.Count < 32) _invShields.Add(ch);
                 }
                 else if (sn == "Inventory\\WeightIcon" && sack != null)
                 {
@@ -947,7 +977,7 @@ namespace Armoury
                     catch { }
                 }
             }
-            _invMain.Clear(); _invMainList.Clear(); _invDone.Clear(); _invKeys.Clear(); _invGone.Clear(); _invTmp.Clear(); _invSlotKeys.Clear(); _invB.Clear();
+            _invMain.Clear(); _invMainList.Clear(); _invDone.Clear(); _invKeys.Clear(); _invGone.Clear(); _invTmp.Clear(); _invSlotKeys.Clear(); _invB.Clear(); _invShields.Clear();
             _invScan = 0;
         }
     }
