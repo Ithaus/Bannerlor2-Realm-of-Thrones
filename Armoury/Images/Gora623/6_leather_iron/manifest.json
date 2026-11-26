@@ -29,22 +29,22 @@
   "warning_text": "#5e160e"
  },
  "contrast": {
-  "enc_centre liczby (ink)": 6.16,
-  "enc_centre tytul (ink)": 6.16,
-  "enc_half_l imiona (#7a1e14)": 5.56,
-  "enc_half_l imiona (ink)": 6.16,
-  "enc_half_r imiona (#7a1e14)": 5.56,
-  "enc_half_r imiona (ink)": 6.16,
+  "enc_centre liczby (ink)": 6.45,
+  "enc_centre tytul (ink)": 6.45,
+  "enc_half_l imiona (#7a1e14)": 5.81,
+  "enc_half_l imiona (ink)": 6.45,
+  "enc_half_r imiona (#7a1e14)": 5.81,
+  "enc_half_r imiona (ink)": 6.45,
   "strip_chars tlo vs ink": 6.09,
-  "top_left nazwa (ink)": 6.16,
-  "top_left wartosci (ink)": 6.16,
-  "top_left zmiany + (#24491a)": 4.89,
-  "top_left zmiany - / ostrzezenie (#7a1e14)": 5.56,
-  "top_right \"1/2\" (ink)": 6.16,
-  "top_right imiona (#174a37)": 5.33,
-  "top_right imiona (#22501a)": 4.89,
-  "top_right imiona (#4a2e18)": 6.16,
-  "top_right imiona (#7a1e14)": 5.56
+  "top_left nazwa (ink)": 6.45,
+  "top_left wartosci (ink)": 6.45,
+  "top_left zmiany + (#24491a)": 5.11,
+  "top_left zmiany - / ostrzezenie (#7a1e14)": 5.81,
+  "top_right \"1/2\" (ink)": 6.45,
+  "top_right imiona (#174a37)": 5.58,
+  "top_right imiona (#22501a)": 5.11,
+  "top_right imiona (#4a2e18)": 6.45,
+  "top_right imiona (#7a1e14)": 5.81
  },
  "images": {
   "enc_centre": {

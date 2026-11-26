@@ -26,7 +26,7 @@ HALF = LIGHT + np.array([0, 0, 1], np.float32)
 HALF /= np.linalg.norm(HALF)
 
 # paleta stylu B (projekt-291.md pkt 2 i 5; kontrast liczony w sprawdz.py)
-PARCH = '#c4a46c'        # srodek pergaminu B (299r1: ciemniejszy zloty, makieta B #c2a470..#caaa74)
+PARCH = '#c8a86f'        # srodek pergaminu B (299r1: ciemniejszy zloty, makieta B #c2a470..#caaa74; 299r2: +2% - w grze wygladal szaro)
 LEATHER = '#45291a'      # skora (srodek)
 INK_LIGHT = '#ead6a2'    # napis na skorze/zelazie
 RED_TOP, RED_BOT = '#7a2219', '#3e0e0a'
@@ -710,11 +710,12 @@ def _wn(h, w, s, seed, sy=None, wrap=False):
     return n / (n.std() + 1e-6)
 
 
-def _fibers_native(h, w, seed, S, wrap=False):
+def _fibers_native(h, w, seed, S, wrap=False, lw=1, sets=None):
     """Wlokna w natywnej rozdzielczosci (1 px szerokosci przy kazdej skali): ciemne i jasne krotkie kreski, glownie poziome
     (jak parchment296/fibers295 z makiet), dlugosc w pikselach makiety 1080p * S. Zwraca (ciemne, jasne) 0..1."""
     out = []
-    for k, (dens, lmin, lmax, val) in enumerate(((520.0, 3.0, 14.0, (70, 255)), (900.0, 3.0, 10.0, (70, 230)))):
+    # 299r2: lw - grubosc kreski w px (wlokna widoczne takze po zmniejszeniu 4K -> 1080p), sets - wlasne zestawy (gestosc, dlugosci, jasnosc)
+    for k, (dens, lmin, lmax, val) in enumerate(sets or ((520.0, 3.0, 14.0, (70, 255)), (900.0, 3.0, 10.0, (70, 230)))):
         r = rng(seed + 31 * k)
         n = int(w * h / (dens * S * S / 1.0))
         pad_ = int(lmax * S) + 2 if wrap else 0
@@ -733,7 +734,7 @@ def _fibers_native(h, w, seed, S, wrap=False):
                 x += math.cos(a) * ln / 5
                 y += math.sin(a) * ln / 5
                 pts.append((x, y))
-            d.line(pts, fill=int(r.uniform(*val)), width=1)
+            d.line(pts, fill=int(r.uniform(*val)), width=lw)
         f = F(im) / 255.0
         if wrap and pad_:
             core = f[pad_:pad_ + h, pad_:pad_ + w].copy()
@@ -758,15 +759,16 @@ def parchment(w, h, seed=3, base=PARCH, amp=0.55, scale=2.0, calm_inset=None, wr
     # 299r1: plamy duzej skali wyrazniej (makieta B); 299r1b: blob < 1 - plamy mniejsze dla niskich pasow (Gora623, kafel 512 px),
     # zeby przy wysokosci obrazka mniejszej niz plama nie wychodzily pionowe pasy
     cap = 0.25 * min(w, h)   # plama nie wieksza niz 1/4 krotszego boku (inaczej pasy wzdluz dluzszego boku)
-    big = 0.046 * nz(min(110 * Sx * blob, cap), seed + 1) + 0.026 * nz(min(36 * Sx * blob, cap * 0.33), seed + 2)
+    # 299r2 (krytyka R1 M1: miekkie plamy 200-400 px, "rozciagnieta mala tekstura"): plamy niskiej czestotliwosci do ok. 40% (bylo 0,046/0,026)
+    big = 0.017 * nz(min(110 * Sx * blob, cap), seed + 1) + 0.007 * nz(min(36 * Sx * blob, cap * 0.33), seed + 2)
     if not wrap:
         if calm_inset is None:
             calm_inset = 70 * Sx
         yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
         dd = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy))
         big = big * (1 - 0.30 * np.clip((dd - calm_inset * 0.5) / max(1.0, calm_inset), 0, 1))
-    mid = 0.008 * nz(8 * Sx, seed + 3) + 0.006 * nz(2.6 * Sx, seed + 4)
-    grain = 0.007 * nz(0.55, seed + 5) + 0.005 * nz(1.2, seed + 6)
+    mid = 0.005 * nz(8 * Sx, seed + 3) + 0.006 * nz(2.6 * Sx, seed + 4)
+    grain = 0.009 * nz(0.55, seed + 5) + 0.007 * nz(1.2, seed + 6)
     # wlokna kierunkowe (parchment296: bialy szum rozmyty wzdluz krotkich odcinkow)
     r = rng(seed + 6)
     wn = r.normal(0, 1, (h, w)).astype(np.float32)
@@ -777,11 +779,15 @@ def parchment(w, h, seed=3, base=PARCH, amp=0.55, scale=2.0, calm_inset=None, wr
     fib = gblur(fib / (2 * T + 1), 0.5)
     fib = fib / max(1e-3, np.abs(fib).std() * 2.5)
     fd, fl = _fibers_native(h, w, seed + 7, Sx, wrap)
+    # 299r2: drugi zestaw wlokien grubosci 1 px ekranu 1080p (Sx px PNG), dluzszych i rzadszych - wlokno widac takze na zdjeciu 1080p
+    lw = max(1, int(round(Sx)))
+    fd2, fl2 = _fibers_native(h, w, seed + 17, Sx, wrap, lw=lw, sets=((2400.0, 8.0, 26.0, (60, 200)), (3600.0, 6.0, 18.0, (60, 190))))
     hue = nz(min(70 * Sx, cap), seed + 8)
     f = 1 + k * (big + mid + grain + 0.012 * np.clip(fib, -1, 1))
     col = b[None, None] * f[..., None]
-    col = col * (1 - k * 0.050 * fd)[..., None] + (hexc('#f2e2bc') - col) * (k * 0.055 * fl)[..., None]
-    col = col * np.stack([1 + k * 0.015 * hue, np.ones_like(hue), 1 - k * 0.022 * hue], -1)
+    col = col * (1 - k * 0.060 * fd)[..., None] + (hexc('#f2e2bc') - col) * (k * 0.060 * fl)[..., None]
+    col = col * (1 - k * 0.045 * fd2)[..., None] + (hexc('#f2e2bc') - col) * (k * 0.040 * fl2)[..., None]
+    col = col * np.stack([1 + k * 0.007 * hue, np.ones_like(hue), 1 - k * 0.010 * hue], -1)   # 299r2: odcien plam do ok. 45% (pstrokatosc)
     if specks:
         # plamki: drobne ciemniejsze punkty (kurz, wtracenia) - natywne piksele, rzadkie
         rr = rng(seed + 9)
@@ -799,7 +805,7 @@ def parchment(w, h, seed=3, base=PARCH, amp=0.55, scale=2.0, calm_inset=None, wr
         yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
         tide = np.zeros((h, w), np.float32)
         lo = nz(10 * Sx, seed + 20)
-        for i in range(5):
+        for i in range(2):   # 299r2: 2 slabe zacieki przy brzegu (bylo 5)
             side = int(rr.integers(0, 4))
             u_ = rr.uniform(0.1, 0.9)
             m_ = 60 * Sx
@@ -809,7 +815,7 @@ def parchment(w, h, seed=3, base=PARCH, amp=0.55, scale=2.0, calm_inset=None, wr
             qq = rr.uniform(0.55, 0.95)
             rad = np.sqrt(((xx - cx) / R) ** 2 + ((yy - cy) / (R * qq)) ** 2) + 0.06 * lo
             tide += np.exp(-((rad - 1) / 0.025) ** 2) * 0.50 + np.clip(1 - rad, 0, 1) ** 0.6 * 0.28
-        kb = np.array([0.05, 0.075, 0.11], np.float32) * 0.55
+        kb = np.array([0.05, 0.075, 0.11], np.float32) * 0.30
         col = col * (1 - np.clip(tide, 0, 1)[..., None] * kb)
         g = 1.03 - 0.06 * (0.55 * xx / max(w, 1) + 0.45 * yy / max(h, 1))
         col = col * g[..., None]
@@ -869,12 +875,13 @@ def frame_iron(w, h, fw=24, seed=0, brass_w=None, open_sides=''):
     groove = np.exp(-((p - 0.62) / 0.07) ** 2)
     col = col * (1 - 0.35 * groove)[..., None]
     oe = (d < 2)
-    col = np.where((oe & lit_side)[..., None], hexc('#6a6f78'), col)
-    col = np.where((oe & ~lit_side)[..., None], hexc('#0b0c0e'), col)
+    # 299r2 (krytyka R1 M2: "srebrnoszara stal"): krawedzie cieplej (makieta B #100f0d/#3e3a35/#b9b2a6), mniej chlodnego bliku
+    col = np.where((oe & lit_side)[..., None], hexc('#8a8276'), col)
+    col = np.where((oe & ~lit_side)[..., None], hexc('#0b0a09'), col)
     ie = (d >= ib - 2) & (d < ib)
-    col = np.where((ie & lit_side)[..., None], hexc('#0b0c0e'), col)
-    col = np.where((ie & ~lit_side)[..., None], hexc('#4a4e56'), col)
-    col = iron_grade(col)
+    col = np.where((ie & lit_side)[..., None], hexc('#0b0a09'), col)
+    col = np.where((ie & ~lit_side)[..., None], hexc('#55504a'), col)
+    col = iron_grade(col) * 0.5 + col * 0.5
     # listwa mosiezna z tekstury mosiadzu
     bs = brass_surface(h, w, seed + 5)
     bs = bs * (0.92 + 0.08 * np.where(horiz, nh, nv))[..., None] * 0.95

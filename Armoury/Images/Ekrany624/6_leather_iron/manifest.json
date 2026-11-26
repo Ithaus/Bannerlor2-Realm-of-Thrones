@@ -577,7 +577,7 @@
    "desc": "arkusz B: rama czarnego zelaza z mosiezna listwa, kute naroza z guzem, winieta i cien ramy (przezroczyste); pergamin sheet_fill4k spod ramy",
    "fill": "sheet_fill4k",
    "fill_fallback": "sheet_fill",
-   "fill_inset": 26,
+   "fill_inset": 28,
    "game_h": 136.0,
    "game_w": 136.0,
    "nine_slice": {
@@ -617,7 +617,7 @@
    "desc": "arkusz B bez narozy (rama zelazo + mosiadz, winieta); pergamin sheet_fill4k spod ramy",
    "fill": "sheet_fill4k",
    "fill_fallback": "sheet_fill",
-   "fill_inset": 12,
+   "fill_inset": 14,
    "game_h": 60.0,
    "game_w": 60.0,
    "nine_slice": {

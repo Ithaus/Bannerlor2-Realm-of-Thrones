@@ -202,8 +202,10 @@ def oak(h, w, seed, plank=44, off=0, dark=1.0):
 
 # ---------------------------------------------------------------- panele
 def panel_c1(key, W, H, seed):
-    """Panel C1: pergamin, rama czarnego zelaza 13 px (walek), nity, winieta i przypalenie przy ramie; dol otwarty (pod krawedzia ekranu, jak makieta)."""
-    fw = 13
+    """Panel C1: pergamin, rama czarnego zelaza (walek), nity, winieta i przypalenie przy ramie; dol otwarty (pod krawedzia ekranu, jak makieta).
+    299r2 (krytyka R1 M5: rama 3-4 px bez nitow i narozy): rama 20 px PNG = 10 j. (lewy 16 px - nad gniazdami nawigacji), mosiezna listwa
+    3 px po wewnetrznej stronie, nity co 160 px, kute okucia L z nitami na gornych rogach."""
+    fw = 16 if key == 'panel_left' else 20
     d = sdf_rrect(H, W, 0, 0, W, H + 40, 16)
     A = cov(d)
     cv = parchment_c1(H, W, seed)
@@ -220,13 +222,30 @@ def panel_c1(key, W, H, seed):
     hgt = np.where(tt < 0.62, np.clip(np.sin(np.pi * tt / 0.62), 0, 1) ** 0.7,
                    0.55 * np.clip(np.sin(np.pi * np.clip((tt - 0.68) / 0.32, 0, 1)), 0, 1) ** 0.8)
     blend(cv, metal(gblur(hgt * fw * 0.42, 0.6), 'biron', seed=seed + 3), Af)
-    c = fw / 2
-    pts = [(c + 6, c + 6), (W - c - 6, c + 6)]
-    step = 230
-    for x in np.arange(step * 0.85, W - step * 0.5, step):
-        pts.append((x, c))
-    for (x, y) in pts:
-        put_rivet(cv, A, x, y, 11, 'biron', seed=int(x))
+    # mosiezna listwa 3 px na wewnetrznym brzegu ramy (jak arkusze B)
+    bl = cov(d - (fw - 3)) * np.clip(fw - d + 0.5, 0, 1)
+    blend(cv, metal(gblur(np.clip((d - (fw - 3)) / 3, 0, 1) * 2.0, 0.6), 'brass', spec=0.6, seed=seed + 5, rough=0.03), bl)
+    c = (fw - 3) / 2
+    # kute okucia L na gornych rogach (zelazo z faza) - zakrywaja zaokraglony rog ramy
+    cw = 44   # w gornym wycinku 9-slice (top 44 px)
+    for sx in (0, 1):
+        m = np.zeros((H, W), np.float32)
+        X = 0 if sx == 0 else W - cw
+        m[0:fw + 4, X:X + cw] = 1
+        XX = 0 if sx == 0 else W - fw - 4
+        m[0:min(H, cw), XX:XX + fw + 4] = 1
+        m = gblur(m, 0.6) * A
+        Hb = gblur(m, 2.5) * 2 + fnoise(H, W, 5, seed + 40 + sx) * 0.06
+        blend(cv, metal(Hb * 3, 'biron', k=0.8, spec=0.5, seed=seed + 41 + sx, rough=0.02), m)
+        sh = gblur(C.shift(m, 2, 3), 2.5) * (1 - m) * 0.45 * A
+        cv *= (1 - sh)[..., None]
+        put_rivet(cv, A, (fw + 4) / 2 if sx == 0 else W - (fw + 4) / 2, (fw + 4) / 2, 13, 'brass', seed=7 + sx)
+        put_rivet(cv, A, cw - 12 if sx == 0 else W - cw + 12, (fw + 4) / 2, 10, 'brass', seed=9 + sx)
+        if H > cw + 4:
+            put_rivet(cv, A, (fw + 4) / 2 if sx == 0 else W - (fw + 4) / 2, cw - 12, 10, 'brass', seed=11 + sx)
+    step = 160
+    for x in np.arange(cw + step * 0.6, W - cw - step * 0.3, step):
+        put_rivet(cv, A, x, c, 11, 'biron', seed=int(x))
     return to_rgba(cv, A)
 
 
@@ -433,7 +452,7 @@ def dial(style, size=150, full=False, face_src=None):
     cv = np.zeros((h, w, 3), np.float32)
     A = np.zeros((h, w), np.float32)
     if full:
-        face = C.parchment(w, h, 93, base='#c4a46c', wrap=True)
+        face = C.parchment(w, h, 93, base=C.PARCH, wrap=True)
         face = face * (1 - 0.30 * np.clip((rr - w * 0.25) / (w * 0.25), 0, 1) ** 2)[..., None]
         fa = np.clip(r0 + 2 - rr, 0, 1)
         blend(cv, face, fa)
@@ -457,7 +476,7 @@ def dial(style, size=150, full=False, face_src=None):
         hh = np.where(t < 0.6, np.clip(np.sin(np.pi * t / 0.6), 0, 1) ** 0.7, 0.5 * np.clip(np.sin(np.pi * np.clip((t - 0.66) / 0.34, 0, 1)), 0, 1) ** 0.8)
         tk = (np.abs(((ang / (2 * np.pi) * 48) % 1) - 0.5) > 0.42) & (t > 0.72) & (t < 0.95)
         hh = hh - tk * 0.35
-        rc = metal(gblur(hh * (r1 - r0) * 0.45, 0.6), 'biron', seed=9)
+        rc = metal(gblur(hh * (r1 - r0) * 0.45, 0.6), 'brass', spec=0.7, seed=9, rough=0.03)   # 299r2: mosiadz (bylo czarne zelazo)
     else:
         prof = np.sqrt(np.clip(1 - ((rr - (r0 + r1) / 2) / ((r1 - r0) / 2)) ** 2, 0, 1))
         if style == 7:

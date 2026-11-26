@@ -52,7 +52,7 @@ def card_base(UW, UH, x0, y0, x1, y1, seed, fw=14, corner=60, shadow=(6, 9, 9)):
     col = C.parchment(w, h, seed)
     col = C.sheet_edge(col, u(fw), burn=0.18, seed=seed, vig=0.26)
     sheet = C.rgba(col)
-    sheet = C.over(sheet, C.frame_iron(w, h, u(fw), seed, brass_w=max(4, int(round(u(fw) * 0.23)))))
+    sheet = C.over(sheet, C.frame_iron(w, h, u(fw), seed, brass_w=max(4, int(round(u(fw) * 0.25)))))
     D = u(corner)
     for wh, (x, y) in (('tl', (0, 0)), ('tr', (w - D, 0)), ('bl', (0, h - D)), ('br', (w - D, h - D))):
         sheet = C.place(sheet, C.corner_plate(D, seed=seed + len(wh), which=wh, rivets=2), x, y)
@@ -318,9 +318,9 @@ def save_card(img, UW, UH, path):
 
 def heraldic(wolf, card5, out_dir):
     UW, UH = 900, 1040
-    img = card_base(UW, UH, 16, 18, 884, 1022, 6185 if wolf else 6186, fw=16, corner=64)
-    for sd in (-1, 1):
-        img = weirwood(img, 450, 122, 80, sd, seed=91 + sd)
+    # 299r2 (krytyka R1 M3: wieniec czardrzewa z czerwonymi liscmi = clipart, liscie przecinaly tytul): bez wienca - sam mosiezny drazek
+    # z lancuszkami pod herbem (herb rysuje gra) albo zelazna tarcza z wilkiem; rama grubsza (M2: 10 j. zelaza + mosiezna listwa)
+    img = card_base(UW, UH, 16, 18, 884, 1022, 6185 if wolf else 6186, fw=20, corner=72)
     if wolf:
         img = wolf_shield(img, 450, 58, 116, 132)
     else:
@@ -335,9 +335,7 @@ def heraldic(wolf, card5, out_dir):
 
 def heraldic_tall(wolf, out_dir):
     UW, UH = 500, 880
-    img = card_base(UW, UH, 10, 12, 490, 868, 6235 if wolf else 6236, fw=13, corner=50, shadow=(5, 7, 7))
-    for sd in (-1, 1):
-        img = weirwood(img, 250, 92, 58, sd, seed=93 + sd)
+    img = card_base(UW, UH, 10, 12, 490, 868, 6235 if wolf else 6236, fw=17, corner=56, shadow=(5, 7, 7))   # 299r2: bez wienca, rama 17 j.
     if wolf:
         img = wolf_shield(img, 250, 46, 80, 92)
     else:
@@ -370,7 +368,7 @@ def roller(out, y, x0, x1, rad, seed):
 
 def scroll(out_dir):
     UW, UH = 900, 1040
-    img = card_base(UW, UH, 94, 60, 806, 985, 6184, fw=10, corner=40, shadow=(6, 9, 9))
+    img = card_base(UW, UH, 94, 60, 806, 985, 6184, fw=13, corner=44, shadow=(6, 9, 9))   # 299r2: rama 13 j. (bylo 10)
     img = roller(img, 52, 72, 828, 30, 31)
     img = roller(img, 992, 72, 828, 28, 32)
     img = divider(img, 450, 140 + 98, 150)

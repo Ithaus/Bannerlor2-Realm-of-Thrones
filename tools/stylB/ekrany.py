@@ -45,10 +45,11 @@ def solid(w, h, col, a=1.0):
     return C.rgba_col(C.hexc(col), np.full((h, w), a, np.float32))
 
 
+SHEET_FW = 28           # 299r2 (krytyka R1 M2: rama cienka): 14 j. = ok. 10,5 j. zelaza + 3,5 j. mosieznej listwy (bylo 26)
 FILL4K = (3840, 2160)   # 299r1: pergamin pod arkuszami: pelny ekran 4K (1920 x 1080 j. przy 2 px/j.), kod przycina go 1:1 do rozmiaru arkusza
 
 
-def sheet(w=272, h=272, fw=26, border=104, corners=True, seed=3, fill_seed=3, fade=None):
+def sheet(w=272, h=272, fw=SHEET_FW, border=104, corners=True, seed=3, fill_seed=3, fade=None):
     """299r1: arkusz B jako 9 wycinkow BEZ pergaminu w bokach: boki i rogi = rama (czarne zelazo + mosiezna listwa) i przezroczysta winieta
     z cieniem ramy (zalezy tylko od odleglosci od boku - rozciagniety bok nie robi smug). Pergamin daje kod spod ramy (sheet_fill4k,
     fill_inset = fw); srodek wycinka C zostaje pergaminem tylko na wypadek braku pliku 4K."""
@@ -59,13 +60,13 @@ def sheet(w=272, h=272, fw=26, border=104, corners=True, seed=3, fill_seed=3, fa
     img = ov.copy()   # boki: sama winieta (kolor ciemny, alfa) - C.over na przezroczystym tle mieszalby kolor z pustym pergaminem
     inner = C.over(C.rgba(par), ov)
     img[A > 0] = inner[A > 0]
-    img = C.over(img, C.frame_iron(w, h, fw, seed, brass_w=max(4, int(round(fw * 0.23)))))
+    img = C.over(img, C.frame_iron(w, h, fw, seed, brass_w=max(4, int(round(fw * 0.25)))))
     if corners:
-        D = 100
+        D = 104   # 299r2: cala strefa rogu 9-slice (nierozciagana)
         for wh, (x, y) in (('tl', (0, 0)), ('tr', (w - D, 0)), ('bl', (0, h - D)), ('br', (w - D, h - D))):
             img = C.place(img, C.corner_plate(D, seed=11 + len(wh), which=wh, rivets=2), x, y)
         # kuty guz na samym rogu (makieta B: zelazny guz z mosieznym rantem i nitem), nierozciagany
-        B = 50
+        B = 56   # 299r2: guz wiekszy (makieta B: zelazny guz z mosieznym rantem)
         for (x, y) in ((2, 2), (w - B - 2, 2), (2, h - B - 2), (w - B - 2, h - B - 2)):
             img = C.place(img, boss(B, 51 + x + y, 'iron'), x, y)
     return img
@@ -299,9 +300,18 @@ def top_beam(w=3840, h=300, seed=5):
     bs = C.brass_surface(4, w, seed + 2) / 255
     img[y0 - 4:y0, :, :3] = bs * np.array([1.15, 1.0, 0.85, 0.6], np.float32)[:, None, None]
     img[y0 - 5, :, :3] *= 0.4
-    # nity co 240 px (w srodku 3-wycinkowego obrazka: rozciagniecie przy 4K ~1:1)
-    for x in range(120, w, 240):
+    # nity co 240 px (w srodku 3-wycinkowego obrazka: rozciagniecie przy 4K ~1:1); 299r2 (krytyka R1 M2: listwa ucieta na krawedziach ekranu) -
+    # listwa konczy sie 16 j. (32 px) od krawedzi ekranu kutym okuciem z nitem; nity nie wchodza na okucia
+    for x in range(240, w - 200, 240):
         img = C.put_rivet(img, x, y0 + rail_h / 2, 12, 'brass')
+    E_ = 32
+    img[y0 - 5:h, :E_] = C.rgba(col[y0 - 5:h, :E_])
+    img[y0 - 5:h, w - E_:] = C.rgba(col[y0 - 5:h, w - E_:])
+    cap_w = 30
+    for x0, wh in ((E_, 'l'), (w - E_ - cap_w, 'r')):
+        cap = C.iron_plate(cap_w, rail_h + 12, 'oct', seed + x0 % 7, bw=4, c=6, vertical=True)
+        cap = C.put_rivet(cap, cap_w / 2, (rail_h + 12) / 2, 14, 'brass')
+        img = C.place(img, C.contact(cap, 2, 3, 3, 0.55), x0, y0 - 8)
     # cien belki na skorze tuz nad listwa
     yy = np.arange(h, dtype=np.float32)[:, None]
     sh = np.clip(1 - (y0 - 5 - yy) / 10, 0, 1) * (yy < y0 - 5) * 0.35
@@ -314,7 +324,7 @@ def build_shared():
     I = {}
     I['sheet'] = sheet()
     I['sheet_fill'] = C.rgba(C.parchment(512, 512, 3, wrap=True, blob=0.5))   # 299r1b: zapas (brak pliku 4K) - plamy w skali kafla
-    I['sheet_plain'] = sheet(120, 120, fw=12, border=28, corners=False, seed=5)
+    I['sheet_plain'] = sheet(120, 120, fw=14, border=28, corners=False, seed=5)   # 299r2: rama 7 j. (bylo 6)
     fill4k = C.rgba(C.parchment(FILL4K[0], FILL4K[1], 3))
     I['band_title'] = band_plate(640, 112, 31, 'hex', end_boss=False)
     for x in (52, 640 - 52):
@@ -393,8 +403,8 @@ def build_shared():
             desc[k] = 'przycisk zwykly: skora w mosieznej obwodce (napis jasny - PlatePass), ' + k[10:]
     ex = {'sheet_fill4k': (fill4k, {'game_w': FILL4K[0] / 2, 'game_h': FILL4K[1] / 2, 'crop': 2,
                                      'desc': 'pergamin B w natywnym 4K (1920 x 1080 j.): kod przycina 1:1 do rozmiaru arkusza (bez rozciagania)'})}
-    ov = {'sheet': {'fill': 'sheet_fill4k', 'fill_fallback': 'sheet_fill', 'fill_inset': 26},
-          'sheet_plain': {'fill': 'sheet_fill4k', 'fill_fallback': 'sheet_fill', 'fill_inset': 12}}
+    ov = {'sheet': {'fill': 'sheet_fill4k', 'fill_fallback': 'sheet_fill', 'fill_inset': SHEET_FW},
+          'sheet_plain': {'fill': 'sheet_fill4k', 'fill_fallback': 'sheet_fill', 'fill_inset': 14}}
     Z.write(OUT, I, colours=dict(COLOURS), extra={'version': '624-B'}, desc=desc, hires=('screen_linen',), extra_images=ex, override=ov)
     return I
 
@@ -406,7 +416,7 @@ def build_postac():
     def card(w, h, state, seed):
         """Kafel pergaminu. Stany (recenzja 299 - wyraznie rozne): zwykly - rant zelaza 3 px; hover - pergamin +7%, rant jasnego mosiadzu 4 px
         i poswiata; wybrany - mosiezny rant 3 px + pas czerwonej emalii 6 px (jak czerwona ramka zaznaczenia stylu 1)."""
-        col = C.parchment(w, h, seed, base='#c4a46c', wrap=True)
+        col = C.parchment(w, h, seed, base=C.PARCH, wrap=True)
         if state == 'hover':
             col = col * 1.07
         col = C.sheet_edge(col, 4, burn=0.10, seed=seed, vig=0.12, vig_d=30)
