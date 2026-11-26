@@ -1,0 +1,553 @@
+{
+ "atlas": {
+  "file": "atlas.png",
+  "h": 832,
+  "w": 1280
+ },
+ "colours": {
+  "diff": "#3f6b2a",
+  "head": "#6b4a2a",
+  "ochre": "#c9a04e",
+  "on_iron": "#e6d2a0",
+  "on_iron_off": "#a8987a"
+ },
+ "images": {
+  "act": {
+   "atlas": {
+    "h": 104,
+    "w": 580,
+    "x": 680,
+    "y": 0
+   },
+   "desc": "glowny przycisk kuzni / Done n",
+   "game_h": 52,
+   "game_w": 290,
+   "nine_slice": {
+    "left": 48,
+    "right": 48
+   }
+  },
+  "act_d": {
+   "atlas": {
+    "h": 104,
+    "w": 580,
+    "x": 0,
+    "y": 362
+   },
+   "desc": "glowny przycisk kuzni / Done d",
+   "game_h": 52,
+   "game_w": 290,
+   "nine_slice": {
+    "left": 48,
+    "right": 48
+   }
+  },
+  "act_h": {
+   "atlas": {
+    "h": 104,
+    "w": 580,
+    "x": 582,
+    "y": 362
+   },
+   "desc": "glowny przycisk kuzni / Done h",
+   "game_h": 52,
+   "game_w": 290,
+   "nine_slice": {
+    "left": 48,
+    "right": 48
+   }
+  },
+  "act_p": {
+   "atlas": {
+    "h": 104,
+    "w": 580,
+    "x": 0,
+    "y": 468
+   },
+   "desc": "glowny przycisk kuzni / Done p",
+   "game_h": 52,
+   "game_w": 290,
+   "nine_slice": {
+    "left": 48,
+    "right": 48
+   }
+  },
+  "banner_frame": {
+   "atlas": {
+    "h": 360,
+    "w": 240,
+    "x": 0,
+    "y": 0
+   },
+   "desc": "rama herbu rodu",
+   "game_h": 180,
+   "game_w": 120,
+   "nine_slice": {
+    "bottom": 40,
+    "left": 40,
+    "right": 40,
+    "top": 40
+   }
+  },
+  "bar_well": {
+   "atlas": {
+    "h": 128,
+    "w": 64,
+    "x": 500,
+    "y": 0
+   },
+   "desc": "loze paska trudnosci kuzni (matowe zelazo)",
+   "game_h": 64,
+   "game_w": 32,
+   "nine_slice": {
+    "bottom": 16,
+    "left": 16,
+    "right": 16,
+    "top": 16
+   }
+  },
+  "box": {
+   "atlas": {
+    "h": 48,
+    "w": 48,
+    "x": 538,
+    "y": 742
+   },
+   "desc": "ramka atramentu Stags/Expected",
+   "game_h": 24,
+   "game_w": 24,
+   "nine_slice": {
+    "bottom": 12,
+    "left": 12,
+    "right": 12,
+    "top": 12
+   }
+  },
+  "card": {
+   "atlas": {
+    "h": 96,
+    "w": 96,
+    "x": 0,
+    "y": 574
+   },
+   "desc": "karta okienka kuzni n",
+   "game_h": 48,
+   "game_w": 48,
+   "nine_slice": {
+    "bottom": 24,
+    "left": 24,
+    "right": 24,
+    "top": 24
+   }
+  },
+  "card_h": {
+   "atlas": {
+    "h": 96,
+    "w": 96,
+    "x": 98,
+    "y": 574
+   },
+   "desc": "karta okienka kuzni h",
+   "game_h": 48,
+   "game_w": 48,
+   "nine_slice": {
+    "bottom": 24,
+    "left": 24,
+    "right": 24,
+    "top": 24
+   }
+  },
+  "card_s": {
+   "atlas": {
+    "h": 96,
+    "w": 96,
+    "x": 196,
+    "y": 574
+   },
+   "desc": "karta okienka kuzni s",
+   "game_h": 48,
+   "game_w": 48,
+   "nine_slice": {
+    "bottom": 24,
+    "left": 24,
+    "right": 24,
+    "top": 24
+   }
+  },
+  "chk": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 490,
+    "y": 574
+   },
+   "desc": "pole wyboru B (pergamin w mosiadzu)",
+   "game_h": 40,
+   "game_w": 40
+  },
+  "chk_d": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 572,
+    "y": 574
+   },
+   "desc": "pole wyboru B - nieaktywne",
+   "game_h": 40,
+   "game_w": 40
+  },
+  "chk_h": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 654,
+    "y": 574
+   },
+   "desc": "pole wyboru B - najechane",
+   "game_h": 40,
+   "game_w": 40
+  },
+  "dot": {
+   "atlas": {
+    "h": 16,
+    "w": 16,
+    "x": 66,
+    "y": 808
+   },
+   "desc": "punktor mosiezny",
+   "game_h": 8,
+   "game_w": 8
+  },
+  "fbtn": {
+   "atlas": {
+    "h": 64,
+    "w": 240,
+    "x": 402,
+    "y": 672
+   },
+   "desc": "przycisk kuzni (mosiadz) n",
+   "game_h": 32,
+   "game_w": 120,
+   "nine_slice": {
+    "left": 36,
+    "right": 36
+   }
+  },
+  "fbtn_d": {
+   "atlas": {
+    "h": 64,
+    "w": 240,
+    "x": 644,
+    "y": 672
+   },
+   "desc": "przycisk kuzni (mosiadz) d",
+   "game_h": 32,
+   "game_w": 120,
+   "nine_slice": {
+    "left": 36,
+    "right": 36
+   }
+  },
+  "fbtn_h": {
+   "atlas": {
+    "h": 64,
+    "w": 240,
+    "x": 886,
+    "y": 672
+   },
+   "desc": "przycisk kuzni (mosiadz) h",
+   "game_h": 32,
+   "game_w": 120,
+   "nine_slice": {
+    "left": 36,
+    "right": 36
+   }
+  },
+  "fbtn_p": {
+   "atlas": {
+    "h": 64,
+    "w": 240,
+    "x": 0,
+    "y": 742
+   },
+   "desc": "przycisk kuzni (mosiadz) p",
+   "game_h": 32,
+   "game_w": 120,
+   "nine_slice": {
+    "left": 36,
+    "right": 36
+   }
+  },
+  "field": {
+   "atlas": {
+    "h": 72,
+    "w": 120,
+    "x": 818,
+    "y": 574
+   },
+   "desc": "pole listy rozwijanej B",
+   "game_h": 36,
+   "game_w": 60,
+   "nine_slice": {
+    "bottom": 20,
+    "left": 20,
+    "right": 20,
+    "top": 20
+   }
+  },
+  "field_h": {
+   "atlas": {
+    "h": 72,
+    "w": 120,
+    "x": 940,
+    "y": 574
+   },
+   "desc": "pole listy rozwijanej B - hover",
+   "game_h": 36,
+   "game_w": 60,
+   "nine_slice": {
+    "bottom": 20,
+    "left": 20,
+    "right": 20,
+    "top": 20
+   }
+  },
+  "fill": {
+   "atlas": {
+    "h": 20,
+    "w": 64,
+    "x": 0,
+    "y": 808
+   },
+   "desc": "wypelnienie paska renomy - mosiadz",
+   "game_h": 10,
+   "game_w": 32
+  },
+  "groove": {
+   "atlas": {
+    "h": 28,
+    "w": 480,
+    "x": 638,
+    "y": 742
+   },
+   "desc": "loze paska renomy (zelazo, wglebienie)",
+   "game_h": 14,
+   "game_w": 240,
+   "nine_slice": {
+    "left": 16,
+    "right": 16
+   }
+  },
+  "hl": {
+   "atlas": {
+    "h": 64,
+    "w": 96,
+    "x": 242,
+    "y": 742
+   },
+   "desc": "wyrozniony wiersz Finance (Daily Change)",
+   "game_h": 32,
+   "game_w": 48,
+   "nine_slice": {
+    "bottom": 8,
+    "left": 16,
+    "right": 8,
+    "top": 8
+   }
+  },
+  "inset": {
+   "atlas": {
+    "h": 96,
+    "w": 96,
+    "x": 294,
+    "y": 574
+   },
+   "desc": "karta na pergaminie (Village works)",
+   "game_h": 48,
+   "game_w": 48,
+   "nine_slice": {
+    "bottom": 24,
+    "left": 24,
+    "right": 24,
+    "top": 24
+   }
+  },
+  "medal": {
+   "atlas": {
+    "h": 64,
+    "w": 64,
+    "x": 340,
+    "y": 742
+   },
+   "desc": "medalion poziomu rodu (mosiadz + czerwony lak)",
+   "game_h": 32,
+   "game_w": 32
+  },
+  "medal_herb": {
+   "atlas": {
+    "h": 112,
+    "w": 112,
+    "x": 566,
+    "y": 0
+   },
+   "desc": "medalion herbu przy nazwie rodu - pusta ciemna emalia, herb rodu klonem z gry (kod)",
+   "game_h": 56,
+   "game_w": 56
+  },
+  "medal_s": {
+   "atlas": {
+    "h": 48,
+    "w": 48,
+    "x": 588,
+    "y": 742
+   },
+   "desc": "maly medalion pod korone (Assignees, lider partii)",
+   "game_h": 24,
+   "game_w": 24
+  },
+  "niche": {
+   "desc": "nisza lukowa za postacia (gradient + rama zelaza z mosiezna listwa)",
+   "file": "niche.png",
+   "game_h": 500,
+   "game_w": 300,
+   "nine_slice": {
+    "bottom": 40,
+    "left": 40,
+    "right": 40,
+    "top": 320
+   }
+  },
+  "orn": {
+   "atlas": {
+    "h": 24,
+    "w": 56,
+    "x": 1120,
+    "y": 742
+   },
+   "desc": "ornament naglowka: mosiezny romb z kreska (lewy; prawy = odbicie w kodzie przez orn_r)",
+   "game_h": 12,
+   "game_w": 28
+  },
+  "orn_r": {
+   "atlas": {
+    "h": 24,
+    "w": 56,
+    "x": 1178,
+    "y": 742
+   },
+   "desc": "ornament naglowka prawy",
+   "game_h": 12,
+   "game_w": 28
+  },
+  "plate": {
+   "atlas": {
+    "h": 68,
+    "w": 400,
+    "x": 0,
+    "y": 672
+   },
+   "desc": "mosiezna tabliczka (CLAN TIER, LEADER, tytuly paneli)",
+   "game_h": 34,
+   "game_w": 200,
+   "nine_slice": {
+    "left": 40,
+    "right": 40
+   }
+  },
+  "slot": {
+   "atlas": {
+    "h": 64,
+    "w": 64,
+    "x": 406,
+    "y": 742
+   },
+   "desc": "slot Assignees - pergamin wglebiony",
+   "game_h": 32,
+   "game_w": 32,
+   "nine_slice": {
+    "bottom": 12,
+    "left": 12,
+    "right": 12,
+    "top": 12
+   }
+  },
+  "slot_rim": {
+   "atlas": {
+    "h": 64,
+    "w": 64,
+    "x": 472,
+    "y": 742
+   },
+   "desc": "slot Assignees - rama mosiezna 2 j.",
+   "game_h": 32,
+   "game_w": 32,
+   "nine_slice": {
+    "bottom": 12,
+    "left": 12,
+    "right": 12,
+    "top": 12
+   }
+  },
+  "tick": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 736,
+    "y": 574
+   },
+   "desc": "znacznik pola wyboru (atrament)",
+   "game_h": 40,
+   "game_w": 40
+  },
+  "title": {
+   "atlas": {
+    "h": 104,
+    "w": 612,
+    "x": 582,
+    "y": 468
+   },
+   "desc": "mosiezna tabliczka nazwy rodu",
+   "game_h": 52,
+   "game_w": 306,
+   "nine_slice": {
+    "left": 62,
+    "right": 62
+   }
+  },
+  "view": {
+   "atlas": {
+    "h": 256,
+    "w": 256,
+    "x": 242,
+    "y": 0
+   },
+   "desc": "okno podgladu broni: tlo z winieta w ramie",
+   "game_h": 128,
+   "game_w": 128,
+   "nine_slice": {
+    "bottom": 64,
+    "left": 64,
+    "right": 64,
+    "top": 64
+   }
+  },
+  "well": {
+   "atlas": {
+    "h": 96,
+    "w": 96,
+    "x": 392,
+    "y": 574
+   },
+   "desc": "studnia listy okienka kuzni",
+   "game_h": 48,
+   "game_w": 48,
+   "nine_slice": {
+    "bottom": 24,
+    "left": 24,
+    "right": 24,
+    "top": 24
+   }
+  }
+ },
+ "version": "299r3-rod"
+}

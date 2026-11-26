@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.GauntletUI.Layout;
@@ -96,6 +97,7 @@ namespace Armoury
             _fgWell = null;
             _fgSeals.Clear();
             _fgSig = -1; _fgBurst = 0; _fgFrames = 0;
+            FgBForget();
         }
 
         // ------------------------------------------------------------ wyglad (przeglad co 0,5 s, nowe drzewo, zmiana okienka)
@@ -104,6 +106,7 @@ namespace Armoury
         {
             var m = c.Mark;
             if (m == null || c.A == null) return;
+            _fgB = RodB(c);   // 299r3 (R2-44..R2-46): grafika B "rod/" kuzni
 
             // 1. pas arrasu u gory (pod zakladkami; scena 3D nizej odkryta)
             var top = c.InsertBg(m, "fg_top", "top_arras", 0f, 0f, 0f, 0f, 1f, 0);
@@ -136,6 +139,7 @@ namespace Armoury
                     FgTabLayout(c, b);
                     FgTabSeal(c, b, i);
                 }
+                if (_fgB) FgBTabs(c, cat);   // 299r3: zakladki 10 j. od gory ekranu, wybrana zakladka pilnowana co klatke
                 _fgTabs.Clear();
                 FgDecor(c, cat);
                 FgInk(c, cat);
@@ -146,7 +150,8 @@ namespace Armoury
             var rp = c.FindById(m, "RightPanel");
             if (rp != null)
             {
-                c.InsertBg(rp, "fg_right", "sheet_plain", 40f, 0f, 0f, 0f, 1f, 0);
+                c.InsertBg(rp, "fg_right", "sheet_plain", 40f, _fgB ? 16f : 0f, 0f, _fgB ? 16f : 0f, 1f, 0);
+                if (_fgB) FgBRight(c, rp);   // 299r3 (R2-46): tresc pod gorna krawedzia arkusza, glowny przycisk caly nad dolna
                 FgHideDarkDecor(c, rp);
                 var rh = FgFindSprite(c, rp, "Crafting\\refine_panel_header");   // ciemny naglowek listy oczyszczania: w grze bez kolumn
                 if (rh != null && !(rh is BrushWidget)) c.Put(rh, F624.Alpha, 0f);         // i napisow - na pergaminie pusty pas: schowany (624z; bylo sort_bar)
@@ -159,7 +164,13 @@ namespace Armoury
             else c.Miss("RightPanel (prawy panel kuzni)");
 
             var main = c.FindById(m, "MainActionButtonWidget") as BrushWidget;
-            if (main != null) { FgBtn(c, main, "btn_wax_green", "btn_wax_green", "btn_wax_green", "btn_wax_green", "btn_parch_disabled"); FgInkWax(c, main); }
+            if (main != null)
+            {
+                if (_fgB) FgBtn(c, main, "rod/act", "rod/act_h", "rod/act_p", "rod/act_p", "rod/act_d");   // 299r3: wyrazny nieaktywny (ciemne zelazo)
+                else FgBtn(c, main, "btn_wax_green", "btn_wax_green", "btn_wax_green", "btn_wax_green", "btn_parch_disabled");
+                FgInkWax(c, main);
+                if (_fgB) FgBMainLabel(c, main);
+            }
 
             // 4. panel rodzajow czesci (glownia/jelec/rekojesc/glowica) - pergamin pod ciemnymi kaflami
             var lp = FgFindSprite(c, m, "Crafting\\left_panel_crafting");
@@ -172,8 +183,9 @@ namespace Armoury
             if (diff != null && !ReferenceEquals(diff, m))
             {
                 _fgTmp.Clear(); _fgTmp.Add(diff);
-                FgPlateSet(c, "fg_diff", "sheet_plain", _fgTmp, 112f, 14f, 140f, 14f);
+                FgPlateSet(c, "fg_diff", "sheet_plain", _fgTmp, _fgB ? 84f : 112f, 14f, 140f, 14f);   // 299r3: 16 j. od lewej krawedzi ekranu
                 FgInk(c, diff);
+                if (_fgB) FgBDifficulty(c, diff);
             }
 
             // 6. pas surowcow u dolu: wszystkie wiersze Center/Bottom w CraftingScreenWidget (gra, BK CurrentExtraMaterials, ForgeView rachunek i wiersz)
@@ -186,6 +198,7 @@ namespace Armoury
             }
             if (_fgTmp.Count > 0)
             {
+                if (_fgB) for (int i = 0; i < _fgTmp.Count; i++) c.Put(_fgTmp[i], F624.MB, c.Orig(_fgTmp[i], F624.MB) + 22f);   // 299r3: tabliczka 16 j. nad dolem ekranu
                 FgPlateSet(c, "fg_bottom", "sheet_plain", _fgTmp, 6f, 34f, 16f, 6f);   // 624z: lewy brzeg 6 j. (16 zachodzil na podpis portretu kowala)
                 for (int i = 0; i < _fgTmp.Count; i++) FgInk(c, _fgTmp[i]);   // FgInk uzywa _fgTmp2, nie _fgTmp
             }
@@ -199,6 +212,7 @@ namespace Armoury
                 if (i == 0) FgResult(c, pw);
                 else FgPopup(c, "fg_pop" + i, pw);
             }
+            if (_fgB) { FgBStamina(c, m); FgBGreen(c, m); FgBArmor(c, m); }   // 299r3: matowa zielen, statusy ochra, mniej pustki nad lista BK
         }
 
         /// <summary>624z: kafle czesci (siatka prawego panelu - CraftingPieceItemButtonWidget, pionowy pasek rodzajow - CraftingPieceTypeSelectorButtonWidget)
@@ -249,6 +263,7 @@ namespace Armoury
                 }
                 if (p.W.IsVisible != ok) p.W.IsVisible = ok;
             }
+            if (_fgB) FgBTick(c);
             int sig = 0;
             for (int i = 0; i < _fgPops.Length; i++) { var w = _fgPops[i]; if (w != null && w.IsVisible) sig |= 1 << i; }
             if (sig != _fgSig)
@@ -358,7 +373,7 @@ namespace Armoury
                     if (!ReferenceEquals(sl.Sprite, pick)) sl.Sprite = pick;
                     sl.Color = Color.White;
                     sl.ColorFactor = cf; sl.SaturationFactor = 0f; sl.ValueFactor = 0f; sl.HueFactor = 0f;
-                    if (sn2 == "Disabled") { if (sl.AlphaFactor < 0.55f) sl.AlphaFactor = 0.55f; }
+                    if (sn2 == "Disabled") { float mina = n.StartsWith("rod/", StringComparison.Ordinal) ? 1f : 0.55f; if (sl.AlphaFactor < mina) sl.AlphaFactor = mina; }   // 299r3: B - nieaktywny pelny (wlasny obrazek)
                     else if (sl.AlphaFactor < 1f && !sl.IsHidden) sl.AlphaFactor = 1f;
                 }
             }
@@ -473,7 +488,16 @@ namespace Armoury
                     case "Crafting.Order.CraftingModeButton":
                     case "Crafting.Weapon.Type.Selection.Button":
                     case "Crafting.Tooltip.WeaponAlternativeUsageButton":
-                        FgBtn(c, bw, "btn_parch_normal", "btn_parch_hover", "btn_parch_pressed", "btn_parch_pressed", "btn_parch_disabled");
+                        if (_fgB) FgBtn(c, bw, "rod/fbtn", "rod/fbtn_h", "rod/fbtn_p", "rod/fbtn_p", "rod/fbtn_d");   // 299r3: mosiadz z nitami (bez czarnych kropek)
+                        else FgBtn(c, bw, "btn_parch_normal", "btn_parch_hover", "btn_parch_pressed", "btn_parch_pressed", "btn_parch_disabled");
+                        break;
+                    case "Crafting.Checkbox.Empty.Button":
+                    case "SPOptions.Checkbox.Empty.Button":
+                        if (_fgB) FgBtn(c, bw, "rod/chk", "rod/chk_h", "rod/chk_h", "rod/chk", "rod/chk_d");   // 299r3: filtry poziomow - pole B zamiast czarnego
+                        break;
+                    case "Crafting.Checkbox.Full.Button":
+                    case "SPOptions.Checkbox.Full.Button":
+                        if (_fgB) FgBtn(c, bw, "rod/tick", "rod/tick", "rod/tick", "rod/tick", "rod/tick");
                         break;
                     case "Smelting.Sort.Type.Button":
                     case "Smelting.Sort.Name.Button":
@@ -626,7 +650,7 @@ namespace Armoury
                     case 3: col = sn == "Bonus" ? Ink624.Green : sn == "Penalty" ? Ink624.Rubric : Ink624.Text; break;
                     case 4: col = sn == "Selected" ? Ink624.Rubric : sn == "Disabled" ? Ink624.Faded : Ink624.Text; break;
                     case 5: col = sn == "Selected" ? Ink624.Rubric : Ink624.Text; break;
-                    case 6: col = sn == "Disabled" ? Ink624.Faded : (sn == "Hovered" || sn == "Selected") ? FgOnWaxHi : FgOnWax; break;
+                    case 6: col = sn == "Disabled" ? (_fgB ? FgOffB : Ink624.Faded) : _fgB ? RodOnBrass : (sn == "Hovered" || sn == "Selected") ? FgOnWaxHi : FgOnWax; break;   // 299r3: B - grawer na mosiadzu, nieaktywny jasny wyblakly na zelazie
                     default: col = Ink624.Text; break;
                 }
                 if (st.FontColor != col) st.FontColor = col;
@@ -641,6 +665,7 @@ namespace Armoury
         {
             if (w == null) return false;
             if (ReferenceEquals(w, _fgWell)) return true;
+            if (_fgDarkW.Contains(w)) return true;   // 299r3: studnie i karty B (sprite gry zdjety) oraz Done okienek
             string id = w.Id;
             if (id == "MainActionButtonWidget" || id == "FinalActionButtonWidget") return true;
             var t = w.GetType();
@@ -733,8 +758,10 @@ namespace Armoury
                 c.Miss("kamien okienka " + (pop.Id ?? "-") + " (StdAssets\\standart_popup) - okienko jak w grze");
                 return;
             }
+            if (_fgB) FgPopB(c, key, pop);   // 299r3 (R2-44): karty skory z mosiezna ramka, studnie, przyciski B, napisy w 1 linii
             FgDecor(c, pop);
             FgInk(c, pop);
+            if (_fgB) FgPopBAfter(c, pop);
         }
 
         /// <summary>Nazwa obrazka gry widzetu: zwykly widzet - Widget.Sprite (z zapisu), BrushWidget/ImageWidget - warstwa Default pedzla gry
@@ -790,7 +817,8 @@ namespace Armoury
             {
                 var f1 = FgChildByBrush(c, well, "Frame1Brush");
                 if (f1 != null) c.Put(f1, F624.Alpha, 0f);
-                c.InsertBg(well, "fg_res_cord", "frame_cord", -12f, 6f, 6f, 6f, 1f, well.ChildCount);
+                if (_fgB) FgBResultWell(c, pop, well);   // 299r3 (R2-45): gladkie tlo z winieta w ramie, pas akcji z Done
+                else c.InsertBg(well, "fg_res_cord", "frame_cord", -12f, 6f, 6f, 6f, 1f, well.ChildCount);
                 c.PutMember(tab, "InitialPanRotation", FgPan);   // nastepny przedmiot w oknie - szeroka strona glowni (ItemTableau.RefreshItemTableau)
             }
             var fr = FgChildByBrush(c, pp, "Crafting.Frame.ROT");
@@ -798,7 +826,12 @@ namespace Armoury
             if (!(pp is ListPanel)) c.InsertBg(pp, "fg_res_frame", "frame_cord", -10f, -10f, -10f, -10f, 1f, pp.ChildCount);
 
             var done = c.FindById(pop, "FinalActionButtonWidget") as BrushWidget;
-            if (done != null) { FgBtn(c, done, "btn_wax_green", "btn_wax_green", "btn_wax_green", "btn_wax_green", "btn_parch_disabled"); FgInkWax(c, done); }
+            if (done != null)
+            {
+                if (_fgB) FgBtn(c, done, "rod/act", "rod/act_h", "rod/act_p", "rod/act_p", "rod/act_d");
+                else FgBtn(c, done, "btn_wax_green", "btn_wax_green", "btn_wax_green", "btn_wax_green", "btn_parch_disabled");
+                FgInkWax(c, done);
+            }
 
             var list = c.FindById(pop, "PropertyList");
             if (list != null) c.Rows("fg_res_rows", list, FgResRowStyle);
@@ -809,6 +842,368 @@ namespace Armoury
         private static void FgStyleResultRow(Scr624Ctx c, Widget row, int i)
         {
             FgInk(c, row);
+            if (_fgB) FgBResultRow(c, row);   // 299r3 (R2-45): 24 j. od ramy, wszystkie 7 wartosci widoczne
+        }
+    }
+    /// <summary>
+    /// 299r3 - KUZNIA W STYLU B (usterki R2-44..R2-46; grafika "rod/" z tools/stylB/ekrany_rod.py, wspolna z ekranem rodu):
+    ///  - okienka zlecen/kowala/szablonu/historii: karty ciemnej skory z mosiezna ramka (stan wybrany/najechany - jasniejsza nakladka), studnie list
+    ///    ciemnej skory zamiast czarnego scrollable_field_9, Cancel mosiezny, Done mosiadz w zelazie (nieaktywny - ciemne zelazo), nazwy historii
+    ///    w 1 linii z wielokropkiem, opisy zlecen 15 j. (etykieta i wartosc w 1 linii), tresc kart 8 j. dalej od brzegu, pomaranczowe kreski - mosiadz;
+    ///  - okno wyniku: wiersze 24 j. od ramy, wartosci wszystkich 7 statystyk (gra gasi wartosc, gdy klatka przeskoczy okno zanikania - wymuszone 1),
+    ///    kaskada szybciej (0,15 s na wiersz), podglad na gladkim tle z winieta w ramie, Done w pasie akcji wewnatrz okna nad podgladem;
+    ///  - ekran: zakladki 10 j. od gory, arkusz prawego panelu 16 j. od gory i dolu, glowny przycisk caly nad krawedzia z napisem wybranej
+    ///    zakladki (BK CRAFT: gra pisze REFINE), tabliczka surowcow i trudnosci 16 j. od krawedzi, pasek trudnosci i wytrzymalosci kowala matowa
+    ///    zielen #3f6b2a, filtry poziomow - pola B, jasna zielen statusow na scenie (BK "PATTERN KNOWN") - ochra, lista zbroi BK 55 j. wyzej.
+    /// Tylko styl B z grafika "rod/" (_fgB); zmiany z zapisem - wylaczenie wygladu przywraca gre.
+    /// </summary>
+    internal static partial class ScreenSkin624
+    {
+        private static bool _fgB;
+        private static readonly Color FgOffB = Color.ConvertStringToColor("#A8987AFF");
+        private static readonly Color FgDiffB = Color.ConvertStringToColor("#3F6B2AFF");
+        private static readonly Color FgBrassLine = Color.ConvertStringToColor("#8A6A30FF");
+        private static readonly HashSet<Widget> _fgDarkW = new HashSet<Widget>();
+        private static readonly List<KeyValuePair<Widget, Widget>> _fgCards = new List<KeyValuePair<Widget, Widget>>();
+        private static readonly List<Widget> _fgResRows = new List<Widget>();
+        private static readonly List<ButtonWidget> _fgTabsB = new List<ButtonWidget>();
+        private static readonly List<Widget> _fgPopTmp = new List<Widget>();
+        private static int _fgSelB = -1;
+
+        private static void FgBForget()
+        {
+            _fgDarkW.Clear(); _fgCards.Clear(); _fgResRows.Clear(); _fgTabsB.Clear(); _fgPopTmp.Clear();
+            _fgSelB = -1;
+            _rodTxt.Clear();   // recenzja 6: zapisy napisow kuzni (glowny przycisk, nazwy 1 linii) - nie trzymac widzetow zamknietego ekranu
+        }
+
+        /// <summary>Zakladki 10 j. od gory ekranu; lista zakladek do pilnowania zmiany (napis glownego przycisku).</summary>
+        private static void FgBTabs(Scr624Ctx c, Widget cat)
+        {
+            c.Put(cat, F624.MT, c.Orig(cat, F624.MT) + 10f);
+            _fgTabsB.Clear();
+            _fgSelB = -1;
+            for (int i = 0; i < _fgTabs.Count; i++) { _fgTabsB.Add(_fgTabs[i]); if (_fgTabs[i].IsSelected) _fgSelB = i; }
+        }
+
+        private static TextWidget FgFirstText(Widget w, int depth)
+        {
+            if (w == null || depth > 4) return null;
+            for (int i = 0; i < w.ChildCount; i++)
+            {
+                var ch = w.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                var t = ch as TextWidget;
+                if (t != null) return t;
+                t = FgFirstText(ch, depth + 1);
+                if (t != null) return t;
+            }
+            return null;
+        }
+
+        /// <summary>Napis glownego przycisku = napis wybranej zakladki (BK: zakladka CRAFT zostawiala "REFINE" z trybu gry); pelny napis gry w zapisie.</summary>
+        private static void FgBMainLabel(Scr624Ctx c, Widget main)
+        {
+            if (_fgSelB < 0 || _fgSelB >= _fgTabsB.Count) return;
+            var tt = FgFirstText(_fgTabsB[_fgSelB], 0);
+            var mt = FgFirstText(main, 0);
+            if (tt == null || mt == null) return;
+            string tab = RodFull(tt);
+            if (string.IsNullOrEmpty(tab)) return;
+            string full = RodFull(mt);
+            // recenzja 2: podmiana TYLKO gdy napis gry to napis INNEJ (niewybranej) zakladki - BK: CRAFT z "REFINE" z trybu gry; inne napisy gry
+            // (tryb zlecen, "Smelt" przy "Smelting" itd.) zostaja bez zmian
+            bool stale = false;
+            if (!string.Equals(full, tab, StringComparison.OrdinalIgnoreCase) && !FgSameWord(full, tab))
+                for (int i = 0; i < _fgTabsB.Count && !stale; i++)
+                {
+                    if (i == _fgSelB) continue;
+                    var ot = FgFirstText(_fgTabsB[i], 0);
+                    if (ot != null && FgSameWord(full, RodFull(ot))) stale = true;
+                }
+            string ours = stale ? tab : full;
+            if (ours != full || _rodTxt.ContainsKey(mt)) RodPut(c, mt, full, ours);
+        }
+
+        /// <summary>Ten sam rdzen slowa (pierwsze 5 liter bez wielkosci): "REFINE" ~ "Refining", "Smelt" ~ "Smelting".</summary>
+        private static bool FgSameWord(string a, string b)
+        {
+            if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b)) return false;
+            a = a.Trim(); b = b.Trim();
+            int n = Math.Min(5, Math.Min(a.Length, b.Length));
+            if (n < 3) return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+            return string.Compare(a, 0, b, 0, n, StringComparison.OrdinalIgnoreCase) == 0;
+        }
+
+        /// <summary>Prawy panel: tresc 14 j. nizej (pod gorna krawedzia arkusza 16 j.), rzad glownego przycisku 24 j. nad dolem ekranu.</summary>
+        private static void FgBRight(Scr624Ctx c, Widget rp)
+        {
+            for (int i = 0; i < rp.ChildCount; i++)
+            {
+                var ch = rp.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch) || ch.Id == "RightPanelBackground") continue;
+                if (ch.Id == "MainActionListPanel") { c.Put(ch, F624.MB, c.Orig(ch, F624.MB) + 24f); continue; }
+                if (ch.HeightSizePolicy == SizePolicy.StretchToParent && ch.VerticalAlignment != VerticalAlignment.Bottom) c.Put(ch, F624.MT, c.Orig(ch, F624.MT) + 14f);
+            }
+        }
+
+        private static bool FgGreenish(Color k) { return k.Green > k.Red + 0.25f && k.Green > k.Blue + 0.25f; }
+
+        /// <summary>Pasek trudnosci: jaskrawa zielen (#00B900) -> matowa #3f6b2a, pomaranczowy blask szczytu przygaszony.</summary>
+        private static void FgBDifficulty(Scr624Ctx c, Widget diff)
+        {
+            var all = c.All(diff);
+            _fgPopTmp.Clear();
+            for (int i = 0; i < all.Count; i++) _fgPopTmp.Add(all[i]);
+            for (int i = 0; i < _fgPopTmp.Count; i++)
+            {
+                var w = _fgPopTmp[i];
+                if (w is BrushWidget || Scr624Ctx.IsOurs(w)) continue;
+                var sp = c.OrigSprite(w);
+                if (sp == null) continue;
+                if (sp.Name == "BlankWhiteSquare_9" && FgGreenish(w.Color)) c.PutCol(w, FgDiffB);
+                else if (sp.Name == "crafting_difficulty_top_9") c.Put(w, F624.Alpha, 0.5f);
+                // recenzja 5 (R2-46): pasek w ramce kutego zelaza - loze rod/bar_well (otwor 6 j. od krawedzi = pole paska gry 40 j. od krawedzi
+                // widzetu 108x507), zlota rama gry nad paskiem schowana
+                else if (sp.Name == "Crafting\\progress_bar_bed") { c.PutSpr(w, null); c.InsertBg(w, "fg_diffbed", "rod/bar_well", 34f, 34f, 34f, 34f, 1f, 0); }
+                else if (sp.Name == "Crafting\\progress_bar_frame") c.PutSpr(w, null);
+            }
+            _fgPopTmp.Clear();
+        }
+
+        /// <summary>Pasek wytrzymalosci kowala (FillBarVerticalClipTierColorsWidget) w kolorach matowych zamiast neonowej zieleni gry.</summary>
+        private static void FgBStamina(Scr624Ctx c, Widget m)
+        {
+            var all = c.All(m);
+            _fgPopTmp.Clear();
+            for (int i = 0; i < all.Count; i++) if (Scr624Ctx.IsType(all[i].GetType(), "FillBarVerticalClipTierColorsWidget")) _fgPopTmp.Add(all[i]);
+            for (int i = 0; i < _fgPopTmp.Count; i++)
+            {
+                var w = _fgPopTmp[i];
+                // kolory progow to napisy (string) we wlasnosciach widzetu gry
+                c.PutMember(w, "MaxedColor", "#3F6B2AFF");
+                c.PutMember(w, "HighColor", "#5D6E2AFF");
+                c.PutMember(w, "MediumColor", "#8A5A1EFF");
+                c.PutMember(w, "LowColor", "#7A1F17FF");
+                var f = c.FindById(w, "FillWidget");
+                if (f != null && FgGreenish(f.Color)) c.PutCol(f, FgDiffB);
+            }
+            _fgPopTmp.Clear();
+        }
+
+        /// <summary>Jasna zielen statusow na ciemnej scenie (BK "PATTERN KNOWN") -> ochra; napisy na pergaminie i w ciemnych kartach bez zmian.</summary>
+        private static void FgBGreen(Scr624Ctx c, Widget m)
+        {
+            var all = c.All(m);
+            _fgPopTmp.Clear();
+            for (int i = 0; i < all.Count; i++) { var w = all[i]; if (w is TextWidget || w is RichTextWidget) _fgPopTmp.Add(w); }
+            for (int i = 0; i < _fgPopTmp.Count; i++)
+            {
+                var w = (BrushWidget)_fgPopTmp[i];
+                if (Scr624Ctx.IsOurs(w) || FgUnderDark(w, m)) continue;
+                var rb = w.ReadOnlyBrush;
+                if (rb == null || c.Ours(rb)) continue;
+                bool green = false;
+                foreach (var st in rb.Styles) if (st != null && Ink624.Lum(st.FontColor) > 0.35f && FgGreenish(st.FontColor)) { green = true; break; }
+                if (!green) continue;
+                var b = c.Own(w);
+                if (b == null) continue;
+                foreach (var st in b.Styles) if (st != null && FgGreenish(st.FontColor)) st.FontColor = Ink624.Ochre;
+            }
+            _fgPopTmp.Clear();
+        }
+
+        /// <summary>BK zbroje: lista 55 j. wyzej (bez 150 j. pustki pod lista rozwijana "All Armour").</summary>
+        private static void FgBArmor(Scr624Ctx c, Widget m)
+        {
+            var ar = c.FindById(m, "ArmorCraftingCategoryParent");
+            var ip = ar != null ? c.FindById(ar, "InnerPanel") : null;
+            if (ip != null && c.Orig(ip, F624.PY) > 120f) c.Put(ip, F624.PY, c.Orig(ip, F624.PY) - 55f);
+        }
+
+        // ------------------------------------------------------------ okienka B
+
+        private static void FgPopB(Scr624Ctx c, string key, Widget pop)
+        {
+            var all = c.All(pop);
+            _fgPopTmp.Clear();
+            for (int i = 0; i < all.Count; i++) _fgPopTmp.Add(all[i]);
+            int nWell = 0, nCard = 0;   // recenzja 6: klucze wedlug kolejnosci (stala liczba wpisow tla), nie wedlug skrotu widzetu
+            for (int i = 0; i < _fgPopTmp.Count; i++)
+            {
+                var w = _fgPopTmp[i];
+                if (Scr624Ctx.IsOurs(w)) continue;
+                var bw = w as BrushWidget;
+                if (bw == null)
+                {
+                    if (w is ListPanel)
+                    {
+                        if (w.Id == "Content") { c.Put(w, F624.ML, c.Orig(w, F624.ML) + 8f); c.Put(w, F624.MR, c.Orig(w, F624.MR) + 8f); }
+                        continue;
+                    }
+                    var sp = c.OrigSprite(w);
+                    string sn = sp != null ? sp.Name : null;
+                    if (sn == "scrollable_field_9" || sn == "SPGeneral\\SPRecruitment\\portrait_cart")
+                    {
+                        _fgDarkW.Add(w);   // przed PutSpr: FgIsDark rozpoznawal studnie po sprite'cie
+                        c.InsertBg(w, key + "_well" + (nWell++), "rod/well", 0f, 0f, 0f, 0f, 1f, 0);
+                        c.PutSpr(w, null);
+                    }
+                    else if (sn == "scrollable_field_gradient_9") c.Put(w, F624.Alpha, 0f);
+                    else if (sn == "BlankWhiteSquare_9" && w.Color.Red > 0.8f && w.Color.Green > 0.45f && w.Color.Green < 0.75f && w.Color.Blue < 0.3f) c.PutCol(w, FgBrassLine);
+                    continue;
+                }
+                string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+                switch (bn)
+                {
+                    case "Crafting.Order.Card":
+                    case "Crafting.History.Tuple":
+                        {
+                            var b = c.Own(bw);
+                            if (b != null) Scr624Ctx.HideLayers(b);
+                            string k = key + "_card" + (nCard++);
+                            c.InsertBg(w, k, "rod/card", 0f, 0f, 0f, 0f, 1f, 0);
+                            var ov = c.InsertBg(w, k + "s", "rod/card_s", 0f, 0f, 0f, 0f, 1f, 1);
+                            if (ov != null)
+                            {
+                                bool found = false;
+                                for (int q = 0; q < _fgCards.Count; q++) if (ReferenceEquals(_fgCards[q].Key, w)) { found = true; if (!ReferenceEquals(_fgCards[q].Value, ov)) _fgCards[q] = new KeyValuePair<Widget, Widget>(w, ov); break; }
+                                if (!found) _fgCards.Add(new KeyValuePair<Widget, Widget>(w, ov));
+                                FgCardState(w, ov);
+                            }
+                            _fgDarkW.Add(w);
+                        }
+                        break;
+                    case "ButtonBrush3":   // Cancel - mosiezna tabliczka (napis atramentem)
+                        FgBtn(c, bw, "rod/fbtn", "rod/fbtn_h", "rod/fbtn_p", "rod/fbtn_p", "rod/fbtn_d");
+                        break;
+                    case "ButtonBrush1":   // Done - mosiadz w zelazie, napis jak na glownym przycisku
+                        FgBtn(c, bw, "rod/act", "rod/act_h", "rod/act_p", "rod/act_p", "rod/act_d");
+                        _fgDarkW.Add(w);
+                        break;
+                    case "Crafting.Order.Card.Property.Label":
+                        RodFont(c, bw, 15, null);
+                        break;
+                    case "Crafting.Order.Card.Header":
+                    case "Crafting.Order.Card.Header.ROT":
+                        RodFont(c, bw, 20, null);
+                        break;
+                    case "Crafting.History.Tuple.Name.ROT":
+                        RodFont(c, bw, 18, null);
+                        if (w is TextWidget && Geom624.Ok && w.IsVisible)
+                        {
+                            float wu = Geom624.SizeX(w) * c.K;
+                            if (wu > 60f) RodFit(c, (TextWidget)w, wu - 8f);
+                        }
+                        break;
+                }
+            }
+            _fgPopTmp.Clear();
+        }
+
+        /// <summary>Po atramencie okienka: napisy Done (ButtonBrush1) jak na glownym przycisku.</summary>
+        private static void FgPopBAfter(Scr624Ctx c, Widget pop)
+        {
+            var all = c.All(pop);
+            _fgPopTmp.Clear();
+            for (int i = 0; i < all.Count; i++) { var bw = all[i] as BrushWidget; if (bw != null && Scr624Ctx.BaseName(c.GameBrush(bw)) == "ButtonBrush1") _fgPopTmp.Add(bw); }
+            for (int i = 0; i < _fgPopTmp.Count; i++) FgInkWax(c, _fgPopTmp[i]);
+            _fgPopTmp.Clear();
+        }
+
+        private static void FgCardState(Widget card, Widget ov)
+        {
+            var b = card as ButtonWidget;
+            bool on = (b != null && b.IsSelected) || card.IsHovered || card.CurrentState == "Pressed";
+            if (ov.IsVisible != on) ov.IsVisible = on;
+        }
+
+        /// <summary>Okno wyniku: tlo podgladu (gladki gradient z winieta w ramie) pod modelem, pas akcji u dolu okna podgladu, Done na srodku pasa.</summary>
+        private static void FgBResultWell(Scr624Ctx c, Widget pop, Widget well)
+        {
+            c.InsertBg(well, "fg_res_view", "rod/view", -12f, 6f, 6f, 6f, 1f, 0);
+            var band = c.InsertBg(well, "fg_res_band", "rod/well", 6f, 0f, 6f, 6f, 1f, 1);
+            if (band != null)
+            {
+                if (band.HeightSizePolicy != SizePolicy.Fixed) band.HeightSizePolicy = SizePolicy.Fixed;
+                if (band.SuggestedHeight != 96f) band.SuggestedHeight = 96f;
+                if (band.VerticalAlignment != VerticalAlignment.Bottom) band.VerticalAlignment = VerticalAlignment.Bottom;
+            }
+            var done = c.FindById(pop, "FinalActionButtonWidget");
+            var holder = done != null ? done.ParentWidget : null;
+            if (holder == null || holder is ListPanel) return;
+            float h = holder.SuggestedHeight > 1f ? holder.SuggestedHeight : 82f;
+            // w pasie akcji: dol przycisku 13 j. nad dolem okna (gra: 19 j. pod oknem)
+            c.Put(holder, F624.PY, c.Orig(holder, F624.PY) - h - 13f);
+            if (Geom624.Ok && c.IntroDone && Geom624.SizeX(well) > 1f && Geom624.SizeX(holder) > 1f)
+            {
+                float k = c.K;
+                float wc = Geom624.PosX(well) + Geom624.SizeX(well) * 0.5f, hc = Geom624.PosX(holder) + Geom624.SizeX(holder) * 0.5f;
+                float px = (float)Math.Round(holder.PositionXOffset + (wc - hc) * k);
+                if (Math.Abs(px - holder.PositionXOffset) > 1f) c.Put(holder, F624.PX, px);
+            }
+        }
+
+        private static FieldInfo _fgFTotal;
+        private static PropertyInfo _fgPVal, _fgPChg, _fgPFade, _fgPOff, _fgPCnt;
+        private static bool _fgRefl;
+
+        /// <summary>Wiersz wyniku: 24 j. od ramy pergaminu (ML 54, MR 40), kaskada wartosci 0,15 s na wiersz; wiersz pilnowany w FgBTick.</summary>
+        private static void FgBResultRow(Scr624Ctx c, Widget row)
+        {
+            if (!Scr624Ctx.IsType(row.GetType(), "CraftedWeaponDesignResultListPanel")) return;
+            c.Put(row, F624.ML, 54f);
+            c.Put(row, F624.MR, 40f);
+            c.PutMember(row, "FadeInTimeIndexOffset", 0.15f);
+            if (!_fgResRows.Contains(row)) _fgResRows.Add(row);
+        }
+
+        /// <summary>Gra (CraftedWeaponDesignResultListPanel.OnLateUpdate) ustawia alfe wartosci tylko w oknie zanikania [start, start+FadeInTime] i nigdy
+        /// na 1 - klatka dluzsza niz okno (przeglad, wczytanie modelu) zostawiala wartosc niewidoczna (zdjecie -wynik-uklad: brak od Swing Speed).
+        /// Po czasie zanikania alfa wymuszona na 1.</summary>
+        private static void FgBFade(Widget r)
+        {
+            if (!_fgRefl)
+            {
+                _fgRefl = true;
+                var t = r.GetType();
+                const BindingFlags F = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+                _fgFTotal = t.GetField("_totalTime", F);
+                _fgPVal = t.GetProperty("ValueTextWidget", F); _fgPChg = t.GetProperty("ChangeValueTextWidget", F);
+                _fgPFade = t.GetProperty("FadeInTime", F); _fgPOff = t.GetProperty("FadeInTimeIndexOffset", F); _fgPCnt = t.GetProperty("CounterStartTime", F);
+            }
+            if (_fgFTotal == null || _fgPVal == null || _fgPFade == null || _fgPOff == null) return;
+            try
+            {
+                float tt = (float)_fgFTotal.GetValue(r), fade = (float)_fgPFade.GetValue(r, null), off = (float)_fgPOff.GetValue(r, null);
+                float start = r.GetSiblingIndex() * off;
+                var v = _fgPVal.GetValue(r, null) as Widget;
+                if (v != null && tt > start + fade + 0.05f && v.AlphaFactor < 0.999f) v.SetGlobalAlphaRecursively(1f);
+                var ch = _fgPChg != null ? _fgPChg.GetValue(r, null) as Widget : null;
+                float cnt = _fgPCnt != null ? (float)_fgPCnt.GetValue(r, null) : fade;
+                if (ch != null && ch.IsVisible && tt > start + Math.Max(cnt, fade) + fade + 0.05f && ch.AlphaFactor < 0.999f) ch.SetGlobalAlphaRecursively(1f);
+            }
+            catch { }
+        }
+
+        private static void FgBTick(Scr624Ctx c)
+        {
+            for (int i = _fgCards.Count - 1; i >= 0; i--)
+            {
+                var kv = _fgCards[i];
+                if (kv.Key == null || kv.Value == null || kv.Key.ParentWidget == null || kv.Value.ParentWidget == null) { _fgCards.RemoveAt(i); continue; }   // recenzja 6
+                FgCardState(kv.Key, kv.Value);
+            }
+            for (int i = _fgResRows.Count - 1; i >= 0; i--)
+            {
+                var r = _fgResRows[i];
+                if (r == null || r.ParentWidget == null) { _fgResRows.RemoveAt(i); continue; }
+                if (r.IsVisible) FgBFade(r);
+            }
+            // zmiana zakladki bez przegladu: napis glownego przycisku od razu
+            int sel = -1;
+            for (int i = 0; i < _fgTabsB.Count; i++) if (_fgTabsB[i] != null && _fgTabsB[i].IsSelected) { sel = i; break; }
+            if (sel != _fgSelB && _fgSelB != -1) c.Resweep = true;
         }
     }
 }

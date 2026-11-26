@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.GauntletUI.Layout;
 using TaleWorlds.Library;
 using TaleWorlds.TwoDimension;
 
@@ -156,8 +157,12 @@ namespace Armoury
             if (name != null)
             {
                 c.PutSpr(name, null);
-                float side = Math.Max(0f, (name.SuggestedWidth - 540f) * 0.5f);
-                c.InsertBg(name, "cartouche", "cartouche", side, -2f, side, Math.Max(0f, name.SuggestedHeight - 68f), 1f, 0);
+                if (RodB(c)) RodTitle(c, name);   // 299r3 (R2-41): mosiezna tabliczka z medalionami herbu zamiast kartusza z dwiema pieczeciami
+                else
+                {
+                    float side = Math.Max(0f, (name.SuggestedWidth - 540f) * 0.5f);
+                    c.InsertBg(name, "cartouche", "cartouche", side, -2f, side, Math.Max(0f, name.SuggestedHeight - 68f), 1f, 0);
+                }
                 // 624z: przycisk zmiany nazwy (Kingdom.Name.Edit.Button, czarne pole tabbar_long_namebox 440x47) lezal na kartuszu jako czarna
                 // plyta pod nazwa atramentem - pole przezroczyste, najechany/wcisniety cieply wash (przycisk dziala jak w grze)
                 var nb = c.FindByBrush(name, "Kingdom.Name.Edit.Button") as BrushWidget;
@@ -176,16 +181,17 @@ namespace Armoury
             if (leader != null && !(leader is ListPanel)) c.InsertBg(leader, "leader", "frame_cord", 5f, 5f, 5f, 5f, 1f, 0);
 
             // renoma: tlo paska bar_empty, wypelnienie czerwonym lakiem, ramka gry i blask schowane
+            bool rb = RodB(c);
             var back = c.FindById(top, "RenownProgressBackground");
             if (back != null)
             {
-                var s = a.Get("bar_empty");
+                var s = a.Get(rb ? "rod/groove" : "bar_empty");
                 if (s != null) { c.PutSpr(back, s); c.PutCol(back, Color.White); c.Put(back, F624.Alpha, 1f); }
             }
             var fill = c.FindById(top, "FillWidget");
             if (fill != null)
             {
-                var s = a.Get("fill_red");
+                var s = a.Get(rb ? "rod/fill" : "fill_red");
                 if (s != null) c.PutSpr(fill, s);
                 for (int i = 0; i < fill.ChildCount; i++) { var g = fill.GetChild(i); if (g != null && !Scr624Ctx.IsOurs(g)) c.PutVis(g, false); }
             }
@@ -239,6 +245,7 @@ namespace Armoury
             _clanSkipName = name;
             c.LeatherPass(top, _clanLeatherSkip);
             _clanSkipName = null;
+            if (rb) RodTop(c, top, name);   // 299r3 (R2-41): herb w ramie, tabliczki LEADER i CLAN TIER, medaliony poziomow
         }
 
         private static Widget _clanSkipName;
@@ -320,6 +327,7 @@ namespace Armoury
                 if (b != null) Scr624Ctx.Ink(b, col);
             }
             _clanW.Clear();
+            if (RodB(c)) RodFinance(c, fin);   // 299r3 (R2-41): trzecia kolumna pelnej wysokosci, Daily Change wyrozniony, Stags/Expected w ramce
             c.WatchClear("Finance", fin);
         }
 
@@ -347,7 +355,7 @@ namespace Armoury
         {
             var a = c.A;
             _clanTuples.Clear(); _clanFrames.Clear(); _clanSorts.Clear(); _clanToggles.Clear(); _clanIndicators.Clear();
-            _clanHeaders.Clear(); _clanDividers.Clear(); _clanDetails.Clear(); _clanRowLists.Clear(); _clanCreate.Clear();
+            _clanHeaders.Clear(); _clanDividers.Clear(); _clanDetails.Clear(); _clanRowLists.Clear(); _clanCreate.Clear(); _clanHdrLists.Clear();
 
             // jeden przeglad drzewa dolnej polowy - rozdzielenie na grupy (All - lista wspolna bazy: skopiowac przed innymi Find*)
             var all = c.All(lower);
@@ -371,7 +379,12 @@ namespace Armoury
                     if (Scr624Ctx.BaseName(ClanListBrush(c, blp)) == "Frame1Brush") _clanFrames.Add(w);
                     continue;
                 }
-                if (w is ListPanel) continue;
+                if (w is ListPanel)
+                {
+                    var lsp = c.OrigSprite(w);
+                    if (lsp != null && lsp.Name == "Clan\\header") _clanHdrLists.Add(w);   // 299r3: naglowek listy BK Court (ListPanel ze sprite'em)
+                    continue;
+                }
                 var sp = c.OrigSprite(w);
                 if (sp != null)
                 {
@@ -497,7 +510,9 @@ namespace Armoury
                 c.InkPass(host, _clanInkExcept);
                 if (a.Style == StylB299.Style) ClanHeroPlate(c, host, i);   // 299r1: imie na mosieznej tabliczce, cechy blizej imienia
                 NoHaloOurs624(c, host);   // 624y-rod: liczby Skills (136 jak 186) i naglowki kart z czarna poswiata gry pod atramentem
+                if (RodB(c)) RodCard(c, d, host, _clanModel, i);   // 299r3 (R2-41..R2-43): nisza, naglowki, siatka umiejetnosci, tytuly, kontrolki B
             }
+            if (RodB(c)) RodLower(c, lower);   // 299r3: Village works, BK Court, naglowki list BK
         }
 
         private const float ClanPlateH = 56f;      // 299r1: wysokosc tabliczki band_title (game_h manifestu)
@@ -571,6 +586,7 @@ namespace Armoury
                 for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) _clanW.Add(ch); }
             }
             _clanW.Clear();
+            _clanModel = model;
             if (model == null) return d;
             return data;
         }
@@ -608,6 +624,7 @@ namespace Armoury
             ClanPlateRow(c, t, index);
             c.InkPass(row, _clanInkExcept);
             NoHaloOurs624(c, row);
+            if (RodB(c)) RodRow(c, row);   // 299r3: kolumna lokalizacji min. 260 j., nazwy w 1 linii z wielokropkiem
         }
 
         private static Widget ClanFindTuple(Scr624Ctx c, Widget w, int depth)
@@ -897,6 +914,7 @@ namespace Armoury
                 if (bg == null || bg.ParentWidget == null) continue;
                 ClanFollow(c, bg, _clanFollowList[i], _clanFollowHost[i]);
             }
+            for (int i = 0; i < _rodF.Count; i++) RodFollowNow(c, _rodF[i]);   // 299r3: tabliczki i medaliony za celem (animacja, przewijanie)
             // zmiana zakladki: stan przyciskow zakladek (gra i BK) albo widocznosc zakladek dolnej polowy -> przeglad od razu
             int m = 0;
             for (int i = 0; i < _clanTabsN; i++) { var t = _clanTabs[i]; if (t != null && t.IsSelected) m |= 1 << i; }
@@ -923,6 +941,7 @@ namespace Armoury
             _clanNameTextsN = 0;
             _clanCloseLogged = false;
             _clanFitLogged = false;
+            RodForget();
             _clanW.Clear(); _clanTuples.Clear(); _clanFrames.Clear(); _clanSorts.Clear(); _clanToggles.Clear(); _clanIndicators.Clear();
             _clanHeaders.Clear(); _clanDividers.Clear(); _clanDetails.Clear(); _clanRowLists.Clear(); _clanCreate.Clear();
         }
@@ -935,6 +954,819 @@ namespace Armoury
         internal void Unwatch624(Widget w)
         {
             for (int i = _watches.Count - 1; i >= 0; i--) if (ReferenceEquals(_watches[i].W, w)) _watches.RemoveAt(i);
+        }
+    }
+    /// <summary>
+    /// 299r3 - EKRAN RODU W STYLU B wg makieta-rod (usterki R2-41..R2-43; grafika Images/Ekrany624/6_leather_iron/rod z tools/stylB/ekrany_rod.py):
+    ///  - gora: nazwa rodu na mosieznej tabliczce z dwoma medalionami herbu (zamiast kartusza z pieczeciami), herb rodu w kutej ramie (dane herbu
+    ///    z gry - MaskedTextureWidget ClanBanner bez zmian), LEADER i CLAN TIER na mosieznych tabliczkach, pasek renomy mosiezny w zelaznym lozu,
+    ///    liczby poziomow (3 i 4) na medalionach;
+    ///  - Finance: trzecia kolumna od gory karty do jej dolu, tytul na tabliczce, Daily Change wyrozniony, Stags/Expected w ramce u dolu;
+    ///  - karta czlonka: nisza lukowa za postacia (gradient w kutej ramie, pod modelem 3D), naglowki "* TRAITS *" kapitalikami z rombami, mniej
+    ///    pustki nad cechami, siatka umiejetnosci 6x4 z nazwa 11 j. nad wartoscia;
+    ///  - Fiefs/Other: tytul panelu na tabliczce pod rama, kolumna zysku 16 j. od linii, wartosci w 1 linii, pola wyboru i listy rozwijane B,
+    ///    "Village works"/"Estates" jako karta;
+    ///  - Parties: sloty Assignees - portret w mosieznej ramce 2 j. na pergaminie, korona na medalionie, naglowki Roles/Assignees #6b4a2a 14 j.,
+    ///    ikony skladu 20 j. z podpisem, nazwy w 1 linii z wielokropkiem;
+    ///  - BK Court: pusty naglowek listy schowany, kolumna lokalizacji 260 j., prawa polowa na karcie pergaminu, tresc 24 j. od ramy.
+    /// Tylko styl B z wczytana grafika "rod/" (RodB); wszystkie zmiany z zapisem (Put*, PutMember, Own) - wylaczenie wygladu przywraca gre.
+    /// Nasze widzety za celem (RodFollow) - polozenie co klatke z prostokata celu (Geom624), bez zmiany ukladu gry.
+    /// </summary>
+    internal static partial class ScreenSkin624
+    {
+        private static Widget _clanModel;   // CharacterTableauWidget ostatniej karty (ClanCardHost)
+        private static readonly List<Widget> _clanHdrLists = new List<Widget>();
+
+        private static bool RodB(Scr624Ctx c) { return c != null && c.A != null && c.A.Style == StylB299.Style && c.A.Get("rod/plate") != null; }
+
+        private static readonly Color RodHead = Color.ConvertStringToColor("#6B4A2AFF");
+        private static readonly Color RodOnBrass = Color.ConvertStringToColor("#2A1A0AFF");
+        private static readonly Color RodOnEnamel = Color.ConvertStringToColor("#F4E6C8FF");
+        private static readonly Color RodCrown = Color.ConvertStringToColor("#E8C870FF");
+
+        // ------------------------------------------------------------ nasze widzety za celem
+
+        private sealed class RodF
+        {
+            public string Key;
+            public Widget W, T, T2, Host;
+            public int Mode;            // 0 - prostokat celu + marginesy; 1 - staly rozmiar na srodku; 2 - staly rozmiar z lewej; 3 - z prawej
+            public float L, Tp, R, B, Fw, Fh;
+            public float TextW;         // > 0: cel to napis rozciagniety, wysrodkowany - prostokat zawezony do szerokosci napisu
+        }
+
+        private static readonly List<RodF> _rodF = new List<RodF>();
+
+        /// <summary>Najblizszy zwykly widzet nad celem (ListPanel uklada dzieci - tlo nie moze byc jego dzieckiem); child - dziecko gospodarza z celem.</summary>
+        private static Widget RodHost(Widget t, out Widget child)
+        {
+            child = t;
+            var h = t != null ? t.ParentWidget : null;
+            while (h != null && (h is ListPanel || Scr624Ctx.IsOurs(h))) { child = h; h = h.ParentWidget; }
+            return h;
+        }
+
+        /// <summary>Nasz obrazek art w gospodarzu celu t (tuz przed galezia z celem - pod nim, nad wczesniejszym rodzenstwem, np. arkuszem listy),
+        /// polozenie z prostokata celu (t2 - drugi cel, prostokat wspolny) co klatke (TickClan624).</summary>
+        private static Widget RodFollow(Scr624Ctx c, string key, string art, Widget t, Widget t2, int mode, float l, float tp, float r, float b, float fw = 0f, float fh = 0f)
+        {
+            if (t == null) return null;
+            Widget child;
+            var host = RodHost(t, out child);
+            if (host == null) return null;
+            var w = c.InsertBg(host, key, art, 0f, 0f, 0f, 0f, 1f, Math.Max(0, host.GetChildIndex(child)));
+            if (w == null) return null;
+            if (w.WidthSizePolicy != SizePolicy.Fixed) w.WidthSizePolicy = SizePolicy.Fixed;
+            if (w.HeightSizePolicy != SizePolicy.Fixed) w.HeightSizePolicy = SizePolicy.Fixed;
+            if (w.HorizontalAlignment != HorizontalAlignment.Left) w.HorizontalAlignment = HorizontalAlignment.Left;
+            if (w.VerticalAlignment != VerticalAlignment.Top) w.VerticalAlignment = VerticalAlignment.Top;
+            RodF f = null;
+            for (int i = 0; i < _rodF.Count; i++) if (_rodF[i].Key == key) { f = _rodF[i]; break; }
+            if (f == null) { f = new RodF { Key = key }; _rodF.Add(f); }
+            f.W = w; f.T = t; f.T2 = t2; f.Host = host; f.Mode = mode; f.L = l; f.Tp = tp; f.R = r; f.B = b; f.Fw = fw; f.Fh = fh;
+            var tt = t as TextWidget;
+            f.TextW = tt != null && t2 == null && tt.WidthSizePolicy == SizePolicy.StretchToParent ? TextUnitsW624(tt, tt.Text) : 0f;
+            RodFollowNow(c, f);
+            return w;
+        }
+
+        private static bool RodShown(Widget w, Widget stop)
+        {
+            for (int i = 0; i < 64 && w != null && !ReferenceEquals(w, stop); i++, w = w.ParentWidget) if (!w.IsVisible) return false;
+            return w != null;
+        }
+
+        private static void RodFollowNow(Scr624Ctx c, RodF f)
+        {
+            var w = f.W;
+            if (w == null || w.ParentWidget == null || f.T == null) return;
+            bool vis = Geom624.Ok && RodShown(f.T, f.Host);
+            float x0 = 0f, y0 = 0f, x1 = 0f, y1 = 0f;
+            if (vis)
+            {
+                x0 = Geom624.PosX(f.T); y0 = Geom624.PosY(f.T); x1 = x0 + Geom624.SizeX(f.T); y1 = y0 + Geom624.SizeY(f.T);
+                vis = x1 - x0 > 1f && y1 - y0 > 1f;
+                if (vis && f.T2 != null && RodShown(f.T2, f.Host) && Geom624.SizeX(f.T2) > 1f)
+                {
+                    float a = Geom624.PosX(f.T2), b = Geom624.PosY(f.T2);
+                    x0 = Math.Min(x0, a); y0 = Math.Min(y0, b);
+                    x1 = Math.Max(x1, a + Geom624.SizeX(f.T2)); y1 = Math.Max(y1, b + Geom624.SizeY(f.T2));
+                }
+            }
+            if (w.IsVisible != vis) w.IsVisible = vis;
+            if (!vis) return;
+            var ctx = w.Context;
+            float k = ctx != null ? (w.DoNotUseCustomScale ? ctx.InverseScale : ctx.CustomInverseScale) : 1f;
+            if (k <= 0f) k = 1f;
+            float hx = Geom624.PosX(f.Host), hy = Geom624.PosY(f.Host);
+            float tx = (x0 - hx) * k, ty = (y0 - hy) * k, tw = (x1 - x0) * k, th = (y1 - y0) * k;
+            if (f.TextW > 1f && f.TextW < tw) { tx += (tw - f.TextW) * 0.5f; tw = f.TextW; }
+            float W, H, ml, mt;
+            if (f.Mode == 0) { W = tw + f.L + f.R; H = th + f.Tp + f.B; ml = tx - f.L; mt = ty - f.Tp; }
+            else
+            {
+                W = f.Fw; H = f.Fh;
+                mt = ty + (th - H) * 0.5f + f.Tp;
+                if (f.Mode == 1) ml = tx + (tw - W) * 0.5f + f.L;
+                else if (f.Mode == 2) ml = tx - W - f.L;
+                else ml = tx + tw + f.L;
+            }
+            ml = (float)Math.Round(ml, 1); mt = (float)Math.Round(mt, 1); W = (float)Math.Round(W, 1); H = (float)Math.Round(H, 1);
+            if (w.MarginLeft != ml) w.MarginLeft = ml;
+            if (w.MarginTop != mt) w.MarginTop = mt;
+            if (w.MarginRight != 0f) w.MarginRight = 0f;
+            if (w.MarginBottom != 0f) w.MarginBottom = 0f;
+            if (w.SuggestedWidth != W) w.SuggestedWidth = W;
+            if (w.SuggestedHeight != H) w.SuggestedHeight = H;
+        }
+
+        // ------------------------------------------------------------ napisy: tekst z zapisem (kapitaliki, wielokropek)
+
+        private static readonly Dictionary<TextWidget, string[]> _rodTxt = new Dictionary<TextWidget, string[]>();
+
+        /// <summary>Pelny tekst gry (nasz skrocony/wersalikowy - z zapisu).</summary>
+        private static string RodFull(TextWidget t)
+        {
+            string cur = t.Text ?? "";
+            string[] rec;
+            return _rodTxt.TryGetValue(t, out rec) && cur == rec[1] ? rec[0] : cur;
+        }
+
+        /// <summary>Tekst widzetu = ours (gra: full) z zapisem; wylaczenie wygladu przywraca pelny tekst gry (MemberOrig - takze po zmianie w grze).</summary>
+        private static void RodPut(Scr624Ctx c, TextWidget t, string full, string ours)
+        {
+            if (t == null || full == null || ours == null) return;
+            string[] rec;
+            if (!_rodTxt.TryGetValue(t, out rec)) { rec = new string[2]; _rodTxt[t] = rec; }
+            rec[0] = full; rec[1] = ours;
+            if (c.PutMember(t, "Text", ours)) c.MemberOrig(t, "Text", full);
+        }
+
+        private static void RodUpper(Scr624Ctx c, TextWidget t)
+        {
+            if (t == null) return;
+            string full = RodFull(t);
+            if (full.Length == 0 || full.IndexOf('<') >= 0) return;   // napisy z <a>/<img> - bez zmian
+            string up = full.ToUpperInvariant();
+            if (up != full || _rodTxt.ContainsKey(t)) RodPut(c, t, full, up);
+        }
+
+        /// <summary>Napis w 1 linii: dluzszy niz maxW j. - skrocony z "..." (pelny tekst gry w zapisie).</summary>
+        private static void RodFit(Scr624Ctx c, TextWidget t, float maxW)
+        {
+            if (t == null || maxW < 20f) return;
+            string full = RodFull(t);
+            if (full.Length == 0 || full.IndexOf('<') >= 0) return;
+            string ours = full;
+            if (TextUnitsW624(t, full) > maxW)
+            {
+                ours = "...";
+                for (int n = full.Length - 1; n > 0; n--)
+                {
+                    string cand = full.Substring(0, n).TrimEnd() + "...";
+                    if (TextUnitsW624(t, cand) <= maxW) { ours = cand; break; }
+                }
+            }
+            if (ours != full || _rodTxt.ContainsKey(t)) RodPut(c, t, full, ours);
+        }
+
+        private static void RodFont(Scr624Ctx c, BrushWidget w, int size, Color? col)
+        {
+            var b = c.Own(w);
+            if (b == null) return;
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                if (size > 0 && st.FontSize != size) st.FontSize = size;
+                if (col.HasValue && st.FontColor != col.Value) st.FontColor = col.Value;
+            }
+            PzStrip(b);
+        }
+
+        private static void RodForget()
+        {
+            _rodF.Clear();
+            _rodTxt.Clear();
+            _rodModelX.Clear();
+            _clanModel = null;
+            _clanHdrLists.Clear();
+        }
+
+        // ------------------------------------------------------------ gora
+
+        /// <summary>Nazwa rodu: mosiezna tabliczka 52 j. (miejsce kartusza 540 j.) i dwa medaliony herbu 56 j. na jej koncach - pod napisem.</summary>
+        private static void RodTitle(Scr624Ctx c, Widget name)
+        {
+            float W = name.SuggestedWidth, Hh = name.SuggestedHeight;
+            if (W < 600f || Hh < 60f) return;
+            float pw = 500f, side = (W - pw) * 0.5f, ph = 52f, top = 7f;
+            c.InsertBg(name, "rod_title", "rod/title", side, top, side, Hh - top - ph, 1f, 0);
+            const float md = 56f;
+            float mt = top + (ph - md) * 0.5f, mb = Hh - mt - md;
+            c.InsertBg(name, "rod_herb_l", "rod/medal_herb", side - md * 0.5f, mt, W - side - md * 0.5f, mb, 1f, 1);
+            c.InsertBg(name, "rod_herb_r", "rod/medal_herb", W - side - md * 0.5f, mt, side - md * 0.5f, mb, 1f, 2);
+        }
+
+        private static void RodTop(Scr624Ctx c, Widget top, Widget name)
+        {
+            // herb rodu (MaskedTextureWidget ClanBanner w przycisku edytora herbu) w kutej ramie - nad herbem, 9 j. zakladki ramy na krawedz
+            var all = c.All(top);
+            _clanW.Clear();
+            for (int i = 0; i < all.Count; i++) _clanW.Add(all[i]);
+            TextWidget leader = null, tier = null;
+            for (int i = 0; i < _clanW.Count; i++)
+            {
+                var w = _clanW[i];
+                if (Scr624Ctx.IsType(w.GetType(), "MaskedTextureWidget") && w.ParentWidget is ButtonWidget && w.SuggestedWidth >= 80f)
+                {
+                    var bb = w.ParentWidget;
+                    float bw = bb.SuggestedWidth, bh = bb.SuggestedHeight, mw = w.SuggestedWidth, mh = w.SuggestedHeight;
+                    if (bw > 1f && bh > 1f)
+                    {
+                        float ml = (bw - mw) * 0.5f - 9f, mt = (bh - mh) * 0.5f - 9f;
+                        c.InsertBg(bb, "rod_banner", "rod/banner_frame", ml, mt, ml, mt, 1f, bb.ChildCount);
+                    }
+                    // 299r3 (recenzja 1): medaliony przy nazwie rodu - klon PRAWDZIWEGO herbu (ta sama tekstura gry), nie stale godlo
+                    if (name != null)
+                    {
+                        for (int s = 0; s < 2; s++)
+                        {
+                            var md = c.FindById(name, Scr624Ctx.OurPrefix + (s == 0 ? "rod_herb_l" : "rod_herb_r"));
+                            if (md != null) c.RodBannerClone(md, s == 0 ? "rod_herb_cl" : "rod_herb_cr", w, 28f, 34f);
+                        }
+                    }
+                    continue;
+                }
+                var tw = w as TextWidget;
+                if (tw == null || Scr624Ctx.IsOurs(tw)) continue;
+                string bn = Scr624Ctx.BaseName(c.GameBrush(tw));
+                if (bn == "Clan.Leader.Text") leader = tw;
+                else if (bn == "Clan.Renown.Text" && tier == null) tier = tw;   // pierwszy: "Clan Tier: 3" (liczby poziomow nizej w rzedzie paska)
+            }
+            // LEADER na mosieznej tabliczce pod portretem
+            if (leader != null)
+            {
+                c.InsertBgSibling(leader, "rod_leader", "rod/plate", 4f);
+                RodFont(c, leader, 18, RodOnBrass);
+                RodUpper(c, leader);
+            }
+            // CLAN TIER: 3 na tabliczce; liczby poziomow (3, 4) przy pasku na medalionach
+            if (tier != null)
+            {
+                RodFollow(c, "rod_tier", "rod/plate", tier, null, 0, 34f, 4f, 34f, 4f);
+                RodFont(c, tier, 22, RodOnBrass);
+                RodUpper(c, tier);
+                var back = c.FindById(top, "RenownProgressBackground");
+                var row = back != null ? back.ParentWidget : null;
+                for (int g = 0; g < 3 && row != null && !(row is ListPanel); g++) row = row.ParentWidget;   // rzad: liczba, pasek, liczba
+                if (row != null)
+                {
+                    int n = 0;
+                    for (int i = 0; i < row.ChildCount && n < 2; i++)
+                    {
+                        var nt = row.GetChild(i) as TextWidget;
+                        if (nt == null || Scr624Ctx.IsOurs(nt)) continue;
+                        RodFollow(c, "rod_tiernum" + n, "rod/medal", nt, null, 1, 0f, 1f, 0f, 0f, 32f, 32f);
+                        RodFont(c, nt, 18, RodOnEnamel);
+                        n++;
+                    }
+                }
+            }
+            _clanW.Clear();
+        }
+
+        // ------------------------------------------------------------ Finance
+
+        private static void RodFinance(Scr624Ctx c, Widget fin)
+        {
+            // pelna wysokosc: od gory karty dolnej polowy (albo 16 j. pod blokiem namiestnika) do jej dolu
+            var low = _clanLower;
+            var p = fin.ParentWidget;
+            if (c.IntroDone && Geom624.Ok && low != null && p != null && c.Alive(low) && Geom624.SizeY(low) > 1f)
+            {
+                float k = c.K;
+                float lowTop = (Geom624.PosY(low) - Geom624.PosY(p)) * k, lowBot = lowTop + Geom624.SizeY(low) * k;
+                float gt = ClanFinanceGovernorTop(c, fin);
+                float topU = gt > ClanFinanceTop + 0.5f ? gt : lowTop + 2f;
+                float h = (float)Math.Floor(lowBot - topU - 4f);
+                if (h > 200f)
+                {
+                    c.Put(fin, F624.MT, Math.Max(0f, topU - fin.PositionYOffset));
+                    c.Put(fin, F624.SH, h);
+                }
+            }
+            TextWidget title = null;
+            Widget daily = null, gold = null, expected = null;
+            var all = c.All(fin);
+            _clanW.Clear();
+            for (int i = 0; i < all.Count; i++) _clanW.Add(all[i]);
+            for (int i = 0; i < _clanW.Count; i++)
+            {
+                var tw = _clanW[i] as TextWidget;
+                if (tw == null || Scr624Ctx.IsOurs(tw)) continue;
+                string bn = Scr624Ctx.BaseName(c.GameBrush(tw));
+                if (bn == "Popup.Title.Text" && title == null) title = tw;
+                else if (bn == "Clan.Finance.DailyChange.Text" && daily == null) daily = tw.ParentWidget;
+                else if (bn == "Clan.Finance.CurrentGold.Text")
+                {
+                    var r = tw.ParentWidget;
+                    if (gold == null) gold = r;
+                    else if (!ReferenceEquals(r, gold) && expected == null) expected = r;
+                }
+            }
+            _clanW.Clear();
+            if (title != null)
+            {
+                RodFollow(c, "rod_fin_title", "rod/plate", title, null, 1, 0f, 2f, 0f, 0f, 210f, 42f);
+                RodFont(c, title, 24, RodOnBrass);
+                RodUpper(c, title);
+                var div = c.FindById(fin, "TitleDivider");
+                if (div != null) c.Put(div, F624.Alpha, 0f);   // tabliczka zamiast kreski z romben
+            }
+            if (daily != null) RodFollow(c, "rod_fin_daily", "rod/hl", daily, null, 0, 10f, 6f, 6f, 6f);
+            // Stags/Expected u dolu kolumny w ramce atramentu
+            if (gold != null)
+            {
+                var list = gold.ParentWidget;
+                if (list != null && c.IntroDone && Geom624.Ok && Geom624.SizeY(list) > 1f)
+                {
+                    float k = c.K;
+                    float mt0 = c.Orig(gold, F624.MT);
+                    float content0 = Geom624.SizeY(list) * k - (gold.MarginTop - mt0);
+                    float room = fin.SuggestedHeight - content0 - 34f;
+                    float want = mt0 + Math.Max(0f, (float)Math.Floor(room));
+                    if (Math.Abs(want - gold.MarginTop) > 1f) c.Put(gold, F624.MT, want);
+                }
+                RodFollow(c, "rod_fin_box", "rod/box", gold, expected, 0, 10f, 8f, 6f, 8f);
+            }
+        }
+
+        // ------------------------------------------------------------ karty szczegolow
+
+        private static void RodCard(Scr624Ctx c, Widget d, Widget host, Widget model, int idx)
+        {
+            if (host == null) return;
+            // nisza lukowa za postacia (Members, Parties Naval): w widzecie modelu, od 16 j. za lista do 16 j. przed karta danych
+            if (model != null && model.ParentWidget != null && !(model.ParentWidget is ListPanel) && !ReferenceEquals(host, d))
+            {
+                // recenzja 3: nisza na cala szerokosc miedzy lista a karta (6 j. od kazdej), a model przesuniety na jej srodek (PositionXOffset) -
+                // ramiona postaci nie wychodza na rame (tableau byl wysrodkowany na calym panelu, ktorego prawa czesc przykrywa karta)
+                const float nl = 6f;
+                var mp = model.ParentWidget;
+                float mr = mp.SuggestedWidth > 1f ? mp.SuggestedWidth - c.Orig(host, F624.ML) + 6f : 181f;
+                if (c.IntroDone && Geom624.Ok && Geom624.SizeX(mp) > 1f && Geom624.SizeX(host) > 1f)
+                {
+                    float k = c.K;
+                    float right = (Geom624.PosX(mp) + Geom624.SizeX(mp) - Geom624.PosX(host)) * k + 6f;
+                    if (right > 0f && right < Geom624.SizeX(mp) * k - 120f)
+                    {
+                        mr = (float)Math.Round(right);
+                        RodCenterModel(c, model, mp, nl, mr);
+                    }
+                }
+                c.InsertBg(mp, "rod_niche" + idx, "rod/niche", nl, -4f, Math.Max(0f, mr), 0f, 1f, 0);
+            }
+            var all = c.All(host);
+            _clanW.Clear();
+            for (int i = 0; i < all.Count; i++) _clanW.Add(all[i]);
+            int heads = 0;
+            for (int i = 0; i < _clanW.Count; i++)
+            {
+                var w = _clanW[i];
+                if (Scr624Ctx.IsOurs(w)) continue;
+                if (w.Id == "SkillGrid") { RodSkills(c, w, idx); continue; }
+                if (w.Id == "LastSeenLocationParent") { RodHideEmpty(c, w); continue; }
+                if (w.Id == "SelectionToggle") { RodSlot(c, w); continue; }
+                if (w.Id == "DropdownButton" && w is BrushWidget) { RodDropdown(c, (BrushWidget)w); continue; }
+                if (w.Id == "InnerList" && w is ListPanel) { c.Put(w, F624.ML, 8f); c.Put(w, F624.MR, 16f); continue; }   // kolumna zysku lenna
+                if (!(w is BrushWidget))
+                {
+                    var sp = c.OrigSprite(w);
+                    if (sp == null) continue;
+                    if (sp.Name == "Clan\\party_leader_crown") RodCrownW(c, w);
+                    else if (sp.Name.StartsWith("General\\TroopTypeIcons\\icon_troop_type_", StringComparison.Ordinal)) RodTroopIcon(c, w, sp.Name);
+                    continue;
+                }
+                var bw = (BrushWidget)w;
+                string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+                if (bn == null) continue;
+                switch (bn)
+                {
+                    case "Kingdom.TitleSmall.Text":   // * TRAITS * / * SKILLS * / * VILLAGES *
+                        if (w is TextWidget && heads < 8)
+                        {
+                            var tw = (TextWidget)w;
+                            RodFont(c, tw, 22, RodHead);
+                            RodUpper(c, tw);
+                            RodFollow(c, "rod_hd_l" + idx + "_" + heads, "rod/orn", tw, null, 2, 10f, 0f, 0f, 0f, 28f, 12f);
+                            RodFollow(c, "rod_hd_r" + idx + "_" + heads, "rod/orn_r", tw, null, 3, 10f, 0f, 0f, 0f, 28f, 12f);
+                            if (Math.Abs(c.Orig(tw, F624.MT) - 30f) < 0.5f) c.Put(tw, F624.MT, 12f);   // naglowek cech: bez pustki pod imieniem
+                            heads++;
+                        }
+                        break;
+                    case "Clan.RightPanel.Name.Text":   // tytul panelu Fiefs/Other (imie czlonka i partii - ClanHeroPlate)
+                        if (w is TextWidget && (w.ParentWidget == null || w.ParentWidget.Id != "HeroNameParent")) RodPanelTitle(c, (TextWidget)w, idx);
+                        break;
+                    case "Clan.Stat.Name.Text":
+                        if (w.MaxWidth > 0f && w.MaxWidth < 200f) c.PutMember(w, "MaxWidth", 220f);   // "Current Capital" w 1 linii
+                        break;
+                    case "Clan.Stat.Value.Text":
+                        if (Scr624Ctx.IsType(w.GetType(), "SettlementStatTextWidget"))
+                        {
+                            if (w.MaxWidth > 0f && w.MaxWidth < 150f) c.PutMember(w, "MaxWidth", 160f);   // "No Guard House" w 1 linii
+                            var tv = w as TextWidget;
+                            if (tv != null && !string.IsNullOrEmpty(tv.Text) && !char.IsDigit(tv.Text[0]) && tv.Text[0] != '-' && tv.Text[0] != '+') RodFont(c, bw, 17, null);
+                        }
+                        break;
+                    case "Clan.Subtitle.Text":   // Roles / Assignees
+                        if (w is TextWidget) { RodFont(c, bw, 14, RodHead); RodUpper(c, (TextWidget)w); }
+                        break;
+                    case "SPOptions.Checkbox.Empty.Button":
+                        RodPlate(c, bw, 20, "rod/chk");
+                        break;
+                    case "SPOptions.Checkbox.Full.Button":
+                        RodPlate(c, bw, 21, "rod/tick");
+                        break;
+                    case "SPClan.RoleSelectionButton.GoldFrame":
+                    case "TownManagement.GovernorPopup.Governor.Background":
+                        if (w.ParentWidget != null && w.ParentWidget.Id == "SelectionToggle") { var hb = c.Own(bw); if (hb != null) Scr624Ctx.HideLayers(hb); }
+                        break;
+                }
+            }
+            _clanW.Clear();
+        }
+
+        /// <summary>Tytul panelu (nazwa lenna, warsztatu) na mosieznej tabliczce 52 j., 26 j. nizej (pod gorna rama karty).</summary>
+        private static void RodPanelTitle(Scr624Ctx c, TextWidget t, int idx)
+        {
+            RodFont(c, t, 26, RodOnBrass);
+            var par = t.ParentWidget as ListPanel;
+            bool row = par != null && par.StackLayout != null && par.StackLayout.LayoutMethod == LayoutMethod.HorizontalLeftToRight && par.WidthSizePolicy == SizePolicy.CoverChildren;
+            if (row)
+            {
+                // warsztat: napis + przycisk zarzadzania w rzedzie - tabliczka pod calym rzedem
+                c.Put(par, F624.MT, c.Orig(par, F624.MT) + 26f);
+                RodFollow(c, "rod_ptitle" + idx, "rod/title", par, null, 0, 44f, 4f, 30f, 4f);
+            }
+            else
+            {
+                c.Put(t, F624.MT, c.Orig(t, F624.MT) + 26f);
+                float tw = TextUnitsW624(t, t.Text) + 88f;
+                RodFollow(c, "rod_ptitle" + idx, "rod/title", t, null, 1, 0f, 0f, 0f, 0f, Math.Max(200f, tw), 52f);
+            }
+        }
+
+        private static readonly Dictionary<Widget, float> _rodModelX = new Dictionary<Widget, float>();
+
+        /// <summary>Model 3D na srodku niszy: srodek tableau zmierzony RAZ przy przesunieciu gry (GlobalPosition zawiera PositionXOffset - bez
+        /// sprzezenia zwrotnego), przesuniecie = srodek niszy - ten srodek. Widzet z VisualDefinition (animacja gry) - bez zmian.</summary>
+        private static void RodCenterModel(Scr624Ctx c, Widget model, Widget mp, float ml, float mr)
+        {
+            if (model.VisualDefinition != null || Geom624.SizeX(model) < 2f) return;
+            float k = c.K;
+            if (k <= 0f) return;
+            float org = c.Orig(model, F624.PX);
+            float baseX;
+            if (!_rodModelX.TryGetValue(model, out baseX))
+            {
+                if (Math.Abs(model.PositionXOffset - org) > 0.5f) return;   // przesuniecie nie z naszej reki - nie mierzyc
+                baseX = Geom624.PosX(model) + Geom624.SizeX(model) * 0.5f;
+                _rodModelX[model] = baseX;
+            }
+            float ncx = Geom624.PosX(mp) + (ml + (Geom624.SizeX(mp) * k - ml - mr) * 0.5f) / k;
+            float d = (float)Math.Round((ncx - baseX) * k);
+            if (Math.Abs(d) < 2f) d = 0f;
+            if (Math.Abs(d) > 400f) return;
+            c.Put(model, F624.PX, org + d);
+        }
+
+        /// <summary>Klucz napisu = karta + miejsce w siatce (stala liczba wpisow; po odtworzeniu wierszy ten sam klucz przenosi napis).
+        /// Siatka umiejetnosci 6x4: komorka 90x96 j., ikona na srodku, nazwa kapitalikami 11 j. pod ikona, wartosc pod nazwa.</summary>
+        private static void RodSkills(Scr624Ctx c, Widget grid, int idx)
+        {
+            const float cw = 90f, ch = 96f;
+            c.PutMember(grid, "DefaultCellWidth", cw);
+            c.PutMember(grid, "DefaultCellHeight", ch);
+            for (int i = 0; i < grid.ChildCount; i++)
+            {
+                var ic = grid.GetChild(i);
+                if (ic == null || Scr624Ctx.IsOurs(ic) || !Scr624Ctx.IsType(ic.GetType(), "SkillIconVisualWidget")) continue;
+                float iw = ic.SuggestedWidth > 1f ? ic.SuggestedWidth : 44f;
+                c.Put(ic, F624.ML, (float)Math.Floor((cw - iw) * 0.5f));
+                TextWidget val = null;
+                for (int k = 0; k < ic.ChildCount; k++) { var t = ic.GetChild(k) as TextWidget; if (t != null && !Scr624Ctx.IsOurs(t)) { val = t; break; } }
+                if (val == null) continue;
+                c.Put(val, F624.PY, c.Orig(val, F624.PY) + 14f);
+                RodFont(c, val, 19, Ink624.Text);
+                string id = RodSkillId(ic);
+                if (id == null) continue;
+                var gb = c.GameBrush(val);
+                var nt = c.RodText(ic, "rod_sk_" + idx + "_" + i, gb, 11, RodHead,
+                    -(cw - iw) * 0.5f, iw + 2f, -(cw - iw) * 0.5f, 14f);
+                if (nt != null) { string sn = RodSkillName(id); if (nt.Text != sn) nt.Text = sn; }
+            }
+        }
+
+        private static readonly Dictionary<string, string> _rodSkillNames = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        private static string RodSkillId(Widget ic)
+        {
+            try { var p = ic.GetType().GetProperty("SkillId"); return p != null ? p.GetValue(ic, null) as string : null; } catch { return null; }
+        }
+
+        /// <summary>Nazwa umiejetnosci z gry (SkillObject.Name) kapitalikami; brak - id z odstepami ("OneHanded" -> "ONE HANDED").</summary>
+        private static string RodSkillName(string id)
+        {
+            string n;
+            if (_rodSkillNames.TryGetValue(id, out n)) return n;
+            try
+            {
+                var mgr = TaleWorlds.ObjectSystem.MBObjectManager.Instance;
+                var so = mgr != null ? mgr.GetObject<TaleWorlds.Core.SkillObject>(id) : null;
+                if (so != null && so.Name != null) n = so.Name.ToString();
+            }
+            catch { n = null; }
+            if (string.IsNullOrEmpty(n))
+            {
+                var sb = new System.Text.StringBuilder();
+                for (int i = 0; i < id.Length; i++) { if (i > 0 && char.IsUpper(id[i])) sb.Append(' '); sb.Append(id[i]); }
+                n = sb.ToString();
+            }
+            n = n.ToUpperInvariant();
+            _rodSkillNames[id] = n;
+            return n;
+        }
+
+        /// <summary>Pusty rzad (lokalizacja glownego bohatera bez tekstu) schowany - mniej pustki nad cechami. Pokazany, gdy gra wpisze tekst.</summary>
+        private static void RodHideEmpty(Scr624Ctx c, Widget w)
+        {
+            bool any = false;
+            for (int i = 0; i < w.ChildCount && !any; i++)
+            {
+                var ch = w.GetChild(i);
+                var t = ch as TextWidget;
+                var r = ch as RichTextWidget;
+                if ((t != null && !string.IsNullOrEmpty(t.Text)) || (r != null && !string.IsNullOrEmpty(r.Text))) any = true;
+            }
+            c.PutVis(w, any);
+        }
+
+        /// <summary>Plyta pedzla (glowna warstwa, wszystkie stany) obrazkiem art - pola wyboru B.</summary>
+        private static void RodPlate(Scr624Ctx c, BrushWidget w, int kind, string art)
+        {
+            var s = c.A.Get(art);
+            if (s == null) return;
+            // recenzja 5: stany najechania/wylaczenia z wariantow "_h"/"_d" (pole wyboru rod/chk), brak wariantu - ten sam obrazek
+            Sprite h = c.A.Get(art + "_h") ?? s, d = c.A.Get(art + "_d") ?? s;
+            var b = c.Own(w);
+            if (b != null) ClanPlateBrush(b, kind, s, h, h, s, d);
+        }
+
+        /// <summary>Lista rozwijana (Store Outputs, wybory BK Court): pole pergaminu w mosiadzu, wybrana wartosc atramentem.</summary>
+        private static void RodDropdown(Scr624Ctx c, BrushWidget w)
+        {
+            Sprite n = c.A.Get("rod/field"), h = c.A.Get("rod/field_h");
+            var b = c.Own(w);
+            if (b != null && n != null) ClanPlateBrush(b, 22, n, h ?? n, h ?? n, n, n);
+            var st = c.FindById(w, "SelectedTextWidget") as BrushWidget;
+            if (st != null) RodFont(c, st, 0, Ink624.Text);
+        }
+
+        /// <summary>Slot Assignees: pergamin pod portretem, mosiezna ramka 2 j. nad nim; ciemna zaslona nieprzydzielonego - cieply cien 35%.</summary>
+        private static void RodSlot(Scr624Ctx c, Widget s)
+        {
+            string key = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(s).ToString("X");
+            c.InsertBg(s, "rod_slot" + key, "rod/slot", 0f, 0f, 0f, 0f, 1f, 0);
+            c.InsertBg(s, "rod_slotr" + key, "rod/slot_rim", 0f, 0f, 0f, 0f, 1f, s.ChildCount);
+            for (int i = 0; i < s.ChildCount; i++)
+            {
+                var ch = s.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch) || ch is BrushWidget) continue;
+                var sp = c.OrigSprite(ch);
+                if (sp != null && sp.Name == "BlankWhiteSquare") c.PutCol(ch, new Color(0.16f, 0.10f, 0.05f, 0.35f));
+            }
+        }
+
+        /// <summary>Korona lidera/nieprzydzielonego: mosiezna na zelaznym medalionie (male korony 19x12 j.).</summary>
+        private static void RodCrownW(Scr624Ctx c, Widget w)
+        {
+            c.PutCol(w, RodCrown);
+            var p = w.ParentWidget;
+            if (p == null || p is ListPanel || p.SuggestedWidth > 30f) return;
+            float pw = p.SuggestedWidth > 1f ? p.SuggestedWidth : 19f, ph = p.SuggestedHeight > 1f ? p.SuggestedHeight : 12f;
+            const float D = 26f;
+            float mx = (pw - D) * 0.5f, my = (ph - D) * 0.5f;
+            c.InsertBg(p, "rod_crown" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(p).ToString("X"), "rod/medal_s", mx, my, mx, my, 1f, 0);
+        }
+
+        private static readonly string[] RodTroopKinds = { "infantry", "bow", "cavalry", "horse_archer" };
+        private static readonly string[] RodTroopLabels = { "INF", "ARCH", "CAV", "H.ARCH" };
+
+        /// <summary>Ikona skladu partii 20 j. atramentem z podpisem 10 j. pod ikona.</summary>
+        private static void RodTroopIcon(Scr624Ctx c, Widget w, string sprite)
+        {
+            c.Put(w, F624.SW, 20f);
+            c.Put(w, F624.SH, 20f);
+            c.PutCol(w, Ink624.Desc);
+            int k = -1;
+            for (int i = 0; i < RodTroopKinds.Length; i++) if (sprite.EndsWith("icon_troop_type_" + RodTroopKinds[i], StringComparison.Ordinal)) { k = i; break; }
+            if (k < 0) return;
+            // zrodlo pedzla: liczba obok ikony (Clan.TroopCount.Text)
+            BrushWidget src = null;
+            var p = w.ParentWidget;
+            if (p != null) for (int i = 0; i < p.ChildCount && src == null; i++) src = p.GetChild(i) as TextWidget;
+            if (src == null) return;
+            var t = c.RodText(w, "rod_tr" + k, c.GameBrush(src), 10, RodHead, -16f, 21f, -16f, 12f);
+            if (t != null && t.Text != RodTroopLabels[k]) t.Text = RodTroopLabels[k];
+            var list = c.FindById(c.Mark, "TroopCountsList");
+            if (list != null) c.Put(list, F624.MB, 14f);
+        }
+
+        // ------------------------------------------------------------ wiersze list
+
+        /// <summary>Wiersz listy: lokalizacja (Clan.Tuple.Location.Text) w kolumnie 260 j. (BK Court: "Governing at Sharp Point" w 1 linii), nazwa
+        /// (Clan.Tuple.Name.Text) w 1 linii z wielokropkiem.</summary>
+        private static void RodRow(Scr624Ctx c, Widget row)
+        {
+            var all = c.All(row);
+            _rodRowTmp.Clear();
+            for (int i = 0; i < all.Count; i++) _rodRowTmp.Add(all[i]);
+            for (int i = 0; i < _rodRowTmp.Count; i++)
+            {
+                var tw = _rodRowTmp[i] as TextWidget;
+                if (tw == null || Scr624Ctx.IsOurs(tw)) continue;
+                string bn = Scr624Ctx.BaseName(c.GameBrush(tw));
+                if (bn == "Clan.Tuple.Location.Text" && RodLordLocation(c, tw))
+                {
+                    c.PutWP(tw, SizePolicy.Fixed);
+                    c.Put(tw, F624.SW, 260f);
+                }
+                else if (bn == "Clan.Tuple.Name.Text" && Geom624.Ok && tw.IsVisible)
+                {
+                    float wU = Geom624.SizeX(tw) * c.K;
+                    if (wU > 40f) RodFit(c, tw, wU - 6f);
+                }
+            }
+            _rodRowTmp.Clear();
+        }
+
+        private static readonly List<Widget> _rodRowTmp = new List<Widget>();
+
+        /// <summary>Lokalizacja wiersza ClanLordTuple (Members, BK Court): ostatnie dziecko rzedu, przed nia nazwa Clan.Tuple.Name.Text - inne listy
+        /// (partie: Name/Location/Size/Ship Count) bez zmian.</summary>
+        private static bool RodLordLocation(Scr624Ctx c, TextWidget tw)
+        {
+            var p = tw.ParentWidget as ListPanel;
+            if (p == null) return false;
+            int i = p.GetChildIndex(tw);
+            if (i != p.ChildCount - 1 || i < 1) return false;
+            var prev = p.GetChild(i - 1) as TextWidget;
+            return prev != null && Scr624Ctx.BaseName(c.GameBrush(prev)) == "Clan.Tuple.Name.Text";
+        }
+
+        // ------------------------------------------------------------ dolna polowa: Village works, BK Court
+
+        private static void RodLower(Scr624Ctx c, Widget lower)
+        {
+            // pusty naglowek listy BK Court (Clan\header z pustymi napisami) - schowany; z napisami - pasek sortowania
+            var sb = c.A.Get("sort_bar");
+            for (int i = 0; i < _clanHdrLists.Count; i++)
+            {
+                var h = _clanHdrLists[i];
+                bool any = false;
+                for (int k = 0; k < h.ChildCount && !any; k++) { var t = h.GetChild(k) as TextWidget; if (t != null && !string.IsNullOrEmpty(t.Text)) any = true; }
+                if (!any) c.PutVis(h, false);
+                else if (sb != null) c.PutSpr(h, sb);
+            }
+            // bloki Armoury "Village works (N)" / "Estates (N)" (SideVillageFiefUi) - karta z naglowkiem, tekst 16 j. od brzegu karty
+            RodWorksBlock(c, lower, "ArmWorks");
+            RodWorksBlock(c, lower, "ArmEstates");
+            // BK Court: prawa polowa na karcie pergaminu, tresc 24 j. od ramy
+            var court = c.FindById(lower, "ClanCourtWidget");
+            var scroll = court != null ? c.FindById(court, "CouncilScrollablePanel") : null;
+            var croot = scroll != null ? scroll.ParentWidget : null;
+            if (court != null && croot != null && !(court is ListPanel))
+            {
+                float ml = 680f;
+                Widget list = null;
+                for (int i = 0; i < _clanListsN; i++) { var l = _clanLists[i]; if (l != null && RodShown(l, court) && !ReferenceEquals(l, court)) { list = l; break; } }
+                if (list != null && Geom624.Ok && Geom624.SizeX(list) > 1f && Geom624.SizeX(court) > 1f)
+                    ml = (float)Math.Round((Geom624.PosX(list) + Geom624.SizeX(list) - Geom624.PosX(court)) * c.K + 20f);
+                c.InsertBg(court, "rod_court", "sheet", ml, -4f, 24f, 0f, 1f, 0);
+                c.Put(croot, F624.MR, c.Orig(croot, F624.MR) + 48f);
+                c.Put(scroll, F624.ML, c.Orig(scroll, F624.ML) + 24f);
+                c.InkPass(croot, _clanInkExcept);
+                NoHaloOurs624(c, croot);
+                var all = c.All(croot);
+                _clanW.Clear();
+                for (int i = 0; i < all.Count; i++) _clanW.Add(all[i]);
+                for (int i = 0; i < _clanW.Count; i++)
+                {
+                    var w = _clanW[i];
+                    if (w.Id == "DropdownButton" && w is BrushWidget) RodDropdown(c, (BrushWidget)w);
+                }
+                _clanW.Clear();
+            }
+        }
+
+        private static void RodWorksBlock(Scr624Ctx c, Widget lower, string id)
+        {
+            var b = c.FindById(lower, id);
+            if (b == null || !b.IsVisible) return;
+            RodFollow(c, "rod_" + id, "rod/inset", b, null, 0, -4f, 6f, -4f, 4f);
+            for (int i = 0, n = 0; i < b.ChildCount; i++)
+            {
+                var t = b.GetChild(i) as TextWidget;
+                if (t == null || Scr624Ctx.IsOurs(t)) continue;
+                if (n == 0) { c.Put(t, F624.ML, 16f); RodFont(c, t, 22, RodHead); }
+                else { c.Put(t, F624.ML, 20f); c.Put(t, F624.MR, 16f); }
+                n++;
+            }
+        }
+    }
+
+    internal sealed partial class Scr624Ctx
+    {
+        /// <summary>299r3: nasz napis (TextWidget bez myszy) w rodzicu (nie ListPanel): klon pedzla src, rozmiar i kolor, bez cienia/poswiaty, srodek;
+        /// szerokosc z marginesami (StretchToParent), wysokosc h od gory (mt). Ten sam klucz - ten sam widzet. Tekst ustawia wolajacy.</summary>
+        private static readonly string[] _rodBannerProps = { "TextureProviderName", "ImageId", "AdditionalArgs", "IsBig", "OverlayTextureScale" };
+
+        /// <summary>299r3: klon herbu (MaskedTextureWidget gry) w naszym widzecie: ten sam typ, pedzel (maska) i tekstura (TextureProviderName, ImageId,
+        /// AdditionalArgs - kopiowane co przeglad, gdy gra zmieni herb), staly rozmiar w srodku, bez myszy. Ten sam klucz - ten sam widzet; wylaczenie
+        /// wygladu odpina go razem z innymi tlami (_bgs).</summary>
+        internal Widget RodBannerClone(Widget parent, string key, Widget src, float w, float h)
+        {
+            var sb = src as BrushWidget;
+            if (parent == null || sb == null || parent is ListPanel) return null;
+            Bg b;
+            Widget t;
+            if (_bgs.TryGetValue(key, out b) && b.W != null && b.W.GetType() == src.GetType() && ReferenceEquals(b.W.ParentWidget, parent) && !b.Sibling) t = b.W;
+            else
+            {
+                if (b != null) Detach(b.W);
+                try { t = Activator.CreateInstance(src.GetType(), parent.Context) as Widget; } catch { t = null; }
+                var tb = t as BrushWidget;
+                if (tb == null) { Miss("klon herbu '" + key + "'"); _bgs.Remove(key); return null; }
+                tb.Id = OurPrefix + key;
+                tb.DoNotAcceptEvents = true; tb.DoNotPassEventsToChildren = true;
+                tb.Brush = GameBrush(sb);
+                tb.WidthSizePolicy = SizePolicy.Fixed; tb.HeightSizePolicy = SizePolicy.Fixed;
+                tb.HorizontalAlignment = HorizontalAlignment.Center; tb.VerticalAlignment = VerticalAlignment.Center;
+                parent.AddChild(tb);
+                _bgs[key] = new Bg { W = tb, Parent = parent };
+                Changes++;
+            }
+            if (t.SuggestedWidth != w) t.SuggestedWidth = w;
+            if (t.SuggestedHeight != h) t.SuggestedHeight = h;
+            var ty = src.GetType();
+            for (int i = 0; i < _rodBannerProps.Length; i++)
+            {
+                try
+                {
+                    var pi = ty.GetProperty(_rodBannerProps[i], BindingFlags.Public | BindingFlags.Instance);
+                    if (pi == null || !pi.CanRead || !pi.CanWrite) continue;
+                    object v = pi.GetValue(src, null), cur = pi.GetValue(t, null);
+                    if (!Equals(v, cur)) pi.SetValue(t, v, null);
+                }
+                catch { }
+            }
+            return t;
+        }
+
+        internal TextWidget RodText(Widget parent, string key, Brush src, int size, Color col, float ml, float mt, float mr, float h)
+        {
+            if (parent == null || src == null || parent is ListPanel) return null;
+            Bg b;
+            TextWidget t;
+            if (_bgs.TryGetValue(key, out b) && b.W is TextWidget && ReferenceEquals(b.W.ParentWidget, parent) && !b.Sibling) t = (TextWidget)b.W;
+            else
+            {
+                if (b != null) Detach(b.W);
+                t = new TextWidget(parent.Context) { DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
+                t.Id = OurPrefix + key;
+                var br = src.Clone();
+                _mine.Add(br);
+                br.TextHorizontalAlignment = TextHorizontalAlignment.Center;
+                br.TextVerticalAlignment = TextVerticalAlignment.Center;
+                foreach (var st in br.Styles)
+                {
+                    if (st == null) continue;
+                    st.FontSize = size; st.FontColor = col;
+                    st.TextGlowRadius = 0f; st.TextBlur = 0f; st.TextShadowOffset = 0f; st.TextOutlineAmount = 0f; st.TextAlphaFactor = 1f;
+                }
+                t.Brush = br;
+                parent.AddChild(t);
+                _bgs[key] = new Bg { W = t, Parent = parent };
+                Changes++;
+            }
+            t.WidthSizePolicy = SizePolicy.StretchToParent; t.HeightSizePolicy = SizePolicy.Fixed;
+            if (t.SuggestedHeight != h) t.SuggestedHeight = h;
+            t.VerticalAlignment = VerticalAlignment.Top; t.HorizontalAlignment = HorizontalAlignment.Left;
+            if (t.MarginLeft != ml) t.MarginLeft = ml;
+            if (t.MarginRight != mr) t.MarginRight = mr;
+            if (t.MarginTop != mt) t.MarginTop = mt;
+            if (t.MarginBottom != 0f) t.MarginBottom = 0f;
+            return t;
         }
     }
 }
