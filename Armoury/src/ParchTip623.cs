@@ -268,7 +268,7 @@ namespace Armoury
         private static int _st, _placed;
         private static object _last;
         private static float _ax, _ay;
-        private static readonly float[] _card = new float[8];
+        private static readonly float[] _card = new float[32];
         private static int _cards, _cardAt = Environment.TickCount - 100000;
         private static Func<Widget, float> _px, _py, _sx, _sy;
 
@@ -315,6 +315,9 @@ namespace Armoury
             {
                 var w = __instance as Widget;
                 if (w == null || !w.IsVisible) return;
+                // recenzja r4: dymek zagniezdzony (np. PropertyBasedTooltipWidget porownania przedmiotow w InventoryTooltipInnerContent) albo
+                // PositioningType None - polozenie zostawia gra (nasze przesuniecie od ekranu rozjechaloby dymki ekwipunku i handlu)
+                if (Nested(w) || PosType(w) == "None") return;
                 var s = Settings.Current;
                 if (s == null || !s.ParchmentTooltip623) return;
                 var em = w.EventManager;
@@ -336,19 +339,37 @@ namespace Armoury
                 float x = _ax + g, y = _ay + g;
                 if (x + tw > W - g) x = _ax - g - tw;
                 if (y + th > H - g) y = _ay - g - th;
-                Cards(H);
-                for (int i = 0; i < _cards; i++)
-                {
-                    float l = _card[i * 4], t = _card[i * 4 + 1], r = _card[i * 4 + 2], b = _card[i * 4 + 3];
-                    if (!(x < r + g && x + tw > l - g && y < b + g && y + th > t - g)) continue;
-                    float yy = Clamp(_ay - th * 0.5f, g, H - g - th);
-                    if (r + g + tw <= W - g) { x = r + g; y = yy; }
-                    else if (l - g - tw >= g) { x = l - g - tw; y = yy; }
-                    else if (b + g + th <= H - g) y = b + g;
-                    else if (t - g - th >= g) y = t - g - th;
-                }
                 x = Clamp(x, g, W - g - tw);
                 y = Clamp(y, g, H - g - th);
+                Cards(H);
+                if (_cards > 0 && Overlap(x, y, tw, th, g) > 0f)
+                {
+                    // recenzja r4: kandydaci (prawo / lewo od kazdej karty przy kotwicy, pod / nad karta, brzegi ekranu) - pierwszy bez kolizji z ZADNA karta
+                    // (dymek odsuniety od karty menu nie wchodzi na Card5); brak wolnego miejsca - kandydat z najmniejsza czescia wspolna
+                    float yy = Clamp(_ay - th * 0.5f, g, H - g - th), xx = Clamp(_ax - tw * 0.5f, g, W - g - tw);
+                    int n = 0;
+                    for (int i = 0; i < _cards && n + 4 <= Cand.Length / 2 - 4; i++)
+                    {
+                        float l = _card[i * 4], t = _card[i * 4 + 1], r = _card[i * 4 + 2], b = _card[i * 4 + 3];
+                        Cand[n * 2] = r + g; Cand[n * 2 + 1] = yy; n++;
+                        Cand[n * 2] = l - g - tw; Cand[n * 2 + 1] = yy; n++;
+                        Cand[n * 2] = xx; Cand[n * 2 + 1] = b + g; n++;
+                        Cand[n * 2] = xx; Cand[n * 2 + 1] = t - g - th; n++;
+                    }
+                    Cand[n * 2] = W - g - tw; Cand[n * 2 + 1] = yy; n++;
+                    Cand[n * 2] = g; Cand[n * 2 + 1] = yy; n++;
+                    Cand[n * 2] = W - g - tw; Cand[n * 2 + 1] = g; n++;
+                    Cand[n * 2] = g; Cand[n * 2 + 1] = H - g - th; n++;
+                    float bx = x, by = y, best = float.MaxValue;
+                    for (int c = 0; c < n; c++)
+                    {
+                        float cx = Clamp(Cand[c * 2], g, W - g - tw), cy = Clamp(Cand[c * 2 + 1], g, H - g - th);
+                        float ov = Overlap(cx, cy, tw, th, g);
+                        if (ov <= 0f) { bx = cx; by = cy; break; }
+                        if (ov < best) { best = ov; bx = cx; by = cy; }
+                    }
+                    x = bx; y = by;
+                }
                 if (w.HorizontalAlignment != HorizontalAlignment.Left) w.HorizontalAlignment = HorizontalAlignment.Left;
                 if (w.VerticalAlignment != VerticalAlignment.Top) w.VerticalAlignment = VerticalAlignment.Top;
                 float ox = x - em.LeftUsableAreaStart, oy = y - em.TopUsableAreaStart;
@@ -364,14 +385,43 @@ namespace Armoury
             }
         }
 
+        private static readonly float[] Cand = new float[48];
+
+        /// <summary>Suma pol czesci wspolnych dymku z kartami powiekszonymi o odstep g; 0 - dymek nie dotyka zadnej karty.</summary>
+        private static float Overlap(float x, float y, float tw, float th, float g)
+        {
+            float sum = 0f;
+            for (int i = 0; i < _cards; i++)
+            {
+                float l = _card[i * 4] - g, t = _card[i * 4 + 1] - g, r = _card[i * 4 + 2] + g, b = _card[i * 4 + 3] + g;
+                float ow = Math.Min(x + tw, r) - Math.Max(x, l), oh = Math.Min(y + th, b) - Math.Max(y, t);
+                if (ow > 0f && oh > 0f) sum += ow * oh;
+            }
+            return sum;
+        }
+
+        /// <summary>Dymek wewnatrz innego dymku (przodek tez *TooltipWidget) - np. porownanie przedmiotow w ekwipunku.</summary>
+        private static bool Nested(Widget w)
+        {
+            var p = w.ParentWidget;
+            for (int i = 0; i < 40 && p != null; i++, p = p.ParentWidget)
+                if (p.GetType().Name.EndsWith("TooltipWidget", StringComparison.Ordinal)) return true;
+            return false;
+        }
+
+        private static string PosType(Widget w)
+        {
+            if (_pPos == null) _pPos = w.GetType().GetProperty("PositioningType");
+            var v = _pPos != null ? _pPos.GetValue(w, null) : null;
+            return v != null ? v.ToString() : "";
+        }
+
         private static System.Reflection.PropertyInfo _pPos;
 
         /// <summary>TooltipWidget.PositioningType = FollowMouse / FollowMouseMirrored (dymek idzie za kursorem) - wtedy kotwica z biezacej myszy.</summary>
         private static bool Follows(Widget w)
         {
-            if (_pPos == null) _pPos = w.GetType().GetProperty("PositioningType");
-            var v = _pPos != null ? _pPos.GetValue(w, null) : null;
-            return v != null && v.ToString().StartsWith("Follow", StringComparison.Ordinal);
+            return PosType(w).StartsWith("Follow", StringComparison.Ordinal);
         }
 
         private static float Clamp(float v, float a, float b) { return b < a ? a : v < a ? a : v > b ? b : v; }
@@ -393,8 +443,9 @@ namespace Armoury
             }
         }
 
-        /// <summary>Prostokaty kart w pikselach (co 0,25 s): karta stylu 5 (warstwa ArmCard5) i karta menu po lewej (MapMenuView) - pierwszy widoczny widzet
-        /// o szerokosci 0,38-0,6 wysokosci ekranu i wysokosci 0,35-1,02 ekranu (pergamin karty 500 x 891 j.).</summary>
+        /// <summary>Prostokaty kart w pikselach (co 0,25 s), do 8 kart: warstwy ArmCard5 i MapMenuView. Recenzja r4: karta = widzet z Id ArmCard5Box /
+        /// GameMenuParent albo rodzic znacznika A299frame (pudlo karty w prefabach Card5, obozu, armii, lupow, menu Esc) - szerokosc z wiazan (@CardW)
+        /// nie ma znaczenia. Brak znacznika w warstwie - zapas: pierwszy widzet o szerokosci 0,38-0,6 i wysokosci 0,35-1,02 ekranu (jak 299r4).</summary>
         private static void Cards(float H)
         {
             if (unchecked(Environment.TickCount - _cardAt) < 250) return;
@@ -408,33 +459,46 @@ namespace Armoury
 
         private static readonly System.Collections.Generic.List<Widget> _q = new System.Collections.Generic.List<Widget>();
 
+        private static void Add(Widget w)
+        {
+            if (_cards * 4 + 4 > _card.Length) return;
+            float ww = _sx(w), hh = _sy(w);
+            if (ww < 40f || hh < 40f) return;
+            float x = _px(w), y = _py(w);
+            for (int i = 0; i < _cards; i++) if (_card[i * 4] == x && _card[i * 4 + 1] == y) return;   // ta sama karta drugi raz
+            int o = _cards * 4;
+            _card[o] = x; _card[o + 1] = y; _card[o + 2] = x + ww; _card[o + 3] = y + hh;
+            _cards++;
+        }
+
         private static void CardOf(GauntletLayer gl, float H)
         {
-            if (gl == null || _cards >= 2) return;
+            if (gl == null || _cards * 4 + 4 > _card.Length) return;
             var ctx = gl.UIContext;
             var root = ctx != null ? ctx.Root : null;
             if (root == null || !root.IsVisible) return;
+            int before = _cards;
+            Widget guess = null;
             _q.Clear();
             _q.Add(root);
-            for (int i = 0; i < _q.Count && _q.Count < 1500; i++)
+            for (int i = 0; i < _q.Count && _q.Count < 3000; i++)
             {
                 var w = _q[i];
                 if (i > 0)
                 {
-                    float ww = _sx(w), hh = _sy(w);
-                    if (ww >= 0.38f * H && ww <= 0.6f * H && hh >= 0.35f * H && hh <= 1.02f * H)
+                    string id = w.Id;
+                    if (id == "ArmCard5Box" || id == "GameMenuParent") Add(w);
+                    else if (id == "A299frame" && w.ParentWidget != null) Add(w.ParentWidget);
+                    else if (guess == null)
                     {
-                        float x = _px(w), y = _py(w);
-                        int o = _cards * 4;
-                        _card[o] = x; _card[o + 1] = y; _card[o + 2] = x + ww; _card[o + 3] = y + hh;
-                        _cards++;
-                        _q.Clear();
-                        return;
+                        float ww = _sx(w), hh = _sy(w);
+                        if (ww >= 0.38f * H && ww <= 0.6f * H && hh >= 0.35f * H && hh <= 1.02f * H) guess = w;
                     }
                 }
                 for (int c = 0; c < w.ChildCount; c++) { var ch = w.GetChild(c); if (ch != null && ch.IsVisible) _q.Add(ch); }
             }
             _q.Clear();
+            if (_cards == before && guess != null) Add(guess);
         }
     }
 }

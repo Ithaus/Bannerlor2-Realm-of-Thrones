@@ -77,6 +77,16 @@ def brass_slot(w, h, t=6, seed=17):   # 299r4 (R3-18): t 6 px - sam mosiadz 4 px
     col = C.hexc('#1a1008') / 255.0
     out[..., :3] = np.where(ring[..., None], ring_col, col[None, None])
     out[..., 3] = np.where(ring, 1.0, np.maximum(dark * 0.70, sh * 0.22))
+    # 299r4 (recenzja: plaska listwa 6/10): faza - gorny i lewy bok jasniejszy, dolny i prawy ciemniejszy (swiatlo z lewej gory),
+    # ukosne styki w rogach (najblizszy brzeg); w rogach nity mosiezne 11 px (w komorce rogu 16 px 9-slice - nie rozciagane)
+    side_tl = np.minimum(xx, yy) <= np.minimum(w - 1 - xx, h - 1 - yy)
+    body = ring & (d >= 1) & (d < t - 1)
+    k = np.where(side_tl, 1.16, 0.74)
+    out[..., :3] = np.where(body[..., None], np.clip(out[..., :3] * k[..., None], 0, 1), out[..., :3])
+    n0 = C._rv_n[0]   # licznik nitow bez zmian - pozostale obrazki Gora623 (panele) zostaja piksel w piksel
+    for (x, y) in ((0, 0), (w - 11, 0), (0, h - 11), (w - 11, h - 11)):
+        out = C.place(out, C.rivet(11), x, y)
+    C._rv_n[0] = n0
     return out.astype(np.float32)
 
 

@@ -196,10 +196,15 @@ namespace Armoury
                 var w = __instance as Widget;
                 if (w == null) return;
                 if (!_on || !w.IsVisible) { Release(w); return; }
-                float x, y, r, b;
-                if (!GlobalSkin299.RectOf(w, out x, out y, out r, out b)) return;
-                Union(w, 0, ref x, ref y, ref r, ref b);   // 299r4 (R3-20): napis oddzialu poza widzetem tabliczki
+                // recenzja r4 (wydajnosc): bez paneli UI i bez karty nic do przygaszenia - bez pomiaru (setki tabliczek co klatke)
+                if (_rects.Count == 0 && !_card) { Release(w); return; }
                 float cap = _card ? 0.3f : 1f;
+                float x = 0f, y = 0f, r = 0f, b = 0f;
+                if (_rects.Count > 0)
+                {
+                    if (!GlobalSkin299.RectOf(w, out x, out y, out r, out b)) return;
+                    Grow(w, ref x, ref y, ref r, ref b);   // 299r4 (R3-20): napis oddzialu poza widzetem tabliczki
+                }
                 for (int i = 0; i < _rects.Count; i++)
                 {
                     var q = _rects[i];
@@ -223,16 +228,42 @@ namespace Armoury
             }
         }
 
-        /// <summary>299r4 (R3-20): prostokat tabliczki powiekszony o widoczne dzieci (do 4 poziomow; dzieci o zerowym rozmiarze pominiete).</summary>
+        /// <summary>Recenzja r4: powiekszenie prostokata tabliczki (o napisy i ikony dzieci) liczone raz na 0,25 s na tabliczke i zapisane jako
+        /// odstepy od jej wlasnego prostokata (tabliczka jedzie z kamera co klatke, uklad dzieci wzgledem niej prawie stoi).</summary>
+        private static readonly Dictionary<Widget, float[]> _grow = new Dictionary<Widget, float[]>();
+
+        private static void Grow(Widget w, ref float x, ref float y, ref float r, ref float b)
+        {
+            float[] g;
+            int now = Environment.TickCount;
+            if (!_grow.TryGetValue(w, out g) || unchecked(now - (int)g[4]) > 250)
+            {
+                if (g == null)
+                {
+                    if (_grow.Count > 3000) _grow.Clear();
+                    g = new float[5];
+                    _grow[w] = g;
+                }
+                float ux = x, uy = y, ur = r, ub = b;
+                Union(w, 0, ref ux, ref uy, ref ur, ref ub);
+                g[0] = x - ux; g[1] = y - uy; g[2] = ur - r; g[3] = ub - b; g[4] = now;
+            }
+            x -= g[0]; y -= g[1]; r += g[2]; b += g[3];
+        }
+
+        /// <summary>299r4 (R3-20): prostokat tabliczki powiekszony o widoczne dzieci (do 4 poziomow). Recenzja r4: tylko napisy (TextWidget) i male
+        /// obrazki (do 96 x 96 j. przy skali ekranu) - ukryte albo duze tla (znacznik sledzenia, podswietlenie najechania) nie powiekszaja prostokata.</summary>
         private static void Union(Widget w, int depth, ref float x, ref float y, ref float r, ref float b)
         {
             if (depth > 4) return;
+            float big = 96f * (w.Context != null && w.Context.Scale > 0.01f ? w.Context.Scale : 1f);
             for (int i = 0; i < w.ChildCount; i++)
             {
                 var c = w.GetChild(i);
-                if (c == null || !c.IsVisible) continue;
+                if (c == null || !c.IsVisible || c.AlphaFactor < 0.05f) continue;
                 float cx, cy, cr, cb;
-                if (GlobalSkin299.RectOf(c, out cx, out cy, out cr, out cb) && cr - cx > 0.5f && cb - cy > 0.5f)
+                if ((c is TextWidget || c.Sprite != null) && GlobalSkin299.RectOf(c, out cx, out cy, out cr, out cb) && cr - cx > 0.5f && cb - cy > 0.5f
+                    && (c is TextWidget || (cr - cx <= big && cb - cy <= big)))
                 {
                     if (cx < x) x = cx; if (cy < y) y = cy; if (cr > r) r = cr; if (cb > b) b = cb;
                 }

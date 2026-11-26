@@ -1399,8 +1399,9 @@ namespace Armoury
 
         private static Sprite _blank;
 
-        /// <summary>R3-18: cien pod panelami stylu B (lewy pas osady, panel notabli, polowy spotkania) - dwa przyciemnienia przesuniete w prawo i w dol
-        /// (4 i 8 j., alfa 0,22 i 0,12) jako pierwsze dzieci panelu, pod naszym tlem. Nasze widzety (_added) - usuwane przy Forget/Off.</summary>
+        /// <summary>R3-18: cien pod panelami stylu B (lewy pas osady, panel notabli, polowy spotkania) jako pierwsze dzieci panelu, pod naszym tlem.
+        /// Recenzja r4 (twardy klocek pod ozdobnymi narozami): cien tylko pod dolna krawedzia, wciety 20 j. z obu bokow (naroza ramy go nie odslaniaja),
+        /// miekki - 5 pasow po 2 j. z alfa 0,07 nalozonych na siebie (przy krawedzi ok. 0,30, na koncu 0,07). Nasze widzety (_added) - usuwane przy Forget/Off.</summary>
         private static void Shadows()
         {
             if (!IsB()) return;
@@ -1420,11 +1421,16 @@ namespace Armoury
             {
                 Id = "ArmTop299Shadow", DoNotAcceptEvents = true, DoNotPassEventsToChildren = true,
                 WidthSizePolicy = SizePolicy.StretchToParent, HeightSizePolicy = SizePolicy.StretchToParent,
-                MarginLeft = bg.MarginLeft + 4f, MarginRight = bg.MarginRight - 8f, MarginTop = bg.MarginTop + 4f, MarginBottom = bg.MarginBottom - 8f,
+                MarginLeft = bg.MarginLeft + 20f, MarginRight = bg.MarginRight + 20f, MarginTop = bg.MarginTop + 20f, MarginBottom = bg.MarginBottom - 10f,
                 Tag = bg, IsVisible = bg.IsVisible,
             };
-            sh.AddChild(new Widget(panel.Context) { DoNotAcceptEvents = true, Sprite = _blank, Color = new Color(0.03f, 0.02f, 0.01f, 0.12f), WidthSizePolicy = SizePolicy.StretchToParent, HeightSizePolicy = SizePolicy.StretchToParent });
-            sh.AddChild(new Widget(panel.Context) { DoNotAcceptEvents = true, Sprite = _blank, Color = new Color(0.03f, 0.02f, 0.01f, 0.22f), WidthSizePolicy = SizePolicy.StretchToParent, HeightSizePolicy = SizePolicy.StretchToParent, MarginRight = 4f, MarginBottom = 4f });
+            for (int k = 0; k < 5; k++)
+                sh.AddChild(new Widget(panel.Context)
+                {
+                    DoNotAcceptEvents = true, Sprite = _blank, Color = new Color(0.03f, 0.02f, 0.01f, 0.07f),
+                    WidthSizePolicy = SizePolicy.StretchToParent, HeightSizePolicy = SizePolicy.StretchToParent,
+                    MarginLeft = k * 2f, MarginRight = k * 2f, MarginBottom = k * 2f,   // nizsze pasy wezsze i krotsze - miekki brzeg
+                });
             panel.AddChildAtIndex(sh, Math.Max(0, at));
             _added.Add(sh);
         }

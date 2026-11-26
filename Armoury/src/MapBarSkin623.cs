@@ -711,9 +711,9 @@ namespace Armoury
         // 299r4 (R3-22): data 16 px (pismo 16 j., bylo 15 - ok. 13 px), pole 120 j. miedzy kolumna Army/Fleet (do -158) a tarcza (od -36)
         private const float DateXB = -97.5f, DateWB = 120f, DateFontB = 16f;
         // 299r4 (R3-22): pasek B 16 j. od lewego, prawego i dolnego brzegu ekranu (lewa nawigacja dotykala dolu i stala 5 px od brzegu); tlo nawigacji 58 j.
-        // (gora 1006 - nad dolem karty po lewej 1005,5); plakietki Army/Fleet/Ledger/Camp min. 68 x 32 j. (byly 60 x 24)
+        // (recenzja r4: 56 j. - gora 1008, 2,5 j. pod dolem karty po lewej 1005,5; bylo 58 = 0,5 j.); plakietki Army/Fleet/Ledger/Camp min. 68 x 32 j. (byly 60 x 24)
         internal const float EdgeB = 16f;
-        private const float LeftBgHB = 58f, LaunchWB = 68f, LaunchHB = 32f, StripHB = 74f;
+        private const float LeftBgHB = 56f, LaunchWB = 68f, LaunchHB = 32f, StripHB = 74f;
 
         private static int _navStyled, _iconsUpdated, _valuesStyled, _widgetFails;
         private static bool _fff;
@@ -1281,7 +1281,7 @@ namespace Armoury
                             {
                                 var gl = ms.FindLayer<TaleWorlds.Engine.GauntletUI.GauntletLayer>(FullLayers[i]);
                                 var r = gl != null && gl.UIContext != null ? gl.UIContext.Root : null;
-                                if (r != null && r.IsVisible && r.ChildCount > 0) f = true;
+                                if (r != null && r.IsVisible && Shown(r)) f = true;   // recenzja r4: widoczne dziecko, nie sama liczba dzieci (ukryty film BK w warstwie)
                             }
                         }
                     }
@@ -1290,6 +1290,20 @@ namespace Armoury
                 _full = f;
                 return f;
             }
+        }
+
+        /// <summary>Recenzja r4: korzen warstwy ma widoczne dziecko o niezerowym rozmiarze (do 3 poziomow) - okno naprawde na ekranie.</summary>
+        private static bool Shown(Widget w, int depth = 0)
+        {
+            for (int i = 0; i < w.ChildCount; i++)
+            {
+                var c = w.GetChild(i);
+                if (c == null || !c.IsVisible) continue;
+                float x, y, r, b;
+                if ((c.ChildCount == 0 || depth >= 2) && GlobalSkin299.RectOf(c, out x, out y, out r, out b) && r - x > 1f && b - y > 1f) return true;
+                if (depth < 2 && Shown(c, depth + 1)) return true;
+            }
+            return false;
         }
 
         /// <summary>299r4 (R3-21): korzen warstwy paska (nawigacja, zegar, liczby, zbiorka, nasze tla) niewidoczny nad ekranem pelnym - gra wlacza warstwe
