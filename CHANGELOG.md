@@ -55626,3 +55626,8 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **R4-22 ksiega BEE:** arkusz sheet_plain (bez guzow 623), tytul na band_title (bez pieczeci), Close = mosiezny X 26 j. wewnatrz ramy, pelne wiersze (676 j.) + zanik 24 j. (lg_fade), komorki za dlugie (Depot, Training, Villages) - 1 linia 17 j. z wielokropkiem, pelna tresc w dymku wiersza.
 - **R4-23 dziennik:** zwin/rozwin/zamknij - mosiezne groty 20 j. (log_btn_*) na plakietce skory B, stan i najechanie co klatke.
 - Grafika: tools/stylB/nowe/nowe_r5.py (python -I tools/stylB/nowe/nowe.py --r5). Build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+- 299r5-nowe-skorki (po recenzji): wojny ROT - daty RichText z RtFontRefresh (14 px naprawde, nie 9-10 px) i liczby przy ikonie (od do prawej, do do lewej);
+  ksiega BEE - chowa tylko wlasny dymek (nie cudze), pelne wiersze wg zmierzonej wysokosci pierwszego wiersza, X 12 j. od brzegu okna;
+  Gift nieaktywny wyraznie szarszy (kontrast napisu 3,7:1 przy 8,5:1 aktywnego); groty dziennika bez skladania napisow co klatke;
+  menu_strip jasniejszy (srodek #2A1D14) z widocznym ziarnem skory.

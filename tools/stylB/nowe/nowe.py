@@ -37,10 +37,16 @@ def menu_strip(w=890, h=2160, smooth=False):
     # kilka-kilkanascie poziomow wg projekt-291), pod lista opcji (0,22-0,78 wysokosci) gladszy i ciemniejszy pas
     soft = np.dstack([C.gblur(col[..., i], 7.0 * S) for i in range(3)])
     band = np.clip((yy - 0.20) / 0.06, 0, 1) * np.clip((0.80 - yy) / 0.06, 0, 1)
-    wgt = (0.55 + 0.30 * band)[..., None]
+    # 299r5 (recenzja: pas gladki prawie czarny, faktury nie widac): gladka skora bez rozmycia ziarna, srodek pasa do ok. #2A1D14 + ziarno
+    wgt = (0.55 + 0.30 * band)[..., None] if not smooth else (0.10 + 0.10 * band)[..., None]
     col = col * (1 - wgt) + soft * wgt
     shade = 0.80 - 0.10 * np.exp(-((yy - 0.0) / 0.22) ** 2) - 0.14 * np.clip((yy - 0.70) / 0.30, 0, 1) - 0.08 * band
     col = col * shade[..., None]
+    if smooth:
+        grain = 0.06 * C.fnoise(h, w, 3.0 * S, 117) + 0.035 * C.fnoise(h, w, 1.0, 118) + 0.04 * C.fnoise(h, w, 24.0 * S, 119)
+        col = col * (1 + grain)[..., None]
+        mid = col[int(h * 0.2):int(h * 0.8), w // 8:w - w // 8].reshape(-1, 3).mean(0)
+        col = col * (C.hexc('#2a1d14') / np.maximum(mid, 1e-3))[None, None]
     img = C.rgba(col)
     rail = 28
     x0 = w - rail

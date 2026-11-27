@@ -34,7 +34,10 @@ namespace Armoury
         private const string BtPillSprite = "Barter\\slider_boxy_canvas";
         private static readonly Color BtEmpty = Color.ConvertStringToColor("#6B5535FF");
         private const float BtHdrTop = -2f;
-        private static readonly Color BtDisTint = new Color(0.78f, 0.74f, 0.66f, 1f);   // 299r5: przygaszony mosiadz nieaktywnego Gift   // 299r4 (R3-30): panel boczny MarginTop 25 + naglowek PositionYOffset -7 = 18 j.; tabliczka od 16 j.
+        // 299r4 (R3-30): panel boczny MarginTop 25 + naglowek PositionYOffset -7 = 18 j.; tabliczka od 16 j.
+        // 299r5: przygaszony, odbarwiony mosiadz nieaktywnego Gift (recenzja: 0,78 za malo rozni od aktywnego); napis pelny grawer -
+        // kontrast liczony na b_btn_b_main_normal: aktywny 8,5:1, nieaktywny 3,7:1
+        private static readonly Color BtDisTint = new Color(0.66f, 0.64f, 0.60f, 1f);
         // 299r4 (R3-30): pigulka postepu, listy ofert i ich napisy "Brak"/znaki wodne - stan co klatke (BarterFrame)
         private static Widget _btPill;
         private static Brush _btSrc;
@@ -291,13 +294,13 @@ namespace Armoury
                 var b = c.Own(bw);
                 if (b == null) continue;
                 EnsureStyles(b);
-                // 299r5 (R4-19): Gift/Offer nieaktywny = TA SAMA mosiezna tabliczka (przygaszona kolorem warstwy), napis ciemny grawer alfa 0,8 -
+                // 299r5 (R4-19): Gift/Offer nieaktywny = TA SAMA mosiezna tabliczka (przygaszona kolorem warstwy), napis ciemny grawer pelny -
                 // kontrast >= 3:1 (pergamin btn_parch_disabled z blado-brazowym napisem byl nieczytelny: "Gift bez napisu")
                 if (k == 0) PlateBrush(b, mainN, mainH ?? mainN, mainP ?? mainN, mainH ?? mainN, mainN);
                 else PlateBrush(b, canN, canH ?? canN, canP ?? canN, canH ?? canN, canN);
                 if (k == 0)
                 {
-                    // PlateBrush daje Disabled alfa 0,55 - nieaktywny Gift: inny obrazek (pergamin), czytelny
+                    // PlateBrush daje Disabled alfa 0,55 - nieaktywny Gift: ta sama tabliczka, pelna alfa, szary kolor warstwy
                     foreach (var st in b.Styles)
                     {
                         var sl = st != null && st.Name == "Disabled" ? st.GetLayer("Default") : null;
@@ -316,7 +319,7 @@ namespace Armoury
                         if (st == null) continue;
                         Color col = k == 0 ? Ink624.Text : Bone;
                         float al = 1f;
-                        if (st.Name == "Disabled") { col = k == 0 ? Ink624.Text : Bone; al = k == 0 ? 0.8f : 0.5f; }
+                        if (st.Name == "Disabled") { col = k == 0 ? Ink624.Text : Bone; al = k == 0 ? 1f : 0.5f; }
                         else if (k == 1 && st.Name == "Hovered") col = BrassLight;
                         st.FontColor = new Color(col.Red, col.Green, col.Blue, al);
                         st.TextGlowColor = k == 0 ? Clear : Soot;

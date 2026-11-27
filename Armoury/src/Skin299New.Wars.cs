@@ -269,7 +269,15 @@ namespace Armoury
                         if (k == 1 || k == 5) c.Put(bw, F624.SW, SwNumW);
                         else if (k >= 0 && k < SwDateW.Length) c.Put(bw, F624.SW, SwDateW[k]);
                         var db = c.Own(bw);
-                        if (db != null) FontAll(db, k == 1 || k == 5 ? SwNumFont : SwDateFont);
+                        if (db != null)
+                        {
+                            FontAll(db, k == 1 || k == 5 ? SwNumFont : SwDateFont);
+                            // 299r5 (recenzja): liczby przy ikonie - od do prawej, do do lewej
+                            var al = k == 1 ? TextHorizontalAlignment.Right : k == 5 ? TextHorizontalAlignment.Left : db.TextHorizontalAlignment;
+                            if (db.TextHorizontalAlignment != al) db.TextHorizontalAlignment = al;
+                            // RichText trzyma stare pismo (_lastFontBrush) - bez odswiezenia FontAll nie dzialal (daty 9-10 px na zdjeciu r4)
+                            RtFontRefresh((RichTextWidget)bw);
+                        }
                         continue;
                     }
                     // 299r3: nazwa frakcji w 1 linii - szerokosc 184 j., pismo wedlug dlugosci

@@ -63,6 +63,9 @@ namespace Armoury
         private static readonly Dictionary<Widget, LgTr> _lgTrOf = new Dictionary<Widget, LgTr>();
         private static readonly List<string> _lgHeads = new List<string>();
         private static Widget _lgHintRow;
+        private static bool _lgHintOurs;           // 299r5 (recenzja): dymek pokazany przez nas - chowamy tylko wlasny, nie cudze dymki gry/modow
+        private static Widget _lgField;            // 299r5 (recenzja): pole listy wierszy (wysokosc docinana do pelnych wierszy po pomiarze)
+        private static float _lgFieldH, _lgRowSeen;
         private static int _lgKey;
         private const int LgSmall = 17;
         private const float LgRowH = 26f;
@@ -244,7 +247,12 @@ namespace Armoury
                 {
                     // 299r5 (R4-22): pelne wiersze - pole listy (gra 680 j.) = wielokrotnosc 26 j.; zanik pergaminu 24 j. u dolu (nad lista, pod szyna)
                     float oh = c.Orig(ch, F624.SH);
-                    if (oh > LgRowH * 4f) c.Put(ch, F624.SH, (float)Math.Floor(oh / LgRowH) * LgRowH);
+                    if (oh > LgRowH * 4f)
+                    {
+                        float rh0 = ReferenceEquals(_lgField, ch) && _lgRowSeen > 0f ? _lgRowSeen : LgRowH;
+                        c.Put(ch, F624.SH, (float)Math.Floor(oh / rh0) * rh0);
+                        if (!ReferenceEquals(_lgField, ch)) { _lgField = ch; _lgFieldH = oh; _lgRowSeen = 0f; }
+                    }
                     LedgerFade(ch, art.Get("lg_fade"));
                     LedgerRows(c, ch, rh, rs);
                     LedgerTrRefresh(c);
@@ -376,7 +384,7 @@ namespace Armoury
 
         // ------------------------------------------------------------ 299r5 (R4-22): Close X, zanik, komorki z wielokropkiem, dymek
 
-        /// <summary>Close: mosiezny X 26 j. wewnatrz ramy (prawy gorny rog okna, 14 j. od brzegu okna), napis schowany. false - brak obrazkow.</summary>
+        /// <summary>Close: mosiezny X 26 j. wewnatrz ramy (prawy gorny rog okna, 12 j. od brzegu okna), napis schowany. false - brak obrazkow.</summary>
         private static bool LedgerClose(Scr624Ctx c, ButtonWidget btn, Skin299NewAssets art)
         {
             Sprite n = art.Get("log_btn_x_normal"), h = art.Get("log_btn_x_hover"), p = art.Get("log_btn_x_pressed");
@@ -388,8 +396,8 @@ namespace Armoury
             Scr624Ctx.ZeroOffsets(b);
             c.Put(btn, F624.SW, 26f);
             c.Put(btn, F624.SH, 26f);
-            c.Put(btn, F624.MT, -6f);    // tresc 20 j. pod gora okna -> X 14 j. pod gora okna (rama arkusza konczy sie ok. 2 j. w oknie)
-            c.Put(btn, F624.MR, -16f);   // tresc 30 j. od prawej -> X 14 j. od prawego brzegu okna
+            c.Put(btn, F624.MT, -8f);    // tresc 20 j. pod gora okna -> X 12 j. pod gora okna (R4-22: X 12 j. wewnatrz ramy)
+            c.Put(btn, F624.MR, -18f);   // tresc 30 j. od prawej -> X 12 j. od prawego brzegu okna
             for (int k = 0; k < btn.ChildCount; k++)
             {
                 var t = btn.GetChild(k) as TextWidget;
@@ -502,9 +510,10 @@ namespace Armoury
                         var r = _lgTr[i].Row;
                         if (r != null && r.IsHovered && r.ParentWidget != null) hov = r;
                     }
+                if (!c.Dead && c.HasTree) LedgerRowFit(c);
                 if (ReferenceEquals(hov, _lgHintRow)) return;
                 _lgHintRow = hov;
-                if (hov == null) { TaleWorlds.Core.MBInformationManager.HideInformations(); return; }
+                if (hov == null) { LedgerHintHide(); return; }
                 var sb = new System.Text.StringBuilder();
                 for (int i = 0; i < _lgTr.Count; i++)
                 {
@@ -515,10 +524,33 @@ namespace Armoury
                     if (head.Length > 0) sb.Append(head).Append(": ");
                     sb.Append(tr.Full);
                 }
-                if (sb.Length > 0) TaleWorlds.Core.MBInformationManager.ShowHint(sb.ToString());
-                else TaleWorlds.Core.MBInformationManager.HideInformations();
+                if (sb.Length > 0) { TaleWorlds.Core.MBInformationManager.ShowHint(sb.ToString()); _lgHintOurs = true; }
+                else LedgerHintHide();
             }
             catch (Exception e) { Stumble("LedgerFrame", e); _lgHintRow = null; }
+        }
+
+        /// <summary>299r5 (recenzja): chowa tylko dymek pokazany przez ksiege (HideInformations zamyka tez dymki gry i innych modow).</summary>
+        private static void LedgerHintHide()
+        {
+            if (!_lgHintOurs) return;
+            _lgHintOurs = false;
+            TaleWorlds.Core.MBInformationManager.HideInformations();
+        }
+
+        /// <summary>299r5 (recenzja): pelne wiersze wedlug PRAWDZIWEJ wysokosci wiersza - po pierwszej klatce ukladu pierwszy wiersz zmierzony
+        /// (Geom624, piksele / skala + marginesy pion.); inna niz zalozone 26 j. - pole listy docinane od nowa (raz na drzewo).</summary>
+        private static void LedgerRowFit(Scr624Ctx c)
+        {
+            if (_lgField == null || _lgRowSeen > 0f || _lgFirst == null || !Geom624.Ok) return;
+            if (_lgField.ParentWidget == null || !c.Alive(_lgField)) { _lgField = null; return; }
+            float sc = _lgFirst.Context != null && _lgFirst.Context.Scale > 0.01f ? _lgFirst.Context.Scale : 1f;
+            float px = Geom624.SizeY(_lgFirst);
+            if (px < 1f) return;   // uklad jeszcze nie policzony - nastepna klatka
+            float rh = px / sc + _lgFirst.MarginTop + _lgFirst.MarginBottom;
+            if (rh < 10f || rh > 90f) { _lgRowSeen = LgRowH; return; }
+            _lgRowSeen = rh;
+            if (Math.Abs(rh - LgRowH) > 0.25f && _lgFieldH > rh * 4f) c.Put(_lgField, F624.SH, (float)Math.Floor(_lgFieldH / rh) * rh);
         }
 
         /// <summary>Szyna przewijania wierszy: sznur B zamiast jasnej szyny gry, uchwyt w mosiadzu (warstwy pedzla przyciemnione kolorem).</summary>

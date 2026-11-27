@@ -194,17 +194,25 @@ namespace Armoury
             {
                 var a = Art();
                 if (a == null) return;
-                LogGrot(a, _logGrotT, _logBtnT, _logPlus != null && _logPlus.IsVisible ? "max" : "min");
-                LogGrot(a, _logGrotX, _logBtnX, "x");
+                LogGrot(a, _logGrotT, _logBtnT, _logPlus != null && _logPlus.IsVisible ? 1 : 0);
+                LogGrot(a, _logGrotX, _logBtnX, 2);
             }
             catch (Exception e) { c.Stumble("LogFrame", e); }
         }
 
-        private static void LogGrot(Skin299NewAssets a, Widget g, ButtonWidget b, string kind)
+        // 299r5 (recenzja): 9 gotowych nazw duszkow grotow [rodzaj min/max/x][stan normal/hover/pressed] - bez skladania napisow co klatke
+        private static readonly string[,] LogGrotNames =
+        {
+            { "log_btn_min_normal", "log_btn_min_hover", "log_btn_min_pressed" },
+            { "log_btn_max_normal", "log_btn_max_hover", "log_btn_max_pressed" },
+            { "log_btn_x_normal", "log_btn_x_hover", "log_btn_x_pressed" },
+        };
+
+        private static void LogGrot(Skin299NewAssets a, Widget g, ButtonWidget b, int kind)
         {
             if (g == null || b == null || g.ParentWidget != b) return;
-            string st = b.IsPressed ? "pressed" : b.IsHovered ? "hover" : "normal";
-            var s = a.Get("log_btn_" + kind + "_" + st) ?? a.Get("log_btn_" + kind + "_normal");
+            int st = b.IsPressed ? 2 : b.IsHovered ? 1 : 0;
+            var s = a.Get(LogGrotNames[kind, st]) ?? a.Get(LogGrotNames[kind, 0]);
             if (s != null && !ReferenceEquals(g.Sprite, s)) g.Sprite = s;
         }
 
