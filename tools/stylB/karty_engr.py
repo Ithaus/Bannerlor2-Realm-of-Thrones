@@ -663,7 +663,50 @@ def sc_port(e):
         e.curve(lambda u, gx=gx, gy=gy: (gx - 8 + 16 * u, gy + 4 * abs(math.sin(math.pi * 2 * u))), 16, 0.8, True)
 
 
-SCENES = {'village': sc_village, 'castle': sc_castle, 'town': sc_town, 'dungeon': sc_dungeon, 'tavern': sc_tavern,
+def sc_barracks(e):
+    """299r5 (R4-72): koszary - dluga sala z dachem, plac cwiczen: dwa manekiny (pal, poprzeczka, worek), stojak z wloczniami, tarcza
+    strzelnicza; jedna kreska miedziorytu jak inne ryciny."""
+    g = 164
+    e.hills(124, 14, 0.10, 9)
+    e.ground(g, tone=0.2, seed=9)
+    # dluga sala (koszary) po lewej
+    x0, x1, top = 70, 330, g - 62
+    e.shape([(x0, g), (x0, top), (x1, top), (x1, g)], e.lin(x0, 0, x1, 0, 0.12, 0.40), 0.0, 3.0, 1.5, cross=0.85)
+    e.stones(x0 + 1, top + 2, x1 - 1, g - 1, 7, 17, 0.45)
+    e.shape([(x0 - 10, top), (x0 + 30, top - 40), (x1 - 30, top - 40), (x1 + 10, top)], e.lin(0, top - 40, 0, top, 0.30, 0.75), -0.35, 2.6, 1.4, cross=0.8)
+    for dx in (110, 200, 290):
+        d = [(dx - 12, g)] + [(dx + 12 * math.cos(t), g - 30 - 12 * math.sin(t)) for t in np.linspace(math.pi, 0, 12)] + [(dx + 12, g)]
+        e.shape(d, 0.9, 1.5708, 1.6, 1.2)
+    e.smoke(120, top - 44, 30)
+    e.flag(x1 - 20, top - 40, 22, 18)
+    # manekiny: pal, poprzeczka, worek-tulow
+    for mx, s in ((430, 1.0), (520, 0.9)):
+        e.stroke([(mx, g), (mx, g - 78 * s)], 2.0, False)
+        e.stroke([(mx - 26 * s, g - 58 * s), (mx + 26 * s, g - 58 * s)], 1.6, False)
+        m = e.ellipse_mask(mx, g - 46 * s, 14 * s, 20 * s)
+        e.clear(m); e.hatch(m, e.cyl(mx - 14 * s, mx + 14 * s, 0.25, 0.85), 1.5708, 2.0, cross=0.6)
+        e.curve(lambda u, mx=mx, s=s: (mx + 14 * s * math.cos(2 * math.pi * u), g - 46 * s + 20 * s * math.sin(2 * math.pi * u)), 30, 1.1, False)
+        m = e.ellipse_mask(mx, g - 82 * s, 8 * s, 8 * s)
+        e.clear(m); e.hatch(m, 0.5, 1.0, 2.0, cross=0.5)
+        e.curve(lambda u, mx=mx, s=s: (mx + 8 * s * math.cos(2 * math.pi * u), g - 82 * s + 8 * s * math.sin(2 * math.pi * u)), 24, 1.0, False)
+    # stojak z wloczniami
+    e.stroke([(588, g), (588, g - 50)], 1.6, False); e.stroke([(640, g), (640, g - 50)], 1.6, False)
+    e.stroke([(582, g - 44), (646, g - 44)], 1.4, False)
+    for k, sx in enumerate((596, 606, 616, 626, 634)):
+        e.stroke([(sx, g), (sx + 4, g - 92 - (k % 2) * 6)], 1.0, True)
+        tip = g - 92 - (k % 2) * 6
+        e.shape([(sx + 4, tip), (sx + 2, tip - 9), (sx + 5, tip - 15), (sx + 7, tip - 8)], 0.9, 0, 1.4, 0.6)
+    # tarcza strzelnicza na trojnogu
+    tx, ty = 705, g - 52
+    e.stroke([(tx - 16, g), (tx, ty)], 1.2, False); e.stroke([(tx + 16, g), (tx, ty)], 1.2, False)
+    for r, tone in ((24, 0.25), (16, 0.6), (8, 0.25), (3, 0.95)):
+        m = e.ellipse_mask(tx, ty, r * 0.8, r)
+        e.clear(m); e.hatch(m, tone, 0.6, 2.2, cross=0.7)
+        e.curve(lambda u, r=r: (tx + r * 0.8 * math.cos(2 * math.pi * u), ty + r * math.sin(2 * math.pi * u)), 30, 0.9, False)
+    e.stroke([(tx + 30, ty - 12), (tx + 4, ty - 2)], 0.9, True)
+
+
+SCENES = {'barracks': sc_barracks, 'village': sc_village, 'castle': sc_castle, 'town': sc_town, 'dungeon': sc_dungeon, 'tavern': sc_tavern,
           'keep': sc_keep, 'camp': sc_camp, 'hideout': sc_hideout, 'arena': sc_arena, 'port': sc_port}
 
 

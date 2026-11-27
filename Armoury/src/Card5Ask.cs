@@ -343,7 +343,7 @@ namespace Armoury
 
         private static void BuildOne(Card5VM vm, InquiryData d, bool photo)
         {
-            vm.BodyTextValue = d.Text ?? "";
+            vm.SetBody299(d.Text ?? "");   // 299r5 (R4-74): linie "Etykieta: wartosc" jako tabela w B
             string keys = "";
             if (d.IsAffirmativeOptionShown)
             {
@@ -364,7 +364,7 @@ namespace Armoury
 
         private static void BuildMany(Card5VM vm, MultiSelectionInquiryData d, bool photo, Card5Deal deal)
         {
-            vm.BodyTextValue = d.DescriptionText ?? "";
+            vm.SetBody299(d.DescriptionText ?? "");   // 299r5 (R4-74)
             bool one = d.MaxSelectableOptionCount == 1;
             if (d.InquiryElements != null)
                 foreach (var el in d.InquiryElements)

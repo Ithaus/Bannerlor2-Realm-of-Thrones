@@ -31,6 +31,8 @@
             <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="55" SuggestedHeight="67" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@BannerTop" IsVisible="@ShowBanner">
               <Children>
                 <MaskedTextureWidget DataSource="{Banner}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Clan.TornBanner" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" IsDisabled="true" />
+                <!-- 299r5 (R4-67): herb jednolity - inicjal rodu w mosiadzu (CardDress299.InitialFor) -->
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginBottom="10" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#EAD6A2FF" Brush.FontSize="34" Brush.TextHorizontalAlignment="Center" Text="@CrestInitial" IsVisible="@ShowCrestInitial" DoNotAcceptEvents="true" />
               </Children>
             </Widget>
 
@@ -56,13 +58,6 @@
                                          A299off - wyglad 623 schowany kodem (CardDress299), A299on - pokazany tylko w B -->
                                     <Widget Id="A299s3:btn_parch_normal" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsHidden="@IsDisabled" />
                                     <Widget Id="A299s3:btn_parch_disabled" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="@IsDisabled" />
-                                    <!-- 299r4 (R3-78): napis B - wlaczony jasny, wylaczony (IsDisabled gry) wyraznie przygaszony; aktywne pozycje maja pelna skore -->
-                                    <Widget Id="A299on" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="false">
-                                      <Children>
-                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="24" MarginRight="24" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#F0DDAAFF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Center" Text="@ActionText" IsHidden="@IsDisabled" />
-                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="24" MarginRight="24" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#8C7C62B0" Brush.FontSize="22" Brush.TextHorizontalAlignment="Center" Text="@ActionText" IsVisible="@IsDisabled" />
-                                      </Children>
-                                    </Widget>
                                     <BrushWidget Id="A299off" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Top" Brush="ArmEsc623.Frame" />
                                     <BrushWidget Id="A299off" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Bottom" Brush="ArmEsc623.Frame" />
                                     <BrushWidget Id="A299off" WidthSizePolicy="Fixed" SuggestedWidth="2" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" Brush="ArmEsc623.Frame" />
@@ -71,9 +66,18 @@
                                     <BrushWidget Id="A299off" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" MarginLeft="5" MarginRight="5" MarginBottom="5" Brush="ArmEsc623.FrameThin" />
                                     <TextWidget Id="A299off" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="10" MarginRight="10" Brush="ArmEsc623.Text" Text="@ActionText" IsHidden="@IsPositiveBehaviored" />
                                     <TextWidget Id="A299off" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="10" MarginRight="10" Brush="ArmEsc623.Text.Positive" Text="@ActionText" IsVisible="@IsPositiveBehaviored" />
-                                    <BrushWidget WidthSizePolicy="Fixed" SuggestedWidth="150" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="9" Brush="ArmEsc623.Underline" />
+                                    <BrushWidget Id="A299off" WidthSizePolicy="Fixed" SuggestedWidth="150" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="9" Brush="ArmEsc623.Underline" />
                                   </Children>
                                 </ButtonWidget>
+                                <!-- 299r5 (R4-73: napisy dekoracyjnym pismem z podwojnym obrysem, 'Exit to Main Menu' jak wylaczony): napis B POZA przyciskiem
+                                     (stany przycisku - UpdateChildrenStates - nie zmieniaja pedzla napisu): szeryf #EAD6A2 bez obrysu na skorze; przygaszony
+                                     #A8987A tylko przy IsDisabled gry (powod w dymku) -->
+                                <Widget Id="A299on" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="false">
+                                  <Children>
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="24" MarginRight="24" DoNotAcceptEvents="true" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#EAD6A2FF" Brush.FontSize="21" Brush.TextHorizontalAlignment="Center" Text="@ActionText" IsHidden="@IsDisabled" />
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="24" MarginRight="24" DoNotAcceptEvents="true" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#A8987AFF" Brush.FontSize="21" Brush.TextHorizontalAlignment="Center" Text="@ActionText" IsVisible="@IsDisabled" />
+                                  </Children>
+                                </Widget>
 
                                 <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsDisabled">
                                   <Children>
@@ -123,17 +127,15 @@
                 <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="52" MarginRight="52" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#24180CFF" Brush.FontSize="19" Brush.TextHorizontalAlignment="Center" Brush.TextVerticalAlignment="Center" Text="@CurrentTip" />
                 <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="36" SuggestedHeight="36" HorizontalAlignment="Left" VerticalAlignment="Center" DoNotPassEventsToChildren="true" Command.Click="ExecutePreviousTip" IsVisible="@NavigationButtonsEnabled">
                   <Children>
-                    <Widget Id="A299:key_plate" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" />
-                    <!-- 299r4 (R3-78): mosiezny grot (Card5/b esc_arrow) zamiast czarnego znaku -->
-                    <Widget Id="A299:esc_arrow" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="12" SuggestedHeight="16" HorizontalAlignment="Center" VerticalAlignment="Center" HorizontalFlip="true" DoNotAcceptEvents="true" />
+                    <!-- 299r4 (R3-78): mosiezny grot (Card5/b esc_arrow) zamiast czarnego znaku; 299r5 (R4-73): grot 20 x 26 j. bez ciemnej plakietki -->
+                    <Widget Id="A299:esc_arrow" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="20" SuggestedHeight="26" HorizontalAlignment="Center" VerticalAlignment="Center" HorizontalFlip="true" DoNotAcceptEvents="true" />
                     <!-- recenzja 299r4 pkt 3: poza B znak jak dotad (A299off - schowany w B) -->
                     <TextWidget Id="A299off" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#EAD6A2FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Center" Text="&lt;" />
                   </Children>
                 </ButtonWidget>
                 <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="36" SuggestedHeight="36" HorizontalAlignment="Right" VerticalAlignment="Center" DoNotPassEventsToChildren="true" Command.Click="ExecuteNextTip" IsVisible="@NavigationButtonsEnabled">
                   <Children>
-                    <Widget Id="A299:key_plate" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" />
-                    <Widget Id="A299:esc_arrow" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="12" SuggestedHeight="16" HorizontalAlignment="Center" VerticalAlignment="Center" DoNotAcceptEvents="true" />
+                    <Widget Id="A299:esc_arrow" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="20" SuggestedHeight="26" HorizontalAlignment="Center" VerticalAlignment="Center" DoNotAcceptEvents="true" />
                     <!-- recenzja 299r4 pkt 3: poza B znak jak dotad (A299off - schowany w B) -->
                     <TextWidget Id="A299off" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#EAD6A2FF" Brush.FontSize="22" Brush.TextHorizontalAlignment="Center" Text="&gt;" />
                   </Children>

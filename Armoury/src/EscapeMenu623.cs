@@ -47,7 +47,7 @@ namespace Armoury
         {
             if (b == _b) return;
             _b = b;
-            foreach (var n in new[] { "IsB", "NotB", "CardH", "BodyH", "CardTop", "ShowCrest", "TitleTop", "DateTop", "BannerTop", "ClanNameShown", "ShowEmblemCrown" }) OnPropertyChanged(n);
+            foreach (var n in new[] { "IsB", "NotB", "CardH", "BodyH", "CardTop", "ShowCrest", "TitleTop", "DateTop", "BannerTop", "ClanNameShown", "ShowEmblemCrown", "CrestInitial", "ShowCrestInitial" }) OnPropertyChanged(n);
         }
         private int Items { get { try { return MenuItems != null ? MenuItems.Count : 9; } catch { return 9; } } }
         [DataSourceProperty] public bool IsB { get { return _b; } }
@@ -60,6 +60,9 @@ namespace Armoury
         /// <summary>299r4 (R3-78): kartusz zawsze w B - herb gracza z godlem albo znak korony (nigdy pusty proporzec).</summary>
         [DataSourceProperty] public bool ShowCrest { get { return _b; } }
         [DataSourceProperty] public bool ShowEmblemCrown { get { return _b && _banner == null; } }
+        /// <summary>299r5 (R4-73: "pusty czerwony herb"): herb rodu gracza bez godla - inicjal rodu w mosiadzu na polu herbu.</summary>
+        [DataSourceProperty] public string CrestInitial { get { return _b && _banner != null ? CardDress299.InitialFor(_banner.Id) : ""; } }
+        [DataSourceProperty] public bool ShowCrestInitial { get { return CrestInitial.Length > 0; } }
         [DataSourceProperty] public float BannerTop { get { return _b ? 44f : 45f; } }
         [DataSourceProperty] public float TitleTop { get { return _b ? 140f : 133f; } }
         [DataSourceProperty] public float DateTop { get { return _b ? 178f : 166f; } }

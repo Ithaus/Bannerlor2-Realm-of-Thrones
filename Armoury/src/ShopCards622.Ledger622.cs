@@ -71,8 +71,37 @@ namespace Armoury
                 {
                     if (facts != null) { try { facts(vm); } catch (Exception e) { Stumble("Fakty " + id, e); } }
                     MenuOptions(vm, s, id);
+                    // 299r5 (R4-74: tablica bez ogloszen, zajazd bez noclegu, 'A hostile act' bez akcji, dom we wsi - sama 'Your company'): karta bez wyborow
+                    // dostaje pusty stan slowami gracza (co tu jest i kiedy wrocic), nie sama tabelke
+                    try
+                    {
+                        if (vm.ChoiceCount == 0 && vm.ItemCount == 0)
+                        {
+                            string e = EmptyState622(key);
+                            string b = (vm.BodyTextValue ?? "").Trim();
+                            vm.BodyTextValue = b.Length >= 3 ? b + "\n\n" + e : e;
+                        }
+                    }
+                    catch (Exception e) { Stumble("Pusty stan " + id, e); }
                 }
             };
+        }
+
+        /// <summary>299r5 (R4-74): napis pustego stanu karty nad menu bez zadnej opcji (poza wyjsciem).</summary>
+        private static string EmptyState622(string key)
+        {
+            switch (key)
+            {
+                case "tablica":
+                case "tablica-kartka": return "No notices today. New ones go up as word of bandits, bounties and work comes in - look again in a day or two.";
+                case "zajazd": return "The innkeeper has no bed or table to offer you just now. Come back later in the day.";
+                case "karczma": return "The inn has nothing to offer you just now. Come back later in the day.";
+                case "wioska-wrogo": return "There is nothing here to take by force right now - the village has already been squeezed, or your men are too few.";
+                case "dom-wioska": return "Your house stands quiet. Nothing in it needs you today.";
+                case "wioska-poboczna": return "The villagers have nothing for you today.";
+                case "wioska-wlasna": return "Your village is quiet today. Nothing needs your word.";
+                default: return "Nothing more to do here right now.";
+            }
         }
 
         // ------------------------------------------------------------ fakty kart nad menu (tylko odczyt; liczone przy otwarciu i po przycisku)

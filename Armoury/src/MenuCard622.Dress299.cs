@@ -73,6 +73,7 @@ namespace Armoury
         internal static void GameEnd()
         {
             CardArt299.GameEnd();
+            _initials.Clear();
             _orig = new ConditionalWeakTable<Widget, Sprite>();
             if (_a != null) { try { _a.Drop(); } catch { } _a = null; }
             _state = 0;
@@ -392,6 +393,8 @@ namespace Armoury
                 if (HasSigil(c.Banner)) return c.Banner;
                 var kd = c.Kingdom;
                 if (kd != null && HasSigil(kd.Banner)) return kd.Banner;
+                // 299r5 (R4-67/R4-73): herb jednolity zostaje (kartusz dostaje inicjal rodu - InitialFor), znak korony tylko bez herbu
+                if (Usable(c.Banner)) return c.Banner;
             }
             catch (Exception e) { Log.Error("CardDress299.PlayerBanner", e); }
             return null;
@@ -399,12 +402,87 @@ namespace Armoury
 
         private static bool Usable(Banner b) { return b != null && !string.IsNullOrEmpty(b.BannerCode); }
 
-        /// <summary>299r4 (R3-69): herb ma godlo (poza tlem co najmniej jedna warstwa) - sam kolor tla w kartuszu to "pusty proporzec".</summary>
+        /// <summary>299r4 (R3-69): herb ma godlo - sam kolor tla w kartuszu to "pusty proporzec". 299r5 (R4-67: Sharp Point/Karda, Hook, Sweetport -
+        /// "pusty bordowy proporzec" mimo sprawdzenia): herb gry ma prawie zawsze warstwe ikony, ale bywa ona w kolorze tla (albo malenka) -
+        /// godlo liczy sie tylko, gdy ikona (min. 40 j. herbu) ma wypelnienie albo obrys w kolorze innym niz tlo.</summary>
         internal static bool HasSigil(Banner b)
         {
             if (!Usable(b)) return false;
-            try { var l = b.BannerDataList; return l != null && l.Count > 1; }
+            try
+            {
+                var l = b.BannerDataList;
+                if (l == null || l.Count < 2) return false;
+                var bg = l[0];
+                if (bg == null) return true;
+                for (int i = 1; i < l.Count; i++)
+                {
+                    var d = l[i];
+                    if (d == null) continue;
+                    if (Math.Abs(d.Size.x) < 40f || Math.Abs(d.Size.y) < 40f) continue;
+                    if (!SameColour(d.ColorId, bg.ColorId)) return true;
+                    if (d.DrawStroke && !SameColour(d.ColorId2, bg.ColorId)) return true;
+                }
+                return false;
+            }
             catch { return true; }
+        }
+
+        /// <summary>Dwa kolory palety herbow (id) praktycznie te same (roznica kanalow RGB razem &lt; 36).</summary>
+        private static bool SameColour(int a, int b)
+        {
+            if (a == b) return true;
+            try
+            {
+                uint ca = BannerManager.GetColor(a), cb = BannerManager.GetColor(b);
+                int d = Math.Abs((int)((ca >> 16) & 255) - (int)((cb >> 16) & 255)) + Math.Abs((int)((ca >> 8) & 255) - (int)((cb >> 8) & 255))
+                        + Math.Abs((int)(ca & 255) - (int)(cb & 255));
+                return d < 36;
+            }
+            catch { return false; }
+        }
+
+        // 299r5 (R4-67/R4-73): inicjal rodu na herbie jednolitym (bez godla) - kod herbu -> inicjal ("" - herb z godlem albo nieznany)
+        private static readonly Dictionary<string, string> _initials = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>Inicjal rodu/krolestwa, ktorego herb ma ten kod, gdy herb nie ma godla (kartusz pokazuje wtedy litere w mosiadzu na polu herbu);
+        /// "" - herb z godlem albo nie znaleziony. Wynik zapamietany (watek gry - VM kart).</summary>
+        internal static string InitialFor(string code)
+        {
+            if (string.IsNullOrEmpty(code)) return "";
+            string r;
+            if (_initials.TryGetValue(code, out r)) return r;
+            r = "";
+            try
+            {
+                bool found = false;
+                foreach (var c in Clan.All)
+                {
+                    if (c == null || c.Banner == null || c.Banner.BannerCode != code) continue;
+                    found = true;
+                    if (!HasSigil(c.Banner)) r = Initial(c.Name != null ? c.Name.ToString() : "");
+                    break;
+                }
+                if (!found)
+                    foreach (var k in Kingdom.All)
+                    {
+                        if (k == null || k.Banner == null || k.Banner.BannerCode != code) continue;
+                        if (!HasSigil(k.Banner)) r = Initial(k.Name != null ? k.Name.ToString() : "");
+                        break;
+                    }
+            }
+            catch (Exception e) { Log.Error("CardDress299.InitialFor", e); r = ""; }
+            if (_initials.Count > 256) _initials.Clear();
+            _initials[code] = r;
+            return r;
+        }
+
+        private static string Initial(string n)
+        {
+            n = (n ?? "").Trim();
+            foreach (var pre in new[] { "House ", "The ", "Clan " })
+                if (n.StartsWith(pre, StringComparison.OrdinalIgnoreCase) && n.Length > pre.Length) n = n.Substring(pre.Length).TrimStart();
+            for (int i = 0; i < n.Length; i++) if (char.IsLetter(n[i])) return char.ToUpperInvariant(n[i]).ToString();
+            return "";
         }
 
         private static Banner PartyBanner(PartyBase p)
@@ -443,6 +521,8 @@ namespace Armoury
         internal static string EmblemFor(string key)
         {
             if (string.IsNullOrEmpty(key)) return null;
+            if (key.StartsWith("#title:", StringComparison.Ordinal))   // 299r5 (R4-67: dwa rozne znaki Qohor) - z tytulu karty tylko Qohor
+                return key.IndexOf("qohor", StringComparison.OrdinalIgnoreCase) >= 0 ? "qohor" : null;
             if (key.IndexOf("bank", StringComparison.OrdinalIgnoreCase) >= 0) return "bank";
             if (key.IndexOf("qohor", StringComparison.OrdinalIgnoreCase) >= 0) return "qohor";
             return null;

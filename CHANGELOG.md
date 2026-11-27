@@ -55616,3 +55616,14 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **bee-ksiega:** zakladki z listy moda (LedgerVM.Tabs, IsSelected) zamiast zgadywanych kluczy; log z prawdziwa nazwa poprzedniej zakladki.
 - **Postac BK:** LatestMouseDown/UpWidget wracaja po zamknieciu ekranu postaci (albo po 20 s).
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+## 299r5-karty - karty osad, decyzji, sklepow i menu Esc (kryt-r4 R4-67..R4-74)
+- **R4-67 herb w kartuszu:** CardDress299.HasSigil liczy godlo tylko, gdy ikona (min. 40 j.) ma wypelnienie/obrys w innym kolorze niz tlo (Karda/Hook/Sweetport mialy ikone w kolorze tla) - wtedy herb krolestwa; herb jednolity bez krolestwa z godlem dostaje inicjal rodu w mosiadzu (InitialFor, ArmCard5/ArmCampCard5/ArmEscapeMenu623); PlayerBanner nie zwraca juz null dla rodu z herbem (korona tylko bez herbu). Karty Qohoru z tytulu "...Qohor" - jeden znak emblem_qohor.
+- **R4-68 rama:** card_frame = wspolna rama_b (jak 624): zelazo 11 j. + mosiadz 3 j., kute okucia L 56 j. z guzem, cien; ta sama dla karty lewej, srodkowej i Esc.
+- **R4-69 wiersze danych:** 44 j., napis 16 j. nad kreska (TextPadB), wartosc w 1 linii z wielokropkiem (ClipToWidth, kolumna z etykieta), 'Held by' = 'Karda (Baratheon)'; lewa karta przeliczana przy zmianie dnia/zlota oraz przy otwarciu i zamknieciu srodkowej.
+- **R4-70 lista opcji:** ukryta opcja (pusty napis) zwija wiersz, wiersz z tresci (CoverChildren, min. 44 j.), napis od gory, romb na 1. linii; karta na srodku w B: gora = dol nakladki + 16, dol = min(zegar, pasek) - 24 (bez dawnego -18); wybory dopisane po SetB299 tez w stylu B.
+- **R4-71 decyzje:** napis przycisku B w 1 linii (BText z dymkiem), 2 przyciski z dlugim napisem - kazdy na cala szerokosc (404 j.); wybory przypiete nad pasem przyciskow, gdy tresci zostaje >= 120 j.; sprawdz.py: test dlugosci etykiet przyciskow i rycin Card5/b.
+- **R4-72 ryciny:** w B zawsze rycina sepii miejsca zamiast zdjecia menu; nowa rycina koszar (engr_barracks).
+- **R4-73 Esc:** napis B poza ButtonWidget (bez obrysu stanow), #EAD6A2, przygaszony tylko przy IsDisabled; herb gracza z inicjalem; groty Game Tips 20 x 26 j. bez ciemnej plakietki.
+- **R4-74 tresc:** pusty stan kart nad menu bez opcji (tablica, zajazd, wioska-wrogo, dom we wsi...), liczby >= 4 cyfr z separatorem w wartosciach wierszy, okienko z >= 3 liniami "Etykieta: wartosc" jako tabela "In short", opis < 3 znakow ukryty, podtytul kryjowki "Hideout - data".
+- **Status:** build Release 0 bledow, sprawdz.py 0 bledow; gry nie uruchamialem, nic nie wgrane.

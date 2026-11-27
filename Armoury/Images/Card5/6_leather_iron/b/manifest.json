@@ -1,12 +1,12 @@
 {
  "images": {
   "card_frame": {
-   "desc": "R3-70: rama karty - zelazo 11 j. + mosiadz 3 j., kute naroza-liscie 56 j.; srodek przezroczysty (pergamin sheet_fill4k pod rama, inset 8 j.)",
+   "desc": "R4-68: rama karty = wspolna rama B (rama_b jak 624) - zelazo 11 j. + mosiadz 3 j., kute naroza-okucia L 56 j. z guzem; srodek przezroczysty (pergamin sheet_fill4k pod rama)",
    "file": "card_frame.png",
    "game_h": 144.0,
    "game_w": 144.0,
    "h": 288,
-   "md5": "e06ec3a01aeb7b6c801c11b8a403da6e",
+   "md5": "6ebe482a338ff068a77d9798c7a2e978",
    "nine": [
     112,
     112,
@@ -64,6 +64,15 @@
    "game_w": 388.0,
    "h": 192,
    "md5": "ecfa0020b14fff7fae6ca174f102da41",
+   "w": 776
+  },
+  "engr_barracks": {
+   "desc": "R3-76 (recenzja r4): rycina miedziorytu - atrament z alfa na pergamin karty - barracks",
+   "file": "engr_barracks.png",
+   "game_h": 96.0,
+   "game_w": 388.0,
+   "h": 192,
+   "md5": "c76c0c2c9d606c1a55b1f82e7a9dd0aa",
    "w": 776
   },
   "engr_camp": {
@@ -148,13 +157,13 @@
    "w": 776
   },
   "esc_arrow": {
-   "desc": "R3-78: mosiezny grot strzalki Esc",
+   "desc": "R4-73: mosiezny grot strzalki Esc 20 x 26 j. bez plakietki",
    "file": "esc_arrow.png",
-   "game_h": 16,
-   "game_w": 12,
-   "h": 32,
-   "md5": "238325baa0517dfe4bfc7e64067a7735",
-   "w": 24
+   "game_h": 26,
+   "game_w": 20,
+   "h": 52,
+   "md5": "89d414e4eeae54ed0a2621b3ad61d100",
+   "w": 40
   },
   "scroll_knob": {
    "desc": "R3-71: mosiezna galka suwaka",
