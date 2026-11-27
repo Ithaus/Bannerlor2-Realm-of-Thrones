@@ -276,7 +276,8 @@ namespace Armoury
             if (c == null || c.Name == null) return null;
             string n = Card5Deal.ClanTitle(c);   // 623v: rod jednej postaci bez 'Nazwisko,Imie'
             var k = c.Kingdom;
-            if (k != null && k.Name != null)
+            if (k != null && k.Name != null && !CardDress299.On) n += ", " + k.Name.ToString();   // recenzja r5 pkt 1: poza B zapis jak dotad
+            else if (k != null && k.Name != null)
             {
                 // 299r5 (R4-69): 'Karda (Baratheon)' zamiast 'Karda, House Baratheon' - krotsze, w jednej linii; rod = krolestwo - sam rod
                 string kn = k.Name.ToString();

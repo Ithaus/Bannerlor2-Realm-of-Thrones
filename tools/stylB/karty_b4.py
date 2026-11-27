@@ -553,7 +553,7 @@ def esc_arrow(w=40, h=52):
 
 # ---------------------------------------------------------------- zapis
 
-ENGR = ('village', 'castle', 'town', 'dungeon', 'tavern', 'keep', 'camp', 'hideout', 'arena', 'port', 'barracks')
+ENGR = ('village', 'castle', 'town', 'dungeon', 'tavern', 'keep', 'camp', 'hideout', 'arena', 'port', 'barracks', 'wait')
 
 
 def build():

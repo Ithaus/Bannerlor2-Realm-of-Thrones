@@ -907,6 +907,7 @@ namespace Armoury
                 if (s != null)
                 {
                     if (s.IsHideout) return "hideout";
+                    if (has("wait") && (s.IsTown || s.IsCastle)) return "wait";   // recenzja r5 pkt 7: czekanie w miescie/zamku - brama i klepsydra
                     if (s.IsVillage) return "village";
                     if (s.IsCastle) return "castle";
                     if (s.IsTown) return "town";
@@ -1508,8 +1509,10 @@ namespace Armoury
         // 299r4 (R3-73): czerwien tylko dla opcji niszczacych (atak, rabunek, egzekucja...) - wyjscie/powrot ("Stop waiting", "Back to town") zwykla czernia
         [DataSourceProperty] public bool BPlain { get { return _b && En && !_hover && !Card5.Destructive(Text); } }
         [DataSourceProperty] public bool BLeave { get { return _b && En && !_hover && Card5.Destructive(Text); } }
-        /// <summary>299r5 (R4-70): najmniejsza wysokosc wiersza (wiersz rosnie z napisem - CoverChildren): 44 j. w B, 46 j. poza B.</summary>
-        [DataSourceProperty] public float RowH { get { return _b ? 44f : 46f; } }
+        /// <summary>299r5 (R4-70): najmniejsza wysokosc wiersza (wiersz rosnie z napisem - CoverChildren): 44 j. w B, 46 j. poza B.
+        /// Recenzja r5 pkt 4: w B dolna granica z szacunku linii napisu (LinesB, 44 + 22 na kazda nastepna linie) - gdyby RichTextWidget nie podal
+        /// wysokosci przy CoverChildren, dlugie opcje i tak sie nie naloza; pomiar Gauntlet moze wiersz tylko powiekszyc.</summary>
+        [DataSourceProperty] public float RowH { get { return _b ? 44f + (Card5.LinesB(Text, 290f, 18f) - 1) * 22f : 46f; } }
         /// <summary>299r5 (R4-70: puste przerwy 60-90 j. po ukrytych opcjach): opcja bez napisu (ukryta przez gre albo inny mod) zwija wiersz.</summary>
         [DataSourceProperty] public bool Shown { get { return !string.IsNullOrWhiteSpace(Text); } }
         [DataSourceProperty] public bool BHover { get { return _b && En && _hover; } }

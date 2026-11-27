@@ -125,6 +125,20 @@ namespace Armoury
             catch { return v; }
         }
 
+        private static readonly HashSet<string> _clipLogged = new HashSet<string>();
+
+        /// <summary>Recenzja r5 pkt 3: przycisk B z napisem przycietym - jedna linia logu na napis w sesji ("przycisk B przyciety"), sprawdz.py --log liczy je
+        /// z logu gry (napisy z gry i kroniki, nie tylko stale z kodu).</summary>
+        internal static void LogClipped(string full, string shown)
+        {
+            try
+            {
+                lock (_clipLogged) { if (full == null || _clipLogged.Count > 200 || !_clipLogged.Add(full)) return; }
+                Log.Info(P + "przycisk B przyciety (" + full.Length + " znakow): '" + full + "' -> '" + shown + "'.");
+            }
+            catch { }
+        }
+
         /// <summary>299r5 (R4-71): napis w JEDNEJ linii pola width pismem font - dluzszy przyciety z wielokropkiem (pelny w dymku).</summary>
         internal static string Clip1(string s, float width, float font)
         {
@@ -519,7 +533,8 @@ namespace Armoury
 
         internal Card5RowVM(string label, string value, int tone = Plain, string hint = null)
         {
-            _label = label ?? ""; _value = Card5.Sep(value ?? ""); _tone = tone; _hint = hint;
+            _label = label ?? ""; _value = CardDress299.On ? Card5.Sep(value ?? "") : (value ?? "");   // recenzja r5 pkt 1: separator tylko w B (wylacznik cofa)
+            _tone = tone; _hint = hint;
         }
 
         /// <summary>619d: wiersz notatki - akapit tekstu na cala szerokosc (zawijany), bez wartosci i bez dzieci. Pokazuje go tylko prefab, ktory zna IsNote
@@ -638,7 +653,8 @@ namespace Armoury
 
         internal Card5SectionVM(string title, string value = "", bool open = false, int tone = Card5RowVM.Plain, string hint = null)
         {
-            _title = title ?? ""; _value = Card5.Sep(value ?? ""); _open = open; _tone = tone; _hint = hint;
+            _title = title ?? ""; _value = CardDress299.On ? Card5.Sep(value ?? "") : (value ?? "");   // recenzja r5 pkt 1: separator tylko w B (wylacznik cofa)
+            _open = open; _tone = tone; _hint = hint;
         }
 
         internal Card5SectionVM Add(Card5RowVM r) { if (r != null) _rows.Add(r); return this; }
@@ -801,8 +817,14 @@ namespace Armoury
         private bool _wide;
         internal bool Wide { get { return _wide; } }
         internal void SetWide(bool w) { if (w == _wide) return; _wide = w; OnPropertyChanged("BtnW"); OnPropertyChanged("BText"); }
+        /// <summary>Recenzja r5 pkt 3 (3-4 przyciski: limit ok. 15 znakow, 'Accept the of...'): w B przy 3-4 przyciskach z dlugim napisem przycisk
+        /// 52 j. i napis w 2 liniach (ok. 28 znakow) - ciecie z wielokropkiem dopiero ponad 2 linie.</summary>
+        private bool _two;
+        internal void SetTwo(bool t) { if (t == _two) return; _two = t; OnPropertyChanged("BText"); }
+        /// <summary>Napis przycisku B przyciety (dymek z pelnym napisem; linia logu dla sprawdz.py).</summary>
+        internal bool Clipped { get { return _b && BText != _text; } }
         /// <summary>299r5 (R4-71: 'Ride out under his / word.' zawijane poza przycisk): napis B zawsze w 1 linii - przyciety z wielokropkiem, pelny w dymku.</summary>
-        [DataSourceProperty] public string BText { get { return _b ? Card5.Clip1(_text, BtnW - 44f, 20f) : _text; } }
+        [DataSourceProperty] public string BText { get { return _b ? Card5.Clip1(_text, (BtnW - 44f) * (_two ? 1.8f : 1f), 20f) : _text; } }
         [DataSourceProperty] public bool IsB { get { return _b; } }
         [DataSourceProperty] public bool NotB { get { return !_b; } }
         [DataSourceProperty] public bool BMain { get { return _b && _enabled && _role == 1 && !_hover; } }
@@ -1064,8 +1086,10 @@ namespace Armoury
 
         private static readonly System.Text.RegularExpressions.Regex FactLine = new System.Text.RegularExpressions.Regex(@"^\s*([A-Z][^:\n]{1,34}):\s+(\S.{0,33})\s*$");
 
-        /// <summary>299r5 (R4-74: oferta ziemi - sciana 18 linii 'Price: 35,400', 'Years of purchase: 19'...): w B tekst okienka z co najmniej 3 krotkimi
-        /// liniami "Etykieta: wartosc" - te linie ida do tabeli (naglowek "In short"), reszta zostaje akapitami. Poza B / mniej linii - tekst jak byl.</summary>
+        /// <summary>299r5 (R4-74: oferta ziemi - sciana 18 linii 'Price: 35,400', 'Years of purchase: 19'...): w B tekst okienka z blokiem co najmniej
+        /// 3 krotkich linii "Etykieta: wartosc" JEDNA ZA DRUGA - te bloki ida do tabeli (naglowek "In short"), reszta zostaje akapitami.
+        /// Recenzja r5 pkt 5: pojedyncze linie 'Warning: ...' i krotsze bloki zostaja w tekscie na swoim miejscu (bez wyrywania z kontekstu).
+        /// Poza B / bez takiego bloku - tekst jak byl.</summary>
         internal void SetBody299(string text)
         {
             text = text ?? "";
@@ -1073,11 +1097,24 @@ namespace Armoury
             var lines = text.Replace("\r", "").Split('\n');
             var keep = new System.Text.StringBuilder();
             var rows = new List<Card5RowVM>();
-            foreach (var ln in lines)
+            int i = 0;
+            while (i < lines.Length)
             {
-                var m = FactLine.Match(ln);
-                if (m.Success) { rows.Add(new Card5RowVM(m.Groups[1].Value.Trim(), m.Groups[2].Value.Trim().TrimEnd('.'))); continue; }
-                keep.Append(ln).Append('\n');
+                int j = i;
+                while (j < lines.Length && FactLine.IsMatch(lines[j])) j++;
+                if (j - i >= 3)
+                {
+                    for (int k = i; k < j; k++)
+                    {
+                        var m = FactLine.Match(lines[k]);
+                        rows.Add(new Card5RowVM(m.Groups[1].Value.Trim(), m.Groups[2].Value.Trim().TrimEnd('.')));
+                    }
+                    i = j;
+                    continue;
+                }
+                if (j == i) j = i + 1;
+                for (int k = i; k < j; k++) keep.Append(lines[k]).Append('\n');
+                i = j;
             }
             if (rows.Count < 3) { BodyTextValue = text; return; }
             BodyTextValue = keep.ToString().Trim();
@@ -1289,11 +1326,16 @@ namespace Armoury
                 // inaczej ciecie z wielokropkiem i dymkiem (BText)
                 bool longLabel = false;
                 foreach (var b in _buttons) if (Card5.LinesB(b.Text, 156f, 20f) > 1) longLabel = true;
-                bool wide = longLabel && nb == 2 && _pinnedCancel == null;
+                bool wide = longLabel && nb <= 2 && _pinnedCancel == null;   // recenzja r5: tez 1 przycisk
                 if (wide && _row1.Count == 2 && _row2.Count == 0) { var b2 = _row1[1]; _row1.RemoveAt(1); _row2.Add(b2); }
                 else if (!wide && nb == 2 && _row2.Count == 1 && _row1.Count == 1) { var b2 = _row2[0]; _row2.RemoveAt(0); _row1.Add(b2); }
                 foreach (var b in _buttons) b.SetWide(wide);
-                if (wide) rows = 2;
+                if (wide) rows = nb;
+                // recenzja r5 pkt 3: 3-4 przyciski (albo 2 z Esc przypietym) z dlugim napisem - przyciski 52 j., napis w 2 liniach
+                bool twoB = longLabel && !wide;
+                foreach (var b in _buttons) b.SetTwo(twoB);
+                two = twoB;
+                foreach (var b in _buttons) if (b.Clipped) Card5.LogClipped(b.Text, b.BText);
                 OnPropertyChanged("HasRow2");
             }
             else foreach (var b in _buttons) if (Card5.Lines(b.Text, 176f, 20f) > 1) two = true;

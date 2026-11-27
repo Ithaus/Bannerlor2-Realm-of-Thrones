@@ -55627,3 +55627,12 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **R4-73 Esc:** napis B poza ButtonWidget (bez obrysu stanow), #EAD6A2, przygaszony tylko przy IsDisabled; herb gracza z inicjalem; groty Game Tips 20 x 26 j. bez ciemnej plakietki.
 - **R4-74 tresc:** pusty stan kart nad menu bez opcji (tablica, zajazd, wioska-wrogo, dom we wsi...), liczby >= 4 cyfr z separatorem w wartosciach wierszy, okienko z >= 3 liniami "Etykieta: wartosc" jako tabela "In short", opis < 3 znakow ukryty, podtytul kryjowki "Hideout - data".
 - **Status:** build Release 0 bledow, sprawdz.py 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+## 299r5-karty (poprawki po recenzji)
+- **Wylacznik B:** separator tysiecy (Card5.Sep) w wierszach i 'Karda (Baratheon)' tylko w stylu B; puste stany kart tez tylko w B - poza B wszystko jak przed 299r5.
+- **Przyciski decyzji:** 1-2 przyciski z dlugim napisem - kazdy na cala szerokosc; 3-4 przyciski z dlugim napisem - przyciski 52 j., napis w 2 liniach (ok. 28 znakow), wielokropek dopiero ponad to; przyciety napis = linia logu "przycisk B przyciety", sprawdz.py [--log] wypisuje je z logu gry (napisy z gry i kroniki).
+- **Lista opcji:** wysokosc wiersza min. z szacunku linii napisu (44 + 22 j. na linie) - pomiar Gauntlet (CoverChildren) moze ja tylko powiekszyc.
+- **Tresc:** wioska-wrogo - neutralny pusty stan (w grze zablokowane akcje stoja jako wylaczone wiersze z powodem; pusta karta = brak rekordu wioski, np. zdjecie autotestu); tytul domu we wsi z nazwa wioski domu (bez 'your village'); tabela "In short" tylko z 3+ linii "Etykieta: wartosc" jedna za druga (pojedyncze 'Warning: ...' zostaja w tekscie).
+- **Herb:** godlo na herbie z dwukolorowym tlem liczone wzgledem obu kolorow tla (mniej rodow spada na herb krolestwa). Pedzel Clan.TornBanner to tylko maska ksztaltu (StdAssets\banner_new) - nie zaslania ImageId.
+- **Ryciny:** koszary od nowa (sala w 3/4 z cieniem, pale-manekiny z workiem w sznurach, helmem i tarcza, kozly z wloczniami opartymi o belke, tarcza na snopku, cienie rzucone); nowa rycina czekania w miescie/zamku (brama, lawa z klepsydra) - engr_wait.
+- **Status:** build Release 0 bledow, sprawdz.py 0 bledow; gry nie uruchamialem, nic nie wgrane.

@@ -414,12 +414,16 @@ namespace Armoury
                 if (l == null || l.Count < 2) return false;
                 var bg = l[0];
                 if (bg == null) return true;
+                // recenzja r5 pkt 6 (herby z dwukolorowym tlem): tlo w dwoch kolorach (wzor tla) - ikona widoczna, gdy rozni sie od KTOREGOKOLWIEK
+                // koloru tla (stoi przynajmniej na czesci pola innego koloru); jednolite tlo - jak dotad, ikona inna niz tlo
+                bool twoTone = !SameColour(bg.ColorId, bg.ColorId2);
                 for (int i = 1; i < l.Count; i++)
                 {
                     var d = l[i];
                     if (d == null) continue;
                     if (Math.Abs(d.Size.x) < 40f || Math.Abs(d.Size.y) < 40f) continue;
                     if (!SameColour(d.ColorId, bg.ColorId)) return true;
+                    if (twoTone && !SameColour(d.ColorId, bg.ColorId2)) return true;
                     if (d.DrawStroke && !SameColour(d.ColorId2, bg.ColorId)) return true;
                 }
                 return false;

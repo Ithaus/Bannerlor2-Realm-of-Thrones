@@ -47,7 +47,7 @@ namespace Armoury
             LMenu(SideVillageVisit.Menu, "wioska-poboczna", SideName, SideFacts);
             LMenu(SideVillageVisit.HostileMenu, "wioska-wrogo", delegate { return SideName() + " - a hostile act"; }, HostileFacts);
             LMenu(SideVillageFief.Menu, "wioska-wlasna", delegate { return SideVillageFief.MenuName ?? "Your village"; }, OwnVillageFacts);
-            LMenu(SideVillageHome.HomeMenu, "dom-wioska", delegate { return "Your house in " + (SideVillageFief.MenuName ?? "your village"); }, OwnVillageFacts);
+            LMenu(SideVillageHome.HomeMenu, "dom-wioska", delegate { return HomeTitle622(); }, OwnVillageFacts);
             LMenu("arm_qohor_masters", "qohor", delegate { return "The masters of Qohor"; }, QohorFacts);
             LMenu("arm_hideout_search", "kryjowka", delegate { return "The hideout"; }, HideoutFacts);
             LMenu("rc_home", "dom-rodzinny", delegate { return "Your house" + At(); }, RcHomeFacts);
@@ -75,7 +75,7 @@ namespace Armoury
                     // dostaje pusty stan slowami gracza (co tu jest i kiedy wrocic), nie sama tabelke
                     try
                     {
-                        if (vm.ChoiceCount == 0 && vm.ItemCount == 0)
+                        if (CardDress299.On && vm.ChoiceCount == 0 && vm.ItemCount == 0)   // recenzja r5: wylacznik B cofa tez puste stany
                         {
                             string e = EmptyState622(key);
                             string b = (vm.BodyTextValue ?? "").Trim();
@@ -87,6 +87,16 @@ namespace Armoury
             };
         }
 
+        /// <summary>Recenzja r5 pkt 2 (tytul 'Your house in your village', gdy MenuName == null): wioska otwartego menu, inaczej wioska domu
+        /// (SideVillageFief.Name), inaczej sam 'Your house'. Poza B jak dotad.</summary>
+        private static string HomeTitle622()
+        {
+            if (!CardDress299.On) return "Your house in " + (SideVillageFief.MenuName ?? "your village");
+            string n = null;
+            try { n = SideVillageFief.MenuName; if (string.IsNullOrEmpty(n)) n = SideVillageFief.Name; } catch { n = null; }
+            return string.IsNullOrEmpty(n) ? "Your house" : "Your house in " + n;
+        }
+
         /// <summary>299r5 (R4-74): napis pustego stanu karty nad menu bez zadnej opcji (poza wyjsciem).</summary>
         private static string EmptyState622(string key)
         {
@@ -96,7 +106,9 @@ namespace Armoury
                 case "tablica-kartka": return "No notices today. New ones go up as word of bandits, bounties and work comes in - look again in a day or two.";
                 case "zajazd": return "The innkeeper has no bed or table to offer you just now. Come back later in the day.";
                 case "karczma": return "The inn has nothing to offer you just now. Come back later in the day.";
-                case "wioska-wrogo": return "There is nothing here to take by force right now - the village has already been squeezed, or your men are too few.";
+                // recenzja r5 pkt 2: bez zgadywania przyczyny - w grze zablokowane akcje stoja jako wylaczone wiersze z powodem w dymku (RaidCondition,
+                // TributeCondition); karta bez wierszy = brak rekordu wioski (np. zdjecie autotestu) - napis neutralny
+                case "wioska-wrogo": return "Nothing can be done here by force right now.";
                 case "dom-wioska": return "Your house stands quiet. Nothing in it needs you today.";
                 case "wioska-poboczna": return "The villagers have nothing for you today.";
                 case "wioska-wlasna": return "Your village is quiet today. Nothing needs your word.";

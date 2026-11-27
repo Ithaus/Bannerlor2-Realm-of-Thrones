@@ -7,7 +7,7 @@
 #     otwiera sie w PIL, nie jest calkiem przezroczysty.
 #  4. Kontrast (WCAG) kolorow TEKSTU z "colours" na srednim kolorze tla, na ktorym stoja (zmierzonym w obrazkach B): min. 4,5:1;
 #     akcenty (ochre, gold, port_brass) min. 1,5:1 na lozysku paska; plate_faded (napis wylaczony) min. 3:1.
-# Uruchom z korzenia repo: python -I tools/stylB/sprawdz.py   (kod wyjscia 0 = 0 bledow)
+# Uruchom z korzenia repo: python -I tools/stylB/sprawdz.py [--log Armoury-*.log]   (kod wyjscia 0 = 0 bledow)
 import os, sys, json, struct, zlib
 import numpy as np
 from PIL import Image
@@ -374,6 +374,31 @@ def check_labels():
     INFO.append('etykiety przyciskow kart: %d sprawdzonych, %d na szeroki przycisk (> %d znakow), limit %d' % (n, wide, LABEL_NARROW, LABEL_WIDE))
 
 
+# recenzja r5 pkt 3: napisy przyciskow z gry i kroniki (nie stale z kodu) - Card5.LogClipped pisze do logu Armoury linie
+# "przycisk B przyciety (N znakow): 'pelny' -> 'widoczny'". --log <Armoury-*.log> (albo najnowszy log z Modules/Armoury gry) - kazdy taki napis = UWAGA.
+CLIP_RX = __import__('re').compile(r"przycisk B przyciety \((\d+) znakow\): '(.*)' -> '(.*)'\.")
+GAME_MOD = r'C:/Program Files (x86)/Steam/steamapps/common/Mount & Blade II Bannerlord/Modules/Armoury'
+
+
+def check_game_log(path=None):
+    import glob
+    if path is None:
+        logs = sorted(glob.glob(os.path.join(GAME_MOD, 'Armoury-*.log')), key=os.path.getmtime)
+        path = logs[-1] if logs else None
+    if not path or not os.path.isfile(path):
+        INFO.append('log gry: brak - napisy przyciskow z gry niesprawdzone')
+        return
+    seen = {}
+    with open(path, encoding='utf-8', errors='replace') as f:
+        for ln in f:
+            m = CLIP_RX.search(ln)
+            if m:
+                seen[m.group(2)] = m.group(3)
+    INFO.append('log gry %s: %d napisow przyciskow B przycietych' % (os.path.basename(path), len(seen)))
+    for full, shown in sorted(seen.items()):
+        INFO.append('  UWAGA przycisk przyciety (%d znakow): "%s" -> "%s"' % (len(full), full, shown))
+
+
 def check_card_b():
     """299r5: grafika kart B (Card5/6_leather_iron/b) - rama 9-slice 112 px, ryciny dla kazdego rodzaju z kodu (CardArt299.Engravings)."""
     import json, re
@@ -405,6 +430,8 @@ def check_card_b():
 
 def main():
     check_labels()
+    log = sys.argv[sys.argv.index('--log') + 1] if '--log' in sys.argv[:-1] else None
+    check_game_log(log)
     check_card_b()
     mE = compare_set('Ekrany624')
     compare_set('Ekrany624', 'postac')

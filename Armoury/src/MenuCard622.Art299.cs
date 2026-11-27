@@ -36,7 +36,7 @@ namespace Armoury
             { "emblem_crown", new Spec { W = 55f, H = 67f } },
             { "esc_arrow", new Spec { W = 20f, H = 26f } },   // 299r5 (R4-73): grot 20 x 26 j. bez plakietki
         };
-        internal static readonly string[] Engravings = { "village", "castle", "town", "dungeon", "tavern", "keep", "camp", "hideout", "arena", "port", "barracks" };
+        internal static readonly string[] Engravings = { "village", "castle", "town", "dungeon", "tavern", "keep", "camp", "hideout", "arena", "port", "barracks", "wait" };   // recenzja r5 pkt 7: czekanie w miescie/zamku - wlasna rycina
 
         internal const float FrameInset = 8f;     // pergamin spod ramy od 8 j. (pod listwa mosiezna, bez szpary)
         internal const float FrameW = 14f;        // rama 14 j. - tresc od 16 j.

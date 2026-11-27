@@ -664,49 +664,155 @@ def sc_port(e):
 
 
 def sc_barracks(e):
-    """299r5 (R4-72): koszary - dluga sala z dachem, plac cwiczen: dwa manekiny (pal, poprzeczka, worek), stojak z wloczniami, tarcza
-    strzelnicza; jedna kreska miedziorytu jak inne ryciny."""
+    """299r5 (R4-72): koszary - dluga sala w 3/4 (front, bok w cieniu, dach), plac cwiczen: dwa pale-manekiny (slupek, worek slomy
+    przewiazany sznurem, kociolek-helm, tarcza na ramieniu), kozly z wloczniami opartymi o belke, tarcza strzelnicza na snopku;
+    cienie rzucone w prawo (swiatlo z lewej gory), gesty szraf. Recenzja r5 pkt 7: nie clip-art - bez balonow i wiszacych wloczni."""
     g = 164
-    e.hills(124, 14, 0.10, 9)
-    e.ground(g, tone=0.2, seed=9)
-    # dluga sala (koszary) po lewej
-    x0, x1, top = 70, 330, g - 62
-    e.shape([(x0, g), (x0, top), (x1, top), (x1, g)], e.lin(x0, 0, x1, 0, 0.12, 0.40), 0.0, 3.0, 1.5, cross=0.85)
+    e.hills(122, 14, 0.10, 9, sp=3.0)
+    e.ground(g, tone=0.24, seed=9)
+
+    def shadow(x0, x1, h=5, tone=0.75):
+        """Cien rzucony na ziemie w prawo (plaska elipsa, szraf poziomy)."""
+        m = e.mask([(x0, g + 1)] + [(x0 + (x1 - x0) * u, g + 1 + h * math.sin(math.pi * u)) for u in np.linspace(0, 1, 16)] + [(x1, g + 1)])
+        e.hatch(m, tone, 0.0, 1.6, cross=0.6)
+
+    # dluga sala: front, bok w cieniu, dach, belki, drzwi i okiennice
+    x0, x1, top, dep = 62, 292, g - 60, 30
+    shadow(x1 + dep - 6, x1 + dep + 70, 7, 0.8)
+    e.shape([(x0, g), (x0, top), (x1, top), (x1, g)], e.lin(x0, 0, x1, 0, 0.10, 0.34), 0.0, 2.5, 1.5, cross=0.85)
     e.stones(x0 + 1, top + 2, x1 - 1, g - 1, 7, 17, 0.45)
-    e.shape([(x0 - 10, top), (x0 + 30, top - 40), (x1 - 30, top - 40), (x1 + 10, top)], e.lin(0, top - 40, 0, top, 0.30, 0.75), -0.35, 2.6, 1.4, cross=0.8)
-    for dx in (110, 200, 290):
+    e.shape([(x1, g), (x1, top), (x1 + dep, top - 10), (x1 + dep, g - 8)], 0.72, 1.35, 2.0, 1.3, cross=0.6)
+    e.stones(x1 + 1, top + 2, x1 + dep - 1, g - 9, 7, 10, 0.4)
+    e.shape([(x0 - 10, top + 1), (x0 + 26, top - 38), (x1 + 4, top - 38), (x1 + 2, top + 1)], e.lin(0, top - 38, 0, top, 0.26, 0.62), -0.32, 2.2, 1.4, cross=0.75)
+    e.shape([(x1 + 2, top + 1), (x1 + 4, top - 38), (x1 + dep + 10, top - 46), (x1 + dep + 10, top - 9)], 0.78, 0.9, 1.8, 1.3, cross=0.55)
+    for k in range(1, 6):   # rzedy dachowek
+        yy = top + 1 - 38 * k / 6
+        e.stroke([(x0 - 10 + 36 * k / 6, yy), (x1 + 3, yy)], 0.6, True)
+    for bx in (x0 + 2, x0 + 76, x0 + 152, x1 - 2):   # slupy szachulca
+        e.stroke([(bx, g), (bx, top + 1)], 1.4, False)
+    e.stroke([(x0, top + 4), (x1, top + 4)], 1.2, False)
+    for dx in (114, 190):
         d = [(dx - 12, g)] + [(dx + 12 * math.cos(t), g - 30 - 12 * math.sin(t)) for t in np.linspace(math.pi, 0, 12)] + [(dx + 12, g)]
-        e.shape(d, 0.9, 1.5708, 1.6, 1.2)
-    e.smoke(120, top - 44, 30)
-    e.flag(x1 - 20, top - 40, 22, 18)
-    # manekiny: pal, poprzeczka, worek-tulow
-    for mx, s in ((430, 1.0), (520, 0.9)):
-        e.stroke([(mx, g), (mx, g - 78 * s)], 2.0, False)
-        e.stroke([(mx - 26 * s, g - 58 * s), (mx + 26 * s, g - 58 * s)], 1.6, False)
-        m = e.ellipse_mask(mx, g - 46 * s, 14 * s, 20 * s)
-        e.clear(m); e.hatch(m, e.cyl(mx - 14 * s, mx + 14 * s, 0.25, 0.85), 1.5708, 2.0, cross=0.6)
-        e.curve(lambda u, mx=mx, s=s: (mx + 14 * s * math.cos(2 * math.pi * u), g - 46 * s + 20 * s * math.sin(2 * math.pi * u)), 30, 1.1, False)
-        m = e.ellipse_mask(mx, g - 82 * s, 8 * s, 8 * s)
-        e.clear(m); e.hatch(m, 0.5, 1.0, 2.0, cross=0.5)
-        e.curve(lambda u, mx=mx, s=s: (mx + 8 * s * math.cos(2 * math.pi * u), g - 82 * s + 8 * s * math.sin(2 * math.pi * u)), 24, 1.0, False)
-    # stojak z wloczniami
-    e.stroke([(588, g), (588, g - 50)], 1.6, False); e.stroke([(640, g), (640, g - 50)], 1.6, False)
-    e.stroke([(582, g - 44), (646, g - 44)], 1.4, False)
-    for k, sx in enumerate((596, 606, 616, 626, 634)):
-        e.stroke([(sx, g), (sx + 4, g - 92 - (k % 2) * 6)], 1.0, True)
-        tip = g - 92 - (k % 2) * 6
-        e.shape([(sx + 4, tip), (sx + 2, tip - 9), (sx + 5, tip - 15), (sx + 7, tip - 8)], 0.9, 0, 1.4, 0.6)
-    # tarcza strzelnicza na trojnogu
-    tx, ty = 705, g - 52
-    e.stroke([(tx - 16, g), (tx, ty)], 1.2, False); e.stroke([(tx + 16, g), (tx, ty)], 1.2, False)
-    for r, tone in ((24, 0.25), (16, 0.6), (8, 0.25), (3, 0.95)):
-        m = e.ellipse_mask(tx, ty, r * 0.8, r)
-        e.clear(m); e.hatch(m, tone, 0.6, 2.2, cross=0.7)
-        e.curve(lambda u, r=r: (tx + r * 0.8 * math.cos(2 * math.pi * u), ty + r * math.sin(2 * math.pi * u)), 30, 0.9, False)
-    e.stroke([(tx + 30, ty - 12), (tx + 4, ty - 2)], 0.9, True)
+        e.shape(d, 0.9, 1.5708, 1.4, 1.3, cross=0.7)
+    for wx in (80, 238, 262):
+        e.shape([(wx, top + 16), (wx + 14, top + 16), (wx + 14, top + 30), (wx, top + 30)], 0.92, 0.0, 1.3, 1.0)
+    e.stroke([(108, top - 30), (108, top - 50)], 2.4, False)   # komin
+    e.stroke([(104, top - 50), (112, top - 50)], 1.4, False)
+    e.smoke(108, top - 54, 30)
+    e.flag(x1 - 10, top - 38, 24, 20)
+
+    # pale-manekiny (pell): slupek, poprzeczka, worek slomy w pasy sznura, kociolek-helm, tarcza na lewym ramieniu
+    for mx, s in ((404, 1.0), (494, 0.92)):
+        shadow(mx - 2, mx + 46 * s, 4, 0.7)
+        e.shape([(mx - 3 * s, g), (mx - 3 * s, g - 84 * s), (mx + 3 * s, g - 84 * s), (mx + 3 * s, g)], e.cyl(mx - 3 * s, mx + 3 * s, 0.2, 0.9), 1.5708, 1.3, 1.0, cross=0.7)
+        ay = g - 62 * s
+        e.shape([(mx - 30 * s, ay - 2.5), (mx + 30 * s, ay - 2.5), (mx + 30 * s, ay + 2.5), (mx - 30 * s, ay + 2.5)], 0.55, 0.0, 1.4, 0.9)
+        tw, ttop, tbot = 15 * s, g - 70 * s, g - 26 * s
+        sack = [(mx - tw * (0.86 + 0.14 * math.sin(math.pi * u)), ttop + (tbot - ttop) * u) for u in np.linspace(0, 1, 12)] + \
+               [(mx + tw * (0.86 + 0.14 * math.sin(math.pi * u)), ttop + (tbot - ttop) * u) for u in np.linspace(1, 0, 12)]
+        e.shape(sack, e.cyl(mx - tw, mx + tw, 0.14, 0.88), 1.5708, 1.7, 1.3, cross=0.62, ang2=0.5)
+        for u in (0.22, 0.5, 0.78):
+            yy = ttop + (tbot - ttop) * u
+            e.curve(lambda v, yy=yy, mx=mx, tw=tw: (mx - tw + 2 * tw * v, yy + 2.0 * math.sin(math.pi * v)), 14, 1.1, False)
+        for k in range(6):   # sloma spod worka
+            e.stroke([(mx - tw * 0.7 + k * tw * 0.28, tbot), (mx - tw * 0.8 + k * tw * 0.3, tbot + 6 * s)], 0.6, True)
+        hy = g - 76 * s   # kociolek-helm: kopula z rondem
+        dome = [(mx - 9 * s, hy)] + [(mx + 9 * s * math.cos(t), hy - 10 * s * math.sin(t)) for t in np.linspace(math.pi, 0, 14)] + [(mx + 9 * s, hy)]
+        e.shape(dome, e.cyl(mx - 9 * s, mx + 9 * s, 0.1, 0.9), 1.5708, 1.4, 1.2, cross=0.6)
+        e.stroke([(mx - 13 * s, hy + 1), (mx + 13 * s, hy + 1)], 1.6, False)
+        sx, sy = mx - 26 * s, ay + 1   # tarcza-latawiec na lewym ramieniu
+        kite = [(sx - 9 * s, sy), (sx + 9 * s, sy), (sx + 7 * s, sy + 16 * s), (sx, sy + 28 * s), (sx - 7 * s, sy + 16 * s)]
+        e.shape(kite, e.lin(sx - 9 * s, 0, sx + 9 * s, 0, 0.18, 0.7), 0.35, 1.6, 1.2, cross=0.7)
+        e.stroke([(sx, sy + 2), (sx, sy + 25 * s)], 0.8, True)
+        e.dots([(sx, sy + 10 * s)], 1.6)
+
+    # kozly z wloczniami: nogi w ksztalcie A, belka, wlocznie oparte skosnie (stopka na ziemi, grot nad belka)
+    rx0, rx1, ry = 566, 650, g - 46
+    shadow(rx0 + 4, rx1 + 40, 5, 0.7)
+    for lx in (rx0, rx1):
+        e.stroke([(lx - 9, g), (lx, ry - 4)], 1.8, False)
+        e.stroke([(lx + 9, g), (lx, ry - 4)], 1.8, False)
+        e.stroke([(lx - 5, g - 16), (lx + 5, g - 16)], 1.0, False)
+    e.shape([(rx0 - 4, ry - 3), (rx1 + 4, ry - 3), (rx1 + 4, ry + 2), (rx0 - 4, ry + 2)], 0.5, 0.0, 1.3, 1.0)
+    for k, bx in enumerate((574, 588, 600, 614, 626, 640)):
+        lean = 14 + (k % 2) * 4
+        by2 = ry - 2
+        L = math.hypot(lean, g - by2)
+        ux, uy = lean / L, -(g - by2) / L
+        tipx, tipy = bx + ux * (L + 40), g + uy * (L + 40)
+        e.stroke([(bx, g + 1), (tipx, tipy)], 1.3, False)
+        nx, ny = -uy, ux
+        e.shape([(tipx + nx * 2.4, tipy + ny * 2.4), (tipx + ux * 13, tipy + uy * 13), (tipx - nx * 2.4, tipy - ny * 2.4), (tipx - ux * 3, tipy - uy * 3)], 0.85, 0.0, 1.2, 0.8)
+
+    # tarcza strzelnicza oparta o snopek slomy
+    tx, ty = 712, g - 44
+    shadow(tx - 4, tx + 44, 5, 0.7)
+    e.shape([(tx - 22, g), (tx - 20, g - 22), (tx + 20, g - 22), (tx + 22, g)], e.lin(tx - 22, 0, tx + 22, 0, 0.2, 0.7), 1.5708, 1.6, 1.2, cross=0.7)
+    e.stroke([(tx - 21, g - 11), (tx + 21, g - 11)], 0.9, False)
+    for r, tone in ((22, 0.22), (15, 0.62), (8, 0.22), (3, 0.95)):
+        m = e.ellipse_mask(tx, ty, r * 0.85, r)
+        e.clear(m)
+        e.hatch(m, tone, 0.6, 1.7, cross=0.7)
+        e.curve(lambda u, r=r: (tx + r * 0.85 * math.cos(2 * math.pi * u), ty + r * math.sin(2 * math.pi * u)), 30, 1.0, False)
+    e.stroke([(tx + 34, ty - 14), (tx + 4, ty - 2)], 1.0, True)
+    e.stroke([(tx + 34, ty - 14), (tx + 30, ty - 18)], 0.7, True)
+    e.stroke([(tx + 34, ty - 14), (tx + 29, ty - 11)], 0.7, True)
 
 
-SCENES = {'barracks': sc_barracks, 'village': sc_village, 'castle': sc_castle, 'town': sc_town, 'dungeon': sc_dungeon, 'tavern': sc_tavern,
+def sc_wait(e):
+    """Recenzja r5 pkt 7 (czekanie bez wlasnej ryciny): czekanie w osadzie - brama miejska z droga, przed nia lawa z klepsydra
+    i tobolkiem, slup drogowy; cienie rzucone w prawo."""
+    g = 164
+    e.hills(118, 16, 0.10, 4, sp=3.0)
+    e.ground(g, tone=0.24, seed=4)
+    e.wall(150, 300, g - 4, 46, 0.26)
+    e.wall(420, 600, g - 4, 46, 0.26)
+    e.tower(286, g - 4, 40, 82, cone=False, crenel=True)
+    e.tower(390, g - 4, 40, 82, cone=False, crenel=True)
+    gx0, gx1, gt = 326, 390, g - 70
+    e.shape([(gx0, g - 4), (gx0, gt), (gx1, gt), (gx1, g - 4)], e.lin(gx0, 0, gx1, 0, 0.14, 0.42), 1.5708, 2.2, 1.4, cross=0.7, ang2=0.0)
+    e.stones(gx0 + 1, gt + 2, gx1 - 1, g - 5, 6, 12, 0.45)
+    arch = [(gx0 + 12, g - 4)] + [(358 + 20 * math.cos(t), g - 30 - 26 * math.sin(t)) for t in np.linspace(math.pi, 0, 16)] + [(gx1 - 12, g - 4)]
+    e.shape(arch, e.lin(0, g - 56, 0, g, 0.95, 0.8), 0.6, 1.7, 1.4, cross=0.4, ang2=-0.7)
+    for k in range(5):   # krata brony
+        e.stroke([(342 + k * 8, g - 50 + abs(k - 2) * 3), (342 + k * 8, g - 26)], 0.9, False)
+    e.flag(306, g - 86, 18, 16)
+    e.flag(410, g - 86, 18, 16)
+    e.stroke([(338, g + 1), (250, g + 26)], 1.0, True)   # droga do bramy
+    e.stroke([(378, g + 1), (470, g + 26)], 1.0, True)
+    # lawa (lewy przod) z cieniem
+    bx, by = 70, g - 20
+    m = e.mask([(bx + 90, g + 1), (bx + 140, g + 1), (bx + 140, g + 5), (bx + 90, g + 5)])
+    e.hatch(m, 0.7, 0.0, 1.6, cross=0.6)
+    e.shape([(bx, by - 4), (bx + 92, by - 4), (bx + 96, by + 2), (bx + 4, by + 2)], e.lin(bx, 0, bx + 96, 0, 0.2, 0.6), 0.0, 1.5, 1.2, cross=0.7)
+    for lx in (bx + 10, bx + 84):
+        e.shape([(lx, by + 2), (lx + 5, by + 2), (lx + 6, g), (lx - 1, g)], 0.8, 1.5708, 1.3, 1.0)
+    # klepsydra na lawie
+    hx, hy = bx + 30, by - 4
+    e.shape([(hx - 9, hy), (hx + 9, hy), (hx + 9, hy - 3), (hx - 9, hy - 3)], 0.7, 0.0, 1.2, 0.9)
+    e.shape([(hx - 9, hy - 33), (hx + 9, hy - 33), (hx + 9, hy - 36), (hx - 9, hy - 36)], 0.7, 0.0, 1.2, 0.9)
+    e.stroke([(hx - 7, hy - 3), (hx - 7, hy - 33)], 1.0, False)
+    e.stroke([(hx + 7, hy - 3), (hx + 7, hy - 33)], 1.0, False)
+    glass = [(hx - 5, hy - 33), (hx + 5, hy - 33), (hx + 1, hy - 18), (hx + 5, hy - 3), (hx - 5, hy - 3), (hx - 1, hy - 18)]
+    e.stroke(glass + [glass[0]], 0.8, False)
+    m = e.mask([(hx - 4, hy - 4), (hx + 4, hy - 4), (hx, hy - 10)])
+    e.hatch(m, 0.8, 0.0, 1.0, cross=1.0)
+    m = e.mask([(hx - 3, hy - 28), (hx + 3, hy - 28), (hx, hy - 21)])
+    e.hatch(m, 0.8, 0.0, 1.0, cross=1.0)
+    e.stroke([(hx, hy - 20), (hx, hy - 10)], 0.4, False)
+    # tobolek na lawie
+    m = e.ellipse_mask(bx + 64, by - 12, 14, 9)
+    e.clear(m)
+    e.hatch(m, e.cyl(bx + 50, bx + 78, 0.15, 0.85), 1.2, 1.6, cross=0.65)
+    e.curve(lambda u: (bx + 64 + 14 * math.cos(2 * math.pi * u), by - 12 + 9 * math.sin(2 * math.pi * u)), 30, 1.1, False)
+    e.stroke([(bx + 56, by - 19), (bx + 62, by - 26), (bx + 68, by - 20)], 1.0, True)
+    # drzewo i slup drogowy po prawej
+    e.tree(690, g, 78, 0.55, 'round')
+    e.shape([(612, g), (612, g - 44), (617, g - 44), (617, g)], e.cyl(612, 617, 0.2, 0.9), 1.5708, 1.2, 1.0)
+    e.shape([(605, g - 40), (640, g - 40), (646, g - 35), (640, g - 30), (605, g - 30)], 0.45, 0.0, 1.4, 1.0)
+
+
+SCENES = {'barracks': sc_barracks, 'wait': sc_wait, 'village': sc_village, 'castle': sc_castle, 'town': sc_town, 'dungeon': sc_dungeon, 'tavern': sc_tavern,
           'keep': sc_keep, 'camp': sc_camp, 'hideout': sc_hideout, 'arena': sc_arena, 'port': sc_port}
 
 

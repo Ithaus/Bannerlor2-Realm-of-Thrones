@@ -72,7 +72,7 @@
    "game_h": 96.0,
    "game_w": 388.0,
    "h": 192,
-   "md5": "c76c0c2c9d606c1a55b1f82e7a9dd0aa",
+   "md5": "46cd06b8d3aac71b127178842cced5ff",
    "w": 776
   },
   "engr_camp": {
@@ -154,6 +154,15 @@
    "game_w": 388.0,
    "h": 192,
    "md5": "65eff683e2fb48c2f1ecb9babc594588",
+   "w": 776
+  },
+  "engr_wait": {
+   "desc": "R3-76 (recenzja r4): rycina miedziorytu - atrament z alfa na pergamin karty - wait",
+   "file": "engr_wait.png",
+   "game_h": 96.0,
+   "game_w": 388.0,
+   "h": 192,
+   "md5": "8ee74ade258308c1ceae664d6d55675d",
    "w": 776
   },
   "esc_arrow": {
