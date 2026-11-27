@@ -114,10 +114,11 @@ namespace Armoury
             public bool Vis;
             public float PX;
             public float MT;   // 299r4 (R3-18): MarginTop (nakladka osady 16 j. od gory)
+            public HorizontalAlignment HA;   // recenzja r5 (7): wyrownanie w poziomie (nakladka spotkania)
             public int Mask;
         }
 
-        private const int MSpr = 1, MExt = 2, MSize = 4, MCol = 8, MVis = 16, MPos = 32, MTop = 64;
+        private const int MSpr = 1, MExt = 2, MSize = 4, MCol = 8, MVis = 16, MPos = 32, MTop = 64, MAlign = 128;
 
         // 623s4: pasek miniatur pod nakladka osady (ToggleButton gry) - pusty = ukryty (rama zwoju nie wisi pusta nad mapa)
         private static Widget _toggle, _chParties, _chChars;
@@ -381,7 +382,7 @@ namespace Armoury
             s = new Snap
             {
                 Spr = w is BrushWidget ? null : w.Sprite, EL = w.ExtendLeft, ER = w.ExtendRight, ET = w.ExtendTop, EB = w.ExtendBottom,
-                SW = w.SuggestedWidth, SH = w.SuggestedHeight, WP = w.WidthSizePolicy, HP = w.HeightSizePolicy, Col = w.Color, Vis = w.IsVisible, PX = w.PositionXOffset, MT = w.MarginTop, Mask = mask,
+                SW = w.SuggestedWidth, SH = w.SuggestedHeight, WP = w.WidthSizePolicy, HP = w.HeightSizePolicy, Col = w.Color, Vis = w.IsVisible, PX = w.PositionXOffset, MT = w.MarginTop, HA = w.HorizontalAlignment, Mask = mask,
             };
             _snaps[w] = s;
             return s;
@@ -396,6 +397,7 @@ namespace Armoury
             if ((s.Mask & MVis) != 0) w.IsVisible = s.Vis;
             if ((s.Mask & MPos) != 0) w.PositionXOffset = s.PX;
             if ((s.Mask & MTop) != 0) w.MarginTop = s.MT;
+            if ((s.Mask & MAlign) != 0) w.HorizontalAlignment = s.HA;
         }
 
         /// <summary>Sprite gry tego widzetu (z zapisu, gdy juz podmieniony).</summary>
@@ -1453,11 +1455,12 @@ namespace Armoury
             float want = 280f + 140f * n;
             want *= 2f;
             float page = _root.SuggestedWidth > 100f ? _root.SuggestedWidth : 1920f;
-            var s = Save(outer, MSize | MTop);
+            var s = Save(outer, MSize | MTop | MAlign);   // recenzja r5 (7): takze wyrownanie - Off oddaje gre w calosci
             if (want > page - 32f)
             {
                 if (outer.WidthSizePolicy != s.WP) outer.WidthSizePolicy = s.WP;
                 if (outer.SuggestedWidth != s.SW) outer.SuggestedWidth = s.SW;
+                if (outer.HorizontalAlignment != s.HA) outer.HorizontalAlignment = s.HA;
             }
             else
             {

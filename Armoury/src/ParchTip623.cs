@@ -320,7 +320,9 @@ namespace Armoury
             try
             {
                 var w = __instance as Widget;
-                if (w == null || !w.IsVisible) return;
+                if (w == null) return;
+                // recenzja r5 (1): gra uzywa tego samego widzetu dymka dla kolejnych podpowiedzi (IsVisible="@IsActive") - ukryty dymek zeruje kotwice
+                if (!w.IsVisible) { if (ReferenceEquals(w, _last)) _last = null; return; }
                 // recenzja r4: dymek zagniezdzony (np. PropertyBasedTooltipWidget porownania przedmiotow w InventoryTooltipInnerContent) albo
                 // PositioningType None - polozenie zostawia gra (nasze przesuniecie od ekranu rozjechaloby dymki ekwipunku i handlu)
                 if (Nested(w) || PosType(w) == "None") return;
@@ -336,6 +338,15 @@ namespace Armoury
                 float tw = _sx(w), th = _sy(w);
                 if (tw < 2f || th < 2f) return;   // przed pierwszym ukladem
                 bool follow = Follows(w);
+                // recenzja r5 (1): nowa kotwica takze po przerwie w wolaniach (dymek byl schowany - gra nie wola UpdatePosition niewidocznego widzetu)
+                // i po zmianie najechanego widzetu w warstwach ekranu / pasku (ten sam obiekt dymka, inna podpowiedz)
+                int now = Environment.TickCount;
+                bool gap = unchecked(now - _seenAt) > 150;
+                _seenAt = now;
+                long hs = HoverSig(em);
+                bool hov = hs != 0 && hs != _hov;
+                if (hs != 0) _hov = hs;
+                if (gap || hov) _last = null;
                 if (!ReferenceEquals(w, _last) || follow)   // dymek "za myszka" gry (FollowMouse*) - kotwica co klatke
                 {
                     bool fresh = !ReferenceEquals(w, _last);
@@ -346,6 +357,7 @@ namespace Armoury
                     else _src = false;
                 }
                 RowLines(w);   // 299r5 (R4-77): separatory wierszy dymka rozliczenia na cala szerokosc kolumny
+                TableCols(w);  // recenzja r5 (R4-78): kolumna nazw dymka wlasciwosci jednej szerokosci - wartosci w jednej linii pionowej
                 float g = Gap * k, e = Edge * k;
                 float bottom = H - e;
                 Floor(H);
@@ -414,6 +426,31 @@ namespace Armoury
         }
 
         private static readonly float[] Cand = new float[48];
+        private static int _seenAt = Environment.TickCount - 100000;
+        private static long _hov;
+
+        /// <summary>Recenzja r5 (1): podpis najechanych widzetow (warstwy ekranu na wierzchu poza warstwa dymka + pasek mapy); 0 - nic nie najechane.
+        /// Zmiana podpisu przy tym samym obiekcie dymka = inna podpowiedz, kotwica liczona od nowa.</summary>
+        private static long HoverSig(EventManager own)
+        {
+            long sig = 0;
+            try
+            {
+                var top = TaleWorlds.ScreenSystem.ScreenManager.TopScreen;
+                if (top != null)
+                    foreach (var l in top.Layers)
+                    {
+                        var gl = l as GauntletLayer;
+                        var em = gl != null && gl.UIContext != null ? gl.UIContext.EventManager : null;
+                        if (em == null || ReferenceEquals(em, own) || em.HoveredWidget == null) continue;
+                        sig = sig * 31 + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(em.HoveredWidget) + 1;
+                    }
+                var bh = MapBarSkin623.BarHovered299();
+                if (bh != null && !ReferenceEquals(bh.EventManager, own)) sig = sig * 31 + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(bh) + 1;
+            }
+            catch { sig = 0; }
+            return sig;
+        }
 
         /// <summary>299r5 (R4-77, R4-79): widzet zrodlowy dymka = najechany widzet (EventManager.HoveredWidget) warstw ekranu na wierzchu i paska mapy
         /// (warstwa globalna), inny niz warstwa dymka, ktorego prostokat zawiera kursor (najmniejszy). Brak (dymek pokazany z kodu, kursor gdzie indziej) - false,
@@ -477,9 +514,10 @@ namespace Armoury
         private static object _rowsFor;
         private static Widget _rowsGrid;
 
-        /// <summary>299r5 (R4-77): dymek rozliczenia (RundownTooltipWidget) - wiersze (RundownLineWidget, tlo = kreska 1 px u dolu, sprite arm_tip299_rowline)
-        /// dostaja MinWidth = szerokosc kolumny siatki bez marginesow wiersza, zeby kreska szla przez cala kolumne (wartosci gra i tak dosuwa do prawej).
-        /// Szerokosc kolumny = najdluzszy wiersz, wiec MinWidth jej nie powieksza (stabilne).</summary>
+        /// <summary>299r5 (R4-77), recenzja r5 (2, 3): dymek rozliczenia (RundownTooltipWidget) - wiersz = Row (nazwa + wartosc) i pod nim kreska RowLine 1 j.
+        /// jednolitym kolorem. Szerokosc kreski = najdluzsza NATURALNA tresc wiersza (nazwa + wartosc, bez przesuniecia wartosci od gry) + 24 j. przerwy -
+        /// liczona od nowa co klatke, wiec rosnie i maleje z lista (nie zalezy od szerokosci kolumny - brak sprzezenia). Kolumna = kreska + marginesy wiersza,
+        /// a gra przesuwa wartosc tak, ze jej prawa krawedz staje na koncu kreski.</summary>
         private static void RowLines(Widget tip)
         {
             if (!ReferenceEquals(tip, _rowsFor))
@@ -490,21 +528,63 @@ namespace Armoury
             var grid = _rowsGrid;
             if (grid == null || grid.ChildCount == 0) return;
             float sc = grid.Context != null && grid.Context.Scale > 0.01f ? grid.Context.Scale : 1f;
-            float colW = 0f;
+            float nat = 0f;
             for (int i = 0; i < grid.ChildCount; i++)
             {
                 var r = grid.GetChild(i);
                 if (r == null || !r.IsVisible) continue;
-                float wv = _sx(r) / sc;
-                if (wv > colW) colW = wv;
+                var row = r.ChildCount > 0 ? r.GetChild(0) : null;
+                if (row == null || row.ChildCount < 2) return;   // inny uklad wiersza (stary prefab) - nic
+                float wv = (_sx(row.GetChild(0)) + _sx(row.GetChild(1))) / sc;
+                if (wv > nat) nat = wv;
             }
-            if (colW < 2f) return;
+            if (nat < 2f) return;
+            float want = (float)Math.Ceiling(nat) + 24f;
             for (int i = 0; i < grid.ChildCount; i++)
             {
                 var r = grid.GetChild(i);
-                if (r == null) continue;
-                float want = (float)Math.Floor(colW);
-                if (r.MinWidth < want - 0.5f) r.MinWidth = want;
+                var line = r != null && r.ChildCount > 1 ? r.GetChild(1) : null;
+                if (line == null) continue;
+                if (Math.Abs(line.SuggestedWidth - want) > 0.5f) line.SuggestedWidth = want;
+            }
+        }
+
+        private static object _tabFor;
+        private static Widget _tabList;
+
+        /// <summary>Recenzja r5 (R4-78): dymek wlasciwosci (PropertyBasedTooltipWidget) jako tabela - wiersze z nazwa i wartoscia (bez tla: nie tytul, nie
+        /// separator; bez wielu linii) dostaja kontener nazwy MinWidth = najdluzsza NATURALNA nazwa (etykieta, nie kontener - brak sprzezenia) + 10 j. przerwy;
+        /// nazwa stoi do prawej (prefab), wartosci zaczynaja sie w jednej kolumnie. Pozostale wiersze - MinWidth 0. Pas naglowka sekcji ma szerokosc listy
+        /// z kodu gry (TooltipPropertyWidget.OnLateUpdate: tlo = szerokosc rodzica minus marginesy) - bez zmian.</summary>
+        private static void TableCols(Widget tip)
+        {
+            if (!ReferenceEquals(tip, _tabFor))
+            {
+                _tabFor = tip;
+                _tabList = tip.GetType().Name == "PropertyBasedTooltipWidget" ? tip.FindChild("PropertyList", true) : null;
+            }
+            var list = _tabList;
+            if (list == null || list.ChildCount == 0) return;
+            float sc = list.Context != null && list.Context.Scale > 0.01f ? list.Context.Scale : 1f;
+            float max = 0f;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                float want = (float)Math.Ceiling(max) + 10f;
+                for (int i = 0; i < list.ChildCount; i++)
+                {
+                    var r = list.GetChild(i);
+                    var lp = r != null && r.IsVisible && r.ChildCount > 0 ? r.GetChild(0) : null;
+                    var bg = lp != null && lp.ChildCount > 0 ? lp.GetChild(0) : null;
+                    if (bg == null || bg.ChildCount < 2) continue;
+                    var dc = bg.GetChild(0); var vc = bg.GetChild(1);
+                    var dl = dc != null && dc.ChildCount > 0 ? dc.GetChild(0) : null;
+                    var vl = vc != null && vc.ChildCount > 0 ? vc.GetChild(0) : null;
+                    bool cell = bg.Sprite == null && dl != null && vl != null && dc.IsVisible && vc.IsVisible && _sx(dl) > 1f && _sx(vl) > 1f
+                                && dl.WidthSizePolicy == SizePolicy.CoverChildren;
+                    if (pass == 0) { if (cell) { float d = _sx(dl) / sc; if (d > max) max = d; } continue; }
+                    float tgt = cell && max > 1f ? want : 0f;
+                    if (Math.Abs(dc.MinWidth - tgt) > 0.5f) dc.MinWidth = tgt;
+                }
             }
         }
 

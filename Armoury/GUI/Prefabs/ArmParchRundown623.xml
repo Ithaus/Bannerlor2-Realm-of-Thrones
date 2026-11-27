@@ -13,17 +13,22 @@
          pismo kart, atrament). Kolor wartosci liczy widzet gry (bialy -> zielony / czerwony wedlug wielkosci); pedzel wartosci ma TextColorFactor 0.32 - bialy staje sie
          ciemnym atramentem, zielony ciemna zielenia, czerwony ciemna czerwienia.
          299r5 (kryt-r4 R4-77): rama 3 px zelaza (#2B2724) z mosiezna linia 1 px i cieniem 4 px (prawo/dol), tytul w kartuszu (skora #3A2410 w mosiadzu,
-         napis #EAD6A2), wiersze min. 26 j. z kreska 1 px u dolu (tlo wiersza = sprite arm_tip299_rowline; ParchTip623.TipPlace299.RowLines wyrownuje
-         szerokosc wierszy do kolumny), pismo wierszy 22 j. (pedzle ArmTip623.Rundown.*). -->
+         napis #EAD6A2), wiersze min. 26 j. z kreska 1 j. u dolu (widzet RowLine jednolitym kolorem; ParchTip623.TipPlace299.RowLines ustawia
+         jej szerokosc = kolumna), pismo wierszy 22 j. (pedzle ArmTip623.Rundown.*). -->
     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsDisabled="true">
       <Children>
 
-        <RundownTooltipWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" ValueCategorizationAsInt="@ValueCategorizationAsInt" LineContainerWidget="Shadow\Frame\Paper\Line\Tex\Body\Explanations\Lines" DividerCollectionWidget="Shadow\Frame\Paper\Line\Tex\Body\Explanations\DividerCollectionParent\DividerCollection" IsVisible="@IsActive">
+        <RundownTooltipWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" ValueCategorizationAsInt="@ValueCategorizationAsInt" LineContainerWidget="Shadow\Shadow2\Shadow3\Frame\Paper\Line\Tex\Body\Explanations\Lines" DividerCollectionWidget="Shadow\Shadow2\Shadow3\Frame\Paper\Line\Tex\Body\Explanations\DividerCollectionParent\DividerCollection" IsVisible="@IsActive">
           <Children>
 
-            <Widget Id="Shadow" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Sprite="BlankWhiteSquare_9" Color="#0A06035A">
+            <!-- recenzja r5 (4): miekki cien z trzech warstw (alfa narasta ku ramie), 2 j. w lewo/gore i 6 j. w prawo/dol od ramy - zamiast twardego prostokata -->
+            <Widget Id="Shadow" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Sprite="BlankWhiteSquare_9" Color="#0A060314">
               <Children>
-            <Widget Id="Frame" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginRight="4" MarginBottom="4" Sprite="BlankWhiteSquare_9" Color="#2B2724FF">
+            <Widget Id="Shadow2" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="1" MarginTop="1" MarginRight="2" MarginBottom="2" Sprite="BlankWhiteSquare_9" Color="#0A06031E">
+              <Children>
+            <Widget Id="Shadow3" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="1" MarginTop="1" MarginRight="2" MarginBottom="2" Sprite="BlankWhiteSquare_9" Color="#0A06032C">
+              <Children>
+            <Widget Id="Frame" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginRight="2" MarginBottom="2" Sprite="BlankWhiteSquare_9" Color="#2B2724FF">
               <Children>
 
                 <Widget Id="Paper" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="3" MarginRight="3" MarginTop="3" MarginBottom="3" Sprite="BlankWhiteSquare_9" Color="#EBDDB6FF">
@@ -66,10 +71,19 @@
                                  a prawe krawedzie wartosci wszystkich wierszy stoja 8 przed brzegiem kolumny jak w grze (w grze najdluzszy wiersz mial przerwe 0: "total)0"). -->
                             <GridWidget Id="Lines" DataSource="{Lines}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MinWidth="240" MinHeight="15"  HorizontalAlignment="Center" DefaultCellWidth="50" DefaultCellHeight="26" RowCount="40" GridLayout.Direction="ColumnFirst" UseDynamicCellWidth="true" UseDynamicCellHeight="true">
                               <ItemTemplate>
-                                <RundownLineWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MinHeight="26" MarginLeft="8" MarginRight="20" NameTextWidget="Name" ValueTextWidget="Value" Value="@Value" Sprite="arm_tip299_rowline">
+                                <!-- recenzja r5 (3): wiersz pionowo - tresc (nazwa + wartosc jak dotad) i pod nia kreska 1 j. jednolitym kolorem (ostra, bez rozciaganej tekstury);
+                                     szerokosc kreski = najdluzsza tresc (nazwa + wartosc) + 24 j. przerwy (ParchTip623.TipPlace299.RowLines, w obie strony - krotsza lista zweza kolumne).
+                                     Wartosc MarginLeft 0 i wiersz MarginRight 8 (zamiast 12 i 20 z 623u): gra przesuwa wartosc o kolumna - (nazwa + wartosc + marginesy wiersza),
+                                     wiec prawa krawedz kazdej wartosci = koniec kreski (bez 12 j. wystajacych poza kreske). -->
+                                <RundownLineWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="8" MarginRight="8" NameTextWidget="Row\Name" ValueTextWidget="Row\Value" Value="@Value" StackLayout.LayoutMethod="VerticalTopToBottom">
                                   <Children>
-                                    <TextWidget Id="Name" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MinHeight="26" HorizontalAlignment="Left" VerticalAlignment="Center" Text="@Name" Brush="ArmTip623.Rundown.Name" />
-                                    <TextWidget Id="Value" WidthSizePolicy="CoverChildren" HeightSizePolicy="StretchToParent" MarginLeft="12" HorizontalAlignment="Right" Brush="ArmTip623.Rundown.Value" Text="@ValueAsString" />
+                                    <ListPanel Id="Row" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                                      <Children>
+                                        <TextWidget Id="Name" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MinHeight="25" HorizontalAlignment="Left" VerticalAlignment="Center" Text="@Name" Brush="ArmTip623.Rundown.Name" />
+                                        <TextWidget Id="Value" WidthSizePolicy="CoverChildren" HeightSizePolicy="StretchToParent" MarginLeft="0" HorizontalAlignment="Right" Brush="ArmTip623.Rundown.Value" Text="@ValueAsString" />
+                                      </Children>
+                                    </ListPanel>
+                                    <Widget Id="RowLine" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="200" SuggestedHeight="1" Sprite="BlankWhiteSquare_9" Color="#4A2E1858" />
                                   </Children>
                                 </RundownLineWidget>
                               </ItemTemplate>
@@ -118,6 +132,10 @@
                   </Children>
                 </Widget>
 
+              </Children>
+            </Widget>
+              </Children>
+            </Widget>
               </Children>
             </Widget>
               </Children>

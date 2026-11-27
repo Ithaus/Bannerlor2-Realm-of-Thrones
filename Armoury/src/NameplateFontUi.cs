@@ -182,13 +182,25 @@ namespace Armoury
         // tylko pod _sync (watki tabliczek) - wlasna lista, nie wspolna z TipPlace299 (watek gry)
         private static readonly List<Widget> _cq = new List<Widget>();
 
+        private static int _cbSt;
+
+        /// <summary>Recenzja r5 (6): przejscie drzewa karty z watku tabliczki (pod _sync) - wlasny try/catch: wyjatek z cudzego drzewa (np. karta
+        /// zamykana w tej chwili) nie liczy sie do potkniec Post (20 = wylaczenie), lista _cq zawsze czyszczona; limit 1500 widzetow (pudlo karty
+        /// lezy plytko - ArmCard5Box / GameMenuParent / A299frame), po pudle karty nie schodzi glebiej.</summary>
         private static void CardBoxes(Widget root, float sc)
+        {
+            try { CardBoxesWalk(root, sc); }
+            catch (Exception e) { _cbSt++; if (_cbSt <= 2) Log.Error("NameplateDim.CardBoxes (potkniecie " + _cbSt + ")", e); }
+            finally { _cq.Clear(); }
+        }
+
+        private static void CardBoxesWalk(Widget root, float sc)
         {
             if (!root.IsVisible) return;
             _cq.Clear();
             _cq.Add(root);
             float pad = 8f * sc;
-            for (int i = 0; i < _cq.Count && _cq.Count < 3000 && _rects.Count <= 220; i++)
+            for (int i = 0; i < _cq.Count && _cq.Count < 1500 && _rects.Count <= 220; i++)
             {
                 var w = _cq[i];
                 Widget box = null;

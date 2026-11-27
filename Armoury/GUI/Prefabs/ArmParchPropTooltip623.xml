@@ -18,12 +18,17 @@
     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsDisabled="true">
       <Children>
 
-        <PropertyBasedTooltipWidget Id="TooltipWidget" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" IsVisible="@IsActive" Mode="@Mode" NeutralColor="#EBDDB6FF" AllyColor="#B5CC92FF" EnemyColor="#E0A890FF" PropertyListBackground="Shadow\Body\PropertyListBackground" PropertyList="Shadow\Body\PropertyListBackground\Line\Paper\PropertyList" EnemyTroopsTextBrush="ArmTip623.EnemyTroop.Text" AllyTroopsTextBrush="ArmTip623.AllyTroop.Text" NeutralTroopsTextBrush="ArmTip623.NeutralTroop.Text">
+        <PropertyBasedTooltipWidget Id="TooltipWidget" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" IsVisible="@IsActive" Mode="@Mode" NeutralColor="#EBDDB6FF" AllyColor="#B5CC92FF" EnemyColor="#E0A890FF" PropertyListBackground="Shadow\Shadow2\Shadow3\Body\PropertyListBackground" PropertyList="Shadow\Shadow2\Shadow3\Body\PropertyListBackground\Line\Paper\PropertyList" EnemyTroopsTextBrush="ArmTip623.EnemyTroop.Text" AllyTroopsTextBrush="ArmTip623.AllyTroop.Text" NeutralTroopsTextBrush="ArmTip623.NeutralTroop.Text">
           <Children>
 
-            <Widget Id="Shadow" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Sprite="BlankWhiteSquare_9" Color="#0A06035A">
+            <!-- recenzja r5 (4): miekki cien z trzech warstw (alfa narasta ku ramie), 2 j. w lewo/gore i 6 j. w prawo/dol od ramy - zamiast twardego prostokata -->
+            <Widget Id="Shadow" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Sprite="BlankWhiteSquare_9" Color="#0A060314">
               <Children>
-            <Widget Id="Body" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginRight="4" MarginBottom="4" Sprite="BlankWhiteSquare_9" Color="#2B2724FF">
+            <Widget Id="Shadow2" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="1" MarginTop="1" MarginRight="2" MarginBottom="2" Sprite="BlankWhiteSquare_9" Color="#0A06031E">
+              <Children>
+            <Widget Id="Shadow3" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="1" MarginTop="1" MarginRight="2" MarginBottom="2" Sprite="BlankWhiteSquare_9" Color="#0A06032C">
+              <Children>
+            <Widget Id="Body" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginRight="2" MarginBottom="2" Sprite="BlankWhiteSquare_9" Color="#2B2724FF">
               <Children>
 
                 <Widget Id="PropertyListBackground" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Top" MarginLeft="3" MarginRight="3" MarginTop="3" MarginBottom="3" Sprite="BlankWhiteSquare_9">
@@ -77,6 +82,10 @@
                   </Children>
                 </Widget>
 
+              </Children>
+            </Widget>
+              </Children>
+            </Widget>
               </Children>
             </Widget>
               </Children>
