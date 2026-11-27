@@ -144,6 +144,9 @@ namespace Armoury
             int ms = unchecked(now - _primeAt299);
             if (quick)
             {
+                // 299r5 (R4-83): okno szybkie tez bez menu Esc / Game Tips / Saving... (zamkniecie i najwyzej 0,6 s czekania - okno gry zyje ok. 1 s)
+                string qd = Dirty299(key, true);
+                if (qd != null && ms < 600) return false;
                 if (unchecked(_frame623 - _primeFrame299) < 2 && ms < 400) return false;
                 _prime299 = null;
                 return true;
@@ -184,10 +187,14 @@ namespace Armoury
             int pend = ImagesPending299();
             if (pend != _primePend299) { _primePend299 = pend; _primePendAt299 = now; }
             if (pend > 0 && unchecked(now - _primePendAt299) < 800) why = why ?? ("portrety bez tekstury: " + pend);
+            // 299r5 (R4-83): menu Esc (z Game Tips) zamykane, zapis gry (Saving...) - czekamy do 10 s; potem zdjecie z linia BLAD
+            string dirty = Dirty299(key, true);
+            if (dirty != null) { why = why ?? dirty; _primeFrame299 = _frame623; }
             bool calm = unchecked(_frame623 - _primeFrame299) >= 4 && ms >= 250;
             if (why == null && calm) { _prime299 = null; return true; }
             _primeWhy299 = why ?? _primeWhy299;
-            if (ms < PrimeCapMs299 || (!ReshadeOk299() && ms < 13000)) return false;   // 299r4 (R3-84): napis ReShade - do 13 s
+            if (ms < PrimeCapMs299 || (!ReshadeOk299() && ms < 13000) || (dirty != null && ms < 10000)) return false;   // 299r4 (R3-84): napis ReShade - do 13 s
+            if (dirty != null) PixReport299(key + "\tBLAD\tczysta klatka: " + dirty + " po 10 s - zdjecie mimo to");
             Log.Info(P299 + "czysta klatka " + key + ": zapas " + (PrimeCapMs299 / 1000) + " s - zdjecie mimo to (" + (_primeWhy299 ?? "klatki niespokojne") + ").");
             _prime299 = null;
             return true;

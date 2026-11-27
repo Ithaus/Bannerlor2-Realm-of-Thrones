@@ -10,8 +10,13 @@ Te same kontrole co w grze (Armoury/src/StewardReport618.Pix299.cs), liczone na 
       przy napisie ReShade bez lewych 30% szerokosci;
   (c) tekst - encyklopedia i zadania: kreski tekstu (ciemny piksel przy krawedzi) w obszarze tresci < 0,8% albo < 0,6 x -off = alarm
       (ciemne piksele L < 80 - w raporcie);
-  (r) ReShade - ciemnoszara belka z jasnym napisem w lewym gornym rogu (napis programu Jeffa) = alarm, zdjecie do powtorzenia;
-      lewy gorny rog rozny od -off (napis tylko na jednym z pary) = alarm.
+  (r) ReShade - ciemnoszara belka z jasnym napisem w lewym gornym rogu (napis programu Jeffa) - 299r5: tylko uwaga (napisu nie oceniamy - Jeff);
+  299r5 (kryt-r4 R4-83, R4-85, R4-87):
+  (p) para -on = -off: pikseli z silna zmiana jasnosci (|dL| > 40, bez pasa ReShade y 0-60) < 0,4% = alarm (warstwa nie zadzialala albo widok nie ten -
+      np. powiadomienie niewywolane, -off misji = on);
+  (s) misja/arena/scena: pas y 1060-1080 z nasycona zolcia (stary pasek Stamina, #ffff00) > 0,5% = alarm;
+  (g) kontrole z gry: kontrola-299-regresje.txt (FORGE Orders/Free Build, FINANCE rodu, Manage Troops, tekst podwojny, X w ramie, Stamina,
+      naglowki >= 16 px) i linie BLAD z kontrola-299.txt (zanieczyszczenia: menu Esc, Game Tips, Saving...) - z tego samego folderu.
 Wynik: raport markdown z lista alarmow (domyslnie <folder>/kontrola-zdjec.md) i kod wyjscia 0 (alarmy nie przerywaja).
 
 Uzycie: python -I kontrola_zdjec.py <folder> [<folder2> ...] [--out plik.md]
@@ -150,6 +155,56 @@ def reshade(a):
     return dark, bright, dark > 0.55 and 0.01 < bright < 0.30
 
 
+PAIR_MIN = 0.004     # (p) udzial pikseli z silna zmiana (|dL| > 40) pary -on/-off ponizej = alarm (ruch swiata daje slabe zmiany, skorka - silne)
+YELLOW_MAX = 0.005   # (s) udzial nasyconej zolci w pasie y 1060-1080
+MISSION = ('misja-', 'arena-', 'scena-', 'turniej-', 'oblezenie-')
+
+
+def pair_diff(a, b):
+    """(p) udzial pikseli z silna zmiana jasnosci (|dL| > 40) dwoch zdjec, bez pasa y 0-60 (napis ReShade); -1 - inne wymiary.
+    Proby na zdjeciach R4: misja-tablica 0,32% (on = off), misja-hud 0,97%, okienko-lista 1,6%, powiadomienie 3,4%, osada 38%."""
+    if a.shape != b.shape:
+        return -1.0
+    h = a.shape[0]
+    y0 = h * 60 // 1080
+    return float((np.abs(lum(a[y0:]) - lum(b[y0:])) > 40).mean())
+
+
+def yellow_band(a):
+    """(s) udzial nasyconej zolci (r, g > 170, b < 90, r - b > 110) w pasie y 1060-1080 (1080p)."""
+    h = a.shape[0]
+    r = a[h * 1060 // 1080: h]
+    if r.shape[0] < 1:
+        return 0.0
+    m = (r[..., 0] > 170) & (r[..., 1] > 170) & (r[..., 2] < 90) & ((r[..., 0] - r[..., 2]) > 110)
+    return float(m.mean())
+
+
+def game_checks(dirs):
+    """(g) linie ALARM/UWAGA z kontrola-299-regresje.txt i BLAD z kontrola-299.txt (ostatni bieg w pliku)."""
+    out_a, out_n = [], []
+    for d in dirs:
+        f = os.path.join(d, 'kontrola-299-regresje.txt')
+        if os.path.exists(f):
+            lines = open(f, encoding='utf-8', errors='replace').read().splitlines()
+            last = max([i for i, x in enumerate(lines) if x.startswith('=== bieg')] or [-1])
+            for x in lines[last + 1:]:
+                p = x.split('	')
+                if len(p) >= 4 and p[2] == 'ALARM':
+                    out_a.append((p[0], 'g', p[1] + ': ' + p[3]))
+                elif len(p) >= 4 and p[2] == 'UWAGA':
+                    out_n.append((p[0], 'g', p[1] + ': ' + p[3]))
+        f = os.path.join(d, 'kontrola-299.txt')
+        if os.path.exists(f):
+            lines = open(f, encoding='utf-8', errors='replace').read().splitlines()
+            last = max([i for i, x in enumerate(lines) if x.startswith('=== bieg')] or [-1])
+            for x in lines[last + 1:]:
+                p = x.split('	')
+                if len(p) >= 4 and p[2] == 'BLAD':
+                    out_a.append((p[1], 'g', 'BLAD ' + p[3]))
+    return out_a, out_n
+
+
 def analyse(path):
     a = load(path)
     s = {'img': a}
@@ -157,6 +212,8 @@ def analyse(path):
     s['rs_dark'], s['rs_bright'], s['reshade'] = reshade(a)
     s['top'] = top_band(a, s['reshade'])
     k = kind_of(path)
+    if k.startswith(MISSION):
+        s['yellow'] = yellow_band(a)
     if 'encyklopedia' in k or 'zadania' in k:
         s['dark'], s['edge'] = text_area(a)
     return s
@@ -192,7 +249,13 @@ def main(argv):
         if not k.endswith('-off') and (k + '-off') in res:
             off = res[k + '-off'][1]
         if s['reshade']:
-            alarms.append((k, 'r', 'napis ReShade w lewym gornym rogu (ciemne %.2f, jasne %.2f) - zdjecie powtorzyc' % (s['rs_dark'], s['rs_bright'])))
+            notes.append((k, 'r', 'napis ReShade w lewym gornym rogu (ciemne %.2f, jasne %.2f) - nie oceniamy (299r5)' % (s['rs_dark'], s['rs_bright'])))
+        if off is not None:
+            pd = pair_diff(s['img'], off['img'])
+            if 0 <= pd < PAIR_MIN:
+                alarms.append((k, 'p', 'para -on = -off (silnie zmienionych pikseli %.2f%% < %.1f%%) - warstwa nie zadzialala albo widok nie ten' % (pd * 100, PAIR_MIN * 100)))
+        if 'yellow' in s and s['yellow'] > YELLOW_MAX:
+            alarms.append((k, 's', 'pas y 1060-1080: nasycona zolc %.1f%% (stary pasek Stamina)' % (s['yellow'] * 100)))
         if s['center'] > CENTER_MAX and not k.endswith('-off'):
             txt = 'srodek ekranu %.0f%% jednym kolorem rgb%s (> %.0f%%)%s' % (s['center'] * 100, s['rgb'], CENTER_MAX * 100,
                   '' if off is None else ', -off %.0f%%' % (off['center'] * 100))
@@ -209,7 +272,7 @@ def main(argv):
         if off is not None:
             cd = corner_diff(s['img'], off['img'])
             if cd > 20 and s['reshade'] != off['reshade']:
-                alarms.append((k, 'r', 'lewy gorny rog rozni sie od -off (%.0f) - napis ReShade tylko na jednym z pary' % cd))
+                notes.append((k, 'r', 'lewy gorny rog rozni sie od -off (%.0f) - napis ReShade tylko na jednym z pary' % cd))
             if s['top'] > off['top'] * 2 + 0.01:
                 alarms.append((k, 'b', 'pas y 0-%d: krawedzi %.3f, -off %.3f - tekst/rama ucieta u gory' % (TOP_PX, s['top'], off['top'])))
         elif s['top'] > 0.06 and not k.endswith('-off'):
@@ -219,7 +282,10 @@ def main(argv):
                 alarms.append((k, 'c', 'tresc: kresek tekstu %.2f%% (< %.1f%%), ciemnych pikseli %.1f%%' % (s['edge'] * 100, TEXT_STROKE_MIN * 100, s['dark'] * 100)))
             elif off is not None and 'edge' in off and s['edge'] < off['edge'] * TEXT_EDGE_MIN:
                 alarms.append((k, 'c', 'tresc: kresek tekstu %.2f%%, -off %.2f%% - mniej tresci niz w grze' % (s['edge'] * 100, off['edge'] * 100)))
-    lines = ['# Kontrola pikselowa zdjec (299r4, R3-79/R3-84)', '',
+    ga, gn = game_checks(dirs)
+    alarms += ga
+    notes += gn
+    lines = ['# Kontrola zdjec (299r4 R3-79/R3-84, 299r5 R4-83/R4-85/R4-87)', '',
              'Zdjec: %d, alarmow: %d, uwag: %d.' % (len(res), len(alarms), len(notes)), '',
              '## Alarmy', '']
     lines += ['- %s [%s] %s' % a for a in alarms] or ['- brak']

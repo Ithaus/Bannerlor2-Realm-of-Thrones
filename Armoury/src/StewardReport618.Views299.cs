@@ -313,7 +313,7 @@ namespace Armoury
                 StopTime299();
             }
             // 299r3 (R2-70): zwoj szybkiej informacji zostaje tylko na zdjeciu samej szybkiej informacji
-            KeepQuick299 = v.Name == "szybkie-info";
+            KeepQuick299 = v.Name == "szybkie-info" || v.Kind == "kampania-powiadomienie";   // 299r5 (R4-83): powiadomienie z wymuszonym zwojem
             // 299r1: kursor poza okna (dymki), czyste komunikaty, znacznik zawieszenia
             MouseAway299();
             ClearMsgs299();
@@ -548,6 +548,23 @@ namespace Armoury
             }
             // 299r1: widok z warunkiem gotowosci (Ready) - zdjecie juz po 2 s, gdy warunek i 5 spokojnych klatek (dotad pelne Wait 1,5-4 s);
             // recenzja (5): nie 1 s - okna BK i ekrany z portretami / herbami / animacja wejscia potrzebuja co najmniej 2 s (Steady623 mierzy klatki, nie tresc)
+            if (v.NoShot)
+            {
+                // 299r5 (R4-84 "misja-arena: widok nie stanal w 35 s"): misja trwa dluzej niz Wait + 10 s (walka cwiczebna do 2 zabic) - limit liczony od
+                // konca misji (Ready = misja byla i juz jej nie ma), nie od otwarcia; bez misji w Wait + 10 s - POMINIETE jak dotad
+                bool done = v.Ready == null || v.Ready();
+                if (!done && (el < v.Wait + 10f || _v299MisSeen)) { _shotAt = _shotClock + 0.25f; return; }
+                if (!done)
+                {
+                    Skip299(v, "misja widoku nie wystartowala w " + (int)(v.Wait + 10f) + " s (ekran " + TopNote299() + ")");
+                    _shotStage = 245; _shotAt = _shotClock + 0.25f;
+                    return;
+                }
+                Log.Info(P299 + v.Kind + ": misja skonczona po " + (int)el + " s - zdjecia w misji pod nazwami " + (_v299MisKind ?? "?") + "-*.");
+                _v299CurShot = true;
+                _shotStage = 245; _shotAt = _shotClock + 0.3f;
+                return;
+            }
             float need = v.Ready != null && v.Wait <= 2.5f ? Math.Min(v.Wait, 2.0f) : v.Wait;   // sceny 3D (rozmowa 3 s, wyglad 4 s) - pelne Wait
             // 299r4 (R3-82 "-off w innym stanie: kamera, liczebnosc"): czas kampanii STOP i kamera mapy stojaca od 0,6 s przed zdjeciem -on -
             // para -off powstaje zaraz potem w tym samym stanie
@@ -575,7 +592,11 @@ namespace Armoury
             Log.Info(P299 + "zdjecie " + v.Kind + _v299Drawn.Note + " (ekran " + TopNote299() + "): " + Shot(v.Kind) + ".");
             _v299Shot++;
             _v299CurShot = true;
-            _v299RsKind = v.Kind; _v299RsAt = _shotClock;   // 299r4 recenzja (2): wynik ReShade tego zdjecia przed -off
+            // 299r5 (R4-85): para -off OD RAZU po -on w tym samym stanie (czas STOP, kamera stoi, menu bez zmian) - dawniej do 4 s czekania na wynik
+            // kontroli ReShade miedzy zdjeciami (w tym czasie CrashScribe / gra zmienialy stan: castle-off z Esc, kryjowka - inna karta);
+            // powtorka z powodu napisu ReShade tylko dla widokow bez pary (napisu ReShade nie oceniamy - Jeff)
+            if (!v.NoOff && Off299) { Take299After(v); return; }
+            _v299RsKind = v.Kind; _v299RsAt = _shotClock;   // 299r4 recenzja (2): wynik ReShade tego zdjecia
             _shotAt = _shotClock + 0.2f;
         }
 

@@ -248,6 +248,8 @@ namespace Armoury
                 }
             });
             // RBM: pasek stanu oddzialow (UnitStatusMissionView, wlaczany Ctrl+H) - jedyny przelaczany widok RBM; pancerz i statystyki RBM sa stale w HUD
+            // 299r5 (R4-84): bez sceny cywilnej - RBM celowo nie rysuje tam paskow (scena-rbm-status bez tresci), a kamera RBM dawala NRE
+            if (kind != "scena")
             l.Add(new MStep299
             {
                 Name = "rbm-status", Wait = 2.0f, Limit = 20f,
@@ -320,13 +322,13 @@ namespace Armoury
             // 299r3 (R2-69): menu Esc przed opcjami (misja trwa krotko; opcje dluzej)
             l.Add(new MStep299
             {
-                Name = "esc", Quick = true, Limit = 20f, HoldMs = 5000,
+                Name = "esc", Quick = true, Limit = 20f, HoldMs = 10000,   // 299r5 (R4-84): do 10 s na alfe 1 przyciskow
                 When = m => m.IsDeploymentFinished || Beh299(m, "DeploymentMissionController") == null,
                 Act = m =>
                 {
                     var e = EscBeh299(m);
                     if (e == null) return "brak menu Esc misji (MissionGauntletEscapeMenuBase)";
-                    CsEscHold299(6000);   // 299r4 (R3-83): CrashScribe nie zamyka menu Esc w czasie czekania na przyciski
+                    CsEscHold299(11000);   // 299r4 (R3-83), 299r5: CrashScribe nie zamyka menu Esc w czasie czekania na przyciski (10 s)
                     return RCallOk299(e, "OnEscapeMenuToggled", true) ? null : "brak OnEscapeMenuToggled";
                 },
                 // 299r3 (R2-69): co najmniej 3 przyciski menu w pelni widoczne (po animacji wejscia); para -off przez ponowne otwarcie (faza 3-4)
@@ -339,7 +341,9 @@ namespace Armoury
                     int bn = ButtonsShown299(root);
                     return bn >= 3 ? null : "menu Esc: w pelni widocznych przyciskow " + bn + " (potrzeba 3 - animacja wejscia)";
                 },
-                // 299r4 (R3-83): bez warunku minimalnego (R3: zdjecia scena-esc / arena-esc z pusta skora bez przyciskow) - 5 s bez 3 przyciskow = bez zdjecia
+                // 299r5 (R4-84 "Esc w misji i scenie - brak zdjec"): 10 s bez 3 przyciskow w pelnej alfie - zdjecie mimo to (menu otwarte) z linia BLAD
+                // w raporcie (kontrola-299.txt), zeby bylo co ocenic; menu zamkniete - bez zdjecia
+                Soft = m => { var e = EscBeh299(m); return e != null && Equals(RGet299(e, "IsActive"), true) ? null : "menu Esc zamkniete"; },
                 Undo = m => { var e = EscBeh299(m); if (e != null && Equals(RGet299(e, "IsActive"), true)) RCallOk299(e, "OnEscapeMenuToggled", false); CsEscFree299(); }
             });
             l.Add(new MStep299
@@ -359,14 +363,21 @@ namespace Armoury
             // z najblizsza postacia (jak klikniecie F), gdy zadna nie trwa; Undo konczy ja (EndConversation)
             // (299r2 recenzja (8): PIERWSZY krok sceny - misja w scenie trwa 3-7 s (CrashScribe wychodzi), hud z -off zjadal ten czas; esc i opcje sa tez z bitwy i areny;
             // rozmowca najpierw nie-bohater (karczmarz) - mniejsze ryzyko rozmowy zadania z notablem)
+            // 299r5 (R4-84): scena - kolejnosc hud (z -off), opcje, esc, rozmowa NA KONCU (rozmowa zjadala czas sceny, opcje nie zdazaly);
+            // opcje przed esc; rozmowa czeka na kamere rozmowy skierowana na rozmowce (R4-83 "kamera na stol")
             if (kind == "scena")
-                l.Insert(0, new MStep299 { Name = "rozmowa", Wait = 2.5f, Limit = 20f, NoOff = true, When = m => Agent.Main != null && _m299Clock - _m299Start > 1f, Act = ConvStart299, Check = m => ConvOn299() ? null : "rozmowa zamknieta", Undo = ConvEnd299 });
+            {
+                int ie = l.FindIndex(x => x.Name == "esc"), io = l.FindIndex(x => x.Name == "opcje");
+                if (ie >= 0 && io > ie) { var o = l[io]; l.RemoveAt(io); l.Insert(ie, o); }
+                l.Add(new MStep299 { Name = "rozmowa", Wait = 2.5f, Limit = 20f, NoOff = true, When = m => Agent.Main != null && _m299Clock - _m299Start > 1f, Act = ConvStart299, Check = ConvFocus299, Undo = ConvEnd299 });
+            }
             if (kind == "turniej")
                 l.Insert(0, new MStep299 { Name = "drabinka", Wait = 2.0f, Limit = 30f, When = m => _m299Clock - _m299Start > 2f, Act = m => null });
             // obserwowane przez cala misje
             if (battle || kind == "turniej" || kind == "arena")
                 // 299r4 (R3-84): lista zabitych po co najmniej 2 zabiciach (dwa wpisy, lista ulozona), zdjecie do 1,2 s po ostatnim
-                watch.Add(new MStep299 { Name = "zabici", Wait = 0.3f, When = m => _m299 != null && _m299.Kills >= 2 && _m299.LastKill >= 0f && _m299Clock - _m299.LastKill < 1.2f, Act = m => null });
+                // 299r5 (R4-84 "kill feed - zdjecie za pozno"): okno szybkie (bramka 2 klatki), do 1 s po zabiciu, bez czyszczenia komunikatow (KeepMsgs299)
+                watch.Add(new MStep299 { Name = "zabici", Quick = true, Wait = 0f, When = m => _m299 != null && _m299.Kills >= 2 && _m299.LastKill >= 0f && _m299Clock - _m299.LastKill < 0.6f, Act = m => null });
             // 299r2: koniec - tablica wyniku otwierana (gra pokazuje ja dopiero po Tab; w 299r1 zdjecie samego HUD)
             if (battle || kind == "turniej")
                 watch.Add(new MStep299 { Name = "koniec", Wait = 1.5f, When = m => _m299 != null && _m299.Result, Act = ScoreOpen299, Check = ScoreShown299, Undo = ScoreClose299 });
@@ -444,6 +455,7 @@ namespace Armoury
             RCall299(logic, "StartConversation", out ok, who, true, false);
             if (!ok) return "brak MissionConversationLogic.StartConversation";
             _m299Conv = true;
+            _m299ConvAgent = who; _m299FocusAt = -1f;
             Log.Info(P299 + _m299Kind + ": rozmowa w scenie z " + who.Name + " (" + (int)Math.Sqrt(who == best ? bd : bh) + " m).");
             return null;
         }
@@ -451,7 +463,7 @@ namespace Armoury
         private static void ConvEnd299(Mission m)
         {
             if (!_m299Conv) return;
-            _m299Conv = false;
+            _m299Conv = false; _m299ConvAgent = null;
             if (ConvOn299()) Campaign.Current.ConversationManager.EndConversation();
         }
 
@@ -659,7 +671,18 @@ namespace Armoury
                 softNote = "warunek pelny nie spelniony: " + vis + " - zdjecie mimo to (widok otwarty)";
                 Log.Info(P299 + kind + (_m299Phase == 4 ? "-off" : "") + ": " + softNote + ".");
             }
-            if (!Prime299("m|" + kind + (_m299Phase == 4 ? "-off" : ""), false, s.Quick)) return;   // 299r1/299r3: czysta klatka (w misji bez ruszania myszy - kamera; okno szybkie - krotko)
+            bool keep = watch && s.Name == "zabici";
+            if (keep)
+            {
+                // 299r5 (R4-84): zabicie starsze niz 1 s - czekamy na nastepne (zdjecie listy zabitych tylko swieze)
+                if (_m299 != null && _m299Clock - _m299.LastKill > 1.0f) { _m299Watching = null; _m299Phase = 0; return; }
+                KeepMsgs299 = true;
+            }
+            bool primed;
+            try { primed = Prime299("m|" + kind + (_m299Phase == 4 ? "-off" : ""), false, s.Quick); }
+            finally { if (keep) KeepMsgs299 = false; }
+            if (!primed) return;
+            if (softNote != null) PixReport299(kind + (_m299Phase == 4 ? "-off" : "") + "\tBLAD\t" + softNote);   // 299r5 (R4-84); bramka wyzej: 299r1/299r3 czysta klatka (w misji bez myszy)
             if (_m299Phase == 4)
             {
                 // 299r3 (R2-71): para -off okna szybkiego (menu Esc) - ten sam stan, warstwa globalna wylaczona
@@ -671,10 +694,12 @@ namespace Armoury
             string note = null;
             try { note = s.Note != null ? s.Note(m) : null; } catch { note = null; }
             if (softNote != null) note = note != null ? note + "; " + softNote : softNote;
-            Log.Info(P299 + "zdjecie " + kind + " (ekran " + TopNote299() + ", tryb misji " + m.Mode + (_m299 != null ? ", zabitych " + _m299.Kills : "") + (note != null ? ", " + note : "") + ")" + _m299Drawn.Note + ": " + Shot(kind) + ".");
+            if (keep) KeepMsgs299 = true;
+            try { Log.Info(P299 + "zdjecie " + kind + " (ekran " + TopNote299() + ", tryb misji " + m.Mode + (_m299 != null ? ", zabitych " + _m299.Kills + ", " + (int)((_m299Clock - _m299.LastKill) * 1000f) + " ms po zabiciu" : "") + (note != null ? ", " + note : "") + ")" + _m299Drawn.Note + ": " + Shot(kind, !keep) + "."); }
+            finally { KeepMsgs299 = false; }
             _m299Done.Add(kind);
             // 299r3 (R2-71): okno szybkie (menu Esc) - para -off: zamkniecie, warstwa globalna wylaczona, ponowne otwarcie (faza 3), zdjecie (faza 4)
-            if (!watch && s.Quick && !s.NoOff && Off299 && s.Undo != null)
+            if (!watch && s.Quick && !s.NoOff && MisOffFor299(s.Name) && s.Undo != null)
             {
                 try { s.Undo(m); } catch (Exception e) { Stumble("Mission299 zamkniecie przed -off " + s.Name, e); }
                 GlobalSkin299(0);
@@ -685,7 +710,7 @@ namespace Armoury
                 return;
             }
             // recenzja 299: -off (warstwa globalna wylaczona) takze w misji - kroki zwykle (nie Quick, nie obserwowane: okno trwa)
-            if (!watch && !s.Quick && !s.NoOff && Off299)
+            if (!watch && !s.Quick && !s.NoOff && MisOffFor299(s.Name))
             {
                 GlobalSkin299(0);
                 _m299OffOn = true;

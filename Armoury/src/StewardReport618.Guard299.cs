@@ -403,10 +403,12 @@ namespace Armoury
             return Clean299(key, mouse, quick, tips);
         }
         private static string _prime299;
+        internal static bool KeepMsgs299;   // 299r5 (R4-84): na czas zdjecia listy zabitych (misja-zabici) bez czyszczenia komunikatow
 
         /// <summary>Lista komunikatow (logi modow i kampanii) wyczyszczona przed zdjeciem.</summary>
         internal static void ClearMsgs299()
         {
+            if (KeepMsgs299) return;   // 299r5 (R4-84): zdjecie listy zabitych - wpisy zostaja
             try { InformationManager.ClearAllMessages(); } catch (Exception e) { Stumble("ClearMsgs299", e); }
             // 299r3 (R2-70): takze zwoj szybkiej informacji (poza zdjeciem samej szybkiej informacji)
             if (!KeepQuick299) { try { TaleWorlds.Core.MBInformationManager.ClearQuickInformations(); } catch { } }

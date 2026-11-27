@@ -13,6 +13,26 @@ namespace Armoury
     {
         private static readonly string[] LogShotNames623 = { "zwiniety", "rozwiniety", "zamkniety" };
         private static int _logIdx623;
+        private static bool _logRefill623;
+
+        /// <summary>299r5 (R4-83 "dziennik rozwiniety pusty"): linie rozwinietego dziennika z notki dziennika ("rozwinietych N"); -1 - nie wiadomo.</summary>
+        private static int LogAll623()
+        {
+            try
+            {
+                var mt = System.Text.RegularExpressions.Regex.Match(MapChatLog.ParchPhotoNote623() ?? "", "rozwinietych (\\d+)");
+                return mt.Success ? int.Parse(mt.Groups[1].Value, Inv) : -1;
+            }
+            catch { return -1; }
+        }
+
+        private static void LogLines623()
+        {
+            InformationManager.DisplayMessage(new InformationMessage("A raven from Riverrun - Lord Hoster Tully calls his banners."));
+            InformationManager.DisplayMessage(new InformationMessage("Your party has grown - 12 recruits from the Twins have joined you under the banner of House Frey on the road north.", Color.ConvertStringToColor("#4CC24CFF")));
+            InformationManager.DisplayMessage(new InformationMessage("Ser Jorah Mormont has been taken prisoner.", Color.ConvertStringToColor("#FF4040FF")));
+            InformationManager.DisplayMessage(new InformationMessage("The harvest at Harrenhal is in - the granaries hold food for 40 days."));
+        }
 
         private static void LogShotStep623()
         {
@@ -29,14 +49,26 @@ namespace Armoury
                         }
                         // 299r2 recenzja (7, A4): logi modow i kampanii z dziennika precz - na zdjeciu tylko 3 linie probne
                         ClearMsgs299();
-                        InformationManager.DisplayMessage(new InformationMessage("A raven from Riverrun - Lord Hoster Tully calls his banners."));
-                        InformationManager.DisplayMessage(new InformationMessage("Your party has grown - 12 recruits from the Twins have joined you under the banner of House Frey on the road north.", Color.ConvertStringToColor("#4CC24CFF")));
-                        InformationManager.DisplayMessage(new InformationMessage("Ser Jorah Mormont has been taken prisoner.", Color.ConvertStringToColor("#FF4040FF")));
-                        _logIdx623 = 0;
+                        LogLines623();   // 299r5 (R4-83): 4 linie probne (bylo 3)
+                        _logIdx623 = 0; _logRefill623 = false;
                         MapChatLog.ParchPhotoState623(0);
                         _shotStage = 161; _shotAt = _shotClock + 1.5f;
                         return;
                     case 161:
+                        // 299r5 (R4-83 "dziennik623-rozwiniety pusty - No messages yet"): przed zdjeciem rozwinietego co najmniej 3 linie w liscie -
+                        // inaczej 4 linie jeszcze raz (raz) i 1,5 s na wjazd
+                        if (_logIdx623 == 1 && !_logRefill623)
+                        {
+                            int all = LogAll623();
+                            if (all >= 0 && all < 3)
+                            {
+                                _logRefill623 = true;
+                                Log.Info(P + "dziennik rozwiniety ma " + all + " linii - 4 linie probne jeszcze raz przed zdjeciem (R4-83).");
+                                LogLines623();
+                                _shotAt = _shotClock + 1.5f;
+                                return;
+                            }
+                        }
                         // 299r4 (R3-80): kursor w neutralnym miejscu, dymek osady zgaszony (komunikaty zostaja - linie probne dziennika)
                         if (!Calm299("log|" + _logIdx623, false)) { _shotAt = _shotClock + 0.1f; return; }
                         // 299r2 (kryt-r1 A1: dziennik623-rozwiniety = -zamkniety, dziennik pusty): Shot czyscil komunikaty przed zdjeciem - kasowal 3 linie

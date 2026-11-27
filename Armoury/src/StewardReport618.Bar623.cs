@@ -20,6 +20,7 @@ namespace Armoury
             {
                 case 150:
                     _barIdx623 = 0;
+                    PairFreeze299("pasek623");   // 299r5 (R4-85 "pasek -off inna godzina"): czas STOP na cala serie stylow (te sama godzina na kazdym zdjeciu)
                     MapBarSkin623.PhotoStyle(BarStyles623[0], BarOrns623[0]);
                     _shotStage = 151; _shotAt = _shotClock + 2.0f;
                     return;
@@ -41,6 +42,7 @@ namespace Armoury
                     }
                 default:
                     MapBarSkin623.PhotoStyle(-1);
+                    PairThaw299("pasek623");
                     Log.Info(P + "zdjecia paska mapy 623c gotowe (raport618-pasek623-1..9, -off, -1-orn0..3); styl i ozdobniki wedlug MCM; dalej dziennik na pergaminie 623i.");
                     _shotStage = 160; _shotAt = _shotClock + 1.0f;   // 623i: dziennik na pergaminie w trzech stanach, dalej na tej samej czystej mapie
                     return;

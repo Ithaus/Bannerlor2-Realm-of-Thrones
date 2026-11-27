@@ -13,15 +13,13 @@ namespace Armoury
     /// Images/Card5, herb gracza, tytul, sekcje rozwijane, stopka, przyciski. Tylko styl 5 (bez przelacznika Scroll/Heraldic); pliki stylu 4 (Images/Raport618,
     /// ArmStewardReport618.xml, StewardReport618VM) zostaja - to zapas przy kluczu StewardCard619 NIE albo gdy karta nie wejdzie (brak prefabu/pergaminu, inna
     /// karta otwarta, wyjatek): wtedy dawne okno 618 dokladnie jak dotad.
-    /// DANE te same co w oknie 618 (Collect): PRAWDZIWE - miasto, dni w murach, sakiewka przy bramie i teraz (albo przy wyjezdzie); PRZYKLADOWE (stale prototypu) -
-    /// chleb/piwo/nocleg, zold, naprawy, bron i zbroje (rozwiniecie sumuje sie do wiersza), konie, lup. Liczone raz przy otwarciu.
+    /// DANE (299r5, R4-86): wszystkie prawdziwe - miasto, dni w murach, sakiewka przy bramie i teraz (albo przy wyjezdzie) z Collect, wiersze pobytu
+    /// z ksiegi StewardReport618.Stay299.cs (jedzenie, zold, bron i zbroje z rozbiciem, konie, towary, sprzedaz, reszta roznicy). Liczone raz przy otwarciu.
     /// Enter = Close, Esc = Close; "Earlier stays" - komunikat (karta zostaje). Karta zamyka sie sama przy zmianie menu/ekranu i starcie misji (Card5).
     /// </summary>
     internal static partial class StewardReport618
     {
         internal const string CardKey619 = "rachunek-zarzadcy";
-        private static readonly string[] ArmsNames619 = { "Swords and axes, 14", "Spears and pikes, 22", "Mail hauberks, 6", "Shields, 9", "Arrows, 12 sheaves" };
-        private static readonly int[] ArmsCost619 = { 1540, 880, 2400, 450, 360 };
         private static int _cardOpens619;
         private static bool _cardPhoto619;
 
@@ -67,27 +65,23 @@ namespace Armoury
         {
             var vm = new Card5VM("The steward's account", d.Town + ", " + d.From + " to " + d.To);   // 624z: bez "of the stay in" - miesci sie w linii naglowka (dawniej skrocony "..." i powtorzony w tresci)
             var stay = vm.AddSection(new Card5SectionVM("The stay", d.Days + (d.Days == 1 ? " day" : " days") + " within the walls", true));
-            stay.Add("Days within the walls", d.Days.ToString(CultureInfo.InvariantCulture));
-            stay.Add("Bread, ale and lodging", N(412));
-            stay.Add("Wages paid", N(1860));
-            stay.Add("Mending of mail and blades", N(238));
-            int armsSum = 0;
-            foreach (var c in ArmsCost619) armsSum += c;
-            var arms = stay.Add("Arms and armour bought", N(armsSum));
-            for (int i = 0; i < ArmsNames619.Length; i++) arms.Add(ArmsNames619[i], N(ArmsCost619[i]));
-            stay.Add("Horses bought, 3", N(2700));
-            stay.Add("Loot sold to merchants", "+ " + N(3950), Card5RowVM.Gain);
+            // 299r5 (R4-86): wiersze z prawdziwej ksiegi pobytu (StewardReport618.Stay299.cs) - bez przykladowych liczb; wartosci skracane, etykiety krotkie
+            int known;
+            StayRows299(stay, d, out known);
+            int other = (d.Now - d.Gate) - known;
+            if (other != 0) stay.Add("Other gains and costs", SignedShort299(other), other > 0 ? Card5RowVM.Gain : Card5RowVM.Loss,
+                                     "Quests, tournaments, ransoms, tolls and the rest of the purse's change while you stayed here.");
             bool closed = _left && !d.InTown;
             int diff = d.Now - d.Gate;
-            var purse = vm.AddSection(new Card5SectionVM("The purse", Signed(diff), true, diff > 0 ? Card5RowVM.Gain : diff < 0 ? Card5RowVM.Loss : Card5RowVM.Plain));
-            purse.Add("At the gate", N(d.Gate));
-            purse.Add(closed ? "On leaving" : "Now", N(d.Now));
-            purse.Add("Difference", Signed(diff), diff > 0 ? Card5RowVM.Gain : diff < 0 ? Card5RowVM.Loss : Card5RowVM.Plain);
+            var purse = vm.AddSection(new Card5SectionVM("The purse", SignedShort299(diff), true, diff > 0 ? Card5RowVM.Gain : diff < 0 ? Card5RowVM.Loss : Card5RowVM.Plain));
+            purse.Add("At the gate", Short299(d.Gate));
+            purse.Add(closed ? "On leaving" : "Now", Short299(d.Now));
+            purse.Add("Difference", SignedShort299(diff), diff > 0 ? Card5RowVM.Gain : diff < 0 ? Card5RowVM.Loss : Card5RowVM.Plain);
             vm.FooterText = d.Note;
             vm.AddButton(new Card5ButtonVM("Earlier stays", delegate
             {
-                try { InformationManager.DisplayMessage(new InformationMessage("The steward has written down no earlier stays yet (prototype).")); } catch { }
-            }, false, "Stays in other towns, once the steward keeps a full ledger."));
+                StayEarlierMsg299();   // 299r5 (R4-86): wczesniejsze pobyty tej sesji
+            }, false, "Your earlier stays in towns since the game was loaded."));
             vm.AddButton(new Card5ButtonVM("Close", null, true, "Close the account."), true, true);
             return vm;
         }

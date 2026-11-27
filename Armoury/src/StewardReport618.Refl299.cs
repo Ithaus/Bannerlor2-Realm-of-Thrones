@@ -147,6 +147,7 @@ namespace Armoury
                 if (_gs299Kind == 1) _gs299Method.Invoke(null, new object[] { v });
                 else if (_gs299Member is PropertyInfo pp) pp.SetValue(null, v, null);
                 else ((FieldInfo)_gs299Member).SetValue(null, v);
+                ExtraSwitch299(v);   // 299r5 (R4-85): ten sam przelacznik dla Skin299Mission i Card5 (gdy maja Photo / PhotoMode)
                 _gs299Changed = mode >= 0;
                 Log.Info(P299 + "warstwa globalna " + (mode >= 0 ? "WYLACZONA na zdjecie -off" : "z powrotem jak w MCM") + " (" + _gs299Note + ").");
             }

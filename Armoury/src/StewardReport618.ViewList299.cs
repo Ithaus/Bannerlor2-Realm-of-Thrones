@@ -495,9 +495,13 @@ namespace Armoury
                 _v299Notice = n;
                 _v299NoticeTries = 0; _v299NoticeFocus = 0;
                 Campaign.Current.CampaignInformationManager.NewMapNoticeAdded(n);
+                // 299r5 (R4-83 "powiadomienie nie wywolane (= -off)"): do tego wymuszony zwoj szybkiej informacji (20 s - starcza na pare -on/-off);
+                // zdjecie dopiero, gdy jego tekst widac na ekranie (TextShown299)
+                MBInformationManager.AddQuickInformation(new TextObject("{=!}Envoys ride under a white banner - the lords speak of peace."), 20000, Hero.MainHero != null ? Hero.MainHero.CharacterObject : null);
                 return null;
             }, () =>
             {
+                try { MBInformationManager.ClearQuickInformations(); } catch { }
                 var it = NoticeItem299();
                 if (it != null) RCallOk299(it, "ExecuteSetUnfocused");
                 var n = _v299Notice as InformationData;
@@ -514,7 +518,7 @@ namespace Armoury
                 if (!Equals(RGet299(it, "IsFocused"), true)) { RCallOk299(it, "ExecuteSetFocused"); _v299NoticeFocus = 0; return false; }
                 int now = Environment.TickCount;
                 if (_v299NoticeFocus == 0) _v299NoticeFocus = now == 0 ? 1 : now;
-                return unchecked(now - _v299NoticeFocus) >= 1200;
+                return unchecked(now - _v299NoticeFocus) >= 1200 && TextShown299("white banner") != null;   // 299r5 (R4-83): zwoj na ekranie
             }));
 
             // okienka gry - autotest CrashScribe odpowiada na nie po 1 s, wiec zdjecie szybkie (Quick)

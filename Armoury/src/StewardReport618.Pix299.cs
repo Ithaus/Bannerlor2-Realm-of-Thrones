@@ -479,6 +479,7 @@ namespace Armoury
         /// <summary>Podsumowanie kontroli do logu (koniec etapu widokow / gry).</summary>
         internal static void PixSummary299(string why)
         {
+            RegSummary299(why);   // 299r5 (R4-87)
             if (_pixShots299 == 0) return;
             try { PixOnFlushOld299(why); } catch (Exception e) { Stumble("PixOnFlushOld299", e); }   // 299r4 recenzja (3): pergamin bez pary -off
             int pend;
@@ -700,13 +701,14 @@ namespace Armoury
             else if (_calmTipOff299 < 0) _calmTipOff299 = now;
             if (clearMsgs) ClearMsgs299();
             bool rsOk = ReshadeOk299();
-            bool ok = !tip && _calmTipOff299 >= 0 && now - _calmTipOff299 >= 400 && now - _calmAt299 >= 300 && rsOk;
+            string dirty = Dirty299(key, true);   // 299r5 (R4-83): menu Esc / Game Tips zamykane, zapis gry (Saving...) - czekamy do 10 s
+            bool ok = !tip && _calmTipOff299 >= 0 && now - _calmTipOff299 >= 400 && now - _calmAt299 >= 300 && rsOk && dirty == null;
             // 5 s na spokoj (dymek); napis ReShade (start procesu / wykryty na zdjeciu) - do 15 s
-            if (!ok && (now - _calmAt299 < 5000 || (!rsOk && now - _calmAt299 < 15000))) return false;
+            if (!ok && (now - _calmAt299 < 5000 || (!rsOk && now - _calmAt299 < 15000) || (dirty != null && now - _calmAt299 < 10000))) return false;
             if (!ok)
             {
                 // 299r4 recenzja (8): bez "zdjecia mimo to" - wolajacy pomija zdjecie z linia BLAD (CalmSkip299)
-                CalmSkip299 = "czysta klatka nie stanela w " + ((now - _calmAt299) / 1000) + " s (dymek " + (tip ? "TAK" : "NIE") + ", punkt kursora " + _calmSpot299 + (rsOk ? "" : ", napis ReShade") + ")";
+                CalmSkip299 = "czysta klatka nie stanela w " + ((now - _calmAt299) / 1000) + " s (dymek " + (tip ? "TAK" : "NIE") + ", punkt kursora " + _calmSpot299 + (rsOk ? "" : ", napis ReShade") + (dirty != null ? ", " + dirty : "") + ")";
                 Log.Info(P299 + "BLAD: zdjecie " + key + " POMINIETE - " + CalmSkip299 + ".");
                 PixReport299(key + "\tBLAD\tPOMINIETE - " + CalmSkip299);
             }

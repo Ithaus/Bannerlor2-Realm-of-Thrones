@@ -26,8 +26,8 @@ namespace Armoury
     /// Styl 5: herb rodu gracza (BannerImageIdentifierVM + MaskedTextureWidget z pedzlem Clan.TornBanner) pod drazkiem narysowanym w teksturze; bez herbu -
     /// tekstura z lbem wilka w tarczy.
     /// DANE: PRAWDZIWE - miasto, dni w murach (od wjazdu gracza - CampaignEvents.SettlementEntered; wjazd sprzed wczytania = od wczytania, notka to mowi),
-    /// sakiewka przy bramie i teraz (Hero.MainHero.Gold). PRZYKLADOWE (stale) - chleb/piwo/nocleg, zold, naprawy, bron i zbroje z rozwinieciem, konie, lup.
-    /// Bez zapisu w grze (prototyp). Prawdziwa ksiega pobytu - pozniej.
+    /// sakiewka przy bramie i teraz (Hero.MainHero.Gold); 299r5 (R4-86): wiersze pobytu z ksiegi StewardReport618.Stay299.cs (handel i zold w miescie).
+    /// Bez zapisu w grze - po wczytaniu ksiega liczy od wczytania.
     /// WEJSCIE: menu miasta "Steward's account (prototype)" (klucz MCM ReportPrototype618), styl startowy ReportPrototypeStyle618 (4/5), w oknie przelacznik
     /// Scroll / Heraldic. Esc i Enter zamykaja (w nastepnej klatce - jak okno lupu).
     /// AUTOTEST ZDJEC: DLL autotestu CrashScribe (LogGate 1/2) + plik CrashScribe\armoury-raport618.flag: na mapie, 30 s (czas rzeczywisty) po wczytaniu - okno
@@ -75,7 +75,7 @@ namespace Armoury
 
         internal static void AddMenus(CampaignGameStarter starter)
         {
-            starter.AddGameMenuOption("town", OptId, "{=!}Steward's account (prototype)",
+            starter.AddGameMenuOption("town", OptId, "{=!}Steward's account",   // 299r5 (R4-86): bez "(prototype)" - ksiega pobytu z prawdziwych danych
                 delegate (MenuCallbackArgs a)
                 {
                     a.optionLeaveType = GameMenuOption.LeaveType.Manage;
@@ -98,11 +98,13 @@ namespace Armoury
             try
             {
                 if (p == null || !p.IsMainParty || st == null || !st.IsTown) return;
+                StayHooks299();   // 299r5 (R4-86): sluchacze ksiegi pobytu (handel, zold) - raz na kampanie
                 _stayId = st.StringId;
                 _stayFrom = CampaignTime.Now;
                 _stayGold = Hero.MainHero != null ? Hero.MainHero.Gold : 0;
                 _staySeen = true;
                 _left = false; _stayGoldOut = -1;
+                StayReset299(st.Name != null ? st.Name.ToString() : st.StringId);
             }
             catch (Exception e) { Stumble("OnEntered", e); }
         }
@@ -117,6 +119,7 @@ namespace Armoury
                 _stayTo = CampaignTime.Now;
                 _stayGoldOut = Hero.MainHero != null ? Hero.MainHero.Gold : 0;
                 _left = true;
+                StayArchive299(_stayGold, _stayGoldOut, Math.Max(1, (int)Math.Ceiling((_stayTo - _stayFrom).ToDays - 1e-6)));   // 299r5 (R4-86): "Earlier stays"
             }
             catch (Exception e) { Stumble("OnLeft", e); }
         }
@@ -133,6 +136,7 @@ namespace Armoury
         private static Data Collect()
         {
             var d = new Data();
+            StayHooks299();   // 299r5 (R4-86): gracz stal w miescie przy wczytaniu - sluchacze od teraz
             var st = Settlement.CurrentSettlement;
             var mp = MobileParty.MainParty;
             if (st == null && mp != null) st = mp.LastVisitedSettlement;
@@ -153,6 +157,7 @@ namespace Armoury
                 _stayGold = gold;
                 _staySeen = false;
                 _left = false; _stayGoldOut = -1;
+                StayReset299(st != null && st.Name != null ? st.Name.ToString() : d.Town);
             }
             bool closed = _left && !d.InTown;
             CampaignTime end = closed ? _stayTo : CampaignTime.Now;
@@ -169,8 +174,8 @@ namespace Armoury
                 d.To = "day " + (end.GetDayOfYear + 1).ToString(Inv) + " of the year " + end.GetYear.ToString(Inv);
             }
             // Recenzja 618 (7): notka krotsza - najwyzej 2 wiersze nad kartuszami przyciskow
-            d.Note = "Prototype: days and purse are true, the rest are sample figures."
-                     + (d.Seen ? "" : " Counted from the load, not from your arrival.");
+            // 299r5 (R4-86): bez atrapy "Prototype ... sample figures" - wszystkie wiersze z ksiegi pobytu (StewardReport618.Stay299.cs)
+            d.Note = d.Seen ? "Kept by your steward from the day you rode in." : "Kept from the moment the game was loaded, not from your arrival.";
             return d;
         }
 
@@ -289,6 +294,7 @@ namespace Armoury
         {
             Close("wyjscie z kampanii");
             _stayId = null; _stayGold = -1; _staySeen = false; _left = false; _stayGoldOut = -1; _style = -1;
+            _book299 = new StayBook299(); _earlier299.Clear(); _hookCamp299 = null;   // 299r5 (R4-86): ksiega pobytu od zera
             _shotDone = false; _shotStage = 0; _shotReady = 0f; _want = -1; _shotRun = false; _askShots622 = false; _decShots622 = false; _decIdx622 = 0; _shopShots622 = false; _shopIdx622 = 0; _menuShots622 = false; _menuShot622.Clear(); _menuSeen622 = null; _ledgerShots622 = false; _battleShots622 = false; _barShots623 = false; _qohorShots625 = false; _shotNeed = 30f; _shotZeroAt = -1f; _shotZeroLog = 0f;
             ViewsGameEnd299();   // 299: widoki kampanii od zera, warstwa globalna jak w MCM
         }
@@ -402,6 +408,8 @@ namespace Armoury
             string dir = Path.Combine(Path.Combine(ShotDir(), "zdjecia"), "raport618");
             Directory.CreateDirectory(dir);
             string name = "raport618-" + kind + "-" + DateTime.Now.ToString("HHmmss", Inv) + ".png";
+            DirtyAtShot299(kind);   // 299r5 (R4-83): menu Esc / Game Tips / Saving... na zdjeciu - linia BLAD w raporcie
+            Regres299(kind);        // 299r5 (R4-87): kontrole regresji z drzewa widzetow (FORGE, FINANCE, Manage Troops, X w ramie, naglowki, Stamina)
             if (clearMsgs) ClearMsgs299();   // 299r2: bez czyszczenia dla zdjec dziennika (623i) - czyszczenie kasowalo linie probne, dziennik byl pusty; 299r1 recenzja (7, A4): komunikaty (logi modow, kampanii) nie na zdjeciu - takze lancuch 624, karty, 623p, karta5
             TaleWorlds.Engine.Utilities.TakeScreenshot(Path.Combine(dir, name).Replace('\\', '/'));
             ShotPath299(kind, Path.Combine(dir, name));   // 299r3: pelna sciezka do porownania zdjec (druzyna-przewinieta)
@@ -776,21 +784,14 @@ namespace Armoury
         private int _style;
         private bool _armsOpen;
 
-        // przykladowe pozycje (prototyp): bron i zbroje - rozwiniecie sumuje sie do wiersza
-        private static readonly string[] ArmsNames = { "Swords and axes, 14", "Spears and pikes, 22", "Mail hauberks, 6", "Shields, 9", "Arrows, 12 sheaves" };
-        private static readonly int[] ArmsCost = { 1540, 880, 2400, 450, 360 };
+        private string _armsValue = "0";
 
         internal StewardReport618VM(StewardReport618.Data d, int style, bool armsOpen, string sprite, BannerImageIdentifierVM banner)
         {
             _d = d; _style = style; _armsOpen = armsOpen; _sprite = sprite ?? "";
             _banner = banner;
-            _top.Add(new StewardRow618VM("Days within the walls", d.Days.ToString(CultureInfo.InvariantCulture)));
-            _top.Add(new StewardRow618VM("Bread, ale and lodging", StewardReport618.N(412)));
-            _top.Add(new StewardRow618VM("Wages paid", StewardReport618.N(1860)));
-            _top.Add(new StewardRow618VM("Mending of mail and blades", StewardReport618.N(238)));
-            for (int i = 0; i < ArmsNames.Length; i++) _arms.Add(new StewardRow618VM(ArmsNames[i], StewardReport618.N(ArmsCost[i])));
-            _bottom.Add(new StewardRow618VM("Horses bought, 3", StewardReport618.N(2700)));
-            _bottom.Add(new StewardRow618VM("Loot sold to merchants", "+ " + StewardReport618.N(3950), true));
+            // 299r5 (R4-86): wiersze z prawdziwej ksiegi pobytu (StewardReport618.Stay299.cs) zamiast przykladowych liczb
+            _armsValue = StewardReport618.StayRows618(d, _top, _arms, _bottom);
         }
 
         internal int Style { get { return _style; } }
@@ -824,13 +825,13 @@ namespace Armoury
         [DataSourceProperty] public MBBindingList<StewardRow618VM> RowsBottom { get { return _bottom; } }
         [DataSourceProperty] public bool ArmsOpen { get { return _armsOpen; } }
         [DataSourceProperty] public string ArmsLabel { get { return (_armsOpen ? "-  " : ">  ") + "Arms and armour bought"; } }
-        [DataSourceProperty] public string ArmsValue { get { int s = 0; foreach (var c in ArmsCost) s += c; return StewardReport618.N(s); } }
+        [DataSourceProperty] public string ArmsValue { get { return _armsValue; } }
         [DataSourceProperty] public string PurseLabel { get { return "Purse at the gate"; } }
         [DataSourceProperty] public string PurseValue { get { return StewardReport618.N(_d.Gate) + "  to  " + StewardReport618.N(_d.Now); } }
         [DataSourceProperty] public string Note { get { return _d.Note; } }
         [DataSourceProperty] public string EarlierText { get { return "Earlier stays"; } }
         [DataSourceProperty] public string CloseText { get { return "Close"; } }
-        [DataSourceProperty] public string StyleTitle { get { return "Style (prototype)"; } }
+        [DataSourceProperty] public string StyleTitle { get { return "Style"; } }
         [DataSourceProperty] public string StyleScrollText { get { return (_style == 4 ? "> " : "   ") + "Scroll"; } }
         [DataSourceProperty] public string StyleHeraldicText { get { return (_style == 5 ? "> " : "   ") + "Heraldic"; } }
 
@@ -849,7 +850,7 @@ namespace Armoury
 
         public void ExecuteEarlier()
         {
-            InformationManager.DisplayMessage(new InformationMessage("The steward has written down no earlier stays yet (prototype)."));
+            StewardReport618.StayEarlier618();
         }
 
         public void ExecuteClose() { StewardReport618.Close("przycisk Close"); }
