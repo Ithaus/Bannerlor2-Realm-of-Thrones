@@ -7,7 +7,7 @@
 #     otwiera sie w PIL, nie jest calkiem przezroczysty.
 #  4. Kontrast (WCAG) kolorow TEKSTU z "colours" na srednim kolorze tla, na ktorym stoja (zmierzonym w obrazkach B): min. 4,5:1;
 #     akcenty (ochre, gold, port_brass) min. 1,5:1 na lozysku paska; plate_faded (napis wylaczony) min. 3:1.
-# Uruchom z korzenia repo: python -I tools/stylB/sprawdz.py   (kod wyjscia 0 = 0 bledow)
+# Uruchom z korzenia repo: python -I tools/stylB/sprawdz.py [--log Armoury-*.log]   (kod wyjscia 0 = 0 bledow)
 import os, sys, json, struct, zlib
 import numpy as np
 from PIL import Image
@@ -349,7 +349,90 @@ def contrast_checks(mE, mP, mG):
         need(cE['ink'], bg, 'karta %s - ink' % (f % B).split('/')[-1])
 
 
+# 299r5 (kryt-r4 R4-71): etykiety przyciskow kart w 1 linii - przycisk B 200 j. (napis 156 j.) albo sam w rzedzie 404 j. (napis 360 j.),
+# pismo 20 (Galahad ok. 0,47 pisma na znak). Dluzsza niz szeroki przycisk = BLAD (bylaby przycieta z wielokropkiem); dluzsza niz waski = INFO.
+LABEL_NARROW = int(156 * 0.95 / (20 * 0.47))
+LABEL_WIDE = int(360 * 0.95 / (20 * 0.47))
+LABEL_RX = __import__('re').compile(r'(?:new\s+Card5ButtonVM\(|CloseButton\(\s*vm\s*,\s*\w+\s*,\s*)"([^"\\]{1,120})"')
+
+
+def check_labels():
+    src = os.path.join(os.path.dirname(C.IMAGES), 'src')
+    n = wide = 0
+    for fn in sorted(os.listdir(src)):
+        if not fn.endswith('.cs'):
+            continue
+        with open(os.path.join(src, fn), encoding='utf-8', errors='replace') as f:
+            txt = f.read()
+        for m in LABEL_RX.finditer(txt):
+            t = m.group(1)
+            n += 1
+            if len(t) > LABEL_WIDE:
+                err('etykieta przycisku karty za dluga (%d > %d znakow, nawet szeroki przycisk): %s "%s"' % (len(t), LABEL_WIDE, fn, t))
+            elif len(t) > LABEL_NARROW:
+                wide += 1
+    INFO.append('etykiety przyciskow kart: %d sprawdzonych, %d na szeroki przycisk (> %d znakow), limit %d' % (n, wide, LABEL_NARROW, LABEL_WIDE))
+
+
+# recenzja r5 pkt 3: napisy przyciskow z gry i kroniki (nie stale z kodu) - Card5.LogClipped pisze do logu Armoury linie
+# "przycisk B przyciety (N znakow): 'pelny' -> 'widoczny'". --log <Armoury-*.log> (albo najnowszy log z Modules/Armoury gry) - kazdy taki napis = UWAGA.
+CLIP_RX = __import__('re').compile(r"przycisk B przyciety \((\d+) znakow\): '(.*)' -> '(.*)'\.")
+GAME_MOD = r'C:/Program Files (x86)/Steam/steamapps/common/Mount & Blade II Bannerlord/Modules/Armoury'
+
+
+def check_game_log(path=None):
+    import glob
+    if path is None:
+        logs = sorted(glob.glob(os.path.join(GAME_MOD, 'Armoury-*.log')), key=os.path.getmtime)
+        path = logs[-1] if logs else None
+    if not path or not os.path.isfile(path):
+        INFO.append('log gry: brak - napisy przyciskow z gry niesprawdzone')
+        return
+    seen = {}
+    with open(path, encoding='utf-8', errors='replace') as f:
+        for ln in f:
+            m = CLIP_RX.search(ln)
+            if m:
+                seen[m.group(2)] = m.group(3)
+    INFO.append('log gry %s: %d napisow przyciskow B przycietych' % (os.path.basename(path), len(seen)))
+    for full, shown in sorted(seen.items()):
+        INFO.append('  UWAGA przycisk przyciety (%d znakow): "%s" -> "%s"' % (len(full), full, shown))
+
+
+def check_card_b():
+    """299r5: grafika kart B (Card5/6_leather_iron/b) - rama 9-slice 112 px, ryciny dla kazdego rodzaju z kodu (CardArt299.Engravings)."""
+    import json, re
+    d = os.path.join(C.IMAGES, 'Card5', B, 'b')
+    try:
+        man = json.load(open(os.path.join(d, 'manifest.json'), encoding='utf-8'))['images']
+    except Exception as e:
+        err('Card5/b: manifest (%s)' % e)
+        return
+    fr = man.get('card_frame')
+    if not fr or fr.get('nine') != [112, 112, 112, 112] or (fr.get('w'), fr.get('h')) != (288, 288):
+        err('Card5/b card_frame: zly 9-slice/rozmiar %s' % (fr,))
+    art = os.path.join(os.path.dirname(C.IMAGES), 'src', 'MenuCard622.Art299.cs')
+    kinds = []
+    try:
+        m = re.search(r'Engravings\s*=\s*\{([^}]*)\}', open(art, encoding='utf-8').read())
+        kinds = re.findall(r'"(\w+)"', m.group(1)) if m else []
+    except Exception as e:
+        err('Art299: %s' % e)
+    for k in kinds:
+        e = man.get('engr_' + k)
+        if not e:
+            err('Card5/b: brak ryciny engr_%s (CardArt299.Engravings)' % k)
+            continue
+        check_png(os.path.join(d, e['file']), (e['w'], e['h']))
+    for k, e in man.items():
+        check_png(os.path.join(d, e['file']), (e['w'], e['h']))
+
+
 def main():
+    check_labels()
+    log = sys.argv[sys.argv.index('--log') + 1] if '--log' in sys.argv[:-1] else None
+    check_game_log(log)
+    check_card_b()
     mE = compare_set('Ekrany624')
     compare_set('Ekrany624', 'postac')
     compare_set('Ekrany624', 'port')

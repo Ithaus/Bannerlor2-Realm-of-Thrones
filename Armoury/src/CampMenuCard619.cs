@@ -199,6 +199,7 @@ namespace Armoury
                 if (mine) { PlacementTick(__instance); FitLog623(__instance); Dress299Tick(__instance); }
                 if (mine && _vm != null && _vm.WaitTick299()) { _factsAt = Environment.TickCount; _dirty = false; }   // 299r4 (R3-74): zegar i pasek co takt
                 if (mine && _vm != null) MenuCard622.PausedText623(!_vm.IsLeft);   // 623s3: napis PAUSED gry nie na dolnych opcjach karty na srodku
+                if (mine && StampChanged299()) _dirty = true;   // 299r5 (R4-69): lewa karta - nowy dzien albo zmiana zlota (np. pod karta na srodku)
                 // 622e: liczby po opcji/odswiezeniu najczesciej raz na sekunde (menu oczekiwania odswieza sie czesto) - nigdy co klatke
                 if (_dirty && mine && unchecked(Environment.TickCount - _factsAt) >= 1000)
                 {
@@ -209,6 +210,33 @@ namespace Armoury
                 if (mine) StewardReport618.MenuCardPhotoTick622(_ownerMenu);
             }
             catch (Exception e) { Stumble("TickPrefix", e); }
+        }
+
+        private static long _stamp299 = long.MinValue;
+
+        /// <summary>299r5 (R4-69: lewa karta pokazywala 'Day 82, 11 denars' przy srodkowej karcie i pasku 'Day 85-93'): znacznik dzien + zloto gracza -
+        /// true, gdy sie zmienil od ostatniego sprawdzenia (liczby karty przeliczane najczesciej raz na sekunde - _dirty).</summary>
+        private static bool StampChanged299()
+        {
+            long st;
+            try
+            {
+                var h = Hero.MainHero;
+                st = (long)Math.Floor(CampaignTime.Now.ToDays) * 100000000L + (h != null ? h.Gold : 0);
+            }
+            catch { return false; }
+            if (st == _stamp299) return false;
+            bool first = _stamp299 == long.MinValue;
+            _stamp299 = st;
+            return !first;
+        }
+
+        /// <summary>299r5 (R4-69): karta na srodku (Card5) otwarta albo zamknieta - liczby lewej karty menu od nowa w najblizszym takcie.</summary>
+        internal static void FactsSoon299()
+        {
+            if (_vm == null) return;
+            _dirty = true;
+            _factsAt = unchecked(Environment.TickCount - 1000);
         }
 
         private static void MarkPostfix(object __instance)
@@ -851,8 +879,12 @@ namespace Armoury
             _bannerCode = code;
             try { if (old != null && !ReferenceEquals(old, _banner)) old.OnFinalize(); } catch { }
             OnPropertyChanged("Banner"); OnPropertyChanged("ShowBanner"); OnPropertyChanged("ShowCrest"); OnPropertyChanged("ShowEmblemCrown");
+            OnPropertyChanged("CrestInitial"); OnPropertyChanged("ShowCrestInitial");
         }
         [DataSourceProperty] public bool ShowEmblemCrown { get { return _b && _tall && _banner == null; } }
+        /// <summary>299r5 (R4-67): herb jednolity - inicjal rodu na polu herbu w kartuszu.</summary>
+        [DataSourceProperty] public string CrestInitial { get { return _b && _tall && _banner != null ? CardDress299.InitialFor(_banner.Id) : ""; } }
+        [DataSourceProperty] public bool ShowCrestInitial { get { return CrestInitial.Length > 0; } }
 
         private string _engr;
         /// <summary>R3-76: rycina sepia slotu obrazu wedlug rodzaju miejsca (arena, port, lochy, zaulek/karczma, twierdza, kryjowka, oboz; inaczej rodzaj
@@ -865,6 +897,7 @@ namespace Armoury
             if (has("dungeon") || has("prison")) return "dungeon";
             if (m.StartsWith("port", StringComparison.OrdinalIgnoreCase) || has("_port") || has("harbour") || has("shipyard")) return "port";
             if (has("backstreet") || has("tavern") || has("_inn")) return "tavern";
+            if (has("barrack") || has("recruit") || has("garrison")) return "barracks";   // 299r5 (R4-72): koszary - wlasna rycina
             if (has("keep") || has("lords_hall") || has("lordshall")) return "keep";
             if (has("hideout")) return "hideout";
             if (has("camp") || has("sleep") || has("drill") || has("night")) return "camp";
@@ -874,6 +907,7 @@ namespace Armoury
                 if (s != null)
                 {
                     if (s.IsHideout) return "hideout";
+                    if (has("wait") && (s.IsTown || s.IsCastle)) return "wait";   // recenzja r5 pkt 7: czekanie w miescie/zamku - brama i klepsydra
                     if (s.IsVillage) return "village";
                     if (s.IsCastle) return "castle";
                     if (s.IsTown) return "town";
@@ -896,6 +930,7 @@ namespace Armoury
                 string t = "";
                 try { t = _menu != null ? (_menu.ContextText ?? "") : ""; } catch { t = ""; }
                 t = CleanText(t);
+                if (t.Trim().Length < 3) t = "";   // 299r5 (R4-74): '.' jako opis karty spotkania - bez pustego akapitu
                 // R3-71 (recenzja pkt 6): w B przy dlugiej liscie opcji (> 6) opis najwyzej 4 linie - do konca zdania, ktore sie miesci
                 if (_b && _tall && _options.Count > 6) t = Lines4(t, _bodyW - 34f, 18f);
                 return t;
@@ -1070,7 +1105,7 @@ namespace Armoury
                     _bannerTop = 44f; _bannerW = 55f; _bannerH = 67f;
                     _titleTop = 140f; _subTop = 182f; _bodyTop = 226f;
                     _picH = 96f;
-                    if (!_left) { h -= 18f; y -= 9f; _cardH = h; _y = y; }   // R2-64: na srodku min. 24 j. nad paskiem mapy (pudlo konczy sie 6 j. nad zegarem)
+                    // 299r5 (R4-70): na srodku gora = dol nakladki + 16, dol = pasek - 24 liczy MenuCard622.CentreBox623 (dawne -18 j. tu zbedne)
                     _bodyH = BodyCap623(h - _bodyTop - CardDress299.BottomPad);
                     _bodyHMax = _bodyH;
                     if (_fitBody > 0f && _fitBody < _bodyH - 0.5f)
@@ -1206,7 +1241,12 @@ namespace Armoury
             try { rows = _entry != null && _entry.Facts != null ? _entry.Facts(_menuId) : CampMenuCard619.BuildFacts(); }
             catch (Exception e) { Log.Error("CampCard5VM.RefreshFacts " + (_menuId ?? "-"), e); }
             int vmax = Math.Max(8, (int)(0.62f * 338f * _rowS / 9f));   // recenzja 622: wartosc w jednej linii pola ValueW (pismo 19 - ok. 9 px na znak); 299r3: pole do 62% wiersza
-            if (rows != null) foreach (var f in rows) { f.SetScale(_rowS); f.ClipValue(vmax); _facts.Add(f); }
+            if (rows != null) foreach (var f in rows)
+                {
+                    f.SetScale(_rowS);
+                    if (_b) f.ClipToWidth(f.RowW, 19f); else f.ClipValue(vmax);   // 299r5 (R4-69): w B wartosc w 1 linii kolumny ValueW
+                    _facts.Add(f);
+                }
             if (_tall) { foreach (var f in _facts) _factPairs.Add(new CampFactPairVM(f, null, _rowS)); }   // 623a: waska karta - jedna kolumna
             else for (int i = 0; i < _facts.Count; i += 2) _factPairs.Add(new CampFactPairVM(_facts[i], i + 1 < _facts.Count ? _facts[i + 1] : null, _s));
             try { _subtitle = _entry != null && _entry.Subtitle != null ? (_entry.Subtitle(_menuId, _menu) ?? "") : CampMenuCard619.DateText(); } catch { _subtitle = ""; }
@@ -1216,6 +1256,7 @@ namespace Armoury
             if (_tall && _b)
             {
                 _title = Fit(_title.ToUpperInvariant(), (int)(_titleW / 18f));   // 299r3 (R2-63): tytul wersalikami (szersze o ok. 20%)
+                if (EngrFor() == "hideout") _subtitle = "Hideout - " + CampMenuCard619.DateText();   // 299r5 (R4-74): bez 'Before the hideo... -'
                 _subtitle = FitSub(_subtitle, _titleW);                             // R2-64: podtytul bez "Wi..." - mniejsze pismo zamiast ciecia
             }
             else if (_tall)
@@ -1232,7 +1273,8 @@ namespace Armoury
             _bgReady = _entry != null && _entry.Picture && SpriteReady(_bg);
             // 299r4 (R3-76) / recenzja pkt 1: rycina tylko gdy menu nie ma wlasnego obrazu (albo wies - obraz gry to samo niebo); spotkanie bez osady - bez ryciny
             string ek = _b && _tall ? EngrFor() : null;
-            if (ek != null && _bgReady && ek != "village") ek = null;
+            // 299r5 (R4-72: zielona skala, turkusowe niebo, klif 'Town Center' obok rycin): w B zawsze rycina sepii, gdy jest dla tego miejsca -
+            // zdjecie menu gry tylko bez ryciny (spotkanie bez osady)
             _engr = ek != null && CardArt299.Engraving(ek) != null ? ek : null;
             CardDress299.EngrKind = _engr;
             OnPropertyChanged("ShowEngr"); OnPropertyChanged("PicH");
@@ -1381,7 +1423,7 @@ namespace Armoury
 
         private void Changed()
         {
-            OnPropertyChanged("Text"); OnPropertyChanged("IsEnabled"); OnPropertyChanged("IsDisabled");
+            OnPropertyChanged("Text"); OnPropertyChanged("IsEnabled"); OnPropertyChanged("IsDisabled"); OnPropertyChanged("Shown");
             OnPropertyChanged("ShowPlain"); OnPropertyChanged("ShowLeave"); OnPropertyChanged("IsHover");
             TextChanged();
             // recenzja 622: listy znacznikow zadan / klawisza pada tylko przy zmianie listy (inaczej Gauntlet buduje je od nowa przy kazdej zmianie opcji)
@@ -1467,8 +1509,12 @@ namespace Armoury
         // 299r4 (R3-73): czerwien tylko dla opcji niszczacych (atak, rabunek, egzekucja...) - wyjscie/powrot ("Stop waiting", "Back to town") zwykla czernia
         [DataSourceProperty] public bool BPlain { get { return _b && En && !_hover && !Card5.Destructive(Text); } }
         [DataSourceProperty] public bool BLeave { get { return _b && En && !_hover && Card5.Destructive(Text); } }
-        /// <summary>R3-73: wiersz B z tresci - 44 j. na jedna linie, +22 j. na kazda nastepna (punktor przy pierwszej linii, napis od gory).</summary>
-        [DataSourceProperty] public float RowH { get { return _b ? 44f + (Card5.Lines(Text, 290f, 18f) - 1) * 22f : 46f; } }
+        /// <summary>299r5 (R4-70): najmniejsza wysokosc wiersza (wiersz rosnie z napisem - CoverChildren): 44 j. w B, 46 j. poza B.
+        /// Recenzja r5 pkt 4: w B dolna granica z szacunku linii napisu (LinesB, 44 + 22 na kazda nastepna linie) - gdyby RichTextWidget nie podal
+        /// wysokosci przy CoverChildren, dlugie opcje i tak sie nie naloza; pomiar Gauntlet moze wiersz tylko powiekszyc.</summary>
+        [DataSourceProperty] public float RowH { get { return _b ? 44f + (Card5.LinesB(Text, 290f, 18f) - 1) * 22f : 46f; } }
+        /// <summary>299r5 (R4-70: puste przerwy 60-90 j. po ukrytych opcjach): opcja bez napisu (ukryta przez gre albo inny mod) zwija wiersz.</summary>
+        [DataSourceProperty] public bool Shown { get { return !string.IsNullOrWhiteSpace(Text); } }
         [DataSourceProperty] public bool BHover { get { return _b && En && _hover; } }
         [DataSourceProperty] public bool BOff { get { return _b && !En; } }
         [DataSourceProperty] public bool BBulletOn { get { return _b && En; } }

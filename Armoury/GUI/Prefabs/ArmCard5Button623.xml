@@ -7,6 +7,7 @@
     <!-- Armoury 623o: przycisk karty stylu 5 (Card5ButtonVM z Card5VM.AddButton) - wstawka ArmCard5.xml, rzedy po 2 na dole waskiej karty.
          190 szerokosci (2 x 202 = 404 w tresci 416), wysokosc BarHeight (40; 52, gdy ktorys napis zawija sie na dwie linie), pismo 20, w ramce atramentem,
          kreska pod napisem przy najechaniu, wylaczony przygaszonym atramentem #76624C w ramce 1 px (623s3: dawne #9C8466 i ramka 60 prawie niewidoczne). -->
+    <!-- 299r5 (R4-71): w B napis zawsze w 1 linii (BText - przyciety, pelny w dymku); przy 2 przyciskach z dlugim napisem kazdy na cala szerokosc (BtnW 404). -->
     <!-- 299r3 (R2-65): w stylu B przyciski z zestawu B (CardDress299 - grafika Ekrany624/6_leather_iron): glowny (Enter) - mosiezna tabliczka z ciemnym
          grawerem, Cancel (Esc) - bordowa skora w mosiadzu, wtorny - skora w mosiadzu (jasny napis), wylaczony - przygaszona skora; hover - jasniejszy wariant.
          Styl inny niz B - wyglad 623 (grupy NotB). -->
@@ -19,9 +20,9 @@
         <Widget Id="A299s3:btn_parch_normal" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@BSec" />
         <Widget Id="A299s3:btn_parch_hover" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@BHoverSec" />
         <Widget Id="A299s3:btn_parch_disabled" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@BOff" />
-        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="22" MarginRight="22" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#24180CFF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Center" Text="@Text" IsVisible="@BDark" />
-        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="22" MarginRight="22" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#EAD6A2FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Center" Text="@Text" IsVisible="@BLight" />
-        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="22" MarginRight="22" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#A8987AFF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Center" Text="@Text" IsVisible="@BOff" />
+        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="22" MarginRight="22" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#24180CFF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Center" Text="@BText" IsVisible="@BDark" />
+        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="22" MarginRight="22" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#EAD6A2FF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Center" Text="@BText" IsVisible="@BLight" />
+        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="22" MarginRight="22" Brush="Kingdom.Voter.TupleName.Text" Brush.FontColor="#A8987AFF" Brush.FontSize="20" Brush.TextHorizontalAlignment="Center" Text="@BText" IsVisible="@BOff" />
         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@NotB">
           <Children>
         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsEnabled">

@@ -11,7 +11,7 @@ namespace Armoury
 {
     /// <summary>
     /// 299r4 (kryt-r3 R3-69/70/71/76/78) - WLASNA GRAFIKA KART B z Images\Card5\6_leather_iron\b (generator tools/stylB/karty_b4.py): rama karty
-    /// card_frame (zelazo 11 j. + mosiadz 3 j., kute naroza-liscie 56 j. - nie guzy-sruby), cien card_shadow, suwak B (scroll_track, scroll_knob),
+    /// card_frame (299r5 R4-68: wspolna rama B jak 624 - zelazo 11 j. + mosiadz 3 j., kute naroza-okucia L 56 j. z guzem), cien card_shadow, suwak B (scroll_track, scroll_knob),
     /// znaki instytucji w kartuszu (emblem_bank, emblem_qohor, emblem_crown), ryciny sepia (engr_*) i mosiezny grot strzalki Esc (esc_arrow).
     /// Tabela obrazkow (rozmiar w grze, 9-slice w px PNG) jest TU, nie w manifest.json - test kopiuje do gry tylko pliki PNG.
     /// Tekstury wczytywane przy pierwszym uzyciu (walidacja bajtow - dysk C zeruje pliki), w pamieci do konca kampanii albo zmiany stylu (GameEnd).
@@ -34,9 +34,9 @@ namespace Armoury
             { "emblem_bank", new Spec { W = 55f, H = 67f } },
             { "emblem_qohor", new Spec { W = 55f, H = 67f } },
             { "emblem_crown", new Spec { W = 55f, H = 67f } },
-            { "esc_arrow", new Spec { W = 12f, H = 16f } },
+            { "esc_arrow", new Spec { W = 20f, H = 26f } },   // 299r5 (R4-73): grot 20 x 26 j. bez plakietki
         };
-        internal static readonly string[] Engravings = { "village", "castle", "town", "dungeon", "tavern", "keep", "camp", "hideout", "arena", "port" };
+        internal static readonly string[] Engravings = { "village", "castle", "town", "dungeon", "tavern", "keep", "camp", "hideout", "arena", "port", "barracks", "wait" };   // recenzja r5 pkt 7: czekanie w miescie/zamku - wlasna rycina
 
         internal const float FrameInset = 8f;     // pergamin spod ramy od 8 j. (pod listwa mosiezna, bez szpary)
         internal const float FrameW = 14f;        // rama 14 j. - tresc od 16 j.

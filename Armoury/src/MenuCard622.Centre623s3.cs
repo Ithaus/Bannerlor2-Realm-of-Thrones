@@ -43,10 +43,11 @@ namespace Armoury
             LayoutLeft(ov, out h, out y);
             if (!(ScreenManager.TopScreen is MapScreen)) return;   // misja (np. karczma) - nakladki mapy ani paska mapy nie widac
             float top = y + (1080f - h) / 2f, bottom = top + h;   // geometria karty po lewej (dol 1005,5)
+            bool b = CardDress299.On;   // 299r5 (R4-70): w B gora 16 j. pod nakladka, dol 24 j. nad paskiem mapy (zegar i boczne panele)
             if (ov != GameMenu.MenuOverlayType.None)
             {
                 float m = OverlayBottom623();
-                if (m > 0f) top = m + CentreGap623;
+                if (m > 0f) top = m + (b ? 16f : CentreGap623);
                 else if (ov == GameMenu.MenuOverlayType.SettlementWithBoth || ov == GameMenu.MenuOverlayType.SettlementWithCharacters
                          || ov == GameMenu.MenuOverlayType.SettlementWithParties) top = 180.5f;   // 623o: bez pomiaru - geometria paska spotkania
                 top = Math.Max(114.5f, Math.Min(OverlayZone623, top));
@@ -54,7 +55,13 @@ namespace Armoury
             }
             // 623v: dol karty na srodku 6 jednostek nad gorna krawedzia ramki zegara (dolny pasek mapy, srodek) - karta po lewej (LayoutLeft) bez zmian
             float c = ClockTop623();
-            if (c > 0f && c - CentreGap623 < bottom && c - CentreGap623 - top >= 400f) bottom = c - CentreGap623;
+            if (b)
+            {
+                float lim = BarTopB - 24f;
+                if (c > 0f) lim = Math.Min(lim, c - 24f);
+                if (lim < bottom && lim - top >= 400f) bottom = lim;
+            }
+            else if (c > 0f && c - CentreGap623 < bottom && c - CentreGap623 - top >= 400f) bottom = c - CentreGap623;
             h = bottom - top;
             y = top - (1080f - h) / 2f;
         }

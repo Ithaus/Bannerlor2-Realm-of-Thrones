@@ -129,6 +129,13 @@ def bevel_band(n, fw=FW, brass_w=BRASS, seed=7):
 
 
 def card_frame(n=FRAME_N):
+    """299r5 (kryt-r4 R4-68: rama w grze 'cienka szaro-srebrna listwa z lisciastymi narozami'): JEDNA rama B jak arkusze 624 i nakladki -
+    wspolna rama_b (zelazo IRON_DARK przyciemnione walcem, faza z blikiem, rowek, mosiezna listwa 3 j.) w grubosci kart: zelazo 11 j. + mosiadz 3 j.,
+    kute naroza-okucia L 56 j. z nitami i guzem-piramidka (jak 624), cien ramy na pergaminie. Srodek przezroczysty (pergamin sheet_fill4k)."""
+    return C.rama_b(n, n, fw=FW, brass_w=BRASS, corner=CORNER, corners=True, seed=7, inner_shadow=14)
+
+
+def card_frame_r4(n=FRAME_N):
     """Rama karty B: przezroczysty srodek, cien ramy na pergaminie, zelazo z faza (profil oswietlony), mosiezny polwalek, kute naroza."""
     sh = C.sheet_overlay(n, n, FW, 1, top=0.0, left=0.0, bottom=0.0, right=0.0, shadow=0.55, shadow_w=14, col='#1e1208')
     fr = bevel_band(n, FW, BRASS, 7)
@@ -537,15 +544,16 @@ def engraving_r4a(kind):
     return p.render(len(kind) * 7 + 1)
 
 
-def esc_arrow(w=24, h=32):
+def esc_arrow(w=40, h=52):
+    """299r5 (R4-73: strzalki Game Tips 'ciemne kwadraty'): mosiezny grot 20 x 26 j. (4K: 40 x 52 px) - bez plakietki, z cieniem kontaktowym."""
     def fn(d, s):
-        d.polygon([(4 * s, 3 * s), ((w - 3) * s, h / 2 * s), (4 * s, (h - 3) * s), (9 * s, h / 2 * s)], fill=255)
-    return brass_fill(C.mk(w, h, fn), 12)
+        d.polygon([(6 * s, 4 * s), ((w - 5) * s, h / 2 * s), (6 * s, (h - 4) * s), (15 * s, h / 2 * s)], fill=255)
+    return C.contact(brass_fill(C.mk(w, h, fn), 12), 1, 2, 2, 0.55)
 
 
 # ---------------------------------------------------------------- zapis
 
-ENGR = ('village', 'castle', 'town', 'dungeon', 'tavern', 'keep', 'camp', 'hideout', 'arena', 'port')
+ENGR = ('village', 'castle', 'town', 'dungeon', 'tavern', 'keep', 'camp', 'hideout', 'arena', 'port', 'barracks', 'wait')
 
 
 def build():
@@ -566,7 +574,7 @@ def build():
 
     n = FRAME_N
     add('card_frame', card_frame(n), n / PPU, n / PPU, (CORNER, CORNER, CORNER, CORNER),
-        'R3-70: rama karty - zelazo 11 j. + mosiadz 3 j., kute naroza-liscie 56 j.; srodek przezroczysty (pergamin sheet_fill4k pod rama, inset 8 j.)')
+        'R4-68: rama karty = wspolna rama B (rama_b jak 624) - zelazo 11 j. + mosiadz 3 j., kute naroza-okucia L 56 j. z guzem; srodek przezroczysty (pergamin sheet_fill4k pod rama)')
     sh = card_shadow()
     add('card_shadow', sh, sh.shape[1] / PPU, sh.shape[0] / PPU, (104, 104, 104, 104), 'R3-70: cien karty 0/6 j., blur 18 j., alfa 0,55; pad 36 j.')
     add('scroll_track', scroll_track(), 10, 80, (0, 0, 18, 18), 'R3-71: suwak B - zelazny rowek z mosieznymi okuciami (9-slice pionowy)')
@@ -575,7 +583,7 @@ def build():
         add('emblem_' + k, emblem(k), 55, 67, None, 'R3-69: znak w kartuszu - ' + k)
     for k in ENGR:
         add('engr_' + k, engraving(k), GW / PPU, GH / PPU, None, 'R3-76 (recenzja r4): rycina miedziorytu - atrament z alfa na pergamin karty - ' + k)
-    add('esc_arrow', esc_arrow(), 12, 16, None, 'R3-78: mosiezny grot strzalki Esc')
+    add('esc_arrow', esc_arrow(), 20, 26, None, 'R4-73: mosiezny grot strzalki Esc 20 x 26 j. bez plakietki')
     mp = os.path.join(OUT, 'manifest.json')
     with open(mp, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(man, f, indent=1, sort_keys=True)
