@@ -29,7 +29,7 @@ IRON_HI = '#7a808a'
 IRON_LO = '#0d0b0a'
 BRASS_HI = '#f2dc9a'
 BRASS_LO = '#5e4410'
-PARCH_MID = '#c9aa74'
+PARCH_MID = '#e0c691'   # 299r5b (R4-51: cel #d9c08a-#e3cd9a po winiecie; r5 #d0b07a, r4 #c9aa74)
 LEATHER = '#3e281b'
 WAX = '#8e1b14'
 INK = '#24180c'
@@ -563,7 +563,8 @@ def tile(state, seed):
     W, H = 298, 212
     c = Canvas(W, H)
     A = m_rect(W, H, 0, 0, W, H, 3)
-    mid = '#bd9d66' if state == 'n' else ('#cdae78' if state == 'h' else '#d9bd88')
+    # 299r5 (R4-51): kafle cieplejsze i jasniejsze jak makieta-postac (#dbbb80 na zdjeciu makiety; r4 #bd9d66 - w grze szarawe)
+    mid = '#cbab72' if state == 'n' else ('#d8b97f' if state == 'h' else '#e2c58f')
     c.paint(tex_parch(W, H, seed, mid, 0.5), A)
     ins = blur(np.clip(1 - m_rect(W, H, 4, 4, W - 4, H - 4, 2), 0, 1), 3) * A
     c.paint('#3a2410', ins * 0.55)
@@ -1142,6 +1143,84 @@ def chain4(seed, flip=False):
     return c
 
 
+def chain5(seed, flip=False):
+    """299r5 (R4-49: "lancuszki przy pasku XP jak sznurek kolek"): KUTY lancuch 14 j. wysokosci - ogniwa z grubego drutu (9 px), ciasno
+    splecione (ogniwa frontowe zachodza na boczne, bez przerw), kute zelazo z ciemnym spodem i mosieznym polyskiem na krawedzi swiatla,
+    boczne ogniwa grube (16 px) - z daleka czytelny lancuch, nie kolka na nitce. Koniec przy obudowie: zelazny klin z mosieznym nitem."""
+    W, H = 192, 48
+    c = Canvas(W, H)
+    cy = H / 2 + 1
+    P_, LW, LH, TH = 19, 36, 28, 9.0
+    fronts, sides = [], []
+    k = 0
+    cx = 2 + LW / 2
+    while cx + LW / 2 < W - 22:
+        lx = cx - LW / 2
+        if k % 2 == 0:
+            A = m_ellipse(W, H, lx, cy - LH / 2, lx + LW, cy + LH / 2)
+            hole = m_ellipse(W, H, lx + TH, cy - LH / 2 + TH * 0.95, lx + LW - TH, cy + LH / 2 - TH * 0.95)
+            fronts.append((lx, LW, np.clip(A - hole, 0, 1)))
+        else:
+            R = np.clip(m_ellipse(W, H, lx, cy - 8, lx + LW, cy + 8) - m_ellipse(W, H, lx + 9, cy - 2, lx + LW - 9, cy + 2), 0, 1)
+            sides.append(R)
+        cx += P_
+        k += 1
+    allm = np.zeros((H, W), np.float32)
+    for f in fronts:
+        allm = np.maximum(allm, f[2])
+    for R in sides:
+        allm = np.maximum(allm, R)
+    shadow(c, allm, 1, 3, 2.0, 0.85)
+
+    def forged(c2, R, sd, base):
+        iron_obj(c2, R, sd, 3.5, base=base, rim=False)
+        hl = np.clip(R - np.roll(np.roll(R, 3, 0), 3, 1), 0, 1)
+        c2.paint('#d4ae68', hl * 0.6)
+        lo = np.clip(R - np.roll(np.roll(R, -3, 0), -2, 1), 0, 1)
+        c2.paint('#0a0806', lo * 0.5)
+    for i, R in enumerate(sides):
+        forged(c, R, seed + 20 + i, '#2e2a26')
+    for i, (lx, lw, R) in enumerate(fronts):
+        forged(c, R, seed + i, '#423d37')
+    xx = np.arange(W, dtype=np.float32)[None, :] * np.ones((H, 1), np.float32)
+    # splot: prawe ramie frontowego ogniwa pod bocznym (boczne jeszcze raz nad prawym ramieniem)
+    for i, R in enumerate(sides):
+        c2 = Canvas(W, H)
+        forged(c2, R, seed + 20 + i, '#2e2a26')
+        cxs = float((xx * R).sum() / max(R.sum(), 1e-3))
+        c.paint(c2.rgb, R * (xx < cxs - 2))
+    lastx = cx - P_ + LW / 2
+    G = m_poly(W, H, [(lastx - 10, cy - 6), (W - 12, cy - 13), (W - 2, cy - 13), (W - 2, cy + 13), (W - 12, cy + 13), (lastx - 10, cy + 6)])
+    shadow(c, G, 1, 3, 2, 0.7)
+    iron_obj(c, G, seed + 40, 3, base='#2c2925')
+    rivet(c, W - 8, cy, 8, 'brass', seed + 41)
+    if flip:
+        c.rgb = c.rgb[:, ::-1].copy()
+        c.a = c.a[:, ::-1].copy()
+    return c
+
+
+def close_x(state, seed):
+    """299r5 (R4-47/48: maly czarny X okien Education/atrybutu, czerwony X Faith): kuty medalion 40 j. - mosiezna obrecz, ciemne pole,
+    grawerowany mosiezny X (ramiona 6 j. x 24 j.) z cieniem; 'h' - jasniejszy."""
+    D = 80
+    c = round_btn(D, seed, field='#2a2622', state='h' if state == 'h' else 'n')
+    m = D / 2.0
+    L, T = 17.0, 4.2
+
+    def arm(sg):
+        pts = []
+        for dx, dy in ((-L, -T), (L, -T), (L, T), (-L, T)):
+            x = dx * 0.7071 - dy * 0.7071 * sg
+            y = dx * 0.7071 * sg + dy * 0.7071
+            pts.append((m + x, m + y))
+        return m_poly(D, D, pts)
+    X = np.clip(arm(1) + arm(-1), 0, 1)
+    shadow(c, X, 1, 2, 1.5, 0.8)
+    brass_obj(c, X, seed + 3, 2, dim=1.25 if state == 'h' else 1.05)
+    return c
+
+
 def tab3(state, seed):
     """299r3 (R2-47): zakladka BK 44 j. - pole ze skory (aktywna jasniejsza), mosiezna obwodka 2 j. z faza, zelazny brzeg; trojkat
     aktywnej to osobny obrazek tab_tri (3 wycinki rozciagaja srodek)."""
@@ -1231,7 +1310,7 @@ def drop3(seed):
     c.paint(lit(tex_leather(S, S, seed, '#3a2618'), A, 4, 1.0, 0.25, 0.25), A)
     inner = m_rect(S, S, 10, 6, S - 10, S - 14, 3)
     rim = np.clip(A - inner, 0, 1)
-    brass_obj(c, rim, seed + 1, 1.5)
+    brass_obj(c, rim, seed + 1, 1.5, dim=1.3)   # 299r5 (R4-49: obwodka listy nie widac na zdjeciu) - jasniejszy mosiadz
     c.paint('#000000', blur(np.clip(1 - inner, 0, 1), 3) * inner * 0.4)
     return c
 
@@ -1242,7 +1321,7 @@ def drop_shadow():
     S = 128
     c = Canvas(S, S)
     A = m_rect(S, S, 16, 16, S - 16, S - 16, 4)
-    c.paint('#000000', np.clip(blur(np.roll(A, 6, 0), 8) * 0.7, 0, 1))
+    c.paint('#000000', np.clip(blur(np.roll(A, 6, 0), 8) * 0.9, 0, 1))   # 299r5 (R4-49): cien 0,9 (r4 0,7 - na pergaminie ledwo widoczny)
     return c
 
 
@@ -1424,8 +1503,10 @@ def main():
     add('groove', groove(896, 52, 12), (448, 26), 'rowek paska XP postaci')
     add('groove_s', groove(640, 40, 13), (320, 20), 'rowek paska XP umiejetnosci')
     add('fill_brass', fill_brass(64, 36, 14), (32, 18), 'wypelnienie paska - mosiadz')
-    add('chain_l', chain4(15), (96, 24), 'kuty lancuch 299r4 (R3-68): grube ogniwa czarnego zelaza z mosieznym polyskiem, zelazny uchwyt (lewy)')
-    add('chain_r', chain4(15, True), (96, 24), 'kuty lancuch 299r4 (prawy)')
+    add('chain_l', chain5(15), (96, 24), 'kuty lancuch 299r5 (R4-49): ciasno splecione grube ogniwa zelaza 14 j., mosiezny polysk, zelazny uchwyt (lewy)')
+    add('chain_r', chain5(15, True), (96, 24), 'kuty lancuch 299r5 (prawy)')
+    add('close_x', close_x('n', 53), (40, 40), 'X okien postaci 299r5 (R4-47/48): kuty medalion z grawerowanym mosieznym krzyzykiem')
+    add('close_x_h', close_x('h', 53), (40, 40), 'X okien postaci 299r5 - najechany')
     for st, sfx in (('n', ''), ('h', '_h'), ('s', '_s')):
         add('attr' + sfx, attr_plate(st, 20), (54, 106), 'plytka atrybutu ' + st)
         add('tile' + sfx, tile(st, 21), (149, 106), 'kafel umiejetnosci ' + st)

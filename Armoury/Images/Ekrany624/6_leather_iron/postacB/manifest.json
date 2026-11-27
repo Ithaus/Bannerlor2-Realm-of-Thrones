@@ -386,10 +386,10 @@
    "atlas": {
     "h": 48,
     "w": 192,
-    "x": 898,
-    "y": 1738
+    "x": 1014,
+    "y": 1750
    },
-   "desc": "kuty lancuch 299r4 (R3-68): grube ogniwa czarnego zelaza z mosieznym polyskiem, zelazny uchwyt (lewy)",
+   "desc": "kuty lancuch 299r5 (R4-49): ciasno splecione grube ogniwa zelaza 14 j., mosiezny polysk, zelazny uchwyt (lewy)",
    "game_h": 24,
    "game_w": 96
   },
@@ -397,10 +397,10 @@
    "atlas": {
     "h": 48,
     "w": 192,
-    "x": 1092,
-    "y": 1738
+    "x": 1208,
+    "y": 1750
    },
-   "desc": "kuty lancuch 299r4 (prawy)",
+   "desc": "kuty lancuch 299r5 (prawy)",
    "game_h": 24,
    "game_w": 96
   },
@@ -432,6 +432,28 @@
    "desc": "maska dolu przewijanej tresci okna (pergamin w przezroczystosc)",
    "game_h": 48,
    "game_w": 16
+  },
+  "close_x": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 942,
+    "y": 1586
+   },
+   "desc": "X okien postaci 299r5 (R4-47/48): kuty medalion z grawerowanym mosieznym krzyzykiem",
+   "game_h": 40,
+   "game_w": 40
+  },
+  "close_x_h": {
+   "atlas": {
+    "h": 80,
+    "w": 80,
+    "x": 1024,
+    "y": 1586
+   },
+   "desc": "X okien postaci 299r5 - najechany",
+   "game_h": 40,
+   "game_w": 40
   },
   "drop_bg": {
    "atlas": {
@@ -471,8 +493,8 @@
    "atlas": {
     "h": 56,
     "w": 56,
-    "x": 1066,
-    "y": 1668
+    "x": 0,
+    "y": 1750
    },
    "desc": "oczko Focus puste",
    "game_h": 28,
@@ -482,8 +504,8 @@
    "atlas": {
     "h": 56,
     "w": 56,
-    "x": 1124,
-    "y": 1668
+    "x": 58,
+    "y": 1750
    },
    "desc": "oczko Focus pelne",
    "game_h": 28,
@@ -494,7 +516,7 @@
     "h": 36,
     "w": 64,
     "x": 810,
-    "y": 1792
+    "y": 1808
    },
    "desc": "wypelnienie paska - mosiadz",
    "game_h": 18,
@@ -521,8 +543,8 @@
    "atlas": {
     "h": 52,
     "w": 896,
-    "x": 0,
-    "y": 1738
+    "x": 116,
+    "y": 1750
    },
    "desc": "rowek paska XP postaci",
    "game_h": 26,
@@ -533,7 +555,7 @@
     "h": 40,
     "w": 640,
     "x": 0,
-    "y": 1792
+    "y": 1808
    },
    "desc": "rowek paska XP umiejetnosci",
    "game_h": 20,
@@ -544,7 +566,7 @@
     "h": 40,
     "w": 40,
     "x": 642,
-    "y": 1792
+    "y": 1808
    },
    "desc": "ikona zakladki book",
    "game_h": 20,
@@ -555,7 +577,7 @@
     "h": 40,
     "w": 40,
     "x": 684,
-    "y": 1792
+    "y": 1808
    },
    "desc": "ikona zakladki seal",
    "game_h": 20,
@@ -566,7 +588,7 @@
     "h": 40,
     "w": 40,
     "x": 726,
-    "y": 1792
+    "y": 1808
    },
    "desc": "ikona zakladki star",
    "game_h": 20,
@@ -732,7 +754,7 @@
    "atlas": {
     "h": 64,
     "w": 16,
-    "x": 1000,
+    "x": 1706,
     "y": 1668
    },
    "desc": "precik pary perkow (zelazo, mosiezne swiatlo) - rozciagany w pionie",
@@ -806,7 +828,7 @@
     "h": 32,
     "w": 16,
     "x": 876,
-    "y": 1792
+    "y": 1808
    },
    "desc": "kreska focus pusta (wglebienie)",
    "game_h": 16,
@@ -817,7 +839,7 @@
     "h": 32,
     "w": 16,
     "x": 894,
-    "y": 1792
+    "y": 1808
    },
    "desc": "kreska focus pelna (mosiadz)",
    "game_h": 16,
@@ -827,7 +849,7 @@
    "atlas": {
     "h": 68,
     "w": 400,
-    "x": 0,
+    "x": 706,
     "y": 1668
    },
    "desc": "mosiezna tabliczka (tytul, SKILLS, PARTY ROLE, liczba poziomu)",
@@ -842,7 +864,7 @@
    "atlas": {
     "h": 68,
     "w": 400,
-    "x": 402,
+    "x": 1108,
     "y": 1668
    },
    "desc": "tabliczka ciemniejsza (limit nauki, nieaktywna)",
@@ -857,8 +879,8 @@
    "atlas": {
     "h": 80,
     "w": 704,
-    "x": 942,
-    "y": 1586
+    "x": 0,
+    "y": 1668
    },
    "desc": "kuty cokol pod postacia",
    "game_h": 40,
@@ -905,7 +927,7 @@
    "atlas": {
     "h": 68,
     "w": 96,
-    "x": 804,
+    "x": 1510,
     "y": 1668
    },
    "desc": "wiersz listy 299r3 - hover: jasniejsza skora + mosiezna listwa",
@@ -922,7 +944,7 @@
    "atlas": {
     "h": 68,
     "w": 96,
-    "x": 902,
+    "x": 1608,
     "y": 1668
    },
    "desc": "wiersz listy 299r3 - wybrany: ochra + mosiezna listwa",
@@ -940,7 +962,7 @@
     "h": 8,
     "w": 32,
     "x": 980,
-    "y": 1792
+    "y": 1808
    },
    "desc": "przerywnik - linia",
    "game_h": 4,
@@ -951,7 +973,7 @@
     "h": 40,
     "w": 40,
     "x": 768,
-    "y": 1792
+    "y": 1808
    },
    "desc": "przerywnik - gwiazda Siedmiu",
    "game_h": 20,
@@ -961,7 +983,7 @@
    "atlas": {
     "h": 64,
     "w": 16,
-    "x": 1018,
+    "x": 1724,
     "y": 1668
    },
    "desc": "suwak B: rowek (9 wycinkow, konce 8 j.)",
@@ -979,7 +1001,7 @@
     "h": 24,
     "w": 28,
     "x": 912,
-    "y": 1792
+    "y": 1808
    },
    "desc": "suwak B: karby chwytu (stale, na srodku uchwytu)",
    "game_h": 12,
@@ -989,7 +1011,7 @@
    "atlas": {
     "h": 64,
     "w": 28,
-    "x": 1036,
+    "x": 1742,
     "y": 1668
    },
    "desc": "suwak B: mosiezny uchwyt (9 wycinkow, konce 8 j.)",
@@ -1074,7 +1096,7 @@
     "h": 20,
     "w": 36,
     "x": 942,
-    "y": 1792
+    "y": 1808
    },
    "desc": "trojkat aktywnej zakladki BK (mosiadz)",
    "game_h": 10,

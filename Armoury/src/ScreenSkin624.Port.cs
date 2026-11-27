@@ -181,7 +181,7 @@ namespace Armoury
                 if (t != null)
                 {
                     if (t.HeightSizePolicy != SizePolicy.Fixed) t.HeightSizePolicy = SizePolicy.Fixed;
-                    float th = b3 ? PortArrasB + Math.Min(14f, _portRosterDy) : Scr624Ctx.TopBand;   // 299r3 (R2-59): pas skory konczy sie nad miniaturami statkow; 299r4: + zejscie tabliczek
+                    float th = b3 ? PortArrasB + Math.Min(24f, _portRosterDy) : Scr624Ctx.TopBand;   // 299r3 (R2-59): pas skory konczy sie nad miniaturami statkow; 299r4: + zejscie tabliczek
                     if (t.SuggestedHeight != th) t.SuggestedHeight = th;
                     if (t.VerticalAlignment != VerticalAlignment.Top) t.VerticalAlignment = VerticalAlignment.Top;
                 }
@@ -218,7 +218,9 @@ namespace Armoury
                 }
                 if (b3 && _portColB > 0f) colB = Math.Max(line + 4f, _portColB);   // 299r3: kolumna konczy sie 16 j. pod Discard
                 if (colB < 0f) colB = 0f;
-                var bg = c.InsertBg(scr, "port_right", "sheet", 0f, Math.Max(0f, right.MarginTop - 28f), PortColMR - PortPadR, colB,
+                // 299r5 (R4-50: naroza karty statku jak sruby): w B rama B z kutymi okuciami (frame_b, pergamin spod ramy jak sheet)
+                if (b3 && c.A.Get("frame_b") != null) c.RemoveBg("port_right");
+                var bg = c.InsertBg(scr, b3 && c.A.Get("frame_b") != null ? "port_right_b" : "port_right", b3 && c.A.Get("frame_b") != null ? "frame_b" : "sheet", 0f, Math.Max(0f, right.MarginTop - 28f), PortColMR - PortPadR, colB,
                                     right.AlphaFactor, scr.GetChildIndex(right));
                 if (bg != null)
                 {
@@ -316,7 +318,8 @@ namespace Armoury
             if (dy > _portRosterDy) _portRosterDy = dy;
         }
 
-        private const float PortRosterTop = 16f, PortPenGap = 16f, PortStatIn = 10f;
+        // 299r5 (R4-50: tabliczki gorne uciete y 20-80): widoczna gora tabliczki 36 j. pod krawedzia (r4: 16) - dol nad miniaturami (od y 108)
+        private const float PortRosterTop = 36f, PortPenGap = 16f, PortStatIn = 10f;
         private static float _portRosterDy;
 
         /// <summary>299r4 (R3-46): nazwa statku cala - pismo ROT kapitalikami zmniejszane do szerokosci kolumny (MaxWidth gry 225 j. -> kolumna minus
@@ -329,7 +332,7 @@ namespace Armoury
             string full = tw.Text;
             try { var pa = name.GetType().GetProperty("ActualText"); var v = pa != null ? pa.GetValue(name, null) as string : null; if (!string.IsNullOrEmpty(v)) full = v; } catch { }
             if (string.IsNullOrEmpty(full)) return;
-            float avail = PortColW - 2f * PortStatIn - 29f - PortPenGap - 8f;   // kolumna - marginesy - pioro (29 j.) - odstep
+            float avail = PortColW - 2f * PortStatIn - 29f - PortPenGap - 16f;   // kolumna - marginesy - pioro (29 j.) - odstep
             c.PutMember(name, "MaxWidth", avail);
             float bfs = b.FontSize > 0 ? b.FontSize : 26f;
             float fit = avail * 0.94f;   // zapas na odstepy liter (gra mierzy slowa z 0,25 odstepu)
@@ -484,7 +487,8 @@ namespace Armoury
             var ed = c.FindByBrush(right, "Kingdom.Name.Edit.Icon") as BrushWidget;
             if (ed != null) { var b = c.Own(ed); if (b != null) Scr624Ctx.LayerColor(b, "Default", Ink624.Desc); }
             // 299r4 (R3-46): pioro osobno, 16 j. od konca nazwy (gra: MarginLeft 5 - r3 nachodzilo na ostatnia litere)
-            if (ed != null && PtB(c) && ed.ParentWidget != null) c.Put(ed.ParentWidget, F624.ML, Math.Max(c.Orig(ed.ParentWidget, F624.ML), PortPenGap));
+            // 299r5 (R4-50: zdjecie - pioro 8-10 j. od tytulu przy ML 16): pole nazwy konczy sie ok. 7 j. przed koncem liter (odstep liter gry) - ML 24
+            if (ed != null && PtB(c) && ed.ParentWidget != null) c.Put(ed.ParentWidget, F624.ML, Math.Max(c.Orig(ed.ParentWidget, F624.ML), PortPenGap + 8f));
 
             var stats = c.FindById(right, "ShipStats");
             if (stats != null)
@@ -502,11 +506,46 @@ namespace Armoury
                 {
                     _portList.Clear();
                     c.FindAllByBrush(ab, bn, _portList);
-                    for (int i = 0; i < _portList.Count; i++) PortButton(c, _portList[i] as BrushWidget, "port/btn_side", true);
+                    for (int i = 0; i < _portList.Count; i++)
+                        if (!(PtB(c) && PortSideB(c, _portList[i] as BrushWidget))) PortButton(c, _portList[i] as BrushWidget, "port/btn_side", true);
                 }
                 _portList.Clear();
             }
             c.InkPass(right);   // reszta jasnych napisow na pergaminie (siatka bezpieczenstwa: nowe napisy NavalDLC)
+        }
+
+        /// <summary>299r5 (R4-50: Repair / Send to Clan napis #b89a70 na skorze 2,5:1): przycisk wtorny B jak Cancel pasa akcji (postac/kit_cancel:
+        /// skora, mosiezny rant 2 j.), napis #ead6a2 pismem B, nieaktywny - przygaszona skora z napisem #8a7656 (ok. 3,2:1); dymek gry zostaje
+        /// (HintWidget przycisku). false - brak grafiki (stary wyglad).</summary>
+        private static bool PortSideB(Scr624Ctx c, BrushWidget bw)
+        {
+            if (bw == null || !KitOwns(c)) return false;
+            var a = c.A;
+            TaleWorlds.TwoDimension.Sprite n = a.Get("postac/kit_cancel");
+            if (n == null) return false;
+            var b = c.Own(bw);
+            if (b == null) return false;
+            BarPlate(b, n, a.Get("postac/kit_cancel_h") ?? n, a.Get("postac/kit_cancel_p") ?? n, a.Get("postac/kit_cancel_d") ?? n);
+            _portSub.Clear();
+            _portSub.AddRange(c.All(bw));
+            for (int i = 0; i < _portSub.Count; i++)
+            {
+                var w = _portSub[i] as BrushWidget;
+                if (w == null || ReferenceEquals(w, bw) || !(w is TextWidget || w is RichTextWidget)) continue;
+                var tb = c.Own(w);
+                if (tb == null) continue;
+                Scr624Ctx.Ink(tb, KitText, 0);
+                ChBSerif(tb);
+                foreach (var st in tb.Styles)
+                {
+                    if (st == null) continue;
+                    if (st.Name == "Disabled") { if (st.FontColor != KitTextOff) st.FontColor = KitTextOff; if (st.TextAlphaFactor < 1f) st.TextAlphaFactor = 1f; }
+                    st.TextGlowRadius = 0f; st.TextBlur = 0f; st.TextOutlineAmount = 0f;
+                    st.TextShadowOffset = st.Name == "Disabled" ? 0f : 1f;
+                }
+            }
+            _portSub.Clear();
+            return true;
         }
 
         private static readonly string[] PortSideBrushes = { "Port.Repair.Button", "Port.RepairAll.Button", "Port.SendToClan.Button" };
@@ -702,6 +741,18 @@ namespace Armoury
                 if (cl.PositionYOffset > _portClosePY + 0.5f) cl.PositionYOffset = _portClosePY;   // recenzja r3 pkt 2: takze przesuniecie w dol
             }
             PortTipBelowB(c);
+            // 299r5 (R4-50): rama wyboru miniatury wedlug stanu przycisku statku
+            // 299r5b (recenzja): alfa ramy = alfa miniatury (gra przygasza panele przy ruchu kamery), martwe wpisy (miniatura zdjeta) wypadaja
+            _portSelGone.Clear();
+            foreach (var kv in _portSel)
+            {
+                var fw0 = kv.Key != null ? kv.Key.ParentWidget : null;
+                if (fw0 == null || kv.Value == null || kv.Value.ParentWidget == null) { _portSelGone.Add(kv.Key); continue; }
+                float al = kv.Value.IsSelected ? fw0.AlphaFactor : 0f;
+                if (kv.Key.AlphaFactor != al) kv.Key.AlphaFactor = al;
+            }
+            for (int i = 0; i < _portSelGone.Count; i++) _portSel.Remove(_portSelGone[i]);
+            _portSelGone.Clear();
             var up = _portUpg;
             bool uv = up != null && up.IsVisible;
             if (up != null && uv != _portUpgVis) { _portUpgVis = uv; c.Resweep = true; }   // lewy panel rozwiniety/zwiniety - wysokosc paska od razu
@@ -736,7 +787,10 @@ namespace Armoury
             if (!Geom624.Ok || c.Line <= 0f || !PortLineOk(c)) { c.Miss("pomiar ukladu portu (Geom624/linia) - pas Cancel/Confirm na stalym zapasie 120 j."); PortCloseFallbackB(c, scr); return; }
             float k = c.K, H = c.ScreenHU;
             if (H < 400f) { c.Miss("wysokosc ekranu portu - pas Cancel/Confirm na stalym zapasie 120 j."); PortCloseFallbackB(c, scr); return; }
-            var close = PortCloseB(c, scr);
+            // 299r5 (R4-46 REGRESJA): pas Cancel/Confirm nalezy do komponentu Kit (ta sama Y co na innych ekranach 624, dol 22 j. nad krawedzia)
+            // - port go NIE przestawia (r4: MarginBottom portu 120 j. + wymuszanie co klatke w TickPort624 dawaly pas na y 910-955)
+            var close = KitOwns(c) ? null : PortCloseB(c, scr);
+            if (KitOwns(c)) { _portClose = null; _portCloseMB = 0f; }
             if (close != null)
             {
                 // min. 16 j. nad paskiem (krytyka R2-58) i nie nizej niz 120 j. od dolu (1080p: dol <= y 960)
@@ -807,6 +861,7 @@ namespace Armoury
         /// <summary>Bez pomiaru ukladu: pas zamkniecia max(gra, linia + 16, 120 j.) - linia tylko, gdy w rozsadnym zakresie.</summary>
         private static void PortCloseFallbackB(Scr624Ctx c, Widget scr)
         {
+            if (KitOwns(c)) { _portClose = null; _portCloseMB = 0f; return; }   // 299r5 (R4-46): pas Kit - polozenie komponentu
             var close = PortCloseB(c, scr);
             if (close == null) { c.Miss("przyciski zamkniecia portu"); return; }
             float line = c.Line > 0f && c.Line < 400f ? c.Line + 16f : 0f;
@@ -828,6 +883,33 @@ namespace Armoury
                 string rk;
                 if (!_portRimKeys.TryGetValue(fw, out rk)) { rk = "port_rim" + (++_portRimSeq); _portRimKeys[fw] = rk; }
                 c.InsertBg(fw, rk, "party/thumb_rim", 0f, 0f, 0f, 0f, 1f, fw.ChildCount);
+                // 299r5 (R4-50: wybrana miniatura bez wyroznienia - poswiata ramki gry pod ramka B): mosiezna rama 3 j. NAD ramka B,
+                // widoczna tylko przy wybranym statku (ShipButton.IsSelected; TickPort624 co klatke)
+                var shipBtn = fw.ParentWidget as ButtonWidget;
+                if (shipBtn != null && c.A.Get("postac/sel_rim3") != null)
+                {
+                    var sel = c.InsertBg(fw, rk + "_s", "postac/sel_rim3", -1f, -1f, -1f, -1f, shipBtn.IsSelected ? 1f : 0f, fw.ChildCount);
+                    if (sel != null) { sel.DoNotAcceptEvents = true; _portSel[sel] = shipBtn; }
+                }
+                // podpis klasy (Port.Ship.Tuple.HullName.Text, gra: 20 j. POD miniatura - na niebie / pod panelem czesci) w miniaturze nad nazwa
+                if (shipBtn != null)
+                    for (int k = 0; k < shipBtn.ChildCount; k++)
+                    {
+                        var hw = shipBtn.GetChild(k) as TextWidget;
+                        if (hw == null || Scr624Ctx.IsOurs(hw) || Scr624Ctx.BaseName(c.GameBrush(hw)) != "Port.Ship.Tuple.HullName.Text") continue;
+                        // 299r5b (recenzja: PY -32 = dol-32..dol-14 na nazwie statku dol-32..dol-10): podpis NAD nazwa (dol-54..dol-36, 4 j. odstepu)
+                        c.Put(hw, F624.PY, -54f);
+                        c.Put(hw, F624.SH, 18f);
+                        var hb = c.Own(hw);
+                        if (hb != null)
+                            foreach (var st in hb.Styles)
+                            {
+                                if (st == null) continue;
+                                if (st.FontSize != 15) st.FontSize = 15;
+                                if (st.FontColor != KitText) st.FontColor = KitText;
+                                st.TextOutlineAmount = 0.1f; st.TextOutlineColor = new Color(0f, 0f, 0f, 1f); st.TextGlowRadius = 0f;
+                            }
+                    }
                 foreach (var l in b.Layers) if (l != null) l.Color = PortFrameN;
                 foreach (var st in b.Styles)
                 {
@@ -861,6 +943,8 @@ namespace Armoury
         private static readonly Color PortKeyBrass = Color.ConvertStringToColor("#B08A3EFF");
         private const float PortKeyInset = 13f;   // klawisz gry ok. 22 j. na srodku pola 50 j. (zdjecie r3 port-dymek) - obwodka 24 j. tuz na jego krawedzi
         private static readonly Dictionary<Widget, string> _portRimKeys = new Dictionary<Widget, string>();
+        private static readonly Dictionary<Widget, ButtonWidget> _portSel = new Dictionary<Widget, ButtonWidget>();
+        private static readonly List<Widget> _portSelGone = new List<Widget>();
         private static int _portRimSeq;
 
         /// <summary>R2-59: nazwa statku kapitalikami - pismo ROT "Game of Thrones" (same wersaliki), atrament #24180c bez konturu.</summary>
@@ -919,7 +1003,7 @@ namespace Armoury
 
         static partial void ForgetPort624(Scr624Ctx c)
         {
-            _portInsp = null; _portRosterDy = 0f; _portRimKeys.Clear();
+            _portInsp = null; _portRosterDy = 0f; _portRimKeys.Clear(); _portSel.Clear();
             // wartosci stanow VisualDefinition klawiszy kamery z powrotem (i biezacy MarginBottom wedlug stanu, gdy widzet zyje)
             if (_portCamMB.Count > 0)
             {
