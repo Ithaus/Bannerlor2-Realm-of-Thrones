@@ -542,6 +542,7 @@ namespace Armoury
             _chBDropList = _chBTitleRow = _chBTitleName = _chBTitleAttr = _chBProps = _chBPtsL = _chBPtsR = _chBNumL = _chBNumR = _chBRoleTitle = null;
             _chBRoleStats = _chBEffectsList = _chBPerksList = _chBAttrAdd = null;
             _chBPerks.Clear(); _chBWalk.Clear(); _chBAttrWrap.Clear(); _chBTraitTitle.Clear(); _chBPerkState.Clear(); _chBPerkWant.Clear(); _chBRod.Clear(); _chBTitleAttrs.Clear();
+            _chBRodHost = null; _chBRodKeys.Clear();   // 299r5b
             _chBTitleText = _chBSkillsText = _chBRoleText = _chBFocusText = _chBAttrLbl = _chBFocusLbl = null;
             _chBLvlPlate = null;
             _chBTitleSrcA = _chBTitleSrcB = _chBRoleSrc = _chBTitleRaw0 = _chBTitleRaw1 = null;
@@ -1307,7 +1308,9 @@ namespace Armoury
             if (_chBPerksList != null)
             {
                 c.Put(_chBPerksList, F624.MT, 12f);   // 299r1: pary perkow (5..177 j. od gory listy) na srodku planszy 206 j.
+                ChBRodHostEnsure(c, _chBPerksList);   // 299r5b: nakladka precikow przed petla (indeksy perkow stale w przegladzie)
                 c.Rows("bperks", _chBPerksList, _chBPerkStyle);   // nowe perki (zmiana umiejetnosci) od razu
+                ChBRodSweep(c, _chBPerksList);
                 if (!_chBPerkLogged && _chBPerksList.ChildCount > 0)
                 {
                     _chBPerkLogged = true;
@@ -1582,8 +1585,36 @@ namespace Armoury
         /// rowny w granicy 2 j.). Gorna tarcza: od jej srodka w dol 86 j.; dolna: od srodka gornej (43 j. nad gora dolnej) do wlasnego srodka.</summary>
         /// <summary>299r4 recenzja pkt 6: pamiec pary perka (partner, jego indeks, liczba dzieci listy, ostatni stan pary, precik) - pelne szukanie
         /// partnera (odbicie po rodzenstwie) tylko przy zmianie listy; precik wstawiany tylko przy zmianie stanu perka albo partnera.</summary>
-        private sealed class RodMemo { internal Widget Partner, Rod; internal int Count, PI, Key, Index; }
+        private sealed class RodMemo { internal Widget Partner, Rod; internal int Count, PI, Key, Index; internal float RX, RY; }
         private static readonly Dictionary<Widget, RodMemo> _chBRod = new Dictionary<Widget, RodMemo>();
+
+        // 299r5b (recenzja: precik pod indeksem 0 LISTY przesuwal indeksy perkow - klucz z indeksu dawal kopie co przeglad, ostatnie perki
+        // pomijane): preciki leza w JEDNEJ naszej nakladce (pusty Widget rozciagniety na liste, indeks 0 listy - pod tarczami), wstawianej raz
+        // PRZED petlami po perkach (jedno przesuniecie na liste, potem liczba dzieci stala). Klucz precika = tozsamosc gornej tarczy pary;
+        // preciki perkow, ktorych juz nie ma w liscie (inna umiejetnosc), zdejmowane w ChBRodSweep. Kontener gry bierze tylko PerkItemButtonWidget.
+        private static Widget _chBRodHost;
+        private static readonly Dictionary<string, Widget> _chBRodKeys = new Dictionary<string, Widget>(StringComparer.Ordinal);
+        private static readonly List<string> _chBRodGone = new List<string>();
+
+        /// <summary>Nakladka precikow w liscie perkow (wstawiana raz, przed petla po perkach); ListPanel - brak (precik po staremu w tarczy).</summary>
+        private static void ChBRodHostEnsure(Scr624Ctx c, Widget list)
+        {
+            if (list == null || list is ListPanel) return;
+            if (_chBRodHost != null && ReferenceEquals(_chBRodHost.ParentWidget, list)) return;
+            var h = new Widget(list.Context) { DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
+            h.WidthSizePolicy = SizePolicy.StretchToParent; h.HeightSizePolicy = SizePolicy.StretchToParent;
+            if (c.BAdopt(list, "b_rodHost", h, 0)) _chBRodHost = h;
+        }
+
+        /// <summary>Preciki perkow spoza obecnej listy (gra zbudowala plansze innej umiejetnosci) - zdjete.</summary>
+        private static void ChBRodSweep(Scr624Ctx c, Widget list)
+        {
+            if (_chBRodKeys.Count == 0) return;
+            _chBRodGone.Clear();
+            foreach (var kv in _chBRodKeys) if (kv.Value == null || list == null || !ReferenceEquals(kv.Value.ParentWidget, list)) _chBRodGone.Add(kv.Key);
+            for (int i = 0; i < _chBRodGone.Count; i++) { c.RemoveBg(_chBRodGone[i]); _chBRodKeys.Remove(_chBRodGone[i]); }
+            _chBRodGone.Clear();
+        }
 
         private static void ChBPerkRod(Scr624Ctx c, ChAssetsB a, Widget perk, int alt, int index, int st)
         {
@@ -1599,7 +1630,13 @@ namespace Armoury
                     try { pst = (int)_pPerkState.GetValue(m.Partner, null); } catch { pst = 0; }
                 }
                 int key = st | (pst << 4);
-                bool rodOk = m.Rod == null || ReferenceEquals(m.Rod.ParentWidget, perk) || ReferenceEquals(m.Rod.ParentWidget, list);
+                bool rodOk = m.Rod == null || ReferenceEquals(m.Rod.ParentWidget, perk);
+                if (!rodOk && _chBRodHost != null && ReferenceEquals(m.Rod.ParentWidget, _chBRodHost))
+                {
+                    // precik w nakladce: polozenie gornej tarczy bez zmian (uklad po zmianie umiejetnosci / przewinieciu)
+                    var up = alt == 1 ? perk : m.Partner;
+                    rodOk = up != null && BHasLayout(up) && Math.Abs(BRodX(up, list) - m.RX) < 0.5f && Math.Abs(BRodY(up, list) - m.RY) < 0.5f;
+                }
                 if (key == m.Key && rodOk) return;
                 pi = m.PI;
                 ChBPerkRodPut(c, a, perk, alt, index, st, pi, pst, m);
@@ -1641,14 +1678,16 @@ namespace Armoury
             // lista to ListPanel - po staremu w tarczy. Alfa wedlug stanu (zdobyte 1, niezdobyte 0,45 / 0,6), zawsze widoczny.
             Widget upper = alt == 1 ? perk : (pi >= 0 && m.Partner != null ? m.Partner : null);
             var list = perk.ParentWidget;
-            if (upper != null && list != null && !(list is ListPanel) && BHasLayout(upper) && BHasLayout(list))
+            var host = _chBRodHost != null && list != null && ReferenceEquals(_chBRodHost.ParentWidget, list) ? _chBRodHost : null;
+            if (upper != null && host != null)
             {
+                if (!BHasLayout(upper) || !BHasLayout(list)) { m.Key = -1; return; }   // uklad jeszcze nie policzony - nastepny przeglad
                 c.RemoveBg("b_rod" + index);
-                float rx = (float)Math.Round(BX(upper) - BX(list) + BSX(upper) * 0.5f - 4f);
-                float ry = (float)Math.Round(BY(upper) - BY(list) + 70f * BSY(upper) / 86f);
-                rod = c.BInsert(list, "b_rodL" + Math.Min(index, pi >= 0 ? pi : index), a, "perk_rod", rx, ry, 0f, 0f, al, 0, 8f, 30f, HorizontalAlignment.Left, VerticalAlignment.Top);
-                m.Rod = rod;
-                m.Key = -1;   // co przeglad od nowa (polozenie zalezy od ukladu po zmianie umiejetnosci)
+                float rx = BRodX(upper, list), ry = BRodY(upper, list);
+                string key = "b_rodL" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(upper);
+                rod = c.BInsert(host, key, a, "perk_rod", rx, ry, 0f, 0f, al, 0, 8f, 30f, HorizontalAlignment.Left, VerticalAlignment.Top);
+                if (rod != null) _chBRodKeys[key] = upper;
+                m.Rod = rod; m.RX = rx; m.RY = ry;
                 return;
             }
             if (alt == 1) rod = c.BInsert(perk, "b_rod" + index, a, "perk_rod", 0f, 70f, 0f, 0f, al, 0, 8f, 30f, HorizontalAlignment.Center, VerticalAlignment.Top);
@@ -1657,6 +1696,8 @@ namespace Armoury
         }
 
         private static float BRodAlpha(int st) { return st == 0 ? 0.45f : st == 4 ? 0.6f : 1f; }
+        private static float BRodX(Widget upper, Widget list) { return (float)Math.Round(BX(upper) - BX(list) + BSX(upper) * 0.5f - 4f); }
+        private static float BRodY(Widget upper, Widget list) { return (float)Math.Round(BY(upper) - BY(list) + 70f * BSY(upper) / 86f); }
 
         private static readonly Dictionary<Widget, Brush> _chBPerkWant = new Dictionary<Widget, Brush>();
         private static readonly string[] BPerkProps = { "NotEarnedPerkBrush", "EarnedNotSelectedPerkBrush", "EarnedActivePerkBrush", "EarnedNotActivePerkBrush", "EarnedPreviousPerkNotSelectedPerkBrush" };
@@ -1773,7 +1814,7 @@ namespace Armoury
             if (_chRightCol != null && geo && _chRightCol is ListPanel)
             {
                 float top0 = c.Orig(_chRightCol, F624.MT);
-                clipDy = Math.Max(0f, BRoomTop + 8f - top0);
+                clipDy = Math.Min(Math.Max(0f, BRoomTop + 8f - top0), 151f);   // 299r5b: MarginTop cech (151 / 191 - clipDy) nigdy ujemny
                 c.Put(_chRightCol, F624.MT, top0 + clipDy);
                 c.PutMember(_chRightCol, "ClipContents", true);
             }
@@ -2442,6 +2483,7 @@ namespace Armoury
             // napisy z drzewa okna (bez siatek postaci): pierwszy pedzel Clan.Leader.Text - zrodlo klonu, pierwsze dwa niepuste - wiara postaci i nazwa
             Brush src = null;
             string faith = null, rel = null;
+            RichTextWidget faithW = null;
             _chBFaithWalk.Clear();
             _chBFaithWalk.Add(content);
             for (int i = 0; i < _chBFaithWalk.Count && i < 3000; i++)
@@ -2456,7 +2498,7 @@ namespace Armoury
                 if (src == null) src = gb;
                 string t = rt.Text != null ? _bTags.Replace(rt.Text, "").Trim() : "";
                 if (t.Length == 0) continue;
-                if (faith == null) faith = t; else if (rel == null) { rel = t; break; }
+                if (faith == null) { faith = t; faithW = rt; } else if (rel == null) { rel = t; break; }
             }
             _chBFaithWalk.Clear();
             if (src == null) for (int g = 0; g < _chPeopleGrids.Count && src == null; g++) src = ChBAnyTextBrush(c, _chPeopleGrids[g]);
@@ -2467,7 +2509,10 @@ namespace Armoury
                 var tt = c.BText(plate, "b_fplate_t", src, 19, BInkHead, 0f, 0f, HorizontalAlignment.Center, VerticalAlignment.Center, 16f, 2f, 16f, 0f, TextHorizontalAlignment.Center, false, true);
                 Scr624Ctx.BSetText(tt, ChBFaithWord());
             }
-            string line = faith ?? rel ?? "";
+            // 299r5b (recenzja: linia opisu powtarzala pierwszy wiersz tresci): pierwszy napis tresci (wiara postaci) przeniesiony do linii
+            // opisu - napis gry ukryty z zapisem, gdy lezy w stosie (ListPanel - bez dziury); inaczej linia opisu pusta (napis gry zostaje)
+            string line = "";
+            if (faithW != null && faithW.ParentWidget is ListPanel) { c.PutVis(faithW, false); line = faith; }
             var dt = c.BText(p, "b_fdesc", src, 18, BInkBody, 0f, 26f, HorizontalAlignment.Left, VerticalAlignment.Top, 48f, 58f, 48f, 0f, TextHorizontalAlignment.Center, false, false);
             if (dt != null)
             {
@@ -2531,14 +2576,26 @@ namespace Armoury
                             string code = ban != null ? ban.BannerCode : null;
                             if (string.IsNullOrEmpty(code)) continue;
                             string n = h.Name.ToString();
-                            if (!_chBHeroBan.ContainsKey(n)) _chBHeroBan[n] = code;
+                            string had;
+                            // 299r5b (recenzja: te same imiona = zly rod): imie wieloznaczne (rozne herby) - pusty kod, herbu nie ma
+                            if (!_chBHeroBan.TryGetValue(n, out had)) _chBHeroBan[n] = code;
+                            else if (had.Length > 0 && !string.Equals(had, code, StringComparison.Ordinal)) _chBHeroBan[n] = "";
                         }
                     }
                 }
                 catch (Exception e) { Log.Info(P + "postac B: herby okna Faith - lista bohaterow niedostepna (" + e.GetType().Name + ")."); }
             }
-            string r;
-            return _chBHeroBan.TryGetValue(name.Trim(), out r) ? r : null;
+            string r, nm = name.Trim();
+            if (_chBHeroBan.TryGetValue(nm, out r)) return r.Length > 0 ? r : null;
+            // imie z tytulem ("Ser Jaime Lannister", "Lord ..."): kolejno bez pierwszego slowa (najwyzej 2 slowa tytulu)
+            for (int k = 0; k < 2; k++)
+            {
+                int sp = nm.IndexOf(' ');
+                if (sp <= 0 || sp >= nm.Length - 1) break;
+                nm = nm.Substring(sp + 1).Trim();
+                if (_chBHeroBan.TryGetValue(nm, out r)) return r.Length > 0 ? r : null;
+            }
+            return null;
         }
 
         /// <summary>Herb rodu pod portretem wiersza Faith (MaskedTextureWidget z dostawca herbow gry, pedzel maski herbu encyklopedii).</summary>
@@ -3098,7 +3155,11 @@ namespace Armoury
                 _chBPerkTick = 0;
                 var pl = _chBPerksList;
                 if (pl != null && pl.ParentWidget != null)
+                {
+                    ChBRodHostEnsure(c, pl);
                     for (int i = 0; i < pl.ChildCount; i++) { var p = pl.GetChild(i); if (p != null && !Scr624Ctx.IsOurs(p)) ChBPerk(c, _chBA, p, false, i); }
+                    ChBRodSweep(c, pl);
+                }
             }
             var rt = _chBRoleTitle as TextWidget;
             if (rt != null && _chBRoleText != null && !ReferenceEquals(rt.Text, _chBRoleSrc)) { _chBRoleSrc = rt.Text; Scr624Ctx.BSetText(_chBRoleText, BUpper(_chBRoleSrc)); }

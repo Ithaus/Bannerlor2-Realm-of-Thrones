@@ -742,12 +742,17 @@ namespace Armoury
             }
             PortTipBelowB(c);
             // 299r5 (R4-50): rama wyboru miniatury wedlug stanu przycisku statku
+            // 299r5b (recenzja): alfa ramy = alfa miniatury (gra przygasza panele przy ruchu kamery), martwe wpisy (miniatura zdjeta) wypadaja
+            _portSelGone.Clear();
             foreach (var kv in _portSel)
             {
-                if (kv.Key == null || kv.Key.ParentWidget == null || kv.Value == null) continue;
-                float al = kv.Value.IsSelected ? 1f : 0f;
+                var fw0 = kv.Key != null ? kv.Key.ParentWidget : null;
+                if (fw0 == null || kv.Value == null || kv.Value.ParentWidget == null) { _portSelGone.Add(kv.Key); continue; }
+                float al = kv.Value.IsSelected ? fw0.AlphaFactor : 0f;
                 if (kv.Key.AlphaFactor != al) kv.Key.AlphaFactor = al;
             }
+            for (int i = 0; i < _portSelGone.Count; i++) _portSel.Remove(_portSelGone[i]);
+            _portSelGone.Clear();
             var up = _portUpg;
             bool uv = up != null && up.IsVisible;
             if (up != null && uv != _portUpgVis) { _portUpgVis = uv; c.Resweep = true; }   // lewy panel rozwiniety/zwiniety - wysokosc paska od razu
@@ -892,7 +897,8 @@ namespace Armoury
                     {
                         var hw = shipBtn.GetChild(k) as TextWidget;
                         if (hw == null || Scr624Ctx.IsOurs(hw) || Scr624Ctx.BaseName(c.GameBrush(hw)) != "Port.Ship.Tuple.HullName.Text") continue;
-                        c.Put(hw, F624.PY, -32f);
+                        // 299r5b (recenzja: PY -32 = dol-32..dol-14 na nazwie statku dol-32..dol-10): podpis NAD nazwa (dol-54..dol-36, 4 j. odstepu)
+                        c.Put(hw, F624.PY, -54f);
                         c.Put(hw, F624.SH, 18f);
                         var hb = c.Own(hw);
                         if (hb != null)
@@ -938,6 +944,7 @@ namespace Armoury
         private const float PortKeyInset = 13f;   // klawisz gry ok. 22 j. na srodku pola 50 j. (zdjecie r3 port-dymek) - obwodka 24 j. tuz na jego krawedzi
         private static readonly Dictionary<Widget, string> _portRimKeys = new Dictionary<Widget, string>();
         private static readonly Dictionary<Widget, ButtonWidget> _portSel = new Dictionary<Widget, ButtonWidget>();
+        private static readonly List<Widget> _portSelGone = new List<Widget>();
         private static int _portRimSeq;
 
         /// <summary>R2-59: nazwa statku kapitalikami - pismo ROT "Game of Thrones" (same wersaliki), atrament #24180c bez konturu.</summary>

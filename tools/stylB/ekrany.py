@@ -49,7 +49,7 @@ def solid(w, h, col, a=1.0):
 SHEET_FW = C.RAMA_FW    # 299r3 (R2-60): wspolna rama B 12 j. = zelazo 9 j. z faza + mosiezna listwa 3 j. (299r2: 28 px)
 # 299r5 (R4-51: pergamin ekranow 624 w grze oliwkowo-ciemny wzgledem makiet - pomiar: arkusz #c2a470 przy makiecie #c7a873, w grze
 # gra/ReShade przyciemnia ok. 3-4%): srodek pergaminu arkuszy 624 o 4% jasniejszy niz wspolny C.PARCH (#c8a86f)
-PARCH_B = '#d0b074'
+PARCH_B = '#dac18b'   # 299r5b (recenzja: #d0b074 dalej ponizej celu #d9c08a-#e3cd9a)
 FILL4K = (3840, 2160)   # 299r1: pergamin pod arkuszami: pelny ekran 4K (1920 x 1080 j. przy 2 px/j.), kod przycina go 1:1 do rozmiaru arkusza
 
 
