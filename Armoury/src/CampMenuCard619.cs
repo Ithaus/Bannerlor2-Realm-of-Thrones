@@ -1273,8 +1273,9 @@ namespace Armoury
             _bgReady = _entry != null && _entry.Picture && SpriteReady(_bg);
             // 299r4 (R3-76) / recenzja pkt 1: rycina tylko gdy menu nie ma wlasnego obrazu (albo wies - obraz gry to samo niebo); spotkanie bez osady - bez ryciny
             string ek = _b && _tall ? EngrFor() : null;
-            // 299r5 (R4-72: zielona skala, turkusowe niebo, klif 'Town Center' obok rycin): w B zawsze rycina sepii, gdy jest dla tego miejsca -
-            // zdjecie menu gry tylko bez ryciny (spotkanie bez osady)
+            // 299r5d (JEFF 27.11: "zdjecia w prostokacie byly dobre, po co to zmieniac ... teraz wyglada slabo te rysunki"): obraz menu gry
+            // (zdjecie miasta, zamku, wsi...) ma pierwszenstwo ZAWSZE; rycina sepii tylko gdy menu nie ma wlasnego obrazu. Nie zamieniac zdjec na ryciny.
+            if (ek != null && _bgReady) ek = null;
             _engr = ek != null && CardArt299.Engraving(ek) != null ? ek : null;
             CardDress299.EngrKind = _engr;
             OnPropertyChanged("ShowEngr"); OnPropertyChanged("PicH");
