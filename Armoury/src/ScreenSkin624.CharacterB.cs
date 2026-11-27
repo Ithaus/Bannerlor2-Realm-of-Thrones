@@ -247,6 +247,19 @@ namespace Armoury
             return nw;
         }
 
+        /// <summary>299r5: gotowy nasz widzet (np. herb MaskedTextureWidget) wstawiony w parent pod index i zarejestrowany jak tlo (cofanie, Prune).</summary>
+        internal bool BAdopt(Widget parent, string key, Widget w, int index)
+        {
+            if (parent == null || w == null || parent is ListPanel) return false;
+            Bg b;
+            if (_bgs.TryGetValue(key, out b) && b != null) Detach(b.W);
+            w.Id = OurPrefix + key;
+            parent.AddChildAtIndex(w, Math.Max(0, Math.Min(index, parent.ChildCount)));
+            _bgs[key] = new Bg { W = w, Parent = parent };
+            Changes++;
+            return true;
+        }
+
         /// <summary>Tlo B jako rodzenstwo widzetu gry (kopiuje uklad, przesuniecia animacji, rozmiar i alfe co klatke - Frame) - jak InsertBgSibling.</summary>
         internal Widget BInsertSibling(Widget target, string key, ChAssetsB a, string art, float pad = 0f, float alpha = 1f)
         {
@@ -521,6 +534,7 @@ namespace Armoury
             ChBEduUnflip();   // 299r2: stosy okna Education BK wracaja do ukladu gry
             ChBFadeEnd();     // 299r3: alfa wejscia wraca do wartosci gry
             _chBRoomW = _chBRoomFrameW = null;
+            _chBBan.Clear(); _chBHeroBan = null; _chBEduFitPop = null;   // 299r5
             _chBPn.Clear(); _chBBookSellers.Clear(); _chBCaps.Clear(); _chBTabs.Clear(); _chBDropOpenH = -1f;   // 299r3b
             _chBPeopleDirty.Clear();
             _chBStick = _chBLimit = _chBHeadText = _chBFocusTitle = _chBLrText = _chBLevelBox = _chBLevelText = _chBTraits = _chBTraitsList = null;
@@ -1585,7 +1599,7 @@ namespace Armoury
                     try { pst = (int)_pPerkState.GetValue(m.Partner, null); } catch { pst = 0; }
                 }
                 int key = st | (pst << 4);
-                bool rodOk = m.Rod == null || ReferenceEquals(m.Rod.ParentWidget, perk);
+                bool rodOk = m.Rod == null || ReferenceEquals(m.Rod.ParentWidget, perk) || ReferenceEquals(m.Rod.ParentWidget, list);
                 if (key == m.Key && rodOk) return;
                 pi = m.PI;
                 ChBPerkRodPut(c, a, perk, alt, index, st, pi, pst, m);
@@ -1621,6 +1635,22 @@ namespace Armoury
             // (0,45 niezdobyty, 0,6 kolejny niewybrany) - najnizsza z pary.
             float al = Math.Min(BRodAlpha(st), pi >= 0 ? BRodAlpha(pst) : 1f);
             Widget rod = null;
+            // 299r5 (R4-49: zdjecie ekran624-postac-lista - przy zdobytych parach precika nie ma): precik byl dzieckiem tarczy (indeks 0), a gra
+            // dla zdobytych perkow przebudowuje pedzel/kolejnosc i przycina wnetrze tarczy - precik ginal. Teraz precik jest dzieckiem LISTY perkow
+            // (indeks 0 = pod wszystkimi tarczami), polozenie z pomiaru gornej tarczy pary (srodek x, 70..100 j. od jej gory); bez ukladu albo
+            // lista to ListPanel - po staremu w tarczy. Alfa wedlug stanu (zdobyte 1, niezdobyte 0,45 / 0,6), zawsze widoczny.
+            Widget upper = alt == 1 ? perk : (pi >= 0 && m.Partner != null ? m.Partner : null);
+            var list = perk.ParentWidget;
+            if (upper != null && list != null && !(list is ListPanel) && BHasLayout(upper) && BHasLayout(list))
+            {
+                c.RemoveBg("b_rod" + index);
+                float rx = (float)Math.Round(BX(upper) - BX(list) + BSX(upper) * 0.5f - 4f);
+                float ry = (float)Math.Round(BY(upper) - BY(list) + 70f * BSY(upper) / 86f);
+                rod = c.BInsert(list, "b_rodL" + Math.Min(index, pi >= 0 ? pi : index), a, "perk_rod", rx, ry, 0f, 0f, al, 0, 8f, 30f, HorizontalAlignment.Left, VerticalAlignment.Top);
+                m.Rod = rod;
+                m.Key = -1;   // co przeglad od nowa (polozenie zalezy od ukladu po zmianie umiejetnosci)
+                return;
+            }
             if (alt == 1) rod = c.BInsert(perk, "b_rod" + index, a, "perk_rod", 0f, 70f, 0f, 0f, al, 0, 8f, 30f, HorizontalAlignment.Center, VerticalAlignment.Top);
             else if (pi > index) rod = c.BInsert(perk, "b_rod" + index, a, "perk_rod", 0f, -16f, 0f, 0f, al, 0, 8f, 30f, HorizontalAlignment.Center, VerticalAlignment.Top);
             m.Rod = rod;
@@ -1736,6 +1766,17 @@ namespace Armoury
                 }
             }
             if (_chRightCol != null && geo) c.Put(_chRightCol, F624.MB, (float)Math.Ceiling(_bH - _bSB + 12f));
+            // 299r5 (R4-49: drzewce modelu do y 65, nad rama komnaty): kolumna gry (pionowy ListPanel: cechy, model, Party Role) zaczyna sie
+            // przy gornej krawedzi wnetrza komnaty i przycina zawartosc (ClipContents z zapisem); cechy wracaja na swoje miejsce (MarginTop
+            // mniejszy o to samo przesuniecie), model i lista rol leza za cechami w stosie - polozenie na ekranie bez zmian
+            float clipDy = 0f;
+            if (_chRightCol != null && geo && _chRightCol is ListPanel)
+            {
+                float top0 = c.Orig(_chRightCol, F624.MT);
+                clipDy = Math.Max(0f, BRoomTop + 8f - top0);
+                c.Put(_chRightCol, F624.MT, top0 + clipDy);
+                c.PutMember(_chRightCol, "ClipContents", true);
+            }
             // cechy: krazki 56 j., rzad obok zwornika (srodek y 238); >= 3 cechy - rzad nizej (y 278) na srodku komnaty
             int n = _chBTraitsList != null ? _chBTraitsList.ChildCount : 0;
             if (_chModel != null)
@@ -1747,7 +1788,7 @@ namespace Armoury
             }
             if (_chBTraits != null)
             {
-                c.Put(_chBTraits, F624.MT, n >= 3 ? 191f : 151f);
+                c.Put(_chBTraits, F624.MT, (n >= 3 ? 191f : 151f) - clipDy);
                 c.Put(_chBTraits, F624.MR, n >= 3 ? 30f : -22f);
             }
             for (int i = 0; i < _chBTraitTitle.Count; i++) c.PutVis(_chBTraitTitle[i], false);
@@ -2233,7 +2274,12 @@ namespace Armoury
                 ChUnshade(c, overlay);
                 if (overlay.IsVisible && p.IsVisible) c.WatchClear("okno " + i, p);
                 ChBEduFlip(p);
-                if (VisibleChain(p)) ChBPopInside(c, a, p);
+                if (VisibleChain(p))
+                {
+                    if (ChBIsEdu(p)) ChBEduFit(c, p);
+                    else if (ChBIsFaith(p)) ChBFaithHead(c, a, p);
+                    ChBPopInside(c, a, p);
+                }
                 if (Scr624Ctx.IsType(p.GetType(), "CharacterDeveloperAttributeInspectionPopupWidget")) ChBAttrFit(c, p);
             }
             ChBCloseX(c);
@@ -2292,12 +2338,268 @@ namespace Armoury
             {
                 var x = _chCloseX[i];
                 var par = x != null ? x.ParentWidget : null;
-                if (par == null || !_chPopPanels.Contains(par)) continue;
-                c.Put(x, F624.SW, 40f); c.Put(x, F624.SH, 40f);
-                c.PutHA(x, HorizontalAlignment.Right); c.PutVA(x, VerticalAlignment.Top);
-                c.Put(x, F624.ML, 0f); c.Put(x, F624.MB, 0f);
-                c.Put(x, F624.MR, 22f); c.Put(x, F624.MT, 22f);
+                if (par == null) continue;
+                if (_chPopPanels.Contains(par))
+                {
+                    c.Put(x, F624.SW, BCloseD); c.Put(x, F624.SH, BCloseD);
+                    c.PutHA(x, HorizontalAlignment.Right); c.PutVA(x, VerticalAlignment.Top);
+                    c.Put(x, F624.ML, 0f); c.Put(x, F624.MB, 0f);
+                    c.Put(x, F624.MR, BCloseIn); c.Put(x, F624.MT, BCloseIn);
+                    c.Put(x, F624.PX, 0f); c.Put(x, F624.PY, 0f);
+                    ChBCloseLook(c, x);
+                    continue;
+                }
+                // 299r5 (R4-48: X okna Faith na narozniku ramy): X Faith BK jest RODZENSTWEM okna (oba na srodku, X z MarginLeft = szerokosc okna,
+                // MarginBottom = wysokosc) - srodek X w prawym gornym rogu WNETRZA okna (12 j. od ramy B jak w Education i atrybucie)
+                Widget pop = null;
+                for (int k = 0; k < par.ChildCount && pop == null; k++) { var ch = par.GetChild(k); if (ch != null && _chPopPanels.Contains(ch)) pop = ch; }
+                if (pop == null || pop.WidthSizePolicy != SizePolicy.Fixed || pop.HeightSizePolicy != SizePolicy.Fixed) continue;
+                float pw = pop.SuggestedWidth, ph = pop.SuggestedHeight;
+                if (pw < 100f || ph < 100f) continue;
+                c.Put(x, F624.SW, BCloseD); c.Put(x, F624.SH, BCloseD);
+                c.PutHA(x, HorizontalAlignment.Center); c.PutVA(x, VerticalAlignment.Center);
+                float off = BCloseIn + BCloseD * 0.5f;
+                c.Put(x, F624.ML, (float)Math.Round(pw - 2f * off)); c.Put(x, F624.MR, 0f);
+                c.Put(x, F624.MB, (float)Math.Round(ph - 2f * off)); c.Put(x, F624.MT, 0f);
                 c.Put(x, F624.PX, 0f); c.Put(x, F624.PY, 0f);
+                ChBCloseLook(c, x);
+            }
+        }
+
+        private const float BCloseD = 40f, BCloseIn = 22f;   // medalion 40 j.; 22 j. od krawedzi okna = 12 j. wewnatrz ramy B (rama ok. 10 j. poza oknem)
+
+        /// <summary>299r5 (R4-47/48: maly czarny X gry / czerwony X Faith): krzyzyk jako kuty medalion B (zelazo, mosiezny rant, grawerowany
+        /// mosiezny X - postacB close_x / close_x_h), stany przez nasze obrazki; brak grafiki - wyglad gry.</summary>
+        private static void ChBCloseLook(Scr624Ctx c, Widget x)
+        {
+            var a = _chBA;
+            var bw = x as BrushWidget;
+            if (a == null || bw == null) return;
+            Sprite n = a.Get("close_x"), h = a.Get("close_x_h") ?? n;
+            if (n == null) return;
+            var b = c.Own(bw);
+            if (b == null) return;
+            Flat(b);
+            Scr624Ctx.StyleStates(b, "Default", n, h, h, n, n);
+            foreach (var stn in new[] { "Default", "Hovered", "Pressed", "Selected", "Disabled" }) LayerAlpha(b, stn, "Default", 1f);
+        }
+
+        // ------------------------------------------------------------ 299r5 (R4-47): okno Education do tresci
+
+        private static Widget _chBEduFitPop;
+
+        /// <summary>Okno Education BK: przewijany panel BK jest BEZPOSREDNIM dzieckiem okna (w Faith - wnuk, pod Widget z gradientami).</summary>
+        private static bool ChBIsEdu(Widget p)
+        {
+            for (int k = 0; k < p.ChildCount; k++) { var ch = p.GetChild(k); if (ch != null && Scr624Ctx.IsType(ch.GetType(), "EncyclopediaTroopScrollablePanel")) return true; }
+            return false;
+        }
+
+        private static bool ChBIsFaith(Widget p)
+        {
+            for (int g = 0; g < _chPeopleGrids.Count; g++)
+                for (var w = _chPeopleGrids[g]; w != null; w = w.ParentWidget) if (ReferenceEquals(w, p)) return true;
+            return false;
+        }
+
+        /// <summary>299r5 (R4-47: pusty pergamin 740x780): wysokosc okna z tresci - zapas gry pod trescia (2 x 100 j. MarginBottom) zdjety do
+        /// 24 j., okno = tresc + 24 j. (przyciecie podniesione o 24 j. w ChBPopInside) + 8, najmniej 360 j., najwyzej wysokosc gry (dluzsza tresc
+        /// przewija sie jak dotad, z maska dolu). Tresc miesci sie - suwak sam znika (AutoHideScrollBars gry), maska dolu ukryta.</summary>
+        private static void ChBEduFit(Scr624Ctx c, Widget p)
+        {
+            var inner = c.FindById(p, "InnerPanel");
+            if (inner == null) return;
+            c.Put(inner, F624.MB, 0f);
+            var box = inner.ChildCount > 0 ? inner.GetChild(0) : null;
+            if (box != null && !Scr624Ctx.IsOurs(box)) c.Put(box, F624.MB, 24f);
+            if (!c.IntroDone || !BHasLayout(inner)) return;
+            float cap = c.Orig(p, F624.SH) > 100f ? c.Orig(p, F624.SH) : 800f;
+            float want = (float)Math.Round(BSY(inner) + 24f + 8f);
+            bool fits = want <= cap;
+            want = Math.Max(360f, Math.Min(cap, want));
+            if (Math.Abs(p.SuggestedHeight - want) > 0.5f) c.Put(p, F624.SH, want);
+            _chBEduFitPop = fits ? p : null;
+        }
+
+        // ------------------------------------------------------------ 299r5 (R4-48): okno Faith - kartusz FAITH, linia opisu, herby pustych portretow
+
+        private static readonly System.Text.RegularExpressions.Regex _bTags = new System.Text.RegularExpressions.Regex("<[^>]*>");
+        private static readonly List<Widget> _chBFaithWalk = new List<Widget>();
+
+        /// <summary>Kartusz (mosiezna tabliczka 260x36 j., napis zakladki Faith kapitalikami) 20 j. pod gorna krawedzia okna, pod nim linia opisu
+        /// (wiara postaci z naglowka BK - HeroFaithText, bez niej nazwa wiary); przewijana tresc 84 j. nizej. Napisy pismem B.</summary>
+        private static void ChBFaithHead(Scr624Ctx c, ChAssetsB a, Widget p)
+        {
+            Widget content = null;
+            for (int k = 0; k < p.ChildCount && content == null; k++)
+            {
+                var ch = p.GetChild(k);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                for (int j = 0; j < ch.ChildCount; j++) { var g = ch.GetChild(j); if (g != null && Scr624Ctx.IsType(g.GetType(), "EncyclopediaTroopScrollablePanel")) { content = ch; break; } }
+            }
+            if (content == null) return;
+            c.Put(content, F624.MT, Math.Max(c.Orig(content, F624.MT), BFaithTop));
+            // napisy z drzewa okna (bez siatek postaci): pierwszy pedzel Clan.Leader.Text - zrodlo klonu, pierwsze dwa niepuste - wiara postaci i nazwa
+            Brush src = null;
+            string faith = null, rel = null;
+            _chBFaithWalk.Clear();
+            _chBFaithWalk.Add(content);
+            for (int i = 0; i < _chBFaithWalk.Count && i < 3000; i++)
+            {
+                var w = _chBFaithWalk[i];
+                if (ChPeopleGrid(w)) continue;
+                for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) _chBFaithWalk.Add(ch); }
+                var rt = w as RichTextWidget;
+                if (rt == null) continue;
+                var gb = c.GameBrush(rt);
+                if (Scr624Ctx.BaseName(gb) != "Clan.Leader.Text") continue;
+                if (src == null) src = gb;
+                string t = rt.Text != null ? _bTags.Replace(rt.Text, "").Trim() : "";
+                if (t.Length == 0) continue;
+                if (faith == null) faith = t; else if (rel == null) { rel = t; break; }
+            }
+            _chBFaithWalk.Clear();
+            if (src == null) for (int g = 0; g < _chPeopleGrids.Count && src == null; g++) src = ChBAnyTextBrush(c, _chPeopleGrids[g]);
+            if (src == null) return;
+            var plate = c.BInsert(p, "b_fplate", a, "plate", 0f, 20f, 0f, 0f, 1f, 99, 260f, 36f, HorizontalAlignment.Center, VerticalAlignment.Top);
+            if (plate != null)
+            {
+                var tt = c.BText(plate, "b_fplate_t", src, 19, BInkHead, 0f, 0f, HorizontalAlignment.Center, VerticalAlignment.Center, 16f, 2f, 16f, 0f, TextHorizontalAlignment.Center, false, true);
+                Scr624Ctx.BSetText(tt, ChBFaithWord());
+            }
+            string line = faith ?? rel ?? "";
+            var dt = c.BText(p, "b_fdesc", src, 18, BInkBody, 0f, 26f, HorizontalAlignment.Left, VerticalAlignment.Top, 48f, 58f, 48f, 0f, TextHorizontalAlignment.Center, false, false);
+            if (dt != null)
+            {
+                if (dt.IsVisible != (line.Length > 0)) dt.IsVisible = line.Length > 0;
+                Scr624Ctx.BSetText(dt, line);
+            }
+        }
+
+        private const float BFaithTop = 84f;
+
+        private static Brush ChBAnyTextBrush(Scr624Ctx c, Widget root)
+        {
+            if (root == null) return null;
+            for (int i = 0; i < root.ChildCount && i < 4; i++)
+            {
+                var row = root.GetChild(i);
+                if (row == null) continue;
+                for (int k = 0; k < row.ChildCount; k++) { var tw = row.GetChild(k) as TextWidget; if (tw != null && !Scr624Ctx.IsOurs(tw)) return c.GameBrush(tw); }
+            }
+            return null;
+        }
+
+        /// <summary>Napis kartusza: napis zakladki Faith BK (tlumaczenie gry) wersalikami; brak - FAITH.</summary>
+        private static string ChBFaithWord()
+        {
+            if (_chBk != null)
+                for (int i = 0; i < _chBk.ChildCount; i++)
+                {
+                    var btn = _chBk.GetChild(i) as BrushWidget;
+                    if (btn == null) continue;
+                    string t = BTabText(btn);
+                    if (t == null) continue;
+                    string l = t.ToLowerInvariant();
+                    if (l.Contains("faith") || l.Contains("relig") || l.Contains("wiar")) return BUpper(t);
+                }
+            return "FAITH";
+        }
+
+        // pusty portret = herb rodu postaci (nazwa podpisu -> bohater -> Clan.Banner), widoczny tylko, gdy portret gry nie ma tekstury
+        private sealed class BanRec { internal Widget Row; internal TextureWidget Img; internal TextWidget Name; internal MaskedTextureWidget Ban; internal string Src; }
+        private static readonly Dictionary<Widget, BanRec> _chBBan = new Dictionary<Widget, BanRec>();
+        private static Dictionary<string, string> _chBHeroBan;
+        private static int _chBBanTick;
+
+        private static string ChBBannerOf(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            if (_chBHeroBan == null)
+            {
+                _chBHeroBan = new Dictionary<string, string>(StringComparer.Ordinal);
+                try
+                {
+                    foreach (var list in new[] { TaleWorlds.CampaignSystem.Hero.AllAliveHeroes, TaleWorlds.CampaignSystem.Hero.DeadOrDisabledHeroes })
+                    {
+                        if (list == null) continue;
+                        foreach (var h in list)
+                        {
+                            if (h == null || h.Name == null) continue;
+                            var cl = h.Clan;
+                            var ban = cl != null ? cl.Banner : null;
+                            string code = ban != null ? ban.BannerCode : null;
+                            if (string.IsNullOrEmpty(code)) continue;
+                            string n = h.Name.ToString();
+                            if (!_chBHeroBan.ContainsKey(n)) _chBHeroBan[n] = code;
+                        }
+                    }
+                }
+                catch (Exception e) { Log.Info(P + "postac B: herby okna Faith - lista bohaterow niedostepna (" + e.GetType().Name + ")."); }
+            }
+            string r;
+            return _chBHeroBan.TryGetValue(name.Trim(), out r) ? r : null;
+        }
+
+        /// <summary>Herb rodu pod portretem wiersza Faith (MaskedTextureWidget z dostawca herbow gry, pedzel maski herbu encyklopedii).</summary>
+        private static void ChBPersonBanner(Scr624Ctx c, Widget row)
+        {
+            TextureWidget img = null;
+            TextWidget name = null;
+            for (int i = 0; i < row.ChildCount; i++)
+            {
+                var ch = row.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                if (img == null && ch is TextureWidget && Scr624Ctx.IsType(ch.GetType(), "ImageIdentifierWidget")) img = (TextureWidget)ch;
+                else if (name == null && ch is TextWidget && Scr624Ctx.BaseName(c.GameBrush((TextWidget)ch)) == "TownManagement.GovernorPopup.Name.Text") name = (TextWidget)ch;
+            }
+            if (img == null || name == null) return;
+            BanRec r;
+            if (!_chBBan.TryGetValue(row, out r)) { r = new BanRec { Row = row }; _chBBan[row] = r; }
+            r.Img = img; r.Name = name;
+            if (r.Ban == null || r.Ban.ParentWidget == null)
+            {
+                Brush mb = null;
+                try { mb = row.Context != null ? row.Context.GetBrush("Encyclopedia.Clan.Banner") : null; } catch { mb = null; }
+                if (mb == null) return;
+                var ban = new MaskedTextureWidget(row.Context) { DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
+                try { ban.Brush = mb.Clone(); ban.TextureProviderName = "BannerImageTextureProvider"; ban.IsBig = false; ban.AdditionalArgs = ""; }
+                catch (Exception e) { c.Stumble("herb Faith", e); return; }
+                if (!c.BAdopt(row, "b_pban" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(row), ban, 1)) return;
+                ban.WidthSizePolicy = SizePolicy.Fixed; ban.HeightSizePolicy = SizePolicy.Fixed;
+                ban.SuggestedWidth = 44f; ban.SuggestedHeight = 56f;
+                ban.HorizontalAlignment = HorizontalAlignment.Center; ban.VerticalAlignment = VerticalAlignment.Top; ban.MarginTop = 12f;
+                ban.IsVisible = false;
+                r.Ban = ban;
+                r.Src = null;
+            }
+            ChBPersonBannerSync(r);
+        }
+
+        private static void ChBPersonBannerSync(BanRec r)
+        {
+            if (r.Ban == null || r.Name == null || r.Img == null) return;
+            string nm = r.Name.Text ?? "";
+            if (!string.Equals(nm, r.Src, StringComparison.Ordinal))
+            {
+                r.Src = nm;
+                string code = ChBBannerOf(nm) ?? "";
+                if (!string.Equals(r.Ban.ImageId, code, StringComparison.Ordinal)) r.Ban.ImageId = code;
+            }
+            bool vis = !string.IsNullOrEmpty(r.Ban.ImageId) && r.Img.Texture == null;
+            if (r.Ban.IsVisible != vis) r.Ban.IsVisible = vis;
+        }
+
+        /// <summary>Co 6 klatek przy otwartym oknie Faith: herb tylko pod pustym portretem (portret gry wyrenderowany - herb ukryty).</summary>
+        private static void ChBPersonBannerTick()
+        {
+            if (_chBBan.Count == 0 || ++_chBBanTick < 6) return;
+            _chBBanTick = 0;
+            foreach (var kv in _chBBan)
+            {
+                var r = kv.Value;
+                if (r == null || r.Row == null || r.Row.ParentWidget == null || !r.Row.IsVisible) continue;
+                try { ChBPersonBannerSync(r); } catch { }
             }
         }
 
@@ -2347,7 +2649,7 @@ namespace Armoury
                 var spr = c.OrigSprite(w);
                 if (spr != null && ChShort(spr.Name) == "scroll_hide" && shade != null)
                 {
-                    c.PutSpr(w, shade); c.PutCol(w, Color.White); c.Put(w, F624.Alpha, 1f);
+                    c.PutSpr(w, shade); c.PutCol(w, Color.White); c.Put(w, F624.Alpha, ReferenceEquals(p, _chBEduFitPop) ? 0f : 1f);   // 299r5: okno do tresci - bez maski
                     c.Put(w, F624.SH, 44f); c.Put(w, F624.MB, 24f); c.Put(w, F624.ML, 16f); c.Put(w, F624.MR, 30f);
                     continue;
                 }
@@ -2379,9 +2681,17 @@ namespace Armoury
             foreach (var st in b.Styles) if (st != null && st.TextAlphaFactor != 0f) st.TextAlphaFactor = 0f;
             int size = Math.Max(18, (int)Math.Round((gb.DefaultStyle != null && gb.DefaultStyle.FontSize > 0 ? gb.DefaultStyle.FontSize : 32) * 0.8f));
             bool title = tw.WidthSizePolicy == SizePolicy.StretchToParent;
-            var ot = c.BText(tw, "b_ph" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(tw), gb, size, BInkHead, 0f, 0f, HorizontalAlignment.Left, VerticalAlignment.Top,
-                             0f, 0f, title ? 0f : -200f, 0f, title ? TextHorizontalAlignment.Center : TextHorizontalAlignment.Left, false, true);
-            Scr624Ctx.BSetText(ot, BUpper(tw.Text));
+            // 299r5 (R4-47 REGRESJA, zdjecie ekran624-postac-edukacja: pusty pergamin z samym tytulem na srodku): nasz napis byl StretchToParent
+            // w obie strony, a napis gry ma wysokosc (i szerokosc naglowkow sekcji) CoverChildren - rozmiar dziecka Stretch = caly dostepny obszar,
+            // wiec tytul rozpychal sie na wysokosc okna (napis na srodku, reszta tresci pod dolem okna, suwak z malym uchwytem). Teraz staly rozmiar:
+            // wysokosc linii (1,4 x rozmiar), szerokosc naglowka sekcji z metryki pisma B (tytul - szerokosc rodzica, ten jest Stretch).
+            string up = BUpper(tw.Text);
+            float lh = (float)Math.Ceiling(size * 1.4f);
+            float tw0 = title ? 0f : (float)Math.Ceiling(ChBTextW(ChBSerifFont(), up, size) + 12f);
+            if (!title && tw0 < 24f) tw0 = 24f;
+            var ot = c.BText(tw, "b_ph" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(tw), gb, size, BInkHead, tw0, lh, HorizontalAlignment.Left, VerticalAlignment.Center,
+                             0f, 0f, 0f, 0f, title ? TextHorizontalAlignment.Center : TextHorizontalAlignment.Left, false, true);
+            Scr624Ctx.BSetText(ot, up);
             if (!title) return;
             var lp = tw.ParentWidget;
             if (lp == null) return;
@@ -2451,6 +2761,8 @@ namespace Armoury
             // (indeks 0 = pod wszystkimi dziecmi wiersza; portret gry ja przykrywa)
             if (a != null) c.BInsert(row, "b_psil" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(row), a, "person_sil", 0f, 10f, 0f, 0f, 1f, 0, 46f, 46f,
                                      HorizontalAlignment.Center, VerticalAlignment.Top);
+            // 299r5 (R4-48: puste sylwetki): pusty portret = herb rodu postaci
+            try { ChBPersonBanner(c, row); } catch (Exception e) { c.Stumble("herb wiersza Faith", e); }
         }
 
         private sealed class PnRec { internal TextWidget Ours; internal Widget Row; internal string Src; }
@@ -2774,6 +3086,7 @@ namespace Armoury
             ChBCapsSync();       // 299r3b: wersaliki imienia / zakladek / przyciskow
             ChBTabsSync();       // 299r3b: aktywna zakladka wg okna
             ChBPersonSync(c);    // 299r3b: podpisy Faith po ponownym uzyciu wiersza
+            ChBPersonBannerTick();   // 299r5 (R4-48): herb pod pustym portretem
             ChBDropSync(c);      // 299r3b: tlo listy postaci wg wysokosci listy
             ChBTitleSync();
             ChBLevelPlate();

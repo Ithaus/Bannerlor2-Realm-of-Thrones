@@ -47,6 +47,9 @@ def solid(w, h, col, a=1.0):
 
 
 SHEET_FW = C.RAMA_FW    # 299r3 (R2-60): wspolna rama B 12 j. = zelazo 9 j. z faza + mosiezna listwa 3 j. (299r2: 28 px)
+# 299r5 (R4-51: pergamin ekranow 624 w grze oliwkowo-ciemny wzgledem makiet - pomiar: arkusz #c2a470 przy makiecie #c7a873, w grze
+# gra/ReShade przyciemnia ok. 3-4%): srodek pergaminu arkuszy 624 o 4% jasniejszy niz wspolny C.PARCH (#c8a86f)
+PARCH_B = '#d0b074'
 FILL4K = (3840, 2160)   # 299r1: pergamin pod arkuszami: pelny ekran 4K (1920 x 1080 j. przy 2 px/j.), kod przycina go 1:1 do rozmiaru arkusza
 
 
@@ -555,9 +558,9 @@ def build_shared():
     Z = C.Zestaw(SRC)
     I = {}
     I['sheet'] = sheet()
-    I['sheet_fill'] = C.rgba(C.parchment(512, 512, 3, wrap=True, blob=0.5))   # 299r1b: zapas (brak pliku 4K) - plamy w skali kafla
+    I['sheet_fill'] = C.rgba(C.parchment(512, 512, 3, base=PARCH_B, wrap=True, blob=0.5))   # 299r1b: zapas (brak pliku 4K) - plamy w skali kafla
     I['sheet_plain'] = sheet(120, 120, fw=20, border=28, corners=False, seed=5)   # 299r3: rama 10 j. (R2-60: 10-12 j.; boki 9-slice 28 px)
-    fill4k = C.rgba(C.parchment(FILL4K[0], FILL4K[1], 3))
+    fill4k = C.rgba(C.parchment(FILL4K[0], FILL4K[1], 3, base=PARCH_B))
     I['band_title'] = band_plate(640, 112, 31, 'hex', end_boss=False)
     for x in (52, 640 - 52):
         I['band_title'] = C.put_rivet(I['band_title'], x, 56, 14, 'brass')
@@ -738,6 +741,16 @@ def kit_images():
     for st, sfx in (('n', ''), ('h', '_h'), ('p', '_p'), ('d', '_d')):
         out['kit_reset' + sfx] = (f(P.round_btn(100, 43, field='#2a2622', state=st)), {'game_w': 50, 'game_h': 50,
                                   'b_only': True, 'desc': 'pas akcji 624: Reset - kuty medalion ' + st})
+    # 299r5 (R4-50): rama wyboru miniatury statku w porcie - mosiadz 3 j. (6 px) z ciemna linia wewnetrzna, srodek przezroczysty (9 wycinkow)
+    S = 64
+    cv = P.Canvas(S, S)
+    A = P.m_rect(S, S, 0, 0, S, S, 3)
+    inner = P.m_rect(S, S, 6, 6, S - 6, S - 6, 2)
+    rim = np.clip(A - inner, 0, 1)
+    P.brass_obj(cv, rim, 57, 2, dim=1.25)
+    cv.paint('#1a1008', np.clip(inner - P.m_rect(S, S, 8, 8, S - 8, S - 8, 1), 0, 1) * 0.6)
+    out['sel_rim3'] = (f(cv), {'game_w': 32, 'game_h': 32, 'nine_slice': {'left': 16, 'right': 16, 'top': 16, 'bottom': 16},
+                               'b_only': True, 'desc': 'port: rama wybranej miniatury statku - mosiadz 3 j. (299r5, R4-50)'})
     # kontrola kontrastu nieaktywnego Done: napis #8a7656 na srodku pola (WCAG >= 3:1) i pole ciemniejsze niz aktywny
     def lum(rgb):
         v = np.where(rgb <= 0.03928, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)

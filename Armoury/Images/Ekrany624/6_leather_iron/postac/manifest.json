@@ -222,6 +222,21 @@
    "game_h": 185,
    "game_w": 1000
   },
+  "sel_rim3": {
+   "b_only": true,
+   "desc": "port: rama wybranej miniatury statku - mosiadz 3 j. (299r5, R4-50)",
+   "file": "sel_rim3.png",
+   "game_h": 32,
+   "game_w": 32,
+   "h": 64,
+   "nine_slice": {
+    "bottom": 16,
+    "left": 16,
+    "right": 16,
+    "top": 16
+   },
+   "w": 64
+  },
   "tile": {
    "atlas": {
     "h": 274,

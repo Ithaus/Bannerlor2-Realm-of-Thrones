@@ -55616,3 +55616,13 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **bee-ksiega:** zakladki z listy moda (LedgerVM.Tabs, IsSelected) zamiast zgadywanych kluczy; log z prawdziwa nazwa poprzedniej zakladki.
 - **Postac BK:** LatestMouseDown/UpWidget wracaja po zamknieciu ekranu postaci (albo po 20 s).
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+
+## 299r5-s624-postac-port (27.11) - ekran postaci i port w stylu B, runda 5 (R4-46..R4-51)
+- **R4-46 (regresja):** port nie przestawia juz pasa Cancel/Confirm/Reset - pas nalezy do komponentu Kit (ta sama Y co inne ekrany 624, dol 22 j. nad krawedzia). Wczesniej PortPlaceB dawal MarginBottom 120 j. i TickPort624 wymuszal go co klatke (pas y 910-955).
+- **R4-47 (Edukacja BK):** przyczyna pustego okna - nasz napis naglowka (kapitaliki B) byl StretchToParent w rodzicu CoverChildren i rozpychal tytul na wysokosc okna (reszta tresci pod dolem). Napisy naglowkow maja staly rozmiar (wysokosc linii, szerokosc z metryki pisma). Okno do tresci (zapas gry 2 x 100 j. -> 24 j., 360..800 j.), suwak znika sam, maska dolu tylko przy przewijaniu. X = kuty medalion B 40 j. 12 j. wewnatrz ramy.
+- **R4-48 (Faith BK):** kartusz z napisem zakladki (FAITH) i linia opisu (wiara postaci z BK), tresc 84 j. nizej; X jako medalion wewnatrz okna (X Faith jest rodzenstwem okna - polozenie z rozmiaru okna); pusty portret = herb rodu postaci (podpis -> bohater -> Clan.Banner, MaskedTextureWidget z dostawca herbow gry, widoczny tylko bez tekstury portretu).
+- **R4-49:** precik pary perkow w liscie perkow (pod tarczami, polozenie z pomiaru) - widoczny takze przy zdobytych, alfa wg stanu; prawa kolumna gry przycina od gory komnaty (drzewce nie wychodzi nad rame), cechy na tym samym miejscu; lancuchy przy pasku XP przerysowane (kuty lancuch 14 j., ciasny splot); lista postaci - jasniejsza obwodka mosiezna i mocniejszy cien.
+- **R4-50 (port):** wybrana miniatura - mosiezna rama 3 j. (postac/sel_rim3, tylko przy wybranym statku); podpis klasy w miniaturze nad nazwa (nie na niebie / pod panelem czesci); Repair / Repair All / Send to Clan = przycisk wtorny B (skora + mosiadz, napis #ead6a2, nieaktywny #8a7656); pioro 16 j. od nazwy; tabliczki flot 36 j. pod krawedzia; karta statku z rama B (kute okucia) zamiast narozy z guzem.
+- **R4-51:** pergamin ekranow 624 o ok. 4% jasniejszy (arkusze 4K sheet_fill4k #d0b074, postac B #d0b07a, kafle umiejetnosci cieplejsze) - w kodzie nie ma przyciemniania pedzli (sprawdzone).
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
