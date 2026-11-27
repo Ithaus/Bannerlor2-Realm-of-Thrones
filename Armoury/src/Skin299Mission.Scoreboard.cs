@@ -30,7 +30,7 @@ namespace Armoury
             _boardSeen.Clear();
             _bannerSrc.Clear();
             _pcCont = _plc = null;
-            _qbState = 0;
+            _qbState = 0; _qbGame = false;
         }
 
         private static void BoardFrame(View v, bool sweep)
@@ -94,6 +94,7 @@ namespace Armoury
             var rl = rewards != null ? rewards.FindChild("ListPanel", false) : null;
             if (rl != null)
             {
+                r.PutVisDef(rl);   // r5b: bez animacji gry 0 -> 465 j. / 0 -> 30 j. (0,6 s) walczacej z naszym ukladem
                 int n = 0;
                 for (int i = 0; i < rl.ChildCount; i++) { var c = rl.GetChild(i); if (c != null && c.IsVisible) { n++; r.Put(c, Rec.F.MB, 12f); } }
                 if (rl.SuggestedHeight > 1f || n > 0) r.Put(rl, Rec.F.SH, n * 55f);
@@ -126,12 +127,7 @@ namespace Armoury
             if (qb == null) return;
             bool over = _title is TextWidget && !string.IsNullOrEmpty(((TextWidget)_title).Text);
             int want = over ? 2 : 1;
-            if (r.Mine(qb) && _qbState == want) return;
-            var b = r.OwnBrush(qb);
-            if (b == null || b.Layers == null) return;
-            string layer = null;
-            foreach (var l in b.Layers) if (l != null) { layer = l.Name; break; }
-            if (layer == null) return;
+            if (_qbState == want && (_qbGame || r.Mine(qb))) return;
             Sprite n = null, hv = null, pr = null;
             try
             {
@@ -148,7 +144,20 @@ namespace Armoury
             }
             catch { n = null; }
             if (n == null && !over) { n = Spr("btn_retreat"); hv = Spr("btn_retreat_h"); pr = n; }
-            if (n == null) { _qbState = want; return; }   // Done bez pedzla B - przycisk w wygladzie warstwy globalnej
+            if (n == null)
+            {
+                // r5b (recenzja p. 2): Done bez pedzla B (warstwa globalna wylaczona) - pedzel gry z powrotem (wczesniej zostawal czerwony
+                // obrazek Retreat z trakcji bitwy); przycisk w wygladzie gry / warstwy globalnej
+                r.RestoreBrush(qb);
+                _qbState = want; _qbGame = true;
+                return;
+            }
+            var b = r.OwnBrush(qb);
+            if (b == null || b.Layers == null) return;
+            string layer = null;
+            foreach (var l in b.Layers) if (l != null) { layer = l.Name; break; }
+            if (layer == null) return;
+            _qbGame = false;
             Scr624Ctx.StyleStates(b, layer, n, hv ?? n, pr ?? n, hv ?? n, null);
             Opaque(b);
             for (int i = 0; i < qb.ChildCount; i++)
@@ -164,8 +173,10 @@ namespace Armoury
         }
 
         private static int _qbState;
+        private static bool _qbGame;
 
-        /// <summary>299r5 R4-30: podpowiedz klawisza 'Show Cursor': plakietka skory w mosieznej obwodce 32 j., ikona klawisza 22 j. w kosci,
+        /// <summary>299r5 R4-30: podpowiedz klawisza 'Show Cursor': plakietka skory w mosieznej obwodce 32 j. (r5b: key_pill 9-slice - konce
+        /// osmiokata nie rozciagane przy dowolnej szerokosci napisu), ikona klawisza 22 j. w kosci,
         /// napis 20 j. szeryfowym krojem B (Galahad) w kosci - na srodku pasa przyciskow arkusza.</summary>
         private static void KeyPlate(Rec r)
         {
@@ -201,7 +212,7 @@ namespace Armoury
                 r.Put(t, Rec.F.ML, 6f); r.Put(t, Rec.F.MR, 12f);
             }
             float w = WU(list), h = 32f;
-            var plate = Box(r, sm, "key_plate", Spr("pill"), Math.Max(60f, w + 8f), h, HorizontalAlignment.Left, VerticalAlignment.Center, 0, 0, 0, 0, 0);
+            var plate = Box(r, sm, "key_plate", Spr("key_pill") ?? Spr("pill"), Math.Max(60f, w + 8f), h, HorizontalAlignment.Left, VerticalAlignment.Center, 0, 0, 0, 0, 0);
             Show(plate, w > 1f);
         }
 
@@ -303,7 +314,7 @@ namespace Armoury
                     // widoczne); ukryte, a ich pas (FlagsSuccess/Defeat/Retreat, 462 j.) zwiniety - srodek arkusza z tresci; herb strony w medalionach
                     r.PutVis(w, false);
                     var fp = w.ParentWidget;
-                    if (fp != null && fp.Id != null && fp.Id.StartsWith("Flags", StringComparison.Ordinal)) r.Put(fp, Rec.F.SH, 0f);
+                    if (fp != null && fp.Id != null && fp.Id.StartsWith("Flags", StringComparison.Ordinal)) { r.PutVisDef(fp); r.Put(fp, Rec.F.SH, 0f); }
                     continue;
                 }
                 if (Scr624Ctx.IsType(w.GetType(), "MaskedTextureWidget") && Math.Abs(r.Orig(w, Rec.F.SH) - 125f) < 1f && w.ParentWidget != null && w.ParentWidget.Id == "Shields")

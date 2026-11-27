@@ -55627,3 +55627,10 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **R4-29:** karty panelu rozkazow z tresci (min. 90 j.; z dowodca +86 j.), pierwsza od 76 j., pasek amunicji w mosiadzu; karty i podswietlenie z 9-slice (nine_u) - rama bez znieksztalcen przy nowej wysokosci.
 - **R4-30:** arkusz z tresci, max 85% wysokosci, >= 32 j. od gory/dolu (i 8 j. pod paskiem sil); gladka skora, tloczenie tylko w pasie przy ramie; proporce (MaskedTextureWidget - tez ignorowal alfe) ukryte, ich pas 462 j. zwiniety, lista nagrod z tresci; tarcze stron -> herb z BannerVisual strony w medalionie 72 j.; Retreat - pedzel Arm299.Button.Destructive (zapas btn_retreat), Done - Arm299.Button.Primary; 'Show Cursor' na plakietce, klawisz 22 j., napis 20 j. Galahad; nagroda na kartuszu B (reward_cart, pismo w kosci); listwa stron 2 j. jednolita.
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane (test z bitwa bieg-bitwa.ps1 -Battles do zrobienia).
+
+### 299r5-misja b (poprawki po recenzji)
+- **Zbroja RBM (R4-25):** kolor z wartosci zbroi liczonej jak w RBM z wyposazenia postaci gracza (ModifyArmor(100), co 0,25 s) - pusty slot kosc w alfie 0,4, 100+ kosc, 90/80/70 sepia-ochra, krew #8e2a1a tylko 1-69; bez postaci gracza - mapa kolorow RBM jak dotad.
+- **Done po bitwie:** bez pedzla Arm299.Button.Primary pedzel gry wraca (Rec.RestoreBrush) - nie zostaje czerwony Retreat.
+- **Paski nad glowami (R4-27):** BAR_HEIGHT 36 -> 66 (ok. 5-6 j. na pasek); rama UnitFrame299 bierze alfe paska zycia co klatke (bez ciemnych prostokatow przy zaniku RBM).
+- **Tablica (R4-30):** animacje stanu gry (BattleRewardsList 0,6 s, BannerContainer 0,45 s) wylaczone na widzetach naszego ukladu (Rec.PutVisDef, Off - VisualDefinition z powrotem + wartosci koncowe stanu); plakietka klawisza key_pill 9-slice 120x32 j.; btn_retreat osmiokat w mosieznej obwodce; arkusz - zamiast kraty rombow przy ramie dwie tloczone linie (9-slice bez ucietych rombow).
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.

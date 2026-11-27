@@ -709,11 +709,12 @@ namespace Armoury
         private readonly Dictionary<BrushWidget, Brush[]> _brushes = new Dictionary<BrushWidget, Brush[]>();
         private readonly List<Widget> _own = new List<Widget>();
         private readonly Dictionary<TextWidget, string> _texts = new Dictionary<TextWidget, string>();
+        private readonly Dictionary<Widget, VisualDefinition> _vdefs = new Dictionary<Widget, VisualDefinition>();
         internal Widget Root;
         internal int Changes;
 
         internal Rec(string name) { _name = name; }
-        internal int Count { get { return _snaps.Count + _brushes.Count + _own.Count + _texts.Count; } }
+        internal int Count { get { return _snaps.Count + _brushes.Count + _own.Count + _texts.Count + _vdefs.Count; } }
 
         private Snap S(Widget w) { Snap s; if (!_snaps.TryGetValue(w, out s)) { s = new Snap(); _snaps[w] = s; } return s; }
 
@@ -814,6 +815,41 @@ namespace Armoury
             return mine;
         }
 
+        /// <summary>r5b (recenzja p. 2): pedzel gry z powrotem na jednym widzecie (nasz klon porzucony) - np. Done po bitwie bez pedzla B.</summary>
+        internal void RestoreBrush(BrushWidget w)
+        {
+            Brush[] rec;
+            if (w == null || _fCloned == null || !_brushes.TryGetValue(w, out rec)) return;
+            _brushes.Remove(w);
+            if (!ReferenceEquals(_fCloned.GetValue(w), rec[1])) return;
+            try { _fCloned.SetValue(w, rec[0]); w.OnBrushChanged(); Changes++; } catch { }
+        }
+
+        /// <summary>r5b (recenzja p. 5): animacja stanu gry (VisualDefinition: wysokosc/marginesy przez 0,45-0,6 s) wylaczona na widzecie,
+        /// ktorego uklad ustawiamy - bez skakania arkusza i bez zapisu wartosci z polowy animacji. Restore: VisualDefinition z powrotem
+        /// i wartosci koncowe biezacego stanu (jak po skonczonej animacji gry).</summary>
+        internal void PutVisDef(Widget w)
+        {
+            if (w == null || w.VisualDefinition == null || _vdefs.ContainsKey(w)) return;
+            _vdefs[w] = w.VisualDefinition;
+            w.VisualDefinition = null;
+            Changes++;
+        }
+
+        private static void EndState(Widget w, VisualDefinition vd)
+        {
+            var vs = vd.GetVisualState(w.CurrentState);
+            if (vs == null) return;
+            if (vs.GotPositionXOffset) w.PositionXOffset = vs.PositionXOffset;
+            if (vs.GotPositionYOffset) w.PositionYOffset = vs.PositionYOffset;
+            if (vs.GotSuggestedWidth) w.SuggestedWidth = vs.SuggestedWidth;
+            if (vs.GotSuggestedHeight) w.SuggestedHeight = vs.SuggestedHeight;
+            if (vs.GotMarginTop) w.MarginTop = vs.MarginTop;
+            if (vs.GotMarginBottom) w.MarginBottom = vs.MarginBottom;
+            if (vs.GotMarginLeft) w.MarginLeft = vs.MarginLeft;
+            if (vs.GotMarginRight) w.MarginRight = vs.MarginRight;
+        }
+
         internal bool Mine(BrushWidget w)
         {
             Brush[] rec;
@@ -841,6 +877,9 @@ namespace Armoury
             _dead.Clear();
             foreach (var kv in _texts) if (!Alive(kv.Key)) _dead.Add(kv.Key);
             for (int i = 0; i < _dead.Count; i++) _texts.Remove((TextWidget)_dead[i]);
+            _dead.Clear();
+            foreach (var kv in _vdefs) if (!Alive(kv.Key)) _dead.Add(kv.Key);
+            for (int i = 0; i < _dead.Count; i++) _vdefs.Remove(_dead[i]);
             _own.RemoveAll(w => w == null || !Alive(w));
         }
 
@@ -872,8 +911,9 @@ namespace Armoury
                     catch { }
                 }
             foreach (var kv in _texts) { try { kv.Key.Text = kv.Value; } catch { } }
+            foreach (var kv in _vdefs) { try { kv.Key.VisualDefinition = kv.Value; EndState(kv.Key, kv.Value); } catch { } }
             for (int i = 0; i < _own.Count; i++) { try { var w = _own[i]; if (w != null && w.ParentWidget != null) w.ParentWidget.RemoveChild(w); } catch { } }
-            _snaps.Clear(); _brushes.Clear(); _own.Clear(); _texts.Clear();
+            _snaps.Clear(); _brushes.Clear(); _own.Clear(); _texts.Clear(); _vdefs.Clear();
             Log.Info(Skin299Mission.P + _name + ": wyglad gry (" + why + ") - przywrocone zapisy: " + n + ".");
         }
     }

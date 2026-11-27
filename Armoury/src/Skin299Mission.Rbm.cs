@@ -43,7 +43,9 @@ namespace Armoury
         // krew #8e2a1a (wrog), postawa ochra #9a7a2e, stamina ciemny mosiadz #6e5a36, puste tlo #1e140c; rama 1 j. wokol calej grupy (UnitFrame299)
         private static readonly uint UMoss = U("#3F6B2AFF"), UBlood = U("#8E2A1AFF"), UEmpty = U("#1E140CF0"), UPosture = U("#9A7A2EFF"), UStamina = U("#6E5A36FF");
         private static readonly Color UnitFrameCol = Color.ConvertStringToColor("#0B0806F2");
-        private const float UnitBarHeight = 36f;   // RBM 84 (wysokosc paska = 84 / odleglosc ekranowa); 36 - pasek ok. 2-3 j., grupa 3 paskow z rama 6-9 j.
+        // RBM 84 (wysokosc paska = 84 / odleglosc ekranowa); r5b (recenzja p. 3): 36 dawalo 2-3 j. (w 4K ok. 1 px wizualnie) - 66: pasek ok. 5-6 j.
+        // na typowej odleglosci bitwy, grupa 3 paskow z rama ok. 17 j. (RBM 84: ok. 7 j. na pasek)
+        private const float UnitBarHeight = 66f;
         private static FieldInfo _fBarHeight;
         private static float _barHeightOrig = -1f;
 
@@ -282,8 +284,8 @@ namespace Armoury
     }
 
     /// <summary>299r5 R4-27: rama 1 j. wokol grupy paskow RBM nad glowa (zycie + postawa + stamina). Rozmiar co klatke po ukladzie RBM
-    /// (OnLateUpdate): szerokosc paska + 2, wysokosc = widoczne paski x wysokosc paska + 2, przesuniecie -1/-1. Alfa zaniku RBM
-    /// (SetGlobalAlphaRecursively na AgentStatusWidget) obejmuje i nas.</summary>
+    /// (OnLateUpdate): szerokosc paska + 2, wysokosc = widoczne paski x wysokosc paska + 2, przesuniecie -1/-1. Alfa ramy kopiowana
+    /// z paska zycia co klatke (zanik RBM ustawia alfe tylko przy zmianie, rama dodana pozniej by jej nie dostala).</summary>
     internal sealed class UnitFrame299 : Widget
     {
         internal UnitFrame299(UIContext context) : base(context) { }
@@ -320,6 +322,14 @@ namespace Armoury
                 if (SuggestedHeight != h) SuggestedHeight = h;
                 if (PositionXOffset != -1f) PositionXOffset = -1f;
                 if (PositionYOffset != -1f) PositionYOffset = -1f;
+                // r5b (recenzja p. 4): zanik RBM (SetGlobalAlphaRecursively) wolany tylko przy zmianie alfy - rama dodana pozniej miala 1,0
+                // przy przygaszonych paskach (ciemne prostokaty); alfa ramy i jej linii = alfa paska zycia, co klatke
+                float a = b0.AlphaFactor;
+                if (AlphaFactor != a)
+                {
+                    AlphaFactor = a;
+                    for (int i = 0; i < ChildCount; i++) { var c = GetChild(i); if (c != null) c.AlphaFactor = a; }
+                }
             }
             catch { }
         }

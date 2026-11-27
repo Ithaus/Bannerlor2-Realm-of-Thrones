@@ -232,12 +232,12 @@
    "h": 100,
    "game_w": 170,
    "game_h": 50,
-   "desc": "299r5: przycisk niszczacy B (Retreat) 170x50 j.",
+   "desc": "299r5: przycisk niszczacy B (Retreat) 170x50 j., r5b osmiokat",
    "nine_u": [
-    10,
-    10,
-    10,
-    10
+    12,
+    12,
+    12,
+    12
    ]
   },
   "btn_retreat_h": {
@@ -248,10 +248,24 @@
    "game_h": 50,
    "desc": "299r5: przycisk niszczacy B najechany",
    "nine_u": [
-    10,
-    10,
-    10,
-    10
+    12,
+    12,
+    12,
+    12
+   ]
+  },
+  "key_pill": {
+   "file": "key_pill.png",
+   "w": 240,
+   "h": 64,
+   "game_w": 120,
+   "game_h": 32,
+   "desc": "r5b: plakietka podpowiedzi klawisza 120x32 j. (9-slice)",
+   "nine_u": [
+    12,
+    12,
+    8,
+    8
    ]
   },
   "card_parch": {

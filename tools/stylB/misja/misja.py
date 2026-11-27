@@ -135,13 +135,18 @@ def sheet(w=2668, h=2096):
     """Arkusz tablicy wynikow 1334x1048 j. (16 j. od gory i dolu ekranu 1080): ciemna skora B z winieta, rama zelazo 12 j. z mosiezna
     listwa, kute naroza; ciemniejszy pas naglowka (tytul, herby) oddzielony mosiezna kreska."""
     # r3b: nity co ok. 160 j. na ramie, 9-slice 64 j. (naroza nie rozciagane)
-    # 299r5 R4-30: srodek gladka skora (krata w romby rozbijala tabele), tloczenie B tylko w pasie 20 j. tuz przy ramie
+    # 299r5 R4-30: srodek gladka skora (krata w romby rozbijala tabele)
+    # r5b (recenzja p. 7): pas kraty przy ramie dawal uciete romby na granicach 9-slice (boki rozciagane) - zamiast niego dwie tloczone
+    # linie rownolegle do ramy (rowek ciemny + swiatlo 1 px od srodka), 6 i 13 j. od ramy: wzor staly wzdluz krawedzi, 9-slice bez skazy
     col = C.leather_flat(h, w, 331, base='#3a2417').astype(np.float32)
-    emb = C.leather_emboss(w, h, seed=331, base='#3a2417').astype(np.float32)
     yy0, xx0 = np.mgrid[0:h, 0:w].astype(np.float32)
     dd = np.minimum(np.minimum(yy0, h - 1 - yy0), np.minimum(xx0, w - 1 - xx0))
-    band = np.clip(1.0 - (dd - 24 - 20 * S) / (8.0 * S), 0, 1)[..., None]
-    col = col * (1 - band) + emb * band
+    tool = np.zeros((h, w), np.float32)
+    lite = np.zeros((h, w), np.float32)
+    for at, wd in ((24 + 6 * S, 1.6), (24 + 13 * S, 1.1)):
+        tool += np.exp(-((dd - at) / wd) ** 2)
+        lite += np.exp(-((dd - at - 2.2) / 1.0) ** 2)
+    col = col * (1 - 0.42 * np.clip(tool, 0, 1))[..., None] + 255 * 0.10 * np.clip(lite, 0, 1)[..., None] * (C.hexc('#c9a46a') / 255)[None, None]
     col = col * (1 - C.vignette(w, h, 0.34))[..., None]
     yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
     col = col * (1 - 0.10 * np.exp(-yy / (120.0 * S)))[..., None]
@@ -245,9 +250,19 @@ def reward_cart(w=1500, h=86):
 def btn_retreat(state, w=340, h=100):
     """299r5 R4-30: przycisk niszczacy B (Retreat) 170x50 j. - zapas, gdy brak pedzla Arm299.Button.Destructive (glob-material): skora
     ciemnej krwi w ramie zelaza z mosiezna listwa, nity; najechany jasniejszy."""
+    # r5b (recenzja p. 7): osmiokat w mosieznej obwodce jak przyciski B (wczesniej prostokat w ramie zelaza); 9-slice u12 - naroza stale
     base = '#4a1610' if state == 'normal' else '#5c1d14'
-    img = framed(leather(w, h, 441, base, 0.7), 6, 442, 2)
-    return rivets4(img, 10, 7, 'iron4')
+    c = 16
+    sdf = C.sdf_poly(w, h, C.plate_pts(w, h, 'oct', c))
+    pl = C.brass(w, h, 'oct', 443, level='hi', line=False, c=c, sdf=sdf)
+    d = sdf[0]
+    rim = 5
+    inner = np.clip(d - rim + 0.5, 0, 1)
+    col = C.leather_flat(h, w, 441, base=base)
+    col = col * (1 - C.vignette(w, h, 0.22))[..., None]
+    out = C.over(pl, np.dstack([np.clip(col / 255, 0, 1), inner]).astype(np.float32))
+    out[..., :3] *= (1 - np.exp(-np.clip(d - rim, 0, None) / 3.5) * inner * 0.45)[..., None]
+    return C.contact(out, 1, 2, 2, 0.5)
 
 
 def card(kind, w=600, h=400):
@@ -287,6 +302,20 @@ def pill(state, w=200, h=80):
     col = C.leather_flat(h, w, 412, base='#2e1c12' if state == 'normal' else '#40291a')
     out = C.over(pl, np.dstack([np.clip(col / 255, 0, 1), inner]).astype(np.float32))
     out[..., :3] *= (1 - np.exp(-np.clip(d - 5, 0, None) / 3.0) * inner * 0.4)[..., None]
+    return C.contact(out, 1, 2, 2, 0.5)
+
+
+def key_pill(w=240, h=64):
+    """r5b (recenzja p. 6): plakietka podpowiedzi klawisza 120x32 j. (wysokosc docelowa - bez skalowania w pionie): skora w mosieznej
+    obwodce osmiokatnej; 9-slice u12,12,8,8 - skosy (7 j.) w narozach, szerokosc z napisu bez znieksztalcen."""
+    c = 14
+    sdf = C.sdf_poly(w, h, C.plate_pts(w, h, 'oct', c))
+    pl = C.brass(w, h, 'oct', 413, level='hi', line=False, c=c, sdf=sdf)
+    d = sdf[0]
+    inner = np.clip(d - 4 + 0.5, 0, 1)
+    col = C.leather_flat(h, w, 414, base='#2e1c12')
+    out = C.over(pl, np.dstack([np.clip(col / 255, 0, 1), inner]).astype(np.float32))
+    out[..., :3] *= (1 - np.exp(-np.clip(d - 4, 0, None) / 3.0) * inner * 0.4)[..., None]
     return C.contact(out, 1, 2, 2, 0.5)
 
 
@@ -410,8 +439,9 @@ def main():
         'party_row_h': (party_row('hover'), None, 'wiersz druzyny najechany'),
         'reward_parch': (reward_parch(), None, 'tabliczka pergaminu nagrody 750x43 j.'),
         'reward_cart': (reward_cart(), 'u24,24,4,4', '299r5: komunikat chwaly na kartuszu B 750x43 j.'),
-        'btn_retreat': (btn_retreat('normal'), 'u10,10,10,10', '299r5: przycisk niszczacy B (Retreat) 170x50 j.'),
-        'btn_retreat_h': (btn_retreat('hover'), 'u10,10,10,10', '299r5: przycisk niszczacy B najechany'),
+        'btn_retreat': (btn_retreat('normal'), 'u12,12,12,12', '299r5: przycisk niszczacy B (Retreat) 170x50 j., r5b osmiokat'),
+        'btn_retreat_h': (btn_retreat('hover'), 'u12,12,12,12', '299r5: przycisk niszczacy B najechany'),
+        'key_pill': (key_pill(), 'u12,12,8,8', 'r5b: plakietka podpowiedzi klawisza 120x32 j. (9-slice)'),
         'card_parch': (card('parch'), 'u12,12,12,12', 'karta formacji z wojskiem 300x200 j.: pergamin B w ramie zelaza 3 j.'),
         'card_parch_h': (card('parch_h'), 'u12,12,12,12', 'karta formacji najechana'),
         'card_parch_sel': (card('parch_sel'), 'u12,12,12,12', 'karta formacji wybrana: mosiezna poswiata'),

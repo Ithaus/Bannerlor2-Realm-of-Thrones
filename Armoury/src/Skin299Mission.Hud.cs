@@ -22,6 +22,7 @@ namespace Armoury
             _pP = _pS = _eH = _eP = _eS = null;
             _hudFont = null;
             _armorLast.Clear();
+            _armorValAt = -1f; _armorValOk = false;
             _feedSeen.Clear();
             _feedRoot = null;
         }
@@ -94,18 +95,21 @@ namespace Armoury
         // ------------------------------------------------------------ ikony zbroi RBM
 
         private static readonly Dictionary<Widget, Color> _armorLast = new Dictionary<Widget, Color>();
+        // 299r5 R4-25 + r5b (recenzja p. 1): RBM daje #CC0000 i dla PUSTEGO slotu (wartosc 0), i dla zuzycia < 70% - kolor nie wystarcza.
+        // Wartosc liczona jak w RBM (PlayerArmorStatus.OnMissionTick: modyfikator przedmiotu ModifyArmor(100), brak przedmiotu = 0) z wyposazenia
+        // postaci gracza: pusty slot - kosc w alfie 0,4, 100 i wiecej - kosc/sepia #ead6a2, 90-99 #c9a46a, 80-89 ochra #a8833e,
+        // 70-79 #9a5a2e, 1-69 krew #8e2a1a (zuzycie). Bez postaci gracza - kolor RBM przez najblizszy odpowiednik palety (jak dotad).
         private static readonly Color[] _armorFrom =
         {
             Color.ConvertStringToColor("#90EE90FF"), Color.ConvertStringToColor("#EEEEEEFF"), Color.ConvertStringToColor("#FFD580FF"),
             Color.ConvertStringToColor("#FFA500FF"), Color.ConvertStringToColor("#FF7518FF"), Color.ConvertStringToColor("#CC0000FF"),
         };
-        // 299r5 R4-25: paleta B - cala zbroja i lepsza niz norma w kosci/sepii #ead6a2 (bez zieleni i jaskrawej czerwieni), zuzycie od sepii
-        // przez ochre do krwi #8e2a1a dopiero przy zniszczeniu
         private static readonly Color[] _armorTo =
         {
             Color.ConvertStringToColor("#EAD6A2FF"), Color.ConvertStringToColor("#EAD6A2FF"), Color.ConvertStringToColor("#C9A46AFF"),
             Color.ConvertStringToColor("#A8833EFF"), Color.ConvertStringToColor("#9A5A2EFF"), Color.ConvertStringToColor("#8E2A1AFF"),
         };
+        private const float ArmorEmptyAlpha = 0.4f;
 
         private static Color ArmorMap(Color c)
         {
@@ -117,6 +121,73 @@ namespace Armoury
                 if (d < bd) { bd = d; best = i; }
             }
             return new Color(_armorTo[best].Red, _armorTo[best].Green, _armorTo[best].Blue, c.Alpha);
+        }
+
+        private static Color ArmorByValue(int v, float alpha)
+        {
+            if (v <= 0) return new Color(_armorTo[0].Red, _armorTo[0].Green, _armorTo[0].Blue, alpha * ArmorEmptyAlpha);
+            int i = v >= 100 ? 1 : v >= 90 ? 2 : v >= 80 ? 3 : v >= 70 ? 4 : 5;
+            return new Color(_armorTo[i].Red, _armorTo[i].Green, _armorTo[i].Blue, alpha);
+        }
+
+        /// <summary>Slot ikony z nazwy obrazka filmu PlayerArmorStatus: 0 helm, 1 ramiona (peleryna), 2 tulow, 3 rece, 4 nogi, 5 uprzaz; -1 inny.</summary>
+        private static int ArmorSlot(string sn)
+        {
+            if (sn == null) return -1;
+            if (sn.EndsWith("head_armor", StringComparison.Ordinal)) return 0;
+            if (sn.EndsWith("cape", StringComparison.Ordinal)) return 1;
+            if (sn.EndsWith("body_armor", StringComparison.Ordinal)) return 2;
+            if (sn.EndsWith("hand_armor", StringComparison.Ordinal)) return 3;
+            if (sn.EndsWith("leg_armor", StringComparison.Ordinal)) return 4;
+            if (sn.EndsWith("mount", StringComparison.Ordinal)) return 5;
+            return -1;
+        }
+
+        private static readonly int[] _armorVal = new int[6];
+        private static float _armorValAt = -1f;
+        private static bool _armorValOk, _armorValErr;
+
+        /// <summary>Wartosci zbroi postaci gracza jak w RBM (co 0,25 s czasu misji). false - brak postaci gracza albo blad (kolory RBM).</summary>
+        private static bool ArmorValues()
+        {
+            var mis = Mission.Current;
+            if (mis == null || _armorValErr) return false;
+            float now = mis.CurrentTime;
+            if (_armorValAt >= 0f && now >= _armorValAt && now - _armorValAt < 0.25f) return _armorValOk;
+            _armorValAt = now;
+            _armorValOk = false;
+            try
+            {
+                var a = mis.MainAgent;
+                if (a == null || a.SpawnEquipment == null) return false;
+                for (int k = 0; k < 6; k++) _armorVal[k] = 0;
+                // jak RBM: indeksy 5..9 (Head, Body, Leg, Gloves, Cape), tylko przedmioty z ArmorComponent, slot z typu przedmiotu
+                for (int i = (int)EquipmentIndex.Head; i <= (int)EquipmentIndex.Cape; i++)
+                {
+                    var el = a.SpawnEquipment[(EquipmentIndex)i];
+                    var it = el.Item;
+                    if (it == null || it.ArmorComponent == null) continue;
+                    int v = el.ItemModifier != null ? el.ItemModifier.ModifyArmor(100) : 100;
+                    switch (it.ItemType)
+                    {
+                        case ItemObject.ItemTypeEnum.HeadArmor: _armorVal[0] = v; break;
+                        case ItemObject.ItemTypeEnum.Cape: _armorVal[1] = v; break;
+                        case ItemObject.ItemTypeEnum.BodyArmor:
+                        case ItemObject.ItemTypeEnum.ChestArmor: _armorVal[2] = v; break;
+                        case ItemObject.ItemTypeEnum.HandArmor: _armorVal[3] = v; break;
+                        case ItemObject.ItemTypeEnum.LegArmor: _armorVal[4] = v; break;
+                    }
+                }
+                var mount = a.HasMount ? a.MountAgent : null;
+                if (mount != null && mount.SpawnEquipment != null)
+                {
+                    var h = mount.SpawnEquipment[EquipmentIndex.HorseHarness];
+                    if (h.Item != null) _armorVal[5] = h.ItemModifier != null ? h.ItemModifier.ModifyArmor(100) : 100;
+                }
+                _armorValOk = true;
+            }
+            catch (Exception e) { _armorValErr = true; Log.Error("Skin299Mission.ArmorValues (kolory RBM do konca sesji)", e); }
+            return _armorValOk;
         }
 
         private static readonly List<Widget> _armorIcons = new List<Widget>();
@@ -143,6 +214,7 @@ namespace Armoury
             float stripH = (float)Math.Round(top * ArmorK + 2 * ArmorPad);
             var strip = Box(r, m, "armor_strip", Spr("armor_strip"), ArmorStripW, stripH, HorizontalAlignment.Right, VerticalAlignment.Bottom, 0, 0, 16, ArmorBottom, 0);
             Show(strip, !deploying && _armorIcons.Count > 0);
+            bool vals = _armorIcons.Count > 0 && ArmorValues();
             for (int i = 0; i < _armorIcons.Count; i++)
             {
                 var c = _armorIcons[i];
@@ -156,13 +228,14 @@ namespace Armoury
                 }
                 r.Put(c, Rec.F.Alpha, deploying ? 0f : 1f);
                 Color last;
-                if (!_armorLast.TryGetValue(c, out last) || c.Color != last)
-                {
-                    var want = ArmorMap(c.Color);   // kolor ustawiony przez RBM (stan zbroi) -> odpowiednik w palecie B
-                    r.RebaseCol(c, c.Color);         // r3b (recenzja p. 7): Off wraca do ostatniego koloru RBM (biezacy stan zbroi), nie pierwszego
-                    r.PutCol(c, want);
-                    _armorLast[c] = want;
-                }
+                bool had = _armorLast.TryGetValue(c, out last);
+                bool rbmSet = !had || c.Color != last;   // RBM ustawil nowy kolor (stan zbroi) po nas
+                if (rbmSet) { r.PutCol(c, c.Color); r.RebaseCol(c, c.Color); }   // r3b (recenzja p. 7): Off wraca do biezacego koloru RBM
+                int slot = ArmorSlot(SpriteName(c));
+                var rbm = r.OrigCol(c);
+                var want = vals && slot >= 0 ? ArmorByValue(_armorVal[slot], rbm.Alpha) : ArmorMap(rbm);
+                r.PutCol(c, want);
+                _armorLast[c] = want;
             }
         }
 
