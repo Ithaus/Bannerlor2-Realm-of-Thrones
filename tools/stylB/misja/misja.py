@@ -134,8 +134,14 @@ def corners(img, D, seed):
 def sheet(w=2668, h=2096):
     """Arkusz tablicy wynikow 1334x1048 j. (16 j. od gory i dolu ekranu 1080): ciemna skora B z winieta, rama zelazo 12 j. z mosiezna
     listwa, kute naroza; ciemniejszy pas naglowka (tytul, herby) oddzielony mosiezna kreska."""
-    # r3b: tloczona skora B (ta sama krata co tlo ekranow 624), nity co ok. 160 j. na ramie, 9-slice 64 j. (naroza nie rozciagane)
-    col = C.leather_emboss(w, h, seed=331, base='#3a2417')
+    # r3b: nity co ok. 160 j. na ramie, 9-slice 64 j. (naroza nie rozciagane)
+    # 299r5 R4-30: srodek gladka skora (krata w romby rozbijala tabele), tloczenie B tylko w pasie 20 j. tuz przy ramie
+    col = C.leather_flat(h, w, 331, base='#3a2417').astype(np.float32)
+    emb = C.leather_emboss(w, h, seed=331, base='#3a2417').astype(np.float32)
+    yy0, xx0 = np.mgrid[0:h, 0:w].astype(np.float32)
+    dd = np.minimum(np.minimum(yy0, h - 1 - yy0), np.minimum(xx0, w - 1 - xx0))
+    band = np.clip(1.0 - (dd - 24 - 20 * S) / (8.0 * S), 0, 1)[..., None]
+    col = col * (1 - band) + emb * band
     col = col * (1 - C.vignette(w, h, 0.34))[..., None]
     yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
     col = col * (1 - 0.10 * np.exp(-yy / (120.0 * S)))[..., None]
@@ -179,8 +185,9 @@ def side_plate(side, w=1240, h=112):
     strony (mech - nasi, wosk - wrog)."""
     img = framed(leather(w, h, 351 if side == 'ally' else 352, '#3d2618'), 6, 353, 2)
     acc = C.hexc(MOSS if side == 'ally' else WAX) / 255
-    img[h - 12:h - 6, 6:w - 6, :3] = acc * 1.15
-    img[h - 13:h - 12, 6:w - 6, :3] *= 0.4
+    # 299r5 R4-30: listwa strony 2 j. (4 px) jednolita, bez gradientu i bez rozjasnienia; ciemna nitka 1 px nad nia
+    img[h - 10:h - 6, 6:w - 6, :3] = acc
+    img[h - 11:h - 10, 6:w - 6, :3] = C.hexc('#120c08') / 255
     # wglebienie pod medalion herbu
     D = 104
     d, nx, ny = C.sdf_circle(w, h, 8 + D / 2, h / 2, D / 2)
@@ -216,6 +223,31 @@ def reward_parch(w=1500, h=86):
     p = C.rgba(C.parchment(w, h, seed=381, scale=2.0))
     img = framed(p, 4, 382, 1)
     return img
+
+
+def reward_cart(w=1500, h=86):
+    """299r5 R4-30: komunikat chwaly ('You gained ... renown') na kartuszu B 750x43 j.: mosiezna obwodka osmiokatna, pole ciemnej skory,
+    pismo w kosci (Skin299Mission.Scoreboard)."""
+    c = h * 0.40
+    sdf = C.sdf_poly(w, h, C.plate_pts(w, h, 'oct', c))
+    pl = C.brass(w, h, 'oct', 383, level='hi', line=False, c=c, sdf=sdf)
+    d = sdf[0]
+    rim = 6
+    inner = np.clip(d - rim + 0.5, 0, 1)
+    col = C.leather_flat(h, w, 384, base='#2c1a10')
+    out = C.over(pl, np.dstack([np.clip(col / 255, 0, 1), inner]).astype(np.float32))
+    out[..., :3] *= (1 - np.exp(-np.clip(d - rim, 0, None) / 3.0) * inner * 0.45)[..., None]
+    for ex in (rim + 22, w - rim - 22):
+        out = C.put_rivet(out, ex, h / 2, 9, 'brass')
+    return C.contact(out, 1, 2, 2, 0.45)
+
+
+def btn_retreat(state, w=340, h=100):
+    """299r5 R4-30: przycisk niszczacy B (Retreat) 170x50 j. - zapas, gdy brak pedzla Arm299.Button.Destructive (glob-material): skora
+    ciemnej krwi w ramie zelaza z mosiezna listwa, nity; najechany jasniejszy."""
+    base = '#4a1610' if state == 'normal' else '#5c1d14'
+    img = framed(leather(w, h, 441, base, 0.7), 6, 442, 2)
+    return rivets4(img, 10, 7, 'iron4')
 
 
 def card(kind, w=600, h=400):
@@ -377,27 +409,27 @@ def main():
         'party_row': (party_row('normal'), None, 'wiersz druzyny 596x42 j.'),
         'party_row_h': (party_row('hover'), None, 'wiersz druzyny najechany'),
         'reward_parch': (reward_parch(), None, 'tabliczka pergaminu nagrody 750x43 j.'),
-        'card_parch': (card('parch'), None, 'karta formacji z wojskiem 300x200 j.: pergamin B w ramie zelaza 3 j.'),
-        'card_parch_h': (card('parch_h'), None, 'karta formacji najechana'),
-        'card_parch_sel': (card('parch_sel'), None, 'karta formacji wybrana: mosiezna poswiata'),
-        'card_empty': (card('empty'), None, 'karta pustej formacji: skora w ramie zelaza'),
-        'card_empty_h': (card('empty_h'), None, 'karta pustej formacji najechana'),
+        'reward_cart': (reward_cart(), 'u24,24,4,4', '299r5: komunikat chwaly na kartuszu B 750x43 j.'),
+        'btn_retreat': (btn_retreat('normal'), 'u10,10,10,10', '299r5: przycisk niszczacy B (Retreat) 170x50 j.'),
+        'btn_retreat_h': (btn_retreat('hover'), 'u10,10,10,10', '299r5: przycisk niszczacy B najechany'),
+        'card_parch': (card('parch'), 'u12,12,12,12', 'karta formacji z wojskiem 300x200 j.: pergamin B w ramie zelaza 3 j.'),
+        'card_parch_h': (card('parch_h'), 'u12,12,12,12', 'karta formacji najechana'),
+        'card_parch_sel': (card('parch_sel'), 'u12,12,12,12', 'karta formacji wybrana: mosiezna poswiata'),
+        'card_empty': (card('empty'), 'u12,12,12,12', 'karta pustej formacji: skora w ramie zelaza'),
+        'card_empty_h': (card('empty_h'), 'u12,12,12,12', 'karta pustej formacji najechana'),
         'num_medal': (num_medal(), None, 'mosiezny medalion numeru formacji 36 j. w polu 55x40 j.'),
         'pill': (pill('normal'), None, 'plakietka klasy formacji 100x40 j.'),
         'pill_h': (pill('hover'), None, 'plakietka klasy formacji najechana'),
         'slider_bed': (slider_bed(), None, 'koryto suwaka udzialu klasy 200x25 j.'),
         'order_tile': (order_tile(), None, '299r4: kafel rozkazu 75x75 j.: skora w ramie zelaza 2 j.'),
         'order_tile_sel': (order_tile_sel(), None, '299r4: warstwa wyboru kafla rozkazu: mosiezna obwodka'),
-        'troop_card': (troop_card('parch'), None, '299r4: karta formacji panelu rozkazow 131x223 j.: pergamin B'),
-        'troop_card_sel': (troop_card('parch_sel'), None, '299r4: karta formacji panelu rozkazow wybrana'),
-        'troop_card_off': (troop_card('empty'), None, '299r4: karta formacji panelu rozkazow bez wojska: skora'),
-        'troop_card_off_sel': (troop_card('empty_sel'), None, '299r4b: karta skora wybrana (okno przenoszenia wojska): mosiezna obwodka'),
-        'card_hl': (card_hl(), None, '299r4b: podswietlenie karty formacji 137x229 j.: mosiezna obwodka w proporcjach karty'),
+        'troop_card': (troop_card('parch'), 'u16,16,16,16', '299r4: karta formacji panelu rozkazow 131x223 j.: pergamin B'),
+        'troop_card_sel': (troop_card('parch_sel'), 'u16,16,16,16', '299r4: karta formacji panelu rozkazow wybrana'),
+        'troop_card_off': (troop_card('empty'), 'u16,16,16,16', '299r4: karta formacji panelu rozkazow bez wojska: skora'),
+        'troop_card_off_sel': (troop_card('empty_sel'), 'u16,16,16,16', '299r4b: karta skora wybrana (okno przenoszenia wojska): mosiezna obwodka'),
+        'card_hl': (card_hl(), 'u14,14,14,14', '299r4b: podswietlenie karty formacji 137x229 j.: mosiezna obwodka w proporcjach karty'),
     }
-    nines = {
-        'unit_empty9': (unit9('empty'), [1, 1, 1, 1], 'pasek RBM nad glowa: puste (9-slice 1 texel)'),
-        'unit_fill9': (unit9('fill'), [1, 1, 1, 1], 'pasek RBM nad glowa: wypelnienie (9-slice 1 texel, kolor z pedzla)'),
-    }
+    nines = {}   # 299r5 R4-27: unit_empty9/unit_fill9 zdjete - paski RBM plaskie (bialy kwadrat gry), rama z widzetow
     man = {'style': C.STYLE_DIR, 'scale_px_per_unit': S, 'images': {}}
     for name, (img, nine, desc) in list(items.items()) + list(nines.items()):
         h, w = img.shape[:2]

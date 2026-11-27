@@ -39,7 +39,13 @@ namespace Armoury
         private static readonly Dictionary<Widget, Sprite[]> _unitBars = new Dictionary<Widget, Sprite[]>();
 
         private static uint U(string hex) { return Color.ConvertStringToColor(hex).ToUnsignedInteger(); }
-        private static readonly uint UMoss = U("#3F6B2AFF"), UBlood = U("#8E2A1AFF"), UEmpty = U("#5A5048EB"), UPosture = U("#6E8A3EFF"), UStamina = U("#A8833EFF");
+        // 299r5 R4-27: plaskie matowe kolory na bialym kwadracie gry (BlankWhiteSquare - bez tekstury z gradientem): zycie mech #3f6b2a (nasi) /
+        // krew #8e2a1a (wrog), postawa ochra #9a7a2e, stamina ciemny mosiadz #6e5a36, puste tlo #1e140c; rama 1 j. wokol calej grupy (UnitFrame299)
+        private static readonly uint UMoss = U("#3F6B2AFF"), UBlood = U("#8E2A1AFF"), UEmpty = U("#1E140CF0"), UPosture = U("#9A7A2EFF"), UStamina = U("#6E5A36FF");
+        private static readonly Color UnitFrameCol = Color.ConvertStringToColor("#0B0806F2");
+        private const float UnitBarHeight = 36f;   // RBM 84 (wysokosc paska = 84 / odleglosc ekranowa); 36 - pasek ok. 2-3 j., grupa 3 paskow z rama 6-9 j.
+        private static FieldInfo _fBarHeight;
+        private static float _barHeightOrig = -1f;
 
         private static void RbmEnsure()
         {
@@ -179,8 +185,9 @@ namespace Armoury
             if (_pStaEmpty != null) _pStaEmpty.SetValue(vm, UEmpty, null);
         }
 
-        /// <summary>Obrazki warstw pedzli paskow (co 0,2 s, nowe widzety listy RBM): EmptyFill - ciemne wnetrze w ramie, DefaultFill/ChangeFill -
-        /// wypelnienie w ramie (9-slice 1 texel).</summary>
+        /// <summary>299r5 R4-27: paski nad glowami bez obrazkow z gradientem (rama 1 texel w 4x4 dawala pasy jasne/ciemne na pasku 2-3 px) -
+        /// warstwy pedzli zostaja na bialym kwadracie gry (plaski kolor z VM), wokol calej grupy pasow AgentStatusWidget nasza rama 1 j.
+        /// (UnitFrame299 - rozmiar z paskow RBM po ich ulozeniu), wysokosc paska RBM 84 -> 36 (AgentStatusWidget.BAR_HEIGHT, Off - z powrotem).</summary>
         private static void RbmBarsSweep()
         {
             if (!UnitOn) return;
@@ -188,11 +195,10 @@ namespace Armoury
             var root = l != null && l.UIContext != null ? l.UIContext.Root : null;
             if (root == null)
             {
-                if (!_rbmMissLogged && _missionAge > 3f) { _rbmMissLogged = true; Log.Info(P + "paski RBM: brak warstwy AgentStatusLayer na ekranie misji - obrazki paskow jak w RBM."); }
+                if (!_rbmMissLogged && _missionAge > 3f) { _rbmMissLogged = true; Log.Info(P + "paski RBM: brak warstwy AgentStatusLayer na ekranie misji - paski jak w RBM."); }
                 return;
             }
-            Sprite e9 = Spr("unit_empty9"), f9 = Spr("unit_fill9");
-            if (e9 == null || f9 == null) return;
+            BarHeight(true);
             if (_unitBars.Count > 600)
             {
                 var gone = new List<Widget>();
@@ -203,23 +209,45 @@ namespace Armoury
             int added = 0;
             for (int i = 0; i < _scan.Count; i++)
             {
-                var w = _scan[i] as BrushWidget;
-                if (w == null || _unitBars.ContainsKey(w) || !Scr624Ctx.IsType(w.GetType(), "FillBar")) continue;
-                if (w.ParentWidget == null || !Scr624Ctx.IsType(w.ParentWidget.GetType(), "AgentStatusWidget")) continue;
-                var b = w.Brush;
-                if (b == null) continue;
-                var le = b.GetLayer("EmptyFill"); var ld = b.GetLayer("DefaultFill"); var lc = b.GetLayer("ChangeFill");
-                _unitBars[w] = new[] { le != null ? le.Sprite : null, ld != null ? ld.Sprite : null, lc != null ? lc.Sprite : null };
-                if (le != null) Scr624Ctx.LayerSprite(b, "EmptyFill", e9);
-                if (ld != null) Scr624Ctx.LayerSprite(b, "DefaultFill", f9);
-                if (lc != null) Scr624Ctx.LayerSprite(b, "ChangeFill", f9);
+                var w = _scan[i];
+                if (w == null || _unitBars.ContainsKey(w) || !Scr624Ctx.IsType(w.GetType(), "AgentStatusWidget") || w.ChildCount < 1) continue;
+                var fr = new UnitFrame299(w.Context) { Id = OurId + "unit_frame", DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
+                fr.Build(White(w), UnitFrameCol);
+                w.AddChild(fr);   // po paskach (indeksy 0..2 czyta RBM)
+                _unitBars[w] = null;
                 added++;
             }
             if (added > 0 && !_rbmLogged)
             {
                 _rbmLogged = true;
-                Log.Info(P + "paski RBM nad glowami: styl B nalozony na " + added + " paskach (rama zelaza 1 j., wypelnienie matowe).");
+                Log.Info(P + "paski RBM nad glowami: styl B na " + added + " postaciach (plaskie kolory, rama 1 j., wysokosc " + UnitBarHeight + ").");
             }
+        }
+
+        private static void BarHeight(bool on)
+        {
+            try
+            {
+                if (_fBarHeight == null)
+                {
+                    if (!on) return;
+                    var t = AccessTools.TypeByName("RBM.AgentStatusBar.AgentStatusWidget");
+                    _fBarHeight = t != null ? t.GetField("BAR_HEIGHT", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic) : null;
+                    if (_fBarHeight == null || _fBarHeight.FieldType != typeof(float)) { _fBarHeight = null; return; }
+                }
+                float cur = (float)_fBarHeight.GetValue(null);
+                if (on)
+                {
+                    if (_barHeightOrig < 0f) _barHeightOrig = cur;
+                    if (cur != UnitBarHeight) _fBarHeight.SetValue(null, UnitBarHeight);
+                }
+                else if (_barHeightOrig >= 0f)
+                {
+                    _fBarHeight.SetValue(null, _barHeightOrig);
+                    _barHeightOrig = -1f;
+                }
+            }
+            catch (Exception e) { Log.Error("Skin299Mission.BarHeight", e); _fBarHeight = null; }
         }
 
         private static void RbmOff(string why)
@@ -230,15 +258,13 @@ namespace Armoury
             {
                 try
                 {
-                    var b = ((BrushWidget)kv.Key).Brush;
-                    if (b == null) continue;
-                    if (kv.Value[0] != null) Scr624Ctx.LayerSprite(b, "EmptyFill", kv.Value[0]);
-                    if (kv.Value[1] != null) Scr624Ctx.LayerSprite(b, "DefaultFill", kv.Value[1]);
-                    if (kv.Value[2] != null) Scr624Ctx.LayerSprite(b, "ChangeFill", kv.Value[2]);
+                    var p = kv.Key;
+                    for (int i = p.ChildCount - 1; i >= 0; i--) { var c = p.GetChild(i); if (c is UnitFrame299) p.RemoveChild(c); }
                 }
                 catch { }
             }
             _unitBars.Clear();
+            BarHeight(false);
             var inst = _lastUnitVm != null ? _lastUnitVm.Target : null;
             var map = inst != null && _fMap != null ? _fMap.GetValue(inst) as IDictionary : null;
             if (map != null && _fTeamColor != null && _pTeamColor != null)
@@ -252,6 +278,50 @@ namespace Armoury
             _los.Clear();
             _lastUnitVm = null;
             if (had && _rbmPatched) Log.Info(P + "paski RBM nad glowami: wyglad RBM (" + why + ").");
+        }
+    }
+
+    /// <summary>299r5 R4-27: rama 1 j. wokol grupy paskow RBM nad glowa (zycie + postawa + stamina). Rozmiar co klatke po ukladzie RBM
+    /// (OnLateUpdate): szerokosc paska + 2, wysokosc = widoczne paski x wysokosc paska + 2, przesuniecie -1/-1. Alfa zaniku RBM
+    /// (SetGlobalAlphaRecursively na AgentStatusWidget) obejmuje i nas.</summary>
+    internal sealed class UnitFrame299 : Widget
+    {
+        internal UnitFrame299(UIContext context) : base(context) { }
+
+        internal void Build(Sprite white, Color c)
+        {
+            WidthSizePolicy = SizePolicy.Fixed; HeightSizePolicy = SizePolicy.Fixed;
+            HorizontalAlignment = HorizontalAlignment.Left; VerticalAlignment = VerticalAlignment.Top;
+            Line(white, c, -1, 1, VerticalAlignment.Top, HorizontalAlignment.Left);
+            Line(white, c, -1, 1, VerticalAlignment.Bottom, HorizontalAlignment.Left);
+            Line(white, c, 1, -1, VerticalAlignment.Top, HorizontalAlignment.Left);
+            Line(white, c, 1, -1, VerticalAlignment.Top, HorizontalAlignment.Right);
+        }
+
+        private void Line(Sprite white, Color c, float w, float h, VerticalAlignment va, HorizontalAlignment ha)
+        {
+            var x = new Widget(Context) { DoNotAcceptEvents = true, Sprite = white, Color = c };
+            Skin299Mission.Lay(x, w, h, ha, va, 0, 0, 0, 0);
+            AddChild(x);
+        }
+
+        protected override void OnLateUpdate(float dt)
+        {
+            base.OnLateUpdate(dt);
+            try
+            {
+                var p = ParentWidget;
+                var b0 = p != null ? p.GetChild(0) : null;
+                if (b0 == null || ReferenceEquals(b0, this)) return;
+                int n = 1;
+                for (int i = 1; i <= 2 && i < p.ChildCount; i++) { var b = p.GetChild(i); if (b != null && !ReferenceEquals(b, this) && b.IsVisible) n++; }
+                float w = b0.SuggestedWidth + 2f, h = b0.SuggestedHeight * n + 2f;
+                if (SuggestedWidth != w) SuggestedWidth = w;
+                if (SuggestedHeight != h) SuggestedHeight = h;
+                if (PositionXOffset != -1f) PositionXOffset = -1f;
+                if (PositionYOffset != -1f) PositionYOffset = -1f;
+            }
+            catch { }
         }
     }
 }

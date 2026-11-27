@@ -55616,3 +55616,14 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **bee-ksiega:** zakladki z listy moda (LedgerVM.Tabs, IsSelected) zamiast zgadywanych kluczy; log z prawdziwa nazwa poprzedniej zakladki.
 - **Postac BK:** LatestMouseDown/UpWidget wracaja po zamknieciu ekranu postaci (albo po 20 s).
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+## 299r5-misja - HUD i ekrany bitwy (kryt-r4 R4-24..R4-30)
+
+- **R4-24 (regresja, duplikat staminy):** przyczyna - BrushWidget (FillBar RBM, napisy, MaskedTextureWidget, przyciski) rysuje z alfy pedzla, a nie z Widget.AlphaFactor; "ukrycie" alfa 0 nic nie dawalo, stad jaskrawy pasek 'Stamina 5465/5465' i zielony kwadrat paska postawy spod plyty B. Nowe HideBrush (wlasny klon pedzla z alfa 0 warstw i pisma, Off oddaje pedzel gry) na paskach i napisach CombatUI; dodatkowe filmy CombatUI (gdyby RBM dodal dwa) ukryte pod jedna plyta B; raz na misje log wszystkich filmow z napisem 'Stamina'.
+- **R4-25:** ikony zbroi RBM w kosci #ead6a2 (takze stan lepszy niz norma), zuzycie: sepia -> ochra -> krew #8e2a1a; kolumna 16 j. nad dolem, wysokosc pasa z polozenia ikon, ikony 0,8 rozmiaru wysrodkowane.
+- **R4-26:** lista zabitych 70 j. od gory; gra trzyma wiersz w alfie 0,5 (stad szary prostokat) - nasz wiersz skory (FeedRow299) podwaja alfe tla wiersza przed rysowaniem; czaszka/ikona akcji w sepii po barwieniu gry.
+- **R4-27:** paski RBM nad glowami plaskie (bialy kwadrat gry, bez tekstur 4x4 z gradientem): zycie #3f6b2a/#8e2a1a, postawa #9a7a2e, stamina #6e5a36, tlo #1e140c, rama 1 j. wokol grupy (UnitFrame299), wysokosc paska RBM 84 -> 36 (Off - z powrotem). unit_empty9/unit_fill9 usuniete.
+- **R4-28:** karty szyku z tresci (z wojskiem ok. 180-200 j., puste 110 j.), odstep 14 j., medalion pierwszej karty >= 76 j. od gory, numer pustej formacji na mosieznym medalionie, pasek liczebnosci: pedzel gry ukryty + nasze wypelnienie ochra w Filler; Posture/Stamina naprawde ukryte w Deployment.
+- **R4-29:** karty panelu rozkazow z tresci (min. 90 j.; z dowodca +86 j.), pierwsza od 76 j., pasek amunicji w mosiadzu; karty i podswietlenie z 9-slice (nine_u) - rama bez znieksztalcen przy nowej wysokosci.
+- **R4-30:** arkusz z tresci, max 85% wysokosci, >= 32 j. od gory/dolu (i 8 j. pod paskiem sil); gladka skora, tloczenie tylko w pasie przy ramie; proporce (MaskedTextureWidget - tez ignorowal alfe) ukryte, ich pas 462 j. zwiniety, lista nagrod z tresci; tarcze stron -> herb z BannerVisual strony w medalionie 72 j.; Retreat - pedzel Arm299.Button.Destructive (zapas btn_retreat), Done - Arm299.Button.Primary; 'Show Cursor' na plakietce, klawisz 22 j., napis 20 j. Galahad; nagroda na kartuszu B (reward_cart, pismo w kosci); listwa stron 2 j. jednolita.
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane (test z bitwa bieg-bitwa.ps1 -Battles do zrobienia).

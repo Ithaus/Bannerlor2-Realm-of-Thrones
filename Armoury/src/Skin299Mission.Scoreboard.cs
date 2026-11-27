@@ -4,6 +4,7 @@ using System.Reflection;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.Library;
+using TaleWorlds.TwoDimension;
 
 namespace Armoury
 {
@@ -29,6 +30,7 @@ namespace Armoury
             _boardSeen.Clear();
             _bannerSrc.Clear();
             _pcCont = _plc = null;
+            _qbState = 0;
         }
 
         private static void BoardFrame(View v, bool sweep)
@@ -46,9 +48,8 @@ namespace Armoury
                 if (_main == null) return;
             }
             if (!_main.IsVisible) return;
-            // r3b (recenzja p. 2): cala tresc (nie tylko arkusz) 8 j. pod gornym paskiem sil z herbami (16 + 32 j.), 16 j. od dolu ekranu
-            r.Put(_main, Rec.F.MT, Math.Max(16f, PowerBottom() + 8f));
-            r.Put(_main, Rec.F.MB, 16f);
+            // 299r5 R4-30: uklad arkusza z tresci co przeglad (0,2 s) i przy pierwszej klatce (marginesy gry jeszcze nie zmienione)
+            if (sweep || _main.MarginBottom != 32f && _main.MarginBottom == r.Orig(_main, Rec.F.MB)) BoardLayout(r, v.Mark);
             // arkusz skory pod trescia (zamiast highscore_bar_9 z alfa 0,75); 9-slice 64 j. (manifest nine_u)
             var sheet = Box(r, _main, "sheet", Spr("sheet"), -1, -1, HorizontalAlignment.Left, VerticalAlignment.Top, 0, 0, 0, 0, 0);
             if (sweep)
@@ -68,7 +69,7 @@ namespace Armoury
                     if (c == null || c.Id != "TitleBackground") continue;
                     var vic = c.FindChild("Victory", true); var def = c.FindChild("Defeat", true);
                     if (vic != null && vic.IsVisible) kind = "cart_victory"; else if (def != null && def.IsVisible) kind = "cart_defeat";
-                    r.Put(vic, Rec.F.Alpha, 0f); r.Put(def, Rec.F.Alpha, 0f); r.Put(c.FindChild("Retreat", true), Rec.F.Alpha, 0f);
+                    HideBrush(r, c); HideBrush(r, vic); HideBrush(r, def); HideBrush(r, c.FindChild("Retreat", true));   // 299r5: BrushWidget - alfa pedzla
                 }
                 if (over && kind == "cart_retreat")
                 {
@@ -77,6 +78,196 @@ namespace Armoury
                 }
                 var cart = Box(r, _header, "cart", Spr(kind), 560, 72, HorizontalAlignment.Center, VerticalAlignment.Top, 0, 67, 0, 0, 0);
                 Show(cart, over);
+            }
+        }
+
+        /// <summary>299r5 R4-30: arkusz z tresci - naglowek 211 j. + tresc przewijana (InnerPanel) + 10 + pas przyciskow 110 j., najwyzej 85%
+        /// wysokosci ekranu, wysrodkowany, co najmniej 32 j. od gory (i 8 j. pod paskiem sil z herbami) i 32 j. od dolu. Lista nagrod z tresci
+        /// (gra: 465 j. stale po otwarciu), pas przyciskow (Retreat/Done) i plakietka klawisza na dole arkusza.</summary>
+        private static void BoardLayout(Rec r, Widget root)
+        {
+            var page = _main.ParentWidget;
+            float ph = HU(page);
+            if (ph < 200f) { r.Put(_main, Rec.F.MT, Math.Max(32f, PowerBottom() + 8f)); r.Put(_main, Rec.F.MB, 32f); return; }
+            // lista nagrod: wiersze 43 j. + 12 j.
+            var rewards = _main.FindChild("BattleRewards", true);
+            var rl = rewards != null ? rewards.FindChild("ListPanel", false) : null;
+            if (rl != null)
+            {
+                int n = 0;
+                for (int i = 0; i < rl.ChildCount; i++) { var c = rl.GetChild(i); if (c != null && c.IsVisible) { n++; r.Put(c, Rec.F.MB, 12f); } }
+                if (rl.SuggestedHeight > 1f || n > 0) r.Put(rl, Rec.F.SH, n * 55f);
+                r.Put(rl, Rec.F.MT, n > 0 ? 16f : 0f);
+                r.Put(rl, Rec.F.MB, n > 0 ? 8f : 0f);
+            }
+            var inner = _main.FindChild("InnerPanel", true);
+            float content = 211f + HU(inner) + 10f + 110f + 16f;
+            float top0 = Math.Max(32f, PowerBottom() + 8f);
+            float maxH = Math.Min(ph * 0.85f, ph - top0 - 32f);
+            float h = Math.Max(420f, Math.Min(content, maxH));
+            float mt = Math.Max(top0, (ph - h) / 2f);
+            float mb = Math.Max(32f, ph - h - mt);
+            r.Put(_main, Rec.F.MT, (float)Math.Round(mt));
+            r.Put(_main, Rec.F.MB, (float)Math.Round(mb));
+            // przyciski (ControlButtonsPanel 107 j., poza MainContents) i klawisze - w pasie dolnym arkusza
+            var cbp = root.FindChild("ControlButtonsPanel", true);
+            if (cbp != null) r.Put(cbp, Rec.F.MB, (float)Math.Round(mb + 4f));
+            var ikp = root.FindChild("InputKeysPanel", true);
+            if (ikp != null) r.Put(ikp, Rec.F.MB, (float)Math.Round(mb + 16f));
+            RetreatButton(r, root);
+            KeyPlate(r);
+        }
+
+        /// <summary>299r5 R4-30: Retreat w trakcie bitwy - przycisk niszczacy B (pedzel Arm299.Button.Destructive paczki glob-material,
+        /// bez niego - wlasny obrazek btn_retreat), Done po bitwie - jak dotad (przycisk gry w stylu globalnym). Napis w kosci.</summary>
+        private static void RetreatButton(Rec r, Widget root)
+        {
+            var qb = root.FindChild("QuitButton", true) as BrushWidget;
+            if (qb == null) return;
+            bool over = _title is TextWidget && !string.IsNullOrEmpty(((TextWidget)_title).Text);
+            int want = over ? 2 : 1;
+            if (r.Mine(qb) && _qbState == want) return;
+            var b = r.OwnBrush(qb);
+            if (b == null || b.Layers == null) return;
+            string layer = null;
+            foreach (var l in b.Layers) if (l != null) { layer = l.Name; break; }
+            if (layer == null) return;
+            Sprite n = null, hv = null, pr = null;
+            try
+            {
+                var bf = TaleWorlds.Engine.GauntletUI.UIResourceManager.BrushFactory;
+                string bn = over ? "Arm299.Button.Primary" : "Arm299.Button.Destructive";
+                var d = bf != null ? bf.GetBrush(bn) : null;
+                if (d != null && d.Name == bn)
+                {
+                    n = d.DefaultLayer != null ? d.DefaultLayer.Sprite : null;
+                    var sh = d.GetStyle("Hovered"); var sp = d.GetStyle("Pressed");
+                    hv = sh != null && sh.DefaultLayer != null ? sh.DefaultLayer.Sprite : null;
+                    pr = sp != null && sp.DefaultLayer != null ? sp.DefaultLayer.Sprite : null;
+                }
+            }
+            catch { n = null; }
+            if (n == null && !over) { n = Spr("btn_retreat"); hv = Spr("btn_retreat_h"); pr = n; }
+            if (n == null) { _qbState = want; return; }   // Done bez pedzla B - przycisk w wygladzie warstwy globalnej
+            Scr624Ctx.StyleStates(b, layer, n, hv ?? n, pr ?? n, hv ?? n, null);
+            Opaque(b);
+            for (int i = 0; i < qb.ChildCount; i++)
+            {
+                var t = qb.GetChild(i) as TextWidget;
+                if (t == null) continue;
+                var tb = r.OwnBrush(t);
+                if (tb == null) continue;
+                Scr624Ctx.Ink(tb, Bone);
+                foreach (var st in tb.Styles) if (st != null) { st.TextAlphaFactor = 1f; st.TextGlowRadius = 0f; st.TextShadowOffset = 1f; }
+            }
+            _qbState = want;
+        }
+
+        private static int _qbState;
+
+        /// <summary>299r5 R4-30: podpowiedz klawisza 'Show Cursor': plakietka skory w mosieznej obwodce 32 j., ikona klawisza 22 j. w kosci,
+        /// napis 20 j. szeryfowym krojem B (Galahad) w kosci - na srodku pasa przyciskow arkusza.</summary>
+        private static void KeyPlate(Rec r)
+        {
+            var sm = _main.FindChild("ShowMouseIconWidget", false);
+            if (sm == null) return;
+            ListPanel list = null;
+            for (int i = 0; i < sm.ChildCount; i++) { list = sm.GetChild(i) as ListPanel; if (list != null) break; }
+            if (list == null) return;
+            r.Put(sm, Rec.F.MB, 37f);
+            for (int i = 0; i < list.ChildCount; i++)
+            {
+                var c = list.GetChild(i);
+                if (c == null) continue;
+                var t = c as TextWidget;
+                if (t == null)
+                {
+                    r.Put(c, Rec.F.SW, 22f); r.Put(c, Rec.F.SH, 22f); r.Put(c, Rec.F.ML, 10f);
+                    r.PutCol(c, Bone);
+                    continue;
+                }
+                if (r.Mine(t)) continue;
+                var tb = r.OwnBrush(t);
+                if (tb == null) continue;
+                TaleWorlds.TwoDimension.Font serif = null;
+                try { serif = TaleWorlds.Engine.GauntletUI.UIResourceManager.FontFactory.GetFont("Galahad"); } catch { }
+                foreach (var st in tb.Styles)
+                {
+                    if (st == null) continue;
+                    if (serif != null) st.Font = serif;
+                    st.FontSize = 20; st.FontColor = Bone; st.TextAlphaFactor = 1f;
+                    st.TextGlowRadius = 0f; st.TextOutlineAmount = 0f; st.TextShadowOffset = 1f;
+                }
+                r.Put(t, Rec.F.ML, 6f); r.Put(t, Rec.F.MR, 12f);
+            }
+            float w = WU(list), h = 32f;
+            var plate = Box(r, sm, "key_plate", Spr("pill"), Math.Max(60f, w + 8f), h, HorizontalAlignment.Left, VerticalAlignment.Center, 0, 0, 0, 0, 0);
+            Show(plate, w > 1f);
+        }
+
+        /// <summary>299r5 R4-30: tarcza strony przy kartuszu - herb z BannerCode strony (ImageId/AdditionalArgs/TextureProviderName tarczy gry,
+        /// czyli BannerVisual strony) w ImageIdentifierWidget, na ciemnym polu w mosieznym pierscieniu 72 j.; tarcza gry ukryta.</summary>
+        private static void ShieldMedal(Rec r, Widget shield)
+        {
+            r.PutVis(shield, false);
+            var p = shield.ParentWidget;
+            bool left = shield.HorizontalAlignment == HorizontalAlignment.Left;
+            var med = Box(r, p, left ? "shield_l" : "shield_r", null, 72, 72, left ? HorizontalAlignment.Left : HorizontalAlignment.Right, VerticalAlignment.Top, 6, 24, 6, 0);
+            if (med == null) return;
+            Solid(r, med, "shield_pit", Pit, 44, 44, HorizontalAlignment.Center, VerticalAlignment.Center);
+            var ban = med.FindChild(OurId + "shield_ban", false);
+            if (ban == null && !_bannerFail)
+            {
+                try
+                {
+                    Type it = null;
+                    foreach (var tn in new[] { "TaleWorlds.GauntletUI.ExtraWidgets.ImageIdentifierWidget", "TaleWorlds.MountAndBlade.GauntletUI.Widgets.ImageIdentifierWidget" })
+                    { it = HarmonyLib.AccessTools.TypeByName(tn); if (it != null) break; }
+                    if (it == null) { var src0 = SmallBannerSrc(); it = src0 != null ? src0.GetType() : null; }
+                    if (it != null)
+                    {
+                        ban = Activator.CreateInstance(it, med.Context) as Widget;
+                        if (ban != null)
+                        {
+                            ban.Id = OurId + "shield_ban"; ban.DoNotAcceptEvents = true; ban.DoNotPassEventsToChildren = true;
+                            Lay(ban, 40, 40, HorizontalAlignment.Center, VerticalAlignment.Center, 0, 0, 0, 0);
+                            var pit = med.FindChild(OurId + "shield_pit", false);
+                            med.AddChildAtIndex(ban, pit != null ? med.GetChildIndex(pit) + 1 : 0);
+                            r.Own(ban);
+                        }
+                    }
+                }
+                catch (Exception e) { _bannerFail = true; Log.Info(P + "herb na tarczy stron niedostepny (" + e.GetType().Name + ") - sam medalion."); }
+            }
+            if (ban != null) CopyBannerProps(shield, ban);
+            Box(r, med, "shield_ring", Spr("medal"), -1, -1, HorizontalAlignment.Left, VerticalAlignment.Top);
+        }
+
+        private static Widget SmallBannerSrc()
+        {
+            if (_pcCont == null) return null;
+            for (int k = 0; k < _pcCont.ChildCount; k++)
+            {
+                var x = _pcCont.GetChild(k);
+                var b = x != null && x.ChildCount > 0 ? x.GetChild(0) : null;
+                if (b != null && Scr624Ctx.IsType(b.GetType(), "ImageIdentifierWidget")) return b;
+            }
+            return null;
+        }
+
+        private static readonly string[] _banProps = { "TextureProviderName", "AdditionalArgs", "ImageId" };
+
+        /// <summary>Wlasciwosci tekstury herbu z widzetu gry (ImageId na koncu - zmiana ImageId laduje teksture); tylko zmienione.</summary>
+        private static void CopyBannerProps(Widget src, Widget dst)
+        {
+            var ts = src.GetType(); var td = dst.GetType();
+            foreach (var name in _banProps)
+            {
+                var ps = ts.GetProperty(name, BindingFlags.Instance | BindingFlags.Public);
+                var pd = td.GetProperty(name, BindingFlags.Instance | BindingFlags.Public);
+                if (ps == null || pd == null || !ps.CanRead || !pd.CanWrite || !pd.CanRead) continue;
+                var v = ps.GetValue(src, null);
+                if (!Equals(pd.GetValue(dst, null), v)) pd.SetValue(dst, v, null);
             }
         }
 
@@ -106,10 +297,19 @@ namespace Armoury
                     SidePlate(r, w, sn.EndsWith("ally_bar", StringComparison.Ordinal));
                     continue;
                 }
-                if (Scr624Ctx.IsType(w.GetType(), "MaskedTextureWidget") && w.SuggestedHeight >= 300f)
+                if (Scr624Ctx.IsType(w.GetType(), "MaskedTextureWidget") && r.Orig(w, Rec.F.SH) >= 300f)
                 {
-                    // wielkie proporce konca bitwy (198x462) - puste prostokaty bez godla; herb strony jest w medalionie tabliczki
-                    r.Put(w, Rec.F.Alpha, 0f);
+                    // wielkie proporce konca bitwy (198x462): 299r5 R4-30 - MaskedTextureWidget rysuje z pedzla (AlfaFactor bez skutku, stad byly
+                    // widoczne); ukryte, a ich pas (FlagsSuccess/Defeat/Retreat, 462 j.) zwiniety - srodek arkusza z tresci; herb strony w medalionach
+                    r.PutVis(w, false);
+                    var fp = w.ParentWidget;
+                    if (fp != null && fp.Id != null && fp.Id.StartsWith("Flags", StringComparison.Ordinal)) r.Put(fp, Rec.F.SH, 0f);
+                    continue;
+                }
+                if (Scr624Ctx.IsType(w.GetType(), "MaskedTextureWidget") && Math.Abs(r.Orig(w, Rec.F.SH) - 125f) < 1f && w.ParentWidget != null && w.ParentWidget.Id == "Shields")
+                {
+                    // tarcze stron obok kartusza: herb z BannerCode strony (ta sama tekstura co tarcza gry) w mosieznym medalionie 72 j.
+                    ShieldMedal(r, w);
                     continue;
                 }
                 if (!_boardSeen.Add(w)) continue;
@@ -130,7 +330,7 @@ namespace Armoury
                 {
                     var b = r.OwnBrush(bw);
                     if (b == null) continue;
-                    Scr624Ctx.LayerSprite(b, "Default", Spr("reward_parch"), true);
+                    Scr624Ctx.LayerSprite(b, "Default", Spr("reward_cart") ?? Spr("reward_parch"), true);   // 299r5 R4-30: kartusz B
                     Opaque(b);
                     continue;
                 }
@@ -171,7 +371,7 @@ namespace Armoury
                     var src = tw.ReadOnlyBrush;
                     var fc = src != null && src.DefaultStyle != null ? src.DefaultStyle.FontColor : Color.White;
                     Color want = ink ?? Bone;
-                    if (reward) want = InkDark;
+                    if (reward) want = Spr("reward_cart") != null ? Bone : InkDark;
                     else if (ink == null && fc.Green > fc.Red + 0.15f && fc.Blue > fc.Red) want = BrassLight;   // gracz i jego druzyna (#8CDBB5) - jasny mosiadz
                     var b = r.OwnBrush(bw);
                     if (b == null) continue;
@@ -181,7 +381,7 @@ namespace Armoury
                         if (st == null) continue;
                         st.TextGlowRadius = 0f;
                         st.TextGlowColor = new Color(0.07f, 0.05f, 0.03f, 0.6f);
-                        st.TextShadowOffset = reward ? 0f : 1f;
+                        st.TextShadowOffset = reward && want == InkDark ? 0f : 1f;
                     }
                     StopColorAnim(b, want);
                 }

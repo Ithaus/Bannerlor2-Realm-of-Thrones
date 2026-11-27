@@ -104,7 +104,7 @@ namespace Armoury
                     if (_inMission) { _inMission = false; DropAll("koniec misji"); ReleaseArt(); }
                     return;
                 }
-                if (!_inMission) { _inMission = true; _missionAge = 0f; _acc = 1f; RbmMissionStart(); }
+                if (!_inMission) { _inMission = true; _missionAge = 0f; _acc = 1f; _staminaLogged = false; RbmMissionStart(); }
                 _missionAge += dt;
                 _acc += dt;
                 bool sweep = _acc >= 0.2f;
@@ -204,6 +204,8 @@ namespace Armoury
                 try { v.R.Restore(why); } catch (Exception e) { Log.Error("Skin299Mission.Drop " + v.Name, e); }
                 v.Mark = null; v.Layer = null; v.Logged = false;
             }
+            try { _dupRec.Restore(why); } catch (Exception e) { Log.Error("Skin299Mission.Drop duplikat", e); }
+            _dupRec.Root = null; _dupLogged = false;
             ForgetHud(); ForgetBoard(); ForgetDeploy(); ForgetOrder();
             _kind.Clear(); _noneUntil.Clear();
             try { RbmOff(why); } catch (Exception e) { Log.Error("Skin299Mission.RbmOff", e); }
@@ -232,6 +234,7 @@ namespace Armoury
         private static void Discover(ScreenBase top)
         {
             for (int i = 0; i < KCount; i++) { _found[i] = null; _foundLayer[i] = null; }
+            _hudDup.Clear();
             if (_kind.Count > 256) { _kind.Clear(); _noneUntil.Clear(); }
             var ls = top != null ? top.Layers : null;
             if (ls != null)
@@ -252,12 +255,14 @@ namespace Armoury
                         }
                     }
                 }
+            StaminaDiag(ls);
             Bind(_hud, _found[KHud], _foundLayer[KHud]);
             Bind(_armor, _found[KArmor], _foundLayer[KArmor]);
             Bind(_feed, _found[KFeed], _foundLayer[KFeed]);
             Bind(_board, _found[KBoard], _foundLayer[KBoard]);
             Bind(_deploy, _found[KDeploy], _foundLayer[KDeploy]);
             Bind(_order, _found[KOrder], _foundLayer[KOrder]);
+            try { if (!_hud.Dead) HideHudDups(); } catch (Exception e) { Stumble("HideHudDups", e); }
             // diagnoza raz na sesje: po 8 s bitwy bez HUD RBM i bez tablicy - lista warstw i korzeni prefabow do logu
             if (!_diagLogged && _missionAge > 8f && _found[KHud] == null && _found[KBoard] == null && ls != null)
             {
@@ -281,6 +286,41 @@ namespace Armoury
             }
         }
 
+        // 299r5 R4-24: raz na misje (po 4 s) do logu wszystkie filmy z napisem 'Stamina' (warstwa, korzen, liczba napisow) - drugi pasek
+        // staminy z innej warstwy/modu bylby tu widoczny
+        private static bool _staminaLogged;
+        private static readonly List<Widget> _diagW = new List<Widget>();
+
+        private static void StaminaDiag(MBReadOnlyList<ScreenLayer> ls)
+        {
+            if (_staminaLogged || _missionAge < 4f || ls == null) return;
+            _staminaLogged = true;
+            var sb = new StringBuilder();
+            int films = 0;
+            for (int i = 0; i < ls.Count; i++)
+            {
+                var g = ls[i] as GauntletLayer;
+                var root = g != null && g.UIContext != null ? g.UIContext.Root : null;
+                if (root == null) continue;
+                for (int k = 0; k < root.ChildCount; k++)
+                {
+                    var mv = root.GetChild(k);
+                    if (mv == null) continue;
+                    Walk(mv, _diagW, 3000);
+                    int n = 0;
+                    for (int j = 0; j < _diagW.Count; j++) { var t = _diagW[j] as TextWidget; if (t != null && t.Text == "Stamina") n++; }
+                    if (n == 0) continue;
+                    films++;
+                    var pr = mv.ChildCount > 0 ? mv.GetChild(0) : null;
+                    sb.Append(" [warstwa ").Append(i).Append(' ').Append(g.Name).Append(", film ").Append(k).Append(", korzen ")
+                      .Append(pr != null ? pr.GetType().Name : "?").Append(", napisow ").Append(n)
+                      .Append(ReferenceEquals(pr, _hud.Mark) || ReferenceEquals(mv, _hud.Mark) ? ", NASZ HUD" : "").Append(']');
+                }
+            }
+            _diagW.Clear();
+            Log.Info(P + "filmy z napisem 'Stamina': " + films + sb);
+        }
+
         private static void Found(Widget w, GauntletLayer g)
         {
             int k;
@@ -292,7 +332,32 @@ namespace Armoury
                 if (k == KNone) _noneUntil[w] = _missionAge + NoneRecheck; else _noneUntil.Remove(w);
             }
             if (k != KNone && _found[k] == null) { _found[k] = w; _foundLayer[k] = g; }
+            else if (k == KHud && !ReferenceEquals(_found[k], w)) _hudDup.Add(w);   // 299r5 R4-24: drugi film CombatUI (np. dwa StanceVisualLogic)
         }
+
+        private static readonly List<Widget> _hudDup = new List<Widget>();
+        private static readonly Rec _dupRec = new Rec("duplikat Posture/Stamina RBM");
+
+        /// <summary>299r5 R4-24: kazdy dodatkowy film CombatUI przy nalozonym panelu B - paski, napisy i tla ukryte (nasza plyta jest jedna).</summary>
+        private static void HideHudDups()
+        {
+            if (_hudDup.Count == 0) { if (_dupRec.Count > 0) _dupRec.Restore("duplikat zniknal"); return; }
+            _dupRec.Prune();
+            for (int d = 0; d < _hudDup.Count; d++)
+            {
+                var m = _hudDup[d];
+                if (_dupRec.Root == null) { for (Widget p = m; p != null; p = p.ParentWidget) _dupRec.Root = p; }
+                for (int i = 0; i < m.ChildCount; i++)
+                {
+                    var c = m.GetChild(i);
+                    if (c == null || Scr624Ctx.IsOurs(c)) continue;
+                    if (c is BrushWidget) HideBrush(_dupRec, c); else _dupRec.Put(c, Rec.F.Alpha, 0f);
+                }
+            }
+            if (!_dupLogged) { _dupLogged = true; Log.Info(P + "drugi film CombatUI RBM (" + _hudDup.Count + ") - ukryty pod panelem B."); }
+        }
+
+        private static bool _dupLogged;
 
         private static int Classify(Widget w)
         {
@@ -573,6 +638,40 @@ namespace Armoury
         internal static void SetText(TextWidget t, string s) { if (t != null && t.Text != s) t.Text = s; }
 
         internal static void Show(Widget w, bool v) { if (w != null && w.IsVisible != v) w.IsVisible = v; }
+
+        /// <summary>299r5 R4-24 (przyczyna duplikatu staminy): BrushWidget (FillBar, TextWidget, MaskedTextureWidget, przyciski) NIE uzywa
+        /// Widget.AlphaFactor przy rysowaniu - BrushRenderer bierze alfe warstw stylu i Brush.GlobalAlphaFactor. Rec.Put(Alpha, 0) na takim
+        /// widzecie nic nie dawal (jaskrawy pasek RBM 'Stamina 5465/5465' i zielony kwadrat paska postawy spod plyty B). Ukrycie: wlasny klon
+        /// pedzla (zapis w Rec - Off oddaje pedzel gry), alfa 0 na kazdej warstwie i pismie we wszystkich stylach. Zmiana tylko, gdy inna (wersja
+        /// stylu nie rosnie co klatke). Widzet zostaje w drzewie (wiazania VM i nasze lustra czytaja jego wartosci).</summary>
+        internal static void HideBrush(Rec r, Widget w)
+        {
+            var bw = w as BrushWidget;
+            if (bw == null) { if (w != null) r.Put(w, Rec.F.Alpha, 0f); return; }
+            var b = r.OwnBrush(bw);
+            if (b == null) return;
+            foreach (var l in b.Layers) if (l != null && l.AlphaFactor != 0f) l.AlphaFactor = 0f;
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                if (st.TextAlphaFactor != 0f) st.TextAlphaFactor = 0f;
+                foreach (var l in st.GetLayers()) if (l != null && l.AlphaFactor != 0f) l.AlphaFactor = 0f;
+            }
+        }
+
+        /// <summary>Alfa calego poddrzewa tak, jak robi to gra (SetGlobalAlphaRecursively): zwykly widzet - AlphaFactor, BrushWidget -
+        /// Brush.GlobalAlphaFactor (wlasny klon pedzla widzetu, getter Brush go tworzy).</summary>
+        internal static void AlphaTree(Widget w, float a, int depth = 0)
+        {
+            if (w == null || depth > 12) return;
+            var bw = w as BrushWidget;
+            if (bw != null) { var b = bw.Brush; if (b != null && b.GlobalAlphaFactor != a) b.GlobalAlphaFactor = a; }
+            else if (w.AlphaFactor != a) w.AlphaFactor = a;
+            for (int i = 0; i < w.ChildCount; i++) AlphaTree(w.GetChild(i), a, depth + 1);
+        }
+
+        /// <summary>Pozycja gornej krawedzi widzetu w jednostkach UI (z ostatniego ukladu).</summary>
+        internal static float TopU(Widget w) { return w == null ? 0f : Geom624.PosY(w) * Kof(w); }
 
         /// <summary>Pasek-lustro: koryto (obrazek frame), wypelnienie (obrazek fill) szerokosci wnetrza razy udzial, napis wartosci posrodku.</summary>
         internal static void Mirror(Rec r, Widget parent, string key, string frame, string fill, float w, float h, float inset, HorizontalAlignment ha,

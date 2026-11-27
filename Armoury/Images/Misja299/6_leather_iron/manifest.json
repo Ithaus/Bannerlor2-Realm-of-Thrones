@@ -212,13 +212,61 @@
    "game_h": 43,
    "desc": "tabliczka pergaminu nagrody 750x43 j."
   },
+  "reward_cart": {
+   "file": "reward_cart.png",
+   "w": 1500,
+   "h": 86,
+   "game_w": 750,
+   "game_h": 43,
+   "desc": "299r5: komunikat chwaly na kartuszu B 750x43 j.",
+   "nine_u": [
+    24,
+    24,
+    4,
+    4
+   ]
+  },
+  "btn_retreat": {
+   "file": "btn_retreat.png",
+   "w": 340,
+   "h": 100,
+   "game_w": 170,
+   "game_h": 50,
+   "desc": "299r5: przycisk niszczacy B (Retreat) 170x50 j.",
+   "nine_u": [
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "btn_retreat_h": {
+   "file": "btn_retreat_h.png",
+   "w": 340,
+   "h": 100,
+   "game_w": 170,
+   "game_h": 50,
+   "desc": "299r5: przycisk niszczacy B najechany",
+   "nine_u": [
+    10,
+    10,
+    10,
+    10
+   ]
+  },
   "card_parch": {
    "file": "card_parch.png",
    "w": 600,
    "h": 400,
    "game_w": 300,
    "game_h": 200,
-   "desc": "karta formacji z wojskiem 300x200 j.: pergamin B w ramie zelaza 3 j."
+   "desc": "karta formacji z wojskiem 300x200 j.: pergamin B w ramie zelaza 3 j.",
+   "nine_u": [
+    12,
+    12,
+    12,
+    12
+   ]
   },
   "card_parch_h": {
    "file": "card_parch_h.png",
@@ -226,7 +274,13 @@
    "h": 400,
    "game_w": 300,
    "game_h": 200,
-   "desc": "karta formacji najechana"
+   "desc": "karta formacji najechana",
+   "nine_u": [
+    12,
+    12,
+    12,
+    12
+   ]
   },
   "card_parch_sel": {
    "file": "card_parch_sel.png",
@@ -234,7 +288,13 @@
    "h": 400,
    "game_w": 300,
    "game_h": 200,
-   "desc": "karta formacji wybrana: mosiezna poswiata"
+   "desc": "karta formacji wybrana: mosiezna poswiata",
+   "nine_u": [
+    12,
+    12,
+    12,
+    12
+   ]
   },
   "card_empty": {
    "file": "card_empty.png",
@@ -242,7 +302,13 @@
    "h": 400,
    "game_w": 300,
    "game_h": 200,
-   "desc": "karta pustej formacji: skora w ramie zelaza"
+   "desc": "karta pustej formacji: skora w ramie zelaza",
+   "nine_u": [
+    12,
+    12,
+    12,
+    12
+   ]
   },
   "card_empty_h": {
    "file": "card_empty_h.png",
@@ -250,7 +316,13 @@
    "h": 400,
    "game_w": 300,
    "game_h": 200,
-   "desc": "karta pustej formacji najechana"
+   "desc": "karta pustej formacji najechana",
+   "nine_u": [
+    12,
+    12,
+    12,
+    12
+   ]
   },
   "num_medal": {
    "file": "num_medal.png",
@@ -306,7 +378,13 @@
    "h": 446,
    "game_w": 131,
    "game_h": 223,
-   "desc": "299r4: karta formacji panelu rozkazow 131x223 j.: pergamin B"
+   "desc": "299r4: karta formacji panelu rozkazow 131x223 j.: pergamin B",
+   "nine_u": [
+    16,
+    16,
+    16,
+    16
+   ]
   },
   "troop_card_sel": {
    "file": "troop_card_sel.png",
@@ -314,7 +392,13 @@
    "h": 446,
    "game_w": 131,
    "game_h": 223,
-   "desc": "299r4: karta formacji panelu rozkazow wybrana"
+   "desc": "299r4: karta formacji panelu rozkazow wybrana",
+   "nine_u": [
+    16,
+    16,
+    16,
+    16
+   ]
   },
   "troop_card_off": {
    "file": "troop_card_off.png",
@@ -322,7 +406,13 @@
    "h": 446,
    "game_w": 131,
    "game_h": 223,
-   "desc": "299r4: karta formacji panelu rozkazow bez wojska: skora"
+   "desc": "299r4: karta formacji panelu rozkazow bez wojska: skora",
+   "nine_u": [
+    16,
+    16,
+    16,
+    16
+   ]
   },
   "troop_card_off_sel": {
    "file": "troop_card_off_sel.png",
@@ -330,7 +420,13 @@
    "h": 446,
    "game_w": 131,
    "game_h": 223,
-   "desc": "299r4b: karta skora wybrana (okno przenoszenia wojska): mosiezna obwodka"
+   "desc": "299r4b: karta skora wybrana (okno przenoszenia wojska): mosiezna obwodka",
+   "nine_u": [
+    16,
+    16,
+    16,
+    16
+   ]
   },
   "card_hl": {
    "file": "card_hl.png",
@@ -338,34 +434,12 @@
    "h": 458,
    "game_w": 137,
    "game_h": 229,
-   "desc": "299r4b: podswietlenie karty formacji 137x229 j.: mosiezna obwodka w proporcjach karty"
-  },
-  "unit_empty9": {
-   "file": "unit_empty9.png",
-   "w": 4,
-   "h": 4,
-   "game_w": 4,
-   "game_h": 4,
-   "desc": "pasek RBM nad glowa: puste (9-slice 1 texel)",
-   "nine": [
-    1,
-    1,
-    1,
-    1
-   ]
-  },
-  "unit_fill9": {
-   "file": "unit_fill9.png",
-   "w": 4,
-   "h": 4,
-   "game_w": 4,
-   "game_h": 4,
-   "desc": "pasek RBM nad glowa: wypelnienie (9-slice 1 texel, kolor z pedzla)",
-   "nine": [
-    1,
-    1,
-    1,
-    1
+   "desc": "299r4b: podswietlenie karty formacji 137x229 j.: mosiezna obwodka w proporcjach karty",
+   "nine_u": [
+    14,
+    14,
+    14,
+    14
    ]
   }
  }

@@ -17,7 +17,7 @@ namespace Armoury
         private static readonly List<Widget> _dw = new List<Widget>();
         private static readonly Dictionary<Widget, int> _deployState = new Dictionary<Widget, int>();
 
-        private static void ForgetDeploy() { _deployState.Clear(); }
+        private static void ForgetDeploy() { _deployState.Clear(); _deployFont = null; }
 
         private static readonly Color CapLeather = Color.ConvertStringToColor("#2A1B12F0");
         private static readonly Color FrameBrass = Color.ConvertStringToColor("#C9A45AFF");
@@ -51,6 +51,7 @@ namespace Armoury
             }
             Walk(root, _dw, 6000);
             var all = new List<Widget>(_dw);
+            DeployLayout(r, root, all);
             foreach (var w in all)
             {
                 if (w == null) continue;
@@ -119,10 +120,11 @@ namespace Armoury
                     }
                     case "OrderOfBattle.FormationClass.Slider.Fill":
                     {
-                        var b = r.OwnBrush(bw);
-                        if (b == null) break;
-                        Scr624Ctx.LayerSprite(b, "Default", Spr("fill_ochre"), true);
-                        Scr624Ctx.LayerSprite(b, "Selected", Spr("fill_ochre"), true);
+                        // 299r5 R4-28: szary pasek gry zostawal (stan pedzla w rendererze) - pedzel gry ukryty, nasze wypelnienie ochra w Filler
+                        // (Filler przycina do wartosci suwaka - nasz obrazek rozciagniety na cale pole pokazuje dokladnie udzial)
+                        HideBrush(r, bw);
+                        var filler = w.ParentWidget;
+                        if (filler != null) Box(r, filler, "sfill", Spr("fill_ochre"), -1, -1, HorizontalAlignment.Left, VerticalAlignment.Top, 0, 0, 3, 0, 0);
                         break;
                     }
                     default:
@@ -165,6 +167,72 @@ namespace Armoury
             }
         }
 
+        // ------------------------------------------------------------ 299r5 R4-28: uklad kart szyku
+
+        private static readonly List<Widget> _items = new List<Widget>();
+
+        /// <summary>299r5 R4-28: karty szyku z tresci - z wojskiem: max(gora 42 j. + lista klas + 6 + rzad dowodcow 80 j., filtry + 32 j.),
+        /// puste: 90 j. (numer na medalionie, napis u dolu); odstep miedzy kartami 14 j.; listy kart po bokach przesuniete tak, by medalion
+        /// pierwszej karty byl co najmniej 76 j. od gory ekranu. Duzy numer pustej formacji ukryty - numer na mosieznym medalionie 32 j.
+        /// w rogu karty jak w kartach z wojskiem (medalion 32 j. dla wszystkich).</summary>
+        private static void DeployLayout(Rec r, Widget root, List<Widget> all)
+        {
+            _items.Clear();
+            for (int i = 0; i < all.Count; i++) if (all[i] != null && IsItemPanel(all[i])) _items.Add(all[i]);
+            for (int i = 0; i < _items.Count; i++)
+            {
+                var item = _items[i];
+                var child = item.FindChild("FormationItemChild", false);
+                var card = child != null ? child.FindChild("Card", false) : null;
+                var canvas = card != null ? card.FindChild("Canvas", false) : null;
+                if (canvas == null) continue;
+                bool has = Num(item, "HasFormation") > 0.5;
+                float ch;
+                if (has)
+                {
+                    var cw = canvas.FindChild("ClassWeightsList", false);
+                    var fl = canvas.FindChild("FiltersList", true);
+                    if (cw != null) r.Put(cw, Rec.F.MT, 42f);
+                    float cwh = HU(cw), flh = HU(fl);
+                    if (cwh < 1f) continue;   // przed pierwszym ukladem - nic nie zmieniaj
+                    ch = Math.Max(42f + cwh + 6f + 80f, 20f + flh + 12f);
+                }
+                else ch = 90f;
+                r.Put(child, Rec.F.SH, (float)Math.Ceiling(ch + 20f));
+                r.Put(child, Rec.F.MB, 14f);
+                // numer pustej formacji: medalion w rogu karty (jak plakietka numeru kart z wojskiem: 55x40 j., 15 j. od prawej, na gornej krawedzi)
+                TextWidget big = null;
+                for (int k = 0; k < canvas.ChildCount; k++)
+                {
+                    var t = canvas.GetChild(k) as TextWidget;
+                    if (t != null && t.HorizontalAlignment == HorizontalAlignment.Center && t.VerticalAlignment == VerticalAlignment.Center
+                        && t.ReadOnlyBrush != null && t.ReadOnlyBrush.DefaultStyle != null && t.ReadOnlyBrush.DefaultStyle.FontSize >= 40) { big = t; break; }
+                }
+                if (big != null && _deployFont == null) _deployFont = big.ReadOnlyBrush;   // kroj gry przed ukryciem (klon z alfa 0)
+                if (big != null) HideBrush(r, big);
+                var med = Box(r, card, "emedal", Spr("num_medal"), 55, 40, HorizontalAlignment.Right, VerticalAlignment.Top, 0, 0, 15, 0);
+                Show(med, !has && big != null);
+                if (!has && big != null && _deployFont != null)
+                {
+                    var nt = Text(r, med, "emedal_t", _deployFont, 20, InkDark, -1, -1, HorizontalAlignment.Left, VerticalAlignment.Top, 0, 0, 0, 1,
+                                  TextHorizontalAlignment.Center, false);
+                    SetText(nt, big.Text);
+                }
+            }
+            // listy kart (LeftSideFormations / RightSideFormations - wysrodkowane w pionie): gora karty (medalion) >= 76 j.
+            foreach (var id in new[] { "LeftSideFormations", "RightSideFormations" })
+            {
+                var list = root.FindChild(id, true);
+                if (list == null || list.ChildCount == 0) continue;
+                float mt0 = r.Orig(list, Rec.F.MT), mt = list.MarginTop;
+                float top = TopU(list) - (mt - mt0) / 2f;   // gora przy marginesie gry (wysrodkowanie: margines przesuwa o polowe)
+                float want = mt0 + Math.Max(0f, 2f * (56f - top));   // medalion 20 j. pod gora listy
+                if (Math.Abs(want - mt) > 1f) r.Put(list, Rec.F.MT, (float)Math.Round(want));
+            }
+        }
+
+        private static Brush _deployFont;
+
         private static readonly Func<Widget, bool> IsItemPanel = x => Scr624Ctx.IsType(x.GetType(), "OrderOfBattleFormationItemListPanel");
 
         // ------------------------------------------------------------ 299r4 R3-28: panel rozkazow (film OrderBar)
@@ -189,10 +257,12 @@ namespace Armoury
             if (!root.IsVisible) return;
             if (_orderState.Count > 2000) { _orderState.Clear(); r.Prune(); }
             Walk(root, _ow, 4000);
+            OrderLayout(r);
             for (int i = 0; i < _ow.Count; i++)
             {
                 var w = _ow[i];
                 if (w == null) continue;
+                if (w.Sprite != null && w.Sprite.Name != null && w.Sprite.Name.EndsWith("ammo_fillbar", StringComparison.Ordinal)) { r.PutCol(w, Brass); continue; }
                 // klawisze (InputKeyVisualWidget - zwykly Widget z obrazkiem klawisza): mosiezna plakietka
                 if (Scr624Ctx.IsType(w.GetType(), "InputKeyVisualWidget")) { r.PutCol(w, Brass); continue; }
                 string sn = SpriteName(w);
@@ -301,6 +371,45 @@ namespace Armoury
                     }
                     _orderState[w] = want;
                 }
+            }
+        }
+
+        private static readonly List<Widget> _cardsTmp = new List<Widget>();
+
+        /// <summary>299r5 R4-29: karty formacji panelu rozkazow z tresci: gora 45 j. (morale) + wiersze klas + 22 j. (pasek amunicji), z dowodca
+        /// + 86 j., filtry po prawej + 45 j.; najmniej 90 j. (gra: 223 j. prawie pustej karty). Listy kart (wysrodkowane w pionie) - pierwsza karta
+        /// co najmniej 76 j. od gory ekranu.</summary>
+        private static void OrderLayout(Rec r)
+        {
+            _cardsTmp.Clear();
+            for (int i = 0; i < _ow.Count; i++) { var w = _ow[i]; if (w != null && IsTroopCard(w)) _cardsTmp.Add(w); }
+            for (int i = 0; i < _cardsTmp.Count; i++)
+            {
+                var card = _cardsTmp[i];
+                var cont = card.ParentWidget;
+                if (cont == null || r.Orig(cont, Rec.F.SH) < 150f) continue;   // tylko kontener karty 131x223 (uklad pionowy)
+                float rows = 0f, filt = 0f; bool cap = false;
+                for (int k = 0; k < card.ChildCount; k++)
+                {
+                    var c = card.GetChild(k);
+                    if (c == null || Scr624Ctx.IsOurs(c)) continue;
+                    if (c is ListPanel && c.VerticalAlignment == VerticalAlignment.Top && Math.Abs(r.Orig(c, Rec.F.MT) - 45f) < 0.5f) rows = HU(c);
+                    else if (c is ListPanel && c.VerticalAlignment == VerticalAlignment.Bottom && c.HorizontalAlignment == HorizontalAlignment.Right) filt = HU(c);
+                    else if (!(c is ListPanel) && c.IsVisible && Math.Abs(c.SuggestedWidth - 70f) < 0.5f && Math.Abs(c.SuggestedHeight - 52f) < 0.5f) cap = true;
+                }
+                float h = Math.Max(90f, Math.Max(45f + rows + (cap ? 86f : 22f), filt > 1f ? filt + 45f : 0f));
+                r.Put(cont, Rec.F.SH, (float)Math.Ceiling(h));
+            }
+            // listy kart: pierwsza karta (margines kontenera 30 j.) od 76 j.
+            for (int i = 0; i < _cardsTmp.Count; i++)
+            {
+                var cont = _cardsTmp[i].ParentWidget;
+                var list = cont != null ? cont.ParentWidget : null;
+                if (list == null || list.ChildCount == 0 || !ReferenceEquals(list.GetChild(0), cont) || list.VerticalAlignment != VerticalAlignment.Center) continue;
+                float mt0 = r.Orig(list, Rec.F.MT), mt = list.MarginTop;
+                float top = TopU(list) - (mt - mt0) / 2f;
+                float want = mt0 + Math.Max(0f, 2f * (46f - top));
+                if (Math.Abs(want - mt) > 1f) r.Put(list, Rec.F.MT, (float)Math.Round(want));
             }
         }
 
