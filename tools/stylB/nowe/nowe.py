@@ -21,19 +21,32 @@ OUT = os.path.join(C.IMAGES, 'Nowe299', C.STYLE_DIR)
 S = 2   # px na jednostke gry
 
 
-def menu_strip(w=890, h=2160):
+def menu_strip(w=890, h=2160, smooth=False):
     """Lewy pas menu glownego (445 x 1080 j.): pikowana skora B (krata jak tlo ekranow, skala 4K) przyciemniona ku gorze i dolowi,
-    po prawej szyna czarnego zelaza 14 j. z mosiezna listwa od strony skory i mosieznymi nitami co 120 j."""
-    col = C.leather_quilt(w, h, seed=111, grid=(2 * (960.0 % 108.0), 80.0, 432.0, 288.0), k=2.0)
+    po prawej szyna czarnego zelaza 14 j. z mosiezna listwa od strony skory i mosieznymi nitami co 120 j.
+    299r5 (kryt-r4 R4-21: krata w panelu): smooth=True - GLADKA ciemna skora B (leather_flat, plamy wyciszone jak conv_panel), bez pikowania."""
+    if smooth:
+        col = C.leather_flat(h, w, seed=111, base='#2e1c13', S=S, grad=False)
+        lo = np.dstack([C.gblur(col[..., i], 40.0) for i in range(3)])
+        mean = lo.reshape(-1, 3).mean(0)[None, None]
+        col = (col - lo) + mean + (lo - mean) * 0.35
+    else:
+        col = C.leather_quilt(w, h, seed=111, grid=(2 * (960.0 % 108.0), 80.0, 432.0, 288.0), k=2.0)
     yy = np.mgrid[0:h, 0:w][0].astype(np.float32) / (h - 1)
     # recenzja 299r1: szwy pikowania za mocne (czarne linie pod napisami) - pikowanie zmiekczone (mieszanka z rozmyta wersja, kontrast szwu
     # kilka-kilkanascie poziomow wg projekt-291), pod lista opcji (0,22-0,78 wysokosci) gladszy i ciemniejszy pas
     soft = np.dstack([C.gblur(col[..., i], 7.0 * S) for i in range(3)])
     band = np.clip((yy - 0.20) / 0.06, 0, 1) * np.clip((0.80 - yy) / 0.06, 0, 1)
-    wgt = (0.55 + 0.30 * band)[..., None]
+    # 299r5 (recenzja: pas gladki prawie czarny, faktury nie widac): gladka skora bez rozmycia ziarna, srodek pasa do ok. #2A1D14 + ziarno
+    wgt = (0.55 + 0.30 * band)[..., None] if not smooth else (0.10 + 0.10 * band)[..., None]
     col = col * (1 - wgt) + soft * wgt
     shade = 0.80 - 0.10 * np.exp(-((yy - 0.0) / 0.22) ** 2) - 0.14 * np.clip((yy - 0.70) / 0.30, 0, 1) - 0.08 * band
     col = col * shade[..., None]
+    if smooth:
+        grain = 0.06 * C.fnoise(h, w, 3.0 * S, 117) + 0.035 * C.fnoise(h, w, 1.0, 118) + 0.04 * C.fnoise(h, w, 24.0 * S, 119)
+        col = col * (1 + grain)[..., None]
+        mid = col[int(h * 0.2):int(h * 0.8), w // 8:w - w // 8].reshape(-1, 3).mean(0)
+        col = col * (C.hexc('#2a1d14') / np.maximum(mid, 1e-3))[None, None]
     img = C.rgba(col)
     rail = 28
     x0 = w - rail
@@ -481,6 +494,9 @@ def main():
         return
     if '--r4' in sys.argv:
         main_r3('nowe_r4')
+        return
+    if '--r5' in sys.argv:
+        main_r3('nowe_r5')
         return
     os.makedirs(OUT, exist_ok=True)
     items = {

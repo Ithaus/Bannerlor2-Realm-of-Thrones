@@ -250,7 +250,18 @@ namespace Armoury
             float hw = c.Orig(hdr, F624.SW), hh = c.Orig(hdr, F624.SH);
             if (hw <= 0f) hw = 910f;
             if (hh <= 0f) hh = 130f;
-            float w = Math.Max(360f, Math.Min(hw - 50f, tx.Length * 19f + 170f));   // wersaliki 30 j. ok. 19 j./znak + pieczecie 2 x 72 j. + luz
+            // 299r5 (R4-18: pieczecie zaslanialy litery 'A RAVEN ARRIVES'): szerokosc = tekst + 2 x (pieczec 70 j. + 16 j.); tekst zmierzony na
+            // zdjeciu 1080p: wersaliki 30 j. = 23,3 px/znak (bylo liczone 19) - liczymy 24 j./znak; za dlugi tytul - mniejsze pismo (min. 22 j.)
+            const float seal = 70f + 16f;
+            int font = EvTitleFont;
+            float maxW = hw - 50f;
+            float textW = tx.Length * 24f * font / 30f;
+            if (textW + 2f * seal > maxW && tx.Length > 0)
+            {
+                font = Math.Max(22, (int)Math.Floor(30f * (maxW - 2f * seal) / (tx.Length * 24f)));
+                textW = tx.Length * 24f * font / 30f;
+            }
+            float w = Math.Max(360f, Math.Min(maxW, textW + 2f * seal));
             float side = (float)Math.Floor((hw - w) / 2f);
             float center = hh / 2f + 10f;                                            // napis gry: PositionYOffset 10
             float top = (float)Math.Round(center - EvTitleH / 2f);
@@ -259,7 +270,7 @@ namespace Armoury
             if (tw == null) return;
             var tb = c.Own(tw);
             if (tb == null) return;
-            Scr624Ctx.Ink(tb, Ink624.Text, EvTitleFont);
+            Scr624Ctx.Ink(tb, Ink624.Text, font);
             foreach (var st in tb.Styles) { if (st == null) continue; st.TextGlowColor = Clear; st.TextOutlineAmount = 0f; st.TextShadowOffset = 0f; }
         }
 

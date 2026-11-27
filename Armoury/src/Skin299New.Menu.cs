@@ -28,6 +28,9 @@ namespace Armoury
     /// z menu glownego (albo Off) marginesy i wyrownanie gry z powrotem (MapChatLog rusza dziennik tylko na mapie kampanii).
     /// 299r4 (kryt-r3 R3-31): herb 300 x 81 j. (miecz z dala od nitow kartusza), dolne kute naroza 16 j. nad dolem ekranu (pas wystaje pod ekran -
     /// naroza byly uciete), listwa najechania takze przy IsHovered/IsPressed przycisku.
+    /// 299r5 (kryt-r4 R4-21 "on = off"): skorka DZIALA na filmie ROT InitialScreen (kartusz, naroza, separatory to nasze widzety; zdjecie "-off"
+    /// wylacza tylko warstwe globalna, nie nowe skorki - stad on = off). Pas: gladka skora B bez kraty (menu_strip r5), medalion usuniety, najechanie -
+    /// mocniejsza mosiezna listwa (menu_hbar r5) i napis cieply bialy #FFF0C4; dolne naroza 16 j. nad dolem ekranu (MenuCornersBottom).
     /// </summary>
     internal static partial class Skin299New
     {
@@ -130,7 +133,13 @@ namespace Armoury
                 if (NamedAny(game, MenuText))
                 {
                     var b = c.Own(bw);
-                    if (b != null) InkOnLeather(b);
+                    if (b != null)
+                    {
+                        InkOnLeather(b);
+                        // 299r5 (R4-21: brak hover): najechanie - wyraznie jasniejszy napis (cieply bialy) + mosiezna listwa (MenuFrame)
+                        foreach (var st in b.Styles)
+                            if (st != null && (st.Name == "Hovered" || st.Name == "Selected")) st.FontColor = MenuHoverInk;
+                    }
                 }
                 else if (hover != null && NamedAny(game, MenuHover))
                 {
@@ -161,11 +170,12 @@ namespace Armoury
             // rycina w dolnej pustce - pod kolumna opcji (srodek ok. 247 j. pasa). Recenzja 299r2: warunek liczby opcji (n <= 8) przepuszczal 8 opcji
             // (z "Continue" lista konczy sie ok. 840 j., medalion stal od 776 j.) - teraz zmierzony dol ostatniej opcji (polozenie + rozmiar + margines
             // 16 j. szablonu) i medalion tylko przy wolnym miejscu powyzej 260 j., wysrodkowany w pustce (najwyzej 240 j., min. 20 j. od opcji i dolu)
-            MenuEmblem(c, strip, items, n, a.Get("menu_emblem"));
+            // 299r5 (R4-21: pusty medalion w dolnej pustce) - medalion usuniety; gladka skora pasa (menu_strip r5) bez ryciny
             MenuCornersBottom(c, strip);
         }
 
         private const float MenuLogoW = 300f, MenuLogoH = 81f;
+        private static readonly TaleWorlds.Library.Color MenuHoverInk = TaleWorlds.Library.Color.ConvertStringToColor("#FFF0C4FF");
         private const float MenuCornerGap = 16f;
 
         /// <summary>299r4 (R3-31): dolne kute naroza pasa 16 j. nad dolna krawedzia EKRANU - pas siega pod dol ekranu (naroza byly uciete).
@@ -185,55 +195,6 @@ namespace Armoury
                 if (ch == null || (ch.Id != OurId + "menu_corner_bl" && ch.Id != OurId + "menu_corner_br")) continue;
                 if (ch.MarginBottom != mb) ch.MarginBottom = mb;
             }
-        }
-
-        private const float EmblemMinGap = 260f;
-        private const float EmblemMax = 240f;
-
-        private static void MenuEmblem(Scr624Ctx c, Widget strip, Widget items, int n, Sprite s)
-        {
-            if (strip == null || s == null) return;
-            float gap = -1f;
-            Widget last = null;
-            for (int i = n - 1; i >= 0 && last == null; i--)
-            {
-                var it = items.GetChild(i);
-                if (it != null && !Scr624Ctx.IsOurs(it) && it.IsVisible) last = it;
-            }
-            if (last != null && Geom624.Ok)
-            {
-                float k = c.K;
-                float lastH = Geom624.SizeY(last), stripH = Geom624.SizeY(strip);
-                if (lastH > 0f && stripH > 0f)
-                {
-                    float lastBottom = (Geom624.PosY(last) + lastH) * k + last.MarginBottom;
-                    float stripBottom = (Geom624.PosY(strip) + stripH) * k;
-                    gap = stripBottom - lastBottom;
-                }
-            }
-            string id = OurId + "menu_emblem";
-            Widget em = null;
-            for (int i = 0; i < strip.ChildCount && em == null; i++)
-            {
-                var ch = strip.GetChild(i);
-                if (ch != null && ch.Id == id) em = ch;
-            }
-            if (gap < EmblemMinGap)
-            {
-                if (em != null && em.IsVisible) em.IsVisible = false;   // nasz widzet - bez zapisu
-                return;
-            }
-            float size = (float)Math.Floor(Math.Min(EmblemMax, gap - 40f));
-            float mb = (float)Math.Floor((gap - size) / 2f);
-            if (em == null)
-            {
-                Own(strip, "menu_emblem", s, SizePolicy.Fixed, size, SizePolicy.Fixed, size, HorizontalAlignment.Left, VerticalAlignment.Bottom,
-                    247f - size / 2f, 0f, 0f, mb);
-                return;
-            }
-            if (!em.IsVisible) em.IsVisible = true;
-            if (em.SuggestedWidth != size) { em.SuggestedWidth = size; em.SuggestedHeight = size; em.MarginLeft = 247f - size / 2f; }
-            if (em.MarginBottom != mb) em.MarginBottom = mb;
         }
 
         /// <summary>Nasz widzet-obrazek bez myszy jako PIERWSZE dziecko parent (pod trescia); ten sam klucz - ten sam widzet (przeglad nic nie dubluje).</summary>

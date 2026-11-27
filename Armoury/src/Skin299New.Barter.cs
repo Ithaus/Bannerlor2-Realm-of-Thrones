@@ -33,7 +33,11 @@ namespace Armoury
         private const string BtGradSprite = "General\\CharacterCreation\\character_creation_scroll_gradient";
         private const string BtPillSprite = "Barter\\slider_boxy_canvas";
         private static readonly Color BtEmpty = Color.ConvertStringToColor("#6B5535FF");
-        private const float BtHdrTop = -2f;   // 299r4 (R3-30): panel boczny MarginTop 25 + naglowek PositionYOffset -7 = 18 j.; tabliczka od 16 j.
+        private const float BtHdrTop = -2f;
+        // 299r4 (R3-30): panel boczny MarginTop 25 + naglowek PositionYOffset -7 = 18 j.; tabliczka od 16 j.
+        // 299r5: przygaszony, odbarwiony mosiadz nieaktywnego Gift (recenzja: 0,78 za malo rozni od aktywnego); napis pelny grawer -
+        // kontrast liczony na b_btn_b_main_normal: aktywny 8,5:1, nieaktywny 3,7:1
+        private static readonly Color BtDisTint = new Color(0.66f, 0.64f, 0.60f, 1f);
         // 299r4 (R3-30): pigulka postepu, listy ofert i ich napisy "Brak"/znaki wodne - stan co klatke (BarterFrame)
         private static Widget _btPill;
         private static Brush _btSrc;
@@ -45,6 +49,13 @@ namespace Armoury
         private static readonly Widget[] _btSideMark = new Widget[2];
         private static readonly Color BtEmboss = Color.ConvertStringToColor("#C9A46AFF");
         private const float BtSideMarkSize = 220f;
+        // 299r5 (R4-19): tabliczki stron (naglowek imienia) - gorna krawedz zmierzona po ulozeniu, 16 j. od gory ekranu (zdjecie R4: tabliczki
+        // uciete u gory mimo wyliczonych 16 j. - VisualDefinition/dwie linie imienia przesuwaja naglowek); korekta MarginTop naglowka z zapisem
+        private const float BtHdrGoal = 16f;
+        private static readonly Widget[] _btHdrW = new Widget[2];
+        private static readonly Widget[] _btHdrTab = new Widget[2];
+        private static readonly float[] _btHdrPrevY = { -9999f, -9999f };
+        private static readonly float[] _btHdrExtra = new float[2];
 
         private static GauntletLayer BarterLayer(ScreenBase top)
         {
@@ -193,7 +204,12 @@ namespace Armoury
                     var os = c.OrigSprite(w);
                     if (os == null || !string.Equals(os.Name, BtHeaderSprite, StringComparison.Ordinal)) continue;
                     c.PutSpr(w, null);
-                    NineBg(_barter, w, "bt_hdr_" + bw.Id + hn, "conv_panel", 32f, 6f, BtHdrTop, 6f, 10f, 0);
+                    var tab = NineBg(_barter, w, "bt_hdr_" + bw.Id + hn, "conv_panel", 32f, 6f, BtHdrTop, 6f, 10f, 0);
+                    if (hn == 0 && !ReferenceEquals(_btHdrW[sk], w))
+                    {
+                        _btHdrW[sk] = w; _btHdrTab[sk] = tab; _btHdrPrevY[sk] = -9999f; _btHdrExtra[sk] = 0f;
+                    }
+                    else if (hn == 0) _btHdrTab[sk] = tab;
                     for (int t = 0; t < w.ChildCount; t++)
                     {
                         var tw = w.GetChild(t) as TextWidget;
@@ -278,15 +294,17 @@ namespace Armoury
                 var b = c.Own(bw);
                 if (b == null) continue;
                 EnsureStyles(b);
-                if (k == 0) PlateBrush(b, mainN, mainH ?? mainN, mainP ?? mainN, mainH ?? mainN, dis ?? mainN);
+                // 299r5 (R4-19): Gift/Offer nieaktywny = TA SAMA mosiezna tabliczka (przygaszona kolorem warstwy), napis ciemny grawer pelny -
+                // kontrast >= 3:1 (pergamin btn_parch_disabled z blado-brazowym napisem byl nieczytelny: "Gift bez napisu")
+                if (k == 0) PlateBrush(b, mainN, mainH ?? mainN, mainP ?? mainN, mainH ?? mainN, mainN);
                 else PlateBrush(b, canN, canH ?? canN, canP ?? canN, canH ?? canN, canN);
                 if (k == 0)
                 {
-                    // PlateBrush daje Disabled alfa 0,55 - nieaktywny Gift: inny obrazek (pergamin), czytelny
+                    // PlateBrush daje Disabled alfa 0,55 - nieaktywny Gift: ta sama tabliczka, pelna alfa, szary kolor warstwy
                     foreach (var st in b.Styles)
                     {
                         var sl = st != null && st.Name == "Disabled" ? st.GetLayer("Default") : null;
-                        if (sl != null) sl.AlphaFactor = 0.85f;
+                        if (sl != null) { sl.AlphaFactor = 1f; sl.Color = BtDisTint; }
                     }
                 }
                 Scr624Ctx.ZeroOffsets(b);
@@ -301,7 +319,7 @@ namespace Armoury
                         if (st == null) continue;
                         Color col = k == 0 ? Ink624.Text : Bone;
                         float al = 1f;
-                        if (st.Name == "Disabled") { col = k == 0 ? BtEmpty : Bone; al = k == 0 ? 0.7f : 0.5f; }
+                        if (st.Name == "Disabled") { col = k == 0 ? Ink624.Text : Bone; al = k == 0 ? 1f : 0.5f; }
                         else if (k == 1 && st.Name == "Hovered") col = BrassLight;
                         st.FontColor = new Color(col.Red, col.Green, col.Blue, al);
                         st.TextGlowColor = k == 0 ? Clear : Soot;
@@ -309,6 +327,31 @@ namespace Armoury
                         st.TextBlur = 0f;
                     }
                 }
+            }
+        }
+
+        /// <summary>299r5 (R4-19): gorna krawedz tabliczki strony 16 j. od gory ekranu - pomiar po ulozeniu (pozycja stala 2 klatki - nie w trakcie
+        /// wjazdu paneli), korekta MarginTop naglowka gry (z zapisem; 0..80 j.).</summary>
+        private static void BtHeaderTop(Scr624Ctx c)
+        {
+            if (!Geom624.Ok) return;
+            for (int k = 0; k < 2; k++)
+            {
+                var hw = _btHdrW[k];
+                var tab = _btHdrTab[k];
+                if (hw == null || tab == null || !c.Alive(hw) || tab.ParentWidget != hw) continue;
+                var ctx = hw.Context;
+                float inv = ctx != null && ctx.CustomInverseScale > 0f ? ctx.CustomInverseScale : 1f;
+                float y = Geom624.PosY(tab);
+                if (Geom624.SizeY(tab) < 1f) continue;
+                if (Math.Abs(y - _btHdrPrevY[k]) > 0.5f) { _btHdrPrevY[k] = y; continue; }
+                float need = BtHdrGoal - y * inv;
+                if (Math.Abs(need) <= 0.75f) continue;
+                float extra = Math.Max(0f, Math.Min(80f, _btHdrExtra[k] + need));
+                if (Math.Abs(extra - _btHdrExtra[k]) < 0.25f) continue;
+                _btHdrExtra[k] = extra;
+                c.Put(hw, F624.MT, c.Orig(hw, F624.MT) + extra);
+                _btHdrPrevY[k] = -9999f;
             }
         }
 
@@ -333,6 +376,7 @@ namespace Armoury
                     if (m != null && m.IsVisible != (n == 0)) m.IsVisible = n == 0;
                 }
                 if (_btPill != null && c.Alive(_btPill)) c.PutVis(_btPill, any);
+                BtHeaderTop(c);
                 // znak na pustej skorze bocznego panelu: tylko gdy dol listy kategorii jest min. 24 j. nad znakiem
                 for (int k = 0; k < 2; k++)
                 {
