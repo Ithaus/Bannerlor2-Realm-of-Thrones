@@ -93,6 +93,7 @@ namespace Armoury
             _ptWalk.Clear(); _ptKids.Clear(); _ptHpFills.Clear(); _ptChips.Clear(); _ptThumbKeys.Clear(); _snap.Clear();
             for (int i = 0; i < 4; i++) { _ptSecList[i] = null; _ptSecState[i] = -1; }
             for (int i = 0; i < 2; i++) { _ptPopExtra[i] = 0f; _ptPopSeen[i] = 0; _ptPopBase[i] = 0f; }
+            _ptFades.Clear();
             RawTextRestore(c, _ptTxt);   // 299r4 recenzja 1: wersaliki byly tylko w wyswietlaniu - tekst gry z powrotem
         }
 
@@ -111,6 +112,7 @@ namespace Armoury
             PtHealthTick(c);
             if (!c.SkinApplied) return;
             PtSnapTick();   // 299r4 (R3-44): przewijanie pelnymi wierszami
+            PtFadeTick(c);   // 299r5 (R4-42): zanik na dole listy
             PtUpperTick(c);   // 299r4 recenzja 7: etykieta odswiezona przez gre - wersaliki w tej samej klatce
             // 299r4 (R3-44): sekcja zwinieta/rozwinieta albo opustoszala - znak wodny 'Brak' od razu (nie po 0,5 s)
             for (int i = 0; i < 4; i++)
@@ -139,6 +141,8 @@ namespace Armoury
             // popupy Upgrade/Recruit: ramka (MarginBottom 110) i Done popupu (PositionYOffset -62) nad linia - tylko otwarte (rodzic z ukladem).
             // 624z-baza: Done i ramka w gore o TO SAMO (uklad gry: Done siedzi na dolnej krawedzi ramki); wczesniej Done na linii + 6, a ramka na linii -
             // ramka wchodzila na Done o cala jego wysokosc (623z2 druzyna-upgrade)
+            // 299r5 (R4-42): oba panele z ta sama dolna krawedzia >= 24 j. nad pasem akcji
+            if (PtB(c)) PtLevelPanels(c, Kid(scr, PtPanelIds[0]), Kid(scr, PtPanelIds[1]));
             if (PtB(c)) { PtPopupRoomB(c, scr); return; }
             for (int i = 0; i < 2; i++)
             {
@@ -164,13 +168,21 @@ namespace Armoury
             if (!ReferenceEquals(_ptScr, scr)) { ForgetParty624(c); _ptScr = scr; }
             PtFindPopups(scr);
 
-            c.Backdrop(scr, 0);   // len pod trescia (nad InventoryBackground gry), arras 150 j. u gory; model 3D (CharacterTableauWidget) nad tlem
+            // 299r5 (R4-45): w stylu B bez lnu - komnata gry za postacia jak w Ekwipunku (r4: model i kon rzucaly cien na plaska skore)
+            c.Backdrop(scr, 0, PtB(c) ? 0f : 0.85f);   // len pod trescia (nad InventoryBackground gry), arras 150 j. u gory; model 3D (CharacterTableauWidget) nad tlem
             PtTitle(c, scr);
             for (int side = 0; side < 2; side++)
             {
                 var panel = Kid(scr, PtPanelIds[side]);
                 if (panel == null) continue;   // tryb bez drugiej strony - bez logu
                 PtPanel(c, panel, side);
+                if (PtB(c))
+                {
+                    // 299r5 (R4-42): suwak B (bez listwy przy pustej liscie) i zanik 24 j. na dole okna (nad przypietym naglowkiem Prisoners)
+                    PtScrollB(c, Kid(panel, side == 0 ? "OtherPartyScrollbar" : "MainPartyScrollbar"));
+                    var spw = Kid(panel, PtScrollIds[side]) as ScrollablePanel;
+                    PtFade(c, panel, spw, side == 0 ? "party_fade_l" : "party_fade_r", Kid(Kid(spw, "MyClipRect"), PtToggleIds[side][1]));
+                }
                 var clip = Kid(Kid(panel, PtScrollIds[side]), "MyClipRect");
                 if (clip == null) { c.Miss("MyClipRect w " + PtPanelIds[side]); continue; }
                 for (int k = 0; k < 2; k++)
@@ -758,9 +770,21 @@ namespace Armoury
                 {
                     var tw = w.GetChild(t) as BrushWidget;
                     if (tw == null || Scr624Ctx.IsOurs(tw) || !(tw is TextWidget || tw is RichTextWidget)) continue;
+                    if (PtB(c))
+                    {
+                        // 299r5 (R4-44): tytul jako NASZ napis kapitalikami B na wstedze - RichTextWidget gry (pedzel ROT
+                        // Recruitment.Popup.Title.Text.ROT) zostawal w pismie 'Game of Thrones' z ozdobnym OO mimo zmiany kroju klonu
+                        string title = TextOf(tw);
+                        if (string.IsNullOrEmpty(title) || title.IndexOf('<') >= 0) { c.PutVis(tw, true); continue; }
+                        var our = c.BText(w, (i == 0 ? "party_pop_up_tt" : "party_pop_rec_tt"), c.GameBrush(tw), 30, Ink624.Text, 0f, 62f,
+                                          HorizontalAlignment.Center, VerticalAlignment.Top, 120f, 28f, 120f, 0f, TextHorizontalAlignment.Center, false, true);
+                        if (our == null) { c.PutVis(tw, true); continue; }
+                        Scr624Ctx.BSetText(our, title.ToUpperInvariant());
+                        c.PutVis(tw, false);
+                        continue;
+                    }
                     var tb = c.Own(tw);
-                    if (tb != null) { Scr624Ctx.Ink(tb, Ink624.Text); NoHalo624(tb); if (PtB(c)) PtCapsFont(tb); }
-                    if (PtB(c)) PtUpper(c, tw);   // 299r4 (R3-48): tytul kapitalikami B (bez ozdobnego O)
+                    if (tb != null) { Scr624Ctx.Ink(tb, Ink624.Text); NoHalo624(tb); }
                 }
             }
         }
@@ -815,8 +839,8 @@ namespace Armoury
         // ------------------------------------------------------------ 299r3: styl B wedlug makieta-ekwipunek (krytyka R2-54, R2-56, R2-57)
         // Grafika: Ekrany624/6_leather_iron/party (tools/stylB/ekrany_party.py). Brak grafiki party/ albo inny styl - wszystko jak w 299r2.
 
-        private const float PtTitleTop = 22f;    // gora tabliczki tytulu w plakiecie (plakieta stoi na PositionYOffset -6): 16 j. od gory ekranu
-        private const float PtEdge = 16f;        // arkusz (rama 14 j.) 16 j. od krawedzi ekranu - kute naroza i nity w ekranie
+        private const float PtTitleTop = 24f;    // gora tabliczki tytulu w plakiecie (plakieta stoi na PositionYOffset -6): 18 j. od gory ekranu (299r5 R4-42)
+        private const float PtEdge = 20f;        // arkusz (rama 14 j.) 20 j. od krawedzi ekranu - kute naroza i nity w ekranie (299r5 R4-42: r4 16 - 12 px na zdjeciu)
         private const float PtGrow = 16f;        // panel szerszy o tyle - wiersze 627 j. i suwak mieszcza sie w ramie
         private const float PtFrameIn = 16f;     // wiersze od zewnetrznego brzegu panelu (rama 14 j. + 2)
         private const float PtSbIn = 15f;        // suwak od brzegu panelu
@@ -1046,7 +1070,7 @@ namespace Armoury
                     var list = Kid(holder, "List");
                     string sk = PtRowKeys[side * 2 + k] + "_wm";
                     bool show = holder != null && list != null && rows > 0 && list.IsVisible && holder.IsVisible && PtRowCount(list) == 0;
-                    if (!show) { var o = c.OurBg(sk); if (o != null && o.IsVisible) o.IsVisible = false; continue; }
+                    if (!show) { PtHideOurs(c, sk); PtHideOurs(c, sk + "_t"); continue; }
                     if (holder is ListPanel) continue;
                     var wl = c.InsertBg(holder, sk, "party/wm_line", 0f, 10f, 0f, 0f, 1f, holder.ChildCount);
                     if (wl == null) continue;
@@ -1057,15 +1081,17 @@ namespace Armoury
                     if (wl.HorizontalAlignment != HorizontalAlignment.Center) wl.HorizontalAlignment = HorizontalAlignment.Center;
                     if (wl.VerticalAlignment != VerticalAlignment.Top) wl.VerticalAlignment = VerticalAlignment.Top;
                     if (!wl.IsVisible) wl.IsVisible = true;
+                    // 299r5 (R4-43): napis z lokalizacji gry miedzy kreskami (r4: polskie 'Brak' wpisane w obrazek, inna kursywa niz pod herbem)
+                    PtEmptyText(c, holder, sk + "_t", InvTextBrush(c, panel), PtEmptyWord(), 200f, 40f, VerticalAlignment.Top, 10f);
                 }
                 string key = side == 0 ? "party_wm_l" : "party_wm_r";
-                if (clip == null || rows > 0) { var o = c.OurBg(key); if (o != null && o.IsVisible) o.IsVisible = false; continue; }
+                if (clip == null || rows > 0) { PtHideOurs(c, key); PtHideOurs(c, key + "_t"); continue; }
                 var wm = c.InsertBg(panel, key, "party/wm_brak", 0f, 0f, 0f, 0f, 1f, 1);
                 if (wm == null) continue;
                 if (wm.WidthSizePolicy != SizePolicy.Fixed) wm.WidthSizePolicy = SizePolicy.Fixed;
                 if (wm.HeightSizePolicy != SizePolicy.Fixed) wm.HeightSizePolicy = SizePolicy.Fixed;
                 if (wm.SuggestedWidth != 260f) wm.SuggestedWidth = 260f;
-                if (wm.SuggestedHeight != 200f) wm.SuggestedHeight = 200f;
+                if (wm.SuggestedHeight != PtCrestH) wm.SuggestedHeight = PtCrestH;   // 299r5: herb bez napisu (520x292 px)
                 if (wm.HorizontalAlignment != HorizontalAlignment.Center) wm.HorizontalAlignment = HorizontalAlignment.Center;
                 if (wm.VerticalAlignment != VerticalAlignment.Top) wm.VerticalAlignment = VerticalAlignment.Top;
                 // recenzja r3 pkt 7: pod naglowkami Troops/Prisoners z pomiaru (dol wewnetrznej listy - przy pustych listach same naglowki) + 24 j.;
@@ -1079,8 +1105,12 @@ namespace Armoury
                 }
                 if (Math.Abs(wm.MarginTop - mt) > 0.5f) wm.MarginTop = mt;
                 if (!wm.IsVisible) wm.IsVisible = true;
+                // 299r5 (R4-43): napis pod herbem z lokalizacji gry, ten sam kroj co w pustej sekcji
+                PtEmptyText(c, panel, key + "_t", InvTextBrush(c, panel), PtEmptyWord(), 260f, 28f, VerticalAlignment.Top, mt + PtCrestH + 10f);
             }
         }
+
+        private const float PtCrestH = 146f;   // znak wodny herbu 260 j. szeroki (obrazek 520x292 px)
 
         private static int PtRowCount(Widget list)
         {
@@ -1139,13 +1169,21 @@ namespace Armoury
                     c.WatchClear(PtPopupDoneNames[i], done);
                 }
                 float lab = PtPopPad + dh + 6f;
+                // 299r5 (R4-44): bez etykiet zmian (morale/zloto/konie puste - gra chowa kontenery) okno listy konczy sie 12 j. nad Done (r4: 40 j. pustki)
+                bool labs = false;
+                for (int k = 0; k < frame.ChildCount && !labs; k++)
+                {
+                    var lp = frame.GetChild(k) as ListPanel;
+                    if (lp == null || Kid(lp, "MoraleLabelContainer") == null || !lp.IsVisible) continue;
+                    for (int q = 0; q < lp.ChildCount && !labs; q++) { var lc = lp.GetChild(q); labs = lc != null && lc.IsVisible && Geom624.SizeY(lc) >= 1f; }
+                }
                 for (int k = 0; k < frame.ChildCount; k++)
                 {
                     var ch = frame.GetChild(k);
                     if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
                     if (ch is ListPanel && Kid(ch, "MoraleLabelContainer") != null) c.Put(ch, F624.MB, Math.Max(c.Orig(ch, F624.MB), lab));
                     var bw = ch as BrushWidget;
-                    if (bw != null && Scr624Ctx.BaseName(c.GameBrush(bw)) == "Party.UpgradePopup.Dent") c.Put(bw, F624.MB, Math.Max(c.Orig(bw, F624.MB), lab + 36f));
+                    if (bw != null && Scr624Ctx.BaseName(c.GameBrush(bw)) == "Party.UpgradePopup.Dent") c.Put(bw, F624.MB, Math.Max(c.Orig(bw, F624.MB), labs ? lab + 36f : lab + 6f));
                 }
             }
         }
@@ -1195,6 +1233,15 @@ namespace Armoury
                     else if (x.Id == "Scrollbar" && x is BrushWidget) PtScrollPart(c, (BrushWidget)x, "party/sb_track", PtScrollBed);   // 299r4 (R3-48): suwak B
                     else if (x.Id == "ScrollbarHandle" && x is BrushWidget) PtScrollPart(c, (BrushWidget)x, "party/sb_handle", Ink624.Gold);
                     else if (x.Id == "ScrollbarBlocker") c.PutVis(x, false);
+                    else if (!(x is BrushWidget) && (EndsWith(SprName(c, x), "scroller_stop_top") || EndsWith(SprName(c, x), "scroller_stop_bottom")))
+                        c.PutVis(x, false);   // 299r5 (R4-44): stopery suwaka gry - r4 'dwa czarne kwadraty' przy krotkiej liscie
+                    else if (x is TextWidget && Scr624Ctx.BaseName(c.GameBrush((BrushWidget)x)) == "Party.UpgradePopup.Dent.Text")
+                    {
+                        // 299r5 (R4-44): naglowki kolumn kapitalikami B 14 j. jasne na skorze (gra: bezszeryfowe)
+                        var hb = c.Own((BrushWidget)x);
+                        if (hb != null) { Scr624Ctx.Ink(hb, PtColHead, 14); NoHalo624(hb); PtCapsFont(hb); }
+                        PtUpper(c, (BrushWidget)x);
+                    }
                     else if (hdr != null && !(x is BrushWidget) && EndsWith(SprName(c, x), "Clan\\header")) { c.PutSpr(x, hdr); c.PutCol(x, Color.White); }
                 }
                 _ptWalk.Clear();
@@ -1209,6 +1256,29 @@ namespace Armoury
             // 299r4 (R3-48): Done popupu = przycisk glowny B (mosiezna tabliczka z ciemnym grawerem), nie ciemna skora
             var dbw = done != null && done.ChildCount > 0 ? done.GetChild(0) as ButtonWidget : null;
             if (dbw != null) PtMainPlate(c, dbw);
+            PtPopupClose(c, popup, frame);
+        }
+
+        private static readonly Color PtColHead = Color.ConvertStringToColor("#EAD6A2FF");
+        private const float PtCloseInX = 48f, PtCloseInY = 24f;   // X: 12 j. pod rama (12 j.), na lewo od kutego naroza (35 j.)
+
+        /// <summary>299r5 (R4-44): X popupu (Popup.CloseButton: gora ekranu + 55, MarginLeft 880 - r4 160 j. nad zmniejszona rama) w prawym gornym
+        /// rogu ramy, 12 j. pod jej zelazem, obok kutego naroza. Rama: wysrodkowana, gora = jej MarginTop (popup na caly ekran).</summary>
+        private static void PtPopupClose(Scr624Ctx c, Widget popup, Widget frame)
+        {
+            ButtonWidget x = null;
+            for (int i = 0; i < popup.ChildCount && x == null; i++)
+            {
+                var bw = popup.GetChild(i) as ButtonWidget;
+                if (bw != null && Scr624Ctx.BaseName(bw.ReadOnlyBrush) == "Popup.CloseButton") x = bw;
+            }
+            if (x == null || frame.HorizontalAlignment != HorizontalAlignment.Center || x.HorizontalAlignment != HorizontalAlignment.Center) return;
+            float fw = frame.SuggestedWidth > 1f ? frame.SuggestedWidth : 930f;
+            float bwid = x.SuggestedWidth > 1f ? x.SuggestedWidth : 44f;
+            c.Put(x, F624.ML, (float)Math.Round(fw - 2f * PtCloseInX - bwid));
+            c.Put(x, F624.MR, 0f);
+            c.Put(x, F624.MT, 0f);
+            c.Put(x, F624.PY, (float)Math.Round(frame.MarginTop + PtCloseInY));
         }
 
         /// <summary>Wiersz popupu (PartyTroopManagementItemButtonWidget): pergamin (co drugi ciemniejszy), najechany/wybrany jak wiersze druzyny,
@@ -1453,7 +1523,7 @@ namespace Armoury
         /// <summary>Kapitaliki B: pismo Galahad we wszystkich stylach wlasnego klonu (pismo ROT "Game of Thrones" ma ozdobne O).</summary>
         private static void PtCapsFont(Brush b)
         {
-            var f = PortFont();
+            var f = ChBSerifFont() ?? PortFont();   // 299r5: kroj kapitalikow B (jak postac i ekwipunek), bez niego Galahad
             if (b == null || f == null) return;
             foreach (var st in b.Styles) if (st != null && !ReferenceEquals(st.Font, f)) st.Font = f;
         }
@@ -1511,6 +1581,141 @@ namespace Armoury
                 if (tw == null || !(tw is TextWidget || tw is RichTextWidget)) continue;
                 var tb = c.Own(tw);
                 if (tb != null) { Scr624Ctx.Ink(tb, Ink624.Text); NoHalo624(tb); }
+            }
+        }
+
+        // ------------------------------------------------------------ 299r5: wspolne (druzyna, ekwipunek) - krytyka R4-42, R4-43
+
+        /// <summary>R4-42: oba panele boczne koncza sie na tej samej wysokosci, >= 24 j. nad gora pasa akcji (r4: druzyna lewy y 975, prawy 1005 -
+        /// baza podnosi tylko panel nachodzacy w poziomie na pas; ekwipunek oba 12 j. nad pasem). Po ApplyRoomBase; tylko panele siegajace dolu.</summary>
+        internal static void PtLevelPanels(Scr624Ctx c, Widget a, Widget b)
+        {
+            if (c == null || c.Line <= 0f || !Geom624.Ok) return;
+            float mb = 0f;
+            KitGeo g;
+            if (KitOwns(c) && KitBarGeom(c, out g)) mb = (float)Math.Ceiling(g.H - (g.Top - KitPanelGap));
+            bool okA = a != null && c.ParentAtBottom(a), okB = b != null && c.ParentAtBottom(b);
+            if (okA) mb = Math.Max(mb, a.MarginBottom);
+            if (okB) mb = Math.Max(mb, b.MarginBottom);
+            if (mb <= 0f) return;
+            if (okA) c.Put(a, F624.MB, Math.Max(c.Orig(a, F624.MB), mb));
+            if (okB) c.Put(b, F624.MB, Math.Max(c.Orig(b, F624.MB), mb));
+        }
+
+        private sealed class PtFadeRec { public Widget W, Parent, Pinned; public ScrollablePanel Sp; }
+        private static readonly List<PtFadeRec> _ptFades = new List<PtFadeRec>();
+        private const float PtFadeH = 24f;
+
+        /// <summary>R4-42: zanik 24 j. (pergamin wierszy, party/fade) na dole okna listy - nad przypietym u dolu naglowkiem sekcji (pinned), gdy lezy
+        /// na dole okna. Widoczny tylko, gdy pod oknem sa jeszcze wiersze (suwak nie na koncu). Polozenie i widocznosc co klatke (PtFadeTick).</summary>
+        internal static void PtFade(Scr624Ctx c, Widget parent, ScrollablePanel sp, string key, Widget pinned)
+        {
+            if (c == null || parent == null || sp == null || parent is ListPanel || c.A == null || c.A.Get("party/fade") == null) return;
+            var f = c.InsertBg(parent, key, "party/fade", 0f, 0f, 0f, 0f, 1f, parent.ChildCount);
+            if (f == null) return;
+            if (f.WidthSizePolicy != SizePolicy.Fixed) f.WidthSizePolicy = SizePolicy.Fixed;
+            if (f.HeightSizePolicy != SizePolicy.Fixed) f.HeightSizePolicy = SizePolicy.Fixed;
+            if (f.SuggestedHeight != PtFadeH) f.SuggestedHeight = PtFadeH;
+            if (f.HorizontalAlignment != HorizontalAlignment.Left) f.HorizontalAlignment = HorizontalAlignment.Left;
+            if (f.VerticalAlignment != VerticalAlignment.Top) f.VerticalAlignment = VerticalAlignment.Top;
+            if (parent.GetChildIndex(f) < parent.ChildCount - 1) f.SetSiblingIndex(parent.ChildCount - 1);   // nad lista i suwakiem
+            for (int i = _ptFades.Count - 1; i >= 0; i--)
+            {
+                var r = _ptFades[i];
+                if (r.W == null || r.W.ParentWidget == null) { _ptFades.RemoveAt(i); continue; }
+                if (ReferenceEquals(r.W, f)) { r.Parent = parent; r.Sp = sp; r.Pinned = pinned; PtFadePlace(c, r); return; }
+            }
+            if (_ptFades.Count >= 4) return;
+            var nr = new PtFadeRec { W = f, Parent = parent, Sp = sp, Pinned = pinned };
+            _ptFades.Add(nr);
+            PtFadePlace(c, nr);
+        }
+
+        /// <summary>Co klatke (najwyzej 4 zaniki): polozenie z ukladu okna listy, widocznosc z suwaka.</summary>
+        internal static void PtFadeTick(Scr624Ctx c)
+        {
+            for (int i = _ptFades.Count - 1; i >= 0; i--)
+            {
+                var r = _ptFades[i];
+                if (r.W == null || r.W.ParentWidget == null || r.Sp == null || r.Sp.ParentWidget == null) { _ptFades.RemoveAt(i); continue; }
+                PtFadePlace(c, r);
+            }
+        }
+
+        private static void PtFadePlace(Scr624Ctx c, PtFadeRec r)
+        {
+            var sb = r.Sp.VerticalScrollbar;
+            bool more = c.SkinApplied && r.Sp.IsVisible && sb != null && sb.MaxValue > 1f && sb.ValueFloat < sb.MaxValue - 1f;
+            if (more && Geom624.Ok && Geom624.SizeY(r.Sp) >= PtFadeH && Geom624.SizeY(r.Parent) >= 1f)
+            {
+                float k = c.K;
+                float py = Geom624.PosY(r.Parent);
+                float x = (Geom624.PosX(r.Sp) - Geom624.PosX(r.Parent)) * k, w = Geom624.SizeX(r.Sp) * k;
+                float bottom = (Geom624.PosY(r.Sp) + Geom624.SizeY(r.Sp) - py) * k;
+                var p = r.Pinned;
+                if (p != null && p.IsVisible && Geom624.SizeY(p) >= 1f)
+                {
+                    float pt = (Geom624.PosY(p) - py) * k, pb = pt + Geom624.SizeY(p) * k;
+                    if (Math.Abs(pb - bottom) < 4f) bottom = pt;   // naglowek przypiety u dolu okna - zanik nad nim
+                }
+                float mt = (float)Math.Round(bottom - PtFadeH), ml = (float)Math.Round(x), sw = (float)Math.Round(w);
+                if (Math.Abs(r.W.MarginTop - mt) > 0.5f) r.W.MarginTop = mt;
+                if (Math.Abs(r.W.MarginLeft - ml) > 0.5f) r.W.MarginLeft = ml;
+                if (Math.Abs(r.W.SuggestedWidth - sw) > 0.5f) r.W.SuggestedWidth = sw;
+            }
+            else more = false;
+            if (r.W.IsVisible != more) r.W.IsVisible = more;
+        }
+
+        /// <summary>R4-43: jeden styl pustej listy - napis z lokalizacji gry ("Empty", str_empty; Discard - tekst moda) krojem B, atramentem znaku
+        /// wodnego #6b5535, kursywa nie - kapitaliki 18 j. (ten sam pod herbem panelu i miedzy kreskami pustej sekcji).</summary>
+        internal static TextWidget PtEmptyText(Scr624Ctx c, Widget parent, string key, Brush src, string text, float w, float h,
+                                               VerticalAlignment va, float mt)
+        {
+            if (parent == null || src == null || parent is ListPanel || string.IsNullOrEmpty(text)) return null;
+            var t = c.BText(parent, key, src, 18, PtEmptyInk, w, h, HorizontalAlignment.Center, va, 0f, mt, 0f, 0f, TextHorizontalAlignment.Center, false, true);
+            if (t == null) return null;
+            Scr624Ctx.BSetText(t, text.ToUpperInvariant());
+            if (!t.IsVisible) t.IsVisible = true;
+            return t;
+        }
+
+        internal static void PtHideOurs(Scr624Ctx c, string key) { var o = c.OurBg(key); if (o != null && o.IsVisible) o.IsVisible = false; }
+
+        private static readonly Color PtEmptyInk = Color.ConvertStringToColor("#6B5535FF");
+
+        internal static string PtEmptyWord()
+        {
+            try { var t = TaleWorlds.Core.GameTexts.FindText("str_empty"); string s = t != null ? t.ToString() : null; if (!string.IsNullOrEmpty(s)) return s; } catch { }
+            return "Empty";
+        }
+
+        /// <summary>R4-42 (listwa suwaka przy pustej liscie): Standard.VerticalScrollbar panelu - stopery i lozysko "noscroll" (ScrollbarBlocker,
+        /// widoczne zawsze, takze przy pustej liscie) ukryte, suwak (chowa go AutoHideScrollBars) - lozysko i galka B.</summary>
+        internal static void PtScrollB(Scr624Ctx c, Widget sbRoot)
+        {
+            if (sbRoot == null) return;
+            for (int i = 0; i < sbRoot.ChildCount; i++)
+            {
+                var ch = sbRoot.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                if (Scr624Ctx.IsType(ch.GetType(), "ScrollbarWidget"))
+                {
+                    var bw = ch as BrushWidget;
+                    if (bw != null) PtScrollPart(c, bw, "party/sb_track", PtScrollBed);
+                    for (int k = 0; k < ch.ChildCount; k++)
+                    {
+                        var h = ch.GetChild(k) as BrushWidget;
+                        if (h == null || Scr624Ctx.IsOurs(h)) continue;
+                        PtScrollPart(c, h, "party/sb_handle", Ink624.Gold);
+                        c.Put(h, F624.SW, 12f);
+                    }
+                    c.Put(ch, F624.SW, 12f);
+                    c.Put(ch, F624.MT, 0f);
+                    c.Put(ch, F624.MB, 0f);
+                    continue;
+                }
+                c.PutVis(ch, false);   // scroller_stop_top/bottom, ScrollbarBlocker
             }
         }
 

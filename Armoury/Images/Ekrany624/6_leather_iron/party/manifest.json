@@ -10,9 +10,9 @@
     "h": 64,
     "w": 64,
     "x": 1944,
-    "y": 1462
+    "y": 1586
    },
-   "desc": "strzalka transferu kuta, grot w lewo (pedzel gry obraca)",
+   "desc": "R4-43: strzalka transferu grawerowana, grot w lewo (pedzel gry obraca)",
    "game_h": 32.0,
    "game_w": 32.0
   },
@@ -21,9 +21,9 @@
     "h": 64,
     "w": 64,
     "x": 0,
-    "y": 1578
+    "y": 1702
    },
-   "desc": "podwojna strzalka \"wszystko\", grot w lewo",
+   "desc": "R4-43: podwojna strzalka \"wszystko\" grawerowana",
    "game_h": 32.0,
    "game_w": 32.0
   },
@@ -31,8 +31,8 @@
    "atlas": {
     "h": 44,
     "w": 96,
-    "x": 1228,
-    "y": 1578
+    "x": 1296,
+    "y": 1702
    },
    "desc": "plakietka tieru/pancerza: mosiadz z ciemnym grawerem (9 wycinkow)",
    "game_h": 22.0,
@@ -48,8 +48,8 @@
    "atlas": {
     "h": 8,
     "w": 8,
-    "x": 1792,
-    "y": 1578
+    "x": 1860,
+    "y": 1702
    },
    "desc": "pusty obrazek - wolna klodka wiersza bez szarego kolka (R3-44)",
    "game_h": 4.0,
@@ -60,7 +60,7 @@
     "h": 96,
     "w": 96,
     "x": 584,
-    "y": 1462
+    "y": 1586
    },
    "desc": "okragla tarczka pod ikona umiejetnosci (ekwipunek)",
    "game_h": 48.0,
@@ -71,22 +71,45 @@
     "h": 60,
     "w": 280,
     "x": 400,
-    "y": 1578
+    "y": 1702
    },
-   "desc": "R3-44: przycisk wtorny B (Custom) - skora w mosieznej obwodce",
+   "desc": "R4-43: przycisk wtorny B (Custom) - skora w ramie B (9 wycinkow)",
    "game_h": 30.0,
-   "game_w": 140.0
+   "game_w": 140.0,
+   "nine_slice": {
+    "bottom": 16,
+    "left": 16,
+    "right": 16,
+    "top": 16
+   }
   },
   "btn_sec_hover": {
    "atlas": {
     "h": 60,
     "w": 280,
     "x": 684,
-    "y": 1578
+    "y": 1702
    },
    "desc": "przycisk wtorny B najechany",
    "game_h": 30.0,
-   "game_w": 140.0
+   "game_w": 140.0,
+   "nine_slice": {
+    "bottom": 16,
+    "left": 16,
+    "right": 16,
+    "top": 16
+   }
+  },
+  "fade": {
+   "atlas": {
+    "h": 48,
+    "w": 64,
+    "x": 968,
+    "y": 1702
+   },
+   "desc": "R4-42: zanik 24 j. listy (pergamin wierszy, alfa 0 -> 1 w dol)",
+   "game_h": 24.0,
+   "game_w": 32.0
   },
   "hdr": {
    "atlas": {
@@ -114,8 +137,8 @@
    "atlas": {
     "h": 46,
     "w": 256,
-    "x": 968,
-    "y": 1578
+    "x": 1036,
+    "y": 1702
    },
    "desc": "rama zelaza paska zdrowia 128x23 j. (wnetrze przezroczyste)",
    "game_h": 23.0,
@@ -126,7 +149,7 @@
     "h": 96,
     "w": 96,
     "x": 684,
-    "y": 1462
+    "y": 1586
    },
    "desc": "R3-47: wglebiona skora pod obrazkiem czesci (9 wycinkow)",
    "game_h": 48.0,
@@ -142,8 +165,8 @@
    "atlas": {
     "h": 40,
     "w": 40,
-    "x": 1704,
-    "y": 1578
+    "x": 1772,
+    "y": 1702
    },
    "desc": "lock_off",
    "game_h": 20.0,
@@ -153,8 +176,8 @@
    "atlas": {
     "h": 40,
     "w": 40,
-    "x": 1748,
-    "y": 1578
+    "x": 1816,
+    "y": 1702
    },
    "desc": "lock_on",
    "game_h": 20.0,
@@ -176,7 +199,7 @@
     "h": 70,
     "w": 70,
     "x": 1870,
-    "y": 1462
+    "y": 1586
    },
    "desc": "R3-45: przycisk - (mosiezny medalion)",
    "game_h": 35.0,
@@ -187,7 +210,7 @@
     "h": 70,
     "w": 70,
     "x": 1796,
-    "y": 1462
+    "y": 1586
    },
    "desc": "R3-45: przycisk + (mosiezny medalion)",
    "game_h": 35.0,
@@ -198,7 +221,7 @@
     "h": 112,
     "w": 580,
     "x": 0,
-    "y": 1462
+    "y": 1586
    },
    "desc": "Discard statku: przycisk niszczacy - matowy wosk 290x56 j.",
    "game_h": 56.0,
@@ -220,7 +243,7 @@
     "h": 64,
     "w": 240,
     "x": 68,
-    "y": 1578
+    "y": 1702
    },
    "desc": "plakietka wagi postaci z sakwa",
    "game_h": 32.0,
@@ -231,7 +254,7 @@
     "h": 64,
     "w": 16,
     "x": 380,
-    "y": 1578
+    "y": 1702
    },
    "desc": "R3-48: galka suwaka B",
    "game_h": 32.0,
@@ -253,9 +276,9 @@
     "h": 80,
     "w": 400,
     "x": 1188,
-    "y": 1462
+    "y": 1586
    },
-   "desc": "R3-45: pole Search B (wglebiony pergamin, zelazo + mosiadz, 9 wycinkow)",
+   "desc": "R4-41: pole Search B (wglebiony pergamin w ramie B, 9 wycinkow)",
    "game_h": 40.0,
    "game_w": 200.0,
    "nine_slice": {
@@ -269,8 +292,8 @@
    "atlas": {
     "h": 42,
     "w": 64,
-    "x": 1636,
-    "y": 1578
+    "x": 1704,
+    "y": 1702
    },
    "desc": "R3-45: wypelnienie suwaka (ochra)",
    "game_h": 21.0,
@@ -280,8 +303,8 @@
    "atlas": {
     "h": 42,
     "w": 256,
-    "x": 1376,
-    "y": 1578
+    "x": 1444,
+    "y": 1702
    },
    "desc": "R3-45: tor suwaka ilosci (zelazo + mosiadz)",
    "game_h": 21.0,
@@ -291,7 +314,7 @@
    "atlas": {
     "h": 120,
     "w": 120,
-    "x": 1542,
+    "x": 1806,
     "y": 1326
    },
    "desc": "slot ekwipunku: skora + 1 j. mosiadzu (9 wycinkow, nad przyciemnionym obrazkiem gry)",
@@ -304,11 +327,144 @@
     "top": 14
    }
   },
+  "slot_bg": {
+   "atlas": {
+    "h": 128,
+    "w": 128,
+    "x": 1278,
+    "y": 1326
+   },
+   "desc": "R4-40: dno slotu - skora wglebiona (pod sylwetka gry alfa 0,35)",
+   "game_h": 64.0,
+   "game_w": 64.0,
+   "nine_slice": {
+    "bottom": 20,
+    "left": 20,
+    "right": 20,
+    "top": 20
+   }
+  },
+  "slot_rim": {
+   "atlas": {
+    "h": 128,
+    "w": 128,
+    "x": 1410,
+    "y": 1326
+   },
+   "desc": "R4-40: rama slotu B (zelazo 2 j. + mosiadz 1 j., srodek przezroczysty)",
+   "game_h": 64.0,
+   "game_w": 64.0,
+   "nine_slice": {
+    "bottom": 14,
+    "left": 14,
+    "right": 14,
+    "top": 14
+   }
+  },
+  "tab_battle_hover": {
+   "atlas": {
+    "h": 120,
+    "w": 224,
+    "x": 912,
+    "y": 1462
+   },
+   "desc": "R4-40: zakladka stroju battle (hover) 112x60 j.",
+   "game_h": 60.0,
+   "game_w": 112.0
+  },
+  "tab_battle_normal": {
+   "atlas": {
+    "h": 120,
+    "w": 224,
+    "x": 684,
+    "y": 1462
+   },
+   "desc": "R4-40: zakladka stroju battle (normal) 112x60 j.",
+   "game_h": 60.0,
+   "game_w": 112.0
+  },
+  "tab_battle_sel": {
+   "atlas": {
+    "h": 120,
+    "w": 224,
+    "x": 1140,
+    "y": 1462
+   },
+   "desc": "R4-40: zakladka stroju battle (sel) 112x60 j.",
+   "game_h": 60.0,
+   "game_w": 112.0
+  },
+  "tab_civ_hover": {
+   "atlas": {
+    "h": 120,
+    "w": 224,
+    "x": 228,
+    "y": 1462
+   },
+   "desc": "R4-40: zakladka stroju civ (hover) 112x60 j.",
+   "game_h": 60.0,
+   "game_w": 112.0
+  },
+  "tab_civ_normal": {
+   "atlas": {
+    "h": 120,
+    "w": 224,
+    "x": 0,
+    "y": 1462
+   },
+   "desc": "R4-40: zakladka stroju civ (normal) 112x60 j.",
+   "game_h": 60.0,
+   "game_w": 112.0
+  },
+  "tab_civ_sel": {
+   "atlas": {
+    "h": 120,
+    "w": 224,
+    "x": 456,
+    "y": 1462
+   },
+   "desc": "R4-40: zakladka stroju civ (sel) 112x60 j.",
+   "game_h": 60.0,
+   "game_w": 112.0
+  },
+  "tab_stealth_hover": {
+   "atlas": {
+    "h": 120,
+    "w": 224,
+    "x": 1596,
+    "y": 1462
+   },
+   "desc": "R4-40: zakladka stroju stealth (hover) 112x60 j.",
+   "game_h": 60.0,
+   "game_w": 112.0
+  },
+  "tab_stealth_normal": {
+   "atlas": {
+    "h": 120,
+    "w": 224,
+    "x": 1368,
+    "y": 1462
+   },
+   "desc": "R4-40: zakladka stroju stealth (normal) 112x60 j.",
+   "game_h": 60.0,
+   "game_w": 112.0
+  },
+  "tab_stealth_sel": {
+   "atlas": {
+    "h": 120,
+    "w": 224,
+    "x": 1824,
+    "y": 1462
+   },
+   "desc": "R4-40: zakladka stroju stealth (sel) 112x60 j.",
+   "game_h": 60.0,
+   "game_w": 112.0
+  },
   "thumb": {
    "atlas": {
     "h": 126,
     "w": 260,
-    "x": 1278,
+    "x": 1542,
     "y": 1326
    },
    "desc": "miniatura w ramce: ciemna skora + mosiadz 1,5 j.",
@@ -320,24 +476,24 @@
     "h": 64,
     "w": 64,
     "x": 312,
-    "y": 1578
+    "y": 1702
    },
-   "desc": "R3-44/46: ramka miniatury nad obrazkiem (srodek przezroczysty, 9 wycinkow)",
+   "desc": "R4-43: ramka miniatury B nad obrazkiem (zelazo 2 j. + mosiadz 1 j., 9 wycinkow)",
    "game_h": 32.0,
    "game_w": 32.0,
    "nine_slice": {
-    "bottom": 12,
-    "left": 12,
-    "right": 12,
-    "top": 12
+    "bottom": 14,
+    "left": 14,
+    "right": 14,
+    "top": 14
    }
   },
   "tip_anchor": {
    "atlas": {
     "h": 44,
     "w": 44,
-    "x": 1328,
-    "y": 1578
+    "x": 1396,
+    "y": 1702
    },
    "desc": "R3-47: kotwica w gornych rogach dymku czesci portu (22 j.)",
    "game_h": 22.0,
@@ -348,9 +504,9 @@
     "h": 72,
     "w": 200,
     "x": 1592,
-    "y": 1462
+    "y": 1586
    },
-   "desc": "plakietka ostrzezenia: wosk matowy #8a2a1e w mosieznej obwodce (9 wycinkow)",
+   "desc": "R4-41: plakietka ostrzezenia - wosk matowy w ramie B (9 wycinkow)",
    "game_h": 36.0,
    "game_w": 100.0,
    "nine_slice": {
@@ -367,7 +523,7 @@
     "x": 736,
     "y": 0
    },
-   "desc": "znak wodny pustej listy: herb + 'Brak' #6b5535",
+   "desc": "R4-43: znak wodny pustej listy - herb (napis z lokalizacji gry w kodzie)",
    "game_h": 200.0,
    "game_w": 260.0
   },
@@ -384,13 +540,13 @@
   },
   "wm_discard": {
    "atlas": {
-    "h": 520,
+    "h": 440,
     "w": 560,
     "x": 172,
     "y": 0
    },
-   "desc": "pusty Discard: koksownik + podpis",
-   "game_h": 260.0,
+   "desc": "R4-43: pusty Discard - koksownik bez podpisu (280x220 j.)",
+   "game_h": 220.0,
    "game_w": 280.0
   },
   "wm_line": {
@@ -398,12 +554,12 @@
     "h": 80,
     "w": 400,
     "x": 784,
-    "y": 1462
+    "y": 1586
    },
-   "desc": "R3-44: pusta sekcja - Brak miedzy kreskami 200x40 j.",
+   "desc": "R4-43: pusta sekcja - kreski z rombami, srodek pod napis z lokalizacji gry",
    "game_h": 40.0,
    "game_w": 200.0
   }
  },
- "version": "299r4-party-B"
+ "version": "299r5-party-B"
 }
