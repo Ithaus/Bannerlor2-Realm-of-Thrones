@@ -439,6 +439,54 @@ def bar_well(seed):
     return c
 
 
+# ------------------------------------------------------------------ 299r5 (R4-60..R4-63)
+
+def fade_dark(seed):
+    """299r5 (R4-63): zanik 24 j. u dolu listy w studni okienka kuzni - kolor studni (rod/well), alfa 0 -> 0,95 (zamiast twardego ciecia)."""
+    W, H = 96, 48
+    c = Canvas(W, H)
+    yy = np.mgrid[0:H, 0:W][0].astype(np.float32) / (H - 1)
+    a = np.clip(yy, 0, 1) ** 1.3 * 0.95
+    c.paint(tex_leather(W, H, seed, '#241710'), a)
+    c.paint('#241710', a * 0.65)
+    return c
+
+
+def act_band(seed):
+    """299r5 (R4-62): pas akcji okna wyniku pod podgladem broni - kute zelazo z mosiezna listwa 2 j. u gory (Done na pasie, nie na modelu)."""
+    W, H = 128, 96
+    c = Canvas(W, H)
+    A = m_rect(W, H, 0, 0, W, H, 2)
+    iron_obj(c, A, seed, 2)
+    c.paint('#1c140d', A * 0.35)
+    top = m_rect(W, H, 0, 0, W, 4, 0)
+    c.paint('#8a6a30', top * 0.95)
+    c.paint('#d9b464', m_rect(W, H, 0, 0, W, 1.5, 0) * 0.6)
+    c.paint('#000000', blur(m_rect(W, H, 0, 4, W, 12, 0), 3) * A * 0.45)
+    return c
+
+
+def back_btn(state, seed):
+    """299r5 (R4-62): przycisk powrotu kuzni (zamiast kamiennego naroznika ROT ucietego na krawedzi ekranu) - przycisk wtorny B (skora + mosiezny
+    rant 2 j.) z mosiezna strzalka w lewo; 64 x 50 j."""
+    W, H = 128, 100
+    c = Canvas(W, H)
+    A = m_chamfer(W, H, 2, 3, W - 2, H - 3, 10)
+    shadow(c, A, 0, 2, 3, 0.5)
+    dim = {'n': 1.0, 'h': 1.15, 'p': 0.85}[state]
+    brass_obj(c, A, seed, 2, dim=dim)
+    inner = m_chamfer(W, H, 6, 7, W - 6, H - 7, 8)
+    c.paint(np.clip(tex_leather(W, H, seed + 3, '#3a2619') * dim, 0, 1), inner)
+    c.paint('#000000', blur(np.clip(1 - inner, 0, 1), 3) * inner * 0.4)
+    cx, cy = W * 0.5, H * 0.5
+    head = m_poly(W, H, [(cx - 30, cy), (cx - 6, cy - 20), (cx - 6, cy + 20)])
+    shaft = m_rect(W, H, cx - 8, cy - 6, cx + 30, cy + 6, 2)
+    arrow = np.clip(head + shaft, 0, 1)
+    shadow(c, arrow, 0, 2, 2, 0.55)
+    brass_obj(c, arrow, seed + 5, 1.5, dim=dim)
+    return c
+
+
 # ------------------------------------------------------------------ atlas i manifest
 
 def main():
@@ -502,6 +550,10 @@ def main():
         add('sec' + sfx, sec_btn(st, 228), (120, 32), '299r4: przycisk wtorny B (ciemna skora + mosiezny rant 2 j.) ' + st, {'left': 36, 'right': 36})
     add('dot', dot(225), (8, 8), 'punktor mosiezny')
     add('bar_well', bar_well(226), (32, 64), 'loze paska trudnosci kuzni (matowe zelazo)', {'left': 16, 'right': 16, 'top': 16, 'bottom': 16})
+    add('fade_dark', fade_dark(229), (48, 24), '299r5 (R4-63): zanik 24 j. u dolu listy w studni okienka kuzni', {'left': 8, 'right': 8})
+    add('act_band', act_band(230), (64, 48), '299r5 (R4-62): pas akcji okna wyniku (zelazo, mosiezna listwa u gory)', {'left': 16, 'right': 16, 'top': 12, 'bottom': 8})
+    for st, sfx in (('n', ''), ('h', '_h'), ('p', '_p')):
+        add('back' + sfx, back_btn(st, 231), (64, 50), '299r5 (R4-62): przycisk powrotu kuzni (skora, mosiezny rant i strzalka) ' + st)
 
     best = None
     for aw in (1024, 1280, 1536, 2048):
@@ -516,7 +568,7 @@ def main():
         atlas.paste(im, pos[n])
         meta[n]['atlas'] = {'x': pos[n][0], 'y': pos[n][1], 'w': im.width, 'h': im.height}
     atlas.save(os.path.join(OUT, 'atlas.png'), optimize=True)
-    man = {'version': '299r4-rod', 'atlas': {'file': 'atlas.png', 'w': aw, 'h': ah}, 'images': meta,
+    man = {'version': '299r5-rod', 'atlas': {'file': 'atlas.png', 'w': aw, 'h': ah}, 'images': meta,
            'colours': {'head': '#6b4a2a', 'ochre': '#c9a04e', 'diff': '#3f6b2a', 'on_iron': '#e6d2a0', 'on_iron_off': '#a8987a'}}
     with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump(man, f, indent=1, sort_keys=True)

@@ -55616,3 +55616,16 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **bee-ksiega:** zakladki z listy moda (LedgerVM.Tabs, IsSelected) zamiast zgadywanych kluczy; log z prawdziwa nazwa poprzedniej zakladki.
 - **Postac BK:** LatestMouseDown/UpWidget wracaja po zamknieciu ekranu postaci (albo po 20 s).
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+
+## 299r5-s624-rod-kuznia (runda 5: ekran rodu i kuznia, usterki R4-59..R4-66)
+- **R4-59 (REGRESJA FORGE):** InnerPanel broni (stale 735 j., wysrodkowany) wjezdzal na naglowek klasy broni, Pin stats i Orders/Free Build - teraz od dolu gornego rzedu (filtry poziomow w CraftingFilters gry + 8 j.) do dolu kategorii; naglowek klasy 14 j. pod filtrami.
+- **R4-60 (REGRESJA):** stopka prawego panelu osobnym pasem: przycisk + nad nim pas napisow 30 j. ("Hours spent" BK, ostrzezenie zlecenia, 1 linia); listy (wytapianie, oczyszczanie, zbroje BK, bron) koncza sie 16 j. nad pasem, zanik 24 j. (fade_b).
+- **R4-61:** pasek filtrow ForgeView ("All Armour", poziomy) wewnatrz arkusza (ta sama sciezka co filtry broni), lista zbroi 16 j. pod nim; kolo ladowania BK chowane po teksturze rodzica albo po 2 s.
+- **R4-62:** tabliczka Difficulty bez limitu 200 j. (napisy w calosci, 16 j.), pasek ochra; napis glownego przycisku #f3e3b8 / nieaktywny #b8a783; przycisk powrotu B (rod/back 64x50, 16 j. od ramy); pas akcji wyniku rod/act_band; czarne pola sceny (left_field_canvas) na karcie B; wytapianie/oczyszczanie bez pustki u gory.
+- **R4-63:** okienka: nazwy historii i kart kowali/zlecen krojem Pismo, 1 linia z wielokropkiem wg szerokosci; etykieta+wartosc 1 linia (wielokropek po 12 j.); zanik 24 j. list (rod/fade_dark); paski wytrzymalosci ochra (+ straz w FgBTick); okienko kowala = karty + 2x24 j. + obramowanie (z pomiaru), karty wysrodkowane.
+- **R4-64 (REGRESJA):** biala tarcza - OverlayMethod CoverWithTexture na klonie i pedzlu gry + wyzerowana pamiec tekstury MaskedTextureWidget (po Off/On nakladka herbu nie wracala); inicjal rodu gdy herb bez WIDOCZNEGO godla (znaki w kolorze tla tez); herb i portret 24 j. od gory.
+- **R4-65:** straz Finance co klatke (widoczny, z arkuszem, na ekranie) - przeglad od razu, PositionXOffset 0 gdy zostal poza ekranem; log raz.
+- **R4-66:** nisza modelu ClipContents; Partie - pole nazwy wg tekstu (do 210 j.), portrety czlonkow 64x50 w ramce slot_rim; Lenna - karta namiestnika szerokosci kolumny Finance nad nia, zysk 16 j. od ramy, Profit pod ostatnia pozycja, wartosci "No Coastal Patrol" 200 j.; Village works 16 j.; zanik list rodu; suwak B ochra.
+- **Grafika:** tools/stylB/ekrany_rod.py - fade_dark, act_band, back/back_h/back_p (atlas rod 1280x1216).
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
