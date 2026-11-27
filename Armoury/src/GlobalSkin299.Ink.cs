@@ -209,7 +209,7 @@ namespace Armoury
             internal Color Col;
             internal BrushOverlayMethod Overlay;
             internal bool[] Flags;
-            internal float Alpha = -1f;     // 299r5: AlphaFactor warstwy (tylko BrushLayer; -1 = nie zmieniany)
+            internal float Alpha = -1f;     // 299r5: AlphaFactor warstwy (tylko BrushLayer; -1 = nie zmieniany; na razie nieuzywane)
         }
 
         // 299r3b (recenzja pkt 6): style dodane do pedzli (MCM.Item.Name "Selected") - przy cofaniu usuwane
@@ -553,11 +553,14 @@ namespace Armoury
         //     styl Disabled bez obrysu, poswiaty i rozmycia (kolor/przezroczystosc gry zostaja).
         // (c) R4-10: nieaktywny przycisk z naszym sprite'em (Popup.Button.Base Disabled ColorFactor 0.5 = czarna plyta, napis gasl) - ColorFactor
         //     0.72 i nasycenie -60: wyblakly, ale czytelny (>= 3:1).
-        // (d) R4-14: podpis portretu zwoju (GameNotification.AnnouncerName.Text: bialy Fira z obrysem na czarnej plytce 27%) - serif #3a2a18 bez
-        //     obrysu, plytka niewidoczna (AlphaFactor warstwy 0) - ciemny napis na pergaminie/medalionie.
+        // (d) R4-14: podpis portretu zwoju (GameNotification.AnnouncerName.Text: bialy Fira z obrysem na czarnej plytce 27%) - serif #ead6a2
+        //     bez obrysu, plytka gry ZOSTAJE. 299r5 (recenzja p.1): podpis lezy na dole portretu (ubranie, rant, mapa), nie na pergaminie -
+        //     ciemny #3a2a18 bez plytki mialby ok. 1:1; jasny napis na plytce jest czytelny z medalionem i bez niego (medalion wpina glob-uklad).
+        //     Widzet podpisu ma w prefabie Brush.Color, wiec trzyma KOPIE pedzla z chwili utworzenia (warstwa GameNotification zyje cala gre) -
+        //     zmiana idzie takze na kopie zywego widzetu (recenzja p.3), z zapisem i cofaniem.
         private static readonly Color LeaderInk299 = Color.ConvertStringToColor("#EAD6A2FF");
         private static readonly Color LeaderMe299 = Color.ConvertStringToColor("#E8C070FF");
-        private static readonly Color AnnouncerInk299 = Color.ConvertStringToColor("#3A2A18FF");
+        private static readonly Color AnnouncerInk299 = Color.ConvertStringToColor("#EAD6A2FF");
 
         private static int Fix299r5(BrushFactory bf)
         {
@@ -571,15 +574,16 @@ namespace Armoury
             if (_recs.ContainsKey("notification_popup_9"))
             {
                 n += SerifInk299(bf, "GameNotification.AnnouncerName.Text", serif, AnnouncerInk299, true);
-                var b = SafeBrush(bf, "GameNotification.AnnouncerName.Text");
-                if (b != null && b.DefaultLayer != null && b.DefaultLayer.AlphaFactor > 0.01f)
+                try
                 {
-                    var rec = LRec(b.DefaultLayer);
-                    rec.Alpha = b.DefaultLayer.AlphaFactor;
-                    _fixRecs.Add(rec);
-                    b.DefaultLayer.AlphaFactor = 0f;
-                    n++;
+                    var notif = FindNotif();
+                    var pic = notif != null ? FindChildId(notif, "AnnouncerImageIdentifier") : null;
+                    var nw = pic != null && pic.ChildCount > 0 ? pic.GetChild(0) as TaleWorlds.GauntletUI.BaseTypes.BrushWidget : null;
+                    var live = nw != null ? nw.Brush : null;
+                    if (live != null && !ReferenceEquals(live, SafeBrush(bf, "GameNotification.AnnouncerName.Text")))
+                        n += SerifInkB299(live, serif, AnnouncerInk299, true);
                 }
+                catch (Exception e) { Log.Error("GlobalSkin299.Fix299r5 podpis zwoju", e); }
             }
             // (b)
             foreach (var br in bf.Brushes)
@@ -640,7 +644,11 @@ namespace Armoury
         private static int SerifInk299(BrushFactory bf, string name, TaleWorlds.TwoDimension.Font serif, Color ink, bool force)
         {
             var b = SafeBrush(bf, name);
-            if (b == null) return 0;
+            return b == null ? 0 : SerifInkB299(b, serif, ink, force);
+        }
+
+        private static int SerifInkB299(Brush b, TaleWorlds.TwoDimension.Font serif, Color ink, bool force)
+        {
             int n = 0;
             foreach (var st in b.Styles)
             {

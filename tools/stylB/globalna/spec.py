@@ -282,7 +282,7 @@ add('SPGeneral\\SPOptions\\standart_dropdown_hover', 4, 'selektory', 'hnine', (R
 add('scrollable_field_9', 5, 'wiersze', 'nine', (R.input_well, dict(seed=197, rim='brass', rim_px=1.0, base='#24170e')), c=32, optional=True)
 add('slider_thin_vertical_9', 4, 'suwaki', 'nine', (R.knob, dict(seed=85, rivet=False)), c=24)
 add('scrollbar_9', 4, 'suwaki', 'nine', (R.groove_b, dict(seed=86)), c=16)
-add('scroll_button_9', 4, 'suwaki', 'nine', (R.knob, dict(seed=87, rivet=False)), c=16)
+add('scroll_button_9', 4, 'suwaki', 'nine', (R.scroll_handle, dict(seed=87, rad_px=5.5)), c=16)   # 299r5: mosiadz jak uchwyty suwakow
 add('SPGeneral\\SPRecruitment\\slider_thin_bed_vertical', 4, 'suwaki', 'full', (R.divider_v, dict(seed=88)), scale=1.0)
 # G6: MCM.Setting.Item mnozy sprite: Default #FFEBC1, Selected #FFC349 x1.3 (pomaranczowy zelek) - kolor wstepnie podzielony (tint)
 add('mcm_entry', 4, 'wiersze', 'hnine', (R.row, dict(seed=89)), nine=[8, 8, 0, 0], tint=('#FFEBC1', 1.0))

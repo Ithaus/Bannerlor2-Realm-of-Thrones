@@ -726,20 +726,11 @@ def dropdown_plate(w, h, seed=191, state='normal', arrow=False):
     return _fin(img)
 
 
-def scroll_handle(w, h, seed=301, state='normal'):
-    """299r4 (R3-11): uchwyt paska przewijania (pedzle *Scrollbar.Handle na BlankWhiteSquare_9 - MCM, BK, Diplomacy, encyklopedia):
-    waski kuty pret zelaza z mosiezna obwodka 1 px i jasniejszym srodkiem; 9-slice [4,4,6,6] - dziala pionowo i poziomo."""
+def scroll_handle(w, h, seed=301, state='normal', rad_px=None):
+    """299r4 (R3-11): uchwyt paska przewijania (pedzle *Scrollbar.Handle na BlankWhiteSquare_9 - MCM, BK, Diplomacy, encyklopedia);
+    9-slice [4,4,6,6] - dziala pionowo i poziomo. 299r5 (recenzja p.4): pret MOSIEZNY jak uchwyty suwakow (byl kute zelazo)."""
     W, H = w * SS, h * SS
-    d, nx, ny = sdf_rrect(W, H, min(W, H) * 0.45, inset=0.5 * SS)
-    A = np.clip(d + 0.5, 0, 1)
-    fc = iron_grade(iron(H, W, seed, base='#3a3632', S=SS * 0.6))
-    xx = np.mgrid[0:H, 0:W][1].astype(np.float32)
-    fc = fc * (0.85 + 0.35 * np.exp(-((xx / max(1, W - 1) - 0.38) / 0.22) ** 2))[..., None]
-    fc = _state_tone(fc, state)
-    br = brass(H, W, seed + 1, 1.05)
-    col = np.where((d < 1.0 * SS)[..., None], br, fc)
-    col = mixc(col, '#0c0806', band01(d, 1.0 * SS, 1.6 * SS) * 0.6)
-    return _fin(rgba(col, A))
+    return _fin(brass_bar(W, H, seed, state, engrave=False, rad=(min(W, H) * 0.45 if rad_px is None else rad_px * SS)))
 
 
 def scroll_bed(w, h, seed=303):
@@ -1057,23 +1048,39 @@ def track_cap(w, h, seed=103, cap_px=14.0):
     return _fin(img)
 
 
+def brass_bar(W, H, seed, state='normal', engrave=True, rad=None):
+    """299r5 (recenzja p.4): korpus uchwytu paska przewijania z MOSIADZU jak knob_forged (uchwyty suwakow): walcowe cieniowanie w
+    poprzek preta, ciemny rant zelaza 1 px, grawerowana linia wzdluz srodka (rozciagana w 9-slice bez znieksztalcen); W, H w px SS."""
+    d, nx, ny = sdf_rrect(W, H, min(W, H) * 0.5 if rad is None else rad, inset=0.5 * SS)   # rad <= rog 9-slice
+    A = np.clip(d + 0.5, 0, 1)
+    lv = 1.12 if state == 'hover' else (0.86 if state == 'pressed' else 0.98)
+    col = brass(H, W, seed, lv)
+    vert = H >= W
+    q = np.mgrid[0:H, 0:W][1 if vert else 0].astype(np.float32)
+    n = float((W if vert else H) - 1) or 1.0
+    u = q / n
+    col = col * (0.78 + 0.40 * np.exp(-((u - 0.38) / 0.26) ** 2))[..., None]
+    col = bevel_rim(col, d, nx, ny, 0.4 * SS, 1.0 * SS, rim='brass', hi=0.55, lo=0.8)
+    if engrave and min(W, H) >= 6 * SS:
+        g = np.abs(q - n / 2.0)
+        far = np.mgrid[0:H, 0:W][0 if vert else 1].astype(np.float32)
+        L = float(H if vert else W)
+        keep = np.clip((np.minimum(far, L - 1 - far) - min(W, H) * 0.6) / SS, 0, 1)
+        col = mixc(col, '#2a1a08', band01(g, -0.5, 0.5 * SS) * keep * 0.7)
+        col = mixc(col, '#f2dc9c', band01(g - 0.5 * SS, 0, 0.5 * SS) * keep * 0.30)
+    col = mixc(col, '#140c06', band01(d, -0.5, 0.9 * SS) * 0.85)
+    return rgba(col, A)
+
+
 def handle_v(w, h, seed=301, state='normal', bar_px=10.0):
-    """R4-12: uchwyt paska przewijania gry (Scrollbar.Vertical.Handle, 9-slice gora/dol 13): waski kuty pret 10 px srodkiem
-    regionu, mosiezny rant 1.5 px, jasniejszy srodek (wypukly), zaokraglone konce; reszta przezroczysta."""
+    """R4-12: uchwyt paska przewijania gry (Scrollbar.Vertical.Handle, 9-slice gora/dol 13): waski pret 10 px srodkiem regionu,
+    reszta przezroczysta. 299r5 (recenzja p.4): pret MOSIEZNY jak uchwyty suwakow (byl szare zelazo #5e5850)."""
     W, H = w * SS, h * SS
     bw = int(min(W - 2 * SS, bar_px * SS))
-    d0, nx0, ny0 = sdf_rrect(bw, H, bw * 0.5, inset=0.5 * SS)
-    col = iron_grade(iron(H, bw, seed, base='#5e5850', S=SS * 0.6))   # jasniejsze zelazo - widoczne na ciemnym torze
-    xx = np.mgrid[0:H, 0:bw][1].astype(np.float32)
-    col = col * (0.80 + 0.45 * np.exp(-((xx / max(1, bw - 1) - 0.38) / 0.22) ** 2))[..., None]
-    col = _state_tone(col, state)
-    br = brass(H, bw, seed + 1, 1.25 if state == 'hover' else 1.15)
-    col = np.where((d0 < 1.5 * SS)[..., None], bevel_rim(br, d0, nx0, ny0, 0.4 * SS, 1.0 * SS, rim='brass', hi=0.5, lo=0.7), col)
-    col = mixc(col, '#0c0806', band01(d0, 1.5 * SS, 2.1 * SS) * 0.6)
-    bar = rgba(col, np.clip(d0 + 0.5, 0, 1))
+    bar = brass_bar(bw, H, seed, state)
     img = np.zeros((H, W, 4), np.float32)
     img = put(img, bar, (W - bw) // 2, 0)
-    return _fin(img)
+    return _fin(drop_shadow(img, 0, SS, SS, 0.45))
 
 
 def groove_b(w, h, seed=86):
@@ -1105,18 +1112,18 @@ def slider_bed(w, h, seed=81):
 
 
 def tile_dark(w, h, seed=205, state='normal', rim_px=2.0):
-    """R4-13: kafel godla / karty edytora (facegen_card): ciemna gladka skora (#2e1c11, srodek jasniejszy - symbol gry jasny
-    #c8a870..#ead6a2 ma >= 4.5:1) w mosieznej ramce 2 px z cieniem wewnetrznym. Zaznaczony (state='selected'): jasniejsza skora
-    #5a3a22, listwa mosiadzu 4 px i cieple swiatlo do srodka."""
+    """R4-13: kafel godla / karty edytora (facegen_card): ciemna gladka skora (#26170c, srodek najwyzej +4% - symbol gry, sprite z alfa
+    0.8 bez pedzla, jasny tan; ciemniejsze tlo = wiekszy kontrast) w mosieznej ramce 2 px z cieniem wewnetrznym. Zaznaczony
+    (state='selected'): skora #4a2e1c, listwa mosiadzu 4 px i cieple swiatlo do srodka."""
     W, H = w * SS, h * SS
     sel = state == 'selected'
     d, nx, ny = sdf_rrect(W, H, 3 * SS, inset=0.5 * SS)
     A = np.clip(d + 0.5, 0, 1)
     rw = (4.0 if sel else rim_px) * SS
-    fc = leather_plain(H, W, seed, base='#4a2e1c' if sel else '#2e1c11')
+    fc = leather_plain(H, W, seed, base='#4a2e1c' if sel else '#26170c')
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     rr = np.sqrt(((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2)
-    fc = fc * (1.12 - 0.22 * np.clip(rr, 0, 1))[..., None]
+    fc = fc * ((1.12 if sel else 1.04) - 0.22 * np.clip(rr, 0, 1))[..., None]
     sh = np.clip(1 - (d - rw) / (6 * SS), 0, 1) * (0.5 + 0.5 * np.clip(-ny - nx * 0.6, 0, 1))
     fc = fc * (1 - 0.45 * sh)[..., None]
     if sel:
@@ -1144,23 +1151,22 @@ def swatch_ring(w, h, seed=272, px=2.0):
 
 
 def scroll_medal(w, h, seed=431):
-    """R4-14: medalion portretu zwoju powiadomien (wlasny sprite Arm299 scroll_medal, 9-slice pionowy - wysokosc zwoju): plakietka
-    zelazo 3 px + mosiadz 2 px, wnetrze ciemniejszy pergamin z winieta (portret gry na srodku, podpis serif #3a2a18 u dolu czytelny);
-    gorny i dolny brzeg 9-slice nierozciagany, srodek rozciaga tylko proste boki."""
+    """R4-14: medalion portretu zwoju powiadomien (wlasny sprite Arm299 scroll_medal, 9-slice 24 px - rosnie z portretem): RAMA zelazo
+    3 px + mosiadz 2 px z cieniem do srodka, SRODEK PRZEZROCZYSTY. 299r5 (recenzja p.2): medalion kladziony jako dziecko
+    AnnouncerImageIdentifier (StretchToParent, pod podpisem) - obejmuje portret, nie zaslania go i nie wchodzi do ukladu ListPanel."""
     W, H = w * SS, h * SS
     d, nx, ny = sdf_rrect(W, H, 6 * SS, inset=0.5 * SS)
-    A = np.clip(d + 0.5, 0, 1)
     ir = 3.0 * SS
     br = ir + 2.0 * SS
-    fc = parchment_b(H, W, seed) * 0.92
-    fc = fc * (1 + 0.04 * fnoise(H, W, 0.8 * SS, seed + 1))[..., None]
-    sh = np.clip(1 - (d - br) / (8 * SS), 0, 1)
-    fc = fc * (1 - 0.30 * sh)[..., None]
     irc = bevel_rim(iron_grade(iron(H, W, seed + 2, base='#2c2a28', S=SS * 0.8)), d, nx, ny, 0.5 * SS, 1.6 * SS, rim='iron', hi=0.7, lo=0.9)
     brc = brass(H, W, seed + 3, 1.05)
-    col = np.where((d < ir)[..., None], irc, np.where((d < br)[..., None], brc, fc))
-    col = mixc(col, '#1a1006', band01(d, br, br + 0.8 * SS) * 0.7)
-    return _fin(drop_shadow(rgba(col, A), SS, SS, 1.5 * SS, 0.45))
+    col = np.where((d < ir)[..., None], irc, brc)
+    col = mixc(col, '#1a1006', band01(d, br - 0.6 * SS, br) * 0.6)
+    A = np.clip(d + 0.5, 0, 1) * np.clip(br - d + 0.5, 0, 1)
+    sh = np.clip(1 - (d - br) / (4 * SS), 0, 1) * (d >= br)          # cien rzucany przez rame na portret
+    A = np.maximum(A, sh * 0.55)
+    col = np.where((d >= br)[..., None], np.broadcast_to(hexc('#0e0904'), (H, W, 3)).astype(np.float32), col)
+    return _fin(rgba(col, A))
 
 
 def cc_panel(w, h, seed=151, gw=654, gh=1080, frame_px=12):
