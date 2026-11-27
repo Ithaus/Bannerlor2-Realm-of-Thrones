@@ -490,10 +490,10 @@ namespace Armoury
                 // wosk w mosieznej obwodce, jeden wyglad w calej grze); button_cancel to styl 'S' (drugorzedny) - nie do Leave Kingdom.
                 // Warstwa globalna wylaczona albo sprite nie nasz - lokalny wosk btn_kill
                 Sprite gk = GameSprite624(@"StdAssets\delete_button_regular"), gkh = GameSprite624(@"StdAssets\delete_button_hovered");
-                // 299r5 (kryt-r4 R4-55: Leave Kingdom polyskliwy - StdAssets\delete_button warstwy globalnej): niszczacy MATOWY wosk - Arm299tn_destructive
+                // 299r5 (kryt-r4 R4-55: Leave Kingdom polyskliwy - StdAssets\delete_button warstwy globalnej): niszczacy MATOWY wosk - Arm299\btn_destructive
                 // (glob-material R4-10), bez niego lokalny btn_kill; polyskliwy delete_button juz nie
                 bool glob = false;
-                bool g299 = KeG299(@"Arm299tn_destructive") != null;
+                bool g299 = KeG299(@"Arm299\btn_destructive") != null;
                 for (int i = 0; i < abd.ChildCount; i++)
                 {
                     var bw = abd.GetChild(i) as ButtonWidget;
@@ -568,7 +568,11 @@ namespace Armoury
                 if (bn == "Kingdom.NameTitle.Text")
                 {
                     var nb = c.Own(bw); Scr624Ctx.Ink(nb, Ink624.Text); PzStrip(nb);
-                    if (KdS(c, "rule") != null) ChBSerif(nb);   // 299r5 (R4-55): kartusz kapitalikami Pismo B (male litery = kapitaliki), nie ozdobnym krojem GoT
+                    if (KdS(c, "rule") != null)
+                    {
+                        ChBSerif(nb);   // 299r5 (R4-55): kartusz kapitalikami Pismo B (male litery = kapitaliki), nie ozdobnym krojem GoT
+                        KdUpper(c, bw);   // recenzja r5 pkt 5: wersaliki jak zakladki (bez mieszanej wielkosci liter)
+                    }
                     continue;
                 }   // 624z: bez obrysu 0,5 gry (plama)
                 if (bn == "Clan.Leader.Text") { PzInkOne(c, bw, false); continue; }   // 624z: LEADER - bez rozmycia 0,5 gry
@@ -2686,6 +2690,9 @@ namespace Armoury
         }
 
         private static readonly List<string> _keInfo = new List<string>(4);
+        private static readonly List<TextWidget> _keVals = new List<TextWidget>(8);
+        // recenzja r5 pkt 7: kolumny INFO po Id strzalek sortowania gry (ClansPanel.xml), nie po kolejnosci napisow
+        private static readonly string[] _keSortIds = { "InfluenceSortVisualWidget", "MembersSortVisualWidget", "FiefsSortVisualWidget" };
 
         private static void KeClanInfo(Scr624Ctx c, Widget p, Widget r, TextWidget tier, float top, float actTop)
         {
@@ -2697,29 +2704,37 @@ namespace Armoury
             Widget sel = null;
             if (list != null) for (int i = 0; i < list.ChildCount && sel == null; i++) { var b = list.GetChild(i) as ButtonWidget; if (b != null && b.IsSelected) sel = b; }
             var sort = c.FindById(p, "SortController");
-            if (sel != null && sort != null)
+            if (sel != null && sort != null && Geom624.Ok)
             {
-                var vals = new List<string>(4);
+                // wartosci wiersza: napisy wybranego wiersza; kolumna = przycisk sortowania (rodzic podpisu ze strzalka o danym Id), do ktorego
+                // wpada srodek napisu (szerokosci kolumn wiersza i naglowka gra bierze z tych samych stalych Kingdom.Clans.Sort.N.Width)
+                _keVals.Clear();
                 KdSub(sel);
-                for (int i = 1; i < _kdDfs.Count; i++) { var t = _kdDfs[i] as TextWidget; if (t != null && !Scr624Ctx.IsOurs(t)) vals.Add(t.Text); }
-                _kdDfs.Clear();
-                var labs = new List<string>(6);
-                KdSub(sort);
                 for (int i = 1; i < _kdDfs.Count; i++)
                 {
                     var t = _kdDfs[i] as TextWidget;
-                    if (t == null || t.Id != "TextWidget") continue;
-                    labs.Add((c.OrigMember(t, "Text") as string) ?? t.Text);
+                    if (t != null && !Scr624Ctx.IsOurs(t) && t.IsVisible && !string.IsNullOrEmpty(t.Text) && Geom624.SizeX(t) > 0.5f) _keVals.Add(t);
                 }
                 _kdDfs.Clear();
-                if (vals.Count >= 4 && labs.Count >= 5)
-                    for (int j = 2; j <= 4; j++)
+                for (int j = 0; j < _keSortIds.Length; j++)
+                {
+                    var vis = c.FindById(sort, _keSortIds[j]);
+                    var lab = vis != null ? vis.ParentWidget as TextWidget : null;
+                    var col = lab != null ? lab.ParentWidget : null;
+                    if (col == null || Geom624.SizeX(col) < 1f) continue;
+                    float x0 = Geom624.PosX(col), x1 = x0 + Geom624.SizeX(col);
+                    TextWidget v = null;
+                    for (int i = 0; i < _keVals.Count && v == null; i++)
                     {
-                        string l = labs[j], v = vals[j - 1];
-                        if (string.IsNullOrEmpty(l) || string.IsNullOrEmpty(v)) continue;
-                        if (l.Length > 1 && l == l.ToUpperInvariant()) l = l.Substring(0, 1) + l.Substring(1).ToLowerInvariant();
-                        _keInfo.Add(l + ": " + v);
+                        float cx = Geom624.PosX(_keVals[i]) + Geom624.SizeX(_keVals[i]) / 2f;
+                        if (cx >= x0 && cx <= x1) v = _keVals[i];
                     }
+                    string l = (c.OrigMember(lab, "Text") as string) ?? lab.Text;
+                    if (v == null || string.IsNullOrEmpty(l)) continue;
+                    if (l.Length > 1 && l == l.ToUpperInvariant()) l = l.Substring(0, 1) + l.Substring(1).ToLowerInvariant();
+                    _keInfo.Add(l + ": " + v.Text);
+                }
+                _keVals.Clear();
             }
             const float lineH = 28f;
             float rw = Geom624.SizeX(r) * c.K;
@@ -2826,7 +2841,7 @@ namespace Armoury
         // ---- DYPLOMACJA (R4-57)
 
         /// <summary>R4-57: herby rodow stron (siatki Faction1/2OwnedClansBanners, gra: 10 kolumn po 35 j. - polowki tarcz ciete krawedzia okna) - liczba
-        /// kolumn z szerokosci okna, 2 rzedy w oknie 84 j. bez ciecia; nazwy stron po zmniejszeniu pisma nadal za szerokie - jedna linia z wielokropkiem
+        /// kolumn z szerokosci okna, ale nie mniej niz polowa herbow (najwyzej 2 rzedy w oknie 84 j., komorka mniejsza, gdy trzeba - recenzja r5 pkt 4); nazwy stron po zmniejszeniu pisma nadal za szerokie - jedna linia z wielokropkiem
         /// (miecze miedzy nazwami, nie na nich).</summary>
         private static void KeDiplomacyB(Scr624Ctx c, Widget p)
         {
@@ -2837,9 +2852,27 @@ namespace Armoury
                 var clip = g != null ? g.ParentWidget : null;
                 if (g == null || clip == null || !Geom624.Ok) continue;
                 float cw = Geom624.SizeX(clip) * k - Math.Abs(g.PositionXOffset) - 2f;
-                float cell = g.DefaultCellWidth > 1f ? g.DefaultCellWidth : 35f;
-                int cols = Math.Max(3, Math.Min(10, (int)Math.Floor(cw / cell)));
+                object ow = c.OrigMember(g, "DefaultCellWidth"), oh = c.OrigMember(g, "DefaultCellHeight");
+                float cell = ow is float && (float)ow > 1f ? (float)ow : 35f, cellH = oh is float && (float)oh > 1f ? (float)oh : 42f;
+                // recenzja r5 pkt 4: najwyzej 2 rzedy (okno gry 84 j. = 2 komorki) - kolumn co najmniej polowa herbow, a gdy sie nie mieszcza,
+                // komorka i herb mniejsze (proporcja gry 35 x 42, herb 29 x 37), bez ciecia pionowego
+                int n = 0;
+                for (int i = 0; i < g.ChildCount; i++) { var ch = g.GetChild(i); if (ch != null && !Scr624Ctx.IsOurs(ch) && ch.IsVisible) n++; }
+                int cols = Math.Max(Math.Max(3, Math.Min(10, (int)Math.Floor(cw / cell))), (n + 1) / 2);
+                float sc = cw > 1f && cols * cell > cw ? Math.Max(0.5f, cw / (cols * cell)) : 1f;
+                float wC = (float)Math.Floor(cell * sc), hC = (float)Math.Floor(Math.Min(cellH * sc, 42f));
                 if (g.ColumnCount != cols) c.PutMember(g, "ColumnCount", cols);
+                if (Math.Abs(g.DefaultCellWidth - wC) > 0.25f) c.PutMember(g, "DefaultCellWidth", wC);
+                if (Math.Abs(g.DefaultCellHeight - hC) > 0.25f) c.PutMember(g, "DefaultCellHeight", hC);
+                for (int i = 0; i < g.ChildCount; i++)
+                {
+                    var ch = g.GetChild(i);
+                    if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                    var m = KdFirst(ch, x => x is MaskedTextureWidget);
+                    if (m == null) continue;
+                    if (sc < 1f) { c.Put(m, F624.SW, (float)Math.Floor(c.Orig(m, F624.SW) * sc)); c.Put(m, F624.SH, (float)Math.Floor(c.Orig(m, F624.SH) * sc)); }
+                    else { c.Put(m, F624.SW, c.Orig(m, F624.SW)); c.Put(m, F624.SH, c.Orig(m, F624.SH)); }
+                }
             }
         }
 

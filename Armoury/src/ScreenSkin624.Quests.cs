@@ -164,7 +164,7 @@ namespace Armoury
                 {
                     c.Put(right, F624.MT, Math.Max(c.Orig(right, F624.MT), QTop + QRightTitle - mainMT));
                     c.Put(right, F624.MR, 40f);
-                    if (head != null) { c.Put(head, F624.ML, 20f); c.Put(head, F624.MR, QInfoW); }
+                    if (head != null) { c.Put(head, F624.ML, QB(c) ? QTitleML(c, head) : 20f); c.Put(head, F624.MR, QInfoW); }
                     c.Put(sb, F624.MT, c.Orig(sb, F624.MT) + 40f);
                     if (sp != null)
                     {
@@ -905,6 +905,27 @@ namespace Armoury
         private static PropertyInfo _qBarP;
         private static Type _qBarT;
 
+        private const float QFrameIn = 16f;   // wewnetrzna linia ramy arkusza (sheet) od jego brzegu - jak EncFrameIn
+        private const float QEdge = 24f;      // R4-58: tytul i tresc 24 j. od linii ramy
+
+        /// <summary>recenzja r5 pkt 11 (R4-58): margines kontenera tytulu, przy ktorym lewa krawedz napisu tytulu stoi 24 j. od wewnetrznej linii
+        /// ramy prawej karty (arkusz q_right wystaje QPad poza kolumne, linia ramy QFrameIn od brzegu arkusza). Pomiar z poprzedniej klatki;
+        /// bez pomiaru 20 j. jak w 299r4.</summary>
+        private static float QTitleML(Scr624Ctx c, Widget head)
+        {
+            float want = QEdge + QFrameIn - QPad;
+            if (!Geom624.Ok) return Math.Max(20f, want);
+            BrushWidget title = null;
+            for (int i = 0; i < head.ChildCount && title == null; i++)
+            {
+                var x = head.GetChild(i) as BrushWidget;
+                if (x != null && Scr624Ctx.BaseName(c.GameBrush(x)) == "Quest.CenterPanel.Title.Text") title = x;
+            }
+            if (title == null || !title.IsVisible || Geom624.SizeX(title) < 1f) return Math.Max(20f, want);
+            float off = (Geom624.PosX(title) - Geom624.PosX(head)) * Inv(c);   // napis wewnatrz kontenera (marginesy gry)
+            return (float)Math.Round(Math.Max(0f, want - off));
+        }
+
         /// <summary>R4-58: margines okna etapow, przy ktorym lewa krawedz pierwszego napisu etapu = lewa krawedz tytulu zadania (pomiar z poprzedniej
         /// klatki przy marginesie mlPrev). -1 - brak pomiaru (zostaje uklad 299r4).</summary>
         private static float QAlignLeft(Scr624Ctx c, Widget head, float mlPrev)
@@ -988,7 +1009,7 @@ namespace Armoury
         }
 
         /// <summary>R4-58 (pasek postepu - klocki): kamienie paska (BarWidget QuestProgressVisualWidget, &lt; 20 celow) jako jeden ciagly pasek w ramie
-        /// zelaza (prog_frame): segmenty bez odstepow, razem 160-320 j. x 16 j., osiagniete - ochra (fill_ochre), brak - ciemne lozysko (bar_empty).
+        /// zelaza (prog_frame): segmenty bez odstepow, razem 160-320 j. x 16 j., osiagniete - ochra (fill_ochre), brak (styl Disabled kamienia) - ciemne lozysko (bar_empty).
         /// true - pasek ubrany (galaz kamieni w QuestStage pomijana).</summary>
         private static bool QStonesB(Scr624Ctx c, Widget vis)
         {
@@ -1008,13 +1029,13 @@ namespace Armoury
             {
                 var st = bar.GetChild(i) as BrushWidget;
                 if (st == null || Scr624Ctx.IsOurs(st)) continue;
-                bool got = Scr624Ctx.BaseName(c.GameBrush(st)) == "StageTask.ProgressStone";
                 c.Put(st, F624.SW, sw); c.Put(st, F624.SH, 16f);
                 c.Put(st, F624.ML, 0f); c.Put(st, F624.MR, 0f);
                 var b = c.Own(st);
                 if (b == null) continue;
-                var s = got ? full : empty;
-                KdPlate(b, s, s, s, s, s, null);
+                // recenzja r5: wszystkie kamienie maja ten sam pedzel (Quest.xml StageTask.ProgressStone), nieosiagniete roznia sie tylko
+                // stylem Disabled (gra: alfa 0,2) - stan Disabled = puste lozysko, pozostale = ochra
+                KdPlate(b, full, full, full, full, empty, null);
                 if (b.GlobalAlphaFactor != 1f) b.GlobalAlphaFactor = 1f;
             }
             return true;

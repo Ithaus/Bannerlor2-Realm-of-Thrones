@@ -375,7 +375,7 @@ namespace Armoury
                 if (castle != null && bw != null && Scr624Ctx.IsType(w.GetType(), "DefaultLayerSpriteChangerBrushWidget"))
                 {
                     // 299r5 (kryt-r4 R4-53: na stronie rodu puste szare kwadraty - ramka gry bez obrazu): ROT nie ma warstw pedzla SpriteBrush, wiec
-                    // obrazek po nazwie warstwy wprost z SpriteData (szkice osad gry, gdy wczytane), a bez niego drzeworyt zamku - kafel nigdy pusty
+                    // obrazek po nazwie warstwy wprost z SpriteData (szkice osad gry, gdy wczytane), a bez niego kafel ukryty (recenzja r5 pkt 6)
                     EncSettleTile(c, bw, castle);
                     continue;
                 }
@@ -996,12 +996,12 @@ namespace Armoury
         }
 
         /// <summary>R4-53: kafel osady (DefaultLayerSpriteChangerBrushWidget) - obrazek gry, gdy jest; inaczej sprite o nazwie warstwy (SpriteBrushLayerName)
-        /// z SpriteData z wczytana tekstura; inaczej drzeworyt zamku. Zawsze widoczny (gra chowa go bez obrazka - zostawala pusta szara ramka).</summary>
+        /// z SpriteData z wczytana tekstura; inaczej ukryty (R2-38, recenzja r5 pkt 6 - bez drzeworytu zamku).</summary>
         private static void EncSettleTile(Scr624Ctx c, BrushWidget bw, Sprite castle)
         {
             var rb = bw.ReadOnlyBrush;
             var l = rb != null ? rb.GetLayer("Default") : null;
-            if (l != null && l.Sprite != null && (bw.IsVisible || c.Ours(rb))) { c.PutVis(bw, true); return; }
+            if (l == null || l.Sprite != null) { c.PutVis(bw, true); return; }   // obrazek jest (gry albo nasz z poprzedniego przegladu)
             Sprite s = null;
             var t = bw.GetType();
             if (!ReferenceEquals(t, _encSbType)) { _encSbType = t; _encSbLayer = t.GetProperty("SpriteBrushLayerName", BindingFlags.Instance | BindingFlags.Public); }
@@ -1012,7 +1012,8 @@ namespace Armoury
                 var g = GameSprite624(name);
                 try { if (g != null && g.Texture != null) s = g; } catch { s = null; }
             }
-            if (s == null) s = castle;
+            // recenzja r5 pkt 6 (R2-38 "z obrazem albo ukryte"): bez szkicu osady kafel ukryty jak dotad, drzeworyt zamku juz nie
+            if (s == null) { c.PutVis(bw, false); return; }
             var b = c.Own(bw);
             if (b == null) return;
             Scr624Ctx.LayerSprite(b, "Default", s, true);
@@ -1030,6 +1031,7 @@ namespace Armoury
             if (fw != null && Geom624.Ok && fw.IsVisible && Geom624.SizeY(fw) > 1f)
             {
                 float footTop = Geom624.PosY(fw) * k;
+                Widget wide = null;
                 for (int i = 0; i < _encSps.Count; i++)
                 {
                     var sp = _encSps[i];
@@ -1039,13 +1041,20 @@ namespace Armoury
                     float nat = (Geom624.PosY(clip) + Geom624.SizeY(clip)) * k + (clip.MarginBottom - mb0);
                     float want = (float)Math.Round(mb0 + Math.Max(0f, nat - footTop));
                     if (Math.Abs(clip.MarginBottom - want) > 1f) c.Put(clip, F624.MB, want);
+                    // recenzja r5 pkt 3: zanik tylko nad pergaminowym oknem przewijania (nie na ciemnej kolumnie bohatera)
+                    if (Geom624.SizeX(clip) > 1f && !EncOnGradient(c, clip, fw.ParentWidget) && (wide == null || Geom624.SizeX(clip) > Geom624.SizeX(wide))) wide = clip;
                 }
                 var root = fw.ParentWidget;
-                if (root != null && !(root is ListPanel))
+                if (root != null && !(root is ListPanel) && wide != null && Geom624.SizeX(root) > 1f)
                 {
-                    var fade = c.InsertBg(root, "enc_fade", "fade_b", 0f, 0f, 0f, footH, 1f, 1);
+                    // recenzja r5 pkt 3: zanik NAD trescia - ostatnie dziecko korzenia + RenderLate (indeks 1 rysowal sie pod tekstem),
+                    // szerokosc = okno przewijania (marginesy z pomiaru poprzedniej klatki)
+                    float ml = (float)Math.Round(Math.Max(0f, (Geom624.PosX(wide) - Geom624.PosX(root)) * k));
+                    float mr = (float)Math.Round(Math.Max(0f, (Geom624.PosX(root) + Geom624.SizeX(root) - Geom624.PosX(wide) - Geom624.SizeX(wide)) * k));
+                    var fade = c.InsertBg(root, "enc_fade", "fade_b", ml, 0f, mr, footH, 1f, int.MaxValue);
                     if (fade != null)
                     {
+                        c.PutMember(fade, "RenderLate", true);
                         if (fade.HeightSizePolicy != SizePolicy.Fixed) fade.HeightSizePolicy = SizePolicy.Fixed;
                         if (fade.SuggestedHeight != 24f) fade.SuggestedHeight = 24f;
                         if (fade.VerticalAlignment != VerticalAlignment.Bottom) fade.VerticalAlignment = VerticalAlignment.Bottom;
@@ -1079,6 +1088,45 @@ namespace Armoury
             _encBlank.Clear(); _encSps.Clear();
             // d) zaden jasny napis na pergaminie
             EncLightSweep(c, page);
+        }
+
+        /// <summary>recenzja r5 pkt 8: widzet na ciemnej, nieprzezroczystej plycie - nasz przycisk (pedzel ubrany przez skorke) z obrazkiem w warstwie Default (poza
+        /// pergaminowym btn_parch), widzet z nasza plyta (dziecko "...plate...") albo z nasza plyta-rodzenstwem tuz przed nim. Jasny napis w nim zostaje.</summary>
+        private static bool EncDarkHost(Scr624Ctx c, Widget w)
+        {
+            var btn = w as ButtonWidget;
+            if (btn != null)
+            {
+                var rb = btn.ReadOnlyBrush;
+                var l = rb != null ? rb.GetLayer("Default") : null;
+                // plyta pergaminowa (EncPlate - btn_parch_*) jest jasna: tam atrament
+                var pn = c.A != null ? c.A.Get("btn_parch_normal") : null;
+                if (c.Ours(rb) && l != null && l.Sprite != null && !ReferenceEquals(l.Sprite, pn) && !l.IsHidden && l.AlphaFactor > 0.5f && rb.GlobalAlphaFactor > 0.5f) return true;
+            }
+            for (int j = 0; j < w.ChildCount; j++)
+            {
+                var ch = w.GetChild(j);
+                if (ch != null && ch.IsVisible && Scr624Ctx.IsOurs(ch) && ch.Id != null && ch.Id.IndexOf("plate", StringComparison.Ordinal) >= 0) return true;
+            }
+            var par = w.ParentWidget;
+            if (par != null)
+            {
+                int wi = par.GetChildIndex(w);
+                var pr = wi > 0 ? par.GetChild(wi - 1) : null;
+                if (pr != null && pr.IsVisible && Scr624Ctx.IsOurs(pr) && pr.Id != null && pr.Id.IndexOf("plate", StringComparison.Ordinal) >= 0) return true;
+            }
+            return false;
+        }
+
+        /// <summary>recenzja r5 pkt 3: widzet na ciemnej kolumnie bohatera (przodek do korzenia strony z gradientem postaci gry).</summary>
+        private static bool EncOnGradient(Scr624Ctx c, Widget w, Widget root)
+        {
+            for (var x = w; x != null && !ReferenceEquals(x, root); x = x.ParentWidget)
+            {
+                var ps = c.OrigSprite(x);
+                if (ps != null && ps.Name == "General\\CharacterCreation\\character_creation_background_gradient") return true;
+            }
+            return false;
         }
 
         /// <summary>Napis z nazwa przy herbie: do 4 przodkow w gore, pierwszy niepusty napis (najpierw tytul strony Encyclopedia.SubPage.Title.Text).</summary>
@@ -1130,6 +1178,7 @@ namespace Armoury
                         if (ps != null && ps.Name == "General\\CharacterCreation\\character_creation_background_gradient") continue;
                     }
                     if (Scr624Ctx.IsType(w.GetType(), "DropdownWidget")) continue;
+                    if (EncDarkHost(c, w)) continue;   // recenzja r5 pkt 8: jasne pismo na ciemnej plycie zostaje
                 }
                 for (int j = 0; j < w.ChildCount; j++) { var ch = w.GetChild(j); if (ch != null && !Scr624Ctx.IsOurs(ch)) _encL.Add(ch); }
                 var bw = w as BrushWidget;
