@@ -49,6 +49,7 @@ namespace Armoury
             _encWalk.Clear();
             _encTxt.Clear();
             _encCtx = null;
+            _encLit.Clear(); _encSps.Clear(); _encBlank.Clear(); _encL.Clear(); _encFootW = null; _encIniN = 0;
         }
 
         /// <summary>Co klatke: nowy film strony (inna liczba filmow albo inny ostatni) - przeglad w nastepnej klatce.</summary>
@@ -238,6 +239,7 @@ namespace Armoury
                 var rsb = c.FindById(bar, "SearchResultListScrollbar");
                 if (rsb != null) c.PutMember(rsb, "RenderLate", true);
             }
+            if (b6) { try { EncBarR5(c, frame, bar, results); } catch (Exception e) { c.Stumble("encyklopedia pasek r5", e); } }
             var resList = c.FindById(bar, "SearchResultList");
             if (resList != null) c.Rows("szukaj", resList, _encSearchRow);
 
@@ -313,6 +315,7 @@ namespace Armoury
             for (int i = 0; i < _encB.Count && _encB.Count < 6000; i++)
             {
                 var x = _encB[i];
+                if (i > 0 && x.Id == "ItemsListPanel") continue;   // 299r5 (R4-54): tysiace wierszy listy - limit 6000 ucinal filtry i Sort By (wiersze: Rows)
                 for (int k = 0; k < x.ChildCount; k++) { var ch = x.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) _encB.Add(ch); }
             }
         }
@@ -323,12 +326,17 @@ namespace Armoury
         private static void EncPageB(Scr624Ctx c, Widget page, int pi)
         {
             var castle = KdS(c, "castle_tile");
-            var chk = KdS(c, "chk_box");
-            var mark = KdS(c, "chk_mark");
-            var dn = KdS(c, "drop_b");
-            var dh = KdS(c, "drop_b_h");
+            // 299r5 (kryt-r4 R4-54: pola wyboru brazowe kwadraty, Sort By plaski): kontrolki B warstwy globalnej (Arm299 check_*, dropdown -
+            // glob-material R4-11/R4-12), bez nich lokalne krolestwo/chk_* i drop_b
+            var chk = KeG299(@"Arm299\check_empty") ?? KdS(c, "chk_box");
+            var mark = KeG299(@"Arm299\check_full") ?? KdS(c, "chk_mark");
+            var dn = KeG299(@"Arm299\dropdown") ?? KdS(c, "drop_b");
+            var dh = KeG299(@"Arm299\dropdown_hover") ?? KdS(c, "drop_b_h") ?? dn;
             var foot = KdS(c, "footer") != null;
             Widget tableau = null;
+            BrushWidget setText = null;
+            _encSps.Clear(); _encBlank.Clear();
+            _encFootW = null;
             EncSub(page);
             for (int i = 1; i < _encB.Count; i++)
             {
@@ -366,10 +374,22 @@ namespace Armoury
                 // (4/10); R2-38 "kafle z obrazem albo ukryte" - pusty obrazek ukryty (podpis zostaje), z obrazkiem bez zmian
                 if (castle != null && bw != null && Scr624Ctx.IsType(w.GetType(), "DefaultLayerSpriteChangerBrushWidget"))
                 {
-                    var l = bw.ReadOnlyBrush != null ? bw.ReadOnlyBrush.GetLayer("Default") : null;
-                    c.PutVis(w, !(l != null && l.Sprite == null));
+                    // 299r5 (kryt-r4 R4-53: na stronie rodu puste szare kwadraty - ramka gry bez obrazu): ROT nie ma warstw pedzla SpriteBrush, wiec
+                    // obrazek po nazwie warstwy wprost z SpriteData (szkice osad gry, gdy wczytane), a bez niego kafel ukryty (recenzja r5 pkt 6)
+                    EncSettleTile(c, bw, castle);
                     continue;
                 }
+                // 299r5 (R4-53): linie drzewa jednostek (jasnoszare) - tusz, linie ulepszenia alternatywnego - mosiadz
+                if (bn == "Encyclopedia.CharacterTree.Line" || bn == "Encyclopedia.CharacterTree.Line.Alternative")
+                {
+                    var lb = c.Own(bw);
+                    if (lb != null) TintAll(lb, bn.EndsWith("Alternative", StringComparison.Ordinal) ? EncBrassLine : EncInkLine);
+                    continue;
+                }
+                if (bn == "Encyclopedia.EquipmentSet.Text") { setText = bw; continue; }
+                if (w is ScrollablePanel) _encSps.Add((ScrollablePanel)w);
+                var mtw = w as MaskedTextureWidget;
+                if (mtw != null && mtw.IsVisible && KeBlankBanner(mtw)) _encBlank.Add(mtw);
                 // komorki siatek +22 j. (podpis pod kaflem w 2 liniach)
                 var g = w as GridWidget;
                 if (g != null && w.Id != null && w.Id.EndsWith("Grid", StringComparison.Ordinal) && w.Id != "SkillsGrid" && w.Id != "StatsGrid")
@@ -383,6 +403,7 @@ namespace Armoury
             }
             _encB.Clear();
             if (tableau != null) EncUnitB(c, page, tableau);
+            try { EncPageR5(c, page, setText); } catch (Exception e) { c.Stumble("encyklopedia r5", e); }
             EncFullRows(c, c.FindById(page, "ItemsListPanel"));   // 299r4 (R3-56): lista bez ucietego ostatniego wiersza
             EncHomeB(c, c.FindById(page, "EncyclopediaHomeList"));
         }
@@ -396,8 +417,15 @@ namespace Armoury
         /// <summary>Napis obok ikony monety/wplywu (rodzenstwo bez pedzla tekstu ze sprite'em/pedzlem "coin", "Gold", "influence").</summary>
         private static bool EncNearCoin(Scr624Ctx c, Widget t)
         {
+            // 299r5 (kryt-r4 R4-52, REGRESJA): Diplomacy (EncyclopediaHeroPageInject) ma ikone monety jako DZIECKO napisu kosztu, nie rodzenstwo -
+            // koszt Send Raven/Messenger zostawal jasny #FFFFFF / #D1D1D1 x0,6 na pergaminie (niewidoczny)
+            if (EncCoinIn(c, t, t)) return true;
             var par = t.ParentWidget;
-            if (par == null) return false;
+            return par != null && EncCoinIn(c, par, t);
+        }
+
+        private static bool EncCoinIn(Scr624Ctx c, Widget par, Widget t)
+        {
             for (int i = 0; i < par.ChildCount; i++)
             {
                 var s = par.GetChild(i);
@@ -443,6 +471,7 @@ namespace Armoury
             // pergamin stopki przykrywal cala tresc (bohater, jednostka, frakcja, osada, rod). Stopka ma stala wysokosc 53 j. (pas 48 + margines 5)
             // przy dolnej krawedzi - nigdy wyzej niz przyciski Previous/Next.
             var fw = c.InsertBg(root, key, "krolestwo/footer", 0f, 0f, 0f, 0f, 1f, 0);
+            _encFootW = fw;
             if (fw != null)
             {
                 if (fw.HeightSizePolicy != SizePolicy.Fixed) fw.HeightSizePolicy = SizePolicy.Fixed;
@@ -487,7 +516,10 @@ namespace Armoury
             for (int i = 1; i < _encB.Count; i++)
             {
                 var w = _encB[i];
-                if (!w.IsVisible || w.ChildCount > 0 || w is ButtonWidget || w is TextWidget || w is RichTextWidget || KdUnderW(w, tableau.ParentWidget)) continue;
+                if (!w.IsVisible || w is ButtonWidget || w is TextWidget || w is RichTextWidget || KdUnderW(w, tableau.ParentWidget)) continue;
+                // 299r5 (kryt-r4 R4-53: pusta pigulka tieru): ciemna pigulka Z napisem (tier) zostaje, napis w niej jasny #ead6a2 (byl atramentem -
+                // niewidoczny na ciemnym); bez napisu i bez dzieci - jak dotad schowana
+                if (w.ChildCount > 0 && !EncHasText(w)) continue;
                 float ww = Geom624.SizeX(w) * k, hh = Geom624.SizeY(w) * k;
                 if (ww < 90f || ww > 260f || hh < 20f || hh > 50f) continue;
                 if (colH > 1f && (Geom624.PosY(w) * k - colY) > colH * 0.45f) continue;
@@ -499,6 +531,7 @@ namespace Armoury
                 if (bw != null) { var l = bw.ReadOnlyBrush != null ? bw.ReadOnlyBrush.GetLayer("Default") : null; dark = l != null && l.Sprite != null && l.AlphaFactor > 0.05f; }
                 else dark = w.Sprite != null;
                 if (!dark) continue;
+                if (w.ChildCount > 0) { KdLightText(c, w, 0); _encLit.Add(w); EncLogB("pigulka", "strona jednostki - napis w ciemnej pigulce jasny"); break; }
                 c.PutVis(w, false);
                 EncLogB("owal", "strona jednostki - ukryty pusty element " + w.GetType().Name + " " + (w.Id ?? "-") + " " + (bw != null ? Scr624Ctx.BaseName(c.GameBrush(bw)) : (w.Sprite != null ? w.Sprite.Name : "-"))
                                 + " " + ww.ToString("0") + "x" + hh.ToString("0") + " j.");
@@ -563,7 +596,13 @@ namespace Armoury
                     // 624y: "Set 1/1" strony jednostki stoi na modelu postaci (gradient scroll_hide schowany w 624z) - zostaje jasny jak w grze
                     if (gn == "Encyclopedia.EquipmentSet.Text") continue;
                     if (!PzNeeds(game, true)) continue;
-                    if (EncOnSolidButton(c, w) && !EncPlate(c, (ButtonWidget)w.ParentWidget)) continue;
+                    if (EncOnSolidButton(c, w))
+                    {
+                        // 299r5 (kryt-r4 R4-52: Send Raven/Messenger wygladaly na nieaktywne - szara plyta z szarym napisem): w stylu B przycisk
+                        // wtorny B (Arm299 btn_secondary albo skora B), napis jasny #ead6a2 (nieaktywny #b89a70)
+                        if (b6 && EncPlateB(c, (ButtonWidget)w.ParentWidget)) continue;
+                        if (!EncPlate(c, (ButtonWidget)w.ParentWidget)) continue;
+                    }
                     var b = c.Own(bw);
                     if (b != null)
                     {
@@ -595,6 +634,7 @@ namespace Armoury
                 PzInk(c, ch, null, true);
             }
             EncBookmark(c, c.FindById(col, "BookmarkButton") as BrushWidget);
+            if (KdS(c, "rule") != null) { try { EncHeroClip(c, col); } catch (Exception e) { c.Stumble("encyklopedia bohater kadr", e); } }
         }
 
         /// <summary>624y: gwiazdka ulubionych (Encyclopedia.Bookmark.Button: zarys i pelna gwiazda #FEC157) - zarys atramentem, pelna rubryka (na
@@ -650,7 +690,8 @@ namespace Armoury
         private static readonly Color EncFadedColDef = Color.ConvertStringToColor("#5C4936FF");
         private static Color EncFadedCol { get { return KdS(_encCtx, "rule") != null ? EncFadedB : Ink624.Pal("enc_faded", EncFadedColDef); } }   // 299: z manifestu stylu ekranow
         // 299r4 (kryt-r3 R3-56): w stylu B wpis bez wiedzy #6b5a40 (ok. 4:1 na pergaminie) - wyraznie jasniejszy niz znany (#2B1D12), czytelny
-        private static readonly Color EncFadedB = Color.ConvertStringToColor("#6B5A40FF");
+        // 299r5 (kryt-r4 R4-54: szare nazwy) - #6b5a40 na pergaminie #c4a46b to ok. 3:1; #4a3926 = 4,6:1, wciaz jasniejszy niz znany #2b1d12
+        private static readonly Color EncFadedB = Color.ConvertStringToColor("#4A3926FF");
         private static Scr624Ctx _encCtx;
 
         private static void EncFaded(Brush b)
@@ -759,8 +800,8 @@ namespace Armoury
                     if (bg.SuggestedHeight != 56f) bg.SuggestedHeight = 56f;
                     if (bg.VerticalAlignment != VerticalAlignment.Top) bg.VerticalAlignment = VerticalAlignment.Top;
                     if (bg.MarginTop != 12f) bg.MarginTop = 12f;
-                    if (bg.MarginLeft != 14f) bg.MarginLeft = 14f;
-                    if (bg.MarginRight != 14f) bg.MarginRight = 14f;
+                    if (bg.WidthSizePolicy == SizePolicy.StretchToParent && bg.MarginLeft != 14f) bg.MarginLeft = 14f;
+                    if (bg.WidthSizePolicy == SizePolicy.StretchToParent && bg.MarginRight != 14f) bg.MarginRight = 14f;
                 }
                 c.Put(t, F624.SH, 80f);
                 var b = c.Own(t);
@@ -772,6 +813,7 @@ namespace Armoury
                     if (st.TextAlphaFactor < 1f) st.TextAlphaFactor = 1f;
                 }
                 PzStrip(b);
+                EncHomeFit(c, tile, (TextWidget)t, b, bg);
             }
         }
 
@@ -875,8 +917,10 @@ namespace Armoury
                 string ours;
                 if (orig != null && _encTxt.TryGetValue(t, out ours) && !string.Equals(t.Text, ours, StringComparison.Ordinal)) { orig = t.Text; c.MemberOrig(t, "Text", orig); }
                 if (orig == null) orig = t.Text;
-                if (string.IsNullOrEmpty(orig) || orig.IndexOf('<') >= 0) continue;
-                string put = KdCut(t, orig, w);
+                if (string.IsNullOrEmpty(orig)) continue;
+                // 299r5 (R4-54: podpowiedzi bez wielokropka): wynik z wyroznieniem (znaczniki) - za dlugi skracany jako czysty tekst
+                string plain = orig.IndexOf('<') >= 0 ? System.Text.RegularExpressions.Regex.Replace(orig, "<[^>]*>", "") : orig;
+                string put = TextUnitsW624(t, plain) <= w ? orig : KdCut(t, plain, w);
                 if (!string.Equals(t.Text, put, StringComparison.Ordinal) || c.OrigMember(t, "Text") != null) c.PutMember(t, "Text", put);
                 if (c.OrigMember(t, "Text") != null) _encTxt[t] = put;
             }
@@ -918,6 +962,320 @@ namespace Armoury
             var st = b.GetStyle("Hovered");
             var l = st != null ? st.GetLayer("Default") : null;
             if (l != null && l.AlphaFactor < 0.9f) l.AlphaFactor = 0.9f;
+        }
+
+        // ------------------------------------------------------------ 299r5 (kryt-r4 R4-52..R4-54, paczka r5-s624-krol-encyk)
+
+        private static readonly Color EncInkLine = Color.ConvertStringToColor("#3A2A18FF");     // linie drzewa jednostek - tusz
+        private static readonly Color EncBrassLine = Color.ConvertStringToColor("#8A6A30FF");   // linie ulepszenia alternatywnego - mosiadz
+        private const float EncFrameIn = 16f;   // wewnetrzna linia ramy arkusza encyklopedii od brzegu ramki (j.)
+        private static readonly List<ScrollablePanel> _encSps = new List<ScrollablePanel>();
+        private static readonly List<MaskedTextureWidget> _encBlank = new List<MaskedTextureWidget>();
+        private static readonly HashSet<Widget> _encLit = new HashSet<Widget>();   // przyciski/pigulki z jasnym pismem (bez atramentu w EncLightSweep)
+        private static readonly List<Widget> _encL = new List<Widget>();
+        private static Widget _encFootW;
+        private static int _encIniN;
+        private static PropertyInfo _encSbLayer;
+        private static Type _encSbType;
+
+        /// <summary>R4-52: pelny przycisk gry na stronie (Send Raven/Messenger, przyciski Diplomacy) jako przycisk wtorny B (KeBtn), napis jasny.</summary>
+        private static bool EncPlateB(Scr624Ctx c, ButtonWidget btn)
+        {
+            if (btn == null) return false;
+            float ins;
+            if (!KeBtn(c, btn, 1, out ins)) return false;
+            if (_encLit.Count > 400) _encLit.Clear();
+            _encLit.Add(btn);
+            if (ins > 0f)
+                for (int i = 0; i < btn.ChildCount; i++)
+                {
+                    var t = btn.GetChild(i) as TextWidget;
+                    if (t != null && !Scr624Ctx.IsOurs(t) && t.WidthSizePolicy == SizePolicy.StretchToParent) c.Put(t, F624.ML, Math.Max(c.Orig(t, F624.ML), ins));
+                }
+            return true;
+        }
+
+        /// <summary>R4-53: kafel osady (DefaultLayerSpriteChangerBrushWidget) - obrazek gry, gdy jest; inaczej sprite o nazwie warstwy (SpriteBrushLayerName)
+        /// z SpriteData z wczytana tekstura; inaczej ukryty (R2-38, recenzja r5 pkt 6 - bez drzeworytu zamku).</summary>
+        private static void EncSettleTile(Scr624Ctx c, BrushWidget bw, Sprite castle)
+        {
+            var rb = bw.ReadOnlyBrush;
+            var l = rb != null ? rb.GetLayer("Default") : null;
+            if (l == null || l.Sprite != null) { c.PutVis(bw, true); return; }   // obrazek jest (gry albo nasz z poprzedniego przegladu)
+            Sprite s = null;
+            var t = bw.GetType();
+            if (!ReferenceEquals(t, _encSbType)) { _encSbType = t; _encSbLayer = t.GetProperty("SpriteBrushLayerName", BindingFlags.Instance | BindingFlags.Public); }
+            string name = null;
+            try { name = _encSbLayer != null ? _encSbLayer.GetValue(bw, null) as string : null; } catch { name = null; }
+            if (!string.IsNullOrEmpty(name))
+            {
+                var g = GameSprite624(name);
+                try { if (g != null && g.Texture != null) s = g; } catch { s = null; }
+            }
+            // recenzja r5 pkt 6 (R2-38 "z obrazem albo ukryte"): bez szkicu osady kafel ukryty jak dotad, drzeworyt zamku juz nie
+            if (s == null) { c.PutVis(bw, false); return; }
+            var b = c.Own(bw);
+            if (b == null) return;
+            Scr624Ctx.LayerSprite(b, "Default", s, true);
+            c.PutVis(bw, true);
+        }
+
+        /// <summary>Strona w stylu B po przegladzie (R4-52, R4-53): okna przewijania koncza sie na stopce (+ zanik 24 j.), "Set 1/1" nad stopka na
+        /// ciemnej tabliczce, herby bez godla z inicjalem, a na koniec zaden jasny napis na pergaminie.</summary>
+        private static void EncPageR5(Scr624Ctx c, Widget page, BrushWidget setText)
+        {
+            float k = c.K;
+            var fw = _encFootW;
+            float footH = fw != null ? Math.Max(fw.SuggestedHeight, 48f) : 0f;
+            // a) okna przewijania nie wchodza pod stopke (RightSideRect jednostki ma MarginBottom -85 - drzewo i "Workshops" pod stopka)
+            if (fw != null && Geom624.Ok && fw.IsVisible && Geom624.SizeY(fw) > 1f)
+            {
+                float footTop = Geom624.PosY(fw) * k;
+                Widget wide = null;
+                for (int i = 0; i < _encSps.Count; i++)
+                {
+                    var sp = _encSps[i];
+                    var clip = sp != null ? sp.ClipRect : null;
+                    if (clip == null || !sp.IsVisible || clip.HeightSizePolicy != SizePolicy.StretchToParent) continue;
+                    float mb0 = c.Orig(clip, F624.MB);
+                    float nat = (Geom624.PosY(clip) + Geom624.SizeY(clip)) * k + (clip.MarginBottom - mb0);
+                    float want = (float)Math.Round(mb0 + Math.Max(0f, nat - footTop));
+                    if (Math.Abs(clip.MarginBottom - want) > 1f) c.Put(clip, F624.MB, want);
+                    // recenzja r5 pkt 3: zanik tylko nad pergaminowym oknem przewijania (nie na ciemnej kolumnie bohatera)
+                    if (Geom624.SizeX(clip) > 1f && !EncOnGradient(c, clip, fw.ParentWidget) && (wide == null || Geom624.SizeX(clip) > Geom624.SizeX(wide))) wide = clip;
+                }
+                var root = fw.ParentWidget;
+                if (root != null && !(root is ListPanel) && wide != null && Geom624.SizeX(root) > 1f)
+                {
+                    // recenzja r5 pkt 3: zanik NAD trescia - ostatnie dziecko korzenia + RenderLate (indeks 1 rysowal sie pod tekstem),
+                    // szerokosc = okno przewijania (marginesy z pomiaru poprzedniej klatki)
+                    float ml = (float)Math.Round(Math.Max(0f, (Geom624.PosX(wide) - Geom624.PosX(root)) * k));
+                    float mr = (float)Math.Round(Math.Max(0f, (Geom624.PosX(root) + Geom624.SizeX(root) - Geom624.PosX(wide) - Geom624.SizeX(wide)) * k));
+                    var fade = c.InsertBg(root, "enc_fade", "fade_b", ml, 0f, mr, footH, 1f, int.MaxValue);
+                    if (fade != null)
+                    {
+                        c.PutMember(fade, "RenderLate", true);
+                        if (fade.HeightSizePolicy != SizePolicy.Fixed) fade.HeightSizePolicy = SizePolicy.Fixed;
+                        if (fade.SuggestedHeight != 24f) fade.SuggestedHeight = 24f;
+                        if (fade.VerticalAlignment != VerticalAlignment.Bottom) fade.VerticalAlignment = VerticalAlignment.Bottom;
+                        if (!fade.DoNotAcceptEvents) fade.DoNotAcceptEvents = true;
+                    }
+                }
+            }
+            // b) "Set 1/1" (strona jednostki) nad stopka, na ciemnej tabliczce (stoi na modelu - jasne pismo zostaje)
+            if (setText != null && fw != null)
+            {
+                var row = setText.ParentWidget;
+                var holder = row != null ? row.ParentWidget : null;
+                if (holder != null && holder.VerticalAlignment == VerticalAlignment.Bottom && holder.HeightSizePolicy == SizePolicy.Fixed)
+                {
+                    c.Put(holder, F624.MB, c.Orig(holder, F624.MB) + footH + 4f);
+                    if (row is ListPanel && !(holder is ListPanel)) c.InsertBgSibling(row, "enc_set_plate", "krolestwo/dark_plate", 4f);
+                }
+            }
+            // c) herby bez godla - medalion z inicjalem
+            int n = 0;
+            for (int i = 0; i < _encBlank.Count; i++)
+            {
+                var m = _encBlank[i];
+                var nt = EncNameNear(m);
+                string nm = nt is TextWidget ? ((TextWidget)nt).Text : nt is RichTextWidget ? ((RichTextWidget)nt).Text : null;
+                KeInitial(c, m, "enc_ini" + n, nm, nt != null ? c.GameBrush(nt) : null, true);
+                n++;
+            }
+            for (int i = n; i < _encIniN; i++) { var o = c.OurBg("enc_ini" + i); if (o != null && o.IsVisible) o.IsVisible = false; }
+            _encIniN = n;
+            _encBlank.Clear(); _encSps.Clear();
+            // d) zaden jasny napis na pergaminie
+            EncLightSweep(c, page);
+        }
+
+        /// <summary>recenzja r5 pkt 8: widzet na ciemnej, nieprzezroczystej plycie - nasz przycisk (pedzel ubrany przez skorke) z obrazkiem w warstwie Default (poza
+        /// pergaminowym btn_parch), widzet z nasza plyta (dziecko "...plate...") albo z nasza plyta-rodzenstwem tuz przed nim. Jasny napis w nim zostaje.</summary>
+        private static bool EncDarkHost(Scr624Ctx c, Widget w)
+        {
+            var btn = w as ButtonWidget;
+            if (btn != null)
+            {
+                var rb = btn.ReadOnlyBrush;
+                var l = rb != null ? rb.GetLayer("Default") : null;
+                // plyta pergaminowa (EncPlate - btn_parch_*) jest jasna: tam atrament
+                var pn = c.A != null ? c.A.Get("btn_parch_normal") : null;
+                if (c.Ours(rb) && l != null && l.Sprite != null && !ReferenceEquals(l.Sprite, pn) && !l.IsHidden && l.AlphaFactor > 0.5f && rb.GlobalAlphaFactor > 0.5f) return true;
+            }
+            for (int j = 0; j < w.ChildCount; j++)
+            {
+                var ch = w.GetChild(j);
+                if (ch != null && ch.IsVisible && Scr624Ctx.IsOurs(ch) && ch.Id != null && ch.Id.IndexOf("plate", StringComparison.Ordinal) >= 0) return true;
+            }
+            var par = w.ParentWidget;
+            if (par != null)
+            {
+                int wi = par.GetChildIndex(w);
+                var pr = wi > 0 ? par.GetChild(wi - 1) : null;
+                if (pr != null && pr.IsVisible && Scr624Ctx.IsOurs(pr) && pr.Id != null && pr.Id.IndexOf("plate", StringComparison.Ordinal) >= 0) return true;
+            }
+            return false;
+        }
+
+        /// <summary>recenzja r5 pkt 3: widzet na ciemnej kolumnie bohatera (przodek do korzenia strony z gradientem postaci gry).</summary>
+        private static bool EncOnGradient(Scr624Ctx c, Widget w, Widget root)
+        {
+            for (var x = w; x != null && !ReferenceEquals(x, root); x = x.ParentWidget)
+            {
+                var ps = c.OrigSprite(x);
+                if (ps != null && ps.Name == "General\\CharacterCreation\\character_creation_background_gradient") return true;
+            }
+            return false;
+        }
+
+        /// <summary>Napis z nazwa przy herbie: do 4 przodkow w gore, pierwszy niepusty napis (najpierw tytul strony Encyclopedia.SubPage.Title.Text).</summary>
+        private static BrushWidget EncNameNear(Widget m)
+        {
+            var x = m != null ? m.ParentWidget : null;
+            for (int d = 0; x != null && d < 4; d++, x = x.ParentWidget)
+            {
+                _encL.Clear();
+                _encL.Add(x);
+                BrushWidget first = null, title = null;
+                for (int i = 0; i < _encL.Count && _encL.Count < 300; i++)
+                {
+                    var w = _encL[i];
+                    for (int j = 0; j < w.ChildCount; j++) { var ch = w.GetChild(j); if (ch != null && !Scr624Ctx.IsOurs(ch)) _encL.Add(ch); }
+                    var bw = w as BrushWidget;
+                    string s = w is TextWidget ? ((TextWidget)w).Text : w is RichTextWidget ? ((RichTextWidget)w).Text : null;
+                    if (bw == null || string.IsNullOrEmpty(s)) continue;
+                    if (first == null) first = bw;
+                    if (title == null && Scr624Ctx.BaseName(bw.ReadOnlyBrush) == "Encyclopedia.SubPage.Title.Text") title = bw;
+                }
+                _encL.Clear();
+                if (title != null) return title;
+                if (first != null) return first;
+            }
+            return null;
+        }
+
+        /// <summary>R4-52 ("przemapowac wszystkie jasne TextWidget na pergaminie"): po wszystkich przebiegach kazdy napis strony, ktorego styl ma jasne
+        /// pismo (jasnosc &gt; 0,6), dostaje atrament #3a2a18 (style Link* - rubryka), pelna alfa, bez obrysu. Pomija: liste wpisow i strone glowna (wlasne
+        /// kolory), dol ciemnej kolumny bohatera (Skills na gradiencie), przyciski B i pigulki (_encLit), "Set 1/1", listy rozwijane i nasze widzety.</summary>
+        private static void EncLightSweep(Scr624Ctx c, Widget page)
+        {
+            int fixedN = 0;
+            _encL.Clear();
+            _encL.Add(page);
+            for (int i = 0; i < _encL.Count && _encL.Count < 6000; i++)
+            {
+                var w = _encL[i];
+                if (i > 0)
+                {
+                    string id = w.Id;
+                    if (id == "EncyclopediaHomeList" || id == "ItemsListPanel" || id == "SelectedTextWidget" || id == "DropdownClipWidget" || id == "SearchInputWidget") continue;
+                    if (_encLit.Contains(w)) continue;
+                    var par = w.ParentWidget;
+                    if (par != null && w.VerticalAlignment == VerticalAlignment.Bottom && !(par is BrushWidget))
+                    {
+                        var ps = c.OrigSprite(par);
+                        if (ps != null && ps.Name == "General\\CharacterCreation\\character_creation_background_gradient") continue;
+                    }
+                    if (Scr624Ctx.IsType(w.GetType(), "DropdownWidget")) continue;
+                    if (EncDarkHost(c, w)) continue;   // recenzja r5 pkt 8: jasne pismo na ciemnej plycie zostaje
+                }
+                for (int j = 0; j < w.ChildCount; j++) { var ch = w.GetChild(j); if (ch != null && !Scr624Ctx.IsOurs(ch)) _encL.Add(ch); }
+                var bw = w as BrushWidget;
+                if (bw == null || !(w is TextWidget || w is RichTextWidget)) continue;
+                var rb = bw.ReadOnlyBrush;
+                if (rb == null || Scr624Ctx.BaseName(c.GameBrush(bw)) == "Encyclopedia.EquipmentSet.Text") continue;
+                bool light = false;
+                foreach (var st in rb.Styles) if (st != null && Ink624.Lum(st.FontColor) > 0.6f) { light = true; break; }
+                if (!light) continue;
+                var b = c.Own(bw);
+                if (b == null) continue;
+                foreach (var st in b.Styles)
+                {
+                    if (st == null || Ink624.Lum(st.FontColor) <= 0.6f) continue;
+                    var col = PzLink(st) ? Ink624.Rubric : EncCost;
+                    st.FontColor = new Color(col.Red, col.Green, col.Blue, st.FontColor.Alpha);
+                    if (st.TextAlphaFactor < 1f) st.TextAlphaFactor = 1f;
+                }
+                PzStrip(b);
+                fixedN++;
+            }
+            _encL.Clear();
+            if (fixedN > 0) EncLogB("jasne", "strona - jasne napisy na pergaminie przemapowane na atrament (" + fixedN + ")");
+        }
+
+        /// <summary>R4-52: model bohatera przyciety ponizej tytulu ("Vassal of...", cechy) - okno modelu (ClipContents) zaczyna sie pod gornym blokiem
+        /// kolumny, model o tyle samo wyzej (rozmiar i kadr bez zmian, tylko gorna czesc - drzewce - odcieta).</summary>
+        private static void EncHeroClip(Scr624Ctx c, Widget col)
+        {
+            if (!Geom624.Ok) return;
+            Widget top = null, clip = null;
+            for (int i = 0; i < col.ChildCount; i++)
+            {
+                var ch = col.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                if (top == null && ch is ListPanel && ch.VerticalAlignment != VerticalAlignment.Bottom) top = ch;
+                else if (clip == null && !(ch is ListPanel) && ch.ClipContents && ch.HeightSizePolicy == SizePolicy.StretchToParent) clip = ch;
+            }
+            if (top == null || clip == null || !top.IsVisible) return;
+            Widget tab = null;
+            for (int i = 0; i < clip.ChildCount && tab == null; i++) { var ch = clip.GetChild(i); if (ch != null && Scr624Ctx.IsType(ch.GetType(), "EncyclopediaCharacterTableauWidget")) tab = ch; }
+            float k = c.K;
+            float y = (float)Math.Round((Geom624.PosY(top) + Geom624.SizeY(top) - Geom624.PosY(col)) * k + 4f);
+            if (y < 40f || y > 420f) return;
+            c.Put(clip, F624.MT, c.Orig(clip, F624.MT) + y);
+            if (tab != null && tab.HeightSizePolicy == SizePolicy.StretchToParent) c.Put(tab, F624.MT, c.Orig(tab, F624.MT) - y);
+            EncLogB("kadr", "bohater - model przyciety " + y.ToString("0") + " j. od gory kolumny (pod tytulem)");
+        }
+
+        /// <summary>Pasek (R4-52, R4-54): zamkniecie X 12 j. wewnatrz linii ramy (bylo na ramie); lista podpowiedzi z cieniem arkusza (tlo-rodzenstwo
+        /// rysowane poznie jak lista - nad okruszkami i strona).</summary>
+        private static void EncBarR5(Scr624Ctx c, Widget frame, Widget bar, Widget results)
+        {
+            if (Geom624.Ok && frame != null)
+            {
+                ButtonWidget close = null;
+                for (int i = 0; i < bar.ChildCount && close == null; i++)
+                {
+                    var b = bar.GetChild(i) as ButtonWidget;
+                    if (b != null && !Scr624Ctx.IsOurs(b) && Scr624Ctx.BaseName(c.GameBrush(b)) == "Popup.CloseButton") close = b;
+                }
+                if (close != null && close.IsVisible && Geom624.SizeX(close) > 1f)
+                {
+                    float k = c.K, inset = EncFrameIn + 12f;
+                    float fr = (Geom624.PosX(frame) + Geom624.SizeX(frame)) * k, ft = Geom624.PosY(frame) * k;
+                    float br = (Geom624.PosX(close) + Geom624.SizeX(close)) * k, bt = Geom624.PosY(close) * k;
+                    float dx = fr - inset - br, dy = ft + inset - bt;
+                    if (Math.Abs(dx) > 1f) c.Put(close, F624.PX, (float)Math.Round(close.PositionXOffset + dx));
+                    if (Math.Abs(dy) > 1f) c.Put(close, F624.PY, (float)Math.Round(close.PositionYOffset + dy));
+                }
+            }
+            if (results != null && results.ParentWidget != null && !(results.ParentWidget is ListPanel))
+            {
+                var sh = c.InsertBgSibling(results, "enc_res_shadow", "frame_b_shadow", 36f, 0.9f);
+                if (sh != null) c.PutMember(sh, "RenderLate", true);
+            }
+        }
+
+        /// <summary>R4-54: napis kategorii strony glownej miesci sie w kaflu (pismo mniejsze, pole 20 j.), tabliczka szerokosci napisu + 2 x 24 j.</summary>
+        private static void EncHomeFit(Scr624Ctx c, Widget tile, TextWidget t, Brush b, Widget bg)
+        {
+            if (bg == null || t == null || b == null || !Geom624.Ok) return;
+            float tw0 = Geom624.SizeX(tile) * c.K;
+            var g0 = c.GameBrush(t);
+            int gs = g0 != null && g0.FontSize > 0 ? g0.FontSize : b.FontSize;
+            string txt = t.Text;
+            if (tw0 < 60f || string.IsNullOrEmpty(txt) || gs <= 0) return;
+            float wAtGs = TextUnitsW624(t, txt) * gs / Math.Max(1f, b.FontSize);
+            float room = tw0 - 16f - 40f;
+            int fs = wAtGs > room ? Math.Max(16, (int)Math.Floor(gs * room / wAtGs)) : gs;
+            foreach (var st in b.Styles) if (st != null && st.FontSize != fs) st.FontSize = fs;
+            float pw = (float)Math.Round(Math.Min(tw0 - 16f, wAtGs * fs / gs + 48f));
+            if (bg.WidthSizePolicy != SizePolicy.Fixed) bg.WidthSizePolicy = SizePolicy.Fixed;
+            if (Math.Abs(bg.SuggestedWidth - pw) > 0.5f) bg.SuggestedWidth = pw;
+            if (bg.HorizontalAlignment != HorizontalAlignment.Center) bg.HorizontalAlignment = HorizontalAlignment.Center;
+            if (bg.MarginLeft != 0f) bg.MarginLeft = 0f;
+            if (bg.MarginRight != 0f) bg.MarginRight = 0f;
         }
     }
 }

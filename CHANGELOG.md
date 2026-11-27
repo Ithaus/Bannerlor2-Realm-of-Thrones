@@ -55766,4 +55766,20 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **R4-44:** bez pomiaru etykiet zmian (pierwszy przeglad) okno listy popupu jak z etykietami - naglowek nie wchodzi na etykiety.
 - **R4-41:** pole Search bez plamistego szumu i bez skoku cienia w polowie.
 - Ramka miniatur B pod osobnym kluczem party/thumb_rim_b - party/thumb_rim (port, inny zespol) bez zmian. IsWarned zapamietywane wedlug typu napisu.
+## 299r5-s624-krol-encyk (kryt-r4 R4-52..R4-58)
+- **R4-52 (REGRESJA) encyklopedia - bohater:** koszt Send Raven/Messenger atramentem #3a2a18 (Diplomacy ma ikone monety jako dziecko napisu - nie byla wykrywana); przyciski stron jako wtorny B (Arm299 btn_secondary, bez niej skora B), jasny napis; na koniec przegladu kazdy jasny napis strony na pergaminie -> atrament (EncLightSweep); herb bez godla (kod = samo tlo) - medalion z inicjalem; model bohatera przyciety pod tytulem/cechami; X 12 j. wewnatrz linii ramy.
+- **R4-53 strony:** kafle osad nigdy puste (sprite po nazwie warstwy albo drzeworyt zamku), pusty proporzec rodu - inicjal; okna przewijania koncza sie na stopce + zanik 24 j. (drzewo jednostki, Workshops); "Set 1/1" nad stopka na ciemnej tabliczce; pigulka tieru z jasnym napisem; linie drzewa tusz/mosiadz.
+- **R4-54 lista/szukaj/home:** pola wyboru i Sort By przez Arm299 check/dropdown (bez nich lokalne); EncSub nie wchodzi w liste wpisow (limit 6000 ucinal filtry); wpis bez wiedzy #4a3926 (4,6:1); podpowiedzi z wielokropkiem takze z wyroznieniem, cien arkusza pod lista; tabliczki kategorii szerokosci napisu, pismo dopasowane do kafla.
+- **R4-55 naglowek Krolestwa:** herb i portret lidera >= 20 j. od gory; Leave Kingdom matowy (Arm299 btn_destructive albo btn_kill, bez polyskliwego delete_button); kartusz i zakladki krojem Pismo B (ChBSerif).
+- **R4-56 Klany:** przyciski akcji: pierwszy glowny, reszta wtorne (KeBtn), koszt w przycisku; portrety czlonkow w ramce pic_frame bez proporcow; herb w oprawie crest_mount, herb bez godla z inicjalem; okna MEMBERS/FIEFS do zawartosci, w zwolnionym miejscu sekcja INFO (poziom, wplywy, czlonkowie, lenna).
+- **R4-57 Armie/Polityka/Dyplomacja:** koszt w przycisku (Disband, Propose, Make Peace) - KeActionBlocks; tarcza zawsze pod portretem partii; Create Army jako przycisk B albo schowany (belka-trapez); punktory mosiezne; zanik nad przypietym naglowkiem grupy; herby stron - kolumny z szerokosci okna (2 rzedy bez ciecia); nazwa strony z wielokropkiem przy mieczach.
+- **R4-58 Zadania:** tresc etapow od krawedzi tytulu (pomiar); ramka zleceniodawcy do zawartosci + 16 j.; suwaki Standard.VerticalScrollbar i Sort by w B (Arm299 gdy jest); pasek postepu ciagly w ramie zelaza (ochra / lozysko).
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+## 299r5-s624-krol-encyk - poprawki po recenzji
+- **Zadania (R4-58):** pasek postepu z prawdziwym stanem - kamien w stylu Disabled (nieosiagniety) = lozysko bar_empty, reszta ochra (wczesniej zawsze pelny); tytul zadania 24 j. od linii ramy prawej karty (tresc etapow idzie za nim).
+- **Krolestwo (R4-55):** Leave Kingdom - nazwa Arm299\btn_destructive bez znaku sterujacego (grafika globalna sie nie wlaczala); kartusz nazwy krolestwa wersalikami.
+- **Klany (R4-56):** INFO - wartosci przypisane do kolumn po Id strzalek sortowania gry i polozeniu, listy statyczne.
+- **Dyplomacja (R4-57):** herby stron najwyzej w 2 rzedach - kolumn co najmniej polowa herbow, komorka i herb zmniejszane do szerokosci okna.
+- **Encyklopedia:** zanik nad stopka rysowany NAD trescia (ostatnie dziecko + RenderLate), szerokosc okna przewijania, nie na ciemnej kolumnie bohatera; kafel osady bez szkicu znow ukryty (R2-38, bez drzeworytu zamku); EncLightSweep nie zmienia jasnego pisma na naszych ciemnych plytach/przyciskach.
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
