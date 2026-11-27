@@ -8,13 +8,14 @@
 
 	</Constants>
 	<Window>
+            <!-- Armoury 299r5 (kryt-r4 R4-35/R4-38): RECZNE poprawki na kopii (zachowac przy regeneracji gen_bk_parch.py) - okno 940 j. zamiast 980 j. (najwyzej 90% wysokosci ekranu); opis w CHANGELOG 299r5-bk-dipl. -->
             <!-- Armoury 624m-e: kopia prefabu Banner Kings Settlements/EstatesWindow.xml (sha256 86756ce30807bb3a) na pergaminie - NIE EDYTOWAC RECZNIE,
      tworzy tools/bk624/gen_bk_parch.py (atrament zamiast jasnych napisow, papier zamiast ciemnego tla, ramka atramentem;
      wiazania i VM bez zmian). Wczytuje BkParch624 zamiast EstatesWindow, gdy suma oryginalu sie zgadza. -->
 		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#00000088">
 			<Children>
 				<CharacterDeveloperAttributeInspectionPopupWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed"
-				                                                  SuggestedWidth="850" SuggestedHeight="980"
+				                                                  SuggestedWidth="850" SuggestedHeight="940"
 				                                                  HorizontalAlignment="Center" VerticalAlignment="Center"
 				                                                  Sprite="BlankWhiteSquare_9" Color="#EFE3C2FF">
 					<Children><Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="arm_tip623_paper" DoNotAcceptEvents="true" IsEnabled="false" />
