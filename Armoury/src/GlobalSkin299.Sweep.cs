@@ -81,6 +81,7 @@ namespace Armoury
             Scan();
             Process();
             if (_rulesOn && _notifAcc >= 0.2f) { _notifAcc = 0f; try { NotifTick(); } catch (Exception e) { Stumble("NotifTick", e); } }   // 299r3 (R2-12), 299r4 (R3-7)
+            try { BarsTick(); } catch (Exception e) { Stumble("BarsTick", e); }   // 299r5: pasek mapy schowany pod oknem - z powrotem po zamknieciu
             if (_rulesOn && _notifAcc == 0f && ++_liveN >= 3) { _liveN = 0; try { LiveTrimTick(); } catch (Exception e) { Stumble("LiveTrimTick", e); } }   // 299r4: rama do tresci co ok. 0.6 s
         }
 
