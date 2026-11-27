@@ -55629,3 +55629,13 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **R4-38:** popup malzenstwa w rozmowie - warstwa BK jest na MapScreen, a na wierzchu ekran rozmowy: szukamy jej tez tam (wlasciciel warstwy w przegladzie) - dotad skorka BK w ogole nie dzialala w tym popupie (checkbox B, X 32 j. wewnatrz ramy, Accept w pasie 20 j., gladka skora, podpis 16 j. pod slotem - kod z r4 teraz sie wykonuje). Start kampanii: rama B frame_b (zelazo + mosiadz, bez pergaminu) zamiast szarej frame_9 z nitami, kartusz "Choose Your Beginning" na gornej krawedzi, tytuly kart jedna wielkoscia 22 j. Zakladki osady 19 j. zamiast 28 j.
 - **Nie zrobione / czesciowo:** R4-32 kariera (bez zmian ponad r4 - opis w kolumnie tylko przy pomiarze), R4-33 pusty slot dziedzica i Leave Kingdom (przycisk w naglowku ekranu krolestwa - zakres s624-krol-encyk), R4-34 arkusz pod dworem rodu, dropdowny 24 j., brazowy klocek (zakres skorki rodu), "pelne wiersze" maski.
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+### 299r5-bk-dipl - poprawki po recenzji
+- Realm i Kariera BK (R4-33 / R4-32): w tej grze VerticalBottomToTop kladzie pierwsze dziecko na dole (zdjecia r4: dziedzice na gorze, HEIR pod portretem, "0" nad "Points Gain"). Stosy RealmScrollablePanel i Kariery (CouncilScrollablePanel z CharacterTableauWidget) przelaczone na VerticalTopToBottom z zapisem i cofaniem (KdUnflip przy wygladzie gry): paski wladzy / legitymacji / zmeczenia nad SUCCESSION, naglowki nad trescia, status kontraktu przy gornej ramie, LEVY / PROFESSIONAL naglowkiem nad postacia. Usuniete przenoszenie paskow na koniec listy (PutSibling).
+- Nieaktywny przycisk kopii Arm624Bk: kosc alfa 0,75 (kontrast ok. 3,5:1 na btn_parch_disabled; atrament dawal 1,3:1).
+- Wybor wiary (ReligionStartPopup, karty z herbem): kartusz "Choose Your Faith" zamiast "Choose Your Beginning".
+- Drzewo tytulow: srodek dopiero gdy suwak ma zakres (wczesniej ponowienie).
+- Projekt wsi: krag biezacego projektu ukryty tylko bez obrazu.
+- Buntownicy: Leave wtorny (skora), Join / Start Rebellion glowne; pasek sil bez alfy 0,6 z prefabu.
+- Darowizna: przyciski Standard.TriplePopupCloseButtons (Accept glowny, Cancel wtorny) - dotad nie lapane; 16 j. odstepu od Resetu.
+- Culture / Titles: pusty dolny klocek lewej kolumny 240 j. (700 + 240 = 940 j. okna).

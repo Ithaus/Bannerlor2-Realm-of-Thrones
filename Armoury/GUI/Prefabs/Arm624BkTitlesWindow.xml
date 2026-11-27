@@ -10,7 +10,7 @@
 	<VisualDefinitions>
 	</VisualDefinitions>
 	<Window>
-            <!-- Armoury 299r5 (kryt-r4 R4-35/R4-38): RECZNE poprawki na kopii (zachowac przy regeneracji gen_bk_parch.py) - okno 940 j. zamiast 1000 j. (najwyzej 90% wysokosci ekranu); opis w CHANGELOG 299r5-bk-dipl. -->
+            <!-- Armoury 299r5 (kryt-r4 R4-35/R4-38): RECZNE poprawki na kopii (zachowac przy regeneracji gen_bk_parch.py) - okno 940 j. zamiast 1000 j. (najwyzej 90% wysokosci ekranu), pusty dolny klocek lewej kolumny 240 j. (700 + 240 = 940, lewa kolumna nie wychodzi pod rame); opis w CHANGELOG 299r5-bk-dipl. -->
             <!-- Armoury 624m-e: kopia prefabu Banner Kings Settlements/TitlesWindow.xml (sha256 b02034418444caee) na pergaminie - NIE EDYTOWAC RECZNIE,
      tworzy tools/bk624/gen_bk_parch.py (atrament zamiast jasnych napisow, papier zamiast ciemnego tla, ramka atramentem;
      wiazania i VM bez zmian). Wczytuje BkParch624 zamiast TitlesWindow, gdy suma oryginalu sie zgadza. -->
@@ -26,7 +26,7 @@
 									<Children>
 
 										<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="700"  IsEnabled="false" VerticalFlip="true"/>
-										<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="300"  IsEnabled="false" MarginTop="700" />
+										<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="240"  IsEnabled="false" MarginTop="700" />
 
 										<ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="400" MarginTop="10" 
 												   HorizontalAlignment="Center"	StackLayout.LayoutMethod="VerticalTopToBottom">

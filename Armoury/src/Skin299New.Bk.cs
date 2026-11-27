@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.GauntletUI.Layout;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
 using TaleWorlds.TwoDimension;
@@ -45,8 +46,9 @@ namespace Armoury
         private static readonly List<Widget> _bkSub = new List<Widget>();
         private static readonly List<Widget> _bkSheets = new List<Widget>();     // okna kopii Arm624Bk z arkuszem B (biezacy przeglad)
         private static readonly List<BrushWidget> _bkOrange = new List<BrushWidget>();   // pomaranczowe napisy - kandydaci na atrament
-        private static readonly List<Widget> _bkOrig = new List<Widget>();
-        private static bool _orderCards;   // 299r5: biezace okno CraftingOrderPopup ma karty (start kampanii, nie malzenstwo)      // 299r3: oryginalne okna BK z arkuszem B (biezacy przeglad)
+        private static readonly List<Widget> _bkOrig = new List<Widget>();      // 299r3: oryginalne okna BK z arkuszem B (biezacy przeglad)
+        private static bool _orderCards;   // 299r5: biezace okno CraftingOrderPopup ma karty (start kampanii / wybor wiary, nie malzenstwo)
+        private static bool _orderFaith;   // 299r5 recenzja: karty z herbem (ReligionStartPopup) - wybor wiary, inny kartusz
         private static readonly string[] BkTitleBrushes = { "Arm624Bk.Encyclopedia.SubPage.Title.Text", "Arm624Bk.OverlayPopup.ButtonText" };
         private static readonly Color TabLine = Color.ConvertStringToColor("#4A2E18D0");   // kreska wybranej zakladki w kopii Arm624Bk (gen_bk_parch.py)
         private static readonly Color FrameInk = Color.ConvertStringToColor("#4A2E18E0");  // ramka atramentu kopii Arm624Bk ("Frame Border")
@@ -126,6 +128,7 @@ namespace Armoury
             }
             if (mark != null && B() == null) mark = null;
             Run(v, owner, layer, mark, _b, ApplyBk);
+            if (_kdFlip.Count > 0 && (!c.HasRecords || c.Dead)) KdUnflip();   // wyglad gry (wylacznik, zamkniete okno) - stosy jak w prefabie
             Seen(v, real);
         }
 
@@ -162,6 +165,7 @@ namespace Armoury
             _bkSheets.Clear();
             _bkOrange.Clear();
             _orderCards = false;
+            _orderFaith = false;
             Walk(root, _bkWalk);
             for (int i = 0; i < _bkWalk.Count; i++)
             {
@@ -236,6 +240,7 @@ namespace Armoury
                             if (hb != null) SetFont(hb, null, 22);
                             continue;
                         }
+                        if (Scr624Ctx.IsType(x.GetType(), "MaskedTextureWidget")) _orderFaith = true;   // herb religii - ReligionStartPopup
                         if (x is BrushWidget) continue;
                         if (string.Equals(SpriteName(x), BkCardGradient, StringComparison.Ordinal)) c.PutVis(x, false);
                         else if (Near(x.Color, CardLine)) c.PutCol(x, BrassMid);
@@ -351,9 +356,10 @@ namespace Armoury
                     InkOnLeather(tb);
                     if (!tab)
                     {
-                        // 299r5 (R4-35): stan nieaktywny B - wyblakla tabliczka z ciemnym napisem (jasny napis na jasnej tabliczce byl nieczytelny)
+                        // 299r5 (R4-35): stan nieaktywny B - kosc z alfa 0,75 na szarej tabliczce btn_parch_disabled (recenzja: ciemny atrament dawal
+                        // ok. 1,3:1, kosc >= 3:1)
                         var dis = tb.GetStyle("Disabled");
-                        if (dis != null) { dis.FontColor = new Color(TitleInk.Red, TitleInk.Green, TitleInk.Blue, 0.72f); dis.TextGlowColor = Clear; }
+                        if (dis != null) { dis.FontColor = new Color(Bone.Red, Bone.Green, Bone.Blue, 0.75f); dis.TextGlowColor = Soot; }
                     }
                     if (tab)
                     {
@@ -991,6 +997,7 @@ namespace Armoury
                 var t = w.GetType();
                 if (Scr624Ctx.IsType(t, "ScrollablePanel"))
                 {
+                    if (!clan) KdFlip(w);   // 299r5 recenzja (R4-32 / R4-33): Realm i Kariera czytane od gory
                     // tresc w ScrollablePanel z marginesem 24 j. od ramy arkusza (dol 48 - ostatni wiersz 40 j. wyzej niz dotad); 299r4 (R3-36):
                     // tez z lewej. Dwor rodu: BEZ zmian marginesow (recenzja r4 pkt 2 - skorka rodu ustawia ML rady, dwa zapisy "oryginalu" jednego
                     // pola psuly cofanie przy wylacznikach w roznej kolejnosci; uklad dworu rodu to zakres skorki rodu)
@@ -1448,7 +1455,7 @@ namespace Armoury
                     continue;
                 }
                 if (bw is ButtonWidget && w.Id == "CloseButton") { OrderClose(c, w); continue; }
-                if (isn == "frame_9" && _orderCards) { OrderStart(c, w); continue; }   // 299r5 (R4-38): start kampanii - rama B i kartusz
+                if (isn == "frame_9" && _orderCards) { OrderStart(c, w, _orderFaith ? "Choose Your Faith" : "Choose Your Beginning"); continue; }   // 299r5 (R4-38): rama B i kartusz
                 if ((w is RichTextWidget || w is TextWidget) && w.ParentWidget != null)
                 {
                     // PROPOSER / PROPOSED: 16 j. od slotu (podpis w tym samym ListPanel co ramka TownManagement.Governor)
@@ -1568,7 +1575,7 @@ namespace Armoury
             c.PutVA(inner, ih < rh - 8f ? VerticalAlignment.Center : VerticalAlignment.Top);
             if (iw > 1f && rw > 1f && inner.WidthSizePolicy == SizePolicy.CoverChildren && c.Orig(inner, F624.ML) < 1f)
                 c.PutHA(inner, iw < rw - 8f ? HorizontalAlignment.Center : HorizontalAlignment.Left);
-            if (iw > 1f && rw > 1f) TreeCenter(rect, iw, rw);   // 299r5 (R4-35): korzen drzewa tytulow na srodku, nie pusty rog
+            if (iw > 1f && rw > 1f) TreeCenter(c, rect, iw, rw);   // 299r5 (R4-35): korzen drzewa tytulow na srodku, nie pusty rog
         }
 
         private const float FadeSize = 24f;   // 299r4 (R3-36): gradient zaniku 24 j.
@@ -1870,7 +1877,9 @@ namespace Armoury
                     // R4-36: pasek sil - frakcja wosk, lojalisci ochra (pierwszy pasek rosnie w prawo)
                     var bar = w.ParentWidget;
                     bool first = bar.ParentWidget != null && bar.ParentWidget.GetChildIndex(bar) <= 1;
-                    AllLayersColor(c.Own(bw), first ? WaxRed : Ochre, 0f);
+                    var fb = c.Own(bw);
+                    AllLayersColor(fb, first ? WaxRed : Ochre, 0f);
+                    if (fb != null && fb.GlobalAlphaFactor != 1f) fb.GlobalAlphaFactor = 1f;   // recenzja: Brush.AlphaFactor 0.6 z prefabu
                     var tr = bar as BrushWidget;
                     if (tr != null) { AllLayersColor(c.Own(tr), new Color(0.29f, 0.18f, 0.09f, 0.25f), 0f); c.Put(bar, F624.Alpha, 1f); }
                     continue;
@@ -1890,7 +1899,8 @@ namespace Armoury
                 }
                 if (fief && w is ButtonWidget && bn == "Kingdom.Item.Tuple") { FiefRow(c, (ButtonWidget)w); continue; }
                 if (fief && bn == "Kingdom.Divider.White") { var b = c.Own(bw); if (b != null) AllLayersColor(b, SepInk, 0f); c.Put(w, F624.SH, 1f); continue; }
-                if (w is ButtonWidget && (bn == "ButtonBrush2" || bn == "Popup.Done.Button" || bn == "Popup.Cancel.Button")) _r5Btn.Add((ButtonWidget)w);
+                if (w is ButtonWidget && (bn == "ButtonBrush2" || bn == "Popup.Done.Button" || bn == "Popup.Cancel.Button"
+                    || bn == TripleDone || bn == TripleCancel)) _r5Btn.Add((ButtonWidget)w);
             }
             _r5W.Clear();
             // R4-37 / R4-36: hierarchia przyciskow - glowny mosiadz, wtorny skora, 16 j. odstepu
@@ -1903,14 +1913,23 @@ namespace Armoury
             }
             else if (gold)
             {
+                // recenzja: DonateGold ma Standard.TriplePopupCloseButtons (Cancel z lewej, Accept z prawej, Reset na srodku) - Accept glowny,
+                // Cancel wtorny, 16 j. odstepu od Resetu
+                ButtonWidget done = null, cancel = null;
                 for (int i = 0; i < _r5Btn.Count; i++)
                 {
                     var b = _r5Btn[i];
                     string bn = Scr624Ctx.BaseName(c.GameBrush(b));
-                    DiplBtn(c, b, bn == "Popup.Done.Button");
+                    DiplBtn(c, b, bn == "Popup.Done.Button" || bn == TripleDone);
+                    if (bn == TripleDone) done = b; else if (bn == TripleCancel) cancel = b;
                 }
+                if (done != null && cancel != null) TripleGap(c, cancel, done);
             }
-            else if (rebels) for (int i = 0; i < _r5Btn.Count; i++) DiplBtn(c, _r5Btn[i], true);
+            else if (rebels)
+            {
+                // recenzja: Join / Start Rebellion glowne, Leave (drugi Popup.Cancel.Button w rzedzie, po Join) wtorny
+                for (int i = 0; i < _r5Btn.Count; i++) DiplBtn(c, _r5Btn[i], !RebelLeave(c, _r5Btn[i]));
+            }
             _r5Btn.Clear();
             if (war && border != null)
             {
@@ -1992,6 +2011,47 @@ namespace Armoury
             }
         }
 
+        private const string TripleDone = "Standard.TriplePopupCloseButtons.DoneButton", TripleCancel = "Standard.TriplePopupCloseButtons.CancelButton";
+
+        /// <summary>Przycisk Leave frakcji buntownikow: Popup.Cancel.Button, przed nim w tym samym rodzicu drugi taki przycisk (Join).</summary>
+        private static bool RebelLeave(Scr624Ctx c, ButtonWidget b)
+        {
+            var par = b.ParentWidget;
+            if (par == null || Scr624Ctx.BaseName(c.GameBrush(b)) != "Popup.Cancel.Button") return false;
+            int me = par.GetChildIndex(b);
+            for (int k = 0; k < me; k++)
+            {
+                var o = par.GetChild(k) as ButtonWidget;
+                if (o != null && Scr624Ctx.BaseName(c.GameBrush(o)) == "Popup.Cancel.Button") return true;
+            }
+            return false;
+        }
+
+        /// <summary>Darowizna: Cancel (z lewej) i kontener Accept (z prawej) wezsze od strony Resetu, az odstep od Resetu ma co najmniej 16 j.
+        /// (w grze trzy czesci jednej listwy stykaja sie). Odstep liczony dla szerokosci z prefabu; pomiar po pierwszej klatce.</summary>
+        private static void TripleGap(Scr624Ctx c, ButtonWidget cancel, ButtonWidget done)
+        {
+            var par = cancel.ParentWidget;
+            if (par == null || !Geom624.Ok) return;
+            Widget reset = null;
+            for (int k = 0; k < par.ChildCount && reset == null; k++)
+            {
+                var o = par.GetChild(k) as ButtonWidget;
+                if (o != null && !ReferenceEquals(o, cancel) && Scr624Ctx.BaseName(c.GameBrush(o)) == "Standard.TriplePopupCloseButtons.ResetButton") reset = o;
+            }
+            Widget dc = done.WidthSizePolicy == SizePolicy.StretchToParent && done.ParentWidget != null ? done.ParentWidget : done;
+            if (reset == null || dc.WidthSizePolicy != SizePolicy.Fixed || cancel.WidthSizePolicy != SizePolicy.Fixed) return;
+            float rx = Geom624.PosX(reset), rw = Geom624.SizeX(reset), cx = Geom624.PosX(cancel), cw = Geom624.SizeX(cancel), dx = Geom624.PosX(dc);
+            if (rw < 1f || cw < 1f) { BkRetry(c.Mark); return; }
+            float oc = c.Orig(cancel, F624.SW), od = c.Orig(dc, F624.SW);
+            // zmierzony odstep + juz zabrana szerokosc = odstep przy szerokosci z prefabu (Cancel kurczy sie w prawo do lewej, Accept - w lewo)
+            float gl = (rx - (cx + cw)) * c.K - (oc - cancel.SuggestedWidth);
+            float gr = (dx - (rx + rw)) * c.K - (od - dc.SuggestedWidth);
+            float cut = Math.Max(0f, 16f - Math.Min(gl, gr));
+            if (oc > 80f + cut) c.Put(cancel, F624.SW, oc - cut);
+            if (od > 80f + cut) c.Put(dc, F624.SW, od - cut);
+        }
+
         /// <summary>R4-37: wysokosc listy lenn z tresci (okno przyciecia 400 j. i obszar 450 j. z prefabu - przy 3 lennach 130 j. pustki).</summary>
         private static void FiefHeight(Scr624Ctx c, Widget list)
         {
@@ -2023,8 +2083,8 @@ namespace Armoury
             if (close != null) c.Put(close, F624.PY, -total * 0.5f);
         }
 
-        /// <summary>R4-33 / R4-34: kingdom BK - nakladka slotu (#00000099 BK, czarne sloty dworu) -> lekki cien atramentu; Realm: pasek legitymacji
-        /// i wladzy korony na gorze listy (przed dziedzicami), separator sekcji 24 j.</summary>
+        /// <summary>R4-33 / R4-34: kingdom BK - nakladka slotu (#00000099 BK, czarne sloty dworu) -> lekki cien atramentu; separator sekcji 24 j.
+        /// (kolejnosc sekcji Realm i Kariery - KdFlip).</summary>
         private static bool KdR5(Scr624Ctx c, Widget w)
         {
             string sn = OrigSpriteName(c, w);
@@ -2038,20 +2098,75 @@ namespace Armoury
             {
                 MinMargin(c, w, F624.MT, 24f);
                 MinMargin(c, w, F624.MB, 24f);
-                var list = w.ParentWidget as ListPanel;
-                if (list != null && list.Id == "VerticalList" && list.ChildCount == 9 && list.GetChildIndex(w) == 4)
-                {
-                    // KingdomRealm.xml (VerticalBottomToTop): [3] = pasek wladzy korony / legitymacji / zmeczenia wojna - na gore (ostatni indeks)
-                    var bars = list.GetChild(3) as ListPanel;
-                    if (bars != null && !Scr624Ctx.IsOurs(bars) && list.GetChild(5) is RichTextWidget) c.PutSibling(bars, list.ChildCount - 1);
-                }
                 return true;
             }
             return false;
         }
 
+        // 299r5 recenzja (R4-32 / R4-33): w tej wersji gry VerticalBottomToTop uklada PIERWSZE dziecko NA DOLE (zdjecia bk-krolestwo(-off)
+        // i bk-krolestwo-kariera r4: dziedzice na gorze, SUCCESSION pod przyciskiem, HEIR pod portretem, "0" nad "Points Gain"; BKFillBar
+        // z VerticalTopToBottom ma podpis nad paskiem). KingdomRealm.xml i MercenaryCareer.xml sa pisane od gory - stosy tych dwoch podzakladek
+        // przelaczone na VerticalTopToBottom: Realm = wybor krolestwa, THE CROWN, ustroj, paski wladzy / LEGITYMACJI / zmeczenia, separator,
+        // SUCCESSION, sukcesja, opis, dziedzice (HEIR nad portretem); Kariera = status kontraktu przy gornej ramie, liczby (naglowek nad
+        // wartoscia), PRIVILEGES, Request, LEVY / PROFESSIONAL z naglowkiem nad postacia i Create. Zapis pierwotnej metody, KdUnflip oddaje.
+        private static readonly Dictionary<ListPanel, LayoutMethod> _kdFlip = new Dictionary<ListPanel, LayoutMethod>();
+        private static readonly List<Widget> _kdFlipW = new List<Widget>();
+        private static System.Reflection.MethodInfo _kdDirty;
+        private static bool _kdDirtyTried;
+
+        private static void KdFlip(Widget sp)
+        {
+            bool realm = sp.Id == "RealmScrollablePanel", career = false;
+            if (!realm && sp.Id != "CouncilScrollablePanel") return;
+            _kdFlipW.Clear();
+            _kdFlipW.Add(sp);
+            for (int i = 0; i < _kdFlipW.Count && i < 3000; i++)
+            {
+                var w = _kdFlipW[i];
+                if (!realm && !career && Scr624Ctx.IsType(w.GetType(), "CharacterTableauWidget")) career = true;   // Kariera (Demesne ma ten sam Id panelu)
+                for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) _kdFlipW.Add(ch); }
+            }
+            if (realm || career)
+            {
+                for (int i = 0; i < _kdFlipW.Count; i++)
+                {
+                    var lp = _kdFlipW[i] as ListPanel;
+                    if (lp == null || lp.StackLayout == null || lp.StackLayout.LayoutMethod != LayoutMethod.VerticalBottomToTop || _kdFlip.ContainsKey(lp)) continue;
+                    if (_kdFlip.Count > 256) KdUnflip();
+                    _kdFlip[lp] = LayoutMethod.VerticalBottomToTop;
+                    lp.StackLayout.LayoutMethod = LayoutMethod.VerticalTopToBottom;
+                    KdDirty(lp);
+                }
+            }
+            _kdFlipW.Clear();
+        }
+
+        private static void KdUnflip()
+        {
+            foreach (var kv in _kdFlip)
+            {
+                try
+                {
+                    var lp = kv.Key;
+                    if (lp != null && lp.StackLayout != null && lp.StackLayout.LayoutMethod == LayoutMethod.VerticalTopToBottom) { lp.StackLayout.LayoutMethod = kv.Value; KdDirty(lp); }
+                }
+                catch { }
+            }
+            _kdFlip.Clear();
+        }
+
+        private static void KdDirty(Widget w)
+        {
+            if (!_kdDirtyTried)
+            {
+                _kdDirtyTried = true;
+                _kdDirty = typeof(Widget).GetMethod("SetMeasureAndLayoutDirty", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public, null, Type.EmptyTypes, null);
+            }
+            try { if (_kdDirty != null) _kdDirty.Invoke(w, null); } catch { }
+        }
+
         /// <summary>R4-35: drzewo szersze od okna (tytuly) - raz na okno przewiniete poziomo na srodek (korzen drzewa widoczny zamiast pustego rogu).</summary>
-        private static void TreeCenter(Widget rect, float iw, float rw)
+        private static void TreeCenter(Scr624Ctx c, Widget rect, float iw, float rw)
         {
             // tylko drzewo tytulow (wezly EncyclopediaUnitTreeNodeItemBrushWidget) - drzewo kultur zaczyna sie od pierwszej epoki (od lewej)
             Widget inner = null;
@@ -2062,16 +2177,25 @@ namespace Armoury
             var sp = rect.ParentWidget as ScrollablePanel;
             var hs = sp != null ? sp.HorizontalScrollbar : null;
             if (hs == null || _centered.Contains(hs) || iw <= rw + 8f) return;
+            // recenzja: suwak jeszcze bez zakresu (pierwsza klatka) - ponowienie; oznaczenie dopiero przy przewinieciu
+            if (!(hs.MaxValue > hs.MinValue + 0.5f)) { BkRetry(c.Mark); return; }
             if (_centered.Count > 64) _centered.Clear();
             _centered.Add(hs);
             try { hs.ValueFloat = (hs.MinValue + hs.MaxValue) * 0.5f; } catch { }
         }
 
-        /// <summary>R4-35: projekt wsi - duzy krag biezacego projektu ukryty (ikona jest w siatce; brak obrazu dawal czarne kolo 180 j.), kolumny 410 j.
+        /// <summary>R4-35: projekt wsi - duzy krag biezacego projektu ukryty bez obrazu (brak obrazu dawal czarne kolo 180 j.), kolumny 410 j.
         /// (dol nie wchodzi pod rame), pierscien projektu mosiezny (szarosc x mosiadz zamiast pomaranczowej poswiaty).</summary>
         private static void ProjectR5(Scr624Ctx c, Widget w)
         {
-            if (w.Id == "CurrentProjectPanel" && w is ButtonWidget) { c.PutVis(w, false); return; }
+            if (w.Id == "CurrentProjectPanel" && w is ButtonWidget)
+            {
+                // recenzja: krag ukryty TYLKO bez obrazu projektu (pusty SpriteCode); z obrazem zostaje
+                Widget vis = null;
+                for (int j = 0; j < w.ChildCount && vis == null; j++) { var ch = w.GetChild(j); if (ch != null && Scr624Ctx.IsType(ch.GetType(), "DevelopmentItemVisualWidget")) vis = ch; }
+                c.PutVis(w, vis != null && !string.IsNullOrEmpty(StrProp(vis, "SpriteCode")));
+                return;
+            }
             if (!(w is BrushWidget) && w.HeightSizePolicy == SizePolicy.Fixed && Math.Abs(c.Orig(w, F624.SH) - 450f) < 1f) { c.Put(w, F624.SH, 410f); return; }
             var bw = w as BrushWidget;
             if (bw == null) return;
@@ -2081,7 +2205,7 @@ namespace Armoury
 
         /// <summary>R4-38: start kampanii BK (popup CraftingOrderPopup z kartami) - rama B frame_b (zelazo + mosiadz, BEZ pergaminu - skora pod
         /// kartami zostaje) zamiast szarej frame_9 z nitami, kartusz "CHOOSE YOUR BEGINNING" na gornej krawedzi, tytuly kart jedna wielkoscia 22 j.</summary>
-        private static void OrderStart(Scr624Ctx c, Widget frame9)
+        private static void OrderStart(Scr624Ctx c, Widget frame9, string title)
         {
             var par = frame9.ParentWidget;
             if (par == null || par is ListPanel || c.A == null) return;
@@ -2102,7 +2226,7 @@ namespace Armoury
                 _bk.Own.Add(fr);
             }
             c.PutVis(frame9, false);
-            var cart = DiplCartouche(c, par, null, "Choose Your Beginning");
+            var cart = DiplCartouche(c, par, null, title);
             if (cart != null && Math.Abs(cart.MarginTop - 18f) < 0.5f) cart.MarginTop = -2f;   // na gornej krawedzi pola kart (pole 60 j. od gory)
         }
     }
