@@ -51,7 +51,9 @@ namespace Armoury
         {
             get
             {
-                if (_photo >= 0) return _photo;
+                // 299r5 (kryt-r4 R4-80): style 1-5 i ich ozdobniki wycofane CALKIEM - takze wymuszone przez autotest zdjec (pasek623-1..5, -orn0..3 pokazywaly
+                // obce materialy); 1-5 rysowane jak 6 (C1, domyslny). Zostaja 0 (Off) i 6-9.
+                if (_photo >= 0) return _photo >= 1 && _photo < StylB299.Style ? StylB299.Style : _photo;
                 Refresh();
                 return _live;
             }
@@ -709,7 +711,12 @@ namespace Armoury
         private static readonly float[] SpeedXB = { 52f, 74f, 101f, 137f };
         private const float SpeedScaleB = 1.5f;
         // 299r4 (R3-22): data 16 px (pismo 16 j., bylo 15 - ok. 13 px), pole 120 j. miedzy kolumna Army/Fleet (do -158) a tarcza (od -36)
-        private const float DateXB = -97.5f, DateWB = 120f, DateFontB = 16f;
+        // 299r5 (R4-81: data ~15 px): pismo 17 j. (cyfry ok. 16 px przy 1080p), pole 122 j. (-158..-36)
+        private const float DateXB = -97f, DateWB = 122f, DateFontB = 17f;
+        // 299r5 (R4-81): chevron rozwijania liczb 16 j. WEWNATRZ ramy prawego panelu (rama ok. 6 j. + 16; pole znaku 41 j. ma ok. 7 j. marginesu)
+        private const float ChevronInB = 16f;
+        // 299r5 (R4-81: miecze poza rama): tabliczka zbiorki armii odsunieta od prawego brzegu panelu o grubosc ramy + 10 j. - stoi nad rama, nie na naroznym okuciu
+        private const float ArmyInsetB = 16f;
         // 299r4 (R3-22): pasek B 16 j. od lewego, prawego i dolnego brzegu ekranu (lewa nawigacja dotykala dolu i stala 5 px od brzegu); tlo nawigacji 58 j.
         // (recenzja r4: 56 j. - gora 1008, 2,5 j. pod dolem karty po lewej 1005,5; bylo 58 = 0,5 j.); plakietki Army/Fleet/Ledger/Camp min. 68 x 32 j. (byly 60 x 24)
         internal const float EdgeB = 16f;
@@ -813,12 +820,12 @@ namespace Armoury
                 {
                     // 299r3 (R2-16): chevron 16 j. od prawego brzegu (znak w polu 41 j. ma ok. 7 j. marginesu - pole 8 j. od brzegu), gorny rzad liczb tyle samo w lewo
                     Save(ext, MLayout);
-                    if (ext.MarginRight != 8f) ext.MarginRight = 8f;
+                    if (ext.MarginRight != ChevronInB) ext.MarginRight = ChevronInB;
                     var top = _info.FindChild("TopInfoBar", true);
                     if (top != null)
                     {
                         var ts = Save(top, MLayout);
-                        float mr = ts.MR + 8f;
+                        float mr = ts.MR + ChevronInB;
                         if (top.MarginRight != mr) top.MarginRight = mr;
                     }
                 }
@@ -1167,6 +1174,7 @@ namespace Armoury
                             {
                                 var b = Own(tw);
                                 if (b != null) b.FontColor = box == 1 ? a.Launch : a.LaunchOff;   // 623d: kolor wylaczonego z manifestu (styl 2-4 jasny)
+                                if (b != null && lb) { var sf = SerifFont299(); if (sf != null && !ReferenceEquals(b.Font, sf)) b.Font = sf; }   // 299r5 (R4-81): serif kart, nie sans gry
                             }
                             else { Save(x, MVis); x.IsVisible = false; }   // ramki atramentem z 619 - obrazek stylu ma wlasna
                         }
@@ -1505,6 +1513,7 @@ namespace Armoury
                 if (ew > 1f && bw > 1f)
                 {
                     dx = (float)Math.Round(((PosX(edge) + ew) - (PosX(bg) + bw)) / k);   // przycisk do prawej w tle, marginesy zero
+                    if (StylB299.IsB(_applied)) dx -= ArmyInsetB;   // 299r5 (R4-81): tabliczka w obrysie ramy panelu, nie na jej naroznym okuciu
                     if (dx > DockMax) dx = DockMax; else if (dx < -DockMax) dx = -DockMax;
                 }
                 if (_armyLiftLogged < 2 && (Math.Abs(lift - _armyLiftLast) >= 1f || Math.Abs(dx - _armyDxLast) >= 1f))
@@ -1519,6 +1528,27 @@ namespace Armoury
         }
 
         private const float DockIn = 1f, DockMax = 24f;
+
+        private static TaleWorlds.TwoDimension.Font _serif;
+        private static bool _serifTried;
+
+        /// <summary>299r5 (R4-81): pismo kart (Galahad z pedzla Kingdom.Voter.TupleName.Text, jak dymki 623n) dla plakietek Army/Fleet/Ledger/Camp w stylu B;
+        /// null - brak pedzla (pismo gry zostaje). Off oddaje klon pedzla gry (Unown/RestoreAll) - pismo wraca samo.</summary>
+        private static TaleWorlds.TwoDimension.Font SerifFont299()
+        {
+            if (_serifTried) return _serif;
+            _serifTried = true;
+            try { var bf = UIResourceManager.BrushFactory; var k = bf != null ? bf.GetBrush("Kingdom.Voter.TupleName.Text") : null; _serif = k != null ? k.Font : null; } catch { _serif = null; }
+            return _serif;
+        }
+
+        /// <summary>299r5 (R4-77): najechany widzet paska mapy (warstwa globalna - poza TopScreen.Layers) dla polozenia dymka przy zrodle; null - brak.</summary>
+        internal static Widget BarHovered299()
+        {
+            var r = _root ?? _r624Root;
+            var em = r != null ? r.EventManager : null;
+            return em != null ? em.HoveredWidget : null;
+        }
         private static float _armyLiftLast = -999f, _armyDxLast = -999f;
 
         private static float GY(Widget w)

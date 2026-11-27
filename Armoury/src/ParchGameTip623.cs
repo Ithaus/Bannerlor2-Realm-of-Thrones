@@ -469,20 +469,23 @@ namespace Armoury
             TaleWorlds.TwoDimension.Font gal = null;
             try { var k = bf.GetBrush("Kingdom.Voter.TupleName.Text"); gal = k != null ? k.Font : null; } catch { }
             bool ok = true;
-            ok &= Make(dict, bf, "ArmTip623.Text", "Tooltip.Text", InkText, 18, gal, 1f);
-            ok &= Make(dict, bf, "ArmTip623.Description.Text", "Tooltip.Description.Text", InkText, 18, gal, 1f);
-            ok &= Make(dict, bf, "ArmTip623.ValueName.Text", "Tooltip.ValueName.Text", InkSoft, 18, gal, 1f);
-            ok &= Make(dict, bf, "ArmTip623.Value.Text", "Tooltip.Value.Text", InkDark, 20, gal, 1f);
-            ok &= Make(dict, bf, "ArmTip623.SubText.Text", "Tooltip.SubText.Text", InkSoft, 16, gal, 1f);
-            ok &= Make(dict, bf, "ArmTip623.Title.Text", "Tooltip.Title.Text", InkDark, 26, gal, 1f);
-            ok &= Make(dict, bf, "ArmTip623.EnemyTroop.Text", "Tooltip.EnemyTroop.Text", InkRed, 18, gal, 1f);
-            ok &= Make(dict, bf, "ArmTip623.AllyTroop.Text", "Tooltip.AllyTroop.Text", InkGreen, 18, gal, 1f);
-            ok &= Make(dict, bf, "ArmTip623.NeutralTroop.Text", "Tooltip.NeutralTroop.Text", InkAmber, 18, gal, 1f);
-            ok &= Make(dict, bf, "ArmTip623.Rundown.Name", "RundownTooltip.ExplanationName.Text", InkText, 18, gal, 1f);
+            // 299r5 (kryt-r4 R4-77, R4-78: tekst dymkow 12-13 px): pismo wierszy 22 j. (ok. 15-16 px przy 1080p), tytuly 28, wynik 26
+            ok &= Make(dict, bf, "ArmTip623.Text", "Tooltip.Text", InkText, 22, gal, 1f);
+            ok &= Make(dict, bf, "ArmTip623.Description.Text", "Tooltip.Description.Text", InkText, 22, gal, 1f);
+            ok &= Make(dict, bf, "ArmTip623.ValueName.Text", "Tooltip.ValueName.Text", InkSoft, 22, gal, 1f);
+            ok &= Make(dict, bf, "ArmTip623.Value.Text", "Tooltip.Value.Text", InkDark, 22, gal, 1f);
+            ok &= Make(dict, bf, "ArmTip623.SubText.Text", "Tooltip.SubText.Text", InkSoft, 19, gal, 1f);
+            ok &= Make(dict, bf, "ArmTip623.Title.Text", "Tooltip.Title.Text", InkDark, 28, gal, 1f);
+            ok &= Make(dict, bf, "ArmTip623.EnemyTroop.Text", "Tooltip.EnemyTroop.Text", InkRed, 22, gal, 1f);
+            ok &= Make(dict, bf, "ArmTip623.AllyTroop.Text", "Tooltip.AllyTroop.Text", InkGreen, 22, gal, 1f);
+            ok &= Make(dict, bf, "ArmTip623.NeutralTroop.Text", "Tooltip.NeutralTroop.Text", InkAmber, 22, gal, 1f);
+            ok &= Make(dict, bf, "ArmTip623.Rundown.Name", "RundownTooltip.ExplanationName.Text", InkText, 22, gal, 1f);
             // wartosc rozliczenia: kolor ustawia widzet gry (bialy -> zielony/czerwony); mnoznik 0.32 robi z niego ciemny atrament / ciemna zielen / ciemna czerwien
-            ok &= Make(dict, bf, "ArmTip623.Rundown.Value", "Rundown.Tooltip.Value.Text", Color.FromUint(0xFFFFFFFFu), 20, gal, 0.32f);
-            ok &= Make(dict, bf, "ArmTip623.Rundown.More", "RundownTooltip.MoreInfo.Text", InkSoft, 16, gal, 1f);
-            ok &= Make(dict, bf, "ArmTip623.Rundown.Change", "RundownTooltip.ExpectedChange.Text", InkDark, 24, gal, 1f);
+            ok &= Make(dict, bf, "ArmTip623.Rundown.Value", "Rundown.Tooltip.Value.Text", Color.FromUint(0xFFFFFFFFu), 22, gal, 0.32f);
+            ok &= Make(dict, bf, "ArmTip623.Rundown.More", "RundownTooltip.MoreInfo.Text", InkSoft, 19, gal, 1f);
+            // 299r5 (R4-78): naglowek sekcji dymka wlasciwosci na pasie skory - jasne pismo
+            ok &= Make(dict, bf, "ArmTip299.Title.Band", "Tooltip.Title.Text", Color.FromUint(0xFFEAD6A2u), 24, gal, 1f);
+            ok &= Make(dict, bf, "ArmTip623.Rundown.Change", "RundownTooltip.ExpectedChange.Text", InkDark, 26, gal, 1f);
             _brushOk = ok;
             if (!ok) Log.Info("Dymki gry na pergaminie (623n): czesc pedzli gry nie istnieje - zapas (dymek gry).");
             return ok;
@@ -557,16 +560,59 @@ namespace Armoury
             TaleWorlds.TwoDimension.Sprite want = _clearSprite;
             if (want == null) want = data.GetSprite("General\\TooltipHint\\tooltip_title_base");
             if (want != null && (!data.Sprites.TryGetValue(ClearSprite, out cur) || !ReferenceEquals(cur, want))) data.Sprites[ClearSprite] = want;
+            // 299r5 (R4-77, R4-78): kreska wiersza rozliczenia i pas naglowka sekcji
+            Extra(data);
             // Recenzja 623n: brak pliku papieru - pod nazwa papieru przezroczysty sprite (widac pergamin tla wedlug trybu), nie bialy kwadrat (prefaby kryja papierem)
             if (p.Length == 0 && _clearSprite != null && (!data.Sprites.TryGetValue(ParchTip623.PaperName, out cur) || !ReferenceEquals(cur, _clearSprite)))
                 data.Sprites[ParchTip623.PaperName] = _clearSprite;
         }
 
-        /// <summary>PNG 4x4 RGBA, wszystkie piksele przezroczyste (zlib z blokiem bez kompresji).</summary>
-        private static byte[] ClearPng()
+        internal const string RowLineSprite = "arm_tip299_rowline", BandSprite = "arm_tip299_band";
+        private static ArmFileSprite _rowLine, _band;
+        private static readonly List<EngineTex> _extraTex = new List<EngineTex>();
+        private static bool _extraTried;
+
+        /// <summary>299r5: sprite'y z pamieci (bez plikow) - kreska wiersza (4x16: przezroczysto, ostatni rzad atrament #4A2E18 alfa 0x58 - rozciagany na
+        /// wysokosc wiersza) i pas naglowka (4x4 bialy - prefab barwi tlo wiersza na #4A2E18 = ciemna skora). Wpis w SpriteData przy kazdym dymku (Reload wymienia slownik).</summary>
+        private static void Extra(TaleWorlds.TwoDimension.SpriteData data)
         {
-            const int w = 4, h = 4;
-            var raw = new byte[h * (1 + w * 4)];   // zera: filtr 0 i piksele 0,0,0,0
+            if (!_extraTried)
+            {
+                _extraTried = true;
+                try
+                {
+                    var line = new byte[4 * 16 * 4];
+                    for (int x = 0; x < 4; x++) { int o = (15 * 4 + x) * 4; line[o] = 0x4A; line[o + 1] = 0x2E; line[o + 2] = 0x18; line[o + 3] = 0x58; }
+                    _rowLine = Mem(RowLineSprite, 4, 16, line);
+                    var band = new byte[4 * 4 * 4];
+                    for (int i = 0; i < 16; i++) { band[i * 4] = 0xFF; band[i * 4 + 1] = 0xFF; band[i * 4 + 2] = 0xFF; band[i * 4 + 3] = 0xFF; }
+                    _band = Mem(BandSprite, 4, 4, band);
+                }
+                catch (Exception e) { Log.Error("ParchGameTip623.Extra", e); }
+            }
+            TaleWorlds.TwoDimension.Sprite cur;
+            if (_rowLine != null && (!data.Sprites.TryGetValue(RowLineSprite, out cur) || !ReferenceEquals(cur, _rowLine))) data.Sprites[RowLineSprite] = _rowLine;
+            var band2 = (TaleWorlds.TwoDimension.Sprite)_band ?? _clearSprite;
+            if (band2 != null && (!data.Sprites.TryGetValue(BandSprite, out cur) || !ReferenceEquals(cur, band2))) data.Sprites[BandSprite] = band2;
+        }
+
+        private static ArmFileSprite Mem(string name, int w, int h, byte[] rgba)
+        {
+            var tex = EngineTex.CreateFromMemory(Png(w, h, rgba));
+            if ((object)tex == null || !tex.IsValid) return null;
+            try { tex.Name = name; } catch { }
+            _extraTex.Add(tex);
+            return new ArmFileSprite(name, new UiTex(new EngineTexture(tex)), w, h);
+        }
+
+        /// <summary>PNG 4x4 RGBA, wszystkie piksele przezroczyste (zlib z blokiem bez kompresji).</summary>
+        private static byte[] ClearPng() { return Png(4, 4, new byte[4 * 4 * 4]); }
+
+        /// <summary>299r5: PNG RGBA w x h z pikseli (filtr 0, zlib z jednym blokiem bez kompresji - male obrazki).</summary>
+        private static byte[] Png(int w, int h, byte[] rgba)
+        {
+            var raw = new byte[h * (1 + w * 4)];
+            for (int y = 0; y < h; y++) Array.Copy(rgba, y * w * 4, raw, y * (1 + w * 4) + 1, w * 4);
             var z = new List<byte>();
             z.Add(0x78); z.Add(0x01);
             z.Add(0x01); z.Add((byte)(raw.Length & 0xFF)); z.Add((byte)(raw.Length >> 8)); z.Add((byte)(~raw.Length & 0xFF)); z.Add((byte)((~raw.Length >> 8) & 0xFF));
@@ -576,7 +622,7 @@ namespace Armoury
             uint ad = (bb << 16) | a;
             z.Add((byte)(ad >> 24)); z.Add((byte)(ad >> 16)); z.Add((byte)(ad >> 8)); z.Add((byte)ad);
             var o = new List<byte> { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
-            var ihdr = new byte[] { 0, 0, 0, w, 0, 0, 0, h, 8, 6, 0, 0, 0 };
+            var ihdr = new byte[] { 0, 0, 0, (byte)w, 0, 0, 0, (byte)h, 8, 6, 0, 0, 0 };
             Chunk(o, "IHDR", ihdr);
             Chunk(o, "IDAT", z.ToArray());
             Chunk(o, "IEND", new byte[0]);

@@ -95,7 +95,9 @@ namespace Armoury
         private static Widget _bgRight;                                          // 299r3: prawy panel B w trzech wycinkach (dziecko 0 RightPanel)
         private static readonly List<Widget> _added = new List<Widget>();          // 299r3: nasze widzety dodatkowe (rama paska sil) - usuwane przy Forget
         private static readonly List<BrushWidget> _bars = new List<BrushWidget>(); // 299r3: paski sil spotkania (kolor co przeglad - wiazanie gry wpisuje swoj)
-        private static readonly Dictionary<TextWidget, string[]> _names = new Dictionary<TextWidget, string[]>();   // 299r3: imie pod portretem [0] gry, [1] nasze
+        private static readonly Dictionary<TextWidget, string[]> _names = new Dictionary<TextWidget, string[]>();   // 299r3: imie pod portretem [0] gry, [1] nasze; 299r5: [2] != null - jeszcze bez pomiaru
+        private static readonly Dictionary<Widget, float> _shields = new Dictionary<Widget, float>();   // 299r5 (R4-76): tarcze spotkania - OverlayTextureScale gry
+        private static Widget _encHeader, _encOuter, _encAtt, _encDef;   // 299r5 (R4-76): srodek spotkania (battle_header), jego rodzic (cala nakladka), listy stron
         private static int _fitN = -1;
         private static bool _wide, _wideGuess;
         private static int _measureTries;
@@ -112,10 +114,11 @@ namespace Armoury
             public bool Vis;
             public float PX;
             public float MT;   // 299r4 (R3-18): MarginTop (nakladka osady 16 j. od gory)
+            public HorizontalAlignment HA;   // recenzja r5 (7): wyrownanie w poziomie (nakladka spotkania)
             public int Mask;
         }
 
-        private const int MSpr = 1, MExt = 2, MSize = 4, MCol = 8, MVis = 16, MPos = 32, MTop = 64;
+        private const int MSpr = 1, MExt = 2, MSize = 4, MCol = 8, MVis = 16, MPos = 32, MTop = 64, MAlign = 128;
 
         // 623s4: pasek miniatur pod nakladka osady (ToggleButton gry) - pusty = ukryty (rama zwoju nie wisi pusta nad mapa)
         private static Widget _toggle, _chParties, _chChars;
@@ -282,6 +285,7 @@ namespace Armoury
             if (_sow != null) ApplySettlement(cur);
             ApplyTree(cur);
             if (_sow != null && IsB()) TopGap();   // 299r4 (R3-18): nakladka osady 16 j. od gory (glowy notabli w calosci)
+            if (_sow == null && IsB()) { try { Encounter(); } catch (Exception e) { Stumble("Encounter", e); } }   // 299r5 (R4-76): panel spotkania na szerokosc tresci
             if (_sow != null) StripVisibility();
             if (_sow != null) RightPanelVisibility();   // 299r1: pusty panel notabli bez pergaminu
             SlotVisibility();   // 624z: puste ramki portretow niewidoczne jak w grze
@@ -305,7 +309,7 @@ namespace Armoury
             }
         }
 
-        private static int Records() { return _snaps.Count + _swapped.Count + _amount.Count + _strip.Count + _pbg.Count + _halves.Count + _names.Count + _added.Count + (_bgLeft != null ? 1 : 0) + (_bgRight != null ? 1 : 0); }
+        private static int Records() { return _snaps.Count + _swapped.Count + _amount.Count + _strip.Count + _pbg.Count + _halves.Count + _names.Count + _added.Count + _shields.Count + (_bgLeft != null ? 1 : 0) + (_bgRight != null ? 1 : 0); }
 
         private static Widget FindRoot()
         {
@@ -335,6 +339,7 @@ namespace Armoury
             for (int i = 1; i < _halves.Count; i += 2) Detach(_halves[i]);
             for (int i = 0; i < _added.Count; i++) Detach(_added[i]);
             _added.Clear(); _bars.Clear(); _names.Clear(); _fitN = -1;
+            _shields.Clear(); _encHeader = _encOuter = _encAtt = _encDef = null; _encW = -1f;
             _root = _sow = _leftPanel = _rightPanel = _bgLeft = _arras = _bgRight = null;
             _toggle = _chParties = _chChars = null;
             _stripHidden = false;
@@ -377,7 +382,7 @@ namespace Armoury
             s = new Snap
             {
                 Spr = w is BrushWidget ? null : w.Sprite, EL = w.ExtendLeft, ER = w.ExtendRight, ET = w.ExtendTop, EB = w.ExtendBottom,
-                SW = w.SuggestedWidth, SH = w.SuggestedHeight, WP = w.WidthSizePolicy, HP = w.HeightSizePolicy, Col = w.Color, Vis = w.IsVisible, PX = w.PositionXOffset, MT = w.MarginTop, Mask = mask,
+                SW = w.SuggestedWidth, SH = w.SuggestedHeight, WP = w.WidthSizePolicy, HP = w.HeightSizePolicy, Col = w.Color, Vis = w.IsVisible, PX = w.PositionXOffset, MT = w.MarginTop, HA = w.HorizontalAlignment, Mask = mask,
             };
             _snaps[w] = s;
             return s;
@@ -392,6 +397,7 @@ namespace Armoury
             if ((s.Mask & MVis) != 0) w.IsVisible = s.Vis;
             if ((s.Mask & MPos) != 0) w.PositionXOffset = s.PX;
             if ((s.Mask & MTop) != 0) w.MarginTop = s.MT;
+            if ((s.Mask & MAlign) != 0) w.HorizontalAlignment = s.HA;
         }
 
         /// <summary>Sprite gry tego widzetu (z zapisu, gdy juz podmieniony).</summary>
@@ -687,6 +693,9 @@ namespace Armoury
                     _leftPanel.AddChildAtIndex(_bgLeft, 0);   // pierwsze dziecko - pod choragwia, nazwa i liczbami; jedzie z wysuwaniem gry
                 }
                 else SetSlices(_bgLeft, sl, l, r);
+                // 299r5 (R4-75: "(+268)" ciete dolna krawedzia pasa): tlo B 8 j. w dol pod liczbami (lewy pas konczy sie nad karta - karta od 114,5)
+                float mbB = IsB() ? -LeftBandExtra : 0f;
+                if (_bgLeft.MarginBottom != mbB) _bgLeft.MarginBottom = mbB;
                 if (wide)
                 {
                     if (_arras == null || !ReferenceEquals(_arras.ParentWidget, _leftPanel))
@@ -1020,7 +1029,7 @@ namespace Armoury
             if (s == null) return;
             string n = s.Name;
             if (n == null) return;
-            if (n == SprCentre) { SetSprite(w, a.EncCentre, false); return; }
+            if (n == SprCentre) { SetSprite(w, a.EncCentre, false); _encHeader = w; return; }
             if (n == SprHalf) { Half(w, a, ctx); return; }
             if (n == SprShip)
             {
@@ -1065,6 +1074,7 @@ namespace Armoury
                 bg.Id = left ? "ArmTop623EncL" : "ArmTop623EncR";
                 bg.WidthSizePolicy = SizePolicy.StretchToParent; bg.HeightSizePolicy = SizePolicy.StretchToParent;
                 bg.MarginLeft = w.MarginLeft; bg.MarginRight = w.MarginRight; bg.MarginTop = w.MarginTop; bg.MarginBottom = w.MarginBottom;
+                if (IsB()) bg.MarginBottom = w.MarginBottom + EncCut;   // 299r5 (R4-76): pas B 160 j. (pole 190 gry - portrety z imionami koncza sie na 155)
                 p.AddChildAtIndex(bg, p.GetChildIndex(w) + 1);   // nad zdjetym tlem gry, pod kolumnami i portretami
                 _halves.Add(w); _halves.Add(bg);
             }
@@ -1080,8 +1090,11 @@ namespace Armoury
             _watch[_watchCount] = w; _watchN[_watchCount] = w.ChildCount; _watchCount++;
         }
 
+        private static readonly Color NameInkB = Color.ConvertStringToColor("#3A2A18FF");
+
         private static Color NameColour(Brush game, TopSkinAssets623 a)
         {
+            if (IsB()) return NameInkB;   // 299r5 (R4-75: imie 'Amanda' zielone): w stylu B jeden kolor imion - strona widac z herbu i polozenia
             if (game == null) return a.NameNeutral;
             var c = game.DefaultStyle != null ? game.DefaultStyle.FontColor : game.FontColor;
             if (Near(c, 0x8C, 0xDB, 0xB5)) return a.NamePlayer;
@@ -1221,7 +1234,7 @@ namespace Armoury
 
         private const int ValuesFontMin = 22;
         // 299r4 (R3-18): zmiany dzienne "(+13)" min. 20 j. (byly 10-11 px); liczby zostaja 22 j. - 24 j. wypychaly 9 kolumn twierdzy poza lewy pas 960 j.
-        private const int ChangeFontMin = 20;
+        private const int ChangeFontMin = 22;   // 299r5 (R4-75: liczby 10-11 px): 22 j. jak liczby
         private const int NameMaxChars = 15;
 
         private static void MinFont(Brush b, int min)
@@ -1231,37 +1244,56 @@ namespace Armoury
                 if (st != null && st.FontSize < min) st.FontSize = min;
         }
 
-        /// <summary>299r3 (R2-13, kryt-r2: podpisy portretow na 2 linie): imie pod portretem w jednej linii - dluzsze niz NameMaxChars znakow (okno 125 j.,
-        /// czcionka 16) uciete z wielokropkiem. Napis gry pamietany; gra wpisze nowe imie (inna postac w tym oknie) - zapamietany od nowa. Off - imie gry.</summary>
+        /// <summary>299r3 (R2-13) / 299r5 (kryt-r4 R4-75, R4-76): imie pod portretem - najwyzej 2 linie wedlug szerokosci zmierzonej czcionka widzetu
+        /// (pole 125 j. ma wysokosc 45 = 2 linie pisma 16). Miesci sie w 2 liniach (zawijanie po slowach jak w TextWidget) - imie bez zmian; nie - 1. linia
+        /// po slowach, 2. linia ucieta z wielokropkiem ("Przemyslaw's" / "Party" zamiast "Przemyslaw's..."). Bez pomiaru (widzet bez ukladu: nowe drzewo,
+        /// ukryty wariant imienia gry) - imie gry zostaje, pomiar w nastepnym przegladzie (dotad: ciecie wedlug liczby znakow - 'Clayton the W...' mimo miejsca).
+        /// Napis gry pamietany; gra wpisze nowe imie - od nowa. Off - imie gry.</summary>
         private static void OneLine(TextWidget tw)
         {
             if (tw == null) return;
             string cur = tw.Text ?? "";
             string[] rec;
-            if (_names.TryGetValue(tw, out rec) && cur == rec[1]) return;
-            // 299r3 (recenzja): limit znakow z szerokosci napisu (pomiar z ukladu, jednostki gry) i czcionki (sredni znak ok. 0,5 wysokosci czcionki)
-            int max = NameMaxChars;
+            if (_names.TryGetValue(tw, out rec) && cur == rec[1] && rec[2] == null) return;
+            if (rec != null && cur == rec[1]) cur = rec[0];   // ponowny pomiar imienia jeszcze nieprzycietego
             float x, y, r, b;
             var rb = tw.ReadOnlyBrush;
             float fs = rb != null && rb.FontSize > 4 ? rb.FontSize : 16f;
             float sc = tw.Context != null && tw.Context.Scale > 0.01f ? tw.Context.Scale : 1f;
-            float avail = tw.WidthSizePolicy != SizePolicy.CoverChildren && GlobalSkin299.RectOf(tw, out x, out y, out r, out b) && r - x > 20f * sc ? (r - x) / sc : 0f;
-            if (avail > 0f) max = Math.Max(6, (int)(avail / (fs * 0.5f)));
-            string shown = cur.Length > max ? cur.Substring(0, max - 2).TrimEnd() + "..." : cur;
-            // 299r4 (R3-18: "Clayton the W..." choc sie miesci): ciecie wedlug szerokosci napisu zmierzonej czcionka widzetu (Font.GetWordWidth), nie liczby znakow
-            float fw;
-            if (avail > 0f && (fw = TextW(tw, rb, cur, fs)) > 0f)
-            {
-                if (fw <= avail) shown = cur;
-                else
-                {
-                    int n = cur.Length - 1;
-                    while (n > 3 && TextW(tw, rb, cur.Substring(0, n).TrimEnd() + "...", fs) > avail) n--;
-                    shown = cur.Substring(0, n).TrimEnd() + "...";
-                }
-            }
-            _names[tw] = new[] { cur, shown };
+            float avail = tw.IsVisible && tw.WidthSizePolicy != SizePolicy.CoverChildren && GlobalSkin299.RectOf(tw, out x, out y, out r, out b) && r - x > 20f * sc ? (r - x) / sc - 4f : 0f;
+            string shown = null;
+            if (avail > 0f && TextW(tw, rb, "W", fs) > 0f) shown = Fit2(tw, rb, cur, fs, avail);
+            if (shown == null) { _names[tw] = new[] { cur, cur, "?" }; return; }   // bez pomiaru - imie gry, ponowienie w NamesTick
+            _names[tw] = new[] { cur, shown, null };
             if (shown != cur) tw.Text = shown;
+        }
+
+        /// <summary>299r5: napis w najwyzej 2 liniach o szerokosci avail (jednostki) - zawijanie po slowach; za dlugi - 2. linia z wielokropkiem.</summary>
+        private static string Fit2(TextWidget tw, Brush rb, string text, float fs, float avail)
+        {
+            if (TextW(tw, rb, text, fs) <= avail) return text;
+            var words = text.Split(' ');
+            string l1 = "";
+            int i = 0;
+            for (; i < words.Length; i++)
+            {
+                string t = l1.Length == 0 ? words[i] : l1 + " " + words[i];
+                if (TextW(tw, rb, t, fs) > avail && l1.Length > 0) break;
+                l1 = t;
+                if (TextW(tw, rb, l1, fs) > avail) { i++; break; }   // jedno slowo szersze niz pole - samo w 1. linii (ciete nizej)
+            }
+            if (TextW(tw, rb, l1, fs) > avail) l1 = Cut(tw, rb, l1, fs, avail);
+            if (i >= words.Length) return l1;
+            string l2 = string.Join(" ", words, i, words.Length - i);
+            if (TextW(tw, rb, l2, fs) > avail) l2 = Cut(tw, rb, l2, fs, avail);
+            return l1 + "\n" + l2;
+        }
+
+        private static string Cut(TextWidget tw, Brush rb, string t, float fs, float avail)
+        {
+            int n = t.Length - 1;
+            while (n > 2 && TextW(tw, rb, t.Substring(0, n).TrimEnd() + "...", fs) > avail) n--;
+            return t.Substring(0, n).TrimEnd() + "...";
         }
 
         /// <summary>299r4: szerokosc napisu w jednostkach (czcionka pedzla albo domyslna, mapowana jak w TextWidget); 0 - brak czcionki.</summary>
@@ -1286,7 +1318,7 @@ namespace Armoury
         {
             if (_names.Count == 0) return;
             _nameTmp.Clear();
-            foreach (var kv in _names) { if (!Alive(kv.Key)) continue; if (kv.Key.Text != kv.Value[1]) _nameTmp.Add(kv.Key); }
+            foreach (var kv in _names) { if (!Alive(kv.Key)) continue; if (kv.Key.Text != kv.Value[1] || kv.Value[2] != null) _nameTmp.Add(kv.Key); }
             for (int i = 0; i < _nameTmp.Count; i++) OneLine(_nameTmp[i]);
             _nameTmp.Clear();
         }
@@ -1392,12 +1424,93 @@ namespace Armoury
                 var c = _sow.GetChild(i);
                 if (c == null || (c.Id != "TopListPanel" && c.Id != "ToggleButton")) continue;
                 var sn = Save(c, MTop);
-                float want = sn.MT + TopGap299;
+                float want = sn.MT + TopGap299 + (c.Id == "ToggleButton" ? LeftBandExtra + 4f : 0f);   // 299r5: pasek miniatur pod wydluzonym pasem, nie na nim
                 if (c.MarginTop != want) c.MarginTop = want;
             }
         }
 
         private static Sprite _blank;
+
+        // ------------------------------------------------------------ 299r5 (kryt-r4 R4-76): spotkanie w stylu B
+
+        private const float EncCut = 30f, LeftBandExtra = 8f;
+        private static float _encW = -1f;
+
+        /// <summary>R4-76 (REGRESJA gora623p-spotkanie: pas pergaminu na cala szerokosc przy y 0, 70% pusty, przecina plakietke osady, nazwy stron uciete):
+        /// cala nakladka spotkania (rodzic srodka battle_header - Widget StretchToParent gry) dostaje szerokosc tresci: 280 + 140 j. na portret najliczniejszej
+        /// strony (2..5 - strona gry ma 5 portretow; 2 portrety = 1120 j.) i 16 j. od gory; wiecej niz szerokosc ekranu bez 32 j. - szerokosc gry. Polowy
+        /// (StretchToParent) dziela ja po rowno, portrety i ramki wysrodkowane jak dotad (CentreRow). Tlo polowek 160 j. (Half). Tarcze stron: OverlayTextureScale
+        /// 0,6 (gra 1 = herb powiekszony 2,5 raza - na tarczy samo tlo herbu, bez godla) - caly herb (BannerCode tej strony) na tarczy. Zapisy - Off oddaje gre.</summary>
+        private static void Encounter()
+        {
+            if (_encHeader == null || !Alive(_encHeader)) return;
+            var outer = _encHeader.ParentWidget;
+            if (outer == null || ReferenceEquals(outer, _root)) return;
+            _encOuter = outer;
+            if (_encAtt == null || !Alive(_encAtt)) _encAtt = _root.FindChild("AttackerPartyList", true);
+            if (_encDef == null || !Alive(_encDef)) _encDef = _root.FindChild("DefenderArmyList", true);
+            int n = Math.Max(Visible(_encAtt), Visible(_encDef));
+            if (n < 2) n = 2;
+            if (n > 5) n = 5;
+            float want = 280f + 140f * n;
+            want *= 2f;
+            float page = _root.SuggestedWidth > 100f ? _root.SuggestedWidth : 1920f;
+            var s = Save(outer, MSize | MTop | MAlign);   // recenzja r5 (7): takze wyrownanie - Off oddaje gre w calosci
+            if (want > page - 32f)
+            {
+                if (outer.WidthSizePolicy != s.WP) outer.WidthSizePolicy = s.WP;
+                if (outer.SuggestedWidth != s.SW) outer.SuggestedWidth = s.SW;
+                if (outer.HorizontalAlignment != s.HA) outer.HorizontalAlignment = s.HA;
+            }
+            else
+            {
+                if (outer.WidthSizePolicy != SizePolicy.Fixed) outer.WidthSizePolicy = SizePolicy.Fixed;
+                if (outer.SuggestedWidth != want) outer.SuggestedWidth = want;
+                if (outer.HorizontalAlignment != HorizontalAlignment.Center) outer.HorizontalAlignment = HorizontalAlignment.Center;   // prefab gry: Center
+            }
+            float mt = s.MT + TopGap299;
+            if (outer.MarginTop != mt) outer.MarginTop = mt;
+            if (want != _encW) { _encW = want; if (_applyLogs <= 6) Log.Info(P + "spotkanie (299r5): portretow strony " + n + ", szerokosc nakladki " + (want > page - 32f ? "gry" : want.ToString("0")) + ", 16 j. od gory."); }
+            Shield(_root.FindChild("AttackerPartyBanner", true));
+            Shield(_root.FindChild("DefenderPartyBanner", true));
+        }
+
+        private static int Visible(Widget list)
+        {
+            if (list == null || !list.IsVisible) return 0;
+            int v = 0;
+            for (int i = 0; i < list.ChildCount; i++) { var c = list.GetChild(i); if (c != null && c.IsVisible) v++; }
+            return v;
+        }
+
+        private const float ShieldScale = 0.6f;
+
+        private static void Shield(Widget w)
+        {
+            if (w == null) return;
+            float cur = GetScale(w);
+            if (cur < 0f) return;
+            if (!_shields.ContainsKey(w)) _shields[w] = cur;
+            if (Math.Abs(cur - ShieldScale) > 0.001f) SetScale(w, ShieldScale);
+        }
+
+        private static PropertyInfo _pOverlay;
+        private static bool _overlayTried;
+
+        private static float GetScale(Widget w)
+        {
+            if (!_overlayTried) { _overlayTried = true; _pOverlay = typeof(MaskedTextureWidget).GetProperty("OverlayTextureScale"); }
+            var m = w as MaskedTextureWidget;
+            if (m == null || _pOverlay == null) return -1f;
+            return (float)_pOverlay.GetValue(m, null);
+        }
+
+        private static void SetScale(Widget w, float v)
+        {
+            var m = w as MaskedTextureWidget;
+            if (m == null || _pOverlay == null) return;
+            _pOverlay.SetValue(m, v, null);
+        }
 
         /// <summary>R3-18: cien pod panelami stylu B (lewy pas osady, panel notabli, polowy spotkania) jako pierwsze dzieci panelu, pod naszym tlem.
         /// Recenzja r4 (twardy klocek pod ozdobnymi narozami): cien tylko pod dolna krawedzia, wciety 20 j. z obu bokow (naroza ramy go nie odslaniaja),
@@ -1551,6 +1664,7 @@ namespace Armoury
                 if (_pPBg != null)
                     foreach (var kv in _pbg) { try { RestorePortraitBg(kv.Key, kv.Value); } catch { } }
                 foreach (var kv in _names) { try { if (kv.Key.Text == kv.Value[1]) kv.Key.Text = kv.Value[0]; } catch { } }
+                foreach (var kv in _shields) { try { SetScale(kv.Key, kv.Value); } catch { } }
             }
             var root = _root;
             Forget();   // usuwa nasze tla (lewy pas, arras, polowy spotkania)

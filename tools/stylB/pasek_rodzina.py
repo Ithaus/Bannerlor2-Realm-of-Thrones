@@ -10,7 +10,7 @@
 # srodek 944 px (MapBarSkin623.CW = 472 j.), prawy 1440 px (liczby ok. 712 j.); wysokosci jak wzor (62 / 86 / 100 j.).
 # Ikony: B4 i B2 - mosiezne ikony stylu 9 (jak na makietach). C1 - nawigacja i przycisk zbiorki w mosiadzu (stoja w gniazdach z zelaza), a ikony
 # liczb (info_*) i strzalka rozwijania stoja na pergaminie - ciemny atrament z jasnym brzegiem (makieta C1, tryb 'ink'); bieg czasu (speed_*) od 299r4 mosiadz.
-# Napisy C1: liczby i data ciemnym atramentem (manifest colours.text), przyciski Army/Fleet/Ledger/Camp z zelaza z jasnym napisem.
+# Napisy C1: liczby i data ciemnym atramentem (manifest colours.text), przyciski Army/Fleet/Ledger/Camp (299r5: skora w mosiadzu jak styl 9) z jasnym napisem.
 # Uruchom z korzenia repo: python -I tools/stylB/pasek_rodzina.py [6 7 8] [--podglad <zdjecie 4K stylu 6> <katalog>]
 import os, sys, math, json, copy
 import numpy as np
@@ -380,7 +380,8 @@ def well_b(var, w, h, st, seed):
     occl = np.clip(m - gblur(C.shift(m, 4, 4), 2.5), 0, 1)
     col *= (1 - 0.55 * occl)[..., None]
     ring = cov(d) * np.clip(3.5 - d, 0, 1)
-    pal = 'gold' if var == 'B4' else ('brass_dk' if st == 'pressed' else 'biron')
+    # 299r5 (kryt-r4 R4-81): B2 - gniazda z mosieznym rantem (jak plakietki), jeden material z akcentem mosiadzu
+    pal = 'gold' if var == 'B4' else 'brass_dk'
     rc = metal(gblur(ring, 0.8) * 2.5, pal, spec=0.5, seed=seed + 31, rough=0.04)
     if st == 'hover':
         rc = rc * 1.3
@@ -420,7 +421,7 @@ def button(style, w, h, st, seed):
         if var == 'B2':
             pc, _ = oak(h, w, seed + 70, plank=400, dark=1.25)
             pc *= (1 + 0.15 * np.clip(fnoise(h, w, 2, seed), -1, 1))[..., None]
-            rp = 'biron'
+            rp = 'brass_dk'   # 299r5 (R4-81): plakietki B2 w mosieznym rancie (bylo zelazo - szara plytka)
         else:
             pc = obsidian(h, w, seed + 70, ox=300 + seed)
             yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
@@ -572,6 +573,19 @@ COLOURS = {
 }
 
 
+def warm_leather(img):
+    """299r5 (R4-81): skora stylu 9 jest szarobrazowa - w stylu 6 ocieplona do brazu garbowanej skory (piksele malo nasycone; mosiezny rant
+    i napisy/ikony nasycone - bez zmian). img: float 0..1 RGBA."""
+    o = img.copy()
+    rgb = o[..., :3]
+    mx, mn = rgb.max(-1), rgb.min(-1)
+    sat = (mx - mn) / np.maximum(mx, 1e-4)
+    k = np.clip((0.30 - sat) / 0.15, 0, 1)[..., None]          # 1 dla skory (sat < 0.15), 0 dla mosiadzu (sat > 0.30)
+    warm = rgb * np.array([1.30, 1.02, 0.70], np.float32) + np.array([0.010, 0.004, 0.0], np.float32)
+    o[..., :3] = np.clip(rgb * (1 - k) + warm * k, 0, 1)
+    return o
+
+
 def build(style):
     m9, at9 = load9()
     var = {7: 'B4', 8: 'B2'}.get(style)
@@ -586,7 +600,12 @@ def build(style):
         w, h = e['atlas']['w'], e['atlas']['h']
         sd = seed0 + w + h
         st = k.rsplit('_', 1)[-1]
-        if k.startswith('navslot_'):
+        if style == 6 and (k.startswith('navslot_') or k.startswith('btn_launch_') or k.startswith('army_front_') or k.startswith('btn_nav_') or k == 'army_bg'):
+            # 299r5 (kryt-r4 R4-81: trzy materialy w jednym pasku - pergamin, zelazne plytki z bialym napisem, zelazne gniazda): w stylu 6 plakietki
+            # Army/Fleet/Ledger/Camp, gniazda nawigacji, tabliczka zbiorki i przyciski nawigacji = wtorny material B: skora w mosieznym rancie
+            # (te same obrazki co styl 9 - pasek.py), napis serif #ead6a2 (colours.launch_text)
+            I[k] = warm_leather(cut9(m9, at9, k))
+        elif k.startswith('navslot_'):
             I[k] = well_c1(w, h, st, sd) if style == 6 else well_b(var, w, h, st, sd)
         elif k.startswith('btn_launch_') or k.startswith('army_front_') or k.startswith('btn_nav_') or k.startswith('btn_speed_'):
             I[k] = button(style, w, h, st, sd)
