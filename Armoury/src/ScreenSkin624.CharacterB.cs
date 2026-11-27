@@ -1596,14 +1596,27 @@ namespace Armoury
         private static readonly Dictionary<string, Widget> _chBRodKeys = new Dictionary<string, Widget>(StringComparer.Ordinal);
         private static readonly List<string> _chBRodGone = new List<string>();
 
-        /// <summary>Nakladka precikow w liscie perkow (wstawiana raz, przed petla po perkach); ListPanel - brak (precik po staremu w tarczy).</summary>
+        /// <summary>Nakladka precikow OBOK listy perkow (rodzenstwo tuz przed lista w jej rodzicu = pod tarczami), wstawiana raz przed petla
+        /// po perkach; rodzic ListPanel albo brak - bez nakladki (precik po staremu w tarczy).
+        /// 299r5c (CRASH 27.11 02:32 w autotescie): PerkSelectionBarWidget.OnLateUpdate rzutuje KAZDE dziecko PerksList na
+        /// PerkItemButtonWidget bez sprawdzenia (as + uzycie) - nasz widget w liscie = NullReferenceException co klatke. Do listy perkow
+        /// nie wolno wstawiac zadnego widgetu.</summary>
         private static void ChBRodHostEnsure(Scr624Ctx c, Widget list)
         {
-            if (list == null || list is ListPanel) return;
-            if (_chBRodHost != null && ReferenceEquals(_chBRodHost.ParentWidget, list)) return;
+            var par = list != null ? list.ParentWidget : null;
+            if (par == null || par is ListPanel) return;
+            if (_chBRodHost != null && ReferenceEquals(_chBRodHost.ParentWidget, par)) return;
+            int idx = 0;
+            for (int i = 0; i < par.ChildCount; i++) if (ReferenceEquals(par.GetChild(i), list)) { idx = i; break; }
             var h = new Widget(list.Context) { DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
             h.WidthSizePolicy = SizePolicy.StretchToParent; h.HeightSizePolicy = SizePolicy.StretchToParent;
-            if (c.BAdopt(list, "b_rodHost", h, 0)) _chBRodHost = h;
+            if (c.BAdopt(par, "b_rodHost", h, idx)) _chBRodHost = h;
+        }
+
+        /// <summary>Nakladka precikow dla tej listy perkow (rodzenstwo listy) albo null.</summary>
+        private static Widget ChBRodHostFor(Widget list)
+        {
+            return _chBRodHost != null && list != null && list.ParentWidget != null && ReferenceEquals(_chBRodHost.ParentWidget, list.ParentWidget) ? _chBRodHost : null;
         }
 
         /// <summary>Preciki perkow spoza obecnej listy (gra zbudowala plansze innej umiejetnosci) - zdjete.</summary>
@@ -1635,7 +1648,7 @@ namespace Armoury
                 {
                     // precik w nakladce: polozenie gornej tarczy bez zmian (uklad po zmianie umiejetnosci / przewinieciu)
                     var up = alt == 1 ? perk : m.Partner;
-                    rodOk = up != null && BHasLayout(up) && Math.Abs(BRodX(up, list) - m.RX) < 0.5f && Math.Abs(BRodY(up, list) - m.RY) < 0.5f;
+                    rodOk = up != null && BHasLayout(up) && Math.Abs(BRodX(up, _chBRodHost) - m.RX) < 0.5f && Math.Abs(BRodY(up, _chBRodHost) - m.RY) < 0.5f;
                 }
                 if (key == m.Key && rodOk) return;
                 pi = m.PI;
@@ -1678,12 +1691,12 @@ namespace Armoury
             // lista to ListPanel - po staremu w tarczy. Alfa wedlug stanu (zdobyte 1, niezdobyte 0,45 / 0,6), zawsze widoczny.
             Widget upper = alt == 1 ? perk : (pi >= 0 && m.Partner != null ? m.Partner : null);
             var list = perk.ParentWidget;
-            var host = _chBRodHost != null && list != null && ReferenceEquals(_chBRodHost.ParentWidget, list) ? _chBRodHost : null;
+            var host = ChBRodHostFor(list);
             if (upper != null && host != null)
             {
-                if (!BHasLayout(upper) || !BHasLayout(list)) { m.Key = -1; return; }   // uklad jeszcze nie policzony - nastepny przeglad
+                if (!BHasLayout(upper) || !BHasLayout(host)) { m.Key = -1; return; }   // uklad jeszcze nie policzony - nastepny przeglad
                 c.RemoveBg("b_rod" + index);
-                float rx = BRodX(upper, list), ry = BRodY(upper, list);
+                float rx = BRodX(upper, host), ry = BRodY(upper, host);   // wzgledem nakladki (rodzenstwo listy)
                 string key = "b_rodL" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(upper);
                 rod = c.BInsert(host, key, a, "perk_rod", rx, ry, 0f, 0f, al, 0, 8f, 30f, HorizontalAlignment.Left, VerticalAlignment.Top);
                 if (rod != null) _chBRodKeys[key] = upper;
