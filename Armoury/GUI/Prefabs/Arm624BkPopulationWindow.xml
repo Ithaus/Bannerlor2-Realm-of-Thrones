@@ -10,6 +10,7 @@
 	<VisualDefinitions>
 	</VisualDefinitions>
 	<Window>
+            <!-- Armoury 299r5 (kryt-r4 R4-35/R4-38): RECZNE poprawki na kopii (zachowac przy regeneracji gen_bk_parch.py) - napisy zakladek 19 j.; opis w CHANGELOG 299r5-bk-dipl. -->
             <!-- Armoury 624m-e: kopia prefabu Banner Kings PopulationWindow.xml (sha256 7c8501c5cda2e107) na pergaminie - NIE EDYTOWAC RECZNIE,
      tworzy tools/bk624/gen_bk_parch.py (atrament zamiast jasnych napisow, papier zamiast ciemnego tla, ramka atramentem;
      wiazania i VM bez zmian). Wczytuje BkParch624 zamiast PopulationWindow, gdy suma oryginalu sie zgadza. -->
@@ -29,31 +30,31 @@
 
 												<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="160" SuggestedHeight="60" MarginRight="10" MarginLeft="10"  Brush="Arm624Bk.Button" Command.Click="SetSelectedCategory" CommandParameter.Click="0" IsSelected="@IsOverviewSelected" UpdateChildrenStates="true">
 													<Children><Widget WidthSizePolicy="Fixed" SuggestedWidth="96" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="9" Sprite="BlankWhiteSquare_9" Color="#4A2E18D0" IsVisible="@IsOverviewSelected" DoNotAcceptEvents="true" />
-														<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="3" Brush="Arm624Bk.Clan.TabControl.Text" Text="@OverViewText" />
+														<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="3" Brush="Arm624Bk.Clan.TabControl.Text" Brush.FontSize="19" Text="@OverViewText" />
 													</Children>
 												</ButtonWidget>
 
 												<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="160" SuggestedHeight="60" MarginRight="10" MarginLeft="10"  Brush="Arm624Bk.Button" Command.Click="SetSelectedCategory" CommandParameter.Click="1" IsSelected="@IsEconomySelected" UpdateChildrenStates="true">
 													<Children><Widget WidthSizePolicy="Fixed" SuggestedWidth="96" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="9" Sprite="BlankWhiteSquare_9" Color="#4A2E18D0" IsVisible="@IsEconomySelected" DoNotAcceptEvents="true" />
-														<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="3" Brush="Arm624Bk.Clan.TabControl.Text" Text="@EconomyText" />
+														<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="3" Brush="Arm624Bk.Clan.TabControl.Text" Brush.FontSize="19" Text="@EconomyText" />
 													</Children>
 												</ButtonWidget>
 
 												<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="160" SuggestedHeight="60" MarginRight="10" MarginLeft="10"  Brush="Arm624Bk.Button" Command.Click="SetSelectedCategory" CommandParameter.Click="2" IsSelected="@IsDemesneSelected" UpdateChildrenStates="true">
 													<Children><Widget WidthSizePolicy="Fixed" SuggestedWidth="96" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="9" Sprite="BlankWhiteSquare_9" Color="#4A2E18D0" IsVisible="@IsDemesneSelected" DoNotAcceptEvents="true" />
-														<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="3" Brush="Arm624Bk.Clan.TabControl.Text" Text="@DemesneText" />
+														<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="3" Brush="Arm624Bk.Clan.TabControl.Text" Brush.FontSize="19" Text="@DemesneText" />
 													</Children>
 												</ButtonWidget>
 
 												<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="160" SuggestedHeight="60" MarginRight="10" MarginLeft="10"  Brush="Arm624Bk.Button" Command.Click="SetSelectedCategory" CommandParameter.Click="3" IsSelected="@IsMilitarySelected" UpdateChildrenStates="true">
 													<Children><Widget WidthSizePolicy="Fixed" SuggestedWidth="96" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="9" Sprite="BlankWhiteSquare_9" Color="#4A2E18D0" IsVisible="@IsMilitarySelected" DoNotAcceptEvents="true" />
-														<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="3" Brush="Arm624Bk.Clan.TabControl.Text" Text="@MilitaryText" />
+														<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="3" Brush="Arm624Bk.Clan.TabControl.Text" Brush.FontSize="19" Text="@MilitaryText" />
 													</Children>
 												</ButtonWidget>
 												
 												<ButtonWidget IsVisible="@IsReligionAvailable" DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="160" SuggestedHeight="60" MarginRight="10" MarginLeft="10"  Brush="Arm624Bk.Button" Command.Click="SetSelectedCategory" CommandParameter.Click="4" IsSelected="@IsReligionSelected" UpdateChildrenStates="true">
 													<Children><Widget WidthSizePolicy="Fixed" SuggestedWidth="96" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="9" Sprite="BlankWhiteSquare_9" Color="#4A2E18D0" IsVisible="@IsReligionSelected" DoNotAcceptEvents="true" />
-														<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="3" Brush="Arm624Bk.Clan.TabControl.Text" Text="@ReligionText" />
+														<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="3" Brush="Arm624Bk.Clan.TabControl.Text" Brush.FontSize="19" Text="@ReligionText" />
 													</Children>
 												</ButtonWidget>
 
