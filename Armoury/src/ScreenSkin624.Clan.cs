@@ -335,6 +335,7 @@ namespace Armoury
             _clanW.Clear();
             if (RodB(c)) RodFinance(c, fin);   // 299r3 (R2-41): trzecia kolumna pelnej wysokosci, Daily Change wyrozniony, Stags/Expected w ramce
             _rodFinW = fin;   // 299r5 (R4-65): straz kolumny co klatke (RodFinGuard)
+            if (RodB(c)) RodVmHook();   // 299r5b (R4-65): przeglad po kazdym odswiezeniu VM rodu
             c.WatchClear("Finance", fin);
         }
 
@@ -948,7 +949,7 @@ namespace Armoury
             _clanTabMask = m; _clanLowerMask = lm;
             // 299r4b (recenzja): wybor innej postaci/partii - szerokosc tabliczki z imieniem od razu (r4: do 0,5 s ucinane albo wystajace)
             foreach (var kv in _rodPlateSeen) if (kv.Key != null && !ReferenceEquals(kv.Key.Text, kv.Value) && kv.Key.Text != kv.Value) { c.Resweep = true; break; }
-            if (RodB(c)) RodFinGuard(c);   // 299r5 (R4-65): Finance widoczny na kazdej zakladce, niezaleznie od kolejnosci odswiezenia
+            if (RodB(c)) { RodVmTick(c); RodFinGuard(c); }   // 299r5 (R4-65): Finance widoczny na kazdej zakladce, niezaleznie od kolejnosci odswiezenia
             for (int i = 0; i < _rodFadeN; i++) RodFadeFollow(_rodFadeBg[i], _rodFadeList[i], _rodFadeHost[i]);   // 299r5 (R4-66): zanik list
             // 299r4b (recenzja): zmiana dziennego bilansu (zold, namiestnik, partia) - pozycje Finance liczone od nowa
             var dv = _rodFinDailyV;
@@ -1186,7 +1187,7 @@ namespace Armoury
             _rodFinSrc = null;   // 299r4: pozycje Finance liczone od nowa przy nastepnym otwarciu
             _rodFinT.Clear();
             _rodFinDailyV = null; _rodFinDailySeen = null; _rodFinDiagSig = null; _rodFinDiagN = 0;
-            _rodFinW = null; _rodFinBad = 0; _rodFinLog = false; _rodGovCard = null;
+            _rodFinW = null; _rodFinBad = 0; _rodFinLog = false; _rodGovCard = null; _rodFinSweeps = 0; _rodVmDirty = false; _rodVmWait = 0;
             for (int i = 0; i < _rodFadeBg.Length; i++) { _rodFadeBg[i] = null; _rodFadeList[i] = null; _rodFadeHost[i] = null; }
             _rodFadeN = 0;
             _rodOverlayReset.Clear();
@@ -1673,13 +1674,12 @@ namespace Armoury
 
         /// <summary>299r5 (R4-64): biala tarcza r4 - MaskedTextureWidget ustawia OverlayMethod CoverWithTexture tylko przy ZMIANIE tekstury
         /// (_textureCache), na pedzlu, ktory wtedy ma. Po wylaczeniu i ponownym nalozeniu wygladu (zdjecia -off) nasz nowy klon pedzla nie dostawal
-        /// nakladki - maska (biala tarcza) bez herbu. Teraz CoverWithTexture na naszym klonie i pedzlu gry, a pamiec tekstury widzetu wyzerowana raz
+        /// nakladki - maska (biala tarcza) bez herbu. Teraz CoverWithTexture na naszym klonie (pedzel gry nietkniety), a pamiec tekstury widzetu wyzerowana raz
         /// na widzet (nastepne rysowanie przelicza nakladke na biezacym pedzlu).</summary>
         private static void RodOverlayOn(Scr624Ctx c, BrushWidget w, Brush mine)
         {
-            var gb = c.GameBrush(w);
+            // 299r5b (recenzja): tylko nasz klon pedzla - wspolny pedzel gry bez zmian (po wylaczeniu wygladu nic do cofania)
             if (mine != null && mine.DefaultLayer != null && mine.DefaultLayer.OverlayMethod != BrushOverlayMethod.CoverWithTexture) mine.DefaultLayer.OverlayMethod = BrushOverlayMethod.CoverWithTexture;
-            if (gb != null && !ReferenceEquals(gb, mine) && gb.DefaultLayer != null && gb.DefaultLayer.OverlayMethod != BrushOverlayMethod.CoverWithTexture) gb.DefaultLayer.OverlayMethod = BrushOverlayMethod.CoverWithTexture;
             if (_rodOverlayReset.Contains(w)) return;
             _rodOverlayReset.Add(w);
             if (!_rodTexCacheTried)
@@ -1709,19 +1709,76 @@ namespace Armoury
             bool off = false;
             if (Geom624.Ok && Geom624.SizeX(c.Root) > 1f && Geom624.SizeX(fin) > 1f)
                 off = Geom624.PosX(fin) + Geom624.SizeX(fin) * 0.5f > Geom624.PosX(c.Root) + Geom624.SizeX(c.Root);
-            if (!fin.IsVisible) { _rodFinBad = 0; return; }   // schowany przez gre (zakladka bez Finance) - nie ruszac
+            if (!fin.IsVisible) { _rodFinBad = 0; return; }   // schowany przez gre (zakladka bez Finance) - przebudowa i tak po RefreshValues VM (RodVmRefreshPost)
             bool bad = fin.AlphaFactor < 0.05f || sheet == null || !sheet.IsVisible || off;
             if (!bad) { _rodFinBad = 0; return; }
             if (++_rodFinBad < 20) return;
             _rodFinBad = 0;
+            // 299r5b (recenzja): najwyzej RodFinMaxSweeps przegladow na otwarcie - stan zly na stale (brak "sheet" w atlasie, szeroki monitor)
+            // nie moze przegladac calego ekranu 3 razy na sekunde
+            if (_rodFinSweeps >= RodFinMaxSweeps) return;
+            _rodFinSweeps++;
             if (!_rodFinLog)
             {
                 _rodFinLog = true;
                 Log.Info(P + "rod: Finance zniknal (vis=" + fin.IsVisible + " a=" + fin.AlphaFactor.ToString("0.00") + " arkusz=" + (sheet == null ? "brak" : sheet.IsVisible.ToString())
                     + " poza ekranem=" + off + " PX=" + fin.PositionXOffset.ToString("0") + ") - przeglad od razu (R4-65).");
             }
+            // PositionXOffset 0 = cel animacji VisualDefinition RightPanel gry (stan otwarty), nie nasza wartosc: bez zapisu celowo - przywrocenie
+            // zapisanej wartosci gry (300, start animacji) wypchneloby kolumne za ekran takze bez stylu B. Ustawienie raz na przeglad (limit wyzej).
             if (off && fin.VisualDefinition != null && Math.Abs(fin.PositionXOffset) > 1f) fin.PositionXOffset = 0f;
             c.Resweep = true;
+        }
+
+        private const int RodFinMaxSweeps = 3;
+        private static int _rodFinSweeps;
+
+        // ------------------------------------------------------------ 299r5b (R4-65): przebudowa Finance po kazdym odswiezeniu VM rodu
+
+        private static volatile bool _rodVmDirty;
+        private static bool _rodVmTried;
+        private static int _rodVmWait;
+
+        /// <summary>Postfiks na ClanManagementVM.RefreshValues / RefreshCategoryValues / RefreshDailyValues (wpiety leniwie przy pierwszym otwarciu
+        /// ekranu rodu, nie w OnSubModuleLoad): flaga, a w TickClan624 przeglad (Finance budowany w kazdym przegladzie, niezaleznie od zakladki
+        /// i widocznosci). Najwyzej raz na 10 klatek. Brak metody (inna wersja gry) - log raz, jak dotad (straz RodFinGuard).</summary>
+        private static void RodVmHook()
+        {
+            if (_rodVmTried) return;
+            _rodVmTried = true;
+            try
+            {
+                Type t = null;
+                foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    try { t = asm.GetType("TaleWorlds.CampaignSystem.ViewModelCollection.ClanManagement.ClanManagementVM", false); } catch { t = null; }
+                    if (t != null) break;
+                }
+                if (t == null) { Log.Info(P + "rod: brak ClanManagementVM - Finance tylko przez straz (R4-65)."); return; }
+                var h = new HarmonyLib.Harmony("com.jeff.armoury.rod299r5");
+                var post = new HarmonyLib.HarmonyMethod(typeof(ScreenSkin624), nameof(RodVmRefreshPost));
+                int n = 0;
+                foreach (var name in new[] { "RefreshValues", "RefreshCategoryValues", "RefreshDailyValues" })
+                {
+                    var m = t.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
+                    if (m == null || m.IsAbstract) continue;
+                    h.Patch(m, postfix: post);
+                    n++;
+                }
+                Log.Info(P + "rod: przebudowa Finance po odswiezeniu ClanManagementVM (metod: " + n + ", R4-65).");
+            }
+            catch (Exception e) { Log.Error("ScreenSkin624.RodVmHook", e); }
+        }
+
+        private static void RodVmRefreshPost() { _rodVmDirty = true; }
+
+        private static void RodVmTick(Scr624Ctx c)
+        {
+            if (_rodVmWait > 0) { _rodVmWait--; return; }
+            if (!_rodVmDirty) return;
+            _rodVmDirty = false;
+            _rodVmWait = 10;
+            if (c.IntroDone) c.Resweep = true;
         }
 
         // ------------------------------------------------------------ 299r5 (R4-66): zanik list, portrety partii, namiestnik, Profit

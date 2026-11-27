@@ -97,7 +97,7 @@ namespace Armoury
             _fgTmp.Clear(); _fgTmp2.Clear();
             _fgWell = null;
             _fgSeals.Clear();
-            _fgSig = -1; _fgBurst = 0; _fgFrames = 0;
+            _fgSig = -1; _fgBurst = 0; _fgFrames = 0; _fgTopRetry = 0;
             FgBForget();
         }
 
@@ -1025,11 +1025,15 @@ namespace Armoury
                 var det = top != null ? c.FindById(top, "CurrentCraftingDetails") : null;
                 if (det != null && c.Orig(det, F624.MT) > 16f) c.Put(det, F624.MT, 14f);   // naglowek klasy broni blizej filtrow (gra 30)
                 float topH = 150f;   // ROT: filtry 4+45, naglowek 14+32+4, zakladki 10+41
+                bool measured = false;
                 if (top != null && Geom624.Ok && top.IsVisible && Geom624.SizeY(top) > 1f && Geom624.SizeY(cat) > 1f)
                 {
                     float m = (Geom624.PosY(top) + Geom624.SizeY(top) - Geom624.PosY(cat)) / Geom624.SizeY(cat) * catH;   // bez zaleznosci od skali UI
-                    if (m > 60f && m < catH * 0.5f) topH = m;
+                    if (m > 60f && m < catH * 0.5f) { topH = m; measured = true; }
                 }
+                // 299r5b (recenzja): pomiar sie nie udal (pierwszy przeglad przed ukladem) - jeszcze jeden przeglad w nastepnej klatce zamiast
+                // czekania 0,5 s z siatka na zapasowych 150 j.; najwyzej FgTopRetryMax razy na otwarcie
+                if (!measured && top != null && _fgTopRetry < FgTopRetryMax) { _fgTopRetry++; c.Resweep = true; }
                 if (inner != null) FgFitInner(c, inner, catH, (float)Math.Ceiling(topH) + 8f, "fg_fade_w");
             }
             FgFitCat(c, rp, rpH, "SmeltingCategoryParent", 4f, "fg_fade_s");
@@ -1060,8 +1064,11 @@ namespace Armoury
                 }
                 if (bar != null && Geom624.Ok && ar.IsVisible && Geom624.SizeY(bar) > 1f && Geom624.SizeY(ar) > 1f)
                 {
-                    float b = (Geom624.PosY(bar) + Geom624.SizeY(bar) - Geom624.PosY(ar)) * c.K;
-                    if (b > 0f && b < Geom624.SizeY(ar) * c.K * 0.5f) arTop = (float)Math.Ceiling(b) + 16f;
+                    // 299r5b (recenzja): proporcja do wysokosci kategorii w jednostkach (jak bron) - RightPanel ma DoNotUseCustomScaleAndChildren,
+                    // wiec mnozenie przez CustomInverseScale (c.K) przesuwalo liste przy skali UI innej niz 100%
+                    float arH = rpH - ar.MarginTop - ar.MarginBottom;
+                    float b = (Geom624.PosY(bar) + Geom624.SizeY(bar) - Geom624.PosY(ar)) / Geom624.SizeY(ar) * arH;
+                    if (b > 0f && b < arH * 0.5f) arTop = (float)Math.Ceiling(b) + 16f;
                 }
                 FgFitCat(c, rp, rpH, "ArmorCraftingCategoryParent", arTop, "fg_fade_a");
             }
@@ -1150,6 +1157,10 @@ namespace Armoury
         private const string FgBarMax = "#A8833EFF";
         private static readonly List<Widget> _fgBars = new List<Widget>();
         private static bool _fgBarLog;
+        private static Type _fgBarT;
+        private static PropertyInfo _fgBarPi;
+        private const int FgTopRetryMax = 2;
+        private static int _fgTopRetry;
 
         private static bool FgGreenish(Color k) { return k.Green > k.Red + 0.25f && k.Green > k.Blue + 0.25f; }
         private static bool FgGreenishSoft(Color k) { return k.Green > k.Red + 0.12f && k.Green > k.Blue + 0.12f; }
@@ -1654,7 +1665,13 @@ namespace Armoury
                 var bw = _fgBars[i];
                 if (bw == null || bw.ParentWidget == null) { _fgBars.RemoveAt(i); continue; }
                 string mc = null;
-                try { var pi = bw.GetType().GetProperty("MaxedColor"); mc = pi != null ? pi.GetValue(bw, null) as string : null; } catch { mc = null; }
+                try
+                {
+                    var bt = bw.GetType();
+                    if (!ReferenceEquals(bt, _fgBarT)) { _fgBarT = bt; _fgBarPi = bt.GetProperty("MaxedColor"); }   // 299r5b: PropertyInfo zapamietany
+                    mc = _fgBarPi != null ? _fgBarPi.GetValue(bw, null) as string : null;
+                }
+                catch { mc = null; }
                 if (mc != null && mc != FgBarMax)
                 {
                     c.Resweep = true;

@@ -55629,3 +55629,5 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **R4-66:** nisza modelu ClipContents; Partie - pole nazwy wg tekstu (do 210 j.), portrety czlonkow 64x50 w ramce slot_rim; Lenna - karta namiestnika szerokosci kolumny Finance nad nia, zysk 16 j. od ramy, Profit pod ostatnia pozycja, wartosci "No Coastal Patrol" 200 j.; Village works 16 j.; zanik list rodu; suwak B ochra.
 - **Grafika:** tools/stylB/ekrany_rod.py - fade_dark, act_band, back/back_h/back_p (atlas rod 1280x1216).
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+- 299r5b-s624-rod-kuznia (po recenzji): straz Finance najwyzej 3 przeglady na otwarcie; przebudowa Finance po kazdym ClanManagementVM.RefreshValues/RefreshCategoryValues/RefreshDailyValues (latka wpinana leniwie, R4-65); herb - OverlayMethod tylko na naszym klonie pedzla (pedzel gry nietkniety); zbroja BK - pozycja listy z proporcji wysokosci kategorii (bez CustomInverseScale, R4-61); kuznia - drugi przeglad w nastepnej klatce, gdy pomiar gornego rzedu sie nie udal; PropertyInfo MaxedColor zapamietany.
