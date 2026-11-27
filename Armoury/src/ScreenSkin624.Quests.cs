@@ -173,7 +173,12 @@ namespace Armoury
                         if (w > 100f)
                         {
                             float extra = Math.Max(0f, w - 50f - 30f - QColumn);
-                            c.Put(sp, F624.ML, Math.Max(c.Orig(sp, F624.ML), 50f + extra * 0.5f));
+                            float mlPrev = sp.MarginLeft;
+                            float ml = Math.Max(c.Orig(sp, F624.ML), 50f + extra * 0.5f);
+                            // 299r5 (kryt-r4 R4-58: dwie lewe krawedzie - tytul x 740, tresc x 865): w stylu B tresc etapow od tej samej krawedzi co
+                            // tytul (pomiar: roznica lewych krawedzi napisow, okno etapow przesuniete o nia; zbiega sie)
+                            if (QB(c) && head != null) { float a = QAlignLeft(c, head, mlPrev); if (a >= 0f) ml = a; }
+                            c.Put(sp, F624.ML, ml);
                             c.Put(sp, F624.MR, Math.Max(c.Orig(sp, F624.MR), 30f + extra * 0.5f));
                         }
                     }
@@ -319,8 +324,10 @@ namespace Armoury
                 else if (bn == "Quest.Sorting.Dropdown.Center.Small")
                 {
                     var b = c.Own(bw);
-                    var dn = KdS(c, "drop_b");
-                    if (b != null && dn != null) { KdPlate(b, dn, KdS(c, "drop_b_h"), KdS(c, "drop_b_h"), KdS(c, "drop_b_h"), dn, null); continue; }   // 299r3 (R2-40): lista rozwijana B
+                    // 299r5 (kryt-r4 R4-58: Sort by bordowa plyta): lista rozwijana B warstwy globalnej (Arm299 dropdown, R4-12), bez niej drop_b
+                    var dn = KeG299(@"Arm299\dropdown") ?? KdS(c, "drop_b");
+                    var dh = KeG299(@"Arm299\dropdown_hover") ?? KdS(c, "drop_b_h") ?? dn;
+                    if (b != null && dn != null) { KdPlate(b, dn, dh, dh, dh, dn, null); continue; }   // 299r3 (R2-40): lista rozwijana B
                     if (b != null && _qStyled.Add(b))
                     {
                         Scr624Ctx.LayerSprite(b, "Default", A.Get("btn_parch_normal"), true);
@@ -423,6 +430,7 @@ namespace Armoury
             var A = c.A;
             if (A == null) return;
             Subtree(item);
+            _qStonesDone = false;
             for (int i = 1; i < _qSub.Count; i++)
             {
                 var w = _qSub[i];
@@ -430,6 +438,7 @@ namespace Armoury
                 if (bw != null)
                 {
                     string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
+                    if (QB(c) && bn == "StageTask.ProgressStone" && _qStonesDone) continue;   // 299r5: pasek ciagly (QStonesB)
                     if (QB(c) && bn == "StageTask.ProgressStone")
                     {
                         // 299r3 (R2-40): kamien postepu - osiagniety wosk/ochra w zelaznej oprawie, brak - ciemna wneka (bez alfy 0,2 gry)
@@ -471,6 +480,7 @@ namespace Armoury
                     c.PutSpr(w, KdS(c, "prog_frame"));
                     string pk;
                     if (_qKeys.TryGetValue(w, out pk)) c.RemoveBg(pk);
+                    _qStonesDone = QStonesB(c, w);
                     continue;
                 }
                 if (s != null && s.Name != null && s.Name.EndsWith("slider_fill", StringComparison.Ordinal))
@@ -541,6 +551,7 @@ namespace Armoury
                 bool any = false;
                 for (int i = 0; i < _qInfo.ChildCount && !any; i++) { var ch = _qInfo.GetChild(i); any = ch != null && !Scr624Ctx.IsOurs(ch) && ch.IsVisible; }
                 if (qi.IsVisible != any) qi.IsVisible = any;
+                if (any && QB(c) && ReferenceEquals(qi, c.OurBg("q_info_b"))) QInfoFit(c, qi, k);
             }
         }
 
@@ -592,8 +603,8 @@ namespace Armoury
         /// uchwyt scroll_knob (pedzel FaceGen.Scrollbar.Handle - warstwa Default we wlasnym klonie).</summary>
         private static void QScrollB(Scr624Ctx c, Widget root)
         {
-            var track = c.A.Get("scroll_track");
-            var knob = c.A.Get("scroll_knob");
+            var track = KeG299(@"Arm299\scroll_bed") ?? c.A.Get("scroll_track");
+            var knob = KeG299(@"Arm299\scroll_handle") ?? c.A.Get("scroll_knob");
             if (track == null || knob == null) return;
             Subtree(root);
             for (int i = 0; i < _qSub.Count; i++)
@@ -601,6 +612,7 @@ namespace Armoury
                 var sb = _qSub[i] as ScrollbarWidget;
                 if (sb == null) continue;
                 if (c.OrigSprite(sb) != null) c.PutSpr(sb, track);
+                else QScrollBedB(c, sb, track);   // 299r5 (R4-58): Standard.VerticalScrollbar - czarne loze w pedzlu Scrollbar.Vertical i rodzenstwie
                 for (int j = 0; j < sb.ChildCount; j++)
                 {
                     var ch = sb.GetChild(j);
@@ -885,6 +897,127 @@ namespace Armoury
                 _qVmField[t] = f;
             }
             try { return f != null ? f.GetValue(screen) as QuestsVM : null; } catch { return null; }
+        }
+
+        // ------------------------------------------------------------ 299r5 (kryt-r4 R4-58, paczka r5-s624-krol-encyk)
+
+        private static bool _qStonesDone;
+        private static PropertyInfo _qBarP;
+        private static Type _qBarT;
+
+        /// <summary>R4-58: margines okna etapow, przy ktorym lewa krawedz pierwszego napisu etapu = lewa krawedz tytulu zadania (pomiar z poprzedniej
+        /// klatki przy marginesie mlPrev). -1 - brak pomiaru (zostaje uklad 299r4).</summary>
+        private static float QAlignLeft(Scr624Ctx c, Widget head, float mlPrev)
+        {
+            if (!Geom624.Ok || _qStages == null) return -1f;
+            BrushWidget title = null;
+            for (int i = 0; i < head.ChildCount && title == null; i++)
+            {
+                var x = head.GetChild(i) as BrushWidget;
+                if (x != null && Scr624Ctx.BaseName(c.GameBrush(x)) == "Quest.CenterPanel.Title.Text") title = x;
+            }
+            if (title == null || !title.IsVisible) return -1f;
+            Widget stage = null;
+            Subtree(_qStages);
+            for (int i = 1; i < _qSub.Count && stage == null; i++)
+            {
+                var bw = _qSub[i] as BrushWidget;
+                if (bw != null && bw.IsVisible && Scr624Ctx.BaseName(c.GameBrush(bw)) == "QuestStageTextBrush" && Geom624.SizeX(bw) > 1f) stage = bw;
+            }
+            _qSub.Clear();
+            if (stage == null) return -1f;
+            float dx = (Geom624.PosX(title) - Geom624.PosX(stage)) * Inv(c);
+            if (Math.Abs(dx) <= 1f) return mlPrev;
+            return (float)Math.Round(Math.Max(0f, mlPrev + dx));
+        }
+
+        /// <summary>R4-58 (maly portret w duzym boxie, podpis na ramie): mosiezna ramka okienka dni/zleceniodawcy na prostokat WIDOCZNEJ zawartosci
+        /// (blok dni, przycisk zleceniodawcy z portretem 96 j. i imieniem) + 16 j. pola z kazdej strony - nie stale 300 x 165 j.</summary>
+        private static void QInfoFit(Scr624Ctx c, Widget qi, float k)
+        {
+            var info = _qInfo;
+            if (info == null || qi == null) return;
+            float l = float.MaxValue, t = float.MaxValue, r = float.MinValue, b = float.MinValue;
+            for (int i = 0; i < info.ChildCount; i++)
+            {
+                var ch = info.GetChild(i);
+                if (ch == null || Scr624Ctx.IsOurs(ch) || !ch.IsVisible || !(ch is ButtonWidget || ch is ListPanel)) continue;
+                float x = Geom624.PosX(ch), y = Geom624.PosY(ch), w = Geom624.SizeX(ch), h = Geom624.SizeY(ch);
+                if (w < 1f || h < 1f) continue;
+                l = Math.Min(l, x); t = Math.Min(t, y); r = Math.Max(r, x + w); b = Math.Max(b, y + h);
+            }
+            var nm = c.OurBg("q_giver_name");
+            if (nm != null && nm.IsVisible && Geom624.SizeX(nm) > 1f)
+            {
+                l = Math.Min(l, Geom624.PosX(nm)); r = Math.Max(r, Geom624.PosX(nm) + Geom624.SizeX(nm));
+                b = Math.Max(b, Geom624.PosY(nm) + Geom624.SizeY(nm));
+            }
+            if (l == float.MaxValue) return;
+            float ix = Geom624.PosX(info), iy = Geom624.PosY(info), iw = Geom624.SizeX(info), ih = Geom624.SizeY(info);
+            const float pad = 16f;
+            float ml = (float)Math.Round((l - ix) * k - pad), mt = (float)Math.Round((t - iy) * k - pad);
+            float mr = (float)Math.Round((ix + iw - r) * k - pad), mb = (float)Math.Round((iy + ih - b) * k - pad);
+            if (Math.Abs(qi.MarginLeft - ml) > 0.25f) qi.MarginLeft = ml;
+            if (Math.Abs(qi.MarginTop - mt) > 0.25f) qi.MarginTop = mt;
+            if (Math.Abs(qi.MarginRight - mr) > 0.25f) qi.MarginRight = mr;
+            if (Math.Abs(qi.MarginBottom - mb) > 0.25f) qi.MarginBottom = mb;
+        }
+
+        /// <summary>R4-58 (czarny suwak): suwak Standard.VerticalScrollbar - loze w pedzlu ScrollbarWidget (Scrollbar.Vertical) i rodzenstwo z obrazkami
+        /// General\Scrollbar.Vertical1\scroller_* (loze bez przewijania - tor B, zatyczki - schowane).</summary>
+        private static void QScrollBedB(Scr624Ctx c, ScrollbarWidget sb, Sprite track)
+        {
+            if (track == null) return;
+            if (c.GameBrush(sb) != null)
+            {
+                var b = c.Own(sb);
+                if (b != null) { Scr624Ctx.LayerSprite(b, "Default", track, true); Scr624Ctx.ZeroOffsets(b); }
+            }
+            var par = sb.ParentWidget;
+            if (par == null) return;
+            for (int i = 0; i < par.ChildCount; i++)
+            {
+                var ch = par.GetChild(i);
+                if (ch == null || ReferenceEquals(ch, sb) || Scr624Ctx.IsOurs(ch) || ch is BrushWidget) continue;
+                var s = c.OrigSprite(ch);
+                string n = s != null ? s.Name : null;
+                if (n == null || n.IndexOf("Scrollbar.Vertical1", StringComparison.Ordinal) < 0) continue;
+                if (n.IndexOf("scroller_stop", StringComparison.Ordinal) >= 0) c.Put(ch, F624.Alpha, 0f);
+                else { c.PutSpr(ch, track); c.PutCol(ch, Color.White); }
+            }
+        }
+
+        /// <summary>R4-58 (pasek postepu - klocki): kamienie paska (BarWidget QuestProgressVisualWidget, &lt; 20 celow) jako jeden ciagly pasek w ramie
+        /// zelaza (prog_frame): segmenty bez odstepow, razem 160-320 j. x 16 j., osiagniete - ochra (fill_ochre), brak - ciemne lozysko (bar_empty).
+        /// true - pasek ubrany (galaz kamieni w QuestStage pomijana).</summary>
+        private static bool QStonesB(Scr624Ctx c, Widget vis)
+        {
+            var A = c.A;
+            Sprite full = A != null ? A.Get("fill_ochre") : null, empty = A != null ? A.Get("bar_empty") : null;
+            if (full == null || empty == null) return false;
+            var t = vis.GetType();
+            if (!ReferenceEquals(t, _qBarT)) { _qBarT = t; _qBarP = t.GetProperty("BarWidget", BindingFlags.Instance | BindingFlags.Public); }
+            Widget bar = null;
+            try { bar = _qBarP != null ? _qBarP.GetValue(vis, null) as Widget : null; } catch { bar = null; }
+            if (bar == null || !bar.IsVisible) return false;
+            int n = 0;
+            for (int i = 0; i < bar.ChildCount; i++) { var ch = bar.GetChild(i); if (ch is BrushWidget && !Scr624Ctx.IsOurs(ch)) n++; }
+            if (n == 0) return false;
+            float sw = (float)Math.Floor(Math.Max(160f, Math.Min(320f, n * 40f)) / n);
+            for (int i = 0; i < bar.ChildCount; i++)
+            {
+                var st = bar.GetChild(i) as BrushWidget;
+                if (st == null || Scr624Ctx.IsOurs(st)) continue;
+                bool got = Scr624Ctx.BaseName(c.GameBrush(st)) == "StageTask.ProgressStone";
+                c.Put(st, F624.SW, sw); c.Put(st, F624.SH, 16f);
+                c.Put(st, F624.ML, 0f); c.Put(st, F624.MR, 0f);
+                var b = c.Own(st);
+                if (b == null) continue;
+                var s = got ? full : empty;
+                KdPlate(b, s, s, s, s, s, null);
+                if (b.GlobalAlphaFactor != 1f) b.GlobalAlphaFactor = 1f;
+            }
+            return true;
         }
     }
 }
