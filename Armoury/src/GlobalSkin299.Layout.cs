@@ -32,6 +32,16 @@ namespace Armoury
     ///  (8) ZWOJ POWIADOMIEN (R3-7, warstwa globalna GameNotification): wstrzymany i schowany (kolejka gry czeka), gdy otwarta karta Card5 / karta obozu
     ///      na srodku / ekran 624 / ekran pelny / okienko z zaciemnieniem; na mapie gora >= 170 j. (205 pod gorna nakladka), w misji pozycja z gry; tekst
     ///      najwyzej 2 linie (mniejsza czcionka), portret w wysokosci zwoju.
+    /// 299r5 (kryt-r4 R4-1..R4-9):
+    ///  - Manage Troops / Chosen Crew (sprite troop_selection_panel): przebudowa ukladu wylaczona (Keep) - tylko rama do pasa akcji + 16 px.
+    ///  - dopasowanie okna do listy tylko dla calego okna (przodek z najwieksza rama, przyciski akcji w nim); X kotwiczony do ramy po zmianie
+    ///    (Nudge - kazde przejscie poprawia, opakowanie X razem); plotno okienka przyciete do linii ramy frame_9; warstwy oprawy do tego samego dolu.
+    ///  - lista: przeciety wiersz chowany tylko do 24 px, inaczej zanik 24 j. (Arm299Fade); maska 16 px nad przyciskiem jak dotad.
+    ///  - okno z zaciemnieniem na mapie wyzsze niz miejsce nad paskiem mapy: filmy paska schowane do zamkniecia okna (BarsTick), pas w ramie.
+    ///  - ekran pelny rozpoznawany takze po dziecku na caly ekran (Options, SaveLoad byly "oknem"); tytuly: jeden kartusz, srodek y 65 px;
+    ///    belka 24 px od dolu; rzad akcji 24 px nad dolem; MCM: lista od naglowka + 16 px, separatory mosiezne, '+' 12 px w ramie.
+    ///  - okno armii: nazwy partii najwyzej 2 linie (czcionka); kolo projektu bez gotowego obrazu ukryte.
+    ///  - zwoj: kotwica 140 j. na mapie, obok karty po lewej (+24 px), w misji do 3 linii.
     /// </summary>
     internal static partial class GlobalSkin299
     {
@@ -91,11 +101,13 @@ namespace Armoury
         {
             internal Widget W; internal int Kind;
             // 1 przesuniecie (PX, PY), 2 ExtendBottom widzetu, 3 ExtendBottom warstw pedzla, 4 nasz widzet (do usuniecia), 5 SuggestedHeight,
-            // 6 MarginTop, 7 MarginBottom, 8 IsVisible, 9 tekst, 10 SuggestedWidth, 11 FontSize pedzla widzetu
+            // 6 MarginTop, 7 MarginBottom, 8 IsVisible, 9 tekst, 10 SuggestedWidth, 11 FontSize pedzla widzetu, 12 Sprite, 13 Color
             internal float PX, PY, EB, V;
             internal bool Bv;
             internal string S;
             internal int I;
+            internal Sprite Sp;
+            internal Color Col;
             internal List<KeyValuePair<IBrushLayerData, float>> Layers;
         }
 
@@ -234,13 +246,48 @@ namespace Armoury
                     }
                 case 10: r.W.SuggestedWidth = r.V; break;
                 case 11: { var bw = r.W as BrushWidget; if (bw != null && bw.Brush != null) bw.Brush.FontSize = r.I; break; }
+                case 12: r.W.Sprite = r.Sp; break;
+                case 13: r.W.Color = r.Col; break;
             }
+        }
+
+        /// <summary>299r5: sprite widzetu (12) albo kolor (13) - zapis oryginalu raz.</summary>
+        private static void SetSprite(Widget w, Sprite s)
+        {
+            if (Find(w, 12) == null) _lay.Add(new LayRec { W = w, Kind = 12, Sp = w.Sprite });
+            w.Sprite = s;
+        }
+
+        private static void SetColor(Widget w, Color c)
+        {
+            if (Find(w, 13) == null) _lay.Add(new LayRec { W = w, Kind = 13, Col = w.Color });
+            w.Color = c;
+        }
+
+        /// <summary>299r5 (R4-2, R4-7): przesuniecie DO celu - kolejne przejscia poprawiaja (pomiar z nowego ukladu), najwyzej 4 razy na widzet i cel.
+        /// Zapis oryginalnej pozycji raz (rekord 1).</summary>
+        private static readonly Dictionary<string, int> _nudges = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        private static bool Nudge(Widget w, float dxU, float dyU, string what)
+        {
+            if (w == null || (Math.Abs(dxU) < 0.5f && Math.Abs(dyU) < 0.5f)) return false;
+            string tag = Tag(w, what);
+            int n;
+            _nudges.TryGetValue(tag, out n);
+            if (n >= 4) return false;
+            _nudges[tag] = n + 1;
+            if (_nudges.Count > 4000) _nudges.Clear();
+            if (Find(w, 1) == null) _lay.Add(new LayRec { W = w, Kind = 1, PX = w.PositionXOffset, PY = w.PositionYOffset });
+            if (Math.Abs(dxU) >= 0.5f) w.PositionXOffset += dxU;
+            if (Math.Abs(dyU) >= 0.5f) w.PositionYOffset += dyU;
+            return true;
         }
 
         internal static void LayoutRestore(string why)
         {
-            _layPass.Clear(); _layFrame.Clear(); _tags.Clear(); _trimNow.Clear(); _liveMovies.Clear(); _liveSig.Clear();
+            _layPass.Clear(); _layFrame.Clear(); _tags.Clear(); _trimNow.Clear(); _liveMovies.Clear(); _liveSig.Clear(); _nudges.Clear();
             _wid = new System.Runtime.CompilerServices.ConditionalWeakTable<Widget, WidId>();
+            BarsShow(null, why);
             if (_lay.Count == 0) return;
             int n = 0;
             for (int i = _lay.Count - 1; i >= 0; i--)
@@ -272,6 +319,7 @@ namespace Armoury
         {
             _layPass.Remove(movie); _layFrame.Remove(movie); _liveMovies.Remove(movie); _liveSig.Remove(movie); _globalMovies.Remove(movie);
             _skipMovies.Remove(movie); _baseMovies.Remove(movie);
+            BarsShow(movie, "okno zamkniete");
             for (int i = _lay.Count - 1; i >= 0; i--)
             {
                 var w = _lay[i].W;
@@ -344,6 +392,7 @@ namespace Armoury
             if (movie == null) return;
             _skipMovies.Add(movie);
             if (_skipMovies.Count > 500) _skipMovies.Clear();
+            BarsShow(movie, "SkipLayout");
             if (UndoMovie(movie) > 0) Log.Info(P + "uklad: film " + MovieName(movie) + " zgloszony przez skorke ekranu - zmiany ukladu cofniete.");
         }
 
@@ -466,6 +515,22 @@ namespace Armoury
             return false;
         }
 
+        /// <summary>299r5 (R4-7): obraz naprawde gotowy - sprite z tekstura i wczytana kategoria (widzet albo dziecko 1. poziomu).</summary>
+        private static bool HasImage(Widget w)
+        {
+            if (SpriteReady(w.Sprite)) return true;
+            for (int i = 0; i < w.ChildCount; i++) { var c = w.GetChild(i); if (c != null && c.IsVisible && SpriteReady(c.Sprite)) return true; }
+            return false;
+        }
+
+        private static bool SpriteReady(Sprite s)
+        {
+            if (s == null || s.Texture == null) return false;
+            var g = s as SpriteGeneric;
+            var cat = g != null && g.SpritePart != null ? g.SpritePart.Category : null;
+            return cat == null || cat.IsLoaded;
+        }
+
         private static bool IsUnder(Widget w, Widget anc)
         {
             for (var p = w; p != null; p = p.ParentWidget) if (ReferenceEquals(p, anc)) return true;
@@ -497,7 +562,10 @@ namespace Armoury
             internal readonly List<bool> TextInScroll = new List<bool>();
             internal readonly List<Box> Scrolls = new List<Box>();       // ScrollablePanel
             internal readonly List<Box> Paint = new List<Box>();         // wszystko, co rysuje (z przycieciem do maski) - pomiar tresci ram
+            internal readonly List<Box> Lines = new List<Box>();         // 299r5: cienkie poziome linie (separatory grup MCM)
             internal Widget Backdrop, ProjectCircle;
+            internal bool Keep;                                          // 299r5 (R4-1): Manage Troops - uklad gry, tylko pas akcji w ramie
+            internal bool Dim;                                           // okno z zaciemnieniem (PopupLike)
         }
 
         // ------------------------------------------------------------ przejscie ukladu
@@ -527,6 +595,7 @@ namespace Armoury
             {
                 // grafika innego zespolu pojawila sie po wczesniejszym przejsciu - nasze zmiany w tym filmie z powrotem
                 int undone = UndoMovie(movie);
+                BarsShow(movie, "film pominiety");
                 if ((undone > 0 || pass == 1) && _skipLogs < 30) { _skipLogs++; Log.Info(P + "uklad: film " + MovieName(movie) + " pominiety - " + why + (undone > 0 ? " (cofniete " + undone + " zmian)" : "") + "."); }
                 _skipMovies.Add(movie);
                 return;
@@ -536,42 +605,63 @@ namespace Armoury
             bool hudScreen = !sn.Global && HudScreen();
             string mn = MovieName(movie);
             bool optMovie = mn.IndexOf("Option", StringComparison.OrdinalIgnoreCase) >= 0;
-            var mb = BoxOf(movie);
-            bool big = mb.Wd * mb.H >= 0.85f * SW * SH;
+            // 299r5 (R4-5, R4-6, R4-8): film bywa opakowaniem bez rozmiaru (Options, SaveLoadScreen byly "oknem" - bez tytulow, belki i arkusza);
+            // ekran na caly ekran = film albo jedno z pierwszych dzieci na >= 85% ekranu
+            bool big = false;
+            for (int i = -1; i < Math.Min(3, movie.ChildCount) && !big; i++)
+            {
+                var w = i < 0 ? movie : movie.GetChild(i);
+                if (w == null || !w.IsVisible) continue;
+                var b = BoxOf(w);
+                big = b.Wd * b.H >= 0.85f * SW * SH;
+            }
             sn.Mission = MissionScreenTop();
             bool popup = PopupLike(sn);
+            sn.Dim = popup;
             // ekran pelny: film na caly ekran poza mapa/misja; w misji i na mapie tylko opcje (misja-opcje to warstwa ekranu misji)
             sn.Full = !sn.Global && big && (!hudScreen || optMovie) && !popup;
             // HUD mapy/misji i warstwy globalne bez zaciemnienia (pasek, logi, dymki): tylko pas akcji i rogi, jak w R3
             sn.Hud = !sn.Full && !popup && (hudScreen || sn.Global);
+            if (sn.Keep) { sn.Full = false; sn.Hud = false; }
 
-            int tall = 0, lists = 0, moved = 0, ext = 0, xs = 0, trims = 0, titles = 0, bars = 0, caps = 0;
+            int tall = 0, lists = 0, moved = 0, ext = 0, xs = 0, trims = 0, titles = 0, bars = 0, caps = 0, canv = 0, lines = 0, gaps = 0, names = 0;
             bool sheet = false;
             // (1) i (2) zmieniaja rozmiary - reszta w nastepnym przejsciu (pomiar z nowego ukladu)
-            if (!sn.Full && !sn.Hud) tall = TooTall(sn);
-            if (!sn.Hud) lists = Lists(sn, tall > 0 ? 0f : 1f);
-            if (tall == 0 && lists == 0 || pass >= 3)
+            if (!sn.Full && !sn.Hud && !sn.Keep) tall = TooTall(sn);
+            if (!sn.Hud && !sn.Keep) lists = Lists(sn, tall > 0 ? 0f : 1f);
+            if (!sn.Full && !sn.Hud && !sn.Keep) { canv = PopupCanvas(sn); names = NameFit(sn); }
+            if (sn.Full && OptScreen(sn)) { gaps = HeaderGap(sn); lines = Separators(sn); }
+            if (tall == 0 && lists == 0 && canv == 0 && gaps == 0 || pass >= 3)
             {
                 ActionRows(sn, ref moved, ref ext);
-                Corners(sn, ref xs);
-                if (pass >= 2 && !sn.Hud) trims = FrameTrim(sn);
+                if (!sn.Keep) Corners(sn, ref xs);
+                if (pass >= 2 && !sn.Hud && !sn.Keep) trims = FrameTrim(sn);
                 if (sn.Full)
                 {
                     titles = Titles(sn);
                     bars = BottomBar(sn);
                     sheet = Sheet(sn);
                 }
-                if (!sn.Hud) caps = PopupTitles(sn);
+                if (!sn.Hud && !sn.Keep) caps = PopupTitles(sn);
             }
-            if (tall + lists + moved + ext + xs + trims + titles + bars + caps > 0 || sheet)
+            if (tall + lists + moved + ext + xs + trims + titles + bars + caps + canv + lines + gaps + names > 0 || sheet)
             {
                 _layLogs++;
                 if (_layLogs <= 80)
-                    Log.Info(P + "uklad (przejscie " + pass + "): film " + mn + (sn.Full ? " [ekran pelny]" : sn.Hud ? " [okno na mapie/misji]" : " [okno]")
+                    Log.Info(P + "uklad (przejscie " + pass + "): film " + mn + (sn.Keep ? " [wybor oddzialow - uklad gry]" : sn.Full ? " [ekran pelny]" : sn.Hud ? " [okno na mapie/misji]" : " [okno]")
                              + " - za wysokie " + tall + ", listy " + lists + ", pas akcji: przesuniete " + moved + ", ramy " + ext + ", rogi " + xs
                              + ", ramy do tresci " + trims + ", tytuly " + titles + ", belka " + bars + ", wersaliki " + caps
-                             + (sheet ? ", arkusz pod trescia" : "") + (_layLogs == 80 ? " (dalej bez tej linii)" : "") + ".");
+                             + ", plotno " + canv + ", separatory " + lines + ", luka pod naglowkiem " + gaps + ", nazwy " + names
+                             + (sheet ? ", arkusz pod trescia" : "") + (_barHides.Count > 0 ? ", pasek mapy schowany" : "") + (_layLogs == 80 ? " (dalej bez tej linii)" : "") + ".");
             }
+        }
+
+        private static bool OptScreen(Scene sn)
+        {
+            var scr = ScreenManager.TopScreen;
+            string scn = scr != null ? scr.GetType().Name : "";
+            string mn = MovieName(sn.Movie);
+            return scn.IndexOf("Option", StringComparison.OrdinalIgnoreCase) >= 0 || mn.IndexOf("Option", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         /// <summary>299r4 (recenzja p. 1): ikona bez napisu jest rogiem tylko przy prawym gornym rogu RAMY OKNA (najwieksza rama filmu) i tylko gdy
@@ -579,14 +669,14 @@ namespace Armoury
         private static void FilterBare(Scene sn)
         {
             if (sn.BareCorners.Count == 0 || sn.Frames.Count == 0) return;
-            Box F = default(Box);
-            bool has = false;
-            foreach (var c in sn.Frames) if (!has || c.Wd * c.H > F.Wd * F.H) { F = c; has = true; }
+            // 299r5 (R4-5): kazda rama >= 200 px (lewy panel 'Mods' w MCM - '+' na krawedzi), nie tylko najwieksza
             foreach (var b in sn.BareCorners)
-            {
-                if (Math.Abs(b.Cx - F.R) > b.Wd * 1.2f || Math.Abs(b.Cy - F.Y) > b.H * 1.2f) continue;
-                if (b.R > F.R + 0.5f || b.Y < F.Y - 0.5f) sn.Corners.Add(b);
-            }
+                foreach (var F in sn.Frames)
+                {
+                    if (F.Wd < 200f * sn.Sc || IsUnder(F.W, b.W)) continue;
+                    if (Math.Abs(b.Cx - F.R) > b.Wd * 1.2f || Math.Abs(b.Cy - F.Y) > b.H * 1.2f) continue;
+                    if (b.R > F.R - 11f * sn.Sc || b.Y < F.Y + 11f * sn.Sc) { sn.Corners.Add(b); break; }   // wystaje albo blizej niz 12 px od krawedzi
+                }
         }
 
         /// <summary>Film na caly ekran z zaciemnieniem (dziecko na caly film z BlankWhite i ciemnym kolorem) - okno, nie ekran pelny.</summary>
@@ -620,9 +710,11 @@ namespace Armoury
                 var w = kv.Key;
                 if (w == null || !w.IsVisible) continue;
                 n++;
-                if (w.Id == "Arm299Sheet") continue;   // nasz arkusz pod trescia (b) - nie tresc i nie "widzet innego zespolu"
+                if (w.Id == "Arm299Sheet" || w.Id == FadeId) continue;   // nasz arkusz pod trescia (b) i zanik listy - nie tresc i nie "widzet innego zespolu"
                 var s = w.Sprite;
                 if (s != null && OurArt(s)) return "nasza grafika (karta, skorka ekranu)";
+                // 299r5 (R4-1): okno wyboru oddzialow (Manage Troops / Chosen Crew) - przebudowa ukladu wylaczona
+                if (s != null && (s.Name ?? "").IndexOf("troop_selection_panel", StringComparison.OrdinalIgnoreCase) >= 0) sn.Keep = true;
                 if (!string.IsNullOrEmpty(w.Id) && w.Id.StartsWith("Arm", StringComparison.Ordinal)) return "widzet innego zespolu " + w.Id;
                 string tn = w.GetType().Name;
                 foreach (var wp in WorldPinned) if (tn.IndexOf(wp, StringComparison.Ordinal) >= 0) return "tabliczki/znaczniki (" + tn + ")";
@@ -635,11 +727,10 @@ namespace Armoury
                 }
                 var bx = BoxOf(w);
                 float clipB = kv.Value;
-                if (w.Id == "CurrentProjectVisualWidget" && sn.ProjectCircle == null)
-                {
-                    var ps = w.Sprite;
-                    if (ps == null || ps.Texture == null) sn.ProjectCircle = w.ParentWidget;   // kolo projektu bez obrazu (czarne)
-                }
+                if (w.Id == "CurrentProjectVisualWidget" && sn.ProjectCircle == null && !HasImage(w))
+                    sn.ProjectCircle = w.ParentWidget;   // kolo projektu bez obrazu (czarne) - 299r5: takze sprite z niewczytanej kategorii / w pedzlu
+                if (s != null && !(w is BrushWidget) && !(w is TextWidget) && !(w is ButtonWidget) && bx.H > 0.2f && bx.H <= 4f * sc && bx.Wd >= 200f * sc)
+                    sn.Lines.Add(bx);
                 var sp = w as ScrollablePanel;
                 if (sp != null && bx.Wd > 100f * sc && bx.H > 60f * sc) { sn.Scrolls.Add(bx); scrollW.Add(w); }
                 var btn = w as ButtonWidget;
@@ -778,9 +869,20 @@ namespace Armoury
                         if (w.HeightSizePolicy != SizePolicy.StretchToParent) break;
                     }
                     float maxFw = 0f;
-                    foreach (var fr in sn.Frames) maxFw = Math.Max(maxFw, fr.Wd);
-                    // tylko cale okno (okienko-lista, wybor oddzialu) - nie jeden z paneli okna (prawy panel armii zostaje rowny z lewym)
-                    if (A != null && !ReferenceEquals(A, sn.Movie) && BoxOf(A).Wd >= 0.7f * maxFw)
+                    Box FF = default(Box);
+                    foreach (var fr in sn.Frames) if (fr.Wd * fr.H > FF.Wd * FF.H) FF = fr;
+                    maxFw = FF.Wd;
+                    // tylko cale okno (okienko-lista) - nie jeden z paneli okna (prawy panel armii zostaje rowny z lewym).
+                    // 299r5 (R4-1, R4-7): okno = przodek zawierajacy najwieksza rame filmu, a przyciski akcji pod nim naleza do niego
+                    // (werbunek: lewy panel nie jest oknem; wybor oddzialow: rzad Cancel/Done poza panelem - tam skracanie rozsypywalo okno)
+                    bool whole = A != null && FF.W != null && (ReferenceEquals(FF.W, A) || IsUnder(FF.W, A));
+                    if (whole)
+                    {
+                        var ab0 = BoxOf(A);
+                        foreach (var b in sn.Btns)
+                            if (!IsUnder(b.W, A) && b.Cx > ab0.X && b.Cx < ab0.R && b.Y > ab0.B - 80f * sc && b.Y < ab0.B + 200f * sc) { whole = false; break; }
+                    }
+                    if (whole && !ReferenceEquals(A, sn.Movie) && BoxOf(A).Wd >= 0.7f * maxFw)
                     {
                         var ab = BoxOf(A);
                         float cut = Math.Min(slack - 16f * sc, ab.H - 200f * sc);
@@ -832,7 +934,10 @@ namespace Armoury
                         }
                         if (kv.Value < 4) for (int i = 0; i < r.ChildCount; i++) st.Push(new KeyValuePair<Widget, int>(r.GetChild(i), kv.Value + 1));
                     }
-                    if (rowY < float.MaxValue && viewB - rowY < 0.5f * cb.H) cutB += viewB - rowY;
+                    // 299r5 (R4-3, R4-7): wiersz przecinany chowany tylko, gdy widac z niego najwyzej 24 px (skrawek); inaczej zostaje widoczny,
+                    // a dol listy przechodzi w zanik 24 px (opcje kampanii: maska chowala caly 'Hero Battle Death Chance', ranking - 8. miejsce)
+                    if (rowY < float.MaxValue && viewB - rowY <= 24f * sc && viewB - rowY < 0.5f * cb.H) cutB += viewB - rowY;
+                    if (AddFade(clip, sp)) k++;
                 }
                 if (cutB < 2f * sc || cutB > 0.5f * cb.H) continue;
                 if (!_tags.Add(Tag(clip, "mask"))) continue;
@@ -846,8 +951,9 @@ namespace Armoury
         }
 
         // ------------------------------------------------------------ (3) pas akcji
-        /// <summary>Gorna krawedz paska mapy / belki innego filmu pod oknem (x0..x1); SH - brak.</summary>
-        private static float ObstacleTop(Scene sn, float x0, float x1)
+        /// <summary>Gorna krawedz paska mapy / belki innego filmu pod oknem (x0..x1); SH - brak. owners (gdy nie null) - filmy (dzieci korzeni warstw)
+        /// z tymi belkami (do schowania paska mapy pod oknem z zaciemnieniem).</summary>
+        private static float ObstacleTop(Scene sn, float x0, float x1, List<Widget> owners = null)
         {
             float best = sn.SH;
             var scr = ScreenManager.TopScreen;
@@ -858,28 +964,96 @@ namespace Armoury
             {
                 var gl = layer as GauntletLayer;
                 var root = gl != null && gl.UIContext != null ? gl.UIContext.Root : null;
-                if (root == null || IsUnder(sn.Movie, root)) continue;
-                var stack = new Stack<KeyValuePair<Widget, int>>();
-                for (int i = 0; i < root.ChildCount; i++) stack.Push(new KeyValuePair<Widget, int>(root.GetChild(i), 0));
-                while (stack.Count > 0 && n < 6000)
+                if (root == null || !root.IsVisible || IsUnder(sn.Movie, root)) continue;
+                for (int mi = 0; mi < root.ChildCount; mi++)
                 {
-                    var kv = stack.Pop();
-                    var w = kv.Key;
-                    if (w == null || !w.IsVisible) continue;
-                    n++;
-                    var b = BoxOf(w);
-                    if (b.Y > sn.SH || b.R < x0 || b.X > x1) continue;
-                    if (b.B >= sn.SH - 6f * sc && b.H < 0.25f * sn.SH && b.Y > 0.6f * sn.SH && b.Wd >= 60f * sc && Drawn(w)) best = Math.Min(best, b.Y);
-                    if (kv.Value < 10) for (int i = 0; i < w.ChildCount; i++) stack.Push(new KeyValuePair<Widget, int>(w.GetChild(i), kv.Value + 1));
+                    var movie = root.GetChild(mi);
+                    if (movie == null || !movie.IsVisible) continue;
+                    var stack = new Stack<KeyValuePair<Widget, int>>();
+                    stack.Push(new KeyValuePair<Widget, int>(movie, 0));
+                    bool found = false;
+                    while (stack.Count > 0 && n < 6000)
+                    {
+                        var kv = stack.Pop();
+                        var w = kv.Key;
+                        if (w == null || !w.IsVisible) continue;
+                        n++;
+                        var b = BoxOf(w);
+                        if (b.Y > sn.SH || b.R < x0 || b.X > x1) continue;
+                        if (b.B >= sn.SH - 6f * sc && b.H < 0.25f * sn.SH && b.Y > 0.6f * sn.SH && b.Wd >= 60f * sc && Drawn(w)) { best = Math.Min(best, b.Y); found = true; }
+                        if (kv.Value < 10) for (int i = 0; i < w.ChildCount; i++) stack.Push(new KeyValuePair<Widget, int>(w.GetChild(i), kv.Value + 1));
+                    }
+                    if (found && owners != null && !owners.Contains(movie)) owners.Add(movie);
                 }
             }
             return best;
+        }
+
+        // ------------------------------------------------------------ 299r5 (R4-4, R4-7, R4-1): pasek mapy pod oknem z zaciemnieniem
+        private sealed class BarHide { internal Widget Bar, Popup; internal bool Vis; }
+        private static readonly List<BarHide> _barHides = new List<BarHide>();
+        private static int _barLogs;
+
+        /// <summary>Okno z zaciemnieniem na mapie, ktorego pas akcji nie miesci sie nad paskiem mapy: filmy paska (pod zaciemnieniem, i tak nieklikalne)
+        /// chowane do zamkniecia okna (BarsTick, ForgetMovie). Tylko IsVisible filmu w warstwie paska (MapBarSkin623 chowa korzen warstwy - inny widzet).
+        /// Zwraca nowa granice dolu (dol ekranu - 24 px) albo limit bez zmian.</summary>
+        private static float HideBarsFor(Scene sn, float x0, float x1, float limit)
+        {
+            if (!sn.Dim || sn.Global || sn.Full || !HudScreen() || MissionScreenTop()) return limit;
+            var owners = new List<Widget>();
+            float top = ObstacleTop(sn, x0, x1, owners);
+            if (owners.Count == 0 || top >= sn.SH) return limit;
+            foreach (var o in owners)
+            {
+                bool had = false;
+                foreach (var h in _barHides) if (ReferenceEquals(h.Bar, o)) { had = true; break; }
+                if (had) continue;
+                _barHides.Add(new BarHide { Bar = o, Popup = sn.Movie, Vis = o.IsVisible });
+                o.IsVisible = false;
+            }
+            if (_barLogs < 20) { _barLogs++; Log.Info(P + "uklad: pasek mapy schowany pod oknem " + MovieName(sn.Movie) + " (" + owners.Count + " filmow) - pas akcji w ramie nad dolem ekranu."); }
+            return Math.Max(limit, sn.SH - 24f * sn.Sc);
+        }
+
+        /// <summary>Pasek z powrotem: okno popup zamkniete (null - wszystkie). Tylko gdy nadal schowany przez nas.</summary>
+        private static void BarsShow(Widget popup, string why)
+        {
+            if (_barHides.Count == 0) return;
+            int n = 0;
+            for (int i = _barHides.Count - 1; i >= 0; i--)
+            {
+                var h = _barHides[i];
+                if (popup != null && !ReferenceEquals(h.Popup, popup)) continue;
+                try { if (h.Bar != null && !h.Bar.IsVisible) h.Bar.IsVisible = h.Vis; n++; } catch { }
+                _barHides.RemoveAt(i);
+            }
+            if (n > 0 && _barLogs < 40) { _barLogs++; Log.Info(P + "uklad: pasek mapy z powrotem (" + why + ")."); }
+        }
+
+        /// <summary>Co 0.2 s: okno, pod ktorym schowano pasek, zamkniete albo niewidoczne, albo inny ekran - pasek wraca.</summary>
+        internal static void BarsTick()
+        {
+            if (_barHides.Count == 0) return;
+            bool map = HudScreen() && !MissionScreenTop();
+            for (int i = _barHides.Count - 1; i >= 0; i--)
+            {
+                var p = _barHides[i].Popup;
+                if (!map || p == null || p.ParentWidget == null || !p.IsVisible || (p.ParentWidget != null && !p.ParentWidget.IsVisible)) BarsShow(p, "okno zamkniete");
+            }
         }
 
         private static Widget Lca(Widget a, Widget b)
         {
             for (var p = a; p != null; p = p.ParentWidget) if (IsUnder(b, p)) return p;
             return null;
+        }
+
+        /// <summary>299r5 (R4-2, R4-8): widoczny dol ramy - oprawa frame_9 rysowana poza widzetem (ExtendBottom), a jej linia 14 j. do wewnatrz.</summary>
+        private static float VisB(Box c, float sc)
+        {
+            var s = c.W.Sprite;
+            if (s != null && s.Name == "frame_9" && !(c.W is BrushWidget) && c.W.ExtendBottom >= 14f) return c.B + (c.W.ExtendBottom - 14f) * sc;
+            return c.B;
         }
 
         private static void ActionRows(Scene sn, ref int moved, ref int ext)
@@ -903,20 +1077,30 @@ namespace Armoury
                 var rider = new List<Box>();
                 foreach (var o in sn.BareBtns)
                     if (o.Cy > y0 && o.Cy < y1 && o.Cx > x0 - 40f * sc && o.Cx < x1 + 40f * sc && !IsUnderAny(o.W, row)) rider.Add(o);
+                // 299r5 (R4-5): ekran pelny (Opcje, MCM, misja-opcje) - rzad zawsze 24 px nad dolem ekranu, takze gdy stoi w ramie
+                if (sn.Full && y1 > SH - 24f * sc && y1 <= SH + 40f * sc)
+                {
+                    float dy = Math.Min(160f * sc, y1 - (SH - 24f * sc));
+                    foreach (var b in row) if (Shift(b.W, 0f, -dy / sc, "rowscr")) moved++;
+                    foreach (var o in rider) Shift(o.W, 0f, -dy / sc, "rowscrr");
+                    y0 -= dy; y1 -= dy;
+                }
                 Box f = default(Box);
                 bool has = false;
+                float fVisB = 0f;
                 foreach (var c in sn.Frames)
                 {
                     if (c.X > cx || c.R < cx) continue;
                     if (c.Wd < (x1 - x0) + 16f * sc || c.H < 2.5f * bh) continue;
                     if (c.Y > y0 - bh) continue;                                   // rama nad rzedem
-                    if (c.B < y0 - 2f * bh || c.B > y1 + 2.5f * bh) continue;     // dol ramy przy rzedzie (nie lista nad nim, nie tlo calego okna)
-                    if (!has || c.Wd * c.H > f.Wd * f.H) { f = c; has = true; }
+                    float vb = VisB(c, sc);
+                    if (vb < y0 - 2f * bh || vb > y1 + 2.5f * bh) continue;       // dol ramy przy rzedzie (nie lista nad nim, nie tlo calego okna)
+                    if (!has || c.Wd * c.H > f.Wd * f.H) { f = c; has = true; fVisB = vb; }
                 }
                 if (!has)
                 {
-                    // ekran pelny bez ramy: rzad 24 px nad dolem ekranu (R3-3)
-                    if (y1 > SH - 24f * sc && y1 <= SH + 40f * sc)
+                    // okno bez ramy przy rzedzie: rzad 24 px nad dolem ekranu (jak w R3)
+                    if (!sn.Full && !sn.Keep && y1 > SH - 24f * sc && y1 <= SH + 40f * sc)
                     {
                         float dy = Math.Min(160f * sc, y1 - (SH - 24f * sc));
                         foreach (var b in row) if (Shift(b.W, 0f, -dy / sc, "rowscr")) moved++;
@@ -925,9 +1109,16 @@ namespace Armoury
                 }
                 // granica dolu: pasek mapy / belka innego filmu - 24 px; inaczej dol ekranu - 24 px (okno) albo 16 px (ekran pelny)
                 float limit = Math.Min(SH - (sn.Full ? 16f : 24f) * sc, ObstacleTop(sn, f.X, f.R) - 24f * sc);
-                float needB = Math.Max(f.B, y1 + 16f * sc);
+                float needB = Math.Max(fVisB, y1 + 16f * sc);
+                // 299r5: okno z zaciemnieniem na mapie wiecej niz siega pasek mapy - pasek schowany pod oknem (do zamkniecia), granica = dol ekranu - 24 px
+                if (needB > limit && !sn.Full) limit = HideBarsFor(sn, f.X, f.R, limit);
                 float lift = 0f, rowUp = 0f;
-                if (needB > limit && !sn.Full)
+                if (sn.Keep)
+                {
+                    // R4-1: uklad gry nietkniety (kolejnosc dzieci, wyrownanie, pozycje) - tylko rama rysowana do rzedu + 16 px, najwyzej do granicy
+                    needB = Math.Min(needB, Math.Max(fVisB, limit));
+                }
+                else if (needB > limit && !sn.Full)
                 {
                     float over = needB - limit;
                     // cale okno w gore do 16 px od gory (najwyzszy element okna: rama, tabliczka tytulu, napisy, rogi)
@@ -964,14 +1155,24 @@ namespace Armoury
                     }
                 }
                 // dol ramy (po podniesieniu okna i rzedu) = rzad + 16 px
-                float fB = f.B - lift, rB = y1 - lift - rowUp;
-                float du = rB + 16f * sc - fB;
+                float fB = fVisB - lift, rB = y1 - lift - rowUp;
+                float du = (sn.Keep ? needB : rB + 16f * sc) - fB;
                 if (du > 1f)
                 {
-                    float d = (float)Math.Ceiling(du / sc);
+                    float target = fVisB + du;   // widoczny dol ramy (uklad sprzed podniesienia - warstwy okna jada razem)
+                    // 299r5 (R4-2, R4-8): wszystkie warstwy oprawy okna (plotno + rama frame_9 z wlasnym Extend) do tego samego widocznego dolu,
+                    // inaczej skora wystawala pod rame albo rama pod skore
                     foreach (var c in sn.Frames)
-                        if (Math.Abs(c.B - f.B) <= 3f * sc && Math.Min(c.R, f.R) - Math.Max(c.X, f.X) >= 0.5f * f.Wd && ExtendBy(c.W, d)) ext++;
+                    {
+                        if (Math.Min(c.R, f.R) - Math.Max(c.X, f.X) < 0.5f * f.Wd) continue;
+                        float vb = VisB(c, sc);
+                        bool same = Math.Abs(vb - fVisB) <= 3f * sc || (c.H >= 0.7f * f.H && Math.Abs(vb - fVisB) <= 24f * sc);
+                        if (!same) continue;
+                        float d = (float)Math.Ceiling((target - vb) / sc);
+                        if (d >= 1f && ExtendBy(c.W, d)) ext++;
+                    }
                 }
+                if (sn.Keep) continue;
                 foreach (var b in row)
                 {
                     float dx = 0f;
@@ -1068,6 +1269,14 @@ namespace Armoury
             if (ReferenceEquals(P, sn.Movie.ParentWidget)) return false;
             float sc = sn.Sc;
             if (ReferenceEquals(P, f.W)) return Shift(P, 0f, -dy / sc, "lift");
+            return LiftChildren(sn, P, f, row, dy, 0);
+        }
+
+        /// <summary>299r5 (R4-7): dzieci na oknie w gore; dziecko na caly ekran (opakowanie z zaciemnieniem), w ktorym lezy rama albo rzad - jego dzieci
+        /// (wczesniej pomijane w calosci - zarzadzanie osada bez podniesienia).</summary>
+        private static bool LiftChildren(Scene sn, Widget P, Box f, List<Box> row, float dy, int depth)
+        {
+            float sc = sn.Sc;
             bool any = false;
             float ex = 80f * sc;
             for (int i = 0; i < P.ChildCount; i++)
@@ -1075,10 +1284,15 @@ namespace Armoury
                 var c = P.GetChild(i);
                 if (c == null || !c.IsVisible) continue;
                 var cb = BoxOf(c);
-                if (cb.Wd * cb.H >= 0.85f * sn.SW * sn.SH) continue;   // zaciemnienie / tlo na caly ekran
-                bool onPopup = cb.R > f.X - ex && cb.X < f.R + ex && cb.B > f.Y - ex && cb.Y < f.B + 3f * ex;
                 bool path = IsUnder(f.W, c);
                 foreach (var b in row) path |= IsUnder(b.W, c);
+                if (cb.Wd * cb.H >= 0.85f * sn.SW * sn.SH)
+                {
+                    // zaciemnienie / tlo na caly ekran zostaje; opakowanie okna - w glab
+                    if (path && depth < 3) any |= LiftChildren(sn, c, f, row, dy, depth + 1);
+                    continue;
+                }
+                bool onPopup = cb.R > f.X - ex && cb.X < f.R + ex && cb.B > f.Y - ex && cb.Y < f.B + 3f * ex;
                 if (!onPopup && !path) continue;
                 any |= Shift(c, 0f, -dy / sc, "lift");
             }
@@ -1093,17 +1307,42 @@ namespace Armoury
             {
                 Box f = default(Box);
                 bool has = false;
+                float reach = Math.Max(1.5f * Math.Max(b.Wd, b.H), 60f * sc);
                 foreach (var c in sn.Frames)
                 {
-                    // rama, w ktorej prawym gornym rogu lezy przycisk - srodek najwyzej 1.2 rozmiaru od rogu ramy
-                    if (Math.Abs(b.Cx - c.R) > b.Wd * 1.2f || Math.Abs(b.Cy - c.Y) > b.H * 1.2f) continue;
+                    // 299r5 (R4-2): rama, przy ktorej prawym gornym rogu lezy przycisk - takze gdy okno skrocone po dopasowaniu wysokosci
+                    // (X 30-50 px nad nowa gora ramy); rama nie moze zawierac samego przycisku jako tla
+                    if (c.Wd < 150f * sc || IsUnder(c.W, b.W)) continue;
+                    if (Math.Abs(b.Cx - c.R) > reach || Math.Abs(b.Cy - c.Y) > reach) continue;
                     if (!has || c.Wd * c.H > f.Wd * f.H) { f = c; has = true; }
                 }
                 if (!has) continue;
-                float dx = Math.Min(0f, f.R - 12f * sc - b.R), dy = Math.Max(0f, f.Y + 12f * sc - b.Y);
-                if (dx > -1f && dy < 1f) continue;
-                if (Shift(b.W, dx / sc, dy / sc, "x")) xs++;
+                // 299r5: X kotwiczony DO prostokata ramy (12 px wewnatrz naroza) - w obie strony, kazde przejscie poprawia (Nudge), opakowanie X
+                // (staly widzet od srodka ekranu z jednym przyciskiem) przesuwane razem z nim
+                float dx = f.R - 12f * sc - b.R, dy = f.Y + 12f * sc - b.Y;
+                if (Math.Abs(dx) < 1f && Math.Abs(dy) < 1f) continue;
+                var mv = CornerHost(b.W, sc);
+                if (!Nudge(mv, dx / sc, dy / sc, "x")) continue;
+                xs++;
+                if (_cornerLogs < 12) { _cornerLogs++; Log.Info(P + "uklad: rog " + (b.W.Id ?? "") + " w " + MovieName(sn.Movie) + " - o " + dx.ToString("0") + "," + dy.ToString("0") + " px do ramy " + f.X.ToString("0") + "," + f.Y.ToString("0") + "-" + f.R.ToString("0") + "."); }
             }
+        }
+
+        private static int _cornerLogs;
+
+        /// <summary>Opakowanie przycisku rogu o tym samym prostokacie (Widget od srodka ekranu z jednym dzieckiem) - przesuwane zamiast przycisku.</summary>
+        private static Widget CornerHost(Widget b, float sc)
+        {
+            var bb = BoxOf(b);
+            Widget best = b;
+            for (var p = b.ParentWidget; p != null && p.ParentWidget != null; p = p.ParentWidget)
+            {
+                if (p.ChildCount > 3) break;
+                var pb = BoxOf(p);
+                if (Math.Abs(pb.X - bb.X) > 4f * sc || Math.Abs(pb.Y - bb.Y) > 4f * sc || Math.Abs(pb.R - bb.R) > 4f * sc || Math.Abs(pb.B - bb.B) > 4f * sc) break;
+                best = p;
+            }
+            return best;
         }
 
         // ------------------------------------------------------------ (5) rama do tresci
@@ -1213,10 +1452,18 @@ namespace Armoury
         }
 
         // ------------------------------------------------------------ (6) ekran pelny: tytuly, belka u dolu, arkusz
+        /// <summary>299r5 (R4-6): tytuly ekranow pelnych (OPTIONS, MOD OPTIONS, SAVED CAMPAIGNS, BANNER EDITOR, CHARACTER CUSTOMIZATION...).
+        /// Duzy napis albo napis w tabliczce przy gorze: srodek napisu y 60-70 px (65), gora >= 16 px; JEDEN kartusz - oprawa nad tabliczka
+        /// (tabbar_long pod tabliczka z nazwa = druga pusta tabliczka w stylu B) bez obrazka. Napisy tuz pod (wersja pod 'Modules') jada razem,
+        /// potem osobny wiersz 16 px pod tytulem (R4-8). Przesuniecie ograniczone wolnym miejscem pod grupa (listy, przyciski, napisy, ramy).
+        /// Maly napis poza tabliczka - jak w R3 (pas 0-24 px bez tekstu na srodku, 0-16 poza nim).</summary>
         private static int Titles(Scene sn)
         {
             float sc = sn.Sc, SW = sn.SW;
             int k = 0;
+            var scr0 = ScreenManager.TopScreen;
+            if (scr0 != null && scr0.GetType().Name.IndexOf("Initial", StringComparison.Ordinal) >= 0) return 0;   // menu glowne - uklad gry (bez oceny R4)
+            var moved = new HashSet<Widget>();
             for (int i = 0; i < sn.Texts.Count; i++)
             {
                 var t = sn.Texts[i];
@@ -1224,37 +1471,88 @@ namespace Armoury
                 float fp = FontPx(t.W, sc);
                 float glyphTop = fp > 0f ? Math.Min(t.Y, t.Cy - 0.5f * fp) : t.Y;
                 bool centre = Math.Abs(t.Cx - SW * 0.5f) <= 0.25f * SW;
-                float want = 24f * sc;
-                if (glyphTop >= want - 1f) continue;
-                if (!centre && glyphTop >= 16f * sc - 1f) continue;   // poza srodkiem wystarczy pas 0-16 bez tekstu
-                float dy = want - glyphTop;
-                if (dy > 60f * sc) continue;
-                // tabliczka tytulu: najblizszy przodek z oprawa, niski, przy gorze ekranu (inaczej sam napis)
-                Widget move = t.W;
+                // tabliczka (p1) i oprawa nad nia (p2): przodkowie z oprawa, niscy, przy gorze ekranu
+                Widget p1 = null, p2 = null;
                 for (Widget p = t.W.ParentWidget; p != null && p.ParentWidget != null && !ReferenceEquals(p, sn.Movie); p = p.ParentWidget)
                 {
                     var pb = BoxOf(p);
-                    if (pb.H > 140f * sc || pb.Wd > 0.7f * SW) break;
-                    if (Drawn(p) && pb.Y < 24f * sc)
+                    if (pb.H > 200f * sc || pb.Wd > 0.7f * SW) break;
+                    if (Drawn(p) && pb.Y < 60f * sc)
                     {
-                        // tabliczka nie moze wjechac na element pod nia (ikony wygladu, zakladki) - wtedy w dol sam napis
-                        if (!Collides(sn, p, pb, dy)) move = p;
-                        break;
+                        if (p1 == null) p1 = p;
+                        else { p2 = p; break; }
                     }
                 }
-                if (!Shift(move, 0f, dy / sc, "title")) continue;
-                k++;
-                // napis tuz pod (np. numer wersji pod 'Modules') - w dol razem, zeby sie nie nalozyly
+                bool title = p1 != null || fp >= 26f * sc;
+                float dy;
+                if (title)
+                {
+                    if (t.Cy >= 55f * sc && glyphTop >= 16f * sc - 1f) continue;
+                    dy = Math.Max(65f * sc - t.Cy, 16f * sc - glyphTop);
+                }
+                else
+                {
+                    float want = 24f * sc;
+                    if (glyphTop >= want - 1f) continue;
+                    if (!centre && glyphTop >= 16f * sc - 1f) continue;   // poza srodkiem wystarczy pas 0-16 bez tekstu
+                    dy = want - glyphTop;
+                }
+                if (dy < 1f || dy > 80f * sc) continue;
+                Widget move = p2 ?? p1 ?? t.W;
+                if (move != t.W && p2 == null && p1 != null && Collides(sn, p1, BoxOf(p1), dy)) move = t.W;   // tabliczka na zakladkach - sam napis
+                if (moved.Contains(move)) continue;
                 var mb = BoxOf(move);
+                // napisy tuz pod (wersja pod 'Modules') - jada razem; ich dol liczy sie do wolnego miejsca
+                var carried = new List<Box>();
+                float groupB = mb.B;
                 for (int j = 0; j < sn.Texts.Count; j++)
                 {
                     var u = sn.Texts[j];
-                    if (ReferenceEquals(u.W, t.W) || IsUnder(u.W, move)) continue;
-                    if (u.R < mb.X || u.X > mb.R || u.Y < mb.B - 2f * sc || u.Y > mb.B + dy + 2f * sc) continue;
-                    Shift(u.W, 0f, (mb.B + dy + 2f * sc - u.Y) / sc, "title2");
+                    if (ReferenceEquals(u.W, t.W) || IsUnder(u.W, move) || sn.TextInScroll[j]) continue;
+                    if (u.R < mb.X || u.X > mb.R || u.Y < mb.B - 6f * sc || u.Y > mb.B + 40f * sc || u.Y <= t.Y) continue;
+                    carried.Add(u);
+                    groupB = Math.Max(groupB, u.B);
+                }
+                float room = FreeBelow(sn, move, mb, groupB, carried);
+                float minDy = Math.Max(0f, 16f * sc - glyphTop);
+                if (dy > room) dy = Math.Max(minDy, room);
+                if (dy < 1f) continue;
+                if (!Shift(move, 0f, dy / sc, "title")) continue;
+                moved.Add(move);
+                k++;
+                foreach (var u in carried) Shift(u.W, 0f, dy / sc, "title2");
+                // jeden kartusz: oprawa nad tabliczka z nazwa bez obrazka (tabliczka z napisem zostaje)
+                if (p1 != null && p2 != null && !(p2 is BrushWidget) && p2.Sprite != null && _tags.Add(Tag(p2, "plate2"))) SetSprite(p2, null);
+                // R4-8: napis pod tytulem (wersja gry) osobnym wierszem 16 px pod nim, jesli jest miejsce
+                float tB = t.B + dy;
+                foreach (var u in carried)
+                {
+                    float need = tB + 16f * sc - (u.Y + dy);
+                    if (need < 1f || need > 40f * sc) continue;
+                    if (u.B + dy + need > groupB + room) continue;   // brak miejsca nad lista - zostaje
+                    Shift(u.W, 0f, need / sc, "title3");
                 }
             }
             return k;
+        }
+
+        /// <summary>Wolne miejsce pod grupa tytulu (px): najblizszy element ponizej (przyciski, napisy, ramy, listy) w szerokosci grupy - 8 px.</summary>
+        private static float FreeBelow(Scene sn, Widget move, Box mb, float groupB, List<Box> carried)
+        {
+            float sc = sn.Sc;
+            float minY = float.MaxValue;
+            foreach (var L in new[] { sn.AllBtns, sn.Texts, sn.Frames, sn.Scrolls })
+                foreach (var o in L)
+                {
+                    if (IsUnder(o.W, move) || IsUnder(move, o.W)) continue;
+                    bool c = false;
+                    foreach (var u in carried) if (ReferenceEquals(u.W, o.W)) { c = true; break; }
+                    if (c) continue;
+                    if (o.R <= mb.X || o.X >= mb.R) continue;
+                    if (o.Y < groupB - 2f * sc) continue;
+                    minY = Math.Min(minY, o.Y);
+                }
+            return minY == float.MaxValue ? 80f * sc : minY - groupB - 8f * sc;
         }
 
         private static bool Collides(Scene sn, Widget plate, Box pb, float dy)
@@ -1270,7 +1568,7 @@ namespace Armoury
             return false;
         }
 
-        /// <summary>R3-4: belka statystyk u dolu (zapis/wczytaj): liczby >= 16 px od dolu (belka w gore), napisy nad belka (Day/Level) 16 px nad nia.</summary>
+        /// <summary>R3-4/R4-8: belka statystyk u dolu (zapis/wczytaj): liczby >= 24 px od dolu (belka w gore), napisy nad belka (Day/Level) 16 px nad nia.</summary>
         private static int BottomBar(Scene sn)
         {
             float sc = sn.Sc, SH = sn.SH;
@@ -1280,7 +1578,7 @@ namespace Armoury
             for (int i = 0; i < sn.Texts.Count; i++)
             {
                 var t = sn.Texts[i];
-                if (sn.TextInScroll[i] || t.B <= SH - 16f * sc || t.Y >= SH) continue;
+                if (sn.TextInScroll[i] || t.B <= SH - 24f * sc || t.Y >= SH) continue;   // 299r5 (R4-8): liczby belki >= 24 px od dolu
                 // pojemnik belki: najwyzszy przodek niski (< 25% ekranu) i siegajacy dolu ekranu
                 Widget C = null;
                 for (Widget p = t.W.ParentWidget; p != null && !ReferenceEquals(p, sn.Movie); p = p.ParentWidget)
@@ -1290,7 +1588,7 @@ namespace Armoury
                     C = p;
                 }
                 if (C == null) continue;
-                float dy = t.B - (SH - 16f * sc);
+                float dy = t.B - (SH - 24f * sc);
                 if (dy > 60f * sc) continue;
                 var cb = BoxOf(C);
                 if (Shift(C, 0f, -dy / sc, "bar"))
@@ -1387,6 +1685,158 @@ namespace Armoury
             return true;
         }
 
+        // ------------------------------------------------------------ 299r5: plotno okienek, zanik list, nazwy armii, MCM (luka, separatory)
+        internal const string FadeId = "Arm299Fade";
+        private static readonly string[] FadeSprites = { "StdAssets\\Popup\\scrollable_field_gradient", "General\\CharacterCreation\\character_creation_scroll_gradient" };
+
+        /// <summary>R4-3, R4-7: zanik 24 j. na dole przewijanej listy (zamiast chowania przecietego wiersza). Tylko zwykly Widget maski (ClipRect) z ClipContents -
+        /// nasz widzet (zapis 4, usuwany przy cofaniu), bez zdarzen. Gradient gry (StdAssets - kategoria zawsze wczytana), nic gdy brak tekstury.</summary>
+        private static bool AddFade(Widget clip, ScrollablePanel sp)
+        {
+            if (clip == null || ReferenceEquals(clip, sp) || clip.GetType() != typeof(Widget) || !clip.ClipContents) return false;
+            for (int i = 0; i < clip.ChildCount; i++) { var c = clip.GetChild(i); if (c != null && c.Id == FadeId) return false; }
+            var sd = UIResourceManager.SpriteData;
+            if (sd == null || sd.Sprites == null) return false;
+            Sprite g = null;
+            foreach (var n in FadeSprites)
+            {
+                Sprite s;
+                if (sd.Sprites.TryGetValue(n, out s) && SpriteReady(s)) { g = s; break; }
+            }
+            if (g == null || !_tags.Add(Tag(clip, "fade"))) return false;
+            var f = new Widget(clip.Context)
+            {
+                Id = FadeId, DoNotAcceptEvents = true, Sprite = g, Color = new Color(1f, 1f, 1f, 0.9f),
+                WidthSizePolicy = SizePolicy.StretchToParent, HeightSizePolicy = SizePolicy.Fixed, SuggestedHeight = 24f,
+                VerticalAlignment = VerticalAlignment.Bottom,
+            };
+            clip.AddChild(f);
+            _lay.Add(new LayRec { W = f, Kind = 4 });
+            return true;
+        }
+
+        /// <summary>R4-2: plotno okienka (StdAssets\standart_popup, Margin -18) wystawalo 14 j. nad i pod linie ramy frame_9 (rama w stylu B ma obrys
+        /// 14 j. do wewnatrz od krawedzi Extend 18). Plotno przyciete do linii ramy (+2 px do wewnatrz): MarginTop/MarginBottom plotna. Raz na plotno.</summary>
+        private static int PopupCanvas(Scene sn)
+        {
+            float sc = sn.Sc;
+            int k = 0;
+            foreach (var c in sn.Frames)
+            {
+                var cs = c.W.Sprite;
+                if (cs == null || cs.Name != "StdAssets\\standart_popup" || c.W is BrushWidget || c.W.HeightSizePolicy != SizePolicy.StretchToParent) continue;
+                var par = c.W.ParentWidget;
+                if (par == null) continue;
+                Widget fr = null;
+                for (int i = 0; i < par.ChildCount; i++)
+                {
+                    var o = par.GetChild(i);
+                    if (o == null || !o.IsVisible || o is BrushWidget || o.Sprite == null || o.Sprite.Name != "frame_9") continue;
+                    if (!IsOurs(o.Sprite) || o.ExtendTop < 14f || o.ExtendBottom < 14f) continue;
+                    fr = o; break;
+                }
+                if (fr == null || !_tags.Add(Tag(c.W, "canvas"))) continue;
+                var fb = BoxOf(fr);
+                float lineT = fb.Y - (fr.ExtendTop - 14f) * sc, lineB = fb.B + (fr.ExtendBottom - 14f) * sc;
+                float dT = (lineT + 2f * sc) - c.Y, dB = c.B - (lineB - 2f * sc);
+                if (dT > 1f) SetV(c.W, 6, c.W.MarginTop + dT / sc);
+                if (dB > 1f) SetV(c.W, 7, c.W.MarginBottom + dB / sc);
+                if (dT > 1f || dB > 1f) k++;
+            }
+            return k;
+        }
+
+        /// <summary>R4-4: okno armii - nazwa partii (ArmyManagement.Army.Tuple.Name, kolumna 167 j.) najwyzej 2 linie: czcionka mniejsza wedlug dlugosci
+        /// napisu (szacunek szerokosci znaku 0.46 rozmiaru czcionki), nie mniej niz 75% oryginalu. Raz na widzet.</summary>
+        private static int NameFit(Scene sn)
+        {
+            float sc = sn.Sc;
+            int k = 0;
+            foreach (var t in sn.Texts)
+            {
+                var tw = t.W as TextWidget;
+                if (tw == null || string.IsNullOrEmpty(tw.Text)) continue;
+                var rb = tw.ReadOnlyBrush;
+                if (rb == null || rb.Name != "ArmyManagement.Army.Tuple.Name" || rb.FontSize <= 0 || t.Wd < 20f) continue;
+                if (!_tags.Add(Tag(t.W, "namefit"))) continue;
+                int orig = rb.FontSize;
+                float charW = orig * sc * 0.46f;
+                float lines = tw.Text.Length * charW / (t.Wd * 0.97f);
+                if (lines <= 2f) continue;
+                int want = Math.Max((int)Math.Round(orig * 0.75f), (int)Math.Floor(orig * 2f / lines));
+                if (want >= orig) continue;
+                var b = tw.Brush;
+                if (b == null) continue;
+                _lay.Add(new LayRec { W = tw, Kind = 11, I = b.FontSize });
+                b.FontSize = want;
+                k++;
+            }
+            return k;
+        }
+
+        /// <summary>R4-5: lista pod naglowkiem w opcjach/MCM ('Mods' - 120 px pustki): lista od dolu naglowka + 16 px. Gora listy (najwyzszy przodek
+        /// listy z ta sama gora, w waskiej kolumnie) - MarginTop mniejszy (rozciagniety) albo w gore i wyzszy (staly). Raz na liste.</summary>
+        private static int HeaderGap(Scene sn)
+        {
+            float sc = sn.Sc, SW = sn.SW;
+            int k = 0;
+            foreach (var s in sn.Scrolls)
+            {
+                if (s.Wd > 0.45f * SW) continue;
+                Box h = default(Box);
+                bool has = false;
+                for (int i = 0; i < sn.Texts.Count; i++)
+                {
+                    var t = sn.Texts[i];
+                    if (sn.TextInScroll[i] || t.B > s.Y || t.Cx < s.X || t.Cx > s.R || s.Y - t.B > 220f * sc) continue;
+                    if (FontPx(t.W, sc) < 22f * sc) continue;
+                    if (!has || t.B > h.B) { h = t; has = true; }
+                }
+                if (!has) continue;
+                float gap = s.Y - h.B;
+                if (gap <= 48f * sc) continue;
+                // nic klikalnego ani napisu miedzy naglowkiem a lista
+                bool blocked = false;
+                foreach (var L in new[] { sn.Texts, sn.AllBtns, sn.BareBtns })
+                    foreach (var o in L)
+                        if (!ReferenceEquals(o.W, h.W) && o.R > s.X && o.X < s.R && o.Y >= h.B - 1f && o.B <= s.Y + 1f && !IsUnder(o.W, s.W)) { blocked = true; break; }
+                if (blocked) continue;
+                float d = gap - 16f * sc;
+                Widget top = s.W;
+                for (var p = s.W.ParentWidget; p != null && p.ParentWidget != null && !ReferenceEquals(p, sn.Movie); p = p.ParentWidget)
+                {
+                    var pb = BoxOf(p);
+                    if (Math.Abs(pb.Y - s.Y) > 16f * sc || pb.Wd > 0.45f * SW || IsUnder(h.W, p)) break;
+                    top = p;
+                }
+                if (!_tags.Add(Tag(top, "hgap"))) continue;
+                if (top.HeightSizePolicy == SizePolicy.StretchToParent && top.MarginTop * sc >= d - 1f) SetV(top, 6, top.MarginTop - d / sc);
+                else if (top.HeightSizePolicy == SizePolicy.Fixed) { SetV(top, 5, top.SuggestedHeight + d / sc); Shift(top, 0f, -d / sc, "hgapy"); }
+                else continue;
+                k++;
+            }
+            return k;
+        }
+
+        /// <summary>R4-5: separatory grup MCM (cienkie poziome linie <= 4 px, >= 200 px) - mosiezna linia (BlankWhiteSquare_9 barwiony #B08D4A, alfa 0.7).
+        /// Raz na widzet; zapis sprite'a i koloru.</summary>
+        private static int Separators(Scene sn)
+        {
+            if (sn.Lines.Count == 0) return 0;
+            var sd = UIResourceManager.SpriteData;
+            Sprite white;
+            if (sd == null || sd.Sprites == null || !sd.Sprites.TryGetValue("BlankWhiteSquare_9", out white) || white == null) return 0;
+            int k = 0;
+            foreach (var l in sn.Lines)
+            {
+                if (l.W.Id == "Arm299Sheet" || !_tags.Add(Tag(l.W, "sep"))) continue;
+                SetSprite(l.W, white);
+                SetColor(l.W, new Color(0.69f, 0.55f, 0.29f, 0.7f));
+                k++;
+            }
+            return k;
+        }
+
         // ------------------------------------------------------------ (7) tytul okna wersalikami, kolo projektu
         private static int PopupTitles(Scene sn)
         {
@@ -1471,10 +1921,13 @@ namespace Armoury
             if (!hide)
             {
                 if (_notifTop < 0f && !_notifPlaced) _notifTop = _notif.MarginTop;
-                float want = mission ? _notifTop : (MenuOverlaySkin623.Kind != null ? 205f : 170f);
+                // 299r5 (R4-9): na mapie kotwica 140 j. (170 zaslanialo plakietke osady pod zwojem), pod gorna nakladka jak dotad 205
+                float want = mission ? _notifTop : (MenuOverlaySkin623.Kind != null ? 205f : 140f);
                 if (want >= 0f && Math.Abs(_notif.MarginTop - want) >= 0.5f) { _notif.MarginTop = want; _notifPlaced = true; }
-                NotifLines();
+                NotifCardShift(mission);
+                NotifLines(mission ? 3 : 2);   // R4-9: w misji do 3 linii (2 linie ucinaly tekst)
             }
+            else if (_notifDx != 0f) NotifCardShift(true);
             string st = hide ? "wstrzymany i schowany (" + why + ")" : (mission ? "widoczny, pozycja z gry (misja)" : "widoczny, gora " + _notif.MarginTop.ToString("0") + " j.");
             if (st != _notifState) { _notifState = st; Log.Info(P + "zwoj powiadomien: " + st + "."); }
         }
@@ -1543,9 +1996,77 @@ namespace Armoury
             }
         }
 
-        /// <summary>Tekst najwyzej 2 linie: wysokosc napisu &gt; 2.4 linii - czcionka od razu policzona na 2 linie (jedna zmiana, bez krokow; do 75%),
+        /// <summary>Tekst najwyzej maxLines linii (mapa 2, misja 3 - 299r5 R4-9): wysokosc napisu &gt; maxLines + 0.4 linii - czcionka od razu policzona na 2 linie (jedna zmiana, bez krokow; do 75%),
         /// dalej za dlugi - tekst przyciety z wielokropkiem (299r4, recenzja p. 9); nowy krotki tekst - czcionka z powrotem.</summary>
-        private static void NotifLines()
+        // ------------------------------------------------------------ 299r5 (R4-9): zwoj obok karty menu po lewej
+        private static float _notifDx, _notifCardR = -1f;
+        private static int _notifCardAt;
+
+        /// <summary>Karta menu po lewej (prisoner_wait, osada - karta 622 / menu gry) zachodzila 35 px na zwoj: lewa krawedz zwoju >= prawa krawedz karty
+        /// + 24 px (przesuniecie w prawo, PositionXOffset - zapis i cofanie z NotifRestore). Bez karty / w misji / schowany - z powrotem.
+        /// Pomiar karty co ok. 1 s (przejscie warstw ekranu, do 4000 widzetow).</summary>
+        private static void NotifCardShift(bool reset)
+        {
+            if (_notif == null) return;
+            float cardR = -1f;
+            if (!reset)
+            {
+                int now = Environment.TickCount;
+                if (_notifCardR < -0.5f || unchecked(now - _notifCardAt) >= 1000) { _notifCardAt = now; _notifCardR = LeftCardRight(); }
+                cardR = _notifCardR;
+            }
+            float want = 0f;
+            float x, y, r, b;
+            if (cardR > 0f && RectOf(_notif, out x, out y, out r, out b))
+            {
+                var ctx = _notif.Context;
+                float sc = ctx != null && ctx.Scale > 0.01f ? ctx.Scale : 1f;
+                float baseX = x - _notifDx * sc;                 // lewa krawedz bez naszego przesuniecia
+                float need = cardR + 24f * sc - baseX;
+                if (need > 0f) want = (float)Math.Ceiling(need / sc);
+            }
+            if (Math.Abs(want - _notifDx) < 0.5f) return;
+            NotifRec(_notif, 1, 0f);
+            _notif.PositionXOffset += want - _notifDx;
+            _notifDx = want;
+        }
+
+        /// <summary>Prawa krawedz karty po lewej stronie ekranu (oprawa >= 35% wysokosci, od lewej krawedzi, szer. 12-40% ekranu); -1 brak.</summary>
+        private static float LeftCardRight()
+        {
+            var scr = ScreenManager.TopScreen;
+            if (scr == null || scr.Layers == null || !Geo()) return -1f;
+            float best = -1f;
+            int n = 0;
+            foreach (var layer in scr.Layers)
+            {
+                var gl = layer as GauntletLayer;
+                var root = gl != null && gl.UIContext != null ? gl.UIContext.Root : null;
+                if (root == null || !root.IsVisible) continue;
+                float SW = _sx(root), SH = _sy(root);
+                if (SW < 100f || SH < 100f) continue;
+                var st = new Stack<KeyValuePair<Widget, int>>();
+                st.Push(new KeyValuePair<Widget, int>(root, 0));
+                while (st.Count > 0 && n < 4000)
+                {
+                    var kv = st.Pop();
+                    var w = kv.Key;
+                    if (w == null || !w.IsVisible) continue;
+                    n++;
+                    var bx = BoxOf(w);
+                    if (bx.X < 0.06f * SW && bx.Wd >= 0.12f * SW && bx.Wd <= 0.4f * SW && bx.H >= 0.35f * SH && bx.Y < 0.35f * SH && bx.B < SH - 4f
+                        && (w.Sprite != null || w is BrushWidget) && Paints(w))
+                    {
+                        best = Math.Max(best, bx.R);
+                        continue;
+                    }
+                    if (kv.Value < 8) for (int i = 0; i < w.ChildCount; i++) st.Push(new KeyValuePair<Widget, int>(w.GetChild(i), kv.Value + 1));
+                }
+            }
+            return best;
+        }
+
+        private static void NotifLines(int maxLines)
         {
             var tw = _notifText as BrushWidget;
             if (tw == null) return;
@@ -1566,12 +2087,12 @@ namespace Armoury
             if (!Geo()) return;
             float h = _sy(tw);
             float line = b.FontSize * sc * 1.2f;
-            if (line < 4f || h <= 2.4f * line) return;
+            if (line < 4f || h <= (maxLines + 0.4f) * line) return;
             int orig = rec != null ? rec.I : b.FontSize;
             int floor = (int)Math.Round(orig * 0.75f);
             float lines = h / line;
             // liczba linii rosnie z czcionka (szerokosc znakow) - rozmiar na 2 linie: obecny x 2/linie, z zapasem
-            int next = Math.Max(floor, (int)Math.Floor(b.FontSize * 2f / lines * 0.97f));
+            int next = Math.Max(floor, (int)Math.Floor(b.FontSize * (float)maxLines / lines * 0.97f));
             if (next < b.FontSize)
             {
                 if (rec == null) _notifRecs.Add(new LayRec { W = tw, Kind = 11, I = b.FontSize });
@@ -1580,7 +2101,7 @@ namespace Armoury
             }
             // juz najmniejsza czcionka, nadal > 2 linie - tekst przyciety (bez znacznikow; wpis gry, kolejny tekst nadpisze)
             if (string.IsNullOrEmpty(text) || text.IndexOf('<') >= 0 || text.Length < 20) return;
-            int keep = (int)Math.Floor(text.Length * 2f / lines * 0.92f) - 1;
+            int keep = (int)Math.Floor(text.Length * (float)maxLines / lines * 0.92f) - 1;
             if (keep < 12 || keep >= text.Length) return;
             int sp = text.LastIndexOf(' ', keep);
             if (sp > keep / 2) keep = sp;
@@ -1652,7 +2173,7 @@ namespace Armoury
         private static void NotifForget()
         {
             _notif = _notifText = _notifPic = _notifName = null;
-            _notifTop = -1f; _notifState = null; _notifHidden = false; _notifPlaced = false; _notifLastText = null;
+            _notifTop = -1f; _notifState = null; _notifHidden = false; _notifPlaced = false; _notifLastText = null; _notifDx = 0f; _notifCardR = -1f;
             _notifRecs.Clear();
         }
 
