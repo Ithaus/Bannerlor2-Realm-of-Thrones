@@ -133,8 +133,84 @@ namespace Armoury
             return false;
         }
 
+        // 299r5 (kryt-r4 R4-23): przyciski zwin/rozwin i zamknij - mosiezne groty 20 j. (log_btn_*) na plakietce B zamiast ciemnych kwadratow
+        private static ButtonWidget _logBtnT, _logBtnX;
+        private static Widget _logPlus, _logGrotT, _logGrotX;
+
+        /// <summary>299r5 (R4-23): kwadraty przyciskow naglowka przezroczyste (kolor z zapisem), "x" schowany, w kazdym przycisku nasz grot 20 x 20 j.;
+        /// za para przyciskow plakietka skory B (log_plaque, 3 czesci). Stan (zwiniety/rozwiniety, najechanie, wcisniecie) - LogFrame co klatke.
+        /// Bez obrazkow log_btn_* (stara grafika) - przyciski jak w r4.</summary>
+        private static void LogButtons(Scr624Ctx c, Widget head)
+        {
+            var a = Art();
+            if (a == null || a.Get("log_btn_x_normal") == null || a.Get("log_btn_min_normal") == null || a.Get("log_btn_max_normal") == null) return;
+            ListPanel lp = null;
+            for (int i = 0; i < head.ChildCount && lp == null; i++) { var ch = head.GetChild(i) as ListPanel; if (ch != null && !Scr624Ctx.IsOurs(ch)) lp = ch; }
+            if (lp == null) { c.Miss("przyciski dziennika (ListPanel naglowka)"); return; }
+            ButtonWidget bt = null, bx = null;
+            for (int i = 0; i < lp.ChildCount; i++)
+            {
+                var b = lp.GetChild(i) as ButtonWidget;
+                if (b == null) continue;
+                bool hasText = false;
+                for (int k = 0; k < b.ChildCount; k++) if (b.GetChild(k) is TextWidget) hasText = true;
+                if (hasText) bx = b; else bt = b;
+            }
+            if (bt == null || bx == null) { c.Miss("przyciski zwin/zamknij dziennika"); return; }
+            Widget plus = null;
+            foreach (var b in new[] { bt, bx })
+                for (int k = 0; k < b.ChildCount; k++)
+                {
+                    var ch = b.GetChild(k);
+                    if (ch == null || Scr624Ctx.IsOurs(ch)) continue;
+                    if (ch is TextWidget) { c.PutVis(ch, false); continue; }
+                    if (ch.Sprite != null) c.PutCol(ch, Clear);
+                    if (ReferenceEquals(b, bt) && ch.WidthSizePolicy == SizePolicy.Fixed && Math.Abs(ch.SuggestedHeight - 12f) < 0.5f && Math.Abs(ch.SuggestedWidth - 2f) < 0.5f) plus = ch;
+                }
+            _logBtnT = bt; _logBtnX = bx; _logPlus = plus;
+            _logGrotT = OwnImg(_log, bt, "log_grot_t", a.Get("log_btn_min_normal"), 2f, 2f, 2f, 2f, bt.ChildCount);
+            _logGrotX = OwnImg(_log, bx, "log_grot_x", a.Get("log_btn_x_normal"), 2f, 2f, 2f, 2f, bx.ChildCount);
+            // plakietka B za para przyciskow (24 + 6 + 24 j. + 8 j. z kazdej strony), na prawym koncu belki
+            var pl = OwnThree(_log, head, "log_btn_plaque", "log_plaque", 20f, 20f, 1);
+            if (pl != null)
+            {
+                if (pl.WidthSizePolicy != SizePolicy.Fixed) pl.WidthSizePolicy = SizePolicy.Fixed;
+                if (pl.HeightSizePolicy != SizePolicy.Fixed) pl.HeightSizePolicy = SizePolicy.Fixed;
+                if (pl.SuggestedWidth != 70f) pl.SuggestedWidth = 70f;
+                if (pl.SuggestedHeight != 30f) pl.SuggestedHeight = 30f;
+                if (pl.HorizontalAlignment != HorizontalAlignment.Right) pl.HorizontalAlignment = HorizontalAlignment.Right;
+                if (pl.VerticalAlignment != VerticalAlignment.Center) pl.VerticalAlignment = VerticalAlignment.Center;
+                if (pl.MarginRight != 0f) pl.MarginRight = 0f;
+            }
+            LogFrame();
+        }
+
+        /// <summary>Co klatke: grot rozwin (w gore) przy zwinietym dzienniku, zwin (w dol) przy rozwinietym; najechanie/wcisniecie - jasniejszy/ciemniejszy mosiadz.</summary>
+        private static void LogFrame()
+        {
+            var c = _log.C;
+            if (c.Dead || !c.HasTree) return;
+            try
+            {
+                var a = Art();
+                if (a == null) return;
+                LogGrot(a, _logGrotT, _logBtnT, _logPlus != null && _logPlus.IsVisible ? "max" : "min");
+                LogGrot(a, _logGrotX, _logBtnX, "x");
+            }
+            catch (Exception e) { c.Stumble("LogFrame", e); }
+        }
+
+        private static void LogGrot(Skin299NewAssets a, Widget g, ButtonWidget b, string kind)
+        {
+            if (g == null || b == null || g.ParentWidget != b) return;
+            string st = b.IsPressed ? "pressed" : b.IsHovered ? "hover" : "normal";
+            var s = a.Get("log_btn_" + kind + "_" + st) ?? a.Get("log_btn_" + kind + "_normal");
+            if (s != null && !ReferenceEquals(g.Sprite, s)) g.Sprite = s;
+        }
+
         private static void LogHead(Scr624Ctx c, Widget head)
         {
+            LogButtons(c, head);
             Walk(head, _logWalk, 200);
             for (int i = 1; i < _logWalk.Count; i++)
             {
@@ -146,6 +222,7 @@ namespace Armoury
                 }
                 else if (!(w is BrushWidget))
                 {
+                    if (Scr624Ctx.IsOurs(w)) continue;
                     if (Near(w.Color, LogInk)) c.PutCol(w, Brass);
                     else if (Near(w.Color, LogInkFaint) && ReferenceEquals(w.ParentWidget, head)) c.PutVis(w, false);
                 }

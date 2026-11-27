@@ -8,7 +8,7 @@
    "h": 2160,
    "game_w": 445,
    "game_h": 1080,
-   "desc": "lewy pas menu glownego ROT: pikowana skora B, szyna zelaza z mosiezna listwa i nitami"
+   "desc": "lewy pas menu glownego ROT 445x1080 j.: gladka skora B, szyny zelaza z mosiezna listwa i nitami (299r5)"
   },
   "menu_shadow": {
    "file": "menu_shadow.png",
@@ -568,7 +568,7 @@
    "h": 80,
    "game_w": 340,
    "game_h": 40,
-   "desc": "najechanie opcji menu: mosiezna listwa 340x40 j."
+   "desc": "najechanie opcji menu: mosiezna listwa 340x40 j. (299r5: kreski 2 j., poswiata 0,30)"
   },
   "ev_iron_tl": {
    "file": "ev_iron_tl.png",
@@ -721,6 +721,86 @@
    "game_w": 747,
    "game_h": 65,
    "desc": "wiersz wojen fabularnych ROT 747x65 j.: wybrany bez listwy wojny (299r4)"
+  },
+  "log_btn_min_normal": {
+   "file": "log_btn_min_normal.png",
+   "w": 40,
+   "h": 40,
+   "game_w": 20,
+   "game_h": 20,
+   "desc": "dziennik: mosiezny grot 20x20 j. (min, normal) (299r5)"
+  },
+  "log_btn_min_hover": {
+   "file": "log_btn_min_hover.png",
+   "w": 40,
+   "h": 40,
+   "game_w": 20,
+   "game_h": 20,
+   "desc": "dziennik: mosiezny grot 20x20 j. (min, hover) (299r5)"
+  },
+  "log_btn_min_pressed": {
+   "file": "log_btn_min_pressed.png",
+   "w": 40,
+   "h": 40,
+   "game_w": 20,
+   "game_h": 20,
+   "desc": "dziennik: mosiezny grot 20x20 j. (min, pressed) (299r5)"
+  },
+  "log_btn_max_normal": {
+   "file": "log_btn_max_normal.png",
+   "w": 40,
+   "h": 40,
+   "game_w": 20,
+   "game_h": 20,
+   "desc": "dziennik: mosiezny grot 20x20 j. (max, normal) (299r5)"
+  },
+  "log_btn_max_hover": {
+   "file": "log_btn_max_hover.png",
+   "w": 40,
+   "h": 40,
+   "game_w": 20,
+   "game_h": 20,
+   "desc": "dziennik: mosiezny grot 20x20 j. (max, hover) (299r5)"
+  },
+  "log_btn_max_pressed": {
+   "file": "log_btn_max_pressed.png",
+   "w": 40,
+   "h": 40,
+   "game_w": 20,
+   "game_h": 20,
+   "desc": "dziennik: mosiezny grot 20x20 j. (max, pressed) (299r5)"
+  },
+  "log_btn_x_normal": {
+   "file": "log_btn_x_normal.png",
+   "w": 40,
+   "h": 40,
+   "game_w": 20,
+   "game_h": 20,
+   "desc": "dziennik: mosiezny grot 20x20 j. (x, normal) (299r5)"
+  },
+  "log_btn_x_hover": {
+   "file": "log_btn_x_hover.png",
+   "w": 40,
+   "h": 40,
+   "game_w": 20,
+   "game_h": 20,
+   "desc": "dziennik: mosiezny grot 20x20 j. (x, hover) (299r5)"
+  },
+  "log_btn_x_pressed": {
+   "file": "log_btn_x_pressed.png",
+   "w": 40,
+   "h": 40,
+   "game_w": 20,
+   "game_h": 20,
+   "desc": "dziennik: mosiezny grot 20x20 j. (x, pressed) (299r5)"
+  },
+  "lg_fade": {
+   "file": "lg_fade.png",
+   "w": 64,
+   "h": 48,
+   "game_w": 32,
+   "game_h": 24,
+   "desc": "ksiega BEE: zanik pergaminu u dolu listy 24 j. (299r5)"
   }
  }
 }

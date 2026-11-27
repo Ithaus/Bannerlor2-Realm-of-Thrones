@@ -55616,3 +55616,13 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **bee-ksiega:** zakladki z listy moda (LedgerVM.Tabs, IsSelected) zamiast zgadywanych kluczy; log z prawdziwa nazwa poprzedniej zakladki.
 - **Postac BK:** LatestMouseDown/UpWidget wracaja po zamknieciu ekranu postaci (albo po 20 s).
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+## 299r5-nowe-skorki (kryt-r4 R4-17..R4-23)
+- **R4-17 REGRESJA wojny fabularne ROT:** nazwa frakcji juz nie podwojna - napis gry SCHOWANY (IsVisible=false z zapisem; przezroczysty klon pedzla RichTextWidget nie dzialal), nasz TextWidget jako rodzenstwo w wierszu (182 j., 1 linia, pismo 22/19/17 j., wielokropek). Daty: etykiety "Start Day:"/"End Day:" schowane, kolumna 'od - do' = liczba 19 j. (ok. 14 px), ikona pokoju/wojny, liczba. Herb pola: nazwa szukana po stronie, nie po indeksie.
+- **R4-18 tytul wydarzenia ROT:** kartusz = tekst (24 j./znak przy 30 j.) + 2 x (pieczec 70 j. + 16 j.); za dlugi tytul - pismo do 22 j. Kartusz wojen tak samo.
+- **R4-19 Barter:** Gift/Offer nieaktywny = ta sama mosiezna tabliczka (przygaszona) z ciemnym grawerem alfa 0,8; tabliczki stron - gorna krawedz mierzona po ulozeniu i ustawiana 16 j. od gory ekranu (MarginTop naglowka z zapisem).
+- **R4-20 rozmowa:** panel 32 j. nad dolem, padding 24 j.; "Click to continue" jako podpowiedz serif kosc 18 j. bez plakietki i obrysu, w pasie panelu (24 j. za srodkiem ekranu); zloto 16 j. pod gora (pomiar). RichTextWidget: odswiezenie pamieci czcionek po zmianie pedzla (RtFontRefresh).
+- **R4-21 menu glowne:** skorka lapie InitialScreen (zdjecie -off wylacza tylko warstwe globalna); pas z gladkiej skory B (menu_strip r5), medalion usuniety, najechanie - mocniejsza listwa (menu_hbar r5) + napis #FFF0C4.
+- **R4-22 ksiega BEE:** arkusz sheet_plain (bez guzow 623), tytul na band_title (bez pieczeci), Close = mosiezny X 26 j. wewnatrz ramy, pelne wiersze (676 j.) + zanik 24 j. (lg_fade), komorki za dlugie (Depot, Training, Villages) - 1 linia 17 j. z wielokropkiem, pelna tresc w dymku wiersza.
+- **R4-23 dziennik:** zwin/rozwin/zamknij - mosiezne groty 20 j. (log_btn_*) na plakietce skory B, stan i najechanie co klatke.
+- Grafika: tools/stylB/nowe/nowe_r5.py (python -I tools/stylB/nowe/nowe.py --r5). Build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.

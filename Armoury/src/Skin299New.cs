@@ -127,9 +127,10 @@ namespace Armoury
                 bool fresh = _lastOn && (Fresh(_bk, top, BkLayer) || Fresh(_log, top, LogLayer) || Fresh(_event, top, EventLayer)
                                          || Fresh(_ledger, top, LedgerLayer) || WarsFresh() || LedgerFresh()
                                          || Fresh(_conv, top, ConvLayer) || BarterFresh(top) || EvTextChanged());
-                if (_log.C.HasTree && !_log.C.Dead) _log.C.Frame();   // 299r2: arkusz dziennika (rodzenstwo panelu) za panelem co klatke - zwin/rozwin bez opoznienia
+                if (_log.C.HasTree && !_log.C.Dead) { _log.C.Frame(); if (_lastOn) LogFrame(); }   // 299r2: arkusz dziennika za panelem co klatke; 299r5: groty przyciskow
                 // 299r3: rozmowa (tabliczka imienia, wiersze odpowiedzi - gra ustawia pedzel wiersza w pierwszej klatce) i listwa najechania menu co klatke
-                if (_lastOn) { ConvFrame(); MenuFrame(); BarterFrame(); }   // 299r4: BarterFrame - pigulka postepu, "Brak" pustych kolumn
+                if (_lastOn) { ConvFrame(); MenuFrame(); BarterFrame(); }
+                if (_lastOn || _lgHintRow != null) LedgerFrame();   // 299r5 (R4-22): dymek skroconych komorek ksiegi BEE   // 299r4: BarterFrame - pigulka postepu, "Brak" pustych kolumn
                 if (_acc < 0.5f && !fresh) return;
                 _acc = 0f;
                 bool on = Key();
@@ -405,6 +406,32 @@ namespace Armoury
                 st.Name = n;
                 b.AddStyle(st);
             }
+        }
+
+        private static System.Reflection.FieldInfo _fRtLastBrush;
+        private static System.Reflection.MethodInfo _mRtDirty;
+        private static bool _rtTried;
+
+        /// <summary>299r5: RichTextWidget trzyma czcionki i rozmiary stylow w pamieci (UpdateFontData: _lastFontBrush == ReadOnlyBrush - koniec) -
+        /// zmiana rozmiaru/kroju w NASZYM klonie po Own nie trafiala do ukladu tekstu (napis mierzony starym pismem). Zapomnienie _lastFontBrush +
+        /// SetMeasureAndLayoutDirty = pismo z pedzla od nastepnej klatki. Brak pol (inna wersja gry) - nic.</summary>
+        internal static void RtFontRefresh(RichTextWidget w)
+        {
+            if (w == null) return;
+            if (!_rtTried)
+            {
+                _rtTried = true;
+                const System.Reflection.BindingFlags bf = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                _fRtLastBrush = typeof(RichTextWidget).GetField("_lastFontBrush", bf);
+                _mRtDirty = typeof(Widget).GetMethod("SetMeasureAndLayoutDirty", bf, null, Type.EmptyTypes, null);
+                if (_fRtLastBrush == null) Log.Info(P + "pole RichTextWidget._lastFontBrush niedostepne - rozmiar pisma napisow RichText dopiero przy zmianie pedzla.");
+            }
+            try
+            {
+                if (_fRtLastBrush != null && _fRtLastBrush.GetValue(w) != null) _fRtLastBrush.SetValue(w, null);
+                if (_mRtDirty != null) _mRtDirty.Invoke(w, null);
+            }
+            catch { }
         }
 
         /// <summary>Rozmiar pisma we wszystkich stylach pedzla.</summary>

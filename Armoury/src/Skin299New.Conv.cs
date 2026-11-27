@@ -37,6 +37,14 @@ namespace Armoury
         private const int CvFont = 20;        // recenzja 299r3: krytyka R2-21 - tekst 18 px (pismo 20 j. = linia ok. 18 px w 1080p)
         private const float CvRowW = 750f;
         private const float CvPad = 16f;
+        // 299r5 (R4-20): panel 32 j. nad dolem ekranu (gra 20), padding tekstu 24 j., "Click to continue" - podpowiedz serif kosc 18 j. w pasie
+        // panelu (bez plakietki, bez obrysu), zloto 16 j. pod gora ekranu
+        private const float CvBottom = 32f;
+        private const float CvTextPad = 24f;
+        private const int CvHintFont = 18;
+        private const float CvHintW = 420f;
+        private static Widget _cvGold;
+        private static float _cvGoldExtra, _cvGoldPrevY = -9999f;
 
         private static GauntletLayer ConvLayer(ScreenBase top)
         {
@@ -58,7 +66,7 @@ namespace Armoury
                 else mark = ChildOfType(root, "ConversationScreenButtonWidget", _cvWalk, 600);
             }
             if (mark != null && (B() == null || Art() == null)) mark = null;
-            if (mark == null || !ReferenceEquals(mark, c.Mark)) { _cvAnswers = null; _cvAnsBg = null; _cvAnsC = null; _cvDlg = null; _cvDlgBg = null; _cvStyled.Clear(); _cvRowImg.Clear(); }
+            if (mark == null || !ReferenceEquals(mark, c.Mark)) { _cvAnswers = null; _cvAnsBg = null; _cvAnsC = null; _cvDlg = null; _cvDlgBg = null; _cvGold = null; _cvStyled.Clear(); _cvRowImg.Clear(); }
             Run(v, top, layer, mark, _b, ApplyConv);
             Seen(v, real);
         }
@@ -89,12 +97,12 @@ namespace Armoury
             {
                 var rt = dlg.GetChild(i) as RichTextWidget;
                 if (rt == null) continue;
-                c.Put(rt, F624.ML, 28f);
-                c.Put(rt, F624.MR, 28f);
-                c.Put(rt, F624.MT, 22f);
-                c.Put(rt, F624.MB, 22f);
+                c.Put(rt, F624.ML, CvTextPad);
+                c.Put(rt, F624.MR, CvTextPad);
+                c.Put(rt, F624.MT, CvTextPad);
+                c.Put(rt, F624.MB, CvTextPad);
                 var b = c.Own(rt);
-                if (b != null) { InkOnLeather(b); FontAll(b, CvFont); }
+                if (b != null) { InkOnLeather(b); FontAll(b, CvFont); RtFontRefresh(rt); }
             }
             // 299r4 popr. (recenzja pkt 1): DimensionSyncWidget panelu kwestii kopiuje wysokosc AnswerListContainer - + 2 x CvPad, wiec panel kwestii
             // jest zawsze o odstep wyzszy od listy odpowiedzi; panel odpowiedzi dostaje w ConvFrame dokladnie wysokosc panelu kwestii (oba rowne).
@@ -103,6 +111,10 @@ namespace Armoury
                 var ds = dlg.GetChild(i);
                 if (ds != null && !Scr624Ctx.IsOurs(ds) && ds.GetType().Name == "DimensionSyncWidget") c.PutMember(ds, "PaddingAmount", (int)(2f * CvPad));
             }
+
+            // 299r5 (R4-20): panele 32 j. nad dolem ekranu
+            var bottom = c.FindById(root, "BottomPanelsContainer");
+            if (bottom != null) c.Put(bottom, F624.MB, CvBottom);
 
             // ---- imie na tabliczce z herbem, 16 j. nad panelem
             var nameC = c.FindById(root, "CharacterNameContainer");
@@ -117,7 +129,7 @@ namespace Armoury
                 c.PutHA(listP, HorizontalAlignment.Left);
                 c.PutVA(listP, VerticalAlignment.Top);
                 // DimensionSync: wysokosc = DialogueContainer + PaddingAmount, dol przy dole ekranu, panel 20 j. wyzej (BottomPanelsContainer MarginBottom 20)
-                c.PutMember(sync, "PaddingAmount", (int)(20f + CvPad + 45f));
+                c.PutMember(sync, "PaddingAmount", (int)((bottom != null ? CvBottom : 20f) + CvPad + 45f));
                 for (int i = 0; nameBtn != null && i < nameBtn.ChildCount; i++)
                 {
                     var t = nameBtn.GetChild(i) as TextWidget;
@@ -153,7 +165,9 @@ namespace Armoury
             }
             else c.Miss("lista odpowiedzi (AnswerListContainer/AnswerList)");
 
-            // ---- "Click to continue" na plakietce B
+            // ---- 299r5 (R4-20): "Click to continue" - podpowiedz, nie przycisk: serif kosc 18 j. bez obrysu i poswiaty, bez plakietki; w pasie
+            // panelu: na prawo od srodka ekranu (tam, gdzie panel odpowiedzi - przy "Click to continue" schowany), 24 j. od srodka, dol napisu
+            // 24 j. nad dolem panelu (32 + 24 = 56 j. nad dolem ekranu). Klik w dowolne miejsce ekranu dalej dziala (ContinueButton gry).
             var cont = c.FindById(root, "ContinueButton");
             BrushWidget cbox = null;
             for (int i = 0; cont != null && i < cont.ChildCount && cbox == null; i++) cbox = cont.GetChild(i) as BrushWidget;
@@ -161,20 +175,32 @@ namespace Armoury
             {
                 var b = c.Own(cbox);
                 if (b != null) Scr624Ctx.HideLayers(b);
-                c.Put(cbox, F624.SW, 340f);
-                c.Put(cbox, F624.SH, 56f);
-                c.Put(cbox, F624.MB, 32f);
-                c.InsertBg(cbox, "cv_cont", "btn_parch_normal", 0f, 0f, 0f, 0f, 1f, 0);
+                c.PutSpr(cbox, null);
+                c.Put(cbox, F624.SW, CvHintW);
+                c.Put(cbox, F624.SH, 30f);
+                c.Put(cbox, F624.MB, CvBottom + CvTextPad);
+                c.PutHA(cbox, HorizontalAlignment.Center);
+                c.Put(cbox, F624.MR, 0f);
+                c.Put(cbox, F624.ML, 2f * (CvTextPad + CvHintW / 2f));   // srodek ekranu + 24 j. (Center: przesuniecie = (ML - MR) / 2)
                 for (int i = 0; i < cbox.ChildCount; i++)
                 {
                     var rt = cbox.GetChild(i) as RichTextWidget;
                     if (rt == null) continue;
                     var tb = c.Own(rt);
                     if (tb == null) continue;
-                    InkOnLeather(tb);
-                    FontAll(tb, 28);
-                    if (tb.TextVerticalAlignment != TextVerticalAlignment.Center) tb.TextVerticalAlignment = TextVerticalAlignment.Center;
-                    if (tb.TextHorizontalAlignment != TextHorizontalAlignment.Center) tb.TextHorizontalAlignment = TextHorizontalAlignment.Center;
+                    EnsureStyles(tb);
+                    ScreenSkin624.ChBSerif(tb);
+                    foreach (var st in tb.Styles)
+                    {
+                        if (st == null) continue;
+                        st.FontSize = CvHintFont;
+                        st.FontColor = st.Name == "Hovered" || st.Name == "Pressed" ? BrassLight : Bone;
+                        st.TextGlowColor = Clear; st.TextGlowRadius = 0f; st.TextOutlineAmount = 0f; st.TextShadowOffset = 0f; st.TextBlur = 0f;
+                        st.TextAlphaFactor = 1f;
+                    }
+                    if (tb.TextVerticalAlignment != TextVerticalAlignment.Bottom) tb.TextVerticalAlignment = TextVerticalAlignment.Bottom;
+                    if (tb.TextHorizontalAlignment != TextHorizontalAlignment.Left) tb.TextHorizontalAlignment = TextHorizontalAlignment.Left;
+                    RtFontRefresh(rt);
                 }
             }
 
@@ -187,7 +213,8 @@ namespace Armoury
                 if (b != null) Scr624Ctx.HideLayers(b);
                 c.Put(gold, F624.SW, 190f);
                 c.Put(gold, F624.SH, 52f);
-                c.Put(gold, F624.MT, 12f);
+                c.Put(gold, F624.MT, 16f + _cvGoldExtra);   // 299r5 (R4-20): 16 j. pod gora ekranu (+ korekta z pomiaru w ConvFrame)
+                if (!ReferenceEquals(_cvGold, gold)) { _cvGold = gold; _cvGoldExtra = 0f; _cvGoldPrevY = -9999f; }
                 c.Put(gold, F624.MR, 16f);
                 OwnImg(_conv, gold, "cv_gold", gs, 0f, 0f, 0f, 0f, 0);
                 for (int i = 0; i < gold.ChildCount; i++)
@@ -336,6 +363,25 @@ namespace Armoury
                     FitBg(bg, _cvAnsC, pad, pad, 0f);
                 }
                 if (_cvDlgBg != null && _cvDlg != null && c.Alive(_cvDlg)) FitBg(_cvDlgBg, _cvDlg, 0f, 0f, _cvDlg.MinHeight);
+                // 299r5 (R4-20): tabliczka zlota - gorna krawedz zmierzona po ulozeniu (stala 2 klatki), 16 j. pod gora ekranu
+                var g = _cvGold;
+                if (g != null && c.Alive(g) && Geom624.Ok && Geom624.SizeY(g) > 1f)
+                {
+                    float inv = g.Context != null && g.Context.CustomInverseScale > 0f ? g.Context.CustomInverseScale : 1f;
+                    float y = Geom624.PosY(g);
+                    if (Math.Abs(y - _cvGoldPrevY) > 0.5f) _cvGoldPrevY = y;
+                    else
+                    {
+                        float need = 16f - y * inv;
+                        float extra = Math.Max(0f, Math.Min(60f, _cvGoldExtra + need));
+                        if (Math.Abs(need) > 0.75f && Math.Abs(extra - _cvGoldExtra) >= 0.25f)
+                        {
+                            _cvGoldExtra = extra;
+                            c.Put(g, F624.MT, 16f + extra);
+                            _cvGoldPrevY = -9999f;
+                        }
+                    }
+                }
             }
             catch (Exception e) { c.Stumble("ConvFrame", e); }
         }

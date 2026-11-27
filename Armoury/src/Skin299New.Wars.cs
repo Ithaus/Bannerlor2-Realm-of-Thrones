@@ -59,6 +59,10 @@ namespace Armoury
         // 299r4 (R3-32): Start Day, liczba, ikona pokoju, ikona wojny, End Day, liczba (pismo 15 j.; widoczna jedna ikona - suma 193 j.)
         private static readonly float[] SwDateW = { 56f, 31f, 26f, 26f, 48f, 32f };
         private const int SwDateFont = 15;
+        // 299r5 (R4-17): kolumna 'od - do' - etykiety "Start Day:"/"End Day:" schowane, liczby 19 j. (ok. 14 px) po bokach ikony pokoju/wojny
+        // (84 + 26 + 84 = 194 j. w kolumnie 195 j.; widoczna jedna ikona - druga IsVisible z VM)
+        private const float SwNumW = 84f;
+        private const int SwNumFont = 19;
         private static readonly Color SwNameInk = Color.ConvertStringToColor("#EAD6A2FF");
         private static object _swBannerFor;      // kampania, dla ktorej zapamietano herby (recenzja 299r3: pamiec czyszczona miedzy kampaniami)
         private static readonly Dictionary<string, string> _swBanner = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -238,6 +242,7 @@ namespace Armoury
             for (int i = 1; i < _swWalk.Count; i++)
             {
                 var w = _swWalk[i];
+                if (w == null || Scr624Ctx.IsOurs(w)) continue;   // 299r5: nasze napisy nazw (rodzenstwo napisu gry) pomijane
                 var bw = w as BrushWidget;
                 if (bw != null)
                 {
@@ -259,16 +264,18 @@ namespace Armoury
                     if (bw is RichTextWidget && mid != null && Math.Abs(c.Orig(mid, F624.SW) - SwMidW) < 1f)
                     {
                         int k = dl.GetChildIndex(bw);
-                        if (k >= 0 && k < SwDateW.Length) c.Put(bw, F624.SW, SwDateW[k]);
+                        // 299r5 (R4-17): etykiety (0 "Start Day:", 4 "End Day:") schowane - kolumna 'od - do': liczba od (do prawej), ikona, liczba do
+                        if (k == 0 || k == 4) { c.PutVis(bw, false); continue; }
+                        if (k == 1 || k == 5) c.Put(bw, F624.SW, SwNumW);
+                        else if (k >= 0 && k < SwDateW.Length) c.Put(bw, F624.SW, SwDateW[k]);
                         var db = c.Own(bw);
-                        if (db != null) FontAll(db, SwDateFont);
+                        if (db != null) FontAll(db, k == 1 || k == 5 ? SwNumFont : SwDateFont);
                         continue;
                     }
                     // 299r3: nazwa frakcji w 1 linii - szerokosc 184 j., pismo wedlug dlugosci
                     if (bw is RichTextWidget && par != null && Math.Abs(c.Orig(bw, F624.SW) - 180f) < 1f)
                     {
-                        c.Put(bw, F624.SW, SwNameW);
-                        SwName(c, (RichTextWidget)bw, i);
+                        SwName(c, (RichTextWidget)bw);
                         continue;
                     }
                     if (rn == null || !NamedAny(c.GameBrush(bw), SwTuple)) continue;
@@ -299,33 +306,51 @@ namespace Armoury
 
         // ------------------------------------------------------------ 299r4 (R3-32): nazwa w 1 linii, tytul na kartuszu, rama B
 
-        /// <summary>Nazwa frakcji: napis gry przezroczysty (wlasny klon pedzla: kolor, poswiata, obrys i cien alfa 0 - uklad wiersza bez zmian),
-        /// nad nim nasz TextWidget 1 linia (182 x 30 j., Fixed - nie podnosi wysokosci pola gry), pismo 20 j. albo 17 j., za dluga - wielokropek.
-        /// Wyrownanie jak w grze (frakcja 1 do lewej, frakcja 2 do prawej).</summary>
-        private static void SwName(Scr624Ctx c, RichTextWidget bw, int key)
+        /// <summary>299r5 (R4-17 - REGRESJA r4: nazwa rysowana dwa razy, takze z -off): napis gry przezroczysty klonem pedzla NIE znikal (RichTextWidget
+        /// gry dalej rysowal nazwe pelnym kolorem), a nasz napis byl jego dzieckiem - dwa teksty w jednym prostokacie. Teraz: napis gry SCHOWANY
+        /// (IsVisible=false z zapisem - wiersz ListPanel go pomija), na jego miejscu w wierszu NASZ TextWidget (rodzenstwo zaraz za napisem gry,
+        /// 182 x 30 j., marginesy i wyrownanie napisu gry), 1 linia: pismo 22/19/17 j., potem wielokropek. Tekst czytany co przeglad z napisu gry
+        /// (VM nietkniete). Zdjecie: DetachOwn widoku; Off/zamkniecie - napis gry wraca z zapisu.</summary>
+        private static void SwName(Scr624Ctx c, RichTextWidget bw)
         {
+            var row = bw.ParentWidget;
             var game = c.GameBrush(bw);
-            var nb = c.Own(bw);
-            if (nb == null || game == null) return;
-            foreach (var st in nb.Styles)
-            {
-                if (st == null) continue;
-                var fc = st.FontColor;
-                if (fc.Alpha != 0f) st.FontColor = new Color(fc.Red, fc.Green, fc.Blue, 0f);
-                st.TextGlowColor = Clear;
-                st.TextOutlineAmount = 0f;
-                st.TextShadowOffset = 0f;
-            }
+            if (row == null || game == null) return;
+            string id = OurId + "sw_nm";
+            int gi = row.GetChildIndex(bw);
+            TextWidget t = gi + 1 < row.ChildCount ? row.GetChild(gi + 1) as TextWidget : null;
+            if (t != null && t.Id != id) t = null;
             string full = SwPlain(bw.Text);
             int size;
             string shown = SwFit(full, out size);
-            // wyrownanie z pedzla WIDZETU (Brush.TextHorizontalAlignment w prefabie nadpisuje pedzel gry: frakcja 2 do prawej)
-            var t = c.BText(bw, "sw_nm" + key, nb, size, SwNameInk, SwNameW, 30f, HorizontalAlignment.Left, VerticalAlignment.Center,
-                            0f, 0f, 0f, 0f, nb.TextHorizontalAlignment, true, false);
-            if (t == null) return;
+            if (t == null)
+            {
+                t = new TextWidget(row.Context) { DoNotAcceptEvents = true, DoNotPassEventsToChildren = true };
+                t.Id = id;
+                var br = game.Clone();
+                br.TextHorizontalAlignment = game.TextHorizontalAlignment;   // pedzel widzetu (Brush.TextHorizontalAlignment z prefabu: frakcja 2 do prawej)
+                br.TextVerticalAlignment = TextVerticalAlignment.Center;
+                foreach (var st in br.Styles)
+                {
+                    if (st == null) continue;
+                    st.FontColor = SwNameInk;
+                    st.TextGlowRadius = 0f; st.TextBlur = 0f; st.TextShadowOffset = 0f; st.TextOutlineAmount = 0f;
+                    st.TextAlphaFactor = 1f;
+                }
+                t.Brush = br;
+                t.WidthSizePolicy = SizePolicy.Fixed; t.HeightSizePolicy = SizePolicy.Fixed;
+                t.SuggestedWidth = SwNameW; t.SuggestedHeight = 30f;
+                t.VerticalAlignment = VerticalAlignment.Center;
+                t.HorizontalAlignment = bw.HorizontalAlignment;
+                t.MarginLeft = bw.MarginLeft; t.MarginRight = bw.MarginRight;
+                row.AddChildAtIndex(t, gi + 1);
+                _wars.Own.Add(t);
+                c.Changes++;
+            }
             var tb = t.ReadOnlyBrush;
             if (tb != null) foreach (var st in tb.Styles) if (st != null && st.FontSize != size) st.FontSize = size;
             Scr624Ctx.BSetText(t, shown);
+            c.PutVis(bw, false);
         }
 
         /// <summary>Tekst bez znacznikow RichText (np. &lt;b&gt;) i bez spacji na koncach.</summary>
@@ -351,16 +376,17 @@ namespace Armoury
             // tekstu); kolejnosc: 20 j. -> 17 j. -> bez "House " 17 j. -> 15 j. (jak daty) -> wielokropek na granicy slowa przy 15 j., bez wiszacego
             // "of"/"the"/"and" na koncu ("House Baratheon of King's Landing" -> "Baratheon of King's..." zamiast "House Baratheon...")
             const float cw = 0.54f;
+            // 299r5: 22 -> 19 -> bez "House " 19 -> 17 + wielokropek (nazwy nad datami 19 j.)
             float room = SwNameW - 8f;
-            size = 20;
-            if (s.Length * cw * 20f <= room) return s;
-            size = 17;
-            if (s.Length * cw * 17f <= room) return s;
+            size = 22;
+            if (s.Length * cw * 22f <= room) return s;
+            size = 19;
+            if (s.Length * cw * 19f <= room) return s;
             if (s.StartsWith("House ", StringComparison.OrdinalIgnoreCase)) s = s.Substring(6).TrimStart();
-            if (s.Length * cw * 17f <= room) return s;
-            size = 15;
+            if (s.Length * cw * 19f <= room) return s;
+            size = 17;
             room = SwNameW - 2f;
-            int max = (int)Math.Floor(room / (cw * 15f));
+            int max = (int)Math.Floor(room / (cw * 17f));
             if (s.Length <= max) return s;
             int cut = Math.Max(4, max - 3);
             string head = s.Substring(0, Math.Min(cut, s.Length));
@@ -382,7 +408,7 @@ namespace Armoury
             if (title != null)
             {
                 string tx = SwPlain((title as RichTextWidget) != null ? ((RichTextWidget)title).Text : null);
-                float w = Math.Max(360f, Math.Min(640f, tx.Length * 15f + 150f));
+                float w = Math.Max(360f, Math.Min(680f, tx.Length * 15f + 2f * (70f + 16f)));   // 299r5 (R4-18): tekst + 2 x (pieczec + 16 j.)
                 var cart = c.InsertBg(box, "sw_title_cart", "cartouche", 0f, 0f, 0f, 0f, 1f, Math.Max(0, box.GetChildIndex(list)));
                 if (cart != null)
                 {
@@ -522,7 +548,16 @@ namespace Armoury
             var row = slot.ParentWidget as ListPanel;
             if (row == null) return;
             int idx = row.GetChildIndex(slot);
-            var nameW = row.ChildCount > 4 ? row.GetChild(idx < 3 ? 2 : 4) as RichTextWidget : null;
+            // 299r5: nazwa po stronie pola - pierwszy/ostatni napis gry (RichTextWidget) wiersza (nasze napisy nazw przesuwaja indeksy)
+            RichTextWidget nameW = null;
+            bool left = idx < row.ChildCount / 2;
+            for (int i = 0; i < row.ChildCount; i++)
+            {
+                var r = row.GetChild(i) as RichTextWidget;
+                if (r == null || Scr624Ctx.IsOurs(r)) continue;
+                if (left) { nameW = r; break; }
+                nameW = r;
+            }
             string code = nameW != null ? SwBannerCode(nameW.Text) : null;
             Widget ours = null;
             string id = OurId + "sw_ban";

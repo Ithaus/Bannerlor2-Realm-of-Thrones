@@ -21,10 +21,17 @@ OUT = os.path.join(C.IMAGES, 'Nowe299', C.STYLE_DIR)
 S = 2   # px na jednostke gry
 
 
-def menu_strip(w=890, h=2160):
+def menu_strip(w=890, h=2160, smooth=False):
     """Lewy pas menu glownego (445 x 1080 j.): pikowana skora B (krata jak tlo ekranow, skala 4K) przyciemniona ku gorze i dolowi,
-    po prawej szyna czarnego zelaza 14 j. z mosiezna listwa od strony skory i mosieznymi nitami co 120 j."""
-    col = C.leather_quilt(w, h, seed=111, grid=(2 * (960.0 % 108.0), 80.0, 432.0, 288.0), k=2.0)
+    po prawej szyna czarnego zelaza 14 j. z mosiezna listwa od strony skory i mosieznymi nitami co 120 j.
+    299r5 (kryt-r4 R4-21: krata w panelu): smooth=True - GLADKA ciemna skora B (leather_flat, plamy wyciszone jak conv_panel), bez pikowania."""
+    if smooth:
+        col = C.leather_flat(h, w, seed=111, base='#2e1c13', S=S, grad=False)
+        lo = np.dstack([C.gblur(col[..., i], 40.0) for i in range(3)])
+        mean = lo.reshape(-1, 3).mean(0)[None, None]
+        col = (col - lo) + mean + (lo - mean) * 0.35
+    else:
+        col = C.leather_quilt(w, h, seed=111, grid=(2 * (960.0 % 108.0), 80.0, 432.0, 288.0), k=2.0)
     yy = np.mgrid[0:h, 0:w][0].astype(np.float32) / (h - 1)
     # recenzja 299r1: szwy pikowania za mocne (czarne linie pod napisami) - pikowanie zmiekczone (mieszanka z rozmyta wersja, kontrast szwu
     # kilka-kilkanascie poziomow wg projekt-291), pod lista opcji (0,22-0,78 wysokosci) gladszy i ciemniejszy pas
@@ -481,6 +488,9 @@ def main():
         return
     if '--r4' in sys.argv:
         main_r3('nowe_r4')
+        return
+    if '--r5' in sys.argv:
+        main_r3('nowe_r5')
         return
     os.makedirs(OUT, exist_ok=True)
     items = {
