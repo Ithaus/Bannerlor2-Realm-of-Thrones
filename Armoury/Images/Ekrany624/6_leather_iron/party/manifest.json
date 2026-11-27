@@ -9,8 +9,8 @@
    "atlas": {
     "h": 64,
     "w": 64,
-    "x": 1944,
-    "y": 1586
+    "x": 74,
+    "y": 1702
    },
    "desc": "R4-43: strzalka transferu grawerowana, grot w lewo (pedzel gry obraca)",
    "game_h": 32.0,
@@ -20,7 +20,7 @@
    "atlas": {
     "h": 64,
     "w": 64,
-    "x": 0,
+    "x": 142,
     "y": 1702
    },
    "desc": "R4-43: podwojna strzalka \"wszystko\" grawerowana",
@@ -31,7 +31,7 @@
    "atlas": {
     "h": 44,
     "w": 96,
-    "x": 1296,
+    "x": 1574,
     "y": 1702
    },
    "desc": "plakietka tieru/pancerza: mosiadz z ciemnym grawerem (9 wycinkow)",
@@ -48,8 +48,8 @@
    "atlas": {
     "h": 8,
     "w": 8,
-    "x": 1860,
-    "y": 1702
+    "x": 88,
+    "y": 1776
    },
    "desc": "pusty obrazek - wolna klodka wiersza bez szarego kolka (R3-44)",
    "game_h": 4.0,
@@ -70,7 +70,7 @@
    "atlas": {
     "h": 60,
     "w": 280,
-    "x": 400,
+    "x": 610,
     "y": 1702
    },
    "desc": "R4-43: przycisk wtorny B (Custom) - skora w ramie B (9 wycinkow)",
@@ -87,7 +87,7 @@
    "atlas": {
     "h": 60,
     "w": 280,
-    "x": 684,
+    "x": 894,
     "y": 1702
    },
    "desc": "przycisk wtorny B najechany",
@@ -100,14 +100,42 @@
     "top": 16
    }
   },
+  "discard_zone": {
+   "atlas": {
+    "h": 192,
+    "w": 192,
+    "x": 1784,
+    "y": 0
+   },
+   "desc": "R4-40: slot Discard - pole upuszczania z podwojna linia (9 wycinkow)",
+   "game_h": 96.0,
+   "game_w": 96.0,
+   "nine_slice": {
+    "bottom": 48,
+    "left": 48,
+    "right": 48,
+    "top": 48
+   }
+  },
   "fade": {
    "atlas": {
     "h": 48,
     "w": 64,
-    "x": 968,
+    "x": 1178,
     "y": 1702
    },
    "desc": "R4-42: zanik 24 j. listy (pergamin wierszy, alfa 0 -> 1 w dol)",
+   "game_h": 24.0,
+   "game_w": 32.0
+  },
+  "fade_top": {
+   "atlas": {
+    "h": 48,
+    "w": 64,
+    "x": 1246,
+    "y": 1702
+   },
+   "desc": "R4-42 (recenzja r5 pkt 3): zanik 24 j. u gory listy (alfa 1 -> 0 w dol)",
    "game_h": 24.0,
    "game_w": 32.0
   },
@@ -137,7 +165,7 @@
    "atlas": {
     "h": 46,
     "w": 256,
-    "x": 1036,
+    "x": 1314,
     "y": 1702
    },
    "desc": "rama zelaza paska zdrowia 128x23 j. (wnetrze przezroczyste)",
@@ -165,8 +193,8 @@
    "atlas": {
     "h": 40,
     "w": 40,
-    "x": 1772,
-    "y": 1702
+    "x": 0,
+    "y": 1776
    },
    "desc": "lock_off",
    "game_h": 20.0,
@@ -176,8 +204,8 @@
    "atlas": {
     "h": 40,
     "w": 40,
-    "x": 1816,
-    "y": 1702
+    "x": 44,
+    "y": 1776
    },
    "desc": "lock_on",
    "game_h": 20.0,
@@ -198,8 +226,8 @@
    "atlas": {
     "h": 70,
     "w": 70,
-    "x": 1870,
-    "y": 1586
+    "x": 0,
+    "y": 1702
    },
    "desc": "R3-45: przycisk - (mosiezny medalion)",
    "game_h": 35.0,
@@ -209,7 +237,7 @@
    "atlas": {
     "h": 70,
     "w": 70,
-    "x": 1796,
+    "x": 1916,
     "y": 1586
    },
    "desc": "R3-45: przycisk + (mosiezny medalion)",
@@ -242,7 +270,7 @@
    "atlas": {
     "h": 64,
     "w": 240,
-    "x": 68,
+    "x": 210,
     "y": 1702
    },
    "desc": "plakietka wagi postaci z sakwa",
@@ -253,7 +281,7 @@
    "atlas": {
     "h": 64,
     "w": 16,
-    "x": 380,
+    "x": 522,
     "y": 1702
    },
    "desc": "R3-48: galka suwaka B",
@@ -275,7 +303,7 @@
    "atlas": {
     "h": 80,
     "w": 400,
-    "x": 1188,
+    "x": 1308,
     "y": 1586
    },
    "desc": "R4-41: pole Search B (wglebiony pergamin w ramie B, 9 wycinkow)",
@@ -292,7 +320,7 @@
    "atlas": {
     "h": 42,
     "w": 64,
-    "x": 1704,
+    "x": 1982,
     "y": 1702
    },
    "desc": "R3-45: wypelnienie suwaka (ochra)",
@@ -303,7 +331,7 @@
    "atlas": {
     "h": 42,
     "w": 256,
-    "x": 1444,
+    "x": 1722,
     "y": 1702
    },
    "desc": "R3-45: tor suwaka ilosci (zelazo + mosiadz)",
@@ -475,10 +503,27 @@
    "atlas": {
     "h": 64,
     "w": 64,
-    "x": 312,
+    "x": 454,
     "y": 1702
    },
-   "desc": "R4-43: ramka miniatury B nad obrazkiem (zelazo 2 j. + mosiadz 1 j., 9 wycinkow)",
+   "desc": "R3-44/46: ramka miniatury nad obrazkiem (srodek przezroczysty, 9 wycinkow)",
+   "game_h": 32.0,
+   "game_w": 32.0,
+   "nine_slice": {
+    "bottom": 12,
+    "left": 12,
+    "right": 12,
+    "top": 12
+   }
+  },
+  "thumb_rim_b": {
+   "atlas": {
+    "h": 64,
+    "w": 64,
+    "x": 542,
+    "y": 1702
+   },
+   "desc": "R4-43: ramka miniatury B nad obrazkiem (zelazo 2 j. + mosiadz 1 j., 9 wycinkow) - druzyna i ekwipunek",
    "game_h": 32.0,
    "game_w": 32.0,
    "nine_slice": {
@@ -492,7 +537,7 @@
    "atlas": {
     "h": 44,
     "w": 44,
-    "x": 1396,
+    "x": 1674,
     "y": 1702
    },
    "desc": "R3-47: kotwica w gornych rogach dymku czesci portu (22 j.)",
@@ -503,7 +548,7 @@
    "atlas": {
     "h": 72,
     "w": 200,
-    "x": 1592,
+    "x": 1712,
     "y": 1586
    },
    "desc": "R4-41: plakietka ostrzezenia - wosk matowy w ramie B (9 wycinkow)",
@@ -518,20 +563,20 @@
   },
   "wm_brak": {
    "atlas": {
-    "h": 400,
+    "h": 292,
     "w": 520,
-    "x": 736,
+    "x": 1260,
     "y": 0
    },
    "desc": "R4-43: znak wodny pustej listy - herb (napis z lokalizacji gry w kodzie)",
-   "game_h": 200.0,
+   "game_h": 146.0,
    "game_w": 260.0
   },
   "wm_crest": {
    "atlas": {
     "h": 300,
     "w": 520,
-    "x": 1260,
+    "x": 736,
     "y": 0
    },
    "desc": "R3-45: znak wodny pod krotka lista (herb bez napisu)",
@@ -552,13 +597,13 @@
   "wm_line": {
    "atlas": {
     "h": 80,
-    "w": 400,
+    "w": 520,
     "x": 784,
     "y": 1586
    },
-   "desc": "R4-43: pusta sekcja - kreski z rombami, srodek pod napis z lokalizacji gry",
+   "desc": "R4-43: pusta sekcja - kreski z rombami, przerwa 132 j. pod napis z lokalizacji gry (260x40 j.)",
    "game_h": 40.0,
-   "game_w": 200.0
+   "game_w": 260.0
   }
  },
  "version": "299r5-party-B"

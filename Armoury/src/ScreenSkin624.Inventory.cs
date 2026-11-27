@@ -365,7 +365,11 @@ namespace Armoury
             {
                 if (sp.HorizontalAlignment == HorizontalAlignment.Right) c.Put(sp, F624.MR, InvPad);
                 else c.Put(sp, F624.ML, InvPad);
-                if (PtB(c)) PtFade(c, lw, sp as ScrollablePanel, side == 0 ? "inv_fade_l" : "inv_fade_r", null);   // 299r5 (R4-42): zanik 24 j. na dole listy
+                if (PtB(c))
+                {
+                    PtFade(c, lw, sp as ScrollablePanel, side == 0 ? "inv_fade_l" : "inv_fade_r", null);   // 299r5 (R4-42): zanik 24 j. na dole listy
+                    PtFade(c, lw, sp as ScrollablePanel, side == 0 ? "inv_fade_lt" : "inv_fade_rt", null, true);   // recenzja r5 pkt 3: i u gory
+                }
             }
             else c.Miss("InventoryListScrollablePanel");
             var sb = c.FindById(lw, "Scrollbar");
@@ -573,7 +577,7 @@ namespace Armoury
                     fs = w1 * 20f <= room - 6f ? 20 : 18;
                 }
                 foreach (var st in nb.Styles) { if (st == null) continue; st.FontColor = InvQuality(st.FontColor); if (b3 ? st.FontSize != fs : st.FontSize < fs) st.FontSize = fs; }
-                if (b3 && tw != null) InvFit(c, tw, room - 6f, fs / (nb.FontSize > 0 ? (float)nb.FontSize : 22f));   // 299r5 (R4-41): zapas 6 j. na metryke (r4: dlugie nazwy na kolumnie #)   // za dluga przy 18 - wielokropek (pelna nazwa w zapisie)
+                if (b3 && tw != null) InvFit(c, tw, room - 6f, fs / (nb.FontSize > 0 ? (float)nb.FontSize : 22f));   // 299r5 (R4-41): room konczy sie InvNameGap 12 j. przed CountTextParent, + 6 j. zapasu na metryke = tekst >= 18 j. przed #   // za dluga przy 18 - wielokropek (pelna nazwa w zapisie)
             }
             var count = main.FindChild("CountText", true) as BrushWidget;
             var cb = c.Own(count);
@@ -613,7 +617,7 @@ namespace Armoury
                 // 299r4 (R3-45, makieta): miniatura w ramce - zelazo + mosiadz NAD obrazkiem (9 wycinkow, srodek przezroczysty)
                 if (b3)
                 {
-                    var rim = c.InsertBg(mc, key + "r", "party/thumb_rim", 0f, 0f, 0f, 0f, 1f, mc.GetChildIndex(img) + 1);
+                    var rim = c.InsertBg(mc, key + "r", c.A.Get("party/thumb_rim_b") != null ? "party/thumb_rim_b" : "party/thumb_rim", 0f, 0f, 0f, 0f, 1f, mc.GetChildIndex(img) + 1);   // recenzja r5 pkt 6
                     if (rim != null)
                     {
                         if (rim.WidthSizePolicy != SizePolicy.Fixed) rim.WidthSizePolicy = SizePolicy.Fixed;
@@ -881,6 +885,7 @@ namespace Armoury
             if (!c.SkinApplied) return;
             PtSnapTick();   // 299r4 (R3-45): przewijanie listy pelnymi wierszami
             PtFadeTick(c);   // 299r5 (R4-42): zanik na dole listy
+            InvLabelTick();   // recenzja r5 pkt 2: MOUNT znika z koniem w trybie Stealth
             if (_invShieldCool > 0) _invShieldCool--;
             else if (InvShieldTick()) { c.Resweep = true; _invShieldCool = 6; return; }   // najwyzej co 6 klatek (bez petli przegladow)
             if (_fBlp == null) return;
@@ -1254,7 +1259,27 @@ namespace Armoury
                             slot.MarginLeft, top, slot.MarginRight, 0f, TextHorizontalAlignment.Center, true, true);
             if (t == null) return;
             Scr624Ctx.BSetText(t, txt.ToUpperInvariant());
-            if (t.IsVisible != slot.IsVisible) t.IsVisible = slot.IsVisible;
+            // recenzja r5 pkt 2: prefab chowa slot konia w trybie Stealth przez IsHidden (IsVisible zostaje true) - napis tez; co klatke (InvLabelTick)
+            bool vis = slot.IsVisible && !slot.IsHidden;
+            if (t.IsVisible != vis) t.IsVisible = vis;
+            int li = bn == "InventoryMountSlot" ? 0 : 1;
+            _invLbl[li] = t; _invLblSlot[li] = slot;
+        }
+
+        private static readonly TextWidget[] _invLbl = new TextWidget[2];
+        private static readonly Widget[] _invLblSlot = new Widget[2];
+
+        /// <summary>Co klatke (2 napisy): widocznosc podpisu MOUNT/BANNER za slotem (zakladka stroju przelacza IsHidden bez przegladu).</summary>
+        private static void InvLabelTick()
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                var t = _invLbl[i];
+                var s = _invLblSlot[i];
+                if (t == null || s == null || t.ParentWidget == null) { _invLbl[i] = null; _invLblSlot[i] = null; continue; }
+                bool vis = s.IsVisible && !s.IsHidden && s.ParentWidget != null;
+                if (t.IsVisible != vis) t.IsVisible = vis;
+            }
         }
 
         /// <summary>Pedzel pierwszego napisu w poddrzewie (najwyzej 200 widzetow) - zrodlo naszych napisow B (BText klonuje i zmienia kroj).</summary>
@@ -1276,8 +1301,8 @@ namespace Armoury
 
         private static readonly List<Widget> _invTb = new List<Widget>();
 
-        private static System.Reflection.PropertyInfo _invIsWarned;
-        private static bool _invIsWarnedTried;
+        // recenzja r5 pkt 8: wlasnosc IsWarned zapamietana wedlug typu napisu (r5: typ pierwszego napisu - zwykly TextWidget dawal null na zawsze)
+        private static readonly Dictionary<Type, System.Reflection.PropertyInfo> _invIsWarned = new Dictionary<Type, System.Reflection.PropertyInfo>();
 
         /// <summary>299r5 (R4-39): ostrzezenie aktywne - WarningTextWidget.IsWarned napisu ramki (brak wlasnosci: rodzic ramki wlaczony - prefab
         /// IsEnabled="@...Warned"). Pusty albo ukryty napis - nieaktywne.</summary>
@@ -1287,10 +1312,17 @@ namespace Armoury
             {
                 var tw = box.GetChild(k) as TextWidget;
                 if (tw == null || !tw.IsVisible || string.IsNullOrEmpty(tw.Text)) continue;
-                if (!_invIsWarnedTried) { _invIsWarnedTried = true; _invIsWarned = tw.GetType().GetProperty("IsWarned"); }
-                if (_invIsWarned != null && _invIsWarned.PropertyType == typeof(bool) && _invIsWarned.DeclaringType.IsAssignableFrom(tw.GetType()))
+                var ty = tw.GetType();
+                System.Reflection.PropertyInfo pi;
+                if (!_invIsWarned.TryGetValue(ty, out pi))
                 {
-                    try { return (bool)_invIsWarned.GetValue(tw, null); } catch { }
+                    try { pi = ty.GetProperty("IsWarned"); } catch { pi = null; }
+                    if (pi != null && pi.PropertyType != typeof(bool)) pi = null;
+                    if (_invIsWarned.Count < 16) _invIsWarned[ty] = pi;
+                }
+                if (pi != null)
+                {
+                    try { return (bool)pi.GetValue(tw, null); } catch { }
                 }
                 var par = box.ParentWidget;
                 return par == null || par.IsEnabled;
@@ -1326,6 +1358,25 @@ namespace Armoury
                 if (other == kd && side != 0) continue;
                 if (other != key) PtHideOurs(c, other);
                 if (other != key || other == kc) PtHideOurs(c, other + "_t");
+            }
+            // recenzja r5 pkt 5 (R4-40, makieta-ekwipunek): slot Discard - pole upuszczania z podwojna linia 8 j. wewnatrz okna pustej listy
+            if (side == 0)
+            {
+                const string kz = "inv_discard_zone";
+                bool zone = discard && rows == 0 && sp != null && sp.IsVisible && Geom624.Ok && Geom624.SizeY(sp) >= 40f && Geom624.SizeY(p) >= 1f
+                            && c.A != null && c.A.Get("party/discard_zone") != null;
+                if (!zone) PtHideOurs(c, kz);
+                else
+                {
+                    float k = c.K;
+                    float zl = (float)Math.Round((Geom624.PosX(sp) - Geom624.PosX(p)) * k + 8f);
+                    float zt = (float)Math.Round((Geom624.PosY(sp) - Geom624.PosY(p)) * k + 8f);
+                    float zr = (float)Math.Round((Geom624.PosX(p) + Geom624.SizeX(p) - Geom624.PosX(sp) - Geom624.SizeX(sp)) * k + 8f);
+                    float zb = (float)Math.Round((Geom624.PosY(p) + Geom624.SizeY(p) - Geom624.PosY(sp) - Geom624.SizeY(sp)) * k + 8f);
+                    var z = zl >= 0f && zt >= 0f && zr >= 0f && zb >= 0f ? c.InsertBg(p, kz, "party/discard_zone", zl, zt, zr, zb, 1f, 1) : null;
+                    if (z == null) PtHideOurs(c, kz);
+                    else if (!z.IsVisible) z.IsVisible = true;
+                }
             }
             if (key == null) return;
             string art = key == kc ? "party/wm_crest" : discard ? "party/wm_discard" : "party/wm_brak";
@@ -1393,6 +1444,7 @@ namespace Armoury
             _invMain.Clear(); _invMainList.Clear(); _invDone.Clear(); _invKeys.Clear(); _invGone.Clear(); _invTmp.Clear(); _invSlotKeys.Clear(); _invB.Clear(); _invShields.Clear(); RawTextRestore(c, _invTxt);
             _invScan = 0;
             _ptFades.Clear();
+            for (int i = 0; i < 2; i++) { _invLbl[i] = null; _invLblSlot[i] = null; }
         }
     }
 }

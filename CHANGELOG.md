@@ -55628,3 +55628,12 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
 - **R4-45:** Druzyna w stylu B bez lnu - komnata gry za postacia jak w Ekwipunku (bez cienia na plaskiej skorze).
 - Grafika: tools/stylB/ekrany_party.py (rama B rim_b, slot_bg/slot_rim, tab_*, fade, wax/btn_sec/search_b/thumb_rim/arrow w ramie B, znaki wodne bez napisu), atlas party 2048x2048.
 - **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+### 299r5 s624-druzyna-ekw - dopracowanie po recenzji
+- **R4-43:** herb pustej listy przyciety do 520x292 px (r5: 520x400 sciskany do 146 j. - 73% w pionie); kreski pustej sekcji 260 j. z przerwa 132 j. pod dluzsze tlumaczenia 'Empty'.
+- **R4-40:** podpis MOUNT znika w trybie Stealth (slot konia IsHidden) - widocznosc co klatke; slot Discard: pole upuszczania z podwojna linia 8 j. w pustej liscie Discard; nowe ikony zakladek (kapelusz z piorem, glowa w kapturze z peleryna).
+- **R4-42:** zanik 24 j. takze u gory list (pod przypietym naglowkiem), przewijanie dosuwa wiersz POD przypiety naglowek TROOPS/PRISONERS (nie pod gorna krawedz okna); panele >= 24 j. nad pasem gry takze bez pasa komponentu (pomiar Cancel/Done).
+- **R4-44:** bez pomiaru etykiet zmian (pierwszy przeglad) okno listy popupu jak z etykietami - naglowek nie wchodzi na etykiety.
+- **R4-41:** pole Search bez plamistego szumu i bez skoku cienia w polowie.
+- Ramka miniatur B pod osobnym kluczem party/thumb_rim_b - party/thumb_rim (port, inny zespol) bez zmian. IsWarned zapamietywane wedlug typu napisu.
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.

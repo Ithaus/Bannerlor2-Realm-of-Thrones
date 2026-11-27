@@ -181,7 +181,10 @@ namespace Armoury
                     // 299r5 (R4-42): suwak B (bez listwy przy pustej liscie) i zanik 24 j. na dole okna (nad przypietym naglowkiem Prisoners)
                     PtScrollB(c, Kid(panel, side == 0 ? "OtherPartyScrollbar" : "MainPartyScrollbar"));
                     var spw = Kid(panel, PtScrollIds[side]) as ScrollablePanel;
-                    PtFade(c, panel, spw, side == 0 ? "party_fade_l" : "party_fade_r", Kid(Kid(spw, "MyClipRect"), PtToggleIds[side][1]));
+                    var spClip = Kid(spw, "MyClipRect");
+                    PtFade(c, panel, spw, side == 0 ? "party_fade_l" : "party_fade_r", Kid(spClip, PtToggleIds[side][1]));
+                    // recenzja r5 pkt 3: zanik takze u gory okna (pod przypietym naglowkiem TROOPS/PRISONERS), gdy nad oknem sa wiersze
+                    PtFade(c, panel, spw, side == 0 ? "party_fade_lt" : "party_fade_rt", Kid(spClip, PtToggleIds[side][0]), true, Kid(spClip, PtToggleIds[side][1]));
                 }
                 var clip = Kid(Kid(panel, PtScrollIds[side]), "MyClipRect");
                 if (clip == null) { c.Miss("MyClipRect w " + PtPanelIds[side]); continue; }
@@ -979,7 +982,7 @@ namespace Armoury
             // 299r4 (R3-44): ramka zelazo + mosiadz NAD portretem (obrazek gry zakrywal ramke tla) - ostatnie dziecko, 9 wycinkow
             string key;
             if (!_ptThumbKeys.TryGetValue(bw, out key)) { key = "pt_rim" + (++_ptRimSeq); _ptThumbKeys[bw] = key; }
-            c.InsertBg(bw, key, "party/thumb_rim", 0f, 0f, 0f, 0f, 1f, bw.ChildCount);
+            c.InsertBg(bw, key, c.A.Get("party/thumb_rim_b") != null ? "party/thumb_rim_b" : "party/thumb_rim", 0f, 0f, 0f, 0f, 1f, bw.ChildCount);   // recenzja r5 pkt 6
             Scr624Ctx.LayerSprite(b, "Default", s, true);
             var l0 = b.GetLayer("Default");
             if (l0 != null) { if (l0.AlphaFactor != 1f) l0.AlphaFactor = 1f; if (l0.ColorFactor != 1f) l0.ColorFactor = 1f; }
@@ -1076,7 +1079,7 @@ namespace Armoury
                     if (wl == null) continue;
                     if (wl.WidthSizePolicy != SizePolicy.Fixed) wl.WidthSizePolicy = SizePolicy.Fixed;
                     if (wl.HeightSizePolicy != SizePolicy.Fixed) wl.HeightSizePolicy = SizePolicy.Fixed;
-                    if (wl.SuggestedWidth != 200f) wl.SuggestedWidth = 200f;
+                    if (wl.SuggestedWidth != 260f) wl.SuggestedWidth = 260f;   // recenzja r5 pkt 8: przerwa 132 j. pod dluzsze tlumaczenia
                     if (wl.SuggestedHeight != 40f) wl.SuggestedHeight = 40f;
                     if (wl.HorizontalAlignment != HorizontalAlignment.Center) wl.HorizontalAlignment = HorizontalAlignment.Center;
                     if (wl.VerticalAlignment != VerticalAlignment.Top) wl.VerticalAlignment = VerticalAlignment.Top;
@@ -1175,7 +1178,10 @@ namespace Armoury
                 {
                     var lp = frame.GetChild(k) as ListPanel;
                     if (lp == null || Kid(lp, "MoraleLabelContainer") == null || !lp.IsVisible) continue;
-                    for (int q = 0; q < lp.ChildCount && !labs; q++) { var lc = lp.GetChild(q); labs = lc != null && lc.IsVisible && Geom624.SizeY(lc) >= 1f; }
+                    // recenzja r5 pkt 7: przed pierwszym ukladem (rozmiar 0) - jak z etykietami (naglowek nie wejdzie na etykiety); zmiane po
+                    // ukladzie lapie przeglad 2. klatki popupu (TickParty624)
+                    bool laid = Geom624.Ok && Geom624.SizeY(lp) >= 1f;
+                    for (int q = 0; q < lp.ChildCount && !labs; q++) { var lc = lp.GetChild(q); labs = lc != null && lc.IsVisible && (!laid || Geom624.SizeY(lc) >= 1f); }
                 }
                 for (int k = 0; k < frame.ChildCount; k++)
                 {
@@ -1334,7 +1340,7 @@ namespace Armoury
             c.Put(sp, F624.MB, baseMB + extra);
             var sb = Kid(panel, side == 0 ? "OtherPartyScrollbar" : "MainPartyScrollbar");
             if (sb != null) c.Put(sb, F624.MB, c.Orig(sb, F624.MB) + extra);
-            PtSnapWatch(sp as ScrollablePanel, inner, 1);
+            PtSnapWatch(sp as ScrollablePanel, inner, 1, Kid(clip, PtToggleIds[side][0]));   // recenzja r5 pkt 3: wiersz pod przypietym naglowkiem
         }
 
         /// <summary>Odstep kolejnych wierszy listy (j.) - najmniejszy z pierwszych 6 (wiersz rozwiniety jest wyzszy); 0 - bez pomiaru.</summary>
@@ -1369,22 +1375,23 @@ namespace Armoury
             return (float)Math.Round(ex * 2f) / 2f;
         }
 
-        private sealed class SnapRec { public ScrollablePanel Sp; public Widget Inner; public int Kind; public float Last = -1f; public int Still; }
+        private sealed class SnapRec { public ScrollablePanel Sp; public Widget Inner, Pin; public int Kind; public float Last = -1f; public int Still; }
         private static readonly List<SnapRec> _snap = new List<SnapRec>();
         private static readonly List<float> _snapTops = new List<float>();
 
         /// <summary>Okno listy do przewijania pelnymi wierszami (najwyzej 8; martwe wypadaja). kind 0 - wiersze to dzieci Inner, 1 - druzyna
         /// (dzieci Inner: naglowki i holdery sekcji; wiersze w holderze, w dziecku List).</summary>
-        internal static void PtSnapWatch(ScrollablePanel sp, Widget inner, int kind)
+        /// pin - naglowek sekcji przypinany przez gre u gory okna (druzyna): wiersz dosuwany POD niego, nie pod gorna krawedz okna.
+        internal static void PtSnapWatch(ScrollablePanel sp, Widget inner, int kind, Widget pin = null)
         {
             if (sp == null || inner == null) return;
             for (int i = _snap.Count - 1; i >= 0; i--)
             {
                 var r = _snap[i];
                 if (r.Sp == null || r.Sp.ParentWidget == null) { _snap.RemoveAt(i); continue; }
-                if (ReferenceEquals(r.Sp, sp)) { r.Inner = inner; r.Kind = kind; return; }
+                if (ReferenceEquals(r.Sp, sp)) { r.Inner = inner; r.Kind = kind; r.Pin = pin; return; }
             }
-            if (_snap.Count < 8) _snap.Add(new SnapRec { Sp = sp, Inner = inner, Kind = kind });
+            if (_snap.Count < 8) _snap.Add(new SnapRec { Sp = sp, Inner = inner, Kind = kind, Pin = pin });
         }
 
         /// <summary>Co klatke: przewijanie stoi 8 klatek, a gorna krawedz okna nie lezy na granicy wiersza (albo naglowka sekcji) - dosuniecie do
@@ -1405,6 +1412,9 @@ namespace Armoury
                 if (v <= 0.5f || v >= sb.MaxValue - 0.5f || sb.MaxValue <= 1f || !Geom624.Ok) continue;
                 _snapTops.Clear();
                 float y0 = Geom624.PosY(r.Inner);
+                // recenzja r5 pkt 3: naglowek sekcji przypiety u gory okna zaslania gorny wiersz - wiersz dosuwany pod naglowek (wartosc - wysokosc
+                // naglowka); naglowki sekcji (dzieci Inner) jak dotad - same staja u gory
+                float pinH = r.Pin != null && r.Pin.IsVisible ? Geom624.SizeY(r.Pin) : 0f;
                 for (int k = 0; k < r.Inner.ChildCount && _snapTops.Count < 400; k++)
                 {
                     var w = r.Inner.GetChild(k);
@@ -1416,7 +1426,7 @@ namespace Armoury
                     for (int q = 0; q < list.ChildCount && _snapTops.Count < 400; q++)
                     {
                         var row = list.GetChild(q);
-                        if (row != null && row.IsVisible && Geom624.SizeY(row) >= 1f) _snapTops.Add(Geom624.PosY(row) - y0);
+                        if (row != null && row.IsVisible && Geom624.SizeY(row) >= 1f) _snapTops.Add(Geom624.PosY(row) - y0 - pinH);
                     }
                 }
                 float best = v, bd = float.MaxValue;
@@ -1594,6 +1604,18 @@ namespace Armoury
             float mb = 0f;
             KitGeo g;
             if (KitOwns(c) && KitBarGeom(c, out g)) mb = (float)Math.Ceiling(g.H - (g.Top - KitPanelGap));
+            else
+            {
+                // recenzja r5 pkt 3: pas gry (Cancel/Done bez pasa komponentu, np. inny styl paska) - z pomiaru przyciskow zamkniecia,
+                // po animacji wejscia (PositionYOffset 0); tylko pas w dolnych 40% ekranu
+                var close = FindCloseButtons(c, c.Root);
+                float H = c.ScreenHU;
+                if (close != null && close.IsVisible && Math.Abs(close.PositionYOffset) < 0.5f && Geom624.SizeY(close) >= 1f && H > 500f)
+                {
+                    float top = Geom624.PosY(close) * c.K;
+                    if (top > H * 0.6f && top < H) mb = (float)Math.Ceiling(H - (top - KitPanelGap));
+                }
+            }
             bool okA = a != null && c.ParentAtBottom(a), okB = b != null && c.ParentAtBottom(b);
             if (okA) mb = Math.Max(mb, a.MarginBottom);
             if (okB) mb = Math.Max(mb, b.MarginBottom);
@@ -1602,16 +1624,19 @@ namespace Armoury
             if (okB) c.Put(b, F624.MB, Math.Max(c.Orig(b, F624.MB), mb));
         }
 
-        private sealed class PtFadeRec { public Widget W, Parent, Pinned; public ScrollablePanel Sp; }
+        private sealed class PtFadeRec { public Widget W, Parent, Pinned, Pinned2; public ScrollablePanel Sp; public bool Top; }
         private static readonly List<PtFadeRec> _ptFades = new List<PtFadeRec>();
         private const float PtFadeH = 24f;
 
         /// <summary>R4-42: zanik 24 j. (pergamin wierszy, party/fade) na dole okna listy - nad przypietym u dolu naglowkiem sekcji (pinned), gdy lezy
         /// na dole okna. Widoczny tylko, gdy pod oknem sa jeszcze wiersze (suwak nie na koncu). Polozenie i widocznosc co klatke (PtFadeTick).</summary>
-        internal static void PtFade(Scr624Ctx c, Widget parent, ScrollablePanel sp, string key, Widget pinned)
+        /// recenzja r5 pkt 3: top - zanik u GORY okna (party/fade_top, alfa 1 -> 0 w dol) pod naglowkiem przypietym u gory (pinned albo pinned2),
+        /// widoczny, gdy nad oknem sa wiersze (suwak nie na poczatku).
+        internal static void PtFade(Scr624Ctx c, Widget parent, ScrollablePanel sp, string key, Widget pinned, bool top = false, Widget pinned2 = null)
         {
-            if (c == null || parent == null || sp == null || parent is ListPanel || c.A == null || c.A.Get("party/fade") == null) return;
-            var f = c.InsertBg(parent, key, "party/fade", 0f, 0f, 0f, 0f, 1f, parent.ChildCount);
+            string art = top ? "party/fade_top" : "party/fade";
+            if (c == null || parent == null || sp == null || parent is ListPanel || c.A == null || c.A.Get(art) == null) return;
+            var f = c.InsertBg(parent, key, art, 0f, 0f, 0f, 0f, 1f, parent.ChildCount);
             if (f == null) return;
             if (f.WidthSizePolicy != SizePolicy.Fixed) f.WidthSizePolicy = SizePolicy.Fixed;
             if (f.HeightSizePolicy != SizePolicy.Fixed) f.HeightSizePolicy = SizePolicy.Fixed;
@@ -1623,15 +1648,15 @@ namespace Armoury
             {
                 var r = _ptFades[i];
                 if (r.W == null || r.W.ParentWidget == null) { _ptFades.RemoveAt(i); continue; }
-                if (ReferenceEquals(r.W, f)) { r.Parent = parent; r.Sp = sp; r.Pinned = pinned; PtFadePlace(c, r); return; }
+                if (ReferenceEquals(r.W, f)) { r.Parent = parent; r.Sp = sp; r.Pinned = pinned; r.Pinned2 = pinned2; r.Top = top; PtFadePlace(c, r); return; }
             }
-            if (_ptFades.Count >= 4) return;
-            var nr = new PtFadeRec { W = f, Parent = parent, Sp = sp, Pinned = pinned };
+            if (_ptFades.Count >= 8) return;
+            var nr = new PtFadeRec { W = f, Parent = parent, Sp = sp, Pinned = pinned, Pinned2 = pinned2, Top = top };
             _ptFades.Add(nr);
             PtFadePlace(c, nr);
         }
 
-        /// <summary>Co klatke (najwyzej 4 zaniki): polozenie z ukladu okna listy, widocznosc z suwaka.</summary>
+        /// <summary>Co klatke (najwyzej 8 zanikow - gora i dol obu list): polozenie z ukladu okna listy, widocznosc z suwaka.</summary>
         internal static void PtFadeTick(Scr624Ctx c)
         {
             for (int i = _ptFades.Count - 1; i >= 0; i--)
@@ -1645,20 +1670,38 @@ namespace Armoury
         private static void PtFadePlace(Scr624Ctx c, PtFadeRec r)
         {
             var sb = r.Sp.VerticalScrollbar;
-            bool more = c.SkinApplied && r.Sp.IsVisible && sb != null && sb.MaxValue > 1f && sb.ValueFloat < sb.MaxValue - 1f;
+            bool more = c.SkinApplied && r.Sp.IsVisible && sb != null && sb.MaxValue > 1f
+                        && (r.Top ? sb.ValueFloat > sb.MinValue + 1f : sb.ValueFloat < sb.MaxValue - 1f);
             if (more && Geom624.Ok && Geom624.SizeY(r.Sp) >= PtFadeH && Geom624.SizeY(r.Parent) >= 1f)
             {
                 float k = c.K;
                 float py = Geom624.PosY(r.Parent);
                 float x = (Geom624.PosX(r.Sp) - Geom624.PosX(r.Parent)) * k, w = Geom624.SizeX(r.Sp) * k;
                 float bottom = (Geom624.PosY(r.Sp) + Geom624.SizeY(r.Sp) - py) * k;
-                var p = r.Pinned;
-                if (p != null && p.IsVisible && Geom624.SizeY(p) >= 1f)
+                float mt;
+                if (r.Top)
                 {
-                    float pt = (Geom624.PosY(p) - py) * k, pb = pt + Geom624.SizeY(p) * k;
-                    if (Math.Abs(pb - bottom) < 4f) bottom = pt;   // naglowek przypiety u dolu okna - zanik nad nim
+                    float top = (Geom624.PosY(r.Sp) - py) * k;
+                    for (int q = 0; q < 2; q++)
+                    {
+                        var p = q == 0 ? r.Pinned : r.Pinned2;
+                        if (p == null || !p.IsVisible || Geom624.SizeY(p) < 1f) continue;
+                        float pt = (Geom624.PosY(p) - py) * k;
+                        if (Math.Abs(pt - top) < 4f) { top = pt + Geom624.SizeY(p) * k; break; }   // naglowek przypiety u gory okna - zanik pod nim
+                    }
+                    mt = (float)Math.Round(top);
                 }
-                float mt = (float)Math.Round(bottom - PtFadeH), ml = (float)Math.Round(x), sw = (float)Math.Round(w);
+                else
+                {
+                    var p = r.Pinned;
+                    if (p != null && p.IsVisible && Geom624.SizeY(p) >= 1f)
+                    {
+                        float pt = (Geom624.PosY(p) - py) * k, pb = pt + Geom624.SizeY(p) * k;
+                        if (Math.Abs(pb - bottom) < 4f) bottom = pt;   // naglowek przypiety u dolu okna - zanik nad nim
+                    }
+                    mt = (float)Math.Round(bottom - PtFadeH);
+                }
+                float ml = (float)Math.Round(x), sw = (float)Math.Round(w);
                 if (Math.Abs(r.W.MarginTop - mt) > 0.5f) r.W.MarginTop = mt;
                 if (Math.Abs(r.W.MarginLeft - ml) > 0.5f) r.W.MarginLeft = ml;
                 if (Math.Abs(r.W.SuggestedWidth - sw) > 0.5f) r.W.SuggestedWidth = sw;
