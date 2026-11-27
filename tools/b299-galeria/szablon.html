@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galeria stylu B</title>
+<style>
+:root{--bg:#17110c;--panel:#231a12;--line:#4a3826;--ink:#ead6a2;--mut:#b49a72;--acc:#c9a24a;--good:#8fb35a;--bad:#c4553f;--sel:#e7c35a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Georgia,"Times New Roman",serif}
+header{position:sticky;top:0;z-index:5;background:#120d09ee;border-bottom:1px solid var(--line);padding:10px 16px;backdrop-filter:blur(4px)}
+h1{margin:0 0 4px;font-size:20px;letter-spacing:.04em}
+.sub{color:var(--mut);font-size:13px;margin:0 0 8px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip,button,select,input[type=search]{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:4px 9px;font:inherit;font-size:13px;cursor:pointer}
+.chip.on{border-color:var(--acc);background:#3a2b18}
+input[type=search]{cursor:text;min-width:180px}
+button.main{border-color:var(--acc);background:#4a3618}
+.avg{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:6px}
+.avg b{color:var(--ink)}
+main{padding:12px 16px 80px}
+.view{background:var(--panel);border:1px solid var(--line);border-radius:6px;margin:0 0 14px;padding:10px 12px}
+.view.done{border-color:#5d6b3a}
+.vh{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between}
+.vh h2{margin:0;font-size:16px;font-family:Consolas,monospace;letter-spacing:0}
+.row{display:flex;gap:8px;overflow-x:auto;padding:8px 0 4px}
+.col{flex:0 0 auto;width:250px;border:1px solid var(--line);border-radius:4px;padding:5px;background:#1b140e}
+.col.best{border-color:var(--good)}
+.col.pick{outline:2px solid var(--sel)}
+.col .lab{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-bottom:4px}
+.col .lab b{color:var(--ink)}
+.col img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;cursor:zoom-in;border-radius:2px;background:#000}
+.col .more{display:flex;gap:4px;margin-top:4px}
+.col .more img{width:calc(50% - 2px)}
+.col .none{aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;color:#6b5a40;font-size:12px;border:1px dashed var(--line)}
+.col .pk{margin-top:5px;width:100%;font-size:12px}
+.rate{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:13px}
+.rate textarea{flex:1 1 320px;min-height:32px;background:#120d09;color:var(--ink);border:1px solid var(--line);border-radius:4px;font:inherit;font-size:13px;padding:4px 6px}
+.rate select{min-width:70px}
+.sc{font-size:12px;padding:1px 6px;border-radius:3px;background:#120d09}
+.lb{position:fixed;inset:0;background:#000e;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center}
+.lb.on{display:flex}
+.lb img{max-width:98vw;max-height:88vh;object-fit:contain}
+.lb .cap{margin-top:8px;color:var(--ink);font-size:14px;text-align:center}
+.lb .nav{position:absolute;top:50%;transform:translateY(-50%);font-size:40px;background:none;border:none;color:var(--ink);padding:20px}
+.lb .l{left:4px}.lb .r{right:4px}
+.lb .x{position:absolute;top:8px;right:12px;font-size:28px;background:none;border:none;color:var(--ink)}
+.count{color:var(--mut);font-size:13px}
+@media (max-width:600px){.col{width:200px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Styl B: wszystkie widoki i wszystkie wersje</h1>
+  <p class="sub">Każdy wiersz to jeden widok. Kolumny: <b>oryginał gry</b> (bez naszej warstwy), potem wersje Start, R1–R5. Kliknij zdjęcie, żeby zobaczyć je w HD (strzałki ← → przechodzą między wersjami). Pod każdym zdjęciem jest przycisk „to najlepsze”, a pod widokiem pole na uwagę i ocenę. Oceny zapisują się w tej przeglądarce. Na koniec kliknij „Zapisz oceny do pliku” albo „Kopiuj oceny” i wklej je Claude’owi.</p>
+  <div class="bar" id="groups"></div>
+  <div class="bar" style="margin-top:6px">
+    <input type="search" id="q" placeholder="szukaj widoku…">
+    <label class="chip"><input type="checkbox" id="onlyOpen"> tylko nieocenione</label>
+    <label class="chip"><input type="checkbox" id="showOff" checked> pokaż oryginał gry</label>
+    <button class="main" id="save">Zapisz oceny do pliku</button>
+    <button id="copy">Kopiuj oceny</button>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="avg" id="avg"></div>
+</header>
+<main id="list"></main>
+<div class="lb" id="lb"><button class="x" id="lbx">✕</button><button class="nav l" id="lbl">‹</button><img id="lbi" alt=""><div class="cap" id="lbc"></div><button class="nav r" id="lbr">›</button></div>
+<script>
+/*DANE*/
+const KEY='b299-oceny-jeffa';
+let O={}; try{O=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){O={}}
+function put(){try{localStorage.setItem(KEY,JSON.stringify(O))}catch(e){}; count()}
+const R=META.rounds; const RL=Object.fromEntries(R);
+const grpName={bee:'BEE',bk:'Banner Kings',dipl:'Diplomacy',druzyna:'Drużyna',ekw:'Ekwipunek',kampania:'Kampania',menu:'Menu',okienko:'Okienka',mcm:'MCM',gora623p:'Górna nakładka',karta5:'Karty osad/menu',osada:'Osady',port:'Port',rot:'ROT',ekran624:'Ekrany 624',menu623x:'Esc',menu622:'Menu 622',dymek623n:'Dymki',dymek625:'Dymki',dziennik623:'Dziennik',pasek623:'Pasek mapy',misja:'Misja',scena:'Scena',arena:'Arena'};
+let G=new Set(); const groups=[...new Set(DATA.map(d=>d.g))];
+const gb=document.getElementById('groups');
+function chip(t,k){const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>{if(k===null)G.clear();else G.has(k)?G.delete(k):G.add(k);[...gb.children].forEach(c=>c.classList.toggle('on',c.dataset.k?G.has(c.dataset.k):G.size===0));draw()};if(k)b.dataset.k=k;return b}
+gb.appendChild(chip('wszystkie',null)); groups.forEach(g=>gb.appendChild(chip((grpName[g]||g)+' ('+DATA.filter(d=>d.g===g).length+')',g))); gb.firstChild.classList.add('on');
+document.getElementById('avg').innerHTML='Średnie ocen krytyki AI: '+R.map(([r,l])=>META.avg[r]!=null?`${l}: <b>${META.avg[r]}</b>`:'').filter(Boolean).join(' · ')+' &nbsp;(to ocena AI, nie Twoja)';
+function scCol(v){return v==null?'':`<span class="sc" style="color:${v>=7?'var(--good)':v<5?'var(--bad)':'var(--ink)'}">${String(v).replace('.',',')}/10</span>`}
+function offOf(d){for(let i=R.length-1;i>=0;i--){const x=(d.r[R[i][0]]||[]).filter(p=>p.off);if(x.length)return x}return []}
+let LB=[],LBi=0;
+function open(list,i){LB=list;LBi=i;show()}
+function show(){const p=LB[LBi];document.getElementById('lbi').src=p.src;document.getElementById('lbc').textContent=p.cap+'  ('+(LBi+1)+'/'+LB.length+')';document.getElementById('lb').classList.add('on')}
+document.getElementById('lbx').onclick=()=>document.getElementById('lb').classList.remove('on');
+document.getElementById('lbl').onclick=()=>{LBi=(LBi-1+LB.length)%LB.length;show()};
+document.getElementById('lbr').onclick=()=>{LBi=(LBi+1)%LB.length;show()};
+document.addEventListener('keydown',e=>{if(!document.getElementById('lb').classList.contains('on'))return;if(e.key==='Escape')document.getElementById('lbx').click();if(e.key==='ArrowLeft')document.getElementById('lbl').click();if(e.key==='ArrowRight')document.getElementById('lbr').click()});
+document.getElementById('lb').onclick=e=>{if(e.target.id==='lb')document.getElementById('lbx').click()};
+function draw(){
+  const q=document.getElementById('q').value.trim().toLowerCase(), only=document.getElementById('onlyOpen').checked, so=document.getElementById('showOff').checked;
+  const L=document.getElementById('list'); L.innerHTML='';
+  DATA.forEach(d=>{
+    if(G.size&&!G.has(d.g))return; if(q&&!d.w.includes(q))return; const o=O[d.w]||{}; if(only&&o.best)return;
+    const cols=[]; if(so)cols.push(['oryg','Oryginał gry',offOf(d),null]);
+    R.forEach(([r,l])=>cols.push([r,l,(d.r[r]||[]).filter(p=>!p.off),d.s[r]]));
+    const all=[];cols.forEach(([r,l,ps])=>ps.forEach(p=>all.push({src:p.src,cap:d.w+' – '+l+(ps.length>1?' (bieg '+p.bieg+')':'')})));
+    const vals=R.map(([r])=>d.s[r]).filter(v=>v!=null); const top=vals.length?Math.max(...vals):null;
+    const el=document.createElement('section'); el.className='view'+(o.best?' done':'');
+    el.innerHTML=`<div class="vh"><h2>${d.w}</h2><span class="count">${grpName[d.g]||d.g}</span></div><div class="row"></div>
+      <div class="rate">Twoja ocena: <select><option value="">–</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option ${o.ocena==n?'selected':''}>${n}</option>`).join('')}</select>
+      <textarea placeholder="co dobre, co złe, co zmienić…">${o.uwaga||''}</textarea></div>`;
+    const row=el.querySelector('.row');
+    cols.forEach(([r,l,ps,s])=>{
+      const c=document.createElement('div'); c.className='col'+(s!=null&&s===top&&r!=='oryg'?' best':'')+(o.best===r?' pick':'');
+      let h=`<div class="lab"><b>${l}</b>${scCol(s)}</div>`;
+      if(!ps.length)h+=`<div class="none">brak zdjęcia</div>`;
+      else{h+=`<img loading="lazy" src="${ps[0].src}" alt="${d.w} ${l}">`; if(ps.length>1)h+=`<div class="more">${ps.slice(1,3).map(p=>`<img loading="lazy" src="${p.src}" alt="">`).join('')}</div>`; h+=`<button class="pk">${o.best===r?'★ najlepsze':'to najlepsze'}</button>`}
+      c.innerHTML=h;
+      c.querySelectorAll('img').forEach(im=>im.onclick=()=>open(all,Math.max(0,all.findIndex(a=>a.src===im.getAttribute('src')))));
+      const pk=c.querySelector('.pk'); if(pk)pk.onclick=()=>{O[d.w]=Object.assign(O[d.w]||{},{best:r});put();draw()};
+      row.appendChild(c)});
+    el.querySelector('select').onchange=e=>{O[d.w]=Object.assign(O[d.w]||{},{ocena:e.target.value?+e.target.value:null});put()};
+    el.querySelector('textarea').oninput=e=>{O[d.w]=Object.assign(O[d.w]||{},{uwaga:e.target.value});put()};
+    L.appendChild(el)});
+  count()}
+function count(){const n=Object.values(O).filter(o=>o.best).length;document.getElementById('count').textContent=`ocenione: ${n} / ${DATA.length}`}
+function text(){return DATA.filter(d=>O[d.w]&&(O[d.w].best||O[d.w].uwaga||O[d.w].ocena)).map(d=>{const o=O[d.w];return `${d.w}: najlepsze=${o.best?(o.best==='oryg'?'oryginał gry':RL[o.best]):'-'}${o.ocena?' ocena='+o.ocena:''}${o.uwaga?' | '+o.uwaga.replace(/\n/g,' '):''}`}).join('\n')}
+document.getElementById('copy').onclick=async()=>{const t=text();try{await navigator.clipboard.writeText(t);alert('Skopiowane ('+t.split('\n').length+' widoków). Wklej Claude’owi.')}catch(e){prompt('Skopiuj:',t)}};
+document.getElementById('save').onclick=()=>{const b=new Blob([JSON.stringify({oceny:O,tekst:text()},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='oceny-jeffa-styl-B.json';a.click()};
+['q','onlyOpen','showOff'].forEach(i=>document.getElementById(i).addEventListener('input',draw));
+draw();
+</script>
+</body>
+</html>
