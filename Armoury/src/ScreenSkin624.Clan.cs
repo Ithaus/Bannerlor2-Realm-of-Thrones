@@ -334,6 +334,8 @@ namespace Armoury
             }
             _clanW.Clear();
             if (RodB(c)) RodFinance(c, fin);   // 299r3 (R2-41): trzecia kolumna pelnej wysokosci, Daily Change wyrozniony, Stags/Expected w ramce
+            _rodFinW = fin;   // 299r5 (R4-65): straz kolumny co klatke (RodFinGuard)
+            if (RodB(c)) RodVmHook();   // 299r5b (R4-65): przeglad po kazdym odswiezeniu VM rodu
             c.WatchClear("Finance", fin);
         }
 
@@ -407,6 +409,7 @@ namespace Armoury
             // listy Frame1Brush: ramka gry schowana, pergamin pod lista (dziecko najblizszego zwyklego widzetu nad lista), ML 24 po animacji
             _clanFollowN = 0;
             _clanListsN = 0;
+            _rodFadeN = 0;
             for (int i = 0; i < _clanFrames.Count && i < ClanMaxFollow; i++)
             {
                 var list = (BrushListPanel)_clanFrames[i];
@@ -425,6 +428,19 @@ namespace Armoury
                     _clanFollowBg[_clanFollowN] = bg; _clanFollowList[_clanFollowN] = list; _clanFollowHost[_clanFollowN] = host;
                     _clanFollowN++;
                     ClanFollow(c, bg, list, host);
+                    if (RodB(c) && _rodFadeN < _rodFadeBg.Length && c.A.Get("fade_b") != null)
+                    {
+                        // 299r5 (R4-66): zanik 24 j. u dolu listy (nad wierszami - ostatni wiersz "Cottage" nie lezy na ramie)
+                        var fd = c.InsertBg(host, "rod_lfade" + i, "fade_b", 0f, 0f, 0f, 0f, 1f, host.ChildCount);
+                        if (fd != null)
+                        {
+                            fd.WidthSizePolicy = SizePolicy.Fixed; fd.HeightSizePolicy = SizePolicy.Fixed;
+                            fd.HorizontalAlignment = HorizontalAlignment.Left; fd.VerticalAlignment = VerticalAlignment.Top;
+                            fd.DoNotAcceptEvents = true;
+                            _rodFadeBg[_rodFadeN] = fd; _rodFadeList[_rodFadeN] = list; _rodFadeHost[_rodFadeN] = host; _rodFadeN++;
+                            RodFadeFollow(fd, list, host);
+                        }
+                    }
                 }
                 if (c.IntroDone)
                 {
@@ -933,6 +949,8 @@ namespace Armoury
             _clanTabMask = m; _clanLowerMask = lm;
             // 299r4b (recenzja): wybor innej postaci/partii - szerokosc tabliczki z imieniem od razu (r4: do 0,5 s ucinane albo wystajace)
             foreach (var kv in _rodPlateSeen) if (kv.Key != null && !ReferenceEquals(kv.Key.Text, kv.Value) && kv.Key.Text != kv.Value) { c.Resweep = true; break; }
+            if (RodB(c)) { RodVmTick(c); RodFinGuard(c); }   // 299r5 (R4-65): Finance widoczny na kazdej zakladce, niezaleznie od kolejnosci odswiezenia
+            for (int i = 0; i < _rodFadeN; i++) RodFadeFollow(_rodFadeBg[i], _rodFadeList[i], _rodFadeHost[i]);   // 299r5 (R4-66): zanik list
             // 299r4b (recenzja): zmiana dziennego bilansu (zold, namiestnik, partia) - pozycje Finance liczone od nowa
             var dv = _rodFinDailyV;
             if (dv != null)
@@ -1169,6 +1187,10 @@ namespace Armoury
             _rodFinSrc = null;   // 299r4: pozycje Finance liczone od nowa przy nastepnym otwarciu
             _rodFinT.Clear();
             _rodFinDailyV = null; _rodFinDailySeen = null; _rodFinDiagSig = null; _rodFinDiagN = 0;
+            _rodFinW = null; _rodFinBad = 0; _rodFinLog = false; _rodGovCard = null; _rodFinSweeps = 0; _rodVmDirty = false; _rodVmWait = 0;
+            for (int i = 0; i < _rodFadeBg.Length; i++) { _rodFadeBg[i] = null; _rodFadeList[i] = null; _rodFadeHost[i] = null; }
+            _rodFadeN = 0;
+            _rodOverlayReset.Clear();
             _rodPlateSeen.Clear();
             _clanModel = null;
             _clanHdrLists.Clear();
@@ -1190,7 +1212,7 @@ namespace Armoury
         }
 
         private const float RodNameDown = 35f;     // 299r4 (R3-58): kartusz nazwy rodu nizej - srodek tabliczki (7 + 52/2 = 33 j.) na y = 68
-        private const float RodTopGap = 16f;       // herb, portret lidera: 16 j. od gory ekranu
+        private const float RodTopGap = 24f;       // herb, portret lidera: 24 j. od gory ekranu (299r5 R4-64: r4 16 j. - na zdjeciach uciete)
         private const float RodShieldPad = 8f;     // rama tarczy herbu wystaje 8 j. poza herb
 
         private const float RodStripH = 20f;       // pas cwiekow na dole arrasu (zdjecie rod: y ok. 168-188 przy dole arrasu 188)
@@ -1240,7 +1262,7 @@ namespace Armoury
                     if (sh)
                     {
                         var mb = c.Own((BrushWidget)w);
-                        if (mb != null) RodMask(mb, shield);
+                        if (mb != null) { RodMask(mb, shield); RodOverlayOn(c, (BrushWidget)w, mb); }   // 299r5 (R4-64): herb na masce tarczy (r4: biala tarcza)
                     }
                     if (bw > 1f && bh > 1f)
                     {
@@ -1629,14 +1651,232 @@ namespace Armoury
             }
         }
 
-        /// <summary>Inicjal rodu gracza, gdy jego herb nie ma godla (BannerDataList najwyzej 1 - samo tlo); inaczej null.</summary>
+        /// <summary>299r5 (R4-64): herb bez widocznego godla - samo tlo (1 wpis) albo kazdy znak w kolorze tla (oba kolory jak tlo) lub mniejszy niz
+        /// 4 j. Gracz z pustym czerwonym herbem (zdjecia r4: "Karda") dostaje inicjal - zastepczy herb nigdy pusty.</summary>
+        private static bool RodBareBanner(TaleWorlds.Core.Banner b)
+        {
+            if (b == null || b.BannerDataList == null || b.BannerDataList.Count == 0) return true;
+            var bg = b.BannerDataList[0];
+            for (int i = 1; i < b.BannerDataList.Count; i++)
+            {
+                var d = b.BannerDataList[i];
+                if (d == null) continue;
+                if (Math.Abs(d.Size.x) < 4f || Math.Abs(d.Size.y) < 4f) continue;
+                if (d.ColorId == bg.ColorId && (d.ColorId2 == bg.ColorId || d.ColorId2 == bg.ColorId2)) continue;
+                return false;
+            }
+            return true;
+        }
+
+        private static readonly HashSet<Widget> _rodOverlayReset = new HashSet<Widget>();
+        private static FieldInfo _rodFTexCache;
+        private static bool _rodTexCacheTried;
+
+        /// <summary>299r5 (R4-64): biala tarcza r4 - MaskedTextureWidget ustawia OverlayMethod CoverWithTexture tylko przy ZMIANIE tekstury
+        /// (_textureCache), na pedzlu, ktory wtedy ma. Po wylaczeniu i ponownym nalozeniu wygladu (zdjecia -off) nasz nowy klon pedzla nie dostawal
+        /// nakladki - maska (biala tarcza) bez herbu. Teraz CoverWithTexture na naszym klonie (pedzel gry nietkniety), a pamiec tekstury widzetu wyzerowana raz
+        /// na widzet (nastepne rysowanie przelicza nakladke na biezacym pedzlu).</summary>
+        private static void RodOverlayOn(Scr624Ctx c, BrushWidget w, Brush mine)
+        {
+            // 299r5b (recenzja): tylko nasz klon pedzla - wspolny pedzel gry bez zmian (po wylaczeniu wygladu nic do cofania)
+            if (mine != null && mine.DefaultLayer != null && mine.DefaultLayer.OverlayMethod != BrushOverlayMethod.CoverWithTexture) mine.DefaultLayer.OverlayMethod = BrushOverlayMethod.CoverWithTexture;
+            if (_rodOverlayReset.Contains(w)) return;
+            _rodOverlayReset.Add(w);
+            if (!_rodTexCacheTried)
+            {
+                _rodTexCacheTried = true;
+                try { _rodFTexCache = typeof(MaskedTextureWidget).GetField("_textureCache", BindingFlags.Instance | BindingFlags.NonPublic); } catch { _rodFTexCache = null; }
+                if (_rodFTexCache == null) Log.Info(P + "rod: MaskedTextureWidget._textureCache nie istnieje - nakladka herbu tylko przez OverlayMethod (R4-64).");
+            }
+            try { if (_rodFTexCache != null) _rodFTexCache.SetValue(w, null); } catch { }
+        }
+
+        // ------------------------------------------------------------ 299r5 (R4-65): Finance - straz co klatke
+
+        private static Widget _rodFinW;
+        private static int _rodFinBad;
+        private static bool _rodFinLog;
+
+        /// <summary>Kolumna Finance musi byc na kazdej zakladce: widoczna, z naszym pergaminem, na ekranie (VisualDefinition gry konczy na
+        /// PositionXOffset 0). Zdjecie r4 rod-czlonkowie: kolumny nie bylo, choc log przegladu pokazywal ja widoczna - stan psul sie miedzy
+        /// przegladami (odswiezenie modelu gry, przelaczenie wygladu). Gdy stan zly 20 klatek z rzedu: przeglad od razu, a gdy kolumna zostala
+        /// poza ekranem po animacji - PositionXOffset 0 (cel animacji gry). Kolumna schowana przez gre - bez zmian. Log raz na otwarcie.</summary>
+        private static void RodFinGuard(Scr624Ctx c)
+        {
+            var fin = _rodFinW;
+            if (fin == null || !c.IntroDone || !c.Alive(fin) || c.Root == null) { _rodFinBad = 0; return; }
+            var sheet = c.FindById(fin, Scr624Ctx.OurPrefix + "finance");
+            bool off = false;
+            if (Geom624.Ok && Geom624.SizeX(c.Root) > 1f && Geom624.SizeX(fin) > 1f)
+                off = Geom624.PosX(fin) + Geom624.SizeX(fin) * 0.5f > Geom624.PosX(c.Root) + Geom624.SizeX(c.Root);
+            if (!fin.IsVisible) { _rodFinBad = 0; return; }   // schowany przez gre (zakladka bez Finance) - przebudowa i tak po RefreshValues VM (RodVmRefreshPost)
+            bool bad = fin.AlphaFactor < 0.05f || sheet == null || !sheet.IsVisible || off;
+            if (!bad) { _rodFinBad = 0; return; }
+            if (++_rodFinBad < 20) return;
+            _rodFinBad = 0;
+            // 299r5b (recenzja): najwyzej RodFinMaxSweeps przegladow na otwarcie - stan zly na stale (brak "sheet" w atlasie, szeroki monitor)
+            // nie moze przegladac calego ekranu 3 razy na sekunde
+            if (_rodFinSweeps >= RodFinMaxSweeps) return;
+            _rodFinSweeps++;
+            if (!_rodFinLog)
+            {
+                _rodFinLog = true;
+                Log.Info(P + "rod: Finance zniknal (vis=" + fin.IsVisible + " a=" + fin.AlphaFactor.ToString("0.00") + " arkusz=" + (sheet == null ? "brak" : sheet.IsVisible.ToString())
+                    + " poza ekranem=" + off + " PX=" + fin.PositionXOffset.ToString("0") + ") - przeglad od razu (R4-65).");
+            }
+            // PositionXOffset 0 = cel animacji VisualDefinition RightPanel gry (stan otwarty), nie nasza wartosc: bez zapisu celowo - przywrocenie
+            // zapisanej wartosci gry (300, start animacji) wypchneloby kolumne za ekran takze bez stylu B. Ustawienie raz na przeglad (limit wyzej).
+            if (off && fin.VisualDefinition != null && Math.Abs(fin.PositionXOffset) > 1f) fin.PositionXOffset = 0f;
+            c.Resweep = true;
+        }
+
+        private const int RodFinMaxSweeps = 3;
+        private static int _rodFinSweeps;
+
+        // ------------------------------------------------------------ 299r5b (R4-65): przebudowa Finance po kazdym odswiezeniu VM rodu
+
+        private static volatile bool _rodVmDirty;
+        private static bool _rodVmTried;
+        private static int _rodVmWait;
+
+        /// <summary>Postfiks na ClanManagementVM.RefreshValues / RefreshCategoryValues / RefreshDailyValues (wpiety leniwie przy pierwszym otwarciu
+        /// ekranu rodu, nie w OnSubModuleLoad): flaga, a w TickClan624 przeglad (Finance budowany w kazdym przegladzie, niezaleznie od zakladki
+        /// i widocznosci). Najwyzej raz na 10 klatek. Brak metody (inna wersja gry) - log raz, jak dotad (straz RodFinGuard).</summary>
+        private static void RodVmHook()
+        {
+            if (_rodVmTried) return;
+            _rodVmTried = true;
+            try
+            {
+                Type t = null;
+                foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    try { t = asm.GetType("TaleWorlds.CampaignSystem.ViewModelCollection.ClanManagement.ClanManagementVM", false); } catch { t = null; }
+                    if (t != null) break;
+                }
+                if (t == null) { Log.Info(P + "rod: brak ClanManagementVM - Finance tylko przez straz (R4-65)."); return; }
+                var h = new HarmonyLib.Harmony("com.jeff.armoury.rod299r5");
+                var post = new HarmonyLib.HarmonyMethod(typeof(ScreenSkin624), nameof(RodVmRefreshPost));
+                int n = 0;
+                foreach (var name in new[] { "RefreshValues", "RefreshCategoryValues", "RefreshDailyValues" })
+                {
+                    var m = t.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
+                    if (m == null || m.IsAbstract) continue;
+                    h.Patch(m, postfix: post);
+                    n++;
+                }
+                Log.Info(P + "rod: przebudowa Finance po odswiezeniu ClanManagementVM (metod: " + n + ", R4-65).");
+            }
+            catch (Exception e) { Log.Error("ScreenSkin624.RodVmHook", e); }
+        }
+
+        private static void RodVmRefreshPost() { _rodVmDirty = true; }
+
+        private static void RodVmTick(Scr624Ctx c)
+        {
+            if (_rodVmWait > 0) { _rodVmWait--; return; }
+            if (!_rodVmDirty) return;
+            _rodVmDirty = false;
+            _rodVmWait = 10;
+            if (c.IntroDone) c.Resweep = true;
+        }
+
+        // ------------------------------------------------------------ 299r5 (R4-66): zanik list, portrety partii, namiestnik, Profit
+
+        private static readonly Widget[] _rodFadeBg = new Widget[ClanMaxFollow];
+        private static readonly Widget[] _rodFadeList = new Widget[ClanMaxFollow];
+        private static readonly Widget[] _rodFadeHost = new Widget[ClanMaxFollow];
+        private static int _rodFadeN;
+        private static Widget _rodGovCard;
+        private static readonly Color RodOchre = Color.ConvertStringToColor("#A8833EFF");
+
+        /// <summary>Zanik 24 j. u dolu listy (nad wierszami): szerokosc listy bez suwaka (16 j.), dol 6 j. nad dolem listy (rama).</summary>
+        private static void RodFadeFollow(Widget fd, Widget list, Widget host)
+        {
+            if (fd == null || fd.ParentWidget == null || list == null || host == null || !Geom624.Ok) return;
+            var ctx = list.Context;
+            float k = ctx != null ? (list.DoNotUseCustomScale ? ctx.InverseScale : ctx.CustomInverseScale) : 1f;
+            if (k <= 0f) k = 1f;
+            float sx = Geom624.SizeX(list), sy = Geom624.SizeY(list);
+            bool vis = list.IsVisible && list.ParentWidget != null && list.ParentWidget.IsVisible && sx > 1f && sy > 60f;
+            if (fd.IsVisible != vis) fd.IsVisible = vis;
+            if (!vis) return;
+            float ml = (float)Math.Round((Geom624.PosX(list) - Geom624.PosX(host)) * k, 1);
+            float mt = (float)Math.Round((Geom624.PosY(list) + sy - Geom624.PosY(host)) * k - 24f - 6f, 1);
+            float w = (float)Math.Round(sx * k - 16f, 1);
+            if (fd.MarginLeft != ml) fd.MarginLeft = ml;
+            if (fd.MarginTop != mt) fd.MarginTop = mt;
+            if (fd.SuggestedWidth != w) fd.SuggestedWidth = w;
+            if (fd.SuggestedHeight != 24f) fd.SuggestedHeight = 24f;
+            if (fd.AlphaFactor != list.AlphaFactor) fd.AlphaFactor = list.AlphaFactor;
+        }
+
+        /// <summary>Portrety czlonkow partii (komorki HeroMembersListPanel) w mosieznej ramce slotu 2 j. wokol portretu.</summary>
+        private static void RodMemberFrames(Scr624Ctx c, Widget list, int idx)
+        {
+            if (c.A.Get("rod/slot_rim") == null) return;
+            int n = 0;
+            for (int i = 0; i < list.ChildCount && n < 12; i++)
+            {
+                var cell = list.GetChild(i);
+                if (cell == null || Scr624Ctx.IsOurs(cell)) continue;
+                var img = c.FindByType(cell, "ImageIdentifierWidget");
+                if (img == null) continue;
+                RodFollow(c, "rod_pm" + idx + "_" + n, "rod/slot_rim", img, null, 0, 2f, 2f, 2f, 2f);
+                n++;
+            }
+        }
+
+        /// <summary>Lenna: okno listy zysku (ClipRect gry - stale 320 j.) do wysokosci pozycji (najwyzej 320 j.) - kreska i Profit zaraz pod
+        /// ostatnia pozycja, jako wiersz sumy (r4: Profit sam w pustce u dolu karty).</summary>
+        private static void RodProfitClip(Scr624Ctx c, Widget inner)
+        {
+            var clip = inner.ParentWidget;
+            if (clip == null || clip.Id != "ClipRect" || clip.HeightSizePolicy != SizePolicy.Fixed || !Geom624.Ok || !inner.IsVisible) return;
+            float h = Geom624.SizeY(inner) * c.K;
+            if (h < 1f) return;
+            float max = c.Orig(clip, F624.SH);
+            c.Put(clip, F624.SH, (float)Math.Ceiling(Math.Max(40f, Math.Min(max, h + 8f))));
+        }
+
+        /// <summary>Lenna i BK domena: blok namiestnika (Governor, portret, imie) na karcie ciemnej skory szerokosci kolumny Finance, wysrodkowany
+        /// nad nia (r4: karta poza rama, wezsza, nad "Finance"). Finance 24 j. pod karta (ClanFinanceGovernorTop). Przesuniecie z zapisem.</summary>
+        private static void RodGovCard(Scr624Ctx c, ListPanel block)
+        {
+            float pad = 12f;
+            var fin = _rodFinW;
+            if (fin != null && c.IntroDone && Geom624.Ok && c.Alive(fin) && fin.IsVisible && block.IsVisible && Geom624.SizeX(block) > 1f && Geom624.SizeX(fin) > 1f)
+            {
+                float k = c.K;
+                float mr0 = c.Orig(block, F624.MR);
+                float bw = Geom624.SizeX(block) * k;
+                float bcx = Geom624.PosX(block) + Geom624.SizeX(block) * 0.5f;
+                float bcx0 = bcx + (block.MarginRight - mr0) / k;   // srodek bloku przy MarginRight gry
+                float fcx = Geom624.PosX(fin) + Geom624.SizeX(fin) * 0.5f;
+                float d = (fcx - bcx0) * k;
+                if (block.HorizontalAlignment == HorizontalAlignment.Right && Math.Abs(d) < 300f) c.Put(block, F624.MR, (float)Math.Round(mr0 - d));
+                float fw = Geom624.SizeX(fin) * k;
+                pad = Math.Max(12f, (float)Math.Floor((fw - bw) * 0.5f));
+            }
+            _rodGovCard = RodFollow(c, "rod_gov", "rod/card", block, null, 0, pad, 8f, pad, 8f);
+        }
+
+        private static void RodTintBrush(Scr624Ctx c, BrushWidget w, Color col)
+        {
+            var b = c.Own(w);
+            if (b == null) return;
+            foreach (var l in b.Layers) if (l != null && l.Color != col) l.Color = col;
+            foreach (var st in b.Styles) { if (st == null) continue; foreach (var sl in st.GetLayers()) if (sl != null && sl.Color != col) sl.Color = col; }
+        }
+
+        /// <summary>Inicjal rodu gracza, gdy jego herb nie ma WIDOCZNEGO godla; inaczej null (299r5 R4-64: RodBareBanner).</summary>
         private static string RodBareInitial()
         {
             try
             {
                 var clan = TaleWorlds.CampaignSystem.Clan.PlayerClan;
                 var b = clan != null ? clan.Banner : null;
-                if (b == null || b.BannerDataList == null || b.BannerDataList.Count > 1) return null;
+                if (!RodBareBanner(b)) return null;
                 string n = clan.Name != null ? clan.Name.ToString() : null;
                 if (string.IsNullOrEmpty(n)) return null;
                 var parts = n.Split(' ');
@@ -1740,6 +1980,7 @@ namespace Armoury
                     }
                 }
                 c.InsertBg(mp, "rod_niche" + idx, "rod/niche", nl, -4f, Math.Max(0f, mr), 0f, 1f, 0);
+                c.PutMember(mp, "ClipContents", true);   // 299r5 (R4-66): cien i drzewce modelu nie wychodza na liste (Tae Hill, Sharp Point)
             }
             var all = c.All(host);
             _clanW.Clear();
@@ -1758,22 +1999,29 @@ namespace Armoury
                     continue;
                 }
                 // 299r4 (R3-61): portrety czlonkow partii 56x42 j. (komorka 60x47 z marginesami szablonu 2/2/5; gra 48x35)
-                if (w.Id == "HeroMembersListPanel") { c.PutMember(w, "DefaultCellWidth", 60f); c.PutMember(w, "DefaultCellHeight", 47f); continue; }
+                if (w.Id == "HeroMembersListPanel")
+                {
+                    c.PutMember(w, "DefaultCellWidth", 64f); c.PutMember(w, "DefaultCellHeight", 50f);
+                    RodMemberFrames(c, w, idx);   // 299r5 (R4-66): portret 56 j. w mosieznej ramce (r4: 40 j. bez ramki)
+                    continue;
+                }
                 if (w.Id == "LastSeenLocationParent") { RodHideEmpty(c, w); continue; }
                 if (w.Id == "SelectionToggle") { RodSlot(c, w); continue; }
                 if (w.Id == "DropdownButton" && w is BrushWidget) { RodDropdown(c, (BrushWidget)w); continue; }
-                if (w.Id == "InnerList" && w is ListPanel) { c.Put(w, F624.ML, 8f); c.Put(w, F624.MR, 32f); continue; }   // kolumna zysku lenna (299r4 R3-61: 16 j. od ramy karty)
+                if (w.Id == "InnerList" && w is ListPanel) { c.Put(w, F624.ML, 8f); c.Put(w, F624.MR, 40f); RodProfitClip(c, w); continue; }   // kolumna zysku lenna (299r5 R4-66: 16 j. od ramy karty, Profit pod lista)
                 if (!(w is BrushWidget))
                 {
                     var sp = c.OrigSprite(w);
                     if (sp == null) continue;
                     if (sp.Name == "Clan\\party_leader_crown") RodCrownW(c, w);
+                    else if (sp.Name.IndexOf("slider", StringComparison.OrdinalIgnoreCase) >= 0 && sp.Name.IndexOf("fill", StringComparison.OrdinalIgnoreCase) >= 0) c.PutCol(w, RodOchre);   // 299r5 (R4-66)
                     else if (sp.Name.StartsWith("General\\TroopTypeIcons\\icon_troop_type_", StringComparison.Ordinal)) RodTroopIcon(c, w, sp.Name);
                     continue;
                 }
                 var bw = (BrushWidget)w;
                 string bn = Scr624Ctx.BaseName(c.GameBrush(bw));
                 if (bn == null) continue;
+                if (bn.IndexOf("Slider", StringComparison.Ordinal) >= 0 && bn.IndexOf("Fill", StringComparison.Ordinal) >= 0) { RodTintBrush(c, bw, RodOchre); continue; }   // 299r5 (R4-66): suwak B - ochra
                 switch (bn)
                 {
                     case "Kingdom.TitleSmall.Text":   // * TRAITS * / * SKILLS * / * VILLAGES *
@@ -1797,7 +2045,7 @@ namespace Armoury
                     case "Clan.Stat.Value.Text":
                         if (Scr624Ctx.IsType(w.GetType(), "SettlementStatTextWidget"))
                         {
-                            if (w.MaxWidth > 0f && w.MaxWidth < 150f) c.PutMember(w, "MaxWidth", 160f);   // "No Guard House" w 1 linii
+                            if (w.MaxWidth > 0f && w.MaxWidth < 190f) c.PutMember(w, "MaxWidth", 200f);   // "No Guard House", "No Coastal Patrol" w 1 linii (299r5 R4-66)
                             var tv = w as TextWidget;
                             if (tv != null && !string.IsNullOrEmpty(tv.Text) && !char.IsDigit(tv.Text[0]) && tv.Text[0] != '-' && tv.Text[0] != '+') RodFont(c, bw, 15, null);
                             if (tv != null) RodStatClip(c, tv);   // 299r4 (R3-61): wartosc konczy sie 16 j. przed kreska kolumny / rama karty
@@ -2113,6 +2361,18 @@ namespace Armoury
                     float wU = Geom624.SizeX(tw) * c.K;
                     if (wU <= 40f) continue;
                     string full = RodFull(tw);
+                    // 299r5 (R4-66): Partie - nazwa w polu gry 120 j. ("Przemyslaw's P...", "Garrison of Swee..." przy wolnym miejscu): pole do
+                    // szerokosci tekstu w czcionce gry, najwyzej 210 j. (kolumna lokalizacji - StretchToParent - oddaje miejsce)
+                    float sw0 = c.Orig(tw, F624.SW);
+                    if (sw0 > 60f && sw0 < 150f)
+                    {
+                        var gbn = c.GameBrush(tw);
+                        var cb = tw.ReadOnlyBrush;
+                        float gfs = gbn != null && gbn.FontSize > 0 ? gbn.FontSize : 22f, cfs = cb != null && cb.FontSize > 0 ? cb.FontSize : gfs;
+                        float wantW = (float)Math.Ceiling(Math.Min(210f, Math.Max(sw0, TextUnitsW624(tw, full) * gfs / cfs + 12f)));
+                        if (Math.Abs(tw.SuggestedWidth - wantW) > 0.5f) { c.Put(tw, F624.SW, wantW); if (cfs < gfs) RodFont(c, tw, (int)gfs, null); }
+                        wU = wantW;
+                    }
                     var rb = tw.ReadOnlyBrush;
                     float fs = rb != null && rb.FontSize > 0 ? rb.FontSize : 22f;
                     float need = TextUnitsW624(tw, full);
@@ -2167,7 +2427,7 @@ namespace Armoury
             // 299r4 (R3-61): blok namiestnika (Fiefs, prawy gorny rog: Governor, portret, imie) na karcie ciemnej skory w mosieznej ramce
             var gbtn = c.FindById(lower, "AssignGovernorButton");
             var gblock = gbtn != null && gbtn.ParentWidget != null ? gbtn.ParentWidget.ParentWidget : null;
-            if (gblock is ListPanel) RodFollow(c, "rod_gov", "rod/card", gblock, null, 0, 12f, 8f, 12f, 8f);
+            if (gblock is ListPanel) RodGovCard(c, (ListPanel)gblock);   // 299r5 (R4-66): karta szerokosci kolumny Finance, nad nia
             // BK Court: prawa polowa na karcie pergaminu, tresc 24 j. od ramy
             var court = c.FindById(lower, "ClanCourtWidget");
             var scroll = court != null ? c.FindById(court, "CouncilScrollablePanel") : null;
@@ -2200,13 +2460,13 @@ namespace Armoury
         {
             var b = c.FindById(lower, id);
             if (b == null || !b.IsVisible) return;
-            RodFollow(c, "rod_" + id, "rod/inset", b, null, 0, -4f, 6f, -4f, 4f);
+            RodFollow(c, "rod_" + id, "rod/inset", b, null, 0, -4f, 12f, -4f, 12f);   // 299r5 (R4-66): 16 j. od brzegu karty, oddech u gory i dolu
             for (int i = 0, n = 0; i < b.ChildCount; i++)
             {
                 var t = b.GetChild(i) as TextWidget;
                 if (t == null || Scr624Ctx.IsOurs(t)) continue;
-                if (n == 0) { c.Put(t, F624.ML, 16f); RodFont(c, t, 22, RodHead); }
-                else { c.Put(t, F624.ML, 20f); c.Put(t, F624.MR, 16f); }
+                if (n == 0) { c.Put(t, F624.ML, 12f); RodFont(c, t, 22, RodHead); }
+                else { c.Put(t, F624.ML, 12f); c.Put(t, F624.MR, 12f); }
                 n++;
             }
         }
