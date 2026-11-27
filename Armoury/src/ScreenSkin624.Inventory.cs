@@ -72,6 +72,8 @@ namespace Armoury
             float k = c.Ctx != null && c.Ctx.CustomInverseScale > 0f ? c.Ctx.CustomInverseScale : 1f;
             float closeH = close != null && Geom624.Ok ? Geom624.SizeY(close) * k : 0f;
             if (closeH < 20f || closeH > 200f) closeH = 60f;
+            // 299r5 (R4-42): oba panele z ta sama dolna krawedzia >= 24 j. nad pasem akcji (r4: 12 j.)
+            if (PtB(c)) PtLevelPanels(c, c.FindById(root, "LeftPanel"), c.FindById(root, "RightPanel"));
             if (PtB(c) && close != null && Geom624.Ok && c.Line > 0f)
             {
                 InvRoomB(c, root, close);   // 299r3 (R2-55): napisy i plakietka ostrzezenia 16 j. nad Done, waga i umiejetnosci nad Done
@@ -186,7 +188,7 @@ namespace Armoury
         // odstep 2 + suwak InvSb (sznur scroll_track z galka atramentu) = kolumna. Srodek (sloty, model) wezszy o 2 x InvGrow, sloty dalej 7 j. od panelu.
         private const float InvGrow = 14f, InvPad = 12f, InvSb = 12f;
         private const float InvTopDrop = 58f;   // 299r4 (R3-43): gora paneli bocznych nizej (gra: 25 j. od gory ekranu)
-        private const float InvSide = 10f;      // 299r4 recenzja 3 (R3-43): rama paneli 16 j. od boku ekranu (gra: ok. 6 j.) - srodek wezszy o 2 x 10
+        private const float InvSide = 14f;      // 299r5 (R4-42): rama paneli 20 j. od boku ekranu (r4: 16 - na zdjeciu 12 px; gra: ok. 6 j.) - srodek wezszy o 2 x 14
 
         private static void InvPanel(Scr624Ctx c, string id, int side)
         {
@@ -259,7 +261,29 @@ namespace Armoury
                 if (bn == "InventoryHeaderFontBrush")
                 {
                     var b = c.Own(bw);
-                    if (b != null) { Scr624Ctx.Ink(b, Ink624.Text, 32); Unshade624(b); }   // 624z: bez czarnej poswiaty gry (Discard / ... Party zamazane)
+                    bool kb = PtB(c);
+                    if (b != null) { Scr624Ctx.Ink(b, Ink624.Text, kb ? 26 : 32); Unshade624(b); if (kb) ChBSerif(b); }   // 624z: bez czarnej poswiaty gry (Discard / ... Party zamazane)
+                    if (kb) InvUpper(w as TextWidget);   // 299r5 (R4-41): nazwa strony na kartuszu kapitalikami B (bylo 'Discard' / 'Przemyslaw's Party')
+                }
+                else if (bn == "InventoryWeightFont" && PtB(c))
+                {
+                    // 299r5 (R4-41): liczniki ladownosci - odstep 6 j. miedzy liczba, '/' i pojemnoscia; styl Warned w rozmiarze stylu Default
+                    // (bez FontSize w pedzlu gry ostrzezenie rysowalo sie wieksze niz zmierzony napis - '237' wchodzilo na '/')
+                    var b = c.Own(bw);
+                    if (b == null) continue;
+                    var d0 = b.GetStyle("Default");
+                    int fs = d0 != null && d0.FontSize > 0 ? d0.FontSize : (b.FontSize > 0 ? b.FontSize : 20);
+                    foreach (var st in b.Styles) if (st != null && st.FontSize != fs) st.FontSize = fs;
+                    c.Put(w, F624.MR, Math.Max(c.Orig(w, F624.MR), 6f));
+                    if (w.MaxWidth > 0f && w.MaxWidth < 90f) c.PutMember(w, "MaxWidth", 90f);
+                    if (!Scr624Ctx.IsType(w.GetType(), "WarningTextWidget")) continue;
+                    Scr624Ctx.InkLight(b, Ink624.Text);
+                    var stw = b.GetStyle("Warned");
+                    if (stw != null)
+                    {
+                        stw.FontColor = Ink624.Rubric;
+                        if (stw.AnimationMode != StyleAnimationMode.BasicTransition) stw.AnimationMode = StyleAnimationMode.BasicTransition;
+                    }
                 }
                 else if (bn == "InventoryWeightFont" && Scr624Ctx.IsType(w.GetType(), "WarningTextWidget"))
                 {
@@ -330,6 +354,8 @@ namespace Armoury
                     // recenzja: SaveLoad.Search.InputText ma pismo #F9EAD2 (EditableTextWidget to nie TextWidget - InkPass go nie lapie) - na search_field atrament
                     var eb = c.Own(et);
                     if (eb != null) Scr624Ctx.InkLight(eb, Ink624.Text);
+                    // 299r5 (R4-41): pole B - napis 20 j. w osi pola (gra 28: 'Search...' wiekszy niz nazwy w wierszach)
+                    if (eb != null && sB) foreach (var st in eb.Styles) if (st != null && st.FontSize != 20) st.FontSize = 20;
                     break;
                 }
             }
@@ -339,6 +365,11 @@ namespace Armoury
             {
                 if (sp.HorizontalAlignment == HorizontalAlignment.Right) c.Put(sp, F624.MR, InvPad);
                 else c.Put(sp, F624.ML, InvPad);
+                if (PtB(c))
+                {
+                    PtFade(c, lw, sp as ScrollablePanel, side == 0 ? "inv_fade_l" : "inv_fade_r", null);   // 299r5 (R4-42): zanik 24 j. na dole listy
+                    PtFade(c, lw, sp as ScrollablePanel, side == 0 ? "inv_fade_lt" : "inv_fade_rt", null, true);   // recenzja r5 pkt 3: i u gory
+                }
             }
             else c.Miss("InventoryListScrollablePanel");
             var sb = c.FindById(lw, "Scrollbar");
@@ -439,6 +470,27 @@ namespace Armoury
                 }
             }
             c.InkPass(heads);
+            if (!PtB(c)) return;
+            // 299r5 (R4-41): nazwy kolumn kapitalikami B 14 j. jasnym #ead6a2 na ciemnym pasie (gra: bezszeryfowe 20 j.)
+            _invTb.Clear();
+            _invTb.Add(heads);
+            for (int i = 0; i < _invTb.Count && _invTb.Count < 120; i++)
+            {
+                var w = _invTb[i];
+                for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) _invTb.Add(ch); }
+            }
+            for (int i = 0; i < _invTb.Count; i++)
+            {
+                var t = _invTb[i] as TextWidget;
+                if (t == null) continue;
+                var tb = c.Own(t);
+                if (tb == null) continue;
+                Scr624Ctx.Ink(tb, InvLabel, 14);
+                NoHalo624(tb);
+                ChBSerif(tb);
+                InvUpper(t);
+            }
+            _invTb.Clear();
         }
 
         /// <summary>Wspolczynniki koloru warstw (Hue/Saturation/Value/ColorFactor) obojetne we WLASNYM klonie - obrazek pergaminu w swoich barwach.</summary>
@@ -522,10 +574,10 @@ namespace Armoury
                     float bfs = nb.FontSize > 0 ? nb.FontSize : 22f;
                     string full = tw != null ? InvFull(tw) : null;
                     float w1 = full != null ? TextUnitsW624(name, full) / bfs : 0f;   // szerokosc na 1 pkt pisma
-                    fs = w1 * 20f <= room ? 20 : 18;
+                    fs = w1 * 20f <= room - 6f ? 20 : 18;
                 }
                 foreach (var st in nb.Styles) { if (st == null) continue; st.FontColor = InvQuality(st.FontColor); if (b3 ? st.FontSize != fs : st.FontSize < fs) st.FontSize = fs; }
-                if (b3 && tw != null) InvFit(c, tw, room, fs / (nb.FontSize > 0 ? (float)nb.FontSize : 22f));   // za dluga przy 18 - wielokropek (pelna nazwa w zapisie)
+                if (b3 && tw != null) InvFit(c, tw, room - 6f, fs / (nb.FontSize > 0 ? (float)nb.FontSize : 22f));   // 299r5 (R4-41): room konczy sie InvNameGap 12 j. przed CountTextParent, + 6 j. zapasu na metryke = tekst >= 18 j. przed #   // za dluga przy 18 - wielokropek (pelna nazwa w zapisie)
             }
             var count = main.FindChild("CountText", true) as BrushWidget;
             var cb = c.Own(count);
@@ -565,7 +617,7 @@ namespace Armoury
                 // 299r4 (R3-45, makieta): miniatura w ramce - zelazo + mosiadz NAD obrazkiem (9 wycinkow, srodek przezroczysty)
                 if (b3)
                 {
-                    var rim = c.InsertBg(mc, key + "r", "party/thumb_rim", 0f, 0f, 0f, 0f, 1f, mc.GetChildIndex(img) + 1);
+                    var rim = c.InsertBg(mc, key + "r", c.A.Get("party/thumb_rim_b") != null ? "party/thumb_rim_b" : "party/thumb_rim", 0f, 0f, 0f, 0f, 1f, mc.GetChildIndex(img) + 1);   // recenzja r5 pkt 6
                     if (rim != null)
                     {
                         if (rim.WidthSizePolicy != SizePolicy.Fixed) rim.WidthSizePolicy = SizePolicy.Fixed;
@@ -648,6 +700,22 @@ namespace Armoury
             string cur = t.Text ?? "";
             string[] rec;
             return _invTxt.TryGetValue(t, out rec) && cur == rec[1] ? rec[0] : cur;
+        }
+
+        /// <summary>299r5 (R4-41): napis wersalikami (kapitaliki B) tylko w wyswietlaniu - pelny tekst w zapisie (_invTxt, jak skrot nazwy),
+        /// wylaczenie wygladu przywraca tekst gry. Napisy z tagami bez zmian.</summary>
+        internal static void InvUpper(TextWidget t)
+        {
+            if (t == null) return;
+            string full = InvFull(t);
+            if (full.Length == 0 || full.IndexOf('<') >= 0) return;
+            string up = full.ToUpperInvariant();
+            string[] rec;
+            bool had = _invTxt.TryGetValue(t, out rec);
+            if (up == full && !had) return;
+            if (!had) { rec = new string[2]; _invTxt[t] = rec; }
+            rec[0] = full; rec[1] = up;
+            RawText(t, up);
         }
 
         /// <summary>Napis w 1 linii: dluzszy niz maxW j. (przy skali k pisma wzgledem pedzla) - skrocony z wielokropkiem; pelny tekst w zapisie
@@ -816,6 +884,8 @@ namespace Armoury
         {
             if (!c.SkinApplied) return;
             PtSnapTick();   // 299r4 (R3-45): przewijanie listy pelnymi wierszami
+            PtFadeTick(c);   // 299r5 (R4-42): zanik na dole listy
+            InvLabelTick();   // recenzja r5 pkt 2: MOUNT znika z koniem w trybie Stealth
             if (_invShieldCool > 0) _invShieldCool--;
             else if (InvShieldTick()) { c.Resweep = true; _invShieldCool = 6; return; }   // najwyzej co 6 klatek (bez petli przegladow)
             if (_fBlp == null) return;
@@ -956,6 +1026,45 @@ namespace Armoury
             InvWarnB(c, c.FindById(root, "LeftMenu"));   // brak siodla
             InvEmptyB(c, 0);
             InvEmptyB(c, 1);
+            InvTabB(c, c.FindById(root, "CivilianFilter"), "civ");
+            InvTabB(c, c.FindById(root, "BattleFilter"), "battle");
+            InvTabB(c, c.FindById(root, "StealthFilter"), "stealth");
+        }
+
+        /// <summary>299r5 (R4-40): zakladka stroju wg makieta-ekwipunek - prostokat 112x60 j. ze skory w ramie B z mosiezna ikona (kapelusz /
+        /// helm / kaptur), wybrana jasniejsza z listwa. Pedzel gry (Inventory.Mode.Button.*): warstwa Default - zwykla, Highlighted (widoczna w
+        /// Selected/Hovered/Pressed) - wybrana/najechana; czynniki koloru gry zerowane. Brak grafiki - zakladka gry.</summary>
+        private static void InvTabB(Scr624Ctx c, Widget w, string kind)
+        {
+            var bw = w as BrushWidget;
+            if (bw == null) return;
+            Sprite n = c.A.Get("party/tab_" + kind + "_normal"), h = c.A.Get("party/tab_" + kind + "_hover"), s = c.A.Get("party/tab_" + kind + "_sel");
+            if (n == null || h == null || s == null) return;
+            var b = c.Own(bw);
+            if (b == null) return;
+            Scr624Ctx.LayerSprite(b, "Default", n, true);
+            Scr624Ctx.LayerSprite(b, "Highlighted", s, true);
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                var hl = st.GetLayer("Highlighted");
+                if (hl != null)
+                {
+                    var want = st.Name == "Hovered" ? h : s;
+                    if (!ReferenceEquals(hl.Sprite, want)) hl.Sprite = want;
+                    Plain(hl);
+                    if (st.Name == "Pressed" && hl.ColorFactor != 0.85f) hl.ColorFactor = 0.85f;
+                }
+                var dl = st.GetLayer("Default");
+                if (dl != null) { Plain(dl); if (st.Name == "Disabled" && dl.ColorFactor != 0.6f) dl.ColorFactor = 0.6f; }
+            }
+            Scr624Ctx.ZeroOffsets(b);
+            // rozmiar makiety: trzy rowne zakladki 112x60 j. z odstepem 6 j. (gra: 120x60 / 112x77 z MarginTop 5)
+            c.Put(w, F624.SW, 112f);
+            c.Put(w, F624.SH, 60f);
+            c.Put(w, F624.MT, 6f);
+            c.Put(w, F624.ML, 3f);
+            c.Put(w, F624.MR, 3f);
         }
 
         /// <summary>Sloty: obrazek gry przyciemniony do skory + nasza obwodka 1 j. mosiadzu (party/slot); tarczki pancerza = mosiezne plakietki
@@ -974,12 +1083,35 @@ namespace Armoury
                 var bg = ch.FindChild("Background", false) as BrushWidget;
                 if (bg != null)
                 {
-                    var b = c.Own(bg);
-                    if (b != null) Scr624Ctx.LayerColor(b, "Default", InvSlotTint);
                     string key;
                     if (!_invSlotKeys.TryGetValue(bg, out key)) { key = "slot" + (++_invKeySeq); _invSlotKeys[bg] = key; }
-                    c.InsertBg(bg, key, "party/slot", 0f, 0f, 0f, 0f, 1f, 0);
                     var sw = ch.FindChild("EquippedItemSlotWidget", false);
+                    var b = c.Own(bg);
+                    if (c.A.Get("party/slot_bg") != null && c.A.Get("party/slot_rim") != null)
+                    {
+                        // 299r5 (R4-40): dno ze skory POD obrazkiem gry (rodzenstwo przed Background), sylwetka gry (pusty slot) alfa 0,35 jasna
+                        // na skorze, rama B (zelazo 2 j. + mosiadz 1 j.) NAD przedmiotem - ostatnie dziecko slotu, rozmiar Background
+                        c.RemoveBg(key);
+                        if (b != null) { Scr624Ctx.LayerColor(b, "Default", InvSlotSil); InvLayerAlpha(b, "Default", InvSlotSilA); }
+                        c.InsertBgSibling(bg, key + "b", "party/slot_bg");
+                        var rim = c.InsertBg(ch, key + "r", "party/slot_rim", 0f, 0f, 0f, 0f, 1f, ch.ChildCount);
+                        if (rim != null)
+                        {
+                            int ri = ch.GetChildIndex(rim);
+                            if (ri < ch.ChildCount - 1) rim.SetSiblingIndex(ch.ChildCount - 1);   // nad przedmiotem (gra dodaje dzieci rzadko)
+                            if (rim.HeightSizePolicy != SizePolicy.Fixed) rim.HeightSizePolicy = SizePolicy.Fixed;
+                            float bh = bg.SuggestedHeight > 1f ? bg.SuggestedHeight : 65f;
+                            if (rim.SuggestedHeight != bh) rim.SuggestedHeight = bh;
+                            if (rim.VerticalAlignment != VerticalAlignment.Top) rim.VerticalAlignment = VerticalAlignment.Top;
+                            if (rim.MarginTop != bg.MarginTop) rim.MarginTop = bg.MarginTop;
+                        }
+                    }
+                    else
+                    {
+                        if (b != null) Scr624Ctx.LayerColor(b, "Default", InvSlotTint);
+                        c.InsertBg(bg, key, "party/slot", 0f, 0f, 0f, 0f, 1f, 0);
+                    }
+                    InvSlotLabel(c, col, ch, bg);
                     for (int k = 0; sw != null && k < sw.ChildCount; k++)
                     {
                         var g = sw.GetChild(k);
@@ -1052,8 +1184,9 @@ namespace Armoury
                 // 299r4 (R3-42, regresja r3): plakietka jako RODZENSTWO pod ramka ostrzezenia o jej zmierzonym rozmiarze (InsertBgSibling) - nie dziecko
                 // StretchToParent: ramka gry ma CoverChildren, a dziecko StretchToParent rozpychalo ja do calego rodzica (srodek ekranu: bordowa
                 // plyta 740x830 j. nad postacia i slotami, w biegu A 720x170 j. pod pasem). Pusty napis ostrzezenia - plakietka niewidoczna.
-                bool has = false;
-                for (int k = 0; k < box.ChildCount && !has; k++) { var tw = box.GetChild(k) as TextWidget; has = tw != null && tw.IsVisible && !string.IsNullOrEmpty(tw.Text); }
+                // 299r5 (R4-39): plakietka tylko przy AKTYWNYM ostrzezeniu (WarningTextWidget.IsWarned). Napis 'brak siodla' jest zawsze ustawiony,
+                // a gra chowa go stylem Default (TextAlphaFactor 0) - r4: pusty bordowy prostokat 115x35 pod lewa kolumna slotow.
+                bool has = InvWarned(box);
                 if (box.ParentWidget is ListPanel) { c.Miss("rodzic ostrzezenia " + box.Id + " to ListPanel - bez plakietki"); continue; }
                 c.InsertBgSibling(box, key, "party/wax", 0f, has ? 1f : 0f);
                 for (int k = 0; k < box.ChildCount; k++)
@@ -1063,12 +1196,13 @@ namespace Armoury
                     c.Put(t, F624.ML, 16f); c.Put(t, F624.MR, 16f); c.Put(t, F624.MT, 7f); c.Put(t, F624.MB, 7f);
                     var tb = c.Own(t);
                     if (tb == null) continue;
+                    ChBSerif(tb);   // 299r5 (R4-41): napis plakietki krojem B (kapitaliki szeryfowe), nie Galahad gry
                     foreach (var st in tb.Styles)
                     {
                         if (st == null) continue;
                         var to = new Color(InvWarnText.Red, InvWarnText.Green, InvWarnText.Blue, st.FontColor.Alpha);
                         if (st.FontColor != to) st.FontColor = to;
-                        if (st.FontSize != 20) st.FontSize = 20;
+                        if (st.FontSize != 18) st.FontSize = 18;
                         if (st.TextOutlineAmount != 0f) st.TextOutlineAmount = 0f;
                         if (st.TextGlowRadius != 0f) st.TextGlowRadius = 0f;
                         if (st.TextBlur != 0f) st.TextBlur = 0f;
@@ -1086,6 +1220,114 @@ namespace Armoury
                 }
             }
             _invB.Clear();
+        }
+
+        // 299r5 (R4-40): sylwetka pustego slotu (obrazek gry) jasna, alfa 0,35 na skorze; slot podswietlony przy przeciaganiu (styl Selected) - 0,8
+        private static readonly Color InvSlotSil = Color.ConvertStringToColor("#F2E2BCFF");
+        private const float InvSlotSilA = 0.35f, InvSlotSelA = 0.8f;
+        private static readonly Color InvLabel = Color.ConvertStringToColor("#EAD6A2FF");   // napis B na zelazie/skorze/scenie (INK_LIGHT)
+
+        private static void InvLayerAlpha(Brush b, string layer, float a)
+        {
+            var l = b.GetLayer(layer);
+            if (l != null && l.AlphaFactor != a) l.AlphaFactor = a;
+            foreach (var st in b.Styles)
+            {
+                var sl = st != null ? st.GetLayer(layer) : null;
+                if (sl == null) continue;
+                float want = st.Name == "Selected" ? InvSlotSelA : a;
+                if (sl.AlphaFactor != want) sl.AlphaFactor = want;
+            }
+        }
+
+        /// <summary>299r5 (R4-40): podpis nad slotem konia i sztandaru (makieta: HORSE / BANNER) - nazwa typu z lokalizacji gry (str_inventory_type_1
+        /// "Mount", _26 "Banner") wersalikami, krojem B 14 j., jasny z ciemnym obrysem (na scenie 3D). W kolumnie slotow (nie w slocie - ten ma
+        /// PositionYOffset -25 i wlasny uklad); MarginTop = gora slotu - 22.</summary>
+        private static void InvSlotLabel(Scr624Ctx c, Widget col, Widget slot, BrushWidget bg)
+        {
+            string bn = Scr624Ctx.BaseName(c.GameBrush(bg));
+            string id = bn == "InventoryMountSlot" ? "str_inventory_type_1" : bn == "InventoryBannerSlot" ? "str_inventory_type_26" : null;
+            if (id == null || col == null || col is ListPanel) return;
+            string txt = null;
+            try { txt = TaleWorlds.Core.GameTexts.FindText(id).ToString(); } catch { }
+            if (string.IsNullOrEmpty(txt)) return;
+            var src = InvTextBrush(c, col);
+            if (src == null) return;
+            string key = bn == "InventoryMountSlot" ? "inv_lbl_mount" : "inv_lbl_banner";
+            float top = slot.MarginTop + slot.PositionYOffset - 22f;
+            var t = c.BText(col, key, src, 14, InvLabel, 130f, 20f, slot.HorizontalAlignment, VerticalAlignment.Top,
+                            slot.MarginLeft, top, slot.MarginRight, 0f, TextHorizontalAlignment.Center, true, true);
+            if (t == null) return;
+            Scr624Ctx.BSetText(t, txt.ToUpperInvariant());
+            // recenzja r5 pkt 2: prefab chowa slot konia w trybie Stealth przez IsHidden (IsVisible zostaje true) - napis tez; co klatke (InvLabelTick)
+            bool vis = slot.IsVisible && !slot.IsHidden;
+            if (t.IsVisible != vis) t.IsVisible = vis;
+            int li = bn == "InventoryMountSlot" ? 0 : 1;
+            _invLbl[li] = t; _invLblSlot[li] = slot;
+        }
+
+        private static readonly TextWidget[] _invLbl = new TextWidget[2];
+        private static readonly Widget[] _invLblSlot = new Widget[2];
+
+        /// <summary>Co klatke (2 napisy): widocznosc podpisu MOUNT/BANNER za slotem (zakladka stroju przelacza IsHidden bez przegladu).</summary>
+        private static void InvLabelTick()
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                var t = _invLbl[i];
+                var s = _invLblSlot[i];
+                if (t == null || s == null || t.ParentWidget == null) { _invLbl[i] = null; _invLblSlot[i] = null; continue; }
+                bool vis = s.IsVisible && !s.IsHidden && s.ParentWidget != null;
+                if (t.IsVisible != vis) t.IsVisible = vis;
+            }
+        }
+
+        /// <summary>Pedzel pierwszego napisu w poddrzewie (najwyzej 200 widzetow) - zrodlo naszych napisow B (BText klonuje i zmienia kroj).</summary>
+        internal static Brush InvTextBrush(Scr624Ctx c, Widget root)
+        {
+            if (root == null) return null;
+            _invTb.Clear();
+            _invTb.Add(root);
+            for (int i = 0; i < _invTb.Count && _invTb.Count < 200; i++)
+            {
+                var w = _invTb[i];
+                var tw = w as TextWidget;
+                if (tw != null && !Scr624Ctx.IsOurs(tw)) { _invTb.Clear(); return c.GameBrush(tw); }
+                for (int k = 0; k < w.ChildCount; k++) { var ch = w.GetChild(k); if (ch != null && !Scr624Ctx.IsOurs(ch)) _invTb.Add(ch); }
+            }
+            _invTb.Clear();
+            return null;
+        }
+
+        private static readonly List<Widget> _invTb = new List<Widget>();
+
+        // recenzja r5 pkt 8: wlasnosc IsWarned zapamietana wedlug typu napisu (r5: typ pierwszego napisu - zwykly TextWidget dawal null na zawsze)
+        private static readonly Dictionary<Type, System.Reflection.PropertyInfo> _invIsWarned = new Dictionary<Type, System.Reflection.PropertyInfo>();
+
+        /// <summary>299r5 (R4-39): ostrzezenie aktywne - WarningTextWidget.IsWarned napisu ramki (brak wlasnosci: rodzic ramki wlaczony - prefab
+        /// IsEnabled="@...Warned"). Pusty albo ukryty napis - nieaktywne.</summary>
+        private static bool InvWarned(Widget box)
+        {
+            for (int k = 0; k < box.ChildCount; k++)
+            {
+                var tw = box.GetChild(k) as TextWidget;
+                if (tw == null || !tw.IsVisible || string.IsNullOrEmpty(tw.Text)) continue;
+                var ty = tw.GetType();
+                System.Reflection.PropertyInfo pi;
+                if (!_invIsWarned.TryGetValue(ty, out pi))
+                {
+                    try { pi = ty.GetProperty("IsWarned"); } catch { pi = null; }
+                    if (pi != null && pi.PropertyType != typeof(bool)) pi = null;
+                    if (_invIsWarned.Count < 16) _invIsWarned[ty] = pi;
+                }
+                if (pi != null)
+                {
+                    try { return (bool)pi.GetValue(tw, null); } catch { }
+                }
+                var par = box.ParentWidget;
+                return par == null || par.IsEnabled;
+            }
+            return false;
         }
 
         /// <summary>R2-55/R2-56: pusta lista - lewa strona w trybie Discard: koksownik z podpisem; inne puste listy: herb i 'Brak'.
@@ -1113,16 +1355,42 @@ namespace Armoury
             string key = rows > 0 ? (crest ? kc : null) : (discard ? kd : kb);
             foreach (var other in new[] { kb, kd, kc })
             {
-                if (other == key) continue;
                 if (other == kd && side != 0) continue;
-                var o = c.OurBg(other);
-                if (o != null && o.IsVisible) o.IsVisible = false;
+                if (other != key) PtHideOurs(c, other);
+                if (other != key || other == kc) PtHideOurs(c, other + "_t");
+            }
+            // recenzja r5 pkt 5 (R4-40, makieta-ekwipunek): slot Discard - pole upuszczania z podwojna linia 8 j. wewnatrz okna pustej listy
+            if (side == 0)
+            {
+                const string kz = "inv_discard_zone";
+                bool zone = discard && rows == 0 && sp != null && sp.IsVisible && Geom624.Ok && Geom624.SizeY(sp) >= 40f && Geom624.SizeY(p) >= 1f
+                            && c.A != null && c.A.Get("party/discard_zone") != null;
+                if (!zone) PtHideOurs(c, kz);
+                else
+                {
+                    float k = c.K;
+                    float zl = (float)Math.Round((Geom624.PosX(sp) - Geom624.PosX(p)) * k + 8f);
+                    float zt = (float)Math.Round((Geom624.PosY(sp) - Geom624.PosY(p)) * k + 8f);
+                    float zr = (float)Math.Round((Geom624.PosX(p) + Geom624.SizeX(p) - Geom624.PosX(sp) - Geom624.SizeX(sp)) * k + 8f);
+                    float zb = (float)Math.Round((Geom624.PosY(p) + Geom624.SizeY(p) - Geom624.PosY(sp) - Geom624.SizeY(sp)) * k + 8f);
+                    var z = zl >= 0f && zt >= 0f && zr >= 0f && zb >= 0f ? c.InsertBg(p, kz, "party/discard_zone", zl, zt, zr, zb, 1f, 1) : null;
+                    if (z == null) PtHideOurs(c, kz);
+                    else if (!z.IsVisible) z.IsVisible = true;
+                }
             }
             if (key == null) return;
             string art = key == kc ? "party/wm_crest" : discard ? "party/wm_discard" : "party/wm_brak";
             var wm = c.InsertBg(p, key, art, 0f, 0f, 0f, 0f, 1f, 1);
             if (wm == null) return;
-            float w = key == kc ? 220f : discard ? 280f : 260f, h = key == kc ? 127f : discard ? 260f : 200f;
+            // 299r5 (R4-43): herb i koksownik bez napisu w obrazku (520x292 / 560x440 px) - napis z lokalizacji gry pod nimi (ten sam kroj co druzyna)
+            float w = key == kc ? 220f : discard ? 280f : 260f, h = key == kc ? 127f : discard ? 220f : 146f;
+            if (key != kc)
+            {
+                const float th = 28f;
+                string txt = discard ? new TaleWorlds.Localization.TextObject("{=arm299r5dsc}Drag items here to discard").ToString() : PtEmptyWord();
+                // pod obrazkiem 8 j. (oba wysrodkowane w pionie: obrazek z MarginTop 120 - gora napisu = gora obrazka + h + 8)
+                PtEmptyText(c, p, key + "_t", InvTextBrush(c, p), txt, discard ? 360f : 260f, th, VerticalAlignment.Center, 136f + h + th);
+            }
             if (wm.WidthSizePolicy != SizePolicy.Fixed) wm.WidthSizePolicy = SizePolicy.Fixed;
             if (wm.HeightSizePolicy != SizePolicy.Fixed) wm.HeightSizePolicy = SizePolicy.Fixed;
             if (wm.SuggestedWidth != w) wm.SuggestedWidth = w;
@@ -1175,6 +1443,8 @@ namespace Armoury
             }
             _invMain.Clear(); _invMainList.Clear(); _invDone.Clear(); _invKeys.Clear(); _invGone.Clear(); _invTmp.Clear(); _invSlotKeys.Clear(); _invB.Clear(); _invShields.Clear(); RawTextRestore(c, _invTxt);
             _invScan = 0;
+            _ptFades.Clear();
+            for (int i = 0; i < 2; i++) { _invLbl[i] = null; _invLblSlot[i] = null; }
         }
     }
 }

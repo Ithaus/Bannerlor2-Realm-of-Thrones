@@ -547,6 +547,196 @@ def img_well(D=96, seed=511):
     return C.over(out, rim)
 
 
+# ------------------------------------------------------------------ 299r5 (krytyka R4-39..R4-45): rama B 2 j. zelaza + 1 j. mosiadzu wszedzie
+def rim_b(w, h, seed=601, iron=4, brass_w=2, shadow=6):
+    """Rama B w malej skali (2 px PNG = 1 j.): zelazo iron px z faza + mosiezna listwa brass_w px, cien wewnetrzny shadow px,
+    srodek przezroczysty (9 wycinkow >= iron + brass_w + shadow). Ta sama rama co arkusze (C.rama_b), tylko ciensza, bez narozy."""
+    return C.rama_b(w, h, fw=iron + brass_w, brass_w=brass_w, corners=False, seed=seed, inner_shadow=shadow)
+
+
+def slot_bg(w=128, h=128, seed=611):
+    """R4-40: dno slotu - skora z wglebieniem (pod sylwetka gry alfa 0,35), nieprzezroczysta."""
+    inner = leather(w, h, seed, base='#4e3422')
+    d = C.sdf_poly(w, h, C.plate_pts(w, h, 'rect'))[0]
+    yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
+    inner[..., :3] = np.clip(inner[..., :3] * (1.06 - 0.16 * yy / h)[..., None], 0, 1)
+    return inner_shadow(inner, d, 0.0, 0.55, 9.0)
+
+
+def wax_plate_b(w=200, h=72, seed=621):
+    """R4-41: plakietka ostrzezenia - matowy wosk w ramie B (zelazo 2 j. + mosiadz 1 j.), prostokat (rama B jak sloty)."""
+    wx = wax_plate(w, h, seed, rim_brass=False, c=1)
+    return C.over(wx, rim_b(w, h, seed + 1))
+
+
+def btn_secondary_b(w=280, h=60, seed=631, hover=False):
+    """R4-43: przycisk wtorny B (Custom): ciemna skora w ramie B (zelazo 2 j. + mosiadz 1 j.) - obwodka widoczna w 1080p."""
+    inner = leather(w, h, seed, base='#5c3a24' if hover else '#4a2e1c')
+    yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
+    inner[..., :3] = np.clip(inner[..., :3] * (1.10 - 0.24 * yy / h)[..., None], 0, 1)
+    return C.over(inner, rim_b(w, h, seed + 1))
+
+
+def search_b2(w=400, h=80, seed=641):
+    """R4-41: pole Search B - wglebiony ciemniejszy pergamin (#a8844e) z cieniem wewnetrznym u gory, rama B."""
+    yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
+    col = C.hexc('#a8844e')[None, None] * np.ones((h, w, 1), np.float32)
+    # recenzja r5 (pole 5/10 'brudny, plamisty szum'): bez duzych plam (fnoise 10) - tylko drobne wlokno papieru 1,2% i gladki cien
+    n = 0.012 * C.fnoise(h, w, 2, seed + 1)
+    col = col * (1 + n)[..., None] * (0.90 + 0.10 * yy / h)[..., None]
+    img = np.dstack([np.clip(col / 255, 0, 1), np.ones((h, w), np.float32)]).astype(np.float32)
+    d = C.sdf_poly(w, h, C.plate_pts(w, h, 'rect'))[0]
+    # cien wewnetrzny plynnie slabszy ku dolowi (r5: skok w polowie wysokosci dawal pas)
+    k = np.exp(-np.clip(d - 6, 0, None) / 8.0) * (1.0 - 0.55 * np.clip(yy / h, 0, 1))
+    img[..., :3] *= (1 - 0.50 * k)[..., None]
+    return C.over(img, rim_b(w, h, seed + 2))
+
+
+def fade_b(w=64, h=48, seed=651):
+    """R4-42: zanik 24 j. okna listy - pergamin wierszy (sheet_fill4k, sr. #c8a86f) z alfa 0 u gory -> 1 u dolu (kod obraca dla gory)."""
+    src = os.path.join(C.IMAGES, 'Ekrany624', C.STYLE_DIR, 'sheet_fill4k.png')
+    try:
+        tex = np.asarray(Image.open(src).convert('RGBA'), np.float32)[400:400 + h, 900:900 + w] / 255.0
+        col = tex[..., :3].mean(axis=1, keepdims=True) * np.ones((1, w, 1), np.float32)   # bez pionowych smug przy rozciaganiu
+    except Exception:
+        col = np.ones((h, w, 3), np.float32) * (C.hexc('#c8a86f') / 255.0)[None, None]
+    yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
+    t = yy / (h - 1)
+    a = t * t * (3 - 2 * t)
+    return np.dstack([col, a]).astype(np.float32)
+
+
+def watermark_crest_plain(w=520, h=400):
+    """R4-43: znak wodny pustej listy - herb bez napisu (napis z lokalizacji gry daje kod pod herbem)."""
+    # recenzja r5 pkt 1: obrazek PRZYCIETY do 520x292 px (kod: 260x146 j.) - samo zerowanie alfy zostawialo 400 px i herb byl scisniety do 73%
+    img = watermark_crest(w, h).copy()
+    return img[:292].copy()   # watermark_crest dopisuje 'Brak' od y 300; herb i miecze koncza sie przed y 262
+
+
+def watermark_line_plain(w=520, h=80, gap=264):
+    """R4-43: pusta sekcja - kreski z rombami bez napisu, srodek wolny pod napis z lokalizacji gry. Recenzja r5 pkt 8: przerwa 132 j.
+    (r5: ok. 75 j. - dluzsze tlumaczenia 'Empty' wchodzily na kreski); obrazek 260x40 j."""
+    t = Image.new('L', (w * 2, h * 2), 0)
+    dr = ImageDraw.Draw(t)
+    cx, cy = w, h
+    for sgn in (-1, 1):
+        xa = cx + sgn * gap
+        xb = cx + sgn * (w - 36)
+        dr.line([(min(xa, xb), cy + 4), (max(xa, xb), cy + 4)], fill=190, width=4)
+        xd = xb + sgn * 14
+        dr.polygon([(xd - 10, cy + 4), (xd, cy - 6), (xd + 10, cy + 4), (xd, cy + 14)], fill=190)
+    m = np.asarray(t.resize((w, h), Image.LANCZOS), np.float32) / 255
+    return C.rgba_col(C.hexc(INK_WM), m * 0.85)
+
+
+def watermark_brazier_plain(w=560, h=520):
+    """R4-43: pusty Discard - koksownik bez podpisu (podpis daje kod tym samym krojem co 'Empty')."""
+    img = watermark_brazier(w, h, caption=' ').copy()
+    return img[:440].copy()
+
+
+def _icon_hat(dr, u):
+    # recenzja r5 pkt 5 (bylo: 'czapka czarownicy'): kapelusz mysliwego z makiety - niska zaokraglona glowka, szerokie rondo
+    # podwiniete (w gore po lewej, w dol po prawej) i pioro (lisc z choragiewka) wyrastajace z tylu glowki, wygiete w gore i w prawo
+    brim = [(u * 0.04, u * 0.60), (u * 0.20, u * 0.66), (u * 0.50, u * 0.72), (u * 0.80, u * 0.70), (u * 0.96, u * 0.62),
+            (u * 0.90, u * 0.74), (u * 0.62, u * 0.82), (u * 0.30, u * 0.80), (u * 0.10, u * 0.72)]
+    dr.polygon(brim, fill=255)
+    crown = [(u * 0.24, u * 0.70), (u * 0.28, u * 0.48), (u * 0.38, u * 0.38), (u * 0.56, u * 0.36), (u * 0.70, u * 0.42),
+             (u * 0.76, u * 0.54), (u * 0.76, u * 0.70)]
+    dr.polygon(crown, fill=255)
+    dr.line([(u * 0.26, u * 0.62), (u * 0.76, u * 0.63)], fill=0, width=int(u * 0.035))   # tasma
+    # pioro: os krzywej od tasmy (0.66, 0.60) w gore-prawo do (0.96, 0.10); choragiewka po obu stronach, najszersza w 1/2
+    axis = []
+    for i in range(25):
+        t = i / 24.0
+        axis.append((u * (0.64 + 0.30 * t + 0.04 * math.sin(t * 3.1)), u * (0.60 - 0.50 * t)))
+    left, right = [], []
+    for i, (x, y) in enumerate(axis):
+        t = i / 24.0
+        wv = u * 0.085 * math.sin(math.pi * min(1.0, t * 1.05)) ** 0.8
+        if i < len(axis) - 1:
+            dx, dy = axis[i + 1][0] - x, axis[i + 1][1] - y
+        else:
+            dx, dy = x - axis[i - 1][0], y - axis[i - 1][1]
+        n = math.hypot(dx, dy) or 1.0
+        nx, ny = -dy / n, dx / n
+        left.append((x + nx * wv, y + ny * wv))
+        right.append((x - nx * wv * 0.8, y - ny * wv * 0.8))
+    dr.polygon(left + right[::-1], fill=255)
+    dr.line(axis[1:-2], fill=0, width=max(1, int(u * 0.016)))   # stosina
+    for i in range(5, 21, 4):   # naciecia choragiewki
+        x, y = axis[i]
+        dr.line([(x, y), left[i + 2]], fill=0, width=max(1, int(u * 0.012)))
+
+
+def _icon_helm(dr, u):
+    # helm garnczkowy (stroj bojowy)
+    dr.rounded_rectangle([u * 0.24, u * 0.12, u * 0.76, u * 0.88], radius=u * 0.16, fill=255)
+    dr.rectangle([u * 0.29, u * 0.40, u * 0.71, u * 0.48], fill=0)        # wizjer
+    dr.rectangle([u * 0.46, u * 0.48, u * 0.54, u * 0.80], fill=0)        # nosal
+    for x in (0.35, 0.41, 0.59, 0.65):
+        dr.ellipse([u * (x - 0.025), u * 0.60, u * (x + 0.025), u * 0.65], fill=0)
+
+
+def _icon_hood(dr, u):
+    # recenzja r5 pkt 5 (bylo: 'dzwon'): glowa w kapturze z makiety - owal kaptura ze szpicem z tylu u gory, pelerynka na ramionach
+    # (szersza u dolu, zaokraglone barki), ciemny owal twarzy nisko w prawo, jasny brzeg kaptura wokol twarzy (rowek)
+    dr.ellipse([u * 0.24, u * 0.12, u * 0.76, u * 0.72], fill=255)                                   # kaptur
+    dr.polygon([(u * 0.30, u * 0.30), (u * 0.38, u * 0.04), (u * 0.56, u * 0.16)], fill=255)          # szpic z tylu
+    dr.pieslice([u * 0.10, u * 0.56, u * 0.90, u * 1.30], 180, 360, fill=255)                         # ramiona
+    dr.rectangle([u * 0.10, u * 0.92, u * 0.90, u * 0.96], fill=255)
+    dr.ellipse([u * 0.40, u * 0.30, u * 0.68, u * 0.70], fill=0)                                     # otwor twarzy
+    dr.arc([u * 0.33, u * 0.23, u * 0.75, u * 0.77], 120, 420, fill=0, width=max(1, int(u * 0.018)))  # rowek brzegu kaptura
+    dr.line([(u * 0.50, u * 0.74), (u * 0.50, u * 0.94)], fill=0, width=max(1, int(u * 0.02)))        # rozciecie peleryny
+
+
+def tab_b(kind, state, w=224, h=120, seed=661):
+    """R4-40: zakladka stroju (cywilny/bojowy/skryty) wg makieta-ekwipunek: skora w ramie B, ikona mosiezna; wybrana - jasniejsza skora
+    i mosiezna listwa u dolu, najechana - jasniejsza skora i ikona. 112x60 j."""
+    base = {'normal': '#3a2416', 'hover': '#4e3020', 'sel': '#6a4428'}[state]
+    inner = leather(w, h, seed, base=base)
+    yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
+    inner[..., :3] = np.clip(inner[..., :3] * (1.12 - 0.26 * yy / h)[..., None], 0, 1)
+    img = C.over(inner, rim_b(w, h, seed + 1))
+    if state == 'sel':
+        img = C.place(img, C.brass(w - 28, 6, 'rect', seed + 2, level='hi', line=False), 14, h - 15)
+    D = 84
+    u = D * 4
+    im = Image.new('L', (u, u), 0)
+    {'civ': _icon_hat, 'battle': _icon_helm, 'stealth': _icon_hood}[kind](ImageDraw.Draw(im), u)
+    m = np.asarray(im.resize((D, D), Image.LANCZOS), np.float32) / 255
+    ic = C.relief_from_alpha(m, 'brass_dark' if state == 'normal' else 'brass', seed + 3, light=1.15 if state == 'hover' else 1.0)
+    return C.place(img, ic, (w - D) // 2, (h - D) // 2 - 3)
+
+
+def arrow_b(D=64, double=False, seed=671):
+    """R4-43: strzalka transferu grawerowana (24 j. w polu 32 j.): ciemny obrys 1,5 j. - nie plaska plama na pergaminie."""
+    out = arrow(D, double, seed)
+    a = out[..., 3]
+    ol = np.clip(C.dilate(a, 3) - a, 0, 1)
+    return C.over(C.rgba_col(C.hexc('#1a0e05'), ol * 0.85), out)
+
+
+def discard_zone(D=192, seed=691):
+    """R4-40 (slot Discard wg makieta-ekwipunek): pole upuszczania - lekko przyciemniony pergamin z podwojna linia atramentem #6b5535
+    (1 j. + 0,5 j. 3 j. glebiej), 6 j. od brzegu; 9 wycinkow 48 px, w rogach male romby."""
+    S = 4
+    m = Image.new('L', (D * S, D * S), 0)
+    dr = ImageDraw.Draw(m)
+    o, L = 12 * S, D * S - 12 * S
+    # linia ciagla (kreski rozciagniete 9 wycinkami do 1:10 bylyby nierowne) + druga cienka 3 j. do srodka - wglebione pole jak w makiecie
+    w1 = S
+    dr.rectangle([o - w1, o - w1, L + w1, L + w1], outline=255, width=2 * w1)
+    o2, L2 = o + 6 * S, L - 6 * S
+    dr.rectangle([o2, o2, L2, L2], outline=150, width=max(1, S // 2 + 1))
+    for (cx, cy) in ((o, o), (L, o), (o, L), (L, L)):
+        r = 5 * S
+        dr.polygon([(cx - r, cy), (cx, cy - r), (cx + r, cy), (cx, cy + r)], fill=255)
+    a = np.asarray(m.resize((D, D), Image.LANCZOS), np.float32) / 255
+    img = C.rgba_col(C.hexc('#3a2a16'), np.full((D, D), 0.07, np.float32))
+    return C.over(img, C.rgba_col(C.hexc(INK_WM), a * 0.55))
+
+
 # ------------------------------------------------------------------ pakowanie
 def pack(items, width=2048, gap=4):
     x = y = rowh = 0
@@ -606,10 +796,39 @@ def build():
     I['tip_anchor'] = tip_anchor(); DESC['tip_anchor'] = 'R3-47: kotwica w gornych rogach dymku czesci portu (22 j.)'
     I['img_well'] = img_well(); NS['img_well'] = {'left': 24, 'right': 24, 'top': 24, 'bottom': 24}
     DESC['img_well'] = 'R3-47: wglebiona skora pod obrazkiem czesci (9 wycinkow)'
+    # 299r5 (R4-39..R4-45): rama B 2 j. zelaza + 1 j. mosiadzu, puste listy bez napisu (tekst z lokalizacji gry), zakladki strojow, zanik
+    I['slot_bg'] = slot_bg(); NS['slot_bg'] = {'left': 20, 'right': 20, 'top': 20, 'bottom': 20}
+    DESC['slot_bg'] = 'R4-40: dno slotu - skora wglebiona (pod sylwetka gry alfa 0,35)'
+    I['slot_rim'] = rim_b(128, 128, 681); NS['slot_rim'] = {'left': 14, 'right': 14, 'top': 14, 'bottom': 14}
+    DESC['slot_rim'] = 'R4-40: rama slotu B (zelazo 2 j. + mosiadz 1 j., srodek przezroczysty)'
+    # recenzja r5 pkt 6: osobny klucz - thumb_rim (r4) zostaje bez zmian dla portu (ScreenSkin624.Port.cs, inny zespol)
+    I['thumb_rim_b'] = rim_b(64, 64, 451); NS['thumb_rim_b'] = {'left': 14, 'right': 14, 'top': 14, 'bottom': 14}
+    DESC['thumb_rim_b'] = 'R4-43: ramka miniatury B nad obrazkiem (zelazo 2 j. + mosiadz 1 j., 9 wycinkow) - druzyna i ekwipunek'
+    I['wax'] = wax_plate_b(); NS['wax'] = {'left': 22, 'right': 22, 'top': 20, 'bottom': 20}
+    DESC['wax'] = 'R4-41: plakietka ostrzezenia - wosk matowy w ramie B (9 wycinkow)'
+    I['btn_sec'] = btn_secondary_b(); NS['btn_sec'] = {'left': 16, 'right': 16, 'top': 16, 'bottom': 16}
+    DESC['btn_sec'] = 'R4-43: przycisk wtorny B (Custom) - skora w ramie B (9 wycinkow)'
+    I['btn_sec_hover'] = btn_secondary_b(hover=True); NS['btn_sec_hover'] = {'left': 16, 'right': 16, 'top': 16, 'bottom': 16}
+    DESC['btn_sec_hover'] = 'przycisk wtorny B najechany'
+    I['search_b'] = search_b2(); DESC['search_b'] = 'R4-41: pole Search B (wglebiony pergamin w ramie B, 9 wycinkow)'
+    I['arrow'] = arrow_b(); DESC['arrow'] = 'R4-43: strzalka transferu grawerowana, grot w lewo (pedzel gry obraca)'
+    I['arrow2'] = arrow_b(double=True); DESC['arrow2'] = 'R4-43: podwojna strzalka "wszystko" grawerowana'
+    I['wm_brak'] = watermark_crest_plain(); DESC['wm_brak'] = 'R4-43: znak wodny pustej listy - herb (napis z lokalizacji gry w kodzie)'
+    I['wm_line'] = watermark_line_plain(); DESC['wm_line'] = 'R4-43: pusta sekcja - kreski z rombami, przerwa 132 j. pod napis z lokalizacji gry (260x40 j.)'
+    I['wm_discard'] = watermark_brazier_plain(); DESC['wm_discard'] = 'R4-43: pusty Discard - koksownik bez podpisu (280x220 j.)'
+    I['fade'] = fade_b(); DESC['fade'] = 'R4-42: zanik 24 j. listy (pergamin wierszy, alfa 0 -> 1 w dol)'
+    I['fade_top'] = fade_b()[::-1].copy(); DESC['fade_top'] = 'R4-42 (recenzja r5 pkt 3): zanik 24 j. u gory listy (alfa 1 -> 0 w dol)'
+    I['discard_zone'] = discard_zone(); NS['discard_zone'] = {'left': 48, 'right': 48, 'top': 48, 'bottom': 48}
+    DESC['discard_zone'] = 'R4-40: slot Discard - pole upuszczania z podwojna linia (9 wycinkow)'
+    for kind in ('civ', 'battle', 'stealth'):
+        for st in ('normal', 'hover', 'sel'):
+            k = 'tab_%s_%s' % (kind, st)
+            I[k] = tab_b(kind, st, seed=661 + len(kind))
+            DESC[k] = 'R4-40: zakladka stroju %s (%s) 112x60 j.' % (kind, st)
 
     pos, H = pack(I)
     atlas = np.zeros((H, 2048, 4), np.float32)
-    man = {'version': '299r4-party-B', 'atlas': {'file': 'atlas.png', 'w': 2048, 'h': H}, 'images': {}}
+    man = {'version': '299r5-party-B', 'atlas': {'file': 'atlas.png', 'w': 2048, 'h': H}, 'images': {}}
     for k, img in I.items():
         x, y = pos[k]
         atlas[y:y + img.shape[0], x:x + img.shape[1]] = img

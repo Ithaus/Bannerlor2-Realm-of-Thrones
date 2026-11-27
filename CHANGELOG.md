@@ -55747,3 +55747,23 @@ alokacji. Kolory strat/zyskow liczb zostaja #c4553f / #8fb35a (kontrast na skorz
   ksiega BEE - chowa tylko wlasny dymek (nie cudze), pelne wiersze wg zmierzonej wysokosci pierwszego wiersza, X 12 j. od brzegu okna;
   Gift nieaktywny wyraznie szarszy (kontrast napisu 3,7:1 przy 8,5:1 aktywnego); groty dziennika bez skladania napisow co klatke;
   menu_strip jasniejszy (srodek #2A1D14) z widocznym ziarnem skory.
+
+### 299r5 s624-druzyna-ekw - Druzyna i Ekwipunek 624 (krytyka R4-39..R4-45)
+- **R4-39 (regresja):** bordowy prostokat pod lewa kolumna slotow znikl - plakietka wosku ostrzezenia tylko przy aktywnym ostrzezeniu (WarningTextWidget.IsWarned); napis 'brak siodla' jest zawsze ustawiony, gra chowa go stylem, a plakietka byla widoczna.
+- **R4-40:** sloty: dno ze skory pod obrazkiem gry, sylwetka pustego slotu jasna alfa 0,35, rama B (zelazo 2 j. + mosiadz 1 j.) nad przedmiotem; podpisy MOUNT / BANNER 14 j. (nazwy typow z lokalizacji gry); zakladki strojow wg makiety (skora w ramie B, mosiezne ikony kapelusz / helm / kaptur, wybrana z listwa, 3 x 112x60 j.).
+- **R4-41:** nazwy stron (Discard / ... Party) i kolumn kapitalikami B (kolumny 14 j. #ead6a2), Search jako wglebione pole B w ramie B (napis 20 j.), nazwa przedmiotu z zapasem 6 j. przed kolumna #, plakietka Capacity Exceeded - wosk w ramie B, liczniki ladownosci: Warned w rozmiarze Default + odstep 6 j. ('237' nie wchodzi na '/').
+- **R4-42:** oba panele boczne (Druzyna i Ekwipunek) z ta sama dolna krawedzia >= 24 j. nad pasem akcji; boki 20 j.; zanik 24 j. (pergamin) na dole okna listy, gdy pod nim sa wiersze (nad przypietym naglowkiem Prisoners); suwak panelu druzyny B bez listwy 'noscroll' przy pustej liscie; tytul PARTY 18 j. od gory.
+- **R4-43:** jeden styl pustej listy: herb / kreski / koksownik bez napisu w obrazku + napis z lokalizacji gry (str_empty, Discard - tekst moda) kapitalikami B 18 j. #6b5535; Custom - skora w ramie B; strzalki transferu z ciemnym obrysem; ramki miniatur 2 j. zelaza + 1 j. mosiadzu.
+- **R4-44:** popup Upgrade/Recruit: X w prawym gornym rogu ramy (12 j. pod zelazem, obok naroza), stopery suwaka ukryte, tytul naszym napisem kapitalikami B (bez ozdobnego OO pisma ROT), naglowki kolumn kapitalikami 14 j., bez etykiet zmian okno listy konczy sie 12 j. nad Done (min. 3 wiersze jak dotad).
+- **R4-45:** Druzyna w stylu B bez lnu - komnata gry za postacia jak w Ekwipunku (bez cienia na plaskiej skorze).
+- Grafika: tools/stylB/ekrany_party.py (rama B rim_b, slot_bg/slot_rim, tab_*, fade, wax/btn_sec/search_b/thumb_rim/arrow w ramie B, znaki wodne bez napisu), atlas party 2048x2048.
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
+
+### 299r5 s624-druzyna-ekw - dopracowanie po recenzji
+- **R4-43:** herb pustej listy przyciety do 520x292 px (r5: 520x400 sciskany do 146 j. - 73% w pionie); kreski pustej sekcji 260 j. z przerwa 132 j. pod dluzsze tlumaczenia 'Empty'.
+- **R4-40:** podpis MOUNT znika w trybie Stealth (slot konia IsHidden) - widocznosc co klatke; slot Discard: pole upuszczania z podwojna linia 8 j. w pustej liscie Discard; nowe ikony zakladek (kapelusz z piorem, glowa w kapturze z peleryna).
+- **R4-42:** zanik 24 j. takze u gory list (pod przypietym naglowkiem), przewijanie dosuwa wiersz POD przypiety naglowek TROOPS/PRISONERS (nie pod gorna krawedz okna); panele >= 24 j. nad pasem gry takze bez pasa komponentu (pomiar Cancel/Done).
+- **R4-44:** bez pomiaru etykiet zmian (pierwszy przeglad) okno listy popupu jak z etykietami - naglowek nie wchodzi na etykiety.
+- **R4-41:** pole Search bez plamistego szumu i bez skoku cienia w polowie.
+- Ramka miniatur B pod osobnym kluczem party/thumb_rim_b - party/thumb_rim (port, inny zespol) bez zmian. IsWarned zapamietywane wedlug typu napisu.
+- **Status:** build Release 0 bledow; gry nie uruchamialem, nic nie wgrane.
