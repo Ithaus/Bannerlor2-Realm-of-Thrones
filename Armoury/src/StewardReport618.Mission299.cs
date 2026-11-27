@@ -369,7 +369,9 @@ namespace Armoury
             {
                 int ie = l.FindIndex(x => x.Name == "esc"), io = l.FindIndex(x => x.Name == "opcje");
                 if (ie >= 0 && io > ie) { var o = l[io]; l.RemoveAt(io); l.Insert(ie, o); }
-                l.Add(new MStep299 { Name = "rozmowa", Wait = 2.5f, Limit = 20f, NoOff = true, When = m => Agent.Main != null && _m299Clock - _m299Start > 1f, Act = ConvStart299, Check = ConvFocus299, Undo = ConvEnd299 });
+                l.Add(new MStep299 { Name = "rozmowa", Wait = 2.5f, Limit = 20f, NoOff = true, When = m => Agent.Main != null && _m299Clock - _m299Start > 1f, Act = ConvStart299, Check = ConvFocus299,
+                    Soft = m => ConvOn299() ? null : "rozmowa zamknieta",   // 299r5 recenzja (4): kamera nie na rozmowcy - zdjecie mimo to z linia BLAD (nie znika)
+                    Undo = ConvEnd299 });
             }
             if (kind == "turniej")
                 l.Insert(0, new MStep299 { Name = "drabinka", Wait = 2.0f, Limit = 30f, When = m => _m299Clock - _m299Start > 2f, Act = m => null });
@@ -682,6 +684,8 @@ namespace Armoury
             try { primed = Prime299("m|" + kind + (_m299Phase == 4 ? "-off" : ""), false, s.Quick); }
             finally { if (keep) KeepMsgs299 = false; }
             if (!primed) return;
+            // 299r5 recenzja (8): bramka trwala - zabicie starsze niz 1 s po bramce, czekamy na nastepne (wczesniej zdjecie do ok. 1,6 s po zabiciu)
+            if (keep && _m299 != null && _m299Clock - _m299.LastKill > 1.0f) { _m299Watching = null; _m299Phase = 0; return; }
             if (softNote != null) PixReport299(kind + (_m299Phase == 4 ? "-off" : "") + "\tBLAD\t" + softNote);   // 299r5 (R4-84); bramka wyzej: 299r1/299r3 czysta klatka (w misji bez myszy)
             if (_m299Phase == 4)
             {

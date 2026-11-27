@@ -579,14 +579,7 @@ namespace Armoury
                 _shotStage = 245; _shotAt = _shotClock + 0.25f;
                 return;
             }
-            if (v.NoShot)
-            {
-                // 299r3: widok misji - zdjecia zrobila Mission299 (raport618-<rodzaj>-<krok>); tu tylko koniec widoku
-                Log.Info(P299 + v.Kind + ": misja skonczona po " + (int)el + " s - zdjecia w misji pod nazwami " + (_v299MisKind ?? "?") + "-*.");
-                _v299CurShot = true;
-                _shotStage = 245; _shotAt = _shotClock + 0.3f;
-                return;
-            }
+            // 299r5 recenzja (8): drugi blok v.NoShot (martwy - widok misji konczy sie wyzej) usuniety
             // 299r1 recenzja (8): komunikaty z otwarcia (np. bledy UIExtenderEx) czyszczone, gdy widok gotowy - zdjecie w nastepnym kroku
             if (!Prime299("v|" + v.Kind)) { _shotAt = _shotClock + 0.1f; return; }
             Log.Info(P299 + "zdjecie " + v.Kind + _v299Drawn.Note + " (ekran " + TopNote299() + "): " + Shot(v.Kind) + ".");

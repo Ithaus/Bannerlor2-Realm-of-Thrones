@@ -79,7 +79,7 @@ namespace Armoury
         {
             try
             {
-                if (!isTrading || !StayHere299()) return;
+                if (!isTrading || !StayHere299()) return;   // 299r5 recenzja (6): Item2 = SUMA cen sztuk (InventoryLogic.TransactionHistory.GetTransferredItems: ItemLog.Sum()), Item1.Amount = sztuk
                 var b = _book299;
                 if (purchased != null)
                     foreach (var x in purchased)
@@ -137,37 +137,43 @@ namespace Armoury
 
         private static string SignedShort299(int v) { return (v > 0 ? "+ " : v < 0 ? "- " : "") + Short299(Math.Abs(v)); }
 
-        /// <summary>Etykieta do 24 znakow (z wielokropkiem) - kolumna etykiety 60% bez zawijania.</summary>
+        /// <summary>Etykieta do 24 znakow (ucieta: trzy kropki) - kolumna etykiety 60% bez zawijania.</summary>
         private static string Lab299(string s)
         {
             if (string.IsNullOrEmpty(s) || s.Length <= 24) return s ?? "";
-            return s.Substring(0, 23).TrimEnd() + "…";
+            return s.Substring(0, 21).TrimEnd() + "...";   // 299r5 recenzja (8): trzy kropki ASCII - znak wielokropka moze nie istniec w czcionce
         }
 
-        /// <summary>Wiersze sekcji "The stay" z prawdziwej ksiegi; zwraca sume kosztow i zyskow (bez zoldu nie liczonego) do wiersza reszty.</summary>
+        /// <summary>Wartosc wiersza ksiegi: 0 = "none" (wiersz zostaje - karta pokazuje, ze nic nie kupiono), inaczej skrot.</summary>
+        private static string Val299(int v) { return v == 0 ? "none" : Short299(v); }
+
+        /// <summary>Wiersze sekcji "The stay" z prawdziwej ksiegi; known = suma kosztow i zyskow z ksiegi (do wiersza reszty).
+        /// 299r5 recenzja (2): glowne wiersze ZAWSZE (jedzenie, zold, bron i zbroje z rozwinieciem, konie, sprzedaz) - zero jako "none",
+        /// zamiast prawie pustej karty przy pustej ksiedze; rozwiniecie broni przy braku zakupow - "Nothing bought here".</summary>
         private static void StayRows299(Card5SectionVM stay, Data d, out int known)
         {
             var b = _book299;
             known = b.Sold - b.Food - b.Wages - b.Arms - b.Horses - b.Goods;
             stay.Add("Days within the walls", d.Days.ToString(Inv));
-            if (b.Food > 0) stay.Add("Food and drink", Short299(b.Food), Card5RowVM.Plain, "Bread, ale, wine and other victuals bought here.");
-            if (b.Wages > 0) stay.Add("Wages of the company", Short299(b.Wages), Card5RowVM.Plain, "Daily wages of your own party for " + b.WageDays + (b.WageDays == 1 ? " day" : " days") + " in the town.");
-            if (b.Arms > 0)
+            stay.Add("Food and drink", Val299(b.Food), Card5RowVM.Plain, "Bread, ale, wine and other victuals bought from the market of this town.");
+            stay.Add("Wages of the company", Val299(b.Wages), Card5RowVM.Plain, b.WageDays > 0
+                ? "Daily wages of your own party for " + b.WageDays + (b.WageDays == 1 ? " day" : " days") + " in the town."
+                : "Daily wages of your own party, counted at each dawn you spend in the town.");
+            var arms = stay.Add(Lab299(b.ArmsN > 0 ? "Arms and armour, " + b.ArmsN : "Arms and armour"), Val299(b.Arms), Card5RowVM.Plain, "Weapons, armour and harness bought here.");
+            var l = new List<KeyValuePair<string, int[]>>(b.ArmsBy);
+            l.Sort((x, y) => y.Value[1].CompareTo(x.Value[1]));
+            int rest = 0, restN = 0;
+            for (int i = 0; i < l.Count; i++)
             {
-                var arms = stay.Add(Lab299("Arms and armour, " + b.ArmsN), Short299(b.Arms), Card5RowVM.Plain, "Weapons, armour and harness bought here.");
-                var l = new List<KeyValuePair<string, int[]>>(b.ArmsBy);
-                l.Sort((x, y) => y.Value[1].CompareTo(x.Value[1]));
-                int rest = 0, restN = 0;
-                for (int i = 0; i < l.Count; i++)
-                {
-                    if (i < 4) arms.Add(Lab299(l[i].Key + (l[i].Value[0] > 1 ? ", " + l[i].Value[0] : "")), Short299(l[i].Value[1]));
-                    else { rest += l[i].Value[1]; restN += l[i].Value[0]; }
-                }
-                if (restN > 0) arms.Add("Other pieces, " + restN, Short299(rest));
+                if (i < 4) arms.Add(Lab299(l[i].Key + (l[i].Value[0] > 1 ? ", " + l[i].Value[0] : "")), Short299(l[i].Value[1]));
+                else { rest += l[i].Value[1]; restN += l[i].Value[0]; }
             }
-            if (b.Horses > 0) stay.Add(b.HorsesN == 1 ? "A horse bought" : "Horses bought, " + b.HorsesN, Short299(b.Horses));
+            if (restN > 0) arms.Add("Other pieces, " + restN, Short299(rest));
+            if (l.Count == 0) arms.Add("Nothing bought here", "none");
+            stay.Add(b.HorsesN == 0 ? "Horses bought" : b.HorsesN == 1 ? "A horse bought" : "Horses bought, " + b.HorsesN, Val299(b.Horses));
             if (b.Goods > 0) stay.Add(Lab299("Other goods, " + b.GoodsN), Short299(b.Goods), Card5RowVM.Plain, "Trade goods and wares bought here.");
-            if (b.Sold > 0) stay.Add(Lab299("Sold to merchants, " + b.SoldN), "+ " + Short299(b.Sold), Card5RowVM.Gain, "What the merchants of the town paid you.");
+            stay.Add(Lab299(b.SoldN > 0 ? "Sold to merchants, " + b.SoldN : "Sold to merchants"), b.Sold > 0 ? "+ " + Short299(b.Sold) : "none",
+                     b.Sold > 0 ? Card5RowVM.Gain : Card5RowVM.Plain, "What the merchants of the town paid you.");
         }
 
         /// <summary>"Earlier stays": wczesniejsze pobyty tej sesji - komunikat w dzienniku (karta zostaje).</summary>

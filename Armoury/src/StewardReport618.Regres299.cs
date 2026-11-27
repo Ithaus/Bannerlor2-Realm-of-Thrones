@@ -28,7 +28,7 @@ namespace Armoury
 
         private static long _saveSeen299 = -1;
         private static long _escTextAt299 = -1;
-        private static bool _escTextHit299;
+        private static bool _escTextHit299, _saveTextHit299;
 
         /// <summary>Zdjecie dotyczy menu Esc (klucz albo rodzaj z "esc") - menu Esc nie jest wtedy zanieczyszczeniem.</summary>
         private static bool EscWanted299(string key)
@@ -67,15 +67,30 @@ namespace Armoury
                 long now = Ms299();
                 if (c != null && c.SaveHandler != null && c.SaveHandler.IsSaving) { _saveSeen299 = now; return "zapis gry w toku (Saving...)"; }
                 if (_saveSeen299 >= 0 && now - _saveSeen299 < 1500) return "napis Saving... gasnie";
-                if (!esc)
-                {
-                    // menu Esc innej warstwy (np. nad barterem) - tekst przycisku; drzewo najwyzej co 150 ms
-                    if (_escTextAt299 < 0 || now - _escTextAt299 >= 150) { _escTextAt299 = now; _escTextHit299 = TextShown299("Return to the Game") != null; }
-                    if (_escTextHit299) return "menu Esc na ekranie (tekst 'Return to the Game')";
-                }
+                // drzewo najwyzej co 150 ms: menu Esc innej warstwy (np. nad barterem) - tekst przycisku; 299r5 recenzja (5): napis "Saving..." na ekranie
+                // (szybki zapis konczy sie miedzy klatkami bramki - IsSaving go nie lapie, napis zostaje dluzej)
+                if (_escTextAt299 < 0 || now - _escTextAt299 >= 150) { _escTextAt299 = now; ScanDirtyTexts299(); }
+                if (_saveTextHit299) { _saveSeen299 = now; return "napis Saving... na ekranie"; }
+                if (!esc && _escTextHit299) return "menu Esc na ekranie (tekst 'Return to the Game')";
             }
             catch (Exception e) { Stumble("Dirty299", e); }
             return null;
+        }
+
+        /// <summary>Jedno przejscie drzewa: tekst przycisku menu Esc i krotki napis zaczynajacy sie od "Saving" (zapis gry).</summary>
+        private static void ScanDirtyTexts299()
+        {
+            _escTextHit299 = false; _saveTextHit299 = false;
+            try
+            {
+                List<Widget> bt; int pp;
+                foreach (var t in Texts299(out bt, out pp))
+                {
+                    if (!_escTextHit299 && t.Text.IndexOf("Return to the Game", StringComparison.OrdinalIgnoreCase) >= 0) _escTextHit299 = true;
+                    if (!_saveTextHit299 && t.Text.Length <= 16 && t.Text.StartsWith("Saving", StringComparison.OrdinalIgnoreCase)) _saveTextHit299 = true;
+                }
+            }
+            catch (Exception e) { Stumble("ScanDirtyTexts299", e); }
         }
 
         /// <summary>Z Shot: zanieczyszczenie na samym zdjeciu - linia BLAD w raporcie (zdjecie zostaje, ocena go odrzuca).</summary>
@@ -294,7 +309,7 @@ namespace Armoury
                 {
                     var top = new List<string>();
                     foreach (var t in tx) if (t.Y < 16f && t.B > 2f && t.R - t.X > 6f) { top.Add("'" + Cut299(t.Text) + "' y " + (int)t.Y); if (top.Count >= 3) break; }
-                    if (top.Count > 0) RegResult299(kind, "naglowek-16px", false, string.Join(", ", top.ToArray()));
+                    if (top.Count > 0) RegResult299(kind, "naglowek-16px", false, string.Join(", ", top.ToArray()), false);   // 299r5 recenzja (7): UWAGA, nie ALARM - gorne paski ekranow 624 i kart
                 }
             }
             catch (Exception e) { Stumble("Regres299 " + kind, e); }
