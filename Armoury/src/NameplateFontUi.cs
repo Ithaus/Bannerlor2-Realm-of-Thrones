@@ -168,6 +168,45 @@ namespace Armoury
             // 299r4 (R3-20): pasek mapy jest warstwa globalna (poza ms.Layers) - jego panele tez tna tabliczki przy dolnym brzegu
             var bar = MapBarSkin623.BarRoot299;
             if (bar != null && bar.IsVisible && _rects.Count <= 200) Collect(bar, 0, bar.Context != null && bar.Context.Scale > 0.01f ? bar.Context.Scale : 1f);
+            // 299r5 (kryt-r4 R4-82: 'T(o)', 'TPORT', 'HOOK' ciete krawedzia karty): pudlo karty po znacznikach (jak TipPlace299 - ArmCard5Box, GameMenuParent,
+            // rodzic A299frame) w kazdej glebokosci, z zapasem 8 j. - Collect (glebokosc 7, sama oprawa) nie zawsze trafial w karte
+            foreach (var l in ms.Layers)
+            {
+                var gl = l as GauntletLayer;
+                if (gl == null || gl.UIContext == null || gl.UIContext.Root == null) continue;
+                if (gl.Name != "ArmCard5" && gl.Name != "MapMenuView") continue;
+                CardBoxes(gl.UIContext.Root, gl.UIContext.Scale > 0.01f ? gl.UIContext.Scale : 1f);
+            }
+        }
+
+        // tylko pod _sync (watki tabliczek) - wlasna lista, nie wspolna z TipPlace299 (watek gry)
+        private static readonly List<Widget> _cq = new List<Widget>();
+
+        private static void CardBoxes(Widget root, float sc)
+        {
+            if (!root.IsVisible) return;
+            _cq.Clear();
+            _cq.Add(root);
+            float pad = 8f * sc;
+            for (int i = 0; i < _cq.Count && _cq.Count < 3000 && _rects.Count <= 220; i++)
+            {
+                var w = _cq[i];
+                Widget box = null;
+                if (i > 0)
+                {
+                    string id = w.Id;
+                    if (id == "ArmCard5Box" || id == "GameMenuParent") box = w;
+                    else if (id == "A299frame") box = w.ParentWidget;
+                }
+                float x, y, r, b;
+                if (box != null && GlobalSkin299.RectOf(box, out x, out y, out r, out b) && r - x > 40f * sc && b - y > 40f * sc)
+                {
+                    _rects.Add(new[] { x - pad, y - pad, r + pad, b + pad });
+                    continue;
+                }
+                for (int c = 0; c < w.ChildCount; c++) { var ch = w.GetChild(c); if (ch != null && ch.IsVisible) _cq.Add(ch); }
+            }
+            _cq.Clear();
         }
 
         private static void Collect(Widget w, int depth, float sc)

@@ -264,10 +264,16 @@ namespace Armoury
     internal static class TipPlace299
     {
         internal const float Gap = 12f, MinW = 300f;
+        // 299r5 (R4-77..R4-79): odstep od brzegu ekranu i od gory paska mapy 16 j. (bylo 12); kotwica = prostokat widzetu zrodlowego (najechany)
+        internal const float Edge = 16f;
         private static bool _ok;
         private static int _st, _placed;
         private static object _last;
         private static float _ax, _ay;
+        private static bool _src;                     // kotwica z widzetu zrodlowego (prostokat _sl.._sb), inaczej z kursora
+        private static float _sl, _st2, _sr, _sb;
+        private static float _floor = -1f;            // gora paska mapy w px (dol dymka <= _floor - 16 j.); -1 brak paska
+        private static int _floorAt = Environment.TickCount - 100000;
         private static readonly float[] _card = new float[32];
         private static int _cards, _cardAt = Environment.TickCount - 100000;
         private static Func<Widget, float> _px, _py, _sx, _sy;
@@ -329,24 +335,46 @@ namespace Armoury
                 MinWidth(w);
                 float tw = _sx(w), th = _sy(w);
                 if (tw < 2f || th < 2f) return;   // przed pierwszym ukladem
-                if (!ReferenceEquals(w, _last) || Follows(w))   // dymek "za myszka" gry (FollowMouse*) - kotwica co klatke
+                bool follow = Follows(w);
+                if (!ReferenceEquals(w, _last) || follow)   // dymek "za myszka" gry (FollowMouse*) - kotwica co klatke
                 {
+                    bool fresh = !ReferenceEquals(w, _last);
                     _last = w;
                     var mp = TaleWorlds.InputSystem.Input.MousePositionRanged;
                     _ax = mp.x * W; _ay = mp.y * H;
+                    if (fresh) _src = !follow && Source(em, _ax, _ay, H);
+                    else _src = false;
                 }
-                float g = Gap * k;
-                float x = _ax + g, y = _ay + g;
-                if (x + tw > W - g) x = _ax - g - tw;
-                if (y + th > H - g) y = _ay - g - th;
-                x = Clamp(x, g, W - g - tw);
-                y = Clamp(y, g, H - g - th);
+                RowLines(w);   // 299r5 (R4-77): separatory wierszy dymka rozliczenia na cala szerokosc kolumny
+                float g = Gap * k, e = Edge * k;
+                float bottom = H - e;
+                Floor(H);
+                if (_floor > 0f && _floor - e > th + e) bottom = Math.Min(bottom, _floor - e);   // R4-78: dol dymka nad paskiem mapy
+                float x, y;
+                if (_src)
+                {
+                    // R4-77/R4-79: dymek przy widzecie zrodlowym - zrodlo w dolnej polowie ekranu: nad nim, w gornej: pod nim (12 j.); brak miejsca - druga strona;
+                    // w poziomie srodek dymka na srodku zrodla
+                    x = (_sl + _sr) * 0.5f - tw * 0.5f;
+                    float below = _sb + g, above = _st2 - g - th;
+                    bool up = (_st2 + _sb) * 0.5f > H * 0.5f;
+                    if (up) y = above >= e ? above : (below + th <= bottom ? below : above);
+                    else y = below + th <= bottom ? below : (above >= e ? above : below);
+                }
+                else
+                {
+                    x = _ax + g; y = _ay + g;
+                    if (x + tw > W - e) x = _ax - g - tw;
+                    if (y + th > bottom) y = _ay - g - th;
+                }
+                x = Clamp(x, e, W - e - tw);
+                y = Clamp(y, e, bottom - th);
                 Cards(H);
                 if (_cards > 0 && Overlap(x, y, tw, th, g) > 0f)
                 {
                     // recenzja r4: kandydaci (prawo / lewo od kazdej karty przy kotwicy, pod / nad karta, brzegi ekranu) - pierwszy bez kolizji z ZADNA karta
                     // (dymek odsuniety od karty menu nie wchodzi na Card5); brak wolnego miejsca - kandydat z najmniejsza czescia wspolna
-                    float yy = Clamp(_ay - th * 0.5f, g, H - g - th), xx = Clamp(_ax - tw * 0.5f, g, W - g - tw);
+                    float yy = Clamp(_ay - th * 0.5f, e, bottom - th), xx = Clamp(_ax - tw * 0.5f, e, W - e - tw);
                     int n = 0;
                     for (int i = 0; i < _cards && n + 4 <= Cand.Length / 2 - 4; i++)
                     {
@@ -356,14 +384,14 @@ namespace Armoury
                         Cand[n * 2] = xx; Cand[n * 2 + 1] = b + g; n++;
                         Cand[n * 2] = xx; Cand[n * 2 + 1] = t - g - th; n++;
                     }
-                    Cand[n * 2] = W - g - tw; Cand[n * 2 + 1] = yy; n++;
-                    Cand[n * 2] = g; Cand[n * 2 + 1] = yy; n++;
-                    Cand[n * 2] = W - g - tw; Cand[n * 2 + 1] = g; n++;
-                    Cand[n * 2] = g; Cand[n * 2 + 1] = H - g - th; n++;
+                    Cand[n * 2] = W - e - tw; Cand[n * 2 + 1] = yy; n++;
+                    Cand[n * 2] = e; Cand[n * 2 + 1] = yy; n++;
+                    Cand[n * 2] = W - e - tw; Cand[n * 2 + 1] = e; n++;
+                    Cand[n * 2] = e; Cand[n * 2 + 1] = bottom - th; n++;
                     float bx = x, by = y, best = float.MaxValue;
                     for (int c = 0; c < n; c++)
                     {
-                        float cx = Clamp(Cand[c * 2], g, W - g - tw), cy = Clamp(Cand[c * 2 + 1], g, H - g - th);
+                        float cx = Clamp(Cand[c * 2], e, W - e - tw), cy = Clamp(Cand[c * 2 + 1], e, bottom - th);
                         float ov = Overlap(cx, cy, tw, th, g);
                         if (ov <= 0f) { bx = cx; by = cy; break; }
                         if (ov < best) { best = ov; bx = cx; by = cy; }
@@ -386,6 +414,99 @@ namespace Armoury
         }
 
         private static readonly float[] Cand = new float[48];
+
+        /// <summary>299r5 (R4-77, R4-79): widzet zrodlowy dymka = najechany widzet (EventManager.HoveredWidget) warstw ekranu na wierzchu i paska mapy
+        /// (warstwa globalna), inny niz warstwa dymka, ktorego prostokat zawiera kursor (najmniejszy). Brak (dymek pokazany z kodu, kursor gdzie indziej) - false,
+        /// kotwica z kursora jak dotad. Zrodlo na karcie (Card5 / menu po lewej) - false: polozenie jak dotad (obok karty, nie na jej tresci).</summary>
+        private static bool Source(EventManager own, float mx, float my, float H)
+        {
+            Widget best = null;
+            float ba = float.MaxValue;
+            try
+            {
+                var top = TaleWorlds.ScreenSystem.ScreenManager.TopScreen;
+                if (top != null)
+                    foreach (var l in top.Layers)
+                    {
+                        var gl = l as GauntletLayer;
+                        var em = gl != null && gl.UIContext != null ? gl.UIContext.EventManager : null;
+                        if (em == null || ReferenceEquals(em, own)) continue;
+                        Pick(em.HoveredWidget, mx, my, ref best, ref ba);
+                    }
+                var bh = MapBarSkin623.BarHovered299();
+                if (bh != null && !ReferenceEquals(bh.EventManager, own)) Pick(bh, mx, my, ref best, ref ba);
+            }
+            catch { best = null; }
+            if (best == null) return false;
+            _sl = _px(best); _st2 = _py(best); _sr = _sl + _sx(best); _sb = _st2 + _sy(best);
+            _cardAt = Environment.TickCount - 100000;
+            Cards(H);
+            for (int i = 0; i < _cards; i++)
+                if (_sl >= _card[i * 4] - 1f && _sr <= _card[i * 4 + 2] + 1f && _st2 >= _card[i * 4 + 1] - 1f && _sb <= _card[i * 4 + 3] + 1f) return false;
+            return true;
+        }
+
+        private static void Pick(Widget h, float mx, float my, ref Widget best, ref float ba)
+        {
+            if (h == null || !h.IsVisible) return;
+            float x = _px(h), y = _py(h), ww = _sx(h), hh = _sy(h);
+            if (ww < 2f || hh < 2f) return;
+            if (mx < x - 2f || mx > x + ww + 2f || my < y - 2f || my > y + hh + 2f) return;
+            float a = ww * hh;
+            if (a < ba) { ba = a; best = h; }
+        }
+
+        /// <summary>299r5 (R4-78): gora paska mapy w px (MapBarSkin623.BarRects624, co 0,25 s); -1 - brak paska (inny ekran, misja).</summary>
+        private static void Floor(float H)
+        {
+            if (unchecked(Environment.TickCount - _floorAt) < 250) return;
+            _floorAt = Environment.TickCount;
+            _floor = -1f;
+            try
+            {
+                float lt, rt, lr, rl, sh;
+                if (MapBarSkin623.BarRects624(out lt, out rt, out lr, out rl, out sh) && sh > 1f)
+                {
+                    float t = Math.Max(lt, rt);
+                    if (t > 1f && t < sh * 0.4f) _floor = H - t * (H / sh);
+                }
+            }
+            catch { _floor = -1f; }
+        }
+
+        private static object _rowsFor;
+        private static Widget _rowsGrid;
+
+        /// <summary>299r5 (R4-77): dymek rozliczenia (RundownTooltipWidget) - wiersze (RundownLineWidget, tlo = kreska 1 px u dolu, sprite arm_tip299_rowline)
+        /// dostaja MinWidth = szerokosc kolumny siatki bez marginesow wiersza, zeby kreska szla przez cala kolumne (wartosci gra i tak dosuwa do prawej).
+        /// Szerokosc kolumny = najdluzszy wiersz, wiec MinWidth jej nie powieksza (stabilne).</summary>
+        private static void RowLines(Widget tip)
+        {
+            if (!ReferenceEquals(tip, _rowsFor))
+            {
+                _rowsFor = tip;
+                _rowsGrid = tip.GetType().Name == "RundownTooltipWidget" ? tip.FindChild("Lines", true) : null;
+            }
+            var grid = _rowsGrid;
+            if (grid == null || grid.ChildCount == 0) return;
+            float sc = grid.Context != null && grid.Context.Scale > 0.01f ? grid.Context.Scale : 1f;
+            float colW = 0f;
+            for (int i = 0; i < grid.ChildCount; i++)
+            {
+                var r = grid.GetChild(i);
+                if (r == null || !r.IsVisible) continue;
+                float wv = _sx(r) / sc;
+                if (wv > colW) colW = wv;
+            }
+            if (colW < 2f) return;
+            for (int i = 0; i < grid.ChildCount; i++)
+            {
+                var r = grid.GetChild(i);
+                if (r == null) continue;
+                float want = (float)Math.Floor(colW);
+                if (r.MinWidth < want - 0.5f) r.MinWidth = want;
+            }
+        }
 
         /// <summary>Suma pol czesci wspolnych dymku z kartami powiekszonymi o odstep g; 0 - dymek nie dotyka zadnej karty.</summary>
         private static float Overlap(float x, float y, float tw, float th, float g)

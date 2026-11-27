@@ -12,23 +12,27 @@
          w barwie pergaminu wedlug trybu (neutralny / sojusznik - zielonkawy / wrog - czerwonawy), na nim papier z ziarnem (sprite arm_tip623_paper = Images/Card5/
          card5_tip_paper.png, 55% - barwa trybu przebija), bez zlotych ramek gory i dolu. Pedzle ArmTip623.* tworzy kod przy pierwszym dymku (klony pedzli Tooltip.* gry: pismo kart Galahad,
          atrament). Separatory gry zabarwione atramentem (Color tla wiersza), tlo tytulu przezroczyste (arm_tip623_clear) - tytul ciemnym atramentem na papierze.
-         Kolory wierszy z gry (TextColor: plus, minus, ostrzezenie) kod zamienia na ciemne odpowiedniki czytelne na jasnym papierze. -->
+         Kolory wierszy z gry (TextColor: plus, minus, ostrzezenie) kod zamienia na ciemne odpowiedniki czytelne na jasnym papierze.
+         299r5 (kryt-r4 R4-78): rama 3 px zelaza z mosiezna linia i cieniem 4 px, naglowki sekcji (wiersze-tytuly gry) na pasie skory arm_tip299_band
+         jasnym pismem (ArmTip299.Title.Band), pismo wierszy 22 j. (ok. 15-16 px). -->
     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsDisabled="true">
       <Children>
 
-        <PropertyBasedTooltipWidget Id="TooltipWidget" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" IsVisible="@IsActive" Mode="@Mode" NeutralColor="#EBDDB6FF" AllyColor="#B5CC92FF" EnemyColor="#E0A890FF" PropertyListBackground="Body\PropertyListBackground" PropertyList="Body\PropertyListBackground\Line\Paper\PropertyList" EnemyTroopsTextBrush="ArmTip623.EnemyTroop.Text" AllyTroopsTextBrush="ArmTip623.AllyTroop.Text" NeutralTroopsTextBrush="ArmTip623.NeutralTroop.Text">
+        <PropertyBasedTooltipWidget Id="TooltipWidget" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" IsVisible="@IsActive" Mode="@Mode" NeutralColor="#EBDDB6FF" AllyColor="#B5CC92FF" EnemyColor="#E0A890FF" PropertyListBackground="Shadow\Body\PropertyListBackground" PropertyList="Shadow\Body\PropertyListBackground\Line\Paper\PropertyList" EnemyTroopsTextBrush="ArmTip623.EnemyTroop.Text" AllyTroopsTextBrush="ArmTip623.AllyTroop.Text" NeutralTroopsTextBrush="ArmTip623.NeutralTroop.Text">
           <Children>
 
-            <Widget Id="Body" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Sprite="BlankWhiteSquare_9" Color="#4A2E18FF">
+            <Widget Id="Shadow" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Sprite="BlankWhiteSquare_9" Color="#0A06035A">
+              <Children>
+            <Widget Id="Body" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginRight="4" MarginBottom="4" Sprite="BlankWhiteSquare_9" Color="#2B2724FF">
               <Children>
 
-                <Widget Id="PropertyListBackground" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Top" MarginLeft="2" MarginRight="2" MarginTop="2" MarginBottom="2" Sprite="BlankWhiteSquare_9">
+                <Widget Id="PropertyListBackground" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Top" MarginLeft="3" MarginRight="3" MarginTop="3" MarginBottom="3" Sprite="BlankWhiteSquare_9">
                   <Children>
 
                     <!-- 623s1: linia i papier jako lancuch CoverChildren (rodzic-dziecko z marginesami), NIE rodzenstwo StretchToParent: w rodzicu CoverChildren
                          dziecko StretchToParent mierzy sie rozmiarem calego ekranu (DefaultLayout.MeasureChildren bierze max rozmiarow dzieci) i tlo dymka rozlewalo
                          sie na caly ekran. Teraz kazda warstwa obejmuje liste wierszy jak w PropertyBasedTooltip gry; marginesy razem jak dotad (3 + 1 = 4, lista 5/9). -->
-                    <Widget Id="Line" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="3" MarginRight="3" MarginTop="3" MarginBottom="3" Sprite="BlankWhiteSquare_9" Color="#4A2E1848">
+                    <Widget Id="Line" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="2" MarginRight="2" MarginTop="2" MarginBottom="2" Sprite="BlankWhiteSquare_9" Color="#B68A32C0">
                       <Children>
                     <Widget Id="Paper" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="1" MarginRight="1" MarginTop="1" MarginBottom="1" Sprite="arm_tip623_paper" Color="#FFFFFF8C">
                       <Children>
@@ -36,7 +40,7 @@
                     <ListPanel Id="PropertyList" DataSource="{TooltipPropertyList}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Top" MarginLeft="1" MarginRight="1" MarginTop="5" MarginBottom="5" StackLayout.LayoutMethod="VerticalTopToBottom" >
                       <ItemTemplate>
 
-                        <TooltipPropertyWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" MarginLeft="7" MarginRight="7" DefinitionLabel="ListPanel\ValueBackgroundSpriteWidget\DefinitionLabelContainer\DefinitionLabel" DefinitionLabelContainer="ListPanel\ValueBackgroundSpriteWidget\DefinitionLabelContainer" DefinitionText="@DefinitionLabel" PropertyModifier="@PropertyModifier" DescriptionTextBrush="ArmTip623.Description.Text" RundownSeperatorSpriteName="General\TooltipHint\tooltip_divider_abovestats" DefaultSeperatorSpriteName="General\TooltipHint\tooltip_divider_simple" SubtextBrush="ArmTip623.SubText.Text" TextColor="@TextColor" TextHeight="@TextHeight" TitleBackgroundSpriteName="arm_tip623_clear" TitleTextBrush="ArmTip623.Title.Text" ValueBackgroundSpriteWidget="ListPanel\ValueBackgroundSpriteWidget" ValueLabel="ListPanel\ValueBackgroundSpriteWidget\ValueLabelContainer\ValueLabel" ValueLabelContainer="ListPanel\ValueBackgroundSpriteWidget\ValueLabelContainer" ValueNameTextBrush="ArmTip623.ValueName.Text" ValueText="@ValueLabel" ValueTextBrush="ArmTip623.Value.Text" >
+                        <TooltipPropertyWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" MarginLeft="7" MarginRight="7" DefinitionLabel="ListPanel\ValueBackgroundSpriteWidget\DefinitionLabelContainer\DefinitionLabel" DefinitionLabelContainer="ListPanel\ValueBackgroundSpriteWidget\DefinitionLabelContainer" DefinitionText="@DefinitionLabel" PropertyModifier="@PropertyModifier" DescriptionTextBrush="ArmTip623.Description.Text" RundownSeperatorSpriteName="General\TooltipHint\tooltip_divider_abovestats" DefaultSeperatorSpriteName="General\TooltipHint\tooltip_divider_simple" SubtextBrush="ArmTip623.SubText.Text" TextColor="@TextColor" TextHeight="@TextHeight" TitleBackgroundSpriteName="arm_tip299_band" TitleTextBrush="ArmTip299.Title.Band" ValueBackgroundSpriteWidget="ListPanel\ValueBackgroundSpriteWidget" ValueLabel="ListPanel\ValueBackgroundSpriteWidget\ValueLabelContainer\ValueLabel" ValueLabelContainer="ListPanel\ValueBackgroundSpriteWidget\ValueLabelContainer" ValueNameTextBrush="ArmTip623.ValueName.Text" ValueText="@ValueLabel" ValueTextBrush="ArmTip623.Value.Text" >
                           <Children>
                             <ListPanel Id="ListPanel" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" VerticalAlignment="Top" StackLayout.LayoutMethod="HorizontalLeftToRight" >
                               <Children>
@@ -73,6 +77,8 @@
                   </Children>
                 </Widget>
 
+              </Children>
+            </Widget>
               </Children>
             </Widget>
 
