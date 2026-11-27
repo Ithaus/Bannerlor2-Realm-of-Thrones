@@ -77,6 +77,10 @@ namespace Armoury
         private static readonly string[] ButtonBrushes =
         {
             "Popup.Button.Text", "OverlayPopup.ButtonText", "OverlayPopup.ButtonText.ROT", "Kingdom.GeneralButtons.Text", "Clan.TabControl.Text",
+            // 299r5 (R4-10): napis przycisku WTORNEGO #ead6a2 (nie szary) takze w rzedach DialogClose (Opcje, MCM, encyklopedia), MCM, turnieju
+            "Standard.DialogCloseButtons.ButtonText", "Standard.TripleDialogCloseButtons.ButtonText", "Standard.TriplePopupCloseButtons.ButtonText",
+            "Standard.BottomBigCloseButton.ButtonText", "OverlayPopup.ActionButtonText", "MCM.Button.Text", "Tournament.ControlButton.Text",
+            "BoardGame.Button.Text", "Recruitment.RecruitAllButton.Text", "CharacterDeveloper.PerkPopup.ButtonText",
         };
         private static readonly Color TitleColor = Color.ConvertStringToColor("#F2E2B6FF");
         private static readonly Color ButtonColor = Color.ConvertStringToColor("#EAD6A2FF");
@@ -205,6 +209,7 @@ namespace Armoury
             internal Color Col;
             internal BrushOverlayMethod Overlay;
             internal bool[] Flags;
+            internal float Alpha = -1f;     // 299r5: AlphaFactor warstwy (tylko BrushLayer; -1 = nie zmieniany; na razie nieuzywane)
         }
 
         // 299r3b (recenzja pkt 6): style dodane do pedzli (MCM.Item.Name "Selected") - przy cofaniu usuwane
@@ -352,6 +357,7 @@ namespace Armoury
                     {
                         r.Layer.Sprite = r.Sprite; r.Layer.ColorFactor = r.ColorFactor; r.Layer.SaturationFactor = r.Sat; r.Layer.OverlayMethod = r.Overlay;
                         r.Layer.Color = r.Col; r.Layer.HueFactor = r.Hue; r.Layer.ValueFactor = r.Val;
+                        if (r.Alpha >= 0f) r.Layer.AlphaFactor = r.Alpha;
                     }
                     else if (r.Style != null)
                     {
@@ -535,6 +541,137 @@ namespace Armoury
             }
             // (2) R3-16: napisy przyciskow - serif bez obrysu
             n += TextFix(bf);
+            // (3) 299r5 (R4-10/R4-14/R4-15)
+            try { n += Fix299r5(bf); } catch (Exception e) { Log.Error("GlobalSkin299.Fix299r5", e); }
+            return n;
+        }
+
+        // ============================================================ 299r5 (glob-material): R4-10..R4-15
+        // (a) R4-15: imiona rankingu turniejow (GameMenu.Leaderboard.Entry.Name*.Text, bazowy Info.Text z obrysem) - serif Galahad #ead6a2 bez
+        //     obrysu/poswiaty/cienia; gracz mosiadzem #e8c070 (zamiast turkusu linku).
+        // (b) R4-15: rozmyty podwojny napis NIEAKTYWNYCH przyciskow - w kazdym pedzlu napisu przycisku (nazwa z "Button" i "Text", bez MP*)
+        //     styl Disabled bez obrysu, poswiaty i rozmycia (kolor/przezroczystosc gry zostaja).
+        // (c) R4-10: nieaktywny przycisk z naszym sprite'em (Popup.Button.Base Disabled ColorFactor 0.5 = czarna plyta, napis gasl) - ColorFactor
+        //     0.72 i nasycenie -60: wyblakly, ale czytelny (>= 3:1).
+        // (d) R4-14: podpis portretu zwoju (GameNotification.AnnouncerName.Text: bialy Fira z obrysem na czarnej plytce 27%) - serif #ead6a2
+        //     bez obrysu, plytka gry ZOSTAJE. 299r5 (recenzja p.1): podpis lezy na dole portretu (ubranie, rant, mapa), nie na pergaminie -
+        //     ciemny #3a2a18 bez plytki mialby ok. 1:1; jasny napis na plytce jest czytelny z medalionem i bez niego (medalion wpina glob-uklad).
+        //     Widzet podpisu ma w prefabie Brush.Color, wiec trzyma KOPIE pedzla z chwili utworzenia (warstwa GameNotification zyje cala gre) -
+        //     zmiana idzie takze na kopie zywego widzetu (recenzja p.3), z zapisem i cofaniem.
+        private static readonly Color LeaderInk299 = Color.ConvertStringToColor("#EAD6A2FF");
+        private static readonly Color LeaderMe299 = Color.ConvertStringToColor("#E8C070FF");
+        private static readonly Color AnnouncerInk299 = Color.ConvertStringToColor("#EAD6A2FF");
+
+        private static int Fix299r5(BrushFactory bf)
+        {
+            int n = 0;
+            TaleWorlds.TwoDimension.Font serif = null;
+            try { var ff = UIResourceManager.FontFactory; if (ff != null) serif = ff.GetFont(ButtonFont299); } catch { serif = null; }
+            // (a)
+            n += SerifInk299(bf, "GameMenu.Leaderboard.Entry.Name.Text", serif, LeaderInk299, false);
+            n += SerifInk299(bf, "GameMenu.Leaderboard.Entry.Name.Player.Text", serif, LeaderMe299, false);
+            // (d)
+            if (_recs.ContainsKey("notification_popup_9"))
+            {
+                n += SerifInk299(bf, "GameNotification.AnnouncerName.Text", serif, AnnouncerInk299, true);
+                try
+                {
+                    var notif = FindNotif();
+                    var pic = notif != null ? FindChildId(notif, "AnnouncerImageIdentifier") : null;
+                    var nw = pic != null && pic.ChildCount > 0 ? pic.GetChild(0) as TaleWorlds.GauntletUI.BaseTypes.BrushWidget : null;
+                    var live = nw != null ? nw.Brush : null;
+                    if (live != null && !ReferenceEquals(live, SafeBrush(bf, "GameNotification.AnnouncerName.Text")))
+                        n += SerifInkB299(live, serif, AnnouncerInk299, true);
+                }
+                catch (Exception e) { Log.Error("GlobalSkin299.Fix299r5 podpis zwoju", e); }
+            }
+            // (b)
+            foreach (var br in bf.Brushes)
+            {
+                if (br == null || br.Name == null) continue;
+                string nm = br.Name;
+                if (nm.StartsWith("MP", StringComparison.Ordinal) || nm.IndexOf("Button", StringComparison.Ordinal) < 0
+                    || nm.IndexOf("Text", StringComparison.Ordinal) < 0) continue;
+                foreach (var st in br.Styles)
+                {
+                    if (st == null || st.Name == null || st.Name.IndexOf("Disabled", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    if (st.TextOutlineAmount <= 0.001f && st.TextGlowRadius <= 0.001f && st.TextBlur <= 0.001f) continue;
+                    if (TextRecHas299(st)) continue;
+                    _textRecs.Add(new TextRec { Style = st, Font = null, Outline = st.TextOutlineAmount, Glow = st.TextGlowRadius, Shadow = st.TextShadowOffset,
+                                                Blur = st.TextBlur, Flags = TextFlags(st) });
+                    st.TextOutlineAmount = 0f; st.TextGlowRadius = 0f; st.TextBlur = 0f;
+                    n++;
+                }
+            }
+            // (c)
+            var btn = new HashSet<Sprite>();
+            foreach (var r in _recs.Values)
+            {
+                string gr = r.Entry.Group ?? "";
+                if (gr == "przyciski" || gr == "male przyciski") btn.Add(r.Sprite);
+            }
+            foreach (var br in bf.Brushes)
+            {
+                if (br == null) continue;
+                foreach (var L in br.Layers)
+                {
+                    if (L == null) continue;
+                    foreach (var st in br.Styles)
+                    {
+                        if (st == null || st.Name == null || st.Name.IndexOf("Disabled", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        var sl = st.GetLayer(L.Name);
+                        if (sl == null) continue;
+                        var spr = sl.Sprite ?? L.Sprite;
+                        if (spr == null || !btn.Contains(spr) || sl.ColorFactor >= 0.7f) continue;
+                        _fixRecs.Add(SRec(sl));
+                        sl.ColorFactor = 0.72f;
+                        sl.SaturationFactor = Math.Min(sl.SaturationFactor, -60f);
+                        n++;
+                    }
+                }
+            }
+            return n;
+        }
+
+        private static bool TextRecHas299(Style st)
+        {
+            foreach (var r in _textRecs) if (ReferenceEquals(r.Style, st)) return true;
+            return false;
+        }
+
+        /// <summary>299r5: pedzel napisu - serif (gdy byl inny kroj), kolor (tylko gdy jasny tekst / force), bez obrysu, poswiaty, cienia i rozmycia
+        /// we wszystkich stylach; z zapisem (TextRec + InkRec).</summary>
+        private static int SerifInk299(BrushFactory bf, string name, TaleWorlds.TwoDimension.Font serif, Color ink, bool force)
+        {
+            var b = SafeBrush(bf, name);
+            return b == null ? 0 : SerifInkB299(b, serif, ink, force);
+        }
+
+        private static int SerifInkB299(Brush b, TaleWorlds.TwoDimension.Font serif, Color ink, bool force)
+        {
+            int n = 0;
+            foreach (var st in b.Styles)
+            {
+                if (st == null) continue;
+                bool isDefault = ReferenceEquals(st, b.DefaultStyle) || st.Name == "Default";
+                if (!TextRecHas299(st))
+                {
+                    _textRecs.Add(new TextRec { Style = st, Font = st.Font, Outline = st.TextOutlineAmount, Glow = st.TextGlowRadius, Shadow = st.TextShadowOffset,
+                                                Blur = st.TextBlur, Flags = TextFlags(st) });
+                    if (serif != null) st.Font = serif;
+                    st.TextOutlineAmount = 0f; st.TextGlowRadius = 0f; st.TextShadowOffset = 0f; st.TextBlur = 0f;
+                    n++;
+                }
+                // kolor: styl Default (i style linku gracza - turkus/zielen na skorze B); force - takze ciemny
+                bool link = st.Name != null && st.Name.StartsWith("Link", StringComparison.Ordinal);
+                if (!isDefault && !link) continue;
+                var old = st.FontColor;
+                if (!force && Lum299(old) < 0.45f && !link) continue;
+                _inkRecs.Add(new InkRec { Style = st, Color = old });
+                float k = link && st.Name.IndexOf("MouseOver", StringComparison.Ordinal) >= 0 ? 1.1f : 1f;
+                st.FontColor = new Color(Math.Min(1f, ink.Red * k), Math.Min(1f, ink.Green * k), Math.Min(1f, ink.Blue * k), old.Alpha);
+                n++;
+            }
             return n;
         }
 
@@ -613,6 +750,8 @@ namespace Armoury
             { "Arm299\\check_empty", "StdAssets\\checkbox_empty" },
             { "Arm299\\check_full", "StdAssets\\checkbox_full" },
             { "Arm299\\scroll_handle", "scroll_button_9" },
+            { "Arm299\\scroll_handle_hover", "scroll_button_9" },
+            { "Arm299\\scroll_medal", "frame_9" },
             { "Arm299\\scroll_bed", "scrollbar_9" },
             { "Arm299\\bubble", "frame_9" },
             { "Arm299\\scroll", "notification_popup_9" },
@@ -753,13 +892,16 @@ namespace Armoury
             n += AddBrush299(dict, Simple299("Arm299.Dropdown", "Arm299\\dropdown", "Arm299\\dropdown_hover"));
             n += AddBrush299(dict, Simple299("Arm299.Checkbox.Empty", "Arm299\\check_empty", null));
             n += AddBrush299(dict, Simple299("Arm299.Checkbox.Full", "Arm299\\check_full", null));
-            n += AddBrush299(dict, Simple299("Arm299.Scrollbar.Handle", "Arm299\\scroll_handle", null));
+            n += AddBrush299(dict, Simple299("Arm299.Scrollbar.Handle", "Arm299\\scroll_handle", "Arm299\\scroll_handle_hover"));
             n += AddBrush299(dict, Simple299("Arm299.Scrollbar.Bed", "Arm299\\scroll_bed", null));
             n += AddBrush299(dict, Simple299("Arm299.Bubble", "Arm299\\bubble", null));
             n += AddBrush299(dict, Simple299("Arm299.Scroll", "Arm299\\scroll", null));
             n += AddBrush299(dict, ButtonText299());
+            // 299r5 (R4-11, R4-14): przelacznik pola wyboru (ButtonWidget ButtonType=Toggle: Default puste, Selected z ptaszkiem) i medalion zwoju
+            n += AddBrush299(dict, Toggle299("Arm299.Checkbox", "Arm299\\check_empty", "Arm299\\check_full"));
+            n += AddBrush299(dict, Simple299("Arm299.Scroll.Medal", "Arm299\\scroll_medal", null));
             Log.Info(P + "pedzle Arm299.* dla innych paczek: " + n + " (Button.Primary/Secondary/Destructive/Disabled, Button.Text, Field, Dropdown, Checkbox.Empty/Full,"
-                     + " Scrollbar.Handle/Bed, Bubble, Scroll).");
+                     + " Scrollbar.Handle/Bed, Bubble, Scroll; 299r5: Checkbox (przelacznik), Scroll.Medal).");
         }
 
         private static int AddBrush299(Dictionary<string, Brush> dict, Brush b)
@@ -811,6 +953,18 @@ namespace Armoury
             var b = new Brush { Name = name };
             b.DefaultLayer.Sprite = Named299(sprite);
             if (hover != null) Style299(b, "Hovered", Named299(hover));
+            return b;
+        }
+
+        /// <summary>299r5: pedzel przelacznika - Default/Hovered/Pressed/Disabled puste pole, Selected z ptaszkiem.</summary>
+        private static Brush Toggle299(string name, string off, string on)
+        {
+            var b = new Brush { Name = name };
+            b.DefaultLayer.Sprite = Named299(off);
+            var l = Style299(b, "Hovered", Named299(off)).GetLayer("Default"); if (l != null) l.ColorFactor = 1.15f;
+            l = Style299(b, "Pressed", Named299(off)).GetLayer("Default"); if (l != null) l.ColorFactor = 0.9f;
+            Style299(b, "Selected", Named299(on));
+            l = Style299(b, "Disabled", Named299(off)).GetLayer("Default"); if (l != null) l.ColorFactor = 0.6f;
             return b;
         }
 
