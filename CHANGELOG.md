@@ -1,5 +1,12 @@
 # DZIENNIK ZMIAN
 
+## 2026-11-30 NARZEDZIE: router modeli - wynik automatyczny i wspolny dziennik w OneDrive - bez zmian w modach
+**Status:** ZAINSTALOWANE (tryb cien); dziennik przeniesiony do C:\Users\GAME\OneDrive\ClaudeRouter\dziennik-DESKTOP-89QK5A9.jsonl.
+- **Problem (Jeff):** router ma sie uczyc ze wszystkich zadan i obu komputerow, bez recznego /wynik.
+- **Zmiana:** nastepna wiadomosc ocenia poprzednie zadanie (skarga = poprawki, brak skargi po skonczonej turze = ok; reczne /wynik wygrywa); kazdy komputer pisze do wlasnego pliku we wspolnym folderze OneDrive, raport i podbijanie poziomu licza wszystko razem; install.py ustawia folder sam.
+- **Przeglad (recenzent, 9 uwag) i poprawki:** regex skargi lapal zwykle polecenia i pochwaly (teraz: crash tylko z dalej/nadal/po zmianie, pochwaly wylaczone, tylko 300 pierwszych znakow, 27 przypadkow testowych); Esc/wiadomosc w trakcie pracy bez skargi nie daje "ok"; migracja najpierw odsuwa plik (brak podwojenia), kopie konfliktu OneDrive liczone raz; nowa rozmowa nie dolicza skopiowanej historii (pole timestamp); "wspolny wylacz" nie wraca po reinstalacji; zapis z ponowieniem i zapasem lokalnym.
+- **Ryzyko / co sprawdzic:** wynik automatyczny to zgadywanie po slowach (odpowiedz na pytanie Claude'a = ok); drugi komputer musi miec to samo konto OneDrive.
+
 ## 2026-11-30 NARZEDZIE: router modeli Claude Code (tools/claude-router) - bez zmian w modach
 **Status:** ZAINSTALOWANE globalnie w C:\Users\GAME\.claude (tryb cien), mody i folder gry nietkniete.
 - **Problem:** drobne zadania szly na najdrozszym modelu i w ultracode; brak pomiaru, ile kosztuje zadanie i czy tanszy model psuje jakosc.

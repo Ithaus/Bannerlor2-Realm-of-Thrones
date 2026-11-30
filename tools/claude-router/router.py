@@ -10,6 +10,7 @@ Jeden skrypt, kilka polecen:
   router.py ostatni-wynik   - pokaz ostatni zapisany wynik (dla skilla /wynik)
   router.py raport          - zestawienie z dziennika
   router.py tryb [cien|aktywny|wylaczony] - pokaz / ustaw tryb
+  router.py wspolny [folder|wylacz]     - wspolny dziennik kilku komputerow (np. OneDrive)
   router.py test "tekst"    - pokaz klasyfikacje bez zapisu
 
 Tryby:
@@ -29,10 +30,15 @@ import unicodedata
 
 HOME = os.path.expanduser("~")
 DIR = os.path.join(HOME, ".claude", "router")
-LOG = os.path.join(DIR, "dziennik.jsonl")
+LOG = os.path.join(DIR, "dziennik.jsonl")          # dziennik lokalny (gdy brak wspolnego folderu)
 MODE_FILE = os.path.join(DIR, "tryb.txt")
+SHARED_CFG = os.path.join(DIR, "wspolny.txt")      # sciezka wspolnego folderu (np. OneDrive) - opcjonalnie
 STATE_DIR = os.path.join(DIR, "stan")
 ERR_LOG = os.path.join(DIR, "bledy.log")
+def _host():
+    import platform
+    return re.sub(r"[^\w-]", "_", os.environ.get("COMPUTERNAME") or platform.node() or "komputer")
+HOST = _host()
 
 # ---------------------------------------------------------------- klasyfikacja
 
@@ -111,23 +117,20 @@ def bump(lvl):
     i = LEVEL_ORDER.index(lvl)
     return LEVEL_ORDER[min(i + 1, 2)]
 
-def outcome_bump(kat):
-    """Kategoria z >=2 'poprawki' w ostatnich 5 wynikach tej kategorii -> poziom w gore.
-    Wynik laczony z ostatnim zadaniem TEJ SAMEJ rozmowy (sid)."""
+def outcome_bump(kat, entries=None):
+    """Kategoria z >=2 'poprawki' w ostatnich 5 ocenionych zadaniach tej kategorii -> poziom w gore.
+    Liczy wyniki reczne i automatyczne, ze wszystkich komputerow."""
     try:
-        entries = read_log()
+        if entries is None:
+            entries = read_log()
+        tasks = tasks_with_outcomes(entries)
     except Exception:
         return []
     per = {}
-    last_task = {}
-    for e in entries:
-        if e.get("t") == "zadanie":
-            last_task[e.get("sid")] = e
-        elif e.get("t") == "wynik":
-            task = last_task.get(e.get("sid"))
-            if task:
-                for k in task.get("kat", []):
-                    per.setdefault(k, []).append(e.get("wynik"))
+    for x in tasks:
+        if x["wynik"]:
+            for k in x.get("kat", []):
+                per.setdefault(k, []).append(x["wynik"])
     out = []
     for k in kat:
         if k == "niejasne":
@@ -203,10 +206,45 @@ def ensure_dir():
 def now():
     return time.strftime("%Y-%m-%d %H:%M:%S")
 
+def shared_dir():
+    """Wspolny folder (OneDrive) albo None. Folder niedostepny (brak OneDrive) -> None: piszemy lokalnie."""
+    try:
+        with open(SHARED_CFG, encoding="utf-8") as f:
+            p = f.read().strip()
+        if p and os.path.isdir(p):
+            return p
+    except Exception:
+        pass
+    return None
+
+def write_path():
+    """Kazdy komputer pisze do WLASNEGO pliku we wspolnym folderze: synchronizacja OneDrive
+    nie robi konfliktow, bo jeden plik ma jednego pisarza."""
+    sd = shared_dir()
+    return os.path.join(sd, "dziennik-%s.jsonl" % HOST) if sd else LOG
+
+def log_files():
+    """Wszystkie dzienniki do czytania: lokalny (jesli jest) + pliki wszystkich komputerow."""
+    files = []
+    if os.path.exists(LOG):
+        files.append(LOG)
+    sd = shared_dir()
+    if sd:
+        try:
+            for fn in sorted(os.listdir(sd)):
+                if fn.startswith("dziennik-") and fn.endswith(".jsonl"):
+                    files.append(os.path.join(sd, fn))
+        except OSError:
+            pass
+    return files
+
 def append_log(entry):
-    """Dopisanie pod blokada pliku: rownolegle hooki kilku rozmow nie gubia linii."""
+    """Dopisanie pod blokada pliku: rownolegle hooki kilku rozmow nie gubia linii.
+    Blokada zawsze lokalna (do pliku tego komputera pisze tylko ten komputer)."""
     ensure_dir()
+    entry.setdefault("host", HOST)
     data = (json.dumps(entry, ensure_ascii=False) + "\n").encode("utf-8")
+    target = write_path()
     lock_fd = os.open(LOG + ".lock", os.O_RDWR | os.O_CREAT)
     locked = False
     try:
@@ -224,8 +262,18 @@ def append_log(entry):
             import fcntl
             fcntl.flock(lock_fd, fcntl.LOCK_EX)
             locked = True
-        with open(LOG, "ab") as f:
-            f.write(data)
+        for i in range(10):
+            try:
+                with open(target, "ab") as f:
+                    f.write(data)
+                break
+            except OSError:
+                if i == 9 and target != LOG:
+                    with open(LOG, "ab") as f:      # OneDrive trzyma plik: zapis lokalny (raport czyta oba)
+                        f.write(data)
+                elif i == 9:
+                    raise
+                time.sleep(0.05)
     finally:
         if locked:
             try:
@@ -239,18 +287,89 @@ def append_log(entry):
         os.close(lock_fd)
 
 def read_log():
-    if not os.path.exists(LOG):
-        return []
-    out = []
-    with open(LOG, encoding="utf-8", errors="replace") as f:
-        for line in f:
-            line = line.strip()
-            if line:
-                try:
-                    out.append(json.loads(line))
-                except Exception:
-                    pass
-    return out
+    """Wpisy ze wszystkich dziennikow. W obrebie pliku kolejnosc dopisania (nie sortujemy - zmiana czasu
+    czy NTP nie przestawi tury przed zadanie); miedzy plikami scalanie po czasie. Identyczne linie
+    (np. kopia konfliktu OneDrive) liczone raz."""
+    import heapq
+    per_file = []
+    seen = set()
+    for p in log_files():
+        rows = []
+        try:
+            with open(p, encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line or line in seen:
+                        continue
+                    seen.add(line)
+                    try:
+                        rows.append(json.loads(line))
+                    except Exception:
+                        pass
+        except OSError:
+            pass
+        per_file.append(rows)
+    return list(heapq.merge(*per_file, key=lambda e: str(e.get("ts") or "")))
+
+def new_zid():
+    import uuid
+    return uuid.uuid4().hex[:12]
+
+def tasks_with_outcomes(entries):
+    """Zadania z kosztem i wynikiem. Wynik reczny (/wynik) zawsze wygrywa z automatycznym;
+    automatyczny nie nadpisuje recznego. Stare wpisy bez zid: wynik do ostatniego zadania rozmowy."""
+    tasks, by_zid = [], {}
+    open_by_sid, last_by_sid = {}, {}
+    for e in entries:
+        t = e.get("t")
+        sid = e.get("sid")
+        if t == "zadanie":
+            x = dict(e, usd=0.0, out=0, wynik=None, auto=False)
+            tasks.append(x)
+            if e.get("zid"):
+                by_zid[e["zid"]] = x
+            open_by_sid[sid] = x
+            last_by_sid[sid] = x
+        elif t == "meta":
+            open_by_sid[sid] = None
+        elif t == "tura":
+            x = open_by_sid.get(sid)
+            if x:
+                x["usd"] += e.get("usd") or 0
+                for part in ("glowna", "pomocnicy"):
+                    for c in (e.get(part) or {}).values():
+                        x["out"] += c.get("out", 0)
+        elif t == "wynik":
+            x = by_zid.get(e.get("zid")) if e.get("zid") else last_by_sid.get(sid)
+            if not x:
+                continue
+            auto = bool(e.get("auto"))
+            if auto and x["wynik"] and not x["auto"]:
+                continue          # reczny juz jest
+            x["wynik"] = e.get("wynik")
+            x["auto"] = auto
+    return tasks
+
+# Skarga w nastepnej wiadomosci = poprzednie zadanie wyszlo zle (wynik automatyczny "poprawki").
+# Tekst po fold(), tylko poczatek (wklejony log z "crash"/"blad" to nie skarga). Brak skargi = "ok" (auto).
+# Po przegladzie 30.11: bez ogolnych slow ("znow", "ponownie", "to samo", "padl", "wywal", "brakuje",
+# "regres"), bo lapaly zwykle polecenia; crash liczy sie tylko z "dalej/nadal/znowu/po zmianie".
+UPORCZYWE = r"(dalej|nadal|wciaz|znowu|znow|ciagle|teraz|po (tej |twojej )?(zmian|poprawc|wgrani)\w*|od (tej zmiany|wgrania))"
+OBJAW = r"(crash\w*(?!scribe)|ctd|wywal\w*|wysyp\w*|sypie|zawies\w*|zwiech\w*|blad|bledy|wyjat\w*|exception|nie dziala|nie wczytuje|nie startuje)"
+SKARGA = (r"^nie\s*[,.!]|nie dziala|nie zadzialal|nie poprawil|nie zmienil|nie zrobil|nic sie nie zmienil|"
+          r"dalej nie|nadal nie|wciaz nie|znowu nie|dalej jest|nadal jest|wciaz jest|"
+          r"ten sam (blad|problem|crash)|to samo co (przedtem|wczesniej)|"
+          r"\bzle\b|bledn\w* (wynik|liczb|kod|odpowiedz|zmian)|nie o to|to nie to|nie tak\b|zrob(cie)? to inaczej|"
+          r"\bcofnij|przywroc (poprzedni|stara|stare|stary|to)|zepsul|popsul|psuje (sie|gre|zapis)|gorzej niz|"
+          r"pomylil|klamies|nieprawda|zapomnial|pominal|"
+          + UPORCZYWE + r"\s+(sie\s+)?" + OBJAW + "|" + OBJAW + r"\s+(sie\s+)?" + UPORCZYWE)
+POCHWALA = r"(juz|teraz) (nie |dziala|jest ok|jest dobrze)|\bnie \w+ juz\b|nie ma juz|zniknel\w*|naprawione|dziala!|dzieki|super|swietnie"
+
+def is_complaint(text):
+    t = fold(text)[:300]
+    if re.search(POCHWALA, t):
+        return False
+    return re.search(SKARGA, t) is not None
 
 def get_mode():
     try:
@@ -334,30 +453,57 @@ def cmd_prompt():
         return
     sid = d.get("session_id")
     tp = d.get("transcript_path") or ""
-    if tp and os.path.exists(tp) and load_state(sid) is None:
-        save_state(sid, baseline(tp))
+    if tp and load_state(sid) is None:
+        # stara rozmowa: start od obecnego miejsca; nowa (transkryptu jeszcze nie ma): liczymy od zera
+        # (rozgaleziona rozmowa moze dostac kopie starej historii: "od" pomija linie sprzed tej chwili)
+        save_state(sid, baseline(tp) if os.path.exists(tp) else {"files": {}, "ids": {}, "od": time.time() - 5})
     low = fold(text.strip())
     # Powiadomienia automatyczne (<task-notification>, <side-sessions-event>, <cross-session-message> ...)
     # tez przechodza przez ten hook. To nie nowe zadanie Jeffa: bez wpisu, ich tokeny ida do biezacego zadania.
     if re.match(r"<[a-z][a-z0-9_-]*[\s>]", low):
         return
+    entries = read_log()
+    last = None
+    turn_ended = False     # czy po ostatnim zadaniu tej rozmowy byl koniec tury (hook Stop)
+    for e in reversed(entries):
+        if e.get("sid") != sid:
+            continue
+        if e.get("t") in ("tura", "stop"):
+            turn_ended = True
+        if e.get("t") == "zadanie":
+            last = e
+            break
     if low.startswith(META_PREFIX):
         if low.startswith("/wynik"):
             parts = text.strip().split(None, 2)
             res = parts[1].lower() if len(parts) > 1 else ""
             if res in ("ok", "poprawki"):
-                last = None
-                for e in reversed(read_log()):
-                    if e.get("t") == "zadanie" and e.get("sid") == sid:
-                        last = e
-                        break
-                append_log({"t": "wynik", "ts": now(), "sid": sid, "wynik": res,
+                append_log({"t": "wynik", "ts": now(), "sid": sid, "zid": (last or {}).get("zid"),
+                            "wynik": res, "auto": False,
                             "uwaga": (parts[2] if len(parts) > 2 else "")[:200],
                             "do_zadania": (last or {}).get("zadanie", "")[:80]})
         append_log({"t": "meta", "ts": now(), "sid": sid})   # zamyka zadanie: tura polecenia nie jest mu liczona
         return
+    # Wynik automatyczny poprzedniego zadania tej rozmowy (tylko gdy nie ma jeszcze zadnego wyniku;
+    # reczny /wynik i tak wygrywa w raporcie):
+    # - skarga = poprawki (takze w trakcie pracy albo po Esc: "nie, zrob to inaczej");
+    # - brak skargi = ok, ale TYLKO gdy tura sie skonczyla (hook Stop). Wiadomosc wyslana w trakcie pracy
+    #   albo po przerwaniu (Esc nie odpala Stop) bez skargi zostawia poprzednie zadanie bez oceny.
+    # Kazda wiadomosc Jeffa jest nowym zadaniem z wlasna klasyfikacja (przeglad 30.11: wiadomosci
+    # w trakcie pracy to czesto nowe polecenia, nie dopiski).
+    if last is not None:
+        prev = [x for x in tasks_with_outcomes(entries)
+                if x.get("sid") == sid and x.get("ts") == last.get("ts") and x.get("zadanie") == last.get("zadanie")]
+        complaint = is_complaint(text)
+        if prev and not prev[-1]["wynik"] and (complaint or turn_ended):
+            res = "poprawki" if complaint else "ok"
+            w = {"t": "wynik", "ts": now(), "sid": sid, "zid": last.get("zid"), "wynik": res, "auto": True,
+                 "uwaga": ("skarga: " + text.strip().replace("\n", " ")[:120]) if res == "poprawki" else "",
+                 "do_zadania": (last.get("zadanie") or "")[:80]}
+            append_log(w)
+            entries.append(w)
     lvl, kat, szeroko, ultra = classify(text)
-    bumped = outcome_bump(kat)
+    bumped = outcome_bump(kat, entries)
     if bumped:
         lvl = bump(lvl)
     main, helpers, wf = recommend(lvl, kat, szeroko, ultra)
@@ -378,7 +524,7 @@ def cmd_prompt():
     if bumped:
         line += " | podbite po poprawkach: " + ",".join(bumped)
 
-    append_log({"t": "zadanie", "ts": now(), "sid": sid, "poziom": lvl,
+    append_log({"t": "zadanie", "ts": now(), "sid": sid, "zid": new_zid(), "poziom": lvl,
                 "kat": kat, "wf": wf, "model": model, "effort": effort, "tryb": mode,
                 "zadanie": text.strip().replace("\n", " ")[:160]})
 
@@ -423,12 +569,24 @@ def msg_usd(model, v, speed):
     c = (i * pin + cw5 * pin * 1.25 + cw1 * pin * 2.0 + cr * pread + out * pout) / 1e6
     return c * (2.0 if speed == "fast" else 1.0)
 
+def line_time(d):
+    """Czas linii transkryptu (pole timestamp, ISO UTC) w sekundach; brak/blad = nieskonczonosc (liczymy)."""
+    ts = d.get("timestamp")
+    if not isinstance(ts, str):
+        return float("inf")
+    try:
+        from datetime import datetime
+        return datetime.fromisoformat(ts.replace("Z", "+00:00")).timestamp()
+    except Exception:
+        return float("inf")
+
 def scan_file(path, st, delta):
     """Czyta tylko nowe bajty pliku. Ten sam message.id moze wystapic w wielu liniach (i w kilku
     plikach rozmowy, np. kopia w transkrypcie forka) - liczymy tylko przyrost ponad najwiekszy
     widziany stan danego id."""
     files = st["files"]
     ids = st["ids"]
+    since = st.get("od")
     off = files.get(path, 0)
     try:
         size = os.path.getsize(path)
@@ -470,6 +628,8 @@ def scan_file(path, st, delta):
             continue
         ids.pop(mid, None)   # wstaw na koniec: przycinanie zostawia najnowsze
         ids[mid] = [max(a, b) for a, b in zip(v, old)]
+        if since and line_time(d) < since:
+            continue         # skopiowana historia sprzed startu nowej rozmowy: zapamietane, nieliczone
         model = msg.get("model")
         fam = family(model)
         a = delta.setdefault(fam, {"in": 0, "cw5": 0, "cw1": 0, "cr": 0, "out": 0, "n": 0, "usd": 0.0})
@@ -493,6 +653,7 @@ def cmd_stop():
     st = load_state(sid)
     if st is None or "files" not in st:
         save_state(sid, baseline(tp))   # brak stanu: punkt startowy, bez liczenia historii
+        append_log({"t": "stop", "ts": now(), "sid": sid})
         return
     main_delta, helper_delta = {}, {}
     files = session_files(tp)
@@ -503,6 +664,7 @@ def cmd_stop():
         st["ids"] = dict(list(st["ids"].items())[-3000:])
     save_state(sid, st)
     if not main_delta and not helper_delta:
+        append_log({"t": "stop", "ts": now(), "sid": sid})   # koniec tury bez nowych tokenow (znacznik dla dopiskow)
         return
     cost = sum(c["usd"] for c in main_delta.values()) + sum(c["usd"] for c in helper_delta.values())
     append_log({"t": "tura", "ts": now(), "sid": sid, "glowna": main_delta, "pomocnicy": helper_delta,
@@ -524,63 +686,56 @@ def cmd_wynik(args):
         return
     last = None
     for e in reversed(read_log()):
-        if e.get("t") == "zadanie":
+        if e.get("t") == "zadanie" and e.get("host", HOST) == HOST:
             last = e
             break
-    append_log({"t": "wynik", "ts": now(), "sid": (last or {}).get("sid"), "wynik": args[0],
-                "uwaga": " ".join(args[1:])[:200],
+    append_log({"t": "wynik", "ts": now(), "sid": (last or {}).get("sid"), "zid": (last or {}).get("zid"),
+                "wynik": args[0], "auto": False, "uwaga": " ".join(args[1:])[:200],
                 "do_zadania": (last or {}).get("zadanie", "")[:80]})
     print("Zapisano: %s -> %s" % (args[0], (last or {}).get("zadanie", "(brak zadania)")[:80]))
 
 def cmd_ostatni_wynik():
+    """Dla skilla /wynik: ostatni wynik RECZNY (ten wlasnie wpisany) + ostatni automatyczny."""
+    shown = set()
     for e in reversed(read_log()):
-        if e.get("t") == "wynik":
-            print("Ostatni wynik (%s): %s -> %s %s" % (e.get("ts"), e.get("wynik"),
-                  e.get("do_zadania") or "(brak zadania w tej rozmowie)",
-                  ("| " + e["uwaga"]) if e.get("uwaga") else ""))
-            return
-    print("Brak zapisanych wynikow. Uzycie: /wynik ok  albo  /wynik poprawki [uwaga]")
+        if e.get("t") != "wynik" or e.get("host", HOST) != HOST:
+            continue
+        kind = "auto" if e.get("auto") else "reczny"
+        if kind in shown:
+            continue
+        shown.add(kind)
+        print("Ostatni wynik %s (%s): %s -> %s %s" % (kind, e.get("ts"), e.get("wynik"),
+              e.get("do_zadania") or "(brak zadania w tej rozmowie)",
+              ("| " + e["uwaga"]) if e.get("uwaga") else ""))
+        if len(shown) == 2:
+            break
+    if not shown:
+        print("Brak zapisanych wynikow. Uzycie: /wynik ok  albo  /wynik poprawki [uwaga]")
 
 def cmd_raport():
     entries = read_log()
     if not entries:
-        print("Dziennik pusty: %s" % LOG)
+        print("Dziennik pusty: %s" % (", ".join(log_files()) or write_path()))
         return
-    tasks = []
-    open_by_sid = {}    # zadanie, ktoremu liczymy tury (zamyka je polecenie /wynik, /router)
-    last_by_sid = {}    # ostatnie zadanie rozmowy (do niego idzie wynik)
-    for e in entries:
-        t = e.get("t")
-        sid = e.get("sid")
-        if t == "zadanie":
-            e = dict(e, usd=0.0, out=0, wynik=None)
-            tasks.append(e)
-            open_by_sid[sid] = e
-            last_by_sid[sid] = e
-        elif t == "meta":
-            open_by_sid[sid] = None
-        elif t == "tura":
-            task = open_by_sid.get(sid)
-            if task:
-                task["usd"] += e.get("usd") or 0
-                for part in ("glowna", "pomocnicy"):
-                    for c in (e.get(part) or {}).values():
-                        task["out"] += c.get("out", 0)
-        elif t == "wynik":
-            task = last_by_sid.get(sid)
-            if task:
-                task["wynik"] = e.get("wynik")
-    print("Dziennik: %s  (zadan: %d)" % (LOG, len(tasks)))
+    tasks = tasks_with_outcomes(entries)
+    hosts = {}
+    for x in tasks:
+        h = x.get("host") or "wpisy sprzed 30.11 (bez nazwy)"
+        hosts[h] = hosts.get(h, 0) + 1
+    print("Dzienniki: %s" % "; ".join(log_files()))
+    print("Zadan: %d  (komputery: %s)" % (len(tasks), ", ".join("%s %d" % kv for kv in sorted(hosts.items()))))
+    print("Wyniki: 'ok' i 'poprawki' lacznie; w nawiasie ile z nich automatycznych (z nastepnej wiadomosci).")
     print()
-    print("%-6s %5s %10s %10s %6s %9s" % ("poziom", "zadan", "sr. $", "sr. wyj.", "ok", "poprawki"))
+    print("%-6s %5s %10s %10s %10s %12s" % ("poziom", "zadan", "sr. $", "sr. wyj.", "ok (auto)", "popr. (auto)"))
     for lvl in LEVEL_ORDER:
         ts = [x for x in tasks if x.get("poziom") == lvl]
         if not ts:
             continue
         n = len(ts)
-        print("%-6s %5d %10.2f %10s %6d %9d" % (lvl, n, sum(x["usd"] for x in ts) / n,
-              fmt_k(sum(x["out"] for x in ts) / n), sum(1 for x in ts if x["wynik"] == "ok"),
-              sum(1 for x in ts if x["wynik"] == "poprawki")))
+        cnt = lambda w, a=None: sum(1 for x in ts if x["wynik"] == w and (a is None or x["auto"] == a))
+        print("%-6s %5d %10.2f %10s %10s %12s" % (lvl, n, sum(x["usd"] for x in ts) / n,
+              fmt_k(sum(x["out"] for x in ts) / n), "%d (%d)" % (cnt("ok"), cnt("ok", True)),
+              "%d (%d)" % (cnt("poprawki"), cnt("poprawki", True))))
     print()
     print("Poziom x model glownej rozmowy (koszt laczny $):")
     grid = {}
@@ -616,6 +771,60 @@ def cmd_tryb(args):
             f.write(m)
     print("Tryb routera: %s" % get_mode())
 
+def cmd_wspolny(args):
+    """Wspolny dziennik kilku komputerow (folder synchronizowany, np. OneDrive).
+    router.py wspolny <folder>  - ustaw i przenies tam dotychczasowy dziennik lokalny
+    router.py wspolny wylacz    - wroc do dziennika lokalnego
+    router.py wspolny           - pokaz stan"""
+    off_mark = os.path.join(DIR, "wspolny-wylaczony.txt")   # install.py nie wlacza go wtedy z powrotem
+    if args and args[0] == "wylacz":
+        if os.path.exists(SHARED_CFG):
+            os.remove(SHARED_CFG)
+        ensure_dir()
+        with open(off_mark, "w", encoding="utf-8") as f:
+            f.write(now())
+        print("Wspolny dziennik wylaczony. Ten komputer pisze do %s" % LOG)
+        return
+    if args:
+        folder = os.path.abspath(os.path.expandvars(os.path.expanduser(" ".join(args))))
+        os.makedirs(folder, exist_ok=True)
+        ensure_dir()
+        # Najpierw odsuniecie lokalnego dziennika (jesli hook innej rozmowy go trzyma - proba kilka razy;
+        # gdy sie nie uda, nic nie zmieniamy). Dopiero potem kopia i wlaczenie wspolnego folderu.
+        keep = None
+        if os.path.exists(LOG) and os.path.getsize(LOG) > 0:
+            keep = os.path.join(DIR, "dziennik-przeniesiony-%s.jsonl" % time.strftime("%Y%m%d-%H%M%S"))
+            for i in range(50):
+                try:
+                    os.replace(LOG, keep)
+                    break
+                except OSError:
+                    if i == 49:
+                        print("BLAD: dziennik %s jest zajety, sprobuj ponownie (nic nie zmieniono)" % LOG)
+                        sys.exit(1)
+                    time.sleep(0.1)
+        with open(SHARED_CFG, "w", encoding="utf-8") as f:
+            f.write(folder)
+        if os.path.exists(off_mark):
+            os.remove(off_mark)
+        if keep:
+            with open(keep, "rb") as src:
+                data = src.read()
+            if not data.endswith(b"\n"):
+                data += b"\n"
+            with open(write_path(), "ab") as dst:
+                dst.write(data)
+            print("Przeniesiono %d bajtow dziennika do %s (kopia: %s)" % (len(data), write_path(), keep))
+    sd = shared_dir()
+    if sd:
+        print("Wspolny dziennik: %s" % sd)
+        print("Ten komputer (%s) pisze do: %s" % (HOST, write_path()))
+        print("Czytane pliki: %s" % "; ".join(log_files()))
+    elif os.path.exists(SHARED_CFG):
+        print("Wspolny folder ustawiony, ale niedostepny - zapis lokalny: %s" % LOG)
+    else:
+        print("Dziennik lokalny: %s  (wspolny: router.py wspolny <folder>)" % LOG)
+
 def cmd_test(args):
     text = " ".join(args)
     lvl, kat, szeroko, ultra = classify(text)
@@ -642,6 +851,8 @@ def main():
             cmd_raport()
         elif cmd == "tryb":
             cmd_tryb(args[1:])
+        elif cmd == "wspolny":
+            cmd_wspolny(args[1:])
         elif cmd == "test":
             cmd_test(args[1:])
         else:

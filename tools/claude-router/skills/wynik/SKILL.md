@@ -10,5 +10,5 @@ effort: low
 
 Wynik zapisal juz hook routera (zna id tej rozmowy). Uruchom tylko:
 `python ~/.claude/router/router.py ostatni-wynik`
-i pokaz wynik jednym zdaniem. Jesli argument nie byl "ok" ani "poprawki", przypomnij skladnie:
+i pokaz ostatni wynik reczny jednym zdaniem (wynik reczny zastepuje automatyczny). Jesli argument nie byl "ok" ani "poprawki", przypomnij skladnie:
 /wynik ok  albo  /wynik poprawki [uwaga]. Nic wiecej nie rob.

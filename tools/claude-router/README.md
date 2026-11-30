@@ -16,9 +16,18 @@ Router jest zainstalowany **globalnie** (`C:\Users\GAME\.claude`), więc działa
 | Agent `recenzent` | Opus, high | Adwersaryjny przegląd przed wgraniem. |
 | `/tanio <zadanie>` | Sonnet 5.5 medium | Jedna tura na tańszym modelu. |
 | `/mocno <zadanie>` | Fable 5.2 high | Jedna tura na najmocniejszym modelu. |
-| `/wynik ok` albo `/wynik poprawki [uwaga]` | | Zapisuje, jak wyszło ostatnie zadanie. |
+| Wynik automatyczny | hook przy wiadomości | Twoja następna wiadomość ocenia poprzednie zadanie: skarga („nie działa”, „dalej”, „źle”, „crash”, „cofnij” ...) = `poprawki`, brak skargi = `ok`. |
+| `/wynik ok` albo `/wynik poprawki [uwaga]` | | Ręczna ocena ostatniego zadania. Zawsze wygrywa z automatyczną. |
+| Wspólny dziennik | `OneDrive\ClaudeRouter` | Oba komputery piszą do jednego folderu, każdy do własnego pliku. Raport liczy wszystko razem. |
 | `/router-raport` | | Zestawienie: poziomy, koszt na zadanie, ok i poprawki. |
-| `/router [cien\|aktywny\|wylaczony]` | | Pokazuje albo zmienia tryb. `/router test <zadanie>` pokazuje klasyfikację bez zapisu. |
+| `/router [cien\|aktywny\|wylaczony]` | | Pokazuje albo zmienia tryb. `/router test <zadanie>` pokazuje klasyfikację bez zapisu. `/router wspolny` pokazuje, gdzie jest dziennik. |
+
+## Co i gdzie łapie
+
+- **Każde konto Claude na tym komputerze i każdy projekt.** Router jest w ustawieniach użytkownika Windows, nie w koncie Claude. Działa w zakładce Code aplikacji, w terminalu `claude` i we wtyczce do edytora, razem z agentami i workflow.
+- **Nie łapie** zwykłego czatu na claude.ai, telefonu ani sesji w chmurze (claude.ai/code), bo one nie działają na Twoim komputerze.
+- **Po restarcie komputera nic nie trzeba robić.** To nie jest program w tle: Claude Code uruchamia skrypt sam przy każdej wiadomości.
+- **Jest zainstalowany lokalnie, nie z serwera.** Pliki leżą w `C:\Users\GAME\.claude`. Źródła są w repo, a dziennik synchronizuje OneDrive.
 
 Skille `/wynik`, `/router` i `/router-raport` same chodzą na Haiku, więc prawie nic nie kosztują.
 
@@ -30,7 +39,7 @@ Skille `/wynik`, `/router` i `/router-raport` same chodzą na Haiku, więc prawi
 - **Workflow/ultracode: TAK** tylko na poziomie L, gdy zadanie jest szerokie („cały”, „wszystkie”, „pełny audyt”) albo sam napiszesz „ultracode”. W każdym innym przypadku: NIE.
 - **Twarda granica**: zmian w cudzym kodzie, ekonomii i AI router nigdy nie ocenia niżej niż L.
 - **Ostrożność**: niejasne zadanie dostaje M, nie S.
-- **Podbijanie**: jeśli w kategorii są co najmniej 2 „poprawki” w ostatnich 5 wynikach, kolejne zadania z tej kategorii dostają poziom wyżej.
+- **Podbijanie**: jeśli w kategorii są co najmniej 2 „poprawki” w ostatnich 5 ocenionych zadaniach (ręcznie albo automatycznie, z obu komputerów), kolejne zadania z tej kategorii dostają poziom wyżej.
 
 ## Tryby
 
@@ -59,7 +68,7 @@ Usuwa hooki, agentów i skille. Dziennik zostaje w `~/.claude/router/`.
 python tools/claude-router/install.py
 ```
 
-Skrypt kopiuje pliki do `~/.claude` i dopisuje dwa hooki do `~/.claude/settings.json`. Cudzych hooków nie rusza, a starą wersję zapisuje jako `settings.json.router-bak`. Hooki wchodzą od następnej wiadomości, agenci i skille najpewniej w nowej rozmowie.
+Skrypt kopiuje pliki do `~/.claude` i dopisuje dwa hooki do `~/.claude/settings.json`. Jeśli na komputerze jest OneDrive, ustawia wspólny dziennik w `OneDrive\ClaudeRouter`, a dotychczasowy dziennik lokalny tam przenosi. Na drugim komputerze musi to być to samo konto OneDrive. Ręcznie: `python ~/.claude/router/router.py wspolny <folder>`, wyłączenie: `... wspolny wylacz`. Cudzych hooków nie rusza, a starą wersję zapisuje jako `settings.json.router-bak`. Hooki wchodzą od następnej wiadomości, agenci i skille najpewniej w nowej rozmowie.
 
 ## Ważne ograniczenia
 
@@ -71,6 +80,9 @@ Skrypt kopiuje pliki do `~/.claude` i dopisuje dwa hooki do `~/.claude/settings.
 - **Rozmowa wznowiona albo zaczęta przed instalacją jest liczona dopiero od następnej wiadomości.** Wcześniejszej historii router nie dolicza.
 - **Powiadomienia automatyczne** (koniec workflow, wiadomości z innych sesji) nie są nowymi zadaniami. Ich tokeny idą do bieżącego zadania.
 - **`/wynik` trafia do ostatniego zadania tej rozmowy**, także gdy masz otwartych kilka.
+- **Wynik automatyczny to zgadywanie po słowach.** Skargą jest na przykład „dalej nie działa”, „nadal crash”, „źle”, „cofnij” albo „nie, zrób inaczej”. Samo „crash” bez „dalej”, „nadal” czy „po zmianie” skargą nie jest, a pochwała („już działa”, „nie ma już błędu”) nigdy. Liczy się tylko początek wiadomości, więc wklejony log nie jest skargą. W razie wątpliwości wpisz `/wynik`, bo ręczny zawsze wygrywa.
+- **Bez oceny zostają:** ostatnie zadanie rozmowy, po którym nic już nie napisałeś, oraz zadanie przerwane przez Esc albo przez nową wiadomość wysłaną w trakcie pracy, jeśli ta wiadomość nie jest skargą. „ok” router daje tylko wtedy, gdy Claude skończył turę.
+- **Odpowiedź na pytanie Claude'a** („1 tak, 2 nie”) liczy się jako „ok” dla poprzedniego zadania.
 - **Klasyfikacja jest w razie wątpliwości ostrożna.** Pytania o cudzy kod, ekonomię i AI dostają co najmniej M, a zmiany w nich zawsze L. Fałszywy alarm w górę jest tańszy niż zaniżony poziom.
 
 ## Pokazowy przebieg (sprawdzony `router.py test`, 30.11)
@@ -115,7 +127,8 @@ ROUTER tura: glowna opus: wyj 38k, nowe 274k, cache 3.1M | pomocnicy: haiku x4 w
 
 ## Pliki
 
-- `~/.claude/router/dziennik.jsonl`: dziennik. Linie typu `zadanie`, `tura` i `wynik`.
+- `OneDrive\ClaudeRouter\dziennik-<KOMPUTER>.jsonl`: dziennik każdego komputera. Linie typu `zadanie`, `tura`, `stop` i `wynik` (`auto: true` = ocena automatyczna). Bez OneDrive: `~/.claude/router/dziennik.jsonl`.
+- `~/.claude/router/wspolny.txt`: ścieżka wspólnego folderu.
 - `~/.claude/router/tryb.txt`: tryb.
 - `~/.claude/router/stan/`: przesunięcia w transkryptach, żeby nie liczyć tokenów dwa razy.
 - `~/.claude/router/bledy.log`: błędy hooków. Hook nigdy nie blokuje wiadomości.

@@ -79,6 +79,16 @@ def install():
     hooks.setdefault("UserPromptSubmit", []).append({"hooks": [hook("prompt")]})
     hooks.setdefault("Stop", []).append({"hooks": [hook("stop")]})
     save_settings(s)
+    # wspolny dziennik wszystkich komputerow: domyslnie OneDrive\ClaudeRouter (jesli jest OneDrive,
+    # a wspolny folder nie byl jeszcze ustawiony). Kazdy komputer pisze do wlasnego pliku.
+    od = os.environ.get("OneDrive") or os.environ.get("OneDriveConsumer")
+    # Nie wlacza ponownie, jesli Jeff go wylaczyl (wspolny-wylaczony.txt).
+    if (od and os.path.isdir(od) and not os.path.exists(os.path.join(ROUTER_DIR, "wspolny.txt"))
+            and not os.path.exists(os.path.join(ROUTER_DIR, "wspolny-wylaczony.txt"))):
+        import subprocess
+        rc = subprocess.call([sys.executable, SCRIPT, "wspolny", os.path.join(od, "ClaudeRouter")])
+        if rc != 0:
+            print("UWAGA: wspolny dziennik NIE zostal ustawiony (kod %d) - uruchom install.py ponownie" % rc)
     print("Zainstalowano w %s" % CLAUDE)
     print("  skrypt : %s" % SCRIPT)
     print("  agenci : %s" % ", ".join(AGENTS))
