@@ -1,5 +1,11 @@
 # DZIENNIK ZMIAN
 
+## 2026-11-30 NARZEDZIE: router modeli Claude Code (tools/claude-router) - bez zmian w modach
+**Status:** ZAINSTALOWANE globalnie w C:\Users\GAME\.claude (tryb cien), mody i folder gry nietkniete.
+- **Problem:** drobne zadania szly na najdrozszym modelu i w ultracode; brak pomiaru, ile kosztuje zadanie i czy tanszy model psuje jakosc.
+- **Zmiana:** hooki UserPromptSubmit/Stop (router.py: klasyfikacja S/M/L po slowach, licznik tokenow tury z transkryptow, dziennik ~/.claude/router/dziennik.jsonl), agenci czytacz (Haiku) / rzemieslnik (Sonnet) / architekt (Fable) / recenzent (Opus), skille /tanio /mocno /wynik /router /router-raport. Instrukcja: tools/claude-router/README.md.
+- **Ryzyko / co sprawdzic:** cudzy kod, ekonomia i AI zawsze L; tryb cien nic nie podaje Claude'owi; wylaczenie `/router wylaczony` albo `python tools/claude-router/install.py --usun`; kopia ustawien ~/.claude/settings.json.router-bak. Na drugim komputerze: git pull + `python tools/claude-router/install.py`.
+
 ## 2026-10-24 WGRANIE 110 (w-toku/m116-fabula 6cd80130 = 109.1 + m116) - Dorzecze w wojnie z korona, sojusz Polnoc+Dorzecze, zwrot okupu Neda, oblezenia bez petli, chleb w zapisie, kruki
 **Status:** WGRANE 2026-10-24 ok. 22:24 CEST (Armoury ae412d24) po tescie 116b na kopii zapisu Jeffa 21:03 (35d84a9c), 4 doby: kod 0, ERROR 0; 'Dorzecze: wojna z korona TAK (od dnia 34); sojusz z Polnoca: SOJUSZ TAK'; zwrot okupu 292 902 korona -> Polnoc (znacznik nr=done:292902). (Pierwszy bieg 116a poszedl na starym zdjeciu zapisu z 02:26 - zdjecie bazy wrappera usuniete.)
 - **Dorzecze (Jeff 21:00: "dorzecze jest w pokoju - co to za bzdura, to bylo pierwsze, co zostalo zaatakowane"):** postfiks ROTStorylineWar.Enforced - wojna korona-Dorzecze od smierci Roberta (klucz CanonRiverlandsWarAtPrologueEnd); w zapisie Jeffa ROT wypowiada ja w pierwszej dobie po wczytaniu; sojusz Polnoc+Dorzecze (CanonNorthRiverlandsAlliance) do Krwawych Godow/smierci Robba; popup ROT ok. 108 dnia zamieniony na przysiege lordow Dorzecza; CrownCallToWar nie zawiera pokoju w wojnach wymuszonych przez ROT.
