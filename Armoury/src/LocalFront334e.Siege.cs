@@ -1138,8 +1138,9 @@ namespace Armoury
             if (t == null || !t.IsFortification || t.Town == null || !IronCanon(t) || t.MapFaction == null || !FactionManager.IsAtWarAgainstFaction(k, t.MapFaction)) return false;
             string why;
             if (WarFront334.VetoedFor334e(k, t, out why)) return false;
-            // IronSiege (01.12): armia na morzu nie trzyma celu zablokowanego przy przeprawie (CrossingLaw A12) - ten sam powod co w IronSiege
-            if (CrossingLaw.AimBlocks(party, t)) { long wa = Ts(); lock (_lk) { _tWait += Ts() - wa; _dIronAim++; } return false; }
+            // IronSiege (01.12): armia na morzu nie trzyma celu zablokowanego przy przeprawie (CrossingLaw A12) - ten sam powod co w IronSiege.
+            // Bez _dIronAim++ (recenzja): petla IronSiege zwykle liczy ten cel drugi raz (cel kanonu wybrzeza bez limitu zasiegu) - licznik liczy pominiecia w petli
+            if (CrossingLaw.AimBlocks(party, t)) return false;
             float qStr = 0f;
             foreach (var ap in party.Army.Parties) if (ap != null && ap.IsActive && ap.Party != null) qStr += PStr(ap.Party);
             double q;
