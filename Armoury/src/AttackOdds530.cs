@@ -38,6 +38,11 @@ namespace Armoury
     /// Koszt: wyszukiwanie wokol celu (jak gra w tych samych watkach) TYLKO dla ataku &gt;= 1; wynik w pamieci na pare (napastnik, cel) przez 0.25 h,
     /// slownik podmieniany co godzine (watek glowny). Watki AI: odczyty (jak gra), liczniki Interlocked, przyklady pod lockiem (najwyzej 3 na dobe).
     /// Bez wizerunkow, nic co klatke, bledy liczone (bez globalnego wylacznika).
+    /// 530b (Jeff 01.12 "530 - popraw"; recenzja 2 W3 wpisu 591): Army.EstimatedStrength = wodz + DOCZEPIENI (dekompilacja Army 1.4.8) - niedoczepieni czlonkowie
+    /// armii (jada do wodza) nie sa w niej. (1) Petla pomijala kazda partie z armii napastnika-wodza i z armii celu-wodza ("juz w Army.EstimatedStrength") - doczepieni
+    /// i tak odpadaja na AttachedTo, wiec pomijani byli TYLKO niedoczepieni: teraz licza sie jak kazda partia w zasiegu (po swojej stronie). (2) Napastnik - niedoczepiony
+    /// czlonek armii: sila wlasna jak 590 - partia + sojusznicy w zasiegu celu, wodz z doczepionymi (Army.EstimatedStrength) z waga 1 TYLKO gdy wodz blizej niz 2R od
+    /// partii (poza bitwa, ten sam teren), dalej nie liczy sie wcale (wodz czekajacy na zbiorke nie idzie na pomoc); wodz w bitwie celu - jak uczestnik (waga 1).
     /// </summary>
     internal static class AttackOdds530
     {
@@ -62,6 +67,7 @@ namespace Armoury
         private static string _hInit = "nie wpieta", _hThink = "nie wpieta";
         private static int _day = -1;
         private static int _iVeto, _iKeep, _iFlee, _iBand, _iOk, _iCalc, _iHit, _iOwnSide, _iJoin, _tVeto, _tKeep, _tOk, _sInit, _sThink, _sCalc;
+        private static int _mCalc, _mLeadNear, _mLeadFar, _uOwn, _uFoe;   // 530b: liczenia z napastnikiem-niedoczepionym (wodz w 2R / dalej), doliczeni niedoczepieni (swoi / celu)
 
         internal static void Reset()
         {
@@ -76,6 +82,7 @@ namespace Armoury
         {
             Interlocked.Exchange(ref _iVeto, 0); Interlocked.Exchange(ref _iKeep, 0); Interlocked.Exchange(ref _iFlee, 0); Interlocked.Exchange(ref _iBand, 0);
             Interlocked.Exchange(ref _iOk, 0); Interlocked.Exchange(ref _iCalc, 0); Interlocked.Exchange(ref _iHit, 0); Interlocked.Exchange(ref _iOwnSide, 0); Interlocked.Exchange(ref _iJoin, 0);
+            Interlocked.Exchange(ref _mCalc, 0); Interlocked.Exchange(ref _mLeadNear, 0); Interlocked.Exchange(ref _mLeadFar, 0); Interlocked.Exchange(ref _uOwn, 0); Interlocked.Exchange(ref _uFoe, 0);
             _tVeto = _tKeep = _tOk = 0;
             lock (ExGate) _ex.Clear();
         }
@@ -136,14 +143,19 @@ namespace Armoury
             var tme = t.MapEvent;
             o.FoeSelf = Str(t);
             o.Own = Str(a);
+            // 530b: napastnik - niedoczepiony czlonek armii (jedzie do wodza); wodz liczony osobno wedlug 590 (ponizej), nie wedlug odleglosci od celu
+            var aArmy = a.Army;
+            MobileParty aLead = aArmy != null && a.AttachedTo == null && aArmy.LeaderParty != a ? aArmy.LeaderParty : null;
+            bool aLeadDone = false;
             float allies = 0f, best = 0f;
             var data = MobileParty.StartFindingLocatablesAroundPosition(tp, far);
             for (var p = MobileParty.FindNextLocatable(ref data); p != null; p = MobileParty.FindNextLocatable(ref data))
             {
                 if (p == a || p == t || !p.IsActive || p.AttachedTo != null) continue;
-                if (a.Army != null && a.Army.LeaderParty == a && p.Army == a.Army) continue;   // armia napastnika - juz w Army.EstimatedStrength
-                if (t.Army != null && t.Army.LeaderParty == t && p.Army == t.Army) continue;   // armia celu - juz w sile celu
+                // 530b: bez pomijania "armii napastnika / celu" - doczepieni odpadli wyzej (AttachedTo), a niedoczepieni NIE sa w Army.EstimatedStrength
                 bool inBattle = tme != null && p.MapEvent == tme;
+                if (p == aLead && !inBattle) continue;   // 530b: wodz niedoczepionego napastnika - osobno, wedlug 590
+                bool unattached = p.Army != null && p.Army.LeaderParty != p;   // tu juz tylko niedoczepieni (AttachedTo == null)
                 if (p.MapEvent != null && !inBattle) continue;
                 if (p.IsGarrison || p.IsMilitia || p.CurrentSettlement != null || p.BesiegerCamp != null || p.BesiegedSettlement != null) continue;
                 if (p.IsCurrentlyAtSea != sea || p.IsInRaftState) continue;
@@ -161,8 +173,22 @@ namespace Armoury
                     w = d <= full ? 1f : 1f - (d - full) / (far - full);
                 }
                 float s = Str(p) * w;
+                if (p == aLead) aLeadDone = true;
+                if (unattached && s > 0f) { if (warA) Interlocked.Increment(ref _uFoe); else Interlocked.Increment(ref _uOwn); }
                 if (warA) { allies += s; if (s > best) { best = s; o.Ally = p; } }
                 else { o.Own += s; if (inBattle) o.OwnBattle += s; }
+            }
+            if (aLead != null)
+            {
+                Interlocked.Increment(ref _mCalc);
+                // 530b: wodz z doczepionymi z waga 1 TYLKO gdy blizej niz 2R od partii (jak 590: wodz dalej czeka na zbiorke i nie idzie na pomoc)
+                if (!aLeadDone && aLead.IsActive && aLead.MapEvent == null && aLead.IsCurrentlyAtSea == a.IsCurrentlyAtSea && !aLead.IsInRaftState
+                    && aLead.CurrentSettlement == null && aLead.BesiegerCamp == null && aLead.GetPosition2D.Distance(a.GetPosition2D) < full)
+                {
+                    o.Own += aArmy.EstimatedStrength; Interlocked.Increment(ref _mLeadNear);
+                }
+                else if (!aLeadDone) Interlocked.Increment(ref _mLeadFar);
+                else Interlocked.Increment(ref _mLeadNear);   // wodz w bitwie celu - policzony jak uczestnik
             }
             o.FoeAllies = allies;
             o.Foe = o.FoeSelf + allies;
@@ -322,7 +348,10 @@ namespace Armoury
                   .Append(", dolaczenie do bitwy swoich ").Append(Volatile.Read(ref _iJoin))
                   .Append(", wyjatki (obrona osady rodu / 335 / lowy ratunkowe) ").Append(keep)
                   .Append(" | mysl: poscigi -1 ").Append(_tVeto).Append(", z przewaga ").Append(_tOk).Append(", wyjatki ").Append(_tKeep)
-                  .Append(" | liczenia ").Append(Volatile.Read(ref _iCalc)).Append(", z pamieci ").Append(Volatile.Read(ref _iHit));
+                  .Append(" | liczenia ").Append(Volatile.Read(ref _iCalc)).Append(", z pamieci ").Append(Volatile.Read(ref _iHit))
+                  .Append(" | 530b: napastnik - czlonek niedoczepiony ").Append(Volatile.Read(ref _mCalc)).Append(" liczen (wodz w 2R - z armia ").Append(Volatile.Read(ref _mLeadNear))
+                  .Append(", wodz dalej - bez armii ").Append(Volatile.Read(ref _mLeadFar)).Append("), doliczeni niedoczepieni czlonkowie armii: swoi ").Append(Volatile.Read(ref _uOwn))
+                  .Append(", celu ").Append(Volatile.Read(ref _uFoe));
                 lock (ExGate)
                 {
                     if (_ex.Count > 0)
