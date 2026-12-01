@@ -5114,3 +5114,6 @@ NASTEPNY KROK: runda 5 z docs/b299/paczki-r5.json.
 - 593 DZIALA: ZA DARMO 0 przez cala sesje; czesci lordow i karawan placone (np. karawany 9 / 12237 zl dziennie, odmowy brak zlota 5-7), "port nie robi tej czesci" 0-8 dziennie.
 - 594 DZIALA: "powrot do czekania po snie" > 0, czekania trwaja przez noc (najdluzsze 33/41/57 h, wczesniej max ~24 h).
 - 595 i 596 NIE ZADZIALALY w tym biegu: zadnej odsieczy nie puszczono (PUSZCZONYCH 0 przez 120 dob), okna 596 najdluzej 3 h (prog 3 doby) - ZWOLNIENI 0. Kod bez szkody (potkniecia 0); dowod dzialania dopiero w dluzszej grze Jeffa.
+
+## WGRANIE 294 - 01.12: Armoury.dll b269ae85 = noc/d01-poprawki d22f9277 (293 + 597: "czekal X h" w logu odsieczy = samo czekanie, bez przerw po puszczeniu; tylko log). Test at-d01c 30 dob: kod 4, 21.4 s/dobe, 23 bledy cudze, NIEZGODNE 0, potkniec 0. Kopie: .bak-2026-12-01-przed-wgranie294 (= 293 2d343fe2), Backup C: i D:. Przy problemie: cofnac do 293.
+- Decyzje Jeffa 01.12: (1) kara za niewyspanie przy ucieczce ZOSTAJE (decyzja B z 16.11 zamknieta - bez zmian); (2) czesci statkow Zelaznych w cenie przyblizonej ZOSTAJA; (3) "samo czekanie" = 597.
