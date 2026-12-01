@@ -332,7 +332,9 @@ namespace Armoury
                 if (h.Lost >= 0.0) { back = h.Slept ? 1 : 2; h.Lost = -1.0; h.Slept = false; }
                 return 0;
             }
-            if (NightRest.SleepsWithDefend(p, h.St)) { if (h.Lost < 0.0) h.Lost = now; h.Slept = true; return 0; }   // sen nocy / alarm / sen dlugu - swit odda obrone
+            // recenzja 594 (1): sen tylko, gdy partia naprawde stoi (Hold - oboz, alarm i sen dlugu w polu ustawiaja Hold); stary wpis _orders po wylaczeniu
+            // obozu (OnHourly wychodzi wczesniej, swit go nie czysci) nie moze udawac snu lorda, ktory zajal sie czyms innym - wtedy liczy sie przerwa GraceH
+            if (p.DefaultBehavior == AiBehavior.Hold && NightRest.SleepsWithDefend(p, h.St)) { if (h.Lost < 0.0) h.Lost = now; h.Slept = true; return 0; }   // sen nocy / alarm / sen dlugu - swit odda obrone
             if (h.Lost < 0.0) { h.Lost = now; h.Slept = false; return 0; }
             if (h.Slept) { h.Lost = now; h.Slept = false; return 0; }   // obudzony bez obrony - przerwa liczona od teraz
             return now - h.Lost > GraceH ? 2 : 0;
@@ -485,10 +487,14 @@ namespace Armoury
                     if (dist >= site.Ring * 0.97f && dist <= site.Ring * 1.1f) { pt = p.Position; atRing = true; }   // na pierscieniu - stoi
                     else if (!RingPoint(p, c, pp, dist, site.Ring, out pt)) { Interlocked.Increment(ref _iNoPoint); return; }   // brak punktu - decyduje gra
                     else atRing = false;
-                    bool fresh = !held;
-                    if (rel) { Hold x; if (_released.TryRemove(p, out x)) Interlocked.Increment(ref _iReHold); }
-                    var nh = new Hold { St = __0, Ev = site.Ev, Pt = pt, C = c, H = now, Since = fresh ? now : h.Since, AtRing = atRing };
-                    if (!fresh) { nh.Lost = h.Lost; nh.Slept = h.Slept; }   // 594: powrot po snie / przerwie policzy Build
+                    // recenzja 594 (2): powrot puszczonego (> 1.6) w tym samym zdarzeniu to nie nowe czekanie - poczatek z pierwszego czekania (Since z _released),
+                    // liczony tylko w "ponownie wstrzymanych", bez nowego "czeka" i bez WSTRZYMANYCH
+                    double since = now;
+                    if (held) since = h.Since;
+                    else if (rel) { Hold x; if (_released.TryRemove(p, out x) && x != null) { Interlocked.Increment(ref _iReHold); since = x.Since; } }
+                    bool fresh = !held && !rel;
+                    var nh = new Hold { St = __0, Ev = site.Ev, Pt = pt, C = c, H = now, Since = since, AtRing = atRing };
+                    if (held) { nh.Lost = h.Lost; nh.Slept = h.Slept; }   // 594: powrot po snie / przerwie policzy Build
                     _hold[p] = nh;
                     if (fresh)
                     {
@@ -697,7 +703,7 @@ namespace Armoury
                   .Append(": WSTRZYMANYCH (nowe czekanie) ").Append(Volatile.Read(ref _iHoldStart)).Append(" (przed graczem ").Append(Volatile.Read(ref _iPlayer)).Append(")")
                   .Append(", CZEKAJACYCH lordow ").Append(_dayHeld.Count).Append(" (tikow czekania ").Append(Volatile.Read(ref _iHoldTick)).Append(")")
                   .Append(", PUSZCZONYCH (odsiecz urosla, <= 1.15) ").Append(Volatile.Read(ref _iRelease))
-                  .Append(", ponownie wstrzymanych (> 1.6) ").Append(Volatile.Read(ref _iReHold))
+                  .Append(", ponownie wstrzymanych (> 1.6, nie w WSTRZYMANYCH) ").Append(Volatile.Read(ref _iReHold))
                   .Append(", puszczeni w pasie 1.3-1.6 bez zawracania (tiki) ").Append(Volatile.Read(ref _iBand))
                   .Append(", atak gry / 326c na oboz zamieniony na czekanie (tiki) ").Append(Volatile.Read(ref _iEngHold))
                   .Append(", koniec oblezenia / najazdu w czasie czekania ").Append(Volatile.Read(ref _iEnded))
@@ -725,7 +731,7 @@ namespace Armoury
                           .Append(" - odsiecz na miejscu ").Append(F0(x.Local)).Append(x.GarIn ? " (z zaloga " + F0(x.Gar) + ")" : " (zaloga " + F0(x.Gar) + " nie wyjdzie)")
                           .Append(" / oblegajacy z sojusznikami (waga 1) ").Append(F0(x.Bes)).Append(" = x").Append((x.Local > 0.01f ? x.Bes / x.Local : 0f).ToString("F2", Inv))
                           .Append(", od obozu ").Append(F1(x.D)).Append(" jedn., pierscien ").Append(F1(x.Ring));
-                        if (x.Kind == "puszczona") sb.Append(", czekal ").Append(x.Hours.ToString("F1", Inv)).Append(" h (").Append((x.Hours / 24.0).ToString("F1", Inv)).Append(" dob, z nocami)");
+                        if (x.Kind == "puszczona") sb.Append(", czekal ").Append(x.Hours.ToString("F1", Inv)).Append(" h (").Append((x.Hours / 24.0).ToString("F1", Inv)).Append(" dob, z nocami, od pierwszego czekania w tym oblezeniu)");
                     }
                 }
                 Log.Info(sb.ToString());
