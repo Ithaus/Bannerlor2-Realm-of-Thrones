@@ -73,7 +73,7 @@ namespace Armoury
         private static readonly Dictionary<SK, KRel> _krel = new Dictionary<SK, KRel>();
         private static int _dKRelHold, _dKRelFree;
         private static readonly Dictionary<MapEvent, int[]> _raidBad = new Dictionary<MapEvent, int[]>();        // [godzina, kolejne zle]
-        private static int _dJudge, _dKeep, _dMid, _dRetreat, _dRetreatCand, _dStay, _dKeepVeto, _dGrace, _dBreak, _dStickYield, _dFreshYield, _dIronOffers, _dIronVeto, _dSiegeLines;
+        private static int _dJudge, _dKeep, _dMid, _dRetreat, _dRetreatCand, _dStay, _dKeepVeto, _dGrace, _dBreak, _dStickYield, _dFreshYield, _dIronOffers, _dIronVeto, _dIronAim, _dSiegeLines;
         private static readonly int[] _dStates = new int[6];
         private static int _dStale, _dStaleMaxH;   // 543: sady bez migawki z dzis - ze stanu obozu (ile, najstarszy w godzinach)
         private static readonly List<string> _dRetreatNotes = new List<string>();
@@ -82,7 +82,7 @@ namespace Armoury
         private static void ResetSiege() { _camps.Clear(); _retreat.Clear(); _block.Clear(); _kblock.Clear(); _krel.Clear(); _raidBad.Clear(); _ironNav.Clear(); _musterDay.Clear(); _musterTry.Clear(); _musterFail.Clear(); _sRetreat = 0; ZeroSiegeDay(); }
         private static void ZeroSiegeDay()
         {
-            _dJudge = _dKeep = _dMid = _dRetreat = _dRetreatCand = _dStay = _dKeepVeto = _dGrace = _dBreak = _dStickYield = _dFreshYield = _dIronOffers = _dIronVeto = _dSiegeLines = _dKBlock = 0;
+            _dJudge = _dKeep = _dMid = _dRetreat = _dRetreatCand = _dStay = _dKeepVeto = _dGrace = _dBreak = _dStickYield = _dFreshYield = _dIronOffers = _dIronVeto = _dIronAim = _dSiegeLines = _dKBlock = 0;
             _dKRelHold = _dKRelFree = 0; _dStale = _dStaleMaxH = 0; _dIronMuster = _dIronKeepSea = _dIronPrio = _dIronMusterLines = _dIronMusterFail = _dIronMusterBan = 0; Array.Clear(_dIronWhy, 0, _dIronWhy.Length);
             Array.Clear(_dStates, 0, _dStates.Length); _dRetreatNotes.Clear();
             Array.Clear(_dIronX, 0, _dIronX.Length); _dIronMinQ = -1; _dIronMinT = "-"; _dIronMinStr = 0;
@@ -1049,6 +1049,9 @@ namespace Armoury
                 string why;
                 int ci = coast ? IronCanonIdx(t) : -1;
                 if (WarFront334.VetoedFor334e(k, t, out why)) { vet++; long wv = Ts(); lock (_lk) { _tWait += Ts() - wv; _dIronVeto++; if (ci >= 0) _dIronC[ci, 3]++; } continue; }
+                // IronSiege (01.12): cel zablokowany przy przeprawie (CrossingLaw A12) - ThinkPost (Last) idzie PO AimPostfix (Normal), wiec bez tego filtra oferta
+                // (albo SetBehaviorScore na wpisie z -1) przywracala cel, ktory AimPostfix wylaczyl; jak ArmyRaid 582. Przed tried++ - nie zjada 4 prob, bierzemy nastepny
+                if (CrossingLaw.AimBlocks(party, t)) { long wa = Ts(); lock (_lk) { _tWait += Ts() - wa; _dIronAim++; } continue; }
                 double q;
                 long wq = Ts();
                 lock (_lk)
@@ -1135,6 +1138,8 @@ namespace Armoury
             if (t == null || !t.IsFortification || t.Town == null || !IronCanon(t) || t.MapFaction == null || !FactionManager.IsAtWarAgainstFaction(k, t.MapFaction)) return false;
             string why;
             if (WarFront334.VetoedFor334e(k, t, out why)) return false;
+            // IronSiege (01.12): armia na morzu nie trzyma celu zablokowanego przy przeprawie (CrossingLaw A12) - ten sam powod co w IronSiege
+            if (CrossingLaw.AimBlocks(party, t)) { long wa = Ts(); lock (_lk) { _tWait += Ts() - wa; _dIronAim++; } return false; }
             float qStr = 0f;
             foreach (var ap in party.Army.Parties) if (ap != null && ap.IsActive && ap.Party != null) qStr += PStr(ap.Party);
             double q;
