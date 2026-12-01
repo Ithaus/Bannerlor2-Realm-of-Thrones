@@ -22,14 +22,15 @@ namespace Armoury
     /// Regula (klucze ReliefHopelessRatio - 0 = wylaczone, ReliefHopelessDays, ReliefHopelessCooldown; tylko przy ReliefWaitsWhenOutmatched):
     ///  - OKNO (watek glowny, Build 592 co godzine): lord czekajacy w 592 (wpis _hold tego samego zdarzenia), poza armia (wodz armii i czlonkowie - nie: armia
     ///    to zbiorka OB5 / 326c / 615d), obudzony z obrona tej osady; oblegajacy &gt;= Ratio x odsiecz na miejscu (Local 592 - pierscien i blizej, zaloga przy
-    ///    warunku wypadu). Okno zaczyna sie od nowa, gdy odsiecz na miejscu albo zebrana OB5 (ostatnie przeliczenie godziny) urosnie o &gt;= 20% wzgledem
-    ///    poczatku okna (zbiorka rosnie - nie rozbijamy jej), gdy armia krolestwa idzie na te osade (OB5 / 326c / 615d / wodz z obrona tej osady - zbiorka
-    ///    w toku) albo gdy stosunek spadnie ponizej progu (okno znika).
+    ///    warunku wypadu) i wobec zebranej OB5 (wieksza z nich - recenzja 596). Okno zaczyna sie od nowa, gdy odsiecz na miejscu albo zebrana OB5 (ostatnie przeliczenie godziny) urosnie o &gt;= 20% wzgledem
+    ///    poczatku okna (zbiorka rosnie - nie rozbijamy jej), gdy armia krolestwa maszeruje na te osade (OB5 / 326c / 615d / wodz z obrona tej osady - zbiorka
+    ///    w toku; bez armii czekajacych na czlonkow i trzymanych przez 592 na pierscieniu) albo gdy stosunek spadnie ponizej progu (okno znika).
     ///  - ZWOLNIENIE po Days dobach okna: pamiec "nie wracaj do tej odsieczy" przez Cooldown dob. Postfiks (49: po OB5 Low, 615c/530/500-b/CanonWarBalance,
     ///    przed 334 48, NorthConquest 45 i 223/596/597 Last) CampaignEventDispatcher.AiHourlyTick: oceny DefendSettlement tej osady (bez zbiorki armii -
     ///    WillGatherArmy zostaje, armia to wzrost odsieczy) -&gt; -1 (jak 615d DropLoneRelief). Gra wybiera najlepsza inna opcje sama (bez wymuszania celu).
     ///    Do czasu zmiany rozkazu lord dalej stoi na pierscieniu 592 (nie wjezdza w oboz); ucieczka przed napastnikiem jak dotad.
-    ///  - PRZERWA KONCZY SIE: po Cooldown dobach, wczesniej gdy odsiecz na miejscu (liczona z lordem) urosnie ponizej progu (oblegajacy &lt; Ratio x odsiecz),
+    ///  - PRZERWA KONCZY SIE: po Cooldown dobach, wczesniej gdy odsiecz (max na miejscu z lordem / OB5) urosnie o &gt;= 20% od zwolnienia
+    ///    i ponizej progu (oblegajacy &lt; Ratio x odsiecz; sam spadek oblegajacych nie konczy - histereza),
     ///    albo gdy zdarzenie sie skonczy. Potem OB5 / gra moga go znow poslac - "powrocil", gdy znow ma obrone tej osady w tym samym zdarzeniu.
     ///    Lord w przerwie wciagniety do armii (615d dolaczenie / wodz nowej armii, OB5, gra) - przerwa zdjeta od razu (postfiks pomija partie w armii):
     ///    armia to wzrost odsieczy, zbiorki nie rozbijamy.
@@ -44,7 +45,7 @@ namespace Armoury
         private sealed class HWin { internal Settlement St; internal object Ev; internal double Start; internal float BL, BC; }
         private sealed class HCool
         {
-            internal Settlement St; internal object Ev; internal double At, Until; internal float Ratio;
+            internal Settlement St; internal object Ev; internal double At, Until; internal float Ratio, Base;   // Base: odsiecz przy zwolnieniu (max na miejscu / OB5) - histereza konca przerwy
             internal bool Gone;    // juz bez obrony tej osady (inne zadanie)
         }
         private sealed class HEx { internal string Kind; internal MobileParty Who; internal Settlement St; internal string Txt; }
@@ -90,8 +91,10 @@ namespace Armoury
             try { return BesiegedRelief.Committed(site.St.SiegeEvent); } catch { return 0f; }
         }
 
-        /// <summary>Armia krolestwa lorda idaca na odsiecz tej osady (OB5, Army.Gather 326c, wodz z obrona tej osady, AiBehaviorObject) - zbiorka w toku. Tylko odczyt.</summary>
-        private static bool ArmyComing(MobileParty p, Settlement st)
+        /// <summary>Armia krolestwa lorda MASZERUJACA na odsiecz tej osady (OB5, Army.Gather 326c, wodz z obrona tej osady, AiBehaviorObject) - zbiorka w toku. Tylko odczyt.
+        /// Recenzja 596 (rec. 2 blad 1): bez armii czekajacych na czlonkow (ich wzrost lapie OB5 zebrana - okno od nowa przy >= 20%) i bez armii, ktorej wodza
+        /// 592 trzyma na pierscieniu tego zdarzenia (jest juz w odsieczy na miejscu) - inaczej stojaca / wiecznie zbierajaca sie armia zamraza okna wszystkim.</summary>
+        private static bool ArmyComing(MobileParty p, Settlement st, object ev)
         {
             var k = p.MapFaction as Kingdom;
             var arms = k != null ? k.Armies : null;
@@ -101,6 +104,9 @@ namespace Armoury
                 var a = arms[i];
                 var lp = a != null ? a.LeaderParty : null;
                 if (lp == null || !lp.IsActive) continue;
+                if (a.IsWaitingForArmyMembers()) continue;
+                Hold lh;
+                if (_hold.TryGetValue(lp, out lh) && lh != null && lh.Ev == ev) continue;
                 if (ReferenceEquals(BesiegedRelief.ArmyFor(a), st) || ReferenceEquals(ReliefStrike.GatherTarget(a), st)) return true;
                 if (lp.DefaultBehavior == AiBehavior.DefendSettlement && ReferenceEquals(lp.TargetSettlement, st)) return true;
                 if (ReferenceEquals(a.AiBehaviorObject, st)) return true;
@@ -163,10 +169,11 @@ namespace Armoury
                             if (sites.TryGetValue(c.St, out site) && site != null && site.Ev == c.Ev)
                             {
                                 bool garIn;
-                                float local = Local(site, p, site.Lead.GetPosition2D, out garIn);
-                                if (site.Bes < ratio * local)
+                                float rel = Math.Max(Local(site, p, site.Lead.GetPosition2D, out garIn), ObC(site));
+                                // recenzja 596 (rec. 1 blad 2): histereza - tylko prawdziwy wzrost odsieczy (>= 20% od zwolnienia) ponizej progu, nie spadek oblegajacych
+                                if (rel >= HGrow * c.Base && site.Bes < ratio * rel)
                                 {
-                                    why = "odsiecz urosla (x" + (site.Bes / local).ToString("F1", Inv) + ")"; _hBackGrow++;
+                                    why = "odsiecz urosla (x" + (site.Bes / rel).ToString("F1", Inv) + ", " + F0(c.Base) + " -> " + F0(rel) + ")"; _hBackGrow++;
                                 }
                             }
                         }
@@ -215,9 +222,12 @@ namespace Armoury
                     if (!sites.TryGetValue(h.St, out site) || site == null || site.Ev != h.Ev) { _hWin.Remove(p); continue; }
                     bool garIn;
                     float local = Local(site, p, site.Lead.GetPosition2D, out garIn);
-                    float q = site.Bes / local;
-                    if (!(q >= ratio)) { _hWin.Remove(p); continue; }
                     float oc = ObC(site);
+                    // recenzja 596 (rec. 1 blad 1): stosunek wobec wiekszej z odsieczy na miejscu i zebranej OB5 (druzyny w drodze, ktore zdaza) - duza odsiecz
+                    // w drodze to nie beznadzieja; zwolnienie pierwszych przybylych rozbiloby zbiorke OB5 (f12 / rest >= Need)
+                    float rel = Math.Max(local, oc);
+                    float q = site.Bes / rel;
+                    if (!(q >= ratio)) { _hWin.Remove(p); continue; }
                     HWin w;
                     if (!_hWin.TryGetValue(p, out w) || w.St != h.St || w.Ev != h.Ev)
                     {
@@ -230,16 +240,16 @@ namespace Armoury
                         w.Start = now; w.BL = local; w.BC = oc;
                         continue;
                     }
-                    if (ArmyComing(p, h.St)) { _hArmy++; w.Start = now; w.BL = local; w.BC = oc; continue; }
+                    if (ArmyComing(p, h.St, h.Ev)) { _hArmy++; w.Start = now; w.BL = local; w.BC = oc; continue; }
                     if (now - w.Start < days * 24.0) continue;
                     // zwolnienie: pamiec "nie wracaj do tej odsieczy" - zostaje na pierscieniu do czasu zmiany rozkazu przez mysl gry
-                    var c = new HCool { St = h.St, Ev = h.Ev, At = now, Until = now + coolDays * 24.0, Ratio = q };
+                    var c = new HCool { St = h.St, Ev = h.Ev, At = now, Until = now + coolDays * 24.0, Ratio = q, Base = rel };
                     if (_cool.TryAdd(p, c)) Interlocked.Increment(ref _coolN);
                     _hWin.Remove(p);
                     _hBack.Remove(p);
                     _hRel++;
                     HNote("zwolniony", p, h.St, "odsiecz na miejscu " + F0(local) + (garIn ? " (z zaloga)" : "") + " / oblegajacy " + F0(site.Bes) + " = x" + q.ToString("F1", Inv)
-                          + (site.Siege ? ", OB5 zebrana " + F0(oc) : ", najazd") + ", " + days + " dob bez wzrostu, czekal " + ((now - h.Since) / 24.0).ToString("F1", Inv) + " dob, przerwa " + coolDays + " dob");
+                          + (site.Siege ? ", OB5 zebrana " + F0(oc) : ", najazd") + " (stosunek wobec " + F0(rel) + "), " + days + " dob bez wzrostu, czekal " + ((now - h.Since) / 24.0).ToString("F1", Inv) + " dob, przerwa " + coolDays + " dob");
                 }
                 catch (Exception e) { Stumble(ref _s596, "Hopeless596.Win", e); }
             }
@@ -311,8 +321,8 @@ namespace Armoury
         private static string Start596(Settings s)
         {
             float r = HRatio(s);
-            return " | 596 beznadziejni: " + (r > 0f ? "oblegajacy >= x" + r.ToString("F1", Inv) + " odsieczy na miejscu przez " + s.ReliefHopelessDays + " dob bez wzrostu (>= 20% na miejscu albo OB5, armia krolestwa w drodze = zbiorka) -> zwolniony, bez tej odsieczy przez "
-                                       + s.ReliefHopelessCooldown + " dob (wczesniej, gdy odsiecz urosnie ponizej progu); tylko lordowie poza armia" : "WYLACZONE (Relief Hopeless Ratio 0)")
+            return " | 596 beznadziejni: " + (r > 0f ? "oblegajacy >= x" + r.ToString("F1", Inv) + " odsieczy (wieksza z: na miejscu / OB5 zebrana) przez " + s.ReliefHopelessDays + " dob bez wzrostu (>= 20% na miejscu albo OB5, armia krolestwa w marszu = zbiorka) -> zwolniony, bez tej odsieczy przez "
+                                       + s.ReliefHopelessCooldown + " dob (wczesniej, gdy odsiecz urosnie o >= 20% i ponizej progu); tylko lordowie poza armia" : "WYLACZONE (Relief Hopeless Ratio 0)")
                    + ", mysl " + _hThink;
         }
 
@@ -332,7 +342,7 @@ namespace Armoury
                   .Append(", POWROCILI do tej odsieczy ").Append(_hReturned)
                   .Append(", koniec przerwy: czas ").Append(_hBackTime).Append(" / odsiecz urosla ").Append(_hBackGrow).Append(" / koniec oblezenia ").Append(_hEndedCool).Append(" / w armii (zbiorka) ").Append(_hArmyCool)
                   .Append(" | mysli z obrona tej osady zdjeta ").Append(Volatile.Read(ref _hCut)).Append(" (bez innej opcji - zostaje ").Append(Volatile.Read(ref _hNoOther)).Append(")")
-                  .Append(" | okna: od nowa (odsiecz urosla >= 20%) ").Append(_hGrowReset).Append(", wstrzymane (armia krolestwa w drodze) ").Append(_hArmy)
+                  .Append(" | okna: od nowa (odsiecz urosla >= 20%) ").Append(_hGrowReset).Append(", wstrzymane (armia krolestwa w marszu) ").Append(_hArmy)
                   .Append(", w toku ").Append(_hWin.Count).Append(" (najdluzsze ").Append(longest.ToString("F0", Inv)).Append(" h)")
                   .Append(", w przerwie teraz ").Append(Volatile.Read(ref _coolN)).Append(", czeka na powrot ").Append(_hBack.Count)
                   .Append(" | potkniecia ").Append(st).Append(".");
