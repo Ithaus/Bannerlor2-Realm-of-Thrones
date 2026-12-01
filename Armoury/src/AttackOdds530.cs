@@ -67,7 +67,7 @@ namespace Armoury
         private static string _hInit = "nie wpieta", _hThink = "nie wpieta";
         private static int _day = -1;
         private static int _iVeto, _iKeep, _iFlee, _iBand, _iOk, _iCalc, _iHit, _iOwnSide, _iJoin, _tVeto, _tKeep, _tOk, _sInit, _sThink, _sCalc;
-        private static int _mCalc, _mLeadNear, _mLeadFar, _uOwn, _uFoe;   // 530b: liczenia z napastnikiem-niedoczepionym (wodz w 2R / dalej), doliczeni niedoczepieni (swoi / celu)
+        private static int _mCalc, _mLeadNear, _mLeadFar, _mLeadBattle, _uOwn, _uFoe;   // 530b: liczenia z napastnikiem-niedoczepionym (wodz w 2R / dalej / w bitwie celu), doliczeni niedoczepieni (swoi / celu)
 
         internal static void Reset()
         {
@@ -82,7 +82,7 @@ namespace Armoury
         {
             Interlocked.Exchange(ref _iVeto, 0); Interlocked.Exchange(ref _iKeep, 0); Interlocked.Exchange(ref _iFlee, 0); Interlocked.Exchange(ref _iBand, 0);
             Interlocked.Exchange(ref _iOk, 0); Interlocked.Exchange(ref _iCalc, 0); Interlocked.Exchange(ref _iHit, 0); Interlocked.Exchange(ref _iOwnSide, 0); Interlocked.Exchange(ref _iJoin, 0);
-            Interlocked.Exchange(ref _mCalc, 0); Interlocked.Exchange(ref _mLeadNear, 0); Interlocked.Exchange(ref _mLeadFar, 0); Interlocked.Exchange(ref _uOwn, 0); Interlocked.Exchange(ref _uFoe, 0);
+            Interlocked.Exchange(ref _mCalc, 0); Interlocked.Exchange(ref _mLeadNear, 0); Interlocked.Exchange(ref _mLeadFar, 0); Interlocked.Exchange(ref _mLeadBattle, 0); Interlocked.Exchange(ref _uOwn, 0); Interlocked.Exchange(ref _uFoe, 0);
             _tVeto = _tKeep = _tOk = 0;
             lock (ExGate) _ex.Clear();
         }
@@ -182,13 +182,15 @@ namespace Armoury
             {
                 Interlocked.Increment(ref _mCalc);
                 // 530b: wodz z doczepionymi z waga 1 TYLKO gdy blizej niz 2R od partii (jak 590: wodz dalej czeka na zbiorke i nie idzie na pomoc)
+                // recenzja 530b: warunek celowo ostrzejszy niz leadNear w 590 (osada, oboz oblezenia, tratwa, ten sam teren) - tak jak petla 530 pomija
+                // partie w osadzie i w obozie oblezenia (nie dolaczaja do bitwy w polu); 590 liczy takiego wodza - roznica tylko na korzysc ostroznosci
                 if (!aLeadDone && aLead.IsActive && aLead.MapEvent == null && aLead.IsCurrentlyAtSea == a.IsCurrentlyAtSea && !aLead.IsInRaftState
                     && aLead.CurrentSettlement == null && aLead.BesiegerCamp == null && aLead.GetPosition2D.Distance(a.GetPosition2D) < full)
                 {
                     o.Own += aArmy.EstimatedStrength; Interlocked.Increment(ref _mLeadNear);
                 }
                 else if (!aLeadDone) Interlocked.Increment(ref _mLeadFar);
-                else Interlocked.Increment(ref _mLeadNear);   // wodz w bitwie celu - policzony jak uczestnik
+                else Interlocked.Increment(ref _mLeadBattle);   // wodz w bitwie celu - policzony jak uczestnik (recenzja 530b: osobny licznik, nie "w 2R")
             }
             o.FoeAllies = allies;
             o.Foe = o.FoeSelf + allies;
@@ -350,7 +352,7 @@ namespace Armoury
                   .Append(" | mysl: poscigi -1 ").Append(_tVeto).Append(", z przewaga ").Append(_tOk).Append(", wyjatki ").Append(_tKeep)
                   .Append(" | liczenia ").Append(Volatile.Read(ref _iCalc)).Append(", z pamieci ").Append(Volatile.Read(ref _iHit))
                   .Append(" | 530b: napastnik - czlonek niedoczepiony ").Append(Volatile.Read(ref _mCalc)).Append(" liczen (wodz w 2R - z armia ").Append(Volatile.Read(ref _mLeadNear))
-                  .Append(", wodz dalej - bez armii ").Append(Volatile.Read(ref _mLeadFar)).Append("), doliczeni niedoczepieni czlonkowie armii: swoi ").Append(Volatile.Read(ref _uOwn))
+                  .Append(", wodz dalej - bez armii ").Append(Volatile.Read(ref _mLeadFar)).Append(", wodz w bitwie celu ").Append(Volatile.Read(ref _mLeadBattle)).Append("), doliczeni niedoczepieni czlonkowie armii: swoi ").Append(Volatile.Read(ref _uOwn))
                   .Append(", celu ").Append(Volatile.Read(ref _uFoe));
                 lock (ExGate)
                 {
