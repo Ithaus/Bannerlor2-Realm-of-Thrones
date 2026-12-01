@@ -1079,6 +1079,29 @@ namespace Armoury
             catch { return false; }
         }
 
+        /// <summary>594 (watek glowny, tylko odczyt): partia spi (oboz nocy, alarm nocy, sen dlugu) z zapamietanym rozkazem DefendSettlement tej osady -
+        /// swit / pobudka go odda (ApplyOrder). 592 nie zrzuca wtedy stanu czekania odsieczy.</summary>
+        internal static bool SleepsWithDefend(MobileParty mp, TaleWorlds.CampaignSystem.Settlements.Settlement st)
+        {
+            try
+            {
+                if (mp == null || st == null) return false;
+                NightOrder o;
+                if (_orders.Count > 0 && _orders.TryGetValue(mp, out o) && DefendOf(o, st)) return true;
+                DebtSleeper ds;
+                if (_debtSleep.Count > 0 && _debtSleep.TryGetValue(mp, out ds) && ds != null && DefendOf(ds.Order, st)) return true;
+                AlarmInfo a;
+                if (_alarmed.Count > 0 && _alarmed.TryGetValue(mp, out a) && a != null && DefendOf(a.Order, st)) return true;
+            }
+            catch { }
+            return false;
+        }
+
+        private static bool DefendOf(NightOrder o, TaleWorlds.CampaignSystem.Settlements.Settlement st)
+        {
+            return o != null && !o.Wake && o.Behavior == TaleWorlds.CampaignSystem.Party.AiBehavior.DefendSettlement && o.Settlement == st;
+        }
+
         /// <summary>174b.1 (krytyka 6): kontrakt surowca zwolniony albo dostarczony w nocy - swit nie oddaje karawanie zapamietanego celu kontraktu
         /// (np. obleganego albo wrogiego miasta). Spi dalej do switu jak kazda. Poprawka 174b (recenzja): wake = true (zywa karawana) - zamiast skasowania
         /// wpis dostaje znacznik pobudki: o swicie (albo przy nocnym alarmie) WakeHandler wola decyzje BK. Samo skasowanie dawalo o swicie postoj (nastepna
