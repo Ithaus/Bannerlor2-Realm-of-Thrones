@@ -6,6 +6,7 @@ using System.Threading;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.CampaignSystem.Siege;
 using TaleWorlds.Library;
 
 namespace Armoury
@@ -34,6 +35,8 @@ namespace Armoury
             internal double H0, Last = -1.0; internal float Ratio0;
             internal volatile Ini Raw, Fin;    // pisane w watkach AI (cala referencja naraz), czytane w watku glownym
             internal int Reach = -1, Atk = -1, LeftH = -1, Samples;
+            internal int Intent = -1, Blocked = -1, HeldH, Off;   // recenzja 595: zamiar ataku gry (h), zamiar zamieniony przez 592 na czekanie (h), godziny ponownie trzymany przez 592, godziny obozu poza zasiegiem
+            internal int EngF, BlkF;           // watki AI (Interlocked): galaz obrony gry wybrala atak na oboz / 592 zamienil go na czekanie - zbierane co godzine
             internal string LeftWhy;           // ostatnie odejscie (null = przy osadzie albo spi z obrona)
             internal bool Away;                // teraz bez obrony tej osady
             internal readonly StringBuilder Sb = new StringBuilder(1024);
@@ -42,12 +45,16 @@ namespace Armoury
         private static ConcurrentDictionary<MobileParty, Watch> _watch = new ConcurrentDictionary<MobileParty, Watch>();
         // _wN - liczba wpisow (Count slownika wspolbieznego bierze wszystkie blokady - za drogie w watkach AI)
         private static int _wN, _wNew, _wSkip, _wClosed, _wReach, _wAtk, _wLeft, _wFell, _wLifted, _wGone, _wLines, _s595;
+        private static int _wIntent, _wBlocked, _wReHeld, _wOver;   // recenzja 595: zamiar ataku gry, zamieniony przez 592, ponownie trzymani, okna zastapione nowym puszczeniem
+        // recenzja 595 (6): okno zastapione nowym puszczeniem (inne zdarzenie) w watku AI - zamkniecie w watku glownym (Hour595)
+        private static ConcurrentQueue<KeyValuePair<MobileParty, Watch>> _wOld = new ConcurrentQueue<KeyValuePair<MobileParty, Watch>>();
         private static readonly Dictionary<string, int> _wWhy = new Dictionary<string, int>();
         private static readonly HashSet<Settlement> _wSt = new HashSet<Settlement>();   // osady obserwowanych dzis (porownanie w linii doby najpierw)
 
         private static void Reset595()
         {
             _watch = new ConcurrentDictionary<MobileParty, Watch>();
+            _wOld = new ConcurrentQueue<KeyValuePair<MobileParty, Watch>>();
             Interlocked.Exchange(ref _wN, 0);
             _s595 = 0;
             ClearDay595();
@@ -57,6 +64,7 @@ namespace Armoury
         {
             Interlocked.Exchange(ref _wNew, 0); Interlocked.Exchange(ref _wSkip, 0);
             _wClosed = _wReach = _wAtk = _wLeft = _wFell = _wLifted = _wGone = _wLines = 0;
+            _wIntent = _wBlocked = _wReHeld = 0; Interlocked.Exchange(ref _wOver, 0);
             _wWhy.Clear(); _wSt.Clear();
         }
 
@@ -71,7 +79,14 @@ namespace Armoury
                 if (Volatile.Read(ref _wN) >= WMax) { Interlocked.Increment(ref _wSkip); return; }
                 var nw = new Watch { St = site.St, Ev = site.Ev, Lap = site.Lap, H0 = now, Last = Math.Floor(now), Ratio0 = local > 0.01f ? site.Bes / local : 0f };
                 try { nw.Fac0 = site.St.MapFaction; } catch { }
-                if (_watch.TryAdd(p, nw)) Interlocked.Increment(ref _wN); else _watch[p] = nw;   // inne zdarzenie - nowe okno
+                if (_watch.TryAdd(p, nw)) Interlocked.Increment(ref _wN);
+                else
+                {
+                    // inne zdarzenie - nowe okno; stare zamknie watek glowny (recenzja 595 (6)); TryUpdate - bez wyscigu z TryRemove w Hour595 (_wN zgodne)
+                    Watch old;
+                    if (!_watch.TryGetValue(p, out old) || !_watch.TryUpdate(p, nw, old)) return;
+                    if (old != null) { _wOld.Enqueue(new KeyValuePair<MobileParty, Watch>(p, old)); Interlocked.Increment(ref _wOver); }
+                }
                 Interlocked.Increment(ref _wNew);
             }
             catch (Exception e) { Stumble(ref _s595, "Watch595", e); }
@@ -86,6 +101,18 @@ namespace Armoury
                 if (p == null || !_watch.TryGetValue(p, out w) || w == null) return;
                 var x = new Ini { B = b, T = t, S = score, H = CampaignTime.Now.ToHours };
                 if (fin) w.Fin = x; else w.Raw = x;
+            }
+            catch { }   // tylko log
+        }
+
+        /// <summary>Watek AI (HoldPostfix, recenzja 595 (3)): galaz obrony gry wybrala atak na oboz (blk = 592 zamienil go na czekanie). Tylko flaga. Nie rzuca.</summary>
+        private static void Eng595(MobileParty p, bool blk)
+        {
+            try
+            {
+                Watch w;
+                if (p == null || !_watch.TryGetValue(p, out w) || w == null) return;
+                if (blk) Interlocked.Exchange(ref w.BlkF, 1); else Interlocked.Exchange(ref w.EngF, 1);
             }
             catch { }   // tylko log
         }
@@ -152,6 +179,8 @@ namespace Armoury
         /// <summary>Watek glowny (Hourly 592): probka kazdego obserwowanego raz na pelna godzine; koniec okna - linia lorda. Wyjatki per lord liczone.</summary>
         private static void Hour595()
         {
+            KeyValuePair<MobileParty, Watch> od;
+            while (_wOld.TryDequeue(out od)) { try { if (od.Value != null) Close595(od.Key, od.Value, "nowe puszczenie (inne zdarzenie)"); } catch (Exception e) { Stumble(ref _s595, "Hour595.old", e); } }
             if (Volatile.Read(ref _wN) <= 0) return;
             double now = CampaignTime.Now.ToHours, hr = Math.Floor(now);
             float rr = R9;
@@ -168,6 +197,15 @@ namespace Armoury
                     if (p == null || !p.IsActive) { Close595(p, w, "partia znikla"); (done ?? (done = new List<MobileParty>())).Add(p); continue; }
                     MobileParty lead; bool siege;
                     object ev = Live(w.St, out lead, out siege) ? (siege ? (object)w.St.SiegeEvent : w.St.LastAttackerParty) : null;
+                    // recenzja 595 (7): oblezenie trwa (ten sam SiegeEvent), a napastnik nieaktywny / wodz obozu na morzu - probka "oboz poza zasiegiem", okno trwa
+                    if (ev != w.Ev && w.Ev is SiegeEvent && w.St.SiegeEvent == w.Ev)
+                    {
+                        w.Off++;
+                        if (w.Samples < 26) w.Sb.Append(" | h").Append((int)Math.Round(now - w.H0)).Append(": oboz poza zasiegiem (morze / brak napastnika)");
+                        w.Samples++;
+                        if (now - w.H0 >= WHours - 0.01) { Close595(p, w, "24 h"); (done ?? (done = new List<MobileParty>())).Add(p); }
+                        continue;
+                    }
                     if (ev == null || ev != w.Ev)
                     {
                         bool fell = false;
@@ -195,6 +233,17 @@ namespace Armoury
                     bool eng = x.ShortTermBehavior == AiBehavior.EngageParty && OfCamp(x.ShortTermTargetParty, w.St, w.Lap, lead);
                     if (d <= rr && w.Reach < 0) w.Reach = h;
                     if ((battle || eng) && w.Atk < 0) w.Atk = h;
+                    // recenzja 595 (3): zamiar ataku gry miedzy probkami - galaz obrony (HoldPostfix) albo koncowa inicjatywa (po 335) na oboz w ostatniej godzinie
+                    var fi0 = w.Fin;
+                    bool engF = Interlocked.Exchange(ref w.EngF, 0) != 0;
+                    bool blkF = Interlocked.Exchange(ref w.BlkF, 0) != 0;
+                    bool iniA = fi0 != null && now - fi0.H <= 1.0 && fi0.B == AiBehavior.EngageParty && OfCamp(fi0.T, w.St, w.Lap, lead);
+                    if ((engF || iniA || eng) && w.Intent < 0) w.Intent = h;
+                    if (blkF && w.Blocked < 0) w.Blocked = h;
+                    // recenzja 595 (2): 592 znowu trzyma puszczonego (powrot przy > 1.6 x) - nie myli sie z podejsciem gry
+                    Hold hh;
+                    bool reheld = _hold.TryGetValue(p, out hh) && hh != null && hh.St == w.St && hh.Ev == w.Ev;
+                    if (reheld) w.HeldH++;
                     if (!def && !sleep && !battle)
                     {
                         if (!w.Away)
@@ -203,6 +252,8 @@ namespace Armoury
                             if (w.LeftH < 0) w.LeftH = h;
                             string why;
                             if (p.CurrentSettlement != null) why = "w osadzie " + p.CurrentSettlement.Name;
+                            else if (p.Army != null && p.Army.LeaderParty != null && p.Army.LeaderParty != p)
+                                why = "w armii " + Nm(p.Army.LeaderParty) + " (" + (p.Army.IsWaitingForArmyMembers() ? "zbiorka" : Bh(p.Army.LeaderParty.DefaultBehavior)) + ")";   // recenzja 595 (5): rozkaz wodza, nie lorda
                             else if (x.DefaultBehavior == AiBehavior.DefendSettlement) why = "obrona innej osady";
                             else why = Bh(x.DefaultBehavior) + (x.TargetSettlement != null ? " (osada)" : x.TargetParty != null ? " (partia)" : "");
                             w.LeftWhy = why;
@@ -215,10 +266,22 @@ namespace Armoury
                         sb.Append(" | h").Append(h).Append(": ").Append(F1(d)).Append(" jedn.");
                         if (p.AttachedTo != null) sb.Append(", doczepiony");
                         else if (p.Army != null) sb.Append(", armia ").Append(p.Army.Parties.Count);
+                        if (p.Army != null)
+                        {
+                            // recenzja 595 (5): stan armii - wodz, zachowanie, zbiorka / puszczenie 326c
+                            sb.Append(" (wodz ").Append(p.Army.LeaderParty == p ? "on" : Nm(p.Army.LeaderParty)).Append(", ").Append(p.Army.IsWaitingForArmyMembers() ? "czeka na czlonkow" : Bh(p.Army.LeaderParty != null ? p.Army.LeaderParty.DefaultBehavior : AiBehavior.None));
+                            var gt = ReliefStrike.GatherTarget(p.Army); var rt = ReliefStrike.ReleasedTo(p.Army);
+                            if (gt != null) sb.Append(", zbiorka 326c>").Append(gt.Name);
+                            if (rt != null) sb.Append(", puszczona 326c>").Append(rt.Name);
+                            sb.Append(")");
+                        }
                         sb.Append(", ").Append(Bh(x.DefaultBehavior)).Append(def ? "" : x.TargetSettlement != null ? ">" + x.TargetSettlement.Name : "")
                           .Append("/").Append(Bh(x.ShortTermBehavior)).Append(Tg(x.ShortTermTargetParty, w.St, w.Lap, lead));
                         if (sleep) sb.Append(", sen z obrona");
                         if (battle) sb.Append(", BITWA z obozem");
+                        if (reheld) sb.Append(", 592 trzyma ponownie");
+                        if (engF || iniA) sb.Append(", zamiar ataku na oboz").Append(engF ? " (obrona gry)" : " (inicjatywa)");
+                        if (blkF) sb.Append(", atak zamieniony na czekanie przez 592");
                         var ri = w.Raw; var fi = w.Fin;
                         if (ri != null && now - ri.H <= 1.5) sb.Append(", ini ").Append(Bh(ri.B)).Append(Tg(ri.T, w.St, w.Lap, lead)).Append(" ").Append(ri.S.ToString("F2", Inv));
                         else sb.Append(", ini -");
@@ -226,6 +289,9 @@ namespace Armoury
                         float camp = wl[2];
                         sb.Append(", 9 jedn. ").Append(F0(wl[0])).Append(" (").Append((int)wl[1]).Append(def && d <= rr ? ", z nim" : ", bez niego").Append(") / oboz ").Append(F0(camp))
                           .Append(" = x").Append((camp > 0.01f ? wl[0] / camp : 0f).ToString("F2", Inv));
+                        // recenzja 595 (4): iloraz wobec miary gry obozu (GetCustomStrength jako obronca - 326c, ostatnie przeliczenie godziny)
+                        float gc = siege ? ReliefStrike.GameCamp(w.St) : -1f;
+                        if (gc > 0.01f) sb.Append(" (miara gry ").Append(F0(gc)).Append(" = x").Append((wl[0] / gc).ToString("F2", Inv)).Append(")");
                         sb.Append(siege ? (ReliefStrike.Striking(w.St) ? ", C2 TAK" : ", C2 -") : "");
                     }
                     w.Samples++;
@@ -247,7 +313,11 @@ namespace Armoury
             try { _wSt.Add(w.St); } catch { }
             if (w.Reach >= 0) _wReach++;
             if (w.Atk >= 0) _wAtk++;
-            bool left = w.Away && end != "osada padla" && end != "oblezenie / najazd skonczone";
+            // recenzja 595 (1): odejscie liczone niezaleznie od konca okna (Goldentooth: odszedl h5, zamek padl h20) - "odszedl" = kiedykolwiek w oknie
+            bool left = w.LeftH >= 0;
+            if (w.Intent >= 0) _wIntent++;
+            if (w.Blocked >= 0) _wBlocked++;
+            if (w.HeldH > 0) _wReHeld++;
             if (left)
             {
                 _wLeft++;
@@ -269,7 +339,11 @@ namespace Armoury
                   .Append(" | puszczony przy x").Append(w.Ratio0.ToString("F2", Inv)).Append(" (oblegajacy / odsiecz na miejscu), okno ").Append((now - w.H0).ToString("F0", Inv)).Append(" h, koniec: ").Append(end)
                   .Append(" | doszedl na 9 jedn.: ").Append(w.Reach >= 0 ? "TAK (h" + w.Reach + ")" : "NIE")
                   .Append(", atak / bitwa z obozem: ").Append(w.Atk >= 0 ? "TAK (h" + w.Atk + ")" : "NIE")
-                  .Append(", odszedl: ").Append(left ? "TAK (" + w.LeftWhy + ", od h" + w.LeftH + ")" : w.LeftH >= 0 ? "wrocil (odszedl h" + w.LeftH + ")" : "NIE")
+                  .Append(", zamiar ataku gry: ").Append(w.Intent >= 0 ? "TAK (h" + w.Intent + ")" : "NIE")
+                  .Append(w.Blocked >= 0 ? ", atak zamieniony na czekanie przez 592 (h" + w.Blocked + ")" : "")
+                  .Append(", 592 trzymal ponownie ").Append(w.HeldH).Append(" h")
+                  .Append(w.Off > 0 ? ", oboz poza zasiegiem " + w.Off + " h" : "")
+                  .Append(", odszedl: ").Append(left ? "TAK (" + w.LeftWhy + ", od h" + w.LeftH + (w.Away ? ")" : ", potem wrocil)") : "NIE")
                   .Append(" | probki (odleglosc od wodza obozu, rozkaz dlugi/krotki, inicjatywa gry po 591 -> po 335, druzyny z obrona w 9 jedn. / oboz - gra atakuje przy x1.20, 326c C2)")
                   .Append(w.Sb.ToString()).Append(".");
                 Log.Info(sb.ToString());
@@ -288,6 +362,8 @@ namespace Armoury
                 sb.Append(Tag).Append("595 doba ").Append(_day).Append(" (tylko log) | puszczeni dzis ").Append(nNew).Append(" (pominieci przez limit ").Append(Volatile.Read(ref _wSkip)).Append(")")
                   .Append(", pod obserwacja teraz ").Append(_watch.Count)
                   .Append(" | okna zamkniete ").Append(_wClosed).Append(": doszli na 9 jedn. ").Append(_wReach).Append(", zaatakowali oboz ").Append(_wAtk)
+                  .Append(", zamiar ataku gry ").Append(_wIntent).Append(" (zamieniony na czekanie przez 592 ").Append(_wBlocked).Append(")")
+                  .Append(", ponownie trzymani przez 592 ").Append(_wReHeld)
                   .Append(", odeszli ").Append(_wLeft);
                 if (_wWhy.Count > 0)
                 {
@@ -296,7 +372,8 @@ namespace Armoury
                     foreach (var kv in _wWhy) { if (!first) sb.Append(", "); first = false; sb.Append(kv.Key).Append(" ").Append(kv.Value); }
                     sb.Append(")");
                 }
-                sb.Append(", osada padla ").Append(_wFell).Append(", oblezenie / najazd skonczone ").Append(_wLifted).Append(", partia znikla ").Append(_wGone);
+                sb.Append(", osada padla ").Append(_wFell).Append(", oblezenie / najazd skonczone ").Append(_wLifted).Append(", partia znikla ").Append(_wGone)
+                  .Append(", zastapione nowym puszczeniem ").Append(Volatile.Read(ref _wOver));
                 // porownanie odsieczy: OB5 zebrana (/ wymagana) - na pierscieniu i blizej (do 1.1 x) - w 9 jedn. od wodza obozu (miara gry) - oboz
                 var snap = _snap;
                 if (snap != null)

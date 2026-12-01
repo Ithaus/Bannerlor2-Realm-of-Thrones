@@ -453,6 +453,7 @@ namespace Armoury
                 var site = Check(snap, p, out c);
                 if (site == null || p.TargetSettlement != __0) return;
                 if (eng && __3 != site.Lap && __3 != site.Lead) return;
+                if (eng && Volatile.Read(ref _wN) > 0) Eng595(p, false);   // 595: tylko log - galaz obrony gry chce atakowac oboz (recenzja 595 (3))
                 if (PrisonerTerms384.PactBlocks(p, site.Lap)) { Interlocked.Increment(ref _iPact); return; }
                 Interlocked.Increment(ref _iEval);
                 bool garIn;
@@ -507,7 +508,7 @@ namespace Armoury
                         Note("czeka", p, site, local, garIn, dist, 0.0);
                     }
                 }
-                if (eng) Interlocked.Increment(ref _iEngHold);
+                if (eng) { Interlocked.Increment(ref _iEngHold); if (Volatile.Read(ref _wN) > 0) Eng595(p, true); }   // 595: tylko log - atak zamieniony na czekanie
                 __1 = AiBehavior.GoToPoint;
                 __2 = pt;
                 Interlocked.Increment(ref _iHoldTick);

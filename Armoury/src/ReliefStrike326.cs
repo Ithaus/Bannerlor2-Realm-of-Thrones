@@ -173,6 +173,12 @@ namespace Armoury
             try { return st != null && StrikeOn && _strike.Contains(st); } catch { return false; }
         }
 
+        /// <summary>595 recenzja (4) (tylko log, watek glowny): miara gry obozu (GetCustomStrength jako obronca) z ostatniego przeliczenia godziny albo -1.</summary>
+        internal static float GameCamp(Settlement st)
+        {
+            try { Info inf; return st != null && _info.TryGetValue(st, out inf) && inf != null && ReferenceEquals(inf.Ev, st.SiegeEvent) ? inf.Game : -1f; } catch { return -1f; }
+        }
+
         /// <summary>556 (tylko log): osada odsieczy armii po koncu zbiorki 326c (przewaga / czas) albo null.</summary>
         internal static Settlement ReleasedTo(Army a)
         {
