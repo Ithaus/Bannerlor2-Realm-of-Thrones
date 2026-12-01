@@ -377,6 +377,13 @@
 - Pliki: Armoury/src/ScreenSkin624.Kit.cs, ScreenSkin624.Room.cs, MapBarSkin623.cs (tylko BarRects624), ScreenSkin624.Character.cs, ScreenSkin624.Encyclopedia.cs, ScreenSkin624.Quests.cs, ScreenSkin624.Clan.cs, ScreenSkin624.Inventory.cs, ScreenSkin624.Party.cs. Kolory i pedzle bez zmian.
 - **Ryzyko / co sprawdzic:** (1) w logu "linia N j." ok. 72-160 przy ekranie 1080 j. (nie 1186), "nad dolem ekranu 1080"; (2) postac: siatka i naglowek Skills na ekranie, Learning Rate / Focus nad Cancel/Reset/Done, przyciski nad paskiem (przy wygladzie przesuniete nad srodek arkusza o 185 j. w prawo - teraz nad linia, nie pod paskiem); (3) encyklopedia: cala ramka z naglowkiem i szukajka; (4) ekwipunek: brak "KOLIZJA lista", znaczek wagi caly; (5) rod-lenna: podpisy wsi nad paskiem, Finance pod namiestnikiem; (6) krolestwo-dyplomacja: koszt pod Propose nad paskiem; (7) druzyna-upgrade: Done okna caly (jesli dalej przykryty - to kolejnosc warstw pergaminu stylu, nie uklad); (8) zadania: Done nad paskiem; (9) port: klawisze kamery nad linia (nie "dol=-118"). Root.SuggestedHeight jako strona UI - jak w 623q (dziennik dziala z tym od 623q).
 - **Status:** DO SPRAWDZENIA (build Release kod 0; gry nie uruchamialem, nic nie wgrane).
+## 299-kolory: tablica bitwy - liczby zyskow i strat w kolorach gry (cofniete #8fb35a/#c4553f) - Armoury (Skin299Mission.Scoreboard.cs)
+
+**Problem:** Jeff 01.12 po zdjeciach R2 (kolory gry) i R4 (#8fb35a/#c4553f): "zostaw stare kolory".
+**Zmiana:** skorka B nie przemalowuje tekstow ScoreboardKill/ReadyToUpgrade/Dead/Wounded/RoutedItem (poza kartuszem nagrod) - zostaje pedzel gry. Ikony kolumn bez zmian (sepia).
+**Ryzyko / co sprawdzic:** zdjecie misja-tablica w nastepnej serii stylu B; cieniowanie tekstu tych liczb tez wraca do gry.
+**Status:** DO SPRAWDZENIA (styl B nie wgrany).
+
 ## 624z-postac: ekran postaci i naglowki ekwipunku - kolory, pedzle, tla (Armoury: ScreenSkin624.Character.cs, ScreenSkin624.Inventory.cs)
 
 ### 624z-postac

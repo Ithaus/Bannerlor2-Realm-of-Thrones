@@ -378,6 +378,9 @@ namespace Armoury
                     }
                     continue;
                 }
+                // Jeff 01.12 "zostaw stare kolory": liczby zyskow i strat (zabici, awans, polegli, ranni, zbiegli) zostaja w kolorach gry
+                if (!reward && (bn == "ScoreboardKillItem" || bn == "ScoreboardReadyToUpgradeItem" || bn == "ScoreboardDeadItem"
+                    || bn == "ScoreboardWoundedItem" || bn == "ScoreboardRoutedItem")) continue;
                 {
                     var src = tw.ReadOnlyBrush;
                     var fc = src != null && src.DefaultStyle != null ? src.DefaultStyle.FontColor : Color.White;
