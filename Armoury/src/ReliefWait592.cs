@@ -55,6 +55,8 @@ namespace Armoury
     /// Migawka co godzine w watku glownym (osady z odsiecza: oboz, sily, zaloga, pierscien, odsiecz; zakres lordow), w watkach AI tylko odczyt + pozycje na zywo.
     /// Linie: "Odsiecz czeka (592): start sesji ..." i "Odsiecz czeka (592): doba N ...".
     /// 595 (tylko log, ReliefWait592.Watch595.cs): puszczeni obserwowani co godzine przez 24 h - linie "595 po puszczeniu" (lord) i "595 doba N" (podsumowanie).
+    /// 596 (ReliefWait592.Hopeless596.cs): czekajacy poza armia przy oblegajacych >= x10 (klucz) przez 3 doby bez wzrostu odsieczy - zwolniony: mysl gry nie
+    /// dostaje obrony tej osady przez 5 dob (linia "596 beznadziejni doba N").
     /// </summary>
     internal static partial class ReliefWait592
     {
@@ -140,6 +142,7 @@ namespace Armoury
             _side = new ConcurrentDictionary<MobileParty, MobileParty>();
             _sHold = _sInit = _sGate = _sOther = 0;
             Reset595();
+            Reset596();
         }
 
         private static void ClearDay()
@@ -153,6 +156,7 @@ namespace Armoury
             _dayHeld = new ConcurrentDictionary<MobileParty, byte>();
             lock (ExGate) _ex.Clear();
             ClearDay595();
+            ClearDay596();
         }
 
         private static void Stumble(ref int counter, string where, Exception e)
@@ -290,7 +294,7 @@ namespace Armoury
                         int k = Keep(kv.Key, kv.Value, now, out back);
                         if (back == 1) Interlocked.Increment(ref _iBackSleep); else if (back == 2) Interlocked.Increment(ref _iBackBreak);
                         if (k == 0) continue;
-                        if (k == 1) Interlocked.Increment(ref _iEnded); else Interlocked.Increment(ref _iRetarget);
+                        if (k == 1) Interlocked.Increment(ref _iEnded); else if (!CoolRetarget(kv.Key)) Interlocked.Increment(ref _iRetarget);   // 596: lord w przerwie - liczony osobno
                         if (drop == null) drop = new List<MobileParty>();
                         drop.Add(kv.Key);
                     }
@@ -310,6 +314,7 @@ namespace Armoury
                 }
             }
             catch (Exception e) { Stumble(ref _sOther, "Build.Hold", e); }
+            try { Hopeless596(s, clean, CampaignTime.Now.ToHours); } catch (Exception e) { Stumble(ref _s596, "Build.596", e); }   // 596: beznadziejnie slabi oddani do innego zadania
         }
 
         /// <summary>594: zdarzenie, w ktorym osada jest teraz w potrzebie (SiegeEvent oblezenia albo napastnik najazdu; null = juz nie). Zywy odczyt.</summary>
@@ -683,7 +688,7 @@ namespace Armoury
             try { Hour595(); } catch (Exception e) { Stumble(ref _s595, "Hourly.595", e); }   // 595: tylko log - probki puszczonych
             int day = (int)CampaignTime.Now.ToDays;
             if (_day < 0) _day = day;
-            else if (day != _day) { DayLine(s); Day595(s); ClearDay(); _day = day; }
+            else if (day != _day) { DayLine(s); Day595(s); DayLine596(s); ClearDay(); _day = day; }
         }
 
         private static void DayLine(Settings s)
@@ -751,6 +756,7 @@ namespace Armoury
         internal static void SessionStart()
         {
             if (_h == null) _h = new Harmony("com.jeff.armoury.reliefwait592");
+            Patch596();   // 596: postfiks 49 mysli AI (raz na proces)
             if (!_tried)
             {
                 _tried = true;
@@ -815,7 +821,7 @@ namespace Armoury
                          + " | czekanie (GetDefendSettlementBehavior) " + _hHold + " | wyjatek gry :488 (GetBehaviors) " + _hGate + " | inicjatywa " + _hInit + " | znacznik po 335 " + _hFinal
                          + " | lord AI z obrona osady oblezonej / lupionej: oblegajacy z sojusznikami w " + F1(2f * r) + " jedn. (waga 1) > 1.3 x odsiecz na pierscieniu i blizej (zaloga gdy razem > 1.5 x; czekajacy rusza przy <= 1.15, puszczony wraca przy > 1.6) -> czeka na pierscieniu "
                          + F1(4f * r) + "-" + F1(6f * r) + " jedn. od obozu (wzrok oblegajacego + 1), ucieczka przed napastnikiem dozwolona, bez ataku na wroga przy obozie; stan czekania trwa przez sen i przerwy do " + GraceH.ToString("F0", Inv) + " h (594) | migawka: osad "
-                         + _snapSites + ", lordow " + _snapScope + ".");
+                         + _snapSites + ", lordow " + _snapScope + (s != null ? Start596(s) : "") + ".");
             }
             catch (Exception e) { Stumble(ref _sOther, "SessionStart", e); }
         }

@@ -832,6 +832,17 @@ namespace Armoury
             catch (Exception e) { Stumble("ReliefReady", e); return false; }
         }
 
+        /// <summary>596 (ReliefWait592, watek glowny): zebrana odsiecz tego oblezenia z ostatniego przeliczenia godziny OB5 albo 0 (poza OB5). Tylko odczyt.</summary>
+        internal static float Committed(SiegeEvent ev)
+        {
+            try
+            {
+                Track t;
+                return ev != null && _tracks.TryGetValue(ev, out t) ? t.LastC : 0f;
+            }
+            catch (Exception e) { Stumble("Committed", e); return 0f; }
+        }
+
         internal static string ReliefOnWay(SiegeEvent ev)
         {
             try

@@ -13486,6 +13486,18 @@ namespace Armoury
         [SettingPropertyGroup("AI readiness before battle (25.10)")]
         public bool ReliefWaitsWhenOutmatched { get; set; } = true;
 
+        [SettingPropertyFloatingInteger("Relief Hopeless Ratio", 0.00f, 50.00f, "0.0", HintText = "An AI lord who waits near a besieged fortress or a raided village because the besiegers are far stronger than the relief on the spot (Relief Waits When Outmatched) is let go when the besiegers are at least this many times stronger for Relief Hopeless Days in a row and the relief there, or the realm's relief on its way, has not grown by a fifth: for Relief Hopeless Cooldown days he does not take up that relief again and the game gives him another task (he still never rides into the siege camp, and may flee from the besieger). Lords in an army, or while an army of the realm is coming to that place, are not let go. 0 = off, as before", RequireRestart = false)]
+        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        public float ReliefHopelessRatio { get; set; } = 10f;
+
+        [SettingPropertyInteger("Relief Hopeless Days", 1, 30, "0", HintText = "With Relief Hopeless Ratio: how many days a hopelessly outmatched relief lord waits without the relief growing before he is let go", RequireRestart = false)]
+        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        public int ReliefHopelessDays { get; set; } = 3;
+
+        [SettingPropertyInteger("Relief Hopeless Cooldown", 1, 60, "0", HintText = "With Relief Hopeless Ratio: for how many days a lord let go does not take up the same relief again (sooner, if the relief there grows enough to bring the besiegers below the ratio)", RequireRestart = false)]
+        [SettingPropertyGroup("AI readiness before battle (25.10)")]
+        public int ReliefHopelessCooldown { get; set; } = 5;
+
         [SettingPropertyBool("New Lord Party Armed Men Only", HintText = "When a lord takes the field again with a new party (after captivity, ransom or a lost battle) and his clan's warband would come from the free hands of his villages, he calls up only the men he can arm: their kit is priced at the nearest friendly town within AI Arms Trip Max Days and paid from his gold above his reserve (and, with New Lord Party Kit Loan, by an Iron Bank loan up to his house's credit limit) - first one weapon for every man, then the rest of the kit as far as the money goes. Every man who gets a weapon comes; men who would get no weapon come only up to Unarmed Men Allowed (%) of the party, the rest stay at home in their villages. He rides to that town and buys the kit off the shelf as lords already do, weapons first. Your clan, the Night's Watch and the dead are untouched. Off = he takes the full warband even with no kit for them", RequireRestart = false)]
         [SettingPropertyGroup("AI readiness before battle (25.10)")]
         public bool NewLordPartyArmedMenOnly { get; set; } = true;
@@ -17966,6 +17978,9 @@ namespace Armoury
             s.LordsAvoidStrongerOnRoad = LordsAvoidStrongerOnRoad;
             s.TaskedLordsAvoidSmallEdge = TaskedLordsAvoidSmallEdge;
             s.ReliefWaitsWhenOutmatched = ReliefWaitsWhenOutmatched;
+            s.ReliefHopelessRatio = ReliefHopelessRatio;
+            s.ReliefHopelessDays = ReliefHopelessDays;
+            s.ReliefHopelessCooldown = ReliefHopelessCooldown;
             s.NewLordPartyArmedMenOnly = NewLordPartyArmedMenOnly;
             s.NewLordPartyKitLoan = NewLordPartyKitLoan;
             s.UnarmedMenSentHome = UnarmedMenSentHome;
