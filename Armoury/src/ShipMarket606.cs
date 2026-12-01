@@ -48,6 +48,7 @@ namespace Armoury
     ///  (6) IronbornFleetTerms (krolestwo ReaverLaw.IronId): w portach Wysp Zelazni placa koszt budowy + polowe marzy portu (szkutnicy z rodu, bez kupieckiego
     ///      narzutu), naprawa x0.5, utrzymanie x0.5 (zalogi same dogladaja okretow), budowa A17 w portach Wysp - polowa placy ciesli; porty Wysp sprzedaja obcym
     ///      tylko ponad polowe liczby idealnej (pierwszenstwo Zelaznych - bramka w 181 TradePrefix, ta sama dla gracza i AI).
+    ///  (593) ShipUpgradesPaid - czesci statkow AI za pelna cene (ShipMarket606.Upgrades.cs).
     /// Linia doby "Rynek statkow (606): dzien N". Wyjatki per obiekt liczone (potkniecia), mechanizmu nie gasimy. Bez zapisu (stan tylko doby).
     /// </summary>
     internal static partial class ShipMarket606
@@ -108,7 +109,7 @@ namespace Armoury
 
         internal static void Reset()
         {
-            try { ClearDay(); _carry.Clear(); _errSites.Clear(); _stumblesSess = 0; _dstLordSess = 0; _hardwood = null; } catch { }
+            try { ClearDay(); _carry.Clear(); _errSites.Clear(); _stumblesSess = 0; _dstLordSess = 0; _hardwood = null; ResetUpg(); } catch { }
         }
 
         private static void ClearDay()
@@ -121,6 +122,7 @@ namespace Armoury
             _prizeN = 0; _prizeGold = 0; _stumbles = 0;
             Array.Clear(_lrFullN, 0, 2); Array.Clear(_lrPartN, 0, 2); Array.Clear(_lrNoneN, 0, 2); Array.Clear(_lrGold, 0, 2);
             _dstByDetail.Clear(); _dstLordByK.Clear();
+            ClearDayUpg();   // 593
         }
 
         private static void Stumble(string where, Exception e)
@@ -144,6 +146,7 @@ namespace Armoury
                 One(h, tRep, "RepairMinorFactionLordPartyShips", "RepMinorPre", notes, "naprawa pomniejszych rodow");
                 One(h, tRep, "RepairPortlessFactionPartyShips", "RepPortlessPre", notes, "naprawa rodow bez portu");
                 One(h, tRep, "RepairLordPartyShips", "RepLordPre", notes, "naprawa lordow");
+                try { ApplyUpg(h, tCost, notes); } catch (Exception e) { notes.Append(", ulepszenia czesci wyjatek ").Append(e.GetType().Name); Log.Error("ShipMarket606.ApplyUpg", e); }   // 593
                 var tBoat = AccessTools.TypeByName("NavalDLC.CharacterDevelopment.NavalPerks+Boatswain");
                 _gMasterShipwright = Getter<PerkObject>(tBoat, "MasterShipwright");
                 _gMerchantPrince = Getter<PerkObject>(tBoat, "MerchantPrince");
@@ -370,7 +373,7 @@ namespace Armoury
         }
 
         // ------------------------------------------------------------ (3) naprawa platna (watek glowny)
-        private static void PaidRepair(MobileParty mp, Settlement st)
+        private static void PaidRepair(MobileParty mp, Settlement st, bool portless)
         {
             var model = Campaign.Current.Models.ShipCostModel;
             var ships = new List<Ship>(mp.Ships);
@@ -380,7 +383,7 @@ namespace Armoury
                 {
                     if (ship == null || ship.HitPoints >= ship.MaxHitPoints) continue;
                     int cost = (int)model.GetShipRepairCost(ship, mp.Party);
-                    if (mp.PartyTradeGold <= cost) { _repUnpaid++; continue; }   // ten sam warunek co gra (:204, :241)
+                    if (mp.PartyTradeGold <= cost) { _repUnpaid++; NoteRepUnpaid(mp, portless, cost); continue; }   // ten sam warunek co gra (:204, :241); 593: wedlug rodzaju partii
                     if (mp.IsCaravan || mp.IsLordParty) RepairShipAction.Apply(ship, st);   // gra pobiera cene do kasy portu (RepairShipAction :19-23)
                     else
                     {
@@ -400,7 +403,7 @@ namespace Armoury
             {
                 var st = __0.CurrentSettlement;
                 if (st == null || !st.HasPort) return true;
-                PaidRepair(__0, st);
+                PaidRepair(__0, st, false);
                 return false;
             }
             catch (Exception e) { Stumble("RepCaravanPre", e); return true; }
@@ -418,7 +421,7 @@ namespace Armoury
             {
                 var port = NearestPort(__0, false);
                 if (port == null) { _repPortlessFree++; return true; }   // zaden port nie sprzeda materialu - jak gra (liczone)
-                PaidRepair(__0, port);
+                PaidRepair(__0, port, true);
                 return false;
             }
             catch (Exception e) { Stumble("RepPortlessPre", e); return true; }
@@ -700,6 +703,7 @@ namespace Armoury
             sb.Append(" | naprawy AI platne ").Append(_repN).Append(" / ").Append(_repGold).Append(", bez pieniedzy ").Append(_repUnpaid).Append(", bez portu (jak gra) ").Append(_repPortlessFree);
             sb.Append(" | naprawy lordow AI (pelne / czesciowe do 1/4 zlota / bez zlota / zl): reszta ").Append(_lrFullN[0]).Append(" / ").Append(_lrPartN[0]).Append(" / ").Append(_lrNoneN[0]).Append(" / ").Append(_lrGold[0])
               .Append(", Zelazni ").Append(_lrFullN[1]).Append(" / ").Append(_lrPartN[1]).Append(" / ").Append(_lrNoneN[1]).Append(" / ").Append(_lrGold[1]);
+            LineUpg(sb);   // 593: czesci statkow i naprawy bez pieniedzy wedlug rodzaju partii
             sb.Append(" | statki zniszczone (przyczyna):");
             if (_dstByDetail.Count == 0) sb.Append(" 0");
             foreach (var kv in _dstByDetail) sb.Append(' ').Append(kv.Key).Append(' ').Append(kv.Value);

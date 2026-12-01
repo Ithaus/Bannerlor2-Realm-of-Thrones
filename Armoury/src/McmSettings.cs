@@ -8590,6 +8590,10 @@ namespace Armoury
         [SettingPropertyGroup("Ships and the ports (stage 3)")]
         public bool IronbornFleetTerms { get; set; } = true;
 
+        [SettingPropertyBool("Ship Upgrades Paid", HintText = "AI lords pay for the parts they fit to their ships: only in a port with a shipyard, only parts that port makes, at the full price paid into the port's purse, and only while the part costs less than a fifth of the house's gold - no coin, no part. Caravans pay the full price too (no more 1%), and the Ironborn in the Iron Islands pay the shipwrights' cost plus half the margin. The ships the world starts with keep their parts. Off = as in War Sails (the AI lords fit parts for free, caravans pay 1%)", RequireRestart = false)]
+        [SettingPropertyGroup("Ships and the ports (stage 3)")]
+        public bool ShipUpgradesPaid { get; set; } = true;
+
         [SettingPropertyInteger("Town Folk Mode", 0, 1, "0", HintText = "0 off; 1 = the townsfolk's purse is counted every day from the real flows (wages, services, the basket by the people of each town) and written to the log only - it changes nothing in the game unless Town Folk Live is on (then the purse is real coin); 0 also turns the live purse off", RequireRestart = false)]
         [SettingPropertyGroup("The townsfolk's purse")]
         public int TownFolkMode { get; set; } = 1;
@@ -16742,6 +16746,7 @@ namespace Armoury
             s.ShipMarketForAll = ShipMarketForAll;
             s.ShipUpkeep = ShipUpkeep;
             s.IronbornFleetTerms = IronbornFleetTerms;
+            s.ShipUpgradesPaid = ShipUpgradesPaid;   // 593
             s.TownFolkMode = TownFolkMode;
             s.TownFolkLive = TownFolkLive;
             s.TownFolkServiceShare = TownFolkServiceShare;
