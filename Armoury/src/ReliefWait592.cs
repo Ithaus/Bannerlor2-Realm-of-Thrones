@@ -54,8 +54,9 @@ namespace Armoury
     ///  - pakt 386 wygrywa: PrisonerTerms384.PactBlocks(lord, napastnik) - bez czekania; ucieczka tylko gdy ShouldConsiderAvoiding (z 386 AvoidPact) - model.
     /// Migawka co godzine w watku glownym (osady z odsiecza: oboz, sily, zaloga, pierscien, odsiecz; zakres lordow), w watkach AI tylko odczyt + pozycje na zywo.
     /// Linie: "Odsiecz czeka (592): start sesji ..." i "Odsiecz czeka (592): doba N ...".
+    /// 595 (tylko log, ReliefWait592.Watch595.cs): puszczeni obserwowani co godzine przez 24 h - linie "595 po puszczeniu" (lord) i "595 doba N" (podsumowanie).
     /// </summary>
-    internal static class ReliefWait592
+    internal static partial class ReliefWait592
     {
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private const string Tag = "Odsiecz czeka (592): ";
@@ -138,6 +139,7 @@ namespace Armoury
             _released = new ConcurrentDictionary<MobileParty, Hold>();
             _side = new ConcurrentDictionary<MobileParty, MobileParty>();
             _sHold = _sInit = _sGate = _sOther = 0;
+            Reset595();
         }
 
         private static void ClearDay()
@@ -150,6 +152,7 @@ namespace Armoury
             Interlocked.Exchange(ref _iRetarget, 0); Interlocked.Exchange(ref _iBackSleep, 0); Interlocked.Exchange(ref _iBackBreak, 0);
             _dayHeld = new ConcurrentDictionary<MobileParty, byte>();
             lock (ExGate) _ex.Clear();
+            ClearDay595();
         }
 
         private static void Stumble(ref int counter, string where, Exception e)
@@ -470,6 +473,7 @@ namespace Armoury
                         _released[p] = new Hold { St = __0, Ev = site.Ev, H = now, Since = h.Since };
                         Interlocked.Increment(ref _iRelease);
                         Note("puszczona", p, site, local, garIn, p.GetPosition2D.Distance(c), now - h.Since);
+                        Watch595(p, site, local, now);   // 595: tylko log - obserwacja puszczonego przez 24 h
                     }
                     else if (rel && site.Bes > Edge * local) Interlocked.Increment(ref _iBand);
                     else Interlocked.Increment(ref _iGo);
@@ -537,6 +541,7 @@ namespace Armoury
         public static void InitPostfix(MobileParty __0, ref AiBehavior __1, ref MobileParty __2, ref float __3, ref Vec2 __4)
         {
             _tP = null; _tLap = null;
+            if (Volatile.Read(ref _wN) > 0) Ini595(__0, __1, __2, __3, false);   // 595: tylko log - wynik inicjatywy (po 591, przed 592/335) obserwowanego
             try
             {
                 var snap = _snap;
@@ -581,6 +586,7 @@ namespace Armoury
         /// partii przed tym samym napastnikiem; 335 mogl zamienic wynik na atak - wtedy wyjatek gry :488 zostaje i blokuje atak slabszego. Nie rzuca.</summary>
         public static void FinalPostfix(MobileParty __0, ref AiBehavior __1, ref MobileParty __2)
         {
+            if (Volatile.Read(ref _wN) > 0) Ini595(__0, __1, __2, 0f, true);   // 595: tylko log - koncowy wynik inicjatywy (po 335) obserwowanego
             var tp = _tP;
             if (tp == null) return;
             if (tp == __0 && __1 == AiBehavior.FleeToPoint && __2 == _tLap) return;
@@ -673,9 +679,10 @@ namespace Armoury
             var s = Settings.Current;
             if (s == null) return;
             try { Build(s); } catch (Exception e) { Stumble(ref _sOther, "Hourly.Build", e); }
+            try { Hour595(); } catch (Exception e) { Stumble(ref _s595, "Hourly.595", e); }   // 595: tylko log - probki puszczonych
             int day = (int)CampaignTime.Now.ToDays;
             if (_day < 0) _day = day;
-            else if (day != _day) { DayLine(s); ClearDay(); _day = day; }
+            else if (day != _day) { DayLine(s); Day595(s); ClearDay(); _day = day; }
         }
 
         private static void DayLine(Settings s)

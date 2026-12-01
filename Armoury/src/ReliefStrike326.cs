@@ -167,6 +167,12 @@ namespace Armoury
             return null;
         }
 
+        /// <summary>595 (tylko log, watek glowny): C2 - osada z przewaga odsieczy pod murami w ostatnim przeliczeniu godziny (klucz ReliefAttacksOnAdvantage).</summary>
+        internal static bool Striking(Settlement st)
+        {
+            try { return st != null && StrikeOn && _strike.Contains(st); } catch { return false; }
+        }
+
         /// <summary>556 (tylko log): osada odsieczy armii po koncu zbiorki 326c (przewaga / czas) albo null.</summary>
         internal static Settlement ReleasedTo(Army a)
         {
